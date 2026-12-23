@@ -24,7 +24,8 @@ import {
 	sameCurrency,
 	textOf,
 	type Needs,
-	typed
+	typed,
+	wrongKinds
 } from './values';
 
 /** Gives what the clock and calendar mean for one run: today, now, and the zone a moment's day is in. */
@@ -37,7 +38,9 @@ export interface Clock {
 type Impl = (args: unknown[], clock: Clock) => unknown;
 
 const wrong = (op: string, needs: Needs, v: unknown) =>
-	new FormulaFault('wrong_kinds', { op, needs, left: kindOf(v) }, v);
+	needs === 'number'
+		? wrongKinds({ op, needs, left: kindOf(v) }, v)
+		: new FormulaFault('wrong_kinds', { op, needs, left: kindOf(v) }, v);
 
 /** Wraps a function of one text: empty in, empty out; anything but text refused. */
 const onText =
@@ -98,11 +101,11 @@ function total(items: unknown[]): unknown {
 	}
 	if (values.every((v) => v instanceof Duration))
 		return new Duration(values.reduce((a, d) => a + d.ms, 0));
-	throw new FormulaFault('wrong_kinds', {
-		op: 'sum',
-		needs: 'number',
-		left: kindOf(values.find((v) => typeof v !== 'number'))
-	});
+	const odd = values.find((v) => typeof v !== 'number');
+	throw wrongKinds(
+		{ op: 'sum', needs: 'number', left: kindOf(odd), inside: 'list' },
+		odd
+	);
 }
 
 function average(items: unknown[]): unknown {

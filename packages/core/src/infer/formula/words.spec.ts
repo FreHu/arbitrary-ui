@@ -56,3 +56,50 @@ describe('faultText', () => {
 		);
 	});
 });
+
+describe('a number that reads two ways', () => {
+	const counts: Row[] = [
+		{ '6 November': '28,893', then: '181,691', lines: ['6,420'], n: 2 },
+		{ '6 November': '188', then: '977', lines: ['1'], n: 3 },
+		{ '6 November': '10,435', then: '663', lines: ['2'], n: 4 }
+	].map((cells, key) => ({ key, cells }));
+	const trial = (formula: string) =>
+		tryFormula(counts, Object.keys(counts[0].cells), formula, () => undefined);
+	const why = (formula: string) => {
+		const [f] = trial(formula).failures;
+		return faultText(new FormulaFault(f.code as never, f.detail));
+	};
+
+	it('names the value, both numbers and what to write', () => {
+		const text = (
+			value: string,
+			whole: string,
+			decimal: string,
+			field: string
+		) =>
+			`${value} could be ${whole} or ${decimal}. Write replace(${field}, ',', '') for ${whole}, or replace(${field}, ',', '.') for ${decimal}`;
+		const november = ['28,893', '28893', '28.893', '`6 November`'] as const;
+		for (const formula of [
+			'n * `6 November`',
+			'`6 November` + n',
+			'`6 November` > n',
+			'-`6 November`',
+			'round(`6 November`)'
+		])
+			expect(why(formula), formula).toBe(text(...november));
+		expect(why('then - `6 November`')).toBe(
+			text('181,691', '181691', '181.691', 'then')
+		);
+	});
+
+	it('names no part to write where a list holds it', () => {
+		expect(why('sum(lines)')).toBe(
+			'6,420 could be 6420 or 6.420. Take the comma out with replace() first'
+		);
+	});
+
+	it('gives every item once written so', () => {
+		const t = trial("replace(then, ',', '') - replace(`6 November`, ',', '')");
+		expect(t.values.map((v) => v.value)).toEqual([152798, 789, -9772]);
+	});
+});

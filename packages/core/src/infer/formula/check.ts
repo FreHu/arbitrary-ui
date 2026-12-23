@@ -16,6 +16,7 @@ import {
 	type Scope,
 	type Shape
 } from './shapes';
+import { readsTwoWays } from './values';
 import {
 	childrenOf,
 	parseFormula,
@@ -259,6 +260,23 @@ class Checker {
 		const l = shapeOf(left, scope);
 		const r = shapeOf(right, scope);
 		if (
+			['+', '-', '*', '/', '%'].includes(op)
+			&& (op !== '+' || l.kind !== r.kind)
+			&& top
+		) {
+			const twoWays =
+				(l.kind === 'text' ? this.#twoWays(left) : undefined)
+				?? (r.kind === 'text' ? this.#twoWays(right) : undefined);
+			if (twoWays) {
+				this.#note({
+					code: 'wrong_kinds',
+					...at(node),
+					detail: { op, left: l.kind, right: r.kind, ...twoWays }
+				});
+				return;
+			}
+		}
+		if (
 			op === '+'
 			&& (l.kind === 'text') !== (r.kind === 'text')
 			&& isScalar(l)
@@ -301,6 +319,16 @@ class Checker {
 		}
 		if (op === 'in' && top && right.type === 'list')
 			for (const item of right.items) this.#caseOnly(left, item);
+	}
+
+	/** Finds a value of a column that could be two numbers, `28,893`, with the column as the formula writes it. */
+	#twoWays(node: Node) {
+		if (node.type !== 'name') return undefined;
+		const values = this.#options.valuesOf?.(node.name);
+		const twoWays = values && [...values.keys()].find(readsTwoWays);
+		return twoWays === undefined
+			? undefined
+			: { twoWays, field: this.#text.slice(node.start, node.end) };
 	}
 
 	/** Wraps a part in a call: `qty` becomes `string(qty)`. */

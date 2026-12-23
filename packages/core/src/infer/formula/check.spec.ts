@@ -129,6 +129,19 @@ describe('checkFormula', () => {
 		});
 	});
 
+	it('notes arithmetic on a number that reads two ways, naming the value and the column', () => {
+		const valuesOf = () =>
+			new Map<unknown, number>([
+				['188', 1],
+				['28,893', 1]
+			]);
+		for (const formula of ['name * 2', 'name + 2', '2 - name'])
+			expect(check(formula, { valuesOf })[0], formula).toMatchObject({
+				code: 'wrong_kinds',
+				detail: { twoWays: '28,893', field: 'name' }
+			});
+	});
+
 	it('notes a text that matches a value only in case, with the value as written as the fix', () => {
 		const valuesOf = (field: string) =>
 			field === 'status'

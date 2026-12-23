@@ -255,6 +255,16 @@ describe('computeColumns', () => {
 		]);
 	});
 
+	it('counts the items whose numbers read two ways together, whatever number each holds', () => {
+		const run = computeColumns(
+			rows({ a: '28,893' }, { a: '188' }, { a: '10,435' }),
+			['a'],
+			{ half: 'a / 2' },
+			none
+		);
+		expect(run.problems).toMatchObject([{ failed: 2, alike: 2 }]);
+	});
+
 	it('reads epoch numbers named as a moment as moments, and fails only the items since() can’t order', () => {
 		const run = computeColumns(
 			rows(

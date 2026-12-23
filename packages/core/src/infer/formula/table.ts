@@ -149,13 +149,15 @@ const sourceZoneColumns = (
 		return options?.sourceZone ? [{ column, options }] : [];
 	});
 
-/** Counts the faults that say the same as `like`: the same code, about the same parts and kinds. */
+/** Counts the faults that say the same as `like`: the same code, about the same parts and kinds, whatever number reads two ways. */
 function countAlike(
 	faults: Iterable<FormulaFault>,
 	like: FormulaFault
 ): number {
 	const said = (f: FormulaFault) =>
-		[f.code, ...Object.entries(f.detail).sort().flat()].join('\u0000');
+		f.detail.twoWays
+			? 'twoWays'
+			: [f.code, ...Object.entries(f.detail).sort().flat()].join('\u0000');
 	const key = said(like);
 	let n = 0;
 	for (const f of faults) if (said(f) === key) n++;

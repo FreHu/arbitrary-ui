@@ -3460,6 +3460,11 @@ formula:
   momentAndDay: "A date with a time can't be compared with a day: wrap it in date()"
   # {op} is an operator: -, *, / or %.
   textArithmetic: "Text can't be used with {op}"
+  # A formula met text that could be two numbers. {value} is it, as written (28,893), {whole} and {decimal} the two
+  # (28893, 28.893). {writeWhole} and {writeDecimal} are formula code: replace(price, ',', '').
+  twoWays: "{value} could be {whole} or {decimal}. Write {writeWhole} for {whole}, or {writeDecimal} for {decimal}"
+  # As twoWays, where the value is inside a list or a long part of the formula. replace() is a function.
+  twoWaysInside: "{value} could be {whole} or {decimal}. Take the comma out with replace() first"
   # {written} is the text in the formula, {value} the value items have, which differs only in case or accents.
   caseOnly: 'No item has “{written}”. {count, plural, one {{n} has} other {{n} have}} “{value}”'
   # {name} is a function.

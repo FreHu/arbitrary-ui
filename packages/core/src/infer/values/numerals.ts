@@ -74,6 +74,14 @@ const allows = (c: Convention, { comma, dot }: Separators) =>
 const CURRENCY = /^(-?)(?!₿)\p{Sc}\s?|\s?(?!₿)\p{Sc}$/u;
 const DOT_TWO_WAYS = /^-?[1-9]\d{0,2}\.\d{3}$/;
 const PERCENT = /\s?%$/;
+const COMMA_TWO_WAYS = /^-?[1-9]\d{0,2},\d{3}$/;
+
+/** Gives both numbers that text such as `28,893` could be; undefined for text that reads one way, or as no number. */
+export const bothReadings = (text: string) =>
+	COMMA_TWO_WAYS.test(text)
+		? { whole: text.replace(',', ''), decimal: text.replace(',', '.') }
+		: undefined;
+
 /** Matches an amount of ten thousand and up with its thousands apart; `€1,479` could be a price per liter. */
 const THOUSANDS = /^-?[1-9]\d{1,2}[.,]\d{3}$/;
 
@@ -81,11 +89,18 @@ const THOUSANDS = /^-?[1-9]\d{1,2}[.,]\d{3}$/;
  * Finds what a comma and a dot are in the numbers of a table, from the columns that read one way:
  * `1,234.50`, `12,5`, `1.234.567`. Whole amounts of money (`€41,850`) count as thousands, as money has no
  * three decimals. The words in `missing` stand for no value. A plain `12.5` says that a comma groups; that a dot groups takes a column showing it.
+ *
+ * Where nothing else says, a column whose every number of a thousand and up has a comma, with smaller
+ * whole numbers beside them, has thousands: a decimal would sooner or later have another number of
+ * digits. One with a comma in every cell could be measured to three decimals (`1,479`), so it counts only
+ * where `people` wrote the table, as in markdown, and it reaches ten thousand.
  */
 export function separatorsIn(
 	columns: Iterable<readonly string[]>,
-	missing: ReadonlySet<string> = new Set()
+	missing: ReadonlySet<string> = new Set(),
+	{ people = false } = {}
 ): Separators {
+	let thousands = false;
 	const seen = { comma: new Set<string>(), dot: new Set<string>() };
 	for (const cells of columns) {
 		let money = true;
@@ -94,14 +109,22 @@ export function separatorsIn(
 		/** Remembers that a dot can only be a decimal by now, or that `1.234` was seen: more of the same says nothing new. */
 		let dotDecimal = false;
 		let dotTwoWays = false;
+		/** Counts the cells such as `6,420` and the whole numbers below a thousand; any other cell ends the count. */
+		let commas = 0;
+		let small = 0;
+		let regular = true;
 		for (const cell of cells) {
 			if (NUMBER.test(cell)) {
 				money = false;
+				if (Math.abs(Number(cell)) < 1000) small++;
+				else regular = false;
 				if (!cell.includes('.') || dotDecimal) continue;
 				const twoWays = DOT_TWO_WAYS.test(cell);
 				if (twoWays && dotTwoWays) continue;
 				dotTwoWays ||= twoWays;
 			} else if (missing.has(cell)) continue;
+			else if (COMMA_TWO_WAYS.test(cell)) commas++;
+			else regular = false;
 			const bare = cell.replace(CURRENCY, '$1');
 			money &&= bare !== cell;
 			const n = asciiDigits(bare.replace(PERCENT, ''));
@@ -111,6 +134,10 @@ export function separatorsIn(
 			amounts.push(n);
 		}
 		if (!fits.length) continue;
+		thousands ||=
+			regular
+			&& commas > 1
+			&& (small > 0 || (people && amounts.some((n) => THOUSANDS.test(n))));
 		for (const [name, char] of [
 			['comma', ','],
 			['dot', '.']
@@ -132,7 +159,8 @@ export function separatorsIn(
 	if (seen.comma.size > 1 || seen.dot.size > 1 || (comma && comma === dot))
 		return {};
 	if (comma) return { comma, dot };
-	return dot ? { comma: dot === 'group' ? 'decimal' : 'group', dot } : {};
+	if (dot) return { comma: dot === 'group' ? 'decimal' : 'group', dot };
+	return thousands ? { comma: 'group' } : {};
 }
 
 /** Tells whether `separators` say that `group` groups digits; more than one dot can still be a phone number's (`777.123.456`). */

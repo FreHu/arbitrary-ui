@@ -1694,7 +1694,8 @@ export function typedRows(
 	const separators = () =>
 		(found ??= separatorsIn(
 			cells.filter((_, i) => !asWritten[i]).map((c) => c.filled),
-			words
+			words,
+			{ people: delimiter === '|' }
 		));
 	const columns = cells.map((c, i) => {
 		const { values, filled } = convert(

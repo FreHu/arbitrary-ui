@@ -793,6 +793,8 @@ export interface MessageArgs {
 	'formula.tooLong': never;
 	'formula.toolbarButton': never;
 	'formula.toolbarTitle': never;
+	'formula.twoWays': { decimal: string | number; value: string | number; whole: string | number; writeDecimal: string | number; writeWhole: string | number };
+	'formula.twoWaysInside': { decimal: string | number; value: string | number; whole: string | number };
 	'formula.unclosedName': never;
 	'formula.unclosedText': never;
 	'formula.unexpected': { found: string | number };

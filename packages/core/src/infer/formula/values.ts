@@ -2,6 +2,7 @@
 // duration and an amount of money. Data writes them as text and objects, so a value is read as one
 // where an operation needs it: `'2026-03-04'` is a day for `-` and `<`, and text for `upper()`.
 import { isPlainObject, NUMERIC_STRING, order } from '../guards';
+import { bothReadings } from '../values/numerals';
 import { stringify } from '../json';
 import { isoMoment } from '../values/dates';
 import { minorDigits, moneyOf } from '../values/money';
@@ -132,6 +133,26 @@ export class FormulaFault extends Error {
 	}
 }
 
+/**
+ * Makes the fault of an operation given kinds it can't use. One about text that could be two numbers holds
+ * it as `twoWays`, with its `side` of an operator, so the message can say what to write.
+ */
+export function wrongKinds(
+	detail: Record<string, string>,
+	left: unknown,
+	right?: unknown
+): FormulaFault {
+	const twoWays = [left, right].find(readsTwoWays);
+	if (twoWays === undefined)
+		return new FormulaFault('wrong_kinds', detail, left);
+	const side = twoWays === left ? 'left' : 'right';
+	return new FormulaFault('wrong_kinds', { ...detail, twoWays, side }, left);
+}
+
+/** Tells whether a value is text that could be two numbers: `28,893`. */
+export const readsTwoWays = (v: unknown): v is string =>
+	typeof v === 'string' && bothReadings(v) !== undefined;
+
 /** Tells whether a value counts as empty: nothing, null, or empty text. */
 export const isBlank = (v: unknown) =>
 	v === null || v === undefined || v === '';
@@ -250,11 +271,7 @@ export function compare(a: unknown, b: unknown, op: string): number {
 	// An amount against a plain number compares the amounts: `price > 5`.
 	if (x instanceof Money && typeof y === 'number') return x.amount - y;
 	if (typeof x === 'number' && y instanceof Money) return x - y.amount;
-	throw new FormulaFault('wrong_kinds', {
-		op,
-		left: kindOf(a),
-		right: kindOf(b)
-	});
+	throw wrongKinds({ op, left: kindOf(a), right: kindOf(b) }, a, b);
 }
 
 /** Checks two amounts are in one currency, else fails naming both. */

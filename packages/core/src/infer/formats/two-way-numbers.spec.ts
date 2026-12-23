@@ -27,6 +27,7 @@ const delimited = (rows: string[][], by: string) =>
 			.value as Record<string, unknown>[]
 	);
 
+/** Holds numbers that say nothing by themselves: a comma in each, none of ten thousand. */
 const visits = ['6,420', '5,180', '4,090', '2,740'];
 /** Puts a column of its own beside `visits`, under a name that says nothing. */
 const beside = (other: string[], name = 'Other', own = visits) => [
@@ -37,9 +38,30 @@ const beside = (other: string[], name = 'Other', own = visits) => [
 describe.each(Object.entries(FORMATS))('%s', (_, read) => {
 	it('keeps what could be thousands or decimals as text', () => {
 		expect(read(beside(['North', 'South']))).toEqual(visits);
+		// One comma could be a measurement among whole numbers.
 		expect(
 			read(beside(['North'], 'Zone', ['12,345', '7', '980', '1']))
 		).toEqual(['12,345', '7', '980', '1']);
+		// A plain number of a thousand and up: no comma marks thousands here.
+		const plain = ['12,345', '6,420', '7', '1500'];
+		expect(read(beside(['North'], 'Zone', plain))).toEqual(plain);
+	});
+
+	it('reads thousands where commas stand in every number of a thousand and up, and in none below', () => {
+		expect(
+			read(beside(['x'], 'Zone', ['28,893', '188', '10,435', '96']))
+		).toEqual([28893, 188, 10435, 96]);
+		expect(read(beside(['x'], 'Zone', ['-6,420', '5,180', '0']))).toEqual([
+			-6420, 5180, 0
+		]);
+		// It settles a column beside it too.
+		expect(read(beside(['28,893', '188']))).toEqual([6420, 5180, 4090, 2740]);
+	});
+
+	it('reads decimals still where another column has a comma decimal', () => {
+		expect(read(beside(['12,5'], 'Rate', ['6,420', '5,180', '7']))).toEqual([
+			6.42, 5.18, 7
+		]);
 	});
 
 	it('reads thousands where another column settles it', () => {
@@ -75,6 +97,13 @@ describe.each(Object.entries(FORMATS))('%s', (_, read) => {
 		expect(read(beside(['12,5'], 'Sum', own))).toEqual([1.234, 5.678]);
 		expect(read(beside(['x'], 'Zone', own))).toEqual([1.234, 5.678]);
 	});
+});
+
+it('a comma in every number is thousands in a markdown table that reaches ten thousand; a semicolon or tab file could be measuring', () => {
+	const own = beside(['x'], 'Zone', ['28,893', '6,420']);
+	expect(FORMATS['a markdown table'](own)).toEqual([28893, 6420]);
+	for (const file of ['a semicolon file', 'a tab file'])
+		expect(FORMATS[file](own), file).toEqual(['28,893', '6,420']);
 });
 
 it('a grid keeps a two-way number as text, and reads it where another cell settles it', () => {

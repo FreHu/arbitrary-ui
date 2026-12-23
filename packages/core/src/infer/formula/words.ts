@@ -7,6 +7,7 @@ import { formatCount } from '../../i18n/intl';
 import type { FormulaNote } from './check';
 import type { FormulaError } from './compile';
 import type { FormulaProblem } from './table';
+import { bothReadings } from '../values/numerals';
 import type { FormulaFault } from './values';
 
 /** Names the message of each mistake that needs no values. */
@@ -66,6 +67,7 @@ export function noteText(n: FormulaNote, locale?: string): string {
 		case 'moment_and_day':
 			return t('formula.momentAndDay');
 		case 'wrong_kinds':
+			if (d.twoWays) return twoWaysText(d.twoWays, d.field);
 			return t('formula.textArithmetic', { op: d.op });
 		case 'case_only': {
 			const count = Number(d.count);
@@ -87,6 +89,21 @@ export function noteText(n: FormulaNote, locale?: string): string {
 		case 'unsafe_pattern':
 			return t('formula.unsafePattern');
 	}
+}
+
+/**
+ * Says that a value could be two numbers, and what to write for each: `field` is the part of the formula
+ * that gave it. One cut short, or a list whose items hold it, can't be written out.
+ */
+function twoWaysText(value: string, field?: string): string {
+	const both = { value, ...bothReadings(value)! };
+	if (!field || field.includes('…') || field.includes('['))
+		return t('formula.twoWaysInside', both);
+	return t('formula.twoWays', {
+		...both,
+		writeWhole: `replace(${field}, ',', '')`,
+		writeDecimal: `replace(${field}, ',', '.')`
+	});
 }
 
 /** Says why a formula failed for an item. */
@@ -118,6 +135,11 @@ export function faultText(f: FormulaFault): string {
 			return t('formula.momentAndDay');
 		case 'wrong_kinds':
 		case 'bad_date': {
+			if (d.twoWays) {
+				const part =
+					d.side === 'right' ? d.rightField : (d.leftField ?? d.field);
+				return twoWaysText(d.twoWays, d.inside ? undefined : part);
+			}
 			if (d.right) {
 				const kinds = {
 					op: d.op ?? '',

@@ -34,6 +34,8 @@ import {
 	DAY_MS,
 	Duration,
 	FormulaFault,
+	readsTwoWays,
+	wrongKinds,
 	isBlank,
 	kindOf,
 	Moment,
@@ -645,11 +647,7 @@ function negate(v: unknown): unknown {
 	if (typeof t === 'number') return -t;
 	if (t instanceof Duration) return new Duration(-t.ms);
 	if (t instanceof Money) return new Money(-t.amount, t.currency);
-	throw new FormulaFault('wrong_kinds', {
-		op: '-',
-		needs: 'number',
-		left: kindOf(v)
-	});
+	throw wrongKinds({ op: '-', needs: 'number', left: kindOf(v) }, v);
 }
 
 /** Works out `+ - * / %` on two values, by what they hold: numbers, money, dates and durations, text joined. */
@@ -659,7 +657,7 @@ function arithmetic(op: BinaryOp, a: unknown, b: unknown): unknown {
 	if (isBlank(a) || isBlank(b)) return null;
 	if (op === '+' && (typeof a === 'string') !== (typeof b === 'string')) {
 		const text = typeof a === 'string' ? a : (b as string);
-		if (typed(text) === text)
+		if (typed(text) === text && !readsTwoWays(text))
 			throw new FormulaFault('join_text', {
 				found: kindOf(typeof a === 'string' ? b : a)
 			});
@@ -669,11 +667,7 @@ function arithmetic(op: BinaryOp, a: unknown, b: unknown): unknown {
 	if (typeof x === 'number' && typeof y === 'number') return numbers(op, x, y);
 	const result = withUnits(op, x, y);
 	if (result !== undefined) return result;
-	throw new FormulaFault('wrong_kinds', {
-		op,
-		left: kindOf(a),
-		right: kindOf(b)
-	});
+	throw wrongKinds({ op, left: kindOf(a), right: kindOf(b) }, a, b);
 }
 
 function numbers(op: BinaryOp, x: number, y: number): number {
