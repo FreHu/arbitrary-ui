@@ -201,7 +201,7 @@ dsh plugin --profile <profile> add ./arbitrary-ui-release/dsh-arbitrary-ui-<vers
 
 ## Exported pages
 
-`npm run build:export` builds the renderer that an exported page carries, into `apps/web/static/export/`. `npm run dev` and `npm run build` run it first. `npm run dev:export` rebuilds it on change.
+`npm run build:export` builds the renderer that an exported page carries, into `apps/web/static/export/`. `npm run dev` and `npm run build` run it first. `npm run dev:export` rebuilds it on change. The VS Code extension carries a copy without the text fonts, which its build writes (`scripts/copy-renderer.ts`).
 
 - **A page that throws an error naming a left-out module** reached something the renderer leaves out, such as the editing field. Take the module off the list in `vite.export.config.ts`.
 - **`npm run check:export`** opens an exported page with the network off, and fails unless it shows and sorts what the app does.

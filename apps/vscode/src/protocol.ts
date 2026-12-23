@@ -6,6 +6,7 @@ import type { Renamed } from '@arbitrary-ui/core/infer/aui-rename';
 import type { FileProblem } from '@arbitrary-ui/core/input/sidecar-options';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import type { LinePlace } from '@arbitrary-ui/core/infer/text-shift';
+import type { Saved } from '@arbitrary-ui/viewer/render/download';
 import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 
 /**
@@ -90,8 +91,13 @@ export interface FilesMessage {
 	 * beside them, each with its path in the workspace folder where it has one.
 	 */
 	files: (TogetherFile & {
-		/** Marks one read from its bytes (a workbook, an image): it has no text to select in. */
+		/**
+		 * Marks one read from its bytes (a workbook, an image): it has no text to select in. Unset for an aui
+		 * file, and for one whose text is an editor's.
+		 */
 		fromBytes?: boolean;
+		/** Says when a compared file last changed, in ms, as it was read: read again, it gives the same document. */
+		modified?: number;
 	})[];
 	/** Keeps the files in the order sent instead of by name: a diff's old side, then its new one. */
 	inOrder?: boolean;
@@ -160,6 +166,23 @@ export interface TextWrittenMessage {
 	problem?: string;
 }
 
+/**
+ * Carries, host → webview, the script and styles an exported page holds (`readRuntime`), UTF-8, answered by
+ * `id`; `problem` where they couldn't be read.
+ */
+export interface RuntimeMessage {
+	type: 'runtime';
+	id: number;
+	code: Record<'js' | 'css', Uint8Array<ArrayBuffer>> | { problem: string };
+}
+
+/** Carries, host → webview, what became of a file the webview handed over (`saveFile`), answered by `id`. */
+export interface FileSavedMessage {
+	type: 'fileSaved';
+	id: number;
+	saved: Saved;
+}
+
 /** Carries, host → webview, whether the reader let the media the webview asked about load (`askWebMedia`). */
 export interface WebMediaAnswerMessage {
 	type: 'webMediaAnswer';
@@ -170,6 +193,8 @@ export interface WebMediaAnswerMessage {
 export type ToWebview =
 	| WebMediaAnswerMessage
 	| TextWrittenMessage
+	| FileSavedMessage
+	| RuntimeMessage
 	| DocMessage
 	| FilesMessage
 	| CursorMessage
@@ -255,9 +280,25 @@ export type ToHost =
 	| { type: 'readBeside'; id: number; path: string }
 	/**
 	 * The files at and below the shown file's folder the viewer reads, for `/embed` to offer: the
-	 * host lists them (core's filesBelow) and answers by `id` (`filesBeside`).
+	 * host lists them (core's filesBelow) and answers by `id` (`filesBeside`). `every`: whatever reads
+	 * them, for an export to carry those the data names.
 	 */
-	| { type: 'listBeside'; id: number }
+	| { type: 'listBeside'; id: number; every?: boolean }
+	/**
+	 * The code an exported page holds: the webview's policy fetches nothing, so the host reads it from the
+	 * extension's own files and answers by `id` (`runtime`).
+	 */
+	| { type: 'readRuntime'; id: number }
+	/**
+	 * A file the reader downloads from the preview (a chart's image, a table's CSV): the host asks where in
+	 * VS Code's save dialog, `name` filled in beside the data, and answers by `id` (`fileSaved`).
+	 */
+	| {
+			type: 'saveFile';
+			id: number;
+			name: string;
+			bytes: Uint8Array<ArrayBuffer>;
+	  }
 	/**
 	 * A link in the shown file to a path, as written (`setup.md#install`): the host opens what it
 	 * names and answers by `id` (`linkOpened`). `create`: the reader asked to make the missing file.

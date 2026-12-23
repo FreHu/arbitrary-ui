@@ -95,11 +95,11 @@ An aui file may come with a file someone sent, so its formulas are treated as un
 
 ### Exported pages
 
-**Export**, and the [command line](cli.md), write one `.html` file with the data and the code inside. It fetches nothing to open: [`check-export.ts`](../scripts/check-export.ts) opens one with the network cut off, before each release.
+**Export**, in the web app and in VS Code, and the [command line](cli.md) write one `.html` file with the data and the code inside. It fetches nothing to open: [`check-export.ts`](../scripts/check-export.ts) opens one with the network cut off, before each release.
 
 What the file holds matters when you send it:
 
-- **Masked values are not in it**, nor in the files that go with it. Masks are applied before anything is written (`page.spec.ts`, [`masked-file.ts`](../packages/core/src/input/masked-file.ts), `masked-exports.spec.ts`).
+- **Masked values are not in it**, nor in the files that go with it. Masks are applied before anything is written (`page.spec.ts`, [`masked-file.ts`](../packages/core/src/input/masked-file.ts), `masked-exports.spec.ts` in each host).
 - **With `select`, only what the query finds is in it.**
 - **Nothing is exported while an aui file doesn't read**, the data's own or a folder's `aui.json`: its masks aren't known.
 - **A hidden field is still in it.** Hiding only stops showing it.
@@ -151,7 +151,7 @@ It starts when you open a preview, or when a CSV or TSV file opens, to color its
 - **The data the preview shows.**
 - **The files that describe it**: its aui file, the folder's `aui.json`, CSS, schema, and a song's lyrics.
 - **Files the data names by a path**, when the preview shows them. A path out of the workspace folder is refused ([`folder-path.ts`](../packages/core/src/input/folder-path.ts), `folder-path.spec.ts`). Outside a workspace, the file's own folder is the limit.
-- **The names of files below the file's folder**, when you insert a file while editing markdown ([`files-below.ts`](../packages/core/src/input/files-below.ts)).
+- **The names of files below the file's folder**, when you insert a file while editing markdown, or export ([`files-below.ts`](../packages/core/src/input/files-below.ts)).
 
 ### Writes
 
@@ -159,6 +159,7 @@ It starts when you open a preview, or when a CSV or TSV file opens, to color its
 - **The aui file beside the data**, on **Save view**, on every change of the view once you turn on **Always save**, and when you rename a column.
 - **An aui file you pick**, for the rules of a comparison.
 - **A JSON Schema beside the data**, on **Make JSON Schema from the Data**. It asks before it replaces one.
+- **A file you save from the preview**, such as an exported page, a chart's image or a table's CSV: only where you say in VS Code's save dialog.
 - **A new, empty file**, on **Create it** under a link to a missing file.
 - **Your user settings**, when you answer **Always**: `workbench.editorAssociations` and `workbench.diffEditorAssociations` for a kind of file, `arbitraryUi.webMediaSites` for a site, and `arbitraryUi.saveViewAutomatically` for **Always save**.
 - **VS Code's own storage for extensions**: display settings, which questions you answered, and which aui file keeps a comparison's rules. Settings Sync carries the display settings. Nothing from the data goes there.
@@ -167,7 +168,7 @@ By default it changes two things in VS Code: a diff of two images opens in it (`
 
 ### The preview
 
-The preview has a CSP of its own ([`csp.ts`](../apps/vscode/src/csp.ts)): `default-src 'none'`, scripts only from the extension, and no `connect-src`, so it can't fetch. Images and media may come from `https:`, under [the rule above](#why-media-may-come-from-https). [`csp.spec.ts`](../apps/vscode/src/csp.spec.ts) holds this.
+The preview has a CSP of its own ([`csp.ts`](../apps/vscode/src/csp.ts)): `default-src 'none'`, scripts only from the extension, and no `connect-src`, so it can't fetch. The code an exported page carries ships with the extension, which hands it over. Images and media may come from `https:`, under [the rule above](#why-media-may-come-from-https). [`csp.spec.ts`](../apps/vscode/src/csp.spec.ts) holds this.
 
 ### Untrusted workspaces
 

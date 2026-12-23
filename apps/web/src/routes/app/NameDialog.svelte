@@ -3,7 +3,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 	import { nameAsked, type NameQuestion } from './ask.svelte';
-	import QuestionDialog from './QuestionDialog.svelte';
+	import QuestionDialog from '@arbitrary-ui/viewer/render/QuestionDialog.svelte';
 
 	const uid = $props.id();
 	let problem = $state<string>();

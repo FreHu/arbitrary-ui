@@ -22,6 +22,8 @@ import type { OpenLink } from './render/links';
 import type { DocumentView } from './render/views';
 import type { ViewStatus } from './document/view-status.svelte';
 import type { BrandWarning } from './brand-license';
+import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
+import type { ComparedFiles } from './export/export-document';
 
 /** Describes how to show a document, whatever its text. */
 export interface ViewerSettings {
@@ -110,6 +112,21 @@ export interface TextChange {
 	row?: TextRange;
 }
 
+/**
+ * Holds what an export takes of the files a document was read from, beyond how it shows: their text as
+ * written, which says whether every mask is known.
+ */
+export interface DocumentFiles {
+	/** Holds the text of the document's own aui file, empty where there is none. */
+	auiText: string;
+	/** Names that file, where it isn't the one named after the data. */
+	auiName?: string;
+	folderAui?: readonly FolderAui[];
+	/** Titles the document where no file names it: several compared, `a + b`. */
+	title?: string;
+	comparison?: ComparedFiles;
+}
+
 /** Describes what a viewer shows: the text as opened, and how to show it. */
 export interface ViewerDoc extends ViewerSettings {
 	text: string;
@@ -125,6 +142,10 @@ export interface ViewerDoc extends ViewerSettings {
 	value?: unknown;
 	/** Says `value` holds only the first items of its file (a big Parquet file), for a strip that says so. */
 	part?: DocumentPart;
+	/** Holds the file's own bytes, where `value` was read from them, for an export to hand over. */
+	original?: Uint8Array;
+	/** Holds what an export takes of the files the document was read from; unset, the toolbar's Export is off. */
+	files?: DocumentFiles;
 	/** Reads the whole file and shows it, for a host that can: the strip then offers Read all. */
 	readWhole?: () => void;
 	/** Holds the file's name, when there is one: a `.md` file reads as markdown, and only by its name. */

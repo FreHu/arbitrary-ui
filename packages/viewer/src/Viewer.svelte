@@ -14,6 +14,7 @@
 	import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 	import { DocumentReader, spellingsOf } from './document/read';
 	import { ViewEdits, type SaveView } from './document/view-edits.svelte';
+	import { documentToExport } from './document/to-export';
 	import { cellChoices, readingOptions } from './document/cell-choices';
 	import { fillViewStatus } from './document/view-status.svelte';
 	import { ValueEdits } from './document/value-edits.svelte';
@@ -199,6 +200,22 @@
 			});
 	});
 
+	/** Holds which masks hide nothing, as the preview says them. */
+	let maskNotes = $state.raw<readonly string[]>([]);
+	// Its Export button takes the document as it shows.
+	$effect(() => {
+		const { viewStatus } = host;
+		if (!viewStatus) return;
+		viewStatus.toExport = documentToExport({
+			doc,
+			read,
+			settings,
+			edits: edits.edits,
+			maskNotes
+		});
+		return () => (viewStatus.toExport = undefined);
+	});
+
 	/** Holds the place the keyboard was in when `?` opened the list of keys; unset while it's closed. */
 	let keysHere = $state<string>();
 	/**
@@ -275,6 +292,7 @@
 		{cells}
 		openLink={host.openLink}
 		maskWarning={host.maskWarning}
+		onmasknotes={(notes) => (maskNotes = notes)}
 		{atHeading}
 		ongo={revealPath}
 		view={doc.view}

@@ -68,6 +68,7 @@
 		choices,
 		cells,
 		maskWarning,
+		onmasknotes,
 		openLink,
 		atHeading,
 		ongo,
@@ -133,6 +134,8 @@
 		cells?: CellChoices;
 		/** Hears of the masks that hide nothing (see ViewerHost.maskWarning). */
 		maskWarning?: ViewerHost['maskWarning'];
+		/** Takes the notes on masks that hide nothing, for an export to say them too (see Preview). */
+		onmasknotes?: (notes: readonly string[]) => void;
 		/** Classes the preview's root, and the box the outline and structure fill. */
 		class?: string;
 	} = $props();
@@ -219,6 +222,7 @@
 		{choices}
 		{cells}
 		{maskWarning}
+		{onmasknotes}
 		{openLink}
 		{atHeading}
 		class={cls}

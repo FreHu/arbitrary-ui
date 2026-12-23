@@ -1,5 +1,6 @@
 <!-- Export button and format menu. -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import IconDownload from '~icons/lucide/download';
 	import {
 		EXPORT_AS,
@@ -8,7 +9,8 @@
 		type ExportAs
 	} from '../export/export-as.ts';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { load, oneOf, save } from '@arbitrary-ui/core/input/storage';
+	import * as storage from '@arbitrary-ui/core/input/storage';
+	import type { SettingsStore } from '../settings.svelte.ts';
 	import { tooltip } from './tooltip.svelte.ts';
 	import ExportChoices from './ExportChoices.svelte';
 
@@ -16,8 +18,20 @@
 		can,
 		hints = {},
 		disabled,
+		offers = EXPORT_AS,
+		store = storage,
+		compact = false,
+		class: buttonClass = 'form-control header-button',
 		onexport
 	}: {
+		/** Lists the ways this host offers, as the menu orders them. */
+		offers?: readonly ExportAs[];
+		/** Remembers the choice made last: the page's storage, unless the host keeps it. */
+		store?: SettingsStore;
+		/** Shows the button as its icon alone, at any width. */
+		compact?: boolean;
+		/** Sets the buttons' classes, to match the host's other buttons. */
+		class?: string;
 		/** Says whether this document can be exported so: the ways every document can aren't named. */
 		can: Record<'files' | 'fields' | 'schema', boolean>;
 		/** Holds what to say under a choice for this document: why it is off, what it writes instead. */
@@ -28,8 +42,10 @@
 
 	const KEY = 'arbitrary-ui:export-as';
 	/** Holds what Export does: the choice made last time. */
-	let picked = $state<ExportAs>(oneOf<ExportAs>(load(KEY), EXPORT_AS, 'page'));
-	$effect(() => save(KEY, picked));
+	let picked = $state<ExportAs>(
+		untrack(() => storage.oneOf<ExportAs>(store.load(KEY), offers, 'page'))
+	);
+	$effect(() => store.save(KEY, picked));
 
 	const allowed = $derived(exportAllowed(can));
 	const next = $derived(exportNext(picked, allowed));
@@ -73,12 +89,13 @@
 	}
 </script>
 
-<div class="export">
+<div class={['export', { compact }]}>
 	<button
 		id="export"
+		aria-label={choices[next].button}
 		onclick={() => exportAs(next)}
 		{disabled}
-		class="form-control header-button export-now"
+		class="{buttonClass} export-now"
 		{@attach tooltip(() => choices[next].title)}
 	>
 		<IconDownload
@@ -90,7 +107,7 @@
 		</span>
 	</button>
 	<ExportChoices
-		choices={EXPORT_AS.map((as) => ({
+		choices={offers.map((as) => ({
 			id: as,
 			label: choices[as].label,
 			hint: choices[as].hint,
@@ -101,7 +118,7 @@
 		label={t('app.exportChoices')}
 		id="export-as"
 		{disabled}
-		class="form-control header-button export-more"
+		class="{buttonClass} export-more"
 	/>
 </div>
 
@@ -120,15 +137,10 @@
 		}
 		.export-label {
 			@media (width < 48rem) {
-				position: absolute;
-				width: 1px;
-				height: 1px;
-				padding: 0;
-				margin: -1px;
-				overflow: hidden;
-				clip-path: inset(50%);
-				white-space: nowrap;
-				border-width: 0;
+				display: none;
+			}
+			.compact & {
+				display: none;
 			}
 		}
 		.export :global(.export-more) {

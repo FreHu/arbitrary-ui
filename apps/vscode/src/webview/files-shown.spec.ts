@@ -3,6 +3,10 @@ import '../install-core';
 import type { FilesMessage } from '../protocol';
 import { filesShown } from './files-shown';
 
+/** Shows files compared; none is read again here. */
+const shownOf = (m: FilesMessage) =>
+	filesShown(m, () => Promise.reject(new Error('Not read here')));
+
 const filesMessage = (m: Partial<FilesMessage>): FilesMessage => ({
 	type: 'files',
 	files: [
@@ -18,7 +22,7 @@ const filesMessage = (m: Partial<FilesMessage>): FilesMessage => ({
 
 describe('filesShown', () => {
 	it('shows the files compared, and tells the host what was left out and what is wrong', () => {
-		const s = filesShown(
+		const s = shownOf(
 			filesMessage({
 				files: [
 					...filesMessage({}).files,
@@ -38,7 +42,7 @@ describe('filesShown', () => {
 	});
 
 	it('names one data file sent with its aui file, so its name says how to read it', () => {
-		const s = filesShown(
+		const s = shownOf(
 			filesMessage({
 				files: [
 					{ name: 'notes.md', text: '# Notes' },
@@ -48,7 +52,7 @@ describe('filesShown', () => {
 		);
 		expect(s.doc.name).toBe('notes.md');
 		expect(
-			filesShown(
+			shownOf(
 				filesMessage({
 					files: ['a.csv', 'b.csv'].map((name) => ({
 						name,
@@ -57,26 +61,24 @@ describe('filesShown', () => {
 				})
 			).doc.fileOptions
 		).toMatchObject({ '$[].n': { sourceDecimals: 2 } });
-		expect(filesShown(filesMessage({})).doc.name).toBeUndefined();
+		expect(shownOf(filesMessage({})).doc.name).toBeUndefined();
 	});
 
 	it('reveals an Alt+click in a file read from its bytes, whatever its name', () => {
 		const [a, b] = filesMessage({}).files;
-		const s = filesShown(
-			filesMessage({ files: [a, { ...b, fromBytes: true }] })
-		);
+		const s = shownOf(filesMessage({ files: [a, { ...b, fromBytes: true }] }));
 		expect(s.sourceOf(undefined, ['b', 'id'])).toEqual({ reveal: ['b', 'id'] });
 	});
 
 	it('selects an Alt+click in the file the value came from, by its place among the files sent', () => {
-		const s = filesShown(filesMessage({}));
+		const s = shownOf(filesMessage({}));
 		expect(s.sourceOf(undefined, ['b', 'id'])).toMatchObject({
 			file: 1
 		});
 	});
 
 	it('tells files of one name apart by their folders’ languages, whatever number the host gave them', () => {
-		const s = filesShown(
+		const s = shownOf(
 			filesMessage({
 				files: [
 					{ name: 'app (1).json', path: 'en/app.json', text: '{"hi": "Hi"}' },

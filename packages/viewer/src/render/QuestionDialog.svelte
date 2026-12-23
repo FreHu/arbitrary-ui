@@ -2,6 +2,7 @@
      the question holds a field. Closed, it gives the focus back to what had it. -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { activeElement } from './active-element';
 
 	let {
 		title,
@@ -26,11 +27,11 @@
 
 	/** Puts the dialog in the top layer, above everything, until it goes. */
 	function modal(node: HTMLDialogElement) {
-		const before = document.activeElement;
+		const before = activeElement();
 		node.showModal();
 		return () => {
 			// Taken off the page rather than closed, a dialog leaves the focus nowhere.
-			if (before instanceof HTMLElement && before.isConnected) before.focus();
+			if (before?.isConnected) before.focus();
 		};
 	}
 </script>

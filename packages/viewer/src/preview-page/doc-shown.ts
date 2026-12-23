@@ -88,7 +88,11 @@ export function besideShown(
 			auiInvalid: !!readAui(beside.auiText ?? '').invalid,
 			schema: beside.schema,
 			schemaFiles: beside.schemaFiles,
-			css: beside.css ?? ''
+			css: beside.css ?? '',
+			files: {
+				auiText: beside.auiText ?? '',
+				...(beside.folderAui && { folderAui: beside.folderAui })
+			}
 		},
 		problems,
 		sources
@@ -112,6 +116,7 @@ async function openedOf(
 ) {
 	const asText = (text: string) => ({
 		text,
+		original: undefined,
 		value: undefined,
 		fileOptions: undefined,
 		part: undefined
@@ -126,6 +131,7 @@ async function openedOf(
 	if (!read.value) return asText(read.decoded.text);
 	return {
 		text: '',
+		original: text,
 		value: read.value,
 		fileOptions: read.auiOptions,
 		part: read.part

@@ -393,6 +393,9 @@ app:
   exportPartNow: 'Export these'
   # Said instead of exporting while an aui file of the document doesn't read. {file} is its name.
   exportAuiInvalid: "{file} doesn't read, so its masks aren't known. Fix it, then export."
+  # Said instead of zipping compared files, as the reason after "Couldn't do that: " (common.failed), without a
+  # final period. {file} is the name of the one that changed or is gone.
+  exportFileChanged: '{file} changed or is gone since the files were compared. Compare them again, then export'
   # Label above the dropdown in the display settings that picks one theme (a visual style: Slate, Paper, Nord…).
   theme: 'Theme'
   # Shown after a theme's name in the theme dropdown ("Slate · AA contrast"): its text and the marks

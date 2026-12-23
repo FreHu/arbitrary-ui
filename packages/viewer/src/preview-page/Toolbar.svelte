@@ -13,6 +13,8 @@
 	import { inBackground } from '../render/in-background';
 	import type { ViewerDoc } from '../types';
 	import IconSearch from '~icons/lucide/search';
+	import ExportTool from './ExportTool.svelte';
+	import type { ToolbarExports } from './toolbar';
 	import WhatsNewField from '../changelog/WhatsNewField.svelte';
 	import type { WhatsNew } from '../changelog/whats-new.svelte.ts';
 
@@ -31,8 +33,11 @@
 		onlog,
 		status,
 		whatsNew,
-		savesView = false
+		savesView = false,
+		exports
 	}: {
+		/** Offers Export, with what it takes from the host. */
+		exports?: ToolbarExports;
 		/** Offers **Save view changes automatically**, and hands it to the viewer. */
 		savesView?: boolean;
 		/** Offers What's new's setting among the display settings, where the host has no settings page of its own (Orca). */
@@ -144,6 +149,15 @@
 		<ViewMenu
 			{status}
 			locale={settings.formatOrBrowser.locale}
+			class="form-control tool-icon-button top-button"
+		/>
+	{/if}
+	{#if exports}
+		<ExportTool
+			{status}
+			{exports}
+			{kept}
+			compact={markdown}
 			class="form-control tool-icon-button top-button"
 		/>
 	{/if}

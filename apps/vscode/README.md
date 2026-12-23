@@ -8,7 +8,7 @@ A CSV export open as a table beside its text, with its changes since the last co
 
 ![orders.csv as a table top left and as text top right; below, Source Control's diff as one table of the changed orders, old values struck through. A total edited and saved in the text shows up in the table and as changed in the comparison at once](media/edit-beside-diff.gif)
 
-[See a file as a page](#see-a-file-as-a-page) · [Text and page in step](#the-text-and-the-page-follow-each-other) · [Compare versions and files](#compare-versions-and-files) · [Edit values](#edit-values-in-place) · [Keep the view](#keep-the-view-you-made) · [Files beside the data](#files-beside-the-data) · [Settings](#settings) · [License](#license)
+[See a file as a page](#see-a-file-as-a-page) · [Text and page in step](#the-text-and-the-page-follow-each-other) · [Compare versions and files](#compare-versions-and-files) · [Edit values](#edit-values-in-place) · [Keep the view](#keep-the-view-you-made) · [Export](#export-a-page) · [Files beside the data](#files-beside-the-data) · [Settings](#settings) · [License](#license)
 
 What you can do in the preview itself, such as search, filters, totals and formulas, is in [the viewer's guide](https://github.com/FreHu/arbitrary-ui/blob/main/docs/viewer.md). To see it on data, run **Browse the Arbitrary UI Examples** from the Command Palette.
 
@@ -71,6 +71,20 @@ In a file that isn't UTF-8, the preview refuses a character the encoding lacks, 
 
 ![The Formulas button opens a row under the column names: "Per item = amount / items" is typed with the fields suggested, and the new column shows each order's amount per item in its own currency](media/formulas.gif)
 
+## Export a page
+
+**Export**, the download icon at the top of the preview, saves what you see as one HTML page, unsaved text included. Whoever you send it to can open it offline in any browser, and still sort, filter and chart. VS Code's save dialog opens beside the data, and the message after it has **Open in Browser**. For a PDF, print the page from there.
+
+The arrow beside it has two more:
+
+- **The data with the added columns**: a copy with your formula columns written in as fields.
+- **Data and settings, zipped**: the data, the files that customize it and the files it names, to open whole elsewhere.
+
+A chart's image or a table's CSV saves through the same dialog.
+
+> [!WARNING]
+> A page or a zip also carries the files your document names: embeds, images, and data files it links to. Masked values stay out of them, but hidden fields don't. Check those files before you send it ([what a page holds](https://github.com/FreHu/arbitrary-ui/blob/main/docs/security.md#exported-pages)).
+
 ## Files beside the data
 
 For `orders.json`, the preview also reads these files from its folder:
@@ -102,4 +116,4 @@ The extension is free for everyone, companies included, for any purpose.
 
 The code is under the [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0), with an added permission for the official builds. A company building on Arbitrary UI needs a license: see [ui.arbitrary.one/business](https://ui.arbitrary.one/business).
 
-The extension's files hold the license (`build/LICENSE.md`) and the open-source components it ships (`build/THIRD-PARTY-NOTICES.txt` and `build/webview/THIRD-PARTY-NOTICES.txt`). What it reads and writes is in [the security doc](https://github.com/FreHu/arbitrary-ui/blob/main/docs/security.md#the-vs-code-extension).
+The extension's files hold the license (`build/LICENSE.md`) and the open-source components it ships (`THIRD-PARTY-NOTICES.txt` in `build/`, `build/webview/` and `build/export/`). What it reads and writes is in [the security doc](https://github.com/FreHu/arbitrary-ui/blob/main/docs/security.md#the-vs-code-extension).

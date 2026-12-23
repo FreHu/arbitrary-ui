@@ -2,7 +2,7 @@
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { asked } from './ask.svelte';
-	import QuestionDialog from './QuestionDialog.svelte';
+	import QuestionDialog from '@arbitrary-ui/viewer/render/QuestionDialog.svelte';
 </script>
 
 {#if asked.current}

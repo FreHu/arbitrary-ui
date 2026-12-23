@@ -74,6 +74,7 @@ export interface MessageArgs {
 	'app.exportFieldsEdited': never;
 	'app.exportFieldsNotWritten': never;
 	'app.exportFieldsText': never;
+	'app.exportFileChanged': { file: string | number };
 	'app.exportFiles': never;
 	'app.exportPage': never;
 	'app.exportPageTitle': never;

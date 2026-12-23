@@ -1,8 +1,10 @@
-// Holds what a host's View button shows about the document's view: whether the reader changed it
+// Holds what a host's buttons above the document show and take: for Export, the document as it shows, and
+// for the View button, what there is to say about the document's view: whether the reader changed it
 // and hasn't saved it yet, where it saves, and the aui files its options come from. The viewer
 // fills it; a host with a line of its own above the viewer (VS Code's toolbar) draws the button
 // from it, where the viewer would otherwise show strips above the document.
 import type { AuiFileUsed } from '@arbitrary-ui/core/input/sidecar-options';
+import type { DocumentToExport } from '../export/export-document';
 import type { SaveView, ViewEdits } from './view-edits.svelte';
 
 export class ViewStatus {
@@ -24,6 +26,8 @@ export class ViewStatus {
 	editHeading = $state<() => void>();
 	/** Opens one of `auiFiles`; unset, they're only named. */
 	openAui = $state<(file: AuiFileUsed) => void>();
+	/** Holds the document as it shows now, for Export; unset while nothing shows. */
+	toExport = $state.raw<DocumentToExport>();
 }
 
 /**

@@ -9,6 +9,7 @@ The VS Code extension shows a preview beside the file you edit. It works in Curs
 - **Compare versions in Source Control**, several files, or the files of a folder.
 - **Edit values in place**: a table's cells, an object's fields and markdown's text change in the file's text. The preview beside the text saves each change at once.
 - **Save view** writes the aui file beside the file, and the aui file gets autocompletion from its schema.
+- **Export** saves the preview as one page that opens offline, beside your file or where you say.
 
 ## Getting it
 

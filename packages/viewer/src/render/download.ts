@@ -41,10 +41,13 @@ export const canSave = () => saver !== undefined;
 /** Matches the characters a file name can't hold on Windows, macOS or Linux. */
 const UNSAFE_NAME = /[\\/:*?"<>|]+/g;
 
+/** Makes a file name of a title, the characters none can hold replaced. */
+export const fileNameOf = (title: string) => title.replace(UNSAFE_NAME, '_');
+
 /** Saves `data` as a file named `name`, unsafe characters replaced, and says what became of it. */
 export const saveFile = (name: string, data: Blob): Promise<Saved> =>
 	saver
-		? saver(name.replace(UNSAFE_NAME, '_'), data)
+		? saver(fileNameOf(name), data)
 		: Promise.reject(new Error("This page can't save files"));
 
 /** Saves text or bytes as a file (saveFile), for a button nobody waits on. */

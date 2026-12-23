@@ -68,6 +68,7 @@ import { exists, fileName } from './files';
 import { holdsIn } from './encodings';
 import { pickRulesFile, rememberRules, rememberedRules } from './rules-file';
 import { ruleEdits } from '@arbitrary-ui/core/input/rules-files';
+import { offerSaved, saveFile } from './save-file';
 import { writeDataSchema } from './schema-command';
 import { colorColumns } from './column-colors';
 import { log, startLog } from './log';
@@ -840,7 +841,11 @@ abstract class Panel {
 				inBackground(select(uri, m.start, m.end));
 		} else if (m.type === 'readBeside')
 			inBackground(this.readBeside(m.id, m.path));
-		else if (m.type === 'listBeside') inBackground(this.listBeside(m.id));
+		else if (m.type === 'listBeside')
+			inBackground(this.listBeside(m.id, m.every));
+		else if (m.type === 'readRuntime') inBackground(this.readRuntime(m.id));
+		else if (m.type === 'saveFile')
+			inBackground(this.saveFile(m.id, m.name, m.bytes));
 		else if (m.type === 'askWebMedia')
 			inBackground(
 				askWebMedia(
@@ -940,18 +945,59 @@ abstract class Panel {
 		};
 	}
 
+	/** Gives the folder a file saved from the preview starts in; none for a new file, in no folder yet. */
+	protected saveFolder(): vscode.Uri | undefined {
+		return this.folder();
+	}
+
+	/** Saves a file the preview hands over where the reader says, and answers what became of it. */
+	private async saveFile(id: number, name: string, bytes: Uint8Array) {
+		// Answered even where it fails, or the preview would wait for it for ever.
+		const { saved, uri } = await saveFile(name, bytes, this.saveFolder()).catch(
+			(e: unknown) => {
+				this.post({ type: 'fileSaved', id, saved: 'failed' });
+				throw e;
+			}
+		);
+		this.post({ type: 'fileSaved', id, saved });
+		if (uri) await offerSaved(uri);
+	}
+
 	/** Lists the shown files the data may name by their names alone (a compared image's own document); none by default. */
 	protected namedFiles(): { name: string; uri: vscode.Uri }[] {
 		return [];
 	}
 
-	/** Lists the files at and below the shown file's folder the viewer reads (core's filesBelow): none outside a folder. */
-	private async listBeside(id: number) {
+	/**
+	 * Lists the files at and below the shown file's folder the viewer reads, or `every` one
+	 * (core's filesBelow): none outside a folder.
+	 */
+	private async listBeside(id: number, every = false) {
 		const at = this.within();
 		const files = at
-			? await filesBelow(at.fileDir, namesIn(at.root)).catch(() => [])
+			? await filesBelow(
+					at.fileDir,
+					namesIn(at.root),
+					every ? { every, max: 5000 } : {}
+				).catch(() => [])
 			: [];
 		this.post({ type: 'filesBeside', id, files });
+	}
+
+	/** Reads the code an exported page holds, which the build puts in `build/export` (scripts/copy-renderer.ts). */
+	private async readRuntime(id: number) {
+		const read = (file: string) =>
+			readBytes(
+				vscode.Uri.joinPath(this.context.extensionUri, 'build', 'export', file)
+			);
+		const code = await Promise.all([
+			read('runtime.js'),
+			read('runtime.css')
+		]).then(
+			([js, css]) => ({ js, css }),
+			(e: unknown) => ({ problem: messageOf(e) })
+		);
+		this.post({ type: 'runtime', id, code });
 	}
 
 	/** Reads a file by the data's path to it (folderPath): a shown file it names, else one within `within()`. */
@@ -1374,6 +1420,10 @@ class Following extends Panel {
 		return vscode.Uri.joinPath(onDisk(this.uri), '..');
 	}
 
+	protected override saveFolder() {
+		return isUntitled(this.uri) ? undefined : this.folder();
+	}
+
 	override dispose() {
 		clearTimeout(this.cursorTimer);
 		if (preview === this) preview = undefined;
@@ -1445,6 +1495,11 @@ class Comparison extends Panel {
 
 	/** Holds the compared files that could be read, in the order sent: an Alt+click's index is into these. */
 	private sent: vscode.Uri[] = [];
+
+	/** Gives the first compared file's folder. */
+	protected override saveFolder() {
+		return vscode.Uri.joinPath(this.places[0], '..');
+	}
 
 	protected override namedFiles() {
 		return this.files.map((uri, i) => ({ name: this.names[i], uri }));
@@ -1900,8 +1955,9 @@ async function readText(uri: vscode.Uri): Promise<string | undefined> {
 const readDataOrWhy = (uri: vscode.Uri, name: string) =>
 	readOrWhy(uri, async (u) => {
 		const bytes = await readBytes(u);
+		const modified = await modifiedOf(u);
 		const read = await readFile(
-			new File([bytes], name, { lastModified: await modifiedOf(u) }),
+			new File([bytes], name, { lastModified: modified }),
 			undefined,
 			vscode.env.language,
 			// A comparison takes every item: compared in part, a part would stand for the file.
@@ -1910,7 +1966,8 @@ const readDataOrWhy = (uri: vscode.Uri, name: string) =>
 		return {
 			text: read.decoded.text,
 			auiOptions: read.auiOptions,
-			fromBytes: !!read.value
+			fromBytes: !!read.value,
+			modified
 		};
 	});
 

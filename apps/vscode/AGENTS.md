@@ -12,6 +12,8 @@ VS Code extension (`frehu.arbitrary-ui`; workspace package is `arbitrary-ui-vsco
   - Commands, settings, menus, activation events, and custom-editor patterns in `package.json` (plus `resourceFilename` patterns matching `core/src/infer/file-names.ts`).
   - `%key%` strings in `package.nls.json` and every `package.nls.<lang>.json`; `vscode.l10n.t` keys/placeholders in every `l10n/bundle.l10n.<lang>.json` (one per viewer language).
   - `engines.vscode` vs `@types/vscode`, build output, and `.vscodeignore` VSIX file list.
+- **The page's code ships in `build/export`** (`npm run build:page`). The webview fetches nothing, so the host sends it (`readRuntime`), and `src/webview/exports.ts` hands it to the toolbar's Export.
+- **A download in the preview is saved by the host** (`src/save-file.ts`, through the viewer's `useSaver`), so it lands beside the data over SSH too. The webview asks the host through `Questions` (`src/webview/questions.ts`): the host answers every id, on failure too, or the preview waits for ever.
 - **Backward-compatible panel state**: new `PanelState` kinds or fields in `src/protocol.ts` need validation in `PANEL_STATES` so persisted panels restore cleanly after upgrades.
 
 ## Testing

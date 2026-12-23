@@ -8,6 +8,9 @@ import {
 } from '@arbitrary-ui/core/input/sidecar-options';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import type { DocShown } from '@arbitrary-ui/viewer/preview-page/doc-shown';
+import type { ComparedFiles } from '@arbitrary-ui/viewer/export/export-document';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { readFile } from '@arbitrary-ui/core/input/decode';
 import type { FilesMessage } from '../protocol';
 
 /** Holds what files compared show (core's openTogether), with the ones left out. */
@@ -20,8 +23,39 @@ export type FilesShown = Omit<
 	skipped: SkippedFile[];
 };
 
-/** Works out what files compared show: Alt+click selects in the file a value came from. */
-export function filesShown(m: FilesMessage): FilesShown {
+type SentFile = FilesMessage['files'][number];
+
+/**
+ * Reads the bytes of a compared file for a zip, which hands over the files themselves. Refuses where they no
+ * longer read as what is compared: a mask that hides nothing in one version may hide a value in the next.
+ */
+export async function comparedFile(
+	f: SentFile,
+	read: (name: string) => Promise<Blob | undefined>,
+	language: string
+): Promise<Uint8Array> {
+	const data = await read(f.name);
+	const again =
+		data
+		&& (await readFile(
+			new File([data], f.name, { lastModified: f.modified ?? 0 }),
+			undefined,
+			language,
+			{ whole: true }
+		));
+	if (again?.decoded.text !== f.text)
+		throw new Error(t('app.exportFileChanged', { file: f.name }));
+	return new Uint8Array(await data!.arrayBuffer());
+}
+
+/**
+ * Works out what files compared show: Alt+click selects in the file a value came from. `bytesOf` reads one of
+ * them for a zip.
+ */
+export function filesShown(
+	m: FilesMessage,
+	bytesOf: (f: SentFile) => Promise<Uint8Array>
+): FilesShown {
 	const together = openTogether(m.files, {
 		folders: m.folderAui,
 		inOrder: m.inOrder
@@ -38,7 +72,21 @@ export function filesShown(m: FilesMessage): FilesShown {
 			auiName: m.auiName,
 			auiFiles: auiFilesUsed(together.optionSources),
 			ownMasks: ownMasks(together.optionSources),
-			...(together.rules && { rulesFrom: together.rules })
+			...(together.rules && { rulesFrom: together.rules }),
+			files: {
+				auiText: together.auiText ?? '',
+				...(together.auiName && { auiName: together.auiName }),
+				folderAui: m.folderAui,
+				...(m.state.kind === 'compare' && { title: m.state.title }),
+				comparison: {
+					// An aui file has no bytes of its own here: its text is sent as it is written.
+					files: m.files.map((f): ComparedFiles['files'][number] =>
+						f.fromBytes === undefined ? f : { ...f, bytesOf: () => bytesOf(f) }
+					),
+					text: together.text,
+					auiText: together.auiText ?? ''
+				}
+			}
 		},
 		skipped: together.skipped,
 		problems: together.problems,

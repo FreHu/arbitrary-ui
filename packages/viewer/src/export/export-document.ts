@@ -75,7 +75,7 @@ export interface DocumentToExport {
 	/** Names the aui file whose text `work.auiText` is. */
 	auiName: string;
 	/** Holds the data file itself, where what shows is read from its bytes. */
-	original?: Blob;
+	original?: Blob | Uint8Array;
 	/** Names that file once its text was typed over: `work` then holds the typed JSON. */
 	editedFrom?: string;
 	/** Says which format a log is in. */
@@ -261,7 +261,10 @@ async function zipExport(
 		);
 		return { saved, notes: await maskNotesOf(d, folder, host.locale) };
 	}
-	const bytes = d.original && new Uint8Array(await d.original.arrayBuffer());
+	const bytes =
+		d.original instanceof Blob
+			? new Uint8Array(await d.original.arrayBuffer())
+			: d.original;
 	const { files, notes } = await workFilesWith(
 		{ ...work, ...(bytes && { original: bytes }) },
 		folder,

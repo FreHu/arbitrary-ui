@@ -16,9 +16,11 @@ import type {
 	FilesMessage,
 	LinkAnswer,
 	PanelState,
+	RuntimeMessage,
 	ToWebview
 } from '../protocol';
 import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
+import { useSaver, type Saved } from '@arbitrary-ui/viewer/render/download';
 import { builtInTheme } from '@arbitrary-ui/viewer/themes/index';
 import { browserFormat } from '@arbitrary-ui/viewer/settings.svelte.ts';
 import { keepFocusAcrossVisits } from './keep-focus';
@@ -28,8 +30,10 @@ import {
 	type DocShown
 } from '@arbitrary-ui/viewer/preview-page/doc-shown';
 import { mountToolbar } from '@arbitrary-ui/viewer/preview-page/toolbar';
-import { filesShown, type FilesShown } from './files-shown';
+import { exportsThrough } from './exports';
+import { comparedFile, filesShown, type FilesShown } from './files-shown';
 import { host, logToHost } from './host';
+import { Questions } from './questions';
 import '@arbitrary-ui/shipped/preview-page.css';
 import './install';
 
@@ -55,8 +59,7 @@ new MutationObserver(() =>
 	viewer?.update({ colorScheme: colorScheme() })
 ).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
-let mediaAsked = 0;
-const mediaAnswers = new Map<number, (load: boolean) => void>();
+const mediaAsked = new Questions<boolean>();
 
 /**
  * Gives the sites media load from without asking, kept in the extension's settings. The rest ask in
@@ -66,10 +69,8 @@ function webMedia(sites: string[]): WebMedia {
 	return {
 		sites,
 		ask: (url, _kind, onPage) =>
-			new Promise((answer) => {
-				const id = ++mediaAsked;
+			mediaAsked.ask((id) => {
 				logToHost(`asks whether media from ${siteOf(url) ?? url} may load`);
-				mediaAnswers.set(id, answer);
 				host.postMessage({ type: 'askWebMedia', id, url, onPage });
 			})
 	};
@@ -102,7 +103,21 @@ function keptOnBody(): unknown {
 const store = kept(keptOnBody(), (key, value) =>
 	host.postMessage({ type: 'keep', key, value })
 );
-const toolbar = mountToolbar(store, () => viewer, { log: logToHost });
+const runtimeAsked = new Questions<RuntimeMessage['code']>();
+const toolbar = mountToolbar(store, () => viewer, {
+	log: logToHost,
+	exports: exportsThrough({
+		runtime: async () => {
+			const code = await runtimeAsked.ask((id) =>
+				host.postMessage({ type: 'readRuntime', id })
+			);
+			if ('problem' in code) throw new Error(code.problem);
+			return code;
+		},
+		list: () => filesBeside(true),
+		read: (path) => localFile(path)
+	})
+});
 
 /** Says files are compared: there is no one text to change. */
 let comparing = false;
@@ -134,7 +149,7 @@ function show(doc: ViewerDoc, of: PanelState) {
 		viewer = mountOwnViewer(document.getElementById('app')!, doc, {
 			showInSource: (range, path) => showInSource(range, path),
 			localFile,
-			filesBeside,
+			filesBeside: () => filesBeside(),
 			openLink,
 			fillsWindow: true,
 			// On the toolbar.
@@ -147,8 +162,7 @@ function show(doc: ViewerDoc, of: PanelState) {
 		});
 }
 
-let writesAsked = 0;
-const writeAnswers = new Map<number, (problem: string | undefined) => void>();
+const writesAsked = new Questions<string | undefined>();
 
 /** Holds how many characters around a change the host checks where it reads no more of the file. */
 const BESIDE = 200;
@@ -160,9 +174,7 @@ const wholeAt = (text: string, i: number) =>
 /** Asks the host to change the shown file's text (see ToHost's `writeText`) and waits for what became of it. */
 function writeText(change: TextChange): Promise<string | undefined> {
 	const { start, end, text, was, of } = change;
-	return new Promise((answer) => {
-		const id = ++writesAsked;
-		writeAnswers.set(id, answer);
+	return writesAsked.ask((id) =>
 		host.postMessage({
 			type: 'writeText',
 			id,
@@ -177,26 +189,17 @@ function writeText(change: TextChange): Promise<string | undefined> {
 				of.slice(wholeAt(of, Math.max(0, start - BESIDE)), start),
 				of.slice(end, wholeAt(of, end + BESIDE))
 			]
-		});
-	});
+		})
+	);
 }
 
-let linksAsked = 0;
-const linkAnswers = new Map<number, (r: LinkAnswer) => void>();
+const linksAsked = new Questions<LinkAnswer>();
 
 /** Asks the host about a link (see ToHost's `openLink`) and waits for its answer. */
-function askLink(href: string, create?: boolean): Promise<LinkAnswer> {
-	return new Promise((answer) => {
-		const id = ++linksAsked;
-		linkAnswers.set(id, answer);
-		host.postMessage({
-			type: 'openLink',
-			id,
-			href,
-			create
-		});
-	});
-}
+const askLink = (href: string, create?: boolean) =>
+	linksAsked.ask((id) =>
+		host.postMessage({ type: 'openLink', id, href, create })
+	);
 
 /** Opens a link in the data to a path, through the host, which makes a missing file on the reader's click. */
 async function openLink(href: string): Promise<LinkOpened> {
@@ -218,34 +221,34 @@ async function openLink(href: string): Promise<LinkOpened> {
 
 /** Holds the shown file's bytes, when it was sent as bytes: what its own document names it by plays from them. */
 let shown: { name: string; bytes: Uint8Array<ArrayBuffer> } | undefined;
-let asked = 0;
-const answers = new Map<number, (b: Blob | undefined) => void>();
+const filesAsked = new Questions<Blob | undefined>();
 
 /** Reads, through the host, a file the data names (`clips/intro.mp3`, or a sound file's own name). */
 function localFile(path: string): Promise<Blob | undefined> {
 	if (shown && path === shown.name)
 		return Promise.resolve(new Blob([shown.bytes]));
-	return new Promise((answer) => {
-		const id = ++asked;
-		answers.set(id, answer);
-		host.postMessage({
-			type: 'readBeside',
-			id,
-			path
-		});
-	});
+	return filesAsked.ask((id) =>
+		host.postMessage({ type: 'readBeside', id, path })
+	);
 }
 
-const listings = new Map<number, (files: string[]) => void>();
+const listingsAsked = new Questions<string[]>();
 
-/** Lists, through the host, the files beside the shown one the viewer reads: `/embed` offers them. */
-function filesBeside(): Promise<string[]> {
-	return new Promise((answer) => {
-		const id = ++asked;
-		listings.set(id, answer);
-		host.postMessage({ type: 'listBeside', id });
-	});
-}
+/** Lists, through the host, the files beside the shown one the viewer reads, for `/embed` to offer, or `every` one. */
+const filesBeside = (every?: boolean) =>
+	listingsAsked.ask((id) =>
+		host.postMessage({ type: 'listBeside', id, every })
+	);
+
+const savesAsked = new Questions<Saved>();
+
+// Through the extension, whose save dialog opens beside the data, on the machine that holds it.
+useSaver(async (name, data) => {
+	const bytes = new Uint8Array(await data.arrayBuffer());
+	return savesAsked.ask((id) =>
+		host.postMessage({ type: 'saveFile', id, name, bytes })
+	);
+});
 
 /** Names the file the reader chose Read all for: it reads whole from then on, as it changes too. */
 let readWhole: string | undefined;
@@ -275,18 +278,23 @@ async function receive(m: ToWebview) {
 		return;
 	}
 	if (m.type === 'textWritten') {
-		writeAnswers.get(m.id)?.(m.problem);
-		writeAnswers.delete(m.id);
+		writesAsked.answer(m.id, m.problem);
+		return;
+	}
+	if (m.type === 'runtime') {
+		runtimeAsked.answer(m.id, m.code);
+		return;
+	}
+	if (m.type === 'fileSaved') {
+		savesAsked.answer(m.id, m.saved);
 		return;
 	}
 	if (m.type === 'linkOpened') {
-		linkAnswers.get(m.id)?.(m.result);
-		linkAnswers.delete(m.id);
+		linksAsked.answer(m.id, m.result);
 		return;
 	}
 	if (m.type === 'webMediaAnswer') {
-		mediaAnswers.get(m.id)?.(m.load);
-		mediaAnswers.delete(m.id);
+		mediaAsked.answer(m.id, m.load);
 		return;
 	}
 	if (m.type === 'heading') {
@@ -299,13 +307,11 @@ async function receive(m: ToWebview) {
 		return;
 	}
 	if (m.type === 'beside') {
-		answers.get(m.id)?.(m.bytes && new Blob([m.bytes]));
-		answers.delete(m.id);
+		filesAsked.answer(m.id, m.bytes && new Blob([m.bytes]));
 		return;
 	}
 	if (m.type === 'filesBeside') {
-		listings.get(m.id)?.(m.files);
-		listings.delete(m.id);
+		listingsAsked.answer(m.id, m.files);
 		return;
 	}
 	host.setState(m.state);
@@ -325,7 +331,11 @@ async function receive(m: ToWebview) {
 			readWhole = m.name;
 			inBackground(receive(m));
 		});
-	} else if (m.type === 'files') showShown(filesShown(m), m);
+	} else if (m.type === 'files')
+		showShown(
+			filesShown(m, (f) => comparedFile(f, localFile, m.language)),
+			m
+		);
 }
 
 /**

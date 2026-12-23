@@ -10,6 +10,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import Toolbar from './Toolbar.svelte';
 import { ViewStatus } from '../document/view-status.svelte.ts';
 import type { WhatsNew } from '../changelog/whats-new.svelte.ts';
+import type { DocumentToExport, ExportHost } from '../export/export-document';
 
 /** Holds what the toolbar keeps for the documents to come. */
 export interface MountedToolbar {
@@ -31,6 +32,9 @@ export interface MountedToolbar {
 	destroy(): Promise<void>;
 }
 
+/** Holds what Export takes from the host beside the document: the page's code, and the files beside the data. */
+export type ToolbarExports = ExportHost & Pick<DocumentToExport, 'folder'>;
+
 /** Holds what a host's toolbar has beyond the others'. */
 export interface ToolbarOptions {
 	/** Writes what the toolbar does to the host's log. */
@@ -41,6 +45,8 @@ export interface ToolbarOptions {
 	target?: HTMLElement;
 	/** Offers **Save view changes automatically** among the display settings, for the viewer (DeepSeek Harness; VS Code has a setting of its own). */
 	savesView?: boolean;
+	/** Offers Export, which saves through the page's saver (useSaver). */
+	exports?: ToolbarExports;
 }
 
 /**
@@ -50,7 +56,7 @@ export interface ToolbarOptions {
 export function mountToolbar(
 	store: SettingsStore,
 	viewer: () => ReturnType<typeof mountOwnViewer> | undefined,
-	{ log, whatsNew, target, savesView }: ToolbarOptions = {}
+	{ log, whatsNew, target, savesView, exports }: ToolbarOptions = {}
 ): MountedToolbar {
 	let chosen: Partial<ViewerDoc> = {};
 	let markdown = false;
@@ -79,7 +85,8 @@ export function mountToolbar(
 			onlog: log,
 			status,
 			whatsNew,
-			savesView
+			savesView,
+			exports
 		}
 	});
 	flushSync();

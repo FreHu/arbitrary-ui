@@ -1,0 +1,89 @@
+// Gives what Viewer.svelte shows of a document as an export takes it (export/export-document.ts), for the
+// hosts whose toolbar has Export.
+import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
+import { withAuiEdits, type AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
+import { stringify } from '@arbitrary-ui/core/infer/json';
+import { fileStem } from '@arbitrary-ui/core/input/file-name';
+import { FOLDER_AUI, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
+import type { DocumentToExport } from '../export/export-document';
+import { pageTitle } from '../export/page';
+import { fileNameOf } from '../render/download';
+import type { ViewerDoc } from '../types';
+import type { DocumentRead } from './read';
+
+/**
+ * Builds the document to export from what shows: the last text that read, under the options with what the
+ * reader changed in the view and hasn't saved, so a mask picked there masks the export too. Undefined where
+ * nothing shows, or where the host doesn't say what lies beside the data (ViewerDoc.files): its masks aren't
+ * known then.
+ */
+export function documentToExport({
+	doc,
+	read,
+	settings,
+	edits,
+	maskNotes
+}: {
+	doc: ViewerDoc;
+	read: DocumentRead;
+	/** Holds the options as the preview shows them, the text's own comments laid in. */
+	settings: Pick<ViewerDoc, 'auiOptions' | 'schemaOptions'>;
+	edits: readonly AuiEdit[];
+	/** Says which masks hide nothing, a sentence each. */
+	maskNotes: readonly string[];
+}): DocumentToExport | undefined {
+	const { files, original } = doc;
+	if (!files || !read.hasValue) return undefined;
+	const auiOptions: AuiOptions = edits.length
+		? withAuiEdits(settings.auiOptions, edits)
+		: settings.auiOptions;
+	const shownName = files.title ?? (doc.name ? fileStem(doc.name) : 'export');
+	const { value, readFrom } = read;
+	return {
+		work: {
+			name: fileNameOf(doc.name ?? `${shownName}.${read.format}`),
+			// A file read from its bytes has no text: its JSON is written when an export asks.
+			get text() {
+				return read.fromBytes
+					? `${stringify(value, '\t')}\n`
+					: (readFrom ?? doc.text);
+			},
+			value,
+			auiOptions,
+			auiText: files.auiText,
+			css: doc.css,
+			schema: doc.schema ?? '',
+			schemaFiles: doc.schemaFiles ?? {},
+			folderAui: files.folderAui
+		},
+		auiName:
+			files.auiName ?? (doc.name ? sidecarNames(doc.name).aui : FOLDER_AUI),
+		original,
+		log: read.log,
+		maskNotes,
+		title: pageTitle(auiOptions, shownName),
+		printedName: doc.name ?? shownName,
+		// Each named: the page's text holds whatever is here, and the document holds the data unmasked.
+		settings: {
+			auiOptions,
+			ownMasks: doc.ownMasks,
+			rulesFrom: doc.rulesFrom,
+			schemaOptions: settings.schemaOptions,
+			schema: doc.schema || undefined,
+			schemaFiles: doc.schemaFiles,
+			format: doc.format,
+			paging: doc.paging,
+			theme: doc.theme,
+			css: doc.css,
+			language: doc.language,
+			// The page shows in its reader's light or dark, and fonts.
+			fonts: 'system'
+		},
+		format: read.format,
+		error: read.error,
+		readFrom,
+		part: doc.part,
+		underOptions: settings.schemaOptions,
+		comparison: files.comparison
+	};
+}
