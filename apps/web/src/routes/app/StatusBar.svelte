@@ -186,6 +186,10 @@
 			@media (width >= 40rem) {
 				padding-inline: 1rem;
 			}
+			/* As tall as its buttons' 44px targets, which would else reach over the bar above. */
+			@media (pointer: coarse) {
+				min-height: 2.75rem;
+			}
 		}
 		.license {
 			flex-shrink: 0;

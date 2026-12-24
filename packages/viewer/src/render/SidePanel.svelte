@@ -195,6 +195,16 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
+		/* Under a finger: a column's line is 44px high, its controls larger. */
+		@media (pointer: coarse) {
+			.pick {
+				min-height: 2.75rem;
+			}
+			.shown {
+				width: 1.5rem;
+				height: 1.5rem;
+			}
+		}
 		.au-side-panel {
 			display: flex;
 			flex-direction: column;

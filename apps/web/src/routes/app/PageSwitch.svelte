@@ -21,14 +21,14 @@
 	{hidden}
 >
 	<button
-		class="segment small-label"
+		class="segment small-label reach"
 		aria-pressed={page === 'preview'}
 		onclick={() => onpick('preview')}
 	>
 		{t('app.preview')}
 	</button>
 	<button
-		class="segment small-label"
+		class="segment small-label reach"
 		aria-pressed={page === 'structure'}
 		onclick={() => onpick('structure')}
 	>

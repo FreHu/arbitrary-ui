@@ -202,7 +202,7 @@
 					class="search-input"
 				/>
 				<button
-					class="close-search"
+					class="close-search reach"
 					onmousedown={(e) => e.preventDefault()}
 					onclick={onclosesearch}
 					aria-label={t('find.close')}
@@ -401,6 +401,10 @@
 			align-items: center;
 			gap: 0.5rem;
 			contain: inline-size;
+			/* Room for each button's 44px target (controls.css), a wrapped row's too. */
+			@media (pointer: coarse) {
+				gap: 1.125rem 0.75rem;
+			}
 			/* On paper its buttons are gone: no height of its own, and the gap below it comes back
 			   only with something printed in it (filter chips, the pager). */
 			@media print {
@@ -420,6 +424,7 @@
 			line-height: var(--text-sm--line-height);
 		}
 		.close-search {
+			--au-reach-x: -4px;
 			padding-inline: 0.5rem;
 			color: var(--color-muted);
 			@media (hover: hover) {

@@ -507,6 +507,27 @@
 		.item-label:has(+ .item-note) {
 			padding-inline-end: 1rem;
 		}
+		/* Under a finger: 8px between the choices and the icons, each 36px drawn and 44px to the
+		   touch (controls.css). */
+		@media (pointer: coarse) {
+			.choices,
+			.title {
+				gap: 0.5rem;
+			}
+			/* Padding, not a least height: the label stays on the icon's line. */
+			.choice.tool-button {
+				min-width: 2.25rem;
+				padding-block: 0.5rem;
+			}
+			.choice-input {
+				padding-block: 0.5rem;
+			}
+			.action.tool-button,
+			.row-action.tool-button {
+				width: 2.25rem;
+				height: 2.25rem;
+			}
+		}
 		/* A fact about the item at the line's end, as a shortcut sits, but plain text. */
 		.item-note {
 			margin-inline-start: auto;

@@ -289,12 +289,30 @@
 		z-index: 5;
 		display: flex;
 		flex-direction: column;
-		gap: 0.25rem;
+		gap: var(--au-corner-gap, 0.25rem);
 		/* 24px, the smallest target WCAG 2.2 asks for, with room around the icon. */
 		& > .code-tool {
 			width: 1.5rem;
 			min-height: 1.5rem;
 			padding: 0;
+		}
+	}
+	/* Under a finger: more between the buttons, each 44px high to the touch and as wide as the
+	   gutter, which takes no width from the document; a code block's buttons further apart too. */
+	@media (pointer: coarse) {
+		:root,
+		:host {
+			--au-corner-gap: 1.25rem;
+		}
+		/* Past its 1px border, to the gutter's 32px. */
+		.corner-tools > .code-tool {
+			--au-reach-x: -5px;
+		}
+		.code-tools {
+			gap: 0.75rem;
+			& > .code-tool {
+				min-width: 2rem;
+			}
 		}
 	}
 	@media (hover: hover) {
