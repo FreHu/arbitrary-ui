@@ -830,6 +830,11 @@
 		}
 		.pre-wrap {
 			white-space: pre-wrap;
+			/* Text with no space to break at (a key, a hash) breaks at the edge instead of running past it.
+			   A table cell's glimpse is left out: its column would narrow to a letter. */
+			&:not(.lines-2) {
+				overflow-wrap: anywhere;
+			}
 		}
 		.au-boolean :global(.mark) {
 			width: 1.1em;
