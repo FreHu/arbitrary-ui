@@ -358,7 +358,7 @@
 		selectQuery(shownOptions, value instanceof MarkdownDoc)
 	);
 	const querySelect = new QuerySelect();
-	$effect(() => querySelect.run(value, query, source));
+	$effect(() => querySelect.run(value, query, maskOptions, path, source));
 	$effect(() => () => querySelect.stop());
 
 	/** Holds what the select option leaves to show, masked, and where it sits in the document. */

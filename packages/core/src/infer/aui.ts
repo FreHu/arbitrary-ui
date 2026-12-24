@@ -626,9 +626,14 @@ export function auiReads(text: string): boolean {
 	return 'object' in read || !read.errors.length;
 }
 
-/** Returns the `select` option's query on `$`: trimmed, blank as none, none for markdown, which shows whole. */
+/**
+ * Returns the `select` option's query on `$`: trimmed, blank as none. None for markdown, which shows whole,
+ * or under a mask on `$`, which leaves no parts to pick from.
+ */
 export const selectQuery = (auiOptions: AuiOptions, markdown: boolean) =>
-	markdown ? undefined : auiOptions.$?.select?.trim() || undefined;
+	markdown || auiOptions.$?.mask
+		? undefined
+		: auiOptions.$?.select?.trim() || undefined;
 
 /**
  * Parses an aui file's text into the options in `language` (cs-CZ, then cs, then English; the UI's

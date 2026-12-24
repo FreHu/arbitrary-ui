@@ -13,8 +13,8 @@ import { readAsShown } from './shown-table';
 import { REDACTED } from './values/mask';
 
 const auiOptions = (text: string) => parseAui(text).auiOptions;
-const matchesOf = (value: unknown, query: string) => {
-	const r = selectMatches(value, query);
+const matchesOf = (value: unknown, query: string, options = {}) => {
+	const r = selectMatches(value, query, options);
 	if ('error' in r) throw new Error(r.error.message);
 	return r.matches;
 };
@@ -28,13 +28,26 @@ const USERS = {
 const EMAILS = auiOptions('{"$.users[].email": {"mask": "redact"}}');
 
 describe('the document as shown', () => {
-	it('selects on the values as read, then masks what it found', () => {
-		const query = "$.users[?@.email=='ann@x.com']";
-		expect(shownPart(USERS, [], matchesOf(USERS, query), EMAILS)).toEqual({
-			value: { name: 'Ann', email: REDACTED },
-			path: ['users', 0],
-			count: 1
-		});
+	it('queries the values as masked, and gives what it found as read', () => {
+		expect(matchesOf(USERS, "$.users[?@.email=='ann@x.com']", EMAILS)).toEqual(
+			[]
+		);
+		expect(
+			matchesOf(USERS, `$.users[?@.email=='${REDACTED}']`, EMAILS)
+		).toHaveLength(2);
+		// A path to the field finds it, for its mask.
+		const found = matchesOf(USERS, '$.users[0].email', EMAILS);
+		expect(found[0].value).toBe('ann@x.com');
+		expect(shownPart(USERS, [], found, EMAILS).value).toBe(REDACTED);
+		// Inside a value masked whole there is nothing, as a reader of the masks has none.
+		const whole = auiOptions('{"users": {"mask": "redact"}}');
+		expect(matchesOf(USERS, '$.users[0]', whole)).toEqual([]);
+	});
+
+	it('queries a part where it sits in the document the options name', () => {
+		const query = "$[?@.email=='ann@x.com']";
+		const r = selectMatches(USERS.users, query, EMAILS, ['users']);
+		expect(r).toEqual({ matches: [] });
 	});
 
 	it('masks several matches each at its place, then the list by its own paths', () => {

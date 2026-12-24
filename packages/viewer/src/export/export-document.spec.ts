@@ -158,3 +158,18 @@ describe('a file that is there and can’t be read', () => {
 		});
 	});
 });
+
+describe('a select option that filters on a masked field', () => {
+	it('picks nothing for the page by the field’s real value', async () => {
+		const saved = await exported({
+			name: 'people.json',
+			text: '[{"name":"Annabel","email":"ann@example.com"}]',
+			auiOptions: {
+				$: { select: "$[?@.email=='ann@example.com']" },
+				email: { mask: 'redact' }
+			}
+		});
+		const page = saved.find((s) => s.as === 'page')!;
+		expect(page.texts.join()).not.toContain('Annabel');
+	});
+});

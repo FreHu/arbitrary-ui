@@ -108,8 +108,8 @@ export interface SearchOptions extends ReadOptions {
 }
 
 /**
- * Reads the file as export reads it. `parts` gives what a query finds in it, on the values as read,
- * each masked by its path as the page carries it; no query, the whole file masked. A markdown
+ * Reads the file as export reads it. `parts` gives what a query finds in it, on the values as masked,
+ * each as the page carries it; no query, the whole file masked. A markdown
  * file's paths are its parts as the app walks them (`$.blocks[2].rows[0].day`).
  */
 async function readValue(input: DataInput, o: ReadOptions) {
@@ -133,13 +133,7 @@ async function readValue(input: DataInput, o: ReadOptions) {
 				: maskedMatches(
 						value,
 						[],
-						queryMatches(
-							// Hidden whole, it has no parts to find.
-							auiOptions.$?.mask ? masked(value, auiOptions) : value,
-							query,
-							read.name,
-							from
-						),
+						queryMatches(value, query, read.name, from, auiOptions),
 						auiOptions
 					),
 		lineOf: lines(read.text, read.parsed, read.name, read.reading),

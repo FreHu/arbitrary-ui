@@ -231,7 +231,7 @@ async function pageExport(
 	await loadLanguage(language);
 	const { value, auiOptions } = d.work;
 	const query = selectQuery(auiOptions, value instanceof MarkdownDoc);
-	const found = query ? await selectOnce(value, query) : undefined;
+	const found = query ? await selectOnce(value, query, auiOptions) : undefined;
 	const part = exportedPart(
 		value,
 		auiOptions,

@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { pathPattern } from '@arbitrary-ui/core/infer/aui';
+import { REDACTED } from '@arbitrary-ui/core/infer/values/mask';
 import { TempFolder } from './files-testing';
 import { placeNamed, setValue } from './set-value';
 
@@ -138,5 +139,18 @@ describe('setValue', () => {
 		const path = file('tea.csv', utf16('n\nčaj\n'));
 		await setValue(path, '$[0].n', 'čaj!');
 		expect([...readFileSync(path)]).toEqual([...utf16('n\nčaj!\n')]);
+	});
+});
+
+describe('setValue under a mask', () => {
+	it('finds the value by a query on the masked data', async () => {
+		file('a.aui.json', '{ "email": { "mask": "redact" } }');
+		const path = file('a.json', '[{ "id": 1, "email": "ann@x.com" }]');
+		await expect(
+			setValue(path, '$[?@.email=="ann@x.com"].id', '9')
+		).rejects.toThrow('set: nothing in a.json matches');
+		expect(
+			await setValue(path, `$[?@.email=="${REDACTED}"].id`, '9')
+		).toMatchObject({ was: '1', now: '9' });
 	});
 });

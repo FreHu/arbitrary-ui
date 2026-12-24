@@ -368,8 +368,8 @@ export const readData = async (input: DataInput, locale?: string) =>
 	(await readDataFile(input, locale)).text;
 
 /**
- * Lists every part of `value` that `query` finds, in the RFC's order, on the values as read (a
- * markdown file's on its parts, see selectMatches). A query that isn't JSONPath stops it with a
+ * Lists every part of `value` that `query` finds, in the RFC's order, on the values as `auiOptions` mask
+ * them, each as read (selectMatches). A query that isn't JSONPath stops it with a
  * caret under where it went wrong, and so does one that finds nothing. `from` names where the
  * query came from in errors.
  */
@@ -377,9 +377,10 @@ export function queryMatches(
 	value: unknown,
 	query: string,
 	name: string,
-	from: string
+	from: string,
+	auiOptions: AuiOptions
 ): Match[] {
-	const r = selectMatches(value, query);
+	const r = selectMatches(value, query, auiOptions);
 	if ('error' in r && r.error.deeperThan !== undefined)
 		throw new Error(
 			`${from}: ${query} goes more than ${r.error.deeperThan} levels deep into ${name}, further than a query can search. Name the path to what you want instead of searching every level with "..".`
@@ -412,7 +413,7 @@ function computeTarget(
 ): string {
 	if (at?.table !== undefined) return at.table;
 	if (select !== undefined) {
-		const found = queryMatches(value, select, name, '--select');
+		const found = queryMatches(value, select, name, '--select', auiOptions);
 		return found.length === 1 ? pathPattern(found[0].path) : '$';
 	}
 	const tables = tablePaths(logItems(name, value), auiOptions, schemaOptions);
@@ -580,7 +581,8 @@ export async function readDocument(
 				o.compute,
 				computeTarget(
 					parsed.value,
-					fromSidecars.auiOptions,
+					// The masks --options gives count too: --select runs on the values as they show.
+					overFlagOptions(fromSidecars.auiOptions, o.auiText, [], o.language),
 					schemaOptions,
 					o.select,
 					name,
@@ -669,7 +671,8 @@ export async function exportFile(
 					parsed.value,
 					query,
 					name,
-					o.select === undefined ? '"$".select' : '--select'
+					o.select === undefined ? '"$".select' : '--select',
+					auiOptions
 				)
 	);
 

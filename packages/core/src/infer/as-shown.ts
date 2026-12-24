@@ -1,4 +1,4 @@
-// Turns a parsed document into what the page shows: blocks -> select -> masks -> unwrap -> $ref.
+// Turns a parsed document into what the page shows: blocks -> masks -> select -> unwrap -> $ref.
 // Every host and command goes through here so masking is consistent; select runs in a worker when needed.
 import { resolveOptions, type AuiOptions, type Path } from './aui';
 import { isPlainObject, valueAt } from './guards';
@@ -48,9 +48,36 @@ export const queried = (value: unknown): unknown =>
 		? { frontMatter: value.frontMatter, blocks: value.blocks }
 		: value;
 
-/** Runs `query` on the values as read (S); a markdown file's on its parts (see queried). */
-export const selectMatches = (value: unknown, query: string): QueryResult =>
-	runQuery(queried(value), query);
+/**
+ * Runs `query` on `value` as masked (S), so a filter compares what a reader given the masks has; a markdown
+ * file's on its parts (see queried). `path` as in masked. Each match holds its value as read, for what
+ * masks it or previews the mask.
+ */
+export const selectMatches = (
+	value: unknown,
+	query: string,
+	auiOptions: AuiOptions | undefined,
+	path: Path = []
+): QueryResult =>
+	matchesAsRead(
+		runQuery(queried(masked(value, auiOptions, path)), query),
+		value
+	);
+
+/** Swaps each match's value for the one `value` holds at its path. */
+export function matchesAsRead(
+	result: QueryResult,
+	value: unknown
+): QueryResult {
+	if ('error' in result) return result;
+	const doc = queried(value);
+	return {
+		matches: result.matches.map((m) => ({
+			path: m.path,
+			value: valueAt(doc, m.path) ?? m.value
+		}))
+	};
+}
 
 /**
  * Masks `value` as the options say, where it sits at `path` in the document they name (M); placed
@@ -192,9 +219,8 @@ export function maskedPair(
 }
 
 /**
- * Masks each match by its place in the document: `path` is where `value` sits, a match's path is
- * inside it. A markdown file's matches are read from the file masked whole, since a table's
- * markup and its rows only mask together. `auiOptions` unset leaves them as read.
+ * Gives each match as the document masked whole holds it: `path` is where `value` sits, a match's path is
+ * inside it. `auiOptions` unset leaves them as read.
  */
 export function maskedMatches(
 	value: unknown,
@@ -202,28 +228,11 @@ export function maskedMatches(
 	matches: readonly Match[],
 	auiOptions: AuiOptions | undefined
 ): Match[] {
-	const within = matches.map((m) => ({ ...m, path: [...path, ...m.path] }));
-	if (!auiOptions) return within;
-	if (!(value instanceof MarkdownDoc))
-		return within.map((m) => ({
-			...m,
-			value: masked(m.value, auiOptions, m.path)
-		}));
 	const whole = queried(masked(value, auiOptions, path));
-	return within.map((m, i) => ({
-		...m,
-		value: readMasked(whole, matches[i].path, m.value)
+	return matches.map((m) => ({
+		path: [...path, ...m.path],
+		value: valueAt(whole, m.path)
 	}));
-}
-
-/**
- * Reads what masking left at `path`; a path that runs into a masked value lies inside one masked
- * whole, so its value is redacted too, unless empty, as a mask leaves an empty value.
- */
-function readMasked(whole: unknown, path: Path, asRead: unknown): unknown {
-	const v = valueAt(whole, path);
-	if (v !== undefined || asRead === undefined) return v;
-	return asRead === null || asRead === '' ? asRead : REDACTED;
 }
 
 /**
@@ -239,9 +248,7 @@ export function shownPart(
 	matches: readonly Match[] | undefined,
 	auiOptions: AuiOptions | undefined
 ): ShownPart {
-	// Hidden whole, it has no parts to pick from: how many there are, and where, would tell what it holds.
-	if (!matches || auiOptions?.$?.mask)
-		return { value: masked(value, auiOptions, path), path };
+	if (!matches) return { value: masked(value, auiOptions, path), path };
 	const found = maskedMatches(value, path, matches, auiOptions);
 	if (found.length === 1)
 		return { value: found[0].value, path: found[0].path, count: 1 };

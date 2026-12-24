@@ -93,6 +93,23 @@ describe('the select option', () => {
 		expect(text()).toContain(long);
 	});
 
+	it('runs on the values as masked, again once a mask is set', async () => {
+		const query = "$.data.products[?@.code=='sk-12345']";
+		const options = (more: string) =>
+			auiOf(`{ "$": { "select": "${query}" }${more} }`);
+		const view = await render(Preview, {
+			value: shop,
+			auiOptions: options(''),
+			format
+		});
+		await expect.poll(text).toContain('Mug');
+		await view.rerender({
+			auiOptions: options(', "code": { "mask": "redact" }')
+		});
+		await expect.poll(text).toContain(t('select.none', { query }));
+		expect(text()).not.toContain('Mug');
+	});
+
 	it('several: a list of them, each masked by its path in the document', async () => {
 		await render(Preview, {
 			value: shop,

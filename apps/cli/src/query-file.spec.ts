@@ -120,18 +120,28 @@ describe('selectFile', () => {
 		);
 	});
 
-	it('selects on the values as written, as the app does, and prints them masked', async () => {
+	it('runs a query on the values as masked: a filter compares the mask’s text', async () => {
 		const path = write({
 			'shop.json': SHOP,
 			'shop.aui.json': '{ "email": { "mask": "redact" } }'
 		});
+		const real = "$.orders[?@.email=='petr@example.com']";
+		await expect(selected(path, real, o())).rejects.toThrow(
+			'select: nothing in shop.json matches'
+		);
+		await expect(
+			searchFile(path, { text: 'Petr' }, s({ select: real }))
+		).rejects.toThrow('--select: nothing in shop.json matches');
 		expect(
-			await selected(path, "$.orders[?@.email=='petr@example.com']", o())
+			await selected(path, `$.orders[?@.email=='${REDACTED}']`, o())
 		).toEqual([
 			expect.objectContaining({
 				path: '$.orders[1]',
 				value: expect.objectContaining({ email: REDACTED })
 			})
+		]);
+		expect(await selected(path, '$.orders[1].email', o())).toEqual([
+			expect.objectContaining({ value: REDACTED })
 		]);
 	});
 

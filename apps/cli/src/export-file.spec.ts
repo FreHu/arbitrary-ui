@@ -589,3 +589,41 @@ describe('an export of a file that doesn’t read', () => {
 		);
 	});
 });
+
+describe('a query under a mask', () => {
+	const DATA =
+		'{ "users": [{ "name": "Ann", "email": "ann@example.com" }], "bans": [{ "name": "Bo" }] }';
+	const MASK = '{ "email": { "mask": "redact" } }';
+	const real = "$.users[?@.email=='ann@example.com']";
+
+	it('finds nothing by the real value, as --select or the select option', async () => {
+		const path = write({ 'shop.json': DATA, 'shop.aui.json': MASK });
+		await expect(exportFile(path, o({ select: real }))).rejects.toThrow(
+			'--select: nothing in shop.json matches'
+		);
+		await expect(
+			exportFile(path, o({ auiText: `{ "$": { "select": "${real}" } }` }))
+		).rejects.toThrow('"$".select: nothing in shop.json matches');
+	});
+
+	it('leaves the select option aside where "$" is masked: there are no parts', async () => {
+		const path = write({
+			'shop.json': DATA,
+			'shop.aui.json': '{ "$": { "mask": "redact", "select": "$.users" } }'
+		});
+		const { doc } = await exportFile(path, o());
+		expect(doc.value).toBe(REDACTED);
+	});
+
+	it('picks --compute’s table by the mask’s text, a mask of --options too', async () => {
+		const { doc } = await exportFile(
+			write({ 'shop.json': DATA }),
+			o({
+				auiText: MASK,
+				compute: ['n=1'],
+				select: `$.users[?@.email=='${REDACTED}']`
+			})
+		);
+		expect(doc.value).toEqual({ name: 'Ann', email: REDACTED });
+	});
+});

@@ -287,7 +287,7 @@ arbitrary-ui search app.log 'timeout|refused' --regex --lines
 
 Both take `--options`, `--data-only`, `--stdin-name` and `-o`. `--lines` prints one match a line.
 
-- **Masked fields** print masked, and `search` doesn't find them. A `select` filter does match the value as written, and prints it masked.
+- **Masked fields** hold their mask, as in a file you'd send. A query or a search for the real value finds nothing.
 - **A pattern in `--regex`, `match()` or `search()` has no time limit.** One like `(a+)+$` can run forever: stop it with Ctrl+C.
 
 ### `select <file> <jsonpath>`
@@ -401,7 +401,7 @@ arbitrary-ui set report.md '$.blocks[2].value[0].ms' 3100
 ```
 
 - **It works on** JSON, CSV and TSV files, markdown tables, and blocks of CSV or JSON in markdown.
-- **The query must find one value.** `select` lists the paths. An empty cell or a missing key takes its place in full: `$[3].total`.
+- **The query must find one value.** `select` lists the paths. As there, a masked field holds its mask. An empty cell or a missing key takes its place in full: `$[3].total`.
 - **Write the value as the file writes it**, such as `20.03.2024` in a column of such dates.
 - **In JSON, a string stays a string.** Where the file has a number, `true`, `false` or `null`, a new value of those kinds is written bare, and anything else as a string.
 - **It prints** what the file held (`was`) and holds now (`now`).
