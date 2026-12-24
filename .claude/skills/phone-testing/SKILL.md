@@ -27,6 +27,7 @@ node scripts/phone.ts load http://localhost:5317/app 5 --cold
 
 - `connect` again after replugging the cable or restarting adb. The tunnels don't survive either.
 - Screenshots land in `screenshots/phone/`. Read them to see the result.
+- On localhost, `probe` and `load` dismiss the app's notice about a missing license key, so pictures don't show it. For a page opened another way, set localStorage `arbitrary-ui:license-notice` to `no-key` before it loads.
 - In Git Bash, prefix commands with `MSYS_NO_PATHCONV=1` when an argument starts with `/`. Otherwise Git Bash turns `/app` into a Windows path.
 
 ## Numbers that mean something
