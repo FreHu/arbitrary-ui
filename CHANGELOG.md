@@ -1,5 +1,51 @@
 # Changelog
 
+## [Unreleased]
+
+### Export in VS Code and DeepSeek Harness
+
+**Export** on the toolbar saves what you see, including view changes and masks, and unsaved text in VS Code.
+
+- **Interactive page**: one HTML file that opens offline and still sorts, filters and charts.
+- **The data with the added columns**: a copy with computed, nested and converted columns written in as fields.
+- **Data and settings, zipped**: the data, its settings and the files the document names.
+
+### Formulas and units
+
+`wait + pause` with 4000 ms and 2 s gives 6 s, where it gave 4,002.
+
+- Time, bitrate and percentage columns convert by an exact factor, including written times and spans between dates. Units without one exact factor, such as kg and lb, fail and name both units.
+- `*` and `/` never convert, so a formula that converts by hand gives what it gave.
+- A formula column keeps its inputs' multiplier, unit, decimals and date format where the arithmetic preserves them. A manual conversion such as `wait / 1000` clears them.
+
+### Warnings for damaged files
+
+- Every command-line command that reads a data file prints the same warnings on stderr as the page shows, and `report` and `expr` list them in `warnings`.
+- Exported pages show the same warnings for the document, its embeds and compared files, in the page's language.
+- In a JSON-lines file, a record cut short is named by its line (**JSON, cut short:**) on the page, on the command line and in exported pages.
+
+### Masking
+
+The agent started severely overengineering on the masking feature, which has been simplified to what it originally meant to be. The "redact  the values everywhere" sounds reasonable but has infinite edge cases in practice.
+
+- A mask belongs to a field or column and hides that field's values, nothing else. The same value written in another field, a heading, CSS or a file name stays as written.
+- Queries see the mask, not the real value, and the search note now reads **Only the mask of a masked value is searched.** The command line's `set` is the exception: it edits your own file and finds by the real values.
+- Most of the overengineering never made it to a released version, but the obscure 0.18.0 Parquet summary fix is taken back, so a masked Parquet column shows its lowest and highest values in the **Columns** summary again. To hide them, mask `min`, `max` and `values` by name, or an entry by its place such as `"$.columns[2]"`.
+
+### Everywhere
+
+- Nothing exports while the document or a file it needs can't be read.
+
+### Fixed
+
+- **Fixed:** `28,893` beside `188` in a Markdown table was read as text, so formulas failed on those cells.
+- **Fixed:** a workbook named `.csv` was misread in `report`, `export` and comparisons.
+- **Fixed:** a zip export saved text files in other encodings, such as `windows-1250`, as UTF-8.
+- **Fixed:** text typed while a VS Code preview opened did not show until the next key.
+- **Fixed:** **Make JSON Schema from the Data with Arbitrary UI** ignored unsaved edits.
+- **Fixed:** `arbitrary-ui infer-schema` ignored the aui file, so options such as `header` did not apply.
+- **Fixed:** money objects ignored their column's `multiplier`.
+
 ## [0.18.0] - 2026-12-23
 
 ### Todo lists in Markdown
