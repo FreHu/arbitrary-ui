@@ -17,6 +17,7 @@ import {
 	type RowKey
 } from '@arbitrary-ui/core/infer/shape';
 import { firstSample } from '@arbitrary-ui/core/infer/sample.svelte';
+import { scaledAmount } from '@arbitrary-ui/core/infer/table';
 import type { TreeNode } from '@arbitrary-ui/core/infer/shapes/tree';
 import { nestedJson, opensBelow } from '@arbitrary-ui/core/infer/values';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
@@ -479,6 +480,12 @@ export class TableCells {
 		return {
 			v,
 			pos,
+			// CSS gets a number: the count of a list of objects, a BigInt with every digit.
+			number:
+				pos === undefined
+					? undefined
+					: (typeof v === 'bigint' && String(v))
+						|| String(scaledAmount(v)),
 			pins: h.pins().attrs(c),
 			invalid:
 				[at && objectInvalidTitle(s, at), this.#checkTitle(row, c)]

@@ -135,7 +135,7 @@ A color scale colors a number column's cells by their value. Pick one under **Co
 
 A scale runs from the column's lowest value to its highest, so ratings of 4 and 5 look as far apart as 1 and 5. `"range": [1, 5]` runs it over the whole scale instead. A JSON Schema's `minimum` and `maximum` do the same.
 
-For your own coloring, each number cell has `--value`, the number as written, and `--t`, its place in the column from 0 to 1:
+For your own coloring, each number cell has `--value`, its number, and `--t`, its place in the column from 0 to 1. A cell that holds a list of objects counts them:
 
 ```css
 /* red → yellow → green */

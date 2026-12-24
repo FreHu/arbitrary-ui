@@ -2078,7 +2078,7 @@
 				]}
 				oncontextmenu={(e) =>
 					menus.columnMenu(e, c, v ?? null, row.cells, row.key)}
-				style:--value={f.pos === undefined ? undefined : String(v)}
+				style:--value={f.number}
 				style:--t={f.pos === undefined ? undefined : f.pos.toFixed(4)}
 				style:--scale-bg={f.scaleBg}
 				style:padding-left={f.treeIndent}
