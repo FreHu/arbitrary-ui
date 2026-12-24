@@ -3492,3 +3492,34 @@ describe.each([
 		expect(shows(field)).toBe(true);
 	});
 });
+
+describe.each([
+	['upright', 432, 842],
+	['in landscape', 842, 432]
+])('the search line on a phone %s', (_, width, height) => {
+	it('fits the screen while it searches, Stop and all', async () => {
+		await touchScreen();
+		await openApp({}, NOTHING_KEPT);
+		await page.viewport(width, height);
+		// Values a pattern with a nested repeat takes long to fail on: the search stays under way.
+		pasteText(
+			JSON.stringify(
+				Array.from({ length: 2000 }, (_, id) => ({
+					id,
+					note: `${'a'.repeat(30)}!`
+				}))
+			)
+		);
+		await expect.poll(() => document.querySelector('td')).toBeTruthy();
+		await page.getByRole('button', { name: t('find.regex') }).click();
+		await userEvent.fill(
+			document.querySelector<HTMLInputElement>('.au-status-find input')!,
+			'(a+)+$'
+		);
+		await expect.element(page.getByText(t('find.stop'))).toBeVisible();
+		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+		for (const button of document.querySelectorAll('.au-status-bar button'))
+			expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(width);
+		await page.getByText(t('find.stop')).click();
+	});
+});
