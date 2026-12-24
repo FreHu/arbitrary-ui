@@ -3364,6 +3364,10 @@ document:
   tokenUnchecked: "This is what the token says, not proof that it is genuine: its signature isn't checked."
   # The same of a token that says it has no signature. alg: none is how it is written in the token.
   tokenUnsigned: 'This token is unsigned (alg: none): anyone could have written it.'
+  # The same of a token whose contents are encrypted: only the header shows.
+  tokenEncrypted: 'This token is encrypted: only its header can be read without the key.'
+  # Before tokenUnchecked or tokenUnsigned, where the text of the token stops partway.
+  tokenCut: 'The token is cut short: some of what it says is missing, and the last value may be incomplete.'
   # Warning above a file shown as its plain text: the parser gave up on it, as an alias bomb or
   # nesting thousands of levels deep makes it do.
   tooComplex: 'Shown as text: this file is too complex to show as data.'

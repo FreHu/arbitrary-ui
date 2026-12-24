@@ -83,18 +83,22 @@ export const cutShortBase64Json = memoLong((s: string): string | undefined => {
 	const b64 = s.replace(CUT_SHORT, '').replace(LINE_BREAKS, '');
 	if (b64.length < 16 || !BASE64.test(b64) || !looksLikeJsonStart(b64))
 		return undefined;
+	return decodedStart(b64)?.replace(/^[\s\uFEFF]+/, '');
+});
+
+/** Decodes base64 cut short as far as it goes, as UTF-8 text; undefined where that isn't text. */
+export function decodedStart(b64: string): string | undefined {
 	const whole = b64.slice(0, b64.length - (b64.length % 4));
 	try {
 		const text = new TextDecoder()
 			.decode(bytesOf(whole))
 			// A character the cut split in two.
-			.replace(/\uFFFD+$/, '')
-			.replace(/^[\s\uFEFF]+/, '');
+			.replace(/\uFFFD+$/, '');
 		return text.includes('\uFFFD') ? undefined : text;
 	} catch {
 		return undefined;
 	}
-});
+}
 
 export interface InlineImage {
 	/** Holds something an <img> can show: the data URI itself, or one built for bare base64. */
@@ -347,20 +351,53 @@ export interface Jwt {
 /** A token's header is a few fields; a longer first part isn't one. */
 const MAX_HEADER = 2000;
 
-/** Parses the header and payload of a JSON Web Token. The signature is not checked. */
-export const parseJwt = memoLong((s: string): Jwt | undefined => {
-	const dot = s.indexOf('.');
+/** Matches what stands before a token where it is copied with its place: an HTTP header's name and scheme, a quote. */
+export const TOKEN_LEAD = /^\s*["']?(?:authorization:\s*)?(?:bearer\s+)?["']?/i;
+
+/** Matches how a token's text starts: base64 of `{`. Nearly every other text fails here. */
+export const TOKEN_START = new RegExp(`${TOKEN_LEAD.source}e[w-z0-9_-]`, 'i');
+
+/** Takes off what a token was copied with: what stands before it, quotes, and the line breaks of a wrapped one. */
+export function bareToken(s: string): string {
+	const token = s
+		.replace(TOKEN_LEAD, '')
+		.trimEnd()
+		.replace(/["']{1,2}$/, '');
+	// By lines: a pattern for the spaces around a break takes quadratic time on a megabyte of spaces.
+	return /[\r\n]/.test(token)
+		? token
+				.split(/[\r\n]/)
+				.map((l) => l.trim())
+				.join('')
+		: token;
+}
+
+/** Reads a token's header: a JSON object that names its algorithm; undefined for any other text. */
+export function tokenHeader(part: string): Record<string, unknown> | undefined {
+	const header = parseJsonString(decodeBase64(part) ?? '');
+	return header && typeof header === 'object' && 'alg' in header
+		? (header as Record<string, unknown>)
+		: undefined;
+}
+
+/**
+ * Parses the header and payload of a JSON Web Token, as it is or behind `Bearer`. The signature is not
+ * checked.
+ */
+export const parseJwt = memoLong((written: string): Jwt | undefined => {
+	const dot = written.indexOf('.');
 	if (
 		dot < 0
 		|| dot > MAX_HEADER
-		|| s.length > MAX_GUESS_LENGTH
-		|| !JWT.test(s)
+		|| written.length > MAX_GUESS_LENGTH
+		|| !TOKEN_START.test(written)
 	)
 		return undefined;
+	const s = bareToken(written);
+	if (!JWT.test(s)) return undefined;
 	const [h, p] = s.split('.');
-	const header = parseJsonString(decodeBase64(h) ?? '');
-	if (!header || typeof header !== 'object' || !('alg' in header))
-		return undefined;
+	const header = tokenHeader(h);
+	if (!header) return undefined;
 	const text = decodeBase64(p);
 	if (text === undefined) return undefined;
 	return {

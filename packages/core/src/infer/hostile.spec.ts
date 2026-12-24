@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { parseBase64Json, parseJwt } from './formats/encoded';
+import { readToken } from './formats/token';
 import { detectShape, pivotShape, summarize } from './shape';
 import { formatValue } from './values';
 import { budgetsChecked, expectWithin } from '../timing-testing';
@@ -44,6 +45,16 @@ describe('hostile payloads', () => {
 		timed('base64 check: 1M chars', () =>
 			parseBase64Json('QUFB'.repeat(250_000))
 		);
+		timed('token check: 1M dots, a lead of spaces, line breaks', () => {
+			for (const s of [
+				`eyJ${'.'.repeat(1_000_000)}`,
+				' '.repeat(1_000_000),
+				`eyJ${'\n'.repeat(1_000_000)}`,
+				`eyJ.${' \n'.repeat(500_000)}x`,
+				`eyJ.${' '.repeat(1_000_000)}x`
+			])
+				readToken(s);
+		});
 		timed('jwt check: 1M dotted chars', () =>
 			parseJwt(`${'a'.repeat(500_000)}.${'b'.repeat(500_000)}.`)
 		);
