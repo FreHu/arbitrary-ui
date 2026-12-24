@@ -463,7 +463,6 @@
 	}
 	if (!awaiting) loadStartExample();
 
-	/** Names the extension a text saved as a new file takes, by what it reads as. */
 	/**
 	 * Saves text no file holds (pasted, an example) as a new file where the reader picks, then opens
 	 * that file, so the next Ctrl+S saves to it.

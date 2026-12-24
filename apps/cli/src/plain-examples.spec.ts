@@ -1,5 +1,6 @@
-// Writes the plain copy of every example, in the project whose state modules run as in a browser (asClient),, as an exported page shows it where scripts don't run: each kind of
-// data the app opens is written, stays small, and holds nothing that runs or loads.
+// Writes the plain copy of every example, as an exported page shows it where scripts don't run: each kind of
+// data the app opens is written, stays small, and holds nothing that runs or loads. It is in the CLI's
+// project for its state modules, which run there as in a browser (asClient).
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { examples, loadExample } from '@arbitrary-ui/examples';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
