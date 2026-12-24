@@ -38,6 +38,7 @@ describe('the home page', () => {
 			['c', 'csv'],
 			[HOME_TILES.openFolder, 'open-folder'],
 			[HOME_TILES.openFiles, 'open-files'],
+			[HOME_TILES.paste, 'paste'],
 			[HOME_TILES.examples, 'examples'],
 			[HOME_TILES.settings, 'settings'],
 			[HOME_TILES.whatsNew, 'whats-new']
@@ -48,6 +49,7 @@ describe('the home page', () => {
 			false,
 			false,
 			false,
+			true,
 			true,
 			true,
 			true,

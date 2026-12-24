@@ -120,7 +120,7 @@ export const views = (): View[] => [
 		.filter((v) => v.fromOptions)
 		.map((v) => v.name)
 ];
-/** Lists the icons a tile can show for a value (see the `icons` option): a folder, files by what they hold, a book, adding a file or folder, settings, and for a badge (the `badge` option) a warning and a lock. */
+/** Lists the icons a tile can show for a value (see the `icons` option): a folder, files by what they hold, a book, adding a file or folder, a clipboard, settings, and for a badge (the `badge` option) a warning and a lock. */
 export const TILE_ICONS = [
 	'folder',
 	'file',
@@ -135,6 +135,7 @@ export const TILE_ICONS = [
 	'book-open',
 	'file-plus',
 	'folder-plus',
+	'clipboard',
 	'settings',
 	'sparkles',
 	'alert',

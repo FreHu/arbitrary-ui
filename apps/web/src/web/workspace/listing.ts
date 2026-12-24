@@ -298,6 +298,7 @@ const TYPE_ICONS: Record<string, TileIcon> = {
 			// The home page's own tiles (HOME_TILES in routes/app/home.ts).
 			'book-open': 'examples',
 			'file-plus': 'open-files',
+			clipboard: 'paste',
 			'folder-plus': 'open-folder',
 			settings: 'settings',
 			sparkles: 'whats-new'

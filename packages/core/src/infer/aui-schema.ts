@@ -546,6 +546,7 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 				'book-open': 'book-open',
 				'file-plus': 'file-plus',
 				'folder-plus': 'folder-plus',
+				clipboard: 'clipboard',
 				settings: 'settings',
 				sparkles: 'sparkles',
 				alert: 'alert',

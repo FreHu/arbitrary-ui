@@ -1,6 +1,6 @@
 import { EDITING_KEY } from '@arbitrary-ui/viewer/render/edit-mode.svelte.ts';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { cdp, page, userEvent } from 'vitest/browser';
 import { cleanup, render } from 'vitest-browser-svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { install, uninstall } from '@arbitrary-ui/core/plugins';
@@ -14,7 +14,8 @@ import { decks } from '#web/workspace/test-plugin.ts';
 import { handOver, takeHandedOver } from '#web/workspace/handover.ts';
 import { EditorView } from '@codemirror/view';
 import Page from './+page.svelte';
-import { asked, nameAsked } from './ask.svelte';
+import { asked, nameAsked, pasteAsked } from './ask.svelte';
+import { OpenDocument } from './open-document.svelte';
 import { openFiles } from './open-files-testing';
 import { madeUpToken } from '@arbitrary-ui/core/infer/token-testing';
 import { KEPT_TEXT } from './kept-text';
@@ -39,6 +40,7 @@ afterEach(async () => {
 	// A question left open would open again over the next test's page.
 	asked.current?.answer(false);
 	nameAsked.current?.close();
+	pasteAsked.current?.answer();
 	history.replaceState(null, '', testAddress);
 	localStorage.clear();
 	sessionStorage.clear();
@@ -2063,6 +2065,127 @@ describe('a folder', { timeout: 60_000 }, () => {
 		paste('[{"city":"Zlín"}]');
 		await expect.element(page.getByText('Zlín')).toBeVisible();
 		expect(page.getByText('Brno').query()).toBeNull();
+	});
+
+	describe('Paste on Home', () => {
+		/** Opens Home, with a clipboard that answers as `read` does. */
+		async function openWith(read: () => Promise<string>) {
+			const clipboard = vi
+				.spyOn(navigator.clipboard, 'readText')
+				.mockImplementation(read);
+			onTestFinished(() => clipboard.mockRestore());
+			await openApp({ layout: 'side', panes: 'files,preview' }, NOTHING_KEPT);
+			await page.getByRole('link', { name: t('app.paste') }).click();
+			return clipboard;
+		}
+		const refused = () =>
+			Promise.reject(
+				new DOMException('Read permission denied.', 'NotAllowedError')
+			);
+		const field = () => page.getByRole('textbox', { name: t('app.pasteHere') });
+		/** Pastes into the dialog's field, as a long press there does. */
+		async function pasteInField(text: string) {
+			await expect.element(field()).toHaveFocus();
+			const data = new DataTransfer();
+			data.setData('text/plain', text);
+			field()
+				.element()
+				.dispatchEvent(
+					new ClipboardEvent('paste', {
+						clipboardData: data,
+						bubbles: true,
+						cancelable: true
+					})
+				);
+		}
+
+		it('opens the text on the clipboard', async () => {
+			await openWith(async () => '[{"city":"Ostrava"}]');
+			await expect.element(page.getByText('Ostrava')).toBeVisible();
+			expect(document.querySelector('dialog')).toBeNull();
+		});
+
+		it('reads again once allowed, where the browser’s question took the focus', async () => {
+			const allowed = vi
+				.spyOn(navigator.permissions, 'query')
+				.mockResolvedValue({ state: 'granted' } as PermissionStatus);
+			const focused = vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+			onTestFinished(() => {
+				allowed.mockRestore();
+				focused.mockRestore();
+			});
+			// As Chrome on Android: the read is refused until the page has its focus back.
+			const clipboard = await openWith(() =>
+				document.hasFocus()
+					? Promise.resolve('[{"city":"Ostrava"}]')
+					: refused()
+			);
+			await expect.poll(() => clipboard.mock.calls.length).toBe(1);
+			focused.mockReturnValue(true);
+			dispatchEvent(new FocusEvent('focus'));
+			await expect.element(page.getByText('Ostrava')).toBeVisible();
+			expect(document.querySelector('dialog')).toBeNull();
+		});
+
+		it('shows a field where the browser refuses, and opens what is pasted there once', async () => {
+			await openWith(refused);
+			const opened = vi.spyOn(OpenDocument.prototype, 'openText');
+			onTestFinished(() => opened.mockRestore());
+			await pasteInField('[{"city":"Ostrava"}]');
+			await expect.element(page.getByText('Ostrava')).toBeVisible();
+			await expect.element(field()).not.toBeInTheDocument();
+			expect(opened).toHaveBeenCalledOnce();
+		});
+
+		it('opens nothing where the field is cancelled', async () => {
+			await openWith(refused);
+			await page.getByRole('button', { name: t('common.cancel') }).click();
+			await expect.element(field()).not.toBeInTheDocument();
+			await expect
+				.element(page.getByRole('link', { name: t('app.paste') }))
+				.toBeVisible();
+			expect(page.getByText(t('app.pasteEmpty')).query()).toBeNull();
+		});
+
+		it('says so where the clipboard holds no text', async () => {
+			await openWith(async () => '');
+			await expect.element(page.getByText(t('app.pasteEmpty'))).toBeVisible();
+		});
+
+		it.each(['the clipboard', 'the field'])(
+			'keeps nothing of a token from %s',
+			async (from) => {
+				const token = madeUpToken({ sub: 'ann-example' });
+				await openWith(
+					from === 'the field' ? refused : () => Promise.resolve(token)
+				);
+				if (from === 'the field') await pasteInField(token);
+				await expect.element(page.getByText('ann-example')).toBeVisible();
+				await expect.poll(() => localStorage.getItem(KEPT_TEXT)).toBeNull();
+				expect(
+					JSON.stringify({ ...localStorage, ...sessionStorage })
+				).not.toContain(token.split('.')[1]);
+			}
+		);
+	});
+
+	it('on a touch screen, the home page names no dropping and no Ctrl+V', async () => {
+		// The browser then has a finger for its pointer, as a phone does (pointer: coarse).
+		const touch = (enabled: boolean) =>
+			cdp().send('Emulation.setTouchEmulationEnabled', { enabled });
+		await touch(true);
+		onTestFinished(async () => void (await touch(false)));
+		await openFolderApp();
+		await expect.element(page.getByText(t('app.homeTipInstall'))).toBeVisible();
+		await expect
+			.element(page.getByText(t('app.homeTipDrop')))
+			.not.toBeVisible();
+		await expect
+			.element(page.getByText(t('app.homeTipPaste')))
+			.not.toBeVisible();
+		await expect
+			.element(page.getByRole('link', { name: t('app.paste') }))
+			.toBeVisible();
 	});
 
 	it('offers no picking on the home page; a tile is forgotten from its menu and stays on disk', async () => {

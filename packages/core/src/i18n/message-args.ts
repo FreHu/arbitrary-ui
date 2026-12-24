@@ -157,6 +157,10 @@ export interface MessageArgs {
 	'app.panels': never;
 	'app.partCounted': never;
 	'app.partShown': { count: number; n: string | number; total: string | number };
+	'app.paste': never;
+	'app.pasteEmpty': never;
+	'app.pasteHere': never;
+	'app.pasteRefused': never;
 	'app.preview': never;
 	'app.readAll': never;
 	'app.readAllTitle': { total: string | number };
