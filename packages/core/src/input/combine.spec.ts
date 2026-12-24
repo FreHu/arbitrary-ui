@@ -42,6 +42,36 @@ describe('sides named already', () => {
 	});
 });
 
+describe('sides whose names repeat', () => {
+	const file = (name: string, n: number, key?: string) => ({
+		name,
+		text: name.endsWith('csv') ? `id,n\n1,${n}\n` : `[{"id":1,"n":${n}}]`,
+		key
+	});
+	it.each([
+		[
+			'named already',
+			[
+				file('a.json', 1, 'same'),
+				file('b.json', 2, 'same'),
+				file('c.json', 3, 'same (2)')
+			]
+		],
+		[
+			'by their files’ names',
+			[
+				file('orders.json', 1),
+				file('orders.csv', 2),
+				file('orders (2).json', 3)
+			]
+		]
+	])('%s: a numbered one that is taken keeps every file in', (_, files) => {
+		const c = combineFiles(files);
+		expect(new Set(c.sources.map((s) => s.key)).size).toBe(3);
+		expect(Object.keys(parseResponse(c.text).value as object)).toHaveLength(3);
+	});
+});
+
 describe('fileKeys', () => {
 	// The part of the name that differs; whole names when stripping would collide or empty one.
 	it.each([

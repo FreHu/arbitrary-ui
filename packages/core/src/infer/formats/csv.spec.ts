@@ -184,6 +184,10 @@ describe('parseDelimited', () => {
 			'column 2',
 			'a (2)'
 		]);
+		// A number a header has already is passed over: two columns of one key are one.
+		expect(
+			parseDelimited('total,total,total (2)\n1,2,3\n').rows[0]
+		).toEqual({ total: 1, 'total (3)': 2, 'total (2)': 3 });
 	});
 
 	it('reads the rows Papa’s own delimiter guess and blank-line skipping read', async () => {

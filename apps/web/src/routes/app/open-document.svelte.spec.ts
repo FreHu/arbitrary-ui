@@ -1130,6 +1130,38 @@ describe('the sides of a comparison with a pasted text', () => {
 		expect(od.shown.text).toBe(typed('works').replace('"Pasted 2"', '"fails"'));
 	});
 
+	it('are the files they name, two of one name from two folders among them', async () => {
+		await writeFiles(root, {
+			'north/orders.json': '{"n": 1}',
+			'south/orders.json': '{"n": 2}',
+			'orders (2).json': '{"n": 3}'
+		});
+		const { od, ws } = await start();
+		for (const dir of ['north', 'south']) await ws.ensureLevel('f', dir);
+		await ws.ensureLevel('f', '');
+		await od.openText('{"n": 0}');
+		od.startCompare();
+		const paths = [
+			'north/orders.json',
+			'south/orders.json',
+			'orders (2).json'
+		];
+		const { read, unreadable, folderAui } = await ws.readPaths('f', paths);
+		await od.openRead(read, unreadable, undefined, folderAui, {
+			remembered: paths.map((path) => ({ id: 'f', path }))
+		});
+		const value = parseResponse(od.shown.text).value as Record<
+			string,
+			{ n: number }
+		>;
+		expect(Object.keys(value)).toEqual(od.shown.sides?.map((s) => s.key));
+		expect(
+			Object.values(value)
+				.map((v) => v.n)
+				.toSorted()
+		).toEqual([0, 1, 2, 3]);
+	});
+
 	it('refuse a name typed into the text as a key', async () => {
 		const { od, side } = await compared('{"n": 1}', '{"n": 2}');
 		od.shown.text =

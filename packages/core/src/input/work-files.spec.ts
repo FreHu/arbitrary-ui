@@ -145,6 +145,19 @@ describe('comparisonFiles', () => {
 			).map((f) => f.name)
 		).toEqual(['a.json', 'a (2).json']);
 	});
+
+	it('numbers past a name another file has, or the zip would hold one of them', () => {
+		const same = ['a.json', 'a.json', 'a (2).json'].map((name, i) => ({
+			name,
+			data: String(i)
+		}));
+		expect(
+			comparisonFiles(
+				{ files: same, text: 'x', auiText: '' },
+				doc({ text: 'x', value: 'x' })
+			).map((f) => f.name)
+		).toEqual(['a.json', 'a (3).json', 'a (2).json']);
+	});
 });
 
 describe('a document a mask on "$" hides whole', () => {

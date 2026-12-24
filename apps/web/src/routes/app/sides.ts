@@ -209,10 +209,10 @@ export function filesOf(
 				(o) => o.data === data || place(o.data) !== place(data)
 			);
 			if (isUnnamed(side.doc)) return namedAs(read, data, key ?? names[i]);
+			// By its place in the list, not its name: two folders' files have one name.
+			const at = read.indexOf(data);
 			const named = alone ? read : namedAs(read, data, names[i]);
-			return named.map((f) =>
-				f.name === (alone ? data.name : names[i]) ? { ...f, key } : f
-			);
+			return named.map((f, j) => (j === at ? { ...f, key } : f));
 		}, side.read)
 	);
 }

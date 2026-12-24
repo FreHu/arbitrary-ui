@@ -1,5 +1,6 @@
 import { type AuiOptions } from '../infer/aui';
 import { stringify } from '../infer/json';
+import { numberRepeats } from '../infer/formats/csv';
 import { masked, wholeMasked } from '../infer/as-shown';
 import { MarkdownDoc } from '../infer/markdown';
 import { writtenMasked } from '../infer/masked-text';
@@ -158,12 +159,12 @@ export const asOpened = (
 export function comparisonFiles(c: Comparison, doc: WorkDoc): ZipFile[] {
 	if (!asOpened(c, doc)) return workFiles(doc);
 	// Two files of one name from different folders: the second becomes `name (2).json`.
-	const seen = new Map<string, number>();
-	return c.files.map((f) => {
-		const n = (seen.get(f.name) ?? 0) + 1;
-		seen.set(f.name, n);
-		if (n === 1) return f;
-		const at = extensionStart(f.name);
-		return { ...f, name: `${f.name.slice(0, at)} (${n})${f.name.slice(at)}` };
-	});
+	const names = numberRepeats(
+		c.files.map((f) => f.name),
+		(name, n) => {
+			const at = extensionStart(name);
+			return `${name.slice(0, at)} (${n})${name.slice(at)}`;
+		}
+	);
+	return c.files.map((f, i) => ({ ...f, name: names[i] }));
 }
