@@ -1,4 +1,4 @@
-import { onTestFinished } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 import { cdp } from 'vitest/browser';
 
 /**
@@ -61,8 +61,9 @@ export function pastScreenEdges(): string[] {
 
 /**
  * Leaves the screen only a small window onto the spec's page, as a phone's keyboard does: the visual
- * viewport smaller than the page, which `scrollIntoView` moves over it. A pinch zoom does that, to 320
- * by 180 pixels. Returns a check of whether an element shows in it.
+ * viewport smaller than the page, which `scrollIntoView` moves over it. A pinch zoom does that, to 180
+ * pixels high, and `visualViewport` tells the page of it as a phone's would. Returns a check of
+ * whether an element shows in it, up and down: a keyboard takes no width.
  */
 export async function keyboardShows(): Promise<(el: Element) => boolean> {
 	const session = cdp() as unknown as {
@@ -84,20 +85,27 @@ export async function keyboardShows(): Promise<(el: Element) => boolean> {
 		zIndex: '2147483647'
 	});
 	await scale(4);
+	const seen = top.visualViewport!;
+	// The frame's own visual viewport knows nothing of the zoom of the page it is in.
+	const told = [
+		vi
+			.spyOn(visualViewport!, 'offsetTop', 'get')
+			.mockImplementation(() => seen.offsetTop / shrunk),
+		vi
+			.spyOn(visualViewport!, 'height', 'get')
+			.mockImplementation(() => seen.height / shrunk)
+	];
 	onTestFinished(async () => {
+		for (const spy of told) spy.mockRestore();
 		await scale(1);
 		if (style === null) frame.removeAttribute('style');
 		else frame.setAttribute('style', style);
 	});
 	return (el) => {
 		const r = el.getBoundingClientRect();
-		const seen = top.visualViewport!;
 		return (
 			r.top * shrunk >= seen.offsetTop - 1
 			&& r.bottom * shrunk <= seen.offsetTop + seen.height + 1
-			// A keyboard takes height, not width: where it starts is enough.
-			&& r.left * shrunk >= seen.offsetLeft - 1
-			&& r.left * shrunk < seen.offsetLeft + seen.width
 		);
 	};
 }
