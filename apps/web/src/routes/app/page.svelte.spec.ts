@@ -1,6 +1,6 @@
 import { EDITING_KEY } from '@arbitrary-ui/viewer/render/edit-mode.svelte.ts';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-import { cdp, page, userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { cleanup, render } from 'vitest-browser-svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { install, uninstall } from '@arbitrary-ui/core/plugins';
@@ -20,6 +20,7 @@ import { openFiles } from './open-files-testing';
 import { madeUpToken } from '@arbitrary-ui/core/infer/token-testing';
 import { KEPT_TEXT, KEPT_WRITTEN } from './kept-text';
 import { watchCopies } from '@arbitrary-ui/viewer/render/clipboard-testing';
+import { touchScreen } from '@arbitrary-ui/viewer/render/touch-testing';
 import {
 	fromMore,
 	menuLines,
@@ -2328,11 +2329,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 	});
 
 	it('on a touch screen, the home page names no dropping and no Ctrl+V', async () => {
-		// The browser then has a finger for its pointer, as a phone does (pointer: coarse).
-		const touch = (enabled: boolean) =>
-			cdp().send('Emulation.setTouchEmulationEnabled', { enabled });
-		await touch(true);
-		onTestFinished(async () => void (await touch(false)));
+		await touchScreen();
 		await openFolderApp();
 		await expect.element(page.getByText(t('app.homeTipInstall'))).toBeVisible();
 		await expect

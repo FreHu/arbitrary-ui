@@ -10,11 +10,9 @@ export const eventTarget = (e: Event): EventTarget | null =>
 const TYPED_IN =
 	'input:not([type=checkbox], [type=radio], [type=button]), textarea, select, [role=textbox]';
 
-/** Tells whether a key pressed is typing: in a field, a list to pick from, an editor's text, a locked one's too. */
-export function typingIn(e: Event): boolean {
-	const target = eventTarget(e);
-	return (
-		target instanceof HTMLElement
-		&& (target.isContentEditable || target.matches(TYPED_IN))
-	);
-}
+/** Tells whether `el` takes typed text: a field, a list to pick from, an editor's text, a locked one's too. */
+export const takesTyping = (el: EventTarget | null | undefined): boolean =>
+	el instanceof HTMLElement && (el.isContentEditable || el.matches(TYPED_IN));
+
+/** Tells whether a key pressed is typing (see takesTyping). */
+export const typingIn = (e: Event): boolean => takesTyping(eventTarget(e));

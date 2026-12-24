@@ -3,6 +3,13 @@ import type { Attachment } from 'svelte/attachments';
 import { inBackground } from './in-background';
 import { focusLost, keyboardAt } from './shadow';
 import { focusQuietly } from './quiet-focus';
+import { takesTyping } from './typing';
+import {
+	coveredAtFoot,
+	onVisibleChange,
+	onWindowResize,
+	touchPointer
+} from './viewport';
 
 /** Returns a keydown listener that calls `f` on Esc. */
 export const onEscape = (f: () => void) => (e: KeyboardEvent) => {
@@ -60,9 +67,10 @@ export function floating(
 
 /**
  * Places a fixed-position popup at x/y, flipped left or up when it would leave the screen, and
- * closes it on a click outside, the page scrolling (the anchor moves away), resize or blur.
- * Scrolling inside the popup itself doesn't close it. On a phone it is a sheet along the bottom.
- * A template opens it with the attachment `floating`.
+ * closes it on a click outside, the page scrolling (the anchor moves away), the window changing
+ * size or blur. Scrolling inside the popup itself doesn't close it. On a phone it is a sheet along
+ * the bottom. It stays within what shows, above an on-screen keyboard, whose coming up closes
+ * nothing. A template opens it with the attachment `floating`.
  */
 export function openFloating(node: HTMLElement, o: FloatingOptions) {
 	// Where the keyboard was when it opened (a heading's button, the filter's funnel): focus goes
@@ -89,13 +97,12 @@ export function openFloating(node: HTMLElement, o: FloatingOptions) {
 	}
 	// The visual viewport: what is on screen, even when the page is zoomed or wider than it.
 	const vw = visualViewport?.width ?? innerWidth;
-	const vh = visualViewport?.height ?? innerHeight;
+	const sheet = vw < SHEET_BELOW;
 	// A sheet runs to the window's edges, rounded only where it meets the page above it.
-	if (vw < SHEET_BELOW) {
+	if (sheet) {
 		Object.assign(node.style, {
 			left: '0',
 			right: '0',
-			bottom: '0',
 			top: 'auto',
 			width: 'auto',
 			maxWidth: 'none',
@@ -107,8 +114,31 @@ export function openFloating(node: HTMLElement, o: FloatingOptions) {
 		node.style.left = o.centered
 			? `${Math.max(8, Math.min(o.x - r.width / 2, vw - r.width - 8))}px`
 			: `${o.x + r.width > vw - 8 ? Math.max(8, o.x - r.width) : o.x}px`;
-		node.style.top = `${o.y + r.height > vh - 8 ? Math.max(8, vh - r.height - 8) : o.y}px`;
 	}
+	// Up and down: again whenever what shows changes, as when the keyboard comes up.
+	const place = () => {
+		const top = visualViewport?.offsetTop ?? 0;
+		const height = visualViewport?.height ?? innerHeight;
+		// Its own height first: then less, scrolling, where it is taller than what shows.
+		node.style.maxHeight = node.style.overflowY = '';
+		let r = node.getBoundingClientRect();
+		// The room it has: 8px off the window's edges, a sheet's only above it.
+		const room = height - (sheet ? 8 : 16);
+		if (r.height > room) {
+			node.style.maxHeight = `${room}px`;
+			node.style.overflowY = 'auto';
+			r = node.getBoundingClientRect();
+		}
+		if (sheet) node.style.bottom = `${coveredAtFoot()}px`;
+		else
+			node.style.top = `${o.y + r.height > top + height - 8 ? Math.max(top + 8, top + height - r.height - 8) : o.y}px`;
+	};
+	place();
+	// Whether the reader types in it with a finger: the keyboard is then up, or coming.
+	const typing = () => {
+		const at = keyboardAt(node);
+		return !!at && node.contains(at) && takesTyping(at) && touchPointer();
+	};
 
 	const outside = (e: Event) => {
 		// A listener on the window sees a pointerdown inside a shadow root retargeted
@@ -117,19 +147,26 @@ export function openFloating(node: HTMLElement, o: FloatingOptions) {
 		if (!path.includes(node) && !(o.anchor && path.includes(o.anchor)))
 			o.onclose();
 	};
+	// A phone scrolls the page to show the field its keyboard is for. A reader's own scroll starts
+	// with a press outside, which closes it.
+	const scrolled = (e: Event) => {
+		if (!typing()) outside(e);
+	};
 	const close = () => o.onclose();
 	// Esc closes every popup.
 	const escape = onEscape(o.onclose);
 	node.addEventListener('keydown', escape);
 	addEventListener('pointerdown', outside, true);
-	addEventListener('scroll', outside, true);
-	addEventListener('resize', close);
+	addEventListener('scroll', scrolled, true);
+	const stopResize = onWindowResize(close, typing);
+	const stopFollowing = onVisibleChange(place);
 	addEventListener('blur', close);
 	return {
 		destroy() {
 			removeEventListener('pointerdown', outside, true);
-			removeEventListener('scroll', outside, true);
-			removeEventListener('resize', close);
+			removeEventListener('scroll', scrolled, true);
+			stopResize();
+			stopFollowing();
 			removeEventListener('blur', close);
 			node.removeEventListener('keydown', escape);
 			// Only when focus was in the popup or lost with it: a click elsewhere keeps its own.
