@@ -3,7 +3,7 @@
 	"private": true,
 	"version": "0.0.1",
 	"type": "module",
-	"description": "Code only Node runs, shared by the command line and the VS Code extension's host: files on disk.",
+	"description": "Code only Node runs, shared by the command line and the VS Code extension's host: files on disk, and the download of a schema.",
 	"exports": {
 		"./*": "./src/*.ts"
 	}
