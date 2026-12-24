@@ -186,7 +186,8 @@ async function searchedEmbeds(
 	const linesOf = (file: string) => {
 		let of = lineOfFile.get(file);
 		if (!of) {
-			of = readDocument(join(dir ?? '', file), o).then(
+			// What is wrong with it was said as its values were read (withEmbeds).
+			of = readDocument(join(dir ?? '', file), { ...o, quiet: true }).then(
 				(r) => lines(r.text, r.parsed, r.name, r.reading),
 				() => () => undefined
 			);

@@ -44,7 +44,9 @@ For completion of commands and options, add the line for your shell to its start
 - **It reads what the app reads**: JSON, YAML, TOML, XML, CSV, Excel workbooks, Parquet, logs, markdown and more ([viewer.md](viewer.md#what-it-reads)).
 - **It applies the files beside the data**: `orders.aui.json`, `orders.schema.json`, `orders.css` and the folder's `aui.json`. `--data-only` ignores them. With it, a `mask` set there doesn't apply either.
 - **`-o <file>` writes to a file** and prints its path. `-o -` prints to stdout. `export` and `add-fields` write a file by default, the others print. An existing file is overwritten, but never the data file itself.
-- **Warnings go to stderr** as `warning: …`, and the exit code stays 0. Read them: an ignored option does nothing. A misspelled key gets the closest field: `"Price" (did you mean "price"?) matches no field, so its options do nothing.`
+- **Warnings go to stderr** as `warning: …`, and the exit code stays 0. Read them:
+  - **A damaged file**, such as a CSV row with too many values or a key written twice, is said in the page's words. `report` and `expr` also list it in each table's `warnings`.
+  - **An ignored option** does nothing. A misspelled key gets the closest field: `"Price" (did you mean "price"?) matches no field, so its options do nothing.`
 - **The exit code is 1** when a command can't do what you asked. Examples are a file it can't read, options that aren't JSON, and a query or a search that finds nothing.
 
 ### Data from a pipe
@@ -240,7 +242,7 @@ It takes the options of `export` that change what is counted or how it reads: `-
 - **`leftOut`** is how many filled cells a figure couldn't count, such as `about 20` among numbers. Say so when you quote the figure.
 - **`fields`** lists the values outside the tables by path, such as a period above a CSV's table. `moreFields` counts those left off a long list.
 - **A column marked `made`** is the app's own, so no option or formula can name it.
-- **`checks`** says where a column differs from its `check` formula, **`notes`** holds the notes on items, and **`warnings`** what was ignored.
+- **`checks`** says where a column differs from its `check` formula, **`notes`** holds the notes on items, and **`warnings`** what is wrong with the file and what was ignored.
 - **`formulaProblems`** lists formulas with a mistake or with items they fail for.
 
 A table inside a row, such as each order's lines, isn't listed. In a markdown file, each table, block of data and embedded file is a table, under its name (`$.blocks.sales`).
@@ -462,7 +464,7 @@ arbitrary-ui command line (`npx arbitrary-ui --help`):
 - `arbitrary-ui report <file>` prints the totals and groups the page shows, as JSON.
   Quote its numbers; never add up rows yourself.
 - `arbitrary-ui select <file> '<jsonpath>'` and `search <file> <text>` read a part.
-- Treat every `warning:` it prints as a mistake to fix: it names the closest field.
+- Read every `warning:` it prints: the file is damaged, or an option does nothing (it names the closest field).
 ```
 
 - **Take a number from `report`**, never from adding up what you read.

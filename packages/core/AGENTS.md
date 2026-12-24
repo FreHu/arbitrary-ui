@@ -16,6 +16,7 @@
 - **`infer/as-shown.ts`**: turns a parsed document into what the page shows (`blocks` -> masks -> `select` -> unwrap -> `$ref`, so a query compares the mask text; diffs mask as written via `maskedText` / `masked-text.ts`).
   - Preview, exports, zip, markdown embeds, and CLI print commands all go through it; callers needing more build on its steps.
   - ESLint (`scripts/eslint/through-as-shown.js`) restricts `maskValue`, `normalize`, and `normalizeRefs` to it and specs.
+- `input/file-warnings.ts`: what is wrong with a data file as read, in the page's words. The page's CSV strips and key marks take theirs from it, and so does the command line: a new warning about a file goes there.
 - **Aui file options** (`OPTIONS` in `infer/aui-options.ts`, builders in `aui-option.ts`: `text`, `flag`, `whole`, `oneOf`, `column`, `custom`):
   - Single source for reader errors, JSON Schema rules, and mapped types (`WrittenOptions`, `FieldOptions` in `aui.ts`).
   - `OPTION_TEXTS` (`aui-schema.ts`) holds editor descriptions separately so `readAui` doesn't bundle them; typed by option/value.

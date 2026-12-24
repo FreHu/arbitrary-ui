@@ -23,6 +23,7 @@ import { reportFiles } from './report-files';
 import { optionsOf } from './options-file';
 import { searchFile, selectFile } from './query-file';
 import { setValue } from './set-value';
+import { warn } from './say-warnings';
 import { loadLanguage } from '@arbitrary-ui/core/i18n/index';
 import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import { isOneOf, messageOf } from '@arbitrary-ui/core/infer/guards';
@@ -185,10 +186,6 @@ const readOptions = (v: {
 	sidecars: !v['data-only']
 });
 
-const warn = (warnings: string[]) => {
-	for (const w of warnings) console.error(`warning: ${w}`);
-};
-
 async function exportCommand(args: string[]) {
 	const { values, positionals } = parse('export', args);
 	const raw = oneFileArg('export', positionals);
@@ -296,19 +293,24 @@ async function reportSeveral(
 	const paths = onDisk('report', positionals);
 	const o = pageOptions(values);
 	await speak(o.language);
-	const { files, report, warnings } = await reportFiles(paths, o, {
-		locale: o.locale,
-		timeZone: o.timeZone,
-		dates: 'absolute',
-		keys: o.keys ?? 'labels'
-	});
+	const { files, report, warnings, fileWarnings } = await reportFiles(
+		paths,
+		o,
+		{
+			locale: o.locale,
+			timeZone: o.timeZone,
+			dates: 'absolute',
+			keys: o.keys ?? 'labels'
+		}
+	);
 	warn([
 		...warnings,
 		...report.tables.flatMap((t) =>
 			(t.warnings ?? []).map((w) => `${t.path}: ${w}`)
 		)
 	]);
-	emit(reportText({ files }, report), values.out, ...paths);
+	const tables = withFileWarnings(report.tables, fileWarnings);
+	emit(reportText({ files }, { ...report, tables }), values.out, ...paths);
 }
 
 /** Speaks `language` in what the command says from here on. */
@@ -320,10 +322,22 @@ async function speak(language: string) {
 /** Reads the data file as its page would, and warns of what the read found. */
 async function pageDocument(input: DataInput, options: ExportOptions) {
 	await speak(options.language);
-	const { doc, warnings } = await exportWithEmbeds(input, options);
-	warn(warnings);
-	return doc;
+	const read = await exportWithEmbeds(input, options);
+	warn(read.warnings);
+	return read;
 }
+
+/** Adds what is wrong with the files read to each table's warnings, for whoever reads the JSON alone. */
+const withFileWarnings = <T extends { warnings?: string[] }>(
+	tables: T[],
+	found: readonly string[]
+): T[] =>
+	found.length
+		? tables.map((t) => ({
+				...t,
+				warnings: [...found, ...(t.warnings ?? [])]
+			}))
+		: tables;
 
 /**
  * Reads the data file as its page would, warns of what the read and each table found, and returns
@@ -334,10 +348,10 @@ async function tablesOf<T extends { path: string; warnings?: string[] }>(
 	options: ExportOptions,
 	make: (doc: Awaited<ReturnType<typeof exportWithEmbeds>>['doc']) => T[]
 ): Promise<T[]> {
-	const doc = await pageDocument(input, options);
+	const { doc, fileWarnings } = await pageDocument(input, options);
 	const tables = make(doc);
 	warn(tables.flatMap((t) => (t.warnings ?? []).map((w) => `${t.path}: ${w}`)));
-	return tables;
+	return withFileWarnings(tables, fileWarnings);
 }
 
 /**
@@ -369,7 +383,7 @@ async function exprCommand(args: string[]) {
 	};
 	await withInput('expr', file, values, async (input) => {
 		if (values.root) {
-			const doc = await pageDocument(input, options);
+			const { doc } = await pageDocument(input, options);
 			const result = evalRootFormula(formula, doc.value, options.timeZone);
 			emit(
 				values.lines
@@ -380,7 +394,7 @@ async function exprCommand(args: string[]) {
 			);
 			return;
 		}
-		const trials = (doc: Awaited<ReturnType<typeof pageDocument>>) => {
+		const trials = (doc: Awaited<ReturnType<typeof pageDocument>>['doc']) => {
 			const value = logItems(nameOf(input), doc.value);
 			const found = formulaTrialOf(
 				formula,
@@ -400,7 +414,7 @@ async function exprCommand(args: string[]) {
 			return { found, value };
 		};
 		if (values.values) {
-			const { found, value } = trials(await pageDocument(input, options));
+			const { found, value } = trials((await pageDocument(input, options)).doc);
 			const given = formulaValues(found, formula, {
 				table: values.table,
 				value

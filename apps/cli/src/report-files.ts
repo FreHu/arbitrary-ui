@@ -16,8 +16,13 @@ export async function reportFiles(
 	files: string[];
 	report: ReturnType<typeof documentReport>;
 	warnings: string[];
+	/** Lists what is wrong with the files themselves, said already. */
+	fileWarnings: string[];
 }> {
-	const { files, together, warnings } = await filesTogether(paths, o);
+	const { files, together, warnings, fileWarnings } = await filesTogether(
+		paths,
+		o
+	);
 	if (together.sources.length < 2)
 		throw new Error(
 			`report compares the data files it is given; ${together.sources.length} of them could be read.`
@@ -38,6 +43,7 @@ export async function reportFiles(
 			format,
 			together.statedIn(o.language)
 		),
-		warnings: [...warnings, ...(together.rules?.leftOut ?? [])]
+		warnings: [...warnings, ...(together.rules?.leftOut ?? [])],
+		fileWarnings
 	};
 }

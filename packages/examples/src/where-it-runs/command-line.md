@@ -42,7 +42,7 @@ arbitrary-ui command line (`npx arbitrary-ui --help`):
 - `arbitrary-ui report <file>` prints the totals and groups the page shows, as JSON.
   Quote its numbers; never add up rows yourself.
 - `arbitrary-ui select <file> '<jsonpath>'` and `search <file> <text>` read a part.
-- Treat every `warning:` it prints as a mistake to fix: it names the closest field.
+- Read every `warning:` it prints: the file is damaged, or an option does nothing (it names the closest field).
 ```
 
 A pull request can show the page too: [GitHub pull requests](github-pull-requests.md).

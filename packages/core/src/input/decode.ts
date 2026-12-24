@@ -385,7 +385,8 @@ export const readAs = (f: ReadFile, encoding: string): ReadFile => ({
 });
 
 /** Tells whether the encoding was a guess or a pick, which the reader should be shown. */
-export const uncertain = (d: Decoded) => d.by === 'guess' || d.by === 'chosen';
+export const uncertain = (d: Pick<Decoded, 'by'>) =>
+	d.by === 'guess' || d.by === 'chosen';
 
 /**
  * Reads a file's bytes: by its byte-order mark, as UTF-8 when they are valid UTF-8 (plain ASCII

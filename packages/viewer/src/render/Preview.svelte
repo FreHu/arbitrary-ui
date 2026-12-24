@@ -141,6 +141,7 @@
 	import { HiddenMatches } from './find/hidden-matches.svelte';
 	import { pathKey, type SchemaErrors } from './schema-index';
 	import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
+	import { repeatedKeys } from '@arbitrary-ui/core/input/file-warnings';
 	import type { DocSource } from './doc-source';
 	import { QuerySelect } from './table/query-select.svelte';
 	import MarkdownDocument from './markdown/MarkdownDocument.svelte';
@@ -529,14 +530,8 @@
 		if (!duplicates?.length && !keyNotes?.length) return undefined;
 		// Built whole, then read only: a plain map, not reactive state.
 		const marks: Record<string, KeyMark> = {};
-		for (const d of duplicates ?? [])
-			marks[pathKey([...d.path, d.key])] = {
-				kind: 'repeated',
-				text: t('document.keyRepeated', {
-					count: d.count,
-					n: formatCount(d.count, format?.locale)
-				})
-			};
+		for (const d of repeatedKeys(duplicates ?? [], format?.locale))
+			marks[pathKey(d.path)] = { kind: 'repeated', text: d.text };
 		for (const n of keyNotes ?? []) {
 			const key = pathKey(n.path);
 			const had = Object.hasOwn(marks, key) ? marks[key] : undefined;

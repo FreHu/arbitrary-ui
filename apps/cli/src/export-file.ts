@@ -54,7 +54,11 @@ import {
 	type Parsed
 } from '@arbitrary-ui/core/infer/wire';
 import type { TextReading } from '@arbitrary-ui/core/infer/locate';
-import { readWithCompanion } from '@arbitrary-ui/core/input/decode';
+import {
+	readWithCompanion,
+	type Decoded
+} from '@arbitrary-ui/core/input/decode';
+import { sayFileWarnings } from './say-warnings';
 import { fileStem } from '@arbitrary-ui/core/input/file-name';
 import {
 	readBeside,
@@ -84,6 +88,8 @@ import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import type { Brand, Fonts } from '@arbitrary-ui/viewer/types';
 
 export interface ReadOptions {
+	/** Keeps a read from saying what is wrong with the file: one read before, for places in it alone. */
+	quiet?: boolean;
 	/** Marks a read whose result is written out: a file that doesn't read then says nothing was exported. */
 	forExport?: boolean;
 	/** Holds the agent's options, as text: laid over the sidecar options, pattern by pattern. */
@@ -129,6 +135,8 @@ export interface Exported {
 	hidden: HiddenValues;
 	/** Lists what the reader would see flagged in the app: option errors, a theme not found. */
 	warnings: string[];
+	/** Lists what is wrong with the files read, said already (ReadDocument.fileWarnings). */
+	fileWarnings: string[];
 	/** Holds the options written for this file alone, by where they are from: its aui file, --options. */
 	own: OwnOptions[];
 }
@@ -347,7 +355,13 @@ export function breaksText(found: SchemaBreaks): string[] {
 export async function readDataFile(
 	input: DataInput,
 	locale?: string
-): Promise<{ text: string; auiOptions?: AuiOptions }> {
+): Promise<{
+	text: string;
+	auiOptions?: AuiOptions;
+	/** Says how the bytes were read as text; unset for a file read from its bytes. */
+	decoded?: Decoded;
+	misnamed?: boolean;
+}> {
 	const file = new File([new Uint8Array(bytesOf(input))], nameOf(input), {
 		lastModified: modifiedAt(input)
 	});
@@ -361,7 +375,12 @@ export async function readDataFile(
 	// A page or report of a file that couldn't be read would only say so: stop instead.
 	if (read.error !== undefined)
 		throw new Error(`${file.name}: couldn't read it. ${read.error}`);
-	return { text: read.decoded.text, auiOptions: read.auiOptions };
+	return {
+		text: read.decoded.text,
+		auiOptions: read.auiOptions,
+		...(!read.value && { decoded: read.decoded }),
+		misnamed: read.misnamed
+	};
 }
 
 export const readData = async (input: DataInput, locale?: string) =>
@@ -469,6 +488,8 @@ export interface ReadDocument {
 	css?: string;
 	/** Lists option errors and schema files not found. */
 	warnings: string[];
+	/** Lists what is wrong with the file itself, said already (sayFileWarnings). */
+	fileWarnings: string[];
 	/** Holds the options written for this file alone, by where they are from. */
 	own: OwnOptions[];
 }
@@ -512,7 +533,12 @@ export async function readDocument(
 	const dir = folder ?? process.cwd();
 	const sidecars = o.sidecars && folder !== undefined;
 	const warnings: string[] = [];
-	const { text, auiOptions: fileOptions } = await readDataFile(input, locale);
+	const {
+		text,
+		auiOptions: fileOptions,
+		decoded,
+		misnamed
+	} = await readDataFile(input, locale);
 	let parsed: Parsed;
 	try {
 		parsed = parseResponse(text, name);
@@ -610,7 +636,21 @@ export async function readDocument(
 			locale
 		})
 	);
+	const said = o.quiet
+		? []
+		: sayFileWarnings(
+				name,
+				{
+					decoded,
+					misnamed,
+					csvProblems: parsed.csvProblems,
+					duplicates: parsed.duplicates,
+					headerStated: auiOptions.$?.header !== undefined
+				},
+				locale
+			);
 	return {
+		fileWarnings: said,
 		own,
 		name,
 		dir,
@@ -680,6 +720,7 @@ export async function exportFile(
 	hidden.add(parsed.value, masked(parsed.value, auiOptions));
 	return {
 		hidden,
+		fileWarnings: read.fileWarnings,
 		own: read.own,
 		doc: {
 			title: o.title ?? pageTitle(auiOptions, fileStem(name)),

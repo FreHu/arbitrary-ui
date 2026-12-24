@@ -8,6 +8,7 @@ import {
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
+import type { FileRead } from '@arbitrary-ui/core/input/file-warnings';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import {
 	embedMaxBytes,
@@ -88,12 +89,15 @@ export type EmbedState =
 			/** Says the file holds more rows than were read (a big Parquet file): `shown` of `total`. */
 			part?: DocumentPart;
 			beside: EmbedBeside;
+			/** Holds what reading the file told of it (fileWarnings). */
+			read: FileRead;
 	  }
 	| {
 			kind: 'markdown';
 			doc: MarkdownDoc;
 			options: AuiOptions;
 			beside: EmbedBeside;
+			read: FileRead;
 	  };
 
 /**
@@ -164,7 +168,8 @@ export async function loadEmbed(
 			value: read.value,
 			options: embedOptions(stated, under, read.value),
 			...(read.part && { part: read.part }),
-			beside: besideFor(read.value)
+			beside: besideFor(read.value),
+			read: { misnamed: read.misnamed }
 		};
 	}
 	const markdown = embedsMarkdown(embed);
@@ -177,13 +182,21 @@ export async function loadEmbed(
 		return { kind: 'failed', reason: messageOf(e) };
 	}
 	const stated = { ...parsed.comments, ...beside };
+	const fileRead: FileRead = {
+		decoded: read.decoded,
+		misnamed: read.misnamed,
+		csvProblems: parsed.csvProblems,
+		duplicates: parsed.duplicates,
+		headerStated: header !== undefined
+	};
 	if (markdown && parsed.value instanceof MarkdownDoc) {
 		const doc = parsed.value;
 		return {
 			kind: 'markdown',
 			doc,
 			options: embedOptions(placeBlockOptions(stated, doc), under, doc),
-			beside: besideFor(doc)
+			beside: besideFor(doc),
+			read: fileRead
 		};
 	}
 	return {
@@ -192,7 +205,8 @@ export async function loadEmbed(
 		...(parsed.csv !== undefined
 			&& Array.isArray(parsed.value) && { table: true as const }),
 		options: embedOptions(stated, under, parsed.value),
-		beside: besideFor(parsed.value)
+		beside: besideFor(parsed.value),
+		read: fileRead
 	};
 }
 

@@ -30,7 +30,7 @@ arbitrary-ui report invoices.csv --options '{"$": {"groupBy": "customer"}, "stat
 ```
 
 - Money in several currencies is totalled per currency (`{ "EUR": 12840.5, "CZK": 98300 }`), never added together. Say so when you quote it.
-- **Treat every `warning:` on stderr as a mistake to fix**: an ignored option does nothing, and the numbers are then not the ones asked for.
+- **Read every `warning:` on stderr.** An ignored option is a mistake to fix: the numbers are then not the ones asked for. A damaged file (a CSV row with too many values) can make numbers wrong: say so when you quote them.
 - In a diff, what differs on every call (a request id, a timestamp) or only in order isn't a change: leave it out with `compare` rules, and don't report it as one.
 
 ## 3. A page: words, then the data

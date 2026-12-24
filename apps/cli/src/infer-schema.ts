@@ -4,13 +4,20 @@ import {
 	schemaFile,
 	type CommentPlace
 } from '@arbitrary-ui/core/infer/schema/schema-file';
-import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+import { parseResponse, type Parsed } from '@arbitrary-ui/core/infer/wire';
 import { optionsBeside } from '@arbitrary-ui/core/input/masked-file';
+import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { folderOfInput, nameOf, PipedData, type DataInput } from './data-input';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
-import { breaksText, maskWarnings, notExported, readData } from './export-file';
+import {
+	breaksText,
+	maskWarnings,
+	notExported,
+	readDataFile
+} from './export-file';
+import { sayFileWarnings } from './say-warnings';
 
 export interface DataSchemaFile {
 	/** Holds the schema as JSON text, ending in a newline. */
@@ -29,18 +36,19 @@ export async function dataSchemaFile(
 	input: DataInput,
 	comments: CommentPlace = 'schema'
 ): Promise<DataSchemaFile> {
-	const text = await readData(input);
-	let value: unknown;
+	const { text, decoded, misnamed } = await readDataFile(input);
+	let parsed: Parsed;
 	try {
-		({ value } = parseResponse(text, nameOf(input)));
+		parsed = parseResponse(text, nameOf(input));
 	} catch (e) {
 		throw notExported(nameOf(input), e, text);
 	}
+	const { value } = parsed;
 	if (input instanceof PipedData) input.readAs(value, text);
 	const dir = folderOfInput(input);
 	const { auiOptions, unknown, own } =
 		dir === undefined
-			? { auiOptions: {}, unknown: false, own: undefined }
+			? { auiOptions: {} as AuiOptions, unknown: false, own: undefined }
 			: await optionsBeside(nameOf(input), (name) =>
 					Promise.resolve(bytesAt(join(dir, name)))
 				);
@@ -48,6 +56,13 @@ export async function dataSchemaFile(
 		throw new Error(
 			`${nameOf(input)}: the aui file beside it isn't JSON, so its masks aren't known. A schema could tell what they hide.`
 		);
+	sayFileWarnings(nameOf(input), {
+		decoded,
+		misnamed,
+		csvProblems: parsed.csvProblems,
+		duplicates: parsed.duplicates,
+		headerStated: auiOptions.$?.header !== undefined
+	});
 	const file = schemaFile(value, { comments, auiOptions });
 	return {
 		text: file.text,

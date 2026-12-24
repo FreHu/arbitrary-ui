@@ -18,6 +18,7 @@ import {
 	type EmbedState
 } from '@arbitrary-ui/viewer/render/markdown/markdown-embed';
 import { bytesOf, folderOfInput, type DataInput } from './data-input';
+import { sayFileWarnings } from './say-warnings';
 import {
 	exportFile,
 	maskWarnings,
@@ -37,6 +38,8 @@ export interface Embedded {
 	warnings: string[];
 	/** Lists the files read into their places (PageOptions.folder's `holds`). */
 	holds: string[];
+	/** Lists what is wrong with the files read into their places, said already. */
+	fileWarnings: string[];
 }
 
 /** Reads a file from `dir` as the viewer's host would; undefined when there's no such file. */
@@ -61,13 +64,22 @@ export async function withEmbeds(
 ): Promise<Embedded> {
 	const hidden = new HiddenValues();
 	if (!(value instanceof MarkdownDoc) || !value.blocks.some(isEmbed))
-		return { value, auiOptions: {}, hidden, warnings: [], holds: [] };
+		return {
+			value,
+			auiOptions: {},
+			hidden,
+			warnings: [],
+			holds: [],
+			fileWarnings: []
+		};
 	const localFile =
 		dir === undefined ? () => Promise.resolve(undefined) : fileIn(dir);
 	let auiOptions: AuiOptions = {};
 	// By block, so they read in the file's order whichever embed is read first.
 	const warnings: string[][] = [];
 	const holds: string[] = [];
+	// By block too.
+	const found: string[][] = [];
 	const blocks = await Promise.all(
 		value.blocks.map(async (b, i): Promise<MarkdownBlock> => {
 			if (!isEmbed(b)) return b;
@@ -89,6 +101,7 @@ export async function withEmbeds(
 				const shown = masked(own, read.beside.masks);
 				hidden.add(own, shown);
 				holds.push(b.path);
+				found[i] = sayFileWarnings(b.path, read.read, locale);
 				warnings[i] = read.beside.unusedMasks.map(unusedMaskText);
 				return {
 					kind: 'data',
@@ -107,6 +120,7 @@ export async function withEmbeds(
 		auiOptions,
 		hidden,
 		holds,
+		fileWarnings: Object.values(found).flat(),
 		// Skips the blocks that left none.
 		warnings: Object.values(warnings).flat()
 	};
@@ -120,7 +134,10 @@ export async function exportWithEmbeds(
 	input: DataInput,
 	o: ExportOptions
 ): Promise<Exported & { holds: string[] }> {
-	const { doc, hidden, warnings, own } = await exportFile(input, o);
+	const { doc, hidden, warnings, own, fileWarnings } = await exportFile(
+		input,
+		o
+	);
 	const embedded = await withEmbeds(doc.value, folderOfInput(input), {
 		own: textIn(bytesOf(input)),
 		locale: o.locale ?? o.language
@@ -129,6 +146,7 @@ export async function exportWithEmbeds(
 	return {
 		hidden,
 		holds: embedded.holds,
+		fileWarnings: [...fileWarnings, ...embedded.fileWarnings],
 		own,
 		doc: {
 			...doc,

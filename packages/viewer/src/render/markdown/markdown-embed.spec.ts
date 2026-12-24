@@ -67,7 +67,8 @@ describe('loadEmbed', () => {
 			value: [{ id: 1 }],
 			options: {},
 			// Nothing beside it either: no schema, no CSS.
-			beside: { unusedMasks: [], schemaFiles: {}, schemaOptions: {} }
+			beside: { unusedMasks: [], schemaFiles: {}, schemaOptions: {} },
+			read: expect.anything()
 		});
 	});
 
