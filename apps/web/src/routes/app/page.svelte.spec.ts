@@ -3312,7 +3312,8 @@ describe.each([
 	['a phone in landscape', 842, 432, true],
 	['a computer', 1400, 1000, false]
 ])('a file opened by its address, on %s', (_, width, height, finger) => {
-	it('has Files show its folder once looked at', async () => {
+	/** Opens the app as a link to `file` does, the browser keeping `kept`. */
+	async function follow(file: string, kept: Record<string, string> = {}) {
 		if (finger) await touchScreen();
 		await rememberFolder({
 			'sales/orders.json': '[{"city":"Brno"}]',
@@ -3321,12 +3322,62 @@ describe.each([
 		history.replaceState(
 			null,
 			'',
-			`${new URL(testAddress).pathname}?folder=page-spec&file=sales/orders.json`
+			`${new URL(testAddress).pathname}?folder=page-spec&file=${file}`
 		);
 		localStorage.clear();
-		localStorage.setItem(KEPT_TEXT, NOTHING_KEPT[KEPT_TEXT]);
+		for (const [k, v] of Object.entries(kept)) localStorage.setItem(k, v);
 		await page.viewport(width, height);
 		await render(Page);
+	}
+
+	/** Records every message about an empty document, and every name the document goes by, as they show. */
+	function watched() {
+		const seen = new Set<string>();
+		const look = () => {
+			const page = document.body.textContent;
+			for (const key of [
+				'app.empty',
+				'app.noDocument',
+				'value.markdownEmpty'
+			] as const)
+				if (page.includes(t(key))) seen.add(key);
+			if (printedName() && printedName() !== 'Arbitrary UI')
+				seen.add(printedName());
+		};
+		const observer = new MutationObserver(look);
+		observer.observe(document.body, {
+			subtree: true,
+			childList: true,
+			characterData: true
+		});
+		onTestFinished(() => observer.disconnect());
+		return () => [...seen];
+	}
+
+	it('shows nothing wrong on the way: no message about it, no other document', async () => {
+		const seen = watched();
+		// A first visit, which else opens on an example.
+		await follow('sales/orders.json');
+		await expect.element(page.getByText('Brno')).toBeVisible();
+		expect(seen()).toEqual(['orders.json']);
+	});
+
+	it('shows what the visit would have where the file isn’t there, what was kept still kept', async () => {
+		await follow('sales/gone.json', {
+			[KEPT_TEXT]: '{"text":"{\\"city\\":\\"Praha\\"}"}'
+		});
+		// A wide window opens on Files, as any visit there does.
+		if (width < 768)
+			await expect.element(page.getByText('Praha')).toBeVisible();
+		else
+			await expect
+				.element(page.getByRole('link', { name: t('app.openFiles') }))
+				.toBeVisible();
+		expect(localStorage.getItem(KEPT_TEXT)).toContain('Praha');
+	});
+
+	it('has Files show its folder once looked at', async () => {
+		await follow('sales/orders.json', NOTHING_KEPT);
 		await expect.element(page.getByText('Brno')).toBeVisible();
 		// Where Files stands beside the file it shows already.
 		const stock = page.getByRole('link', { name: 'stock.json' });

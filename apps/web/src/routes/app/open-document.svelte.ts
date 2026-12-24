@@ -220,7 +220,9 @@ export class OpenDocument {
 		debounced(
 			() => writtenToKeep(this.shown),
 			200,
-			(kept) => keep(KEPT_WRITTEN, kept)
+			(kept) => {
+				if (!this.shown.awaited) keep(KEPT_WRITTEN, kept);
+			}
 		);
 		// Kept again as what it is changes: a remembered file opened over the text, or a name given to it.
 		$effect(() => {
@@ -332,6 +334,8 @@ export class OpenDocument {
 
 	/** Keeps the shown text for the next visit with the name it reads as, or drops what was kept. */
 	#keepText() {
+		// The stand-in for a file on its way: what the last visit kept stays.
+		if (this.shown.awaited) return;
 		const { text, aboutOpened, fromRemembered, comparison } = this.shown;
 		const name = this.shown.editedFrom ?? this.shown.openedData?.name;
 		keepText(toKeep({ text, aboutOpened, fromRemembered, comparison, name }));
@@ -860,6 +864,11 @@ export class OpenDocument {
 		s.text = s.text.slice(0, at.start) + c.text + s.text.slice(at.end);
 		this.#host.read();
 		return undefined;
+	}
+
+	/** Shows what the visit starts with where the file its address names couldn't open. */
+	showUnlinked(init: ShownInit) {
+		this.#replace(this.#make(init), { shows: false });
 	}
 
 	/** Closes the document: nothing shows, and nothing of it is kept for the next visit. */

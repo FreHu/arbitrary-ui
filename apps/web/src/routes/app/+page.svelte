@@ -39,7 +39,7 @@
 	import { MainArea } from './main-area.svelte.ts';
 	import { OpenDocument } from './open-document.svelte.ts';
 	import { loadKeptText, loadKeptWritten } from './kept-text.ts';
-	import { fitsBeside } from './shown-doc.svelte.ts';
+	import { fitsBeside, type ShownInit } from './shown-doc.svelte.ts';
 	import { keepTabShows, tabShowed } from './tab-shows.ts';
 	import { showOnly } from '@arbitrary-ui/viewer/document/show-only';
 	import ReopenBar from './ReopenBar.svelte';
@@ -241,6 +241,11 @@
 	/** Holds the example the document starts as: the one loaded, or the one the kept text came from. */
 	const startExample =
 		start.loadsExample || start.text !== null ? start.example : undefined;
+	/**
+	 * Says a linked file is on its way: the document stays blank, with nothing said of it, until that
+	 * opens. Only where it can't does the visit show what it would have without the link.
+	 */
+	let awaiting = $state(!!start.linkedFile && !start.handedOff);
 	/** The screen is wide enough for panes side by side. */
 	const wideQuery = matchMedia('(min-width: 768px)');
 	let wide = $state(wideQuery.matches);
@@ -308,6 +313,26 @@
 	);
 	/** Holds what the editor's text reads as. */
 	const parsed = new DocumentState();
+	/** Holds what a visit that names no file starts its document as. */
+	const unlinked = (): ShownInit => ({
+		text: start.text ?? '',
+		// What was written on the text comes back with it.
+		...keptWritten,
+		// Not what is left of a comparison, whose sides are gone.
+		pasted:
+			start.text !== null
+			&& !kept?.name
+			&& !startExample
+			&& !keptWritten?.auiAround?.compared,
+		// An example names the document only where it shows: loaded, or the text kept from it. A home
+		// visit with nothing kept loads none, and an empty preview named after one would mislead.
+		exampleId: startExample?.id ?? '',
+		// The last visit's text reads as it did: an example edited away as that example's file
+		// (`welcome.md`), a file opened once as that file.
+		editedFrom: (start.text !== null && kept?.name) || undefined,
+		jumpedTo: address.at && { path: address.at, name: undefined },
+		besideExample: startExample
+	});
 	/** Holds the document shown, and opens another in its place: each way in is one call there. */
 	const od = new OpenDocument(
 		{ ws, examples: allExamples, parsed },
@@ -325,25 +350,7 @@
 			},
 			askToSave
 		},
-		{
-			text: start.text ?? '',
-			// What was written on the text comes back with it.
-			...keptWritten,
-			// Not what is left of a comparison, whose sides are gone.
-			pasted:
-				start.text !== null
-				&& !kept?.name
-				&& !startExample
-				&& !keptWritten?.auiAround?.compared,
-			// An example names the document only where it shows: loaded, or the text kept from it. A home
-			// visit with nothing kept loads none, and an empty preview named after one would mislead.
-			exampleId: startExample?.id ?? '',
-			// The last visit's text reads as it did: an example edited away as that example's file
-			// (`welcome.md`), a file opened once as that file.
-			editedFrom: (start.text !== null && kept?.name) || undefined,
-			jumpedTo: address.at && { path: address.at, name: undefined },
-			besideExample: startExample
-		}
+		awaiting ? { awaited: true } : unlinked()
 	);
 	/** Holds what belongs to the document shown: its text and the files beside it, where it came from, its names. */
 	const shown = $derived(od.shown);
@@ -441,16 +448,20 @@
 		)
 	);
 
-	if (start.example && start.loadsExample)
-		od.startExample(
-			start.example,
-			start.text !== null,
-			() => !start.handedOff
-		).then(
-			// A first visit opens on Files alone: the example joins it, as one opened from there does.
-			(shows) => shows && area.showDocument(),
-			sayExampleFailed
-		);
+	/** Loads the example the visit starts on, where it starts on one. */
+	function loadStartExample() {
+		if (start.example && start.loadsExample)
+			od.startExample(
+				start.example,
+				start.text !== null,
+				() => !start.handedOff
+			).then(
+				// A first visit opens on Files alone: the example joins it, as one opened from there does.
+				(shows) => shows && area.showDocument(),
+				sayExampleFailed
+			);
+	}
+	if (!awaiting) loadStartExample();
 
 	/** Names the extension a text saved as a new file takes, by what it reads as. */
 	/**
@@ -527,10 +538,18 @@
 				if (handed) await openDropped(handed);
 				// The reader may have opened something while the folders were listing: keep it.
 				const { linkedFile } = start;
+				const blank = shown;
 				const waiting =
 					linkedFile && !start.handedOff && !ws.current && !shown.opened.length
 						? await linkWait.tryOpen(linkedFile)
 						: undefined;
+				// The linked file didn't open, and nothing else did meanwhile.
+				if (awaiting && shown === blank && !ws.current) {
+					od.showUnlinked(unlinked());
+					startedWith = shown;
+					loadStartExample();
+				}
+				awaiting = false;
 				// A link to a folder shows it once the folders are listed.
 				if (start.showsPlace) await showAddress(address);
 				// A link's file that can't open yet leaves the page as a visit without it opens.
@@ -540,7 +559,7 @@
 				// Dev only: the files the address names with ?devfile=, over whatever came back.
 				const dev = await devFiles(location.search);
 				if (dev.length) await od.openFiles(dev);
-			})().finally(() => (restoring = false))
+			})().finally(() => (restoring = awaiting = false))
 		);
 		return () => {
 			stop();
@@ -594,7 +613,7 @@
 	}
 
 	/** Holds the document the visit started with: until another opens, the last file stays remembered. */
-	const startedWith = od.shown;
+	let startedWith = od.shown;
 	// Remembers the remembered file shown, for the next visit to open again; it stays until another
 	// document opens in its place, or it is forgotten (closed).
 	$effect(() => {
@@ -2140,9 +2159,12 @@
 				class="preview-fill fills"
 			/>
 			{#snippet empty()}
-				<p class="empty">
-					{t('app.empty')}
-				</p>
+				<!-- A reader who skips a slow restore gets the hint after all. -->
+				{#if !awaiting || !restoring}
+					<p class="empty">
+						{t('app.empty')}
+					</p>
+				{/if}
 			{/snippet}
 		</DocumentBody>
 	</section>
