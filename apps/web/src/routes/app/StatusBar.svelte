@@ -209,6 +209,8 @@
 		}
 		.find {
 			width: 100%;
+			/* Its field gives way to the buttons beside the box. */
+			min-width: 0;
 			@media (width >= 40rem) {
 				width: 24rem;
 			}
@@ -231,6 +233,10 @@
 			position: absolute;
 			top: 0.25rem;
 			right: 0.5rem;
+			/* Its reach ends at the screen's edge. */
+			@media (pointer: coarse) {
+				right: 0.75rem;
+			}
 		}
 	}
 </style>

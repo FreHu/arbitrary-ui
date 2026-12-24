@@ -22,7 +22,8 @@ import { KEPT_TEXT, KEPT_WRITTEN } from './kept-text';
 import { watchCopies } from '@arbitrary-ui/viewer/render/clipboard-testing';
 import {
 	tapSize,
-	touchScreen
+	touchScreen,
+	pastScreenEdges
 } from '@arbitrary-ui/viewer/render/touch-testing';
 import {
 	fromMore,
@@ -2384,6 +2385,55 @@ describe('a folder', { timeout: 60_000 }, () => {
 			}
 		}
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
+	});
+
+	it('on a touch screen, no button reaches past the screen’s edges, on Home, in the panels or searching', async () => {
+		await touchScreen();
+		await openFolderApp();
+		await page.viewport(390, 844);
+		/** Checks what shows now, once its buttons are laid out. */
+		const fits = async (where: string) => {
+			await expect
+				.poll(
+					() => [
+						...pastScreenEdges(),
+						...[document.documentElement.scrollWidth].filter((w) => w > 390)
+					],
+					{ message: where }
+				)
+				.toEqual([]);
+		};
+		const press = (name: string) =>
+			page.getByRole('button', { name, exact: true }).click();
+		await expect
+			.element(page.getByRole('link', { name: t('app.openFiles') }))
+			.toBeVisible();
+		await fits('Home');
+		pasteText('[{"city":"Ostrava","people":1},{"city":"Brno","people":2}]');
+		await expect.element(page.getByText('Ostrava')).toBeVisible();
+		for (const panel of [
+			'common.files',
+			'app.paneOutline',
+			'app.paneEditor'
+		] as const) {
+			await press(t(panel));
+			await expect
+				.element(
+					page.getByRole('button', {
+						name: t('app.closePane', { name: t(panel) })
+					})
+				)
+				.toBeVisible();
+			await fits(panel);
+		}
+		await press(t('app.paneEditor'));
+		const find = () =>
+			document.querySelector<HTMLInputElement>('.au-status-find input')!;
+		await userEvent.fill(find(), 'r');
+		await expect
+			.element(page.getByRole('button', { name: t('find.hideResults') }))
+			.toBeVisible();
+		await fits('a search typed, its matches listed');
 	});
 
 	describe('Paste on Home', () => {

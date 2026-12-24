@@ -38,3 +38,23 @@ export function tapSize(el: Element): { width: number; height: number } {
 		height: reach(0, -1) + reach(0, 1) + 1
 	};
 }
+
+/**
+ * Lists what a finger can reach past the screen's side edges from a button that is on it: the room
+ * its `::after` gives around it (controls.css), which would also make the page scroll sideways.
+ */
+export function pastScreenEdges(): string[] {
+	return [...document.querySelectorAll<HTMLElement>('body *')].flatMap((el) => {
+		const box = el.getBoundingClientRect();
+		// Off the screen already: scrolled out of a wide table.
+		if (!box.width || box.left < 0 || box.right > innerWidth) return [];
+		const after = getComputedStyle(el, '::after');
+		if (after.content === 'none' || after.position !== 'absolute') return [];
+		if (!el.checkVisibility()) return [];
+		const left = box.left + parseFloat(after.left);
+		const right = box.right - parseFloat(after.right);
+		if (left >= -0.5 && right <= innerWidth + 0.5) return [];
+		const name = el.getAttribute('aria-label') ?? el.textContent?.trim();
+		return [`${el.className} "${name}": ${left.toFixed()}..${right.toFixed()}`];
+	});
+}
