@@ -5,6 +5,7 @@ import nested from '@arbitrary-ui/examples/tables/orders-with-nested-objects.jso
 import contacts from '@arbitrary-ui/examples/blocks/how-values-show/rare.json';
 import jsonLines from '@arbitrary-ui/examples/logs-and-formats/json-lines.log?raw';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+import { touchScreen } from './touch-testing';
 import apiV1 from '@arbitrary-ui/examples/comparisons/api-versions/orders-api.v1.json';
 import apiV2 from '@arbitrary-ui/examples/comparisons/api-versions/orders-api.v2.json';
 import environments from '@arbitrary-ui/examples/fixtures/environment-config.json';
@@ -589,6 +590,16 @@ describe('how a column’s values spread', () => {
 });
 
 describe('on a phone', () => {
+	it('the checkboxes of Choose columns are 24px under a finger', async () => {
+		await touchScreen();
+		await show(orders);
+		await openColumnsPanel();
+		const box = document.querySelector(
+			'.au-side-panel input[type=checkbox]'
+		)!;
+		expect(box.getBoundingClientRect().width).toBe(24);
+	});
+
 	it('the menu is a sheet along the bottom edge, from one side of the screen to the other', async () => {
 		await show(orders);
 		await page.viewport(400, 800);
