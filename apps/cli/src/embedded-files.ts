@@ -19,6 +19,7 @@ import {
 } from '@arbitrary-ui/viewer/render/markdown/markdown-embed';
 import { bytesOf, folderOfInput, type DataInput } from './data-input';
 import { sayFileWarnings } from './say-warnings';
+import type { EmbeddedRead } from '@arbitrary-ui/viewer/export/page-warnings';
 import {
 	exportFile,
 	maskWarnings,
@@ -40,6 +41,8 @@ export interface Embedded {
 	holds: string[];
 	/** Lists what is wrong with the files read into their places, said already. */
 	fileWarnings: string[];
+	/** Holds what reading each told of it, for an exported page to say it too. */
+	embedded: EmbeddedRead[];
 }
 
 /** Reads a file from `dir` as the viewer's host would; undefined when there's no such file. */
@@ -70,7 +73,8 @@ export async function withEmbeds(
 			hidden,
 			warnings: [],
 			holds: [],
-			fileWarnings: []
+			fileWarnings: [],
+			embedded: []
 		};
 	const localFile =
 		dir === undefined ? () => Promise.resolve(undefined) : fileIn(dir);
@@ -80,6 +84,7 @@ export async function withEmbeds(
 	const holds: string[] = [];
 	// By block too.
 	const found: string[][] = [];
+	const embedded: EmbeddedRead[] = [];
 	const blocks = await Promise.all(
 		value.blocks.map(async (b, i): Promise<MarkdownBlock> => {
 			if (!isEmbed(b)) return b;
@@ -102,6 +107,11 @@ export async function withEmbeds(
 				hidden.add(own, shown);
 				holds.push(b.path);
 				found[i] = sayFileWarnings(b.path, read.read, locale);
+				embedded[i] = {
+					name: b.path,
+					read: read.read,
+					at: ['blocks', i, 'value']
+				};
 				warnings[i] = read.beside.unusedMasks.map(unusedMaskText);
 				return {
 					kind: 'data',
@@ -121,6 +131,7 @@ export async function withEmbeds(
 		hidden,
 		holds,
 		fileWarnings: Object.values(found).flat(),
+		embedded: Object.values(embedded),
 		// Skips the blocks that left none.
 		warnings: Object.values(warnings).flat()
 	};
@@ -151,6 +162,7 @@ export async function exportWithEmbeds(
 		doc: {
 			...doc,
 			value: embedded.value,
+			embedded: embedded.embedded,
 			auiOptions: { ...embedded.auiOptions, ...doc.auiOptions }
 		},
 		warnings: [

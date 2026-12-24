@@ -77,7 +77,8 @@ import {
 	unusedMaskNotes,
 	type AuiSources
 } from '@arbitrary-ui/core/input/sidecar-options';
-import { pageTitle, type ExportedDoc } from '@arbitrary-ui/viewer/export/page';
+import { pageTitle, type PageSource } from '@arbitrary-ui/viewer/export/page';
+import type { FileRead } from '@arbitrary-ui/core/input/file-warnings';
 import {
 	builtInName,
 	builtInTheme,
@@ -130,7 +131,7 @@ export interface ExportOptions extends ReadOptions {
 }
 
 export interface Exported {
-	doc: ExportedDoc;
+	doc: PageSource;
 	/** Holds what masks hide in the document, for the page to hold none of it (PageOptions.hidden). */
 	hidden: HiddenValues;
 	/** Lists what the reader would see flagged in the app: option errors, a theme not found. */
@@ -488,7 +489,8 @@ export interface ReadDocument {
 	css?: string;
 	/** Lists option errors and schema files not found. */
 	warnings: string[];
-	/** Lists what is wrong with the file itself, said already (sayFileWarnings). */
+	/** Holds what reading the file told of it, and fileWarnings the lines said of it (sayFileWarnings). */
+	fileRead: FileRead;
 	fileWarnings: string[];
 	/** Holds the options written for this file alone, by where they are from. */
 	own: OwnOptions[];
@@ -636,21 +638,16 @@ export async function readDocument(
 			locale
 		})
 	);
-	const said = o.quiet
-		? []
-		: sayFileWarnings(
-				name,
-				{
-					decoded,
-					misnamed,
-					csvProblems: parsed.csvProblems,
-					duplicates: parsed.duplicates,
-					headerStated: auiOptions.$?.header !== undefined
-				},
-				locale
-			);
+	const fileRead: FileRead = {
+		decoded,
+		misnamed,
+		csvProblems: parsed.csvProblems,
+		duplicates: parsed.duplicates,
+		headerStated: auiOptions.$?.header !== undefined
+	};
 	return {
-		fileWarnings: said,
+		fileRead,
+		fileWarnings: o.quiet ? [] : sayFileWarnings(name, fileRead, locale),
 		own,
 		name,
 		dir,
@@ -725,6 +722,7 @@ export async function exportFile(
 		doc: {
 			title: o.title ?? pageTitle(auiOptions, fileStem(name)),
 			fileName: name,
+			read: read.fileRead,
 			...part,
 			log: !!parsed.log,
 			schemaOptions,

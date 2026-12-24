@@ -8,6 +8,7 @@ import {
 	exportHtml,
 	CODE_ID,
 	DAMAGED_ID,
+	DOC_ID,
 	FONTS_ID,
 	STYLE_ID
 } from '@arbitrary-ui/viewer/export/page';
@@ -58,6 +59,7 @@ describe('the loader of an exported page', () => {
 			},
 			{
 				title: 't',
+				read: {},
 				value: 1,
 				auiOptions: {},
 				format: { locale: 'en' },
@@ -239,5 +241,48 @@ describe('an exported page', () => {
 		expect(
 			header.compareDocumentPosition(doc) & Node.DOCUMENT_POSITION_FOLLOWING
 		).toBeTruthy();
+	});
+});
+
+describe('what an exported page says of its files', () => {
+	it('shows each warning it carries above the value, and marks the key written twice', async () => {
+		const html = await exportHtml(
+			{ js: '', css: '' },
+			{
+				title: 't',
+				value: { a: 2 },
+				auiOptions: {},
+				format: { locale: 'en' },
+				theme: '',
+				css: '',
+				language: 'en',
+				catalogs: { en: JSON.parse(enText) as Catalog },
+				fileName: 'twice.json',
+				read: {
+					misnamed: true,
+					decoded: { by: 'guess', encoding: 'windows-1250' },
+					duplicates: [{ path: [], key: 'a', count: 2 }],
+					csvProblems: { longRows: [{ row: 0, line: 2, fields: 4 }] }
+				}
+			}
+		);
+		const page = new DOMParser().parseFromString(html, 'text/html');
+		const app = document.createElement('div');
+		app.id = APP_ID;
+		const carried = page.getElementById(DOC_ID)!;
+		document.body.append(app, carried);
+		onTestFinished(() => {
+			app.remove();
+			carried.remove();
+		});
+		// The renderer's entry, as the page runs it.
+		await import('./main');
+		await expect
+			.poll(() =>
+				[...app.querySelectorAll('.banner')].map((b) => b.classList[0])
+			)
+			.toEqual(['au-misnamed', 'au-guessed-encoding', 'au-long-rows']);
+		expect(app.textContent).toContain('line 2 (4 fields)');
+		await expect.poll(() => app.querySelector('.au-repeated')).toBeTruthy();
 	});
 });

@@ -148,6 +148,8 @@ export interface ViewerDoc extends ViewerSettings {
 	textFile?: TextFile;
 	/** Holds why the file doesn't read, its document only saying so: nothing is exported of it. */
 	readError?: string;
+	/** Marks a file whose bytes are another kind than its name says (ReadFile.misnamed). */
+	misnamed?: boolean;
 	/** Holds what an export takes of the files the document was read from; unset, the toolbar's Export is off. */
 	files?: DocumentFiles;
 	/** Reads the whole file and shows it, for a host that can: the strip then offers Read all. */

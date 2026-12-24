@@ -6,8 +6,8 @@ import {
 	type TogetherFile
 } from '@arbitrary-ui/core/input/open-together';
 import { isAuiFile, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
-import { cellReading, type AuiOptions } from '@arbitrary-ui/core/infer/aui';
-import { parseResponse, type Parsed } from '@arbitrary-ui/core/infer/wire';
+import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
+import { readAlone } from '@arbitrary-ui/core/input/file-warnings';
 import { optionsBeside } from '@arbitrary-ui/core/input/masked-file';
 import { sayFileWarnings } from './say-warnings';
 import { textOf } from './text-input';
@@ -41,18 +41,10 @@ async function sayFileRead(
 				);
 			})
 		: { auiOptions: {} as AuiOptions };
-	let parsed: Parsed | undefined;
-	try {
-		parsed = parseResponse(text, name, cellReading(auiOptions));
-	} catch {
-		return [];
-	}
 	return sayFileWarnings(name, {
 		decoded,
 		misnamed,
-		csvProblems: parsed.csvProblems,
-		duplicates: parsed.duplicates,
-		headerStated: auiOptions.$?.header !== undefined
+		...readAlone(name, text, auiOptions)
 	});
 }
 

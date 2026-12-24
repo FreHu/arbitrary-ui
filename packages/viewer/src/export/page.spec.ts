@@ -23,13 +23,15 @@ import {
 	nonFiniteOf,
 	pageTitle,
 	withNonFinite,
+	type JsonSafe,
 	type ExportedDoc,
-	type JsonSafe
+	type PageSource
 } from './page';
 
 const CLOCK = { today: '2026-12-22', now: '2026-12-22T14:00:00.000+01:00' };
 
-const doc = (value: unknown): ExportedDoc => ({
+const doc = (value: unknown): PageSource => ({
+	read: {},
 	title: 'orders </title><b>',
 	value,
 	auiOptions: { $: { title: '</script><script>alert(1)</script>' } },
@@ -54,10 +56,12 @@ const docOf = (html: string) => docText(docScript(html));
 const readBack = async (html: string): Promise<unknown> =>
 	JSON.parse(await docOf(html));
 const readable = { readable: true };
+/** Gives what of `d` the page holds as it is: what reading told of the file is only worded in it. */
+const inPage = (d: PageSource) => ({ ...d, read: undefined });
 
 describe('exportHtml', () => {
 	it('declares the language its words are in, not the tag that was asked for', async () => {
-		const page = (extra: Partial<ExportedDoc>) =>
+		const page = (extra: Partial<PageSource>) =>
 			exportHtml({ js: '', css: '' }, { ...doc(1), ...extra });
 		// Chinese formats, English words: the page says English until a catalog exists.
 		expect(await page({ language: 'zh-CN' })).toContain('<html lang="en">');
@@ -95,10 +99,10 @@ describe('exportHtml', () => {
 		const plain = await exportHtml({ js: '', css: '' }, d, readable);
 		expect(packed).toContain(`type="${PACKED_TYPE}"`);
 		expect(packed).not.toContain('Prague');
-		expect(await readBack(packed)).toEqual(d);
+		expect(await readBack(packed)).toEqual(inPage(d));
 		expect(packed.length).toBeLessThan(plain.length / 5);
 		expect(plain).toContain('Prague');
-		expect(await readBack(plain)).toEqual(d);
+		expect(await readBack(plain)).toEqual(inPage(d));
 	});
 
 	it('packs a table by column, and a document that is smaller without it as it is', async () => {
@@ -109,12 +113,12 @@ describe('exportHtml', () => {
 		}));
 		const table = await exportHtml({ js: '', css: '' }, doc(rows));
 		expect(docScript(table).getAttribute('type')).toBe(COLUMNS_TYPE);
-		expect(parseJson(await docOf(table))).toEqual(doc(rows));
+		expect(parseJson(await docOf(table))).toEqual(inPage(doc(rows)));
 		// Nested too deeply to pack by column.
 		const deep = JSON.parse('['.repeat(700) + ']'.repeat(700)) as unknown;
 		const nested = await exportHtml({ js: '', css: '' }, doc(deep));
 		expect(docScript(nested).getAttribute('type')).toBe(PACKED_TYPE);
-		expect(await readBack(nested)).toEqual(doc(deep));
+		expect(await readBack(nested)).toEqual(inPage(doc(deep)));
 	});
 
 	it('carries no value a mask option covers, anywhere in the page', async () => {
@@ -146,7 +150,7 @@ describe('exportHtml', () => {
 				d,
 				o
 			);
-			expect(await readBack(html)).toEqual(d);
+			expect(await readBack(html)).toEqual(inPage(d));
 			// What says the file is damaged, the document, the renderer's styles and code, the loader and
 			// the file's end, nothing else.
 			expect(html.match(/<\/script/gi)).toHaveLength(6);
@@ -223,7 +227,7 @@ describe('exportHtml', () => {
 	it('keeps integers beyond 2^53 exact', async () => {
 		const d = doc({ id: 9007199254740993n });
 		const html = await exportHtml({ js: '', css: '' }, d);
-		expect(parseJson(await docOf(html))).toEqual(d);
+		expect(parseJson(await docOf(html))).toEqual(inPage(d));
 	});
 
 	it("keeps YAML's .inf and .nan, which JSON can't write", async () => {

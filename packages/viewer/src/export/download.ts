@@ -2,7 +2,7 @@
 import type { DataCopy } from '@arbitrary-ui/core/infer/data-copy';
 import { zip, type ZipFile } from '@arbitrary-ui/core/input/zip';
 import { saveFile, type Saved } from '../render/download';
-import { exportParts, type ExportedDoc, type PageOptions } from './page';
+import { exportParts, type PageOptions, type PageSource } from './page';
 
 /**
  * Saves the document as one page that shows it as the preview does, without the app, carrying the files
@@ -10,7 +10,7 @@ import { exportParts, type ExportedDoc, type PageOptions } from './page';
  */
 export async function downloadPage(
 	runtime: () => Promise<{ js: string; css: string }>,
-	doc: ExportedDoc,
+	doc: PageSource,
 	o?: Pick<PageOptions, 'folder' | 'hidden'>
 ): Promise<{ saved: Saved; notes: string[] }> {
 	const { parts, notes } = await exportParts(await runtime(), doc, o);

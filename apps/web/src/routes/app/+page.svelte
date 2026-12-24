@@ -1532,6 +1532,14 @@
 				fonts: display.exportFonts
 			},
 			format: parsed.format,
+			read: {
+				// Not of a document typed over one read from bytes.
+				...(!parsed.read.fromBytes && { decoded: textRead()?.decoded }),
+				misnamed: textRead()?.misnamed,
+				csvProblems: parsed.csvProblems,
+				duplicates: parsed.duplicates,
+				headerStated: exportOptions.$?.header !== undefined
+			},
 			// A file read from its bytes that they don't read as shows a document saying so.
 			error:
 				parsed.error ?? (parsed.read.fromBytes ? textRead()?.error : undefined),

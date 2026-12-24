@@ -38,6 +38,8 @@ inBackground(
 			fileName,
 			log,
 			markdown,
+			warnings,
+			duplicates,
 			...settings
 		} = doc;
 		mount(ValueViewer, {
@@ -50,6 +52,8 @@ inBackground(
 				}),
 				path,
 				part,
+				warnings,
+				duplicates,
 				settings,
 				printedName: fileName,
 				// The files beside the document it carries, read as its folder would give them.

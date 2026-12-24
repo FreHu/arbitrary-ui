@@ -17,6 +17,7 @@ import {
 } from '@arbitrary-ui/core/infer/as-shown';
 import {
 	auiReads,
+	parseAui,
 	selectQuery,
 	type AuiOptions
 } from '@arbitrary-ui/core/infer/aui';
@@ -31,13 +32,21 @@ import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import type { InputFile } from '@arbitrary-ui/core/input/combine';
 import type { ReadFile } from '@arbitrary-ui/core/input/decode';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
+import {
+	readAlone,
+	type FileRead
+} from '@arbitrary-ui/core/input/file-warnings';
 import { unusedFolderMaskNotes } from '@arbitrary-ui/core/input/folder-masks';
 import { encodeForSave } from '@arbitrary-ui/core/input/fit-encoding';
 import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
 import { masksOf } from '@arbitrary-ui/core/input/masked-file';
 import { namesApart } from '@arbitrary-ui/core/input/open-together';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
-import { FOLDER_AUI, isAuiFile } from '@arbitrary-ui/core/input/sidecar';
+import {
+	FOLDER_AUI,
+	isAuiFile,
+	sidecarNames
+} from '@arbitrary-ui/core/input/sidecar';
 import { unusedEntryNotes } from '@arbitrary-ui/core/input/sidecar-options';
 import { unreadDocument } from '@arbitrary-ui/core/input/unread-document';
 import {
@@ -55,6 +64,7 @@ import type { ViewerSettings } from '../types';
 import { downloadDataCopy, downloadPage, downloadWorkFiles } from './download';
 import type { ExportAs } from './export-as';
 import type { PageOptions } from './page';
+import type { EmbeddedRead } from './page-warnings';
 
 /** Holds several files open as one comparison: what the zip holds while it's unchanged. */
 export interface ComparedFiles {
@@ -100,6 +110,8 @@ export interface DocumentToExport {
 	part?: DocumentPart;
 	/** Holds why the document doesn't read: nothing is exported then. */
 	error?: string;
+	/** Holds what reading its file told of it, for an exported page to say what is wrong with it. */
+	read: FileRead;
 	/** Says which masks hide nothing in it, a sentence each. */
 	maskNotes?: readonly string[];
 	/** Holds what goes under the reader's options: the schema's, a YAML file's comments. */
@@ -250,6 +262,11 @@ async function pageExport(
 			...(selected && { schema: undefined, schemaFiles: undefined }),
 			title: d.title,
 			fileName: d.printedName,
+			read: d.read,
+			dataName: d.work.name,
+			embedded:
+				d.comparison
+				&& comparedReads(d.comparison, d.settings.auiOptions.$?.view),
 			...part,
 			log: d.format === 'log',
 			...(d.part && { part: d.part }),
@@ -406,6 +423,36 @@ function unreadAui({ work, auiName, comparison }: DocumentToExport) {
 			.filter((f) => isAuiFile(f.name))
 			.map((f) => ({ name: f.name, text: textOf(f) }))
 	].find((f) => !auiReads(f.text))?.name;
+}
+
+/**
+ * Lists what reading the files compared told of each, for the page to say. A comparison of differences
+ * or a pivot names their keys written twice itself (compare.leftOutTwice), so those views get none here.
+ */
+function comparedReads(
+	{ files }: ComparedFiles,
+	view: unknown
+): EmbeddedRead[] {
+	const noted = view === 'diff' || view === 'pivot';
+	const names = namesApart(files);
+	const optionsOf = (name: string) => {
+		const own = sidecarNames(name).aui.toLowerCase();
+		const aui = files.find((f) => f.name.toLowerCase() === own);
+		return aui ? parseAui(textOf(aui)).auiOptions : {};
+	};
+	return files.flatMap((f, i) => {
+		if (isAuiFile(f.name)) return [];
+		const opened = 'decoded' in f ? f : undefined;
+		const read: FileRead = {
+			misnamed: opened?.misnamed,
+			...(!opened?.value && {
+				decoded: opened?.decoded,
+				...readAlone(f.name, textOf(f), optionsOf(f.name)),
+				...(noted && { duplicates: undefined })
+			})
+		};
+		return [{ name: names[i], read }];
+	});
 }
 
 /** Gives the text of a file compared. */

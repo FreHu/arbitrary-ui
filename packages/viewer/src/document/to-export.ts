@@ -86,6 +86,13 @@ export function documentToExport({
 		},
 		format: read.format,
 		error,
+		read: {
+			decoded: doc.textFile?.decoded,
+			misnamed: doc.misnamed,
+			csvProblems: read.csvProblems,
+			duplicates: read.duplicates,
+			headerStated: auiOptions.$?.header !== undefined
+		},
 		part: doc.part,
 		underOptions: settings.schemaOptions,
 		comparison: files.comparison

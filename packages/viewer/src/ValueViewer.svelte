@@ -5,6 +5,8 @@
 	import PrintedName from './render/PrintedName.svelte';
 	import BrandLine from './render/BrandLine.svelte';
 	import PartBar from './render/PartBar.svelte';
+	import FileWarnings from './render/FileWarnings.svelte';
+	import type { FileWarning } from '@arbitrary-ui/core/input/file-warnings';
 	import type { DocumentPart } from '@arbitrary-ui/core/plugins';
 	import FormulasAsOf from './render/FormulasAsOf.svelte';
 	import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
@@ -24,6 +26,7 @@
 	let {
 		printedName,
 		part,
+		warnings = [],
 		scheme,
 		fills = false,
 		...views
@@ -32,6 +35,8 @@
 		printedName?: string;
 		/** Says the value holds only the first items of its file, which shows above it. */
 		part?: DocumentPart;
+		/** Lists what is wrong with the files the value came from, shown above it. */
+		warnings?: readonly FileWarning[];
 		/** Tells that the viewer is all the host's window shows: a lone table then runs edge to edge. */
 		fills?: boolean;
 		/** Points to the element carrying the color scheme and fonts (`data-color-scheme`); unset, the page's html. */
@@ -74,6 +79,7 @@
 		counted
 	/>
 {/if}
+<FileWarnings {warnings} />
 <DocumentViews
 	{...views}
 	{settings}

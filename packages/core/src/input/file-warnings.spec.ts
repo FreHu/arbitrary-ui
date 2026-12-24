@@ -22,10 +22,10 @@ describe('csvWarnings', () => {
 	});
 
 	it('says of a first line read as data what the reader can do about it', () => {
-		const said = (header?: { offered?: boolean; stated?: boolean }) =>
+		const said = (header?: { advised?: boolean; stated?: boolean }) =>
 			csvWarnings({ noHeader: true }, { header }).map((w) => w.intro);
 		expect(said()[0]).toContain('set "header": true');
-		expect(said({ offered: true })[0]).not.toContain('"header"');
+		expect(said({ advised: false })[0]).not.toContain('"header"');
 		expect(said({ stated: true })).toEqual([]);
 	});
 });

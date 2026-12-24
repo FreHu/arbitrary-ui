@@ -115,9 +115,10 @@ async function openedOf(
 	companion: string | undefined,
 	whole: boolean
 ) {
-	const asText = (text: string, textFile?: TextFile) => ({
+	const asText = (text: string, textFile?: TextFile, misnamed?: boolean) => ({
 		text,
 		textFile,
+		misnamed,
 		original: undefined,
 		value: undefined,
 		fileOptions: undefined,
@@ -131,7 +132,7 @@ async function openedOf(
 		navigator.language,
 		{ whole }
 	);
-	if (!read.value) return asText(read.decoded.text, read);
+	if (!read.value) return asText(read.decoded.text, read, read.misnamed);
 	return {
 		text: '',
 		textFile: undefined,
@@ -139,7 +140,8 @@ async function openedOf(
 		value: read.value,
 		fileOptions: read.auiOptions,
 		part: read.part,
-		readError: read.error
+		readError: read.error,
+		misnamed: read.misnamed
 	};
 }
 

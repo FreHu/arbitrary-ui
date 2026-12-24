@@ -312,7 +312,13 @@ export function exportedPart(
 	auiOptions: AuiOptions,
 	path: Path,
 	matches: readonly Match[] | undefined
-): { value: unknown; path?: Path; auiOptions: AuiOptions } {
+): {
+	value: unknown;
+	path?: Path;
+	/** Says where each match sits, where the value is a list of several. */
+	listed?: Path[];
+	auiOptions: AuiOptions;
+} {
 	const whole = wholeMasked(auiOptions);
 	if (matches && !matches.length)
 		return { value: null, auiOptions: whole ?? auiOptions };
@@ -321,6 +327,8 @@ export function exportedPart(
 		value: part.value,
 		// Hidden whole, the part has no place to tell of either.
 		...(part.path && !whole && { path: part.path }),
+		...(!part.path
+			&& !whole && { listed: matches?.map((m) => [...path, ...m.path]) }),
 		auiOptions: whole ?? (matches ? withoutSelect(auiOptions) : auiOptions)
 	};
 }

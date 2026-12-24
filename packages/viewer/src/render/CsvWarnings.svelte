@@ -31,7 +31,7 @@
 	const warnings = $derived(
 		csvWarnings(problems, {
 			locale,
-			header: header && { offered: true, stated: header.stated }
+			header: header && { advised: false, stated: header.stated }
 		})
 	);
 </script>

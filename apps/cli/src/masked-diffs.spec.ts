@@ -96,6 +96,7 @@ describe.each(['first', 'second'])(
 							{ js: '', css: '' },
 							{
 								title: 'x',
+								read: {},
 								value,
 								auiOptions,
 								schemaOptions: c.statedIn('en'),

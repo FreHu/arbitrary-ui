@@ -4,6 +4,11 @@ import {
 } from '@arbitrary-ui/core/infer/formats/base64';
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
+import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
+import type {
+	FileRead,
+	FileWarning
+} from '@arbitrary-ui/core/input/file-warnings';
 import type { DocumentPart } from '@arbitrary-ui/core/plugins';
 import { fixedClock } from '@arbitrary-ui/core/infer/formula/fixed-clock';
 import { stringify } from '@arbitrary-ui/core/infer/json';
@@ -22,6 +27,7 @@ import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
 import type { CarriedFile } from '@arbitrary-ui/core/input/masked-file';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 import { fontFaces, withoutFonts, withUsedFonts } from './fonts';
+import { pageWarnings, type EmbeddedRead } from './page-warnings';
 
 /**
  * Describes what an exported page shows: what the app showed of the document (exportedPart: the part the
@@ -44,7 +50,23 @@ export interface ExportedDoc extends ViewerSettings {
 	markdown?: boolean;
 	/** Lists where `value` holds Infinity or NaN, which JSON writes as null, to put back after reading. */
 	nonFinite?: NonFinite[];
+	/** Lists what is wrong with the files it shows (fileWarnings), worded in the page's language. */
+	warnings?: FileWarning[];
+	/** Lists the keys marked as written twice, by their paths in the page. */
+	duplicates?: DuplicateKey[];
 }
+
+/** Holds what a host hands over to make a page: what it shows, and what reading told of its files. */
+export type PageSource = Omit<ExportedDoc, 'warnings' | 'duplicates'> & {
+	/** Holds what reading the document's file told of it: the page says what is wrong with it. */
+	read: FileRead;
+	/** Names that file, where `fileName`, the name the page prints, isn't its name. */
+	dataName?: string;
+	/** Holds the same of files whose content the value holds already (the command line's embeds). */
+	embedded?: readonly EmbeddedRead[];
+	/** Says where each match sits, where the value is a list of several (exportedPart). */
+	listed?: readonly Path[];
+};
 
 /**
  * Is `true` when every value of T survives JSON.stringify and JSON.parse as itself: no Map, Set,
@@ -354,7 +376,7 @@ export interface PageOptions {
 /** Builds one self-contained page as one text: see exportParts. */
 export const exportHtml = async (
 	runtime: { js: string; css: string },
-	doc: ExportedDoc,
+	doc: PageSource,
 	o: PageOptions = {}
 ): Promise<string> => (await exportParts(runtime, doc, o)).parts.join('');
 
@@ -364,20 +386,26 @@ export const exportHtml = async (
  * part each: an album's worth is more text than one string holds, so a host writes the parts in turn.
  *
  * The document and each file go masked, and the options and the schemas without the values that name a
- * hidden one (HiddenValues).
+ * hidden one (HiddenValues). What is wrong with the files goes along, for the page to say (pageWarnings).
  */
 export async function exportParts(
 	runtime: { js: string; css: string },
-	doc: ExportedDoc,
+	source: PageSource,
 	{ readable = false, folder, hidden = new HiddenValues() }: PageOptions = {}
 ): Promise<ExportedPage> {
+	// What reading told is no part of the page as such: pageWarnings words it.
+	const doc: ExportedDoc & Partial<PageSource> = { ...source };
+	delete doc.read;
+	delete doc.dataName;
+	delete doc.embedded;
+	delete doc.listed;
 	// Masked here too, so no host can export a value its options mask. A host hands over the part
 	// it selected, masked (exportedPart); masking that again changes nothing.
 	const value = masked(doc.value, doc.auiOptions, doc.path);
 	hidden.add(doc.value, value);
 	hidden.addFields(doc.auiOptions);
 	// Found in what the page shows, masked: a file a mask hides the name of stays behind.
-	const { files, ...said } = folder?.files.length
+	const { files, ...carriedSaid } = folder?.files.length
 		? await carriedFiles(
 				[...stringsIn(value), ...stringsIn(doc.auiOptions), doc.css],
 				folder.files,
@@ -415,10 +443,21 @@ export async function exportParts(
 		...format,
 		clock: format.clock ?? fixedClock(new Date(), format.timeZone)
 	};
+	// An embed's file too large to show in place would only show as a link: it isn't carried.
+	if (carried.value instanceof MarkdownDoc)
+		for (const b of carried.value.blocks)
+			if (
+				b.kind === 'embed'
+				&& (files.get(b.path)?.bytes.length ?? 0) > embedMaxBytes(b.path)
+			)
+				files.delete(b.path);
+	const said = await pageWarnings(source, carried.value, files, folder);
 	const nonFinite = nonFiniteOf(carried.value);
-	const json = (readable ? scriptJson : stringify)(
-		nonFinite.length ? { ...carried, nonFinite } : carried
-	);
+	const json = (readable ? scriptJson : stringify)({
+		...carried,
+		...said,
+		...(nonFinite.length && { nonFinite })
+	});
 	// An unset format locale is the reader's, unknown here: what it writes in another script falls
 	// back to a system font, as it does in the body font, which has no such subsets at all.
 	const locales = [doc.format.locale, doc.language].filter(
@@ -439,14 +478,6 @@ export async function exportParts(
 		? `<script type="application/json" id="${DOC_ID}">${json}</script>`
 		: await documentScript(json);
 	const lang = resolvedLanguage(doc.language, doc.catalogs);
-	// An embed's file too large to show in place would only show as a link: it isn't carried.
-	if (carried.value instanceof MarkdownDoc)
-		for (const b of carried.value.blocks)
-			if (
-				b.kind === 'embed'
-				&& (files.get(b.path)?.bytes.length ?? 0) > embedMaxBytes(b.path)
-			)
-				files.delete(b.path);
 	const fileParts: string[] = [];
 	for (const [path, file] of files)
 		fileParts.push(await fileScript(path, file));
@@ -474,7 +505,7 @@ ${docScript}
 </html>
 `
 	];
-	return { parts, notes: carriedNotes(said) };
+	return { parts, notes: carriedNotes(carriedSaid) };
 }
 
 /** Leaves the values masks hide out of the options and schemas a page carries beside its document. */

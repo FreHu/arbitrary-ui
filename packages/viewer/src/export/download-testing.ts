@@ -1,8 +1,8 @@
-import type { ExportedDoc, PageOptions } from './page';
+import type { PageOptions, PageSource } from './page';
 import type * as Download from './download';
 
 /** Holds every page an export handed to `downloadPage`, in order. */
-export const exported: ExportedDoc[] = [];
+export const exported: PageSource[] = [];
 /** Holds what each of those pages was built with: the folder it takes files from, and what masks hide. */
 export const exportedWith: PageOptions[] = [];
 

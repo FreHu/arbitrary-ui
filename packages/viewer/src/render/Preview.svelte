@@ -530,7 +530,7 @@
 		if (!duplicates?.length && !keyNotes?.length) return undefined;
 		// Built whole, then read only: a plain map, not reactive state.
 		const marks: Record<string, KeyMark> = {};
-		for (const d of repeatedKeys(duplicates ?? [], format?.locale))
+		for (const d of repeatedKeys(duplicates ?? [], { locale: format?.locale }))
 			marks[pathKey(d.path)] = { kind: 'repeated', text: d.text };
 		for (const n of keyNotes ?? []) {
 			const key = pathKey(n.path);

@@ -82,6 +82,7 @@ async function exports(
 				...(folder && { folderAui: [{ path: 'aui.json', text: folder }] })
 			},
 			maskNotes,
+			read: {},
 			title: name,
 			printedName: name,
 			auiName: own,
@@ -229,6 +230,7 @@ function overPeople(change: Partial<DocumentToExport>, work = {}) {
 			...work
 		},
 		title: 'people',
+		read: {},
 		printedName: 'people.json',
 		auiName: 'people.aui.json',
 		settings: { auiOptions: {}, language: 'en', format: {} } as never,
