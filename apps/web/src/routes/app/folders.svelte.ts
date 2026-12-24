@@ -677,9 +677,12 @@ export class Folders implements KindHost {
 		}
 	}
 
-	/** Shows the home page: where the examples and everything the reader opened are a click away. */
-	showHome() {
-		this.show(HOME_FOLDER, '');
+	/**
+	 * Shows the home page: where the examples and everything the reader opened are a click away. Without
+	 * `bring`, the panes stay as laid out.
+	 */
+	showHome(bring = true) {
+		this.show(HOME_FOLDER, '', this.mode, bring);
 	}
 
 	/** Shows the examples' folder holding the example `id` in Files, the panes left as laid out. */

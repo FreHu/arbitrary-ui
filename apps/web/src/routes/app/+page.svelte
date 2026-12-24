@@ -234,7 +234,7 @@
 		{
 			text: kept?.text ?? null,
 			exampleId: load(STORE.example),
-			tabShowedHome: tabShowed() === 'home'
+			tabShowed: tabShowed()
 		},
 		allExamples
 	);
@@ -518,8 +518,14 @@
 			takePasted(pasted);
 		};
 		document.addEventListener('paste', onPaste);
+		// A refresh that showed a document shows it again, at any width: Home is listed in Files, and
+		// doesn't come over it.
+		const again =
+			start.showedDocument
+			&& (!!start.text?.trim() || (!!lastFile && start.reopensLast));
+		if (again) showOpenDocument();
 		// The home page shows at once; the opened folders join it as they list.
-		if (start.home) folders.showHome();
+		if (start.home) folders.showHome(!again);
 		// A link to an example alone shows the example's folder in Files, as opening it from there does.
 		else if (start.showsExampleFolder && start.example)
 			folders.showExampleFolder(start.example.id);
@@ -552,8 +558,11 @@
 				// A link to a folder shows it once the folders are listed.
 				if (start.showsPlace) await showAddress(address);
 				// A link's file that can't open yet leaves the page as a visit without it opens.
-				if (lastFile && start.reopensLast && !ws.current && !shown.exampleId)
+				if (lastFile && start.reopensLast && !ws.current && !shown.exampleId) {
 					await reopenLast(lastFile);
+					// The file a refresh showed doesn't open, or the browser asks first: Home says so.
+					if (again && !ws.current && !start.text?.trim()) showFilesPane();
+				}
 				linkWait.wait(waiting);
 				// Dev only: the files the address names with ?devfile=, over whatever came back.
 				const dev = await devFiles(location.search);

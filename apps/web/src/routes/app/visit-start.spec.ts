@@ -26,8 +26,16 @@ describe('visitStart', () => {
 	});
 
 	it('keeps a refresh on Home on Home: the tab showed it when it was left', () => {
-		const kept = { ...NOTHING, tabShowedHome: true };
+		const kept = { ...NOTHING, tabShowed: 'home' as const };
 		expect(at('', kept)).toMatchObject({ home: true, reopensLast: false });
+	});
+
+	it('says a refresh showed a document only where the address names nothing', () => {
+		const kept = { ...NOTHING, tabShowed: 'document' as const };
+		expect(at('', kept).showedDocument).toBe(true);
+		expect(at('?folder=handbook', kept).showedDocument).toBe(false);
+		expect(at('?settings', kept).showedDocument).toBe(false);
+		expect(at('').showedDocument).toBe(false);
 	});
 
 	it('starts on the first example when nothing was kept', () => {

@@ -58,15 +58,24 @@ afterEach(async () => {
 /** Opens the app at `query` added to the address, as a fresh visit, the browser keeping `kept`. */
 async function openApp(
 	query: Record<string, string> = {},
-	kept: Record<string, string> = {}
+	kept: Record<string, string> = {},
+	width = 1400
 ) {
 	const url = new URL(testAddress);
 	for (const [k, v] of Object.entries(query)) url.searchParams.set(k, v);
 	history.replaceState(null, '', url);
 	localStorage.clear();
 	for (const [k, v] of Object.entries(kept)) localStorage.setItem(k, v);
-	await page.viewport(1400, 1000);
+	await page.viewport(width, 1000);
 	await render(Page);
+}
+
+/** Loads the page again as a refresh does: the same address, the tab's and the browser's storage. */
+async function refreshApp(width: number) {
+	const query = Object.fromEntries(new URL(location.href).searchParams);
+	const kept = { ...localStorage };
+	cleanup();
+	await openApp(query, kept, width);
 }
 
 /** Moves to `query` with the browser's Back or Forward, as a link the app wrote would. */
@@ -963,6 +972,93 @@ describe('a visit at an address that names nothing', () => {
 		await expect.element(page.getByText(t('app.empty'))).toBeVisible();
 		expect(document.querySelector('dialog[open]')).toBeNull();
 		expect(document.querySelector('.banner.error')).toBeNull();
+	});
+
+	const CITIES = '[{"city":"Ostrava"}]';
+	/** Says the pane showing the pasted cities is in view. */
+	const ostrava = () => expect.element(page.getByText('Ostrava'));
+	/** Waits until the tab remembers that it shows `shows`, as a refresh reads it. */
+	const tabShows = (shows: string) =>
+		expect
+			.poll(() => sessionStorage.getItem('arbitrary-ui:tab-shows'))
+			.toBe(shows);
+	/** Pastes `text` on a first visit at `width`, and waits until the refresh would find it. */
+	async function pasteAt(width: number, text = CITIES) {
+		await openApp({}, {}, width);
+		await expect.element(page.getByText(t('app.homeTipDrop'))).toBeVisible();
+		pasteText(text);
+	}
+	const goHome = () => document.querySelector<HTMLElement>('#home')!.click();
+
+	it.each([400, 1300])(
+		'shows a pasted text again on a refresh, in a window %i px wide',
+		async (width) => {
+			await pasteAt(width);
+			await ostrava().toBeVisible();
+			await tabShows('document');
+			await expect
+				.poll(() => localStorage.getItem('arbitrary-ui:own-text'))
+				.toContain('Ostrava');
+			await refreshApp(width);
+			await ostrava().toBeVisible();
+		}
+	);
+
+	it('stays on Home on a phone’s refresh there, the pasted text behind it', async () => {
+		await pasteAt(400);
+		await ostrava().toBeVisible();
+		goHome();
+		await tabShows('home');
+		await refreshApp(400);
+		await expect.element(page.getByText(t('app.homeTipDrop'))).toBeVisible();
+		await ostrava().not.toBeVisible();
+	});
+
+	it('shows Home on a phone’s refresh after a pasted token, of which nothing is left', async () => {
+		await pasteAt(400, 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhIn0.c2ln');
+		await tabShows('document');
+		await refreshApp(400);
+		await expect.element(page.getByText(t('app.homeTipDrop'))).toBeVisible();
+	});
+
+	it('keeps the editor on a wide window’s refresh, not Files in its place', async () => {
+		await pasteAt(1300);
+		await ostrava().toBeVisible();
+		await userEvent.keyboard('{Alt>}2{/Alt}');
+		await expect.poll(() => shownEditor()).toBeTruthy();
+		await tabShows('document');
+		const panes = localStorage.getItem('arbitrary-ui:panes');
+		await refreshApp(1300);
+		await ostrava().toBeVisible();
+		await expect.poll(() => shownEditor()).toBeTruthy();
+		expect(localStorage.getItem('arbitrary-ui:panes')).toBe(panes);
+	});
+
+	it('offers the file a phone showed on Home, where the browser asks before reading it again', async () => {
+		// A file picked by itself, which the address doesn't name.
+		const dir = await freshFolder('refresh-spec');
+		await putEntry({
+			id: 'picked',
+			kind: 'file',
+			name: 'cities.json',
+			handle: await writeFile(dir, 'cities.json', '[{"city":"Brno"}]'),
+			openedAt: 1
+		});
+		await openApp({}, { 'arbitrary-ui:current': '{"id":"picked"}' }, 400);
+		await expect.element(page.getByText('Brno')).toBeVisible();
+		await tabShows('document');
+		vi.spyOn(FileSystemHandle.prototype, 'queryPermission').mockResolvedValue(
+			'prompt'
+		);
+		onTestFinished(() => void vi.restoreAllMocks());
+		await refreshApp(400);
+		await expect
+			.element(
+				page.getByRole('button', {
+					name: t('app.reopenLastButton', { name: 'cities.json' })
+				})
+			)
+			.toBeVisible();
 	});
 });
 

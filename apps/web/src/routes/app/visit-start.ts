@@ -1,6 +1,7 @@
 import { exampleFromLink } from '@arbitrary-ui/core/examples';
 import type { Example } from '@arbitrary-ui/examples';
 import type { Address, FolderFile } from './address.ts';
+import type { TabShows } from './tab-shows.ts';
 
 /** Holds what the browser kept from the last visit, for the visit to start from. */
 export interface Kept {
@@ -9,10 +10,10 @@ export interface Kept {
 	/** Names the example shown last. */
 	exampleId: string | null;
 	/**
-	 * Says this tab showed Home when it was left (tab-shows.ts): the load is a refresh, or the
+	 * Holds what this tab showed when it was left (tab-shows.ts): the load is a refresh, or the
 	 * browser restoring the tab, not a new visit.
 	 */
-	tabShowedHome?: boolean;
+	tabShowed?: TabShows;
 }
 
 /** Says what a visit opens first, before the remembered folders are listed. */
@@ -30,6 +31,11 @@ export interface VisitStart {
 	 * (reopensLast), unless the tab showed Home when it was left.
 	 */
 	home: boolean;
+	/**
+	 * The tab showed a document when it was left, and the address names nothing: the refresh shows it
+	 * again, where a phone's one pane would else have Home over it.
+	 */
+	showedDocument: boolean;
 	/** Loads `example` at once: the visit isn't on the home page. */
 	loadsExample: boolean;
 	/** Shows the folder the address names, once the folders are listed. */
@@ -73,13 +79,14 @@ export function visitStart(
 		example,
 		handedOff,
 		home,
+		showedDocument: home && !address.settings && kept.tabShowed === 'document',
 		loadsExample: !!example && !home && !devFile,
 		// Files' folder, beside whatever document the address names.
 		showsPlace: !!address.place && !handedOff,
 		showsExampleFolder:
 			!!linkedExample && !address.place && !handedOff && !devFile,
 		reopensLast:
-			!(home && kept.tabShowedHome)
+			!(home && kept.tabShowed === 'home')
 			&& !address.place
 			&& !handedOff
 			&& !linkedExample
