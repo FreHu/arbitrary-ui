@@ -1,7 +1,8 @@
 // Keeps the reader's own text for the next visit: typed, pasted, handed over by the extension, an
 // example edited away, or files opened once with no handle to read them again. A file the browser
 // remembers comes back from its handle, or waits for permission; its text is never copied here, so
-// forgetting the file leaves nothing of it behind.
+// forgetting the file leaves nothing of it behind. Nor is a token (a JWT): whoever holds one can use it.
+import { readToken } from '@arbitrary-ui/core/infer/formats/token';
 import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { ViewEdits } from '@arbitrary-ui/viewer/document/view-edits.svelte.ts';
@@ -48,7 +49,11 @@ const isKept = (v: unknown): v is KeptText =>
 /** Returns the text the last visit kept, dropping what older versions kept under their keys. */
 export function loadKeptText(): KeptText | null {
 	for (const key of OLD_KEYS) if (load(key) !== null) remove(key);
-	return loadJson(KEPT_TEXT, isKept, null);
+	const kept = loadJson(KEPT_TEXT, isKept, null);
+	if (!kept || !readToken(kept.text)) return kept;
+	// Kept by a version that kept tokens too.
+	remove(KEPT_TEXT);
+	return null;
 }
 
 /** Describes the document shown, as far as keeping its text goes. */
@@ -66,6 +71,7 @@ export interface Keepable {
 export function toKeep(doc: Keepable): KeptText | undefined {
 	if (doc.fromRemembered || doc.text === doc.aboutOpened) return undefined;
 	if (doc.text.length > MAX_KEPT_CHARS) return undefined;
+	if (readToken(doc.text)) return undefined;
 	return doc.name ? { text: doc.text, name: doc.name } : { text: doc.text };
 }
 
