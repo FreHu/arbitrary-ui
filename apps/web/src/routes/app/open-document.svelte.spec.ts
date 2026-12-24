@@ -365,6 +365,52 @@ describe('something else opening over changes that aren’t saved', () => {
 		expect(od.shown.text).toBe(EDITED);
 	});
 
+	it.each<[string, Answer, boolean]>([
+		['staying', false, false],
+		['saving', true, true],
+		['not saving', 'other', true]
+	])('closing it asks: %s', async (_, answer, closes) => {
+		const { od } = await edited(answer);
+		expect(await od.mayClose('f')).toBe(closes);
+		expect(await onDisk()).toBe(answer === true ? EDITED : '{"name": "a"}');
+		expect(od.shown.text).toBe(EDITED);
+	});
+
+	it('closing another file or folder asks nothing', async () => {
+		const { od, host } = await edited(false);
+		expect(await od.mayClose('c.json')).toBe(true);
+		expect(host.askToSave).not.toHaveBeenCalled();
+	});
+
+	it('reading it in another encoding asks: staying keeps the changes, saving reads them again', async () => {
+		const { od, host } = await edited(false);
+		await od.readAs('a.json', 'windows-1252');
+		expect(od.shown.text).toBe(EDITED);
+		expect(od.shown.guessed).toEqual([]);
+		host.askToSave.mockResolvedValue(true);
+		await od.readAs('a.json', 'windows-1252');
+		expect(await onDisk()).toBe(EDITED);
+		expect(od.shown.text).toBe(EDITED);
+		expect(od.shown.guessed[0].decoded.encoding).toBe('windows-1252');
+	});
+
+	it('renaming the file, or a folder it is in, keeps them, to be saved under the new name', async () => {
+		await writeFiles(root, { 'sub/x.json': '1' });
+		const { od, ws, host } = await start();
+		await od.openFile({ id: 'f', path: 'sub/x.json' });
+		od.shown.text = '2';
+		await ws.rename('f', 'sub/x.json', 'y.json');
+		await ws.rename('f', 'sub', 'now');
+		expect(ws.current).toEqual({ id: 'f', path: 'now/y.json' });
+		expect(od.shown.text).toBe('2');
+		expect(od.onDisk.dirty).toBe(true);
+		expect(host.askToSave).not.toHaveBeenCalled();
+		await od.onDisk.save();
+		const dir = await root.getDirectoryHandle('now');
+		const file = await (await dir.getFileHandle('y.json')).getFile();
+		expect(await file.text()).toBe('2');
+	});
+
 	it('nothing to save, or files that don’t read, ask nothing', async () => {
 		const { od, host } = await start();
 		await od.openFile({ id: 'f', path: 'a.json' });

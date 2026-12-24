@@ -2588,6 +2588,15 @@ describe('values changed in the preview', () => {
 		});
 	}
 
+	/** Answers the question about stock.csv's unsaved changes with the button `name`. */
+	const answer = (name: string) =>
+		page
+			.getByRole('dialog', {
+				name: t('app.saveFirstTitle', { file: 'stock.csv' })
+			})
+			.getByRole('button', { name, exact: true })
+			.click();
+
 	/** Turns Edit on and writes `value` over the first price, in the field openStock gives. */
 	async function changeFirst(
 		field: Awaited<ReturnType<typeof openStock>>,
@@ -2625,11 +2634,6 @@ describe('values changed in the preview', () => {
 	it('are asked about before a pasted text takes the file’s place', async () => {
 		await changeFirst(await openStock(), '11.25');
 		await expect.poll(() => price(0).textContent.trim()).toBe('11.25');
-		const question = page.getByRole('dialog', {
-			name: t('app.saveFirstTitle', { file: 'stock.csv' })
-		});
-		const answer = (name: string) =>
-			question.getByRole('button', { name, exact: true }).click();
 		pasteText('[{"city":"Brno"}]');
 		await answer(t('common.cancel'));
 		await expect.element(page.getByText('B-2')).toBeVisible();
@@ -2638,6 +2642,36 @@ describe('values changed in the preview', () => {
 		await answer(t('common.save'));
 		await expect.element(page.getByText('Brno')).toBeVisible();
 		expect(await onDisk()).toBe(STOCK.replace('10.50', '11.25'));
+	});
+
+	it('are asked about before Forget, Start over, and by the browser before a reload', async () => {
+		await changeFirst(await openStock(), '11.25');
+		await expect.poll(() => price(0).textContent.trim()).toBe('11.25');
+		const leaving = new Event('beforeunload', { cancelable: true });
+		dispatchEvent(leaving);
+		expect(leaving.defaultPrevented).toBe(true);
+
+		await page.getByRole('button', { name: t('common.settings') }).click();
+		const startOver = { name: t('settings.startOver'), exact: true };
+		await page.getByRole('button', startOver).click();
+		await page
+			.getByRole('dialog', startOver)
+			.getByRole('button', startOver)
+			.click();
+		await answer(t('common.cancel'));
+		// Nothing is forgotten yet.
+		expect((await listEntries()).map((e) => e.name)).toEqual(['page-spec']);
+
+		await page.getByRole('button', { name: t('common.settings') }).click();
+		await forgetTile('page-spec');
+		await answer(t('common.cancel'));
+		expect(await listEntries()).toHaveLength(1);
+		await expect.element(page.getByText('B-2')).toBeVisible();
+		await forgetTile('page-spec');
+		await answer(t('common.save'));
+		await expect.poll(listEntries).toEqual([]);
+		expect(await onDisk()).toBe(STOCK.replace('10.50', '11.25'));
+		await expect.poll(() => page.getByText('B-2').query()).toBeNull();
 	});
 
 	it('start only with Edit on, which says so for a file the browser won’t save', async () => {

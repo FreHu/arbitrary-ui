@@ -682,6 +682,7 @@
 				&& !shown.exampleId
 				&& !shown.opened.length
 				&& !shown.text.trim(),
+			mayClose: (id) => od.mayClose(id),
 			showFilesPane,
 			showDocumentHere: () => area.showDocumentInFilesPlace(),
 			// A file or example clicked again while it is the document shows it as it is: not read anew,
@@ -706,6 +707,14 @@
 		},
 		groups
 	);
+
+	/** Closes the document before everything is forgotten; false where the reader stays on its unsaved changes. */
+	async function closeDocument() {
+		if (!(await od.mayClose())) return false;
+		// Left dirty, it would have the browser ask again as the page reloads, everything forgotten by then.
+		od.close();
+		return true;
+	}
 
 	/** Opens a pasted text as the document, however it was pasted: Ctrl+V, or Home's Paste. */
 	function takePasted(text: string) {
@@ -2396,6 +2405,7 @@
 				addedLanguages={Object.keys(ws.catalogs)}
 				{license}
 				whatsNew={changelog}
+				{closeDocument}
 			/>
 		{/if}
 		<main

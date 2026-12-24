@@ -273,6 +273,15 @@ export class OpenDocument {
 		return !this.onDisk.dirty;
 	}
 
+	/**
+	 * Asks about the open file's changes that aren't saved before it closes: with the file or folder `id`, or
+	 * whatever is open. False to stay on it, and leave everything as it is.
+	 */
+	async mayClose(id?: string): Promise<boolean> {
+		const goes = id === undefined || this.#ws.current?.id === id;
+		return !goes || !this.onDisk.dirty || this.#mayLeave();
+	}
+
 	/** Finds the answers kept for the document `id` names (its files, or its example), or starts them. */
 	#answersFor(id: Current[] | { example: string }): WebImageAnswers {
 		const key = stringify(
@@ -853,10 +862,14 @@ export class OpenDocument {
 		this.#replace(this.#make({}), { shows: false });
 	}
 
-	/** Reads a shown file again as another encoding: the same document, the reader's changes kept. */
+	/**
+	 * Reads a shown file again as another encoding: the same document, what the reader wrote beside it kept.
+	 * Changes to its text can't be: they are asked about first.
+	 */
 	async readAs(name: string, encoding: string) {
 		const was = this.shown;
 		if (this.#ws.current) {
+			if (this.onDisk.dirty && !(await this.#mayLeave())) return;
 			const f = this.#ws.readAs(encoding);
 			if (!f) return;
 			was.guessed = [f];

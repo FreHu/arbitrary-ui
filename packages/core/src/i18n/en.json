@@ -99,7 +99,7 @@
 	"app.compareWithWhat": "Compare with what? Paste a text or open a file.",
 	"app.dropToCompare": "Drop a file to compare it with the open one.",
 	"app.saveFirstTitle": "Save {file} first?",
-	"app.saveFirst": "It has changes that aren't saved. Opening something else loses them.",
+	"app.saveFirst": "It has changes that aren't saved. If you go on without saving, they are lost.",
 	"app.saveFirstNot": "Don't save",
 	"app.conflictBeside": "{name} changed on disk, and you have changes to it that aren't saved.",
 	"app.goneFromDisk": "“{name}” is no longer on disk: what shows is its text as last read.",
