@@ -38,4 +38,20 @@ describe('toKeep', () => {
 		for (const text of [madeUpToken(), `"${madeUpToken()}"\n`])
 			expect(toKeep(doc({ text, name: 'access.jwt' }))).toBeUndefined();
 	});
+
+	it('keeps nothing of files compared with a token among them', () => {
+		const compared = (...texts: string[]) =>
+			doc({
+				comparison: {
+					files: texts.map((text, i) => ({ name: `${i}.txt`, text })),
+					text: '{}',
+					auiText: ''
+				}
+			});
+		expect(toKeep(compared('{"a": 1}', madeUpToken()))).toBeUndefined();
+		expect(toKeep(compared(madeUpToken(), madeUpToken()))).toBeUndefined();
+		expect(toKeep(compared('{"a": 1}', '{"a": 2}'))).toEqual({
+			text: '# Plan'
+		});
+	});
 });
