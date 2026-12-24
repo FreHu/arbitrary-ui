@@ -10,15 +10,24 @@ import type { Result } from './summary.ts';
 export const UI_TESTS: Record<string, { name: string; paste?: true }> = {
 	testFingerSortsATable: { name: 'Finger: a tap on a heading sorts' },
 	testFingerScrollsAWideTable: { name: 'Finger: swipes scroll a wide table' },
+	testPagesInSafari: {
+		name: 'Finger: exported pages in Safari show their data once, a damaged one too'
+	},
+	testAppOpensAnExample: { name: 'Finger: the app opens an example' },
 	testClipboardPage: {
 		name: 'Safari’s Paste bubble, on a page that only reads the clipboard'
 	},
+	testPasteIntoAField: { name: 'Safari offers Paste in a field' },
 	testPasteBubble: {
 		name: 'Paste: a tap in Safari’s bubble opens the text',
 		paste: true
 	},
 	testPasteBubbleDismissed: {
 		name: 'Paste: the bubble dismissed, the field takes the text',
+		paste: true
+	},
+	testPastedTokenIsGone: {
+		name: 'Paste: nothing of a pasted token is there after a reload',
 		paste: true
 	},
 	testFilesAppTable: { name: 'Files app: an exported table shows its data' },
@@ -28,6 +37,12 @@ export const UI_TESTS: Record<string, { name: string; paste?: true }> = {
 	testFilesAppComparison: {
 		name: 'Files app: an exported comparison shows what differs'
 	},
+	testFilesAppManyRows: {
+		name: 'Files app: an exported page of 10,000 rows shows the first, and scrolls sideways'
+	},
+	testFilesAppDamagedPage: {
+		name: 'Files app: a page cut in half still shows its data'
+	},
 	testFilesAppPlainPage: { name: 'Files app: previews a page of plain HTML' },
 	testFilesAppNoscriptPage: {
 		name: 'Files app: previews a table kept in <noscript>'
@@ -35,7 +50,7 @@ export const UI_TESTS: Record<string, { name: string; paste?: true }> = {
 };
 
 /** Sets how long the build and the tests may take together. */
-const TIME_LIMIT = 30 * 60_000;
+const TIME_LIMIT = 50 * 60_000;
 
 interface Run {
 	udid: string;
@@ -58,7 +73,7 @@ export async function runUiTests(run: Run): Promise<Result[]> {
 			.concat('-parallel-testing-enabled', 'NO')
 			// One that hangs ends there, and the others still run.
 			.concat('-test-timeouts-enabled', 'YES')
-			.concat('-maximum-test-execution-time-allowance', '300')
+			.concat('-maximum-test-execution-time-allowance', '600')
 			.concat(skipped.map((id) => `-skip-testing:PhoneTests/PhoneTests/${id}`)),
 		// xcodebuild hands what starts with TEST_RUNNER_ to the tests, without that start.
 		{

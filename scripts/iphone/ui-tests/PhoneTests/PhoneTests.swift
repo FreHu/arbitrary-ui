@@ -13,6 +13,8 @@ final class PhoneTests: XCTestCase {
 	}
 
 	override func tearDown() async throws {
+		// The page may know its new text before it shows it.
+		try await Task.sleep(nanoseconds: 1_000_000_000)
 		keepPicture("end")
 		// The Files app would open the page again at its next start.
 		let close = XCUIApplication(bundleIdentifier: "com.apple.DocumentsApp")
@@ -52,6 +54,31 @@ final class PhoneTests: XCTestCase {
 		XCTAssertTrue(
 			safari.webViews.staticTexts[pasted].firstMatch.waitForExistence(timeout: 20),
 			"the pasted text opens")
+		reload(safari)
+		let kept = safari.webViews.staticTexts[pasted].firstMatch.exists
+		note("after a reload the pasted text \(kept ? "shows" : "doesn't show")")
+		keepPicture("reloaded")
+		XCTAssertTrue(try stored("The text is kept", safari), "the app keeps an ordinary text")
+	}
+
+	/// Pastes a made-up access token, which the app may not keep: a reload has nothing of it.
+	func testPastedTokenIsGone() throws {
+		let safari = try show("PAGES", "/clipboard.html")
+		safari.webViews.buttons["Copy a token"].firstMatch.tap()
+		XCTAssertTrue(
+			safari.webViews.staticTexts["Copied"].firstMatch.waitForExistence(timeout: 20),
+			"the token is on the clipboard")
+		try open("APP", "/app")
+		try tapPasteTile(safari)
+		try bubble(safari).tap()
+		let claim = safari.webViews.staticTexts
+			.matching(NSPredicate(format: "label CONTAINS 'ann-example'")).firstMatch
+		XCTAssertTrue(claim.waitForExistence(timeout: 20), "the token opens")
+		keepPicture("pasted")
+		reload(safari)
+		XCTAssertFalse(claim.exists, "nothing of the token shows after a reload")
+		keepPicture("reloaded")
+		XCTAssertTrue(try stored("The token is not kept", safari), "the app's storage has no token")
 	}
 
 	func testPasteBubbleDismissed() throws {
@@ -69,11 +96,77 @@ final class PhoneTests: XCTestCase {
 		beside.tap()
 		let field = safari.webViews.textViews.firstMatch
 		XCTAssertTrue(field.waitForExistence(timeout: 20), "a field to paste into shows")
-		field.press(forDuration: 1.2)
-		try bubble(safari).tap()
+		keepPicture("refused")
+		guard let (gesture, paste) = pasteMenu(field, safari) else {
+			return XCTFail("the field offers Paste to a long press, a tap or a double tap")
+		}
+		note("the field offers Paste to \(gesture)")
+		paste.tap()
 		XCTAssertTrue(
 			safari.webViews.staticTexts[pasted].firstMatch.waitForExistence(timeout: 20),
 			"the text pasted into the field opens")
+	}
+
+	/// Opens exported pages in Safari, where their scripts run: each word shows once, and nothing of the copy
+	/// for where none runs. A damaged page keeps that copy, under a line that says what is wrong.
+	func testPagesInSafari() throws {
+		let safari = try show("PAGES", "/prices.html")
+		for (page, words) in [("prices", prices), ("report", report), ("compared", compared)] {
+			if page != "prices" { try open("PAGES", "/\(page).html") }
+			let texts = safari.webViews.firstMatch.staticTexts
+			XCTAssertTrue(texts[words[0]].firstMatch.waitForExistence(timeout: 60), "\(page) shows")
+			keepPicture(page)
+			XCTAssertEqual(notOnce(words, in: texts), [], "each word of \(page) shows once")
+			XCTAssertEqual(texts.matching(plainCopy).count, 0, "nothing of the plain copy on \(page)")
+		}
+		try open("PAGES", "/damaged.html")
+		let texts = safari.webViews.firstMatch.staticTexts
+		let says = texts.matching(NSPredicate(format: "label BEGINSWITH 'This file is damaged'"))
+		XCTAssertTrue(says.firstMatch.waitForExistence(timeout: 60), "the page says it is damaged")
+		XCTAssertEqual(notOnce(prices, in: texts), [], "each word of the damaged page shows once")
+	}
+
+	func testAppOpensAnExample() throws {
+		let safari = try show("APP", "/app?example=charts")
+		XCTAssertTrue(
+			safari.webViews.staticTexts["A total per group"].firstMatch.waitForExistence(timeout: 60),
+			"the example shows")
+	}
+
+	/// Tells which fields offer Paste to a finger, and to which gesture: an ordinary one, and one that asks
+	/// for no on-screen keyboard, as the app's own.
+	func testPasteIntoAField() throws {
+		let safari = try show("PAGES", "/clipboard.html")
+		var found: [String] = []
+		for name in ["Ordinary field", "Field without a keyboard"] {
+			let field = safari.webViews.textViews[name].firstMatch
+			XCTAssertTrue(field.waitForExistence(timeout: 60), "the page shows")
+			let gesture = pasteMenu(field, safari)?.gesture
+			keepPicture(name)
+			found.append("\(name): \(gesture ?? "no gesture")")
+			safari.webViews.staticTexts["Tap here to refuse"].firstMatch.tap()
+		}
+		note(found.joined(separator: ", "))
+		XCTAssertFalse(found[0].hasSuffix("no gesture"), "an ordinary field offers Paste")
+	}
+
+	/// Tries the gestures that bring up a field's menu, until it has Paste. Gives the gesture and where Paste is.
+	private func pasteMenu(
+		_ field: XCUIElement, _ safari: XCUIApplication
+	) -> (gesture: String, paste: XCUICoordinate)? {
+		let gestures: [(String, () -> Void)] = [
+			("a long press", { field.press(forDuration: 1.2) }),
+			("a tap", { field.tap() }),
+			("a second tap", { field.tap() }),
+			("a double tap", { field.doubleTap() }),
+			("a longer press", { field.press(forDuration: 2.5) })
+		]
+		for (gesture, make) in gestures {
+			make()
+			if let paste = pasteShown(safari, within: 8) { return (gesture, paste) }
+		}
+		keepTree(safari)
+		return nil
 	}
 
 	/// Tries what the web app's Paste builds on, with a page that only reads the clipboard: Safari's
@@ -102,35 +195,62 @@ final class PhoneTests: XCTestCase {
 	// The Files app previews a page without running its scripts, and an exported page has to say what it
 	// holds there too. The words are of the data in ../../data.ts.
 
-	func testFilesAppTable() throws {
-		try showsOnce(
-			"prices",
-			[
-				"Desk lamp", "Keyboard", "Water bottle", "Headphones", "Coffee beans", "Running shoes",
-				"Notebook", "Umbrella", "53.30", "141.50"
-			])
+	private let prices = [
+		"Desk lamp", "Keyboard", "Water bottle", "Headphones", "Coffee beans", "Running shoes",
+		"Notebook", "Umbrella", "53.30", "141.50"
+	]
+	private let report = ["Sales by region", "12,472.34", "5,754.07", "4,891.11", "3,270.13"]
+	private let compared = ["Desk lamp", "Office chair", "Headphone hook", "Bookshelf"]
+	/// Matches how the copy for where no script runs begins.
+	private let plainCopy = NSPredicate(format: "label BEGINSWITH 'This is a plain copy'")
+
+	func testFilesAppTable() throws { _ = try showsOnce("prices", prices) }
+	func testFilesAppReport() throws { _ = try showsOnce("report", report) }
+	func testFilesAppComparison() throws { _ = try showsOnce("compared", compared) }
+	/// The page ends halfway, in the code: its data as text stands before that.
+	func testFilesAppDamagedPage() throws { _ = try showsOnce("damaged", prices) }
+
+	/// Of many rows the copy holds the first, and says so. The table scrolls sideways to its last column.
+	func testFilesAppManyRows() throws {
+		let files = try showsOnce("orders", ["ORD-00001", "PX990308", "ORD-00100", "end-100"])
+		let texts = files.webViews.firstMatch.staticTexts
+		let some = NSPredicate(format: "label BEGINSWITH 'Showing the first 100 of 10,000'")
+		XCTAssertGreaterThan(texts.matching(some).count, 0, "the page says how many rows it shows")
+		keepPicture("opened")
+		let row = texts["ORD-00003"].firstMatch
+		let last = texts["end-3"].firstMatch
+		XCTAssertGreaterThan(last.frame.minX, files.frame.maxX, "the last column starts beside the screen")
+		for _ in 1...8 where last.frame.maxX > files.frame.maxX { swipeLeft(files, at: row.frame.midY) }
+		XCTAssertTrue(
+			waitUntil { last.isHittable && last.frame.maxX <= files.frame.maxX },
+			"swipes reach the last column")
 	}
 
-	func testFilesAppReport() throws {
-		try showsOnce(
-			"report", ["Sales by region", "12,472.34", "5,754.07", "4,891.11", "3,270.13"])
+	/// Drags a finger over most of the screen's width, at the height `y`.
+	private func swipeLeft(_ app: XCUIApplication, at y: Double) {
+		let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
+			.withOffset(CGVector(dx: app.frame.width * 0.8, dy: y))
+		from.press(
+			forDuration: 0.05,
+			thenDragTo: from.withOffset(CGVector(dx: app.frame.width * -0.6, dy: 0)))
 	}
 
-	func testFilesAppComparison() throws {
-		try showsOnce("compared", ["Desk lamp", "Office chair", "Headphone hook", "Bookshelf"])
+	/// Names each of the `words` that doesn't show just once, and how often it does.
+	private func notOnce(_ words: [String], in texts: XCUIElementQuery) -> [String] {
+		words.compactMap { word in
+			let count = texts.matching(NSPredicate(format: "label == %@", word)).count
+			return count == 1 ? nil : "\(word) \(count) times"
+		}
 	}
 
 	/// Fails unless the page `name`, opened in the Files app, shows each of the `words`, and shows it once.
-	private func showsOnce(_ name: String, _ words: [String]) throws {
+	private func showsOnce(_ name: String, _ words: [String]) throws -> XCUIApplication {
 		let files = try openInFiles(name)
 		let texts = files.webViews.firstMatch.staticTexts
 		_ = texts[words[0]].firstMatch.waitForExistence(timeout: 20)
 		keepTree(files)
-		let wrong = words.compactMap { word -> String? in
-			let count = texts.matching(NSPredicate(format: "label == %@", word)).count
-			return count == 1 ? nil : "\(word) \(count) times"
-		}
-		XCTAssertEqual(wrong, [], "each word shows once")
+		XCTAssertEqual(notOnce(words, in: texts), [], "each word shows once")
+		return files
 	}
 
 	/// Tries what a page of plain HTML can do in the Files app: open a <details>, scroll a table
@@ -156,11 +276,7 @@ final class PhoneTests: XCTestCase {
 		// One that comes into view: a column scrolled out keeps the place of the edge it left by.
 		let sixth = files.staticTexts["sixth column"].firstMatch
 		let before = sixth.frame.minX
-		let from = files.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
-			.withOffset(CGVector(dx: files.frame.width * 0.8, dy: sixth.frame.midY))
-		from.press(
-			forDuration: 0.05,
-			thenDragTo: from.withOffset(CGVector(dx: files.frame.width * -0.6, dy: 0)))
+		swipeLeft(files, at: sixth.frame.midY)
 		let scrolls = waitUntil { sixth.isHittable && sixth.frame.minX < before - 50 }
 		note(
 			"scripts \(script ? "run" : "don't run"), <noscript> \(noscript ? "shows" : "doesn't show"), "
@@ -219,9 +335,25 @@ final class PhoneTests: XCTestCase {
 	private func show(_ site: String, _ path: String) throws -> XCUIApplication {
 		let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
 		safari.launch()
+		try open(site, path)
+		return safari
+	}
+
+	private func open(_ site: String, _ path: String) throws {
 		let address = try XCTUnwrap(env[site])
 		XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: address + path)))
-		return safari
+	}
+
+	/// Asks the page that reads the app's storage (../../site.ts) whether it says `what`.
+	private func stored(_ what: String, _ safari: XCUIApplication) throws -> Bool {
+		try open("APP", "/what-is-kept.html")
+		return safari.webViews.staticTexts[what].firstMatch.waitForExistence(timeout: 20)
+	}
+
+	/// Reloads the page with Safari's own button, and gives it time to show what it shows.
+	private func reload(_ safari: XCUIApplication) {
+		safari.buttons["ReloadButton"].firstMatch.tap()
+		Thread.sleep(forTimeInterval: 10)
 	}
 
 	private func tapPasteTile(_ safari: XCUIApplication) throws {
@@ -247,8 +379,15 @@ final class PhoneTests: XCTestCase {
 	/// the one question that is answered while the page waits. Which kind of element it is has changed
 	/// between versions of iOS; the web app's own Paste is a link.
 	private func bubble(_ safari: XCUIApplication) throws -> XCUICoordinate {
+		// One description took a minute on iOS 27.
+		let place = pasteShown(safari, within: 150)
+		if place == nil { keepTree(safari) }
+		return try XCTUnwrap(place, "Safari shows its Paste bubble")
+	}
+
+	private func pasteShown(_ safari: XCUIApplication, within seconds: Double) -> XCUICoordinate? {
 		var place: XCUICoordinate?
-		_ = waitUntil {
+		_ = waitUntil(within: seconds) {
 			let line = safari.debugDescription.split(separator: "\n").first { line in
 				line.contains("label: 'Paste'")
 					&& ["MenuItem,", "Button,", "Cell,"].contains {
@@ -263,12 +402,11 @@ final class PhoneTests: XCTestCase {
 			place = spot(x: numbers[0] + numbers[2] / 2, y: numbers[1] + numbers[3] / 2)
 			return true
 		}
-		if place == nil { keepTree(safari) }
-		return try XCTUnwrap(place, "Safari shows its Paste bubble")
+		return place
 	}
 
-	private func waitUntil(_ met: () -> Bool) -> Bool {
-		let end = Date().addingTimeInterval(30)
+	private func waitUntil(within seconds: Double = 30, _ met: () -> Bool) -> Bool {
+		let end = Date().addingTimeInterval(seconds)
 		while !met() {
 			if Date() > end { return false }
 			Thread.sleep(forTimeInterval: 0.3)

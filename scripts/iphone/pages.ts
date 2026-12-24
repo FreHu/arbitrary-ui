@@ -5,7 +5,13 @@
  *   node scripts/iphone/pages.ts <app checkout> <out folder>
  */
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import {
+	cpSync,
+	existsSync,
+	mkdirSync,
+	readFileSync,
+	writeFileSync
+} from 'node:fs';
 import { join } from 'node:path';
 import { PAGES } from './checks.ts';
 import { CLIPBOARD_PAGE, NOSCRIPT_PAGE, plainPage, writeData } from './data.ts';
@@ -28,6 +34,9 @@ for (const [name, ext] of Object.entries(PAGES)) {
 		{ stdio: 'inherit' }
 	);
 }
+// As a mail or a download may leave it.
+const whole = readFileSync(join(pages, 'prices.html'), 'utf8');
+writeFileSync(join(pages, 'damaged.html'), whole.slice(0, whole.length >> 1));
 writeFileSync(join(pages, 'plain.html'), plainPage(join(data, 'light.png')));
 writeFileSync(join(pages, 'clipboard.html'), CLIPBOARD_PAGE);
 writeFileSync(join(pages, 'noscript.html'), NOSCRIPT_PAGE);

@@ -32,6 +32,29 @@ const { error } = console;
 console.error = (...args) => { pageErrors.push(args.map(String).join(' ')); error(...args); };
 `;
 
+const KEPT = '/what-is-kept.html';
+
+/**
+ * Says what the app's storage holds of what the finger tests paste: at the app's own address, where it can
+ * be read. What the screen shows after a reload doesn't tell.
+ */
+const KEPT_PAGE = `<!doctype html>
+<html lang="en">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What is kept</title>
+<body style="margin:16px;font:17px/1.5 system-ui">
+<p id="text"></p>
+<p id="token"></p>
+<script>
+const all = JSON.stringify([{ ...localStorage }, { ...sessionStorage }]);
+const say = (id, name, held) => (document.getElementById(id).textContent = name + (held ? ' is kept' : ' is not kept'));
+say('text', 'The text', all.includes('Ostrava'));
+say('token', 'The token', all.includes('ann-example') || all.includes(btoa(JSON.stringify({ sub: 'ann-example' })).replaceAll('=', '')));
+</script>
+</body>
+</html>
+`;
+
 /** Serves `dir` at `port` on this machine only, `/name` answering with name.html. Gives its address. */
 export async function serve(dir: string, port: number) {
 	const server = createServer((req, res) => {
@@ -56,6 +79,7 @@ export async function serve(dir: string, port: number) {
 }
 
 async function answer(dir: string, path: string) {
+	if (path === KEPT) return { type: TYPES['.html'], body: KEPT_PAGE };
 	if (path === FIRST) return { type: TYPES['.js'], body: FIRST_SCRIPT };
 	const named = path === '/' ? '/index.html' : path;
 	const file = extname(named) ? named : `${named}.html`;

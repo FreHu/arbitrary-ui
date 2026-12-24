@@ -253,6 +253,27 @@ export async function checkPages(phone: Phone, pages: string, app: string) {
 		});
 	});
 
+	await check(
+		'Exported page: nothing is left of the copy for where no script runs',
+		async () => {
+			for (const page of Object.keys(PAGES) as (keyof typeof PAGES)[]) {
+				await open(page);
+				await until(
+					`${page} drawn`,
+					() => document.querySelector('.au-root') !== null
+				);
+				// Hidden or not: a saved page would hold everything twice.
+				const left = await until('the page', () =>
+					String(
+						document.getElementById('au-plain') !== null
+							|| document.body.innerText.includes('This is a plain copy')
+					)
+				);
+				if (left === 'true') throw new Error(`${page} still holds it`);
+			}
+		}
+	);
+
 	/** Opens the app's home page, and waits for its tiles. */
 	const home = async () => {
 		await safari.goto(`${app}/app`);
