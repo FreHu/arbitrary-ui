@@ -244,6 +244,13 @@ function visit(n: Node, v: unknown, key: string | undefined, parent: unknown) {
 const rare = (count: number, of: number) =>
 	count <= Math.floor(of * EXCEPTION_SHARE);
 
+/**
+ * Tells whether a map's entries are records of one kind: all but a rare few have some field in common.
+ * A DynamoDB item's fields don't, `{ "id": { "S": "a1" }, "total": { "N": "52" } }`: their keys are fields.
+ */
+const shareAField = ({ props, families: { object } }: Node) =>
+	[...props.values()].some((p) => rare(object - p.seen, object));
+
 /** Finds the format all but a rare few strings fit, with how many don't. */
 function settled(
 	byFormat: Node['formats'],
@@ -368,7 +375,7 @@ function emit(
 	}
 
 	if (types.includes('object')) {
-		if (n.entries && n.maps === f.object) {
+		if (n.entries && n.maps === f.object && shareAField(n.entries)) {
 			const values = emit(n.entries, undefined, 'entries');
 			schema.additionalProperties = withNotes(values);
 			exceptions += values.exceptions;

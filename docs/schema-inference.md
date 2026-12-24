@@ -65,7 +65,7 @@ Part of the schema for those orders:
 - **`format`**: `date-time`, `date`, `email`, `uri` or `duration`. JSON Schema has none for money, percentages or colors. An ID that looks like a date gets none.
 - **A masked field** gets its type alone, so the schema doesn't give its values away.
 - **`required`**: the fields every object has. It takes at least two objects.
-- **`additionalProperties`**: one schema for every entry of an object keyed by name, such as a list of locales.
+- **`additionalProperties`**: one schema for every entry of an object keyed by name, such as a list of locales. The entries must have a field in common.
 - **`enum`**: the values of a field that has 2 to 12 different short words, in a file with at least 50 of them.
   - Fields named like a name, a person, free text or a running thing get none: `customer`, `updatedBy`, `message`, `host`.
   - Nor do identifiers, paths, URLs and codes written as numbers, such as `"404"`.
@@ -83,6 +83,6 @@ So in a file with fewer than 1,000 items, nothing is reported as a mistake. Look
 
 Save it beside the data as `orders.schema.json`. The app and `arbitrary-ui export` then flag the values that break it ([json-schema.md](json-schema.md)). First edit it:
 
-- **Drop an `enum` that will grow**, such as one of warehouses or people. A field called `city` with 4 cities in it gets an `enum` of the 4.
+- **Drop an `enum` that will grow**, such as one of warehouses or cities. A `city` field with 4 cities in it gets an `enum` of the 4.
 - **Remove fields from `required`** that this file happens to have in every item.
 - **Add `title` and `description`**, which the app shows as headings and on hover.

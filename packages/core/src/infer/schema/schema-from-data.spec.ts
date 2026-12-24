@@ -312,6 +312,30 @@ describe('schemaFromData', () => {
 		});
 	});
 
+	it('keeps the names of fields whose values are wrapped by their type', () => {
+		const texts = [
+			'id',
+			'customer',
+			'status',
+			'city',
+			'note',
+			'ref',
+			'carrier'
+		];
+		const items = Array.from({ length: 3 }, () => ({
+			...Object.fromEntries(texts.map((k) => [k, { S: 'a' }])),
+			total: { N: '52' },
+			lines: { N: '2' },
+			express: { BOOL: true }
+		}));
+		const f = fieldsOf(schemaFromData(items).schema);
+		expect(Object.keys(f)).toEqual([...texts, 'total', 'lines', 'express']);
+		expect(f.id).toMatchObject({
+			properties: { S: { type: 'string' } },
+			required: ['S']
+		});
+	});
+
 	it('marks nothing required from one object: it can’t tell required from present', () => {
 		const { schema } = schemaFromData({
 			meta: { page: 1 },
