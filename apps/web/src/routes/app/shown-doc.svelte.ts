@@ -206,6 +206,8 @@ export class ShownDoc {
 	sides = $state.raw<Side[]>();
 	/** Says the text came without a file: pasted, or sent by the browser extension. */
 	pasted = $state(false);
+	/** Holds the name the reader gave the text as a side of a comparison: it goes by it in the next one too. */
+	sideName: string | undefined;
 	/** Lists shown files whose encoding was guessed or picked rather than known. */
 	guessed = $state.raw<ReadFile[]>([]);
 	/** Names the example the editor still matches; '' once the text is edited away from it. */

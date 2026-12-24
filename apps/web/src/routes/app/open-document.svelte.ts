@@ -767,6 +767,7 @@ export class OpenDocument {
 		const { written } = was;
 		written.aui = renameSideInAui(written.aui, side.key, name);
 		written.viewEdits.choices.renameSide(side.key, name);
+		if (side.doc) side.doc.sideName = name;
 		await this.#openRead(
 			{ ...files, read: namedAs(files.read, data, name) },
 			{

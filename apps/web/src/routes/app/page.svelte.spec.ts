@@ -2277,6 +2277,35 @@ describe('a folder', { timeout: 60_000 }, () => {
 			await expect.element(page.getByText(t('app.notCompared'))).toBeVisible();
 		});
 
+		it('a side keeps the name given to it, opened alone and compared again', async () => {
+			await openPhone();
+			pasteText('{"city":"Brno"}');
+			await expect.element(page.getByText('Brno')).toBeVisible();
+			pasteText('{"city":"Zlín"}');
+			await page
+				.getByRole('button', { name: t('folders.compare'), exact: true })
+				.click();
+			const side = (name: string) =>
+				page.getByRole('status').getByRole('button', { name, exact: true });
+			await side('Pasted 1').click();
+			await page.getByRole('menuitem', { name: t('folders.rename') }).click();
+			await userEvent.fill(
+				page.getByRole('textbox', {
+					name: t('folders.renameTo', { name: 'Pasted 1' })
+				}),
+				'works'
+			);
+			await userEvent.keyboard('{Enter}');
+			await expect.poll(headings).toEqual(['Key', 'works', 'Pasted 2']);
+			await side('works').click();
+			await page.getByRole('menuitem', { name: t('app.openAlone') }).click();
+			await expect.poll(headings).toEqual([]);
+			await page.getByRole('button', { name: t('app.viewMenu') }).click();
+			await page.getByRole('menuitem', { name: t('app.compareWith') }).click();
+			pasteText('{"city":"Praha"}');
+			await expect.poll(headings).toEqual(['Key', 'works', 'Pasted']);
+		});
+
 		it('opens a .txt dropped with a folder', async () => {
 			await openPhone();
 			const dir = await freshFolder('dropped-spec');
