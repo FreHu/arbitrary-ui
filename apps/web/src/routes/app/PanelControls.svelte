@@ -61,6 +61,12 @@
 			margin-left: auto;
 			flex: none;
 		}
+		/* Under a finger: room for the last button's reach (controls.css) before the screen's edge. */
+		@media (pointer: coarse) {
+			.panel-controls {
+				margin-inline-end: 0.5rem;
+			}
+		}
 		.control {
 			padding: 0.25rem;
 			color: var(--color-muted);

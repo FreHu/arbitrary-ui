@@ -2599,6 +2599,10 @@
 			@media (pointer: coarse) {
 				padding-block: 0.625rem;
 			}
+			/* The logo alone leads the bar: its reach ends at the screen's edge, not past it. */
+			@media (pointer: coarse) and (width < 40rem) {
+				padding-inline-start: 0.75rem;
+			}
 		}
 		.header :global(.header-icon) {
 			width: 0.875rem;
