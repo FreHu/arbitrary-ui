@@ -228,6 +228,7 @@ export interface MessageArgs {
 	'app.schemaReplaceTitle': never;
 	'app.schemaWritten': { name: string | number };
 	'app.sideNameNumber': never;
+	'app.sideNameOptions': never;
 	'app.skippedFile': { error: string | number; name: string | number };
 	'app.starterBold': never;
 	'app.starterBoldColumn': never;

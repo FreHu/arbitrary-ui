@@ -42,6 +42,18 @@ describe('sides named already', () => {
 	});
 });
 
+describe('sides named by digits', () => {
+	it('keep their order, where JavaScript would put a key of digits first', () => {
+		const c = combineFiles([
+			{ name: 'a.json', text: '{"n": 1}', key: 'Pasted' },
+			{ name: '2024', text: '{"n": 2}', key: '2024' }
+		]);
+		const keys = c.sources.map((s) => s.key);
+		expect(keys).toEqual(['Pasted', '#2024']);
+		expect(Object.keys(parseResponse(c.text).value as object)).toEqual(keys);
+	});
+});
+
 describe('sides whose names repeat', () => {
 	const file = (name: string, n: number, key?: string) => ({
 		name,

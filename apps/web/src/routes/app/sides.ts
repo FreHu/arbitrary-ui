@@ -1,11 +1,14 @@
 // Makes files of what is compared with an open document: a text no file holds gets a name and a type, so
 // that it goes the way of a file dropped with others.
 import { numberRepeats } from '@arbitrary-ui/core/infer/formats/csv';
+import {
+	keptInOrder,
+	type SkippedFile
+} from '@arbitrary-ui/core/input/combine';
 import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import { editAui } from '@arbitrary-ui/core/infer/aui-edit';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
-import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import { readAs, readFile, type ReadFile } from '@arbitrary-ui/core/input/decode';
 import { extensionStart } from '@arbitrary-ui/core/input/file-name';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
@@ -154,7 +157,13 @@ export function sideNameProblem(
 			&& dataFilesAmong(read).some(
 				(f) => f !== data && same(f.name, fileNamedAs(data, name))
 			));
-	return taken ? t('folders.nameTaken', { name }) : undefined;
+	if (taken) return t('folders.nameTaken', { name });
+	// Read as another file's aui file, CSS or schema, a side would be gone from the comparison.
+	const lost =
+		!!data
+		&& dataFilesAmong(namedAs(read, data, name)).length
+			< dataFilesAmong(read).length;
+	return lost ? t('app.sideNameOptions') : undefined;
 }
 
 /** Tells whether `doc` came without a file: only then is there a name to give it. */
@@ -183,7 +192,7 @@ export function sideNames(sides: readonly SideFiles[]): string[] {
 			texts > 1 ? t('app.pastedNumber', { n: String(n) }) : t('app.pasted')
 		];
 	});
-	return apart(names);
+	return keptInOrder(apart(names));
 }
 
 /** Tells names that are the same apart, by a number before their extension: `orders (2).json`. */

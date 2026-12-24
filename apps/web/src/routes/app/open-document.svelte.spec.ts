@@ -1244,6 +1244,26 @@ describe('the sides of a comparison with a pasted text', () => {
 		expect(keys(od)).toEqual(['Pasted 1', 'Pasted 2']);
 	});
 
+	it('are headed as the line above names them, a file named by digits among them', async () => {
+		const { od } = await start();
+		await od.openText('{"n": 1}');
+		od.startCompare();
+		await od.openFiles([new File(['{"n": 2}'], '2024')]);
+		const keys = od.shown.sides?.map((s) => s.key);
+		expect(keys).toEqual(['Pasted', '#2024']);
+		expect(Object.keys(parseResponse(od.shown.text).value as object)).toEqual(
+			keys
+		);
+	});
+
+	it('refuse a name that would make a side the options of another', async () => {
+		const { od, side } = await compared('{"n": 1}', '{"n": 2}');
+		for (const name of ['works.aui.json', 'aui', 'x.aui'])
+			expect(od.sideNameProblem(side, name), name).toBe(
+				t('app.sideNameOptions')
+			);
+	});
+
 	it('open one dropped with all that lay beside it', async () => {
 		const { od } = await start();
 		await od.openText('{"name": "pasted"}');

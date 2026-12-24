@@ -227,6 +227,9 @@ app:
   openAlone: 'Open alone'
   # Under the field for a side's new name, where the name is taken as a number.
   sideNameNumber: 'A name needs more than digits: add a word.'
+  # Under the same field, where a file of that name would be another file's aui file, CSS or schema,
+  # such as orders.aui.json.
+  sideNameOptions: 'A file of that name sets how another one shows. Pick another name.'
   # Brief message on Ctrl+S while files or texts are compared.
   comparisonNotSaved: "A comparison isn't one file. Export it, or open one of its files alone to save it."
   # Button in the header, an icon on a wide screen, an item of the view menu on a phone: waits for what to

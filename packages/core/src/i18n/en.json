@@ -95,6 +95,7 @@
 	"app.comparingSides": "Comparing {sides}",
 	"app.openAlone": "Open alone",
 	"app.sideNameNumber": "A name needs more than digits: add a word.",
+	"app.sideNameOptions": "A file of that name sets how another one shows. Pick another name.",
 	"app.comparisonNotSaved": "A comparison isn't one file. Export it, or open one of its files alone to save it.",
 	"app.compareWith": "Compare with…",
 	"app.compareWithTitle": "Compare this with a text you paste or a file you open",

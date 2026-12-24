@@ -163,11 +163,24 @@ export function fileKeys(names: string[]): string[] {
 const areNamed = (files: readonly InputFile[]) =>
 	files.every((f) => f.key !== undefined);
 
+/**
+ * Keeps sides in their order: JavaScript puts a key of digits first, so where that would turn them round,
+ * such a name (a file named `2024`) gets a `#`.
+ */
+export function keptInOrder(keys: string[]): string[] {
+	const listed = Object.keys(Object.fromEntries(keys.map((k) => [k, 0])));
+	return listed.some((k, i) => k !== keys[i])
+		? keys.map((k) => (INTEGER_KEY.test(k) ? `#${k}` : k))
+		: keys;
+}
+
 /** Names each file's side: as it is named already, else by what tells the files' names apart. */
 const sideKeys = (files: readonly InputFile[]) =>
-	areNamed(files)
-		? numberRepeats(files.map((f) => f.key!))
-		: fileKeys(files.map((f) => f.name));
+	keptInOrder(
+		areNamed(files)
+			? numberRepeats(files.map((f) => f.key!))
+			: fileKeys(files.map((f) => f.name))
+	);
 
 const indent = (text: string, by: string) =>
 	text.trim().replace(/\n/g, `\n${by}`);
