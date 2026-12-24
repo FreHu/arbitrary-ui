@@ -162,6 +162,14 @@ app:
   homeTipDrop: 'Drop files or a folder anywhere on the page to open them.'
   homeTipPaste: 'Paste data with Ctrl+V to read it.'
   homeTipInstall: "Install the app from your browser's address bar to open files and folders from your file system."
+  # The same place, on an Android phone or tablet: the browser's menu (⋮) installs the app.
+  homeTipInstallMenu: "Install the app from your browser's menu to keep it on your home screen."
+  # The same place, on an iPhone or iPad. Share and Add to Home Screen are the system's own names:
+  # write them as the device shows them in this language.
+  homeTipInstallShare: 'To keep the app on your Home Screen, tap Share, then Add to Home Screen.'
+  # The same place, in Safari on a Mac. File, Add to Dock and Dock are Apple's own names: write them
+  # as a Mac shows them in this language.
+  homeTipInstallDock: "To keep the app in your Dock, open Safari's File menu, then Add to Dock."
   # Button over a folder in the preview: shows it as small icons. One letter, for Small.
   iconsSmall: 'S'
   # Tooltip of the S button over a folder.

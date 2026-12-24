@@ -20,6 +20,7 @@
 	import type { Folders } from './folders.svelte.ts';
 	import { HOME_FOLDER } from './folder-view';
 	import { isHomeTile } from './home';
+	import { installTip } from '#web/install-tip.svelte.ts';
 
 	let {
 		folders,
@@ -155,7 +156,8 @@
 			<ul class="tips">
 				<li class="by-mouse">{t('app.homeTipDrop')}</li>
 				<li class="by-mouse">{t('app.homeTipPaste')}</li>
-				<li>{t('app.homeTipInstall')}</li>
+				{const install = $derived(installTip())}
+				{#if install}<li>{t(install)}</li>{/if}
 			</ul>
 		{/if}
 	{/if}

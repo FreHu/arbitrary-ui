@@ -13,7 +13,10 @@ Use **Open files…** or **Open folder** on Home, drop files or a folder anywher
 - **Several files together** are compared ([viewer.md](viewer.md#comparing-files)). In an opened folder, select them and use **Compare**.
 - **Compare with…** in the header, or in the view menu on a phone, compares the open document with the next text you paste or file you open.
 - **Two pasted texts**: after you paste the second, **Compare** above it shows both side by side, such as a token that works and one that doesn't. The first is held only until you open something else. Click a name in **Comparing** to change it, for example to "works" and "fails", or to open that text alone.
-- **Install the app** from the browser's address bar. It then works offline, and your system offers it under **Open with** for data files.
+- **Install the app** so it works offline:
+  - on a computer with Chrome or Edge, from the address bar. Your system then offers it under **Open with** for data files.
+  - on Android, from the browser's menu.
+  - on an iPhone or iPad, with Share, then **Add to Home Screen**. In Safari on a Mac, with File, then **Add to Dock**.
 
 Viewing works in any current browser. These need Chrome or Edge on a computer:
 

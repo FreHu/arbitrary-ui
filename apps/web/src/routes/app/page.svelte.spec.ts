@@ -2687,7 +2687,6 @@ describe('a folder', { timeout: 60_000 }, () => {
 	it('on a touch screen, the home page names no dropping and no Ctrl+V', async () => {
 		await touchScreen();
 		await openFolderApp();
-		await expect.element(page.getByText(t('app.homeTipInstall'))).toBeVisible();
 		await expect
 			.element(page.getByText(t('app.homeTipDrop')))
 			.not.toBeVisible();
@@ -3336,6 +3335,65 @@ describe.each([
 				.getByRole('button', { name: t('common.files'), exact: true })
 				.click();
 		await expect.element(stock).toBeVisible();
+	});
+});
+
+describe.each([
+	['upright', 432, 842],
+	['in landscape', 842, 432]
+])('how to install the app, said on Home on a phone %s', (_, width, height) => {
+	const tips = [
+		'app.homeTipInstall',
+		'app.homeTipInstallMenu',
+		'app.homeTipInstallShare',
+		'app.homeTipInstallDock'
+	] as const;
+
+	/** Opens Home, `vendor` standing for who made the browser. */
+	async function home(vendor: string, touches = 5) {
+		await touchScreen();
+		for (const [key, value] of [
+			['vendor', vendor],
+			['maxTouchPoints', touches]
+		] as const) {
+			const spy = vi
+				.spyOn(navigator, key, 'get')
+				.mockReturnValue(value as never);
+			onTestFinished(() => spy.mockRestore());
+		}
+		await openApp({}, NOTHING_KEPT);
+		await page.viewport(width, height);
+		await expect
+			.element(page.getByRole('link', { name: t('app.openFiles') }))
+			.toBeVisible();
+	}
+
+	/** Lists the install tips Home shows. */
+	const said = () =>
+		tips.filter((key) => page.getByText(t(key), { exact: true }).query());
+
+	it('is nothing until the browser offers it, then its menu', async () => {
+		onTestFinished(() => void dispatchEvent(new Event('appinstalled')));
+		await home('Google Inc.');
+		expect(said()).toEqual([]);
+		dispatchEvent(new Event('beforeinstallprompt'));
+		await expect.poll(said).toEqual(['app.homeTipInstallMenu']);
+	});
+
+	it('is Share on an iPhone, which never offers', async () => {
+		await home('Apple Computer, Inc.');
+		await expect.poll(said).toEqual(['app.homeTipInstallShare']);
+	});
+});
+
+describe('how to install the app, said on a computer’s Home', () => {
+	it('is the address bar once the browser offers it', async () => {
+		onTestFinished(() => void dispatchEvent(new Event('appinstalled')));
+		await openApp({}, NOTHING_KEPT);
+		dispatchEvent(new Event('beforeinstallprompt'));
+		await expect
+			.element(page.getByText(t('app.homeTipInstall'), { exact: true }))
+			.toBeVisible();
 	});
 });
 

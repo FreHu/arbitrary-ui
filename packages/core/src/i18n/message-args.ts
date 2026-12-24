@@ -122,6 +122,9 @@ export interface MessageArgs {
 	'app.home': never;
 	'app.homeTipDrop': never;
 	'app.homeTipInstall': never;
+	'app.homeTipInstallDock': never;
+	'app.homeTipInstallMenu': never;
+	'app.homeTipInstallShare': never;
 	'app.homeTipPaste': never;
 	'app.iconsLarge': never;
 	'app.iconsLargeTitle': never;
