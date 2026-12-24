@@ -144,6 +144,7 @@ export interface MessageArgs {
 	'app.misnamed': { names: string | number };
 	'app.moreErrors': { count: number };
 	'app.noDocument': never;
+	'app.notCompared': never;
 	'app.openAlone': never;
 	'app.openFiles': never;
 	'app.openedGone': { kind: 'file' | 'folder'; name: string | number };

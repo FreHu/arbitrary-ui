@@ -24,7 +24,7 @@ import { UNNAMED_SOURCE } from '../infer/shape';
 import { fileTypeOf } from '../plugins';
 import {
 	comparisonAuiName,
-	isAuiFile,
+	optionsAmong,
 	companionName,
 	dataStem as stem
 } from './sidecar';
@@ -229,13 +229,14 @@ export function combineFiles(
 		folderAui?: readonly string[];
 	} = {}
 ): Combined {
+	const isOption = optionsAmong(files.map((f) => f.name));
 	const data = files.flatMap((f, index) =>
-		isAuiFile(f.name) ? [] : [{ ...f, index }]
+		isOption(f.name) ? [] : [{ ...f, index }]
 	);
 	// Columns any aui file among them reads as versions stay as written in every CSV, and the ones
 	// it reads as lists split in every CSV.
 	const readings = [
-		...files.filter((f) => isAuiFile(f.name)).map((f) => f.text),
+		...files.filter((f) => isOption(f.name)).map((f) => f.text),
 		...folderAui
 	].map((text) => cellReading(parseAui(text).auiOptions));
 	// Whether a CSV's first line is its header: as the first aui file that says so says.

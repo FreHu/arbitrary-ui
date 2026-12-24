@@ -85,6 +85,7 @@ import {
 	auiOwner,
 	comparisonAuiName,
 	catalogLanguage,
+	dataFilesAmong,
 	isAuiFile,
 	isDataFile,
 	FOLDER_AUI,
@@ -163,13 +164,21 @@ export interface Current {
 }
 
 /**
- * Tells whether files picked or opened with the app ("Open with") hold a folder's `aui.json` beside
- * data files. A remembered file keeps only its own aui file, so these are read once, as a drop is,
- * and the `aui.json` applies as their folder's.
+ * Tells whether files picked or opened with the app ("Open with") are read once, as a drop is, so
+ * that none is passed over. A remembered file is a data file and keeps only its own aui file, CSS and
+ * schema. So these can't be remembered: a file that isn't a data file (a `.txt`, an archive, options
+ * alone), a folder's `aui.json` beside data, and another aui file beside a lone data file.
  */
-export const pickedFolderAui = (files: readonly { name: string }[]) =>
-	files.some((f) => isFolderAui(f.name))
-	&& files.some((f) => isDataFile(f.name));
+export function readsOnce(files: readonly { name: string }[]): boolean {
+	const data = dataFilesAmong(files);
+	if (data.some((f) => !isDataFile(f.name))) return true;
+	const lone = data.length === 1 && data[0].name;
+	return files.some(
+		(f) =>
+			isFolderAui(f.name)
+			|| (!!lone && isAuiFile(f.name) && !auiOwner(f.name, [lone]))
+	);
+}
 
 export const isCurrent = (v: unknown): v is Current =>
 	typeof v === 'object'
@@ -887,10 +896,10 @@ export class Workspace {
 	}
 
 	/**
-	 * Picks data files one by one; a `.aui.json` or `.css` picked with its data file is
-	 * remembered as that file's. Returns each data file picked, to open or compare them. With a
-	 * folder's `aui.json` among them (pickedFolderAui) it remembers none and returns them all to read
-	 * once, as a drop of them is: the `aui.json` applies as their folder's.
+	 * Picks files one by one; a `.aui.json` or `.css` picked with its data file is
+	 * remembered as that file's. Returns each data file picked, to open or compare them. Where they
+	 * can't all be kept (readsOnce) it remembers none and returns them all to read once, as a drop
+	 * of them is.
 	 */
 	async pickFiles(): Promise<{
 		picked: Current[];
@@ -911,14 +920,14 @@ export class Workspace {
 		} catch {
 			return { picked: [] }; // cancelled
 		}
-		if (pickedFolderAui(handles)) return { picked: [], once: handles };
+		if (readsOnce(handles)) return { picked: [], once: handles };
 		return { picked: await this.addFiles(handles) };
 	}
 
 	/**
 	 * Saves `text`, which no file holds (pasted, an example), as a new file where the reader picks,
-	 * named like `suggestedName`, and remembers it as a file picked is. Returns it to open; undefined
-	 * when cancelled, or saved under a name that isn't a data file's.
+	 * named like `suggestedName`, and remembers it, whatever name it got. Returns it to open;
+	 * undefined when cancelled.
 	 */
 	async saveNew(
 		text: string,
@@ -948,8 +957,7 @@ export class Workspace {
 		const named = (name: string) => handles.find((h) => h.name === name);
 		const picked: Current[] = [];
 		const rules = named(comparisonAuiName(handles.map((h) => h.name)) ?? '');
-		for (const h of handles) {
-			if (!isDataFile(h.name)) continue;
+		for (const h of dataFilesAmong(handles)) {
 			const names = sidecarNames(h.name);
 			const entry = await this.#remember(
 				{ kind: 'file', handle: h },

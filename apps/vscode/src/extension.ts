@@ -15,6 +15,7 @@ import {
 	isDataFile,
 	isAuiFile,
 	isBinaryFile,
+	dataFilesAmong,
 	localSchemaPath,
 	isSchemaOfAnother,
 	sidecarNames
@@ -61,6 +62,7 @@ import {
 } from '@arbitrary-ui/core/changelog/whats-new';
 // Which files are data, and their names' stems: the plugins' file types count.
 import './install-core';
+import { pickedToCompare } from './compared-files';
 import { SITE } from '@arbitrary-ui/core/site';
 import * as vscode from 'vscode';
 import { webviewCsp } from './csp';
@@ -204,15 +206,19 @@ export function activate(context: vscode.ExtensionContext) {
 					);
 					return;
 				}
-				const files = picked.filter((_, i) => isComparedFile(names[i], names));
-				const data = files.filter((u) => isDataFile(fileName(u)));
-				compare(
-					context,
-					files,
-					namesApart(data.map((u) => ({ name: fileName(u), path: u.path })))
-						.map(dataStem)
-						.join(' + ')
+				const { compared, leftOut } = pickedToCompare(names);
+				const files = picked.filter((_, i) => compared[i]);
+				if (leftOut.length && files.length)
+					vscode.window.showInformationMessage(
+						vscode.l10n.t(
+							"Arbitrary UI: left out {0}, which the preview can't open.",
+							leftOut.join(', ')
+						)
+					);
+				const data = dataFilesAmong(
+					files.map((u) => ({ name: fileName(u), path: u.path }))
 				);
+				compare(context, files, namesApart(data).map(dataStem).join(' + '));
 			}
 		),
 		vscode.commands.registerCommand(
@@ -227,7 +233,9 @@ export function activate(context: vscode.ExtensionContext) {
 					.filter((n) => isComparedFile(n, names))
 					.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
 					.map((n) => vscode.Uri.joinPath(folder, n));
-				compare(context, files, fileName(folder));
+				// A whole folder, not files picked one by one: only its data is compared.
+				const data = files.some((u) => isDataFile(fileName(u)));
+				compare(context, data ? files : [], fileName(folder));
 			}
 		),
 		// From the preview's own menu, VS Code passes the panel's address: the file it shows. The
@@ -574,7 +582,7 @@ function compare(
 	restored?: vscode.WebviewPanel,
 	inOrder = false
 ) {
-	if (!files.some((u) => isDataFile(fileName(u)))) {
+	if (!files.length) {
 		restored?.dispose();
 		vscode.window.showInformationMessage(
 			vscode.l10n.t(

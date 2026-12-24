@@ -172,7 +172,7 @@
 		Workspace,
 		isCurrent,
 		type Current,
-		pickedFolderAui,
+		readsOnce,
 		type Sidecar
 	} from '#web/workspace/workspace.svelte.ts';
 	import {
@@ -642,7 +642,8 @@
 	async function openDropped(drop: Drop) {
 		const opens = await openDrop(ws, drop);
 		if (!opens) return;
-		if ('open' in opens) {
+		if ('folder' in opens) folders.show(opens.folder, '');
+		else if ('open' in opens) {
 			const { id, path } = opens.open;
 			// A folder dropped to pick the other side from: which of its files is the reader's to say.
 			if (od.waiting && path !== undefined) folders.show(id, '');
@@ -740,14 +741,14 @@
 			(h): h is FileSystemFileHandle => h.kind === 'file'
 		);
 		if (!files.length) return;
-		if (pickedFolderAui(files)) return openOnce(files);
+		if (readsOnce(files)) return openOnce(files);
 		const picked = await ws.addFiles(files);
 		if (picked.length > 1) return od.openRemembered(picked);
 		// One the page may not keep, or not open as kept, it reads once rather than show nothing.
 		if (!picked[0] || (await od.openFile(picked[0])) === false)
 			await openOnce(files);
 	}
-	/** Reads files with a folder's `aui.json` among them once, as a drop of them opens: it applies as their folder's. */
+	/** Reads files the app can't all keep once, as a drop of them opens (readsOnce). */
 	async function openOnce(handles: readonly FileSystemFileHandle[]) {
 		await od.openFiles(await Promise.all(handles.map((h) => h.getFile())));
 	}

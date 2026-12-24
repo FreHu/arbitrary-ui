@@ -19,6 +19,7 @@ import type {
 import {
 	FOLDER_AUI,
 	isAuiFile,
+	optionsAmong,
 	loneDataFile,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
@@ -301,12 +302,11 @@ export class ShownDoc {
 			const { format, tabs } = this.#parsed;
 			return `${this.exampleId}.${format === 'csv' && tabs ? 'tsv' : format}`;
 		}
+		const isOption = optionsAmong(this.opened.map((f) => f.name));
 		return (
 			this.openedFolder
 			?? (namesTogether(
-				this.opened
-					.filter((f) => !isAuiFile(f.name))
-					.map((f) => f.key ?? f.name)
+				this.opened.filter((f) => !isOption(f.name)).map((f) => f.key ?? f.name)
 			)
 				|| undefined)
 		);
