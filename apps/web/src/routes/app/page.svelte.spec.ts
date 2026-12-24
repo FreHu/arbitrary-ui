@@ -20,7 +20,10 @@ import { openFiles } from './open-files-testing';
 import { madeUpToken } from '@arbitrary-ui/core/infer/token-testing';
 import { KEPT_TEXT, KEPT_WRITTEN } from './kept-text';
 import { watchCopies } from '@arbitrary-ui/viewer/render/clipboard-testing';
-import { touchScreen } from '@arbitrary-ui/viewer/render/touch-testing';
+import {
+	tapSize,
+	touchScreen
+} from '@arbitrary-ui/viewer/render/touch-testing';
 import {
 	fromMore,
 	menuLines,
@@ -2224,6 +2227,42 @@ describe('a folder', { timeout: 60_000 }, () => {
 		pasteText('[{"city":"Zlín"}]');
 		await expect.element(page.getByText('Zlín')).toBeVisible();
 		expect(page.getByText('Brno').query()).toBeNull();
+	});
+
+	it('on a touch screen, the app’s own buttons are large enough for a thumb, nothing past 390px', async () => {
+		await touchScreen();
+		await openFolderApp();
+		await page.viewport(390, 844);
+		pasteText('[{"city":"Ostrava","people":1},{"city":"Brno","people":2}]');
+		await expect.element(page.getByText('Ostrava')).toBeVisible();
+		// One an earlier test left would lie over the bar at the bottom.
+		for (const toast of document.querySelectorAll('.au-toast')) toast.remove();
+		for (const [selector, width, height = 44] of [
+			// In the screen's corner, whose edges end its reach.
+			['#home', 42, 40],
+			// The header's groups are joined, with no room to part them: as wide as drawn. A button of
+			// the pane right under one takes a few pixels of its height.
+			['.tools .header-button', 24, 40],
+			['.tools .segment', 44],
+			['.rail .toggle', 44],
+			['.au-status-find .flag', 32],
+			['.au-status-bar > .icon-button', 38]
+		] as const) {
+			const found = [...document.querySelectorAll(selector)].filter(
+				(el) => el.getBoundingClientRect().width
+			);
+			expect(found.length, selector).toBeGreaterThan(0);
+			for (const el of found) {
+				const size = tapSize(el);
+				expect(size.width, `${selector}: width`).toBeGreaterThanOrEqual(
+					width - 1
+				);
+				expect(size.height, `${selector}: height`).toBeGreaterThanOrEqual(
+					height - 1
+				);
+			}
+		}
+		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
 	});
 
 	describe('Paste on Home', () => {

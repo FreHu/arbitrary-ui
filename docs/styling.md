@@ -163,6 +163,7 @@ Search the code for a class to see it in use. A modifier (`.on`, `.compact`) is 
 | `.primary-button`                       | The action a dialog or a page asks for                                                            |
 | `.secondary-button`                     | The action beside it                                                                              |
 | `.menu-item`                            | A choice in a menu, lit under the pointer and the keyboard                                        |
+| `.reach`                                | Under a finger, a 44px target on a button of its own look; tool, code and icon buttons have it    |
 | `.tab`                                  | A tab over a panel, accented while `aria-selected`                                                |
 | `.form-control`                         | A text input, number or select                                                                    |
 | `.check-label`                          | A label holding its checkbox                                                                      |

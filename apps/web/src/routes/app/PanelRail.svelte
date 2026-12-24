@@ -48,7 +48,7 @@
 	{#each kinds as kind (kind)}
 		{const Icon = $derived(ICON[kind])}
 		<button
-			class="toggle"
+			class="toggle reach"
 			aria-pressed={open === kind}
 			aria-label={t(PANEL_LABEL[kind])}
 			{@attach tooltip(() =>
@@ -64,7 +64,7 @@
 	{/each}
 	<!-- At the foot of the rail: the settings, then the list of keys. -->
 	<button
-		class="toggle settings"
+		class="toggle settings reach"
 		aria-pressed={settingsOpen}
 		aria-label={t('common.settings')}
 		{@attach tooltip(() => t('common.settings'))}
@@ -73,7 +73,7 @@
 		<IconSlidersHorizontal aria-hidden="true" />
 	</button>
 	<button
-		class="toggle"
+		class="toggle reach"
 		aria-label={t('keys.title')}
 		{@attach tooltip(() => t('keys.title'))}
 		onclick={onkeys}

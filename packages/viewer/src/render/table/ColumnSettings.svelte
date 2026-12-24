@@ -421,6 +421,11 @@
 				color: var(--color-faint);
 			}
 		}
+		@media (pointer: coarse) {
+			.pick {
+				min-height: 2.75rem;
+			}
+		}
 		.note {
 			flex-basis: 100%;
 			color: var(--color-muted);

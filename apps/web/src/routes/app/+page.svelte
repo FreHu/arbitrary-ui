@@ -2273,7 +2273,7 @@
 			<a
 				id="home"
 				href={resolve('/app')}
-				class="home"
+				class="home reach"
 				onclick={(e) => {
 					if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
 					e.preventDefault();
@@ -2316,7 +2316,7 @@
 			<!-- Values changed in the preview with the editor closed: its Save isn't in view, this is. -->
 			{#if ws.current && onDisk.dirty && !area.shown.includes('editor')}
 				<button
-					class="form-control header-button"
+					class="form-control header-button reach"
 					{@attach tooltip(() => t('app.saveTitle'))}
 					onclick={startInBackground(() => onDisk.save())}
 				>
@@ -2326,7 +2326,7 @@
 			{#if wide && documentOpen && parsed.hasValue}
 				<button
 					class={[
-						'form-control header-button compare-with',
+						'form-control header-button reach compare-with',
 						{ off: !comparable }
 					]}
 					aria-label={t('app.compareWith')}
@@ -2344,7 +2344,7 @@
 					mode={editMode}
 					blocked={notEditable}
 					onedit={sayIfRefused}
-					class="form-control header-button"
+					class="form-control header-button reach"
 				/>
 			{/if}
 			{#if parsed.hasValue && (viewStatus.save || viewStatus.auiFiles.length)}
@@ -2360,7 +2360,7 @@
 								}
 							]}
 					locale={format.locale}
-					class="form-control header-button"
+					class="form-control header-button reach"
 				/>
 			{/if}
 			<ExportMenu
@@ -2594,6 +2594,10 @@
 				column-gap: 0.75rem;
 				padding-inline: 1rem;
 			}
+			/* Room above and below the buttons for their 44px targets. */
+			@media (pointer: coarse) {
+				padding-block: 0.625rem;
+			}
 		}
 		.header :global(.header-icon) {
 			width: 0.875rem;
@@ -2660,6 +2664,15 @@
 			:global(svg) {
 				width: 0.875rem;
 				height: 0.875rem;
+			}
+		}
+		/* Under a finger: 44px high to the touch. Their groups are joined and the bar has no room to
+		   part them, so none reaches sideways; a lone arrow is wider instead. */
+		@media (pointer: coarse) {
+			.tools :global(.header-button),
+			.tools :global(.segment) {
+				--au-reach-x: 0px;
+				min-width: 1.5rem;
 			}
 		}
 		/* Export and its choices: in medium weight. */

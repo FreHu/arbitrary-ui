@@ -346,7 +346,7 @@
 			}
 			:global(.au-root:has(> .doc > .corner-tools > .code-tool ~ .code-tool))
 				.railed {
-				--au-rail-top: 4rem;
+				--au-rail-top: calc(3.75rem + var(--au-corner-gap, 0.25rem));
 			}
 			:global(
 					.au-root:has(
@@ -354,7 +354,7 @@
 					)
 				)
 				.railed {
-				--au-rail-top: 5.75rem;
+				--au-rail-top: calc(5.25rem + 2 * var(--au-corner-gap, 0.25rem));
 			}
 		}
 		/* The page in a column of a readable width in the middle, its tables too: one wider scrolls

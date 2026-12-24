@@ -113,6 +113,17 @@
 		.pager {
 			gap: 0.375rem;
 			margin-left: auto;
+			/* Under a finger: room for each arrow's 44px target (controls.css), and arrows and the
+			   list, which can't reach past itself, 36px drawn. */
+			@media (pointer: coarse) {
+				gap: 0.75rem;
+				& :global(:is(select, button)) {
+					min-width: 2.25rem;
+					min-height: 2.25rem;
+					align-items: center;
+					justify-content: center;
+				}
+			}
 		}
 		/* While selecting, a button names its key. */
 		.key {

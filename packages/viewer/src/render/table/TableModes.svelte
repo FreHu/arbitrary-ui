@@ -96,6 +96,9 @@
 			display: inline-flex;
 			align-items: center;
 			gap: 0.125rem;
+			@media (pointer: coarse) {
+				gap: 0.75rem;
+			}
 		}
 		/* A number to type, or step with the arrow keys: no spin buttons taking its room. */
 		.per-row {

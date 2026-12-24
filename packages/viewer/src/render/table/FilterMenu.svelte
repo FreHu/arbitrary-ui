@@ -822,6 +822,18 @@
 				opacity: 1;
 			}
 		}
+		/* Under a finger each line and link is 44px high. */
+		@media (pointer: coarse) {
+			.value {
+				padding-block: 0.75rem;
+			}
+			.filter :global(.link),
+			.links .link,
+			.actions .link {
+				min-width: 2.75rem;
+				min-height: 2.75rem;
+			}
+		}
 		.name {
 			flex: 1;
 			min-width: 0;
@@ -837,6 +849,8 @@
 			padding: 0.5rem 0.25rem;
 		}
 		.applies {
+			/* Where the popup is short, the values scroll, not this line cut in half. */
+			flex-shrink: 0;
 			padding-top: 0.5rem;
 			border-top: 1px solid var(--color-line-faint);
 			white-space: nowrap;

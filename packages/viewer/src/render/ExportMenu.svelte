@@ -21,7 +21,7 @@
 		offers = EXPORT_AS,
 		store = storage,
 		compact = false,
-		class: buttonClass = 'form-control header-button',
+		class: buttonClass = 'form-control header-button reach',
 		onexport
 	}: {
 		/** Lists the ways this host offers, as the menu orders them. */

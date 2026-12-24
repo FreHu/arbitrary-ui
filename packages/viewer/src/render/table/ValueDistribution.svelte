@@ -162,6 +162,10 @@
 			/* Below the funnel's 24px target (hooks.css, .au-th-filter), which reaches past the heading's
 			   text by half of what it adds to the 0.875em funnel: a click there filters, not picks. */
 			margin-top: max(0.25rem, (24px - 0.875em) / 2 + 0.25rem);
+			/* A finger's target there is 44px high. */
+			@media (pointer: coarse) {
+				margin-top: calc((44px - 0.875em) / 2 + 0.25rem);
+			}
 			overflow: hidden;
 			border-radius: 2px;
 			font-weight: normal;

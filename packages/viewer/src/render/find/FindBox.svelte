@@ -102,7 +102,7 @@
 				aria-controls={controls}
 			/>
 			<button
-				class="flag"
+				class="flag reach"
 				aria-pressed={words}
 				{disabled}
 				aria-label={t('find.words')}
@@ -115,7 +115,7 @@
 				<IconSpace aria-hidden="true" />
 			</button>
 			<button
-				class="flag regex"
+				class="flag regex reach"
 				aria-pressed={regex}
 				{disabled}
 				aria-label={t('find.regex')}
@@ -252,6 +252,16 @@
 				&:not([aria-pressed='true']):hover {
 					background-color: var(--color-tint);
 				}
+			}
+		}
+		/* Under a finger: further apart, 44px high to the touch and as wide as the room allows. */
+		@media (pointer: coarse) {
+			.row {
+				gap: 0.75rem;
+			}
+			.flag,
+			.row :global(.icon-button) {
+				--au-reach-x: -6px;
 			}
 		}
 		.status {

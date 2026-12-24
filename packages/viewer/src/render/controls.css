@@ -262,6 +262,27 @@
 		}
 	}
 
+	/*
+	 * Under a finger a button answers 44px each way, drawn as ever: it reaches past itself into the
+	 * room round it, which its row makes wide enough for two not to overlap. Where buttons are joined,
+	 * or the room is less, --au-reach-x says how far it reaches sideways (negative, as an inset).
+	 * .reach gives a button of its own look the same.
+	 */
+	@media (pointer: coarse) {
+		:where(button.tool-button, .code-tool, .icon-button, .reach) {
+			position: relative;
+		}
+		:is(button.tool-button, .code-tool, .icon-button, .reach)::after {
+			content: '';
+			position: absolute;
+			inset: min(0px, 50% - 22px) var(--au-reach-x, min(0px, 50% - 22px));
+		}
+		.menu-item {
+			min-height: 2.75rem;
+			align-items: center;
+		}
+	}
+
 	/* A tab over a panel (role="tab"): underlined in the accent while it's the one shown. */
 	.tab {
 		padding: 0.25rem 0.625rem;
