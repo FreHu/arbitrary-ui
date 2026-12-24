@@ -297,7 +297,7 @@
 			{#snippet before()}
 				{#if !hint.seen}
 					<span
-						class="hint"
+						class="hint keys-only"
 						aria-hidden="true"
 					>
 						{t('chart.zoomHint', { key: chordText('Ctrl') })}

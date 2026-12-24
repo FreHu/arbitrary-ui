@@ -99,3 +99,29 @@ describe('buttons under a finger', () => {
 		expect(tapSize(tool).height).toBeLessThanOrEqual(27);
 	});
 });
+
+describe('the keys under a finger', () => {
+	const maximize = () =>
+		document.querySelector<HTMLElement>('.corner-tools > button')!;
+	/** Opens the toolbar's … menu, and gives the key caps on its lines. */
+	async function keyCaps() {
+		await page.getByRole('button', { name: 'More', exact: true }).click();
+		await expect.poll(() => document.querySelector('.au-menu')).toBeTruthy();
+		return all('.au-menu kbd');
+	}
+
+	it('are named by no tooltip and no menu line', async () => {
+		await opened(true);
+		expect(maximize().dataset.tooltip).toBe('Maximize this part');
+		const caps = await keyCaps();
+		expect(caps.length).toBeGreaterThan(0);
+		for (const cap of caps) expect(cap.checkVisibility()).toBe(false);
+	});
+
+	it('are named by both with a mouse', async () => {
+		await opened(false);
+		expect(maximize().dataset.tooltip).toBe('Maximize this part (Shift+F11)');
+		const caps = await keyCaps();
+		expect(caps.some((cap) => cap.checkVisibility())).toBe(true);
+	});
+});

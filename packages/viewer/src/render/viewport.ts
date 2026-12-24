@@ -2,9 +2,6 @@
 // shrinks only the visual viewport (iOS, Chrome on Android), yet still may send the window a `resize`;
 // an app on an iPhone's home screen, or an older Android web view, shrinks the window's height too.
 
-/** Tells whether the pointer is a finger, as the styles' `(pointer: coarse)` does. */
-export const touchPointer = () => matchMedia('(pointer: coarse)').matches;
-
 /**
  * Calls `f` on a `resize` that left the window at another size than it had, not on one the keyboard
  * alone sends. While `typing` says the reader types with a finger's keyboard, a change of the height

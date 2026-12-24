@@ -145,7 +145,7 @@
 			{#if item.shortcut ?? item.key}
 				<!-- aria-keyshortcuts names the key to a screen reader: not again in the label. -->
 				<kbd
-					class="item-shortcut key-cap"
+					class="item-shortcut key-cap keys-only"
 					aria-hidden="true"
 				>
 					{item.shortcut ?? item.key}

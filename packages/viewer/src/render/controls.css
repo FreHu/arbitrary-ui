@@ -283,6 +283,14 @@
 		}
 	}
 
+	/* A key to press, or a hint that names one: gone under a finger, which has none. The words of a
+	   message lose theirs in core's touch-words.ts. */
+	@media (pointer: coarse) {
+		.keys-only {
+			display: none !important;
+		}
+	}
+
 	/* A tab over a panel (role="tab"): underlined in the accent while it's the one shown. */
 	.tab {
 		padding: 0.25rem 0.625rem;
