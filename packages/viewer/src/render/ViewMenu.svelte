@@ -19,11 +19,14 @@
 	let {
 		status,
 		locale,
+		first = [],
 		class: buttonClass = ''
 	}: {
 		status: ViewStatus;
 		/** Picks how the counts of options read. */
 		locale?: string;
+		/** Lists the host's own items, above the view's: commands its line has no room for on a phone. */
+		first?: readonly MenuItem[];
 		/** Sets the buttons' classes, to match the host's other buttons. */
 		class?: string;
 	} = $props();
@@ -60,6 +63,7 @@
 	);
 
 	const items = $derived<MenuItem[]>([
+		...(first.length ? [...first, { separator: true } as const] : []),
 		{
 			label: t('app.saveView'),
 			disabled: !status.unsaved || blocked,

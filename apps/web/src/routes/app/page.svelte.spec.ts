@@ -2124,6 +2124,83 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await expect.poll(headings).toEqual(['Key', 'works', 'Pasted 2']);
 	});
 
+	describe('Compare with…', () => {
+		// Files' own table has headings too.
+		const headings = () =>
+			[...document.querySelectorAll('section:not(.files-pane) thead th')].map(
+				(th) => th.textContent.trim()
+			);
+		const button = () =>
+			page.getByRole('button', { name: t('app.compareWith'), exact: true });
+		const asks = () => page.getByText(t('app.compareWithWhat'));
+		/** Opens a.json from its folder and has it wait for the other side. */
+		async function waits() {
+			await rememberFolder({
+				'a.json': '{"city":"Brno"}',
+				'b.json': '{"city":"Zlín"}'
+			});
+			await openApp({ folder: 'page-spec' }, NOTHING_KEPT);
+			await page.getByRole('link', { name: 'a.json' }).click();
+			await expect.element(page.getByText('Brno')).toBeVisible();
+			await button().click();
+			await expect.element(asks()).toBeVisible();
+		}
+
+		it('takes a text pasted, then has nothing more to compare', async () => {
+			await waits();
+			expect(document.activeElement?.textContent).toBe(t('app.paste'));
+			pasteText('{"city":"Praha"}');
+			await expect.poll(headings).toEqual(['Key', 'a.json', 'Pasted']);
+			expect(asks().query()).toBeNull();
+			await expect.element(button()).toHaveAttribute('aria-disabled', 'true');
+		});
+
+		it('takes the text on the clipboard from its Paste button', async () => {
+			await waits();
+			const read = vi
+				.spyOn(navigator.clipboard, 'readText')
+				.mockResolvedValue('{"city":"Praha"}');
+			onTestFinished(() => read.mockRestore());
+			await page
+				.getByRole('button', { name: t('app.paste'), exact: true })
+				.click();
+			await expect.poll(headings).toEqual(['Key', 'a.json', 'Pasted']);
+		});
+
+		it('takes a file clicked in Files, as Compare there shows the two', async () => {
+			await waits();
+			await page.getByRole('link', { name: 'b.json' }).click();
+			await expect.poll(headings).toEqual(['Key', 'a', 'b']);
+		});
+
+		it('ends with Cancel and with Esc, the document staying', async () => {
+			await waits();
+			await page
+				.getByRole('button', { name: t('common.cancel'), exact: true })
+				.click();
+			await expect.poll(() => asks().query()).toBeNull();
+			await button().click();
+			await expect.element(asks()).toBeVisible();
+			await userEvent.keyboard('{Escape}');
+			await expect.poll(() => asks().query()).toBeNull();
+			await expect.element(page.getByText('Brno')).toBeVisible();
+		});
+
+		it('is in the view menu on a phone', async () => {
+			await openApp({}, NOTHING_KEPT);
+			await page.viewport(390, 844);
+			pasteText('{"city":"Brno"}');
+			await expect.element(page.getByText('Brno')).toBeVisible();
+			await expect.poll(() => button().query()).toBeNull();
+			await page.getByRole('button', { name: t('app.viewMenu') }).click();
+			await page.getByRole('menuitem', { name: t('app.compareWith') }).click();
+			await expect.element(asks()).toBeVisible();
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
+			pasteText('{"city":"Praha"}');
+			await expect.poll(headings).toEqual(['Key', 'Pasted 1', 'Pasted 2']);
+		});
+	});
+
 	it('a text pasted on the last visit is offered too', async () => {
 		await openApp(
 			{ layout: 'side', panes: 'files,preview' },
