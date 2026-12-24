@@ -178,7 +178,10 @@ export const NOSCRIPT_PAGE = `<!doctype html>
 </html>
 `;
 
-/** Holds a page that reads the clipboard straight from a tap, and says what came of it. */
+/**
+ * Holds a page that reads the clipboard straight from a tap, and says what came of it, or puts a made-up
+ * access token there.
+ */
 export const CLIPBOARD_PAGE = `<!doctype html>
 <html lang="en">
 <head>
@@ -188,7 +191,11 @@ export const CLIPBOARD_PAGE = `<!doctype html>
 </head>
 <body style="margin:16px;font:17px/1.5 system-ui">
 <p>Tap here to refuse</p>
-<button style="margin-top:200px;padding:16px;font:inherit">Read the clipboard</button>
+<button style="margin-top:100px;padding:16px;font:inherit">Read the clipboard</button>
+<button id="text" style="padding:16px;font:inherit">Copy a text</button>
+<button id="token" style="padding:16px;margin-top:8px;font:inherit">Copy a token</button>
+<textarea aria-label="Ordinary field" rows="3" style="display:block;margin-top:16px;font:inherit"></textarea>
+<textarea aria-label="Field without a keyboard" inputmode="none" rows="3" style="display:block;margin-top:16px;font:inherit"></textarea>
 <p id="got">Nothing read yet</p>
 <script>
 const got = document.getElementById('got');
@@ -198,6 +205,12 @@ document.querySelector('button').addEventListener('click', () => {
 		(text) => (got.textContent = 'Read: ' + text),
 		(e) => (got.textContent = 'Refused: ' + e.name)
 	);
+});
+const part = (o) => btoa(JSON.stringify(o)).replaceAll('=', '');
+const copy = (text) => navigator.clipboard.writeText(text).then(() => (got.textContent = 'Copied'));
+document.getElementById('text').addEventListener('click', () => copy('[{"city":"Ostrava"}]'));
+document.getElementById('token').addEventListener('click', () => {
+	copy([part({ alg: 'RS256', typ: 'JWT' }), part({ sub: 'ann-example' }), part('no signature')].join('.'));
 });
 </script>
 </body>
