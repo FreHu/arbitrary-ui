@@ -2436,6 +2436,35 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await fits('a search typed, its matches listed');
 	});
 
+	it('on a touch screen, a filter’s list of values doesn’t scroll sideways', async () => {
+		await touchScreen();
+		await openFolderApp();
+		await page.viewport(390, 844);
+		// Few values that repeat show as chips, which can be colored too.
+		pasteText(
+			JSON.stringify(
+				Array.from({ length: 12 }, (_, i) => ({
+					customer: `Customer ${i}`,
+					status: ['paid', 'open'][i % 2]
+				}))
+			)
+		);
+		await expect.element(page.getByText('Customer 3')).toBeVisible();
+		for (const column of ['Customer', 'Status']) {
+			await page
+				.getByRole('button', { name: t('filter.title', { column }) })
+				.click();
+			const list = () => document.querySelector('.au-filter ul');
+			await expect.poll(list).toBeTruthy();
+			expect(list()!.querySelector('.rename'), column).toBeTruthy();
+			expect(list()!.scrollWidth, column).toBeLessThanOrEqual(
+				list()!.clientWidth
+			);
+			await userEvent.keyboard('{Escape}');
+			await expect.poll(list).toBeNull();
+		}
+	});
+
 	describe('Paste on Home', () => {
 		/** Opens Home, with a clipboard that answers as `read` does. */
 		async function openWith(read: () => Promise<string>) {
