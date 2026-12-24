@@ -240,6 +240,39 @@ describe('the plain copy in a page', () => {
 		expect(t('common.copy')).toBe('Copy');
 	});
 
+	it('says it marks nothing a schema finds, only where the page checks one', () => {
+		const schema = '{"items":{"properties":{"total":{"maximum":1}}}}';
+		expect(plain(orders(2), { schema })).toContain('JSON Schema');
+		expect(plain(orders(2))).not.toContain('JSON Schema');
+		// The page checks no markdown file against a schema of its own.
+		expect(plain(orders(2), { schema, markdown: true })).not.toContain(
+			'JSON Schema'
+		);
+	});
+
+	it('counts what breaks the schema where the export was told', () => {
+		const schema = '{}';
+		const said = (more: Partial<PlainDoc>) => plain(orders(2), more);
+		expect(said({ schema, schemaBreaks: 2 })).toContain(
+			t('structure.breaks', { count: 2, n: '2' })
+		);
+		expect(said({ schema, schemaBreaks: 2 })).not.toContain('JSON Schema');
+		// Checked, and nothing breaks it: there is nothing the copy leaves out.
+		expect(said({ schema, schemaBreaks: 0 })).not.toMatch(/schema\./i);
+	});
+
+	it('gives no count where a mask may have changed what breaks', async () => {
+		const html = copyIn(
+			await page(orders(2), {
+				schema: '{}',
+				schemaBreaks: 2,
+				auiOptions: { id: { mask: 'redact' } }
+			})
+		);
+		expect(html).toContain('JSON Schema');
+		expect(html).not.toContain(t('structure.breaks', { count: 2, n: '2' }));
+	});
+
 	it('names the keys the page marks as written twice', async () => {
 		const html = copyIn(
 			await page(

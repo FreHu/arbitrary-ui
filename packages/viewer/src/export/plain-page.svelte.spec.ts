@@ -121,8 +121,13 @@ describe('the plain copy of a table', () => {
 			}
 		};
 		const duplicates = [{ path: [0], key: 'price', count: 2 }];
-		await show(orders, options, format, { duplicates });
-		const copy = copyOf(orders, options, { duplicates });
+		const schema = '{"items":{"properties":{"qty":{"maximum":2}}}}';
+		await show(orders, options, format, { duplicates, schema });
+		const copy = copyOf(orders, options, { duplicates, schema });
+		// Checked in a worker.
+		await expect
+			.poll(() => document.querySelector('td[data-key="qty"].au-invalid'))
+			.toBeTruthy();
 
 		const chips = saidOnPage('.au-table-toolbar .chip .open');
 		expect(chips).toHaveLength(1);
@@ -132,7 +137,8 @@ describe('the plain copy of a table', () => {
 			'.au-worked': 'total: 1 value is worked out by the formula.',
 			'.au-repeated': 'Written more than once in one object',
 			'.au-note-mark': 'have notes',
-			'thead .au-derived': 'Calculated, not written in the data: vat.'
+			'thead .au-derived': 'Calculated, not written in the data: vat.',
+			'td[data-key="qty"].au-invalid': t('plain.schema')
 		})) {
 			expect(document.querySelector(mark), mark).toBeTruthy();
 			expect(copy.toLowerCase()).toContain(said.toLowerCase());

@@ -41,6 +41,7 @@ import { pointAt, type Match } from '@arbitrary-ui/core/infer/jsonpath';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import {
 	breakLines,
+	brokenValues,
 	schemaBreaks,
 	type SchemaBreaks
 } from '@arbitrary-ui/core/infer/schema/schema-file';
@@ -314,18 +315,6 @@ function tableHint(
 	if (tables.length)
 		return `The tables are at ${tables.map((t) => t.path).join(', ')}.`;
 	return 'The file holds no table.';
-}
-
-/**
- * Finds where `value` breaks `schema`, as warning lines: by path, the first few and a count of the
- * rest. `files` holds the parsed files the schema's `$ref`s reach.
- */
-export function schemaWarnings(
-	value: unknown,
-	schema: unknown,
-	files: Record<string, unknown> = {}
-): string[] {
-	return breaksText(schemaBreaks(value, schema, files));
 }
 
 /** Holds the most a GitHub pull request artifact takes, 3.74 MiB, a little under it. */
@@ -680,8 +669,9 @@ export async function exportFile(
 	const warnings = [...read.warnings];
 	const css = [read.css, o.css].filter((c) => c?.trim()).join('\n');
 
-	// Finds where the data as written breaks the schema: the page flags it, and the caller hears it
-	// here. A JSON-lines log's levels are numbers there, not the names the page shows.
+	// Finds where the data as written breaks the schema: the page flags it, its plain copy counts it, and
+	// the caller hears it here. A JSON-lines log's levels are numbers there, not the names the page shows.
+	let broken: number | undefined;
 	if (schema) {
 		let parsedSchema: unknown;
 		try {
@@ -689,10 +679,15 @@ export async function exportFile(
 		} catch {
 			// A schema that doesn't parse is already a warning.
 		}
-		if (parsedSchema !== undefined)
-			warnings.push(
-				...schemaWarnings(parsed.value, parsedSchema, parsedFiles(schemaRefs))
+		if (parsedSchema !== undefined) {
+			const found = schemaBreaks(
+				parsed.value,
+				parsedSchema,
+				parsedFiles(schemaRefs)
 			);
+			warnings.push(...breaksText(found));
+			if (found.unchecked === undefined) broken = brokenValues(found);
+		}
 	}
 
 	// Takes --select, else the select option: the page carries only what it finds, masked.
@@ -732,6 +727,7 @@ export async function exportFile(
 			schemaOptions,
 			// The schema describes the whole file: the page would flag the part against it.
 			schema: query === undefined ? schema?.text : undefined,
+			schemaBreaks: query === undefined ? broken : undefined,
 			schemaFiles: query === undefined ? schemaRefs : undefined,
 			format: {
 				locale: o.locale,

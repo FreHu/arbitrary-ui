@@ -43,6 +43,9 @@ export class PlainWriter {
 	/** Holds the files the document embeds, by where each shows. */
 	readonly embeds: PlainEmbeds;
 
+	/** Says a JSON Schema applies to a file written here, which the copy doesn't check it against. */
+	schema = false;
+
 	constructor(embeds: PlainEmbeds = new Map()) {
 		this.embeds = embeds;
 	}

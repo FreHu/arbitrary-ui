@@ -1374,6 +1374,7 @@
 	"plain.wrongPlaceholders": "{count, plural, one {{n} item has placeholders that differ from the source language. The full page marks it.} other {{n} items have placeholders that differ from the source language. The full page marks them.}}",
 	"plain.notes": "Some of these items or values have notes, which show in the full page.",
 	"plain.repeatedKeys": "Written more than once in one object, and only the last value shows: {keys}.",
+	"plain.schema": "Values that break the JSON Schema aren't marked in this copy.",
 	"plain.passed": "{count, plural, one {The rules let {n} difference pass. It isn't marked here.} other {The rules let {n} differences pass. They aren't marked here.}}",
 	"plain.drawnFence": "{kind} · drawn in the full page",
 	"plain.picture": "Picture: {name}",

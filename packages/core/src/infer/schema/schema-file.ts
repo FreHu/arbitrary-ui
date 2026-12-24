@@ -70,6 +70,10 @@ export function schemaBreaks(
 	};
 }
 
+/** Counts the values that break the schema; past the breaks listed, a break is taken as a value. */
+export const brokenValues = ({ breaks, more }: SchemaBreaks) =>
+	new Set(breaks.map((b) => b.path)).size + more;
+
 /** Lists the first `limit` breaks as `<path>: <text>` lines, and how many more there are. */
 export function breakLines(
 	{ breaks, more }: SchemaBreaks,

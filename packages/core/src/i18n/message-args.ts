@@ -1138,6 +1138,7 @@ export interface MessageArgs {
 	'plain.pictures': never;
 	'plain.repeatedKeys': { keys: string | number };
 	'plain.rest': never;
+	'plain.schema': never;
 	'plain.selected': never;
 	'plain.timeZone': { zone: string | number };
 	'plain.tokenExpiry': { date: string | number };

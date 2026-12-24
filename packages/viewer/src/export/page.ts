@@ -63,6 +63,11 @@ export interface ExportedDoc extends ViewerSettings {
 	token?: Token;
 	/** Lists the keys marked as written twice, by their paths in the page. */
 	duplicates?: DuplicateKey[];
+	/**
+	 * Holds how many values of `value` break `schema`, where whoever exports has checked: the plain copy,
+	 * which marks none, then says the number. Unset, nobody checked.
+	 */
+	schemaBreaks?: number;
 }
 
 /** Holds what a host hands over to make a page: what it shows, and what reading told of its files. */
@@ -467,6 +472,8 @@ export async function exportParts(
 	const whole = wholeMasked(doc.auiOptions);
 	const carried = {
 		...withoutHidden({ ...doc, value }, hidden),
+		// Counted in the data as written: a mask may change what breaks in what the page holds.
+		...(hidden.any && { schemaBreaks: undefined }),
 		// Its other options and its schemas tell what a document hidden whole holds.
 		...(whole && {
 			auiOptions: hidden.inOptions(whole),

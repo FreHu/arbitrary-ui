@@ -85,6 +85,18 @@ describe('the plain copy of a markdown file', () => {
 		expect(html).toContain(t('value.markdownEmbedMissing', { name: 'Gone' }));
 	});
 
+	it('says it marks nothing a schema finds, where an embedded file has one', async () => {
+		const text = '[Orders](orders.csv "embed")\n';
+		const files = { 'orders.csv': 'id,total\n1,20\n' };
+		expect(await plain(text, files)).not.toContain('JSON Schema');
+		expect(
+			await plain(text, {
+				...files,
+				'orders.schema.json': '{"items":{"properties":{"total":{"maximum":1}}}}'
+			})
+		).toContain('JSON Schema');
+	});
+
 	it('holds only the mask in a file it embeds', async () => {
 		const html = await plain('[People](people.csv "embed")\n', {
 			'people.csv': 'name,mail\nAnn,ann@example.com\n',

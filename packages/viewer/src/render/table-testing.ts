@@ -43,6 +43,7 @@ export async function show(
 		choices?: ViewChoices;
 		paging?: Paging;
 		duplicates?: DuplicateKey[];
+		schema?: string;
 	} = {}
 ) {
 	// Waits for the resize event too (browser-setup.ts), which would close a menu opened before it.

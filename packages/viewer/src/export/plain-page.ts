@@ -100,6 +100,10 @@ export function plainPage(doc: PlainDoc, embeds?: PlainEmbeds): string {
 		query && doc.value === null
 			? aside(t('select.none', { query }))
 			: plainValue(w, settings, { value: read.doc, path: at });
+	// The page checks a document against its schema, and each embedded file against its own
+	// (PlainWriter.schema), and marks what breaks them.
+	const checked = !!doc.schema?.trim() && !doc.markdown;
+	const broken = checked ? doc.schemaBreaks : undefined;
 	return [
 		`<style>${STYLE}</style><div class="plain">`,
 		aside(t('document.exportPlainCopy')),
@@ -118,6 +122,12 @@ export function plainPage(doc: PlainDoc, embeds?: PlainEmbeds): string {
 						keys: namedLeftOut(doc.duplicates.map((d) => d.key))
 					})
 				)}</p>`
+			: '',
+		broken
+			? `<p class="w">${escapeHtml(t('structure.breaks', { count: broken, n: n(broken) }))}</p>`
+			: '',
+		w.schema || (checked && broken === undefined)
+			? aside(t('plain.schema'))
 			: '',
 		token ? tokenHtml(token, format) : '',
 		value,

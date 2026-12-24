@@ -92,6 +92,17 @@ describe('exportFile', () => {
 		);
 	});
 
+	it('hands the page the number of values its check found to break the schema', async () => {
+		const path = write({
+			'orders.json':
+				'[{ "amount": "x", "qty": 300 }, { "amount": 3, "qty": 2 }]',
+			'orders.schema.json':
+				'{ "items": { "properties": { "amount": { "type": "number" }, "qty": { "maximum": 100 } } } }'
+		});
+		const { doc } = await exportFile(path, o());
+		expect(doc.schemaBreaks).toBe(2);
+	});
+
 	it('a schema it can’t run says the data went unchecked, not nothing', async () => {
 		const path = write({
 			'orders.json': '[{ "amount": "x" }]',

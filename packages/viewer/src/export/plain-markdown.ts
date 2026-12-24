@@ -178,6 +178,7 @@ function embedHtml(c: Context, block: Block<'embed'>, i: number): string {
 				at
 			);
 			const inner = { ...c, s, path: at };
+			if (read.kind === 'data' && beside.schema?.trim()) w.schema = true;
 			if (shown instanceof MarkdownDoc) {
 				const caption = opensWithHeading(shown) ? '' : line(name);
 				const shift = embedShift(levelAbove(c.doc, i), shown);
