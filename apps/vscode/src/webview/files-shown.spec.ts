@@ -54,6 +54,13 @@ describe('filesShown', () => {
 		expect(doc.tokens?.map((n) => n.name)).toEqual(['old', 'new']);
 	});
 
+	it('names what may go on a change, for the viewer to drop: it keeps what is left out', () => {
+		const { doc } = shownOf(filesMessage({}));
+		expect(Object.keys(doc)).toEqual(
+			expect.arrayContaining(['tokens', 'rulesFrom'])
+		);
+	});
+
 	it('names one data file sent with its aui file, so its name says how to read it', () => {
 		const s = shownOf(
 			filesMessage({
