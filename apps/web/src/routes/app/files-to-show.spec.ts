@@ -169,11 +169,19 @@ describe('filesToShow', () => {
 			misnamed: [],
 			skipped: skippedOne
 		});
-		// Only an aui file: nothing to apply it to, and nothing new to say.
-		expect(filesToShow([file('aui.json', '{}')])).toEqual({
-			misnamed: [],
-			skipped: undefined
+	});
+
+	it('shows aui files as their data where there is nothing they could apply to', () => {
+		expect(
+			filesToShow([file('orders.aui.json', '{"id":{"label":"No."}}')])
+		).toMatchObject({
+			content: { text: '{"id":{"label":"No."}}', auiText: undefined },
+			skipped: []
 		});
+		// Two are compared, as any two files.
+		expect(
+			filesToShow([file('a.aui.json', '{}'), file('b.aui.json', '{"x":1}')])
+		).toMatchObject({ comparison: { sources: [{}, {}] } });
 	});
 
 	it('applies the aui.json of the folder of files opened together, and each file’s own to its part', () => {
