@@ -1456,10 +1456,14 @@
 		/* Positioned, so it clips what's absolutely positioned inside it too: hidden screen-reader
 	   text in a far-right column otherwise stretched the whole page sideways. */
 		position: relative;
-		/* Up to the pane's height (the viewport's, outside a size container), less the toolbar above
-	   and the page controls below (--below-box): scrolled to, it fills the view instead of stopping
-	   short and scrolling inside itself, and the page controls stay in view under it. */
-		max-height: max(20rem, calc(100cqh - 2.75rem - var(--below-box, 0px)));
+		/* Up to the pane's height (the viewport's, outside a size container), less what is above (the
+	   toolbar; at a page's top, all above the box, --above-box) and the page controls below
+	   (--below-box): scrolled to, it fills the view instead of stopping short and scrolling inside
+	   itself, and the page controls stay in view under it. */
+		max-height: max(
+			20rem,
+			calc(100cqh - var(--above-box, 2.75rem) - var(--below-box, 0px))
+		);
 		overflow: auto;
 	}
 	/* On a touch screen a long press opens the column menu; selecting the text under the finger
@@ -1477,7 +1481,10 @@
 	}
 	/* A table that fills the pane gets the full height back, even nested. */
 	.au-table-box.fill {
-		max-height: max(20rem, calc(100cqh - 2.75rem - var(--below-box, 0px)));
+		max-height: max(
+			20rem,
+			calc(100cqh - var(--above-box, 2.75rem) - var(--below-box, 0px))
+		);
 	}
 	/* Maximized: the window's height, less the overlay's padding, the toolbar above and the page
 	   controls below. */

@@ -16,6 +16,7 @@
 	import { tooltip } from '../tooltip.svelte.ts';
 	import { changeButton } from '../Changeable.svelte';
 	import { CellEditing } from './cell-editing.svelte';
+	import { followBoxTop } from './box-top';
 	import { oneStopInTree, treeKey } from '../tab-keys';
 	import { below } from '../floating';
 	import { tick, untrack, type Snippet } from 'svelte';
@@ -361,6 +362,8 @@
 	let boxWidth = $state(0);
 	/** Holds the height of the page controls under the table, 0 when there are none: the box leaves room for them. */
 	let pagerRowHeight = $state(0);
+	/** Holds how far down the page the box starts, where that is near its top (followBoxTop). */
+	let aboveBox = $state<number>();
 	const small = $derived(cm.rows.length <= SMALL_TABLE);
 	/** A list of bare values has no field that names its rows, so show the index. */
 	const showIndex = $derived(
@@ -1427,7 +1430,11 @@
 			     The ring shows while the table in it has the keyboard. -->
 			<div
 				bind:this={box}
+				{@attach (el) => followBoxTop(el, (px) => (aboveBox = px))}
 				class={['au-table-box scroll-box', { nested, fill, maximized }]}
+				style:--above-box={aboveBox === undefined
+					? undefined
+					: `max(2.75rem, ${aboveBox}px)`}
 				style:--below-box={pagerRowHeight
 					? `calc(${pagerRowHeight}px + 0.5rem)`
 					: undefined}

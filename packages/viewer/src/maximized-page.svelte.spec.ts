@@ -51,6 +51,8 @@ describe.each([
 			}
 		});
 		await expect.poll(() => document.querySelector('.au-row')).toBeTruthy();
+		// The box takes its height once the page is laid out.
+		await new Promise((r) => setTimeout(r, 500));
 		const before = shown();
 		await page
 			.getByRole('button', { name: t('common.maximize'), exact: true })
