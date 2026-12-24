@@ -3800,6 +3800,11 @@ describe.each([
 		// As a phone shows the field its keyboard is for.
 		field.scrollIntoView({ block: 'nearest' });
 		expect(shows(field)).toBe(true);
+		// Scroll anchoring would move the field off a phone's screen as the list opens. The spec's page is in
+		// a frame, whose anchoring can't move the visual viewport, so this holds the rule, not the effect.
+		expect(getComputedStyle(document.documentElement).overflowAnchor).toBe(
+			'none'
+		);
 		await userEvent.keyboard('lisbon');
 		const box = () =>
 			[...document.querySelectorAll('.au-table-box')].find((b) =>

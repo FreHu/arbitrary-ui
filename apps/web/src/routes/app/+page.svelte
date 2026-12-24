@@ -2615,6 +2615,11 @@
 			:global(html:has(.au-status-bar)) {
 				overflow: hidden;
 				overscroll-behavior: none;
+				/* The list of matches opening moves the panes up. Scroll anchoring would keep what moved in place
+				   and, as the page can't scroll, move what a phone's keyboard leaves showing instead, taking the
+				   search field off the screen. No spec sees that, only a phone: a spec's page is in a frame, whose
+				   anchoring can't move the visual viewport. */
+				overflow-anchor: none;
 			}
 		}
 		.app {
