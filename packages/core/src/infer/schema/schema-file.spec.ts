@@ -119,6 +119,39 @@ describe('a masked field', () => {
 		expect([text, ...comments].join('\n')).not.toMatch(/paid|due|43/);
 	});
 
+	it('is told by its type alone where the mask names one place', () => {
+		const names = ['ann', 'bob', 'eva'];
+		// Keyed by name, so all three share one place in the schema.
+		const staff = Object.fromEntries(
+			names.map((name) => [
+				name,
+				{ log: rows.map((_, i) => ({ grade: `${name}${i % 2}` })) }
+			])
+		);
+		for (const [value, auiOptions] of [
+			[{ staff }, { ann: { mask: 'redact' } }],
+			[{ staff }, { '$.staff.ann': { mask: 'redact' } }],
+			[
+				rows.map((r, i) => (i ? r : { ...r, status: 'ann' })),
+				{ '$[0].status': { mask: 'redact' } }
+			]
+		] as const) {
+			const { text } = schemaFile(value, { auiOptions });
+			expect(text).toMatch(/bob0|"owner"/);
+			expect(text).not.toMatch(/ann\d|"ann"(?!:)/);
+		}
+	});
+
+	it('is not quoted in an object that is an exception', () => {
+		const value = Array.from({ length: 1200 }, (_, i) => ({
+			owner: i === 5 ? { salary: 43_000 } : 'Ann'
+		}));
+		const { text } = schemaFile(value, {
+			auiOptions: { salary: { mask: 'redact' } }
+		});
+		expect(text).toContain('Exceptions: 1 object"');
+	});
+
 	it('that is always null is told by nothing', () => {
 		const { text } = schemaFile(
 			{ salary: null },

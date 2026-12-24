@@ -3,6 +3,7 @@
 // schema: it is taken for a mistake in the data, left outside the schema and counted in the
 // comment, so validating the data against its own schema flags exactly those values.
 import { format as formats } from '@cfworker/json-schema';
+import { resolveOptions, type AuiOptions, type Path } from '../aui';
 import { setOwn } from '../record';
 import { isPlainObject } from '../guards';
 import { detectShape, holdsPerson } from '../shape';
@@ -118,6 +119,8 @@ interface Node {
 	items?: Node;
 	/** Says that lists or objects here hold more, past MAX_LEVELS. */
 	cut: boolean;
+	/** Says that a mask hides a value here: of all of them, the type alone is told. */
+	masked: boolean;
 }
 
 const node = (): Node => ({
@@ -138,7 +141,8 @@ const node = (): Node => ({
 	formats: new Map(),
 	maps: 0,
 	props: new Map(),
-	cut: false
+	cut: false,
+	masked: false
 });
 
 /** Adds up the strings several nodes counted; undefined past MAX_DISTINCT, theirs or together. */
@@ -191,6 +195,7 @@ function joined(nodes: Node[]): Node {
 		all.amounts ||= n.amounts;
 		all.maps += n.maps;
 		all.cut ||= n.cut;
+		all.masked ||= n.masked;
 		for (const [k, child] of n.props) {
 			const same = props.get(k);
 			if (same) same.push(child);
@@ -269,46 +274,85 @@ function fitOf(n: Node, key: string | undefined, s: string, parent: unknown) {
 	return n.format && formats[n.format](s) ? n.format : '';
 }
 
-function visit(
+/** Takes in what a string says of its field: its value, and the format it fits. */
+function visitString(
 	n: Node,
-	v: unknown,
+	s: string,
 	key: string | undefined,
-	parent: unknown,
-	level = 0
+	parent: unknown
 ) {
-	n.seen++;
-	const family = familyOf(v);
-	n.families[family]++;
-	const samples = (n.samples[family] ??= []);
-	if (samples.length < MAX_QUOTED) samples.push(v);
-	if (family === 'number') visitNumber(n, v, key, parent);
-	else if (family === 'string') {
-		const s = v as string;
-		if (n.strings) {
-			n.strings.set(s, (n.strings.get(s) ?? 0) + 1);
-			if (n.strings.size > MAX_DISTINCT) n.strings = undefined;
-		}
-		const fits = fitOf(n, key, s, parent);
-		const seen = n.formats.get(fits) ?? { count: 0, samples: [] };
-		seen.count++;
-		if (seen.samples.length < MAX_QUOTED) seen.samples.push(s);
-		n.formats.set(fits, seen);
-		if (n.format === undefined && n.families.string >= FORMAT_SAMPLE)
-			n.format = settled(n.formats, n.families.string)?.[0] ?? '';
-	} else if (family !== 'array' && family !== 'object') return;
-	else if (level >= MAX_LEVELS) n.cut ||= Object.keys(v as object).length > 0;
-	else if (family === 'array') {
-		n.items ??= node();
-		for (const item of v as unknown[]) visit(n.items, item, key, v, level + 1);
-	} else {
-		const o = v as Record<string, unknown>;
-		for (const [k, value] of Object.entries(o)) {
-			let child = n.props.get(k);
-			if (!child) n.props.set(k, (child = node()));
-			visit(child, value, k, o, level + 1);
-		}
-		if (isMap(o)) n.maps++;
+	if (n.strings) {
+		n.strings.set(s, (n.strings.get(s) ?? 0) + 1);
+		if (n.strings.size > MAX_DISTINCT) n.strings = undefined;
 	}
+	const fits = fitOf(n, key, s, parent);
+	const seen = n.formats.get(fits) ?? { count: 0, samples: [] };
+	seen.count++;
+	if (seen.samples.length < MAX_QUOTED) seen.samples.push(s);
+	n.formats.set(fits, seen);
+	if (n.format === undefined && n.families.string >= FORMAT_SAMPLE)
+		n.format = settled(n.formats, n.families.string)?.[0] ?? '';
+}
+
+/**
+ * Reads a document into the nodes of its places. A value that `auiOptions` mask is counted by its type
+ * alone. That is decided at its own place in the data: the schema's places are fewer, as all of a list's
+ * items share one, and so do a map's entries.
+ */
+function readInto(root: Node, document: unknown, auiOptions: AuiOptions) {
+	const path: Path = [];
+	const masks = Object.values(auiOptions).some((o) => o.mask);
+	const isMasked = () =>
+		masks
+		&& !!(path.length ? resolveOptions(auiOptions, path) : auiOptions.$)?.mask;
+
+	const inside = (
+		n: Node,
+		at: string | number,
+		v: unknown,
+		key: string | undefined,
+		parent: unknown
+	) => {
+		path.push(at);
+		visit(n, v, key, parent);
+		path.pop();
+	};
+
+	function visit(
+		n: Node,
+		v: unknown,
+		key: string | undefined,
+		parent: unknown
+	) {
+		n.seen++;
+		const family = familyOf(v);
+		n.families[family]++;
+		if (isMasked()) n.masked = true;
+		if (family === 'number') visitNumber(n, v, key, parent);
+		if (n.masked) return;
+		const holds = family === 'array' || family === 'object';
+		const samples = (n.samples[family] ??= []);
+		// A list or object is quoted whole, with whatever a mask hides inside it.
+		if (samples.length < MAX_QUOTED && !(holds && masks)) samples.push(v);
+		if (family === 'string') visitString(n, v as string, key, parent);
+		if (!holds) return;
+		if (path.length >= MAX_LEVELS)
+			n.cut ||= Object.keys(v as object).length > 0;
+		else if (family === 'array') {
+			n.items ??= node();
+			for (const [i, item] of (v as unknown[]).entries())
+				inside(n.items, i, item, key, v);
+		} else {
+			const o = v as Record<string, unknown>;
+			for (const [k, value] of Object.entries(o)) {
+				let child = n.props.get(k);
+				if (!child) n.props.set(k, (child = node()));
+				inside(child, k, value, k, o);
+			}
+			if (isMap(o)) n.maps++;
+		}
+	}
+	visit(root, document, undefined, undefined);
 }
 
 /** Decides whether `count` values breaking a restriction over `of` are few enough to be exceptions. */
@@ -396,6 +440,7 @@ function emit(
 		notes.push('Always null here, so any value is allowed');
 	else if (nullable) names.push('null');
 	if (names.length) schema.type = names.length === 1 ? names[0] : names;
+	if (n.masked) return { schema, exceptions, notes: [] };
 	if (whole) notes.push(wholeNote(n, said));
 	if (left.length) notes.push(`Exceptions: ${left.join(', ')}`);
 
@@ -522,7 +567,7 @@ function fieldsOf(n: Node, noun: string) {
 			required.push(k);
 			exceptions += missing;
 		}
-		if (objects >= 2)
+		if (objects >= 2 && !child.masked)
 			e.notes.unshift(presenceNote(child.seen, objects, noun, isRequired));
 		setOwn(properties, k, withNotes(e));
 	}
@@ -579,19 +624,24 @@ const withNotes = ({ schema, notes }: Emitted): JsonSchema =>
  * Builds the JSON Schema `value`'s data implies, with how many of its values the schema leaves
  * out. An enum when a field holds 2 to ENUM_MAX_VALUES words over at least ENUM_MIN_STRINGS
  * strings; required when all but EXCEPTION_SHARE of two or more objects have the field; a
- * format when the detection reads one JSON Schema defines and the validator agrees.
+ * format when the detection reads one JSON Schema defines and the validator agrees. Of a field
+ * `auiOptions` mask it says the type alone: its values, or how many there are, would tell what the mask hides.
  */
-export function schemaFromData(value: unknown): DataSchema {
+export function schemaFromData(
+	value: unknown,
+	auiOptions: AuiOptions = {}
+): DataSchema {
 	const root = node();
-	visit(root, value, undefined, undefined);
+	readInto(root, value, auiOptions);
 	const e = emit(root, undefined, 'items');
+	const about = [
+		'Written by Arbitrary UI from the data: each $comment says what a restriction rests on',
+		...e.notes
+	].join('. ');
 	return {
 		schema: {
 			$schema: 'https://json-schema.org/draft/2020-12/schema',
-			$comment: [
-				'Written by Arbitrary UI from the data: each $comment says what a restriction rests on',
-				...e.notes
-			].join('. '),
+			...(!root.masked && { $comment: about }),
 			...e.schema
 		},
 		exceptions: e.exceptions
