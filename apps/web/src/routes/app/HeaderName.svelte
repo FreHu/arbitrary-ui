@@ -10,6 +10,7 @@
 		whenCut
 	} from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import type { Folders, TrailStep } from './folders.svelte.ts';
+	import IconHouse from '~icons/lucide/house';
 	import './top-bar.css';
 
 	let {
@@ -31,6 +32,19 @@
 	} = $props();
 </script>
 
+<!-- The icon alone shortens the path; its name stays for a screen reader, and shows on hover. -->
+{#snippet label(step: TrailStep)}
+	{#if step.home}
+		<IconHouse
+			class="line-icon"
+			aria-hidden="true"
+		/>
+		<span class="sr-only">{step.name}</span>
+	{:else}
+		{step.name}
+	{/if}
+{/snippet}
+
 {#if trail.length}
 	<nav
 		{id}
@@ -44,20 +58,22 @@
 					{#if step.folder}
 						{const to = $derived(step.folder)}
 						<button
-							class={['link', { here: step.here }]}
+							class={['link', { here: step.here, reach: step.home }]}
 							{@attach tooltip(() =>
-								step.here ? t('app.filesHere') : undefined
+								step.here ? t('app.filesHere') : step.home && step.name
 							)}
 							onclick={() => folders.show(to.id, to.dir)}
 						>
-							{step.name}
+							{@render label(step)}
 						</button>
 					{:else}
 						<span
 							aria-current="page"
-							{@attach path === step.name ? whenCut() : tooltip(() => path)}
+							{@attach path === step.name
+								? whenCut()
+								: tooltip(() => (step.home ? step.name : path))}
 						>
-							{step.name}
+							{@render label(step)}
 						</span>
 					{/if}
 				</li>
@@ -109,6 +125,15 @@
 			}
 			& .link {
 				color: var(--color-muted);
+			}
+			/* Home's area under a finger reaches past the icon, up to the next step. */
+			& .reach {
+				overflow: visible;
+			}
+			@media (pointer: coarse) {
+				overflow: clip visible;
+				margin-inline-start: -0.875rem;
+				padding-inline-start: 0.875rem;
 			}
 			/* The folder Files shows, beside the document. */
 			& .link.here {

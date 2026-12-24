@@ -139,12 +139,13 @@ const sameFiles = (a: readonly DiskFile[], b: readonly DiskFile[]) =>
 
 /**
  * Describes a step of a path in the top bar: a folder to show, or (no `folder`) what shows. `here`
- * marks the folder Files shows, on the open document's path.
+ * marks the folder Files shows, on the open document's path; `home`, the home page, drawn as an icon.
  */
 export type TrailStep = {
 	name: string;
 	folder?: { id: string; dir: string };
 	here?: true;
+	home?: true;
 };
 
 export class Folders implements KindHost {
@@ -334,7 +335,8 @@ export class Folders implements KindHost {
 		const at = this.onShow;
 		if (!at) return [];
 		const steps = this.#foldersTo(at.id, at.dir);
-		return [...steps.slice(0, -1), { name: steps.at(-1)!.name }];
+		const { name, home } = steps.at(-1)!;
+		return [...steps.slice(0, -1), { name, ...(home && { home }) }];
 	});
 
 	/**
@@ -785,15 +787,18 @@ export class Folders implements KindHost {
 		layered(kind.baseOptions(at.mode), load(auiKey(at.id, at.dir)));
 
 	/** Lists the folder `dir` of `id` and those above it, the opened folder first, each one to show. */
-	#foldersTo = (id: string, dir: string) => {
+	#foldersTo = (id: string, dir: string): TrailStep[] => {
 		const parts = dir ? dir.split('/') : [];
-		const home = {
+		const home: TrailStep = {
 			name: this.name(HOME_FOLDER),
-			folder: { id: HOME_FOLDER, dir: '' }
+			folder: { id: HOME_FOLDER, dir: '' },
+			home: true
 		};
 		return [
-			...(id === HOME_FOLDER ? [] : [home]),
-			{ name: this.name(id), folder: { id, dir: '' } },
+			home,
+			...(id === HOME_FOLDER
+				? []
+				: [{ name: this.name(id), folder: { id, dir: '' } }]),
 			...parts.map((p, i) => ({
 				name: p,
 				folder: { id, dir: parts.slice(0, i + 1).join('/') }
