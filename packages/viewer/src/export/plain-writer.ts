@@ -83,6 +83,8 @@ export const said = (out: ReadonlySet<LeftOut>): string =>
 export interface Shown {
 	text: string;
 	href?: string;
+	/** Marks what stands for no value, faint as on the page: `null`, `""`, `[]`, `·`. */
+	faint?: boolean;
 }
 
 /** Picks an address a click may follow: the web, a mail, a phone. Any other stays text. */
@@ -93,7 +95,11 @@ export const followed = (href: string | undefined) =>
 function formattedText(w: PlainWriter, f: Formatted, out: Set<LeftOut>): Shown {
 	if (f.kind === 'image') out.add('pictures');
 	if (f.moment?.time) w.timed = true;
-	return { text: f.text, href: followed(f.href) };
+	return {
+		text: f.text,
+		href: followed(f.href),
+		faint: f.kind === 'null'
+	};
 }
 
 /** Lists the shapes whose values show on one line, joined. */
@@ -124,7 +130,8 @@ export function inlineText(
 				)
 				.join(', ')
 		};
-	if (kind === 'empty') return { text: Array.isArray(value) ? '[]' : '{}' };
+	if (kind === 'empty')
+		return { text: Array.isArray(value) ? '[]' : '{}', faint: true };
 	if (kind === 'ref')
 		return { text: summarize(value, undefined, s.format.locale) };
 	if (kind !== 'primitive' && kind !== 'money') return undefined;
@@ -135,11 +142,12 @@ export function inlineText(
 	);
 }
 
-/** Writes a text, as a link where it has somewhere to lead. */
-export const linked = ({ text, href }: Shown): string =>
-	href
-		? `<a href="${escapeHtml(href)}">${escapeHtml(text)}</a>`
-		: escapeHtml(text);
+/** Writes a text, as a link where it has somewhere to lead, faint where it stands for no value. */
+export function linked({ text, href, faint }: Shown): string {
+	const html = escapeHtml(text);
+	if (href) return `<a href="${escapeHtml(href)}">${html}</a>`;
+	return faint ? `<i>${html}</i>` : html;
+}
 
 /** Writes the cell of a comparison whose side lacks the field. */
 export const missingCell = () =>
@@ -164,7 +172,8 @@ export function cellHtml(
 	/** Gives a value on one line, cut where it is long. */
 	const lineOf = (v: unknown): Shown => {
 		// As the page marks a value the item doesn't have; null and an empty text show as themselves.
-		if (v === undefined) return { text: o.was ? '—' : '·' };
+		if (v === undefined)
+			return o.was ? { text: '—' } : { text: '·', faint: true };
 		let shown: Shown;
 		if (Array.isArray(v) || isPlainObject(v)) {
 			const inline = inlineText(w, s, {

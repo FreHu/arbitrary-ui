@@ -55,7 +55,12 @@ describe('the plain copy of a table', () => {
 
 	it('holds the first 100 rows, and says of how many', () => {
 		expect(rowsOf(plain(orders(250)))).toHaveLength(100);
-		expect(plain(orders(250))).toContain('Showing the first 100 of 250 items.');
+		const parts = plain(orders(250)).split(
+			'Showing the first 100 of 250 items.'
+		);
+		// Above the table, and again at its end.
+		expect(parts).toHaveLength(3);
+		expect(parts[1]).toContain('<table>');
 		expect(plain(orders(100))).not.toContain('Showing the first');
 	});
 
@@ -72,6 +77,24 @@ describe('the plain copy of a table', () => {
 		expect(plain([{ note: 'a' }, { note: 'b' }])).not.toContain(
 			t('plain.goesOn')
 		);
+	});
+
+	it('shows no value faint, as the page does, apart from a text that says the same', () => {
+		const html = plain([
+			{ id: 1, note: null },
+			{ id: 2, note: '' },
+			{ id: 3, note: 'null' },
+			{ id: 4 }
+		]);
+		const cells = [
+			...html.matchAll(/<td>([^<]*(?:<i>.*?<\/i>)?)<\/td><\/tr>/g)
+		];
+		expect(cells.map(([, note]) => note)).toEqual([
+			'<i>null</i>',
+			'<i>&quot;&quot;</i>',
+			'null',
+			'<i>·</i>'
+		]);
 	});
 
 	it('sums up what a cell holds, and names pictures', () => {

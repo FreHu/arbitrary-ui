@@ -21,13 +21,13 @@ import { aside, PlainWriter } from './plain-writer';
 /**
  * Styles the copy, under the page's own color scheme: its colors are the browser's for it. Its classes are
  * one letter, as each cell writes them out: `t` scrolls a table sideways, `n` is a number, `l` a long text,
- * `w` a warning, `m` a sentence of the page's own.
+ * `w` a warning, `m` a sentence of the page's own. An `i` stands for no value.
  */
 const STYLE = `.plain{max-width:60rem;margin:auto;padding:1rem;font:1rem/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
 .plain .t{overflow-x:auto;margin:.75rem 0}.plain table{border-collapse:collapse;font-size:.875rem;overflow-wrap:normal}
 .plain th,.plain td{padding:.375rem .625rem;text-align:start;vertical-align:top;white-space:nowrap;border-bottom:1px solid #8884}
 .plain .l{white-space:normal;min-width:16rem;max-width:20rem;overflow-wrap:anywhere}.plain .n{text-align:end;font-variant-numeric:tabular-nums}
-.plain tfoot td{font-weight:600}.plain .m{font-size:.875rem;opacity:.8}.plain .w{padding:.5rem .75rem;border-inline-start:3px solid #c80;background:#c802}
+.plain tfoot td{font-weight:600}.plain i{font:.92em ui-monospace,monospace;opacity:.65}.plain .m{font-size:.875rem;opacity:.8}.plain .w{padding:.5rem .75rem;border-inline-start:3px solid #c80;background:#c802}
 .plain dt{font-size:.875rem;opacity:.8}.plain dd{margin:0 0 .75rem}.plain dd dl,.plain li dl{margin:.25rem 0;padding-inline-start:.75rem;border-inline-start:1px solid #8884}
 .plain figure{margin:1rem 0}.plain figcaption{font-size:.875rem;opacity:.8}.plain blockquote,.plain .au-callout{margin:1rem 0;padding-inline-start:1rem;border-inline-start:3px solid #8886}.plain .au-callout-title{font-weight:600}
 .plain pre{overflow-x:auto;white-space:pre-wrap}.plain .v{white-space:pre-wrap}
