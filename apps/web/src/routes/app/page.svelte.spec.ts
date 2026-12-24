@@ -2563,6 +2563,24 @@ describe('a folder', { timeout: 60_000 }, () => {
 		expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
 	});
 
+	it('on a phone, the editor of a folder’s file keeps its buttons on the screen, its tabs scrolling', async () => {
+		await touchScreen();
+		await rememberFolder({ 'orders.json': '[{"city":"Brno"}]' });
+		await openApp({ folder: 'page-spec' }, NOTHING_KEPT);
+		await page.viewport(390, 844);
+		await page.getByRole('link', { name: 'orders.json' }).click();
+		const editor = t('app.paneEditor');
+		await page.getByRole('button', { name: editor, exact: true }).click();
+		const close = page.getByRole('button', {
+			name: t('app.closePane', { name: editor })
+		});
+		await expect.element(close).toBeVisible();
+		await expect
+			.poll(() => close.element().getBoundingClientRect().right)
+			.toBeLessThanOrEqual(390);
+		expect(pastScreenEdges()).toEqual([]);
+	});
+
 	describe('Paste on Home', () => {
 		/** Opens Home, with a clipboard that answers as `read` does. */
 		async function openWith(read: () => Promise<string>) {

@@ -112,10 +112,12 @@
 			border-bottom: 1px solid var(--color-line);
 			background-color: var(--color-surface);
 		}
+		/* Where the bar is too narrow, the tabs scroll and the buttons after them stay on screen. */
 		.list {
 			display: flex;
-			flex-shrink: 0;
+			min-width: 0;
 			gap: 0.25rem;
+			overflow-x: auto;
 		}
 		.editor-tab {
 			display: inline-flex;
