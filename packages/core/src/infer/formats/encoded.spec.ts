@@ -192,6 +192,12 @@ describe('bitmaps, and images in an Access OLE Object field', () => {
 });
 
 describe('encoded strings', () => {
+	it('decodes a JWT behind Bearer, as a header field holds it', () => {
+		for (const s of [`Bearer ${token}`, `bearer ${token}`])
+			expect(parseJwt(s)?.payload).toMatchObject({ sub: 'u1' });
+		expect(parseJwt(`Bearer of ${token}`)).toBeUndefined();
+	});
+
 	it('decodes a JWT header and payload, UTF-8 included', () => {
 		const jwt = parseJwt(token)!;
 		expect(jwt.header.alg).toBe('RS256');

@@ -1,18 +1,22 @@
 // Words what a page says above a decoded token: whether it still counts, and that its signature isn't
 // checked, so that nobody takes what it says for proof.
 import { t } from '../i18n/language.svelte';
-import type { Translate } from '../i18n/index';
+import type { PlainKey, Translate } from '../i18n/index';
 import type { Path } from '../infer/aui';
 import type { Token } from '../infer/formats/token';
 import { valueAt } from '../infer/guards';
 import type { FormatOptions } from '../infer/values';
 import { formatDate, relativeTime } from '../infer/values/dates';
 
+const PROOF = {
+	signed: 'document.tokenUnchecked',
+	unsigned: 'document.tokenUnsigned',
+	encrypted: 'document.tokenEncrypted'
+} as const satisfies Record<Token['kind'], PlainKey>;
+
 /** Says what a token's contents are worth. */
 export const tokenProof = ({ kind }: Token, translate: Translate = t): string =>
-	translate(
-		kind === 'unsigned' ? 'document.tokenUnsigned' : 'document.tokenUnchecked'
-	);
+	translate(PROOF[kind]);
 
 /** Says whether the token still counts at `now`, in ms; undefined where its times can't be told. */
 export function tokenTime(
@@ -46,7 +50,7 @@ export function tokenShown(token: Token, value: unknown, at: Path = []): Token {
 		);
 	};
 	return {
-		kind: token.kind,
+		...token,
 		expires: token.expires === null || held('exp') ? token.expires : undefined,
 		starts: held('nbf') ? token.starts : undefined
 	};

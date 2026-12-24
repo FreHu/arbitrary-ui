@@ -1322,6 +1322,8 @@
 	"document.tokenNoExpiry": "It names no expiry.",
 	"document.tokenUnchecked": "This is what the token says, not proof that it is genuine: its signature isn't checked.",
 	"document.tokenUnsigned": "This token is unsigned (alg: none): anyone could have written it.",
+	"document.tokenEncrypted": "This token is encrypted: only its header can be read without the key.",
+	"document.tokenCut": "The token is cut short: some of what it says is missing, and the last value may be incomplete.",
 	"document.tooComplex": "Shown as text: this file is too complex to show as data.",
 	"document.tooComplexRepeats": "Parts repeat until the file expands too far to read safely. Rendering it would eat your memory. Nothing in it ran; ask the sender how it was made.",
 	"document.tooComplexNests": "It nests too deeply or references itself too often to read safely. Rendering it would eat your memory. Nothing in it ran; ask the sender how it was made.",

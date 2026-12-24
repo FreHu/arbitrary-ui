@@ -23,5 +23,6 @@
 >
 	{t('document.token')}
 	{time}
+	{token.cut ? t('document.tokenCut') : ''}
 	{tokenProof(token)}
 </p>

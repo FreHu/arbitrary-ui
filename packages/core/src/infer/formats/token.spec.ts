@@ -18,7 +18,13 @@ describe('a text that is a token alone', () => {
 		['in a text file', `${TOKEN}\n`, 'token.txt'],
 		['in a .jwt file', TOKEN, 'access.jwt'],
 		['in quotes', `"${TOKEN}"`, undefined],
-		['in a JSON file', `"${TOKEN}"`, 'token.json']
+		['in a JSON file', `"${TOKEN}"`, 'token.json'],
+		['behind Bearer', `Bearer ${TOKEN}`, undefined],
+		['as an HTTP header', `authorization: bearer ${TOKEN}\r\n`, undefined],
+		['in quotes behind Bearer', `"Bearer ${TOKEN}"`, undefined],
+		['in single quotes', ` '${TOKEN}' `, undefined],
+		['wrapped', TOKEN.match(/.{1,40}/g)!.join('\r\n'), undefined],
+		['without its signature', TOKEN.replace(/\.[^.]*$/, ''), undefined]
 	])('reads as its header and payload: %s', (_, text, name) => {
 		const read = parseResponse(text, name);
 		expect(read.value).toEqual(VALUE);
@@ -34,7 +40,10 @@ describe('a text that is a token alone', () => {
 		'1.22.333',
 		'aui1.eyJhIjoxfQ.c2ln',
 		'eyJhIjoxfQ.eyJhIjoxfQ.c2ln',
-		`The token is ${TOKEN}`
+		`The token is ${TOKEN}`,
+		`Bearer ${TOKEN} and more`,
+		`${TOKEN}.c2ln`,
+		'eyJhbGciOiJSUzI1NiJ9'
 	])('leaves other dotted text as it is: %s', (text) => {
 		const read = parseResponse(text);
 		expect(read.token).toBeUndefined();
@@ -54,6 +63,56 @@ describe('a text that is a token alone', () => {
 					(b) => b.kind
 				)
 			).toEqual(['text']);
+	});
+
+	describe('cut in its payload', () => {
+		const LONG = madeUpToken({
+			sub: 'ann',
+			exp: 1_700_003_600,
+			scope: 'orders:read orders:write'
+		});
+		const [head, body] = LONG.split('.');
+		const cutAfter = (text: string) =>
+			LONG.slice(0, head.length + 1 + Math.ceil((text.length / 3) * 4));
+
+		it.each(['', '…', '...'])('reads as far as it goes%s', (end) => {
+			const text =
+				cutAfter('{"sub":"ann","exp":1700003600,"scope":"orders') + end;
+			const { value, token } = parseResponse(text);
+			expect(value).toMatchObject({
+				payload: {
+					sub: 'ann',
+					exp: 1_700_003_600,
+					scope: expect.stringMatching(/^orde/)
+				}
+			});
+			expect(token).toMatchObject({ cut: true, expires: 1_700_003_600_000 });
+		});
+
+		it('tells no expiry that the cut may have fallen in or before', () => {
+			for (const upTo of [
+				'{"sub":"ann","exp":17000036',
+				'{"sub":"ann","ex',
+				'{"su'
+			]) {
+				const { token } = parseResponse(cutAfter(upTo));
+				expect(token?.cut, upTo).toBe(true);
+				expect(token?.expires, upTo).toBeUndefined();
+			}
+		});
+
+		it('shows no payload where none of it reads', () => {
+			expect(parseResponse(`${head}.${body.slice(0, 5)}`).value).toEqual({
+				header: VALUE.header
+			});
+		});
+	});
+
+	it('encrypted, reads as its header alone', () => {
+		const [head] = madeUpToken({}, '{"alg":"dir","enc":"A256GCM"}').split('.');
+		const read = parseResponse(`${head}..aXY.Y2lwaGVydGV4dA.dGFn`);
+		expect(read.value).toEqual({ header: { alg: 'dir', enc: 'A256GCM' } });
+		expect(read.token).toEqual({ kind: 'encrypted' });
 	});
 
 	it('compares with another as written', () => {
@@ -88,7 +147,7 @@ describe('the text of a token', () => {
 
 	it('holds a claim in its payload’s part', () => {
 		const [header, payload] = TOKEN.split('.');
-		for (const text of [TOKEN, `"${TOKEN}"\n`]) {
+		for (const text of [TOKEN, `"${TOKEN}"\n`, `Bearer ${TOKEN}`]) {
 			const at = (path: string[]) => {
 				const r = locate(text, path, 'jwt')!;
 				return text.slice(r.start, r.end);

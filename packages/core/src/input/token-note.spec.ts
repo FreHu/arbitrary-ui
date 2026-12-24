@@ -39,6 +39,7 @@ it('says that a signature isn’t checked, or that there is none', () => {
 	expect(tokenProof({ kind: 'signed' })).toContain(
 		"its signature isn't checked"
 	);
+	expect(tokenProof({ kind: 'encrypted' })).toContain('only its header');
 	expect(tokenProof({ kind: 'unsigned' })).toContain(
 		'anyone could have written'
 	);

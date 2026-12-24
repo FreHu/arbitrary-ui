@@ -509,6 +509,8 @@ export interface MessageArgs {
 	'document.repeatedHeaders': { count: number; n: string | number };
 	'document.strayQuotes': { count: number; n: string | number };
 	'document.token': never;
+	'document.tokenCut': never;
+	'document.tokenEncrypted': never;
 	'document.tokenExpired': { when: string | number };
 	'document.tokenExpires': { when: string | number };
 	'document.tokenNoExpiry': never;

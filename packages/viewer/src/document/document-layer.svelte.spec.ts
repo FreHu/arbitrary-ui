@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import type { PlainKey } from '@arbitrary-ui/core/i18n/index';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { madeUpToken } from '@arbitrary-ui/core/infer/token-testing';
 import '../render/layout.css';
@@ -175,6 +176,36 @@ describe('the document layer', () => {
 		it('unsigned: anyone could have written it', async () => {
 			await render(Viewer, { doc: doc(madeUpToken({}, '{"alg":"none"}')) });
 			await expect.poll(note).toContain(t('document.tokenUnsigned'));
+		});
+
+		it('encrypted: only its header shows, with no word of an expiry', async () => {
+			const [head] = madeUpToken({}, '{"alg":"dir","enc":"A256GCM"}').split(
+				'.'
+			);
+			await render(Viewer, { doc: doc(`${head}..aXY.Y2lwaGVy.dGFn`) });
+			await expect
+				.poll(note)
+				.toBe(`${t('document.token')} ${t('document.tokenEncrypted')}`);
+			await expect.element(page.getByText('A256GCM')).toBeVisible();
+		});
+
+		it('cut short: says so beside what is left of it', async () => {
+			const token = madeUpToken({
+				sub: 'ann',
+				scope: 'orders:read orders:write'
+			});
+			const signature = token.lastIndexOf('.');
+			await render(Viewer, { doc: doc(token.slice(0, signature - 6)) });
+			await expect
+				.poll(note)
+				.toBe(
+					['token', 'tokenCut', 'tokenUnchecked']
+						.map((k) => t(`document.${k}` as PlainKey))
+						.join(' ')
+				);
+			await expect
+				.element(page.getByText('ann', { exact: true }))
+				.toBeVisible();
 		});
 
 		it('can’t be changed, and its masked expiry isn’t told', async () => {
