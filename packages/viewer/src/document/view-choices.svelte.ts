@@ -217,6 +217,20 @@ export class ViewChoices {
 			const read = JSON.parse(text) as { $: Record<string, unknown> };
 			return { ...c, path, value: read.$[c.option] as Choice['value'] };
 		});
+		this.#replaceAll(next);
+	}
+
+	/** Follows a side of a comparison renamed: a choice on its values goes on under the new name. */
+	renameSide(from: string, to: string) {
+		this.#replaceAll(
+			this.list.map((c) =>
+				c.path[0] === from ? { ...c, path: [to, ...c.path.slice(1)] } : c
+			)
+		);
+	}
+
+	/** Puts `next` in place of the choices Save view can write. */
+	#replaceAll(next: readonly Choice[]) {
 		this.#saved.clear();
 		for (const c of next)
 			this.#saved.set(keyOf(patternOf(c.path, c), c.option), c);
@@ -238,11 +252,9 @@ export class ViewChoices {
 
 	/** Forgets every choice, or starts again with `choices`. */
 	reset(choices: readonly Choice[] = []) {
-		this.#saved.clear();
+		this.#replaceAll(choices);
 		this.#unsaved.clear();
 		this.#covered.clear();
-		for (const c of choices)
-			this.#saved.set(keyOf(patternOf(c.path, c), c.option), c);
 	}
 
 	/**

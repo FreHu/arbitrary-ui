@@ -200,6 +200,11 @@ app:
   builtInThemes: 'Built in'
   # Warning banner. Followed by the buttons "Load from disk" and "Keep mine".
   conflict: 'The file changed on disk while you had unsaved edits.'
+  # Names a text that was pasted and has no file, beside a file's name: as the heading of its column where the
+  # two are compared.
+  pasted: 'Pasted'
+  # The same where several texts were pasted. {n} is 1, 2, … in the order they were.
+  pastedNumber: 'Pasted {n}'
   # Heading of a dialog as something else is about to open (a file, pasted text) while the open file has
   # changes that aren't saved. {file} is its name, e.g. orders.json. Its buttons: Cancel, saveFirstNot, Save.
   saveFirstTitle: 'Save {file} first?'
@@ -3263,19 +3268,19 @@ document:
   # differs from one place to another.
   editTitle: 'Edit (E): click a value or a text to change it. Ctrl+Z takes a change back.'
   # The same button's tooltip on a file that can't be changed, where it shows dimmed but still switches the
-  # mode for the next file. {why}: a format the app doesn't write (a workbook, YAML), files being compared,
+  # mode for the next file. {why}: a format the app doesn't write (a workbook, YAML), a comparison,
   # or anything else (a read-only file).
   editBlockedOn: |-
     {why, select,
       format {Edit is on, but a file of this format can't be changed here.}
-      comparison {Edit is on, but files can't be changed while they are compared.}
+      comparison {Edit is on, but a comparison can't be changed.}
       file {Edit is on, but this file can't be changed here.}
       other {Edit is on, but this can't be changed here.}
     }
   editBlockedOff: |-
     {why, select,
       format {A file of this format can't be changed here. Edit (E) turns on for the next one.}
-      comparison {Files can't be changed while they are compared. Edit (E) turns on for the next one.}
+      comparison {A comparison can't be changed. Edit (E) turns on for what you open next.}
       file {This file can't be changed here. Edit (E) turns on for the next one.}
       other {This can't be changed here. Edit (E) turns on for the next one.}
     }

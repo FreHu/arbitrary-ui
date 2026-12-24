@@ -168,6 +168,8 @@ export interface ReadFile {
 	name: string;
 	/** Holds its path from the opened folder, where it was read from one. */
 	path?: string;
+	/** Names its side of a comparison as written (InputFile.key). */
+	key?: string;
 	/** Stays empty for a file read from its bytes (FileType.document), which has `file` instead and is never read as text again. */
 	bytes: Uint8Array;
 	decoded: Decoded;

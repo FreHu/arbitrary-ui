@@ -187,6 +187,7 @@
 		type ViewState
 	} from './address.ts';
 	import LinkedFileBar from './LinkedFileBar.svelte';
+	import { SAVED_EXTENSION } from './saved-extension.ts';
 
 	// Loads the app's examples and the shipped plugins'.
 	const pluginExamples = Object.values(shippedExamples).flat();
@@ -438,16 +439,6 @@
 		);
 
 	/** Names the extension a text saved as a new file takes, by what it reads as. */
-	const SAVED_EXTENSION: Record<TextFormat, string> = {
-		json: 'json',
-		yaml: 'yaml',
-		toml: 'toml',
-		csv: 'csv',
-		log: 'log',
-		markdown: 'md',
-		xml: 'xml',
-		jwt: 'jwt'
-	};
 	/**
 	 * Saves text no file holds (pasted, an example) as a new file where the reader picks, then opens
 	 * that file, so the next Ctrl+S saves to it.
@@ -1311,7 +1302,7 @@
 	// reader chose to save at once. (A folder's table in Files keeps its own, per folder: FilesPane.)
 
 	/** Holds the aui file read with the files compared that keeps their rules, and how many it holds. */
-	const rulesFrom = $derived(shown.comparing ? shown.rulesFrom : undefined);
+	const rulesFrom = $derived(shown.comparison ? shown.rulesFrom : undefined);
 	/** Names the aui file Save view writes into; a comparison has none until one is picked. */
 	const savesInto = $derived(
 		shown.comparing

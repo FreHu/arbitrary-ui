@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	renameBlockInAui,
+	renameSideInAui,
 	renameColumnInAui,
 	renameFieldInFormula
 } from './aui-rename';
@@ -141,6 +142,26 @@ describe('renameColumnInAui', () => {
 		expect(renameColumnInAui('', [], 'a', 'b')).toBe('');
 		expect(renameColumnInAui('[1]', [], 'a', 'b')).toBe('[1]');
 		expect(renameColumnInAui('{ "a": ', [], 'a', 'b')).toBe('{ "a": ');
+	});
+});
+
+describe('renameSideInAui', () => {
+	it.each([
+		['$["Pasted 1"].sub', '$.works.sub'],
+		["$['Pasted 1']", '$.works'],
+		['$.*.aud', '$.*.aud'],
+		['$.a["Pasted 1"]', '$.a["Pasted 1"]'],
+		['Pasted 1', 'Pasted 1']
+	])('renames a key that starts at the side, and no other: %s', (key, now) => {
+		const aui = (k: string) => JSON.stringify({ [k]: { mask: 'redact' } });
+		expect(renameSideInAui(aui(key), 'Pasted 1', 'works')).toBe(aui(now));
+	});
+
+	it('quotes a name that needs it', () => {
+		const aui = (k: string) => JSON.stringify({ [k]: {} });
+		expect(renameSideInAui(aui('$.works.sub'), 'works', 'api v2')).toBe(
+			aui('$["api v2"].sub')
+		);
 	});
 });
 

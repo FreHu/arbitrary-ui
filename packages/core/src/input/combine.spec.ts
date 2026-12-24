@@ -9,6 +9,39 @@ import { comparisonOf } from '../infer/patch';
 import { isAuiFile } from './sidecar';
 import { t } from '../i18n/language.svelte';
 
+describe('sides named already', () => {
+	const two = (keys: [string, string], [a, b] = ['{"n": 1}', '{"n": 2}']) =>
+		combineFiles([
+			{ name: 'x new.json', text: a, key: keys[0] },
+			{ name: 'x old.json', text: b, key: keys[1] }
+		]);
+
+	it.each<[string, string]>([
+		['api works', 'api fails'],
+		['new', 'old'],
+		['z', 'a'],
+		['works.v2', 'orders.json']
+	])('keep their names and their order: %s, %s', (...keys) => {
+		expect(two(keys).sources.map((s) => s.key)).toEqual(keys);
+		const texts = combineFiles(
+			keys.map((key, i) => ({ name: `${i}.txt`, text: `line ${i}`, key }))
+		);
+		expect(Object.keys(parseJson(texts.text) as object)).toEqual(keys);
+	});
+
+	it('aren’t taken for languages, and two of one name stay two', () => {
+		const c = two(['en', 'de'], ['{"en": {"a": "x"}}', '{"de": {"a": "y"}}']);
+		expect(parseJson(c.text)).toEqual({
+			en: { en: { a: 'x' } },
+			de: { de: { a: 'y' } }
+		});
+		expect(two(['same', 'same']).sources.map((s) => s.key)).toEqual([
+			'same',
+			'same (2)'
+		]);
+	});
+});
+
 describe('fileKeys', () => {
 	// The part of the name that differs; whole names when stripping would collide or empty one.
 	it.each([

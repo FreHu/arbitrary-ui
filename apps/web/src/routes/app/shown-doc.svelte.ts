@@ -34,6 +34,7 @@ import { namesTogether, type Content } from './files-to-show.ts';
 import type { DocumentState } from '@arbitrary-ui/viewer/document/document-state.svelte.ts';
 import type { FromBytes } from '@arbitrary-ui/viewer/document/read';
 import type { Searchable } from '@arbitrary-ui/viewer/render/find/document-find.svelte.ts';
+import type { Side } from './sides.ts';
 import type { SchemaErrors } from '@arbitrary-ui/viewer/render/schema-index';
 
 /** Holds the files opened or dropped together as read, to show them again (another encoding, Back). */
@@ -42,6 +43,8 @@ export interface FilesRead {
 	unreadable: SkippedFile[];
 	folder?: string;
 	folderAui?: FolderAui[];
+	/** Compares them in this order, not by their names. */
+	inOrder?: boolean;
 }
 
 /** Lends a document what it is named by: the workspace's open file, the examples, what its text reads as. */
@@ -97,6 +100,8 @@ export type ShownInit = Partial<
 		| 'comparison'
 		| 'compared'
 		| 'remembered'
+		| 'sides'
+		| 'pasted'
 		| 'guessed'
 		| 'exampleId'
 		| 'editedFrom'
@@ -196,6 +201,10 @@ export class ShownDoc {
 	compared = $state.raw<Current[]>([]);
 	/** Lists every file behind a document made from several that the browser remembers, compared by a rules file or not. */
 	remembered = $state.raw<Current[]>([]);
+	/** Lists the sides of files compared where one of them is a text without a file: its name is the reader's to change. */
+	sides = $state.raw<Side[]>();
+	/** Says the text came without a file: pasted, or sent by the browser extension. */
+	pasted = $state(false);
 	/** Lists shown files whose encoding was guessed or picked rather than known. */
 	guessed = $state.raw<ReadFile[]>([]);
 	/** Names the example the editor still matches; '' once the text is edited away from it. */
@@ -295,7 +304,9 @@ export class ShownDoc {
 		return (
 			this.openedFolder
 			?? (namesTogether(
-				this.opened.map((f) => f.name).filter((n) => !isAuiFile(n))
+				this.opened
+					.filter((f) => !isAuiFile(f.name))
+					.map((f) => f.key ?? f.name)
 			)
 				|| undefined)
 		);

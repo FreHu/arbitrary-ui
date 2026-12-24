@@ -56,6 +56,11 @@ export interface InputFile {
 	auiOptions?: AuiOptions;
 	/** Marks a file read from its bytes: `text` is its document as JSON, whatever its name says. */
 	fromBytes?: boolean;
+	/**
+	 * Names its side of a comparison as written: a name the reader gave it, not one made from the files'.
+	 * Where every file has one they also keep their order, and aren't taken for languages.
+	 */
+	key?: string;
 }
 
 export interface Combined {
@@ -154,6 +159,16 @@ export function fileKeys(names: string[]): string[] {
 	return usable ? keys : numberRepeats(stems);
 }
 
+/** Tells whether each file's side is named already (InputFile.key). */
+const areNamed = (files: readonly InputFile[]) =>
+	files.every((f) => f.key !== undefined);
+
+/** Names each file's side: as it is named already, else by what tells the files' names apart. */
+const sideKeys = (files: readonly InputFile[]) =>
+	areNamed(files)
+		? numberRepeats(files.map((f) => f.key!))
+		: fileKeys(files.map((f) => f.name));
+
 const indent = (text: string, by: string) =>
 	text.trim().replace(/\n/g, `\n${by}`);
 
@@ -230,7 +245,12 @@ export function combineFiles(
 		lists: Object.assign({}, ...readings.map((r) => r.lists)),
 		...(header === undefined ? {} : { header })
 	};
-	const { read, tables, ...c } = combineData(data, inOrder, keyed, reading);
+	const { read, tables, ...c } = combineData(
+		data,
+		inOrder || areNamed(data),
+		keyed,
+		reading
+	);
 	const lone = c.sources.length === 1 && c.sources[0].key === undefined;
 	const ownName = comparisonAuiName(files.map((f) => f.name));
 	const own = lone
@@ -280,7 +300,7 @@ function compareTexts(
 		order.sort((a, b) =>
 			a.name.localeCompare(b.name, undefined, { numeric: true })
 		);
-	const keys = fileKeys(order.map((f) => f.name));
+	const keys = sideKeys(order);
 	return {
 		text: `${stringify(Object.fromEntries(order.map((f, i) => [keys[i], f.text])), '\t')}\n`,
 		auiText: `${stringify({ $: { view: 'diff', ...(language && { language }) } }, '\t')}\n`,
@@ -534,8 +554,8 @@ function combineData(
 	const isBase = (f: InputFile) =>
 		ok.some((g) => g !== f && stem(g.name).startsWith(`${stem(f.name)}.`));
 	if (!inOrder) ok.sort((a, b) => Number(isBase(b)) - Number(isBase(a)));
-	const named = fileKeys(ok.map((f) => f.name));
-	const languages = languageParts(ok, named);
+	const named = sideKeys(ok);
+	const languages = areNamed(ok) ? undefined : languageParts(ok, named);
 	const partOf = (
 		i: number
 	): Partial<LanguagePart> & Pick<LanguagePart, 'place'> =>

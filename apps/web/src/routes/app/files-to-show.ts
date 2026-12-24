@@ -4,7 +4,8 @@ import {
 	namesApart,
 	openTogether,
 	type RulesFrom,
-	type Together
+	type Together,
+	type TogetherOptions
 } from '@arbitrary-ui/core/input/open-together';
 import { uncertain, type ReadFile } from '@arbitrary-ui/core/input/decode';
 import { fileStem } from '@arbitrary-ui/core/input/file-name';
@@ -70,13 +71,14 @@ export type FilesShown = {
  * Decides what files opened or dropped together show: one file as itself, several as one document to
  * compare (see combineFiles). Aui files apply to the data rather than being data; a schema
  * describes the data dropped with it, and is data to look at alone. `folder` names them when they
- * are a folder's (its songs, played together); `folderAui` holds the `aui.json` in their folders. Where none reads, what shows stays.
+ * are a folder's (its songs, played together); `folderAui` holds the `aui.json` in their folders. `inOrder` compares them in the order given, not by their names. Where none reads, what shows stays.
  */
 export function filesToShow(
 	read: ReadFile[],
 	unreadable: SkippedFile[] = [],
 	folder?: string,
-	folderAui: FolderAui[] = []
+	folderAui: FolderAui[] = [],
+	{ inOrder }: Pick<TogetherOptions, 'inOrder'> = {}
 ): FilesShown {
 	const misnamed = read.filter((f) => f.misnamed).map((f) => f.name);
 	if (read.length === 0) return { misnamed, skipped: unreadable };
@@ -84,6 +86,7 @@ export function filesToShow(
 	const all = read.map((f) => ({
 		name: f.name,
 		path: f.path,
+		key: f.key,
 		auiOptions: f.auiOptions,
 		fromBytes: !!f.value,
 		get text() {
@@ -124,7 +127,7 @@ export function filesToShow(
 		};
 	}
 	const inputs = [...files, ...all.filter((f) => isAuiFile(f.name))];
-	const c = openTogether(inputs);
+	const c = openTogether(inputs, { inOrder });
 	const skipped = [...unreadable, ...c.skipped];
 	// One empty file opens as itself, to be written in; several make nothing to show.
 	const oneEmpty = files.length === 1 && files[0].text === '';

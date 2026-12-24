@@ -1108,6 +1108,25 @@ export class Workspace {
 			}),
 			...(rules ? [rules] : [])
 		];
+		return this.#readHandles(handles);
+	}
+
+	/** Reads one remembered file as it is now, to compare: with its own aui file, and its folder's `aui.json`. */
+	async readOne(at: Current) {
+		if (at.path) return this.readPaths(at.id, [at.path]);
+		const e = this.openedOf(at.id)?.entry;
+		const handles =
+			e?.kind === 'file' ? [e.handle, ...(e.aui ? [e.aui] : [])] : [];
+		return { ...(await this.#readHandles(handles)), folderAui: [] };
+	}
+
+	/** Reads the aui file that keeps the rules of the files `at`, compared together, if one was kept. */
+	async readRules(at: readonly Current[]) {
+		const rules = at.length > 1 ? this.rulesFor(at) : undefined;
+		return this.#readHandles(rules ? [rules] : []);
+	}
+
+	#readHandles(handles: readonly FileSystemFileHandle[]) {
 		return settleAll(
 			handles,
 			(h) => h.name,

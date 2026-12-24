@@ -57,9 +57,33 @@ import {
 	contentOf,
 	fitsBeside,
 	ShownDoc,
+	type FilesRead,
 	type ShownContext,
 	type ShownInit
 } from './shown-doc.svelte.ts';
+import {
+	dataOf,
+	filesOf,
+	isUnnamed,
+	sideNames,
+	sideOfShown,
+	sideOfText,
+	type Side,
+	type SideFiles
+} from './sides.ts';
+
+/** Says how files read together open: anew, or `again` as the document they show already. */
+interface OpenedHow {
+	again?: ShownDoc;
+	/** Lists the remembered files they are, where they are compared by their rules file. */
+	compared?: Current[];
+	/** Lists those among them the browser remembers. */
+	remembered?: Current[];
+	/** Names the sides, where one has no file. */
+	sides?: Side[];
+	/** Leaves what shows where they make no comparison: a side that doesn't read. */
+	onlyCompared?: boolean;
+}
 
 /** Describes what the page does around an open: bring the document into view, read its text. */
 export interface OpenDocumentHost {
@@ -113,15 +137,17 @@ function exampleContent(
  * only its aui file or schema beside it stays a part, as it would alone.
  */
 const wholeWhenTogether = (read: ReadFile[], locale: string | undefined) =>
-	loneDataFile(read)
-		? read
-		: Promise.all(
-				read.map((f) =>
-					f.part && f.file
-						? readFile(f.file, undefined, locale, { whole: true })
-						: f
-				)
-			);
+	loneDataFile(read) ? read : allWhole(read, locale);
+
+/** Reads whole each file read in part. */
+const allWhole = (read: ReadFile[], locale: string | undefined) =>
+	Promise.all(
+		read.map((f) =>
+			f.part && f.file
+				? readFile(f.file, undefined, locale, { whole: true })
+				: f
+		)
+	);
 
 /**
  * Holds the document the app page shows, and opens another in its place. Each way in builds a new
@@ -152,6 +178,9 @@ export class OpenDocument {
 	// Not state: read once as a document opens.
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	#imageAnswers = new Map<string, WebImageAnswers>();
+
+	/** Holds the document that waits for the other side of a comparison; another shown in its place ends the wait. */
+	#waitsFor = $state.raw<ShownDoc>();
 
 	/** Starts on `init`, what the last visit left or nothing. */
 	constructor(ctx: ShownContext, host: OpenDocumentHost, init: ShownInit = {}) {
@@ -394,6 +423,7 @@ export class OpenDocument {
 		at: Current,
 		extra: Pick<ShownInit, 'linkedHeading'> = {}
 	): Promise<boolean | undefined> {
+		if (this.waiting) return this.#compareWith([await this.#sideOf(at)]);
 		if (this.onDisk.dirty && !(await this.#mayLeave())) return undefined;
 		const d = await this.#ws.load(at, () => this.#putAll());
 		if (!d) return false;
@@ -452,17 +482,26 @@ export class OpenDocument {
 		unreadable: SkippedFile[] = [],
 		folder?: string,
 		folderAui?: FolderAui[],
+		how: OpenedHow = {}
+	): Promise<boolean> {
+		const files = { read, unreadable, folder, folderAui };
+		return this.waiting && !how.again
+			? this.#compareWith([{ ...files, remembered: how.remembered }])
+			: this.#openRead(files, how);
+	}
+
+	async #openRead(
+		filesRead: FilesRead,
 		{
 			again,
 			compared,
-			remembered = compared
-		}: {
-			again?: ShownDoc;
-			compared?: Current[];
-			remembered?: Current[];
-		} = {}
+			remembered = compared,
+			sides = again?.sides,
+			onlyCompared
+		}: OpenedHow = {}
 	): Promise<boolean> {
-		const s = filesToShow(read, unreadable, folder, folderAui);
+		const { read, unreadable, folder, folderAui, inOrder } = filesRead;
+		const s = filesToShow(read, unreadable, folder, folderAui, { inOrder });
 		// Opened as what their bytes are, not their names: said, so a wrong name gets fixed.
 		if (s.misnamed.length)
 			toast(
@@ -472,7 +511,7 @@ export class OpenDocument {
 				undefined,
 				{ tone: 'warn' }
 			);
-		if (!('content' in s)) {
+		if (!('content' in s) || (onlyCompared && !s.comparison)) {
 			if (s.skipped) this.shown.skippedFiles = s.skipped;
 			return false;
 		}
@@ -485,7 +524,8 @@ export class OpenDocument {
 			...contentOf(s.content, written),
 			compared: again?.compared ?? compared ?? [],
 			remembered: again?.remembered ?? remembered ?? [],
-			filesRead: { read, unreadable, folder, folderAui },
+			filesRead,
+			sides,
 			opened: s.opened,
 			openedFolder: s.openedFolder,
 			openedName: s.openedName,
@@ -528,6 +568,11 @@ export class OpenDocument {
 			return;
 		}
 		if (!picked.length) return;
+		if (this.waiting) {
+			const sides = await Promise.all(picked.map((at) => this.#sideOf(at)));
+			await this.#compareWith(sides);
+			return;
+		}
 		const { read, unreadable } = await this.#ws.readFiles(picked);
 		await this.openRead(
 			await wholeWhenTogether(read, this.#ws.textLocale),
@@ -543,9 +588,91 @@ export class OpenDocument {
 	 * it the same way: as TOML, markdown, YAML.
 	 */
 	async openText(text: string, name?: string) {
-		if (this.onDisk.dirty && !(await this.#mayLeave())) return;
-		this.#replace(
-			this.#make({ ...contentOf({ text }), ...(name && { editedFrom: name }) })
+		if (!this.waiting && this.onDisk.dirty && !(await this.#mayLeave())) return;
+		const next = this.#make({
+			...contentOf({ text }),
+			...(name && { editedFrom: name }),
+			pasted: true
+		});
+		if (this.waiting) await this.#compareWith([await sideOfText(next)]);
+		else this.#replace(next);
+	}
+
+	/** Waits for the other side of a comparison with the document shown: the next text or file opened is it. */
+	startCompare() {
+		this.#waitsFor = this.shown;
+	}
+
+	/** Stops waiting for the other side: what opens next opens as itself. */
+	cancelCompare() {
+		this.#waitsFor = undefined;
+	}
+
+	/** Says what opens next is compared with the document shown (startCompare). */
+	get waiting() {
+		return this.#waitsFor === this.shown;
+	}
+
+	/** Reads a remembered file as a side of a comparison. */
+	async #sideOf(at: Current): Promise<SideFiles> {
+		return { ...(await this.#ws.readOne(at)), remembered: [at] };
+	}
+
+	/** Compares the document shown with `others`. */
+	async #compareWith(others: SideFiles[]): Promise<boolean> {
+		const doc = this.shown;
+		if (this.onDisk.dirty && !(await this.#mayLeave())) return false;
+		const at = this.#ws.current;
+		const onDisk = at && (await this.#sideOf(at));
+		const first = await sideOfShown(doc, onDisk);
+		// Something else opened meanwhile.
+		if (this.shown !== doc) return false;
+		return this.compare([first, ...others]);
+	}
+
+	/**
+	 * Compares `sides` in their order, as files opened together are. Where one is a text without a file,
+	 * each is named by `sideNames`, for the reader to change; files alone are named as files compared are,
+	 * and by their rules file. What can't be compared leaves what shows, and says why.
+	 */
+	async compare(sides: SideFiles[]): Promise<boolean> {
+		const whole = await Promise.all(
+			sides.map(async (s) => ({
+				...s,
+				read: await allWhole(s.read, this.#ws.textLocale)
+			}))
+		);
+		const keys = whole.some((s) => isUnnamed(s.doc))
+			? sideNames(whole)
+			: undefined;
+		const remembered = whole.flatMap((s) => s.remembered ?? []);
+		// Single files each: only those have a rules file (Workspace.rulesFor).
+		const byRules =
+			!keys
+			&& remembered.length === dataOf(whole).length
+			&& remembered.every((at) => at.path === undefined);
+		const rules = byRules ? await this.#ws.readRules(remembered) : undefined;
+		return this.#openRead(
+			{
+				read: [...filesOf(whole, keys), ...(rules?.read ?? [])],
+				unreadable: whole.flatMap((s) => s.unreadable ?? []),
+				folderAui: whole.flatMap((s) => s.folderAui ?? []),
+				inOrder: true
+			},
+			{
+				remembered,
+				...(byRules && { compared: remembered }),
+				...(keys && {
+					sides: dataOf(whole).map(({ side }, i) => ({
+						key: keys[i],
+						doc: side.doc,
+						...(side.remembered?.length === 1 && {
+							remembered: side.remembered[0]
+						})
+					}))
+				}),
+				onlyCompared: true
+			}
 		);
 	}
 
@@ -629,11 +756,11 @@ export class OpenDocument {
 		}
 		const files = was.filesRead;
 		if (!files) return;
-		await this.openRead(
-			files.read.map((f) => (f.name === name ? readAs(f, encoding) : f)),
-			files.unreadable,
-			files.folder,
-			files.folderAui,
+		await this.#openRead(
+			{
+				...files,
+				read: files.read.map((f) => (f.name === name ? readAs(f, encoding) : f))
+			},
 			{ again: was }
 		);
 	}
