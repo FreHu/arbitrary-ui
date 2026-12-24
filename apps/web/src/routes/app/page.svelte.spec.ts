@@ -2555,7 +2555,14 @@ describe('a folder', { timeout: 60_000 }, () => {
 				(dt) => dt.getAttribute('data-key') === 'exp'
 			)!;
 		await expect.poll(claim).toBeTruthy();
-		expect((await held(claim()))?.textContent).toContain('token');
+		const claimed = (await held(claim()))!;
+		expect(claimed.textContent).toContain('token');
+		// Under the name, which it doesn't squeeze.
+		const name = document.querySelector('.au-menu .title-text')!;
+		expect(claimed.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+			name.getBoundingClientRect().bottom
+		);
+		expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
 	});
 
 	describe('Paste on Home', () => {
