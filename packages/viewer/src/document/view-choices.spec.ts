@@ -75,6 +75,20 @@ describe('the reader’s choices, as options shown and as edits', () => {
 		expect(choices.chosen([], 'pageSize')).toBe(50);
 	});
 
+	it('a side of a comparison renamed keeps the choices on its values', () => {
+		const choices = new ViewChoices();
+		choices.set(['Pasted 1', 'sub'], 'mask', 'redact', { exact: true });
+		choices.set(['Pasted 2', 'sub'], 'format', 'text');
+		choices.renameSide('Pasted 1', 'works');
+		expect(choices.chosen(['works', 'sub'], 'mask', { exact: true })).toBe(
+			'redact'
+		);
+		expect(
+			choices.chosen(['Pasted 1', 'sub'], 'mask', { exact: true })
+		).toBeUndefined();
+		expect(choices.chosen(['Pasted 2', 'sub'], 'format')).toBe('text');
+	});
+
 	it('a choice the options already make is no edit', () => {
 		const auiOptions: AuiOptions = { '$.orders': { pageSize: 50 } };
 		const choices = new ViewChoices();

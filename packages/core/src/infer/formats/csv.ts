@@ -1920,12 +1920,15 @@ export function headerReadings(text: string): {
 }
 
 /** Numbers each repeat of a name, as spreadsheets do: `total`, `total (2)`, `total (3)`. */
-export function numberRepeats(names: string[]): string[] {
+export function numberRepeats(
+	names: readonly string[],
+	numbered = (name: string, n: number) => `${name} (${n})`
+): string[] {
 	const seen = new Map<string, number>();
 	return names.map((name) => {
 		const n = (seen.get(name) ?? 0) + 1;
 		seen.set(name, n);
-		return n === 1 ? name : `${name} (${n})`;
+		return n === 1 ? name : numbered(name, n);
 	});
 }
 

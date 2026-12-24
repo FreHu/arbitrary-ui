@@ -167,15 +167,27 @@ function renamedBlockPattern(
 	const written = pattern.trim();
 	const head = /^\$\s*(?:\.blocks|\[\s*(["'])blocks\1\s*\])/.exec(written);
 	if (!head) return undefined;
-	const after = written.slice(head[0].length);
+	return renamedAfter(written, head[0], from, to);
+}
+
+/** Gives `written` with the segment `from` right after `head`, how it starts, named `to`; undefined where it isn't there. */
+function renamedAfter(
+	written: string,
+	head: string,
+	from: string,
+	to: string
+): string | undefined {
+	const after = written.slice(head.length);
 	const name = [`.${from}`, `[${stringify(from)}]`, `['${from}']`].find((n) =>
 		after.startsWith(n)
 	);
 	if (!name) return undefined;
-	const renamed = head[0] + segment(to) + after.slice(name.length);
+	const renamed = head + segment(to) + after.slice(name.length);
 	// As the reader takes it: the same place, under the new name.
-	const read = parsePattern(renamed);
-	return read?.length === segments.length && read[1] === to
+	const place = (pattern: string) => parsePattern(pattern) ?? [];
+	const at = place(head).length;
+	const now = place(renamed);
+	return now.length === place(written).length && now[at] === to
 		? renamed
 		: undefined;
 }
@@ -186,17 +198,34 @@ function renamedBlockPattern(
  * under the new name already there is left as it is, the old one too. Text that isn't a JSON object
  * comes back as it was.
  */
-export function renameBlockInAui(
+export const renameBlockInAui = (text: string, from: string, to: string) =>
+	renameKeysInAui(text, from, to, renamedBlockPattern);
+
+/**
+ * Follows a side of a comparison renamed through the comparison's aui file: each key that starts at it
+ * (`$["Pasted 1"].sub`) starts at the new name, so a mask on it goes on hiding what it hid.
+ */
+export const renameSideInAui = (text: string, from: string, to: string) =>
+	renameKeysInAui(text, from, to, (pattern) => {
+		const written = pattern.trim();
+		return written.startsWith('$') && parsePattern(written)?.[0] === from
+			? renamedAfter(written, '$', from, to)
+			: undefined;
+	});
+
+/** Renames the keys of an aui file's text that `renamed` gives another pattern for. */
+function renameKeysInAui(
 	text: string,
 	from: string,
-	to: string
+	to: string,
+	renamedKey: typeof renamedBlockPattern
 ): string {
 	const all = renamable(text, from, to);
 	if (!all) return text;
 	const keys = new Set(all.map((p) => String(p.key.value)));
 	const r: Renaming = { from, to, changes: [] };
 	for (const { key } of all) {
-		const renamed = renamedBlockPattern(String(key.value), from, to);
+		const renamed = renamedKey(String(key.value), from, to);
 		if (renamed !== undefined && !keys.has(renamed)) replace(r, key, renamed);
 	}
 	return applied(text, r.changes);

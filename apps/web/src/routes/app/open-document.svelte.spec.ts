@@ -12,6 +12,9 @@ import { deleteEntry, listEntries, putEntry } from '#web/workspace/store.ts';
 import { SIDECARS, Workspace } from '#web/workspace/workspace.svelte.ts';
 import type { Answer } from './ask.svelte.ts';
 import { OpenDocument } from './open-document.svelte.ts';
+import { madeUpToken } from '@arbitrary-ui/core/infer/token-testing';
+import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+import { sideOfText } from './sides.ts';
 import { KEPT_WRITTEN, loadKeptWritten } from './kept-text.ts';
 import { ShownDoc, type ShownInit, type Written } from './shown-doc.svelte.ts';
 
@@ -799,6 +802,173 @@ describe('the open file changed on disk', () => {
 		expect(od.shown.written.aui).toBe('{"name": ');
 		expect(od.shown.written.css).toBe('.changed {}');
 		expect(od.shown.appliedCss).toBe('.changed {}');
+	});
+});
+
+describe('comparing a text without a file', () => {
+	/** Pastes `texts` in turn; gives the documents they were. */
+	async function pasted(od: OpenDocument, ...texts: string[]) {
+		const docs = [];
+		for (const text of texts) {
+			await od.openText(text);
+			docs.push(od.shown);
+		}
+		return docs;
+	}
+	/** Compares two texts pasted. */
+	async function comparing(a: string, b: string) {
+		const started = await start();
+		const { od } = started;
+		const docs = await pasted(od, a, b);
+		const compared = await od.compare(await Promise.all(docs.map(sideOfText)));
+		return { ...started, docs, compared };
+	}
+	const value = (od: OpenDocument) => parseResponse(od.shown.text).value;
+	const headings = (od: OpenDocument) =>
+		Object.keys(value(od) as Record<string, unknown>);
+
+	it.each<[string, string, string, string]>([
+		['two objects', '{"n": 2}', '{"n": 1}', 'pivot'],
+		['two tables', 'id,n\n1,2\n2,3\n', 'id,n\n1,5\n2,3\n', 'diff'],
+		['two lists', '[{"id": 1}]', '[{"id": 2}]', 'diff'],
+		['two texts', 'hello world', 'hello there', 'diff'],
+		['two tokens', madeUpToken({ a: 1 }), madeUpToken({ a: 2 }), 'pivot'],
+		['guarded JSON', ')]}\'\n{"n": 1}', '{"n": 2}', 'pivot']
+	])('%s, in the order pasted', async (_, a, b, view) => {
+		const { od, compared } = await comparing(a, b);
+		expect(compared).toBe(true);
+		expect(headings(od)).toEqual(['Pasted 1', 'Pasted 2']);
+		expect(od.shown.auiRead.file.$).toMatchObject({ view });
+		expect(od.shown.skippedFiles).toEqual([]);
+		expect(od.shown.shownName).toBe('Pasted 1 + Pasted 2');
+	});
+
+	it('as edited since, and by the options it showed with: what a mask hid stays hidden', async () => {
+		const { od } = await start();
+		const [first, second] = await pasted(
+			od,
+			'{"sub": "ann", "n": 1}',
+			'{"sub": "bo", "n": 1}'
+		);
+		first.text = '{"sub": "ann", "n": 5}';
+		first.written.viewEdits.take([
+			{ pattern: 'sub', option: 'mask', value: 'redact' }
+		]);
+		await od.compare([await sideOfText(first), await sideOfText(second)]);
+		expect(value(od)).toMatchObject({ 'Pasted 1': { n: 5 } });
+		expect(JSON.stringify(od.shown.auiAround.parts)).toContain('redact');
+	});
+
+	it('one sent with its name goes by it, and reads by it', async () => {
+		const { od } = await start();
+		await od.openText('name: x\n', 'a.yaml');
+		const [first] = [od.shown];
+		await od.openText('{"name": "y"}');
+		await od.compare([await sideOfText(first), await sideOfText(od.shown)]);
+		expect(value(od)).toEqual({
+			'a.yaml': { name: 'x' },
+			Pasted: { name: 'y' }
+		});
+	});
+
+	it('keeps nothing of a token, nor of a file, compared with it', async () => {
+		await comparing(madeUpToken({ sub: 'ann' }), madeUpToken({ sub: 'bo' }));
+		await new Promise((r) => setTimeout(r, 400));
+		expect(JSON.stringify({ ...localStorage })).not.toContain('payload');
+		stop();
+		const { od } = await start();
+		await od.openFile({ id: 'f', path: 'a.json' });
+		od.startCompare();
+		await od.openText('{"name": "pasted"}');
+		expect(headings(od)).toEqual(['a.json', 'Pasted']);
+		await new Promise((r) => setTimeout(r, 400));
+		expect(JSON.stringify({ ...localStorage })).not.toContain('pasted');
+	});
+
+	it('a pair that can’t be compared leaves what shows, and says why', async () => {
+		const { od } = await start();
+		await od.openText('{"n": 1}');
+		const before = od.shown;
+		od.startCompare();
+		await od.openText('{"n": ');
+		expect(od.shown).toBe(before);
+		expect(od.shown.skippedFiles.map((f) => f.name)).toEqual(['Pasted 2.json']);
+		expect(od.waiting).toBe(true);
+	});
+});
+
+describe('waiting for the other side of a comparison', () => {
+	const A_JSON = { id: 'f', path: 'a.json' };
+
+	it.each<[string, (od: OpenDocument) => Promise<unknown>]>([
+		['a file of a folder', (od) => od.openFile({ id: 'f', path: 'c.json' })],
+		['a file picked', (od) => od.openRemembered([{ id: 'c.json' }])],
+		[
+			'a file dropped',
+			(od) => od.openFiles([new File(['{"name": "c"}'], 'c.json')])
+		]
+	])('takes %s, after the file open, its options along', async (_, open) => {
+		const { od, ws } = await start();
+		await od.openFile(A_JSON);
+		od.startCompare();
+		await open(od);
+		expect(od.waiting).toBe(false);
+		expect(ws.current).toBeUndefined();
+		expect(parseResponse(od.shown.text).value).toEqual({
+			a: { name: 'a' },
+			c: { name: 'c' }
+		});
+		expect(JSON.stringify(od.shown.auiAround.parts)).toContain('Name of a');
+		// Files alone keep their names: there is nothing to rename.
+		expect(od.shown.sides).toBeUndefined();
+	});
+
+	it('keeps the document it started from first, whatever the names', async () => {
+		const { od } = await start();
+		await od.openFile({ id: 'f', path: 'c.json' });
+		od.startCompare();
+		await od.openFile(A_JSON);
+		expect(Object.keys(JSON.parse(od.shown.text) as object)).toEqual([
+			'c',
+			'a'
+		]);
+	});
+
+	it('compares two single files by their rules file, as picking both does', async () => {
+		const { od } = await start();
+		await od.openFile({ id: 'a.json' });
+		od.startCompare();
+		await od.openFile({ id: 'c.json' });
+		expect(od.shown.compared).toEqual([{ id: 'a.json' }, { id: 'c.json' }]);
+	});
+
+	it('asks about changes to the open file first, and stays on it', async () => {
+		const { od, host } = await start();
+		await od.openFile(A_JSON);
+		od.shown.text = '{"name": "a, edited"}';
+		od.startCompare();
+		host.askToSave.mockResolvedValue(false);
+		await od.openText('{"name": "b"}');
+		expect(od.shown.comparison).toBeUndefined();
+		host.askToSave.mockResolvedValue(true);
+		await od.openText('{"name": "b"}');
+		expect(host.askToSave).toHaveBeenCalledTimes(2);
+		expect(parseResponse(od.shown.text).value).toMatchObject({
+			'a.json': { name: 'a, edited' }
+		});
+	});
+
+	it('ends when it is cancelled, or an example opens', async () => {
+		const { od } = await start();
+		await od.openText('[1]');
+		od.startCompare();
+		od.cancelCompare();
+		await od.openText('[2]');
+		expect(od.shown.text).toBe('[2]');
+		od.startCompare();
+		await od.openExample(allExamples.find((e) => e.id === 'orders')!);
+		expect(od.shown.exampleId).toBe('orders');
+		expect(od.waiting).toBe(false);
 	});
 });
 

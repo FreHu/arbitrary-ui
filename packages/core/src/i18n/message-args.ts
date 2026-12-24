@@ -161,6 +161,8 @@ export interface MessageArgs {
 	'app.pasteEmpty': never;
 	'app.pasteHere': never;
 	'app.pasteRefused': never;
+	'app.pasted': never;
+	'app.pastedNumber': { n: string | number };
 	'app.preview': never;
 	'app.readAll': never;
 	'app.readAllTitle': { total: string | number };

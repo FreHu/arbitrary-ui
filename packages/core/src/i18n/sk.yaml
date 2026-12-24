@@ -3271,14 +3271,14 @@ document:
   editBlockedOn: |-
     {why, select,
       format {Úpravy sú zapnuté, ale súbor v tomto formáte sa tu meniť nedá.}
-      comparison {Úpravy sú zapnuté, ale počas porovnávania sa súbory meniť nedajú.}
+      comparison {Úpravy sú zapnuté, ale porovnanie sa meniť nedá.}
       file {Úpravy sú zapnuté, ale tento súbor sa tu meniť nedá.}
       other {Úpravy sú zapnuté, ale toto sa tu meniť nedá.}
     }
   editBlockedOff: |-
     {why, select,
       format {Súbor v tomto formáte sa tu meniť nedá. Tlačidlom Upraviť (E) zapnete úpravy pre ďalší súbor.}
-      comparison {Počas porovnávania sa súbory meniť nedajú. Tlačidlom Upraviť (E) zapnete úpravy pre ďalší súbor.}
+      comparison {Porovnanie sa meniť nedá. Tlačidlom Upraviť (E) zapnete úpravy pre to, čo otvoríte nabudúce.}
       file {Tento súbor sa tu meniť nedá. Tlačidlom Upraviť (E) zapnete úpravy pre ďalší súbor.}
       other {Toto sa tu meniť nedá. Tlačidlom Upraviť (E) zapnete úpravy pre ďalší súbor.}
     }
