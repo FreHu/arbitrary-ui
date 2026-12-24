@@ -128,6 +128,7 @@
 		RowCommands
 	} from './table/row-commands';
 	import { inBackground } from './in-background';
+	import { bringIntoView } from './bring-into-view';
 	import { toast } from './toast';
 	import { urlFragment, urlPath } from '@arbitrary-ui/core/input/folder-path';
 	import { SchemaCheck } from './schema-check.svelte';
@@ -1244,12 +1245,10 @@
 					? markFound({ path, occurrence: revealed!.occurrence })
 					: undefined;
 			if (at) {
-				(at.startContainer.parentElement ?? el).scrollIntoView({
-					block: 'center'
-				});
+				bringIntoView(at.startContainer.parentElement ?? el, 'center');
 				return;
 			}
-			el.scrollIntoView({ block: 'center' });
+			bringIntoView(el, 'center');
 			// Restarts the animation when the same element flashes again.
 			void el.offsetWidth;
 			el.classList.add('au-flash');

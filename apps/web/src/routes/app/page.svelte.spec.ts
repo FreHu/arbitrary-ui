@@ -23,7 +23,8 @@ import { watchCopies } from '@arbitrary-ui/viewer/render/clipboard-testing';
 import {
 	tapSize,
 	touchScreen,
-	pastScreenEdges
+	pastScreenEdges,
+	keyboardShows
 } from '@arbitrary-ui/viewer/render/touch-testing';
 import {
 	fromMore,
@@ -3397,9 +3398,7 @@ describe('the phone turned', () => {
 		pasteText('{"other":"document"}');
 		await expect.poll(field).toBeNull();
 		await expect.element(page.getByText(t('notes.lost'))).toBeVisible();
-		await page
-			.getByRole('button', { name: t('table.editLostCopy') })
-			.click();
+		await page.getByRole('button', { name: t('table.editLostCopy') }).click();
 		await expect.poll(copies.lastText).toBe('Call before noon');
 		copies.restore();
 	});
@@ -3423,5 +3422,42 @@ describe('the phone turned', () => {
 		onScreen();
 		// Not applied: every item is still there.
 		expect(document.querySelectorAll('td[data-key="city"]')).toHaveLength(12);
+	});
+});
+
+describe.each([
+	['upright', 432, 842],
+	['in landscape', 842, 432]
+])('the app’s search on a phone %s', (_, width, height) => {
+	it('keeps its field on the screen while the page scrolls to what it finds', async () => {
+		await touchScreen();
+		await openApp({}, NOTHING_KEPT);
+		await page.viewport(width, height);
+		pasteText(
+			JSON.stringify(
+				Array.from({ length: 25 }, (_, i) => ({
+					id: i + 1,
+					city: i === 21 ? 'Lisbon' : 'Vienna'
+				}))
+			)
+		);
+		await expect.element(page.getByText('Vienna').first()).toBeVisible();
+		const field = document.querySelector<HTMLInputElement>(
+			'.au-status-find input'
+		)!;
+		field.focus();
+		const shows = await keyboardShows();
+		// As a phone shows the field its keyboard is for.
+		field.scrollIntoView({ block: 'nearest' });
+		expect(shows(field)).toBe(true);
+		await userEvent.keyboard('lisbon');
+		const box = () =>
+			[...document.querySelectorAll('.au-table-box')].find((b) =>
+				b.textContent.includes('Lisbon')
+			)!;
+		// The table has scrolled to the match.
+		await expect.poll(() => box().scrollTop).toBeGreaterThan(0);
+		await new Promise((r) => setTimeout(r, 500));
+		expect(shows(field)).toBe(true);
 	});
 });

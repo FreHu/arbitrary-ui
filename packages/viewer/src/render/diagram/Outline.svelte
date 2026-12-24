@@ -7,6 +7,7 @@
 	import { charsAfter, cutText } from '@arbitrary-ui/core/infer/shorten';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { inBackground } from '../in-background';
+	import { bringIntoView } from '../bring-into-view';
 	import { clampIndex } from '../clamp';
 	import {
 		OutlineModel,
@@ -168,7 +169,7 @@
 					`[data-outline="${CSS.escape(target)}"]`
 				);
 				if (!el) return;
-				el.scrollIntoView({ block: 'center' });
+				bringIntoView(el, 'center');
 				el.classList.remove('au-outline-flash');
 				// Restarts the animation when the same line flashes again.
 				void el.offsetWidth;

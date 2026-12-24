@@ -12,6 +12,7 @@
 
 <script lang="ts">
 	import { inBackground, startInBackground } from '../in-background';
+	import { bringIntoView } from '../bring-into-view';
 	import { tooltip } from '../tooltip.svelte.ts';
 	import { changeButton } from '../Changeable.svelte';
 	import { CellEditing } from './cell-editing.svelte';
@@ -1233,7 +1234,7 @@
 			await tick();
 			th = find();
 		}
-		th?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+		if (th) bringIntoView(th, 'nearest');
 		return th ?? undefined;
 	}
 </script>

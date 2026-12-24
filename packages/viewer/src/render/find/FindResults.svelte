@@ -6,6 +6,7 @@
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import type { ValueHit } from '@arbitrary-ui/core/infer/value-search';
 	import { inBackground } from '../in-background';
+	import { bringIntoView } from '../bring-into-view';
 	import { rootOf } from '../shadow';
 	import { optionsAt, settings, type RenderSettings } from '../context';
 	import type { DocumentFind } from './document-find.svelte';
@@ -52,11 +53,10 @@
 		const at = find.at;
 		if (at === undefined) return;
 		inBackground(
-			tick().then(() =>
-				list
-					?.querySelector(`[data-hit="${at}"]`)
-					?.scrollIntoView({ block: 'nearest' })
-			)
+			tick().then(() => {
+				const hit = list?.querySelector(`[data-hit="${at}"]`);
+				if (hit) bringIntoView(hit, 'nearest');
+			})
 		);
 	});
 

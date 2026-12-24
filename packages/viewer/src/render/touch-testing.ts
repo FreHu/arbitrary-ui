@@ -58,3 +58,46 @@ export function pastScreenEdges(): string[] {
 		return [`${el.className} "${name}": ${left.toFixed()}..${right.toFixed()}`];
 	});
 }
+
+/**
+ * Leaves the screen only a small window onto the spec's page, as a phone's keyboard does: the visual
+ * viewport smaller than the page, which `scrollIntoView` moves over it. A pinch zoom does that, to 320
+ * by 180 pixels. Returns a check of whether an element shows in it.
+ */
+export async function keyboardShows(): Promise<(el: Element) => boolean> {
+	const session = cdp() as unknown as {
+		send(method: string, params: object): Promise<unknown>;
+	};
+	const scale = (pageScaleFactor: number) =>
+		session.send('Emulation.setPageScaleFactor', { pageScaleFactor });
+	// The spec runs in a frame the runner shrinks into a corner of its own page, whose visual viewport
+	// this is: laid over that page, as large as fits it.
+	const top = window.top!;
+	const frame = window.frameElement as HTMLElement;
+	const style = frame.getAttribute('style');
+	const shrunk = Math.min(1, top.innerHeight / innerHeight);
+	Object.assign(frame.style, {
+		position: 'fixed',
+		left: '0',
+		top: '0',
+		transform: `scale(${shrunk})`,
+		zIndex: '2147483647'
+	});
+	await scale(4);
+	onTestFinished(async () => {
+		await scale(1);
+		if (style === null) frame.removeAttribute('style');
+		else frame.setAttribute('style', style);
+	});
+	return (el) => {
+		const r = el.getBoundingClientRect();
+		const seen = top.visualViewport!;
+		return (
+			r.top * shrunk >= seen.offsetTop - 1
+			&& r.bottom * shrunk <= seen.offsetTop + seen.height + 1
+			// A keyboard takes height, not width: where it starts is enough.
+			&& r.left * shrunk >= seen.offsetLeft - 1
+			&& r.left * shrunk < seen.offsetLeft + seen.width
+		);
+	};
+}
