@@ -8,6 +8,8 @@ import {
 	workFilesWith,
 	type WorkDoc
 } from './work-files';
+import { readBeside } from './read-beside';
+import { schemaLeftOut } from './schema-note';
 import { install } from '../plugins';
 
 const csv = 'name,card\nAnn,4111111111111111\nBob,5500005555555559\n';
@@ -60,6 +62,24 @@ describe('workFiles', () => {
 			{ name: 'aui.json', data: folder },
 			{ name: 'common.schema.json', data: '{}' }
 		]);
+	});
+
+	it('a schema its folder’s aui file names goes under the data’s name, which is read before that one', async () => {
+		const files = workFiles(
+			doc({
+				schema: '{ "title": "Shared" }',
+				folderAui: [{ path: 'aui.json', text: '{ "schema": "shop.json" }' }]
+			})
+		);
+		const unzipped = new Map(files.map((f) => [f.name, f.data as string]));
+		const read = await readBeside(
+			{ read: (p) => Promise.resolve(unzipped.get(p)) },
+			'orders.csv'
+		);
+		expect(read.schema).toBe('{ "title": "Shared" }');
+		expect(
+			schemaLeftOut({ name: 'orders.csv', text: csv, ...read }, read)
+		).toBeUndefined();
 	});
 
 	it('a folder’s aui file at the top goes beside the data too', () => {

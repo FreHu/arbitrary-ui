@@ -59,7 +59,7 @@ Keep in step with code:
 ## Ground rules
 
 - **Local-first.** Data stays on reader's machine by default.
-  - no backend holds it. opening a file fetches nothing. one exception: in VS Code, the JSON Schema it names, from sites VS Code's own settings trust (it would load it itself).
+  - no backend holds it. opening a file fetches nothing. one exception: in VS Code, the JSON Schema it or an aui file beside it names, from sites VS Code's own settings trust.
   - anything else reaching network happens because reader chose it, knowing what it tells whom.
     - today: images, sounds, CSS that names them (`WebMedia`, off by default); in VS Code, schemas from other sites - load from web once reader agrees, one list of sites for both.
   - new feature needing network follows same pattern: off until asked for, says what leaves.

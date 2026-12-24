@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { auiSchema } from './aui-schema';
+import { validate } from './schema/validate';
 
 /**
  * Lists every property and definition in a JSON Schema without a description, by its path: the
@@ -61,6 +62,18 @@ describe('the options schema', () => {
 		walk(auiSchema(), '');
 		expect(unexplained).toEqual([]);
 	});
+	it('takes a text or a field’s options under "schema", at the top and in an entry', () => {
+		const errorsOf = (schema: unknown) =>
+			validate(
+				{ schema, files: [{ match: 'orders-*.csv', schema }] },
+				auiSchema()
+			).total;
+		expect(errorsOf('orders.schema.json')).toBe(0);
+		expect(errorsOf({ label: 'Schema' })).toBe(0);
+		expect(errorsOf(' ')).toBeGreaterThan(0);
+		expect(errorsOf(3)).toBeGreaterThan(0);
+	});
+
 	it('writes quoted names and JSON in a description as code, in its markdown', () => {
 		const { columns, tones } = auiSchema().additionalProperties
 			.properties as Record<string, { markdownDescription?: string }>;

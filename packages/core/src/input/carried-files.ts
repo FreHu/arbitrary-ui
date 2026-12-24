@@ -23,7 +23,7 @@ import {
 } from './masked-file';
 import { AUI_FILE, companionName, FOLDER_AUI, sidecarNames } from './sidecar';
 import { unusedMaskText, type UnusedMask } from './sidecar-options';
-import { namedSchema } from './named-schema';
+import { SCHEMA_WITHIN, schemasNamed } from './named-schema';
 import { OverReadLimit, Refusal } from './unreadable';
 
 /** Caps a text file looked into for the names it holds; a larger one is carried, not read. */
@@ -179,6 +179,32 @@ function besideOf(path: string): string[] {
 	];
 }
 
+/**
+ * Lists the schemas named for the data file at `path` that starts with `text`, by path from the root, with its
+ * folder's `aui.json` where that names the one it goes by: without it, whoever reads the export finds none.
+ */
+function schemasOf(
+	path: string,
+	text: string,
+	aui: { own?: string; folder?: string } | undefined,
+	listed: ReadonlySet<string>
+): { schemas: string[]; folderAui?: string } {
+	const { first, last } = schemasNamed({
+		name: path,
+		text,
+		auiText: aui?.own,
+		folderAuiText: aui?.folder
+	});
+	const at = (name: string) => joinPath(folderOf(path), name);
+	const own = first.flatMap((s) => (s.path === undefined ? [] : at(s.path)));
+	if (!last || [...own, sidecarNames(path).schema].some((s) => listed.has(s)))
+		return { schemas: own };
+	return {
+		schemas: last.path === undefined ? own : [...own, at(last.path)],
+		folderAui: at(FOLDER_AUI)
+	};
+}
+
 /** Says which files stop an export, each with why it couldn't be read. */
 function notExported(unread: ReadonlyMap<string, unknown>): Refusal {
 	const over = [...unread.values()].find((e) => e instanceof OverReadLimit);
@@ -271,11 +297,18 @@ export async function carriedFiles(
 		for (const beside of side ? [] : [aui, schema, css])
 			if (listed.has(beside)) names.add(beside);
 		const carried = f.result;
+		if (!side) {
+			const start = carried.text
+				? decoder.decode(carried.bytes.subarray(0, 4 * SCHEMA_WITHIN))
+				: '';
+			const named = schemasOf(path, start, own, listed);
+			for (const n of named.schemas) schemas.add(n);
+			for (const n of [...named.schemas, named.folderAui])
+				if (n !== undefined && listed.has(n)) names.add(n);
+		}
 		if (!carried.text || carried.bytes.length > SCANNED_BYTES) return;
 		const text = decoder.decode(carried.bytes);
 		for (const n of filesNamedIn(text, folderOf(path), files)) names.add(n);
-		const named = side ? undefined : namedSchema(text, path)?.path;
-		if (named) schemas.add(joinPath(folderOf(path), named));
 		// A schema's own files are parts of it.
 		if (side === 'schema') for (const n of names) schemas.add(n);
 		const shown = isMarkdownName(path) ? parseMarkdown(text) : undefined;

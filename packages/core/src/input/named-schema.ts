@@ -1,18 +1,59 @@
-// Finds the JSON Schema a data file names itself, and tells one in the opened folder from one on the web.
+// Finds the JSON Schema a data file goes by, named in the file itself or in an aui file beside it, and tells
+// one in the opened folder from one on the web.
 import { createScanner } from 'jsonc-parser';
 import { ScanErrors, Token } from '../infer/formats/json-tokens';
 import { readerKindOf } from '../infer/file-names';
 import { localPath } from '../infer/guards';
 import { webAddress } from '../infer/schema/schema-refs';
+import { baseName } from './file-name';
+import { schemaInAui, type SchemaInAui } from './schema-in-aui';
 
-/** Describes the schema a data file names: at most one of `path` and `url`, neither for one out of reach. */
+/** Describes the schema named for a data file: at most one of `path` and `url`, neither for one out of reach. */
 export interface NamedSchema {
-	/** Holds what the file says, as written there. */
+	/** Holds what the file that names it says, as written there. */
 	written: string;
 	/** Holds its path from the data's folder: beside the data, or below. */
 	path?: string;
 	/** Holds its address on the web. */
 	url?: string;
+	/** Says which aui file names it, where the data itself doesn't. */
+	by?: { kind: 'own' | 'folder'; entry?: number };
+}
+
+/** Holds a data file and the aui files beside it: what can name its schema. */
+export interface NamesSchema {
+	name?: string;
+	/** Holds the data's text, or its start. */
+	text: string;
+	/** Holds the text of its own aui file, and of its folder's `aui.json`. */
+	auiText?: string;
+	folderAuiText?: string;
+}
+
+/**
+ * Lists the schemas named for a data file, by when each counts: `first`, the data's own and then its own aui
+ * file's, before the one beside it by name; `last`, its folder's, after that one.
+ */
+export function schemasNamed({
+	name,
+	text,
+	auiText,
+	folderAuiText
+}: NamesSchema): { first: NamedSchema[]; last?: NamedSchema } {
+	const own = namedSchema(text, name);
+	const inAui = (kind: 'own' | 'folder', aui: string | undefined) => {
+		const found: SchemaInAui | undefined =
+			name === undefined ? undefined : schemaInAui(aui, baseName(name));
+		const schema = found && schemaAt(found.written);
+		if (!schema) return undefined;
+		const { entry } = found;
+		return { ...schema, by: { kind, ...(entry !== undefined && { entry }) } };
+	};
+	const last = inAui('folder', folderAuiText);
+	return {
+		first: [own, inAui('own', auiText)].filter((s) => s !== undefined),
+		...(last && { last })
+	};
 }
 
 /**
@@ -37,7 +78,11 @@ export function namedSchema(
 	const written = (
 		namedInJson(start) ?? (kind === 'yaml' ? namedInYaml(start) : undefined)
 	)?.trim();
-	if (!written) return undefined;
+	return written ? schemaAt(written) : undefined;
+}
+
+/** Tells where the schema named as `written` is; undefined for a draft's address at json-schema.org. */
+function schemaAt(written: string): NamedSchema | undefined {
 	const url = webAddress(written);
 	if (url)
 		return new URL(url).hostname === 'json-schema.org'

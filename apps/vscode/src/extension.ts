@@ -16,6 +16,7 @@ import {
 	isAuiFile,
 	isBinaryFile,
 	dataFilesAmong,
+	isSchemaName,
 	isSchemaOfAnother,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
@@ -603,11 +604,16 @@ async function existing(uris: string[]): Promise<vscode.Uri[]> {
 }
 
 /**
- * Tells whether a file is data and not the schema of another file among `names` (that one describes it), as the web app
- * has it; or an aui file, which says how they compare (see combineFiles).
+ * Tells whether a folder's file is data and not a schema: one that describes another file among `names`, or, beside
+ * other data, any (an aui.json may name it for them); or an aui file, which says how they compare (see combineFiles).
  */
 const isComparedFile = (name: string, names: string[]) =>
-	isAuiFile(name) || (isDataFile(name) && !isSchemaOfAnother(name, names));
+	isAuiFile(name)
+	|| (isDataFile(name)
+		&& !isSchemaOfAnother(name, names)
+		&& !(
+			isSchemaName(name) && names.some((n) => isDataFile(n) && !isSchemaName(n))
+		));
 
 function compare(
 	context: vscode.ExtensionContext,
@@ -1449,7 +1455,10 @@ class Following extends Panel {
 				},
 				fileName(uri),
 				head(text),
-				{ web: (url) => this.webSchemas.read(url) }
+				{
+					web: (url) => this.webSchemas.read(url),
+					folderAui: !!this.sidecars.folderAui.root
+				}
 			),
 			readFolderAuiAt(this.sidecars.folderAui),
 			companionUri && readText(companionUri),

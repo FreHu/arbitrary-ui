@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isNamePattern, matchesName } from './file-pattern';
+import { entryPatterns, matchesName } from './file-pattern';
 
 describe('matchesName', () => {
 	it('matches a whole name, * as any run and ? as one character', () => {
@@ -34,11 +34,18 @@ describe('matchesName', () => {
 	});
 });
 
-describe('isNamePattern', () => {
-	it('refuses an empty pattern and one that names a folder', () => {
-		expect(isNamePattern('statement-*.csv')).toBe(true);
-		expect(isNamePattern(' ')).toBe(false);
-		expect(isNamePattern('2026/statement-*.csv')).toBe(false);
-		expect(isNamePattern('**\\*.csv')).toBe(false);
+describe('entryPatterns', () => {
+	it('reads a pattern or a list, and refuses an empty one and one that names a folder', () => {
+		expect(entryPatterns('statement-*.csv')).toEqual(['statement-*.csv']);
+		expect(entryPatterns(['a.json', 'b.json'])).toEqual(['a.json', 'b.json']);
+		for (const no of [
+			' ',
+			'2026/statement-*.csv',
+			'**\\*.csv',
+			[],
+			['a', ''],
+			3
+		])
+			expect(entryPatterns(no), String(no)).toBeUndefined();
 	});
 });

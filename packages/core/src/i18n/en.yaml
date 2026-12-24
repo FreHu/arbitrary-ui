@@ -1525,6 +1525,12 @@ aui:
   errorEntryMatch: '"{entry}".match: name the files it applies to, such as "statement-*.csv", or a list of such names. A name has no folder in it.'
   # An entry of the "files" list that holds a "files" list of its own. {entry} as above.
   errorEntryNested: '"{entry}": an entry can''t hold a "files" list of its own, so that one was left out.'
+  # The "schema" key holds neither a text nor an object. {pattern} names it by its place, e.g. schema or
+  # files[0] schema. "schema" stays untranslated.
+  errorSchema: '"{pattern}": name a JSON Schema by its path from this folder, such as "orders.schema.json", or by its web address. For a field called schema, write an object of options.'
+  # The "schema" key is in an aui file that belongs to no one data file, so nothing is checked by it: a
+  # comparison's, or options given to a command. {pattern} as above.
+  errorSchemaHere: '"{pattern}": a schema is named in a data file''s own aui file or in a folder''s aui.json. Here it does nothing.'
   # The whole file must be a JSON object whose keys are field names or paths.
   errorNotObject: 'An aui file is an object keyed by field name or path.'
   # An option that applies to the whole document, set on a field. {pattern} is the field name or path
@@ -1890,8 +1896,8 @@ schemaUnchecked:
   # The check couldn't run where the viewer is shown (no worker allowed there, or it stopped).
   lost: "Not checked against the schema: the check couldn't run here. Values that break it aren't marked."
 
-# Above the document, in an exported page and on the command line: the data names a JSON Schema (the
-# rules it should follow) that isn't used here, so mistakes in the data go unseen.
+# Above the document, in an exported page and on the command line: the data, or an aui file beside it,
+# names a JSON Schema (the rules it should follow) that isn't used here, so mistakes in the data go unseen.
 schemaNote:
   # {schema} is a web address, shown as a link.
   web: "Not checked: the schema is at {schema}, which isn't loaded here."
@@ -1925,8 +1931,8 @@ schemaNote:
   saveBeside: 'Save it beside the data as {file}.'
   # The schema is a file that isn't there, or that the app can't open from here. {schema} is its path.
   unread: "Not checked: couldn't read the schema {schema}."
-  # {file} is the schema in the data's folder, which is used although the data names another, {schema}.
-  instead: 'Checked against {file}, not the schema the data names: {schema}.'
+  # {file} is the schema in use, although the data or an aui file beside it names another, {schema}.
+  instead: 'Checked against {file}, not the schema named for this data: {schema}.'
   # The schema in use points to other files for some of its rules. {files} lists them: names or web addresses.
   partly: "Partly checked: the schema also uses {files}, which couldn't be read here."
   # The same where the app can load them: a button follows, or why they weren't loaded.

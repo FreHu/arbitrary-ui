@@ -22,5 +22,15 @@ export function matchesName(
 }
 
 /** Tells whether a pattern can name files at all: not empty, and no folder in it. */
-export const isNamePattern = (pattern: string) =>
+const isNamePattern = (pattern: string) =>
 	pattern.trim() !== '' && !/[/\\]/.test(pattern);
+
+/** Reads what an aui file's entry says it matches, a pattern or a list of them; undefined where that names no files. */
+export function entryPatterns(match: unknown): string[] | undefined {
+	const patterns: unknown = typeof match === 'string' ? [match] : match;
+	return Array.isArray(patterns)
+		&& patterns.length
+		&& patterns.every((p) => typeof p === 'string' && isNamePattern(p))
+		? (patterns as string[])
+		: undefined;
+}

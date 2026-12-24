@@ -6,8 +6,14 @@ No schema yet? **Make from the data**, in the web app's **Schema** tab, writes o
 
 ## Where the schema comes from
 
-- **`orders.schema.json` beside `orders.json`**, opened with it or in the same folder.
-- **The path the data itself names**, in the opened folder. It wins over the one beside the data.
+The first of these that is there applies:
+
+1. **The path the data itself names**, in the opened folder.
+2. **The path its own aui file names**: `{ "schema": "shop.schema.json" }` in `orders.aui.json`. A CSV file can't name a schema itself.
+3. **`orders.schema.json` beside `orders.json`**, opened with it or in the same folder.
+4. **The path the folder's `aui.json` names**, for [one schema for many files](#one-schema-for-many-files).
+
+Data names its schema like this:
 
 ```json
 { "$schema": "schemas/orders.json", "orders": [] }
@@ -20,6 +26,23 @@ orders: []
 
 In YAML, a `$schema` field at the top works too.
 
+### One schema for many files
+
+An export that comes under a new name every month needs no schema of its own each time. Name one in the folder's `aui.json`, for every file `match` fits:
+
+```json
+{ "files": [{ "match": "orders-*.csv", "schema": "orders.schema.json" }] }
+```
+
+- **`schema`** is a path from this folder, or a [web address](#a-schema-on-the-web). It can't lead out of the folder.
+- **`match`** works as for [options](aui-file.md#options-for-some-files-only). With several entries, the last that matches applies.
+- **Without `files`**, `"schema"` at the top of `aui.json` applies to every data file in the folder.
+- **A change in the Schema tab** goes into a schema for the open file alone, `orders-06.schema.json`. That one then applies to it, and the shared schema stays as it was.
+
+To make such a schema from several files, see [schema-inference.md](schema-inference.md#several-files-of-one-kind). The **One schema for every month** example shows one at work.
+
+Files compared are checked against no schema.
+
 A JSON Web Token comes with a schema of its own, which names the standard claims. Yours replaces it.
 
 A `$ref` may point into another file (`"defs/money.json#/$defs/amount"`) when the folder is open.
@@ -28,7 +51,7 @@ A `$ref` may point into another file (`"defs/money.json#/$defs/amount"`) when th
 
 Only the VS Code extension loads one ([its README](../apps/vscode/README.md#json-schemas-from-the-web)). Elsewhere, a note above the data links to it. To check the data, save the schema beside it as `orders.schema.json`.
 
-The note also shows for a schema file that can't be read, and for a `$ref` that leads outside the folder or to the web. An exported page says the same.
+An address in an aui file follows the same rule. The note also shows for a schema file that can't be read, and for a `$ref` that leads outside the folder or to the web. An exported page says the same.
 
 ## What a schema sets
 

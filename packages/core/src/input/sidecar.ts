@@ -127,6 +127,9 @@ export function comparisonAuiName(
 	return names.find((n) => isOption(n) && canBeComparisonAui(n, data));
 }
 
+/** Tells whether a file is a JSON Schema by its name: `orders.schema.json`. */
+export const isSchemaName = (name: string) => /\.schema\.json$/i.test(name);
+
 /**
  * Tells whether `name` is the schema of another file among `names` (`orders.schema.json` beside
  * `orders.json`): opened together, it describes that one instead of being data itself.

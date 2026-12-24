@@ -58,7 +58,7 @@ export interface AuiLayers {
 	/** Holds what the own aui files of the files opened together say, each under its file's key (Combined.parts). */
 	parts?: AuiFile;
 	/** Holds the data's own aui file's text, or the file already read (the web app keeps the last that parsed). */
-	aui?: string | Pick<ReadAui, 'file' | 'entries'>;
+	aui?: string | Pick<ReadAui, 'file' | 'entries' | 'schemas'>;
 }
 
 /**
@@ -234,6 +234,12 @@ export const unusedEntryNotes = (
 			: []
 	);
 
+/** Says of each place options name a JSON Schema at (ReadAui.schemas) that it does nothing there. */
+export const unusedSchemaNotes = (
+	schemas: readonly string[] | undefined
+): string[] =>
+	(schemas ?? []).map((pattern) => t('aui.errorSchemaHere', { pattern }));
+
 /** Records, layer by layer, the source of each option a layer sets over those below it. */
 function recordSources(sources: AuiSources, layers: readonly Layer[]) {
 	for (const { file, source } of layers)
@@ -271,13 +277,22 @@ export function mergedAui(
 	});
 	const folderFile = agreed(folders, problems, sources);
 	let own: Layer[] = [];
+	/** Says that a comparison's own aui file names a schema: files compared are checked against none. */
+	const sayUnusedSchema = ({ schemas }: Pick<ReadAui, 'schemas'>) => {
+		if (layers.compared)
+			for (const error of unusedSchemaNotes(schemas))
+				problems.push({ name: ownName, error });
+	};
 	const ownSource: OptionSource = { kind: 'own', file: ownName };
 	if (typeof layers.aui === 'string') {
 		const read = readAui(layers.aui);
 		problems.push(...auiProblems(ownName, read));
+		sayUnusedSchema(read);
 		own = layersOf(read, ownSource, names, undefined);
-	} else if (layers.aui)
+	} else if (layers.aui) {
+		sayUnusedSchema(layers.aui);
 		own = layersOf(layers.aui, ownSource, names, undefined);
+	}
 	const parts: Layer[] = layers.parts
 		? [{ file: layers.parts, source: { kind: 'parts' } }]
 		: [];

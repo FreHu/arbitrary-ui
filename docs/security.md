@@ -8,7 +8,7 @@ This doc says what Arbitrary UI can read, and what leaves your machine, before y
 ## In short
 
 - **Your data never leaves your machine.** There is no backend, no account, no analytics and no telemetry.
-- **Opening a file fetches nothing from the web, with one exception in VS Code.** There, the JSON Schema a file names loads from the sites VS Code's own settings trust ([details](#schemas-from-the-web)). Everything else on the web loads only after you agree: images, sounds, videos, and schemas from other sites.
+- **Opening a file fetches nothing from the web, with one exception in VS Code.** There, the JSON Schema that a file, or an aui file beside it, names loads from the sites VS Code's own settings trust ([details](#schemas-from-the-web)). Everything else on the web loads only after you agree: images, sounds, videos, and schemas from other sites.
 - **Each part asks for as little access as it can:**
   - **Web app:** the files and folders you pick.
   - **VS Code:** the file you preview, and the files its folder or workspace holds for it.
@@ -183,12 +183,12 @@ The preview has a CSP of its own ([`csp.ts`](../apps/vscode/src/csp.ts)): `defau
 
 A file can name its JSON Schema by a web address. The preview then does one of these:
 
-- **It loads the schema without asking**, where VS Code's own JSON editor would: `json.schemaDownload.enable` is on, and the address is on this machine or matches `json.schemaDownload.trustedDomains`. VS Code comes with a few sites in that list, such as schemastore.org. The extension only reads these settings ([`trusted-domains.ts`](../apps/vscode/src/trusted-domains.ts), `trusted-domains.spec.ts`).
+- **It loads the schema without asking**, where VS Code's own JSON editor would load one: `json.schemaDownload.enable` is on, and the address is on this machine or matches `json.schemaDownload.trustedDomains`. VS Code comes with a few sites in that list, such as schemastore.org. The extension only reads these settings ([`trusted-domains.ts`](../apps/vscode/src/trusted-domains.ts), `trusted-domains.spec.ts`).
 - **It asks**, for any other site, and only once you click **Load schema**. The question shows the whole address. **Always** adds the site to `arbitraryUi.webMediaSites`, the list that images and sounds use too.
 
 To stop all of it, turn off `json.schemaDownload.enable`. To make one site ask, set it to `false` in `json.schemaDownload.trustedDomains`.
 
-**What the site learns:** the address written in the file, your IP address and the time. No cookies, no name of your file and nothing else from it are sent ([`fetch-schema.ts`](../packages/node/src/fetch-schema.ts), `fetch-schema.spec.ts`).
+**What the site learns:** the address of the schema as written in the file or the aui file, your IP address and the time. No cookies, no name of your file and nothing else from it are sent ([`fetch-schema.ts`](../packages/node/src/fetch-schema.ts), `fetch-schema.spec.ts`).
 
 - **A redirect is checked by the same rule** as the first address, and stops at a site you haven't allowed.
 - **The files a schema refers to follow the same rule.** A schema from the web can't read files on your machine.

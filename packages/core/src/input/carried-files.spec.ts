@@ -113,6 +113,39 @@ describe('carriedFiles', () => {
 		expect(carried.get('timings.csv')?.text).toBe(true);
 	});
 
+	it('carries the schema a folder’s aui.json names for a file, with that aui.json', async () => {
+		const carriedOf = async (more: Record<string, string> = {}) => {
+			const files: Record<string, string> = {
+				'may.csv': 'id\n1',
+				'aui.json':
+					'{ "files": [{ "match": "may.csv", "schema": "s/o.json" }] }',
+				's/o.json': '{ "$ref": "money.json" }',
+				's/money.json': '{}',
+				...more
+			};
+			const { files: carried } = await carriedFiles(
+				['[M](may.csv "embed")'],
+				Object.keys(files),
+				(p) =>
+					Promise.resolve(
+						files[p] === undefined ? undefined : enc.encode(files[p])
+					),
+				doc()
+			);
+			return [...carried.keys()].sort();
+		};
+		expect(await carriedOf()).toEqual([
+			'aui.json',
+			'may.csv',
+			's/money.json',
+			's/o.json'
+		]);
+		expect(await carriedOf({ 'may.schema.json': '{}' })).toEqual([
+			'may.csv',
+			'may.schema.json'
+		]);
+	});
+
 	describe('a file that is there and can’t be read', () => {
 		/** Carries what `text` names, where reading each of `unread` fails as `why` says. */
 		const carry = (

@@ -6,7 +6,8 @@ import { jsonErrorAt } from './aui-edit';
 import { t, uiLanguage } from '../i18n/language.svelte';
 import { fallbackChain, SOURCE } from '../i18n/index';
 import { Refusal, type Option } from './aui-option';
-import { isNamePattern, matchesName } from '../input/file-pattern';
+import { SCHEMA_KEY, schemaIn } from '../input/schema-in-aui';
+import { entryPatterns, matchesName } from '../input/file-pattern';
 import {
 	BASIS_POINT_UNITS,
 	BITRATE_UNITS,
@@ -557,6 +558,8 @@ export function cellReading(auiOptions: AuiOptions): {
 export interface ParsedAui {
 	auiOptions: AuiOptions;
 	errors: string[];
+	/** Lists where it names a JSON Schema (ReadAui.schemas). */
+	schemas?: string[];
 	/** The text isn't JSON at all, so callers can keep the last good options while it's being typed. */
 	invalid?: boolean;
 }
@@ -660,6 +663,8 @@ export interface ReadAui {
 	file: AuiFile;
 	/** Holds its `files` entries, each for the data files its patterns match, in the order written. */
 	entries?: AuiEntry[];
+	/** Lists where it names a JSON Schema (schemaInAui): `schema`, `files[0] schema`. */
+	schemas?: string[];
 	errors: string[];
 	/** The text isn't JSON at all, so callers can keep the last good options while it's being typed. */
 	invalid?: boolean;
@@ -673,16 +678,28 @@ export const FILES_KEY = 'files';
 /**
  * Reads an aui file's text as written, its wording in every language. A `files` key holding a list is
  * its entries, each an aui file of its own for the data files its `match` names; holding an object, it
- * is a field named `files`, as any other key.
+ * is a field named `files`, as any other key. So is a `schema` key: a text names a JSON Schema for the data
+ * (schemaInAui), an object is a field named `schema`.
  */
 export function readAui(text: string): ReadAui {
 	const read = objectIn(text);
 	if (!('object' in read)) return { file: {}, ...read };
 	const { [FILES_KEY]: listed, ...raw } = read.object;
 	const errors: string[] = [];
+	const schemas: string[] = [];
+	const fieldsOf = (options: Record<string, unknown>, at = '') => {
+		const { [SCHEMA_KEY]: named, ...fields } = options;
+		const pattern = at + SCHEMA_KEY;
+		if (named === undefined || isPlainObject(named))
+			return readPatterns(options, errors, at);
+		if (schemaIn(options)) schemas.push(pattern);
+		else errors.push(t('aui.errorSchema', { pattern }));
+		return readPatterns(fields, errors, at);
+	};
+	const found = () => (schemas.length ? { schemas } : {});
 	if (!Array.isArray(listed)) {
 		if (listed !== undefined) raw[FILES_KEY] = listed;
-		return { file: readPatterns(raw, errors), errors };
+		return { file: fieldsOf(raw), ...found(), errors };
 	}
 	const entries = listed.flatMap((e: unknown, index): AuiEntry[] => {
 		const at = `${FILES_KEY}[${index}]`;
@@ -693,24 +710,20 @@ export function readAui(text: string): ReadAui {
 		const { match, [FILES_KEY]: nested, ...options } = e;
 		if (nested !== undefined)
 			errors.push(t('aui.errorEntryNested', { entry: at }));
-		const patterns = typeof match === 'string' ? [match] : match;
-		if (
-			!Array.isArray(patterns)
-			|| !patterns.length
-			|| !patterns.every((p) => typeof p === 'string' && isNamePattern(p))
-		) {
+		const patterns = entryPatterns(match);
+		if (!patterns) {
 			errors.push(t('aui.errorEntryMatch', { entry: at }));
 			return [];
 		}
 		return [
 			{
 				at: index,
-				match: patterns as string[],
-				file: readPatterns(options, errors, `${at} `)
+				match: patterns,
+				file: fieldsOf(options, `${at} `)
 			}
 		];
 	});
-	return { file: readPatterns(raw, errors), entries, errors };
+	return { file: fieldsOf(raw), entries, ...found(), errors };
 }
 
 /**

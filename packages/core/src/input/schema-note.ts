@@ -7,7 +7,11 @@ import type { AuiOptions, Path } from '../infer/aui';
 import { formatDate } from '../infer/values/dates';
 import { namedLeftOut } from '../infer/left-out';
 import { refsLeftOut, webAddress } from '../infer/schema/schema-refs';
-import { namedSchema, type NamedSchema } from './named-schema';
+import {
+	schemasNamed,
+	type NamedSchema,
+	type NamesSchema
+} from './named-schema';
 import { sidecarNames } from './sidecar';
 
 /** Says why a schema, or a part of one, didn't load from the web. */
@@ -40,9 +44,9 @@ export type SchemaLoad =
 
 /** Describes what isn't applied of the schema a file goes by. */
 export interface SchemaLeftOut {
-	/** Holds the schema the file names, where it isn't the one in use. */
+	/** Holds the schema named for the file, where it isn't the one in use. */
 	named?: NamedSchema;
-	/** Names the schema beside the data, in use in its place. */
+	/** Names the schema in use in its place. */
 	instead?: string;
 	/** Lists the files the schema in use refers to that weren't read: paths from its folder, and addresses. */
 	refs?: string[];
@@ -61,21 +65,23 @@ export interface SchemaRead {
 }
 
 /**
- * Tells what isn't applied of the schema that the file `name`, holding `text`, goes by; undefined where all of
- * it is, and for a file without one. `alone`: the host reads nothing beside the file, so a schema saved
+ * Tells what isn't applied of the schema that the file `of.name` goes by (schemasNamed); undefined where all
+ * of it is, and for a file without one. `alone`: the host reads nothing beside the file, so a schema saved
  * there wouldn't be found. `loads`: what a host that loads schemas made of each address.
  */
 export function schemaLeftOut(
-	{ name, text }: { name?: string; text: string },
+	of: NamesSchema,
 	{ schema, schemaPath, schemaFiles = {} }: SchemaRead,
 	{
 		alone = false,
 		loads = {}
 	}: { alone?: boolean; loads?: Record<string, SchemaLoad> } = {}
 ): SchemaLeftOut | undefined {
-	const beside = name && sidecarNames(name).schema;
+	const beside = of.name && sidecarNames(of.name).schema;
 	const used = schema?.trim() ? (schemaPath ?? beside ?? '') : undefined;
-	const named = namedSchema(text, name);
+	const { first, last } = schemasNamed(of);
+	// A folder's counts only where no other is named or there: one beside the data goes before it.
+	const named = first[0] ?? (used && used === beside ? undefined : last);
 	const loading = (url: string | undefined) =>
 		url !== undefined && loads[url]?.why === 'loading';
 	const applied =
@@ -125,6 +131,8 @@ export function leftOutUnderMasks(
 	const { written } = left.named;
 	const shown = masked({ $schema: written }, auiOptions, path);
 	if (typeof shown !== 'object') return undefined;
+	// Named in an aui file, no field of the data holds the address.
+	if (left.named.by) return left;
 	const now = (shown as { $schema: unknown }).$schema;
 	return now === written ? left : { ...left, named: { written: String(now) } };
 }

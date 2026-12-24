@@ -20,7 +20,8 @@ import {
 	auiFilesUsed,
 	documentOptions,
 	ownMasks,
-	type UnusedMask
+	type UnusedMask,
+	unusedSchemaNotes
 } from '@arbitrary-ui/core/input/sidecar-options';
 import { inFile, type ShowInSourceDetail } from './show-in-source';
 import type { BrandWarning } from '@arbitrary-ui/viewer/brand-license';
@@ -272,7 +273,8 @@ export class ArbitraryUiElement extends HTMLElement {
 		const read = readAui(
 			typeof options === 'string' ? options : JSON.stringify(options)
 		);
-		for (const e of read.errors) console.warn(`<${TAG}> options: ${e}`);
+		for (const e of [...read.errors, ...unusedSchemaNotes(read.schemas)])
+			console.warn(`<${TAG}> options: ${e}`);
 		this.#auiFile = read.file;
 		this.#changed();
 	}

@@ -10,6 +10,7 @@ import {
 	ARTIFACT_BYTES,
 	exportFile,
 	pageSizeWarning,
+	readDocument,
 	type ExportOptions
 } from './export-file';
 import { addFieldsFile } from './add-fields-file';
@@ -291,6 +292,29 @@ describe('exportFile', () => {
 		expect(given.fileWarnings).toEqual([]);
 		const alone = await exportFile(path, o({ sidecars: false }));
 		expect(alone.fileWarnings).toEqual([]);
+	});
+
+	it('checks a CSV against the schema its folder’s aui.json names, and says so where it is not there', async () => {
+		const files = {
+			'orders-06.csv': 'id,status\n1,paid\n2,lost\n',
+			'aui.json':
+				'{ "files": [{ "match": "orders-*.csv", "schema": "orders.schema.json" }] }'
+		};
+		const path = folder.write(files);
+		const without = await readDocument(path, o());
+		expect(without.fileWarnings).toEqual([
+			"orders-06.csv: Not checked: couldn't read the schema orders.schema.json."
+		]);
+		folder.write({
+			'orders.schema.json':
+				'{ "items": { "properties": { "status": { "enum": ["paid"] } } } }'
+		});
+		const { doc, warnings } = await exportFile(path, o());
+		expect(warnings.join()).toContain('$[1].status');
+		expect(doc.schemaBreaks).toBe(1);
+		expect(doc.schema).toContain('enum');
+		const alone = await exportFile(path, o({ sidecars: false }));
+		expect(alone.doc.schema).toBeUndefined();
 	});
 
 	it('says where the data breaks its schema, and carries the schema for the page to flag it', async () => {

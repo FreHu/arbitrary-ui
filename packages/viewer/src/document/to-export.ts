@@ -20,7 +20,12 @@ import type { DocumentRead } from './read';
 export const schemaLeftOf = (doc: ViewerDoc): SchemaLeftOut | undefined =>
 	doc.schemaFrom
 	&& schemaLeftOut(
-		{ name: doc.name, text: doc.text },
+		{
+			name: doc.name,
+			text: doc.text,
+			auiText: doc.files?.auiText,
+			folderAuiText: doc.files?.folderAui?.[0]?.text
+		},
 		{ ...doc, schemaPath: doc.schemaFrom.path },
 		doc.schemaFrom
 	);

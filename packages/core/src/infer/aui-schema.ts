@@ -842,6 +842,20 @@ const keyOptions = (root: boolean) => ({
 	properties: optionSchemas(root)
 });
 
+/** Builds the schema of the `schema` key: a text names a JSON Schema, an object is a field's options. */
+const schemaKey = (forWhat: string) => ({
+	description: `Names the JSON Schema for ${forWhat}; or, holding an object, the options of a field named schema.`,
+	oneOf: [
+		{
+			type: 'string',
+			minLength: 1,
+			pattern: '\\S',
+			description: `Names the JSON Schema for ${forWhat}, by its path from this folder, such as "orders.schema.json", or by its web address. Values that break it are marked. A schema the data names itself wins over it. In a folder's aui.json, so does one beside the data file under its name.`
+		},
+		keyOptions(false)
+	]
+});
+
 /** Builds the schema of one `files` entry: the keys an aui file takes, and the files it is for. */
 const fileEntry = () => ({
 	type: 'object',
@@ -861,6 +875,7 @@ const fileEntry = () => ({
 				}
 			]
 		},
+		schema: schemaKey('the data files "match" names'),
 		$: keyOptions(true)
 	},
 	additionalProperties: keyOptions(false)
@@ -880,12 +895,14 @@ export const auiSchema = () =>
 				'A field name, such as "amount", matches that field at any depth.',
 				'A path from the root matches the places it names. For example: "$.orders[].amount", "orders.*.amount", "orders[2].amount" for the third item only, or "$.labels[\'app.kubernetes.io/name\']" for a key with dots.',
 				'"$" alone is the root, the whole document.',
-				'"files" holding a list gives options to some data files only, each entry to the files its "match" names. Holding an object, it is a field named files.'
+				'"files" holding a list gives options to some data files only, each entry to the files its "match" names. Holding an object, it is a field named files.',
+				'"schema" holding a text names the data\'s JSON Schema. Holding an object, it is a field named schema.'
 			],
 			'Options you set on the table go on the list\'s own key. That is "$" when the document is the list, or "orders" or "$.orders" for { "orders": [...] }. Options you set on a column go on the field name, such as "amount", or on a path through every item, such as "$.orders[].amount". A path with an index is ignored inside a table. When several keys match, their options merge. Field names come first, then paths, with the most specific last.'
 		),
 		properties: {
 			$: keyOptions(true),
+			schema: schemaKey('the data'),
 			files: {
 				description:
 					'A list of entries, each with options for some data files only; or, holding an object, the options of a field named files.',

@@ -2928,6 +2928,29 @@ describe('a folder', { timeout: 60_000 }, () => {
 		expect(document.querySelector('.au-schema-unchecked')).toBeNull();
 	});
 
+	it('checks a CSV against the schema its folder’s aui.json names, and follows that file', async () => {
+		const naming = (schema: string) =>
+			JSON.stringify({ files: [{ match: 'cities-*.csv', schema }] });
+		await rememberFolder({
+			'cities-06.csv': 'city,people\nBrno,400\nOslo,-7\n',
+			'aui.json': naming('towns.schema.json'),
+			'towns.schema.json': '{"items":{"properties":{"people":{"minimum":0}}}}'
+		});
+		await openApp({ folder: 'page-spec', file: 'cities-06.csv' });
+		const flagged = () => document.querySelector('.au-invalid')?.textContent;
+		await expect.poll(flagged).toContain('7');
+		expect(document.querySelector('.au-schema-left')).toBeNull();
+
+		const root = await navigator.storage.getDirectory();
+		const dir = await root.getDirectoryHandle('page-spec');
+		await writeFiles(dir, { 'aui.json': naming('gone.json') });
+		dispatchEvent(new Event('focus'));
+		await expect
+			.poll(() => document.querySelector('.au-schema-left')?.textContent)
+			.toContain(t('schemaNote.unread', { schema: 'gone.json' }));
+		expect(flagged()).toBeUndefined();
+	});
+
 	/** Lists the page storage keys that hold anything of cities.json: its text, options or CSS. */
 	const keptOfFile = () =>
 		Object.keys(localStorage).filter((k) =>

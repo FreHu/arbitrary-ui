@@ -60,8 +60,8 @@ export type ReadBytes = (path: string) => Promise<Uint8Array | undefined>;
 
 /**
  * Reads the options that apply to the file at `path` opened alone, its own aui file's over its folder's
- * `aui.json`, their words in `language`. `unknown` where one of them isn't JSON; `own` holds its own one's text,
- * and `ownMasks` the keys it masks.
+ * `aui.json`, their words in `language`. `unknown` where one of them isn't JSON; `own` and `folder` hold their
+ * texts, and `ownMasks` the keys its own one masks.
  */
 export async function optionsBeside(
 	path: string,
@@ -71,6 +71,7 @@ export async function optionsBeside(
 	auiOptions: AuiOptions;
 	unknown: boolean;
 	own?: string;
+	folder?: string;
 	ownMasks: string[];
 }> {
 	const at = (name: string) => joinPath(folderOf(path), name);
@@ -93,6 +94,7 @@ export async function optionsBeside(
 	return {
 		auiOptions: inLanguage(file, language),
 		...(own !== undefined && { own }),
+		...(folder !== undefined && { folder }),
 		ownMasks: ownMasks(sources),
 		unknown: [own, folder].some((text) => text && readAui(text).invalid)
 	};

@@ -4,6 +4,7 @@
 import { isAbsolute, relative } from 'node:path';
 import { readAui } from '@arbitrary-ui/core/infer/aui';
 import type { OptionSource } from '@arbitrary-ui/core/input/sidecar-options';
+import { SCHEMA_KEY } from '@arbitrary-ui/core/input/schema-in-aui';
 import type { DataInput } from './data-input';
 import { readDocument, type ReadOptions } from './export-file';
 
@@ -37,16 +38,25 @@ export async function optionsOf(
 ): Promise<{ options: OptionLine[]; warnings: string[] }> {
 	const read = await readDocument(input, o);
 	const flag = o.auiText === undefined ? {} : readAui(o.auiText).file;
-	const options = Object.entries(read.auiOptions).flatMap(([key, set]) =>
-		Object.entries(set).map(([option, value]) => ({
-			key,
-			option,
-			value,
-			from:
-				flag[key] && Object.hasOwn(flag[key], option)
-					? '--options'
-					: sourceName(read.sources[key]?.[option])
-		}))
+	const options: OptionLine[] = Object.entries(read.auiOptions).flatMap(
+		([key, set]) =>
+			Object.entries(set).map(([option, value]) => ({
+				key,
+				option,
+				value,
+				from:
+					flag[key] && Object.hasOwn(flag[key], option)
+						? '--options'
+						: sourceName(read.sources[key]?.[option])
+			}))
 	);
+	const { schemaNamed } = read;
+	if (schemaNamed)
+		options.push({
+			key: SCHEMA_KEY,
+			option: SCHEMA_KEY,
+			value: schemaNamed.path,
+			from: sourceName(schemaNamed.from)
+		});
 	return { options, warnings: read.warnings };
 }

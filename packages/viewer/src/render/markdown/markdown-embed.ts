@@ -137,8 +137,8 @@ export async function loadEmbed(
 	);
 	if (read.error) return { kind: 'failed', reason: read.error };
 	const text = read.value ? '' : read.decoded.text;
-	// What lies beside it, found as opening it alone finds it: its aui file, its schema (the one its
-	// `$schema` names, else `name.schema.json`) and CSS.
+	// What lies beside it, found as opening it alone finds it: its aui file, its schema
+	// (readSchema) and CSS.
 	const found = await readBeside(
 		besideReader(localFile, embed.path),
 		baseName(embed.path),
@@ -191,7 +191,7 @@ export async function loadEmbed(
 	}
 	const stated = { ...parsed.comments, ...beside };
 	const fileRead: FileRead = {
-		schema: schemaLeftOut({ name: embed.path, text }, found),
+		schema: schemaLeftOut({ name: embed.path, text, ...found }, found),
 		decoded: read.decoded,
 		misnamed: read.misnamed,
 		...toldBy(parsed),

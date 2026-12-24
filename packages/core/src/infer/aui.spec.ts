@@ -725,6 +725,33 @@ describe('readAui: files entries', () => {
 		expect(read.entries).toBeUndefined();
 	});
 
+	it('reads "schema" holding a text as a schema, holding an object as a field named schema', () => {
+		const named = readAui(
+			'{ "schema": "a.json", "files": [{ "match": "b.csv", "schema": "b.json" }] }'
+		);
+		expect(named.errors).toEqual([]);
+		expect(named.file).toEqual({});
+		expect(named.entries?.[0].file).toEqual({});
+		expect(named.schemas).toEqual(['files[0] schema', 'schema']);
+		const field = readAui(
+			'{ "schema": { "label": "S" }, "files": [{ "match": "b.csv", "schema": { "hidden": true } }] }'
+		);
+		expect(field.errors).toEqual([]);
+		expect(field.file).toEqual({ schema: { label: 'S' } });
+		expect(field.entries?.[0].file).toEqual({ schema: { hidden: true } });
+		expect(field.schemas).toBeUndefined();
+	});
+
+	it('says what a "schema" that is neither should be', () => {
+		const read = readAui(
+			'{ "schema": 3, "files": [{ "match": "b.csv", "schema": " " }] }'
+		);
+		expect(read.errors.toSorted()).toEqual([
+			t('aui.errorSchema', { pattern: 'files[0] schema' }),
+			t('aui.errorSchema', { pattern: 'schema' })
+		]);
+	});
+
 	it('leaves out an entry without a usable match, and a "files" list nested in one', () => {
 		const read = readAui(
 			JSON.stringify({

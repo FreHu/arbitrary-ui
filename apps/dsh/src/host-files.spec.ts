@@ -130,6 +130,20 @@ describe('the files beside a DSH document', () => {
 		expect(song.versions.companion).toBeTruthy();
 	});
 
+	it('reads the schema the folder aui file names for a file', async () => {
+		const root = tempDir();
+		const api = setupOrders(
+			root,
+			'{ "files": [{ "match": "*.csv", "schema": "s/shop.json" }] }'
+		);
+		write(root, 'docs/s/shop.json', '{"$ref":"money.json"}');
+		write(root, 'docs/s/money.json', '{"title":"Money"}');
+		const read = await readOrders(api);
+		expect(read.schemaPath).toBe('s/shop.json');
+		expect(read.schemaFiles).toEqual({ 'money.json': '{"title":"Money"}' });
+		expect(read.versions.schema).toBeTruthy();
+	});
+
 	it('reads a file outside the workspace against its own folder', async () => {
 		const root = tempDir();
 		const outside = tempDir();

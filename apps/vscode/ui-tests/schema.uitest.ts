@@ -48,6 +48,13 @@ describe('schemas and labels beside the data', () => {
 				'[{ "id": 1, "city": "Brno", "amount": 3 }, { "id": 2, "city": "Ostrava", "amount": 5 }]',
 			'labeled/2026/sales.aui.json':
 				'{ "amount": { "label": { "en": "Amount due" } } }',
+			// folder-schema
+			'exports/aui.json':
+				'{ "files": [{ "match": "orders-*.csv", "schema": "shop.schema.json" }] }',
+			'exports/shop.schema.json':
+				'{ "items": { "properties": { "status": { "enum": ["paid", "shipped"] } } } }',
+			'exports/orders-06.csv':
+				'order,status,total\nO-1,paid,48.5\nO-2,shiped,22.4\nO-3,shipped,88.1\n',
 			// schema-unsaved
 			'parcels.json': '[{ "id": 1 }, { "id": 2 }]',
 			// schema-from-data
@@ -117,6 +124,42 @@ describe('schemas and labels beside the data', () => {
 			await page.keyboard.press('Control+S');
 			await view.locator('thead th', { hasText: 'Place' }).waitFor();
 			assert.deepEqual(await headings(view), ['Order', 'Place', 'Amount due']);
+		}));
+
+	test("a CSV is checked against the schema its folder's aui.json names, both followed as they change", () =>
+		vs.run('folder-schema', async ({ page, step, folder }) => {
+			const at = (name: string) => join(folder, 'exports', name);
+			await step(
+				'open exports/orders-06.csv and its preview: shiped is flagged'
+			);
+			await openFile(page, 'exports/orders-06.csv');
+			await clickOpenPreview(page);
+			const view = preview(page);
+			const flagged = view.locator('td.au-invalid');
+			await flagged.first().waitFor({ timeout: 20_000 });
+			assert.deepEqual(
+				(await flagged.allInnerTexts()).map((s) => s.trim()),
+				['shiped']
+			);
+
+			await step('another program allows it in shop.schema.json');
+			const schema = readFileSync(at('shop.schema.json'), 'utf8');
+			writeFileSync(
+				at('shop.schema.json'),
+				schema.replace('"paid"', '"paid", "shiped"')
+			);
+			await flagged.first().waitFor({ state: 'detached' });
+
+			await step('aui.json names a schema that is not there: a note says so');
+			writeFileSync(
+				at('aui.json'),
+				'{ "files": [{ "match": "orders-*.csv", "schema": "gone.json" }] }'
+			);
+			await previewShows(view, "couldn't read the schema gone.json");
+
+			await step('that file appears, and is used at once');
+			writeFileSync(at('gone.json'), schema);
+			await flagged.first().waitFor();
 		}));
 
 	test('makes the schema of what is typed and not saved, as the preview shows it', () =>

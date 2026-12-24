@@ -7,7 +7,7 @@ You change how a data file shows with files beside it, so the view travels with 
 | `orders.aui.json`    | Labels, formats, columns, totals, charts. Start here.                | [The aui file](aui-file.md)                                          |
 | `orders.css`         | Colors, fonts and spacing                                            | [CSS, color scales and themes](css.md)                               |
 | `orders.schema.json` | Titles and descriptions you already have, and which values are wrong | [JSON Schema](json-schema.md)                                        |
-| `aui.json`           | Options for every data file in the folder                            | [Options for a whole folder](aui-file.md#options-for-a-whole-folder) |
+| `aui.json`           | Options for every data file in the folder, and a schema for them     | [Options for a whole folder](aui-file.md#options-for-a-whole-folder) |
 
 - **Comparing files?** [Comparison rules](comparison-rules.md) say which differences don't count.
 - **A CSV, XML or log read in an unexpected way?** See [reading-formats.md](reading-formats.md).

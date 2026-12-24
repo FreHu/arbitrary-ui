@@ -91,12 +91,12 @@ For `orders.json`, the preview also reads these files from its folder:
 
 - **`orders.aui.json`**: how each field shows, such as its format, label and color. VS Code completes and checks it as you type ([all options](https://github.com/FreHu/arbitrary-ui/blob/main/docs/aui-file.md)).
 - **`aui.json`**: the same for every data file in the folder, but not in its subfolders. It applies only to files in a folder you have open in VS Code.
-- **`orders.schema.json`**: a JSON Schema the values are checked against. **Make JSON Schema from the Data with Arbitrary UI**, in the Command Palette, writes one from what the preview shows, unsaved text included.
+- **`orders.schema.json`**: a JSON Schema the values are checked against. **Make JSON Schema from the Data with Arbitrary UI**, in the Command Palette, writes one from what the preview shows, unsaved text included. The folder's `aui.json` can [name one schema for many files](https://github.com/FreHu/arbitrary-ui/blob/main/docs/json-schema.md#one-schema-for-many-files).
 - **`orders.css`**: your own styles.
 
 ### JSON Schemas from the web
 
-When a file names its schema by a web address (`"$schema": "https://…"`), the preview checks the data against it:
+When a file, or an aui file beside it, names its schema by a web address (`"$schema": "https://…"`), the preview checks the data against it:
 
 - **From a site that VS Code's own settings trust**, it loads by itself. The setting is `json.schemaDownload.trustedDomains`.
 - **From any other site**, a note above the data offers **Load schema**. You can load it once, or always from that site.

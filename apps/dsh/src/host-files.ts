@@ -10,14 +10,10 @@ import {
 } from '@arbitrary-ui/core/input/folder-path';
 import {
 	readFolderAui,
+	readSchema,
 	type FolderAui,
 	type FolderReader
 } from '@arbitrary-ui/core/input/read-beside';
-import { namedSchema } from '@arbitrary-ui/core/input/named-schema';
-import {
-	besideSchema,
-	schemaFiles
-} from '@arbitrary-ui/core/infer/schema/schema-refs';
 import { dirname, isAbsolute, join, normalize, relative } from 'node:path';
 import type { ResolvedFile } from './resolved';
 import { decodeUtf8Text, TEXT_LIMIT } from './text';
@@ -383,23 +379,18 @@ export async function readBesideFor(
 		dataFolder.read(names.aui),
 		dataFolder.read(names.css)
 	]);
-	const named = namedSchema(request.head ?? '', request.path)?.path;
-	let schemaPath: string | undefined;
-	let schema: string | undefined;
-	if (named) {
-		schema = await dataFolder.read(named);
-		if (schema !== undefined) schemaPath = named;
-	}
-	if (schema === undefined) {
-		schema = await dataFolder.read(names.schema);
-		if (schema !== undefined) schemaPath = names.schema;
-	}
-	const refs = await schemaFiles(schema, async (path) => {
-		if (!schemaPath) return undefined;
-		return dataFolder.read(besideSchema(schemaPath, path));
-	});
 	const rootReader = folderReader(root, '', signal, versions);
 	const folderAui = await readFolderAui(rootReader, [root.workspaceRel]);
+	const { schema, schemaPath, schemaFiles } = await readSchema(
+		dataFolder,
+		{
+			name: request.path,
+			text: request.head ?? '',
+			auiText,
+			folderAuiText: folderAui[0]?.text
+		},
+		names.schema
+	);
 	const folderVersions: Record<string, string> = {};
 	for (const file of folderAui) {
 		const version = versions.get(file.path);
@@ -431,7 +422,7 @@ export async function readBesideFor(
 		css,
 		schema,
 		schemaPath,
-		schemaFiles: refs,
+		schemaFiles,
 		folderAui,
 		companion: companionText,
 		versions: {

@@ -11,7 +11,11 @@ import { cellReading, type AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 import { folderOfInput, nameOf, PipedData, type DataInput } from './data-input';
-import { isAuiFile, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
+import {
+	isAuiFile,
+	isSchemaName,
+	sidecarNames
+} from '@arbitrary-ui/core/input/sidecar';
 import {
 	breaksText,
 	maskWarnings,
@@ -111,7 +115,7 @@ function kindOf(value: unknown): string {
 
 /** Tells whether a file goes with data, as a name pattern such as `orders*.json` also picks: an aui file, a schema. */
 const goesWithData = (path: string) =>
-	isAuiFile(basename(path)) || /\.schema\.json$/i.test(path);
+	isAuiFile(basename(path)) || isSchemaName(path);
 
 /**
  * Makes the one schema that describes every data file of `paths`. A field masked in one of them is masked in

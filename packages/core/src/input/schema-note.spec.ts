@@ -39,7 +39,38 @@ describe('what is said of a schema that is not applied', () => {
 
 	it('names the one beside the data, used in its place', () => {
 		expect(note(WEB, { schema: '{}' })).toBe(
-			`Checked against orders.schema.json, not the schema the data names: ${WEB}.`
+			`Checked against orders.schema.json, not the schema named for this data: ${WEB}.`
+		);
+	});
+
+	it('says so of one an aui file names, unless one that goes before it is in use', () => {
+		const of = (schema: string) => ({
+			name: 'orders-06.csv',
+			text: 'id\n1',
+			folderAuiText: JSON.stringify({
+				files: [{ match: 'orders-*.csv', schema }]
+			})
+		});
+		const said = (schema: string, read: SchemaRead = {}) => {
+			const left = schemaLeftOut(of(schema), read);
+			return left && schemaNote(left);
+		};
+		expect(said('gone.json')).toBe(
+			"Not checked: couldn't read the schema gone.json."
+		);
+		expect(said('../orders.json')).toContain('../orders.json');
+		expect(said(WEB)).toContain(`the schema is at ${WEB}`);
+		expect(
+			said('orders.json', { schema: '{}', schemaPath: 'orders.json' })
+		).toBeUndefined();
+		expect(said('gone.json', { schema: '{}' })).toBeUndefined();
+		const own = { ...of('orders.json'), auiText: '{ "schema": "gone.json" }' };
+		expect(
+			schemaNote(
+				schemaLeftOut(own, { schema: '{}', schemaPath: 'orders.json' })!
+			)
+		).toBe(
+			'Checked against orders.json, not the schema named for this data: gone.json.'
 		);
 	});
 

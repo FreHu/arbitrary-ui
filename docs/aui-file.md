@@ -375,6 +375,18 @@ A `files` list in the folder's `aui.json` gives options to the files that `match
 
 - **`match`** is a file name or a list of them. `*` stands for any characters and `?` for one. Letter case doesn't count.
 - **An entry wins over the rest of the file**, and a later entry over an earlier one.
+- **`schema`** names a JSON Schema for the files the entry matches ([json-schema.md](json-schema.md#one-schema-for-many-files)). It also works at the top of an aui file.
+
+### A field called `files` or `schema`
+
+Both are also names a field can have. What the key holds decides:
+
+| Key      | Holds a list or a text  | Holds an object                        |
+| -------- | ----------------------- | -------------------------------------- |
+| `files`  | A list: the entries     | The options of a field called `files`  |
+| `schema` | A text: the JSON Schema | The options of a field called `schema` |
+
+In an entry, `match` always names the files. For a field called `match`, write its path, such as `"$[].match"`.
 
 ### Two files that share a column
 

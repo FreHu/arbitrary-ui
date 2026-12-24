@@ -45,4 +45,31 @@ describe('optionsOf', () => {
 		);
 		expect(lines.some((l) => l.option === 'hidden')).toBe(false);
 	});
+
+	it('names the schema in use, where an aui file names it', async () => {
+		const path = folder.write({
+			'orders-06.csv': 'id\n1\n',
+			'aui.json':
+				'{ "files": [{ "match": "orders-*.csv", "schema": "orders.schema.json" }] }',
+			'orders.schema.json': '{}'
+		});
+		const line = {
+			key: 'schema',
+			option: 'schema',
+			value: 'orders.schema.json',
+			from: `${relative(process.cwd(), join(folder.dir, 'aui.json'))} files[0]`
+		};
+		expect((await optionsOf(path, o())).options).toEqual([line]);
+		folder.write({ 'orders-06.schema.json': '{}' });
+		expect((await optionsOf(path, o())).options).toEqual([]);
+	});
+
+	it('warns that --options can name no schema', async () => {
+		const path = folder.write({ 'a.csv': 'id\n1\n' });
+		const { warnings } = await optionsOf(
+			path,
+			o({ auiText: '{ "schema": "a.json" }' })
+		);
+		expect(warnings.join()).toMatch(/^--options: "schema": /);
+	});
 });

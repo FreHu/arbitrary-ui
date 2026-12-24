@@ -5,7 +5,7 @@ import {
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
 import {
-	namedSchema,
+	schemasNamed,
 	SCHEMA_WITHIN
 } from '@arbitrary-ui/core/input/named-schema';
 import { folderOf } from '@arbitrary-ui/core/input/folder-path';
@@ -317,7 +317,13 @@ export function readBeside(
 /** Lists the files beside `file` that say how it shows, there or not, by path as its own is written. */
 export function besidePaths(file: LoadedDocument): string[] {
 	const names = sidecarNames(file.name);
-	const named = namedSchema(file.text, file.name)?.path;
+	const { first, last } = schemasNamed({
+		name: file.name,
+		text: file.text,
+		auiText: file.sidecars.auiText,
+		folderAuiText: file.sidecars.folderAui[0]?.text
+	});
+	const named = [...first, last].flatMap((s) => s?.path ?? []);
 	const companion = companionName(file.name);
 	const { schemaPath, schemaFiles } = file.sidecars;
 	const dir = folderOf(slashPath(file.path));
@@ -328,7 +334,7 @@ export function besidePaths(file: LoadedDocument): string[] {
 			names.schema,
 			FOLDER_AUI,
 			...(companion !== undefined ? [companion] : []),
-			...(named ? [named] : []),
+			...named,
 			...(schemaPath
 				? Object.keys(schemaFiles).map((p) => besideSchema(schemaPath, p))
 				: [])

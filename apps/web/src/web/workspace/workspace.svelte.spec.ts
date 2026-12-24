@@ -776,6 +776,29 @@ describe('a folder file’s sidecars', () => {
 			'{"type":"array"}'
 		);
 	});
+	it('writes a change to a schema many files share for the open file alone', async () => {
+		const shared = '{"type":"array"}';
+		await file(root, 'may.csv', 'id\n1\n');
+		await file(root, 'shared.json', shared);
+		await file(
+			root,
+			'aui.json',
+			'{"files":[{"match":"*.csv","schema":"shared.json"}]}'
+		);
+		const at = { id: 'f', path: 'may.csv' };
+		expect(await ws.load(at)).toMatchObject({
+			schema: shared,
+			schemaPath: 'shared.json'
+		});
+		expect(await ws.saveSidecar('schema', '{"title":"Mine"}')).toBe('saved');
+		expect(await readText(await root.getFileHandle('shared.json'))).toBe(
+			shared
+		);
+		expect(await ws.load(at)).toMatchObject({
+			schema: '{"title":"Mine"}',
+			schemaPath: 'may.schema.json'
+		});
+	});
 });
 
 type Pickers = Pick<

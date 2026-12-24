@@ -1530,7 +1530,15 @@
 	/** Tells what isn't applied of the schema the data goes by. */
 	const schemaLeft = $derived(
 		schemaLeftOut(
-			{ name: shown.dataName, text: shown.text },
+			{
+				name: shown.dataName,
+				text: shown.text,
+				// Files compared are checked against no schema.
+				...(!shown.auiAround.compared && {
+					auiText: shown.written.aui,
+					folderAuiText: shown.auiAround.folderAui?.[0]?.text
+				})
+			},
 			{
 				schema: shown.written.schema,
 				schemaPath: shown.written.schemaFrom.path,

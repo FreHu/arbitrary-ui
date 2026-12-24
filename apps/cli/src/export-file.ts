@@ -78,7 +78,9 @@ import {
 	documentOptions,
 	unusedEntryNotes,
 	unusedMaskNotes,
-	type AuiSources
+	type AuiSources,
+	unusedSchemaNotes,
+	type OptionSource
 } from '@arbitrary-ui/core/input/sidecar-options';
 import { pageTitle, type PageSource } from '@arbitrary-ui/viewer/export/page';
 import { toldBy, type FileRead } from '@arbitrary-ui/core/input/file-warnings';
@@ -173,7 +175,8 @@ export function overFlagOptions(
 	const agent = parseAui(flag, language);
 	if (agent.invalid)
 		throw new Error(`--options: not JSON. ${agent.errors.join(' ')}`);
-	for (const e of agent.errors) warnings.push(`--options: ${e}`);
+	for (const e of [...agent.errors, ...unusedSchemaNotes(agent.schemas)])
+		warnings.push(`--options: ${e}`);
 	return overOptions(auiOptions, agent.auiOptions);
 }
 
@@ -473,6 +476,8 @@ export interface ReadDocument {
 	auiOptions: AuiOptions;
 	/** Says where each of the aui files' options comes from, before --options (mergedAui). */
 	sources: AuiSources;
+	/** Holds the schema an aui file names, where that is the one in use. */
+	schemaNamed?: { path: string; from: OptionSource };
 	/** Holds a schema's options and a YAML file's comments, beneath `options`. */
 	schemaOptions?: AuiOptions;
 	schema?: { text: string; dir: string };
@@ -549,7 +554,7 @@ export async function readDocument(
 				schema: !o.schema
 			})
 		: { schemaFiles: {} };
-	const { auiText, schemaPath } = beside;
+	const { auiText, folderAuiText, schemaPath } = beside;
 	// As --options: options that aren't JSON stop it, rather than a page or report made without them.
 	if (auiText !== undefined) {
 		const own = readAui(auiText);
@@ -634,8 +639,12 @@ export async function readDocument(
 		...toldBy(parsed),
 		headerStated: auiOptions.$?.header !== undefined,
 		schema: schemaLeftOut(
-			// A schema given, or the data asked for alone: the one it names isn't wanted.
-			{ name, text: o.sidecars && !o.schema && decoded ? text : '' },
+			// A schema given, or the data asked for alone: the one named for it isn't wanted.
+			{
+				name,
+				text: o.sidecars && !o.schema && decoded ? text : '',
+				...(!o.schema && { auiText, folderAuiText })
+			},
 			{
 				schema: o.schema?.text ?? beside.schema,
 				schemaPath: o.schema ? '--schema' : schemaPath,
@@ -655,6 +664,19 @@ export async function readDocument(
 		reading: readingOf(parsed, { header }),
 		auiOptions,
 		sources: fromSidecars.sources,
+		...(beside.schemaBy
+			&& schemaPath !== undefined && {
+				schemaNamed: {
+					path: schemaPath,
+					from: {
+						...beside.schemaBy,
+						file:
+							beside.schemaBy.kind === 'own'
+								? sidecarNames(name).aui
+								: join(dir, FOLDER_AUI)
+					}
+				}
+			}),
 		schemaOptions,
 		schema,
 		schemaRefs,

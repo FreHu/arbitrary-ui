@@ -428,6 +428,8 @@ arbitrary-ui set report.md '$.blocks[2].value[0].ms' 3100
 }
 ```
 
+A JSON Schema that an aui file names is listed too, with the key `schema`.
+
 `files[1]` is the second entry of that file's `files` list. Look here before you edit an option. The data's own aui file wins over the folder's, so an edit in the wrong one changes nothing.
 
 It takes `--options`, `--data-only`, `--lang`, `--stdin-name` and `-o`.

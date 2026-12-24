@@ -5,8 +5,12 @@ import {
 	schemaFiles,
 	schemaFromWeb
 } from '../infer/schema/schema-refs';
-import { namedSchema } from './named-schema';
-import { folderAuiPath, sidecarNames } from './sidecar';
+import {
+	schemasNamed,
+	type NamedSchema,
+	type NamesSchema
+} from './named-schema';
+import { FOLDER_AUI, folderAuiPath, sidecarNames } from './sidecar';
 
 /**
  * Reads a folder by `/`-separated paths from it. A file it doesn't have, or a path it won't
@@ -19,18 +23,71 @@ export interface FolderReader {
 export interface Beside {
 	/** Holds the data's own aui file's text. */
 	auiText?: string;
+	/** Holds the text of the folder's `aui.json`, as read for the schema it names. */
+	folderAuiText?: string;
 	css?: string;
 	schema?: string;
 	/** Holds where the schema was read: its path from the data's folder, or its address. */
 	schemaPath?: string;
+	/** Says which aui file names that schema, where one does. */
+	schemaBy?: NamedSchema['by'];
 	/** Holds the files the schema's `$ref`s reach, by path from its folder or by address. */
 	schemaFiles: Record<string, string>;
 }
 
+/** Reads a schema's text from its address, for a host that loads them; undefined where it can't, or may not. */
+type ReadWeb = (url: string) => Promise<string | undefined>;
+
 /**
- * Reads what lies beside the data file `dataName` in `folder`. The schema is where the data
- * itself says (namedSchema), when that's a file there, else `name.schema.json`; `schema: false` leaves
- * it to the caller.
+ * Reads the schema the data file `names.name` goes by, and the files it refers to. The first there is of: the
+ * one the data names itself, its own aui file's, `beside` (`name.schema.json`), its folder's `aui.json`'s.
+ */
+export async function readSchema(
+	folder: FolderReader,
+	names: NamesSchema,
+	beside: string,
+	web?: ReadWeb
+): Promise<Pick<Beside, 'schema' | 'schemaPath' | 'schemaBy' | 'schemaFiles'>> {
+	const { first, last } = schemasNamed(names);
+	const inOrder: NamedSchema[] = [
+		...first,
+		{ written: beside, path: beside },
+		...(last ? [last] : [])
+	];
+	for (const { path, url, by } of inOrder) {
+		const loaded = url && (await web?.(url));
+		const schema = path
+			? await folder.read(path)
+			: loaded && schemaFromWeb(loaded, url);
+		const at = path ?? url;
+		if (typeof schema !== 'string' || at === undefined) continue;
+		// One on the web that isn't a schema's text is none.
+		if (!path && !schema) continue;
+		return {
+			schema,
+			schemaPath: at,
+			schemaBy: by,
+			schemaFiles: await schemaFiles(
+				schema,
+				(p) => folder.read(besideSchema(at, p)),
+				web
+			)
+		};
+	}
+	return NO_SCHEMA;
+}
+
+/** Says there is none, each part named: a host lays what it reads again over what it read before. */
+const NO_SCHEMA = {
+	schema: undefined,
+	schemaPath: undefined,
+	schemaBy: undefined,
+	schemaFiles: {}
+};
+
+/**
+ * Reads what lies beside the data file `dataName` in `folder`: its aui file, its CSS and its schema
+ * (readSchema). `schema: false` leaves the schema to the caller.
  */
 export async function readBeside(
 	folder: FolderReader,
@@ -39,40 +96,34 @@ export async function readBeside(
 	dataText = '',
 	{
 		schema: withSchema = true,
+		folderAui: withFolderAui = true,
 		web
 	}: {
 		schema?: boolean;
-		/** Reads a schema's text from its address, for a host that loads them; undefined where it can't, or may not. */
-		web?: (url: string) => Promise<string | undefined>;
+		/** Says whether the folder's `aui.json` applies, for the schema it names. */
+		folderAui?: boolean;
+		web?: ReadWeb;
 	} = {}
 ): Promise<Beside> {
 	const names = sidecarNames(dataName);
-	const named = namedSchema(dataText, dataName);
-	const [auiText, css, [schemaPath, schema]] = await Promise.all([
+	const [auiText, css, folderAuiText] = await Promise.all([
 		folder.read(names.aui),
 		folder.read(names.css),
-		(async (): Promise<[string?, string?]> => {
-			if (!withSchema) return [];
-			const own = named?.path && (await folder.read(named.path));
-			if (typeof own === 'string' && named?.path) return [named.path, own];
-			const loaded = named?.url && (await web?.(named.url));
-			const fromWeb = loaded && schemaFromWeb(loaded, named.url!);
-			if (fromWeb) return [named.url, fromWeb];
-			const fallback = await folder.read(names.schema);
-			return fallback === undefined ? [] : [names.schema, fallback];
-		})()
+		withSchema && withFolderAui ? folder.read(FOLDER_AUI) : undefined
 	]);
-	const refs = await schemaFiles(
-		schema,
-		(p) => folder.read(besideSchema(schemaPath!, p)),
-		web
-	);
+	const schema = withSchema
+		? await readSchema(
+				folder,
+				{ name: dataName, text: dataText, auiText, folderAuiText },
+				names.schema,
+				web
+			)
+		: NO_SCHEMA;
 	return {
 		auiText,
 		css,
-		schema,
-		schemaPath,
-		schemaFiles: refs
+		...(folderAuiText !== undefined && { folderAuiText }),
+		...schema
 	};
 }
 
