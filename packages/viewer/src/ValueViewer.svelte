@@ -121,6 +121,11 @@
 			min-height: var(--au-viewer-height, 100vh);
 			padding: 1rem 0.625rem;
 		}
+		/* The whole page over the window keeps the room it had: it has its own padding, and the overlay's
+		   on top would take width and rows off a table. */
+		:global(.au-maximized:has(> .au-root.viewer-root)) {
+			padding: 0;
+		}
 		@media print {
 			:global(.au-root.viewer-root.printed) {
 				min-height: 0;
