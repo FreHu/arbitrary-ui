@@ -375,7 +375,10 @@ export function bareToken(s: string): string {
 /** Reads a token's header: a JSON object that names its algorithm; undefined for any other text. */
 export function tokenHeader(part: string): Record<string, unknown> | undefined {
 	const header = parseJsonString(decodeBase64(part) ?? '');
-	return header && typeof header === 'object' && 'alg' in header
+	return header
+		&& typeof header === 'object'
+		&& 'alg' in header
+		&& typeof header.alg === 'string'
 		? header
 		: undefined;
 }

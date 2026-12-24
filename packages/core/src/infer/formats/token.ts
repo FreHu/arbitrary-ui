@@ -57,7 +57,8 @@ function readPayload(
 	const payload = text === undefined ? undefined : parseJsonString(text);
 	if (payload !== undefined) return { payload };
 	if (whole) return text === undefined ? {} : { payload: text };
-	const repaired = repairCutJson(decodedStart(part) ?? '');
+	// What decodes whole is cut nowhere; else up to the last whole group of base64.
+	const repaired = repairCutJson(text ?? decodedStart(part) ?? '');
 	return repaired
 		? { payload: repaired.value, cut: true, cutIn: repaired.cutAt?.[0] }
 		: { cut: true };

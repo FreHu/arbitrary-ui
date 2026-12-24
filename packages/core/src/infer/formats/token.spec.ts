@@ -3,6 +3,7 @@ import { editsInPlace, editValue } from '../edit';
 import { locate, pathAt } from '../locate';
 import { parseMarkdown } from '../markdown';
 import { madeUpToken } from '../token-testing';
+import { toBase64Url } from '../binary-testing';
 import { parseResponse, readsAsText } from '../wire';
 
 const CLAIMS = { sub: 'ann', exp: 1_700_003_600, nbf: 1_700_000_000 };
@@ -106,6 +107,20 @@ describe('a text that is a token alone', () => {
 				header: VALUE.header
 			});
 		});
+	});
+
+	it('cut right after a whole expiry still tells it', () => {
+		const part = (s: string) => toBase64Url(new TextEncoder().encode(s));
+		// The payload's last group of base64 is not whole: the comma after exp is in it.
+		const cut = `${part('{"alg":"RS256"}')}.${part(`{"sub":"${'a'.repeat(31)}","exp":1700003600,`)}`;
+		expect(parseResponse(cut).token?.expires).toBe(1_700_003_600_000);
+	});
+
+	it('with an alg that is no text is none, not an error', () => {
+		const part = (s: string) => toBase64Url(new TextEncoder().encode(s));
+		const text = `${part('{"alg":{"toString":null}}')}.${part('{"sub":"ann"}')}.c2ln`;
+		expect(parseResponse(text).token).toBeUndefined();
+		expect(parseResponse(text, 'a.txt').value).toBe(text);
 	});
 
 	it('encrypted, reads as its header alone', () => {
