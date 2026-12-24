@@ -246,6 +246,36 @@ describe('schemaFromData', () => {
 		expect(f.region.enum).toEqual(['eu-central', 'us-east']);
 	});
 
+	it('makes no enum of codes, of who did something, or of a separator line', () => {
+		const rows = Array.from({ length: 120 }, (_, i) => ({
+			responseCode: ['200', '400'][i % 2],
+			upd_by: ['batch', 'jnovak', 'pkral'][i % 3],
+			createdBy: ['batch', 'jnovak'][i % 2],
+			exclusive: ['N', 'S', '-------------------------'][i % 3],
+			status: STATUSES[i % 4],
+			currency: ['EUR', 'CZK'][i % 2],
+			country: ['CZ', 'SK', 'AT'][i % 3],
+			op: ['+', '-', ' '][i % 3]
+		}));
+		const f = fieldsOf(schemaFromData(rows).schema);
+		for (const k of ['responseCode', 'upd_by', 'createdBy', 'exclusive'])
+			expect(f[k].enum, k).toBeUndefined();
+		expect(f.status.enum).toEqual(STATUSES);
+		expect(f.currency.enum).toEqual(['EUR', 'CZK']);
+		expect(f.country.enum).toEqual(['CZ', 'SK', 'AT']);
+		expect(f.op.enum).toEqual(['+', '-', ' ']);
+	});
+
+	it('gives an ID that looks like a date no format', () => {
+		const rows = [
+			{ Library_ID: '2017-01-20', day: '2017-01-20' },
+			{ Library_ID: '2017-01-20', day: '2017-01-21' }
+		];
+		const f = fieldsOf(schemaFromData(rows).schema);
+		expect(f.Library_ID.format).toBeUndefined();
+		expect(f.day.format).toBe('date');
+	});
+
 	it('makes no enum past twelve values, nor of identifiers or dates', () => {
 		const rows = Array.from({ length: 500 }, (_, i) => ({
 			category: `c${i % 13}`,

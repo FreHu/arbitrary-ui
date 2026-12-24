@@ -62,13 +62,14 @@ Part of the schema for those orders:
   - `integer` allows whole numbers only. Money, percentages and fields that hold only 0 and 1 get `number`, even when every value here is whole: the next score may be `0.94`. IDs and amounts in cents stay `integer`.
   - A price with no currency beside it can still get `integer`. Change it to `number` if prices have cents.
 - **Text that looks like a number**: in a CSV, ZIP codes, phone numbers and versions stay text ([reading-formats.md](reading-formats.md#csv)).
-- **`format`**: `date-time`, `date`, `email`, `uri` or `duration`. JSON Schema has none for money, percentages or colors.
+- **`format`**: `date-time`, `date`, `email`, `uri` or `duration`. JSON Schema has none for money, percentages or colors. An ID that looks like a date gets none.
 - **A masked field** gets its type alone, so the schema doesn't give its values away.
 - **`required`**: the fields every object has. It takes at least two objects.
 - **`additionalProperties`**: one schema for every entry of an object keyed by name, such as a list of locales.
 - **`enum`**: the values of a field that has 2 to 12 different short words, in a file with at least 50 of them.
-  - Fields named like a name, a person, free text or a running thing get none: `customer`, `message`, `host`.
-  - Nor do identifiers, paths and URLs.
+  - Fields named like a name, a person, free text or a running thing get none: `customer`, `updatedBy`, `message`, `host`.
+  - Nor do identifiers, paths, URLs and codes written as numbers, such as `"404"`.
+  - Nor does a field where a separator line, such as `------`, was read as a value.
 
 A field that holds different kinds of values gets a list of types, never a `oneOf`.
 
@@ -82,6 +83,6 @@ So in a file with fewer than 1,000 items, nothing is reported as a mistake. Look
 
 Save it beside the data as `orders.schema.json`. The app and `arbitrary-ui export` then flag the values that break it ([json-schema.md](json-schema.md)). First edit it:
 
-- **Drop an `enum` that will grow**, such as one of warehouses or people. A field called `placedBy` with 4 people in it gets an `enum` of the 4.
+- **Drop an `enum` that will grow**, such as one of warehouses or people. A field called `city` with 4 cities in it gets an `enum` of the 4.
 - **Remove fields from `required`** that this file happens to have in every item.
 - **Add `title` and `description`**, which the app shows as headings and on hover.

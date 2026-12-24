@@ -32,7 +32,8 @@ const ENUM_KINDS = new Set(['chip', 'text', 'boolean']);
  * Lists the last words of keys whose values are never an enum, however few a sample holds:
  * - prose: a log's message (ECS `message`, pino, bunyan and logfmt `msg`), a description, a note;
  * - names of running things, which grow with the system: threads, hosts, pods, loggers (ECS's
- *   `process.thread.name`, `host.name`, `log.logger`).
+ *   `process.thread.name`, `host.name`, `log.logger`);
+ * - whoever did something: `upd_by`, `createdBy`.
  */
 const NOT_ENUM_WORDS = new Set([
 	'message',
@@ -56,13 +57,18 @@ const NOT_ENUM_WORDS = new Set([
 	'pod',
 	'container',
 	'worker',
-	'logger'
+	'logger',
+	'by'
 ]);
 /**
  * Matches values that are addresses or code, never categories: an absolute path (`/api/orders`), a URL,
  * a qualified name of three parts or more (`com.shop.OrderController`, `api.example.com`).
  */
 const ADDRESS_OR_CODE = /^\/|:\/\/|^[\w$-]+(\.[\w$-]+){2,}$/;
+/** Matches a line drawn between a table's rows, read as a value of each column: `--------`. */
+const SEPARATOR = /^[-=_~*.#]{3,}$/;
+/** Decides whether text is a number: a response code, a year. The values seen are never all there are. */
+const isNumeric = (s: string) => s.trim() !== '' && Number.isFinite(Number(s));
 /** Holds the titleRank of a key that names its object (`name`, `title`) or a person (`username`, `email`). */
 const NAME_RANK = 4;
 /** Sets the length past which a value is text, not a category: as long as a chip may be. */
@@ -175,6 +181,7 @@ function visitNumber(
 /** Finds the JSON Schema format a string fits, from the kind detection reads in it, when the validator agrees. */
 function formatOf(key: string | undefined, s: string, parent: unknown) {
 	const kind = formatValue(key, s, parent).kind;
+	if (kind === 'date' && namesId(key)) return '';
 	const name = FORMAT_OF_KIND[kind]?.(s);
 	return name && formats[name]?.(s) ? name : '';
 }
@@ -317,7 +324,10 @@ function emit(
 	if (types.includes('string')) {
 		const format = settled(n.formats, f.string);
 		const word = (s: string) =>
-			!ADDRESS_OR_CODE.test(s) && ENUM_KINDS.has(formatValue(key, s).kind);
+			!ADDRESS_OR_CODE.test(s)
+			&& !SEPARATOR.test(s)
+			&& !isNumeric(s)
+			&& ENUM_KINDS.has(formatValue(key, s).kind);
 		// Names, handles, people, prose and running things grow with the data, however few the
 		// sample has.
 		const named =
