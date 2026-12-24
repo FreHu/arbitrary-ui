@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { schemaFromData, type JsonSchema } from './schema-from-data';
+import {
+	MAX_LEVELS,
+	schemaFromData,
+	type JsonSchema
+} from './schema-from-data';
 import { validate } from './validate';
 
 const STATUSES = ['paid', 'shipped', 'delivered', 'cancelled'];
@@ -334,6 +338,38 @@ describe('schemaFromData', () => {
 			properties: { S: { type: 'string' } },
 			required: ['S']
 		});
+	});
+
+	it('describes a map inside a map, many levels deep, in the time its size takes', () => {
+		const leaf = { a: { x: 1 }, b: { x: 2 }, c: { x: 3 } };
+		let tree: Record<string, unknown> = leaf;
+		// Read once more per level, these thirty would take 2^30 times as long.
+		for (let i = 0; i < 30; i++) tree = { a: tree, b: leaf, c: leaf };
+		const { schema } = schemaFromData(tree);
+		expect(breaks(tree, schema)).toBe(0);
+		expect(schema.$comment).toContain('Keyed by name: 3 entries');
+	});
+
+	it('describes a deeply nested file down to a limit, and says where it stopped', () => {
+		const nested = (wrap: (v: unknown) => unknown) => {
+			let v: unknown = 1;
+			for (let i = 0; i < 50_000; i++) v = wrap(v);
+			return v;
+		};
+		for (const [data, step] of [
+			[nested((v) => [v]), ['items']],
+			[nested((v) => ({ a: v })), ['properties', 'a']]
+		] as const) {
+			const { schema } = schemaFromData(data);
+			let at: JsonSchema = schema;
+			for (let i = 0; i < MAX_LEVELS; i++)
+				for (const k of step) at = at[k] as JsonSchema;
+			expect(at).toEqual({
+				$comment: `Lists and objects past ${MAX_LEVELS} levels aren't described`,
+				type: Array.isArray(data) ? 'array' : 'object'
+			});
+			expect(validate(data, schema)).toEqual({ errors: [], total: 0 });
+		}
 	});
 
 	it('marks nothing required from one object: it can’t tell required from present', () => {

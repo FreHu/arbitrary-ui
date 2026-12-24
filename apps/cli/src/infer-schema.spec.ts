@@ -5,6 +5,10 @@ import { describe, expect, it } from 'vitest';
 import { TempFolder } from './files-testing';
 import { dataSchemaFile } from './infer-schema';
 
+/** Writes brackets 10,000 levels deep. */
+const nested = (open: string, close: string) =>
+	`${open.repeat(10_000)}${close.repeat(10_000)}`;
+
 describe('dataSchemaFile', () => {
 	it('writes the data’s schema, and tells where the data breaks it', async () => {
 		const rows = Array.from({ length: 1000 }, (_, i) => ({
@@ -75,6 +79,18 @@ describe('dataSchemaFile', () => {
 		const none = await dataSchemaFile(path, 'none');
 		expect(none.text).toBe(listed.text);
 		expect(none.comments).toEqual([]);
+	});
+
+	it.each([
+		['lists.json', nested('[', ']')],
+		['objects.json', nested('{"a":[', ']}')],
+		['lists.yaml', nested('[', ']')]
+	])('describes %s, nested by the thousand', async (name, text) => {
+		const path = join(mkdtempSync(join(tmpdir(), 'arbitrary-ui-cli-')), name);
+		writeFileSync(path, text);
+		const made = await dataSchemaFile(path);
+		expect(made.text).toContain("past 64 levels aren't described");
+		expect(made.warnings).toEqual([]);
 	});
 
 	it('reads a CSV file as the app does', async () => {

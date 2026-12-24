@@ -79,6 +79,8 @@ const FORMAT_SAMPLE = 1000;
 const AMOUNT_SAMPLE = 1000;
 /** Limits the distinct strings counted per field: past this, no enum. */
 const MAX_DISTINCT = 1000;
+/** Limits the levels described: a file nested by the thousand is described down to here. */
+export const MAX_LEVELS = 64;
 /** Limits the exceptions quoted in a comment. */
 const MAX_QUOTED = 3;
 
@@ -113,9 +115,9 @@ interface Node {
 	/** Counts objects whose keys are names (a keyed table), not fields. */
 	maps: number;
 	props: Map<string, Node>;
-	/** Holds a map's values. */
-	entries?: Node;
 	items?: Node;
+	/** Says that lists or objects here hold more, past MAX_LEVELS. */
+	cut: boolean;
 }
 
 const node = (): Node => ({
@@ -135,8 +137,73 @@ const node = (): Node => ({
 	strings: new Map(),
 	formats: new Map(),
 	maps: 0,
-	props: new Map()
+	props: new Map(),
+	cut: false
 });
+
+/** Adds up the strings several nodes counted; undefined past MAX_DISTINCT, theirs or together. */
+function joinedStrings(nodes: Node[]): Node['strings'] {
+	const all: NonNullable<Node['strings']> = new Map();
+	for (const { strings } of nodes) {
+		if (!strings) return undefined;
+		for (const [s, times] of strings) all.set(s, (all.get(s) ?? 0) + times);
+		if (all.size > MAX_DISTINCT) return undefined;
+	}
+	return all;
+}
+
+/** Adds up the formats several nodes counted, with a few strings of each. */
+function joinedFormats(nodes: Node[]): Node['formats'] {
+	const all: Node['formats'] = new Map();
+	for (const { formats: byFormat } of nodes)
+		for (const [name, { count: times, samples }] of byFormat) {
+			const had = all.get(name);
+			all.set(name, {
+				count: (had?.count ?? 0) + times,
+				samples: [...(had?.samples ?? []), ...samples].slice(0, MAX_QUOTED)
+			});
+		}
+	return all;
+}
+
+/**
+ * Describes the values of several places as those of one: a map's entries, whatever their names. Made
+ * from what each place counted, as reading a map's values once more would double the work per level.
+ */
+function joined(nodes: Node[]): Node {
+	const [only] = nodes;
+	if (nodes.length === 1) return only;
+	const all = node();
+	const props = new Map<string, Node[]>();
+	for (const n of nodes) {
+		all.seen += n.seen;
+		for (const family of Object.keys(n.families) as Family[]) {
+			all.families[family] += n.families[family];
+			const samples = n.samples[family];
+			if (samples)
+				all.samples[family] = [
+					...(all.samples[family] ?? []),
+					...samples
+				].slice(0, MAX_QUOTED);
+		}
+		all.fractions += n.fractions;
+		all.counts ||= n.counts;
+		all.amounts ||= n.amounts;
+		all.maps += n.maps;
+		all.cut ||= n.cut;
+		for (const [k, child] of n.props) {
+			const same = props.get(k);
+			if (same) same.push(child);
+			else props.set(k, [child]);
+		}
+	}
+	all.strings = joinedStrings(nodes);
+	all.formats = joinedFormats(nodes);
+	for (const [k, same] of props) all.props.set(k, joined(same));
+	const items = nodes.flatMap((n) => n.items ?? []);
+	if (items.length) all.items = joined(items);
+	return all;
+}
 
 function familyOf(v: unknown): Family {
 	if (v === null || v === undefined) return 'null';
@@ -202,7 +269,13 @@ function fitOf(n: Node, key: string | undefined, s: string, parent: unknown) {
 	return n.format && formats[n.format](s) ? n.format : '';
 }
 
-function visit(n: Node, v: unknown, key: string | undefined, parent: unknown) {
+function visit(
+	n: Node,
+	v: unknown,
+	key: string | undefined,
+	parent: unknown,
+	level = 0
+) {
 	n.seen++;
 	const family = familyOf(v);
 	n.families[family]++;
@@ -222,21 +295,19 @@ function visit(n: Node, v: unknown, key: string | undefined, parent: unknown) {
 		n.formats.set(fits, seen);
 		if (n.format === undefined && n.families.string >= FORMAT_SAMPLE)
 			n.format = settled(n.formats, n.families.string)?.[0] ?? '';
-	} else if (family === 'array') {
+	} else if (family !== 'array' && family !== 'object') return;
+	else if (level >= MAX_LEVELS) n.cut ||= Object.keys(v as object).length > 0;
+	else if (family === 'array') {
 		n.items ??= node();
-		for (const item of v as unknown[]) visit(n.items, item, key, v);
-	} else if (family === 'object') {
+		for (const item of v as unknown[]) visit(n.items, item, key, v, level + 1);
+	} else {
 		const o = v as Record<string, unknown>;
 		for (const [k, value] of Object.entries(o)) {
 			let child = n.props.get(k);
 			if (!child) n.props.set(k, (child = node()));
-			visit(child, value, k, o);
+			visit(child, value, k, o, level + 1);
 		}
-		if (isMap(o)) {
-			n.maps++;
-			n.entries ??= node();
-			for (const [k, value] of Object.entries(o)) visit(n.entries, value, k, o);
-		}
+		if (isMap(o)) n.maps++;
 	}
 }
 
@@ -374,14 +445,17 @@ function emit(
 		exceptions += items.exceptions;
 	}
 
+	if (n.cut)
+		notes.push(`Lists and objects past ${MAX_LEVELS} levels aren't described`);
+
 	if (types.includes('object')) {
-		if (n.entries && n.maps === f.object && shareAField(n.entries)) {
-			const values = emit(n.entries, undefined, 'entries');
+		const entries =
+			n.maps && n.maps === f.object ? joined([...n.props.values()]) : undefined;
+		if (entries && shareAField(entries)) {
+			const values = emit(entries, undefined, 'entries');
 			schema.additionalProperties = withNotes(values);
 			exceptions += values.exceptions;
-			notes.push(
-				`Keyed by name: ${plural(n.entries.seen, 'entry', 'entries')}`
-			);
+			notes.push(`Keyed by name: ${plural(entries.seen, 'entry', 'entries')}`);
 		} else if (n.props.size) {
 			const fields = fieldsOf(n, noun);
 			schema.properties = fields.properties;

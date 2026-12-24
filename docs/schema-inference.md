@@ -73,6 +73,8 @@ Part of the schema for those orders:
 
 A field that holds different kinds of values gets a list of types, never a `oneOf`.
 
+In a file nested more than 64 levels deep, a `$comment` says where the description stops. Anything is allowed below it.
+
 ### Values that look like mistakes
 
 A value that breaks a rule the rest of its field keeps is taken for a mistake when it is 1 in 1,000 or rarer. The rule stays, and the value is a warning. When it is more common, the rule goes: the field takes both types, or loses its `enum`.
