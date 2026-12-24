@@ -37,6 +37,8 @@ export interface ReadText {
 	duplicates?: DuplicateKey[];
 	/** Holds what in a CSV's text a reader should be told about (Parsed.csvProblems). */
 	csvProblems?: CsvProblems;
+	/** Lists the records of a JSON-lines log that stop partway (Parsed.cutLines). */
+	cutLines?: Parsed['cutLines'];
 	/** Holds the text itself and how it was read, for what shows a value as written (Preview's `text`). */
 	text?: DocumentText;
 	/** Marks a markdown file shown as its text: reading it would take too long (markdownCheck). */
@@ -97,6 +99,7 @@ export function readText(
 		source: isPlainJson(r) ? { text } : undefined,
 		duplicates: r.duplicates,
 		csvProblems: r.csvProblems,
+		cutLines: r.cutLines,
 		text: { text, format: textFormat }
 	};
 }

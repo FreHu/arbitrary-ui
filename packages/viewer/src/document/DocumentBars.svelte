@@ -7,6 +7,8 @@
 	import { formatCount, formatList } from '@arbitrary-ui/core/i18n/intl';
 	import type { AuiFileUsed } from '@arbitrary-ui/core/input/sidecar-options';
 	import CsvWarnings from '../render/CsvWarnings.svelte';
+	import FileWarnings from '../render/FileWarnings.svelte';
+	import { cutLineWarnings } from '@arbitrary-ui/core/input/file-warnings';
 	import MarkdownAsText from '../render/markdown/MarkdownAsText.svelte';
 	import TooComplex from '../render/TooComplex.svelte';
 	import PartBar from '../render/PartBar.svelte';
@@ -117,6 +119,11 @@
 		problems={read.csvProblems}
 		header={cells?.header}
 		{locale}
+		onreveal={onrevealrow}
+	/>
+{:else if read.cutLines}
+	<FileWarnings
+		warnings={cutLineWarnings(read.cutLines, { locale })}
 		onreveal={onrevealrow}
 	/>
 {:else if read.markdownAsText}

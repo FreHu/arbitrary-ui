@@ -13,7 +13,7 @@ import type { LogFormat } from '@arbitrary-ui/core/infer/formats/logs';
 import type { Complexity } from '@arbitrary-ui/core/infer/formats/too-complex';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { readerKindOf } from '@arbitrary-ui/core/infer/file-names';
-import { readingOf } from '@arbitrary-ui/core/infer/wire';
+import { readingOf, type Parsed } from '@arbitrary-ui/core/infer/wire';
 import type { TextFormat, TextReading } from '@arbitrary-ui/core/infer/locate';
 import { numberSpellings } from '@arbitrary-ui/core/infer/spelling';
 import type { DocSource } from '../render/doc-source';
@@ -58,6 +58,7 @@ export interface DocumentRead {
 	error?: string;
 	duplicates?: DuplicateKey[];
 	csvProblems?: CsvProblems;
+	cutLines?: Parsed['cutLines'];
 	/** Lists where a CSV's tables are (Parsed.tables): the page shows them as tables, their totals as footers. */
 	tables?: TablePart[];
 	/** Marks a markdown file shown as its text: laying it out would take too long (markdownCheck). */
@@ -115,6 +116,7 @@ export function readShown(
 		reading: readingOf(r, options),
 		duplicates: r.duplicates,
 		csvProblems: r.csvProblems,
+		cutLines: r.cutLines,
 		tables: r.parsed.tables,
 		markdownAsText: !!r.markdownAsText,
 		tooComplex: r.tooComplex,

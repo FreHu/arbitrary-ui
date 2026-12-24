@@ -8,7 +8,7 @@ import {
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
-import type { FileRead } from '@arbitrary-ui/core/input/file-warnings';
+import { toldBy, type FileRead } from '@arbitrary-ui/core/input/file-warnings';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import {
 	embedMaxBytes,
@@ -185,8 +185,7 @@ export async function loadEmbed(
 	const fileRead: FileRead = {
 		decoded: read.decoded,
 		misnamed: read.misnamed,
-		csvProblems: parsed.csvProblems,
-		duplicates: parsed.duplicates,
+		...toldBy(parsed),
 		headerStated: header !== undefined
 	};
 	if (markdown && parsed.value instanceof MarkdownDoc) {

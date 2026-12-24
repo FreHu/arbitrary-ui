@@ -23,6 +23,7 @@ import {
 import { isPlainObject } from './guards';
 import {
 	parseLog,
+	type CutLine,
 	jsonLogOptions,
 	type LogFormat,
 	type ParsedLog
@@ -84,6 +85,8 @@ export interface Parsed {
 	duplicates?: DuplicateKey[];
 	/** Holds what in a CSV's text a reader should be told about: stray quotes, rows wider than the header. */
 	csvProblems?: CsvProblems;
+	/** Lists the records of a JSON-lines log that stop partway (ParsedLog.cut). */
+	cutLines?: CutLine[];
 	/**
 	 * Lists where a CSV's tables are, when it reads as more than rows: several tables, or one with the
 	 * file's totals after it. None, no field.
@@ -328,7 +331,14 @@ function readMarkdown(text: string, options: ReadOptions): Parsed {
 
 /** Reads a log as its rows, with the options it states (jsonLogOptions). */
 const readLog = (log: ParsedLog): Parsed =>
-	withOptions({ value: log.rows, log: log.format }, log.options);
+	withOptions(
+		{
+			value: log.rows,
+			log: log.format,
+			...(log.cut && { cutLines: log.cut })
+		},
+		log.options
+	);
 
 /** Adds to `r` the options its text states, when it states any. */
 const withOptions = (r: Parsed, auiOptions: AuiOptions): Parsed =>

@@ -147,8 +147,8 @@
 					)
 			: undefined;
 	const revealPath = $derived(revealer(textFormat));
-	// A CSV warning names a row of the CSV, also when the file is shown as its text.
-	const revealRow = $derived(revealer('csv'));
+	// A warning names a row of the CSV or the log, also when the file is shown as its text.
+	const revealRow = $derived(revealer(read.log ? 'log' : 'csv'));
 
 	// The host works out the options without the text's comments (documentOptions); only this read has them.
 	const settings = $derived({

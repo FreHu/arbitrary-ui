@@ -12,6 +12,7 @@ import {
 } from '../infer/aui';
 import type { DuplicateKey } from '../infer/duplicates';
 import type { CsvProblems, QuoteLine } from '../infer/formats/csv';
+import type { CutLine } from '../infer/formats/logs';
 import { parseResponse } from '../infer/wire';
 import { uncertain, type Decoded } from './decode';
 
@@ -29,6 +30,7 @@ export interface FileWarning {
 		| 'no-header'
 		| 'repeated-headers'
 		| 'repeated-key'
+		| 'cut-lines'
 		| 'guessed-encoding'
 		| 'misnamed';
 	/** Names the file, where the words don't. */
@@ -154,6 +156,26 @@ export function csvWarnings(
 	return out;
 }
 
+/** Says which records of a JSON-lines file stop partway, by their lines. */
+export function cutLineWarnings(
+	cut: readonly CutLine[],
+	words: WarningWords = {}
+): FileWarning[] {
+	const { translate = t } = words;
+	if (!cut.length) return [];
+	return [
+		{
+			kind: 'cut-lines',
+			intro: `${translate('value.cutJsonBadge')}:`,
+			places: cut.slice(0, SHOWN).map((c) => ({
+				path: [c.row],
+				text: translate('document.quoteLine', { line: String(c.line) })
+			})),
+			more: more(cut, words)
+		}
+	];
+}
+
 /** Says of each key written more than once in one object that only its last value is read. */
 export const repeatedKeys = (
 	duplicates: readonly DuplicateKey[],
@@ -175,9 +197,21 @@ export interface FileRead {
 	misnamed?: boolean;
 	csvProblems?: CsvProblems;
 	duplicates?: readonly DuplicateKey[];
+	cutLines?: readonly CutLine[];
 	/** Says an option states whether a CSV's first line is its header. */
 	headerStated?: boolean;
 }
+
+/** Gives of a parsed text what it told is wrong with it: every host takes it from here. */
+export const toldBy = ({
+	csvProblems,
+	duplicates,
+	cutLines
+}: Pick<FileRead, 'csvProblems' | 'duplicates' | 'cutLines'>) => ({
+	csvProblems,
+	duplicates,
+	cutLines
+});
 
 /**
  * Reads what is wrong with the text of a data file read alone, as `name` and its options say its cells
@@ -187,16 +221,11 @@ export function readAlone(
 	name: string,
 	text: string,
 	auiOptions: AuiOptions
-): Pick<FileRead, 'csvProblems' | 'duplicates' | 'headerStated'> {
+): Pick<FileRead, 'csvProblems' | 'duplicates' | 'cutLines' | 'headerStated'> {
 	try {
-		const { csvProblems, duplicates } = parseResponse(
-			text,
-			name,
-			cellReading(auiOptions)
-		);
+		const parsed = parseResponse(text, name, cellReading(auiOptions));
 		return {
-			csvProblems,
-			duplicates,
+			...toldBy(parsed),
 			headerStated: auiOptions.$?.header !== undefined
 		};
 	} catch {
@@ -210,7 +239,14 @@ export function readAlone(
  */
 export function fileWarningList(
 	name: string,
-	{ decoded, misnamed, csvProblems, duplicates = [], headerStated }: FileRead,
+	{
+		decoded,
+		misnamed,
+		csvProblems,
+		duplicates = [],
+		cutLines = [],
+		headerStated
+	}: FileRead,
 	{ advised, ...words }: WarningWords & { advised?: boolean } = {}
 ): FileWarning[] {
 	const { translate = t } = words;
@@ -234,6 +270,9 @@ export function fileWarningList(
 				header: { advised, stated: headerStated }
 			}).map((w) => ({ ...w, file: name }))
 		);
+	out.push(
+		...cutLineWarnings(cutLines, words).map((w) => ({ ...w, file: name }))
+	);
 	const key = (intro: string): FileWarning => ({
 		kind: 'repeated-key',
 		file: name,

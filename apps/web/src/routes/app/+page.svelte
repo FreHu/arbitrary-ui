@@ -63,6 +63,7 @@
 	import DocumentBars from '@arbitrary-ui/viewer/document/DocumentBars.svelte';
 	import DocumentBody from '@arbitrary-ui/viewer/document/DocumentBody.svelte';
 	import { sourceAt } from '@arbitrary-ui/core/input/combined-source';
+	import { toldBy } from '@arbitrary-ui/core/input/file-warnings';
 	import { visitStart } from './visit-start.ts';
 	import { followExampleLink, followLink } from './follow-link.ts';
 	import {
@@ -1536,8 +1537,7 @@
 				// Not of a document typed over one read from bytes.
 				...(!parsed.read.fromBytes && { decoded: textRead()?.decoded }),
 				misnamed: textRead()?.misnamed,
-				csvProblems: parsed.csvProblems,
-				duplicates: parsed.duplicates,
+				...toldBy(parsed),
 				headerStated: exportOptions.$?.header !== undefined
 			},
 			// A file read from its bytes that they don't read as shows a document saying so.
@@ -1887,7 +1887,8 @@
 				read={parsed.read}
 				locale={format.locale}
 				hideError={restoring}
-				onrevealrow={(path, from) => selectPathInEditor(path, from, 'csv')}
+				onrevealrow={(path, from) =>
+					selectPathInEditor(path, from, parsed.log ? 'log' : 'csv')}
 				part={shown.partOf?.part}
 				onreadall={() => inBackground(od.readWhole())}
 				{cells}

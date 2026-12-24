@@ -29,6 +29,7 @@ export class DocumentState {
 	error = $derived(this.#read.error);
 	duplicates = $derived(this.#read.duplicates);
 	csvProblems = $derived(this.#read.csvProblems);
+	cutLines = $derived(this.#read.cutLines);
 	tables = $derived(this.#read.tables);
 	/** Reads a number as written in the text, for the outline; undefined where the text isn't JSON or YAML. */
 	spellings = $derived(spellingsOf(this.#read));

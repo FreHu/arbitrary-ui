@@ -18,6 +18,7 @@ import {
 	readDataFile
 } from './export-file';
 import { sayFileWarnings } from './say-warnings';
+import { toldBy } from '@arbitrary-ui/core/input/file-warnings';
 
 export interface DataSchemaFile {
 	/** Holds the schema as JSON text, ending in a newline. */
@@ -64,8 +65,7 @@ export async function dataSchemaFile(
 	sayFileWarnings(nameOf(input), {
 		decoded,
 		misnamed,
-		csvProblems: parsed.csvProblems,
-		duplicates: parsed.duplicates,
+		...toldBy(parsed),
 		headerStated: auiOptions.$?.header !== undefined
 	});
 	const file = schemaFile(value, { comments, auiOptions });

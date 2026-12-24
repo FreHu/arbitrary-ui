@@ -78,7 +78,7 @@ import {
 	type AuiSources
 } from '@arbitrary-ui/core/input/sidecar-options';
 import { pageTitle, type PageSource } from '@arbitrary-ui/viewer/export/page';
-import type { FileRead } from '@arbitrary-ui/core/input/file-warnings';
+import { toldBy, type FileRead } from '@arbitrary-ui/core/input/file-warnings';
 import {
 	builtInName,
 	builtInTheme,
@@ -643,8 +643,7 @@ export async function readDocument(
 	const fileRead: FileRead = {
 		decoded,
 		misnamed,
-		csvProblems: parsed.csvProblems,
-		duplicates: parsed.duplicates,
+		...toldBy(parsed),
 		headerStated: auiOptions.$?.header !== undefined
 	};
 	return {

@@ -3,6 +3,17 @@ import { exampleText } from '../../examples-testing';
 import { parseLog } from './logs';
 
 describe('parseLog', () => {
+	it('names the lines of a JSON-lines log that open an object and stop partway', () => {
+		const log = parseLog(
+			'{"id":1}\n{"id":2,"pay":\n\nsignal: killed\n  {"id":3\n{"id":4}\n{"id":5}\n{"id":6}\n{"id":7}\n{"id":8}\n'
+		);
+		expect(log?.cut).toEqual([
+			{ row: 1, line: 2 },
+			{ row: 3, line: 5 }
+		]);
+		expect(parseLog('{"id":1}\n{"id":2}\ndone\n')?.cut).toBeUndefined();
+	});
+
 	it('JSON lines with a banner line: rows for both, pino levels as written and named by options', () => {
 		const text =
 			'Starting app v1.2.3...\n'

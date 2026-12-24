@@ -30,6 +30,10 @@ export const WARNING_SAMPLES: Record<
 		'id,amount\n1,10\n2,20\nid,amount\n3,30\n4,40\n'
 	],
 	'repeated-key': ['twice.json', '{ "a": 1, "a": 2 }'],
+	'cut-lines': [
+		'cut.ndjson',
+		'{"id":1,"pay":100}\n{"id":2,"pay":\n{"id":3,"pay":300}\n{"id":4,"pay":400}\n'
+	],
 	// Windows-1250: no UTF-8.
 	'guessed-encoding': [
 		'towns.csv',

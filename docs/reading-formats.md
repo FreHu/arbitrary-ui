@@ -56,6 +56,10 @@ A file that is no table, such as a form saved as CSV, shows as its cells, with t
 
 An Excel column shows the way most of its cells are formatted: money in its currency, percentages, decimals, dates, and codes with their leading zeros. More on workbooks: [spreadsheets](../packages/spreadsheets/README.md).
 
+## A record cut short
+
+In a JSON-lines log, a line that starts a record and stops partway shows as its text. A warning names the line, and the record's fields are in no total.
+
 ## Levels in a JSON log
 
 pino and bunyan write a line's level as a number. It shows as its name, `error` for `50`. In a filter, a query or a schema, use the number: `{ "level": { "filter": [50] } }`.

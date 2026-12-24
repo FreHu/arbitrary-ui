@@ -1,12 +1,21 @@
 <script lang="ts">
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import type { FileWarning } from '@arbitrary-ui/core/input/file-warnings';
 	import PlacesStrip from './PlacesStrip.svelte';
 
 	/**
-	 * Shows what an exported page says is wrong with its files, a strip each, under the file's name where
-	 * the words don't give it. The page has no text, so its places are named, not shown.
+	 * Shows what is wrong with files, a strip each, under the file's name where the words don't give it.
+	 * A place is a button where `onreveal` can show it: an exported page has no text, so it only names them.
 	 */
-	let { warnings }: { warnings: readonly FileWarning[] } = $props();
+	let {
+		warnings,
+		onreveal
+	}: {
+		warnings: readonly FileWarning[];
+		/** Shows the row at `path` in the source, `from` the button clicked. */
+		onreveal?: (path: Path, from: Element) => void;
+	} = $props();
 </script>
 
 {#each warnings as w, i (i)}
@@ -15,6 +24,7 @@
 		intro={w.file ? `${w.file}: ${w.intro}` : w.intro}
 		places={w.places}
 		more={w.more}
-		revealTitle=""
+		revealTitle={onreveal ? t('document.quoteLineTitle') : ''}
+		{onreveal}
 	/>
 {/each}

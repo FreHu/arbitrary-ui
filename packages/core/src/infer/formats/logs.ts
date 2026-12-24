@@ -22,9 +22,17 @@ import { EACH, pathPattern, type AuiOptions } from '../aui';
 export type LogFormat =
 	'json' | 'logfmt' | 'access' | 'syslog' | 'plain' | 'clock';
 
+/** Says where a record stops partway: its row, and its line in the file. */
+export interface CutLine {
+	row: number;
+	line: number;
+}
+
 export interface ParsedLog {
 	format: LogFormat;
 	rows: Record<string, unknown>[];
+	/** Lists the lines of a JSON-lines log that open an object and don't read: each shows as its text. */
+	cut?: CutLine[];
 	/** Holds where each row's lines sit in the text, for jumping between the two. */
 	ranges: { start: number; end: number }[];
 	/** Holds the options the log states about how its fields show (jsonLogOptions); empty for none. */
@@ -53,7 +61,8 @@ export function parseLog(text: string): ParsedLog | undefined {
 	const read = READERS[format];
 	const rows: Record<string, unknown>[] = [];
 	const ranges: ParsedLog['ranges'] = [];
-	for (const l of lines) {
+	const cut: CutLine[] = [];
+	for (const [i, l] of lines.entries()) {
 		if (!l.text.trim()) continue;
 		const entry = read(l.text);
 		if (entry) {
@@ -68,6 +77,8 @@ export function parseLog(text: string): ParsedLog | undefined {
 			ranges[ranges.length - 1].end = l.end;
 			continue;
 		}
+		if (format === 'json' && l.text.trimStart().startsWith('{'))
+			cut.push({ row: rows.length, line: i + 1 });
 		rows.push({ message: l.text });
 		ranges.push({ start: l.start, end: l.end });
 	}
@@ -75,6 +86,7 @@ export function parseLog(text: string): ParsedLog | undefined {
 		format,
 		rows,
 		ranges,
+		...(cut.length && { cut }),
 		options: format === 'json' ? jsonLogOptions(rows) : {}
 	};
 }

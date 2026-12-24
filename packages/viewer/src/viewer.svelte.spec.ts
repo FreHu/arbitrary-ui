@@ -633,6 +633,15 @@ describe('a viewer', () => {
 		expect(shown()).toEqual(['3,30']);
 	});
 
+	it('says which line of a JSON-lines file is cut short, and shows it', async () => {
+		const text =
+			'{"id":1}\n{"id":2}\n{"id":3}\n{"id":4}\n{"id":5,"pay":\n{"id":6}\n';
+		const shown = await renderShowingSource(text, 'cut.ndjson');
+		await expect.poll(rows).toBe(6);
+		await goesToLine5('cut-lines', `${t('value.cutJsonBadge')}:`);
+		expect(shown()).toEqual(['{"id":5,"pay":']);
+	});
+
 	it('shows a CSV file that doesn’t read as a table as its cells, and names the first row that doesn’t fit', async () => {
 		const text = 'id,name,amount\n1,a,1\n2,b,2\n3,c,3\n4;d;4\n5;e;5\n6;f;6\n';
 		const shown = await renderShowingSource(text, 'orders.csv');

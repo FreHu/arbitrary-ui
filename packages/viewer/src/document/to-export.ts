@@ -1,6 +1,7 @@
 // Gives what Viewer.svelte shows of a document as an export takes it (export/export-document.ts), for the
 // hosts whose toolbar has Export.
 import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
+import { toldBy } from '@arbitrary-ui/core/input/file-warnings';
 import { withAuiEdits, type AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { fileStem } from '@arbitrary-ui/core/input/file-name';
@@ -89,8 +90,7 @@ export function documentToExport({
 		read: {
 			decoded: doc.textFile?.decoded,
 			misnamed: doc.misnamed,
-			csvProblems: read.csvProblems,
-			duplicates: read.duplicates,
+			...toldBy(read),
 			headerStated: auiOptions.$?.header !== undefined
 		},
 		part: doc.part,
