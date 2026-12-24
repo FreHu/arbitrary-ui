@@ -2096,6 +2096,20 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await expect.poll(keptOfFile).toEqual([]);
 	});
 
+	it('checks a JSON file against the schema beside it', async () => {
+		await rememberFolder({
+			'cities.json': '[{"city":"Brno"},{"city":7}]',
+			'cities.schema.json':
+				'{"items":{"properties":{"city":{"type":"string"}}}}'
+		});
+		await openApp({ folder: 'page-spec', file: 'cities.json' });
+		await expect.element(page.getByText('Brno')).toBeVisible();
+		await expect
+			.poll(() => document.querySelector('.au-invalid')?.textContent)
+			.toContain('7');
+		expect(document.querySelector('.au-schema-unchecked')).toBeNull();
+	});
+
 	/** Lists the page storage keys that hold anything of cities.json: its text, options or CSS. */
 	const keptOfFile = () =>
 		Object.keys(localStorage).filter((k) =>

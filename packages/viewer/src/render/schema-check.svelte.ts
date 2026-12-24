@@ -48,12 +48,8 @@ export class SchemaCheck {
 		},
 		// A host holding the document in deep $state hands over proxies, which a worker can't
 		// receive: a snapshot is plain. Only then, as it copies the whole document here.
-		plain: (r) => ({
-			id: r.id,
-			value: $state.snapshot(r.value),
-			schema: r.schema,
-			files: $state.snapshot(r.files)
-		})
+		// The message whole, never field by field: one left out would reach the worker as undefined.
+		plain: (r) => $state.snapshot(r)
 	});
 
 	/**
@@ -74,6 +70,8 @@ export class SchemaCheck {
 		// A check of an older value is wasted work: start over rather than queue behind it.
 		if (this.#running) this.stop();
 		const id = ++this.#id;
+		// Copied here, being small: left as proxies, they would have the whole document copied with them.
+		const plainFiles = $state.snapshot(files);
 		try {
 			this.#running = true;
 			this.#channel.send(
@@ -82,13 +80,13 @@ export class SchemaCheck {
 							id,
 							source,
 							schema,
-							files
+							files: plainFiles
 						}
 					: {
 							id,
 							value,
 							schema,
-							files
+							files: plainFiles
 						}
 			);
 		} catch (e) {
