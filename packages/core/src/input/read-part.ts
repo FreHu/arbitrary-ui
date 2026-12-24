@@ -41,7 +41,11 @@ export interface ParsedFile {
 	token?: Token;
 }
 
-const pickRead = ({ value, comments }: Parsed) => ({ value, comments });
+const pickRead = ({ value, comments, duplicates }: Parsed) => ({
+	value,
+	comments,
+	duplicates
+});
 
 /**
  * Parses JSON, or a file whose name says no format: as JSON, else as the page reads the file alone (a token, a

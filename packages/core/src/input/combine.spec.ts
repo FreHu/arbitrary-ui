@@ -42,6 +42,19 @@ describe('sides named already', () => {
 	});
 });
 
+describe('a key written twice in a file compared', () => {
+	it.each([
+		['plain', ''],
+		['behind a guard', ")]}'\n"]
+	])('is said, the JSON %s', (_, guard) => {
+		const c = combineFiles([
+			{ name: 'a.json', text: `${guard}{"n":1,"n":2}` },
+			{ name: 'b.json', text: '{"n":3}' }
+		]);
+		expect(c.leftOut?.join()).toContain('n');
+	});
+});
+
 describe('sides named by digits', () => {
 	it('keep their order, where JavaScript would put a key of digits first', () => {
 		const c = combineFiles([
