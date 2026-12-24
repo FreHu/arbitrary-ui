@@ -42,6 +42,7 @@ import {
 	type Sidecar,
 	type Workspace
 } from '#web/workspace/workspace.svelte.ts';
+import type { Answer } from './ask.svelte.ts';
 import { sayExampleFailed } from './example-error.ts';
 import { FileOnDisk, type Unfit } from './file-on-disk.svelte.ts';
 import { filesToShow } from './files-to-show.ts';
@@ -70,6 +71,8 @@ export interface OpenDocumentHost {
 	locale(): string | undefined;
 	/** Asks whether to save the open file as UTF-8 (FileOnDiskHost.askUtf8). */
 	askUtf8(q: Unfit): Promise<boolean>;
+	/** Asks what to do with the changes to `file` that aren't saved: true saves them, 'other' drops them, false stays. */
+	askToSave(file: string): Promise<Answer>;
 }
 
 /** Names where an example's options, as this browser changed them, are kept: they come back with it. */
@@ -212,6 +215,18 @@ export class OpenDocument {
 		this.shown = next;
 		this.#host.read();
 		if (how.shows !== false) this.#host.opened();
+	}
+
+	/**
+	 * Asks about the open file's changes that aren't saved, before another document takes its place. True
+	 * where they are saved now, or may go; false to stay on the file, also where saving failed. Ask only
+	 * where the file is `dirty`: without an `await` in between, what opens shows at once.
+	 */
+	async #mayLeave(): Promise<boolean> {
+		const answer = await this.#host.askToSave(this.shown.currentName ?? '');
+		if (answer !== true) return answer === 'other';
+		await this.onDisk.save();
+		return !this.onDisk.dirty;
 	}
 
 	/** Finds the answers kept for the document `id` names (its files, or its example), or starts them. */
@@ -372,11 +387,15 @@ export class OpenDocument {
 		this.#ws.readBesideAnew();
 	}
 
-	/** Opens a file from disk, with the options and CSS beside it; false where it couldn't be read. */
+	/**
+	 * Opens a file from disk, with the options and CSS beside it; false where it couldn't be read, undefined
+	 * where the reader stays on the open one, whose changes aren't saved.
+	 */
 	async openFile(
 		at: Current,
 		extra: Pick<ShownInit, 'linkedHeading'> = {}
-	): Promise<boolean> {
+	): Promise<boolean | undefined> {
+		if (this.onDisk.dirty && !(await this.#mayLeave())) return undefined;
 		const d = await this.#ws.load(at, () => this.#putAll());
 		if (!d) return false;
 		const next = this.#make({
@@ -428,13 +447,13 @@ export class OpenDocument {
 	 * leaves what shows. `compared`: the remembered files they are, compared by their rules file. `again`:
 	 * the document they show already, read again: what the reader wrote on it goes along.
 	 */
-	openRead(
+	async openRead(
 		read: ReadFile[],
 		unreadable: SkippedFile[] = [],
 		folder?: string,
 		folderAui?: FolderAui[],
 		{ again, compared }: { again?: ShownDoc; compared?: Current[] } = {}
-	): boolean {
+	): Promise<boolean> {
 		const s = filesToShow(read, unreadable, folder, folderAui);
 		// Opened as what their bytes are, not their names: said, so a wrong name gets fixed.
 		if (s.misnamed.length)
@@ -449,6 +468,7 @@ export class OpenDocument {
 			if (s.skipped) this.shown.skippedFiles = s.skipped;
 			return false;
 		}
+		if (this.onDisk.dirty && !(await this.#mayLeave())) return false;
 		again?.readBesideAgain(contentOf(s.content));
 		const written =
 			again?.written
@@ -481,7 +501,11 @@ export class OpenDocument {
 	async openFiles(list: FileList | File[], folder?: string) {
 		const locale = this.#ws.textLocale;
 		const { read, unreadable } = await readFiles(list, locale);
-		this.openRead(await wholeWhenTogether(read, locale), unreadable, folder);
+		await this.openRead(
+			await wholeWhenTogether(read, locale),
+			unreadable,
+			folder
+		);
 	}
 
 	/**
@@ -495,7 +519,7 @@ export class OpenDocument {
 		}
 		if (!picked.length) return;
 		const { read, unreadable } = await this.#ws.readFiles(picked);
-		this.openRead(
+		await this.openRead(
 			await wholeWhenTogether(read, this.#ws.textLocale),
 			unreadable,
 			undefined,
@@ -508,7 +532,8 @@ export class OpenDocument {
 	 * Shows text pasted or handed over. `name`, the one the extension read it as (`clippy.toml`), reads
 	 * it the same way: as TOML, markdown, YAML.
 	 */
-	openText(text: string, name?: string) {
+	async openText(text: string, name?: string) {
+		if (this.onDisk.dirty && !(await this.#mayLeave())) return;
 		this.#replace(
 			this.#make({ ...contentOf({ text }), ...(name && { editedFrom: name }) })
 		);
@@ -520,6 +545,7 @@ export class OpenDocument {
 	 * frame. The last document stays until then.
 	 */
 	async openExample(e: Example) {
+		if (this.onDisk.dirty && !(await this.#mayLeave())) return;
 		this.#examplePicked = e.id;
 		let l: LoadedExample;
 		try {
@@ -580,7 +606,7 @@ export class OpenDocument {
 	}
 
 	/** Reads a shown file again as another encoding: the same document, the reader's changes kept. */
-	readAs(name: string, encoding: string) {
+	async readAs(name: string, encoding: string) {
 		const was = this.shown;
 		if (this.#ws.current) {
 			const f = this.#ws.readAs(encoding);
@@ -593,7 +619,7 @@ export class OpenDocument {
 		}
 		const files = was.filesRead;
 		if (!files) return;
-		this.openRead(
+		await this.openRead(
 			files.read.map((f) => (f.name === name ? readAs(f, encoding) : f)),
 			files.unreadable,
 			files.folder,
@@ -633,8 +659,10 @@ export class OpenDocument {
 	}
 
 	/** Shows the files compared that a jump left (keepComparison) again, the same document, unless it still shows. */
-	reopenComparison(id: number) {
+	async reopenComparison(id: number) {
 		const doc = this.#kept.at(id - 1);
-		if (doc && doc !== this.shown) this.#replace(doc);
+		if (!doc || doc === this.shown) return;
+		if (this.onDisk.dirty && !(await this.#mayLeave())) return;
+		this.#replace(doc);
 	}
 }

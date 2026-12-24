@@ -1,4 +1,4 @@
-<!-- Shows the question `ask` holds: a delete, a schema replaced, a file saved as UTF-8, starting over. -->
+<!-- Shows the question `ask` holds: a delete, a schema replaced, a file saved as UTF-8 or before it closes, starting over. -->
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { asked } from './ask.svelte';
@@ -14,6 +14,14 @@
 		onanswer={question.answer}
 	>
 		{#snippet yes(answer)}
+			{#if question.other}
+				<button
+					class="secondary-button"
+					onclick={() => question.answer('other')}
+				>
+					{question.other}
+				</button>
+			{/if}
 			<button
 				class={question.danger ? 'danger' : 'primary-button'}
 				onclick={answer}

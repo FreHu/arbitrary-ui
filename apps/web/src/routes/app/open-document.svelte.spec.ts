@@ -10,6 +10,7 @@ import {
 } from '#web/workspace/opfs-testing.ts';
 import { deleteEntry, listEntries, putEntry } from '#web/workspace/store.ts';
 import { SIDECARS, Workspace } from '#web/workspace/workspace.svelte.ts';
+import type { Answer } from './ask.svelte.ts';
 import { OpenDocument } from './open-document.svelte.ts';
 import { KEPT_WRITTEN, loadKeptWritten } from './kept-text.ts';
 import { ShownDoc, type ShownInit, type Written } from './shown-doc.svelte.ts';
@@ -67,7 +68,10 @@ async function start(init?: ShownInit) {
 			})
 		),
 		locale: () => undefined,
-		askUtf8: () => Promise.resolve(false)
+		askUtf8: () => Promise.resolve(false),
+		askToSave: vi.fn<(file: string) => Promise<Answer>>(() =>
+			Promise.resolve('other')
+		)
 	};
 	let od!: OpenDocument;
 	stop = $effect.root(() => {
@@ -235,7 +239,7 @@ describe('what opens', () => {
 			])
 		);
 		const kept = od.keepComparison()!;
-		od.openText('[1]');
+		await od.openText('[1]');
 		expect(await answersTo(() => od.reopenComparison(kept))).toBe(dropped);
 		expect(await answersTo(() => od.readAs('x.json', 'windows-1250'))).toBe(
 			dropped
@@ -266,7 +270,7 @@ describe('what opens', () => {
 		await od.openFile({ id: 'f', path: 'a.json' });
 		const before = od.shown;
 		host.opened.mockClear();
-		od.openRead([], [{ name: 'gone.json', error: 'not found' }]);
+		await od.openRead([], [{ name: 'gone.json', error: 'not found' }]);
 		expect(od.shown).toBe(before);
 		expect(od.shown.skippedFiles).toEqual([
 			{ name: 'gone.json', error: 'not found' }
@@ -277,7 +281,7 @@ describe('what opens', () => {
 	it('an example loading late doesn’t show over what opened meanwhile', async () => {
 		const { od } = await start();
 		const late = od.openExample(allExamples.find((e) => e.id === 'orders')!);
-		od.openText('{"meanwhile": true}');
+		await od.openText('{"meanwhile": true}');
 		await late;
 		expect(od.shown.text).toBe('{"meanwhile": true}');
 		expect(od.shown.exampleId).toBe('');
@@ -296,6 +300,75 @@ describe('what opens', () => {
 			.poll(() => document.querySelector('.au-toast')?.textContent)
 			.toBe("Couldn't read the example: Bad header. Pick another example.");
 		document.querySelectorAll('.au-toast').forEach((t) => t.remove());
+	});
+});
+
+describe('something else opening over changes that aren’t saved', () => {
+	const EDITED = '{"name": "a, edited"}';
+	const onDisk = async () =>
+		(await (await root.getFileHandle('a.json')).getFile()).text();
+	/** Opens a.json, changes it, and answers the question about it with `answer`. */
+	async function edited(answer: Answer) {
+		const started = await start();
+		const { od, host } = started;
+		await od.openFile({ id: 'f', path: 'a.json' });
+		od.shown.text = EDITED;
+		host.askToSave.mockResolvedValue(answer);
+		return started;
+	}
+	const OPENS = WAYS.filter((w) => w.way !== 'closing');
+
+	it.each(OPENS)('$way: staying leaves the file and its changes', async (w) => {
+		const { od, ws, host } = await edited(false);
+		const before = od.shown;
+		await w.open(od);
+		expect(host.askToSave).toHaveBeenCalledExactlyOnceWith('a.json');
+		expect(od.shown).toBe(before);
+		expect(od.shown.text).toBe(EDITED);
+		expect(ws.current).toEqual({ id: 'f', path: 'a.json' });
+		expect(od.onDisk.dirty).toBe(true);
+	});
+
+	it.each(OPENS)('$way: saving writes them first', async (w) => {
+		const { od, ws } = await edited(true);
+		await w.open(od);
+		expect(await onDisk()).toBe(EDITED);
+		w.brings(od, ws);
+	});
+
+	it('not saving drops them, and nothing is written', async () => {
+		const { od } = await edited('other');
+		await od.openText('[1]');
+		expect(od.shown.text).toBe('[1]');
+		expect(await onDisk()).toBe('{"name": "a"}');
+	});
+
+	it('a save that fails stays on the file', async () => {
+		const { od, ws } = await edited(true);
+		ws.saveData = () => Promise.resolve('refused');
+		await od.openText('[1]');
+		expect(od.shown.text).toBe(EDITED);
+	});
+
+	it('Back to files compared asks too', async () => {
+		const { od, host } = await start();
+		await od.openRemembered([{ id: 'a.json' }, { id: 'c.json' }]);
+		const kept = od.keepComparison()!;
+		await od.openFile({ id: 'f', path: 'a.json' });
+		od.shown.text = EDITED;
+		host.askToSave.mockResolvedValue(false);
+		await od.reopenComparison(kept);
+		expect(od.shown.text).toBe(EDITED);
+	});
+
+	it('nothing to save, or files that don’t read, ask nothing', async () => {
+		const { od, host } = await start();
+		await od.openFile({ id: 'f', path: 'a.json' });
+		await od.openText('[1]');
+		await od.openFile({ id: 'f', path: 'a.json' });
+		od.shown.text = EDITED;
+		await od.openRead([], [{ name: 'gone.json', error: 'not found' }]);
+		expect(host.askToSave).not.toHaveBeenCalled();
 	});
 });
 
@@ -577,7 +650,7 @@ const AGAIN: {
 		again: async (od) => {
 			const id = od.keepComparison()!;
 			await od.openFile({ id: 'f', path: 'a.json' });
-			od.reopenComparison(id);
+			await od.reopenComparison(id);
 			expect(od.shown.compared).toEqual([{ id: 'a.json' }, { id: 'c.json' }]);
 		}
 	},
@@ -588,11 +661,11 @@ const AGAIN: {
 				new File(['{"n": 1}'], 'x.json'),
 				new File(['{"n": 2}'], 'y.json')
 			]),
-		again: (od) => {
+		again: async (od) => {
 			const id = od.keepComparison()!;
-			od.readAs('x.json', 'windows-1252');
-			od.openText('{}');
-			od.reopenComparison(id);
+			await od.readAs('x.json', 'windows-1252');
+			await od.openText('{}');
+			await od.reopenComparison(id);
 			expect(od.shown.opened[0].decoded.encoding).toBe('windows-1252');
 		}
 	}
@@ -630,7 +703,7 @@ describe('a document that shows again keeps everything the reader wrote on it', 
 
 	it('text pasted, on the next visit: all but the answers on images from the web, which end with the visit', async () => {
 		const { od } = await start();
-		od.openText('[1]');
+		await od.openText('[1]');
 		const written = writeAll(od);
 		await expect
 			.poll(() => localStorage.getItem(KEPT_WRITTEN))
@@ -740,7 +813,7 @@ describe('files compared, read again', () => {
 		od.shown.written.schema = '{"type": "object"}';
 		od.shown.written.viewEdits.choices.set(['name'], 'hidden', true);
 		host.opened.mockClear();
-		od.readAs('c.json', 'windows-1252');
+		await od.readAs('c.json', 'windows-1252');
 		expect(od.shown.compared).toBe(compared);
 		expect(od.shown.written.rulesName).toBe('calls.aui.json');
 		expect(od.shown.written.aui).toBe('{"name": {"label": "Typed"}}');

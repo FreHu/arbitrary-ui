@@ -95,6 +95,7 @@
 	import NameDialog from './NameDialog.svelte';
 	import PasteDialog from './PasteDialog.svelte';
 	import { readPasted } from './paste';
+	import { askToSave } from './ask.svelte';
 	import { askUtf8 } from './ask-utf8';
 	import SchemaMadeBar from './SchemaMadeBar.svelte';
 	import { examples, exampleGroups } from '@arbitrary-ui/examples';
@@ -312,7 +313,8 @@
 					selectInEditor({ start: q.at, end: q.at + q.char.length })
 				);
 				return false;
-			}
+			},
+			askToSave
 		},
 		{
 			text: start.text ?? '',
@@ -476,7 +478,7 @@
 	onMount(() => {
 		const offerSkip = setTimeout(() => (restoreSkippable = true), SKIP_AFTER);
 		const stop = receiveFromExtension(
-			(h) => od.openText(h.text, h.name),
+			(h) => inBackground(od.openText(h.text, h.name)),
 			() => toast(t('app.handoffUnreadable'), undefined, { tone: 'error' })
 		);
 		// Pasted anywhere but into a field, the text opens as the document, as a dropped file does.
@@ -682,7 +684,7 @@
 				return pickExample(id);
 			},
 			showFiles: (read, unreadable, folder, folderAui) =>
-				void od.openRead(read, unreadable, folder, folderAui),
+				od.openRead(read, unreadable, folder, folderAui),
 			pickFiles,
 			paste,
 			numberLocale: () => format.locale,
@@ -694,7 +696,7 @@
 
 	/** Opens a pasted text as the document, however it was pasted: Ctrl+V, or Home's Paste. */
 	function takePasted(text: string) {
-		od.openText(text);
+		inBackground(od.openText(text));
 	}
 	/** Opens the text on the clipboard, from a click. */
 	async function paste() {
@@ -720,7 +722,8 @@
 		const picked = await ws.addFiles(files);
 		if (picked.length > 1) return od.openRemembered(picked);
 		// One the page may not keep, or not open as kept, it reads once rather than show nothing.
-		if (!picked[0] || !(await od.openFile(picked[0]))) await openOnce(files);
+		if (!picked[0] || (await od.openFile(picked[0])) === false)
+			await openOnce(files);
 	}
 	/** Reads files with a folder's `aui.json` among them once, as a drop of them opens: it applies as their folder's. */
 	async function openOnce(handles: readonly FileSystemFileHandle[]) {
@@ -733,7 +736,8 @@
 	 */
 	async function showAddress(a: Address, view?: ViewState) {
 		await showPlace(a);
-		if (view?.comparison !== undefined) od.reopenComparison(view.comparison);
+		if (view?.comparison !== undefined)
+			await od.reopenComparison(view.comparison);
 		shown.jumpedTo = a.at && { path: a.at, name: shown.shownName };
 		if (!view && !a.at) return;
 		const panes = view?.panes ?? a.panes;
@@ -938,7 +942,7 @@
 		jumped(hit.path, from, opening.promise);
 		try {
 			if (remembered) await od.openFile(remembered);
-			else od.openRead([read!]);
+			else await od.openRead([read!]);
 		} finally {
 			opening.resolve();
 		}
@@ -1941,7 +1945,8 @@
 						<EncodingNotice
 							files={shown.guessed}
 							saving={!!ws.current}
-							onpick={(name, encoding) => od.readAs(name, encoding)}
+							onpick={(name, encoding) =>
+								inBackground(od.readAs(name, encoding))}
 						/>
 					{/if}
 					{#if onDisk.escaped && ws.current}

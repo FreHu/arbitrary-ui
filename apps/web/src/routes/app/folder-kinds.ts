@@ -54,12 +54,13 @@ export interface FoldersHost {
 	showDocumentHere(): void;
 	openDoc(at: Current): Promise<void>;
 	openExample(id: string): Promise<void>;
+	/** Shows files of a folder together; resolves false where nothing new shows. */
 	showFiles(
 		read: ReadFile[],
 		unreadable: SkippedFile[],
 		folder?: string,
 		folderAui?: FolderAui[]
-	): void;
+	): Promise<boolean>;
 	/** Asks for files to open, from a click. */
 	pickFiles(): Promise<void>;
 	/** Opens the text on the clipboard, from a click. */

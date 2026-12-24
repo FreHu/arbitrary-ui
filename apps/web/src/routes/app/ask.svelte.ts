@@ -14,25 +14,34 @@ export interface Question {
 	yes: string;
 	/** Words the one that doesn't, where that is more than Cancel. */
 	no?: string;
+	/** Words a second way to go on, beside `yes`; only askEither tells it from it. */
+	other?: string;
 	/** Marks what can't be taken back: its button is red. */
 	danger?: boolean;
 }
 
+/** Names an answer: go on, don't, or go on the question's other way. */
+export type Answer = boolean | 'other';
+
 /** Holds the question open, which AskDialog shows. */
 export const asked = $state<{
-	current?: Question & { answer(yes: boolean): void };
+	current?: Question & { answer(answer: Answer): void };
 }>({});
 
 /** Asks `question`; resolves true where the reader goes on, false for Cancel or Escape. */
-export function ask(question: Question): Promise<boolean> {
+export const ask = async (question: Omit<Question, 'other'>) =>
+	(await askEither(question)) === true;
+
+/** Asks `question`, which may have two ways to go on; resolves false for Cancel or Escape. */
+export function askEither(question: Question): Promise<Answer> {
 	// A question still open is a no: only one shows.
 	asked.current?.answer(false);
 	return new Promise((resolve) => {
 		asked.current = {
 			...question,
-			answer(yes) {
+			answer(answer) {
 				asked.current = undefined;
-				resolve(yes);
+				resolve(answer);
 			}
 		};
 	});
@@ -45,6 +54,18 @@ export const askToDelete = (message: string) =>
 		body: message,
 		yes: t('folders.deleteNow'),
 		danger: true
+	});
+
+/**
+ * Asks what to do with the changes to `file` that aren't saved, before something else takes its place;
+ * resolves true to save them, 'other' to drop them, false to stay.
+ */
+export const askToSave = (file: string) =>
+	askEither({
+		title: t('app.saveFirstTitle', { file }),
+		body: t('app.saveFirst'),
+		yes: t('common.save'),
+		other: t('app.saveFirstNot')
 	});
 
 /** Describes a question for a name. */
