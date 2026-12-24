@@ -10,7 +10,7 @@ Open JSON, YAML, TOML, XML, CSV, Parquet, logs, markdown or an Excel workbook in
 
 [Open it in your browser](https://ui.arbitrary.one/app) · [Browse the examples](https://ui.arbitrary.one/app?examples) · [VS Code](https://marketplace.visualstudio.com/items?itemName=frehu.arbitrary-ui) · [Open VSX](https://open-vsx.org/extension/frehu/arbitrary-ui) · [Chrome](https://chromewebstore.google.com/detail/kdodmbhblhhlmfemnnealelcagfpmlal) · [`npx arbitrary-ui`](https://www.npmjs.com/package/arbitrary-ui)
 
-Each picture below is one of [the examples on the site](https://ui.arbitrary.one/app?examples): open it there and try it.
+Most pictures below are of [the examples on the site](https://ui.arbitrary.one/app?examples): open one there and try it.
 
 ## An API response too big to read
 
@@ -35,6 +35,12 @@ A Mermaid flowchart and sequence diagram:
 Configs per environment, translations per language, yesterday's export against today's: one table, with the differences and the missing keys marked.
 
 ![Three appsettings files side by side, grouped by section. Each section says how many keys differ, and a dashed circle marks a key a file doesn't set](docs/media/compare-environments.png)
+
+## A token that works and one that doesn't
+
+Why does this token work and this one not? Paste one access token (JWT), then the other, and select **Compare**: the claims that differ are marked. Their signatures aren't checked.
+
+<img src="docs/media/phone-compare.webp" width="360" alt="Two access tokens compared on a phone. The marked differences are the key ID, the audience, the scopes, the roles, and the dates of issue and expiry">
 
 ## An export that other tools mangle
 

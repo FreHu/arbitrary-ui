@@ -8,6 +8,8 @@
  * light PNGs: `/phone/install-table.jpg` from `table-light.png`. They are JPEG, as Chrome documents
  * only JPEG and PNG there.
  *
+ * The README's is docs/media/phone-compare.webp, from `compare-light.png`.
+ *
  *   npm run phone-pictures -- <the folder with the PNGs>
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -87,6 +89,13 @@ try {
 				`${src} is ${size.width}x${size.height}, not ${sizes}: update manifest.webmanifest.`
 			);
 	}
+
+	// The README shows it 360 pixels wide: twice that stays sharp on a dense screen.
+	await write('compare-light', join(root, 'docs/media/phone-compare.webp'), {
+		type: 'image/webp',
+		quality: QUALITY,
+		width: 720
+	});
 } finally {
 	await browser.close();
 }

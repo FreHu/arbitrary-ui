@@ -342,7 +342,7 @@ The frames' words and alt texts are in `apps/web/src/routes/hero-frames.ts`.
 
 #### The phone pictures
 
-The pictures under **Wherever you need it**, and the ones the browser's install dialog shows, are taken on a phone, by hand: no script takes them.
+The pictures under **Wherever you need it**, the ones the browser's install dialog shows, and the phone picture in the README are taken on a phone, by hand: no script takes them.
 
 1. Open the app in Chrome on the phone, with made-up data.
 2. Take each picture upright, in light. Take `table` and `compare` in dark too. Crop off the phone's and the browser's bars.
@@ -355,8 +355,8 @@ The pictures under **Wherever you need it**, and the ones the browser's install 
    | `home`    | the home page                                                                        |
 
 3. Save them in one folder as `table-light.png`, `table-dark.png` and so on.
-4. Run `npm run phone-pictures -- <folder>`. It writes `apps/web/static/phone/`.
-5. Check that the alt texts in `apps/web/src/routes/phone-pictures.ts` and the labels in `apps/web/static/manifest.webmanifest` still describe them.
+4. Run `npm run phone-pictures -- <folder>`. It writes `apps/web/static/phone/` and `docs/media/phone-compare.webp`.
+5. Check that the alt texts in `apps/web/src/routes/phone-pictures.ts` and the README, and the labels in `apps/web/static/manifest.webmanifest`, still describe them.
 
 ## Checks against the running app
 
