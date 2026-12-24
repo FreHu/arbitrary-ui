@@ -44,6 +44,8 @@ node scripts/phone.ts load http://localhost:5317/app 5 --cold
 
 ## Pitfalls
 
+- `load`'s warm numbers come from one tab used again, where Chrome keeps the compiled code. A new tab, as a reader opens the app, takes about twice as long. Don't quote a warm `load` as what a visit takes.
+- Playwright's `page.screenshot` resizes the page, which can close an open menu. To screenshot one, send `Page.captureScreenshot` through a DevTools session (`page.context().newCDPSession(page)`).
 - Android Chrome doesn't paint background tabs, and Playwright's `bringToFront` doesn't switch tabs there. A screenshot of a background tab hangs or comes out blank. The script opens every URL through an Android intent, which brings the tab to the front. Don't drive tabs by other means.
 - Vite's dev server reloads the page the first time a route pulls in a dependency it hasn't optimized yet. `load` runs once uncounted for that reason, and retries a run that a reload interrupted.
 - The script attaches to the phone's everyday Chrome, with its other tabs and sign-ins. It navigates only tabs it opened or that already showed the URL it was given. Close them on the phone when done.
