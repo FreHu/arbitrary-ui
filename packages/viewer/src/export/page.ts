@@ -166,7 +166,8 @@ export const STYLE_ID = 'au-style';
 /**
  * Clears what a browser saved with the page ("Webpage, complete" writes the page out as it stands): the
  * document as it was drawn, the styles the viewer added, anything it left beside. Drawn over, the page would
- * show it all twice, and grow with each save. Returns the element to show the document in.
+ * show it all twice, and grow with each save. What says that the page needs scripts stays. Returns the
+ * element to show the document in.
  */
 export function asExported(page: Document): HTMLElement {
 	const app = page.getElementById(APP_ID)!;
@@ -174,7 +175,12 @@ export function asExported(page: Document): HTMLElement {
 	for (const el of page.head.querySelectorAll('style'))
 		if (el.id !== FONTS_ID && el.id !== STYLE_ID) el.remove();
 	for (const el of [...page.body.children])
-		if (el !== app && el.localName !== 'script' && el.id !== DAMAGED_ID)
+		if (
+			el !== app
+			&& el.localName !== 'script'
+			&& el.localName !== 'noscript'
+			&& el.id !== DAMAGED_ID
+		)
 			el.remove();
 	return app;
 }
@@ -296,6 +302,13 @@ export function carriedFile(
 }
 
 /**
+ * Styles a sentence the page says in place of the document, before or without its own styles; its
+ * colors are the color scheme's.
+ */
+const SENTENCE_STYLE =
+	'margin:0;padding:1rem;font:1rem/1.5 system-ui,sans-serif';
+
+/**
  * Writes what tells the reader that the file is damaged, in `message`: `auDamaged()`, called where something
  * in it can't be unpacked, and by itself where the file ends early, as one cut off in a mail does. It comes
  * before everything that is long, and needs nothing of what may be missing.
@@ -304,7 +317,7 @@ const guard = (
 	message: string
 ) => `(()=>{const d=document;globalThis.auDamaged=()=>{
 if(d.getElementById('${DAMAGED_ID}'))return;const p=d.createElement('p');p.id='${DAMAGED_ID}';p.setAttribute('role','alert');p.textContent=${scriptJson(message)};
-p.style.cssText='margin:0;padding:1rem;font:1rem/1.5 system-ui,sans-serif;background:#fdecea;color:#7a1410';d.body.prepend(p)};
+p.style.cssText='${SENTENCE_STYLE};background:#fdecea;color:#7a1410';d.body.prepend(p)};
 d.addEventListener('DOMContentLoaded',()=>{if(!d.getElementById('${END_ID}'))auDamaged()})})()`;
 
 /** Sets how long the page waits for its fonts before it draws without them, in milliseconds. */
@@ -483,6 +496,7 @@ export async function exportParts(
 		? `<script type="application/json" id="${DOC_ID}">${json}</script>`
 		: await documentScript(json);
 	const lang = resolvedLanguage(doc.language, doc.catalogs);
+	const say = translator(doc.language, doc.catalogs);
 	const fileParts: string[] = [];
 	for (const [path, file] of files)
 		fileParts.push(await fileScript(path, file));
@@ -494,10 +508,11 @@ export async function exportParts(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>${escapeHtml(carried.title)}</title>
-<script>${guard(translator(doc.language, doc.catalogs)('document.exportDamaged'))}</script>
+<script>${guard(say('document.exportDamaged'))}</script>
 <style id="${FONTS_ID}">${blank}${faces.join('').replace(/<\/style/gi, '<\\/style')}</style>
 </head>
 <body class="viewer-page">
+<noscript><p style="${SENTENCE_STYLE}">${escapeHtml(say('document.exportNeedsScript'))}</p></noscript>
 <div id="${APP_ID}"></div>
 ${docScript}
 <script type="${PACKED_TYPE}" id="${CSS_ID}">${await pack(rules)}</script>
