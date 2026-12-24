@@ -142,6 +142,39 @@ describe('what a formula’s column keeps of its inputs’ options', () => {
 		return computeColumns(shape.rows, shape.columns, compute, options).kept;
 	}
 
+	it.each([
+		'wait / 1000',
+		'wait * 1000',
+		'wait / (60 * 1000)',
+		'1000 * wait',
+		'wait * 0.001',
+		'wait / -1000',
+		'pause * 3600',
+		'(wait + wait) / 1000',
+		'round(wait / 1000, 1)',
+		'price / 1000 + wait / 86400000',
+		'amount / 1000',
+		'amount * 1000'
+	])('keeps nothing where a written number may convert: %s', (formula) => {
+		const got = kept(formula);
+		expect(got.sourceUnit).toBeUndefined();
+		expect(got.multiplier).toBeUndefined();
+	});
+
+	it('takes the steps of a column’s own unit alone', () => {
+		// 1000 is no step of a percentage, nor 100 of a time.
+		expect(kept('wait * 100')).toEqual({ sourceUnit: 'ms' });
+		expect(kept('amount * 100')).toEqual({ multiplier: 1000 });
+		const rate = {
+			wait: { format: 'percent', sourceUnit: 'fraction' }
+		} as const;
+		expect(kept('wait * 1000', rate)).toEqual({ sourceUnit: 'fraction' });
+		expect(kept('wait * 100', rate)).toEqual({});
+		const size = { wait: { format: 'bytes', decimals: 2 } } as const;
+		expect(kept('wait / 1024', size)).toEqual({});
+		expect(kept('wait / 8', size)).toEqual({ decimals: 2 });
+	});
+
 	it('keeps what a column before it kept', () => {
 		const kept = computed({
 			twice: 'amount * 2',

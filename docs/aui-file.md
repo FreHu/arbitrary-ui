@@ -212,6 +212,15 @@ A formula's column shows its numbers and dates as the columns it reads do. An op
 
 A sum of a column with the option and one without it shows as written, or with its whole date.
 
+A written number that steps between two units may be a conversion you made by hand. Then the result keeps no `multiplier`, `sourceUnit` or `decimals`, so `wait / 1000` shows as written. Such a number is:
+
+- for a time, a step such as 60, 1000 or 3600
+- for a percentage, 100 or 10000
+- for bytes and bitrates, 1000, 1024 or a power of them
+- for a column with a multiplier, that multiplier
+
+A span of time divided by a column with a unit, such as `(end - start) / wait`, is a plain number.
+
 ### Layout (`view`)
 
 `view` lays out a list or object another way:

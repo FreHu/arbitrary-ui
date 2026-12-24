@@ -130,7 +130,7 @@ export const SPAN_ANY = new Set([
  * fraction may be hours. Shown as written unless an option names the unit. */
 const UNITLESS_DURATION = new Set([...SPAN_ANY, 'delay']);
 /** Holds the milliseconds in each unit word a key ends in: `durationMs`, `retentionInDays`, `elapsedMicros`. */
-const UNIT_MS_LAST: Record<string, number> = {
+export const UNIT_MS_LAST: Record<string, number> = {
 	ms: 1,
 	millis: 1,
 	milliseconds: 1,
@@ -156,7 +156,7 @@ const UNIT_MS_LAST: Record<string, number> = {
  * `micros` also states money's scale (Google Ads' `cost_micros`), so it needs a span word beside
  * it (`elapsedMicros`); a single letter states too little in a key (`h`, `d`, `s`).
  */
-function statedUnitMs(words: readonly string[]): number | undefined {
+export function statedUnitMs(words: readonly string[]): number | undefined {
 	const last = words.at(-1) ?? '';
 	const ms = own(UNIT_MS_LAST, last);
 	if (ms === undefined) return undefined;

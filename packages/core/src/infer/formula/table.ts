@@ -26,7 +26,7 @@ import {
 } from './compile';
 import { compileLink } from './link';
 import { computeColumn, type ResultKind } from './run';
-import { keptOptions, type KeptInputs } from './kept';
+import { keptOptions, quotientKind, type KeptInputs } from './kept';
 import { tableShape } from './shapes';
 import { Duration, rememberGiven, type FormulaFault } from './values';
 import { unknownNames, type UnknownName } from '../closest-name';
@@ -352,15 +352,16 @@ export function computeColumns(
 		asOf ??= f.asOf;
 		const run = computeColumn(inputs, f, o.budgetMs);
 		const mask = optionsFor(name)?.mask;
+		const gives = quotientKind(text, run.kind, inputsOf);
 		run.values.forEach((v, i) => {
 			// An empty result, or a failure, leaves the item without the field: nothing wrote null there.
 			const hidden = mask && !isEmpty(v) ? maskOne(v, mask) : undefined;
 			if (v !== null) out[i].cells[name] = hidden ?? v;
 			// A formula after it reads the mask, as it does a masked field of the data.
-			inputs[i].cells[name] = hidden ?? run.given[i];
+			inputs[i].cells[name] = hidden ?? (gives === run.kind ? run.given[i] : v);
 		});
 		added.push(columnKey(name));
-		const kind = mask ? 'text' : run.kind;
+		const kind = mask ? 'text' : gives;
 		kept.set(name, keptOptions(text, kind, inputsOf));
 		kinds.set(name, kind);
 		reads.set(name, f.reads);
@@ -502,14 +503,12 @@ export function tryFormula(
 		if (o.every || !run.errors.has(i))
 			values.push({ key: rows[i].key, value: run.values[i] });
 	const unknown = unknownNames(f.reads, new Set(columns));
-	const kept = keptOptions(
-		text,
-		run.kind,
-		keptInputs(rows, optionsFor, computed, o.kept ?? new Map())
-	);
+	const inputsOf = keptInputs(rows, optionsFor, computed, o.kept ?? new Map());
+	const kind = quotientKind(text, run.kind, inputsOf);
+	const kept = keptOptions(text, kind, inputsOf);
 	return {
 		columns: listed,
-		kind: run.kind,
+		kind,
 		...(Object.keys(kept).length && { kept }),
 		reads: f.reads,
 		...(unknown.length && { unknown }),

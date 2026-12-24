@@ -528,3 +528,87 @@ describe('a column with a multiplier', () => {
 		).not.toHaveProperty('multiplier');
 	});
 });
+
+describe('a formula that converts between units by hand', () => {
+	const jobs = [
+		[4000, 1000, 2, 3, 0.15],
+		[1500, 500, 3, 5, 0.2],
+		[9000, 2000, 1, 1, 0.1]
+	].map(([wait, wait2, pause, plain, frac]) => ({
+		wait,
+		wait2,
+		pause,
+		plain,
+		frac,
+		start: '2026-03-01T10:00:00Z',
+		end: '2026-03-01T10:00:05Z'
+	}));
+	const duration = (sourceUnit: string) => ({
+		format: 'duration',
+		sourceUnit
+	});
+	const options = {
+		wait: duration('ms'),
+		wait2: duration('ms'),
+		pause: duration('s'),
+		plain: { multiplier: 1000 },
+		frac: { format: 'percent', sourceUnit: 'fraction' }
+	};
+	/** Gives how the largest of the column of \`formula\` shows. */
+	const largest = (formula: string, name = 'c', own: object = {}) => {
+		const [table] = report(jobs, {
+			...options,
+			$: { compute: { [name]: formula } },
+			[name]: { aggregate: 'max', ...own }
+		});
+		return table.totals.find((t) => t.column === name)!.text;
+	};
+
+	it.each<[string, string, string?, object?]>([
+		['wait / 1000', '9'],
+		['wait / 1000', '9 s', 'waitSeconds'],
+		['pause * 1000', '3,000'],
+		['frac * 100', '20%', 'c', { format: 'percent' }],
+		['plain * 1000', '5,000'],
+		['wait / 1000 + pause', '10']
+	])('leaves %s as written: %s', (formula, text, name, own) => {
+		expect(largest(formula, name, own)).toBe(text);
+	});
+
+	it.each([
+		['wait * 2', '18 s'],
+		['wait + wait2', '11 s'],
+		['plain * 2', '10,000']
+	])(
+		'keeps the unit where no step between units is written: %s',
+		(formula, text) => {
+			expect(largest(formula)).toBe(text);
+		}
+	);
+
+	it.each([
+		['(end - start) / wait', '3.333'],
+		['(end - start) / pause', '5,000'],
+		['wait / wait2', '4.5'],
+		['wait / pause', '9,000']
+	])(
+		'gives a plain number where a unit column divides: %s',
+		(formula, text) => {
+			expect(largest(formula)).toBe(text);
+		}
+	);
+
+	it('gives the plain number to a formula that reads it', () => {
+		const [table] = report(jobs, {
+			...options,
+			$: {
+				compute: { share: '(end - start) / wait', twice: 'share * 2' }
+			},
+			twice: { aggregate: 'max' }
+		});
+		expect(table.totals.find((t) => t.column === 'twice')!.text).toBe(
+			largest('(end - start) / wait * 2')
+		);
+		expect(table.columns).toContainEqual({ name: 'share', kind: 'number' });
+	});
+});

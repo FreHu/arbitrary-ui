@@ -86,14 +86,16 @@ const BIT_SCALE: Record<BitrateUnit, number> = {
 	kbps: 1e3,
 	Mbps: 1e6
 };
-const isBitrateUnit = (u: SourceUnit | undefined): u is BitrateUnit =>
+export const isBitrateUnit = (u: SourceUnit | undefined): u is BitrateUnit =>
 	u !== undefined && Object.hasOwn(BIT_SCALE, u);
 
 /**
  * Finds the unit a key states for a bitrate: `bitsPerSecond`, `bitrateKbps`, `downlinkMbps`. A bare
  * `bps` is not one: it is bits per second or basis points, so the value stays as written.
  */
-function statedBitrate(words: readonly string[]): BitrateUnit | undefined {
+export function statedBitrate(
+	words: readonly string[]
+): BitrateUnit | undefined {
 	const last = words.at(-1);
 	if (last === 'kbps') return 'kbps';
 	if (last === 'mbps') return 'Mbps';

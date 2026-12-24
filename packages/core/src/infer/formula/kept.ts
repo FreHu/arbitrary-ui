@@ -1,9 +1,22 @@
 // The options a formula's column keeps from the columns it reads, as its values keep their currency:
 // what a number counts in (`multiplier`, `sourceUnit`), its digits (`decimals`) and a date's style
-// (`dateFormat`). Each is kept only where the arithmetic keeps its meaning. An option set on the
-// formula's own column wins over what is kept.
+// (`dateFormat`). Each is kept only where the arithmetic keeps its meaning: a written number that
+// is a step between two units may convert the value by hand, and then nothing says what it counts in.
+// An option set on the formula's own column wins over what is kept.
 import type { FieldOptions } from '../aui';
 import { EACH } from '../guards';
+import { keyWords } from '../keys';
+import {
+	isBitrateUnit,
+	namesBytes,
+	statedBitrate
+} from '../values/bytes-and-rates';
+import {
+	isDurationUnit,
+	statedUnitMs,
+	UNIT_MS_LAST
+} from '../values/durations';
+import { multiplierOf } from '../values/multiplier';
 import type { DateFormat } from '../values';
 import type { ResultKind } from './run';
 import { parseFormula, type Node } from './syntax';
@@ -31,6 +44,8 @@ interface Rule<T> {
 	beside(value: T, other: 'unset' | 'literal', kind: ResultKind): Part<T>;
 	/** Says a ratio of two columns with the same value has none left, and reads right as written. */
 	cancels?: boolean;
+	/** Says it names a unit: a product of two units has another, and so has anything divided by one. */
+	unit?: boolean;
 }
 
 const NUMBERS: readonly ResultKind[] = ['number', 'money'];
@@ -56,7 +71,8 @@ const KEPT: {
 		// A span a formula works out is in milliseconds already, whatever its inputs counted in.
 		kinds: ['number'],
 		functions: new Set([...PICKS, ...ROUNDS]),
-		beside: lose
+		beside: lose,
+		unit: true
 	},
 	decimals: {
 		kinds: NUMBERS,
@@ -84,6 +100,148 @@ const KEPT: {
 				: 'unset'
 	}
 };
+
+/** Holds what one of each scale of a percentage is in basis points. */
+const PERCENT_SIZES: Partial<Record<string, number>> = {
+	fraction: 10_000,
+	percent: 100,
+	bp: 1
+};
+
+/** Lists what a step between two units can be: each size of a unit over each smaller one. */
+const stepsBetween = (sizes: readonly number[]) =>
+	sizes.flatMap((a) => sizes.filter((b) => b < a).map((b) => a / b));
+
+const TIME_STEPS = stepsBetween(Object.values(UNIT_MS_LAST));
+const PERCENT_STEPS = stepsBetween(Object.values(PERCENT_SIZES) as number[]);
+/** Lists the steps between sizes and rates: thousands as their units are named, 1024 as data often counts them. */
+const SIZE_STEPS = [1, 2, 3, 4, 5].flatMap((k) => [1000 ** k, 1024 ** k]);
+
+/** Lists the steps between the units of what a column counts; undefined where it says no unit. */
+function unitSteps(
+	name: string,
+	options: FieldOptions | undefined
+): readonly number[] | undefined {
+	const unit = options?.sourceUnit;
+	const format = options?.format;
+	const words = keyWords(name);
+	if (
+		isDurationUnit(unit)
+		|| format === 'duration'
+		|| statedUnitMs(words) !== undefined
+	)
+		return TIME_STEPS;
+	if ((unit && PERCENT_SIZES[unit] !== undefined) || format === 'percent')
+		return PERCENT_STEPS;
+	return isBitrateUnit(unit)
+		|| format === 'bytes'
+		|| namesBytes(words)
+		|| statedBitrate(words)
+		? SIZE_STEPS
+		: undefined;
+}
+
+/** Tells whether `n` is `step` or one of it, as a binary fraction holds either. */
+const isStep = (n: number, step: number) =>
+	[step, 1 / step].some(
+		(s) => Math.abs(Math.abs(n) - Math.abs(s)) <= Math.abs(s) * 1e-9
+	);
+
+/** Gives the number a part made of written numbers alone comes to. */
+function writtenNumber(node: Node): number | undefined {
+	if (node.type === 'number') return node.value;
+	if (node.type === 'unary') {
+		const n = node.op === '-' ? writtenNumber(node.operand) : undefined;
+		return n === undefined ? undefined : -n;
+	}
+	if (node.type !== 'binary') return undefined;
+	const a = writtenNumber(node.left);
+	const b = writtenNumber(node.right);
+	if (a === undefined || b === undefined) return undefined;
+	if (node.op === '*') return a * b;
+	if (node.op === '/') return a / b;
+	if (node.op === '+') return a + b;
+	return node.op === '-' ? a - b : undefined;
+}
+
+/** Gives the scope of what an `each` works out for every item of its list. */
+function itemScope(
+	node: Extract<Node, { type: 'each' }>,
+	scope: readonly string[]
+) {
+	const list = pathOf(node.object, scope) ?? [...scope];
+	return list.at(-1) === EACH ? list : [...list, EACH];
+}
+
+/** Lists the parts a part's value comes from, each with its scope: a condition is none. */
+function sources(
+	node: Node,
+	scope: readonly string[]
+): [Node, readonly string[]][] {
+	const within = (...nodes: Node[]) =>
+		nodes.map((n): [Node, readonly string[]] => [n, scope]);
+	switch (node.type) {
+		case 'list':
+			return within(...node.items);
+		case 'field':
+		case 'every':
+		case 'where':
+		case 'index':
+			return within(node.object);
+		case 'each':
+			return [[node.body, itemScope(node, scope)]];
+		case 'call':
+			return within(...node.args);
+		case 'unary':
+			return within(node.operand);
+		case 'ternary':
+			return within(node.then, node.otherwise);
+		case 'binary':
+			return within(node.left, node.right);
+		default:
+			return [];
+	}
+}
+
+/** Lists the fields a part's value comes from. */
+function fieldsIn(node: Node, scope: readonly string[]): string[][] {
+	const path = pathOf(node, scope);
+	return path
+		? [path]
+		: sources(node, scope).flatMap(([n, s]) => fieldsIn(n, s));
+}
+
+/** Gives a field's name, unit and options, as the inputs know them. */
+function field(inputs: KeptInputs, [column, ...below]: string[]) {
+	const options = inputs.options(column, ...below);
+	const name = [column, ...below].findLast((s) => s !== EACH)!;
+	return { options, steps: unitSteps(name, options) };
+}
+
+/** Tells whether a part reads a column that says what unit it counts in. */
+const readsUnit = (node: Node, scope: readonly string[], inputs: KeptInputs) =>
+	fieldsIn(node, scope).some((path) => {
+		const { options, steps } = field(inputs, path);
+		return !!steps || options?.sourceUnit !== undefined;
+	});
+
+/**
+ * Tells whether times or divided by `n` may turn what `node` reads into another unit: `n` is a step
+ * between two units of its kind, or the multiplier that scales it.
+ */
+const converts = (
+	n: number,
+	node: Node,
+	scope: readonly string[],
+	inputs: KeptInputs
+) =>
+	fieldsIn(node, scope).some((path) => {
+		const { options, steps = [] } = field(inputs, path);
+		const multiplier = multiplierOf(options);
+		return [...steps, ...(multiplier === undefined ? [] : [multiplier])].some(
+			(step) => isStep(n, step)
+		);
+	});
 
 /** Lists the functions that take several values, not one and what to do with it. */
 const VARIADIC = new Set(['min', 'max', 'firstOf']);
@@ -123,7 +281,8 @@ function walk<T>(
 	node: Node,
 	rule: Rule<T>,
 	kind: ResultKind,
-	leaf: (path: string[]) => Part<T>
+	leaf: (path: string[]) => Part<T>,
+	inputs: KeptInputs
 ): Part<T> {
 	/** Combines two values either of which the result may be, or that add up to it. */
 	const add = (a: Part<T>, b: Part<T>): Part<T> => {
@@ -154,10 +313,8 @@ function walk<T>(
 			case 'where':
 			case 'index':
 				return at(n.object, scope);
-			case 'each': {
-				const list = pathOf(n.object, scope) ?? [...scope];
-				return at(n.body, list.at(-1) === EACH ? list : [...list, EACH]);
-			}
+			case 'each':
+				return at(n.body, itemScope(n, scope));
 			case 'call':
 				if (!rule.functions.has(n.name)) return 'unset';
 				return all(VARIADIC.has(n.name) ? n.args : n.args.slice(0, 1), scope);
@@ -173,6 +330,19 @@ function walk<T>(
 				const b = at(n.right, scope);
 				if (op === '+' || op === '-') return add(a, b);
 				if (a === 'lost' || b === 'lost') return 'lost';
+				const factor = writtenNumber(n.right);
+				const before = op === '*' ? writtenNumber(n.left) : undefined;
+				if (
+					(factor !== undefined && converts(factor, n.left, scope, inputs))
+					|| (before !== undefined && converts(before, n.right, scope, inputs))
+				)
+					return 'lost';
+				if (
+					rule.unit
+					&& readsUnit(n.right, scope, inputs)
+					&& (op === '/' || readsUnit(n.left, scope, inputs))
+				)
+					return 'lost';
 				// Two scaled columns multiplied count in neither's scale, and so does one divided by.
 				if (op === '*') {
 					if (isSet(a)) return isSet(b) ? 'lost' : a;
@@ -186,6 +356,23 @@ function walk<T>(
 		}
 	};
 	return at(node, []);
+}
+
+/**
+ * Says what `formula` gives, `kind` as its values came out: a span of time divided by a column with a
+ * unit is a plain number, though the run takes that column for a bare one.
+ */
+export function quotientKind(
+	formula: string,
+	kind: ResultKind,
+	inputs: KeptInputs
+): ResultKind {
+	if (kind !== 'duration') return kind;
+	const { node, problems } = parseFormula(formula);
+	const byUnit = (n: Node, scope: readonly string[]): boolean =>
+		(n.type === 'binary' && n.op === '/' && readsUnit(n.right, scope, inputs))
+		|| sources(n, scope).some(([part, s]) => byUnit(part, s));
+	return !problems.length && byUnit(node, []) ? 'number' : kind;
 }
 
 /**
@@ -203,7 +390,7 @@ export function keptOptions(
 	for (const option of Object.keys(KEPT) as (keyof typeof KEPT)[]) {
 		const rule = KEPT[option] as Rule<unknown>;
 		if (!rule.kinds.includes(kind)) continue;
-		const part = walk(node, rule, kind, ([column, ...below]) => {
+		const leaf = ([column, ...below]: string[]): Part<unknown> => {
 			// Among dates, a number or a span beside them says nothing of their style.
 			if (option === 'dateFormat' && !below.length) {
 				const holds = inputs.kind(column);
@@ -214,7 +401,8 @@ export function keptOptions(
 			return value === undefined || (option === 'multiplier' && value === 1)
 				? 'unset'
 				: { set: value };
-		});
+		};
+		const part = walk(node, rule, kind, leaf, inputs);
 		if (!isSet(part)) continue;
 		// A day has no time of day to show.
 		if (kind === 'day' && part.set === 'datetime') continue;
