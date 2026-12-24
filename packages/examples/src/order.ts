@@ -59,6 +59,7 @@ export const EXAMPLES: Record<Category, readonly string[]> = {
 		'reading-an-api-response',
 		'showing-one-part-of-a-response',
 		'webhook-deliveries',
+		'an-access-token',
 		'ten-levels-deep'
 	],
 	comparisons: [

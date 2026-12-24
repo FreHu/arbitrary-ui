@@ -77,6 +77,23 @@ describe('a page exported from a preview', () => {
 			expect(JSON.stringify(page)).not.toContain(TOKEN_SIGNATURE);
 		});
 
+		it('goes into no export as written once a claim is masked', async () => {
+			const { doc } = await docShown(
+				{ name, text: data },
+				{ auiText: '{ "sub": { "mask": "redact" } }' },
+				'en'
+			);
+			const exports = {
+				runtime: () => Promise.resolve({ js: '', css: '' }),
+				folder: undefined
+			};
+			const saved = await everyExport(shownToExport(doc!, exports), exports);
+			const texts = saved.flatMap((s) => s.texts).join('\n');
+			expect(saved.map((s) => s.as)).toContain('page');
+			expect(texts).not.toContain((data as string).split('.')[1]);
+			expect(texts).not.toContain('"ann"');
+		});
+
 		it('tells no expiry its mask hides', async () => {
 			const page = await exported(name, data, {
 				auiText: '{ "exp": { "mask": "redact" } }'

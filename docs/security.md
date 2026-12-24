@@ -109,7 +109,9 @@ What the file holds matters when you send it:
 - **A value hidden by CSS is still in it**, whether the CSS removes it from view, covers it or blurs it.
 - **The files the document names go with it**: embeds, images, songs, and data files it links to, at or below its folder. An embed too large to show in place is left out. So is a file that can't be written with its values masked, such as a workbook or XML, and the export says so.
 
-**Data and settings, zipped** follows the same rules. A file the app only reads, such as Parquet or a workbook, goes into the zip as it is, so the choice is off once a mask hides something in it.
+**A token opened alone goes into a page decoded, without its signature**, so nobody can use it. One inside other data goes in whole, unless you mask it.
+
+**Data and settings, zipped** follows the same rules, but holds a token as it is in the file. A file the app only reads, such as Parquet or a workbook, goes into the zip as it is, so the choice is off once a mask hides something in it.
 
 An exported page has no CSP of its own. What keeps it local is that its code makes no requests. Web images in it stay links, and web sounds ask first.
 
@@ -132,7 +134,7 @@ The browser asks before the app may read a folder or write a file, for each one,
 ### Remembered across visits, in this browser only
 
 - **The files and folders you opened**, as the browser's references to them, not their text.
-- **The last text you pasted or typed**, or that came from a file the browser can't open again, with its options, CSS, schema and view ([`kept-text.ts`](../apps/web/src/routes/app/kept-text.ts), `kept-text.spec.ts`).
+- **The last text you pasted or typed**, or that came from a file the browser can't open again, with its options, CSS, schema and view ([`kept-text.ts`](../apps/web/src/routes/app/kept-text.ts), `kept-text.spec.ts`). A text that is an access token (JWT) alone isn't kept. One inside other data, such as a login's response, is kept with it.
 - **Your settings**, the sites you allowed, and a license key on a self-hosted copy.
 - **A short record of clicks before the page froze**, shown to you on the next load. It is never sent.
 
