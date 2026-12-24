@@ -2358,6 +2358,59 @@ describe('a folder', { timeout: 60_000 }, () => {
 		});
 	});
 
+	it('Back to a comparison, canceled over unsaved changes, leaves the editor written in', async () => {
+		await rememberFolder({ 'a.json': '{"price":10}' });
+		await openApp(
+			{ folder: 'page-spec', layout: 'side', panes: 'files,preview' },
+			NOTHING_KEPT
+		);
+		await page.getByRole('link', { name: 'a.json' }).click();
+		await page
+			.getByRole('button', { name: t('app.compareWith'), exact: true })
+			.click();
+		pasteText('{"price":20}');
+		await sideButton('a.json').click();
+		await page.getByRole('menuitem', { name: t('app.openAlone') }).click();
+		await userEvent.keyboard('{Alt>}2{/Alt}');
+		const editor = () => {
+			const el = [...document.querySelectorAll<HTMLElement>('.cm-editor')].find(
+				(e) => e.checkVisibility()
+			);
+			return el && EditorView.findFromDOM(el);
+		};
+		await expect.poll(() => editor()?.state.doc.toString()).toContain('10');
+		const view = editor()!;
+		view.dispatch({
+			changes: { from: 0, to: view.state.doc.length, insert: '{"price":11}' }
+		});
+		await expect.element(page.getByText('11', { exact: true })).toBeVisible();
+		const wait = () => new Promise((r) => setTimeout(r, 500));
+		await wait();
+		const dialog = page.getByRole('dialog');
+		history.back();
+		await wait();
+		await dialog
+			.getByRole('button', { name: t('common.cancel'), exact: true })
+			.click();
+		await wait();
+		expect(editor()?.state.doc.toString()).toBe('{"price":11}');
+	});
+
+	it('a file opened while Paste waits for the clipboard stays', async () => {
+		const clipboard = Promise.withResolvers<string>();
+		const read = vi
+			.spyOn(navigator.clipboard, 'readText')
+			.mockReturnValue(clipboard.promise);
+		onTestFinished(() => read.mockRestore());
+		await openApp({ layout: 'side', panes: 'files,preview' }, NOTHING_KEPT);
+		await page.getByRole('link', { name: t('app.paste') }).click();
+		openFiles({ 'x.json': '{"city":"Brno"}' });
+		await expect.element(page.getByText('Brno')).toBeVisible();
+		clipboard.resolve('{"city":"Ostrava"}');
+		await new Promise((r) => setTimeout(r, 300));
+		expect(page.getByText('Ostrava').query()).toBeNull();
+	});
+
 	it('a text pasted on the last visit is offered too', async () => {
 		await openApp(
 			{ layout: 'side', panes: 'files,preview' },

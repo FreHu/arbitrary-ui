@@ -745,8 +745,10 @@
 	}
 	/** Opens the text on the clipboard, from a click. */
 	async function paste() {
+		const was = od.shown;
 		const text = await readPasted();
-		if (text === undefined) return;
+		// Something else opened while the browser asked about the clipboard: it stays.
+		if (text === undefined || od.shown !== was) return;
 		if (text.trim()) takePasted(text);
 		else toast(t('app.pasteEmpty'));
 	}
@@ -780,9 +782,12 @@
 	 * from it (`view`), else the value it was a jump to (`at`).
 	 */
 	async function showAddress(a: Address, view?: ViewState) {
+		// Asked before anything moves: staying leaves the panes as they are, the editor among them.
+		if (view?.comparison !== undefined && !(await od.mayClose())) return;
+		const left = od.shown.text;
 		await showPlace(a);
 		if (view?.comparison !== undefined)
-			await od.reopenComparison(view.comparison);
+			await od.reopenComparison(view.comparison, left);
 		shown.jumpedTo = a.at && { path: a.at, name: shown.shownName };
 		if (!view && !a.at) return;
 		const panes = view?.panes ?? a.panes;

@@ -628,9 +628,13 @@ export class OpenDocument {
 			await this.#compareWith(sides, left);
 			return;
 		}
+		const was = this.shown;
 		const { read, unreadable } = await this.#ws.readFiles(picked);
+		const whole = await wholeWhenTogether(read, this.#ws.textLocale);
+		// Something else opened while these were read: it stays.
+		if (this.shown !== was) return;
 		await this.openRead(
-			await wholeWhenTogether(read, this.#ws.textLocale),
+			whole,
 			unreadable,
 			undefined,
 			undefined,
@@ -720,6 +724,8 @@ export class OpenDocument {
 
 	/** Compares the document shown with `others`. `left`: as OpenedHow has it. */
 	async #compareWith(others: SideFiles[], left?: string): Promise<boolean> {
+		// Canceled, or something else opened, while the other side was read.
+		if (!this.waiting) return false;
 		const doc = this.shown;
 		if (
 			this.onDisk.dirty
@@ -731,8 +737,8 @@ export class OpenDocument {
 		const at = this.#ws.current;
 		const onDisk = at && (await this.#sideOf(at));
 		const first = await sideOfShown(doc, onDisk);
-		// Something else opened meanwhile.
-		if (this.shown !== doc) return false;
+		// The same may have happened while this side was.
+		if (!this.waiting) return false;
 		return this.compare([first, ...others], given);
 	}
 
@@ -762,7 +768,10 @@ export class OpenDocument {
 		return this.#openRead(
 			{
 				read: [...filesOf(whole, keys), ...(rules?.read ?? [])],
-				unreadable: whole.flatMap((s) => s.unreadable ?? []),
+				unreadable: [
+					...whole.flatMap((s) => s.unreadable ?? []),
+					...(rules?.unreadable ?? [])
+				],
 				folderAui: whole.flatMap((s) => s.folderAui ?? []),
 				inOrder: true
 			},
@@ -978,11 +987,19 @@ export class OpenDocument {
 		return this.#kept.indexOf(s) + 1;
 	}
 
-	/** Shows the files compared that a jump left (keepComparison) again, the same document, unless it still shows. */
-	async reopenComparison(id: number) {
+	/**
+	 * Shows the files compared that a jump left (keepComparison) again, the same document, unless it still shows.
+	 * `left`: as OpenedHow has it.
+	 */
+	async reopenComparison(id: number, left?: string) {
 		const doc = this.#kept.at(id - 1);
 		if (!doc || doc === this.shown) return;
-		if (this.onDisk.dirty && !(await this.#mayLeave())) return;
+		if (
+			this.onDisk.dirty
+			&& this.shown.text !== left
+			&& !(await this.#mayLeave())
+		)
+			return;
 		this.#replace(doc);
 	}
 }

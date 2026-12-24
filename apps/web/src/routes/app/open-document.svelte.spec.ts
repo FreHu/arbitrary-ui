@@ -899,6 +899,88 @@ describe('comparing over unsaved changes to the open file', () => {
 	});
 });
 
+describe('what was asked for, once something else came meanwhile', () => {
+	/** Starts waiting for the other side of a pasted text. */
+	async function waiting() {
+		const started = await start();
+		await started.od.openText('{"n": 0}');
+		started.od.startCompare();
+		return started;
+	}
+
+	it('isn’t compared, the wait canceled while the other side was read', async () => {
+		const { od } = await waiting();
+		const opening = od.openFile({ id: 'a.json' });
+		od.cancelCompare();
+		await opening;
+		expect(od.shown.comparison).toBeUndefined();
+	});
+
+	it('leaves what opened after Cancel', async () => {
+		const { od } = await waiting();
+		const opening = od.openFile({ id: 'a.json' });
+		od.cancelCompare();
+		await od.openText('{"later": 1}');
+		await opening;
+		expect(od.shown.text).toBe('{"later": 1}');
+	});
+
+	it('leaves what opened while files picked together were read', async () => {
+		const { od } = await start();
+		const opening = od.openRemembered([{ id: 'a.json' }, { id: 'c.json' }]);
+		await od.openText('{"later": 1}');
+		await opening;
+		expect(od.shown.text).toBe('{"later": 1}');
+	});
+
+});
+
+describe('a rules file deleted since it was kept', () => {
+	it.each<[string, (od: OpenDocument) => Promise<unknown>]>([
+		[
+			'files picked together',
+			(od) => od.openRemembered([{ id: 'a.json' }, { id: 'c.json' }])
+		],
+		[
+			'Compare with…',
+			async (od) => {
+				await od.openFile({ id: 'a.json' });
+				od.startCompare();
+				await od.openFile({ id: 'c.json' });
+			}
+		]
+	])('is said, of %s', async (_, open) => {
+		await writeFile(root, 'rules.aui.json', '{"name": {"compare": false}}');
+		const rules = await root.getFileHandle('rules.aui.json');
+		for (const e of await listEntries())
+			if (e.kind === 'file')
+				await putEntry({
+					...e,
+					comparisonRules: { 'a.json|c.json': rules }
+				});
+		await root.removeEntry('rules.aui.json');
+		const { od } = await start();
+		await open(od);
+		expect(od.shown.comparison).toBeDefined();
+		expect(od.shown.skippedFiles.map((f) => f.name)).toContain(
+			'rules.aui.json'
+		);
+	});
+});
+
+describe('a file of a folder Files never listed', () => {
+	it('is taken as the other side', async () => {
+		await writeFiles(root, { 'sub/deep/b.json': '{"name": "deep"}' });
+		const { od } = await start();
+		await od.openFile({ id: 'f', path: 'a.json' });
+		od.startCompare();
+		await od.openFile({ id: 'f', path: 'sub/deep/b.json' });
+		expect(Object.values(parseResponse(od.shown.text).value as object)).toEqual(
+			[{ name: 'a' }, { name: 'deep' }]
+		);
+	});
+});
+
 describe('comparing a file read in an encoding the reader picked', () => {
 	it.each([
 		['a file of a folder', { id: 'f', path: 'names.txt' }],

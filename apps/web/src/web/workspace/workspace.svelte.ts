@@ -1463,7 +1463,7 @@ export class Workspace {
 	 * Reads files of the opened folder `id` by their paths from its root, to compare: each with its own
 	 * aui file, and the `aui.json` in each one's folder.
 	 */
-	readPaths(id: string, paths: readonly string[]) {
+	async readPaths(id: string, paths: readonly string[]) {
 		const want = paths.flatMap((p) => [
 			p,
 			joinPath(folderOf(p), sidecarNames(baseName(p)).aui)
@@ -1471,6 +1471,12 @@ export class Workspace {
 		const files = (this.openedOf(id)?.files ?? []).filter((f) =>
 			want.includes(f.path)
 		);
+		// One in a folder never listed, opened by its address, is looked up on disk.
+		const listed = new Set(files.map((f) => f.path));
+		for (const path of want.filter((p) => !listed.has(p))) {
+			const found = await this.#fileOf(id, path);
+			if (found) files.push(found);
+		}
 		return this.#readInFolder(id, files);
 	}
 
