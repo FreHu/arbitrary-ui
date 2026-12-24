@@ -8,11 +8,17 @@ import {
 	carriedFile,
 	DOC_ID,
 	docText,
+	dropPlain,
 	exportedValue,
-	type ExportedDoc
+	type ExportedDoc,
+	type Stuck
 } from '@arbitrary-ui/viewer/export/page';
 import './export.css';
 import '@arbitrary-ui/shipped/install';
+
+/** Says why the page can't show the document, over the plain copy of it (page.ts's guard). */
+const stuck = (why: Stuck) =>
+	(globalThis as unknown as { auStuck(why: Stuck): void }).auStuck(why);
 
 /** Reads the document the page carries; says so where the file is damaged, and gives nothing. */
 async function carriedDoc() {
@@ -21,7 +27,7 @@ async function carriedDoc() {
 		return { text, doc: parseJson(text) as ExportedDoc };
 	} catch (e) {
 		console.error(e);
-		(globalThis as unknown as { auDamaged(): void }).auDamaged();
+		stuck('damaged');
 		return undefined;
 	}
 }
@@ -43,29 +49,37 @@ inBackground(
 			duplicates,
 			...settings
 		} = doc;
-		mount(ValueViewer, {
-			target: asExported(document),
-			props: {
-				value: exportedValue({
-					value,
-					nonFinite,
-					markdown
-				}),
-				path,
-				part,
-				warnings,
-				token,
-				duplicates,
-				settings,
-				printedName: fileName,
-				// The files beside the document it carries, read as its folder would give them.
-				localFile: carriedFile(document),
-				log,
-				// The schema check parses the page's own JSON for the value, a far cheaper copy than the
-				// value; not where non-finite numbers were put back after parsing.
-				source:
-					nonFinite?.length || markdown ? undefined : { text, key: 'value' }
-			}
-		});
+		const target = asExported(document);
+		try {
+			mount(ValueViewer, {
+				target,
+				props: {
+					value: exportedValue({
+						value,
+						nonFinite,
+						markdown
+					}),
+					path,
+					part,
+					warnings,
+					token,
+					duplicates,
+					settings,
+					printedName: fileName,
+					// The files beside the document it carries, read as its folder would give them.
+					localFile: carriedFile(document),
+					log,
+					// The schema check parses the page's own JSON for the value, a far cheaper copy than the
+					// value; not where non-finite numbers were put back after parsing.
+					source:
+						nonFinite?.length || markdown ? undefined : { text, key: 'value' }
+				}
+			});
+			dropPlain(document);
+		} catch (e) {
+			console.error(e);
+			target.replaceChildren();
+			stuck('failed');
+		}
 	})
 );

@@ -11,6 +11,7 @@
 import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { pathToFileURL } from 'node:url';
 import type { Browser, Page } from 'playwright';
 import { loadExample, newAppPage, withBrowser } from './lib/app.ts';
@@ -54,16 +55,19 @@ async function savedProblems(page: Page, file: string, rows: string[]) {
 }
 
 /**
- * Opens copies of the page as a mail or a download may leave them, cut off or with its data changed, and
- * says which of them doesn't tell the reader so.
+ * Opens copies of the page as a mail or a download may leave them, cut off or with its data changed, and copies
+ * whose code fails, and says which of them doesn't tell the reader so, over the page's plain copy.
  */
 async function damagedProblems(page: Page, file: string) {
 	const html = readFileSync(file, 'utf8');
 	const data = html.indexOf('>', html.indexOf('id="au-doc"')) + 1;
+	const code = html.indexOf('>', html.indexOf('id="au-code"')) + 1;
 	const damaged = {
 		'cut off in its data': html.slice(0, data + 1000),
 		'cut off in its code': html.slice(0, html.length >> 1),
-		'with its data changed': `${html.slice(0, data + 1000)}AAAAAAAA${html.slice(data + 1008)}`
+		'with its data changed': `${html.slice(0, data + 1000)}AAAAAAAA${html.slice(data + 1008)}`,
+		'with code that throws': `${html.slice(0, code)}${gzipSync('throw new Error()').toString('base64')}${html.slice(html.indexOf('<', code))}`,
+		'with settings its code can’t start with': `${html.slice(0, html.lastIndexOf('<', data))}<script type="application/json" id="au-doc">{"value":1}${html.slice(html.indexOf('</script>', data))}`
 	};
 	const out: string[] = [];
 	for (const [how, text] of Object.entries(damaged)) {
@@ -74,6 +78,8 @@ async function damagedProblems(page: Page, file: string) {
 			.getByRole('alert')
 			.waitFor({ timeout: 5000 })
 			.catch(() => out.push(`${how}, says nothing`));
+		if (!(await page.locator('#au-plain').isVisible()))
+			out.push(`${how}, doesn't show the plain copy`);
 	}
 	return out;
 }

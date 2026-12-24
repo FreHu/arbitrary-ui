@@ -5,6 +5,7 @@ import enText from '@arbitrary-ui/core/i18n/en.json?raw';
 import {
 	APP_ID,
 	asExported,
+	dropPlain,
 	exportHtml,
 	CODE_ID,
 	DAMAGED_ID,
@@ -43,6 +44,7 @@ describe('a page a browser saved while it was open', () => {
 		]);
 		expect([...page.body.children].map((e) => e.localName)).toEqual([
 			'div',
+			'div',
 			'script',
 			'script'
 		]);
@@ -53,10 +55,14 @@ describe('the loader of an exported page', () => {
 	const face = (family: string, data: string) =>
 		`@font-face{font-family:${family};src:url(data:font/woff2;base64,${data})}`;
 	/** Makes a page whose code writes down the color it finds itself drawn in. */
-	const made = (css: string, colorScheme?: 'light' | 'dark') =>
+	const made = (
+		css: string,
+		colorScheme?: 'light' | 'dark',
+		js = `const app = document.getElementById('${APP_ID}'); app.textContent = 'drawn'; app.title = getComputedStyle(app).color;`
+	) =>
 		exportHtml(
 			{
-				js: `const app = document.getElementById('${APP_ID}'); app.textContent = 'drawn'; app.title = getComputedStyle(app).color;`,
+				js,
 				css: `${css}#${APP_ID}{color:rgb(1, 2, 3)}`
 			},
 			{
@@ -72,6 +78,9 @@ describe('the loader of an exported page', () => {
 				colorScheme
 			}
 		);
+	/** Tells whether the page shows its plain copy. */
+	const plainShows = (frame: HTMLIFrameElement) =>
+		!!frame.contentDocument?.getElementById(PLAIN_ID)?.getClientRects().length;
 	function show(html: string, sandbox?: string) {
 		const frame = document.createElement('iframe');
 		if (sandbox !== undefined) frame.setAttribute('sandbox', sandbox);
@@ -98,20 +107,43 @@ describe('the loader of an exported page', () => {
 		expect(page.querySelectorAll('script:not([type])')).toHaveLength(2);
 	});
 
-	it('says so when the file was cut off, or its code can’t be unpacked', async () => {
+	it('says so when the file was cut off, or its code can’t be unpacked, over the plain copy', async () => {
 		const html = await made('');
 		expect((await opened('')).getElementById(DAMAGED_ID)).toBe(null);
 		const code = html.indexOf(`id="${CODE_ID}">`) + CODE_ID.length + 5;
 		for (const damaged of [
 			html.slice(0, code + 40),
-			html.slice(0, html.lastIndexOf('<script')),
 			`${html.slice(0, code + 40)}AAAA${html.slice(code + 44)}`
 		]) {
 			const frame = show(damaged);
 			await expect
 				.poll(() => frame.contentDocument?.getElementById(DAMAGED_ID))
 				.toBeTruthy();
+			await expect.poll(() => plainShows(frame)).toBe(true);
 		}
+	});
+
+	it('shows the plain copy where the code fails before it draws, and says that it is the browser', async () => {
+		for (const js of ['throw new Error("old")', 'let a = ;']) {
+			const frame = show(await made('', undefined, js));
+			await expect.poll(() => plainShows(frame)).toBe(true);
+			const doc = frame.contentDocument!;
+			expect(doc.getElementById(DAMAGED_ID)!.textContent).toContain(
+				"doesn't start in this browser"
+			);
+			// The viewer's styles would undo the copy's look.
+			expect(doc.getElementById(STYLE_ID)).toBeNull();
+		}
+	});
+
+	it('holds the copy back where only the end of the file is missing, as the page still draws', async () => {
+		const html = await made('');
+		const frame = show(html.slice(0, html.lastIndexOf('<script')));
+		await expect
+			.poll(() => frame.contentDocument?.getElementById(APP_ID)?.textContent)
+			.toBe('drawn');
+		expect(frame.contentDocument!.getElementById(DAMAGED_ID)).toBeTruthy();
+		expect(plainShows(frame)).toBe(false);
 	});
 
 	/** Opens the page where scripts don't run, and gives the plain copy it then shows. */
@@ -156,6 +188,7 @@ describe('the loader of an exported page', () => {
 	it('leaves what was drawn alone in a copy saved while the page was open, where no scripts run', async () => {
 		const page = await opened('');
 		asExported(page).textContent = 'drawn';
+		dropPlain(page);
 		const saved = `<!doctype html>\n${page.documentElement.outerHTML}`;
 		expect(saved).not.toContain(`<div id="${PLAIN_ID}"`);
 		const app = (frame: HTMLIFrameElement) =>

@@ -3439,9 +3439,13 @@ document:
   # Warning at the top of an exported page whose file is damaged, or was cut off on its way, as in a mail:
   # its data then doesn't show, or a part of it is missing.
   exportDamaged: 'This file is damaged or incomplete, so its data is missing or not all here. Download it again, or ask for a new copy.'
-  # At the top of an exported page where scripts don't run, as in Android's HTML Viewer or a file preview
-  # on an iPhone, whose Files app offers no way into a browser. Under it, the data shows as text and tables.
-  exportPlainCopy: "This is a plain copy, as JavaScript doesn't run here. To sort, search and see everything, open the page in a browser, or on a computer."
+  # Warning in the same place, where the page's code fails to start, as in a browser too old for it. The data
+  # shows under it as text and tables (exportPlainCopy).
+  exportFailed: "The full page doesn't start in this browser. Update the browser, or open the page in another one."
+  # At the top of an exported page's data as text and tables, which shows where scripts don't run, as in
+  # Android's HTML Viewer or a file preview on an iPhone, whose Files app offers no way into a browser. It
+  # shows too where the file is damaged (exportDamaged) or its code fails (exportFailed), so it names no cause.
+  exportPlainCopy: 'This is a plain copy. The full page, where you can sort, search and see everything, needs the whole file and a browser that runs JavaScript, such as one on a computer.'
   # All an exported page shows in the same places, where its data couldn't be written as text.
   exportNeedsScript: 'This page needs JavaScript. Open it in a browser, or on a computer.'
 
