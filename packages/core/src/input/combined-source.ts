@@ -8,6 +8,7 @@ import { isPlainObject } from '../infer/guards';
 import { stringify } from '../infer/json';
 import { joinedKey, keySteps } from '../infer/plural-forms';
 import { locate, type TextFormat, type TextRange } from '../infer/locate';
+import { parseResponse } from '../infer/wire';
 import type { Combined, InputFile } from './combine';
 import { readPart } from './read-part';
 
@@ -27,7 +28,9 @@ function formatOf({ name, text }: InputFile): TextFormat {
 	const kind = readerKindOf(name);
 	if (kind === 'delimited') return 'csv';
 	if (kind && kind !== 'json') return kind;
-	return readToken(text) ? 'jwt' : 'json';
+	if (readToken(text)) return 'jwt';
+	// A table in a `.txt`, or in a file whose name says no format, is told by its text.
+	return !kind && parseResponse(text, name).csv ? 'csv' : 'json';
 }
 
 /** Tells whether `value` holds something at `path`. */
