@@ -343,6 +343,8 @@ app:
   # Under the same choice where the data file (CSV, YAML, XML) goes into the zip as JSON, or not as opened.
   exportZipAsJson: 'Dáta pôjdu do ZIPu kvôli maskám ako súbor JSON, so súbormi, ktoré ich upravujú. Maskované hodnoty zostanú maskované.'
   exportZipCombined: 'Porovnávané dáta pôjdu do ZIPu ako jeden súbor JSON, nie ako samotné súbory, so súbormi, ktoré ich upravujú. Maskované hodnoty zostanú maskované.'
+  # Said once the zip is saved. {char} is one character typed into the file, {encoding} is such as windows-1250.
+  exportZipUtf8: 'Súbor „{file}“ je v ZIPe v kódovaní UTF-8, pretože jeho pôvodné kódovanie {encoding} nemá znak „{char}“.'
   exportZipEdited: 'Dáta pôjdu do ZIPu ako súbor JSON s vašimi úpravami, nie ako otvorený súbor, so súbormi, ktoré ich upravujú.'
   # The Export button’s label once the files are picked.
   exportFiles: 'ZIP'
@@ -393,8 +395,14 @@ app:
       few {Exportujú sa iba prvé {n} položky z {total} a súčty, grafy a filtre budú počítať iba s nimi.}
       other {Exportuje sa iba prvých {n} položiek z {total} a súčty, grafy a filtre budú počítať iba s nimi.}} Ak chcete zahrnúť všetky položky, zrušte export a kliknite na „Načítať všetko“.
   exportPartNow: 'Exportovať tieto'
+  # Said instead of exporting while the document's text doesn't read (broken JSON, YAML, XML…), or that of a
+  # file compared. {file} is its name, {line} where reading stops, 0 where that isn't known.
+  exportInvalid: 'Súbor {file} sa nedá prečítať{line, plural, =0 {} other { (riadok #)}}, takže sa nič neexportovalo. Opravte ho a potom exportujte.'
   # Said instead of exporting while an aui file of the document doesn't read. {file} is its name.
   exportAuiInvalid: 'Súbor {file} sa nedá prečítať, takže jeho masky nie sú známe. Opravte ho a potom exportujte.'
+  # Said instead of zipping compared files, as the reason after "That didn't work: " (common.failed), without a
+  # final period. {file} is the name of the one that changed or is gone.
+  exportFileChanged: 'súbor {file} sa od porovnania zmenil alebo zmizol. Porovnajte súbory znova a potom exportujte'
   # Label above the dropdown in the display settings that picks one theme (a visual style).
   theme: 'Motív'
   # Shown after a theme's name in the theme dropdown ("Slate · AA contrast"): its text and the marks
@@ -3240,6 +3248,11 @@ carried:
   # value masked: an Excel workbook, XML, TOML.
   format: 'Súbor „{file}“ bol vynechaný: obsahuje hodnoty, ktoré skrýva maska, a tento druh súboru sa s nimi zamaskovanými nedá zapísať.'
   unreadable: 'Súbor „{file}“ bol vynechaný: nepodarilo sa ho prečítať, takže sa naň nedali použiť jeho masky.'
+  # Said instead of saving an exported page or a zip while files that would go into it can't be read (locked,
+  # no permission). {files} names a few of them ("a.csv, b.png and 2 more"), {count} counts them all.
+  notRead: 'Nič sa neexportovalo: nepodarilo sa prečítať {files}. Skúste to znova, keď sa {count, plural, one {bude dať} other {budú dať}} prečítať.'
+  # Said after carried.notRead where the app reads no file over a size. {limit} is such as 32 MiB.
+  overLimit: 'Súbory väčšie ako {limit} sa tu nedajú prečítať.'
   # The aui file beside it, or its folder's, isn't JSON.
   settings: 'Súbor „{file}“ bol vynechaný: aui súbor vedľa neho nie je JSON, takže jeho masky nie sú známe.'
 
@@ -3478,6 +3491,11 @@ formula:
   momentAndDay: 'Dátum s časom sa nedá porovnať s dňom: dajte ho do date()'
   # {op} is an operator: -, *, / or %.
   textArithmetic: 'Text sa nedá použiť s {op}'
+  # A formula met text that could be two numbers. {value} is it, as written (28,893), {whole} and {decimal} the two
+  # (28893, 28.893). {writeWhole} and {writeDecimal} are formula code: replace(price, ',', '').
+  twoWays: '{value} môže byť {whole} aj {decimal}. Pre {whole} napíšte {writeWhole}, pre {decimal} {writeDecimal}'
+  # As twoWays, where the value is inside a list or a long part of the formula. replace() is a function.
+  twoWaysInside: '{value} môže byť {whole} aj {decimal}. Najprv odstráňte čiarku funkciou replace()'
   # {written} is the text in the formula, {value} the value items have, which differs only in case or accents.
   caseOnly: 'Žiadna položka nemá „{written}“. „{value}“ {count, plural, one {má {n} položka} few {majú {n} položky} other {má {n} položiek}}'
   # {name} is a function.
@@ -3528,6 +3546,10 @@ formula:
   checkRemove: 'Odstrániť kontrolu'
   # Why a formula failed for an item. {left} and {right} are currency codes, e.g. EUR.
   differentCurrencies: '{left} a {right} sú rôzne meny'
+  # A formula adds or compares two columns whose units don't convert into each other. {leftField} and {rightField}
+  # are parts of the formula as written, {left} and {right} their units, as the aui file names them (ms, s,
+  # percent) or as a symbol (kg): “wait” is in ms and “size” in bytes.
+  differentUnits: '„{leftField}“ má jednotku {left}, ale „{rightField}“ má jednotku {right}'
   wholeDays: 'K dňu sa dajú pripočítať len celé dni'
   tooLarge: 'Číslo je príliš veľké na presný výpočet'
   divideByZero: 'Delenie nulou'
