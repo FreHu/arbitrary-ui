@@ -775,7 +775,8 @@
 		const { beside, object, hidden } = m.about;
 		const title = {
 			title: fieldTitle(m.path) || t('structure.topLevel'),
-			subtitle: fieldScope(m.path)
+			subtitle: fieldScope(m.path),
+			description: optionsAt(rendering, m.path)?.description
 		};
 		const shownAgain = hiddenItems(m.path, hidden);
 		if (object) return [title, ...shownAgain];

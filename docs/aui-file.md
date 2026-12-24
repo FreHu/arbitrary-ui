@@ -70,7 +70,7 @@ A markdown file's tables, data blocks and embedded files are under `$.blocks`:
   - **When several match**, they show as a list, and paths start at that list: `$[*].price`.
 - **`label`**: the name shown instead of the key. Without it, `orderTotal` reads "Order Total". It can hold a text per language ([below](#labels-in-other-languages)).
 - **`labelHidden`**: `true` hides the name beside the value, in cards and objects. A table column keeps its heading.
-- **`description`**: what the field means, shown on hover over its name.
+- **`description`**: what the field means, shown on hover over its name, and at the top of its menu (right-click, or a long press).
 - **`hidden`**: `true` hides the field. A table column stays in the column list, where you can show it again. Columns that few or no items fill start hidden, and so do OData's own fields: `false` shows one.
 - **`mask`**: hides the value itself. Copies, charts, exported pages and the command line get only the mask, and no search or query finds the value. A list or object is redacted whole, and on `"$"` so is the document.
   - `"redact"`: `••••••••`, however long the value is
