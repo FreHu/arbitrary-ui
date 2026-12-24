@@ -10,6 +10,7 @@ import {
 	DAMAGED_ID,
 	DOC_ID,
 	FONTS_ID,
+	PLAIN_ID,
 	STYLE_ID
 } from '@arbitrary-ui/viewer/export/page';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -28,7 +29,7 @@ describe('a page a browser saved while it was open', () => {
 		const page = new DOMParser().parseFromString(
 			`<html><head><title>t</title><style id="${FONTS_ID}">c{}</style><style id="${STYLE_ID}">a{}</style>
 <style data-arbitrary-ui="custom">b{}</style><style>@page{}</style></head>
-<body class="viewer-page"><noscript>needs scripts</noscript><div id="${APP_ID}"><div class="au-root">drawn</div></div>
+<body class="viewer-page"><div id="${PLAIN_ID}">plain</div><div id="${APP_ID}"><div class="au-root">drawn</div></div>
 <script type="application/json" id="au-doc">1</script><div popover>left open</div>
 <script data-path="a.png">x</script></body></html>`,
 			'text/html'
@@ -41,7 +42,6 @@ describe('a page a browser saved while it was open', () => {
 			STYLE_ID
 		]);
 		expect([...page.body.children].map((e) => e.localName)).toEqual([
-			'noscript',
 			'div',
 			'script',
 			'script'
@@ -117,7 +117,8 @@ describe('the loader of an exported page', () => {
 	/** Opens the page where scripts don't run, and gives the plain copy it then shows. */
 	async function unscripted(html: string) {
 		const frame = show(html, 'allow-same-origin');
-		const said = () => frame.contentDocument?.querySelector('noscript .plain');
+		const said = () =>
+			frame.contentDocument?.querySelector(`#${PLAIN_ID} .plain`);
 		await expect
 			.poll(() => said()?.getBoundingClientRect().height)
 			.toBeGreaterThan(0);
@@ -137,33 +138,38 @@ describe('the loader of an exported page', () => {
 		}
 	});
 
-	it('keeps it in a copy saved while the page was open, alone there, and shows none where scripts run', async () => {
+	/** Keeps the page from drawing for as long as it waits for its fonts. */
+	const SLOW_FONTS =
+		'<script>FontFace.prototype.load = () => new Promise(() => {})</script>';
+
+	it('never shows it where scripts run, though the page takes long to draw', async () => {
+		const html = await made(face('Slow', 'AAAA'));
+		const frame = show(html.replace('<head>', `<head>${SLOW_FONTS}`));
+		const copy = () => frame.contentDocument?.getElementById(PLAIN_ID);
+		await expect.poll(() => !!copy()).toBe(true);
+		for (let i = 0; i < 10; i++) {
+			await new Promise(requestAnimationFrame);
+			expect(copy()!.getClientRects()).toHaveLength(0);
+		}
+	});
+
+	it('leaves what was drawn alone in a copy saved while the page was open, where no scripts run', async () => {
 		const page = await opened('');
-		// Where scripts run, what noscript holds is text that nothing draws.
-		expect(page.querySelector('noscript .plain')).toBeNull();
-		expect(page.querySelector('noscript')!.getBoundingClientRect().height).toBe(
-			0
-		);
+		asExported(page).textContent = 'drawn';
 		const saved = `<!doctype html>\n${page.documentElement.outerHTML}`;
-		const copy = show(saved);
+		expect(saved).not.toContain(`<div id="${PLAIN_ID}"`);
+		const app = (frame: HTMLIFrameElement) =>
+			frame.contentDocument?.getElementById(APP_ID);
+		const still = show(saved, 'allow-same-origin');
 		await expect
-			.poll(() => copy.contentDocument?.getElementById(APP_ID)?.textContent, {
-				timeout: 4000
-			})
-			.toBe('drawn');
-		const said = await unscripted(saved);
-		// What was drawn before the save is in the copy too, and would show the document twice.
-		const drawn = said.ownerDocument.getElementById(APP_ID)!;
-		expect(drawn.textContent).toBe('drawn');
-		expect(drawn.getBoundingClientRect().height).toBe(0);
+			.poll(() => app(still)?.getBoundingClientRect().height)
+			.toBeGreaterThan(0);
+		expect(app(still)!.textContent).toBe('drawn');
 	});
 
 	it('draws when a font can’t be read, and when one never loads', async () => {
 		await opened(face('Broken', 'AAAA'));
-		await opened(
-			face('Slow', 'AAAA'),
-			'<script>FontFace.prototype.load = () => new Promise(() => {})</script>'
-		);
+		await opened(face('Slow', 'AAAA'), SLOW_FONTS);
 	});
 });
 

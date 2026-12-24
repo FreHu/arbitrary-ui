@@ -85,7 +85,7 @@ async function plainProblems(browser: Browser, file: string, rows: string[]) {
 	const asked: string[] = [];
 	page.on('request', (r) => asked.push(r.url()));
 	await page.goto(pathToFileURL(file).href);
-	const text = await page.locator('noscript .plain').innerText();
+	const text = await page.locator('#au-plain .plain').innerText();
 	await context.close();
 	const missing = rows.filter((sku) => !text.includes(sku));
 	return [
@@ -131,6 +131,18 @@ async function check(browser: Browser) {
 		return route.abort();
 	});
 	const page = await offline.newPage();
+	// Counts the frames that show the plain copy: where scripts run, it may not flash up before the page draws.
+	await page.addInitScript(() => {
+		const seen = { frames: 0, copy: 0 };
+		Object.assign(globalThis, { seen });
+		const look = () => {
+			seen.frames++;
+			if (document.getElementById('au-plain')?.getClientRects().length)
+				seen.copy++;
+			requestAnimationFrame(look);
+		};
+		requestAnimationFrame(look);
+	});
 	const errors: string[] = [];
 	page.on('pageerror', (e) => errors.push(e.message));
 	await page.goto(pathToFileURL(file).href);
@@ -139,6 +151,11 @@ async function check(browser: Browser) {
 		.first()
 		.waitFor({ timeout: 10_000 });
 	const exported = await skus(page);
+	const { frames, copy, left } = await page.evaluate(() => ({
+		...(globalThis as unknown as { seen: { frames: number; copy: number } })
+			.seen,
+		left: !!document.getElementById('au-plain')
+	}));
 
 	await page
 		.locator('.au-diff-view th[data-key="price"] button')
@@ -154,6 +171,8 @@ async function check(browser: Browser) {
 	});
 
 	const fail: string[] = [];
+	if (copy) fail.push(`shows the plain copy in ${copy} of ${frames} frames`);
+	if (left) fail.push('keeps the plain copy once it has drawn');
 	if (printed !== exported.length)
 		fail.push(`prints ${printed} rows of ${exported.length}`);
 	fail.push(...(await savedProblems(page, file, exported)));

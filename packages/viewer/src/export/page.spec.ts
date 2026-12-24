@@ -8,6 +8,7 @@ import {
 	parseMarkdown
 } from '@arbitrary-ui/core/infer/markdown';
 import { describe, expect, expectTypeOf, it, onTestFinished, vi } from 'vitest';
+import { plainCopyIn } from './masked-testing';
 import {
 	CODE_ID,
 	COLUMNS_TYPE,
@@ -52,8 +53,7 @@ function docScript(html: string, id = DOC_ID) {
 	};
 }
 /** Leaves out the plain copy, which nothing can unpack: it is in the page as it is. */
-const packedPart = (html: string) =>
-	html.replace(/<noscript>[\s\S]*?<\/noscript>/, '');
+const packedPart = (html: string) => html.replace(plainCopyIn(html), '');
 /** Returns the page's document as JSON text, unpacked as the page does. */
 const docOf = (html: string) => docText(docScript(html));
 const readBack = async (html: string): Promise<unknown> =>

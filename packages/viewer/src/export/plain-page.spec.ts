@@ -1,6 +1,7 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { FileWarning } from '@arbitrary-ui/core/input/file-warnings';
+import { plainCopyIn } from './masked-testing';
 import { exportHtml } from './page';
 import { plainPage, type PlainDoc } from './plain-page';
 
@@ -182,8 +183,7 @@ describe('the plain copy in a page', () => {
 				...more
 			}
 		);
-	const copyIn = (html: string) =>
-		/<noscript>([\s\S]*?)<\/noscript>/.exec(html)![1];
+	const copyIn = plainCopyIn;
 
 	it('is in the page’s language, whatever the app’s', async () => {
 		const html = copyIn(
@@ -197,14 +197,13 @@ describe('the plain copy in a page', () => {
 	});
 
 	it('lets no text of the data out of its place', async () => {
-		const out = '</noscript><img src=x onerror=alert(1)>';
+		const out = '</div></body></style><img src=x onerror=alert(1)>';
 		const html = copyIn(
 			await page([
 				{ [out]: out, url: 'javascript:alert(1)' },
 				{ [out]: `https://example.com/${out}`, url: `"${out}` }
 			])
 		);
-		// Read up to the first closing tag, as a browser does: all of it is there.
 		expect(html).toContain('</table>');
 		expect(html).not.toMatch(/<img|href="javascript/);
 	});

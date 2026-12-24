@@ -251,7 +251,7 @@ async function textsIn(bytes: Uint8Array, depth = 0): Promise<string[]> {
 
 /** Gives what an exported page shows where scripts don't run. */
 export const plainCopyIn = (html: string): string =>
-	/<noscript>([\s\S]*?)<\/noscript>/.exec(html)?.[1] ?? '';
+	/<div id="au-plain">([\s\S]*?)<\/div>\n<div id="app">/.exec(html)?.[1] ?? '';
 
 /** Lists every text an exported page holds: as written, and each script unpacked as the page does it. */
 export async function textsOfPage(html: string): Promise<string[]> {

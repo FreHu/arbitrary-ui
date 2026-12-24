@@ -160,6 +160,10 @@ export const END_ID = 'au-end';
 export const DAMAGED_ID = 'au-damaged';
 /** Names the element the page shows the document in. */
 export const APP_ID = 'app';
+/** Names the element that holds the plain copy, for where no script runs. */
+export const PLAIN_ID = 'au-plain';
+/** Names the attribute of the page's html, in a dataset, that a script which ran has set. */
+const RAN = 'scripts';
 /** Names the element the renderer's styles sit in, packed. */
 export const CSS_ID = 'au-css';
 /** Names the element the page's fonts sit in, as they are: packed already, they'd gain nothing. */
@@ -170,8 +174,8 @@ export const STYLE_ID = 'au-style';
 /**
  * Clears what a browser saved with the page ("Webpage, complete" writes the page out as it stands): the
  * document as it was drawn, the styles the viewer added, anything it left beside. Drawn over, the page would
- * show it all twice, and grow with each save. What says that the page needs scripts stays. Returns the
- * element to show the document in.
+ * show it all twice, and grow with each save. The plain copy goes too: it is for where nothing
+ * is drawn. Returns the element to show the document in.
  */
 export function asExported(page: Document): HTMLElement {
 	const app = page.getElementById(APP_ID)!;
@@ -179,12 +183,7 @@ export function asExported(page: Document): HTMLElement {
 	for (const el of page.head.querySelectorAll('style'))
 		if (el.id !== FONTS_ID && el.id !== STYLE_ID) el.remove();
 	for (const el of [...page.body.children])
-		if (
-			el !== app
-			&& el.localName !== 'script'
-			&& el.localName !== 'noscript'
-			&& el.id !== DAMAGED_ID
-		)
+		if (el !== app && el.localName !== 'script' && el.id !== DAMAGED_ID)
 			el.remove();
 	return app;
 }
@@ -518,8 +517,8 @@ export async function exportParts(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>${escapeHtml(carried.title)}</title>
-<script>${guard(say('document.exportDamaged'))}</script>
-<style id="${FONTS_ID}">${blank}${faces.join('').replace(/<\/style/gi, '<\\/style')}</style>
+<script>${MARK}${guard(say('document.exportDamaged'))}</script>
+<style id="${FONTS_ID}">${blank}${HIDDEN}${faces.join('').replace(/<\/style/gi, '<\\/style')}</style>
 </head>
 <body class="viewer-page">
 ${withoutScripts(plain)}
@@ -539,11 +538,15 @@ ${docScript}
 }
 
 /**
- * Puts what the page shows where scripts don't run into it: here alone it is decided where. Nothing of it is
- * drawn where they do. A copy a browser saved holds what was drawn too, which would show it all twice.
+ * Puts what the page shows where scripts don't run into it: here alone it is decided where. It stands in the
+ * body as any other text, and the page hides it (HIDDEN) once a script has run: the iPhone's Files app
+ * runs none, yet shows no `<noscript>` and doesn't match `@media (scripting: none)`.
  */
-const withoutScripts = (html: string) =>
-	`<noscript><style>#${APP_ID}{display:none}</style>${html}</noscript>`;
+const withoutScripts = (html: string) => `<div id="${PLAIN_ID}">${html}</div>`;
+
+/** Hides the plain copy where a script ran: the first in the head marks the page, before anything is painted. */
+const HIDDEN = `:root[data-${RAN}] #${PLAIN_ID}{display:none}`;
+const MARK = `document.documentElement.dataset.${RAN}='';`;
 
 /** Reads the files a markdown page embeds as it carries them, masked, by where each shows. */
 async function embedsRead(
@@ -571,16 +574,11 @@ async function embedsRead(
  */
 function plainCopy(doc: PlainDoc, embeds: PlainEmbeds): string | undefined {
 	try {
-		const html = inLanguage(doc.language, doc.catalogs, () =>
-			plainPage(doc, embeds)
-		);
-		// Where scripts run, the browser ends the element at its first closing tag, even in an attribute.
-		if (!/<\/noscript/i.test(html)) return html;
-		console.error('The plain copy of the page holds a closing noscript tag.');
+		return inLanguage(doc.language, doc.catalogs, () => plainPage(doc, embeds));
 	} catch (e) {
 		console.error('Writing the plain copy of the page failed:', e);
+		return undefined;
 	}
-	return undefined;
 }
 
 /** Leaves what lists a masked field's values out of the options and schemas a page carries. */

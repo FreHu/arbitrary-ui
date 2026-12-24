@@ -96,7 +96,7 @@ describe('the plain copy of a markdown file', () => {
 	});
 
 	it('lets nothing in the text run, load or end the copy', async () => {
-		const out = '</noscript><img src=x onerror=alert(1)>';
+		const out = '</div></body></style><img src=x onerror=alert(1)>';
 		const html = await plain(
 			`# ${out}\n\n[a](https://example.com "${out}") ![${out}](x.png "${out}") [b](javascript:alert(1)) [c](other.md)\n\n<p title="${out}">\n\n\`\`\`js\n${out}\n\`\`\`\n\nThe end.\n`
 		);
