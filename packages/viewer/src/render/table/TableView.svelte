@@ -791,22 +791,37 @@
 	});
 	/** A wide table keeps its measured widths: columns out of view render as spacers. */
 	const fixedWidths = $derived(keyColumnRem !== undefined && !strip.windowed);
+	/** Says two sides are compared key by key: two objects, such as two files of settings or two tokens. */
+	const twoSides = $derived(
+		keyColumnRem !== undefined
+			&& cm.columns.filter(isComparedColumn).length === 2
+	);
 	/**
 	 * Keeps a comparison no narrower than 10rem per column compared: on a phone the table scrolls
-	 * sideways, rows and all, rather than squeezing each language to a word.
+	 * sideways, rows and all, rather than squeezing each language to a word. Two sides share what the
+	 * box has instead, down to 7rem each, their values wrapping: both are then seen whole.
 	 */
-	const fixedMinRem = $derived(
-		(sel.on ? 2.25 : 0)
+	const fixedMinRem = $derived.by(() => {
+		const columns = [...strip.lead, ...strip.shown, ...strip.trail];
+		const keyRem = Math.min(
+			keyColumnRem ?? 0,
+			((boxWidth || 1600) * 0.4) / 16
+		);
+		const fixed =
+			(sel.on ? 2.25 : 0)
 			+ (showIndex ? 4 : 0)
-			+ [...strip.lead, ...strip.shown, ...strip.trail].reduce(
+			+ columns.reduce(
 				(sum, c) =>
-					sum
-					+ (c === KEY_COLUMN
-						? Math.min(keyColumnRem ?? 0, ((boxWidth || 1600) * 0.4) / 16)
-						: 10),
+					sum + (c === KEY_COLUMN ? keyRem : isComparedColumn(c) ? 0 : 10),
 				0
-			)
-	);
+			);
+		const compared = columns.filter(isComparedColumn).length;
+		const side =
+			twoSides && boxWidth
+				? Math.max(7, Math.min(10, (boxWidth / 16 - fixed) / 2))
+				: 10;
+		return fixed + compared * side;
+	});
 	/** Counts the cells in a row: what a full-width cell spans. */
 	const span = $derived(
 		strip.lead.length
@@ -1432,6 +1447,7 @@
 							windowed,
 							'au-editing': s.edit && !pivot && !placeOf,
 							'au-fixed': fixedWidths,
+							'two-sides': twoSides,
 							'au-cards': cm.cards,
 							'au-cards-grid': cardGrid,
 							'au-cards-fit': cardGrid && cardsPerRow === undefined,
@@ -2755,6 +2771,19 @@
 		   which places it already. */
 		.au-editing-cell:not(.pinned) {
 			position: relative;
+		}
+		/* Two sides compared: where one is too narrow, a value with spaces wraps rather than be cut. */
+		.two-sides :global(tr.au-row > td :is(.au-date, .au-aligned, .chips, .au-chip)) {
+			white-space: normal;
+		}
+		/* A chip that wraps grows with its lines; one that fits keeps its height. */
+		.two-sides :global(tr.au-row > td .au-chip) {
+			height: auto;
+			min-height: var(--inline-height);
+			max-width: 100%;
+			padding-bottom: calc((var(--inline-height) - 1cap) / 2);
+			border-radius: calc(var(--inline-height) / 2);
+			line-height: 1.5;
 		}
 		/* A compared value one side lacks: the cell tinted as a change, its icon in the change's ink. */
 		td:has(> .missing) {

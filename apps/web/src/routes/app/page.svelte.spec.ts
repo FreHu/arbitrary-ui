@@ -2465,6 +2465,42 @@ describe('a folder', { timeout: 60_000 }, () => {
 		}
 	});
 
+	it('on a phone, two tokens compared show both sides whole, their dates on two lines', async () => {
+		await touchScreen();
+		await openFolderApp();
+		await page.viewport(390, 844);
+		const claims = (aud: string, exp: number) => ({
+			sub: 'ann.novakova@example.com',
+			aud,
+			exp,
+			roles: ['warehouse-manager', 'stock-auditor']
+		});
+		pasteText(madeUpToken(claims('orders', 1798107200)));
+		await expect.element(page.getByText('orders')).toBeVisible();
+		pasteText(madeUpToken(claims('stock', 1798020800)));
+		await page
+			.getByRole('button', { name: t('folders.compare'), exact: true })
+			.click();
+		const table = () =>
+			document.querySelector<HTMLElement>(
+				'section:not(.files-pane) .au-table'
+			);
+		await expect.poll(() => table()?.querySelector('.au-date')).toBeTruthy();
+		const box = table()!.closest('.au-table-box')!;
+		await expect
+			.poll(() => box.scrollWidth - box.clientWidth)
+			.toBeLessThanOrEqual(0);
+		// Nothing a cell holds is cut: each value ends within it.
+		for (const cell of table()!.querySelectorAll('tr.au-row > td')) {
+			const end = cell.getBoundingClientRect().right;
+			for (const value of cell.querySelectorAll('.au-date, .au-chip'))
+				expect(
+					value.getBoundingClientRect().right,
+					value.textContent
+				).toBeLessThanOrEqual(end);
+		}
+	});
+
 	describe('Paste on Home', () => {
 		/** Opens Home, with a clipboard that answers as `read` does. */
 		async function openWith(read: () => Promise<string>) {
