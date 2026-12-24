@@ -35,8 +35,8 @@ import {
 	statusOptions
 } from '../render/table/diff-table';
 import {
+	aboveTableHtml,
 	count,
-	narrowedHtml,
 	plainState,
 	plainTable,
 	tableHtml
@@ -216,7 +216,7 @@ export function plainPivot(
 				)
 			: '';
 		return (
-			narrowedHtml(state, sorted.length)
+			aboveTableHtml(state, { kept: sorted, shown: columns })
 			+ (said.length ? aside(said.join(' · ')) : '')
 			+ notes
 			+ (lines.length

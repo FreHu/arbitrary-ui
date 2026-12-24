@@ -2,6 +2,7 @@
 import type { Snippet } from 'svelte';
 import { afterAll, expect } from 'vitest';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
+import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
 import { page, userEvent } from 'vitest/browser';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { parseAui, type AuiOptions } from '@arbitrary-ui/core/infer/aui';
@@ -41,6 +42,7 @@ export async function show(
 		treeOpen?: boolean;
 		choices?: ViewChoices;
 		paging?: Paging;
+		duplicates?: DuplicateKey[];
 	} = {}
 ) {
 	// Waits for the resize event too (browser-setup.ts), which would close a menu opened before it.

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { show } from '../render/table-testing';
-import { plainPage } from './plain-page';
+import { plainPage, type PlainDoc } from './plain-page';
 
 const rows = [
 	{
@@ -53,7 +53,11 @@ const texts = (root: ParentNode, part: string) =>
 	);
 
 /** Gives the text the copy of `value` says, as a reader of it has it. */
-const copyOf = (value: unknown, options: AuiOptions) =>
+const copyOf = (
+	value: unknown,
+	options: AuiOptions,
+	more: Partial<PlainDoc> = {}
+) =>
 	new DOMParser().parseFromString(
 		plainPage({
 			title: 't',
@@ -62,7 +66,8 @@ const copyOf = (value: unknown, options: AuiOptions) =>
 			format,
 			theme: '',
 			css: '',
-			language: 'en'
+			language: 'en',
+			...more
 		}),
 		'text/html'
 	).body.textContent;
@@ -100,6 +105,43 @@ describe('the plain copy of a table', () => {
 			)
 		).toBeTruthy();
 		expect(copy).toContain('1 column is hidden.');
+	});
+
+	it('tells of the data what the page marks on its cells', async () => {
+		const orders = [
+			{ id: 1, price: 4, qty: 2, total: 9 },
+			{ id: 2, price: 5, qty: 3 },
+			{ id: 3, price: 6, qty: 1, total: 6 }
+		];
+		const options: AuiOptions = {
+			$: {
+				compute: { vat: 'price * 2' },
+				check: { total: 'price * qty' },
+				notes: { '3': 'Corrected by hand' }
+			}
+		};
+		const duplicates = [{ path: [0], key: 'price', count: 2 }];
+		await show(orders, options, format, { duplicates });
+		const copy = copyOf(orders, options, { duplicates });
+
+		const chips = saidOnPage('.au-table-toolbar .chip .open');
+		expect(chips).toHaveLength(1);
+		for (const chip of chips) expect(copy).toContain(chip);
+		// Each mark on a cell or a heading, by its class, and what the copy says for it above the table.
+		for (const [mark, said] of Object.entries({
+			'.au-worked': 'total: 1 value is worked out by the formula.',
+			'.au-repeated': 'Written more than once in one object',
+			'.au-note-mark': 'have notes',
+			'thead .au-derived': 'Calculated, not written in the data: vat.'
+		})) {
+			expect(document.querySelector(mark), mark).toBeTruthy();
+			expect(copy.toLowerCase()).toContain(said.toLowerCase());
+		}
+		// The note's own text stays in the full page.
+		expect(copy).not.toContain('Corrected by hand');
+		const unmarked = copyOf(orders.slice(2), {});
+		for (const said of ['formula', 'Written more than', 'notes', 'Calculated'])
+			expect(unmarked).not.toContain(said);
 	});
 
 	it('holds what the cells and headings of the page’s own table say', async () => {

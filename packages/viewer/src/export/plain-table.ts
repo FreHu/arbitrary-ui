@@ -4,8 +4,10 @@ import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import type { ColumnKey, PivotKind, Row } from '@arbitrary-ui/core/infer/shape';
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import { formatValue } from '@arbitrary-ui/core/infer/values';
+import { listPathOf } from '@arbitrary-ui/core/infer/added-columns';
+import { itemKeyField, noteShown } from '@arbitrary-ui/core/infer/notes';
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
-import { t, uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
+import { listOf, t, uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { RenderSettings } from '../render/context';
 import type { Comparison } from '../render/table/comparison';
 import { shownGroups } from '../report';
@@ -155,13 +157,21 @@ function groupsHtml(
 }
 
 /**
- * Says what the options keep out of a table that changes how its numbers read: the items its filters leave
- * out, `kept` of them staying, under the filters as the page's chips word them, and the columns hidden.
+ * Says above a table what its cells can't, as far as it changes how they read: what the options keep out of
+ * it, which values are worked out rather than the data's own, and what the page marks on them. `kept` are
+ * the rows its filters keep, and `shown` its columns. `noted`: its rows are items, which may have notes.
  */
-export function narrowedHtml(state: TableState, kept: number): string {
+export function aboveTableHtml(
+	state: TableState,
+	{
+		kept,
+		shown,
+		noted = false
+	}: { kept: readonly Row[]; shown: readonly ColumnKey[]; noted?: boolean }
+): string {
 	const { columns: cm, rows: rv } = state;
 	const total = cm.rows.length;
-	const left = total - kept;
+	const left = total - kept.length;
 	const hidden = cm.hiddenCount;
 	const chips = () =>
 		[...rv.filters.shown].map(([c, f]) =>
@@ -170,19 +180,70 @@ export function narrowedHtml(state: TableState, kept: number): string {
 				filter: rv.filters.describe(c, f)
 			})
 		);
+	const filled = shown.flatMap((c) => {
+		const cells = cm.checked?.checks.get(c)?.filled;
+		const n = cells?.size ? kept.filter((r) => cells.has(r.key)).length : 0;
+		return n
+			? [t('plain.filled', { what: cm.labelOf(c), count: n, n: count(n) })]
+			: [];
+	});
+	// The columns the page's headings mark as calculated.
+	const calculated = shown.filter(
+		(c) =>
+			(cm.isFormula(c) && !cm.brokenFormulas.has(c))
+			|| cm.convertedFrom.has(c)
+			|| (cm.addedColumns.includes(c) && !!listPathOf(c))
+	);
+	const { wrongCount } = rv;
+	const notes = noted ? state.fieldOptions?.notes : undefined;
+	const by = state.fieldOptions?.compare;
+	const keyField =
+		notes
+		&& itemKeyField(
+			cm.rows.map((r) => r.cells),
+			by ? by.by : undefined
+		);
+	const hasNotes =
+		!!keyField
+		&& kept.some((r) =>
+			shown.some((c) => noteShown(notes, r.cells, keyField, String(c)))
+		);
+	const said = (text: string | false | 0) => (text ? aside(text) : '');
 	return [
-		left
-			&& t('plain.filtered', {
-				filters: chips().join(' · '),
-				count: left,
-				n: count(left),
-				total: count(total)
-			}),
-		hidden
-			&& t('plain.hiddenColumns', { count: hidden, n: count(hidden) })
-	]
-		.map((said) => (said ? aside(said) : ''))
-		.join('');
+		said(
+			left
+				&& t('plain.filtered', {
+					filters: chips().join(' · '),
+					count: left,
+					n: count(left),
+					total: count(total)
+				})
+		),
+		said(
+			hidden
+				&& t('plain.hiddenColumns', { count: hidden, n: count(hidden) })
+		),
+		// What the page's chips say is wrong, in their words: a value that differs from its formula.
+		...rv.formulaProblems.map((p) => `<p class="w">${escapeHtml(p.text)}</p>`),
+		...filled.map(aside),
+		said(
+			!!calculated.length
+				&& t('plain.calculated', {
+					columns: listOf(
+						calculated.map((c) => cm.labelOf(c)),
+						'conjunction'
+					)
+				})
+		),
+		said(
+			wrongCount
+				&& t('plain.wrongPlaceholders', {
+					count: wrongCount,
+					n: count(wrongCount)
+				})
+		),
+		said(hasNotes && t('plain.notes'))
+	].join('');
 }
 
 /** Writes a table: its groups, its first rows, and its totals over those the filters keep. */
@@ -201,7 +262,11 @@ export function plainTable(
 		const groups = shownGroups(state, s.format);
 		const { chart, scatter } = state.fieldOptions ?? {};
 		const before =
-			narrowedHtml(state, sorted.length)
+			aboveTableHtml(state, {
+				kept: sorted,
+				shown: columns,
+				noted: !p.pivot
+			})
 			+ (chart || scatter ? aside(t('plain.charted')) : '')
 			// Groups of one item each say what the rows under them do.
 			+ (groups?.list.some((g) => g.items > 1) ? groupsHtml(w, groups) : '');

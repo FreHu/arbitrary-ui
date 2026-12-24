@@ -4,6 +4,7 @@
 import { t, uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 import { selectQuery } from '@arbitrary-ui/core/infer/aui';
+import { namedLeftOut } from '@arbitrary-ui/core/infer/left-out';
 import { readAsShown } from '@arbitrary-ui/core/infer/shown-table';
 import { clockText } from '@arbitrary-ui/core/infer/formula/fixed-clock';
 import type { Token } from '@arbitrary-ui/core/infer/formats/token';
@@ -110,6 +111,14 @@ export function plainPage(doc: PlainDoc, embeds?: PlainEmbeds): string {
 			: '',
 		doc.selected ? aside(t('plain.selected')) : '',
 		...warnings.map(warningHtml),
+		// The page marks each of these keys; nothing is marked here.
+		doc.duplicates?.length
+			? `<p class="w">${escapeHtml(
+					t('plain.repeatedKeys', {
+						keys: namedLeftOut(doc.duplicates.map((d) => d.key))
+					})
+				)}</p>`
+			: '',
 		token ? tokenHtml(token, format) : '',
 		value,
 		w.full ? aside(t('plain.rest')) : '',

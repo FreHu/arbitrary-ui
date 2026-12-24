@@ -32,6 +32,25 @@ export function noteOn(
 }
 
 /**
+ * Finds the note the value `field` of an item shows: the item's on its key field's, else the value's own.
+ * None for an item without a key, in a list with no field to tell its items apart by (itemKeyField).
+ */
+export function noteShown(
+	notes: ItemNotes | undefined,
+	cells: Record<string, unknown>,
+	keyField: string | undefined,
+	field: string
+): string | undefined {
+	if (!notes || keyField === undefined) return undefined;
+	const v = cells[keyField];
+	const key = v === null || typeof v === 'object' ? '' : String(v ?? '');
+	if (!key) return undefined;
+	return field === keyField
+		? itemNote(notes, key, keyField)
+		: noteOn(notes, key, field);
+}
+
+/**
  * Writes `text` as the note on the item `key` or, with `field`, on its value of that field; empty
  * text takes the note away. An item holds a note of its own or notes on its fields, so a note on a
  * field of an item noted as a whole keeps that one under the key field's name.

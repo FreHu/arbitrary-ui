@@ -240,6 +240,16 @@ describe('the plain copy in a page', () => {
 		expect(t('common.copy')).toBe('Copy');
 	});
 
+	it('names the keys the page marks as written twice', async () => {
+		const html = copyIn(
+			await page(
+				{ sku: 'b' },
+				{ read: { duplicates: [{ path: [], key: 'sku', count: 2 }] } }
+			)
+		);
+		expect(html).toContain('only the last value shows: sku.');
+	});
+
 	it('lets no text of the data out of its place', async () => {
 		const out = '</div></body></style><img src=x onerror=alert(1)>';
 		const html = copyIn(

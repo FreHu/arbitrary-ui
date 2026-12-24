@@ -5,6 +5,7 @@ import {
 	itemKeyField,
 	itemNote,
 	noteOn,
+	noteShown,
 	withNote
 } from '@arbitrary-ui/core/infer/notes';
 import {
@@ -577,12 +578,7 @@ export class TableMenus {
 	noteText(row: Row, c: ColumnKey): string | undefined {
 		// Without notes there's nothing to find: no cell asks for the key field, which reads every row.
 		if (!this.notes) return undefined;
-		const key = this.#itemKeyOf(row);
-		const field = this.noteKeyField;
-		if (!key || field === undefined) return undefined;
-		return c === field
-			? itemNote(this.notes, key, field)
-			: noteOn(this.notes, key, String(c));
+		return noteShown(this.notes, row.cells, this.noteKeyField, String(c));
 	}
 
 	/** Gives the text of the note being written, as it was before; empty for a new one. */
