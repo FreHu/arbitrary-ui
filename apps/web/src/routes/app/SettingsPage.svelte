@@ -22,7 +22,8 @@
 		display,
 		addedLanguages,
 		license,
-		whatsNew
+		whatsNew,
+		closeDocument
 	}: {
 		display: DisplaySettings;
 		/** Lists languages the reader's own catalogs add. */
@@ -31,6 +32,8 @@
 		license: License;
 		/** Holds after which updates What's new opens by itself. */
 		whatsNew: ChangelogSeen;
+		/** Closes the open document, asking about unsaved changes; false where the reader stays on it. */
+		closeDocument: () => Promise<boolean>;
 	} = $props();
 
 	const day = (date: string) =>
@@ -142,7 +145,7 @@
 						yes: t('settings.startOver'),
 						danger: true
 					});
-					if (!yes) return;
+					if (!yes || !(await closeDocument())) return;
 					await startOver();
 					// Reloads without the address's query, so nothing it names opens again.
 					location.assign(location.pathname);
