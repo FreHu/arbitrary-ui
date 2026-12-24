@@ -1174,6 +1174,11 @@ export interface MessageArgs {
 	'schemaError.typeNumber': never;
 	'schemaError.typeObject': never;
 	'schemaError.uniqueItems': never;
+	'schemaNote.instead': { file: string | number; schema: string | number };
+	'schemaNote.partly': { files: string | number };
+	'schemaNote.saveBeside': { file: string | number };
+	'schemaNote.unread': { schema: string | number };
+	'schemaNote.web': { schema: string | number };
 	'schemaUnchecked.lost': never;
 	'schemaUnchecked.reason': { message: string | number };
 	'select.caption': { count: number; n: string | number; query: string | number };

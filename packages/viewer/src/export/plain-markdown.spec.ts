@@ -97,6 +97,22 @@ describe('the plain copy of a markdown file', () => {
 		).toContain('JSON Schema');
 	});
 
+	it('says which schema an embedded file names and the page lacks, unless a mask hides it', async () => {
+		const text = '[Order](order.json "embed")\n';
+		const files = {
+			'order.json': '{ "$schema": "https://example.com/s.json", "total": 5 }'
+		};
+		expect(await plain(text, files)).toContain(
+			'Not checked: the schema is at https://example.com/s.json'
+		);
+		const masked = await plain(text, {
+			...files,
+			'order.aui.json': '{ "$.$schema": { "mask": "redact" } }'
+		});
+		expect(masked).toContain('Not checked');
+		expect(masked).not.toContain('example.com');
+	});
+
 	it('holds only the mask in a file it embeds', async () => {
 		const html = await plain('[People](people.csv "embed")\n', {
 			'people.csv': 'name,mail\nAnn,ann@example.com\n',

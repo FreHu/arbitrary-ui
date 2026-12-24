@@ -260,7 +260,7 @@ describe('exportFile', () => {
 			'given.json':
 				'{ "items": { "properties": { "total": { "$ref": "gone.json", "title": "Given" } } } }'
 		});
-		const { doc, warnings } = await exportFile(
+		const { doc, fileWarnings } = await exportFile(
 			path,
 			o({
 				schema: {
@@ -270,9 +270,27 @@ describe('exportFile', () => {
 			})
 		);
 		expect(doc.schemaOptions?.['$[].total']).toEqual({ label: 'Given' });
-		expect(warnings).toEqual([
-			'Schema: gone.json not found, its $refs left out.'
+		expect(fileWarnings).toEqual([
+			"orders.json: Partly checked: the schema also uses gone.json, which couldn't be read here."
 		]);
+	});
+
+	it('warns, with its address, of a schema on the web, unless another is given or none is wanted', async () => {
+		const url = 'https://example.com/orders.json';
+		const path = write({
+			'orders.json': `{ "$schema": "${url}", "total": "x" }`
+		});
+		const { fileWarnings } = await exportFile(path, o());
+		expect(fileWarnings).toEqual([
+			`orders.json: Not checked: the schema is at ${url}, which isn't loaded here. Save it beside the data as orders.schema.json.`
+		]);
+		const given = await exportFile(
+			path,
+			o({ schema: { text: '{}', dir: folder.dir } })
+		);
+		expect(given.fileWarnings).toEqual([]);
+		const alone = await exportFile(path, o({ sidecars: false }));
+		expect(alone.fileWarnings).toEqual([]);
 	});
 
 	it('says where the data breaks its schema, and carries the schema for the page to flag it', async () => {

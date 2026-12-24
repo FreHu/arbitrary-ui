@@ -19,6 +19,8 @@
 	import { cutLineWarnings } from '@arbitrary-ui/core/input/file-warnings';
 	import MarkdownAsText from '../render/markdown/MarkdownAsText.svelte';
 	import TooComplex from '../render/TooComplex.svelte';
+	import type { SchemaLeftOut } from '@arbitrary-ui/core/input/schema-note';
+	import SchemaNote from '../render/SchemaNote.svelte';
 	import TokenNote from '../render/TokenNote.svelte';
 	import PartBar from '../render/PartBar.svelte';
 	import SaveViewBar from '../render/SaveViewBar.svelte';
@@ -39,6 +41,7 @@
 		onrevealrow,
 		hideError = false,
 		tokens = [],
+		schemaLeft,
 		part,
 		onreadall,
 		cells,
@@ -60,6 +63,8 @@
 		hideError?: boolean;
 		/** Lists the files compared that are tokens, whose signatures nobody checked. */
 		tokens?: readonly NamedToken[];
+		/** Says what isn't applied of the schema the document goes by. */
+		schemaLeft?: SchemaLeftOut;
 		/** Says the document holds only the first items of its file: shown while the document is that file's. */
 		part?: DocumentPart;
 		/** Reads the whole file, for a host that can (PartBar). */
@@ -169,6 +174,14 @@
 		{note}
 	</p>
 {/each}
+{#if schemaLeft && !read.error}
+	<p
+		class="au-schema-left banner note"
+		role="status"
+	>
+		<SchemaNote left={schemaLeft} />
+	</p>
+{/if}
 {#if read.framing}
 	<p
 		class="au-framing banner note screen-only"

@@ -18,7 +18,7 @@
 	import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 	import { DocumentReader, spellingsOf } from './document/read';
 	import { ViewEdits, type SaveView } from './document/view-edits.svelte';
-	import { documentToExport } from './document/to-export';
+	import { documentToExport, schemaLeftOf } from './document/to-export';
 	import { cellChoices, readingOptions } from './document/cell-choices';
 	import { fillViewStatus } from './document/view-status.svelte';
 	import { ValueEdits } from './document/value-edits.svelte';
@@ -154,6 +154,8 @@
 	// A warning names a row of the CSV or the log, also when the file is shown as its text.
 	const revealRow = $derived(revealer(read.log ? 'log' : 'csv'));
 
+	/** Tells what isn't applied of the schema the text goes by. */
+	const schemaLeft = $derived(schemaLeftOf(doc));
 	const schema = $derived(ownSchema(doc.schema, read.schema));
 	// The host works out the options without the text's comments and its format's schema (documentOptions);
 	// only this read has them.
@@ -256,6 +258,7 @@
 	auiOptions={settings.auiOptions}
 	onrevealrow={revealRow}
 	tokens={doc.tokens}
+	{schemaLeft}
 	part={doc.part}
 	onreadall={doc.readWhole}
 	{cells}

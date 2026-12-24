@@ -220,6 +220,19 @@ const skipped = () => page.getByText(/^Skipped/);
 
 const ORDERS = 'Orders';
 
+describe('data naming a schema the app doesn’t load', () => {
+	it('says so with its address, until other data shows', async () => {
+		const url = 'https://example.com/orders.json';
+		await openApp({}, NOTHING_KEPT);
+		pasteText(`{"$schema":"${url}","city":"Brno"}`);
+		const link = page.getByText(/^Not checked/).getByRole('link');
+		await expect.element(link).toHaveAttribute('href', url);
+		pasteText('{"city":"Zlín"}');
+		await expect.element(page.getByText('Zlín').first()).toBeVisible();
+		expect(document.querySelector('.au-schema-left')).toBeNull();
+	});
+});
+
 describe('the splitter from the keyboard', () => {
 	it('Alt+R, then the arrows across it take the pane last clicked in round the window', async ({
 		onTestFinished

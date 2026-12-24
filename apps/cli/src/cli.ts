@@ -24,6 +24,7 @@ import { optionsOf } from './options-file';
 import { searchFile, selectFile } from './query-file';
 import { setValue } from './set-value';
 import { warn } from './say-warnings';
+import { webAddress } from '@arbitrary-ui/core/infer/schema/schema-refs';
 import { loadLanguage } from '@arbitrary-ui/core/i18n/index';
 import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import { isOneOf, messageOf } from '@arbitrary-ui/core/infer/guards';
@@ -57,6 +58,10 @@ import { logItems } from '@arbitrary-ui/core/infer/formats/logs';
 
 /** Reads a schema with textArg; its `$ref`s resolve from its file's folder, else from here. */
 function schemaArg(value: string | undefined) {
+	if (value !== undefined && webAddress(value))
+		throw new Error(
+			`--schema: the command makes no network requests. Download ${value}, then give the file.`
+		);
 	const text = textArg(value, true);
 	if (value === undefined || text === undefined) return undefined;
 	const fromFile = value !== '-' && !writtenInPlace(value);

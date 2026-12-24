@@ -61,6 +61,7 @@ import {
 	type Decoded
 } from '@arbitrary-ui/core/input/decode';
 import { sayFileWarnings } from './say-warnings';
+import { schemaLeftOut } from '@arbitrary-ui/core/input/schema-note';
 import { fileStem } from '@arbitrary-ui/core/input/file-name';
 import {
 	readBeside,
@@ -542,13 +543,10 @@ export async function readDocument(
 	}
 	if (input instanceof PipedData) input.readAs(parsed.value, text);
 
-	const missingRef = (p: string) =>
-		warnings.push(`Schema: ${p} not found, its $refs left out.`);
 	// Takes the caller's schema, else what lies beside the data.
 	const beside: Beside = sidecars
 		? await readBeside(fsReader(dir), name, text, {
-				schema: !o.schema,
-				missingRef
+				schema: !o.schema
 			})
 		: { schemaFiles: {} };
 	const { auiText, schemaPath } = beside;
@@ -569,9 +567,7 @@ export async function readDocument(
 			: { text: schemaText, dir: dirname(join(dir, schemaPath ?? name)) });
 	const schemaRefs = o.schema
 		? await schemaFiles(o.schema.text, (p) => {
-				const t = textOf(join(o.schema!.dir, p));
-				if (t === undefined) missingRef(p);
-				return Promise.resolve(t);
+				return Promise.resolve(textOf(join(o.schema!.dir, p)));
 			})
 		: beside.schemaFiles;
 	const folders = sidecars ? folderAuiOf([join(dir, name)]) : [];
@@ -636,7 +632,17 @@ export async function readDocument(
 		decoded,
 		misnamed,
 		...toldBy(parsed),
-		headerStated: auiOptions.$?.header !== undefined
+		headerStated: auiOptions.$?.header !== undefined,
+		schema: schemaLeftOut(
+			// A schema given, or the data asked for alone: the one it names isn't wanted.
+			{ name, text: o.sidecars && !o.schema && decoded ? text : '' },
+			{
+				schema: o.schema?.text ?? beside.schema,
+				schemaPath: o.schema ? '--schema' : schemaPath,
+				schemaFiles: schemaRefs
+			},
+			{ alone: folder === undefined }
+		)
 	};
 	return {
 		fileRead,

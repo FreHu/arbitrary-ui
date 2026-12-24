@@ -133,6 +133,26 @@ function fileRefs(doc: unknown, from: string): string[] {
 	return [...out];
 }
 
+/**
+ * Lists the files `schema`'s `$ref`s reach, and theirs in turn, that aren't among `files` (schemaFiles): what
+ * they say is checked nowhere. Empty for a schema that isn't JSON.
+ */
+export function refsLeftOut(
+	schema: string,
+	files: Record<string, string>
+): string[] {
+	const parsed = parsedFiles({ '': schema, ...files });
+	const out = new Set<string>();
+	for (const [from, doc] of Object.entries(parsed))
+		mapRefs(doc, (ref) => {
+			const c = canonicalRef(from, ref);
+			const file = (c ?? ref).split('#')[0];
+			if (file && !Object.hasOwn(files, file)) out.add(file);
+			return ref;
+		});
+	return [...out];
+}
+
 /** Copies `v` with each `$ref` as `ref` gives it, left out where that gives undefined. */
 function mapRefs(
 	v: unknown,

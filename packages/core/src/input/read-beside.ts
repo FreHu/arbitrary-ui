@@ -33,14 +33,7 @@ export async function readBeside(
 	dataName: string,
 	/** Holds the data's text, for the schema it names. */
 	dataText = '',
-	{
-		schema: withSchema = true,
-		missingRef
-	}: {
-		schema?: boolean;
-		/** Receives each file a `$ref` names that isn't there, by path from the schema's folder. */
-		missingRef?: (path: string) => void;
-	} = {}
+	{ schema: withSchema = true }: { schema?: boolean } = {}
 ): Promise<Beside> {
 	const names = sidecarNames(dataName);
 	const named = namedSchema(dataText, dataName)?.path;
@@ -55,11 +48,9 @@ export async function readBeside(
 			return fallback === undefined ? [] : [names.schema, fallback];
 		})()
 	]);
-	const refs = await schemaFiles(schema, async (p) => {
-		const text = await folder.read(besideSchema(schemaPath!, p));
-		if (text === undefined) missingRef?.(p);
-		return text;
-	});
+	const refs = await schemaFiles(schema, (p) =>
+		folder.read(besideSchema(schemaPath!, p))
+	);
 	return {
 		auiText,
 		css,

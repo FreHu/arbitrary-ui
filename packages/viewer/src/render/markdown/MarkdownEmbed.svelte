@@ -9,6 +9,7 @@
 	import type { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 	import { type MarkdownEmbed } from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
 	import { messageOf } from '@arbitrary-ui/core/infer/guards';
+	import SchemaNote from '../SchemaNote.svelte';
 	import { extensionOf } from '@arbitrary-ui/core/input/file-name';
 	import { untrack } from 'svelte';
 	import {
@@ -280,6 +281,11 @@
 					count: read.part.shown,
 					total: formatCount(read.part.total, uiLanguage())
 				})}
+			</p>
+		{/if}
+		{#if read.kind === 'data' && read.read.schema}
+			<p class="au-schema-left part">
+				<SchemaNote left={read.read.schema} />
 			</p>
 		{/if}
 		{#if read.kind === 'data'}

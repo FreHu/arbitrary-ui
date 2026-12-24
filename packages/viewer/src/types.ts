@@ -157,6 +157,12 @@ export interface ViewerDoc extends ViewerSettings {
 	files?: DocumentFiles;
 	/** Reads the whole file and shows it, for a host that can: the strip then offers Read all. */
 	readWhole?: () => void;
+	/**
+	 * Says where `schema` was read (SchemaRead.schemaPath); `alone`, that the host reads nothing beside the
+	 * file. Set, the viewer says when the schema the text names isn't applied; unset, the page's author
+	 * decides what is checked, and nothing is said.
+	 */
+	schemaFrom?: { path?: string; alone?: boolean };
 	/** Holds the file's name, when there is one: a `.md` file reads as markdown, and only by its name. */
 	name?: string;
 	/**

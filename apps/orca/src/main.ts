@@ -218,6 +218,7 @@ async function start() {
 			colorScheme: colorScheme(),
 			...toolbar.chosen,
 			...s.doc,
+			schemaFrom: { alone: true },
 			webMedia: { sites: [], blocked: true },
 			// Set either way: the viewer keeps what an update leaves out.
 			writeText: d.readOnly || !orca.document ? undefined : writeText,

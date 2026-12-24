@@ -18,6 +18,10 @@ import {
 	unescapeHtml
 } from '@arbitrary-ui/core/infer/values/escape-html';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import {
+	leftOutUnderMasks,
+	schemaNote
+} from '@arbitrary-ui/core/input/schema-note';
 import { optionsAt, type RenderSettings } from '../render/context';
 import {
 	contentsTree,
@@ -197,8 +201,16 @@ function embedHtml(c: Context, block: Block<'embed'>, i: number): string {
 							})
 						)
 					: '';
+			const left = leftOutUnderMasks(
+				leftOutUnderMasks(read.read.schema, beside.masks),
+				c.s.auiOptions,
+				at
+			);
+			const unchecked = left
+				? aside(schemaNote({ ...left, saveAs: undefined }))
+				: '';
 			const table = read.kind === 'data' && !!read.table;
-			return line(name) + part + dataHtml(inner, shown, table, at);
+			return line(name) + part + unchecked + dataHtml(inner, shown, table, at);
 		}
 		case 'large':
 			return line(t('value.markdownEmbedTooLarge', { name }));

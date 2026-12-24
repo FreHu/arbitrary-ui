@@ -56,6 +56,12 @@ describe('a captured response', () => {
 			.toBeVisible();
 	});
 
+	it('says that the schema it names isn’t loaded, with its address', async () => {
+		const url = 'https://shop.test/orders.schema.json';
+		await show(`{"$schema": "${url}", "total": 5}`);
+		await expect.element(page.getByRole('link', { name: url })).toBeVisible();
+	});
+
 	it('marks a key written twice', async () => {
 		await show('{"id": 7, "name": "first", "name": "last"}');
 		await expect

@@ -23,6 +23,7 @@
 	import DocumentViews from '@arbitrary-ui/viewer/document/DocumentViews.svelte';
 	import { spellingsOf } from '@arbitrary-ui/viewer/document/read';
 	import { markdownCheck } from '@arbitrary-ui/viewer/render/markdown/markdown-check.svelte.ts';
+	import { schemaLeftOut } from '@arbitrary-ui/core/input/schema-note';
 	import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
 	import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 	import ViewPicker from '@arbitrary-ui/viewer/render/ViewPicker.svelte';
@@ -116,6 +117,15 @@
 			schema: summary?.read.schema,
 			language: settings.language
 		})
+	);
+	/** Tells that the schema the response names isn't applied: the panel loads none. */
+	const schemaLeft = $derived(
+		current
+			&& schemaLeftOut(
+				{ name: current.name, text: current.text },
+				{},
+				{ alone: true }
+			)
 	);
 	/** Holds how the picked response shows, in the panel's display settings. */
 	const documentSettings = $derived<ViewerSettings>({
@@ -313,6 +323,7 @@
 		<DocumentBars
 			read={summary.read}
 			{format}
+			{schemaLeft}
 		>
 			{#snippet notices()}
 				{#if summary?.note}

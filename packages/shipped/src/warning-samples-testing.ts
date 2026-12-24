@@ -41,6 +41,10 @@ export const WARNING_SAMPLES: Record<
 		'towns.csv',
 		bytes('town;note\nP\xf8\xedbram;\x8elu\x9dou\xe8k\xfd k\xf9\xf2\n')
 	],
+	schema: [
+		'named.json',
+		'{ "$schema": "https://example.com/orders.json", "total": 5 }'
+	],
 	// A PNG named as a table.
 	misnamed: [
 		'photo.csv',

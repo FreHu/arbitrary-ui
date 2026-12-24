@@ -6,11 +6,24 @@ import { withAuiEdits, type AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { fileStem } from '@arbitrary-ui/core/input/file-name';
 import { FOLDER_AUI, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
+import {
+	schemaLeftOut,
+	type SchemaLeftOut
+} from '@arbitrary-ui/core/input/schema-note';
 import type { DocumentToExport } from '../export/export-document';
 import { pageTitle } from '../export/page';
 import { fileNameOf } from '../render/download';
 import type { ViewerDoc } from '../types';
 import type { DocumentRead } from './read';
+
+/** Tells what isn't applied of the schema `doc`'s text goes by, for a host that says where it read one. */
+export const schemaLeftOf = (doc: ViewerDoc): SchemaLeftOut | undefined =>
+	doc.schemaFrom
+	&& schemaLeftOut(
+		{ name: doc.name, text: doc.text },
+		{ ...doc, schemaPath: doc.schemaFrom.path },
+		doc.schemaFrom
+	);
 
 /**
  * Builds the document to export from what shows: the last text that read, under the options with what the
@@ -91,7 +104,8 @@ export function documentToExport({
 			decoded: doc.textFile?.decoded,
 			misnamed: doc.misnamed,
 			...toldBy(read),
-			headerStated: auiOptions.$?.header !== undefined
+			headerStated: auiOptions.$?.header !== undefined,
+			schema: schemaLeftOf(doc)
 		},
 		part: doc.part,
 		underOptions: settings.schemaOptions,

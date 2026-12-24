@@ -19,6 +19,7 @@ const FOLDER: Record<string, string> = {
 	'timings.csv': 'step,ms\nbuild,1200\ntest,3400\n',
 	'timings.aui.json': '{ "step": { "label": "Stage" } }',
 	'trips.parquet': 'PAR1',
+	'named.json': '{ "$schema": "https://example.com/s.json", "total": 5 }',
 	'data/orders.json':
 		'[{ "id": 1, "city": "Brno" }, { "id": 2, "city": "Vienna" }]',
 	'part.md': [
@@ -42,6 +43,8 @@ const REPORT = [
 	'[Plain](timings.csv "a tooltip")',
 	'',
 	'[Part](part.md "embed")',
+	'',
+	'[Named](named.json "embed")',
 	'',
 	'[o]: data/orders.json "embed"'
 ].join('\n');
@@ -83,6 +86,14 @@ describe('a markdown file embedding the files beside it', () => {
 		await expect.poll(() => headings('Orders')).toEqual(['ID', 'Town']);
 		await expect
 			.element(embed('Orders').getByRole('cell', { name: 'Vienna' }))
+			.toBeVisible();
+	});
+
+	it('says that a file’s schema on the web isn’t loaded', async () => {
+		await expect
+			.element(
+				embed('Named').getByRole('link', { name: 'https://example.com/s.json' })
+			)
 			.toBeVisible();
 	});
 

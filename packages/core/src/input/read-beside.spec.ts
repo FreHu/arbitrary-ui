@@ -45,17 +45,7 @@ describe('readBeside', () => {
 		expect(missing.schema).toBe('{"title":"beside"}');
 	});
 
-	it('tells which $refs it couldn’t reach, and leaves the schema to the caller when asked', async () => {
-		const missed: string[] = [];
-		await readBeside(
-			folder({
-				'orders.schema.json': '{"$ref":"../defs.json"}'
-			}),
-			'orders.json',
-			'',
-			{ missingRef: (p) => missed.push(p) }
-		);
-		expect(missed).toEqual(['../defs.json']);
+	it('leaves the schema to the caller when asked', async () => {
 		const without = await readBeside(
 			folder({ 'orders.schema.json': '{}' }),
 			'orders.json',

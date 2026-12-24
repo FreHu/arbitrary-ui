@@ -21,6 +21,7 @@ import { placeBlockOptions } from '@arbitrary-ui/core/infer/markdown/markdown-op
 import { parseJson } from '@arbitrary-ui/core/infer/json';
 import { parseResponse, type Parsed } from '@arbitrary-ui/core/infer/wire';
 import { readFile } from '@arbitrary-ui/core/input/decode';
+import { schemaLeftOut } from '@arbitrary-ui/core/input/schema-note';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import type { DocumentPart } from '@arbitrary-ui/core/plugins';
 import { joinPath, folderOf } from '@arbitrary-ui/core/input/folder-path';
@@ -190,6 +191,7 @@ export async function loadEmbed(
 	}
 	const stated = { ...parsed.comments, ...beside };
 	const fileRead: FileRead = {
+		schema: schemaLeftOut({ name: embed.path, text }, found),
 		decoded: read.decoded,
 		misnamed: read.misnamed,
 		...toldBy(parsed),

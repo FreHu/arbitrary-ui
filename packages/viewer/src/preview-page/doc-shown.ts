@@ -89,6 +89,7 @@ export function besideShown(
 			auiInvalid: !!readAui(beside.auiText ?? '').invalid,
 			schema: beside.schema,
 			schemaFiles: beside.schemaFiles,
+			schemaFrom: { path: beside.schemaPath },
 			css: beside.css ?? '',
 			files: {
 				auiText: beside.auiText ?? '',

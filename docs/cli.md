@@ -99,6 +99,7 @@ arbitrary-ui export shop.json --select '$.data.products' --open
 - **To choose options**, see [aui-file.md](aui-file.md). `arbitrary-ui schema` prints them all as a JSON Schema.
 - **Inline JSON goes in single quotes**: `--options '{"$":{"heading":"Q3"}}'`. When your shell garbles it, use a file.
 - **Your own schema's `$ref`s** resolve from its folder. For inline or piped JSON, they resolve from the current folder.
+- **A schema on the web isn't downloaded.** A warning gives its address. Download it, then pass the file to `--schema`.
 - **Values that break the schema** are warnings, by path, and the page flags them: `$[3].amount: The schema expects at most 2,000.`
 
 > [!WARNING]

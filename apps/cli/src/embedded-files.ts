@@ -12,6 +12,7 @@ import {
 import { masked } from '@arbitrary-ui/core/infer/as-shown';
 import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
 import { unusedMaskText } from '@arbitrary-ui/core/input/sidecar-options';
+import { leftOutUnderMasks } from '@arbitrary-ui/core/input/schema-note';
 import { formatBytes } from '@arbitrary-ui/core/infer/values/bytes-and-rates';
 import {
 	loadEmbed,
@@ -109,7 +110,10 @@ export async function withEmbeds(
 				found[i] = sayFileWarnings(b.path, read.read, locale);
 				embedded[i] = {
 					name: b.path,
-					read: read.read,
+					read: {
+						...read.read,
+						schema: leftOutUnderMasks(read.read.schema, read.beside.masks)
+					},
 					at: ['blocks', i, 'value']
 				};
 				warnings[i] = read.beside.unusedMasks.map(unusedMaskText);

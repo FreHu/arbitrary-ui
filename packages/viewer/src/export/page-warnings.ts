@@ -12,6 +12,7 @@ import {
 	type FileRead,
 	type FileWarning
 } from '@arbitrary-ui/core/input/file-warnings';
+import { leftOutUnderMasks } from '@arbitrary-ui/core/input/schema-note';
 import { tokenShown } from '@arbitrary-ui/core/input/token-note';
 import type { CarriedFile } from '@arbitrary-ui/core/input/masked-file';
 import { loadEmbed } from '../render/markdown/markdown-embed';
@@ -116,7 +117,9 @@ async function embedReads(
 				carried.kind === 'data' ? [carried.value] : []
 			);
 		}
-		found.push({ name: b.path, read: { ...original.read, duplicates } });
+		// The page says at the embed what isn't applied of its schema.
+		const told = { ...original.read, duplicates, schema: undefined };
+		found.push({ name: b.path, read: told });
 	}
 	return found;
 }
@@ -148,7 +151,12 @@ export async function pageWarnings(
 	);
 	const warnings: FileWarning[] = fileWarningList(
 		source.dataName ?? source.fileName ?? '',
-		{ ...read, duplicates: unmarked, token: undefined },
+		{
+			...read,
+			duplicates: unmarked,
+			token: undefined,
+			schema: leftOutUnderMasks(read.schema, source.auiOptions)
+		},
 		words
 	).map((w) => ({ ...w, file: undefined }));
 	const carried =
@@ -162,6 +170,7 @@ export async function pageWarnings(
 				e.name,
 				{
 					...e.read,
+					schema: leftOutUnderMasks(e.read.schema, source.auiOptions, e.at),
 					duplicates:
 						duplicates
 						&& heldKeys(

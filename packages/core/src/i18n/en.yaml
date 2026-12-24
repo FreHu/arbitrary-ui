@@ -1890,6 +1890,20 @@ schemaUnchecked:
   # The check couldn't run where the viewer is shown (no worker allowed there, or it stopped).
   lost: "Not checked against the schema: the check couldn't run here. Values that break it aren't marked."
 
+# Above the document, in an exported page and on the command line: the data names a JSON Schema (the
+# rules it should follow) that isn't used here, so mistakes in the data go unseen.
+schemaNote:
+  # {schema} is a web address, shown as a link.
+  web: "Not checked: the schema is at {schema}, which isn't loaded here."
+  # Follows `web` where a schema saved in the data's folder would be found. {file} is a file name.
+  saveBeside: 'Save it beside the data as {file}.'
+  # The schema is a file that isn't there, or that the app can't open from here. {schema} is its path.
+  unread: "Not checked: couldn't read the schema {schema}."
+  # {file} is the schema in the data's folder, which is used although the data names another, {schema}.
+  instead: 'Checked against {file}, not the schema the data names: {schema}.'
+  # The schema in use points to other files for some of its rules. {files} lists them: names or web addresses.
+  partly: "Partly checked: the schema also uses {files}, which couldn't be read here."
+
 # Tooltips on a value that breaks the data's JSON Schema (a file beside the data that says what
 # it may hold). Each says what the schema expects there. {limit} and {step} are numbers.
 schemaError:

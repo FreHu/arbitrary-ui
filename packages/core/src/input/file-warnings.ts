@@ -15,6 +15,7 @@ import type { CsvProblems, QuoteLine } from '../infer/formats/csv';
 import type { CutLine } from '../infer/formats/logs';
 import type { Token } from '../infer/formats/token';
 import { parseResponse } from '../infer/wire';
+import { schemaNote, type SchemaLeftOut } from './schema-note';
 import { tokenWorth } from './token-note';
 import { uncertain, type Decoded } from './decode';
 
@@ -35,7 +36,8 @@ export interface FileWarning {
 		| 'cut-lines'
 		| 'token'
 		| 'guessed-encoding'
-		| 'misnamed';
+		| 'misnamed'
+		| 'schema';
 	/** Names the file, where the words don't. */
 	file?: string;
 	intro: string;
@@ -205,6 +207,8 @@ export interface FileRead {
 	token?: Token;
 	/** Says an option states whether a CSV's first line is its header. */
 	headerStated?: boolean;
+	/** Says what isn't applied of the schema it goes by. */
+	schema?: SchemaLeftOut;
 }
 
 /** Gives of a parsed text what it told is wrong with it: every host takes it from here. */
@@ -256,7 +260,8 @@ export function fileWarningList(
 		duplicates = [],
 		cutLines = [],
 		token,
-		headerStated
+		headerStated,
+		schema
 	}: FileRead,
 	{ advised, ...words }: WarningWords & { advised?: boolean } = {}
 ): FileWarning[] {
@@ -289,6 +294,17 @@ export function fileWarningList(
 			kind: 'token',
 			file: name,
 			intro: tokenWorth(token, translate),
+			places: []
+		});
+	if (schema)
+		out.push({
+			kind: 'schema',
+			file: name,
+			// The reader of a page has no folder to save it in.
+			intro: schemaNote(
+				advised === false ? { ...schema, saveAs: undefined } : schema,
+				words
+			),
 			places: []
 		});
 	const key = (intro: string): FileWarning => ({

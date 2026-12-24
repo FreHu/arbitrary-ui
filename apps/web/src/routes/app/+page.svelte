@@ -64,6 +64,7 @@
 	import DocumentBody from '@arbitrary-ui/viewer/document/DocumentBody.svelte';
 	import { sourceAt } from '@arbitrary-ui/core/input/combined-source';
 	import { ownSchema } from '@arbitrary-ui/core/infer/schema/schema';
+	import { schemaLeftOut } from '@arbitrary-ui/core/input/schema-note';
 	import { toldBy } from '@arbitrary-ui/core/input/file-warnings';
 	import { visitStart } from './visit-start.ts';
 	import { followExampleLink, followLink } from './follow-link.ts';
@@ -1526,6 +1527,17 @@
 			fileOptions: shown.documentOptions
 		})
 	);
+	/** Tells what isn't applied of the schema the data goes by. */
+	const schemaLeft = $derived(
+		schemaLeftOut(
+			{ name: shown.dataName, text: shown.text },
+			{
+				schema: shown.written.schema,
+				schemaPath: shown.written.schemaFrom.path,
+				schemaFiles: shown.written.schemaFrom.files
+			}
+		)
+	);
 	/** Lists what the files beside the data say wrong; the aui file's own errors show apart. */
 	const sidecarProblems = $derived([
 		...shown.comparedProblems,
@@ -1667,7 +1679,8 @@
 				...(!parsed.read.fromBytes && { decoded: textRead()?.decoded }),
 				misnamed: textRead()?.misnamed,
 				...toldBy(parsed),
-				headerStated: exportOptions.$?.header !== undefined
+				headerStated: exportOptions.$?.header !== undefined,
+				schema: schemaLeft
 			},
 			// A file read from its bytes that they don't read as shows a document saying so.
 			error:
@@ -2020,6 +2033,7 @@
 				onrevealrow={(path, from) =>
 					selectPathInEditor(path, from, parsed.log ? 'log' : 'csv')}
 				tokens={shown.tokens}
+				{schemaLeft}
 				part={shown.partOf?.part}
 				onreadall={() => inBackground(od.readWhole())}
 				{cells}
