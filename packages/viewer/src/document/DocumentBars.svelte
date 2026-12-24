@@ -3,7 +3,11 @@
 	import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
 	import { withAuiEdits } from '@arbitrary-ui/core/infer/aui-edit';
 	import { masked } from '@arbitrary-ui/core/infer/as-shown';
-	import { tokenShown } from '@arbitrary-ui/core/input/token-note';
+	import {
+		tokenShown,
+		tokensNote,
+		type NamedToken
+	} from '@arbitrary-ui/core/input/token-note';
 	import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 	import type { DocumentPart } from '@arbitrary-ui/core/plugins';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -34,6 +38,7 @@
 		auiOptions,
 		onrevealrow,
 		hideError = false,
+		tokens = [],
 		part,
 		onreadall,
 		cells,
@@ -53,6 +58,8 @@
 		onrevealrow?: (path: Path, from: Element) => void;
 		/** Holds the error back while the host can't tell yet what it reads (a last visit's file coming back). */
 		hideError?: boolean;
+		/** Lists the files compared that are tokens, whose signatures nobody checked. */
+		tokens?: readonly NamedToken[];
 		/** Says the document holds only the first items of its file: shown while the document is that file's. */
 		part?: DocumentPart;
 		/** Reads the whole file, for a host that can (PartBar). */
@@ -154,6 +161,14 @@
 		{format}
 	/>
 {/if}
+{#each tokensNote(tokens) as note (note)}
+	<p
+		class="au-tokens banner note"
+		role="status"
+	>
+		{note}
+	</p>
+{/each}
 {#if read.framing}
 	<p
 		class="au-framing banner note screen-only"

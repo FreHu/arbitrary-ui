@@ -1910,6 +1910,7 @@
 				hideError={restoring}
 				onrevealrow={(path, from) =>
 					selectPathInEditor(path, from, parsed.log ? 'log' : 'csv')}
+				tokens={shown.tokens}
 				part={shown.partOf?.part}
 				onreadall={() => inBackground(od.readWhole())}
 				{cells}

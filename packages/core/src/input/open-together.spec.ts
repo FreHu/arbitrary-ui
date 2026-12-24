@@ -1,6 +1,7 @@
 import { t as say } from '../i18n/language.svelte';
 import { describe, expect, it } from 'vitest';
 import { parseJson } from '../infer/json';
+import { madeUpToken, TOKEN_SIGNATURE } from '../infer/token-testing';
 import { openTogether, type TogetherFile } from './open-together';
 
 const json = (v: unknown) => JSON.stringify(v);
@@ -255,6 +256,76 @@ describe('openTogether', () => {
 			folders: [{ path: 'aui.json', text }]
 		});
 		expect(t.problems).toHaveLength(1);
+	});
+
+	describe('of a token', () => {
+		const works = madeUpToken({ sub: 'ann', aud: 'orders' });
+		const fails = madeUpToken({ sub: 'ann', aud: 'stock' });
+
+		it('compares it by its claims, whatever its file is called, and says which are tokens', () => {
+			for (const names of [
+				['works.jwt', 'fails.jwt'],
+				['works.txt', 'fails.txt'],
+				['works', 'fails'],
+				['works.json', 'fails.json']
+			]) {
+				const t = openTogether(
+					[works, fails].map((text, i) => ({ name: names[i], text })),
+					{ inOrder: true }
+				);
+				expect(t.skipped).toEqual([]);
+				expect(parseJson(t.text)).toMatchObject({
+					works: { payload: { aud: 'orders' } },
+					fails: { payload: { aud: 'stock' } }
+				});
+				expect(t.text).not.toContain(TOKEN_SIGNATURE);
+				expect(t.optionsIn('en').$).toMatchObject({ view: 'pivot' });
+				expect(t.tokens).toMatchObject([
+					{ name: 'works', token: { kind: 'signed' } },
+					{ name: 'fails', token: { kind: 'signed' } }
+				]);
+			}
+		});
+
+		it('compares it with JSON too, and finds a claim’s part of its text', () => {
+			const t = openTogether([
+				{ name: 'token.json', text: works },
+				{ name: 'claims.json', text: json({ payload: { aud: 'stock' } }) }
+			]);
+			expect(t.tokens?.map((n) => n.name)).toEqual(['token']);
+			const hit = t.sourceAt(['token', 'payload', 'aud']);
+			expect(works.slice(hit?.range?.start, hit?.range?.end)).toBe(
+				works.split('.')[1]
+			);
+		});
+
+		it('names no token where there is none', () => {
+			expect(openTogether(pair)).not.toHaveProperty('tokens');
+		});
+	});
+
+	it('reads JSON behind a guard, and a table in a text file, as the page does alone', () => {
+		const t = openTogether([
+			{ name: 'a.json', text: ')]}\'\n{"n": 1}' },
+			{ name: 'b.json', text: '{"n": 2}' }
+		]);
+		expect(t.skipped).toEqual([]);
+		expect(parseJson(t.text)).toEqual({ a: { n: 1 }, b: { n: 2 } });
+		const tables = openTogether([
+			{ name: 'a.txt', text: 'id,n\n1,2\n2,3\n' },
+			{ name: 'b.txt', text: 'id,n\n1,5\n2,3\n' }
+		]);
+		expect(tables.optionsIn('en').$).toMatchObject({ view: 'diff' });
+	});
+
+	it('still leaves out prose beside data, with why', () => {
+		const t = openTogether([
+			{ name: 'a.txt', text: 'hello world' },
+			{ name: 'b.json', text: '{"n": 2}' }
+		]);
+		expect(t.skipped).toMatchObject([
+			{ name: 'a.txt', error: expect.stringContaining('not valid JSON') }
+		]);
 	});
 
 	it('maps a value back to the file it came from and back again', () => {

@@ -9,6 +9,7 @@ import {
 	tableOptions,
 	type ReadOptions
 } from '../infer/formats/csv';
+import { readToken, type Token } from '../infer/formats/token';
 import { readYaml, yamlComments } from '../infer/formats/yaml';
 import { parseJson } from '../infer/json';
 import {
@@ -36,9 +37,34 @@ export interface ParsedFile {
 	comments?: AuiOptions;
 	/** Lists the keys its text writes more than once in one object: only the last is in `value`. */
 	duplicates?: DuplicateKey[];
+	/** Says what the token it is stands for, where it is one (readToken). */
+	token?: Token;
 }
 
 const pickRead = ({ value, comments }: Parsed) => ({ value, comments });
+
+/**
+ * Parses JSON, or a file whose name says no format: as JSON, else as the page reads the file alone (a token, a
+ * guard before the JSON, a table in a `.txt`). One that is only text there isn't data: JSON's error says why.
+ */
+function parseUnnamed(f: InputFile, reading: ReadOptions): ParsedFile {
+	if (!f.fromBytes && readToken(f.text)) return readAsPage(f, reading);
+	try {
+		const value = parseJson(f.text);
+		return { value, duplicates: jsonDuplicates(f.text, value) };
+	} catch (e) {
+		if (f.fromBytes) throw e;
+		const read = readAsPage(f, reading);
+		if (typeof read.value === 'string') throw e;
+		return read;
+	}
+}
+
+/** Reads a file as the page reads it alone. */
+function readAsPage(f: InputFile, reading: ReadOptions): ParsedFile {
+	const read = parseResponse(f.text, f.name, reading);
+	return { ...pickRead(read), converted: true, token: read.token };
+}
 
 /** Parses a file into a value, with what its text states about how it shows. */
 export function parseFile(f: InputFile, reading: ReadOptions = {}): ParsedFile {
@@ -68,10 +94,8 @@ export function parseFile(f: InputFile, reading: ReadOptions = {}): ParsedFile {
 		case 'toml':
 			return { ...pickRead(readTomlText(f.text)), converted: true };
 		case 'json':
-		case undefined: {
-			const value = parseJson(f.text);
-			return { value, duplicates: jsonDuplicates(f.text, value) };
-		}
+		case undefined:
+			return parseUnnamed(f, reading);
 		default:
 			// Every reader has its case: a kind added without one is a type error here, not a file
 			// read as JSON and skipped with JSON's error.

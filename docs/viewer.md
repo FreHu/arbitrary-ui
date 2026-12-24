@@ -165,6 +165,7 @@ Open several files together to compare them:
 - **Two tables** are matched item by item, and show what was added, removed and changed.
 - **Settings files and translations** show side by side, a column for each file. Translations that are missing, or whose placeholders differ from the source language's, are marked.
 - **Two texts**, such as markdown or source code, are compared line by line.
+- **Two access tokens (JWT)** are compared claim by claim. Their signatures aren't checked.
 
 If items are matched wrongly, pick another field beside **Items matched by**. **Ignore…** leaves out differences that don't count, such as letter case or small differences in numbers ([comparison-rules.md](comparison-rules.md)). **Copy differences…** copies them as a list or a JSON Patch.
 

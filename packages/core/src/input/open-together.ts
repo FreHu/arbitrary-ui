@@ -98,6 +98,8 @@ export interface Together {
 	problems: FileProblem[];
 	/** Lists the files left out because they couldn't be read as data. */
 	skipped: SkippedFile[];
+	/** Lists the files compared that are tokens (Combined.tokens), for the host to say what they are worth (tokensNote). */
+	tokens?: Combined['tokens'];
 	/** Says which file (its index among those given) is where in `text` (Combined.sources). */
 	sources: Combined['sources'];
 	/** Gives the options of every aui file, nearest winning, in `language`. */
@@ -212,6 +214,7 @@ export function openTogether(
 		...(c.auiName !== undefined && { auiName: c.auiName }),
 		auiInvalid: !!own.invalid,
 		...(rules && { rules }),
+		...(c.tokens && { tokens: c.tokens }),
 		layers,
 		optionSources: merged.sources,
 		problems,

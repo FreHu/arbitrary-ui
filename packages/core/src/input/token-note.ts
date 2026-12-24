@@ -18,6 +18,29 @@ const PROOF = {
 export const tokenProof = ({ kind }: Token, translate: Translate = t): string =>
 	translate(PROOF[kind]);
 
+/** Holds a token among files compared, by the name it has there. */
+export interface NamedToken {
+	name: string;
+	token: Token;
+}
+
+/** Says what the contents of a token are worth, and that some are missing where its text stops partway. */
+export const tokenWorth = (token: Token, translate: Translate = t): string =>
+	[
+		...(token.cut ? [translate('document.tokenCut')] : []),
+		tokenProof(token, translate)
+	].join(' ');
+
+/** Says what tokens compared are worth, a sentence for all where it is the same of each, else a line for each. */
+export function tokensNote(tokens: readonly NamedToken[]): string[] {
+	const alike = tokens.every(
+		({ token }) => token.kind === 'signed' && !token.cut
+	);
+	return alike && tokens.length > 1
+		? [t('document.tokensUnchecked')]
+		: tokens.map(({ name, token }) => `${name}: ${tokenWorth(token)}`);
+}
+
 /** Says whether the token still counts at `now`, in ms; undefined where its times can't be told. */
 export function tokenTime(
 	{ expires, starts }: Token,

@@ -15,7 +15,7 @@ import type { CsvProblems, QuoteLine } from '../infer/formats/csv';
 import type { CutLine } from '../infer/formats/logs';
 import type { Token } from '../infer/formats/token';
 import { parseResponse } from '../infer/wire';
-import { tokenProof } from './token-note';
+import { tokenWorth } from './token-note';
 import { uncertain, type Decoded } from './decode';
 
 /** Counts the places listed before "…and N more". */
@@ -288,7 +288,7 @@ export function fileWarningList(
 		out.push({
 			kind: 'token',
 			file: name,
-			intro: tokenProof(token, translate),
+			intro: tokenWorth(token, translate),
 			places: []
 		});
 	const key = (intro: string): FileWarning => ({

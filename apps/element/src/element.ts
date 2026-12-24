@@ -471,6 +471,7 @@ export class ArbitraryUiElement extends HTMLElement {
 			text: this.#files?.together.text ?? this.#text,
 			value: this.#value,
 			name: this.#files ? this.#files.together.name : this.#name,
+			tokens: this.#files?.together.tokens,
 			document: `${this.#opens} ${this.#name ?? ''}`,
 			auiOptions: options.auiOptions,
 			auiFiles: auiFilesUsed(options.sources),

@@ -2,7 +2,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { Token } from '@arbitrary-ui/core/infer/formats/token';
 	import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
-	import { tokenProof, tokenTime } from '@arbitrary-ui/core/input/token-note';
+	import { tokenTime, tokenWorth } from '@arbitrary-ui/core/input/token-note';
 	import { everyMinute } from './clock.svelte';
 
 	/**
@@ -23,6 +23,5 @@
 >
 	{t('document.token')}
 	{time}
-	{token.cut ? t('document.tokenCut') : ''}
-	{tokenProof(token)}
+	{tokenWorth(token)}
 </p>

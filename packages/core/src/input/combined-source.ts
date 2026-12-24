@@ -3,6 +3,7 @@
 import { readerKindOf } from '../infer/file-names';
 import { placePath, type Path } from '../infer/aui';
 import { androidStrings } from '../infer/formats/android-strings';
+import { readToken } from '../infer/formats/token';
 import { isPlainObject } from '../infer/guards';
 import { stringify } from '../infer/json';
 import { joinedKey, keySteps } from '../infer/plural-forms';
@@ -21,11 +22,12 @@ export interface SourceHit {
 	range: TextRange | undefined;
 }
 
-/** Picks the format a file's text is laid out in, by its name, for `locate`. */
-function formatOfName(name: string): TextFormat {
+/** Picks the format a file's text is laid out in, by its name or as a token, for `locate`. */
+function formatOf({ name, text }: InputFile): TextFormat {
 	const kind = readerKindOf(name);
 	if (kind === 'delimited') return 'csv';
-	return kind ?? 'json';
+	if (kind && kind !== 'json') return kind;
+	return readToken(text) ? 'jwt' : 'json';
 }
 
 /** Tells whether `value` holds something at `path`. */
@@ -64,7 +66,7 @@ export function sourceAt(
 		index: source.index,
 		name: file.name,
 		path: rest,
-		range: locate(file.text, rest, formatOfName(file.name), combined.reading)
+		range: locate(file.text, rest, formatOf(file), combined.reading)
 	};
 }
 

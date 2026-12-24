@@ -46,6 +46,7 @@ import {
 	type ReadPart,
 	type RuleSource
 } from './compared-aui';
+import type { NamedToken } from './token-note';
 import { isTextType, parseFile, type ParsedFile } from './read-part';
 
 export interface InputFile {
@@ -91,6 +92,8 @@ export interface Combined {
 	partRules?: RuleSource[][];
 	/** Says what the files hold that the comparison leaves out, a sentence each. */
 	leftOut?: string[];
+	/** Lists the files compared that are tokens, by their keys: their signatures aren't checked, which every host says. */
+	tokens?: NamedToken[];
 	skipped: SkippedFile[];
 	/** Lists what the compared files' own aui files say wrong, by file; their entries that do are left out. */
 	problems: FileProblem[];
@@ -581,6 +584,9 @@ function combineData(
 	if (allObjects) view = 'pivot';
 	else if (twoTables) view = 'diff';
 	const leftOut = leftOutNotes(parts, repeated);
+	const tokens = parts.flatMap(({ place, token }) =>
+		token ? [{ name: place.key, token }] : []
+	);
 	const read = parts.map((f): ReadPart => ({
 		index: f.index,
 		place: f.place,
@@ -591,6 +597,7 @@ function combineData(
 	return {
 		read,
 		...(leftOut.length && { leftOut }),
+		...(tokens.length && { tokens }),
 		...(view === 'diff' && { tables: [read[0], read[1]] }),
 		text,
 		auiText: view ? `${stringify({ $: { view } }, '\t')}\n` : undefined,

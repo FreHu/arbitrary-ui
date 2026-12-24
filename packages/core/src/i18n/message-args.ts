@@ -524,6 +524,7 @@ export interface MessageArgs {
 	'document.tokenStarts': { date: string | number };
 	'document.tokenUnchecked': never;
 	'document.tokenUnsigned': never;
+	'document.tokensUnchecked': never;
 	'document.tooComplex': never;
 	'document.tooComplexNests': never;
 	'document.tooComplexRepeats': never;

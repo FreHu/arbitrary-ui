@@ -45,7 +45,7 @@ For completion of commands and options, add the line for your shell to its start
 - **It applies the files beside the data**: `orders.aui.json`, `orders.schema.json`, `orders.css` and the folder's `aui.json`. `--data-only` ignores them. With it, a `mask` set there doesn't apply either.
 - **`-o <file>` writes to a file** and prints its path. `-o -` prints to stdout. `export` and `add-fields` write a file by default, the others print. An existing file is overwritten, but never the data file itself.
 - **Warnings go to stderr** as `warning: …`, and the exit code stays 0. Read them:
-  - **A JSON Web Token** alone in a file reads as `$.header` and `$.payload`, and the warning says that its signature isn't checked.
+  - **A JSON Web Token** alone in a file reads as `$.header` and `$.payload`, and the warning says that its signature isn't checked. `diff` compares two by their claims.
   - **A damaged file**, such as a CSV row with too many values or a key written twice, is said in the page's words. `report` and `expr` also list it in each table's `warnings`.
   - **An ignored option** does nothing. A misspelled key gets the closest field: `"Price" (did you mean "price"?) matches no field, so its options do nothing.`
 - **The exit code is 1** when a command can't do what you asked. Examples are a file it can't read, options that aren't JSON, and a query or a search that finds nothing.

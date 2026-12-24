@@ -115,9 +115,9 @@ describe('a text that is a token alone', () => {
 		expect(read.token).toEqual({ kind: 'encrypted' });
 	});
 
-	it('compares with another as written', () => {
-		expect(readsAsText('old.txt', TOKEN)).toBe(true);
-		expect(readsAsText('new.jwt', TOKEN)).toBe(true);
+	it('compares with another as data', () => {
+		expect(readsAsText('old.txt', TOKEN)).toBe(false);
+		expect(readsAsText('new.jwt', TOKEN)).toBe(false);
 	});
 
 	it.each([

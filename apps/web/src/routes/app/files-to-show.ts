@@ -3,7 +3,8 @@ import { aloneAuiFile } from '@arbitrary-ui/core/input/compared-aui';
 import {
 	namesApart,
 	openTogether,
-	type RulesFrom
+	type RulesFrom,
+	type Together
 } from '@arbitrary-ui/core/input/open-together';
 import { uncertain, type ReadFile } from '@arbitrary-ui/core/input/decode';
 import { fileStem } from '@arbitrary-ui/core/input/file-name';
@@ -59,6 +60,8 @@ export type FilesShown = {
 			/** Names the aui files the comparison's rules come from, and counts them. */
 			rules?: RulesFrom;
 			comparison?: Compared;
+			/** Lists the files compared that are tokens. */
+			tokens?: Together['tokens'];
 			aboutOpened?: string;
 	  }
 );
@@ -165,6 +168,7 @@ export function filesToShow(
 					unread: c.skipped
 				}
 			: undefined,
+		tokens: c.tokens,
 		aboutOpened: read.some((f) => f.value) ? c.text : undefined
 	};
 }

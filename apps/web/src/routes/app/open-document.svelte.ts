@@ -484,6 +484,7 @@ export class OpenDocument {
 			comparedProblems: s.comparedProblems,
 			openedAuiName: s.auiName,
 			rulesFrom: s.rules,
+			tokens: s.tokens,
 			comparison: s.comparison,
 			aboutOpened: s.aboutOpened
 		});
