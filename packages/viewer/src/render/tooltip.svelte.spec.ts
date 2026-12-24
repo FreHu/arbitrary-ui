@@ -191,6 +191,45 @@ describe('a tooltip', () => {
 		expect(tip(), 'stays a moment after').not.toBeNull();
 	});
 
+	it('shows none where the long press opens a menu, whichever comes first', async () => {
+		const { button, away, tip } = setup('Explained');
+		await userEvent.hover(away);
+		const menu = (e: Event) => e.preventDefault();
+		const press = () => {
+			touch(button, 'pointerdown');
+			return () =>
+				button.dispatchEvent(
+					new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+				);
+		};
+		// The page's own menu opens on the press, before the tooltip would show.
+		button.addEventListener('contextmenu', menu);
+		stopClock();
+		press()();
+		vi.advanceTimersByTime(DELAY_AND_MORE);
+		expect(tip()).toBeNull();
+		touch(button, 'pointerup');
+		vi.useRealTimers();
+		// Or after it has: it goes at once.
+		const opens = press();
+		await expect.poll(tip, SLOW).not.toBeNull();
+		opens();
+		expect(tip()).toBeNull();
+		touch(button, 'pointerup');
+		// Or as the finger lifts, as Windows does.
+		const late = press();
+		await expect.poll(tip, SLOW).not.toBeNull();
+		touch(button, 'pointerup');
+		late();
+		expect(tip()).toBeNull();
+		// A menu nothing took, the browser's own on a link, leaves it.
+		button.removeEventListener('contextmenu', menu);
+		const native = press();
+		await expect.poll(tip, SLOW).not.toBeNull();
+		native();
+		expect(tip()).not.toBeNull();
+	});
+
 	it('goes when the finger lifts elsewhere, as in a view that takes the finger to pan', async () => {
 		const { button, away, tip } = setup('Explained');
 		touch(button, 'pointerdown');

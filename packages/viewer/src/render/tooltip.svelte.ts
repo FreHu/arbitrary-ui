@@ -178,6 +178,7 @@ export function addTooltip(
 		tip.showPopover();
 		place();
 		addEventListener('keydown', escape, true);
+		addEventListener('contextmenu', menuTook);
 		addEventListener('scroll', scrolled, true);
 		stopResize = onWindowResize(hide);
 		addEventListener('pointerdown', elsewhere, true);
@@ -185,6 +186,7 @@ export function addTooltip(
 
 	function hide() {
 		clearTimeout(timer);
+		removeEventListener('contextmenu', menuTook);
 		if (!tip) return;
 		tip.remove();
 		tip = undefined;
@@ -192,6 +194,17 @@ export function addTooltip(
 		removeEventListener('scroll', scrolled, true);
 		stopResize?.();
 		removeEventListener('pointerdown', elsewhere, true);
+	}
+
+	/**
+	 * A long press that opens a menu shows no tooltip over it: not one on its way, nor one shown a
+	 * moment before. The menu says what it would. Heard after the menu's own listener, which takes
+	 * the event.
+	 */
+	function menuTook(e: Event) {
+		if (!e.defaultPrevented) return;
+		release();
+		hide();
 	}
 
 	says.set(node, (text) => {
@@ -271,6 +284,7 @@ export function addTooltip(
 			shown: !!tip
 		};
 		later(show, LONG_PRESS);
+		addEventListener('contextmenu', menuTook);
 		// On the page, not the element: a view that pans takes the finger's later events for itself.
 		addEventListener('pointermove', moved, true);
 		addEventListener('pointerup', lifted, true);
