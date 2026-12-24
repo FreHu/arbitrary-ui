@@ -8,16 +8,21 @@ import { plainPage } from '../export/plain-page';
 import Preview from './Preview.svelte';
 import './layout.css';
 
+const item = (sku: string, name: string, price: number) => ({
+	sku,
+	name,
+	price
+});
 const value = {
 	September: [
-		{ sku: 'LMP-1', name: 'Desk lamp', price: 49.9 },
-		{ sku: 'CHR-2', name: 'Office chair', price: 249 },
-		{ sku: 'SHF-3', name: 'Bookshelf', price: 159 }
+		item('LMP-1', 'Desk lamp', 49.9),
+		item('CHR-2', 'Office chair', 249),
+		item('SHF-3', 'Bookshelf', 159)
 	],
 	October: [
-		{ sku: 'LMP-1', name: 'Desk lamp', price: 44.9 },
-		{ sku: 'CHR-2', name: 'Office chair', price: 269 },
-		{ sku: 'HOK-4', name: 'Headphone hook', price: 14.9 }
+		item('LMP-1', 'Desk lamp', 44.9),
+		item('CHR-2', 'Office chair', 269),
+		item('HOK-4', 'Headphone hook', 14.9)
 	]
 };
 const auiOptions = parseAui(

@@ -26,31 +26,30 @@ beforeAll(async () => {
 	await takeReport();
 });
 
+/** Holds the page for the print dialog or "Leave site?", as the event before each says. */
+const dialog = (event: string) => () => {
+	dispatchEvent(new Event(event, { cancelable: true }));
+	stopPage();
+	return Promise.resolve();
+};
+
+/** Holds the page inside a Paste, as Safari's bubble does. */
+async function pasteBubble() {
+	vi.spyOn(navigator.clipboard, 'readText').mockImplementation(async () => {
+		stopPage();
+		return 'Ostrava';
+	});
+	onTestFinished(() => void vi.restoreAllMocks());
+	expect(await readPasted()).toBe('Ostrava');
+}
+
 it.each([
-	[
-		'the Paste bubble',
-		async () => {
-			vi.spyOn(navigator.clipboard, 'readText').mockImplementation(async () => {
-				stopPage();
-				return 'Ostrava';
-			});
-			onTestFinished(() => void vi.restoreAllMocks());
-			expect(await readPasted()).toBe('Ostrava');
-		}
-	],
-	...['beforeprint', 'beforeunload'].map(
-		(name) =>
-			[
-				name,
-				async () => {
-					dispatchEvent(new Event(name, { cancelable: true }));
-					stopPage();
-				}
-			] as const
-	)
+	{ asks: 'the Paste bubble', wait: pasteBubble },
+	{ asks: 'the print dialog', wait: dialog('beforeprint') },
+	{ asks: '"Leave site?"', wait: dialog('beforeunload') }
 ])(
-	'records no freeze while %s waits for the reader',
-	async (_, ask) => {
+	'records no freeze while $asks waits for the reader',
+	async ({ wait: ask }) => {
 		await ask();
 		expect(await reported()).toBeUndefined();
 	},
