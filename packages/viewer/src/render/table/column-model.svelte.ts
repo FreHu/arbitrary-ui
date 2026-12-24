@@ -588,7 +588,9 @@ export class ColumnModel {
 			(c) => this.resolveColumnOptions(columnKey(c)),
 			{
 				...formulaClock(this.#host.settings.format),
-				computed: computed?.kinds
+				computed: computed?.kinds,
+				kept: computed?.kept,
+				units: computed?.units
 			}
 		);
 	});

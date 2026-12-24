@@ -7,6 +7,7 @@ import {
 	linkProblems,
 	placeComputed,
 	type ColumnCheck,
+	type ComputedColumns,
 	type FormulaOptions,
 	type FormulaProblem
 } from './formula/table';
@@ -145,6 +146,8 @@ export interface ShownTable {
 	computed: Map<string, ResultKind>;
 	/** Holds the options each computed column keeps from the columns it reads. */
 	kept: Map<string, FieldOptions>;
+	/** Says what each computed column's numbers count in, where that is known. */
+	units: ComputedColumns['units'];
 	/** Holds what the `check` option's formulas found, by the column each checks. */
 	checks: Map<string, ColumnCheck>;
 	/** Lists what went wrong with the `compute` and `check` options' formulas. */
@@ -207,7 +210,12 @@ export function shownTable(
 				all,
 				fieldOptions.check,
 				(c) => optionsAt([...path, EACH, c]),
-				{ ...clock, computed: computed?.kinds }
+				{
+					...clock,
+					computed: computed?.kinds,
+					kept: computed?.kept,
+					units: computed?.units
+				}
 			)
 		: undefined;
 	return {
@@ -220,6 +228,7 @@ export function shownTable(
 		columns: all,
 		computed: computed?.kinds ?? new Map(),
 		kept: computed?.kept ?? new Map(),
+		units: computed?.units ?? new Map(),
 		checks: checked?.checks ?? new Map(),
 		formulaProblems: [
 			...(computed?.problems ?? []),

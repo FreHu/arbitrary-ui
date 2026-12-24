@@ -1402,6 +1402,7 @@
 	"formula.checkAsColumn": "Show the formula as a column",
 	"formula.checkRemove": "Remove the check",
 	"formula.differentCurrencies": "{left} and {right} are different currencies",
+	"formula.differentUnits": "“{leftField}” is in {left} and “{rightField}” in {right}",
 	"formula.wholeDays": "Only whole days can be added to a day",
 	"formula.tooLarge": "A number is too large to calculate with exactly",
 	"formula.divideByZero": "Division by zero",

@@ -1,0 +1,330 @@
+// Works out what a formula's numbers count in, before any item runs: each column's unit, as its
+// options or its name state it (column-unit.ts), carried through the parts of the formula. Where two
+// parts meet in different units (a sum, a comparison, the arms of `? :`), the compiler takes from here
+// what to do with their values. Where nothing states a unit, numbers are taken as written.
+import type { FieldOptions } from '../aui';
+import { EACH } from '../guards';
+import { keyWords } from '../keys';
+import { namesBytes, statedBitrate } from '../values/bytes-and-rates';
+import { columnUnit } from '../values/column-unit';
+import { statedTimeUnit } from '../values/durations';
+import { multiplierOf } from '../values/multiplier';
+import { unitKind, unitSteps, type UnitKind } from '../values/unit-table';
+import { fieldsIn, itemScope, pathOf, writtenNumber } from './paths';
+import { childrenOf, type Node, type NodeOf } from './syntax';
+
+/** Holds what a walk over a formula asks about its inputs. */
+export interface FormulaInputs {
+	/** Gives the options of a column, or of a field below it (`lines`, EACH, `total`). */
+	options(column: string, ...below: string[]): FieldOptions | undefined;
+	/** Says what a column holds, as formulas read it. */
+	kind(column: string): string;
+	/** Says what a computed column's numbers count in, as its formula gave them; undefined for any other column. */
+	unit(column: string): Counted | undefined;
+}
+
+/** Lists the functions that give one of their values, or their values added up: the unit stays. */
+export const PICKS = [
+	...['abs', 'sum', 'avg', 'min', 'max'],
+	...['first', 'last', 'firstOf']
+];
+export const ROUNDS = ['round', 'floor', 'ceil'];
+/** Lists the functions that take several values, not one and what to do with it. */
+export const VARIADIC = new Set(['min', 'max', 'firstOf']);
+const KEEPS_UNIT = new Set([...PICKS, ...ROUNDS]);
+
+/** Lists the steps between sizes and rates: thousands as their units are named, 1024 as data often counts them. */
+const SIZE_STEPS = [1, 2, 3, 4, 5].flatMap((k) => [1000 ** k, 1024 ** k]);
+
+/** Holds, by kind, the numbers that may turn one unit into another when written in a formula. */
+const STEPS: Record<UnitKind, readonly number[]> = {
+	time: unitSteps('time'),
+	percent: unitSteps('percent'),
+	bitrate: SIZE_STEPS,
+	bytes: SIZE_STEPS
+};
+
+/** Names what a column's numbers measure, its unit known or not; undefined where nothing says. */
+function measures(
+	name: string,
+	options: FieldOptions | undefined
+): UnitKind | undefined {
+	const stated = options?.sourceUnit && unitKind(options.sourceUnit);
+	const format = options?.format;
+	const words = keyWords(name);
+	if (stated === 'time' || format === 'duration' || statedTimeUnit(words))
+		return 'time';
+	if (stated === 'percent' || format === 'percent') return 'percent';
+	if (stated) return stated;
+	if (format === 'bytes' || namesBytes(words)) return 'bytes';
+	return statedBitrate(words) && 'bitrate';
+}
+
+/** Tells whether `n` is `step` or one of it, as a binary fraction holds either. */
+const isStep = (n: number, step: number) =>
+	[step, 1 / step].some(
+		(s) => Math.abs(Math.abs(n) - Math.abs(s)) <= Math.abs(s) * 1e-9
+	);
+
+const nameOf = (path: readonly string[]) => path.findLast((s) => s !== EACH)!;
+
+/** Gives a field's options and the steps between the units it may count in, as the inputs know them. */
+function field(inputs: FormulaInputs, [column, ...below]: string[]) {
+	const options = inputs.options(column, ...below);
+	const kind = measures(nameOf([column, ...below]), options);
+	return { options, steps: kind && STEPS[kind] };
+}
+
+/** Tells whether a part reads a column that says what unit it counts in. */
+export const readsUnit = (
+	node: Node,
+	scope: readonly string[],
+	inputs: FormulaInputs
+) =>
+	fieldsIn(node, scope).some((path) => {
+		const { options, steps } = field(inputs, path);
+		return !!steps || options?.sourceUnit !== undefined;
+	});
+
+/**
+ * Tells whether times or divided by `n` may turn what `node` reads into another unit: `n` is a step
+ * between two units of its kind, or the multiplier that scales it.
+ */
+export const converts = (
+	n: number,
+	node: Node,
+	scope: readonly string[],
+	inputs: FormulaInputs
+) =>
+	fieldsIn(node, scope).some((path) => {
+		const { options, steps = [] } = field(inputs, path);
+		const multiplier = multiplierOf(options);
+		return [...steps, ...(multiplier === undefined ? [] : [multiplier])].some(
+			(step) => isStep(n, step)
+		);
+	});
+
+/** Describes what the numbers of a formula's part count in. */
+export interface Counted {
+	unit: string;
+	/**
+	 * Says the numbers count in `unit` for certain. False past `*` or `/` by a column, which may hold
+	 * the ratio of two units (`wait / msPerSecond`): nothing is refused by it.
+	 */
+	sure: boolean;
+	/** Says only a column's name states the unit. */
+	named?: true;
+	/** Holds what the written numbers around it have multiplied it by, so `/ 100 / 10` counts as `/ 1000`. */
+	by?: number;
+}
+
+/** Says what a part brings: its unit; `nothing`, for a zero, a text or `null`; undefined for a number of no known unit. */
+type Part = Counted | 'nothing' | undefined;
+
+/** Names two parts whose units don't go together, for the message. */
+export interface Clash {
+	left: Node;
+	leftUnit: string;
+	right: Node;
+	rightUnit: string;
+}
+
+/** Holds what a formula's units come to. */
+export interface UnitPlan {
+	/** Holds the two parts in different units, by the operator, call or list item where they meet. */
+	clashes: ReadonlyMap<Node, Clash>;
+	/** Says what the formula's own numbers count in; undefined where that isn't known. */
+	result?: Counted;
+}
+
+const isCounted = (p: Part): p is Counted => typeof p === 'object';
+
+/** Works out the units of a formula's parts. */
+export function planUnits(node: Node, inputs: FormulaInputs): UnitPlan {
+	const walk = new UnitWalk(inputs);
+	const result = walk.at(node, []);
+	return {
+		clashes: walk.clashes,
+		...(isCounted(result) && { result })
+	};
+}
+
+class UnitWalk {
+	readonly clashes = new Map<Node, Clash>();
+	readonly #inputs: FormulaInputs;
+
+	constructor(inputs: FormulaInputs) {
+		this.#inputs = inputs;
+	}
+
+	/** Works out what a part counts in, `scope` the list item its names are fields of. */
+	at(node: Node, scope: readonly string[]): Part {
+		const path = pathOf(node, scope);
+		if (path) {
+			this.#conditions(node, scope);
+			return path.length ? this.#field(path) : undefined;
+		}
+		switch (node.type) {
+			case 'number':
+				return node.value === 0 ? 'nothing' : undefined;
+			case 'text':
+			case 'null':
+				return 'nothing';
+			case 'list': {
+				const parts = node.items.map((n) => this.at(n, scope));
+				const [first] = parts;
+				return isCounted(first)
+					&& parts.every((p) => isCounted(p) && p.unit === first.unit)
+					? first
+					: undefined;
+			}
+			case 'every':
+			case 'index':
+				return this.at(node.object, scope);
+			case 'where': {
+				const list = this.at(node.object, scope);
+				this.at(node.condition, scope);
+				return list;
+			}
+			case 'each':
+				this.at(node.object, scope);
+				return this.at(node.body, itemScope(node, scope));
+			case 'call':
+				return this.#call(node, scope);
+			case 'unary': {
+				const part = this.at(node.operand, scope);
+				return node.op === '-' ? part : undefined;
+			}
+			case 'ternary':
+				this.at(node.test, scope);
+				return this.#meet(node, [node.then, node.otherwise], scope);
+			case 'binary':
+				return this.#binary(node, scope);
+			default:
+				for (const n of childrenOf(node)) this.at(n, scope);
+				return undefined;
+		}
+	}
+
+	/** Works out the conditions along a path (`lines[took > wait].total`), whose names are the list's items'. */
+	#conditions(node: Node, scope: readonly string[]) {
+		if (node.type === 'where')
+			this.at(node.condition, pathOf(node, scope) ?? scope);
+		if (
+			node.type === 'where'
+			|| node.type === 'field'
+			|| node.type === 'every'
+			|| node.type === 'index'
+		)
+			this.#conditions(node.object, scope);
+	}
+
+	#field([column, ...below]: string[]): Part {
+		const computed = below.length ? undefined : this.#inputs.unit(column);
+		if (computed) return computed;
+		const stated = columnUnit(
+			nameOf([column, ...below]),
+			this.#inputs.options(column, ...below)
+		);
+		return stated && { ...stated, sure: true };
+	}
+
+	#call(node: NodeOf<'call'>, scope: readonly string[]): Part {
+		const { args } = node;
+		const list = args.length === 1 && args[0].type === 'list' && args[0].items;
+		if (KEEPS_UNIT.has(node.name)) {
+			// The items of a list written out meet in the function that adds them up or picks one.
+			if (list) return this.#meet(node, list, scope);
+			if (VARIADIC.has(node.name)) return this.#meet(node, args, scope);
+		}
+		const [first] = args.map((n) => this.at(n, scope));
+		return KEEPS_UNIT.has(node.name) ? first : undefined;
+	}
+
+	#binary(node: NodeOf<'binary'>, scope: readonly string[]): Part {
+		const { op, left, right } = node;
+		switch (op) {
+			case '&&':
+			case '||':
+				this.at(left, scope);
+				this.at(right, scope);
+				return undefined;
+			case '*':
+			case '/':
+				return this.#scaled(node, scope);
+			case '+':
+			case '-':
+				return this.#meet(node, [left, right], scope);
+			case 'in':
+				// Each value of a list written out is compared on its own.
+				if (right.type === 'list')
+					for (const item of right.items) this.#meet(item, [left, item], scope);
+				else this.#meet(node, [left, right], scope);
+				return undefined;
+			default:
+				this.#meet(node, [left, right], scope);
+				return undefined;
+		}
+	}
+
+	/** Works out what a product or a quotient counts in: what its one part with a unit does, unless it may be converted by hand. */
+	#scaled(node: NodeOf<'binary'>, scope: readonly string[]): Part {
+		const { op, left, right } = node;
+		const inputs = this.#inputs;
+		const a = this.at(left, scope);
+		const b = this.at(right, scope);
+		const after = writtenNumber(right);
+		const before = op === '*' ? writtenNumber(left) : undefined;
+		if (
+			(after !== undefined && converts(after, left, scope, inputs))
+			|| (before !== undefined && converts(before, right, scope, inputs))
+		)
+			return undefined;
+		// A product of two units has another, and so has anything divided by one.
+		if (
+			isCounted(b) || readsUnit(right, scope, inputs)
+				? op === '/' || isCounted(a) || readsUnit(left, scope, inputs)
+				: !isCounted(a)
+		)
+			return undefined;
+		const one = isCounted(a) ? a : b;
+		// A name says less than an option: hours times a rate is pay.
+		if (!isCounted(one) || one.named) return undefined;
+		const written = after ?? before;
+		if (written === undefined) return { ...one, sure: false };
+		const by = (one.by ?? 1) * (op === '/' ? 1 / written : written);
+		const kind = unitKind(one.unit);
+		return kind && STEPS[kind].some((step) => isStep(by, step))
+			? undefined
+			: { ...one, by };
+	}
+
+	/** Works out what parts that meet count in together, noting the first two whose units differ. */
+	#meet(node: Node, nodes: readonly Node[], scope: readonly string[]): Part {
+		const parts = nodes.map((n) => this.at(n, scope));
+		const known = parts.flatMap((p, i) =>
+			isCounted(p) ? [{ ...p, node: nodes[i] }] : []
+		);
+		if (!known.length)
+			return parts.every((p) => p === 'nothing') ? 'nothing' : undefined;
+		const [{ unit }] = known;
+		if (known.every((k) => k.unit === unit))
+			return parts.includes(undefined)
+				? undefined
+				: {
+						unit,
+						sure: known.every((k) => k.sure),
+						...(known.every((k) => k.named) && { named: true as const })
+					};
+		const sure = known.filter((k) => k.sure);
+		const other = sure.find((k) => k.unit !== sure[0].unit);
+		if (other)
+			this.clashes.set(node, {
+				left: sure[0].node,
+				leftUnit: sure[0].unit,
+				right: other.node,
+				rightUnit: other.unit
+			});
+		return undefined;
+	}
+}

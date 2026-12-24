@@ -206,7 +206,7 @@ A formula's column shows its numbers and dates as the columns it reads do. An op
 | Option       | Kept in                                                                                        | Where two columns differ                                   |
 | ------------ | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | `multiplier` | sums, differences, rounding, `abs`, `min`, `max`, and times or divided by a number without one | the result shows as written                                |
-| `sourceUnit` | as `multiplier`                                                                                | the result shows as written                                |
+| `sourceUnit` | as `multiplier`                                                                                | the formula [fails](#two-units-in-a-formula)               |
 | `decimals`   | sums, differences, `abs`, `min`, `max`, times or divided by a number without them              | the higher number wins                                     |
 | `dateFormat` | a date worked out from dates, such as `max(start, end)` or `start + 7d`                        | the more detailed wins: `month`, `date`, `datetime`, `iso` |
 
@@ -220,6 +220,12 @@ A written number that steps between two units may be a conversion you made by ha
 - for a column with a multiplier, that multiplier
 
 A span of time divided by a column with a unit, such as `(end - start) / wait`, is a plain number.
+
+##### Two units in a formula
+
+A sum, a comparison, `min`, `max`, `avg` or `? :` of two columns in different units fails, and names both: “wait” is in ms and “pause” in s. Convert one of them: `wait / 1000 + pause`.
+
+A unit counts when `sourceUnit`, `"format": "bytes"` or the column's name states it, such as `durationMs` or `weightKg`. A column or a written number without a unit is taken as written, so `wait + 500` adds 500.
 
 ### Layout (`view`)
 

@@ -96,6 +96,7 @@ export function workedOut(
 /** Names why a formula failed for an item, and what it was looking at. */
 export type FaultCode =
 	| 'different_currencies'
+	| 'different_units'
 	| 'wrong_kinds'
 	| 'join_text'
 	| 'not_a_list'
@@ -114,7 +115,7 @@ export type Needs = 'text' | 'number' | 'whole' | 'day' | 'money';
 export class FormulaFault extends Error {
 	readonly code: FaultCode;
 	/**
-	 * Holds what the message names: an operator, the currencies, the kinds met (`left`, and `right`
+	 * Holds what the message names: an operator, the currencies or units, the kinds met (`left`, and `right`
 	 * for two values), for one value what it `needs`, and the parts of the formula that gave the
 	 * values, as written (`field`, or `leftField` and `rightField`).
 	 */
@@ -199,6 +200,10 @@ export function asNumber(v: unknown): number | undefined {
 	if (typeof v === 'string' && NUMERIC_STRING.test(v.trim())) return Number(v);
 	return undefined;
 }
+
+/** Reads a value as the number a unit counts; undefined for a date, money, a text, an empty value. */
+export const countOf = (v: unknown): number | undefined =>
+	typeof v === 'number' ? v : asNumber(v);
 
 /**
  * Reads a value as what an operation can work with: a date or money from the text or object that

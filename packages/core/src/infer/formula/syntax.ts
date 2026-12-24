@@ -3,16 +3,18 @@
 // a formula still being typed has a tree that completion and checking can read. Brackets and
 // parentheses left open at the end are closed as if typed.
 
+import { msIn } from '../values/unit-table';
+
 /** Names a duration literal's unit: seconds, minutes, hours, days, weeks. */
 export type DurationUnit = 's' | 'm' | 'h' | 'd' | 'w';
 
 /** Gives each duration unit's length in milliseconds. */
 export const UNIT_MS: Record<DurationUnit, number> = {
-	s: 1000,
-	m: 60_000,
-	h: 3_600_000,
-	d: 86_400_000,
-	w: 604_800_000
+	s: msIn('s'),
+	m: msIn('min'),
+	h: msIn('h'),
+	d: msIn('d'),
+	w: msIn('w')
 };
 
 export type BinaryOp =

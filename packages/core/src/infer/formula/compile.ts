@@ -16,6 +16,7 @@ import { isPlainObject } from '../guards';
 import { oneLine, shorten } from '../shorten';
 import { formulaFunction, takesList, type FormulaFunction } from './functions';
 import type { FixedClock } from './fixed-clock';
+import type { Clash } from './units';
 import { dayIn, LIBRARY, type Clock } from './library';
 import { riskyPattern } from './patterns';
 import { marksMany } from './shapes';
@@ -30,6 +31,7 @@ import {
 import {
 	asDay,
 	compare,
+	countOf,
 	Day,
 	DAY_MS,
 	Duration,
@@ -98,6 +100,8 @@ export interface CompileOptions {
 	now?: Date;
 	/** Names the zone a moment's day is taken in: the display time zone. */
 	timeZone?: string;
+	/** Works out where parts of the formula in different units meet (planUnits): each fails there. */
+	planUnits?: (node: Node) => { clashes: ReadonlyMap<Node, Clash> };
 	/** Told as a formula that reads the clock is compiled; `moment` when it reads `now()`, not `today()` alone. */
 	onclock?: (moment: boolean) => void;
 }
@@ -154,7 +158,7 @@ export function compileFormula(
 			|| dayIn(new Moment(now.getTime()), options.timeZone),
 		timeZone: options.timeZone
 	};
-	const c = new Compiler(clock, text);
+	const c = new Compiler(clock, text, options.planUnits?.(node).clashes);
 	let run: Run;
 	try {
 		run = c.part(node, true);
@@ -248,10 +252,26 @@ class Compiler {
 	readsNow = false;
 	readonly #clock: Clock;
 	readonly #text: string;
+	readonly #clashes: ReadonlyMap<Node, Clash> | undefined;
 
-	constructor(clock: Clock, text: string) {
+	constructor(clock: Clock, text: string, clashes?: ReadonlyMap<Node, Clash>) {
 		this.#clock = clock;
 		this.#text = text;
+		this.#clashes = clashes;
+	}
+
+	/** Gives the fault of two parts whose units differ meeting at `node`, where they do. */
+	#clash(node: Node): FormulaFault | undefined {
+		const clash = this.#clashes?.get(node);
+		return (
+			clash
+			&& new FormulaFault('different_units', {
+				left: clash.leftUnit,
+				right: clash.rightUnit,
+				leftField: this.#written(clash.left),
+				rightField: this.#written(clash.right)
+			})
+		);
 	}
 
 	/** Gives a part of the formula as written, cut short, for a message to name it. */
@@ -342,8 +362,16 @@ class Compiler {
 				const test = this.part(node.test, top);
 				const then = this.part(node.then, top);
 				const otherwise = this.part(node.otherwise, top);
-				return (env) =>
+				const pick: Run = (env) =>
 					condition(test(env)) === true ? then(env) : otherwise(env);
+				const clash = this.#clash(node);
+				return clash
+					? (env) => {
+							const v = pick(env);
+							refuseCounts([v], clash);
+							return v;
+						}
+					: pick;
 			}
 		}
 	}
@@ -423,7 +451,13 @@ class Compiler {
 		const clock = this.#clock;
 		// A fault about a value names the argument that gave it; the arguments run outside, so a
 		// fault of theirs keeps its own name.
+		const clash = this.#clash(node);
 		const impl = (values: unknown[]) => {
+			if (clash)
+				refuseCounts(
+					Array.isArray(values[0]) ? (values[0] as unknown[]) : values,
+					clash
+				);
 			try {
 				return library(values, clock);
 			} catch (e) {
@@ -550,9 +584,22 @@ class Compiler {
 	}
 
 	#binary(node: NodeOf<'binary'>, top: boolean): Run {
-		const left = this.part(node.left, top);
-		const right = this.part(node.right, top);
+		let left = this.part(node.left, top);
+		let right = this.part(node.right, top);
 		const op = node.op;
+		const clash = op === 'in' ? undefined : this.#clash(node);
+		if (clash) {
+			// Both sides are worked out as the first is asked for, so they can be held against each other.
+			const [first, second] = [left, right];
+			let b: unknown;
+			left = (env) => {
+				const a = first(env);
+				b = second(env);
+				refusePair(a, b, clash);
+				return a;
+			};
+			right = () => b;
+		}
 		switch (op) {
 			case '&&':
 				return (env) => {
@@ -582,13 +629,23 @@ class Compiler {
 				return (env) => same(left(env), right(env));
 			case '!=':
 				return (env) => !same(left(env), right(env));
-			case 'in':
+			case 'in': {
+				const each =
+					node.right.type === 'list'
+						? node.right.items.map((item) => this.#clash(item))
+						: undefined;
+				const all = this.#clash(node);
 				return (env) => {
 					const list = this.#list(right(env), node.right);
 					if (!list) return null;
 					const v = left(env);
-					return list.some((x) => same(v, x));
+					return list.some((x, i) => {
+						const clash = each ? each[i] : all;
+						if (clash) refusePair(v, x, clash);
+						return same(v, x);
+					});
 				};
+			}
 			case '<':
 			case '<=':
 			case '>':
@@ -623,6 +680,16 @@ class Compiler {
 			}
 		}
 	}
+}
+
+/** Fails where two values are both numbers, which count in different units. */
+function refusePair(a: unknown, b: unknown, clash: FormulaFault) {
+	if (countOf(a) !== undefined && countOf(b) !== undefined) throw clash;
+}
+
+/** Fails where a value to pick or add up is a number: the numbers beside it count in another unit. */
+function refuseCounts(values: readonly unknown[], clash: FormulaFault) {
+	if (values.some((v) => countOf(v) !== undefined)) throw clash;
 }
 
 /** Lists the parts that are a value written out, the same for every item. */

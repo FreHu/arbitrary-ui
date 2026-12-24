@@ -2,6 +2,7 @@
 import type { BitrateUnit, FieldOptions, SourceUnit } from '../aui';
 import type { Formatted, FormatOptions } from '../values';
 import { asWritten, decimalsOf, percentText } from './number-format';
+import { unitKind, unitRatio } from './unit-table';
 import { numberFormat } from '../../i18n/intl';
 import { t } from '../../i18n/language.svelte';
 
@@ -80,14 +81,8 @@ export const namesBytes = (words: readonly string[]): boolean => {
 };
 
 const BIT_ANY = new Set(['bit', 'bits']);
-/** Holds the bits per second in each unit a key or option can state. */
-const BIT_SCALE: Record<BitrateUnit, number> = {
-	bps: 1,
-	kbps: 1e3,
-	Mbps: 1e6
-};
-export const isBitrateUnit = (u: SourceUnit | undefined): u is BitrateUnit =>
-	u !== undefined && Object.hasOwn(BIT_SCALE, u);
+const isBitrateUnit = (u: SourceUnit | undefined): u is BitrateUnit =>
+	u !== undefined && unitKind(u) === 'bitrate';
 
 /**
  * Finds the unit a key states for a bitrate: `bitsPerSecond`, `bitrateKbps`, `downlinkMbps`. A bare
@@ -114,15 +109,16 @@ const isBasisPoint = (
 	fieldOptions?: FieldOptions
 ): boolean => convertsBasisPoints(words, fieldOptions) || words.at(-1) === 'bp';
 
+/** Decides whether a key says it counts basis points: `basisPoints`. */
+export const namesBasisPoints = (words: readonly string[]): boolean =>
+	words.includes('basis') && words.includes('points');
+
 /** Decides whether the value is known to be basis points, not just written with the `bp` unit. */
 function convertsBasisPoints(
 	words: readonly string[],
 	fieldOptions?: FieldOptions
 ): boolean {
-	return (
-		fieldOptions?.sourceUnit === 'bp'
-		|| (words.includes('basis') && words.includes('points'))
-	);
+	return fieldOptions?.sourceUnit === 'bp' || namesBasisPoints(words);
 }
 
 /** Writes bits per second in the largest unit that keeps the number at least 1: 32.4 kb/s, 1.2 Mb/s. */
@@ -179,7 +175,7 @@ export function bitrateOf(
 	if (bitUnit)
 		return {
 			kind: 'number',
-			text: formatBitrate(n * BIT_SCALE[bitUnit], o.locale),
+			text: formatBitrate(n * unitRatio(bitUnit, 'bps')!, o.locale),
 			title: raw,
 			align: 'right'
 		};

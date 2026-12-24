@@ -1,4 +1,5 @@
 // Reads the units a key ends in (`weightKg`, `distance_km`, `tempC`), as the units Intl can format.
+import { numberFormat } from '../../i18n/intl';
 import { own } from '../record';
 
 const UNITS: Record<string, string> = {
@@ -92,6 +93,16 @@ const GALLONS: Record<string, Unit> = {
 	imp: { label: 'imp gal' },
 	imperial: { label: 'imp gal' }
 };
+
+const INTL = new Set([...Object.values(UNITS), 'gallon']);
+
+/** Writes a unit for a message: `kg` for Intl's `kilogram`, any other as it is named. */
+export const unitLabel = (unit: string): string =>
+	INTL.has(unit)
+		? numberFormat(undefined, { style: 'unit', unit, unitDisplay: 'short' })
+				.formatToParts(1)
+				.find((p) => p.type === 'unit')!.value
+		: unit;
 
 /** Describes a unit Intl formats, or a label shown as written after the number. */
 export type Unit = { intl: string } | { label: string };

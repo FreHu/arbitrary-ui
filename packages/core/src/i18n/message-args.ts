@@ -724,6 +724,7 @@ export interface MessageArgs {
 	'formula.computedHere': { formula: string | number };
 	'formula.defaultName': { n: string | number };
 	'formula.differentCurrencies': { left: string | number; right: string | number };
+	'formula.differentUnits': { left: string | number; leftField: string | number; right: string | number; rightField: string | number };
 	'formula.divideByZero': never;
 	'formula.editColumn': never;
 	'formula.editTitle': { name: string | number };

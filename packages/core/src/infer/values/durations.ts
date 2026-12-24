@@ -6,6 +6,7 @@ import { NUMERIC_STRING } from '../guards';
 import { own } from '../record';
 import { asWritten } from './number-format';
 import { DAY_MS, HOUR_MS, MINUTE_MS } from './time-units';
+import { msIn, type TimeUnit } from './unit-table';
 import { numberFormat } from '../../i18n/intl';
 import { t } from '../../i18n/language.svelte';
 
@@ -129,52 +130,57 @@ export const SPAN_ANY = new Set([
 /** Lists durations that don't say their unit: 180 is 3 minutes in one API and 0.18 s in another, and a
  * fraction may be hours. Shown as written unless an option names the unit. */
 const UNITLESS_DURATION = new Set([...SPAN_ANY, 'delay']);
-/** Holds the milliseconds in each unit word a key ends in: `durationMs`, `retentionInDays`, `elapsedMicros`. */
-export const UNIT_MS_LAST: Record<string, number> = {
-	ms: 1,
-	millis: 1,
-	milliseconds: 1,
-	seconds: 1000,
-	secs: 1000,
-	sec: 1000,
-	minutes: MINUTE_MS,
-	mins: MINUTE_MS,
-	hours: HOUR_MS,
-	hrs: HOUR_MS,
-	hr: HOUR_MS,
-	days: DAY_MS,
-	micros: 1e-3,
-	microseconds: 1e-3,
-	usec: 1e-3,
-	nanos: 1e-6,
-	nanoseconds: 1e-6,
-	nsec: 1e-6
+/** Holds the unit each word a key ends in names: `durationMs`, `retentionInDays`, `elapsedMicros`. */
+const TIME_LAST: Record<string, TimeUnit> = {
+	ms: 'ms',
+	millis: 'ms',
+	milliseconds: 'ms',
+	seconds: 's',
+	secs: 's',
+	sec: 's',
+	minutes: 'min',
+	mins: 'min',
+	hours: 'h',
+	hrs: 'h',
+	hr: 'h',
+	days: 'd',
+	micros: 'us',
+	microseconds: 'us',
+	usec: 'us',
+	nanos: 'ns',
+	nanoseconds: 'ns',
+	nsec: 'ns'
 };
 
 /**
- * Returns the milliseconds in the unit a key's last word states, for a number or a digit string. A bare
+ * Finds the unit of time a key's last word states, for a number or a digit string. A bare
  * `micros` also states money's scale (Google Ads' `cost_micros`), so it needs a span word beside
  * it (`elapsedMicros`); a single letter states too little in a key (`h`, `d`, `s`).
  */
-export function statedUnitMs(words: readonly string[]): number | undefined {
+export function statedTimeUnit(words: readonly string[]): TimeUnit | undefined {
 	const last = words.at(-1) ?? '';
-	const ms = own(UNIT_MS_LAST, last);
-	if (ms === undefined) return undefined;
-	if (last === 'micros' && !words.some((w) => SPAN_ANY.has(w)))
-		return undefined;
-	return ms;
+	return last === 'micros' && !words.some((w) => SPAN_ANY.has(w))
+		? undefined
+		: own(TIME_LAST, last);
 }
+
+/** Gives the milliseconds in the unit a key states (statedTimeUnit). */
+function statedUnitMs(words: readonly string[]): number | undefined {
+	const unit = statedTimeUnit(words);
+	return unit && msIn(unit);
+}
+
 /** Decides whether an option names a unit of time. */
 export const isDurationUnit = (u: SourceUnit | undefined): u is DurationUnit =>
 	u !== undefined && Object.hasOwn(UNIT_MS, u);
 
 /** Holds the milliseconds in each unit an option can name. */
 export const UNIT_MS: Record<DurationUnit, number> = {
-	us: 1e-3,
-	ms: 1,
-	s: 1000,
-	min: MINUTE_MS,
-	h: HOUR_MS
+	us: msIn('us'),
+	ms: msIn('ms'),
+	s: msIn('s'),
+	min: msIn('min'),
+	h: msIn('h')
 };
 /** Lists words that make `1h30m` and `3:45` durations rather than text or a time of day. */
 const DURATION_TEXT_ANY = new Set([

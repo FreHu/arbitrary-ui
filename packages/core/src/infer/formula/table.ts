@@ -10,6 +10,7 @@ import { stringify } from '../json';
 import { keyWords } from '../keys';
 import { columnKey, type ColumnKey, type Row, type RowKey } from '../shape';
 import { inSourceZone, namesMoment, toDate } from '../values/dates';
+import { columnUnit } from '../values/column-unit';
 import { isEmpty, maskOne } from '../values/mask-one';
 import {
 	CENTS_LAST,
@@ -26,9 +27,11 @@ import {
 } from './compile';
 import { compileLink } from './link';
 import { computeColumn, type ResultKind } from './run';
-import { keptOptions, quotientKind, type KeptInputs } from './kept';
+import { keptOptions, quotientKind } from './kept';
+import { planUnits, type Counted, type FormulaInputs } from './units';
 import { tableShape } from './shapes';
-import { Duration, rememberGiven, type FormulaFault } from './values';
+import { countOf, Duration, FormulaFault, rememberGiven } from './values';
+import { oneLine, shorten } from '../shorten';
 import { unknownNames, type UnknownName } from '../closest-name';
 
 /** Describes what went wrong with one formula: unusable as a whole, or failing for some items. */
@@ -73,6 +76,8 @@ export interface ComputedColumns {
 	reads: Map<string, string[]>;
 	/** Holds the options each computed column keeps from the columns it reads (keptOptions). */
 	kept: Map<string, FieldOptions>;
+	/** Says what each computed column's numbers count in, where that is known. */
+	units: Map<string, Counted>;
 	/** Says what `today()` or `now()` stood for, where a formula reads the clock. */
 	asOf?: AsOf;
 	problems: FormulaProblem[];
@@ -84,20 +89,47 @@ type OptionsFor = (
 	...below: string[]
 ) => FieldOptions | undefined;
 
-/** Gives what `keptOptions` asks of a table: a computed column's options with what it keeps itself. */
-function keptInputs(
+/** Holds what the computed columns of a table gave, as computeColumns says, for a formula that reads them. */
+export interface WorkedOut {
+	/** Holds what each holds: a duration's cells hold ms. */
+	computed?: ReadonlyMap<string, ResultKind>;
+	kept?: ReadonlyMap<string, FieldOptions>;
+	units?: ReadonlyMap<string, Counted>;
+}
+
+/** Gives what a formula's units and options are worked out from: a computed column's options with what it keeps itself. */
+function inputsFrom(
 	rows: readonly Row[],
 	optionsFor: OptionsFor,
-	computed: ReadonlyMap<string, ResultKind>,
-	kept: ReadonlyMap<string, FieldOptions>
-): KeptInputs {
+	{ computed, kept, units }: WorkedOut
+): FormulaInputs {
 	return {
 		options: (column, ...below) =>
-			below.length || !kept.has(column)
+			below.length || !kept?.has(column)
 				? optionsFor(column, ...below)
 				: { ...kept.get(column), ...optionsFor(column) },
-		kind: (column) => columnKinds(rows, [column], computed)[0].kind
+		kind: (column) => columnKinds(rows, [column], computed)[0].kind,
+		unit: (column) =>
+			optionsFor(column)?.sourceUnit ? undefined : units?.get(column)
 	};
+}
+
+/** Compiles a formula for a table, with what its columns' units make of it, and what its numbers count in. */
+function compileCounted(
+	text: string,
+	o: CompileOptions,
+	inputs: FormulaInputs
+): { formula: ReturnType<typeof compileFormula>; counted?: Counted } {
+	let counted: Counted | undefined;
+	const formula = compileFormula(text, {
+		...o,
+		planUnits: (node) => {
+			const plan = planUnits(node, inputs);
+			counted = plan.result;
+			return plan;
+		}
+	});
+	return { formula, ...(counted && { counted }) };
 }
 
 /** Holds how many filled values decide whether a number column is money with its currency beside it. */
@@ -316,9 +348,14 @@ export function computeColumns(
 	const kinds = new Map<string, ResultKind>();
 	const reads = new Map<string, string[]>();
 	const kept = new Map<string, FieldOptions>();
+	const units = new Map<string, Counted>();
 	const problems: FormulaProblem[] = [];
 	const known = new Set(columns);
-	const inputsOf = keptInputs(rows, optionsFor, kinds, kept);
+	const inputsOf = inputsFrom(rows, optionsFor, {
+		computed: kinds,
+		kept,
+		units
+	});
 	const compiled = entries.map(([name, text]) =>
 		known.has(name) ? undefined : compileFormula(text, o)
 	);
@@ -326,7 +363,7 @@ export function computeColumns(
 		entries.forEach(([name, text], i) =>
 			problems.push(compileProblem(name, text, compiled[i]))
 		);
-		return { rows, columns: added, kinds, reads, kept, problems };
+		return { rows, columns: added, kinds, reads, kept, units, problems };
 	}
 	const out = rows.map((r) => ({
 		key: r.key,
@@ -344,11 +381,14 @@ export function computeColumns(
 	}));
 	let asOf: AsOf | undefined;
 	for (const [i, [name, text]] of entries.entries()) {
-		const f = compiled[i];
-		if (!f || 'error' in f) {
-			problems.push(compileProblem(name, text, f));
+		const first = compiled[i];
+		if (!first || 'error' in first) {
+			problems.push(compileProblem(name, text, first));
 			continue;
 		}
+		// Again, now that the columns before it say what their numbers count in.
+		const { formula, counted } = compileCounted(text, o, inputsOf);
+		const f = 'error' in formula ? first : formula;
 		asOf ??= f.asOf;
 		const run = computeColumn(inputs, f, o.budgetMs);
 		const mask = optionsFor(name)?.mask;
@@ -362,7 +402,8 @@ export function computeColumns(
 		});
 		added.push(columnKey(name));
 		const kind = mask ? 'text' : gives;
-		kept.set(name, keptOptions(text, kind, inputsOf));
+		kept.set(name, keptOptions(text, kind, inputsOf, counted));
+		if (kind === 'number' && counted) units.set(name, counted);
 		kinds.set(name, kind);
 		reads.set(name, f.reads);
 		const problem = runProblem(name, text, rows, run, f.reads, known);
@@ -375,6 +416,7 @@ export function computeColumns(
 		kinds,
 		reads,
 		kept,
+		units,
 		problems,
 		...(asOf && { asOf })
 	};
@@ -476,15 +518,12 @@ export function tryFormula(
 		first?: number;
 		/** Asks for every item's value, in order. */
 		every?: boolean;
-		/** Holds what each computed column holds, as computeColumns says: a duration's cells hold ms. */
-		computed?: ReadonlyMap<string, ResultKind>;
-		/** Holds what each computed column keeps, as computeColumns says. */
-		kept?: ReadonlyMap<string, FieldOptions>;
-	} = {}
+	} & WorkedOut = {}
 ): FormulaTrial {
 	const computed = o.computed ?? new Map<string, ResultKind>();
 	const listed = columnKinds(rows, columns, computed);
-	const f = compileFormula(text, o);
+	const inputsOf = inputsFrom(rows, optionsFor, o);
+	const { formula: f, counted } = compileCounted(text, o, inputsOf);
 	if ('error' in f)
 		return {
 			columns: listed,
@@ -503,9 +542,8 @@ export function tryFormula(
 		if (o.every || !run.errors.has(i))
 			values.push({ key: rows[i].key, value: run.values[i] });
 	const unknown = unknownNames(f.reads, new Set(columns));
-	const inputsOf = keptInputs(rows, optionsFor, computed, o.kept ?? new Map());
 	const kind = quotientKind(text, run.kind, inputsOf);
-	const kept = keptOptions(text, kind, inputsOf);
+	const kept = keptOptions(text, kind, inputsOf, counted);
 	return {
 		columns: listed,
 		kind,
@@ -568,6 +606,24 @@ function holds(written: unknown, given: unknown): boolean {
 	return stringify(written) === stringify(given);
 }
 
+/** Gives the fault of a check whose formula counts in another unit than the column it checks. */
+function checkClash(
+	name: string,
+	formula: string,
+	given: Counted | undefined,
+	inputs: FormulaInputs
+): FormulaFault | undefined {
+	const held = inputs.unit(name) ?? columnUnit(name, inputs.options(name));
+	return held && given?.sure && held.unit !== given.unit
+		? new FormulaFault('different_units', {
+				left: held.unit,
+				right: given.unit,
+				leftField: name,
+				rightField: shorten(oneLine(formula), 40)
+			})
+		: undefined;
+}
+
 /**
  * Checks each column the `check` option names against its formula, over a table whose computed
  * columns are worked out (`computed`, as computeColumns says): the items whose cell holds something
@@ -582,15 +638,18 @@ export function checkColumns(
 	columns: readonly string[],
 	check: Readonly<Record<string, string>>,
 	optionsFor: OptionsFor,
-	o: FormulaOptions & { computed?: ReadonlyMap<string, ResultKind> } = {}
+	o: FormulaOptions & WorkedOut = {}
 ): CheckedColumns {
 	const checks = new Map<string, ColumnCheck>();
 	const problems: FormulaProblem[] = [];
 	const known = new Set(columns);
 	let inputs: Row[] | undefined;
 	let out: Row[] | undefined;
+	const inputsOf = inputsFrom(rows, optionsFor, o);
 	for (const [name, text] of Object.entries(check)) {
-		const f = known.has(name) ? compileFormula(text, o) : undefined;
+		const { formula: f, counted } = known.has(name)
+			? compileCounted(text, o, inputsOf)
+			: {};
 		if (!f || 'error' in f) {
 			problems.push(compileProblem(name, text, f, 'no_column'));
 			continue;
@@ -608,7 +667,12 @@ export function checkColumns(
 		const condition =
 			run.kind === 'boolean'
 			&& !rows.some((r) => typeof r.cells[name] === 'boolean');
+		const clash =
+			run.kind === 'number'
+				? checkClash(name, text, counted, inputsOf)
+				: undefined;
 		run.values.forEach((given, i) => {
+			if (clash && countOf(given) !== undefined) run.errors.set(i, clash);
 			if (given === null || run.errors.has(i)) return;
 			if (condition) {
 				if (given === false) differ.set(rows[i].key, false);

@@ -101,7 +101,6 @@ describe('what a formula’s column keeps of its inputs’ options', () => {
 		['wait * 2', { sourceUnit: 'ms' }],
 		['wait + wait', { sourceUnit: 'ms' }],
 		['max(wait, 0)', { sourceUnit: 'ms' }],
-		['wait + pause', {}],
 		['wait + qty', {}],
 		['wait / wait', {}],
 		['wait * wait', {}],

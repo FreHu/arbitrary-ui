@@ -541,6 +541,7 @@ export function formulaTrialOf(
 					...clock,
 					computed: drawn.computed,
 					kept: drawn.kept,
+					units: drawn.units,
 					every: o.every
 				}
 			);

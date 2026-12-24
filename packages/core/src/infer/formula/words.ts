@@ -8,6 +8,7 @@ import type { FormulaNote } from './check';
 import type { FormulaError } from './compile';
 import type { FormulaProblem } from './table';
 import { bothReadings } from '../values/numerals';
+import { unitLabel } from '../values/units';
 import type { FormulaFault } from './values';
 
 /** Names the message of each mistake that needs no values. */
@@ -112,6 +113,13 @@ export function faultText(f: FormulaFault): string {
 	switch (f.code) {
 		case 'different_currencies':
 			return t('formula.differentCurrencies', { left: d.left, right: d.right });
+		case 'different_units':
+			return t('formula.differentUnits', {
+				leftField: d.leftField,
+				left: unitLabel(d.left),
+				rightField: d.rightField,
+				right: unitLabel(d.right)
+			});
 		case 'not_whole_days':
 			return t('formula.wholeDays');
 		case 'too_large':

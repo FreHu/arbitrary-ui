@@ -87,7 +87,7 @@ export type BitrateUnit = (typeof BITRATE_UNITS)[number];
 /** Names what a basis point's number counts: 30 with `bp` is 30 bp, or 0.30%. */
 export const BASIS_POINT_UNITS = ['bp'] as const;
 export type BasisPointUnit = (typeof BASIS_POINT_UNITS)[number];
-const SOURCE_UNITS = [
+export const SOURCE_UNITS = [
 	...DURATION_UNITS,
 	...PERCENT_SCALES,
 	...BITRATE_UNITS,
