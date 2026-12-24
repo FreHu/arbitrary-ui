@@ -720,8 +720,8 @@
 					return Promise.resolve(showOpenDocument());
 				return pickExample(id);
 			},
-			showFiles: (read, unreadable, folder, folderAui, remembered) =>
-				od.openRead(read, unreadable, folder, folderAui, { remembered }),
+			showFiles: (read, unreadable, folder, folderAui, remembered, left) =>
+				od.openRead(read, unreadable, folder, folderAui, { remembered, left }),
 			pickFiles,
 			paste,
 			numberLocale: () => format.locale,

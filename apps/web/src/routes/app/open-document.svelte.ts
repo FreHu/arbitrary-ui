@@ -97,6 +97,8 @@ interface OpenedHow {
 	onlyCompared?: boolean;
 	/** Holds the text to show in place of the one the files make: the reader's own, typed over it. */
 	typed?: string;
+	/** Holds the open file's text whose unsaved changes the reader let go already, not to ask about them twice. */
+	left?: string;
 }
 
 /** Describes what the page does around an open: bring the document into view, read its text. */
@@ -457,8 +459,9 @@ export class OpenDocument {
 		at: Current,
 		extra: Pick<ShownInit, 'linkedHeading'> = {}
 	): Promise<boolean | undefined> {
-		if (this.waiting) return this.#compareWith([await this.#sideOf(at)]);
 		if (this.onDisk.dirty && !(await this.#mayLeave())) return undefined;
+		if (this.waiting)
+			return this.#compareWith([await this.#sideOf(at)], this.shown.text);
 		const d = await this.#ws.load(at, () => this.#putAll());
 		if (!d) return false;
 		const next = this.#make({
@@ -520,7 +523,10 @@ export class OpenDocument {
 	): Promise<boolean> {
 		const files = { read, unreadable, folder, folderAui };
 		return this.waiting && !how.again
-			? this.#compareWith([{ ...files, remembered: how.remembered }])
+			? this.#compareWith(
+					[{ ...files, remembered: how.remembered }],
+					how.left
+				)
 			: this.#openRead(files, how);
 	}
 
@@ -532,7 +538,8 @@ export class OpenDocument {
 			remembered = compared,
 			sides = again?.sides,
 			onlyCompared,
-			typed
+			typed,
+			left
 		}: OpenedHow = {}
 	): Promise<boolean> {
 		const { read, unreadable, folder, folderAui, inOrder } = filesRead;
@@ -554,7 +561,12 @@ export class OpenDocument {
 			if (s.skipped) this.shown.skippedFiles = s.skipped;
 			return false;
 		}
-		if (this.onDisk.dirty && !(await this.#mayLeave())) return false;
+		if (
+			this.onDisk.dirty
+			&& this.shown.text !== left
+			&& !(await this.#mayLeave())
+		)
+			return false;
 		again?.readBesideAgain(contentOf(s.content));
 		const written =
 			again?.written
@@ -608,9 +620,12 @@ export class OpenDocument {
 			return;
 		}
 		if (!picked.length) return;
+		// Asked before the files are read: one saved at the answer is then read as saved.
+		if (this.onDisk.dirty && !(await this.#mayLeave())) return;
+		const left = this.shown.text;
 		if (this.waiting) {
 			const sides = await Promise.all(picked.map((at) => this.#sideOf(at)));
-			await this.#compareWith(sides);
+			await this.#compareWith(sides, left);
 			return;
 		}
 		const { read, unreadable } = await this.#ws.readFiles(picked);
@@ -619,7 +634,7 @@ export class OpenDocument {
 			unreadable,
 			undefined,
 			undefined,
-			{ remembered: picked, ...(rules && { compared: picked }) }
+			{ remembered: picked, ...(rules && { compared: picked }), left }
 		);
 	}
 
@@ -703,24 +718,31 @@ export class OpenDocument {
 		return { ...(await this.#ws.readOne(at)), remembered: [at] };
 	}
 
-	/** Compares the document shown with `others`. */
-	async #compareWith(others: SideFiles[]): Promise<boolean> {
+	/** Compares the document shown with `others`. `left`: as OpenedHow has it. */
+	async #compareWith(others: SideFiles[], left?: string): Promise<boolean> {
 		const doc = this.shown;
-		if (this.onDisk.dirty && !(await this.#mayLeave())) return false;
+		if (
+			this.onDisk.dirty
+			&& doc.text !== left
+			&& !(await this.#mayLeave())
+		)
+			return false;
+		const given = doc.text;
 		const at = this.#ws.current;
 		const onDisk = at && (await this.#sideOf(at));
 		const first = await sideOfShown(doc, onDisk);
 		// Something else opened meanwhile.
 		if (this.shown !== doc) return false;
-		return this.compare([first, ...others]);
+		return this.compare([first, ...others], given);
 	}
 
 	/**
 	 * Compares `sides` in their order, as files opened together are. Where one is a text without a file,
 	 * each is named by `sideNames`, for the reader to change; files alone are named as files compared are,
-	 * and by their rules file. What can't be compared leaves what shows, and says why.
+	 * and by their rules file. What can't be compared leaves what shows, and says why. `left`: as OpenedHow
+	 * has it.
 	 */
-	async compare(sides: SideFiles[]): Promise<boolean> {
+	async compare(sides: SideFiles[], left?: string): Promise<boolean> {
 		const whole = await Promise.all(
 			sides.map(async (s) => ({
 				...s,
@@ -756,7 +778,8 @@ export class OpenDocument {
 						})
 					}))
 				}),
-				onlyCompared: true
+				onlyCompared: true,
+				left
 			}
 		);
 	}

@@ -852,6 +852,53 @@ describe('the open file changed on disk', () => {
 	});
 });
 
+describe('comparing over unsaved changes to the open file', () => {
+	/** Opens a.json, types over it, and answers what is asked about it with `answer`. */
+	async function typedOver(answer: Answer) {
+		const started = await start();
+		const { od, host } = started;
+		await od.openFile({ id: 'a.json' });
+		od.shown.text = '{"name": "typed"}';
+		host.askToSave.mockResolvedValue(answer);
+		return started;
+	}
+	const WAYS: [string, (od: OpenDocument) => Promise<unknown>][] = [
+		[
+			'files opened together',
+			(od) => od.openRemembered([{ id: 'a.json' }, { id: 'c.json' }])
+		],
+		[
+			'a text pasted as the other side',
+			(od) => {
+				od.startCompare();
+				return od.openText('{"name": "pasted"}');
+			}
+		],
+		[
+			'a file as the other side',
+			(od) => {
+				od.startCompare();
+				return od.openFile({ id: 'c.json' });
+			}
+		]
+	];
+
+	it.each(WAYS)('%s: asked once, and saved is what shows', async (_, open) => {
+		const { od, host } = await typedOver(true);
+		await open(od);
+		expect(od.shown.text).toContain('"typed"');
+		expect(host.askToSave).toHaveBeenCalledOnce();
+	});
+
+	it.each(WAYS)('%s: asked once, and dropped they stay out', async (_, open) => {
+		const { od, host } = await typedOver('other');
+		await open(od);
+		expect(od.shown.text).not.toContain('"typed"');
+		expect(od.shown.text).toContain('"a"');
+		expect(host.askToSave).toHaveBeenCalledOnce();
+	});
+});
+
 describe('comparing a text without a file', () => {
 	/** Pastes `texts` in turn; gives the documents they were. */
 	async function pasted(od: OpenDocument, ...texts: string[]) {

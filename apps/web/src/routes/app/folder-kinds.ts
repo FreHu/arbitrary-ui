@@ -48,8 +48,8 @@ export interface FoldersHost {
 	exampleId(): string;
 	/** Tells whether no document is open or on its way: no file, example or text, and nothing restoring. */
 	nothingOpen(): boolean;
-	/** Asks about unsaved changes to a file open from `id`, about to be forgotten; false to keep it. */
-	mayClose(id: string): Promise<boolean>;
+	/** Asks about unsaved changes to the open file, or only one open from `id`, before it closes; false to stay on it. */
+	mayClose(id?: string): Promise<boolean>;
 	/** Brings the Files pane into view: beside the document, or in its place on a phone. */
 	showFilesPane(): void;
 	/** Shows the document in the Files pane's own place: a file opened with Shift. */
@@ -62,7 +62,9 @@ export interface FoldersHost {
 		unreadable: SkippedFile[],
 		folder: string | undefined,
 		folderAui: FolderAui[],
-		remembered: Current[]
+		remembered: Current[],
+		/** Holds the text whose unsaved changes the reader let go (mayClose). */
+		left: string
 	): Promise<boolean>;
 	/** Asks for files to open, from a click. */
 	pickFiles(): Promise<void>;

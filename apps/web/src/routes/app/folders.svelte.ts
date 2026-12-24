@@ -728,6 +728,9 @@ export class Folders implements KindHost {
 
 	/** Opens a folder's files of a type as one document (a playlist, a gallery), the folder staying in Files. */
 	async openTogether(id: string, dir: string, type: FileType) {
+		// Asked before the files are read: one saved at the answer is then read as saved.
+		if (!(await this.host.mayClose())) return;
+		const left = this.host.text();
 		const { read, unreadable, folderAui } = await this.ws.togetherIn(
 			id,
 			dir,
@@ -740,7 +743,8 @@ export class Folders implements KindHost {
 			unreadable,
 			folder,
 			folderAui,
-			filesIn(id, read)
+			filesIn(id, read),
+			left
 		);
 		if (!shows) return;
 		this.#together = {
@@ -754,13 +758,16 @@ export class Folders implements KindHost {
 
 	/** Opens files of the folder `id`, by their paths from its root, compared together; the folder stays in Files. */
 	async compare(id: string, paths: readonly string[]) {
+		if (!(await this.host.mayClose())) return;
+		const left = this.host.text();
 		const { read, unreadable, folderAui } = await this.ws.readPaths(id, paths);
 		await this.host.showFiles(
 			read,
 			unreadable,
 			undefined,
 			folderAui,
-			filesIn(id, read)
+			filesIn(id, read),
+			left
 		);
 	}
 

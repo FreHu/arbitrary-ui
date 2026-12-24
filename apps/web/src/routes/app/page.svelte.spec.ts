@@ -3015,6 +3015,37 @@ describe('values changed in the preview', () => {
 		await expect.poll(onDisk).toBe(STOCK.replace('10.50', '11.255'));
 	});
 
+	it('are saved before files compared from Files are read', async () => {
+		await rememberFolder({
+			'stock.csv': STOCK,
+			'then.csv': STOCK.replace('10.50', '9.00')
+		});
+		await openApp(
+			{ folder: 'page-spec', layout: 'side', panes: 'files,preview' },
+			NOTHING_KEPT
+		);
+		await page.getByRole('link', { name: 'stock.csv' }).click();
+		await expect.element(page.getByText('B-2').first()).toBeVisible();
+		await changeFirst(
+			page.getByRole('textbox', {
+				name: t('table.editCell', { column: 'Price' })
+			}),
+			'11.25'
+		);
+		const files = document.querySelector('.files-pane')!;
+		await fromMore(t('table.selectItems'), files);
+		await userEvent.keyboard('{ArrowDown} {Shift>}{ArrowDown}{/Shift}');
+		await page
+			.getByRole('button', { name: t('folders.compare'), exact: true })
+			.click();
+		await answer(t('common.save'));
+		await expect.poll(onDisk).toBe(STOCK.replace('10.50', '11.25'));
+		const shown = () =>
+			document.querySelector('section:not(.files-pane) .au-table')?.textContent;
+		await expect.poll(shown).toContain('9.00');
+		expect(shown()).toContain('11.25');
+	});
+
 	it('are asked about before a pasted text takes the file’s place', async () => {
 		await changeFirst(await openStock(), '11.25');
 		await expect.poll(() => price(0).textContent.trim()).toBe('11.25');
