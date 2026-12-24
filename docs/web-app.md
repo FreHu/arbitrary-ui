@@ -88,7 +88,7 @@ To write options yourself, open the editor's tabs for the aui file, CSS and sche
 
 ## Export
 
-**Export** saves what you see as one HTML page. It opens offline in any browser, and still sorts, filters and charts. The arrow beside it has the other choices:
+**Export** saves what you see as one HTML page. It opens offline in any browser, and still sorts, filters and charts. An app that runs no JavaScript, such as a file preview on a phone, shows its text and the first items of each table. The arrow beside it has the other choices:
 
 - **PDF**: what is on screen now, so only the items shown.
 - **Data and settings, zipped**: the data, the files that customize it and the files it names, to open whole elsewhere.

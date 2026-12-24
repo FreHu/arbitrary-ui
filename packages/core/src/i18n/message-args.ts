@@ -508,6 +508,7 @@ export interface MessageArgs {
 	'document.editTitle': never;
 	'document.exportDamaged': never;
 	'document.exportNeedsScript': never;
+	'document.exportPlainCopy': never;
 	'document.exportedFrom': { brand: string | number };
 	'document.filterHeadings': never;
 	'document.formulasAsOf': { when: string | number };
@@ -1115,6 +1116,13 @@ export interface MessageArgs {
 	'placeholders.noOther': never;
 	'placeholders.type': { expected: string | number; source: string | number; written: string | number };
 	'placeholders.unknown': { name: string | number; source: string | number };
+	'plain.drawn': never;
+	'plain.goesOn': never;
+	'plain.inside': never;
+	'plain.pictures': never;
+	'plain.rest': never;
+	'plain.timeZone': { zone: string | number };
+	'plain.tokenExpiry': { date: string | number };
 	'schemaError.anyOf': never;
 	'schemaError.enum': { allowed: string | number };
 	'schemaError.exclusiveMaximum': { limit: number };

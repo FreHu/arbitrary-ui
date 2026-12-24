@@ -1,0 +1,164 @@
+// Writes a table of an exported page's plain copy (plain-page.ts) from the state the page draws it from
+// (TableState): its rows as filtered and sorted, its columns, its values and totals as shown.
+import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
+import type { ColumnKey, PivotKind, Row } from '@arbitrary-ui/core/infer/shape';
+import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
+import { formatValue } from '@arbitrary-ui/core/infer/values';
+import { formatCount } from '@arbitrary-ui/core/i18n/intl';
+import { t, uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
+import type { RenderSettings } from '../render/context';
+import type { Comparison } from '../render/table/comparison';
+import { TableState } from '../render/table/table-state.svelte';
+import { countedOf, type Total } from '../render/table/table-view';
+import {
+	aside,
+	cellHtml,
+	said,
+	type LeftOut,
+	type PlainWriter
+} from './plain-writer';
+
+/** Limits the rows of a table: without search and sorting, few read further. */
+export const PLAIN_ROWS = 100;
+
+/** Holds what a table is written from, as TableView takes it. */
+export interface PlainTable {
+	columns: ColumnKey[];
+	rows: Row[];
+	path: Path;
+	options: FieldOptions | undefined;
+	labels?: Record<string, string>;
+	overrides?: Record<string, FieldOptions>;
+	pivot?: PivotKind;
+	segments?: Map<string, string[]>;
+	comparison?: Comparison;
+}
+
+/** Builds the state the page draws the table from. */
+export const plainState = (s: RenderSettings, p: PlainTable) =>
+	new TableState({
+		rows: () => p.rows,
+		columns: () => p.columns,
+		options: () => p.options,
+		path: () => p.path,
+		settings: s,
+		overrides: () => p.overrides,
+		pivot: () => p.pivot ?? false,
+		labels: () => p.labels,
+		segments: () => p.segments,
+		comparison: () => p.comparison
+	});
+
+export const count = (n: number) => formatCount(n, uiLanguage());
+
+/** Writes a heading or a cell of the footer, lined up with its column. */
+const cell = (tag: 'th' | 'td', text: string, numeric: boolean) =>
+	`<${tag}${tag === 'th' ? ' scope="col"' : ''}${numeric ? ' class="n"' : ''}>${escapeHtml(text)}</${tag}>`;
+
+/** Writes rows, already cells of HTML, under their headings as far as there is room, then says what is left out. */
+export function tableHtml(
+	w: PlainWriter,
+	o: {
+		headers: readonly string[];
+		numeric: readonly boolean[];
+		/** Counts the rows there are. */
+		total: number;
+		/** Gives the cells of a row; asked in turn, as far as they are written. */
+		row: (i: number) => string;
+		foot?: readonly (readonly string[])[];
+		out: ReadonlySet<LeftOut>;
+	}
+): string {
+	const head = o.headers.map((h, i) => cell('th', h, !!o.numeric[i])).join('');
+	const foot = (o.foot ?? [])
+		.map(
+			(line) =>
+				`<tr>${line.map((x, i) => cell('td', x, !!o.numeric[i])).join('')}</tr>`
+		)
+		.join('');
+	const open = w.take(
+		`<div class="t"><table><thead><tr>${head}</tr></thead><tbody>`
+	);
+	if (!open) return '';
+	const footer = foot && w.take(`<tfoot>${foot}</tfoot>`);
+	const rows: string[] = [];
+	while (rows.length < Math.min(PLAIN_ROWS, o.total)) {
+		const row = w.take(`<tr>${o.row(rows.length)}</tr>`);
+		if (!row) break;
+		rows.push(row);
+	}
+	const table = `${open}${rows.join('')}</tbody>${footer}</table></div>`;
+	// Said whatever the room: a table cut short without a word reads as whole.
+	const short =
+		rows.length < o.total
+			? aside(
+					t('app.partShown', {
+						count: rows.length,
+						n: count(rows.length),
+						total: count(o.total)
+					})
+				)
+			: '';
+	return table + short + said(o.out);
+}
+
+/** Writes a column's total as the page's footer says it. */
+function totalLine(total: Total | undefined, label: string): string {
+	if (!total) return '';
+	const counted = total.leftOut ? ` ${countedOf(total.leftOut, count)}` : '';
+	return `${label} ${total.text}${counted}`;
+}
+
+/** Writes a table: its first rows, and its totals over all of them. */
+export function plainTable(
+	w: PlainWriter,
+	s: RenderSettings,
+	p: PlainTable
+): string {
+	const state = plainState(s, p);
+	try {
+		const { columns: cm, rows: rv } = state;
+		// Each read once: outside a page, a derived value is worked out again on every read.
+		const { columns, numeric, headers, columnOptions } = cm;
+		const { sorted, totals, stated } = rv;
+		const out = new Set<LeftOut>();
+		return tableHtml(w, {
+			headers,
+			numeric,
+			total: sorted.length,
+			row: (r) =>
+				columns
+					.map((c, i) =>
+						cellHtml(w, s, {
+							value: sorted[r].cells[c],
+							formatted: (v) =>
+								formatValue(
+									c,
+									v,
+									sorted[r].cells,
+									s.format,
+									columnOptions.get(c)
+								),
+							key: c,
+							numeric: !!numeric[i],
+							out
+						})
+					)
+					.join(''),
+			foot: [
+				...(totals
+					? [
+							columns.map((c, i) => {
+								const total = totals[i];
+								return totalLine(total, total ? cm.aggLabel(total.fn, c) : '');
+							})
+						]
+					: []),
+				...(stated ?? []).map((line) => line.map((x) => x?.text ?? ''))
+			],
+			out
+		});
+	} finally {
+		state.rows.dispose();
+	}
+}

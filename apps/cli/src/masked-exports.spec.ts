@@ -12,6 +12,7 @@ import {
 	maskable,
 	maskedBy,
 	namedBy,
+	plainCopyIn,
 	SECRET,
 	textsOfPage,
 	wholeMaskedBy
@@ -82,6 +83,15 @@ describe('an exported page holds no value a mask hides', () => {
 			);
 		}
 	);
+
+	it('in the plain copy, which shows the mask', async () => {
+		const { html } = await exported({
+			'people.csv': (await maskable())['people.csv'].data,
+			'people.aui.json': '{ "email": { "mask": "redact" } }'
+		});
+		expect(plainCopyIn(html)).toMatch(/<td>Ann<\/td><td>•+<\/td>/);
+		expect(leaks([plainCopyIn(html)])).toEqual([]);
+	});
 
 	it.each(formats.filter(([, { unread }]) => !unread))(
 		'in %s itself',
