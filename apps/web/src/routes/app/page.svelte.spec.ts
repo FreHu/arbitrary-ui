@@ -88,6 +88,29 @@ function pasteText(text: string, taken = false) {
 	document.body.dispatchEvent(e);
 }
 
+/** Gives the button that names the side `name` above a comparison. */
+const sideButton = (name: string) =>
+	page.getByRole('status').getByRole('button', { name, exact: true });
+
+/** Pastes two texts and compares them, as the second one offers to. */
+async function comparePasted() {
+	pasteText('{"city":"Brno"}');
+	await expect.element(page.getByText('Brno')).toBeVisible();
+	pasteText('{"city":"Zlín"}');
+	await page
+		.getByRole('button', { name: t('folders.compare'), exact: true })
+		.click();
+}
+
+/** Picks Rename for the side `name`, and gives its field. */
+async function renamingSide(name: string) {
+	await sideButton(name).click();
+	await page.getByRole('menuitem', { name: t('folders.rename') }).click();
+	return page.getByRole('textbox', {
+		name: t('folders.renameTo', { name })
+	});
+}
+
 /** Returns the name the page carries for print and export, rendered whether shown or not. */
 const printedName = () =>
 	document.querySelector('header.printed h1')?.textContent ?? '';
@@ -2089,19 +2112,8 @@ describe('a folder', { timeout: 60_000 }, () => {
 
 	it('the sides of a comparison take the reader’s names, and open alone', async () => {
 		await openApp({ layout: 'side', panes: 'files,preview' }, NOTHING_KEPT);
-		pasteText('{"city":"Brno"}');
-		await expect.element(page.getByText('Brno')).toBeVisible();
-		pasteText('{"city":"Zlín"}');
-		await page
-			.getByRole('button', { name: t('folders.compare'), exact: true })
-			.click();
-		const side = (name: string) =>
-			page.getByRole('status').getByRole('button', { name, exact: true });
-		await side('Pasted 1').click();
-		await page.getByRole('menuitem', { name: t('folders.rename') }).click();
-		const field = page.getByRole('textbox', {
-			name: t('folders.renameTo', { name: 'Pasted 1' })
-		});
+		await comparePasted();
+		const field = await renamingSide('Pasted 1');
 		await userEvent.fill(field, 'Pasted 2');
 		await userEvent.keyboard('{Enter}');
 		await expect
@@ -2120,7 +2132,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 			.element(page.getByText(t('app.comparisonNotSaved')))
 			.toBeVisible();
 
-		await side('works').click();
+		await sideButton('works').click();
 		await page.getByRole('menuitem', { name: t('app.openAlone') }).click();
 		await expect.poll(headings).toEqual([]);
 		await expect.element(page.getByText('Brno')).toBeVisible();
@@ -2280,25 +2292,11 @@ describe('a folder', { timeout: 60_000 }, () => {
 
 		it('a side keeps the name given to it, opened alone and compared again', async () => {
 			await openPhone();
-			pasteText('{"city":"Brno"}');
-			await expect.element(page.getByText('Brno')).toBeVisible();
-			pasteText('{"city":"Zlín"}');
-			await page
-				.getByRole('button', { name: t('folders.compare'), exact: true })
-				.click();
-			const side = (name: string) =>
-				page.getByRole('status').getByRole('button', { name, exact: true });
-			await side('Pasted 1').click();
-			await page.getByRole('menuitem', { name: t('folders.rename') }).click();
-			await userEvent.fill(
-				page.getByRole('textbox', {
-					name: t('folders.renameTo', { name: 'Pasted 1' })
-				}),
-				'works'
-			);
+			await comparePasted();
+			await userEvent.fill(await renamingSide('Pasted 1'), 'works');
 			await userEvent.keyboard('{Enter}');
 			await expect.poll(headings).toEqual(['Key', 'works', 'Pasted 2']);
-			await side('works').click();
+			await sideButton('works').click();
 			await page.getByRole('menuitem', { name: t('app.openAlone') }).click();
 			await expect.poll(headings).toEqual([]);
 			await page.getByRole('button', { name: t('app.viewMenu') }).click();

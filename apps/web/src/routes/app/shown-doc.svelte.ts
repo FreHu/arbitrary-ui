@@ -18,7 +18,6 @@ import type {
 } from '@arbitrary-ui/core/input/open-together';
 import {
 	FOLDER_AUI,
-	isAuiFile,
 	optionsAmong,
 	loneDataFile,
 	sidecarNames
