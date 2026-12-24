@@ -1373,6 +1373,7 @@
 	"plain.picture": "Picture: {name}",
 	"plain.rest": "The rest of the document shows only in the full page.",
 	"plain.timeZone": "Times are in the time zone {zone}.",
+	"plain.tokenStart": "Valid from {date}.",
 	"plain.tokenExpiry": "Its expiry: {date}.",
 	"link.missing": "“{file}” isn't in the opened folder.",
 	"link.several": "“{file}” isn't in the opened folder; these are, in other letter case:",

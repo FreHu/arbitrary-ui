@@ -49,14 +49,14 @@ const warningHtml = (w: FileWarning) =>
 			.join(' ')
 	)}</p>`;
 
-/** Says what a token is worth: when it ends as a date, as nothing here knows the reader's clock. */
+/** Says what a token is worth: when it starts and ends as dates, as nothing here knows the reader's clock. */
 function tokenHtml(token: Token, format: FormatOptions): string {
 	const date = (ms: number) => formatDate(new Date(ms), true, format);
 	return `<p class="w">${escapeHtml(
 		[
 			t('document.token'),
 			token.starts !== undefined
-				&& t('document.tokenStarts', { date: date(token.starts) }),
+				&& t('plain.tokenStart', { date: date(token.starts) }),
 			token.expires === null && t('document.tokenNoExpiry'),
 			typeof token.expires === 'number'
 				&& t('plain.tokenExpiry', { date: date(token.expires) }),

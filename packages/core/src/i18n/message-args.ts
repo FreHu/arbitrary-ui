@@ -1136,6 +1136,7 @@ export interface MessageArgs {
 	'plain.selected': never;
 	'plain.timeZone': { zone: string | number };
 	'plain.tokenExpiry': { date: string | number };
+	'plain.tokenStart': { date: string | number };
 	'schemaError.anyOf': never;
 	'schemaError.enum': { allowed: string | number };
 	'schemaError.exclusiveMaximum': { limit: number };

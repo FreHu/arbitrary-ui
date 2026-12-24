@@ -3491,7 +3491,9 @@ plain:
   rest: 'The rest of the document shows only in the full page.'
   # At the end: the time zone the times above are in, by its name, e.g. Europe/Prague.
   timeZone: 'Times are in the time zone {zone}.'
-  # Above a decoded token (document.token): the date it stops counting, past or to come.
+  # Above a decoded token (document.token): the date it starts to count, past or to come.
+  tokenStart: 'Valid from {date}.'
+  # After that: the date it stops counting, past or to come.
   tokenExpiry: 'Its expiry: {date}.'
 
 link:

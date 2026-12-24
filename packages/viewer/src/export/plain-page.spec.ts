@@ -176,12 +176,20 @@ describe('what the plain copy says', () => {
 		expect(html).toContain('Showing the first 2 of 9,000 items.');
 	});
 
-	it('of a token is the date it expires, not how long ago', () => {
+	it('of a token is the dates it counts between, true whenever the page is read', () => {
 		const html = plain(
 			{ header: {}, payload: {} },
-			{ token: { kind: 'signed', expires: 1_700_003_600_000 } }
+			{
+				token: {
+					kind: 'signed',
+					starts: 1_700_000_000_000,
+					expires: 1_700_003_600_000
+				}
+			}
 		);
+		expect(html).toContain('Valid from Nov 14, 2023');
 		expect(html).toContain('Its expiry: Nov 14, 2023');
+		expect(html).not.toContain('Not valid');
 		expect(html).toContain('its signature isn');
 		expect(html).not.toContain('ago');
 	});
