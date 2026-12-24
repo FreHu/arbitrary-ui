@@ -1,0 +1,199 @@
+import XCTest
+
+/// Does what only a finger on the screen can: taps in Safari's own bubble, swipes, opens the Files app.
+/// ../../ui-tests.ts runs it and reads what it leaves in the `OUT` folder.
+@MainActor
+final class PhoneTests: XCTestCase {
+	private let env = ProcessInfo.processInfo.environment
+	/// Holds a word of the text that ui-tests.ts puts on the clipboard.
+	private let pasted = "Ostrava"
+
+	override func setUp() async throws {
+		continueAfterFailure = false
+	}
+
+	override func tearDown() async throws {
+		keepPicture("end")
+	}
+
+	func testFingerSortsATable() throws {
+		let safari = try show("PAGES", "/prices.html")
+		let cheapest = safari.webViews.staticTexts["Notebook"].firstMatch
+		let dearest = safari.webViews.staticTexts["Headphones"].firstMatch
+		XCTAssertTrue(cheapest.waitForExistence(timeout: 60), "the table shows")
+		XCTAssertGreaterThan(cheapest.frame.minY, dearest.frame.minY, "the file's own order")
+		safari.webViews.buttons["Price"].firstMatch.tap()
+		XCTAssertTrue(
+			waitUntil { cheapest.frame.minY < dearest.frame.minY }, "a tap on Price puts the cheapest first")
+	}
+
+	func testFingerScrollsAWideTable() throws {
+		let safari = try show("PAGES", "/orders.html")
+		let last = safari.webViews.staticTexts["end-3"].firstMatch
+		XCTAssertTrue(last.waitForExistence(timeout: 60), "the table shows")
+		let screen = safari.frame
+		XCTAssertGreaterThan(last.frame.minX, screen.maxX, "the last column starts beside the screen")
+		for _ in 1...8 where last.frame.maxX > screen.maxX {
+			let from = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+			let to = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
+			from.press(forDuration: 0.05, thenDragTo: to)
+		}
+		XCTAssertTrue(waitUntil { last.frame.maxX <= screen.maxX }, "swipes reach the last column")
+	}
+
+	func testPasteBubble() throws {
+		let safari = try show("APP", "/app")
+		try tapPasteTile(safari)
+		try bubble(safari).tap()
+		XCTAssertTrue(
+			safari.webViews.staticTexts[pasted].firstMatch.waitForExistence(timeout: 20),
+			"the pasted text opens")
+	}
+
+	func testPasteBubbleDismissed() throws {
+		let safari = try show("APP", "/app")
+		try tapPasteTile(safari)
+		_ = try bubble(safari)
+		// The heading of the Files pane: nothing happens there but the bubble closing.
+		let heading = safari.webViews.staticTexts
+			.matching(NSPredicate(format: "label ==[c] 'files'")).firstMatch
+		if !heading.exists { throw skip(safari, "found nowhere to tap beside the bubble") }
+		heading.tap()
+		let field = safari.webViews.textViews.firstMatch
+		XCTAssertTrue(field.waitForExistence(timeout: 20), "a field to paste into shows")
+		field.press(forDuration: 1.2)
+		try bubble(safari).tap()
+		XCTAssertTrue(
+			safari.webViews.staticTexts[pasted].firstMatch.waitForExistence(timeout: 20),
+			"the text pasted into the field opens")
+	}
+
+	/// Pictures how the Files app shows an exported page. Notes what it shows instead of failing: the
+	/// preview is the iPhone's own.
+	func testFilesAppPreview() throws {
+		let files = try openInFiles("prices")
+		let table = files.staticTexts["Headphones"].firstMatch.waitForExistence(timeout: 10)
+		keepTree(files)
+		note(table ? "the preview shows the table" : "the preview shows no table: see the picture")
+	}
+
+	/// Tries what a page of plain HTML can do in the Files app: open a <details>, scroll a table
+	/// sideways, show a picture it carries, run a script.
+	func testFilesAppPlainPage() throws {
+		let files = try openInFiles("plain")
+		let opener = files.descendants(matching: .any)
+			.matching(NSPredicate(format: "label CONTAINS 'Tap to open'")).firstMatch
+		_ = opener.waitForExistence(timeout: 10)
+		keepPicture("opened")
+		keepTree(files)
+		if !opener.exists {
+			note("the preview tells the test nothing of its text: see the pictures")
+			return
+		}
+		let script = files.staticTexts["Scripts run"].firstMatch.exists
+		opener.tap()
+		let inside = files.staticTexts["Shown once opened"].firstMatch
+		let opens = waitUntil { inside.exists && inside.isHittable }
+		keepPicture("details")
+		let first = files.staticTexts["first column"].firstMatch
+		let before = first.frame.minX
+		let from = files.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
+			.withOffset(CGVector(dx: files.frame.width * 0.8, dy: first.frame.midY))
+		from.press(
+			forDuration: 0.05,
+			thenDragTo: from.withOffset(CGVector(dx: files.frame.width * -0.6, dy: 0)))
+		let scrolls = waitUntil { first.frame.minX < before - 50 || !first.exists }
+		note(
+			"scripts \(script ? "run" : "don't run"), <details> \(opens ? "opens" : "doesn't open"), "
+				+ "the table \(scrolls ? "scrolls" : "doesn't scroll") sideways")
+	}
+
+	/// Opens the page `name` from "On My iPhone" in the Files app.
+	private func openInFiles(_ name: String) throws -> XCUIApplication {
+		let files = XCUIApplication(bundleIdentifier: "com.apple.DocumentsApp")
+		files.launch()
+		let page = files.cells
+			.matching(NSPredicate(format: "label CONTAINS[c] %@", name)).firstMatch
+		if !page.waitForExistence(timeout: 10) {
+			let browse = files.tabBars.buttons["Browse"].firstMatch
+			if browse.exists { browse.tap() }
+			let phone = files.staticTexts["On My iPhone"].firstMatch
+			if phone.waitForExistence(timeout: 10) { phone.tap() }
+		}
+		if !page.waitForExistence(timeout: 20) {
+			throw skip(files, "did not find the page in the Files app")
+		}
+		page.tap()
+		if !waitUntil({ !page.exists || !page.isHittable }) {
+			throw skip(files, "the Files app did not open the page")
+		}
+		return files
+	}
+
+	/// Opens a page in Safari: `path` at the address that the environment names `site`.
+	private func show(_ site: String, _ path: String) throws -> XCUIApplication {
+		let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+		safari.launch()
+		let address = try XCTUnwrap(env[site])
+		XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: address + path)))
+		return safari
+	}
+
+	private func tapPasteTile(_ safari: XCUIApplication) throws {
+		let tile = safari.webViews.links["Paste"].firstMatch
+		XCTAssertTrue(tile.waitForExistence(timeout: 60), "Home shows its Paste tile")
+		tile.tap()
+	}
+
+	/// Finds the Paste that Safari shows over the page. It isn't part of the page, and which kind of
+	/// element it is has changed between versions of iOS.
+	private func bubble(_ safari: XCUIApplication) throws -> XCUIElement {
+		let kinds = [safari.menuItems, safari.buttons, safari.collectionViews.cells]
+		var found: XCUIElement?
+		_ = waitUntil {
+			found = kinds.map { $0["Paste"].firstMatch }.first { $0.exists }
+			return found != nil
+		}
+		if found == nil { keepTree(safari) }
+		return try XCTUnwrap(found, "Safari shows its Paste bubble")
+	}
+
+	private func waitUntil(_ met: () -> Bool) -> Bool {
+		let end = Date().addingTimeInterval(15)
+		while !met() {
+			if Date() > end { return false }
+			Thread.sleep(forTimeInterval: 0.3)
+		}
+		return true
+	}
+
+	/// Gives the error that ends a test as not tried, and keeps what was on the screen.
+	private func skip(_ app: XCUIApplication, _ why: String) -> XCTSkip {
+		keepTree(app)
+		note(why)
+		return XCTSkip(why)
+	}
+
+	private func keepPicture(_ moment: String) {
+		let picture = XCUIScreen.main.screenshot().pngRepresentation
+		try? picture.write(to: out("\(testName) \(moment).png"))
+	}
+
+	private func keepTree(_ app: XCUIApplication) {
+		try? app.debugDescription.write(
+			to: out("\(testName).tree.txt"), atomically: true, encoding: .utf8)
+	}
+
+	private func note(_ text: String) {
+		try? text.write(to: out("\(testName).note.txt"), atomically: true, encoding: .utf8)
+	}
+
+	private func out(_ file: String) -> URL {
+		URL(fileURLWithPath: env["OUT"] ?? NSTemporaryDirectory()).appendingPathComponent(file)
+	}
+
+	/// Cuts "-[PhoneTests testX]" down to "testX".
+	private var testName: String {
+		String(name.dropLast().split(separator: " ").last ?? "test")
+	}
+}

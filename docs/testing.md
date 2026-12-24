@@ -119,6 +119,12 @@ To open a file in the app without the file picker, write it in `.scratch/claude/
 
 `scripts/phone.ts` drives the phone's own Chrome over USB: load times, layout overflow, small tap targets, console errors and screenshots. Start the dev server with `npm run dev:phone`, as the tunnel reaches only 127.0.0.1. Setup and pitfalls are in `.claude/skills/phone-testing/SKILL.md`.
 
+### On an iPhone
+
+Start the **iPhone** workflow by hand on GitHub. It tries exported pages and the web app in Safari on an iPhone simulator, for any pushed commit: `gh workflow run iphone.yml -f ref=<tag or commit>`. The run's page lists what passed, what failed and what it couldn't try, with a picture of the screen for each.
+
+A simulator says nothing about speed or memory. Everything in a run is public, so use made-up data only (`scripts/iphone/data.ts`).
+
 ## Evals of the agent skill
 
 The agent skill in `plugins/arbitrary-ui` has evals in `evals/`: realistic requests on small data files. Each runs with the skill and without it.
