@@ -119,6 +119,29 @@ export async function sideOfShown(
 	return sideOfText(doc);
 }
 
+/**
+ * Says what is wrong with `name` for the side `side`, one of `sides`, whose files are `read`; undefined where it
+ * can have it. JavaScript puts a key of digits first, which would turn the sides round.
+ */
+export function sideNameProblem(
+	name: string,
+	side: Side,
+	sides: readonly Side[],
+	read: readonly ReadFile[]
+): string | undefined {
+	if (/^\d*$/.test(name)) return t('app.sideNameNumber');
+	const data = read.find((f) => f.key === side.key);
+	const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+	const taken =
+		sides.some((s) => s.key !== side.key && same(s.key, name))
+		// Its file's name in a zip, which tells its options from another's.
+		|| (!!data
+			&& dataFilesAmong(read).some(
+				(f) => f !== data && same(f.name, fileNamedAs(data, name))
+			));
+	return taken ? t('folders.nameTaken', { name }) : undefined;
+}
+
 /** Tells whether `doc` came without a file: only then is there a name to give it. */
 export const isUnnamed = (doc: ShownDoc | undefined) =>
 	!!doc && ownName(doc) === undefined && !doc.exampleId;
@@ -179,6 +202,13 @@ export function filesOf(
 	);
 }
 
+/** Gives the data file `data` the name `key`, with the extension it reads by. */
+function fileNamedAs(data: ReadFile, key: string): string {
+	const extension = data.name.slice(extensionStart(data.name));
+	const stem = fileNameOf(key);
+	return stem.endsWith(extension) ? stem : stem + extension;
+}
+
 /**
  * Names the data file `data` among `read` as the side `key`, its aui file with it: the file gets the key's
  * name with its own extension, for the zip and the options beside it.
@@ -188,9 +218,7 @@ export function namedAs(
 	data: ReadFile,
 	key: string
 ): ReadFile[] {
-	const extension = data.name.slice(extensionStart(data.name));
-	const stem = fileNameOf(key);
-	const name = stem.endsWith(extension) ? stem : stem + extension;
+	const name = fileNamedAs(data, key);
 	const aui = sidecarNames(data.name).aui;
 	return read.map((f) => {
 		if (f === data) return { ...f, name, key };

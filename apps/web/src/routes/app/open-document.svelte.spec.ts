@@ -12,6 +12,7 @@ import { deleteEntry, listEntries, putEntry } from '#web/workspace/store.ts';
 import { SIDECARS, Workspace } from '#web/workspace/workspace.svelte.ts';
 import type { Answer } from './ask.svelte.ts';
 import { OpenDocument } from './open-document.svelte.ts';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { madeUpToken } from '@arbitrary-ui/core/infer/token-testing';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { sideOfText } from './sides.ts';
@@ -963,6 +964,120 @@ describe('what a pasted text took the place of', () => {
 		expect(od.before).toBeUndefined();
 		await od.takeBefore();
 		expect(od.shown.text).toBe('{"n": 2}');
+	});
+});
+
+describe('the sides of a comparison with a pasted text', () => {
+	/** Compares two texts pasted, and gives the first side. */
+	async function compared(...texts: [string, string]) {
+		const started = await start();
+		const { od } = started;
+		for (const text of texts) await od.openText(text);
+		await od.takeBefore();
+		return { ...started, side: od.shown.sides![0] };
+	}
+	const keys = (od: OpenDocument) =>
+		Object.keys(parseResponse(od.shown.text).value as object);
+
+	it.each([
+		['two objects', '{"n": 1}', '{"n": 2}'],
+		['two lists', '[{"id": 1}]', '[{"id": 2}]'],
+		['two texts', 'hello world', 'hello there']
+	])('take another name: %s', async (_, a, b) => {
+		const { od, side } = await compared(a, b);
+		await od.renameSide(side, 'works v1.2');
+		expect(keys(od)).toEqual(['works v1.2', 'Pasted 2']);
+		expect(od.shown.sides?.map((s) => s.key)).toEqual([
+			'works v1.2',
+			'Pasted 2'
+		]);
+		expect(od.shown.shownName).toBe('works v1.2 + Pasted 2');
+		// What a zip hands over goes by it too, still read as what it is.
+		expect(od.shown.opened[0].name).toMatch(/^works v1\.2\.(json|txt)$/);
+		await od.renameSide(od.shown.sides![1], 'fails');
+		expect(keys(od)).toEqual(['works v1.2', 'fails']);
+	});
+
+	it('keep under a new name what the reader set on them: a rule, a mask', async () => {
+		const { od, side } = await compared(
+			'{"sub": "ann", "at": 1}',
+			'{"sub": "bo", "at": 2}'
+		);
+		const { written } = od.shown;
+		written.aui =
+			'{"$": {"view": "pivot"}, "$[\\"Pasted 1\\"].sub": {"mask": "redact"}, "at": {"compare": false}}';
+		written.viewEdits.choices.set(['Pasted 1', 'at'], 'mask', 'redact', {
+			exact: true
+		});
+		await od.renameSide(side, 'works');
+		expect(od.shown.auiRead.file).toEqual({
+			$: { view: 'pivot' },
+			'$.works.sub': { mask: 'redact' },
+			at: { compare: false }
+		});
+		expect(
+			od.shown.written.viewEdits.choices.chosen(['works', 'at'], 'mask', {
+				exact: true
+			})
+		).toBe('redact');
+	});
+
+	it('keep a mask the text had before it was compared', async () => {
+		const { od } = await start();
+		await od.openText('{"sub": "ann"}');
+		od.shown.written.aui = '{"$.sub": {"mask": "redact"}}';
+		od.shown.apply();
+		await od.openText('{"sub": "bo"}');
+		await od.takeBefore();
+		await od.renameSide(od.shown.sides![0], 'works');
+		// On every side: a mask one file sets covers the others too.
+		expect(od.shown.auiAround.parts).toEqual({
+			'$[].sub': { mask: 'redact' }
+		});
+	});
+
+	it('refuse a name of the other, one of digits alone, and none', async () => {
+		const { od, side } = await compared('{"n": 1}', '{"n": 2}');
+		const taken = t('folders.nameTaken', { name: 'pasted 2' });
+		expect(od.sideNameProblem(side, 'pasted 2')).toBe(taken);
+		for (const name of ['2', ''])
+			expect(od.sideNameProblem(side, name)).toBe(t('app.sideNameNumber'));
+		for (const name of ['Pasted 1', 'works', '2 works', 'a/b'])
+			expect(od.sideNameProblem(side, name), name).toBeUndefined();
+	});
+
+	it('open alone, as they were left', async () => {
+		const { od } = await start();
+		await od.openText('{"n": 1}');
+		const first = od.shown;
+		await od.openText('{"n": 2}');
+		await od.takeBefore();
+		const back = od.keepComparison()!;
+		await od.openSide(od.shown.sides![0]);
+		expect(od.shown).toBe(first);
+		await od.reopenComparison(back);
+		expect(keys(od)).toEqual(['Pasted 1', 'Pasted 2']);
+	});
+
+	it('open a file from where it is, and one dropped as it was read', async () => {
+		const { od, ws } = await start();
+		await od.openText('{"name": "pasted"}');
+		od.startCompare();
+		await od.openFile({ id: 'f', path: 'a.json' });
+		expect(keys(od)).toEqual(['Pasted', 'a.json']);
+		await od.openSide(od.shown.sides![1]);
+		expect(ws.current).toEqual({ id: 'f', path: 'a.json' });
+
+		await od.openText('{"name": "pasted"}');
+		od.startCompare();
+		await od.openFiles([
+			new File(['{"name": "x"}'], 'x.json'),
+			new File(['{"name": {"label": "X"}}'], 'x.aui.json')
+		]);
+		await od.openSide(od.shown.sides![1]);
+		expect(od.shown.shownName).toBe('x.json');
+		expect(od.shown.comparison).toBeUndefined();
+		expect(od.shown.auiRead.file).toEqual({ name: { label: 'X' } });
 	});
 });
 

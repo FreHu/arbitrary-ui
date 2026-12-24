@@ -29,6 +29,8 @@ export interface MessageArgs {
 	'app.colorSchemeDark': never;
 	'app.colorSchemeLight': never;
 	'app.colorSchemeSystem': never;
+	'app.comparingSides': { sides: string | number };
+	'app.comparisonNotSaved': never;
 	'app.conflict': never;
 	'app.conflictBeside': { name: string | number };
 	'app.copyReport': never;
@@ -137,6 +139,7 @@ export interface MessageArgs {
 	'app.misnamed': { names: string | number };
 	'app.moreErrors': { count: number };
 	'app.noDocument': never;
+	'app.openAlone': never;
 	'app.openFiles': never;
 	'app.openedGone': { kind: 'file' | 'folder'; name: string | number };
 	'app.openedNotAllowed': { kind: 'file' | 'folder'; name: string | number };
@@ -215,6 +218,7 @@ export interface MessageArgs {
 	'app.schemaReplaceTab': never;
 	'app.schemaReplaceTitle': never;
 	'app.schemaWritten': { name: string | number };
+	'app.sideNameNumber': never;
 	'app.skippedFile': { error: string | number; name: string | number };
 	'app.starterBold': never;
 	'app.starterBoldColumn': never;
