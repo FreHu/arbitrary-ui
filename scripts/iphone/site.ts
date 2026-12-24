@@ -58,7 +58,14 @@ say('token', 'The token', all.includes('ann-example') || all.includes(btoa(JSON.
 /** Serves `dir` at `port` on this machine only, `/name` answering with name.html. Gives its address. */
 export async function serve(dir: string, port: number) {
 	const server = createServer((req, res) => {
-		const path = decodeURIComponent(new URL(req.url!, 'http://x').pathname);
+		let path: string;
+		try {
+			path = decodeURIComponent(new URL(req.url!, 'http://x').pathname);
+		} catch {
+			// A `%` that starts no escape (`/%`).
+			res.statusCode = 400;
+			return void res.end();
+		}
 		void answer(dir, path).then(
 			({ type, body }) => {
 				res.setHeader('Content-Type', type);

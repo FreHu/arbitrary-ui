@@ -88,6 +88,7 @@ function keyboardUp(px: number) {
 describe('a popup on a phone, as the keyboard comes up', () => {
 	it('stays open on a resize that leaves the window as it was, above the keyboard', async () => {
 		await sized(390, 800);
+		await touchScreen();
 		const { menu, onclose } = await openForm();
 		expect(menu.getBoundingClientRect().bottom).toBe(800);
 
@@ -99,6 +100,7 @@ describe('a popup on a phone, as the keyboard comes up', () => {
 
 	it('scrolls within what shows where it is taller', async () => {
 		await sized(800, 390);
+		await touchScreen();
 		const { menu } = await openForm();
 		menu.style.height = '200px';
 

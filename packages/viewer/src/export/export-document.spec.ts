@@ -2,6 +2,7 @@ import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { describe, expect, it } from 'vitest';
 import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { madeUpToken } from '@arbitrary-ui/core/infer/token-testing';
 import type { DocShown } from '../preview-page/doc-shown';
 import { useSaver } from '../render/download';
 import { exportDocument, type FileExport } from './export-document';
@@ -58,6 +59,22 @@ describe('an exported file’s title', () => {
 			name: { mask: 'redact' }
 		});
 		expect(names.filter((n) => n.startsWith('Mail of ann@'))).toHaveLength(2);
+	});
+});
+
+describe('an exported token', () => {
+	it('carries the names its schema gives, as the app shows them', () => {
+		const d = shownToExport(
+			{
+				name: 't.jwt',
+				text: madeUpToken(),
+				css: '',
+				auiOptions: {},
+				files: { auiText: '' }
+			},
+			NO_CODE
+		);
+		expect(Object.keys(d.settings.schemaOptions ?? {})).not.toEqual([]);
 	});
 });
 

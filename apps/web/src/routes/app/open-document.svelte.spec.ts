@@ -1126,7 +1126,10 @@ describe('what a pasted text took the place of', () => {
 		const { od } = await start();
 		for (const n of [1, 2, 3]) await od.openText(`{"n": ${n}}`);
 		await od.takeBefore();
-		expect(od.shown.text).not.toContain('"n": 1');
+		expect(parseResponse(od.shown.text).value).toEqual({
+			'Pasted 1': { n: 2 },
+			'Pasted 2': { n: 3 }
+		});
 	});
 
 	it.each<[string, (od: OpenDocument) => Promise<unknown>, string]>([

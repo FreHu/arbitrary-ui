@@ -1,6 +1,9 @@
 // Exports a document as the preview page's toolbar does, for the specs of a host's own half: what it read of
 // a file goes in, and what would be saved comes out.
-import { ownSchema } from '@arbitrary-ui/core/infer/schema/schema';
+import {
+	ownSchema,
+	schemaOptionsOf
+} from '@arbitrary-ui/core/infer/schema/schema';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import { viewerDoc } from '../document/doc-testing';
 import { DocumentReader } from '../document/read';
@@ -39,10 +42,19 @@ export function shownToExport(
 		name,
 		fromBytes: value === undefined ? undefined : { text, value }
 	});
+	const schema = ownSchema(whole.schema, read.schema);
 	const d = documentToExport({
 		doc: whole,
 		read,
-		settings: { ...whole, schema: ownSchema(whole.schema, read.schema) },
+		// A format's own schema (a token's) names its fields, as Viewer.svelte has it.
+		settings: {
+			...whole,
+			schema,
+			schemaOptions:
+				schema === whole.schema
+					? whole.schemaOptions
+					: { ...whole.schemaOptions, ...schemaOptionsOf(schema) }
+		},
 		edits,
 		maskNotes: []
 	});
