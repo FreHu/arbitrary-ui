@@ -279,10 +279,9 @@ export class OpenDocument {
 
 	/** Keeps the shown text for the next visit with the name it reads as, or drops what was kept. */
 	#keepText() {
-		const { text, aboutOpened, fromRemembered, editedFrom, openedData } =
-			this.shown;
-		const name = editedFrom ?? openedData?.name;
-		keepText(toKeep({ text, aboutOpened, fromRemembered, name }));
+		const { text, aboutOpened, fromRemembered, comparison } = this.shown;
+		const name = this.shown.editedFrom ?? this.shown.openedData?.name;
+		keepText(toKeep({ text, aboutOpened, fromRemembered, comparison, name }));
 	}
 
 	/** Puts the example's own options back, the reader's choices in the view gone. */

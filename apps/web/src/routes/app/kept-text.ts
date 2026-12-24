@@ -1,10 +1,10 @@
 // Keeps the reader's own text for the next visit: typed, pasted, handed over by the extension, an
 // example edited away, or files opened once with no handle to read them again. A file the browser
 // remembers comes back from its handle, or waits for permission; its text is never copied here, so
-// forgetting the file leaves nothing of it behind. Nor is a token (a JWT): whoever holds one can use it.
+// forgetting the file leaves nothing of it behind. Nor is a token (a JWT), alone or compared: whoever holds one can use it.
 import { readToken } from '@arbitrary-ui/core/infer/formats/token';
 import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
-import { stringify } from '@arbitrary-ui/core/infer/json';
+import { parseJsonString, stringify } from '@arbitrary-ui/core/infer/json';
 import { ViewEdits } from '@arbitrary-ui/viewer/document/view-edits.svelte.ts';
 import type { ShownDoc, ShownInit, Written } from './shown-doc.svelte.ts';
 import {
@@ -50,10 +50,22 @@ const isKept = (v: unknown): v is KeptText =>
 export function loadKeptText(): KeptText | null {
 	for (const key of OLD_KEYS) if (load(key) !== null) remove(key);
 	const kept = loadJson(KEPT_TEXT, isKept, null);
-	if (!kept || !readToken(kept.text)) return kept;
+	if (!kept || !(readToken(kept.text) || comparesTokens(kept.text)))
+		return kept;
 	// Kept by a version that kept tokens too.
 	remove(KEPT_TEXT);
 	return null;
+}
+
+/** Tells whether `text` is what an older version kept of files compared, one of them a token. */
+function comparesTokens(text: string): boolean {
+	const { auiAround } = loadJson(KEPT_WRITTEN, isWritten, NOTHING_WRITTEN);
+	if (!auiAround.compared) return false;
+	const sides = parseJsonString(text);
+	return (
+		isPlainObject(sides)
+		&& Object.values(sides).some((v) => typeof v === 'string' && !!readToken(v))
+	);
 }
 
 /** Describes the document shown, as far as keeping its text goes. */
@@ -65,13 +77,23 @@ export interface Keepable {
 	fromRemembered: boolean;
 	/** Names the file the text reads as, where it has one of its own. */
 	name: string | undefined;
+	/** Holds the files compared, where it is a comparison: a token among them goes unkept, as one alone does. */
+	comparison?: ShownDoc['comparison'];
 }
+
+/** Tells whether one of the files compared is a token alone. */
+const hasToken = (comparison: Keepable['comparison']) =>
+	!!comparison?.files.some((f) => {
+		// A file read from its bytes is no text.
+		if ('decoded' in f) return !f.value && !!readToken(f.decoded.text);
+		return !f.fromBytes && !!readToken(f.text);
+	});
 
 /** Decides what of the document shown is kept for the next visit; undefined keeps nothing. */
 export function toKeep(doc: Keepable): KeptText | undefined {
 	if (doc.fromRemembered || doc.text === doc.aboutOpened) return undefined;
 	if (doc.text.length > MAX_KEPT_CHARS) return undefined;
-	if (readToken(doc.text)) return undefined;
+	if (readToken(doc.text) || hasToken(doc.comparison)) return undefined;
 	return doc.name ? { text: doc.text, name: doc.name } : { text: doc.text };
 }
 
@@ -92,9 +114,9 @@ export const keepText = (kept: KeptText | undefined) =>
  * images from the web stay out: a yes given once would load them on a later visit, unasked.
  */
 export const writtenToKeep = (
-	doc: Pick<ShownDoc, 'fromRemembered' | 'written' | 'auiAround'>
+	doc: Pick<ShownDoc, 'fromRemembered' | 'written' | 'auiAround' | 'comparison'>
 ): string | undefined =>
-	doc.fromRemembered
+	doc.fromRemembered || hasToken(doc.comparison)
 		? undefined
 		: stringify({
 				written: { ...doc.written, imageAnswers: undefined },
@@ -114,6 +136,9 @@ const isWritten = (v: unknown): v is KeptWritten =>
 	&& isPlainObject(v.written)
 	&& isPlainObject(v.auiAround)
 	&& arrayOf(isPlainObject)(v.written.viewEdits ?? []);
+
+/** Holds what KEPT_WRITTEN reads as where nothing is kept there. */
+const NOTHING_WRITTEN: KeptWritten = { written: {}, auiAround: {} };
 
 /** Reads what writtenToKeep wrote back into what a document starts with. */
 export function loadKeptWritten(): ShownInit {

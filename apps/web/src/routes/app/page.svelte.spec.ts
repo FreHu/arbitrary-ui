@@ -18,7 +18,7 @@ import { asked, nameAsked, pasteAsked } from './ask.svelte';
 import { OpenDocument } from './open-document.svelte';
 import { openFiles } from './open-files-testing';
 import { madeUpToken } from '@arbitrary-ui/core/infer/token-testing';
-import { KEPT_TEXT } from './kept-text';
+import { KEPT_TEXT, KEPT_WRITTEN } from './kept-text';
 import { watchCopies } from '@arbitrary-ui/viewer/render/clipboard-testing';
 import {
 	fromMore,
@@ -2290,6 +2290,38 @@ describe('a folder', { timeout: 60_000 }, () => {
 		expect(JSON.stringify({ ...localStorage })).not.toContain(
 			token.split('.')[1]
 		);
+	});
+
+	it('keeps nothing of tokens compared', async () => {
+		const [works, fails] = ['works', 'fails'].map((sub) =>
+			madeUpToken({ sub })
+		);
+		await openApp({ layout: 'side', panes: 'files,preview' });
+		openFiles({ 'works.jwt': works, 'fails.jwt': fails });
+		await expect.element(page.getByText('works').first()).toBeVisible();
+		// Longer than the pause after which what the reader wrote is kept.
+		await new Promise((r) => setTimeout(r, 400));
+		const kept = JSON.stringify({ ...localStorage });
+		for (const token of [works, fails])
+			expect(kept).not.toContain(token.split('.')[1]);
+		expect(localStorage.getItem(KEPT_WRITTEN)).toBeNull();
+	});
+
+	it('drops tokens compared that an older version kept', async () => {
+		await openApp(
+			{ layout: 'side', panes: 'files,preview' },
+			{
+				[KEPT_TEXT]: JSON.stringify({
+					text: JSON.stringify({ fails: madeUpToken(), works: madeUpToken() })
+				}),
+				[KEPT_WRITTEN]: JSON.stringify({
+					written: { aui: '{"$":{"view":"diff"}}' },
+					auiAround: { compared: [{ key: 'fails' }, { key: 'works' }] }
+				})
+			}
+		);
+		await expect.element(page.getByText(t('app.homeTipDrop'))).toBeVisible();
+		expect(localStorage.getItem(KEPT_TEXT)).not.toContain('eyJ');
 	});
 
 	it('drops a token an older version kept', async () => {
