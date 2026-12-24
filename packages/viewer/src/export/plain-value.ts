@@ -25,6 +25,7 @@ import {
 	rootOptionsOf,
 	type RenderSettings
 } from '../render/context';
+import { plainMarkdown } from './plain-markdown';
 import { count, plainTable } from './plain-table';
 import {
 	aside,
@@ -198,7 +199,15 @@ export function plainValue(
 	const value = options?.format === 'text' ? given.value : unwrap(given.value);
 	if (depth > MAX_DEPTH)
 		return w.take(escapeHtml(summarize(value, undefined, s.format.locale)));
-	if (value instanceof MarkdownDoc) return aside(t('plain.rest'));
+	if (value instanceof MarkdownDoc)
+		return plainMarkdown({
+			w,
+			s,
+			embeds: w.embeds,
+			value: (own, p) => plainValue(w, own, { ...p, depth: depth + 1 }),
+			doc: value,
+			path
+		});
 	const p: PlainValue = { ...given, value, options };
 	const views = viewsOf(value, {
 		key,

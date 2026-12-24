@@ -1117,8 +1117,10 @@ export interface MessageArgs {
 	'placeholders.type': { expected: string | number; source: string | number; written: string | number };
 	'placeholders.unknown': { name: string | number; source: string | number };
 	'plain.drawn': never;
+	'plain.drawnFence': { kind: string | number };
 	'plain.goesOn': never;
 	'plain.inside': never;
+	'plain.picture': { name: string | number };
 	'plain.pictures': never;
 	'plain.rest': never;
 	'plain.timeZone': { zone: string | number };

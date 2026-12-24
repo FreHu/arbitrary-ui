@@ -13,6 +13,7 @@ import { tokenWorth } from '@arbitrary-ui/core/input/token-note';
 import type { FileWarning } from '@arbitrary-ui/core/input/file-warnings';
 import { settingsApart } from '../render/table/table-state.svelte';
 import type { ExportedDoc } from './page';
+import type { PlainEmbeds } from './plain-markdown';
 import { plainValue } from './plain-value';
 import { aside, PlainWriter } from './plain-writer';
 
@@ -27,6 +28,7 @@ const STYLE = `.plain{max-width:60rem;margin:auto;padding:1rem;font:1rem/1.5 sys
 .plain .l{white-space:normal;min-width:16rem;max-width:20rem;overflow-wrap:anywhere}.plain .n{text-align:end;font-variant-numeric:tabular-nums}
 .plain tfoot td{font-weight:600}.plain .m{font-size:.875rem;opacity:.8}.plain .w{padding:.5rem .75rem;border-inline-start:3px solid #c80;background:#c802}
 .plain dt{font-size:.875rem;opacity:.8}.plain dd{margin:0 0 .75rem}.plain dd dl,.plain li dl{margin:.25rem 0;padding-inline-start:.75rem;border-inline-start:1px solid #8884}
+.plain figure{margin:1rem 0}.plain figcaption{font-size:.875rem;opacity:.8}.plain blockquote,.plain .au-callout{margin:1rem 0;padding-inline-start:1rem;border-inline-start:3px solid #8886}.plain .au-callout-title{font-weight:600}
 .plain pre{overflow-x:auto;white-space:pre-wrap}.plain .v{white-space:pre-wrap}
 @media print{.plain .t{overflow:visible}.plain th,.plain td{white-space:normal;overflow-wrap:anywhere}.plain .l{min-width:0}}`;
 
@@ -63,9 +65,9 @@ function tokenHtml(token: Token, format: FormatOptions): string {
 	)}</p>`;
 }
 
-/** Writes the plain copy of `doc`, in the UI's current language. */
-export function plainPage(doc: PlainDoc): string {
-	const w = new PlainWriter();
+/** Writes the plain copy of `doc`, in the UI's current language. `embeds`: the files it embeds, as the page carries them. */
+export function plainPage(doc: PlainDoc, embeds?: PlainEmbeds): string {
+	const w = new PlainWriter(embeds);
 	const format: FormatOptions = {
 		...doc.format,
 		// Nothing here knows the reader's: the page's language writes the values, and dates in full.

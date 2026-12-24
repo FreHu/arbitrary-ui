@@ -1358,6 +1358,8 @@
 	"plain.inside": "Lists and objects inside the items show as a summary.",
 	"plain.pictures": "Pictures show by name only.",
 	"plain.drawn": "The full page draws this. Its data:",
+	"plain.drawnFence": "{kind} · drawn in the full page",
+	"plain.picture": "Picture: {name}",
 	"plain.rest": "The rest of the document shows only in the full page.",
 	"plain.timeZone": "Times are in the time zone {zone}.",
 	"plain.tokenExpiry": "Its expiry: {date}.",
