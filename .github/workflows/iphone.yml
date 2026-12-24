@@ -17,7 +17,7 @@ on:
         type: string
         required: false
       runner:
-        description: The Mac, which decides the iOS (macos-26 = iOS 26, xcode-27 = iOS 27)
+        description: The Mac, which decides the iOS (macos-26 = iOS 26, xcode-27 = iOS 27, where only the finger tests run)
         type: choice
         options: [macos-26, xcode-27]
         default: macos-26
@@ -73,7 +73,7 @@ jobs:
     name: iPhone
     needs: build
     runs-on: ${{ inputs.runner }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

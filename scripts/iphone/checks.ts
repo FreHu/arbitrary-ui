@@ -17,8 +17,14 @@ export interface Phone {
 	appearance(mode: 'light' | 'dark'): Promise<void>;
 }
 
-/** Names the pages the build exports (pages.ts). */
-export const PAGES = ['prices', 'orders', 'report', 'pictures'] as const;
+/** Names the pages the build exports (pages.ts), with the type of the file each is made of. */
+export const PAGES = {
+	prices: 'csv',
+	orders: 'csv',
+	report: 'md',
+	pictures: 'md',
+	compared: 'json'
+} as const;
 
 declare const pageErrors: string[];
 
@@ -97,7 +103,7 @@ export async function checkPages(phone: Phone, pages: string, app: string) {
 			(wanted) => document.body.innerText.includes(wanted),
 			wanted
 		);
-	const open = (page: (typeof PAGES)[number]) =>
+	const open = (page: keyof typeof PAGES) =>
 		safari.goto(`${pages}/${page}.html`);
 
 	const byPrice = PRICES.toSorted((a, b) => a.price - b.price);
@@ -230,6 +236,15 @@ export async function checkPages(phone: Phone, pages: string, app: string) {
 		// Four regions, each split into two channels.
 		if (bars < 8) throw new Error(`${bars} bars, not 8`);
 	});
+	await check('Exported page: a comparison opens', async () => {
+		await open('compared');
+		await column('name', [
+			'Desk lamp',
+			'Office chair',
+			'Headphone hook',
+			'Bookshelf'
+		]);
+	});
 	await check('Exported page: pictures show', async () => {
 		await open('pictures');
 		await until('two pictures', () => {
@@ -238,15 +253,13 @@ export async function checkPages(phone: Phone, pages: string, app: string) {
 		});
 	});
 
-	/** Opens the app's home page, and gives the names of its tiles. */
+	/** Opens the app's home page, and waits for its tiles. */
 	const home = async () => {
 		await safari.goto(`${app}/app`);
-		return until('the tiles', () => {
-			const tiles = [...document.querySelectorAll('a[href]')].map((a) =>
-				a.getAttribute('href')
-			);
-			return tiles.includes('open-files') && tiles;
-		});
+		await until(
+			'the tiles',
+			() => document.querySelector('a[href="open-files"]') !== null
+		);
 	};
 	/** Hands the page a file as its file picker does, through the same field. */
 	const give = (name: string, content: string) =>
@@ -261,9 +274,8 @@ export async function checkPages(phone: Phone, pages: string, app: string) {
 			name,
 			content
 		);
-	let canPaste = false;
 	await check('App: Home opens', async () => {
-		canPaste = (await home()).includes('paste');
+		await home();
 	});
 	await check('App: opens a CSV file', async () => {
 		await home();
@@ -285,5 +297,5 @@ export async function checkPages(phone: Phone, pages: string, app: string) {
 			() => document.querySelector('figure.au-bars .chart-svg rect') !== null
 		);
 	});
-	return { results, canPaste };
+	return results;
 }

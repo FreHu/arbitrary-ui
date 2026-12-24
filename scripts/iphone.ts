@@ -5,11 +5,17 @@
  *
  *   node scripts/iphone.ts <site folder> <out folder>     the site is what scripts/iphone/pages.ts wrote
  */
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import {
+	appendFileSync,
+	mkdirSync,
+	readFileSync,
+	writeFileSync
+} from 'node:fs';
 import { join, resolve } from 'node:path';
 import { checkPages } from './iphone/checks.ts';
 import {
 	boot,
+	driverMissesIos,
 	pickIphone,
 	simctl,
 	withPhoneSafari,
@@ -28,6 +34,9 @@ mkdirSync(out, { recursive: true });
 const phone = pickIphone(
 	JSON.parse(await simctl(['list', 'devices', 'available', '-j'])) as DeviceList
 );
+const { canPaste } = JSON.parse(
+	readFileSync(join(site, 'site.json'), 'utf8')
+) as { canPaste: boolean };
 const title = `Safari on ${phone.name}, iOS ${phone.ios} (simulator)`;
 console.log(title);
 
@@ -64,13 +73,22 @@ try {
 				pages.url,
 				app.url
 			)
-		)
+		).catch((e: unknown): Result[] => {
+			if (!driverMissesIos(phone.ios, e)) throw e;
+			return [
+				{
+					name: 'The checks of exported pages and the app through WebDriver',
+					outcome: 'not tried',
+					note: `safaridriver finds no simulator with iOS ${phone.ios}; the finger tests are what tells here`
+				}
+			];
+		})
 	);
-	if (checked) results.push(...checked.results);
+	if (checked) results.push(...checked);
 	await step('The Files app takes files', () =>
 		putInFiles(
 			phone.udid,
-			['prices', 'plain', 'noscript'].map((name) =>
+			['prices', 'report', 'compared', 'plain', 'noscript'].map((name) =>
 				join(site, 'pages', `${name}.html`)
 			)
 		)
@@ -87,7 +105,7 @@ try {
 			pages: pages.url,
 			app: app.url,
 			out,
-			canPaste: checked?.canPaste ?? true
+			canPaste
 		})
 	);
 	if (tested) results.push(...tested);

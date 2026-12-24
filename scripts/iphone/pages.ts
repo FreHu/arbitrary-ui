@@ -5,7 +5,7 @@
  *   node scripts/iphone/pages.ts <app checkout> <out folder>
  */
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PAGES } from './checks.ts';
 import { CLIPBOARD_PAGE, NOSCRIPT_PAGE, plainPage, writeData } from './data.ts';
@@ -18,8 +18,7 @@ const data = join(out, 'data');
 const pages = join(out, 'pages');
 writeData(data, app);
 mkdirSync(pages, { recursive: true });
-for (const name of PAGES) {
-	const ext = name === 'prices' || name === 'orders' ? 'csv' : 'md';
+for (const [name, ext] of Object.entries(PAGES)) {
 	const language = ['--lang', 'en', '--locale', 'en-GB'];
 	execFileSync(
 		process.execPath,
@@ -32,4 +31,9 @@ for (const name of PAGES) {
 writeFileSync(join(pages, 'plain.html'), plainPage(join(data, 'light.png')));
 writeFileSync(join(pages, 'clipboard.html'), CLIPBOARD_PAGE);
 writeFileSync(join(pages, 'noscript.html'), NOSCRIPT_PAGE);
+// Whether Home has a Paste tile, by its source: a version that has it and doesn't show it fails.
+const canPaste = existsSync(
+	join(app, 'apps/web/src/routes/app/PasteDialog.svelte')
+);
+writeFileSync(join(out, 'site.json'), JSON.stringify({ canPaste }));
 cpSync(join(app, 'apps/web/build'), join(out, 'app'), { recursive: true });

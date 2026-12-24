@@ -66,6 +66,13 @@ async function settled(udid: string) {
 	}
 }
 
+/**
+ * Tells whether the session failed because safaridriver sees no simulator with iOS 27, which no wait
+ * mends: https://github.com/joyvuu-dave/comeals-monorepo/issues/330. With an older iOS it is a fault.
+ */
+export const driverMissesIos = (ios: string, e: unknown) =>
+	parseInt(ios) >= 27 && String(e).includes('Could not find any session hosts');
+
 /** Sets how often a session is tried: on a simulator just booted, safaridriver may not find Safari. */
 const TRIES = 4;
 const DRIVER = 'http://127.0.0.1:4444';

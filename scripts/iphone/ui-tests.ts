@@ -2,6 +2,7 @@
 import { spawn } from 'node:child_process';
 import { copyFileSync, existsSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { simctl } from './simulator.ts';
 import type { Result } from './summary.ts';
 
@@ -20,7 +21,13 @@ export const UI_TESTS: Record<string, { name: string; paste?: true }> = {
 		name: 'Paste: the bubble dismissed, the field takes the text',
 		paste: true
 	},
-	testFilesAppPreview: { name: 'Files app: previews an exported page' },
+	testFilesAppTable: { name: 'Files app: an exported table shows its data' },
+	testFilesAppReport: {
+		name: 'Files app: an exported report shows its text and the figures of its chart'
+	},
+	testFilesAppComparison: {
+		name: 'Files app: an exported comparison shows what differs'
+	},
 	testFilesAppPlainPage: { name: 'Files app: previews a page of plain HTML' },
 	testFilesAppNoscriptPage: {
 		name: 'Files app: previews a table kept in <noscript>'
@@ -28,7 +35,7 @@ export const UI_TESTS: Record<string, { name: string; paste?: true }> = {
 };
 
 /** Sets how long the build and the tests may take together. */
-const TIME_LIMIT = 15 * 60_000;
+const TIME_LIMIT = 30 * 60_000;
 
 interface Run {
 	udid: string;
@@ -149,7 +156,14 @@ export async function putInFiles(udid: string, files: string[]) {
 		?.slice(LOCAL.length)
 		.trim();
 	if (!folder) throw new Error(`The Files app has no ${LOCAL}:\n${groups}`);
-	for (const file of files)
-		copyFileSync(file, join(folder, 'File Provider Storage', basename(file)));
+	const storage = join(folder, 'File Provider Storage');
+	// The app makes it some time after its first start.
+	for (
+		const end = Date.now() + 120_000;
+		!existsSync(storage);
+		await sleep(1000)
+	)
+		if (Date.now() > end) throw new Error(`The Files app made no ${storage}`);
+	for (const file of files) copyFileSync(file, join(storage, basename(file)));
 	await simctl(['terminate', udid, app]);
 }

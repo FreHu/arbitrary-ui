@@ -78,6 +78,20 @@ const REPORT_OPTIONS = {
 	}
 };
 
+const COMPARED = {
+	September: [
+		{ sku: 'LMP-1', name: 'Desk lamp', price: 49.9 },
+		{ sku: 'CHR-2', name: 'Office chair', price: 249 },
+		{ sku: 'SHF-3', name: 'Bookshelf', price: 159 }
+	],
+	October: [
+		{ sku: 'LMP-1', name: 'Desk lamp', price: 44.9 },
+		{ sku: 'CHR-2', name: 'Office chair', price: 269 },
+		{ sku: 'HOK-4', name: 'Headphone hook', price: 14.9 }
+	]
+};
+const COMPARED_OPTIONS = { $: { view: 'diff', compare: { by: 'sku' } } };
+
 const PICTURES = `# Two pictures
 
 ![The light page](light.png)
@@ -93,6 +107,8 @@ export function writeData(dir: string, app: string) {
 		'orders.csv': csv(orders()),
 		'report.md': REPORT,
 		'report.aui.json': JSON.stringify(REPORT_OPTIONS, null, '\t'),
+		'compared.json': JSON.stringify(COMPARED, null, '\t'),
+		'compared.aui.json': JSON.stringify(COMPARED_OPTIONS, null, '\t'),
 		'pictures.md': PICTURES
 	};
 	for (const [name, text] of Object.entries(files))

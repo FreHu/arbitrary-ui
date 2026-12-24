@@ -99,13 +99,38 @@ final class PhoneTests: XCTestCase {
 				.waitForExistence(timeout: 20), "a tap on the bubble gives the page the text")
 	}
 
-	/// Pictures how the Files app shows an exported page. Notes what it shows instead of failing: the
-	/// preview is the iPhone's own.
-	func testFilesAppPreview() throws {
-		let files = try openInFiles("prices")
-		let table = files.staticTexts["Headphones"].firstMatch.waitForExistence(timeout: 10)
+	// The Files app previews a page without running its scripts, and an exported page has to say what it
+	// holds there too. The words are of the data in ../../data.ts.
+
+	func testFilesAppTable() throws {
+		try showsOnce(
+			"prices",
+			[
+				"Desk lamp", "Keyboard", "Water bottle", "Headphones", "Coffee beans", "Running shoes",
+				"Notebook", "Umbrella", "53.30", "141.50"
+			])
+	}
+
+	func testFilesAppReport() throws {
+		try showsOnce(
+			"report", ["Sales by region", "12,472.34", "5,754.07", "4,891.11", "3,270.13"])
+	}
+
+	func testFilesAppComparison() throws {
+		try showsOnce("compared", ["Desk lamp", "Office chair", "Headphone hook", "Bookshelf"])
+	}
+
+	/// Fails unless the page `name`, opened in the Files app, shows each of the `words`, and shows it once.
+	private func showsOnce(_ name: String, _ words: [String]) throws {
+		let files = try openInFiles(name)
+		let texts = files.webViews.firstMatch.staticTexts
+		_ = texts[words[0]].firstMatch.waitForExistence(timeout: 20)
 		keepTree(files)
-		note(table ? "the preview shows the table" : "the preview shows no table: see the picture")
+		let wrong = words.compactMap { word -> String? in
+			let count = texts.matching(NSPredicate(format: "label == %@", word)).count
+			return count == 1 ? nil : "\(word) \(count) times"
+		}
+		XCTAssertEqual(wrong, [], "each word shows once")
 	}
 
 	/// Tries what a page of plain HTML can do in the Files app: open a <details>, scroll a table
