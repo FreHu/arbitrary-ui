@@ -205,6 +205,13 @@ app:
   pasted: 'Pasted'
   # The same where several texts were pasted. {n} is 1, 2, … in the order they were.
   pastedNumber: 'Pasted {n}'
+  # Strip above a text just pasted, where another was pasted before it. Followed by the button Compare
+  # (folders.compare), which shows the two side by side, and by Dismiss.
+  pastedBefore: 'You pasted another text before this one.'
+  # The same strip, where the text took the place of a comparison. Followed by the button backToComparison.
+  pastedOverComparison: 'You pasted this over a comparison.'
+  # Button on that strip: shows the comparison again.
+  backToComparison: 'Back to it'
   # Heading of a dialog as something else is about to open (a file, pasted text) while the open file has
   # changes that aren't saved. {file} is its name, e.g. orders.json. Its buttons: Cancel, saveFirstNot, Save.
   saveFirstTitle: 'Save {file} first?'
@@ -2324,7 +2331,8 @@ folders:
   deleteConfirmWith: "Delete “{name}” with {others}? They're deleted from disk, not moved to the recycle bin."
   # Context menu item on a file: makes a copy beside it, named e.g. orders copy.json.
   duplicate: 'Duplicate'
-  # Button over a folder's table when two or more files are selected: opens them compared together.
+  # Button over a folder's table when two or more files are selected: opens them compared together. Also above
+  # a text just pasted: compares it with the one pasted before.
   compare: 'Compare'
   # Under the field a name is typed into: the typed name is empty or has a character file names
   # can't have.

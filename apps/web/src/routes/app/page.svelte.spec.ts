@@ -2055,6 +2055,43 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await expect.element(skipped()).not.toBeInTheDocument();
 	});
 
+	it('a second paste offers to compare it with the first', async () => {
+		await openApp({ layout: 'side', panes: 'files,preview' }, NOTHING_KEPT);
+		const [works, fails] = ['orders', 'stock'].map((aud) =>
+			madeUpToken({ aud })
+		);
+		pasteText(works);
+		await expect.element(page.getByText('orders')).toBeVisible();
+		const offer = page.getByText(t('app.pastedBefore'));
+		expect(offer.query()).toBeNull();
+		pasteText(fails);
+		await expect.element(offer).toBeVisible();
+		await page
+			.getByRole('button', { name: t('folders.compare'), exact: true })
+			.click();
+		await expect
+			.poll(() =>
+				[...document.querySelectorAll('.au-table thead th')].map((th) =>
+					th.textContent.trim()
+				)
+			)
+			.toEqual(['Key', 'Pasted 1', 'Pasted 2']);
+		await expect
+			.element(page.getByText(t('document.tokensUnchecked')))
+			.toBeVisible();
+		expect(offer.query()).toBeNull();
+	});
+
+	it('a text pasted on the last visit is offered too', async () => {
+		await openApp(
+			{ layout: 'side', panes: 'files,preview' },
+			{ [KEPT_TEXT]: '{"text":"{\\"city\\":\\"Brno\\"}"}' }
+		);
+		await expect.element(page.getByText('Brno')).toBeVisible();
+		pasteText('{"city":"Ostrava"}');
+		await expect.element(page.getByText(t('app.pastedBefore'))).toBeVisible();
+	});
+
 	it('the home page tips how to open data and has no search; data pasted on the page opens', async () => {
 		await openFolderApp();
 		await expect.element(page.getByText(t('app.homeTipDrop'))).toBeVisible();

@@ -65,6 +65,7 @@ import {
 	dataOf,
 	filesOf,
 	isUnnamed,
+	kindOf,
 	sideNames,
 	sideOfShown,
 	sideOfText,
@@ -179,6 +180,12 @@ export class OpenDocument {
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	#imageAnswers = new Map<string, WebImageAnswers>();
 
+	/** Holds what the pasted text `over` took the place of (before). */
+	#before = $state.raw<{
+		doc: ShownDoc;
+		over: ShownDoc;
+		was: 'text' | 'comparison';
+	}>();
 	/** Holds the document that waits for the other side of a comparison; another shown in its place ends the wait. */
 	#waitsFor = $state.raw<ShownDoc>();
 
@@ -232,6 +239,7 @@ export class OpenDocument {
 	 * one, else no file is. `shows`: brings it into view, as opening one does.
 	 */
 	#replace(next: ShownDoc, how: { fromDisk?: Loaded; shows?: boolean } = {}) {
+		this.#before = undefined;
 		// Whatever opens now wins over an example still loading.
 		this.#examplePicked = '';
 		if (!how.fromDisk) {
@@ -594,8 +602,53 @@ export class OpenDocument {
 			...(name && { editedFrom: name }),
 			pasted: true
 		});
-		if (this.waiting) await this.#compareWith([await sideOfText(next)]);
-		else this.#replace(next);
+		if (this.waiting) {
+			await this.#compareWith([await sideOfText(next)]);
+			return;
+		}
+		const was = this.shown;
+		const kind = this.#kindShown();
+		this.#replace(next);
+		if (was.sides) this.#before = { doc: was, over: next, was: 'comparison' };
+		else if (
+			was.pasted
+			&& kind
+			&& kind === this.#kindShown()
+			&& was.text.trim() !== text.trim()
+		)
+			this.#before = { doc: was, over: next, was: 'text' };
+	}
+
+	/** Tells what kind of data the document shown is, for comparing; undefined for one that doesn't read. */
+	#kindShown() {
+		const { error, value } = this.#ctx.parsed;
+		return error ? undefined : kindOf(value);
+	}
+
+	/**
+	 * Says what the text just pasted took the place of, while it shows: a text of the same kind that no file
+	 * holds either, or a comparison with one. Nothing else could bring it back.
+	 */
+	get before(): 'text' | 'comparison' | undefined {
+		return this.#before?.over === this.shown ? this.#before.was : undefined;
+	}
+
+	/** Compares the text shown with the one pasted before it, or goes back to the comparison before it. */
+	async takeBefore() {
+		const before = this.#before;
+		if (!before || before.over !== this.shown) return;
+		if (before.was === 'comparison') {
+			this.#replace(before.doc);
+			return;
+		}
+		const { doc, over } = before;
+		const sides = await Promise.all([doc, over].map(sideOfText));
+		if (this.shown === over) await this.compare(sides);
+	}
+
+	/** Lets go of what the text shown took the place of. */
+	dismissBefore() {
+		this.#before = undefined;
 	}
 
 	/** Waits for the other side of a comparison with the document shown: the next text or file opened is it. */

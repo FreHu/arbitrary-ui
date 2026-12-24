@@ -92,6 +92,7 @@
 	import { Folders } from './folders.svelte.ts';
 	import { HOME_FOLDER, type ShownFolder } from './folder-view';
 	import AskDialog from './AskDialog.svelte';
+	import CompareOffer from './CompareOffer.svelte';
 	import NameDialog from './NameDialog.svelte';
 	import PasteDialog from './PasteDialog.svelte';
 	import { readPasted } from './paste';
@@ -219,6 +220,8 @@
 	const address = readAddress(location.search);
 	/** Holds the reader's own text the last visit kept (kept-text.ts); a remembered file's never is. */
 	const kept = loadKeptText();
+	/** Holds what the reader wrote on that text. */
+	const keptWritten = kept && loadKeptWritten();
 	/** Says what the visit opens first: what the address links to, else what showed last. */
 	const start = visitStart(
 		address,
@@ -320,7 +323,13 @@
 		{
 			text: start.text ?? '',
 			// What was written on the text comes back with it.
-			...(kept && loadKeptWritten()),
+			...keptWritten,
+			// Not what is left of a comparison, whose sides are gone.
+			pasted:
+				start.text !== null
+				&& !kept?.name
+				&& !startExample
+				&& !keptWritten?.auiAround?.compared,
 			// An example names the document only where it shows: loaded, or the text kept from it. A home
 			// visit with nothing kept loads none, and an empty preview named after one would mislead.
 			exampleId: startExample?.id ?? '',
@@ -1917,6 +1926,13 @@
 					<!-- On Home in Files where it shows; over the document where Files doesn't. -->
 					{#if !filesShown}
 						{@render reopenBar()}
+					{/if}
+					{#if od.before}
+						<CompareOffer
+							was={od.before}
+							ontake={startInBackground(() => od.takeBefore())}
+							ondismiss={() => od.dismissBefore()}
+						/>
 					{/if}
 					{#if linkWait.waiting}
 						<LinkedFileBar
