@@ -1244,6 +1244,21 @@ describe('the sides of a comparison with a pasted text', () => {
 		expect(keys(od)).toEqual(['Pasted 1', 'Pasted 2']);
 	});
 
+	it('open one dropped with all that lay beside it', async () => {
+		const { od } = await start();
+		await od.openText('{"name": "pasted"}');
+		od.startCompare();
+		await od.openFiles([
+			new File(['{"name": "x"}'], 'x.json'),
+			new File(['.x {}'], 'x.css'),
+			new File(['{"type": "object"}'], 'x.schema.json')
+		]);
+		await od.openSide(od.shown.sides![1]);
+		expect(od.shown.shownName).toBe('x.json');
+		expect(od.shown.written.css).toBe('.x {}');
+		expect(od.shown.written.schema).toBe('{"type": "object"}');
+	});
+
 	it('open a file from where it is, and one dropped as it was read', async () => {
 		const { od, ws } = await start();
 		await od.openText('{"name": "pasted"}');

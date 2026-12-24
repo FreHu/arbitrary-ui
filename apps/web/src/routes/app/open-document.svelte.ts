@@ -838,9 +838,12 @@ export class OpenDocument {
 		const { read = [], folderAui } = this.shown.filesRead ?? {};
 		const data = read.find((f) => f.key === side.key);
 		if (!data) return;
-		const aui = sidecarNames(data.name).aui;
+		const beside: string[] = Object.values(sidecarNames(data.name));
 		await this.openRead(
-			[{ ...data, key: undefined }, ...read.filter((f) => f.name === aui)],
+			[
+				{ ...data, key: undefined },
+				...read.filter((f) => beside.includes(f.name))
+			],
 			[],
 			undefined,
 			folderAui

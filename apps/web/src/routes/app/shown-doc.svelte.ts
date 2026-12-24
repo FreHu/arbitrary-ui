@@ -18,7 +18,7 @@ import type {
 } from '@arbitrary-ui/core/input/open-together';
 import {
 	FOLDER_AUI,
-	optionsAmong,
+	dataFilesAmong,
 	loneDataFile,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
@@ -306,14 +306,9 @@ export class ShownDoc {
 			const { format, tabs } = this.#parsed;
 			return `${this.exampleId}.${format === 'csv' && tabs ? 'tsv' : format}`;
 		}
-		const isOption = optionsAmong(this.opened.map((f) => f.name));
-		return (
-			this.openedFolder
-			?? (namesTogether(
-				this.opened.filter((f) => !isOption(f.name)).map((f) => f.key ?? f.name)
-			)
-				|| undefined)
-		);
+		// The data files alone: the aui file, CSS and schema of one don't name the document.
+		const data = dataFilesAmong(this.opened).map((f) => f.key ?? f.name);
+		return this.openedFolder ?? (namesTogether(data) || undefined);
 	});
 	/** Names the document for a title and an export: its file without the extension, the example, the files opened. */
 	docName = $derived.by(
