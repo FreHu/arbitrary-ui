@@ -1,6 +1,6 @@
 // Keeps the whole app, examples included, so an installed copy opens and works offline. Every
 // build is cached under its own name; a new one takes over once all windows of the old have
-// closed, so an open page never mixes files from two builds.
+// closed, so the kept files never change under an open page.
 import { version } from '$app/env';
 import { assets, immutable } from '$app/manifest';
 
@@ -9,7 +9,7 @@ const CACHE = `arbitrary-ui-${version}`;
 /** Makes a path absolute, to compare with requests: the manifest's paths are relative to the base path. */
 const absolute = (path: string) =>
 	new URL(path, sw.registration.scope).pathname;
-/** Names the app's page, which an offline navigation gets, but to a folder in NOT_KEPT: the landing page isn't kept. */
+/** Names the app's page, the one page kept: it stands in for another, the landing page too, offline. */
 const PAGE = absolute('app');
 /**
  * Holds the static folders the app never reads, which aren't kept: the landing page's pictures, as that page
@@ -24,6 +24,33 @@ const APP = [
 		.map((f) => absolute(f.path))
 ];
 const OWN = new Set(APP);
+/** Sets how long the network has to give the app's page before the kept one shows, in milliseconds. */
+const LIMIT = 1000;
+
+/**
+ * Finds a file this build kept. It never looks in another build's cache, so a page and its files match:
+ * a newer build has its own cache while it waits, and an older one's may be left behind.
+ */
+const kept = (path: string) => caches.match(path, { cacheName: CACHE });
+
+/**
+ * Answers a navigation from the network, so a new build shows on the next load. The kept app's page
+ * stands in when the network fails, and at the app's own address also once it takes too long: a
+ * connection that never answers fails late, or never. Another address waits, as the app's page isn't
+ * what it asked for.
+ */
+async function navigation(req: Request, app: boolean) {
+	const network = fetch(req);
+	if (app) {
+		const inTime = await Promise.race([
+			network.catch(() => undefined),
+			new Promise<undefined>((done) => setTimeout(done, LIMIT))
+		]);
+		const answer = inTime ?? (await kept(PAGE));
+		if (answer) return answer;
+	}
+	return network.catch(async () => (await kept(PAGE)) ?? Response.error());
+}
 
 sw.addEventListener('install', (e) => {
 	e.waitUntil(caches.open(CACHE).then((c) => c.addAll(APP)));
@@ -49,15 +76,9 @@ sw.addEventListener('fetch', (e) => {
 	if (url.origin !== sw.location.origin) return;
 	if (NOT_KEPT.some((dir) => url.pathname.startsWith(absolute(dir)))) return;
 	if (req.mode === 'navigate') {
-		// The page from the network when online, so a new build shows on the next load; the
-		// cached one offline.
-		e.respondWith(
-			fetch(req).catch(
-				async () => (await caches.match(PAGE)) ?? Response.error()
-			)
-		);
+		e.respondWith(navigation(req, url.pathname === PAGE));
 		return;
 	}
 	if (OWN.has(url.pathname))
-		e.respondWith(caches.match(url.pathname).then((r) => r ?? fetch(req)));
+		e.respondWith(kept(url.pathname).then((r) => r ?? fetch(req)));
 });
