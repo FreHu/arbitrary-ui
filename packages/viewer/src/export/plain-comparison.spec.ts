@@ -17,7 +17,7 @@ const plain = (value: unknown, auiOptions: AuiOptions = {}) =>
 const rows = (html: string) =>
 	[...html.matchAll(/<tr>(.*?)<\/tr>/g)].map(([, row]) =>
 		[...row.matchAll(/<t[dh][^>]*>(.*?)<\/t[dh]>/g)]
-			.map(([, x]) => x.replace(/<[^>]*>/g, ''))
+			.map(([, x]) => x.replace(/<[^>]*>/g, '').replaceAll('&nbsp;', ' '))
 			.join(' | ')
 	);
 

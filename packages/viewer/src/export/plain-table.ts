@@ -291,6 +291,7 @@ export function plainTable(
 								? { value: p.comparison.before(sorted[r].key)?.[c] }
 								: undefined,
 							numeric: !!numeric[i],
+							compared: !!p.comparison && !p.pivot,
 							out
 						})
 					)

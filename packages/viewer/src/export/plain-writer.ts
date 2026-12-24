@@ -166,6 +166,8 @@ export function cellHtml(
 		out: Set<LeftOut>;
 		/** Holds what a changed value was. */
 		was?: { value: unknown };
+		/** The table is a comparison: a cell of several words may wrap, as a changed one does. */
+		compared?: boolean;
 	}
 ): string {
 	const { value, out } = o;
@@ -194,11 +196,14 @@ export function cellHtml(
 	const now = lineOf(value);
 	const was = o.was && lineOf(o.was.value);
 	const length = now.text.length + (was?.text.length ?? 0);
-	let cls = '';
-	if (o.numeric) cls = ' class="n"';
-	else if (length > WRAPS_FROM) cls = ' class="l"';
+	const classes = [
+		o.numeric ? 'n' : length > WRAPS_FROM && 'l',
+		o.compared && (was || /\s/.test(now.text)) && 'c'
+	].filter(Boolean);
+	const cls = classes.length ? ` class="${classes.join(' ')}"` : '';
+	// The arrow stays by the old value, so where the two don't fit side by side, the new one goes under it.
 	const html = was
-		? `<s>${escapeHtml(was.text)}</s> → ${linked(now)}`
+		? `<s>${escapeHtml(was.text)}</s>&nbsp;→ ${linked(now)}`
 		: linked(now);
 	return `<td${cls}>${html}</td>`;
 }

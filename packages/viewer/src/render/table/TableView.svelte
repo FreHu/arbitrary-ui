@@ -2058,6 +2058,7 @@
 						'au-key-note': f.keyMark?.kind === 'note',
 						'au-scaled': f.scaled,
 						'au-diff': f.diff,
+						'au-wraps': f.wraps,
 						'au-wrong-placeholders': !!f.wrong,
 						'au-passed': !!f.passed,
 						'au-expected': !!f.expected,

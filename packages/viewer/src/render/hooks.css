@@ -180,6 +180,10 @@
 		min-width: 12rem;
 		overflow-wrap: anywhere;
 	}
+	/* A comparison's cell that may take two lines (table-cells.svelte.ts). */
+	.au-td.au-wraps {
+		white-space: normal;
+	}
 	/* A value too wide for its cell (ellipsis.ts): its end after the "…". Generated, not text in
 	   the page, so selecting, copying or finding the value gets it once; the empty alternative
 	   keeps screen readers from reading the end twice. */

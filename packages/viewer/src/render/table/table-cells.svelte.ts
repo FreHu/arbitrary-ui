@@ -508,6 +508,12 @@ export class TableCells {
 					: h.cellText()?.(row, c),
 			diff,
 			was,
+			// In a comparison's items, where the table is wider than its box: a changed value goes under what
+			// it was, and a text of several words wraps, so that old and new are both on screen.
+			wraps:
+				!pivot
+				&& !!comparison
+				&& (was || (typeof v === 'string' && /\s/.test(v))),
 			passed: diff ? undefined : this.#passedTitle(row, c),
 			wrong: rv.wrongTitle(row, c),
 			note: h.noteText(row, c),
