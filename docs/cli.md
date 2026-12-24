@@ -52,7 +52,7 @@ For completion of commands and options, add the line for your shell to its start
 
 ### Data from a pipe
 
-Give `-` as the data file to read stdin. `set`, `diff` and a `report` of several files take only files on disk.
+Give `-` as the data file to read stdin. `set`, `diff`, and a `report` or `infer-schema` of several files take only files on disk.
 
 ```sh
 curl -s https://api.example.com/orders | arbitrary-ui select - '$.orders[*].id' --values --lines
@@ -434,7 +434,7 @@ It takes `--options`, `--data-only`, `--lang`, `--stdin-name` and `-o`.
 
 ## Inferring a schema from the data
 
-`arbitrary-ui infer-schema <file>` writes a JSON Schema of the file, and warns of values that look like mistakes. See [schema-inference.md](schema-inference.md).
+`arbitrary-ui infer-schema <file>…` writes a JSON Schema of the data, and warns of values that look like mistakes. Give several files of one kind, such as five responses of an API, and the schema fits them all. See [schema-inference.md](schema-inference.md).
 
 ## What a web page says about itself
 

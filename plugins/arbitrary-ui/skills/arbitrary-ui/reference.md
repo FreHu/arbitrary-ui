@@ -65,7 +65,7 @@ arbitrary-ui add-fields orders.json --compute 'total=price * qty' --drop 'price,
 
 ## Before writing code against unknown data
 
-`infer-schema <file>` writes a JSON Schema: types, formats, enums, required fields. Its warnings are values that look like mistakes. Pass a schema you have to any command with `--schema`.
+`infer-schema <file>…` writes a JSON Schema: types, formats, enums, required fields. Its warnings are values that look like mistakes. Give it every response or export of the same kind you have, five or more if you can: from one object it can't tell which fields are always there. Pass a schema you have to any command with `--schema`.
 
 ## Pages
 

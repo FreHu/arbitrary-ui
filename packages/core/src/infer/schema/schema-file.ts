@@ -1,9 +1,13 @@
 // Builds a data file's JSON Schema as a file to write: the schema the data shows (schemaFromData), its
 // `$comment`s kept, listed apart or left out, and the values that break it, each by its path. The
 // command line's `infer-schema`, the web app's Export and VS Code's command all write this.
-import { pathPattern, type AuiOptions, type Path } from '../aui';
+import { pathPattern, type Path } from '../aui';
 import { schemaErrorText } from './schema-errors';
-import { schemaFromData, type JsonSchema } from './schema-from-data';
+import {
+	schemaFromFiles,
+	type JsonSchema,
+	type SchemaSource
+} from './schema-from-data';
 import { validate } from './validate';
 import { stringify } from '../json';
 
@@ -78,37 +82,50 @@ export function breakLines(
 	};
 }
 
-export interface SchemaFile extends SchemaBreaks {
+interface SchemaText {
 	/** Holds the schema as JSON text, indented with tabs, ending in a newline. */
 	text: string;
 	/** Holds, with comments `stdout`, each one by the data path it describes (`$[].status: …`). */
 	comments: string[];
 }
 
+export interface SchemaFile extends SchemaText, SchemaBreaks {}
+
 /**
- * Writes the schema of `value` as a file's text, and where the data breaks it: the values the schema
- * leaves out as likely mistakes, which its comments count. Of a field `auiOptions` mask it says the type alone.
+ * Writes the one schema of several files' data as a file's text, and where each file breaks it, in their
+ * order: the values the schema leaves out as likely mistakes, which its comments count. Of a field that
+ * any of the files' options mask it says the type alone.
  */
-export function schemaFile(
-	value: unknown,
-	{
-		comments = 'schema',
-		auiOptions = {}
-	}: { comments?: CommentPlace; auiOptions?: AuiOptions } = {}
-): SchemaFile {
-	const { schema } = schemaFromData(value, auiOptions);
+export function schemaOfFiles(
+	files: readonly SchemaSource[],
+	comments: CommentPlace = 'schema'
+): SchemaText & { breaks: SchemaBreaks[] } {
+	const { schema } = schemaFromFiles(files);
 	const listed: string[] = [];
 	const written =
 		comments === 'schema' ? schema : withoutComments(schema, '$', listed);
 	return {
 		text: `${stringify(written, '\t')}\n`,
 		comments: comments === 'stdout' ? listed : [],
-		...schemaBreaks(value, schema)
+		breaks: files.map(({ value }) => schemaBreaks(value, schema))
 	};
 }
 
+/** Writes the schema of one file's data (schemaOfFiles). */
+export function schemaFile(
+	value: unknown,
+	{
+		comments,
+		...source
+	}: { comments?: CommentPlace } & Omit<SchemaSource, 'value'> = {}
+): SchemaFile {
+	const { breaks, ...made } = schemaOfFiles([{ value, ...source }], comments);
+	return { ...made, ...breaks[0] };
+}
+
 /** Matches the schema's own note that its comments say what each rule rests on: not a rule's. */
-const ABOUT = /^Written by Arbitrary UI from the data: [^.]*\.?\s*/;
+const ABOUT =
+	/^Written by Arbitrary UI from the data(?: of [\d,]+ files)?: [^.]*\.?\s*/;
 
 /** Copies `schema` without its `$comment`s, pushing each to `out` as `<data path>: <comment>`. */
 function withoutComments(

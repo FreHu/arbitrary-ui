@@ -3,7 +3,7 @@
 // schema: it is taken for a mistake in the data, left outside the schema and counted in the
 // comment, so validating the data against its own schema flags exactly those values.
 import { format as formats } from '@cfworker/json-schema';
-import { resolveOptions, type AuiOptions, type Path } from '../aui';
+import { resolveOptions, type AuiOptions } from '../aui';
 import { setOwn } from '../record';
 import { isPlainObject } from '../guards';
 import { detectShape, holdsPerson } from '../shape';
@@ -295,16 +295,24 @@ function visitString(
 }
 
 /**
- * Reads a document into the nodes of its places. A value that `auiOptions` mask is counted by its type
- * alone. That is decided at its own place in the data: the schema's places are fewer, as all of a list's
+ * Reads a document into the nodes of its places. A value that any of `options` masks is counted by its
+ * type alone. That is decided at its own place in the data: the schema's places are fewer, as all of a list's
  * items share one, and so do a map's entries.
  */
-function readInto(root: Node, document: unknown, auiOptions: AuiOptions) {
-	const path: Path = [];
-	const masks = Object.values(auiOptions).some((o) => o.mask);
+function readInto(
+	root: Node,
+	document: unknown,
+	options: readonly AuiOptions[]
+) {
+	const path: (string | number)[] = [];
+	const masking = options.filter((auiOptions) =>
+		Object.values(auiOptions).some((o) => o.mask)
+	);
 	const isMasked = () =>
-		masks
-		&& !!(path.length ? resolveOptions(auiOptions, path) : auiOptions.$)?.mask;
+		masking.some(
+			(auiOptions) =>
+				(path.length ? resolveOptions(auiOptions, path) : auiOptions.$)?.mask
+		);
 
 	const inside = (
 		n: Node,
@@ -333,7 +341,8 @@ function readInto(root: Node, document: unknown, auiOptions: AuiOptions) {
 		const holds = family === 'array' || family === 'object';
 		const samples = (n.samples[family] ??= []);
 		// A list or object is quoted whole, with whatever a mask hides inside it.
-		if (samples.length < MAX_QUOTED && !(holds && masks)) samples.push(v);
+		if (samples.length < MAX_QUOTED && !(holds && masking.length))
+			samples.push(v);
 		if (family === 'string') visitString(n, v as string, key, parent);
 		if (!holds) return;
 		if (path.length >= MAX_LEVELS)
@@ -620,22 +629,28 @@ function enumOf(
 const withNotes = ({ schema, notes }: Emitted): JsonSchema =>
 	notes.length ? { $comment: notes.join('. '), ...schema } : schema;
 
+/** Holds a data file's value, and the options that say what is masked in it. */
+export interface SchemaSource {
+	value: unknown;
+	auiOptions?: AuiOptions;
+}
+
 /**
- * Builds the JSON Schema `value`'s data implies, with how many of its values the schema leaves
+ * Builds the JSON Schema the data of `files` implies, with how many of its values the schema leaves
  * out. An enum when a field holds 2 to ENUM_MAX_VALUES words over at least ENUM_MIN_STRINGS
  * strings; required when all but EXCEPTION_SHARE of two or more objects have the field; a
  * format when the detection reads one JSON Schema defines and the validator agrees. Of a field
- * `auiOptions` mask it says the type alone: its values, or how many there are, would tell what the mask hides.
+ * a file's options mask it says the type alone, whichever file a value is from: its values, or how many
+ * there are, would tell what the mask hides.
  */
-export function schemaFromData(
-	value: unknown,
-	auiOptions: AuiOptions = {}
-): DataSchema {
+export function schemaFromFiles(files: readonly SchemaSource[]): DataSchema {
 	const root = node();
-	readInto(root, value, auiOptions);
-	const e = emit(root, undefined, 'items');
+	const options = files.map(({ auiOptions = {} }) => auiOptions);
+	for (const { value } of files) readInto(root, value, options);
+	const several = files.length > 1;
+	const e = emit(root, undefined, several ? 'files' : 'items');
 	const about = [
-		'Written by Arbitrary UI from the data: each $comment says what a restriction rests on',
+		`Written by Arbitrary UI from the data${several ? ` of ${count(files.length)} files` : ''}: each $comment says what a restriction rests on`,
 		...e.notes
 	].join('. ');
 	return {
@@ -647,3 +662,7 @@ export function schemaFromData(
 		exceptions: e.exceptions
 	};
 }
+
+/** Builds the JSON Schema of one document's data (schemaFromFiles). */
+export const schemaFromData = (value: unknown): DataSchema =>
+	schemaFromFiles([{ value }]);

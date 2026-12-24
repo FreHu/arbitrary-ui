@@ -21,7 +21,7 @@ Run `arbitrary-ui report <file>` first, without options. It lists each table's `
 | A page to look at, or to send someone       | a markdown page, exported: see 3 below          |
 | Where is this id or error?                  | `arbitrary-ui search <file> <text>`             |
 | What does this part hold?                   | `arbitrary-ui select <file> '<jsonpath>'`       |
-| What shape is it, before I code against it? | `arbitrary-ui infer-schema <file>`              |
+| What shape is it, before I code against it? | `arbitrary-ui infer-schema <file>…`             |
 
 Numbers come from `report`, never from adding up what you read. Pass the question as options, inline in single quotes:
 

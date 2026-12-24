@@ -3,18 +3,30 @@
 You receive a file nobody described. `arbitrary-ui infer-schema` reads it and writes a JSON Schema: each field's type, which fields every item has, which take only a few values, and which values look like mistakes.
 
 > [!WARNING]
-> The schema describes this one file. The next file may hold a status this one didn't, so edit the schema before you reject data by it.
+> The schema describes the files you gave it. The next one may hold a status they didn't, so edit the schema before you reject data by it.
 
 ## Running it
 
 ```sh
 arbitrary-ui infer-schema orders.json                         # the schema to stdout
 arbitrary-ui infer-schema orders.json -o orders.schema.json   # to a file, and prints its path
+arbitrary-ui infer-schema may.json june.json july.json -o orders.schema.json   # one schema for all three
 ```
 
 [cli.md](cli.md#installing) says how to install the command. It reads the data files the app opens and writes draft 2020-12.
 
-In the web app, use one of these:
+### Several files of one kind
+
+One API response can't tell a field that is always there from one it happens to have. Give several, and the schema fits them all. Its comments count the files: `In 2 of 3 files`.
+
+- **Give five or more if you can.** With two or three, a field they all happen to have is still written as required.
+- **They must hold the same kind of thing**: all lists, or all objects. Their formats may differ, such as a CSV and a JSON file.
+- **Each file's own aui file applies.** A field masked in one of them is masked in the schema.
+- **Warnings name the file.** An aui file or a schema among the files is not described, so in a shell that expands it, `orders*.json` picks only the data.
+
+### In the web app
+
+Use one of these:
 
 - **Make from the data** in the editor's **Schema** tab puts the schema where you can edit it, and checks the data against it at once.
 - **Export → JSON Schema of this data** saves it beside the file, or downloads it.
@@ -64,9 +76,9 @@ Part of the schema for those orders:
 - **Text that looks like a number**: in a CSV, ZIP codes, phone numbers and versions stay text ([reading-formats.md](reading-formats.md#csv)).
 - **`format`**: `date-time`, `date`, `email`, `uri` or `duration`. JSON Schema has none for money, percentages or colors. An ID that looks like a date gets none.
 - **A masked field** gets its type alone, so the schema doesn't give its values away.
-- **`required`**: the fields every object has. It takes at least two objects.
+- **`required`**: the fields every object has. It takes at least two objects, or two files.
 - **`additionalProperties`**: one schema for every entry of an object keyed by name, such as a list of locales. The entries must have a field in common.
-- **`enum`**: the values of a field that has 2 to 12 different short words, in a file with at least 50 of them.
+- **`enum`**: the values of a field that has 2 to 12 different short words, in data with at least 50 of them.
   - Fields named like a name, a person, free text or a running thing get none: `customer`, `updatedBy`, `message`, `host`.
   - Nor do identifiers, paths, URLs and codes written as numbers, such as `"404"`.
   - Nor does a field where a separator line, such as `------`, was read as a value.
@@ -79,12 +91,12 @@ In a file nested more than 64 levels deep, a `$comment` says where the descripti
 
 A value that breaks a rule the rest of its field keeps is taken for a mistake when it is 1 in 1,000 or rarer. The rule stays, and the value is a warning. When it is more common, the rule goes: the field takes both types, or loses its `enum`.
 
-So in a file with fewer than 1,000 items, nothing is reported as a mistake. Look for odd values in each `enum` yourself.
+So in data with fewer than 1,000 items, nothing is reported as a mistake. Look for odd values in each `enum` yourself.
 
 ## Using the schema
 
 Save it beside the data as `orders.schema.json`. The app and `arbitrary-ui export` then flag the values that break it ([json-schema.md](json-schema.md)). First edit it:
 
 - **Drop an `enum` that will grow**, such as one of warehouses or cities. A `city` field with 4 cities in it gets an `enum` of the 4.
-- **Remove fields from `required`** that this file happens to have in every item.
+- **Remove fields from `required`** that this data happens to have in every item.
 - **Add `title` and `description`**, which the app shows as headings and on hover.

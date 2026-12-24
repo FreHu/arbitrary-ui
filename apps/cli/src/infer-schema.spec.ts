@@ -1,9 +1,9 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { TempFolder } from './files-testing';
-import { dataSchemaFile } from './infer-schema';
+import { dataSchemaFile, sharedSchemaFile } from './infer-schema';
 
 /** Writes brackets 10,000 levels deep. */
 const nested = (open: string, close: string) =>
@@ -125,6 +125,117 @@ describe('the masks beside a data file', () => {
 	it('stop it where they aren’t known', async () => {
 		const path = folder.write({ 'o.json': rows, 'aui.json': '{ "status": ' });
 		await expect(dataSchemaFile(path)).rejects.toThrow(/masks aren't known/);
+	});
+});
+
+describe('sharedSchemaFile', () => {
+	const folder = new TempFolder();
+	const order = (more: object = {}) =>
+		JSON.stringify({ id: 7, total: 52, coupon: 'SPRING', ...more });
+
+	it('requires what every file has, and counts the files', async () => {
+		const paths = folder.writeAll({
+			'a.json': order(),
+			'b.json': order({ coupon: undefined }),
+			'c.json': order({ total: 12.5 })
+		});
+		const { text, warnings } = await sharedSchemaFile(paths);
+		const { $comment, properties, required } = JSON.parse(text);
+		expect($comment).toMatch(/from the data of 3 files: /);
+		expect(required).toEqual(['id', 'total']);
+		expect(properties).toEqual({
+			id: {
+				$comment: 'In all 3 files. All are whole numbers',
+				type: 'integer'
+			},
+			total: { $comment: 'In all 3 files', type: 'number' },
+			coupon: { $comment: 'In 2 of 3 files', type: 'string' }
+		});
+		expect(warnings).toEqual([]);
+	});
+
+	it('takes the items of several lists as those of one', async () => {
+		const paths = folder.writeAll({
+			'a.csv': 'id,city\n1,Brno\n2,Oslo\n',
+			'b.json': '[{ "id": 3 }]'
+		});
+		const { text } = await sharedSchemaFile(paths, 'none');
+		expect(JSON.parse(text).items).toEqual({
+			type: 'object',
+			properties: { id: { type: 'integer' }, city: { type: 'string' } },
+			required: ['id']
+		});
+	});
+
+	it('hides in the schema what any one file’s aui file masks', async () => {
+		const rows = (values: string[]) =>
+			JSON.stringify(
+				Array.from({ length: 60 }, (_, i) => ({ status: values[i % 2] }))
+			);
+		const files = {
+			'a.json': rows(['paid', 'due']),
+			'b.json': rows(['paid', 'late'])
+		};
+		const open = await sharedSchemaFile(folder.writeAll(files));
+		expect(open.text).toMatch(/paid[^]*(due|late)/);
+		folder.write({ 'b.aui.json': '{ "status": { "mask": "redact" } }' });
+		// Whichever is read first, and with the comments listed apart too.
+		for (const names of [
+			['a.json', 'b.json'],
+			['b.json', 'a.json']
+		]) {
+			const paths = names.map((name) => join(folder.dir, name));
+			const made = await sharedSchemaFile(paths, 'stdout');
+			expect(JSON.parse(made.text).items.properties.status).toEqual({
+				type: 'string'
+			});
+			expect([made.text, ...made.comments].join('\n')).not.toMatch(
+				/paid|due|late/
+			);
+		}
+	});
+
+	it('names the file a mistake is in, by its path where two share a name', async () => {
+		const rows = (wrong?: number) =>
+			JSON.stringify(
+				Array.from({ length: 600 }, (_, i) => ({
+					total: i === wrong ? 'n/a' : i
+				}))
+			);
+		const paths = folder.writeAll({
+			'may/orders.json': rows(),
+			'june/orders.json': rows(7)
+		});
+		const { warnings } = await sharedSchemaFile(paths, 'none', folder.dir);
+		expect(warnings).toEqual([
+			expect.stringMatching(/^june.orders\.json: \$\[7\]\.total: /)
+		]);
+	});
+
+	it('stops on files whose top differs, naming both', async () => {
+		const paths = folder.writeAll({ 'a.json': '{ "id": 1 }', 'b.json': '[1]' });
+		await expect(sharedSchemaFile(paths)).rejects.toThrow(
+			"a.json holds an object and b.json holds a list, so one schema can't describe both."
+		);
+	});
+
+	it('leaves out aui files and schemas, and gives one file its own schema', async () => {
+		const paths = folder.writeAll({
+			'a.json': order(),
+			'a.aui.json': '{}',
+			'orders.schema.json': '{}'
+		});
+		const said = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const shared = await sharedSchemaFile(paths);
+		expect(said.mock.calls.flat()).toEqual([
+			"warning: a.aui.json: not data, so the schema doesn't describe it.",
+			"warning: orders.schema.json: not data, so the schema doesn't describe it."
+		]);
+		said.mockRestore();
+		expect(shared).toEqual({
+			...(await dataSchemaFile(paths[0])),
+			data: [paths[0]]
+		});
 	});
 });
 

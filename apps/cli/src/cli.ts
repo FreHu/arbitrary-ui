@@ -17,7 +17,11 @@ import { auiSchema, runtime, version } from 'virtual:cli-assets';
 import { addedLines, addFieldsFile, droppedLines } from './add-fields-file';
 import { pageSizeWarning, type ExportOptions } from './export-file';
 import { exportWithEmbeds } from './embedded-files';
-import { dataSchemaFile } from './infer-schema';
+import {
+	dataSchemaFile,
+	sharedSchemaFile,
+	type DataSchemaFile
+} from './infer-schema';
 import { diffFiles } from './diff-files';
 import { reportFiles } from './report-files';
 import { optionsOf } from './options-file';
@@ -295,7 +299,7 @@ async function reportSeveral(
 		(flag) => values[flag] !== undefined
 	);
 	if (alone) throw new Error(`--${alone} works on one data file, not several.`);
-	const paths = onDisk('report', positionals);
+	const paths = onDisk('report of several files', positionals);
 	const o = pageOptions(values);
 	await speak(o.language);
 	const { files, report, warnings, fileWarnings } = await reportFiles(
@@ -460,18 +464,32 @@ async function pageCommand(args: string[]) {
 
 async function inferSchemaCommand(args: string[]) {
 	const { values, positionals } = parse('infer-schema', args);
-	const raw = oneFileArg('infer-schema', positionals);
 	const place = oneOf('comments', values.comments, CHOICES.comments);
 	// The list on stdout beside the schema on stdout would break whatever reads the JSON.
 	if (place === 'stdout' && (!values.out || values.out === '-'))
 		throw new Error(
 			'--comments stdout needs -o <file>: the schema goes to the file, its comments here.'
 		);
-	await withInput('infer-schema', raw, values, async (input) => {
-		const { text, warnings, comments } = await dataSchemaFile(input, place);
+	const say = (
+		{ text, warnings, comments }: DataSchemaFile,
+		inputs: readonly DataInput[]
+	) => {
 		warn(warnings);
-		if (emit(text, values.out, input)) for (const c of comments) console.log(c);
-	});
+		if (emit(text, values.out, ...inputs))
+			for (const c of comments) console.log(c);
+	};
+	if (positionals.length > 1) {
+		if (values['stdin-name'] !== undefined)
+			throw new Error('--stdin-name works on one data file, not several.');
+		const paths = onDisk('infer-schema of several files', positionals);
+		const made = await sharedSchemaFile(paths, place);
+		say(made, made.data);
+		return;
+	}
+	const raw = oneFileArg('infer-schema', positionals);
+	await withInput('infer-schema', raw, values, async (input) =>
+		say(await dataSchemaFile(input, place), [input])
+	);
 }
 
 async function addFieldsCommand(args: string[]) {

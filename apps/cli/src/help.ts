@@ -37,9 +37,10 @@ export const HELP = `Usage:
                                    The differences between two data files, under the
                                    comparison rules of their aui files
   arbitrary-ui schema              Print the JSON Schema of an aui file
-  arbitrary-ui infer-schema <data file> [-o <file>] [--comments <schema|stdout|none>]
+  arbitrary-ui infer-schema <data file>… [-o <file>] [--comments <schema|stdout|none>]
                                    Write a JSON Schema of the data, inferred from it: types,
-                                   formats, enums, required fields (default: to stdout)
+                                   formats, enums, required fields (default: to stdout).
+                                   Several files of one kind get one schema that fits them all
   arbitrary-ui completion <shell>  Print a completion script: bash, zsh, fish, pwsh.
                                    For bash: eval "$(arbitrary-ui completion bash)"
   arbitrary-ui <command> --help    Print that command's help
