@@ -48,9 +48,9 @@ final class PhoneTests: XCTestCase {
 	}
 
 	func testPasteBubble() throws {
-		let safari = try show("APP", "/app")
-		try tapPasteTile(safari)
-		try bubble(safari).tap()
+		let safari = try copied("Copy a text")
+		try open("APP", "/app")
+		try pasteFromTile(safari)
 		XCTAssertTrue(
 			safari.webViews.staticTexts[pasted].firstMatch.waitForExistence(timeout: 20),
 			"the pasted text opens")
@@ -63,14 +63,9 @@ final class PhoneTests: XCTestCase {
 
 	/// Pastes a made-up access token, which the app may not keep: a reload has nothing of it.
 	func testPastedTokenIsGone() throws {
-		let safari = try show("PAGES", "/clipboard.html")
-		safari.webViews.buttons["Copy a token"].firstMatch.tap()
-		XCTAssertTrue(
-			safari.webViews.staticTexts["Copied"].firstMatch.waitForExistence(timeout: 20),
-			"the token is on the clipboard")
+		let safari = try copied("Copy a token")
 		try open("APP", "/app")
-		try tapPasteTile(safari)
-		try bubble(safari).tap()
+		try pasteFromTile(safari)
 		let claim = safari.webViews.staticTexts
 			.matching(NSPredicate(format: "label CONTAINS 'ann-example'")).firstMatch
 		XCTAssertTrue(claim.waitForExistence(timeout: 20), "the token opens")
@@ -82,19 +77,17 @@ final class PhoneTests: XCTestCase {
 	}
 
 	func testPasteBubbleDismissed() throws {
-		let safari = try show("APP", "/app")
-		XCTAssertTrue(
-			safari.webViews.links["Paste"].firstMatch.waitForExistence(timeout: 60),
-			"Home shows its Paste tile")
-		// The heading of the Files pane: nothing happens there but the bubble closing.
-		let heading = safari.webViews.staticTexts
-			.matching(NSPredicate(format: "label ==[c] 'files'")).firstMatch
-		if !heading.exists { throw skip(safari, "found nowhere to tap beside the bubble") }
-		let beside = spot(heading)
-		try tapPasteTile(safari)
-		_ = try bubble(safari)
-		beside.tap()
-		let field = safari.webViews.textViews.firstMatch
+		let safari = try copied("Copy a text")
+		try open("APP", "/app")
+		let tile = try pasteTile(safari)
+		let beside = try besideTile(safari)
+		withoutIdleWaits {
+			tile.tap()
+			Thread.sleep(forTimeInterval: 2)
+			keepPicture("bubble")
+			beside.tap()
+		}
+		let field = safari.webViews.textViews["Paste here"].firstMatch
 		XCTAssertTrue(field.waitForExistence(timeout: 20), "a field to paste into shows")
 		keepPicture("refused")
 		guard let (gesture, paste) = pasteMenu(field, safari) else {
@@ -102,6 +95,8 @@ final class PhoneTests: XCTestCase {
 		}
 		note("the field offers Paste to \(gesture)")
 		paste.tap()
+		Thread.sleep(forTimeInterval: 2)
+		keepPicture("pasted")
 		XCTAssertTrue(
 			safari.webViews.staticTexts[pasted].firstMatch.waitForExistence(timeout: 20),
 			"the text pasted into the field opens")
@@ -111,7 +106,7 @@ final class PhoneTests: XCTestCase {
 	/// for where none runs. A damaged page keeps that copy, under a line that says what is wrong.
 	func testPagesInSafari() throws {
 		let safari = try show("PAGES", "/prices.html")
-		for (page, words) in [("prices", prices), ("report", report), ("compared", compared)] {
+		for (page, words) in [("prices", prices), ("report", reportText), ("compared", compared)] {
 			if page != "prices" { try open("PAGES", "/\(page).html") }
 			let texts = safari.webViews.firstMatch.staticTexts
 			XCTAssertTrue(texts[words[0]].firstMatch.waitForExistence(timeout: 60), "\(page) shows")
@@ -174,18 +169,23 @@ final class PhoneTests: XCTestCase {
 	func testClipboardPage() throws {
 		let safari = try show("PAGES", "/clipboard.html")
 		let read = safari.webViews.buttons["Read the clipboard"].firstMatch
-		XCTAssertTrue(read.waitForExistence(timeout: 60), "the page shows")
+		try appears(read, safari, "the page shows")
 		let beside = spot(safari.webViews.staticTexts["Tap here to refuse"].firstMatch)
-		read.tap()
-		_ = try bubble(safari)
-		keepPicture("bubble")
-		keepTree(safari)
-		beside.tap()
+		let place = try withoutIdleWaits {
+			read.tap()
+			let place = try bubble(safari)
+			keepPicture("bubble")
+			beside.tap()
+			return place
+		}
 		XCTAssertTrue(
 			safari.webViews.staticTexts["Refused: NotAllowedError"].firstMatch
 				.waitForExistence(timeout: 20), "a tap beside the bubble refuses the read")
-		read.tap()
-		try bubble(safari).tap()
+		withoutIdleWaits {
+			read.tap()
+			Thread.sleep(forTimeInterval: 2)
+			place.tap()
+		}
 		XCTAssertTrue(
 			safari.webViews.staticTexts
 				.matching(NSPredicate(format: "label CONTAINS %@", pasted)).firstMatch
@@ -200,6 +200,8 @@ final class PhoneTests: XCTestCase {
 		"Notebook", "Umbrella", "53.30", "141.50"
 	]
 	private let report = ["Sales by region", "12,472.34", "5,754.07", "4,891.11", "3,270.13"]
+	/// Holds the report's words outside its chart, whose figures XCUITest doesn't see where a script draws it.
+	private let reportText = ["Sales by region", "Sixty made-up sales, added up for each region."]
 	private let compared = ["Desk lamp", "Office chair", "Headphone hook", "Bookshelf"]
 	/// Matches how the copy for where no script runs begins.
 	private let plainCopy = NSPredicate(format: "label BEGINSWITH 'This is a plain copy'")
@@ -334,8 +336,10 @@ final class PhoneTests: XCTestCase {
 	/// Opens a page in Safari: `path` at the address that the environment names `site`.
 	private func show(_ site: String, _ path: String) throws -> XCUIApplication {
 		let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-		safari.launch()
+		// Opening an address starts Safari too, and waits for it longer than launch() does.
+		safari.terminate()
 		try open(site, path)
+		XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 180), "Safari starts")
 		return safari
 	}
 
@@ -350,16 +354,70 @@ final class PhoneTests: XCTestCase {
 		return safari.webViews.staticTexts[what].firstMatch.waitForExistence(timeout: 20)
 	}
 
+	/// Waits for an element of a page just opened, and loads the page once more where it stays blank.
+	private func appears(
+		_ element: XCUIElement, _ safari: XCUIApplication, _ what: String
+	) throws {
+		if element.waitForExistence(timeout: 60) { return }
+		reload(safari)
+		XCTAssertTrue(element.waitForExistence(timeout: 60), what)
+	}
+
 	/// Reloads the page with Safari's own button, and gives it time to show what it shows.
 	private func reload(_ safari: XCUIApplication) {
 		safari.buttons["ReloadButton"].firstMatch.tap()
 		Thread.sleep(forTimeInterval: 10)
 	}
 
-	private func tapPasteTile(_ safari: XCUIApplication) throws {
+	/// Puts something made up on the clipboard, with the button `name` of a page at another address than the
+	/// app's: Safari asks about it as about a text from another app.
+	private func copied(_ name: String) throws -> XCUIApplication {
+		let safari = try show("PAGES", "/clipboard.html")
+		let button = safari.webViews.buttons[name].firstMatch
+		try appears(button, safari, "the page shows")
+		button.tap()
+		XCTAssertTrue(
+			safari.webViews.staticTexts["Copied"].firstMatch.waitForExistence(timeout: 20),
+			"it is on the clipboard")
+		return safari
+	}
+
+	private func pasteTile(_ safari: XCUIApplication) throws -> XCUIElement {
 		let tile = safari.webViews.links["Paste"].firstMatch
-		XCTAssertTrue(tile.waitForExistence(timeout: 60), "Home shows its Paste tile")
-		tile.tap()
+		try appears(tile, safari, "Home shows its Paste tile")
+		return tile
+	}
+
+	/// Gives the heading of the Files pane, where a tap does nothing but close the bubble.
+	private func besideTile(_ safari: XCUIApplication) throws -> XCUICoordinate {
+		let heading = safari.webViews.staticTexts
+			.matching(NSPredicate(format: "label ==[c] 'files'")).firstMatch
+		if !heading.exists { throw skip(safari, "found nowhere to tap beside the bubble") }
+		return spot(heading)
+	}
+
+	/// Pastes with Home's tile and a tap on Safari's bubble, as fast as a person does. Finding the bubble takes
+	/// longer than that, so the first one is only looked at and refused.
+	private func pasteFromTile(_ safari: XCUIApplication) throws {
+		let tile = try pasteTile(safari)
+		let beside = try besideTile(safari)
+		let place = try withoutIdleWaits {
+			tile.tap()
+			let place = try bubble(safari)
+			beside.tap()
+			return place
+		}
+		let cancel = safari.webViews.buttons["Cancel"].firstMatch
+		XCTAssertTrue(cancel.waitForExistence(timeout: 20), "a refusal shows the field")
+		cancel.tap()
+		withoutIdleWaits {
+			tile.tap()
+			Thread.sleep(forTimeInterval: 2)
+			keepPicture("bubble")
+			place.tap()
+		}
+		Thread.sleep(forTimeInterval: 2)
+		keepPicture("pasted")
 	}
 
 	/// Notes where an element is, for a tap while the bubble is open.

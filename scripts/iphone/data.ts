@@ -192,7 +192,8 @@ export const CLIPBOARD_PAGE = `<!doctype html>
 <body style="margin:16px;font:17px/1.5 system-ui">
 <p>Tap here to refuse</p>
 <button style="margin-top:100px;padding:16px;font:inherit">Read the clipboard</button>
-<button id="token" style="padding:16px;font:inherit">Copy a token</button>
+<button id="text" style="padding:16px;font:inherit">Copy a text</button>
+<button id="token" style="padding:16px;margin-top:8px;font:inherit">Copy a token</button>
 <textarea aria-label="Ordinary field" rows="3" style="display:block;margin-top:16px;font:inherit"></textarea>
 <textarea aria-label="Field without a keyboard" inputmode="none" rows="3" style="display:block;margin-top:16px;font:inherit"></textarea>
 <p id="got">Nothing read yet</p>
@@ -206,9 +207,10 @@ document.querySelector('button').addEventListener('click', () => {
 	);
 });
 const part = (o) => btoa(JSON.stringify(o)).replaceAll('=', '');
+const copy = (text) => navigator.clipboard.writeText(text).then(() => (got.textContent = 'Copied'));
+document.getElementById('text').addEventListener('click', () => copy('[{"city":"Ostrava"}]'));
 document.getElementById('token').addEventListener('click', () => {
-	const token = [part({ alg: 'RS256', typ: 'JWT' }), part({ sub: 'ann-example' }), part('no signature')].join('.');
-	navigator.clipboard.writeText(token).then(() => (got.textContent = 'Copied'));
+	copy([part({ alg: 'RS256', typ: 'JWT' }), part({ sub: 'ann-example' }), part('no signature')].join('.'));
 });
 </script>
 </body>
