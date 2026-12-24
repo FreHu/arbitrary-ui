@@ -53,7 +53,8 @@ export const EXAMPLES: Record<Category, readonly string[]> = {
 		'totals-across-currencies',
 		'labels-in-your-language',
 		'what-a-json-schema-adds',
-		'a-schema-written-from-the-data'
+		'a-schema-written-from-the-data',
+		'one-schema-for-every-month'
 	],
 	'api-responses': [
 		'reading-an-api-response',

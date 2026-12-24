@@ -137,3 +137,73 @@ It read 1,200 orders. Each restriction carries a \`$comment\` that says what it 
 		}
 	};
 }
+
+/** Holds two months of a shop's export. June's has two mistakes: a misspelled status and an order without an email. */
+const MONTHS: Record<string, string> = {
+	'orders-2026-05.csv': `order,placed,email,status,total
+O-1041,2026-05-04,ann@example.com,delivered,48.50
+O-1042,2026-05-11,jan@example.com,delivered,129.00
+O-1043,2026-05-19,eva@example.com,refunded,19.90
+O-1044,2026-05-27,tom@example.com,delivered,75.25
+`,
+	'orders-2026-06.csv': `order,placed,email,status,total
+O-1045,2026-06-02,ida@example.com,delivered,64.00
+O-1046,2026-06-09,,shipped,22.40
+O-1047,2026-06-18,leo@example.com,shiped,88.10
+O-1048,2026-06-30,mia@example.com,pending,140.00
+`
+};
+
+/** Says what each month's orders may hold. */
+const MONTHLY_ORDERS_SCHEMA = {
+	$schema: 'https://json-schema.org/draft/2020-12/schema',
+	type: 'array',
+	items: {
+		type: 'object',
+		properties: {
+			order: { type: 'string', pattern: '^O-\\d+$' },
+			placed: { type: 'string', format: 'date' },
+			email: { type: 'string', format: 'email' },
+			status: { enum: ['pending', 'shipped', 'delivered', 'refunded'] },
+			total: { type: 'number', minimum: 0 }
+		},
+		required: ['order', 'placed', 'email', 'status', 'total']
+	}
+};
+
+/** Generates the page on one schema for files that arrive under a new name each month. */
+export function oneSchemaForEveryMonth(): Example {
+	const folder = 'one-schema-for-every-month';
+	const names = {
+		files: [{ match: 'orders-*.csv', schema: 'orders.schema.json' }]
+	};
+	const page = markdownPage([
+		`# One schema for every month
+
+A shop exports its orders as a CSV file each month. A CSV file has no place to name a schema, and a copy of the schema for each month would soon differ from the others. The folder's \`aui.json\` names one for all of them:`,
+		excerpt(names, 'folder'),
+		`July's file is checked the day it arrives, with nothing to add.
+
+## May
+
+Every order fits the schema.`,
+		`[May](${folder}/orders-2026-05.csv "embed")`,
+		`## June
+
+One order has no email, and one status is misspelled. Hover a mark for what the schema expects.`,
+		`[June](${folder}/orders-2026-06.csv "embed")`
+	]);
+	return {
+		file: `options-and-schemas/${folder}`,
+		raw: { ext: 'md', text: page.text },
+		blocks: page.blocks,
+		auiOptions: page.auiOptions,
+		beside: {
+			...Object.fromEntries(
+				Object.entries(MONTHS).map(([name, text]) => [name, { text }])
+			),
+			'orders.schema.json': file(MONTHLY_ORDERS_SCHEMA),
+			'aui.json': file(names)
+		}
+	};
+}

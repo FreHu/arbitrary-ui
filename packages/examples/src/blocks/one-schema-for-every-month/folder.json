@@ -1,0 +1,8 @@
+{
+	"files": [
+		{
+			"match": "orders-*.csv",
+			"schema": "orders.schema.json"
+		}
+	]
+}

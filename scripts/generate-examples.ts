@@ -82,6 +82,7 @@ import {
 import { messyData } from './examples/messy-data.ts';
 import {
 	aSchemaWrittenFromTheData,
+	oneSchemaForEveryMonth,
 	whatAJsonSchemaAdds
 } from './examples/schema-pages.ts';
 import {
@@ -519,6 +520,8 @@ const examples: Example[] = [
 	// The schema beside it written from the data (`arbitrary-ui infer-schema`): enums, formats and
 	// required fields with what each rests on; its three mistakes stay outside it, flagged.
 	aSchemaWrittenFromTheData(),
+	// Two months of one export, checked against one schema that their folder's aui.json names.
+	oneSchemaForEveryMonth(),
 	// All 1,200 orders that page shows a few of, with the schema written from them: a spec checks it.
 	{
 		file: 'fixtures/exported-orders',

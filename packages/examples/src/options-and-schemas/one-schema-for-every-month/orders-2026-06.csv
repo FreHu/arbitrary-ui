@@ -1,0 +1,5 @@
+order,placed,email,status,total
+O-1045,2026-06-02,ida@example.com,delivered,64.00
+O-1046,2026-06-09,,shipped,22.40
+O-1047,2026-06-18,leo@example.com,shiped,88.10
+O-1048,2026-06-30,mia@example.com,pending,140.00

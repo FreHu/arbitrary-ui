@@ -1,0 +1,5 @@
+order,placed,email,status,total
+O-1041,2026-05-04,ann@example.com,delivered,48.50
+O-1042,2026-05-11,jan@example.com,delivered,129.00
+O-1043,2026-05-19,eva@example.com,refunded,19.90
+O-1044,2026-05-27,tom@example.com,delivered,75.25

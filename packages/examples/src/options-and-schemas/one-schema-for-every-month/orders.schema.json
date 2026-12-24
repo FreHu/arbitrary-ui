@@ -1,0 +1,29 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"type": "array",
+	"items": {
+		"type": "object",
+		"properties": {
+			"order": {
+				"type": "string",
+				"pattern": "^O-\\d+$"
+			},
+			"placed": {
+				"type": "string",
+				"format": "date"
+			},
+			"email": {
+				"type": "string",
+				"format": "email"
+			},
+			"status": {
+				"enum": ["pending", "shipped", "delivered", "refunded"]
+			},
+			"total": {
+				"type": "number",
+				"minimum": 0
+			}
+		},
+		"required": ["order", "placed", "email", "status", "total"]
+	}
+}
