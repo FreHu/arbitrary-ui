@@ -15,13 +15,17 @@ const TYPES: Record<string, string> = {
 	'.woff2': 'font/woff2'
 };
 
-const COLLECTOR = '/collect-errors.js';
+const FIRST = '/first.js';
 
 /**
- * Keeps the page's errors from its first script on: WebDriver reads no console. The one thing
- * a served page has that the file doesn't. A file of its own, as the app's policy runs no inline script.
+ * Runs before a page's own scripts, the one thing a served page has that the file doesn't. A file of its
+ * own, as the app's policy runs no inline script.
+ *
+ * Keeps the page's errors: WebDriver reads no console. Dismisses the app's notice that this copy has
+ * no license key, so it isn't in the pictures.
  */
-const COLLECT = `globalThis.pageErrors = [];
+const FIRST_SCRIPT = `localStorage.setItem('arbitrary-ui:license-notice', 'no-key');
+globalThis.pageErrors = [];
 addEventListener('error', (e) => pageErrors.push(e.message || 'did not load: ' + (e.target.src || e.target.href)), true);
 addEventListener('unhandledrejection', (e) => pageErrors.push(String(e.reason)));
 const { error } = console;
@@ -52,7 +56,7 @@ export async function serve(dir: string, port: number) {
 }
 
 async function answer(dir: string, path: string) {
-	if (path === COLLECTOR) return { type: TYPES['.js'], body: COLLECT };
+	if (path === FIRST) return { type: TYPES['.js'], body: FIRST_SCRIPT };
 	const named = path === '/' ? '/index.html' : path;
 	const file = extname(named) ? named : `${named}.html`;
 	// The leading slash makes `..` stop at the root before it is joined.
@@ -63,7 +67,7 @@ async function answer(dir: string, path: string) {
 		.toString()
 		.replace(
 			/<head[^>]*>/,
-			(head) => `${head}<script src="${COLLECTOR}"></script>`
+			(head) => `${head}<script src="${FIRST}"></script>`
 		);
 	return { type, body: html };
 }

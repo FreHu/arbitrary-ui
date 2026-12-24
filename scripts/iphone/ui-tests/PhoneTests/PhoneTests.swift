@@ -14,6 +14,10 @@ final class PhoneTests: XCTestCase {
 
 	override func tearDown() async throws {
 		keepPicture("end")
+		// The Files app would open the page again at its next start.
+		let close = XCUIApplication(bundleIdentifier: "com.apple.DocumentsApp")
+			.buttons["QLOverlayDoneButtonAccessibilityIdentifier"].firstMatch
+		if testName.hasPrefix("testFilesApp"), close.exists { close.tap() }
 	}
 
 	func testFingerSortsATable() throws {
@@ -59,7 +63,7 @@ final class PhoneTests: XCTestCase {
 		let heading = safari.webViews.staticTexts
 			.matching(NSPredicate(format: "label ==[c] 'files'")).firstMatch
 		if !heading.exists { throw skip(safari, "found nowhere to tap beside the bubble") }
-		let beside = spot(heading, in: safari)
+		let beside = spot(heading)
 		try tapPasteTile(safari)
 		_ = try bubble(safari)
 		beside.tap()
@@ -78,7 +82,7 @@ final class PhoneTests: XCTestCase {
 		let safari = try show("PAGES", "/clipboard.html")
 		let read = safari.webViews.buttons["Read the clipboard"].firstMatch
 		XCTAssertTrue(read.waitForExistence(timeout: 60), "the page shows")
-		let beside = spot(safari.webViews.staticTexts["Tap here to refuse"].firstMatch, in: safari)
+		let beside = spot(safari.webViews.staticTexts["Tap here to refuse"].firstMatch)
 		read.tap()
 		_ = try bubble(safari)
 		keepPicture("bubble")
@@ -161,19 +165,25 @@ final class PhoneTests: XCTestCase {
 		let phone = files.cells
 			.matching(NSPredicate(format: "label CONTAINS 'On My iPhone'")).firstMatch
 		let browse = files.tabBars.buttons["Browse"].firstMatch
-		// A page left open by an earlier test lies over the files.
 		let close = files.buttons["QLOverlayDoneButtonAccessibilityIdentifier"].firstMatch
-		if close.waitForExistence(timeout: 5) { close.tap() }
-		// The app's first start shows Recents, and takes a while before a tap does anything.
+		// The app's first start shows Recents, and a later one may open the last page again, over the files.
+		// Either takes a while before a tap does anything.
 		let end = Date().addingTimeInterval(120)
 		while !(page.waitForExistence(timeout: 5) && page.isHittable), Date() < end {
-			if phone.exists { phone.tap() } else if browse.exists { browse.tap() }
+			if close.exists {
+				close.tap()
+			} else if phone.exists {
+				phone.tap()
+			} else if browse.exists {
+				browse.tap()
+			}
 		}
 		if !page.exists || !page.isHittable {
 			throw skip(files, "did not find the page in the Files app")
 		}
 		page.tap()
-		if !waitUntil({ !page.exists || !page.isHittable }) {
+		// By its title: what shows may be the page of an earlier test, opened again.
+		if !files.navigationBars[name].firstMatch.waitForExistence(timeout: 30) {
 			throw skip(files, "the Files app did not open the page")
 		}
 		return files
@@ -194,24 +204,41 @@ final class PhoneTests: XCTestCase {
 		tile.tap()
 	}
 
-	/// Notes where an element is, for a tap while the bubble is open: the page waits for the answer
-	/// then, and a question about anything in it hangs for minutes.
-	private func spot(_ element: XCUIElement, in app: XCUIApplication) -> XCUICoordinate {
-		app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
-			.withOffset(CGVector(dx: element.frame.midX, dy: element.frame.midY))
+	/// Notes where an element is, for a tap while the bubble is open.
+	private func spot(_ element: XCUIElement) -> XCUICoordinate {
+		spot(x: element.frame.midX, y: element.frame.midY)
 	}
 
-	/// Finds the Paste that Safari shows over the page. It isn't part of the page, and which kind of
-	/// element it is has changed between versions of iOS.
-	private func bubble(_ safari: XCUIApplication) throws -> XCUIElement {
-		let kinds = [safari.menuItems, safari.buttons, safari.collectionViews.cells]
-		var found: XCUIElement?
+	/// Gives a place on the screen to tap, whatever is there. Asked of the home screen's app: while the
+	/// bubble is open the page waits for its answer, and a tap through Safari hangs looking for it.
+	private func spot(x: Double, y: Double) -> XCUICoordinate {
+		XCUIApplication(bundleIdentifier: "com.apple.springboard")
+			.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
+			.withOffset(CGVector(dx: x, dy: y))
+	}
+
+	/// Finds the Paste that Safari shows over the page, in the description of all that is on the screen:
+	/// the one question that is answered while the page waits. Which kind of element it is has changed
+	/// between versions of iOS; the web app's own Paste is a link.
+	private func bubble(_ safari: XCUIApplication) throws -> XCUICoordinate {
+		var place: XCUICoordinate?
 		_ = waitUntil {
-			found = kinds.map { $0["Paste"].firstMatch }.first { $0.exists }
-			return found != nil
+			let line = safari.debugDescription.split(separator: "\n").first { line in
+				line.contains("label: 'Paste'")
+					&& ["MenuItem,", "Button,", "Cell,"].contains {
+						line.trimmingCharacters(in: .whitespaces).hasPrefix($0)
+					}
+			}
+			// Such as: MenuItem, 0x117a9f700, {{73.5, 376.0}, {70.3, 44.0}}, label: 'Paste'
+			guard let line, let frame = line.range(of: "{{") else { return false }
+			let numbers = line[frame.lowerBound...]
+				.split { !"0123456789.-".contains($0) }.prefix(4).compactMap { Double($0) }
+			if numbers.count < 4 { return false }
+			place = spot(x: numbers[0] + numbers[2] / 2, y: numbers[1] + numbers[3] / 2)
+			return true
 		}
-		if found == nil { keepTree(safari) }
-		return try XCTUnwrap(found, "Safari shows its Paste bubble")
+		if place == nil { keepTree(safari) }
+		return try XCTUnwrap(place, "Safari shows its Paste bubble")
 	}
 
 	private func waitUntil(_ met: () -> Bool) -> Bool {
