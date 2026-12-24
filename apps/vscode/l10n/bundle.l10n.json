@@ -1,5 +1,6 @@
 {
 	"Arbitrary UI: none of these files opens in the preview, so there's nothing to compare.": "Arbitrary UI: none of these files opens in the preview, so there's nothing to compare.",
+	"Arbitrary UI: left out {0}, which the preview can't open.": "Arbitrary UI: left out {0}, which the preview can't open.",
 	"Preview": "Preview",
 	"Preview {name}": "Preview {name}",
 	"Compare {title}": "Compare {title}",

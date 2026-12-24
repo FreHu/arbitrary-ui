@@ -3,7 +3,7 @@
 // read them, a folder through the older entries API.
 import { isDataFile, isAuiFile } from '@arbitrary-ui/core/input/sidecar';
 import { GIT_DIR, ignored, readIgnore, type IgnoreFile } from './gitignore.ts';
-import type { Current, Workspace } from './workspace.svelte';
+import { readsOnce, type Current, type Workspace } from './workspace.svelte.ts';
 
 /** Holds what the drop event carried, copied while the event runs because its items can't be read after that. */
 export type Drop =
@@ -51,6 +51,8 @@ export type DropOpens =
 	| { open: Current }
 	/** Compares files dropped together. */
 	| { compare: Current[] }
+	/** Shows a dropped folder that holds no file to open, in Files. */
+	| { folder: string }
 	/**
 	 * Holds files the page only reads (the browser can't keep them), the folders they came from, and
 	 * what the folders' limits left out.
@@ -66,7 +68,8 @@ export type Cut = 'files' | 'deep' | 'both';
 /**
  * Remembers what was dropped as handles: each folder as Open folder does, the files as Open
  * files… does. Opens the one file dropped, compares several, else opens the first folder's first
- * file. A file the app can't keep (no data file) makes the whole drop read once, as before.
+ * file. A file the app can't keep (no data file, or one the browser hands no handle for) is read
+ * once with those dropped with it, so none is passed over.
  */
 export async function openDrop(
 	ws: Workspace,
@@ -84,15 +87,27 @@ export async function openDrop(
 	const files = handles.filter(
 		(h): h is FileSystemFileHandle => h.kind === 'file'
 	);
-	if (!dirs.length && files.some((f) => !isDataFile(f.name)))
+	if (
+		!dirs.length
+		&& (files.length < drop.files.length
+			|| files.some((f) => !isDataFile(f.name)))
+	)
 		return { once: drop.files, folders: [] };
 	const folders = [];
 	for (const d of dirs) folders.push(await ws.addFolder(d));
+	// Beside a folder, the drop's own list holds the folder too: the files are read from their handles.
+	if (files.length && readsOnce(files))
+		return {
+			once: await Promise.all(files.map((f) => f.getFile())),
+			folders: []
+		};
 	const picked = await ws.addFiles(files);
 	if (picked.length > 1) return { compare: picked };
 	if (picked[0]) return { open: picked[0] };
 	const first = folders.find((o) => o?.files?.length);
-	return first && { open: { id: first.entry.id, path: first.files![0].path } };
+	if (first)
+		return { open: { id: first.entry.id, path: first.files![0].path } };
+	return folders[0] && { folder: folders[0].entry.id };
 }
 
 /**

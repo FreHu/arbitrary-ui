@@ -22,9 +22,9 @@ import { baseName } from './file-name';
 import { fileTypeOf } from '../plugins';
 import {
 	auiOwner,
-	isAuiFile,
 	isFolderAui,
 	loneDataFile,
+	optionsAmong,
 	sidecarNames
 } from './sidecar';
 import {
@@ -123,7 +123,8 @@ export function namesApart(
 ): string[] {
 	const own = files.map((f) => f.name);
 	const paths = files.map((f) => f.path?.replaceAll('\\', '/'));
-	const data = paths.filter((_, i) => !isAuiFile(own[i]));
+	const isOption = optionsAmong(own);
+	const data = paths.filter((_, i) => !isOption(own[i]));
 	const known = data.filter((p) => p !== undefined);
 	if (
 		known.length < data.length
@@ -144,7 +145,7 @@ export function namesApart(
 		const path = paths[i];
 		if (path === undefined) return name;
 		const apart = below(path);
-		return !isAuiFile(name) || auiOwner(apart, names) ? apart : name;
+		return !isOption(name) || auiOwner(apart, names) ? apart : name;
 	});
 }
 
@@ -171,10 +172,11 @@ export function openTogether(
 	});
 	const sources = c.sources.map((s) => ({ ...s, index: kept[s.index].index }));
 	const own = readAui(c.auiText ?? '');
-	const dataName = files.find((f) => !isAuiFile(f.name))?.name ?? 'data.json';
+	const isOption = optionsAmong(files.map((f) => f.name));
+	const dataName = files.find((f) => !isOption(f.name))?.name ?? 'data.json';
 	const layers = {
 		...(o.folders?.length && { folders: o.folders }),
-		dataNames: files.flatMap((f) => (isAuiFile(f.name) ? [] : [f.name])),
+		dataNames: files.flatMap((f) => (isOption(f.name) ? [] : [f.name])),
 		...(placesOf(sources).length && { compared: placesOf(sources) }),
 		...(c.parts && { parts: c.parts }),
 		...(c.stated && { stated: c.stated }),

@@ -19,7 +19,7 @@ import {
 	putEntry,
 	type Entry
 } from './store';
-import { pickedFolderAui, Workspace, type Current } from './workspace.svelte';
+import { readsOnce, Workspace, type Current } from './workspace.svelte';
 import { install } from '@arbitrary-ui/core/plugins';
 import { decks } from './test-plugin';
 
@@ -833,10 +833,6 @@ describe('the pickers', () => {
 			expect(once).toEqual(handles);
 			expect(ws.opened).toEqual([]);
 		});
-		expect(pickedFolderAui([{ name: 'aui.json' }])).toBe(false);
-		expect(pickedFolderAui([{ name: 'a.json' }, { name: 'a.aui.json' }])).toBe(
-			false
-		);
 	});
 
 	it('picking files remembers each data file with the aui file and CSS picked along with it', async () => {
@@ -844,8 +840,7 @@ describe('the pickers', () => {
 			await file(root, 'orders.json', '[1]'),
 			await file(root, 'orders.aui.json', '{"a":{}}'),
 			await file(root, 'orders.css', 'body {}'),
-			await file(root, 'customers.json', '[2]'),
-			await file(root, 'logo.png', new Uint8Array([137, 80, 78, 71]))
+			await file(root, 'customers.json', '[2]')
 		];
 		await picking(handles, async (ws, { picked }) => {
 			// The data files, in the order picked; what goes with one isn't an entry of its own.
@@ -869,6 +864,27 @@ describe('the pickers', () => {
 			'customers.json',
 			'orders.json'
 		]);
+	});
+
+	it('gives files it can’t all keep to read once, a text or an archive among them, so none is passed over', async () => {
+		const handles = [
+			await file(root, 'orders.json', '[1]'),
+			await file(root, 'token.txt', 'x'),
+			await file(root, 'logs.zip', 'x')
+		];
+		await picking(handles, async (ws, { picked, once }) => {
+			expect(picked).toEqual([]);
+			expect(once).toEqual(handles);
+			expect(ws.opened).toEqual([]);
+		});
+		const read = (...names: string[]) =>
+			readsOnce(names.map((name) => ({ name })));
+		expect(read('a.json', 'a.aui.json', 'a.css', 'a.schema.json')).toBe(false);
+		expect(read('a.json', 'b.json', 'rules.aui.json')).toBe(false);
+		// Options of no file among them apply only to files read together.
+		expect(read('a.json', 'rules.aui.json')).toBe(true);
+		expect(read('a.aui.json')).toBe(true);
+		expect(read('a.css')).toBe(true);
 	});
 
 	it('a cancelled pick opens nothing', async () => {

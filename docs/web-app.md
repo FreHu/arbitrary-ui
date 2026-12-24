@@ -9,6 +9,7 @@ This doc is about opening, saving and exporting. What you see in an open file is
 Use **Open files…** or **Open folder** on Home, drop files or a folder anywhere on the page, or paste data with Ctrl+V. On a phone, tap **Paste** on Home.
 
 - **Open a folder** when a file uses others beside it, such as a markdown file's images and embeds. An aui file, CSS or schema can also be picked together with its data file.
+- **A text file that isn't data**, such as a `.txt`, opens too. It opens once: it isn't listed on Home, and changes can't be saved back to it. In an opened folder, it can.
 - **Several files together** are compared ([viewer.md](viewer.md#comparing-files)). In an opened folder, select them and use **Compare**.
 - **Compare with…** in the header, or in the view menu on a phone, compares the open document with the next text you paste or file you open.
 - **Two pasted texts**: after you paste the second, **Compare** above it shows both side by side, such as a token that works and one that doesn't. The first is held only until you open something else. Click a name in **Comparing** to change it, for example to "works" and "fails", or to open that text alone.

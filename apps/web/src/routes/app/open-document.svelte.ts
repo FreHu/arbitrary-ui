@@ -536,6 +536,10 @@ export class OpenDocument {
 				{ tone: 'warn' }
 			);
 		if (!('content' in s) || (onlyCompared && !s.comparison)) {
+			// Nothing left out with a reason, and nothing compared: the file picked as the other side
+			// is the CSS or schema of the one shown.
+			if (onlyCompared && !s.skipped?.length)
+				toast(t('app.notCompared'), undefined, { tone: 'warn' });
 			if (s.skipped) this.shown.skippedFiles = s.skipped;
 			return false;
 		}

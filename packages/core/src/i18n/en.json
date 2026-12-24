@@ -282,6 +282,7 @@
 	"app.folderAuiNotSaved": "Couldn't save the view into {file}: the browser didn't allow writing its folder. Save the view again to be asked.",
 	"app.handoffUnreadable": "The browser extension sent something this version of the app can't read. Update the extension, or use its “Open as text” and paste the text here.",
 	"app.misnamed": "{names}: the file name says one type, the contents another. Opened by its contents.",
+	"app.notCompared": "That file only says how this data shows, so there's nothing to compare. Open it by itself to read it.",
 	"app.tabCss": "CSS",
 	"app.colorScheme": "Light or dark",
 	"app.colorSchemeSystem": "System",

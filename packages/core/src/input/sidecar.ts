@@ -30,6 +30,17 @@ export const isDataFile = (name: string) =>
 /** Tells whether a file is an aui file: a data file's own, a folder's `aui.json`, or among files opened together the comparison's. */
 export const isAuiFile = (name: string) => AUI_FILE.test(name);
 
+/**
+ * Tells which of files opened together are the options of the others: the aui files. Where there is
+ * nothing but aui files, none is: they are what was opened, and open as data.
+ */
+export function optionsAmong(
+	names: readonly string[]
+): (name: string) => boolean {
+	const data = names.some((n) => !isAuiFile(n));
+	return (name) => data && isAuiFile(name);
+}
+
 /** Turns a name picked for an aui file into one: `rules.json` and `rules` → `rules.aui.json`; an aui file's stays. */
 export const asAuiName = (name: string) =>
 	isAuiFile(name) ? name : name.replace(/\.json$/i, '') + AUI_SUFFIX;
@@ -111,8 +122,9 @@ export const canBeComparisonAui = (
 export function comparisonAuiName(
 	names: readonly string[]
 ): string | undefined {
-	const data = names.filter((n) => !isAuiFile(n));
-	return names.find((n) => canBeComparisonAui(n, data));
+	const isOption = optionsAmong(names);
+	const data = names.filter((n) => !isOption(n));
+	return names.find((n) => isOption(n) && canBeComparisonAui(n, data));
 }
 
 /**
@@ -128,15 +140,16 @@ export const isCssOfAnother = (name: string, names: readonly string[]) =>
 
 /**
  * Keeps the data among files opened together: not an aui file, not the schema or CSS of another among them.
- * One left is the file shown, with the rest applied to it.
+ * One left is the file shown, with the rest applied to it. Aui files alone are the data (optionsAmong).
  */
 export function dataFilesAmong<F extends { name: string }>(
 	files: readonly F[]
 ): F[] {
 	const names = files.map((f) => f.name);
+	const isOption = optionsAmong(names);
 	return files.filter(
 		(f) =>
-			!isAuiFile(f.name)
+			!isOption(f.name)
 			&& !isSchemaOfAnother(f.name, names)
 			&& !isCssOfAnother(f.name, names)
 	);

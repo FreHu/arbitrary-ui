@@ -22,7 +22,7 @@ import type { Combined, InputFile, Source } from './combine';
 import { baseName } from './file-name';
 import { parseFile, readPart } from './read-part';
 import { sharedColumns, type ComparedTable } from './shared-columns';
-import { auiOwner, isAuiFile, isFolderAui } from './sidecar';
+import { auiOwner, isAuiFile, isFolderAui, optionsAmong } from './sidecar';
 import {
 	auiProblems,
 	unusedMaskNotes,
@@ -153,10 +153,11 @@ export function aloneAuiFile<F extends InputFile>(
 	files: readonly F[],
 	name: string
 ): F | undefined {
-	const dataNames = files.flatMap((f) => (isAuiFile(f.name) ? [] : [f.name]));
+	const isOption = optionsAmong(files.map((f) => f.name));
+	const dataNames = files.flatMap((f) => (isOption(f.name) ? [] : [f.name]));
 	return (
-		files.find((f) => isAuiFile(f.name) && auiOwner(f.name, [name]))
-		?? files.find((f) => isAuiFile(f.name) && !auiOwner(f.name, dataNames))
+		files.find((f) => isOption(f.name) && auiOwner(f.name, [name]))
+		?? files.find((f) => isOption(f.name) && !auiOwner(f.name, dataNames))
 	);
 }
 

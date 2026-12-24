@@ -2205,6 +2205,98 @@ describe('a folder', { timeout: 60_000 }, () => {
 		});
 	});
 
+	describe('a file picked or dropped by hand, on a phone', () => {
+		const [works, fails] = ['orders', 'stock'].map((aud) =>
+			madeUpToken({ aud })
+		);
+		const headings = () =>
+			[...document.querySelectorAll('section:not(.files-pane) thead th')].map(
+				(th) => th.textContent.trim()
+			);
+
+		/** Writes `files` to disk and has the file picker answer with them. */
+		async function picks(files: Record<string, string>, at = 'picked-spec') {
+			const dir = await freshFolder(at);
+			const handles = [];
+			for (const [name, text] of Object.entries(files))
+				handles.push(await writeFile(dir, name, text));
+			const picker = vi
+				.spyOn(window, 'showOpenFilePicker')
+				.mockResolvedValue(handles);
+			onTestFinished(() => picker.mockRestore());
+			return handles;
+		}
+
+		/** Opens the app as a phone shows it, on Home. */
+		async function openPhone() {
+			await touchScreen();
+			await openApp({}, NOTHING_KEPT);
+			await page.viewport(390, 844);
+		}
+
+		const openTile = () =>
+			page.getByRole('link', { name: t('app.openFiles') }).click();
+
+		it('opens a .txt, and a lone aui file as its data', async () => {
+			await openPhone();
+			await picks({ 'note.txt': 'Held at the border' });
+			await openTile();
+			await expect.element(page.getByText('Held at the border')).toBeVisible();
+			await picks({ 'orders.aui.json': '{"total":{"label":"Grand total"}}' });
+			openFiles({});
+			await page.getByRole('link', { name: 'Arbitrary UI' }).click();
+			await openTile();
+			await expect.element(page.getByText('Grand total')).toBeVisible();
+		});
+
+		it('takes a .txt as the other side of Compare with…', async () => {
+			await openPhone();
+			pasteText(works);
+			await expect.element(page.getByText('orders')).toBeVisible();
+			await page.getByRole('button', { name: t('app.viewMenu') }).click();
+			await page.getByRole('menuitem', { name: t('app.compareWith') }).click();
+			await picks({ 'token-b.txt': fails });
+			await page
+				.getByRole('button', { name: t('app.openFiles'), exact: true })
+				.click();
+			await expect.poll(headings).toEqual(['Key', 'Pasted', 'token-b.txt']);
+		});
+
+		it('says why the CSS of the data shown can’t be its other side', async () => {
+			await openPhone();
+			await picks({ 'orders.json': '{"city":"Brno"}' });
+			await openTile();
+			await expect.element(page.getByText('Brno')).toBeVisible();
+			await page.getByRole('button', { name: t('app.viewMenu') }).click();
+			await page.getByRole('menuitem', { name: t('app.compareWith') }).click();
+			// Its own folder: the data shown stays on disk.
+			await picks({ 'orders.css': 'body {}' }, 'picked-too');
+			await page
+				.getByRole('button', { name: t('app.openFiles'), exact: true })
+				.click();
+			await expect.element(page.getByText(t('app.notCompared'))).toBeVisible();
+		});
+
+		it('opens a .txt dropped with a folder', async () => {
+			await openPhone();
+			const dir = await freshFolder('dropped-spec');
+			const folder = await dir.getDirectoryHandle('sub', { create: true });
+			const note = await writeFile(dir, 'note.txt', 'Held at the border');
+			const data = new DataTransfer();
+			data.items.add(await note.getFile());
+			const items = [folder, note].map((h) => ({
+				kind: 'file',
+				getAsFileSystemHandle: () => Promise.resolve(h)
+			}));
+			const drop = new Event('drop', { bubbles: true, cancelable: true });
+			Object.defineProperty(drop, 'dataTransfer', {
+				value: { types: ['Files'], items, files: data.files }
+			});
+			dispatchEvent(drop);
+			await expect.element(page.getByText('Held at the border')).toBeVisible();
+		});
+	});
+
 	it('a text pasted on the last visit is offered too', async () => {
 		await openApp(
 			{ layout: 'side', panes: 'files,preview' },

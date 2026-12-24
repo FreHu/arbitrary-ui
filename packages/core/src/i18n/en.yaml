@@ -639,6 +639,9 @@ app:
   # Brief message when files opened are another kind than their names say (a song.mp3 that is a
   # image): they open as what their bytes are. {names} is the file names, listed.
   misnamed: '{names}: the file name says one type, the contents another. Opened by its contents.'
+  # Brief message at the bottom of the window after "Compare with…", when the file picked next is the
+  # style sheet (CSS) or the schema of the data shown, so there's nothing to compare.
+  notCompared: "That file only says how this data shows, so there's nothing to compare. Open it by itself to read it."
   # Editor tab label. CSS is the name of the style sheet language; keep it.
   tabCss: 'CSS'
   # Label above the dropdown in the display settings that chooses light or dark colors (not the

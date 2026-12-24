@@ -13,7 +13,7 @@ import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import {
 	dataFilesAmong,
-	isAuiFile,
+	optionsAmong,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
@@ -126,7 +126,8 @@ export function filesToShow(
 			aboutOpened: ''
 		};
 	}
-	const inputs = [...files, ...all.filter((f) => isAuiFile(f.name))];
+	const isOption = optionsAmong(all.map((f) => f.name));
+	const inputs = [...files, ...all.filter((f) => isOption(f.name))];
 	const c = openTogether(inputs, { inOrder });
 	const skipped = [...unreadable, ...c.skipped];
 	// One empty file opens as itself, to be written in; several make nothing to show.
@@ -155,7 +156,7 @@ export function filesToShow(
 			// Of files compared, the schema and CSS of one say nothing of the whole.
 			...(files.length > 1
 				? all
-						.filter((f) => !isAuiFile(f.name) && !files.includes(f))
+						.filter((f) => !isOption(f.name) && !files.includes(f))
 						.map(({ name }) => ({ name, error: t('app.besideOneOnly') }))
 				: [])
 		],
