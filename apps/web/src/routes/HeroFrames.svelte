@@ -12,6 +12,7 @@
 		PHONE_FRAME,
 		STILL
 	} from './hero-frames';
+	import { watchForcedScheme } from './site-color-scheme';
 	import { afterLoad, watchSeen } from './watch';
 
 	let { class: className = '' }: { class?: string } = $props();
@@ -91,25 +92,15 @@
 		const motion = matchMedia(
 			'(width >= 48rem) and (prefers-reduced-motion: no-preference)'
 		);
-		const system = matchMedia(DARK);
-		const html = document.documentElement;
-		const follow = () => {
-			cycling = motion.matches;
-			const page = html.dataset.colorScheme === 'dark' ? 'dark' : 'light';
-			forced = page === (system.matches ? 'dark' : 'light') ? undefined : page;
-		};
+		const follow = () => (cycling = motion.matches);
 		follow();
-		for (const m of [motion, system]) m.addEventListener('change', follow);
-		const watch = new MutationObserver(follow);
-		watch.observe(html, {
-			attributes: true,
-			attributeFilter: ['data-color-scheme']
-		});
+		motion.addEventListener('change', follow);
+		const unwatch = watchForcedScheme((scheme) => (forced = scheme));
 		const unload = afterLoad(() => (loaded = true));
 		const unsee = root ? watchSeen(root, (yes) => (seen = yes)) : undefined;
 		return () => {
-			for (const m of [motion, system]) m.removeEventListener('change', follow);
-			watch.disconnect();
+			motion.removeEventListener('change', follow);
+			unwatch();
 			unload();
 			unsee?.();
 		};

@@ -18,3 +18,28 @@ export function toggleSiteColorScheme() {
 	document.documentElement.dataset.colorScheme = dark ? 'dark' : 'light';
 	save(SITE_COLOR_SCHEME_KEY, dark ? 'dark' : 'light');
 }
+
+/**
+ * Tells `tell` the page's light or dark where it differs from the system's, as the header's toggle
+ * set it, and undefined where they agree: now, and on each change. Returns what stops watching.
+ */
+export function watchForcedScheme(
+	tell: (forced: 'light' | 'dark' | undefined) => void
+): () => void {
+	const system = matchMedia('(prefers-color-scheme: dark)');
+	const follow = () => {
+		const dark = shownDark();
+		tell(dark === system.matches ? undefined : dark ? 'dark' : 'light');
+	};
+	follow();
+	system.addEventListener('change', follow);
+	const watch = new MutationObserver(follow);
+	watch.observe(document.documentElement, {
+		attributes: true,
+		attributeFilter: ['data-color-scheme']
+	});
+	return () => {
+		system.removeEventListener('change', follow);
+		watch.disconnect();
+	};
+}

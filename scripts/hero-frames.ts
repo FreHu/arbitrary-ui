@@ -20,6 +20,7 @@ import {
 	PHONE_FRAME,
 	STILL
 } from '../apps/web/src/routes/hero-frames.ts';
+import { encodeImage } from './lib/encode-image.ts';
 
 const SITE = process.env.URL ?? 'http://localhost:5317/';
 const root = join(import.meta.dirname, '..');
@@ -95,27 +96,11 @@ async function take(
 			animations: 'disabled',
 			caret: 'hide'
 		});
-		// Chromium encodes WebP itself: no image library needed.
-		const webp = await page.evaluate(
-			async ({ png, quality }) => {
-				const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0));
-				const bitmap = await createImageBitmap(
-					new Blob([bytes], { type: 'image/png' })
-				);
-				const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-				canvas.getContext('2d')!.drawImage(bitmap, 0, 0);
-				const blob = await canvas.convertToBlob({
-					type: 'image/webp',
-					quality
-				});
-				const out = new Uint8Array(await blob.arrayBuffer());
-				let s = '';
-				for (const b of out) s += String.fromCharCode(b);
-				return btoa(s);
-			},
-			{ png: png.toString('base64'), quality: QUALITY }
-		);
-		return Buffer.from(webp, 'base64');
+		const webp = await encodeImage(page, png, {
+			type: 'image/webp',
+			quality: QUALITY
+		});
+		return webp.data;
 	} finally {
 		await page.close();
 	}

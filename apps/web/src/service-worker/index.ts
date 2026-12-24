@@ -12,10 +12,11 @@ const absolute = (path: string) =>
 /** Names the app's page, the one page kept: it stands in for another, the landing page too, offline. */
 const PAGE = absolute('app');
 /**
- * Holds the static folders the app never reads, which aren't kept: the landing page's pictures, as that page
- * isn't, and the plugin index DeepSeek Harness reads, which must come from the network.
+ * Holds the static folders the app never reads, which aren't kept: the pictures of the landing page, as that
+ * page isn't, and of the install dialog, and the plugin index DeepSeek Harness reads, which must come from
+ * the network.
  */
-const NOT_KEPT = ['hero/', 'dsh/'];
+const NOT_KEPT = ['hero/', 'phone/', 'dsh/'];
 /** Lists the app's page, the bundled code, and the static files. */
 const APP = [
 	PAGE,

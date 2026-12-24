@@ -329,7 +329,9 @@ npm run screenshots -- --publish           # each into the repository, where its
 
 ### The site's pictures
 
-The home page's first screen shows pictures, not the live viewer, so that it paints at once. Take them again before a release when the viewer's look changed. Both scripts need the dev server. Run them in this order, as the second shows the first's picture:
+The home page shows pictures, not the live viewer, so that it paints at once. Take them again before a release when the viewer's look changed: the first screen's and [the phone's](#the-phone-pictures).
+
+The first screen's come from two scripts, which need the dev server. Run them in this order, as the second shows the first's picture:
 
 ```sh
 npm run hero-frames           # apps/web/static/hero/
@@ -337,6 +339,22 @@ node scripts/og-image.ts      # apps/web/static/og.png: the picture a link to th
 ```
 
 The frames' words and alt texts are in `apps/web/src/routes/hero-frames.ts`.
+
+#### The phone pictures
+
+The pictures under **Wherever you need it** are taken on a phone, by hand: no script takes them.
+
+1. Open the app in Chrome on the phone, with made-up data.
+2. Take each picture in light and in dark, upright. Crop off the phone's and the browser's bars.
+
+   | Name      | What it shows                                                                        |
+   | --------- | ------------------------------------------------------------------------------------ |
+   | `table`   | orders as a table, with statuses, amounts and their total                            |
+   | `compare` | two access tokens, one that works and one that doesn't: paste both, then **Compare** |
+
+3. Save them in one folder as `table-light.png`, `table-dark.png` and so on.
+4. Run `npm run phone-pictures -- <folder>`. It writes `apps/web/static/phone/`.
+5. Check that the alt texts in `apps/web/src/routes/phone-pictures.ts` still describe them.
 
 ## Checks against the running app
 

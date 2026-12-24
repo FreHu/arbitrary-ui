@@ -18,6 +18,7 @@
 	import { afterLoad, whenNear } from './watch';
 	import Descent from './Descent.svelte';
 	import HeroFrames from './HeroFrames.svelte';
+	import PhonePictures from './PhonePictures.svelte';
 	import './house.css';
 	import PageMeta from './PageMeta.svelte';
 	import SiteFooter from './SiteFooter.svelte';
@@ -403,12 +404,17 @@
 			class="site-band"
 		>
 			<div class="site-section">
-				<h2 class="site-heading">Wherever you need it</h2>
-				<p class="site-lead">
-					Browser, phone, desktop: the web app runs on all of them. Your editor,
-					your terminal, your browser and DeepSeek Harness have one of their
-					own, and so can your own page.
-				</p>
+				<div class="where-intro">
+					<div>
+						<h2 class="site-heading">Wherever you need it</h2>
+						<p class="site-lead">
+							Browser, phone, desktop: the web app runs on all of them. Your
+							editor, your terminal, your browser and DeepSeek Harness have one
+							of their own, and so can your own page.
+						</p>
+					</div>
+					<PhonePictures />
+				</div>
 				<div class="hosts">
 					<article class="site-card surface">
 						<div class="site-card-head">
@@ -865,11 +871,21 @@
 			line-height: var(--text-sm--line-height);
 			font-weight: 500;
 		}
-		/* The six hosts in two rows of three; one under another where narrow. */
+		/* The words, then the phones under them; beside them where there's room. */
+		.where-intro {
+			display: grid;
+			gap: 2rem;
+			@media (width >= 48rem) {
+				grid-template-columns: minmax(0, 1fr) auto;
+				align-items: center;
+				gap: 3rem;
+			}
+		}
+		/* The hosts in rows of three; one under another where narrow. */
 		.hosts {
 			display: grid;
 			gap: 1rem;
-			margin-top: 4.5rem;
+			margin-top: 3rem;
 			@media (width >= 56rem) {
 				grid-template-columns: repeat(3, minmax(0, 1fr));
 			}

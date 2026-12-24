@@ -3,8 +3,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('$app/env', () => ({ version: 'new' }));
+// The build's list of static files, taken from the folder itself: names only, nothing is loaded.
 vi.mock('$app/manifest', () => ({
-	assets: [{ path: 'icon.svg' }],
+	assets: Object.keys(import.meta.glob('../../static/**')).map((file) => ({
+		path: file.slice('../../static/'.length)
+	})),
 	immutable: []
 }));
 
@@ -20,6 +23,9 @@ type Answer = (e: {
 /** Holds each cache's answers by path, oldest cache first, as CacheStorage searches them. */
 let stored: Map<string, Map<string, string>>;
 let onFetch: Answer;
+let onInstall: (e: { waitUntil: (p: Promise<unknown>) => void }) => void;
+/** Lists what the worker put in its cache on install. */
+let added: string[];
 let network: PromiseWithResolvers<Response>;
 
 beforeEach(async () => {
@@ -30,11 +36,15 @@ beforeEach(async () => {
 	vi.stubGlobal('self', {
 		location: { origin: ORIGIN },
 		registration: { scope: `${ORIGIN}/` },
-		addEventListener: (type: string, listener: Answer) => {
+		addEventListener: (type: string, listener: never) => {
 			if (type === 'fetch') onFetch = listener;
+			if (type === 'install') onInstall = listener;
 		}
 	});
 	vi.stubGlobal('caches', {
+		open: async () => ({
+			addAll: async (paths: string[]) => void (added = paths)
+		}),
 		match: async (path: string, options?: { cacheName?: string }) => {
 			for (const [name, files] of stored) {
 				if (options?.cacheName && name !== options.cacheName) continue;
@@ -193,4 +203,28 @@ describe('with an older build’s cache still there', () => {
 		await pass(0);
 		expect(got.text).toBe('new icon');
 	});
+});
+
+describe('what is kept for offline use', () => {
+	it('holds the app’s files, and no picture of the site or the install dialog', async () => {
+		let installed: Promise<unknown> | undefined;
+		onInstall({ waitUntil: (p) => (installed = p) });
+		await installed;
+		expect(added).toContain('/app');
+		expect(added).toContain('/icon.svg');
+		expect(added.filter((path) => /^\/(hero|phone|dsh)\//.test(path))).toEqual(
+			[]
+		);
+	});
+
+	it.each(['/hero/grouped-light.webp', '/phone/table-light.webp'])(
+		'leaves %s to the network',
+		(path) => {
+			expect(ask(path, 'no-cors')).toEqual({});
+			// The file is one the build holds, so only its folder keeps the worker off it.
+			expect(Object.keys(import.meta.glob('../../static/**'))).toContain(
+				`../../static${path}`
+			);
+		}
+	);
 });
