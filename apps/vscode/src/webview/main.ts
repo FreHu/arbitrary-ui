@@ -375,6 +375,12 @@ function showShown(
 		{
 			...settings(m),
 			...s.doc,
+			...(s.doc.schemaFrom && {
+				schemaFrom: {
+					...s.doc.schemaFrom,
+					load: (url) => host.postMessage({ type: 'loadSchema', url })
+				}
+			}),
 			savesView: m.savesView ?? false,
 			...(readWhole && { readWhole }),
 			// Set either way: the viewer keeps what an update leaves out, the document before's.

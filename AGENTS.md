@@ -59,9 +59,9 @@ Keep in step with code:
 ## Ground rules
 
 - **Local-first.** Data stays on reader's machine by default.
-  - no backend holds it. opening a file fetches nothing.
-  - anything reaching network happens because reader chose it, knowing what it tells whom.
-    - today: images, sounds, CSS that names them - load from web once reader agrees (`WebMedia`, off by default).
+  - no backend holds it. opening a file fetches nothing. one exception: in VS Code, the JSON Schema it names, from sites VS Code's own settings trust (it would load it itself).
+  - anything else reaching network happens because reader chose it, knowing what it tells whom.
+    - today: images, sounds, CSS that names them (`WebMedia`, off by default); in VS Code, schemas from other sites - load from web once reader agrees, one list of sites for both.
   - new feature needing network follows same pattern: off until asked for, says what leaves.
   - what data names otherwise comes from folder reader opened, through host.
   - each host's security policy holds the line. its spec fails on a remote source added without a reason (`apps/web/src/csp.spec.ts`, `apps/vscode/src/csp.spec.ts`, Chrome manifest in `capture.spec.ts`). how each host does it: [docs/security.md](docs/security.md).

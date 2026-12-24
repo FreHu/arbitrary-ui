@@ -1895,6 +1895,32 @@ schemaUnchecked:
 schemaNote:
   # {schema} is a web address, shown as a link.
   web: "Not checked: the schema is at {schema}, which isn't loaded here."
+  # The same where the app can load it: a button follows (load), or why it wasn't loaded.
+  at: 'Not checked: the schema is at {schema}.'
+  # Button after `at` or `partlyAt`: loads the schema from its site, after asking.
+  load: 'Load schema'
+  # Button after a schema that didn't load.
+  again: 'Try again'
+  # Follows `at` or `partlyAt`. json.schemaDownload.enable is the name of a VS Code setting: keep it.
+  turnedOff: 'Downloading schemas is turned off in the settings (json.schemaDownload.enable).'
+  # The same: VS Code asks whether to trust the folder opened.
+  untrusted: 'Nothing is loaded from the web until you trust this workspace.'
+  # The same: why it didn't load. {site} is a website such as example.com, {status} a number such as 404.
+  failed: |-
+    {reason, select,
+      time {{site} didn't answer in time.}
+      network {Couldn't reach {site}.}
+      status {{site} answered with the error {status}.}
+      size {It is larger than 2 MB, too large to load.}
+      total {All its files together are larger than 8 MB, too large to load.}
+      json {What {site} sent isn't JSON.}
+      moved {It moved to {site}.}
+      redirects {{site} redirects too many times.}
+      address {Schemas load only from public https addresses.}
+      other {It didn't load.}
+    }
+  # A copy of the schema made on {date} is in use. `failed` follows, and the button `again`.
+  old: 'Checked against a copy of the schema from {date}.'
   # Follows `web` where a schema saved in the data's folder would be found. {file} is a file name.
   saveBeside: 'Save it beside the data as {file}.'
   # The schema is a file that isn't there, or that the app can't open from here. {schema} is its path.
@@ -1903,6 +1929,8 @@ schemaNote:
   instead: 'Checked against {file}, not the schema the data names: {schema}.'
   # The schema in use points to other files for some of its rules. {files} lists them: names or web addresses.
   partly: "Partly checked: the schema also uses {files}, which couldn't be read here."
+  # The same where the app can load them: a button follows, or why they weren't loaded.
+  partlyAt: 'Partly checked: the schema also uses {files}, not loaded yet.'
 
 # Tooltips on a value that breaks the data's JSON Schema (a file beside the data that says what
 # it may hold). Each says what the schema expects there. {limit} and {step} are numbers.

@@ -99,8 +99,8 @@
 	const SECURITY = [
 		'No backend, no account, no analytics. Files are read and shown on your device.',
 		'The page’s Content Security Policy forbids sending data to any other site.',
-		'Opening a file fetches nothing. Media the data links to on the web loads only when the reader asks; loading it unasked is off by default, and a document can’t turn it on.',
-		'The VS Code extension reads only the file shown and the files beside it, and sends nothing. Its preview can’t fetch: web media follows the rule above.',
+		'Opening a file in the web app fetches nothing. Media the data links to on the web loads only when the reader asks; loading it unasked is off by default, and a document can’t turn it on.',
+		'The VS Code extension reads only the file shown and the files beside it, and sends none of them. It loads a JSON Schema a file names from the sites VS Code’s own settings trust, and from others only when the reader asks. Web media follows the rule above.',
 		'The browser extension installs with access to no site. It reads a site only after a person grants it.',
 		'An exported page is one self-contained file that fetches nothing. Masked fields are removed before the export is written, not hidden.',
 		'Every build ships a CycloneDX SBOM and third-party notices.',

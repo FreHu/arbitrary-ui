@@ -1174,10 +1174,18 @@ export interface MessageArgs {
 	'schemaError.typeNumber': never;
 	'schemaError.typeObject': never;
 	'schemaError.uniqueItems': never;
+	'schemaNote.again': never;
+	'schemaNote.at': { schema: string | number };
+	'schemaNote.failed': { reason: 'address' | 'json' | 'moved' | 'network' | 'redirects' | 'size' | 'status' | 'time' | 'total'; site: string | number; status: string | number };
 	'schemaNote.instead': { file: string | number; schema: string | number };
+	'schemaNote.load': never;
+	'schemaNote.old': { date: string | number };
 	'schemaNote.partly': { files: string | number };
+	'schemaNote.partlyAt': { files: string | number };
 	'schemaNote.saveBeside': { file: string | number };
+	'schemaNote.turnedOff': never;
 	'schemaNote.unread': { schema: string | number };
+	'schemaNote.untrusted': never;
 	'schemaNote.web': { schema: string | number };
 	'schemaUnchecked.lost': never;
 	'schemaUnchecked.reason': { message: string | number };

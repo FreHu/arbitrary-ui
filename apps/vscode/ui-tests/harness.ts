@@ -139,7 +139,9 @@ export interface Options {
 	locale?: string;
 	/** Leave "open every … file with Arbitrary UI?" to the test instead of answering Not now. */
 	askDefault?: boolean;
-	/** Adds environment variables for VS Code and the extension: `ARBITRARY_UI_SEEN_VERSION`. */
+	/** Opens the folder without trusting it, as VS Code's Restricted Mode does. */
+	untrusted?: boolean;
+	/** Adds environment variables for VS Code and the extension: `ARBITRARY_UI_SEEN_VERSION`, `ARBITRARY_UI_WEB_STAND_IN`. */
 	env?: Record<string, string>;
 }
 
@@ -188,7 +190,19 @@ async function start(name: string, opts: Options): Promise<Started> {
 	mkdirSync(join(userDataDir, 'User'), { recursive: true });
 	writeFileSync(
 		join(userDataDir, 'User', 'settings.json'),
-		JSON.stringify({ ...USER_SETTINGS, ...opts.settings }, null, 2)
+		JSON.stringify(
+			{
+				...USER_SETTINGS,
+				...(opts.untrusted && {
+					'security.workspace.trust.enabled': true,
+					'security.workspace.trust.startupPrompt': 'never',
+					'security.workspace.trust.banner': 'never'
+				}),
+				...opts.settings
+			},
+			null,
+			2
+		)
 	);
 	if (opts.locale) fakeLanguagePack(userDataDir, opts.locale);
 
@@ -204,8 +218,10 @@ async function start(name: string, opts: Options): Promise<Started> {
 			folder,
 			`--extensionDevelopmentPath=${extensionRoot}`,
 			`--user-data-dir=${userDataDir}`,
+			// Else VS Code reads what this machine's own one keeps for all profiles: the folders trusted.
+			`--shared-data-dir=${join(stateDir, 'shared-data')}`,
 			`--extensions-dir=${join(stateDir, 'extensions')}`,
-			'--disable-workspace-trust',
+			...(opts.untrusted ? [] : ['--disable-workspace-trust']),
 			'--skip-welcome',
 			'--skip-release-notes',
 			'--disable-gpu-sandbox',

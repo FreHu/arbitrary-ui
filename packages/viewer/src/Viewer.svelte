@@ -259,6 +259,7 @@
 	onrevealrow={revealRow}
 	tokens={doc.tokens}
 	{schemaLeft}
+	onloadschema={doc.schemaFrom?.load}
 	part={doc.part}
 	onreadall={doc.readWhole}
 	{cells}

@@ -94,6 +94,15 @@ For `orders.json`, the preview also reads these files from its folder:
 - **`orders.schema.json`**: a JSON Schema the values are checked against. **Make JSON Schema from the Data with Arbitrary UI**, in the Command Palette, writes one from what the preview shows, unsaved text included.
 - **`orders.css`**: your own styles.
 
+### JSON Schemas from the web
+
+When a file names its schema by a web address (`"$schema": "https://…"`), the preview checks the data against it:
+
+- **From a site that VS Code's own settings trust**, it loads by itself. The setting is `json.schemaDownload.trustedDomains`.
+- **From any other site**, a note above the data offers **Load schema**. You can load it once, or always from that site.
+
+Nothing loads while `json.schemaDownload.enable` is off, or in a workspace you haven't trusted. [What the site learns](https://github.com/FreHu/arbitrary-ui/blob/main/docs/security.md#schemas-from-the-web).
+
 ## Settings
 
 - `arbitraryUi.theme`: the preview's theme: Slate (the default), Color-blind safe, Paper, Nord, Raw or Terminal.
@@ -101,8 +110,8 @@ For `orders.json`, the preview also reads these files from its folder:
 - `arbitraryUi.colorColumns`: color a CSV or TSV file's text by column. On by default, off while Rainbow CSV is installed.
 - `arbitraryUi.saveViewAutomatically`: save every change to the view into the aui file at once. Off by default.
 - `arbitraryUi.whatsNew`: after which updates the preview shows what's new: a major version, new features (the default), every update, or never.
-- `arbitraryUi.webMediaSites`: sites that images and sounds load from without asking, such as `cdn.example.com` or `*.example.com`. Empty by default: each one asks.
-- `arbitraryUi.loadWebMedia`: load them from every site without asking. Off by default.
+- `arbitraryUi.webMediaSites`: sites that images, sounds and JSON Schemas load from without asking, such as `cdn.example.com` or `*.example.com`. Empty by default: each one asks.
+- `arbitraryUi.loadWebMedia`: load images and sounds from every site without asking. Off by default.
 
 A workspace can't set the last two for you.
 

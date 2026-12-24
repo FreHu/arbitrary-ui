@@ -42,7 +42,7 @@
 			points: [
 				'It reads and writes only inside the workspace folder or the file’s own folder. It writes when you change a value, save a view, make a schema or create a file, and changes your VS Code settings when you answer “Always”.',
 				'Your settings and display preferences are stored by VS Code. If you use Settings Sync, VS Code carries them to your other machines. No data from your files goes there.',
-				'The extension sends nothing. VS Code has its own telemetry, under Microsoft’s privacy statement and your VS Code settings.'
+				'The extension sends none of your data. When a file names a JSON Schema on the web, it loads the schema from the sites VS Code’s own settings trust, and from any other site only after you agree. That tells the site the schema’s address, your IP address and the time. Turn off json.schemaDownload.enable to stop it. VS Code has its own telemetry, under Microsoft’s privacy statement and your VS Code settings.'
 			]
 		},
 		{

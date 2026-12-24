@@ -24,6 +24,32 @@ describe('a schema that is not applied', () => {
 		expect(strip()!.querySelector('a')!.href).toBe(WEB);
 	});
 
+	it('is loaded by the host on the button, which goes once it is', async () => {
+		const asked: string[] = [];
+		const { rerender } = await show(
+			{ $schema: WEB, total: 5 },
+			{
+				schemaFrom: {
+					loads: { [WEB]: { why: 'ask' } },
+					load: (url) => asked.push(url)
+				}
+			}
+		);
+		await page.getByRole('button', { name: 'Load schema' }).click();
+		expect(asked).toEqual([WEB]);
+		await rerender({
+			doc: viewerDoc(JSON.stringify({ $schema: WEB, total: 5 }), {
+				name: 'orders.json',
+				schema: '{"properties":{"total":{"maximum":1}}}',
+				schemaFrom: { path: WEB, loads: {} }
+			})
+		});
+		await expect
+			.poll(() => document.querySelector('.au-invalid')?.textContent)
+			.toContain('5');
+		expect(strip()).toBeNull();
+	});
+
 	it('is said of parts of the schema too', async () => {
 		await show(
 			{ total: 5 },

@@ -4,10 +4,39 @@ import { t } from '../i18n/language.svelte';
 import type { Translate } from '../i18n/index';
 import { masked } from '../infer/as-shown';
 import type { AuiOptions, Path } from '../infer/aui';
+import { formatDate } from '../infer/values/dates';
 import { namedLeftOut } from '../infer/left-out';
 import { refsLeftOut, webAddress } from '../infer/schema/schema-refs';
 import { namedSchema, type NamedSchema } from './named-schema';
 import { sidecarNames } from './sidecar';
+
+/** Says why a schema, or a part of one, didn't load from the web. */
+export type SchemaFailure =
+	| { reason: 'moved'; to: string }
+	| { reason: 'status'; status: number }
+	| {
+			reason:
+				| 'address'
+				| 'redirects'
+				| 'size'
+				| 'total'
+				| 'time'
+				| 'network'
+				| 'json';
+	  };
+
+/** Says what a host that loads schemas from the web made of one's address. */
+export type SchemaLoad =
+	/** On its way: nothing is said meanwhile. */
+	| { why: 'loading' }
+	/** Its site isn't allowed: the reader may load it. */
+	| { why: 'ask' }
+	/** Nothing loads: downloads are off in the editor's settings, or the workspace isn't trusted. */
+	| { why: 'off' }
+	| { why: 'untrusted' }
+	| { why: 'failed'; failure: SchemaFailure }
+	/** Applied from a copy made at `since` (ms), as its site can't be asked for a newer one. */
+	| { why: 'old'; since: number; failure: SchemaFailure };
 
 /** Describes what isn't applied of the schema a file goes by. */
 export interface SchemaLeftOut {
@@ -19,6 +48,8 @@ export interface SchemaLeftOut {
 	refs?: string[];
 	/** Names the file the schema would be found as, saved beside the data. */
 	saveAs?: string;
+	/** Holds what became of the first of those on the web, where the host loads them. */
+	load?: { url: string; state: SchemaLoad };
 }
 
 /** Holds a file's schema as a host read it. */
@@ -32,25 +63,52 @@ export interface SchemaRead {
 /**
  * Tells what isn't applied of the schema that the file `name`, holding `text`, goes by; undefined where all of
  * it is, and for a file without one. `alone`: the host reads nothing beside the file, so a schema saved
- * there wouldn't be found.
+ * there wouldn't be found. `loads`: what a host that loads schemas made of each address.
  */
 export function schemaLeftOut(
 	{ name, text }: { name?: string; text: string },
 	{ schema, schemaPath, schemaFiles = {} }: SchemaRead,
-	{ alone = false }: { alone?: boolean } = {}
+	{
+		alone = false,
+		loads = {}
+	}: { alone?: boolean; loads?: Record<string, SchemaLoad> } = {}
 ): SchemaLeftOut | undefined {
 	const beside = name && sidecarNames(name).schema;
 	const used = schema?.trim() ? (schemaPath ?? beside ?? '') : undefined;
 	const named = namedSchema(text, name);
+	const loading = (url: string | undefined) =>
+		url !== undefined && loads[url]?.why === 'loading';
 	const applied =
-		!named || (used !== undefined && used === (named.path ?? named.url));
-	const refs = used === undefined ? [] : refsLeftOut(schema!, schemaFiles);
-	if (applied && !refs.length) return undefined;
+		!named
+		|| (used !== undefined && used === (named.path ?? named.url))
+		|| loading(named.url);
+	const refs =
+		used === undefined
+			? []
+			: refsLeftOut(schema!, schemaFiles).filter((r) => !loading(r));
+	const stateOf = (url: string | undefined) =>
+		url !== undefined && loads[url] ? { url, state: loads[url] } : undefined;
+	if (applied && !refs.length) {
+		const old = [used ?? '', ...Object.keys(schemaFiles)].find(
+			(url) => loads[url]?.why === 'old'
+		);
+		return old === undefined ? undefined : { load: stateOf(old) };
+	}
+	const states = refs.flatMap((r) => stateOf(r) ?? []);
+	const load =
+		(applied ? undefined : stateOf(named.url))
+		?? states.find((s) => s.state.why === 'ask')
+		?? states[0];
 	return {
 		...(!applied && { named }),
 		...(!applied && used && { instead: used }),
 		...(refs.length && { refs }),
-		...(!applied && !used && !alone && beside && { saveAs: beside })
+		...(!applied
+			&& !used
+			&& !alone
+			&& load?.state.why !== 'ask'
+			&& beside && { saveAs: beside }),
+		...(load && { load })
 	};
 }
 
@@ -92,34 +150,80 @@ const NAMED_REFS = 3;
 
 const marked = (s: string) => (webAddress(s) ? `${MARK}${s}${MARK}` : s);
 
+/** Says why a schema on the web isn't loaded; undefined where the reader only has to ask for it. */
+function whyNot(
+	{ url, state }: NonNullable<SchemaLeftOut['load']>,
+	translate: Translate
+): string | undefined {
+	if (state.why === 'off') return translate('schemaNote.turnedOff');
+	if (state.why === 'untrusted') return translate('schemaNote.untrusted');
+	if (!('failure' in state)) return undefined;
+	const { failure } = state;
+	return translate('schemaNote.failed', {
+		reason: failure.reason,
+		site: new URL(failure.reason === 'moved' ? failure.to : url).host,
+		status: failure.reason === 'status' ? String(failure.status) : ''
+	});
+}
+
+/**
+ * Names the button the note has, where the host loads schemas: the address it loads, and whether that was
+ * tried before. None where nothing can load it.
+ */
+export function schemaAction({
+	load
+}: SchemaLeftOut): { url: string; again: boolean } | undefined {
+	if (!load) return undefined;
+	const { url, state } = load;
+	if (state.why === 'ask') return { url, again: false };
+	if (!('failure' in state)) return undefined;
+	const { reason } = state.failure;
+	if (reason === 'moved') return { url, again: false };
+	return reason === 'address' || reason === 'total'
+		? undefined
+		: { url, again: true };
+}
+
 /** Says what `left` leaves out, in pieces, its addresses apart. */
 export function schemaNoteParts(
-	{ named, instead, refs = [], saveAs }: SchemaLeftOut,
-	{ translate = t }: { translate?: Translate } = {}
+	{ named, instead, refs = [], saveAs, load }: SchemaLeftOut,
+	{ translate = t, locale }: { translate?: Translate; locale?: string } = {}
 ): NotePart[] {
 	const said: string[] = [];
+	const why = load && whyNot(load, translate);
+	if (load?.state.why === 'old')
+		said.push(
+			translate('schemaNote.old', {
+				date: formatDate(new Date(load.state.since), false, { locale })
+			})
+		);
 	if (named) {
 		const schema = marked(named.url ?? named.written);
 		if (instead)
 			said.push(translate('schemaNote.instead', { file: instead, schema }));
-		else if (named.url) said.push(translate('schemaNote.web', { schema }));
+		else if (named.url)
+			said.push(
+				translate(load ? 'schemaNote.at' : 'schemaNote.web', { schema })
+			);
 		else said.push(translate('schemaNote.unread', { schema }));
+		if (load?.url === named.url && why) said.push(why);
 		if (saveAs && named.url)
 			said.push(translate('schemaNote.saveBeside', { file: saveAs }));
 	}
 	if (refs.length)
 		said.push(
-			translate('schemaNote.partly', {
+			translate(load ? 'schemaNote.partlyAt' : 'schemaNote.partly', {
 				files: namedLeftOut(refs.map(marked), NAMED_REFS)
 			})
 		);
+	if (why && load?.url !== named?.url) said.push(why);
 	return partsOf(said.join(' '));
 }
 
 /** Says what `left` leaves out as one text. */
 export const schemaNote = (
 	left: SchemaLeftOut,
-	words?: { translate?: Translate }
+	words?: { translate?: Translate; locale?: string }
 ): string =>
 	schemaNoteParts(left, words)
 		.map((p) => p.text)

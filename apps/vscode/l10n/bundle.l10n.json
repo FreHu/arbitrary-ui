@@ -39,6 +39,8 @@
 	"Open in Browser": "Open in Browser",
 	"Reveal": "Reveal",
 	"Load this one": "Load this one",
+	"The file's schema is at {url}. Loading it tells {site} your IP address and that you opened a file that uses it.": "The file's schema is at {url}. Loading it tells {site} your IP address and that you opened a file that uses it.",
+	"“Always” holds for images, sounds, videos and JSON Schemas.": "“Always” holds for images, sounds, videos and JSON Schemas.",
 	"Always from {site}": "Always from {site}",
 	"Always from {domain} and its subdomains": "Always from {domain} and its subdomains",
 	"Load from {site}?": "Load from {site}?",

@@ -42,6 +42,7 @@
 		hideError = false,
 		tokens = [],
 		schemaLeft,
+		onloadschema,
 		part,
 		onreadall,
 		cells,
@@ -65,6 +66,8 @@
 		tokens?: readonly NamedToken[];
 		/** Says what isn't applied of the schema the document goes by. */
 		schemaLeft?: SchemaLeftOut;
+		/** Loads a schema from its address, for a host that can. */
+		onloadschema?: (url: string) => void;
 		/** Says the document holds only the first items of its file: shown while the document is that file's. */
 		part?: DocumentPart;
 		/** Reads the whole file, for a host that can (PartBar). */
@@ -179,7 +182,11 @@
 		class="au-schema-left banner note"
 		role="status"
 	>
-		<SchemaNote left={schemaLeft} />
+		<SchemaNote
+			left={schemaLeft}
+			{locale}
+			onload={onloadschema}
+		/>
 	</p>
 {/if}
 {#if read.framing}

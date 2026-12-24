@@ -8,7 +8,7 @@ This doc says what Arbitrary UI can read, and what leaves your machine, before y
 ## In short
 
 - **Your data never leaves your machine.** There is no backend, no account, no analytics and no telemetry.
-- **Opening a file fetches nothing from the web.** Images, sounds and videos the data links to load only after you agree.
+- **Opening a file fetches nothing from the web, with one exception in VS Code.** There, the JSON Schema a file names loads from the sites VS Code's own settings trust ([details](#schemas-from-the-web)). Everything else on the web loads only after you agree: images, sounds, videos, and schemas from other sites.
 - **Each part asks for as little access as it can:**
   - **Web app:** the files and folders you pick.
   - **VS Code:** the file you preview, and the files its folder or workspace holds for it.
@@ -18,14 +18,14 @@ This doc says what Arbitrary UI can read, and what leaves your machine, before y
 - **The web app's host sees requests for the app's files**, with your IP address and browser. It never sees your data. A company can [host the app itself](#what-the-hosting-provider-sees).
 - **Every build lists what it ships**: notices, an SBOM and the license.
 
-| Host                    | What it can read                                                               | What it asks the browser or editor for                                                                    | Network                                                |
-| ----------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| Web app                 | Files and folders you pick                                                     | File System Access, per file or folder; optionally install                                                | Its own files from its host; web media only when asked |
-| VS Code extension       | The data shown, and the files it uses in the same workspace folder             | Nothing: VS Code has no extension permissions                                                             | Web media only when asked                              |
-| Orca plugin             | The content of the file opened with it                                         | Its own storage, for the toolbar's picks and What's new                                                   | None: Orca's frame forbids it                          |
-| DeepSeek Harness plugin | The workspace files you open, and the files beside them                        | DeepSeek Harness's file service, under the Session's file policy; browser storage for the toolbar's picks | None of its own                                        |
-| Browser extension       | Responses a page loads, and parts of it you pick, on a tab or site you allowed | Side panel, storage, scripting, a right-click menu item, the clicked tab; sites optional                  | Web media only when asked                              |
-| DevTools-only build     | DevTools' network log, while DevTools is open                                  | Nothing                                                                                                   | Web media only when asked                              |
+| Host                    | What it can read                                                               | What it asks the browser or editor for                                                                    | Network                                                                        |
+| ----------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Web app                 | Files and folders you pick                                                     | File System Access, per file or folder; optionally install                                                | Its own files from its host; web media only when asked                         |
+| VS Code extension       | The data shown, and the files it uses in the same workspace folder             | Nothing: VS Code has no extension permissions                                                             | Schemas from sites VS Code trusts; web media and other schemas only when asked |
+| Orca plugin             | The content of the file opened with it                                         | Its own storage, for the toolbar's picks and What's new                                                   | None: Orca's frame forbids it                                                  |
+| DeepSeek Harness plugin | The workspace files you open, and the files beside them                        | DeepSeek Harness's file service, under the Session's file policy; browser storage for the toolbar's picks | None of its own                                                                |
+| Browser extension       | Responses a page loads, and parts of it you pick, on a tab or site you allowed | Side panel, storage, scripting, a right-click menu item, the clicked tab; sites optional                  | Web media only when asked                                                      |
+| DevTools-only build     | DevTools' network log, while DevTools is open                                  | Nothing                                                                                                   | Web media only when asked                                                      |
 
 ## No data leaves the machine
 
@@ -64,7 +64,7 @@ Data often links to images, sounds and videos on the web. Loading one tells its 
 - **An image shows as its link, and a sound asks before it plays.** The question names the site. You can allow it once, always from that site, or always from its domain.
 - **A page with web images offers to show them.** Your answer holds for that document alone.
 - **Load media from every site** is a setting, off by default. The settings also list the sites you allowed.
-- **A document can't change your answer.** In VS Code, a workspace can't either: both settings are read from your user settings only (`"scope": "application"` in [`package.json`](../apps/vscode/package.json)).
+- **A document can't change your answer.** In VS Code, a workspace can't either: both of the extension's settings are read from your user settings only (`"scope": "application"` in [`package.json`](../apps/vscode/package.json)).
 
 A request carries nothing from the file but the address the file already held. It doesn't name the page it came from. In the `<arbitrary-ui>` tag, the page around it decides that.
 
@@ -171,17 +171,33 @@ It starts when you open a preview, or when a CSV or TSV file opens, to color its
 - **A file you save from the preview**, such as an exported page, a chart's image or a table's CSV: only where you say in VS Code's save dialog.
 - **A new, empty file**, on **Create it** under a link to a missing file.
 - **Your user settings**, when you answer **Always**: `workbench.editorAssociations` and `workbench.diffEditorAssociations` for a kind of file, `arbitraryUi.webMediaSites` for a site, and `arbitraryUi.saveViewAutomatically` for **Always save**.
-- **VS Code's own storage for extensions**: display settings, which questions you answered, and which aui file keeps a comparison's rules. Settings Sync carries the display settings. Nothing from the data goes there.
+- **VS Code's own storage for extensions**: display settings, which questions you answered, and which aui file keeps a comparison's rules. Settings Sync carries the display settings. Of the data, only the address of a schema loaded from the web is there, with the schema's copy.
 
 By default it changes two things in VS Code: a diff of two images opens in it (`workbench.diffEditorAssociations`), and the preview's editor group is locked, so files open beside it (`workbench.editor.autoLockGroups`). Your own settings win over both.
 
 ### The preview
 
-The preview has a CSP of its own ([`csp.ts`](../apps/vscode/src/csp.ts)): `default-src 'none'`, scripts only from the extension, and no `connect-src`, so it can't fetch. The code an exported page carries ships with the extension, which hands it over. Images and media may come from `https:`, under [the rule above](#why-media-may-come-from-https). [`csp.spec.ts`](../apps/vscode/src/csp.spec.ts) holds this.
+The preview has a CSP of its own ([`csp.ts`](../apps/vscode/src/csp.ts)): `default-src 'none'`, scripts only from the extension, and no `connect-src`, so it can't fetch: a schema is loaded by the extension's own process. The code an exported page carries ships with the extension, which hands it over. Images and media may come from `https:`, under [the rule above](#why-media-may-come-from-https). [`csp.spec.ts`](../apps/vscode/src/csp.spec.ts) holds this.
+
+### Schemas from the web
+
+A file can name its JSON Schema by a web address. The preview then does one of these:
+
+- **It loads the schema without asking**, where VS Code's own JSON editor would: `json.schemaDownload.enable` is on, and the address is on this machine or matches `json.schemaDownload.trustedDomains`. VS Code comes with a few sites in that list, such as schemastore.org. The extension only reads these settings ([`trusted-domains.ts`](../apps/vscode/src/trusted-domains.ts), `trusted-domains.spec.ts`).
+- **It asks**, for any other site, and only once you click **Load schema**. The question shows the whole address. **Always** adds the site to `arbitraryUi.webMediaSites`, the list that images and sounds use too.
+
+To stop all of it, turn off `json.schemaDownload.enable`. To make one site ask, set it to `false` in `json.schemaDownload.trustedDomains`.
+
+**What the site learns:** the address written in the file, your IP address and the time. No cookies, no name of your file and nothing else from it are sent ([`fetch-schema.ts`](../packages/node/src/fetch-schema.ts), `fetch-schema.spec.ts`).
+
+- **A redirect is checked by the same rule** as the first address, and stops at a site you haven't allowed.
+- **The files a schema refers to follow the same rule.** A schema from the web can't read files on your machine.
+- **Private addresses are refused**, and so is any address without HTTPS, unless VS Code's settings trust it. An internal server with a host name can load, once you agree to its name.
+- **A copy is kept** in the extension's storage. The site is asked for a newer one after two days ([`web-schemas.ts`](../apps/vscode/src/web-schemas.ts), `web-schemas.spec.ts`).
 
 ### Untrusted workspaces
 
-They are supported, because the extension runs nothing from the workspace. A workspace's CSS styles the preview, and what it names on the web follows the same rule.
+They are supported, because the extension runs nothing from the workspace. No schema loads from the web in one. A workspace's CSS styles the preview, and what it names on the web follows the same rule as media.
 
 ## The Orca plugin
 

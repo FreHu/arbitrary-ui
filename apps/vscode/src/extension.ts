@@ -69,7 +69,11 @@ import { pickedToCompare } from './compared-files';
 import { SITE } from '@arbitrary-ui/core/site';
 import * as vscode from 'vscode';
 import { webviewCsp } from './csp';
-import { askWebMedia, webMediaSites } from './web-media';
+import { askWebMedia, askWebSchema, webMediaSites } from './web-media';
+import { fetchSchema } from '@arbitrary-ui/node/fetch-schema';
+import { KeptSchemas } from '@arbitrary-ui/node/kept-schemas';
+import { SCHEMA_DOWNLOAD, schemaRules } from './schema-sites';
+import { WebSchemas } from './web-schemas';
 import { exists, fileName, unsavedText } from './files';
 import { holdsIn } from './encodings';
 import { pickRulesFile, rememberRules, rememberedRules } from './rules-file';
@@ -288,11 +292,16 @@ export function activate(context: vscode.ExtensionContext) {
 				&& !e.affectsConfiguration('arbitraryUi.saveViewAutomatically')
 				&& !e.affectsConfiguration('arbitraryUi.loadWebMedia')
 				&& !e.affectsConfiguration('arbitraryUi.webMediaSites')
+				&& !e.affectsConfiguration(SCHEMA_DOWNLOAD)
 			)
 				return;
 			preview?.refresh();
 			for (const e of editors) e.refresh();
 			for (const c of comparisons.values()) c.refresh();
+		}),
+		vscode.workspace.onDidGrantWorkspaceTrust(() => {
+			preview?.refresh();
+			for (const e of editors) e.refresh();
 		}),
 		vscode.window.tabGroups.onDidChangeTabs((e) => {
 			// A diff that replaces a preview tab comes as a changed tab, not an opened one.
@@ -314,6 +323,28 @@ export function activate(context: vscode.ExtensionContext) {
 		})
 	);
 }
+
+/**
+ * Downloads schemas; in a UI test, from the server that stands in for the web: `https://a.example/b` is asked
+ * for at `<server>a.example/b`. Only for a development or test run, never the installed extension.
+ */
+const schemaFetch = (
+	context: vscode.ExtensionContext
+): typeof fetchSchema | undefined => {
+	const web = process.env.ARBITRARY_UI_WEB_STAND_IN;
+	if (!web || context.extensionMode === vscode.ExtensionMode.Production)
+		return undefined;
+	const request = ((url: string, init: RequestInit) =>
+		fetch(url.replace(/^https:\/\//, web), init)) as typeof fetch;
+	return (url, allows, o) => fetchSchema(url, allows, { ...o, request });
+};
+
+/** Holds the schemas downloaded, which every preview shares. */
+let schemasKept: KeptSchemas | undefined;
+const keptSchemas = (context: vscode.ExtensionContext) =>
+	(schemasKept ??= new KeptSchemas(
+		vscode.Uri.joinPath(context.globalStorageUri, 'schemas').fsPath
+	));
 
 export function deactivate() {
 	preview?.dispose();
@@ -1182,6 +1213,8 @@ class Following extends Panel {
 	};
 
 	private readonly pinned: boolean;
+	/** Holds the schemas the shown file goes by that are on the web. */
+	private readonly webSchemas: WebSchemas;
 	/** Marks the tab as the file's text editor (TEXT_EDITOR_TYPE): a value changed in it is left unsaved. */
 	private readonly holdsText: boolean;
 
@@ -1197,6 +1230,12 @@ class Following extends Panel {
 		holdsText = false
 	) {
 		super(context, pinned ? undefined : vscode.l10n.t('Preview'), restored);
+		this.webSchemas = new WebSchemas(
+			schemaRules,
+			keptSchemas(context),
+			() => this.sendSoon(),
+			schemaFetch(context)
+		);
 		this.pinned = pinned;
 		this.holdsText = holdsText;
 		this.follow(uri);
@@ -1252,6 +1291,7 @@ class Following extends Panel {
 	follow(uri: vscode.Uri) {
 		if (this.uri && same(this.uri, uri)) return;
 		this.uri = uri;
+		this.webSchemas.reset();
 		const dir = vscode.Uri.joinPath(onDisk(uri), '..');
 		const name = fileName(uri);
 		const names = sidecarNames(name);
@@ -1343,6 +1383,10 @@ class Following extends Panel {
 			);
 			return;
 		}
+		if (m.type === 'loadSchema') {
+			inBackground(this.webSchemas.load(m.url, askWebSchema));
+			return;
+		}
 		if (m.type === 'renamed') {
 			inBackground(renameInAui(this.sidecars.aui, m.renamed));
 			return;
@@ -1394,6 +1438,7 @@ class Following extends Panel {
 		const { companion: companionUri } = this.sidecars;
 		const folder = folderOf(onDisk(uri));
 		const looked: string[] = [];
+		this.webSchemas.start();
 		const [beside, folderAui, companion, modified] = await Promise.all([
 			readBeside(
 				{
@@ -1403,7 +1448,8 @@ class Following extends Panel {
 					}
 				},
 				fileName(uri),
-				head(text)
+				head(text),
+				{ web: (url) => this.webSchemas.read(url) }
 			),
 			readFolderAuiAt(this.sidecars.folderAui),
 			companionUri && readText(companionUri),
@@ -1421,6 +1467,7 @@ class Following extends Panel {
 			schema: beside.schema,
 			schemaPath: beside.schemaPath,
 			schemaFiles: beside.schemaFiles,
+			schemaLoads: this.webSchemas.loads,
 			folderAui,
 			companion,
 			theme: themeSetting(),

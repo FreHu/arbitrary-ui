@@ -302,7 +302,14 @@ export function fileWarningList(
 			file: name,
 			// The reader of a page has no folder to save it in.
 			intro: schemaNote(
-				advised === false ? { ...schema, saveAs: undefined } : schema,
+				advised === false
+					? {
+							...schema,
+							saveAs: undefined,
+							// How the exporter's editor got it is no matter of the page; how old its copy is, is.
+							load: schema.load?.state.why === 'old' ? schema.load : undefined
+						}
+					: schema,
 				words
 			),
 			places: []

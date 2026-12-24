@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
 	leftOutUnderMasks,
+	schemaAction,
 	schemaLeftOut,
 	schemaNote,
 	schemaNoteParts,
+	type SchemaFailure,
+	type SchemaLoad,
 	type SchemaRead
 } from './schema-note';
 
@@ -64,6 +67,64 @@ describe('what is said of a schema that is not applied', () => {
 		expect(
 			schemaLeftOut({ name: 'a.json', text: '{}' }, { schema: '{}' })
 		).toBe(undefined);
+	});
+
+	it('says what a host that loads schemas made of it, and what its button does', () => {
+		const said = (state: SchemaLoad) => {
+			const left = schemaLeftOut(naming(WEB), {}, { loads: { [WEB]: state } });
+			return left && [schemaNote(left), schemaAction(left)?.again];
+		};
+		const at = `Not checked: the schema is at ${WEB}.`;
+		expect(said({ why: 'loading' })).toBe(undefined);
+		expect(said({ why: 'ask' })).toEqual([at, false]);
+		expect(said({ why: 'off' })![0]).toContain('json.schemaDownload.enable');
+		expect(said({ why: 'off' })![1]).toBe(undefined);
+		expect(said({ why: 'untrusted' })![0]).toContain('trust this workspace');
+		const failed = (failure: SchemaFailure) => said({ why: 'failed', failure });
+		expect(failed({ reason: 'status', status: 404 })).toEqual([
+			`${at} example.com answered with the error 404. Save it beside the data as orders.schema.json.`,
+			true
+		]);
+		expect(failed({ reason: 'moved', to: 'https://other.example/' })).toEqual([
+			`${at} It moved to other.example. Save it beside the data as orders.schema.json.`,
+			false
+		]);
+		expect(failed({ reason: 'address' })![1]).toBe(undefined);
+	});
+
+	it('says which parts of a loaded schema wait for the reader', () => {
+		const b = 'https://b.example/b.json';
+		const read = {
+			schema: `{"$ref": "${b}"}`,
+			schemaPath: WEB,
+			schemaFiles: {}
+		};
+		const left = schemaLeftOut(naming(WEB), read, {
+			loads: { [b]: { why: 'ask' } }
+		})!;
+		expect(schemaNote(left)).toBe(
+			`Partly checked: the schema also uses ${b}, not loaded yet.`
+		);
+		expect(schemaAction(left)).toEqual({ url: b, again: false });
+	});
+
+	it('says how old the copy in use is, once its site can’t be asked', () => {
+		const loads: Record<string, SchemaLoad> = {
+			[WEB]: {
+				why: 'old',
+				since: Date.UTC(2026, 11, 20, 12),
+				failure: { reason: 'network' }
+			}
+		};
+		const left = schemaLeftOut(
+			naming(WEB),
+			{ schema: '{}', schemaPath: WEB },
+			{ loads }
+		)!;
+		expect(schemaNote(left, { locale: 'en-US' })).toBe(
+			"Checked against a copy of the schema from Dec 20, 2026. Couldn't reach example.com."
+		);
+		expect(schemaAction(left)?.again).toBe(true);
 	});
 
 	it('links addresses only', () => {

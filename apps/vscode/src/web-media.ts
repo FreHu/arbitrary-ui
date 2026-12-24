@@ -14,15 +14,18 @@ import * as vscode from 'vscode';
  * scope is `application`), so a workspace can't widen them.
  */
 export function webMediaSites(): string[] {
-	const sites = kept();
+	const sites = keptSites();
 	const every = vscode.workspace
 		.getConfiguration('arbitraryUi')
 		.get<boolean>('loadWebMedia', false);
 	return every ? [EVERY_SITE, ...sites] : sites;
 }
 
-/** Lists the entries in the user's `webMediaSites` that are sites: a typo there allows nothing. */
-const kept = () =>
+/**
+ * Lists the entries in the user's `webMediaSites` that are sites: a typo there allows nothing. Media and
+ * schemas load from them; `loadWebMedia` is about media alone.
+ */
+export const keptSites = () =>
 	vscode.workspace
 		.getConfiguration('arbitraryUi')
 		.get<unknown[]>('webMediaSites', [])
@@ -34,19 +37,47 @@ const kept = () =>
  * With `onPage`, the reader asked about the site's images waiting on the page, that many: "once"
  * shows them on that page. Resolves true to load.
  */
-export async function askWebMedia(
-	url: string,
-	onPage?: number
-): Promise<boolean> {
-	if (allowsSite(webMediaSites(), url)) return true;
-	const choices = siteChoices(url, (host) =>
-		getDomain(host, { allowPrivateDomains: true })
-	);
-	if (!choices) return false;
+export function askWebMedia(url: string, onPage?: number): Promise<boolean> {
+	if (allowsSite(webMediaSites(), url)) return Promise.resolve(true);
 	const several = !!onPage && onPage > 1;
 	let once = vscode.l10n.t('Load this one');
 	if (several) once = vscode.l10n.t('Show them on this page');
 	else if (onPage !== undefined) once = vscode.l10n.t('Show it on this page');
+	return askSite(url, once, (site) =>
+		several
+			? vscode.l10n.t(
+					"They're on {site}, not in your file. Loading them tells that site your IP address and that you opened the file.",
+					{ site }
+				)
+			: vscode.l10n.t(
+					"It's on {site}, not in your file. Loading it tells that site your IP address and that you opened the file.",
+					{ site }
+				)
+	);
+}
+
+/** Asks the same about the JSON Schema at `url`: its whole address shows, as one can hold more than a place. */
+export const askWebSchema = (url: string): Promise<boolean> =>
+	askSite(url, vscode.l10n.t('Load this one'), (site) =>
+		vscode.l10n.t(
+			"The file's schema is at {url}. Loading it tells {site} your IP address and that you opened a file that uses it.",
+			{ url, site }
+		)
+	);
+
+/**
+ * Asks whether what is at `url` may load: `once` words the answer for now, and `detail` what loading it from
+ * a site tells. "Always" goes into the user's `webMediaSites`, one list for media and schemas.
+ */
+async function askSite(
+	url: string,
+	once: string,
+	detail: (site: string) => string
+): Promise<boolean> {
+	const choices = siteChoices(url, (host) =>
+		getDomain(host, { allowPrivateDomains: true })
+	);
+	if (!choices) return false;
 	const site = vscode.l10n.t('Always from {site}', { site: choices.site });
 	const domain =
 		choices.domain
@@ -57,15 +88,7 @@ export async function askWebMedia(
 		vscode.l10n.t('Load from {site}?', { site: choices.site }),
 		{
 			modal: true,
-			detail: several
-				? vscode.l10n.t(
-						"They're on {site}, not in your file. Loading them tells that site your IP address and that you opened the file.",
-						{ site: choices.site }
-					)
-				: vscode.l10n.t(
-						"It's on {site}, not in your file. Loading it tells that site your IP address and that you opened the file.",
-						{ site: choices.site }
-					)
+			detail: `${detail(choices.site)}\n\n${vscode.l10n.t('“Always” holds for images, sounds, videos and JSON Schemas.')}`
 		},
 		...[once, site, domain].filter((b): b is string => !!b)
 	);
@@ -78,7 +101,7 @@ export async function askWebMedia(
 
 /** Adds entries to the user's `webMediaSites`, each once. */
 async function allowSites(entries: string[]) {
-	const sites = kept();
+	const sites = keptSites();
 	await vscode.workspace
 		.getConfiguration('arbitraryUi')
 		.update(

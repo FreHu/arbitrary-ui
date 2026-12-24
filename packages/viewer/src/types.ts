@@ -23,6 +23,7 @@ import type { OpenLink } from './render/links';
 import type { DocumentView } from './render/views';
 import type { ViewStatus } from './document/view-status.svelte';
 import type { BrandWarning } from './brand-license';
+import type { SchemaLoad } from '@arbitrary-ui/core/input/schema-note';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import type { ComparedFiles, TextFile } from './export/export-document';
 
@@ -162,7 +163,14 @@ export interface ViewerDoc extends ViewerSettings {
 	 * file. Set, the viewer says when the schema the text names isn't applied; unset, the page's author
 	 * decides what is checked, and nothing is said.
 	 */
-	schemaFrom?: { path?: string; alone?: boolean };
+	schemaFrom?: {
+		path?: string;
+		alone?: boolean;
+		/** Says what became of each schema on the web, for a host that loads them. */
+		loads?: Record<string, SchemaLoad>;
+		/** Loads the one at `url`, asking first; the host then gives the document again. */
+		load?: (url: string) => void;
+	};
 	/** Holds the file's name, when there is one: a `.md` file reads as markdown, and only by its name. */
 	name?: string;
 	/**

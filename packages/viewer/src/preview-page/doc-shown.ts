@@ -7,6 +7,7 @@ import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import { readFile } from '@arbitrary-ui/core/input/decode';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import type { Beside, FolderAui } from '@arbitrary-ui/core/input/read-beside';
+import type { SchemaLoad } from '@arbitrary-ui/core/input/schema-note';
 import { skipped } from '@arbitrary-ui/core/input/settle';
 import {
 	auiFilesUsed,
@@ -34,6 +35,8 @@ export interface ShownFile {
 export type BesideFiles = Partial<Beside> & {
 	folderAui?: readonly FolderAui[];
 	companion?: string;
+	/** Says what became of each schema on the web, for a host that loads them. */
+	schemaLoads?: Record<string, SchemaLoad>;
 };
 
 /** Holds a document, less what the reader picked and the host's callbacks. */
@@ -89,7 +92,7 @@ export function besideShown(
 			auiInvalid: !!readAui(beside.auiText ?? '').invalid,
 			schema: beside.schema,
 			schemaFiles: beside.schemaFiles,
-			schemaFrom: { path: beside.schemaPath },
+			schemaFrom: { path: beside.schemaPath, loads: beside.schemaLoads },
 			css: beside.css ?? '',
 			files: {
 				auiText: beside.auiText ?? '',

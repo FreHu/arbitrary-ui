@@ -5,6 +5,7 @@ import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import type { Renamed } from '@arbitrary-ui/core/infer/aui-rename';
 import type { FileProblem } from '@arbitrary-ui/core/input/sidecar-options';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
+import type { SchemaLoad } from '@arbitrary-ui/core/input/schema-note';
 import type { LinePlace } from '@arbitrary-ui/core/infer/text-shift';
 import type { Saved } from '@arbitrary-ui/viewer/render/download';
 import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
@@ -61,12 +62,14 @@ export interface DocMessage {
 	auiText?: string;
 	/** Holds the `.css` beside the data, if there is one. */
 	css?: string;
-	/** Holds its JSON Schema: where its `"$schema"` points beside it, else `name.schema.json`. */
+	/** Holds its JSON Schema: the one it names, beside it or loaded from the web, else `name.schema.json`. */
 	schema?: string;
-	/** Names where the schema was read, by path from the data's folder: what its problems are named by. */
+	/** Names where the schema was read, by path from the data's folder or by address: what its problems are named by. */
 	schemaPath?: string;
 	/** Holds the files the schema's `$ref`s reach, by path from its folder (core's schemaFiles). */
 	schemaFiles?: Record<string, string>;
+	/** Says what became of each schema the file goes by that is on the web, by address. */
+	schemaLoads?: Record<string, SchemaLoad>;
 	/** Holds the `aui.json` of its folder, in its workspace folder. */
 	folderAui?: FolderAui[];
 	/** Holds the file of its name that its type joins to its document, as text: `song.lrc` beside `song.mp3`. */
@@ -310,6 +313,11 @@ export type ToHost =
 	 * the host's, so nothing in the preview can widen the list.
 	 */
 	| { type: 'askWebMedia'; id: number; url: string; onPage?: number }
+	/**
+	 * The reader asks to load the schema at `url`, which the shown file goes by: the host asks about a site
+	 * not allowed in a VS Code dialog, loads it and sends the file again (`doc`).
+	 */
+	| { type: 'loadSchema'; url: string }
 	/**
 	 * What the reader picked that previews open with (the view, the display settings): kept by
 	 * the extension, as the webview's storage may be cleared, handed to each preview as it opens,

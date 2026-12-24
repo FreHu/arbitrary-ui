@@ -26,7 +26,7 @@ A `$ref` may point into another file (`"defs/money.json#/$defs/amount"`) when th
 
 ## A schema on the web
 
-A schema named by a web address isn't loaded, and a note above the data links to it. To check the data, save the schema beside it as `orders.schema.json`.
+Only the VS Code extension loads one ([its README](../apps/vscode/README.md#json-schemas-from-the-web)). Elsewhere, a note above the data links to it. To check the data, save the schema beside it as `orders.schema.json`.
 
 The note also shows for a schema file that can't be read, and for a `$ref` that leads outside the folder or to the web. An exported page says the same.
 

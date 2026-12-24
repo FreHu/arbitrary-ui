@@ -660,7 +660,7 @@
 						and your browser holds it to that.
 					</li>
 					<li>
-						<strong>Opening a file fetches nothing.</strong>
+						<strong>Opening a file here fetches nothing.</strong>
 						Loading an image the data links to tells its site you opened the file.
 						So it waits until you ask.
 					</li>
