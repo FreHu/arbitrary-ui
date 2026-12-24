@@ -174,8 +174,8 @@ export const STYLE_ID = 'au-style';
 /**
  * Clears what a browser saved with the page ("Webpage, complete" writes the page out as it stands): the
  * document as it was drawn, the styles the viewer added, anything it left beside. Drawn over, the page would
- * show it all twice, and grow with each save. The plain copy goes too: it is for where nothing
- * is drawn. Returns the element to show the document in.
+ * show it all twice, and grow with each save. The plain copy stays until the document is
+ * drawn (dropPlain). Returns the element to show the document in.
  */
 export function asExported(page: Document): HTMLElement {
 	const app = page.getElementById(APP_ID)!;
@@ -183,10 +183,19 @@ export function asExported(page: Document): HTMLElement {
 	for (const el of page.head.querySelectorAll('style'))
 		if (el.id !== FONTS_ID && el.id !== STYLE_ID) el.remove();
 	for (const el of [...page.body.children])
-		if (el !== app && el.localName !== 'script' && el.id !== DAMAGED_ID)
+		if (
+			el !== app
+			&& el.localName !== 'script'
+			&& el.id !== PLAIN_ID
+			&& el.id !== DAMAGED_ID
+		)
 			el.remove();
 	return app;
 }
+
+/** Drops the plain copy, once the document is drawn: a copy saved from then on holds it once. */
+export const dropPlain = (page: Document) =>
+	page.getElementById(PLAIN_ID)?.remove();
 
 /**
  * Writes JSON that can't end the script element it sits in: `<` is escaped, so neither `</script>` nor
@@ -311,17 +320,23 @@ export function carriedFile(
 const SENTENCE_STYLE =
 	'margin:0;padding:1rem;font:1rem/1.5 system-ui,sans-serif';
 
+/** Says why the page can't show the document: its file is damaged, or its code fails in this browser. */
+export type Stuck = 'damaged' | 'failed';
+
 /**
- * Writes what tells the reader that the file is damaged, in `message`: `auDamaged()`, called where something
- * in it can't be unpacked, and by itself where the file ends early, as one cut off in a mail does. It comes
- * before everything that is long, and needs nothing of what may be missing.
+ * Writes what marks the page as one whose scripts run, which hides the plain copy, and what helps the
+ * reader where the page then can't draw: `auStuck(why)` says why, in the words of `says`, and shows the
+ * plain copy under it. A file that ends early, as one cut off in a mail does, is found here: where the loader
+ * hasn't come, nothing will draw, and the copy shows. It comes before everything that is long, and needs
+ * nothing of what may be missing.
  */
 const guard = (
-	message: string
-) => `(()=>{const d=document;globalThis.auDamaged=()=>{
-if(d.getElementById('${DAMAGED_ID}'))return;const p=d.createElement('p');p.id='${DAMAGED_ID}';p.setAttribute('role','alert');p.textContent=${scriptJson(message)};
+	says: Record<Stuck, string>
+) => `(()=>{const d=document,r=d.documentElement.dataset,t=${scriptJson(says)};r.${RAN}='';
+const say=w=>{if(d.getElementById('${DAMAGED_ID}'))return;const p=d.createElement('p');p.id='${DAMAGED_ID}';p.setAttribute('role','alert');p.textContent=t[w];
 p.style.cssText='${SENTENCE_STYLE};background:#fdecea;color:#7a1410';d.body.prepend(p)};
-d.addEventListener('DOMContentLoaded',()=>{if(!d.getElementById('${END_ID}'))auDamaged()})})()`;
+globalThis.auStuck=(w='damaged')=>{delete r.${RAN};d.getElementById('${STYLE_ID}')?.remove();say(w)};
+d.addEventListener('DOMContentLoaded',()=>{if(!d.getElementById('${END_ID}'))globalThis.auLoads?say('damaged'):auStuck()})})()`;
 
 /** Sets how long the page waits for its fonts before it draws without them, in milliseconds. */
 const FONTS_WAIT = 1000;
@@ -338,19 +353,21 @@ const FONTS_WAIT = 1000;
  *
  * In a copy a browser saved, the styles go into the element saved with it, so what was drawn keeps its
  * look until it is drawn anew. The script's element goes once it has run: saved with the page, it would run
- * beside the loader's next one. Kept in step with fromBase64 and docText.
+ * beside the loader's next one. Code that throws at once, as in a browser too old for it, is told of by the
+ * window's error event alone. Kept in step with fromBase64 and docText.
  */
 const loader = (
 	scheme: ExportedDoc['colorScheme'],
 	fonts: ExportedDoc['fonts']
-) => `(()=>{const $=i=>document.getElementById(i),u=i=>{const t=$(i).textContent.trim();
+) => `globalThis.auLoads=1;(()=>{const $=i=>document.getElementById(i),u=i=>{const t=$(i).textContent.trim();
 const b=Uint8Array.fromBase64?Uint8Array.fromBase64(t):Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text()};
 const f=Promise.race([Promise.allSettled([...document.fonts].map(x=>x.load())),new Promise(r=>setTimeout(r,${FONTS_WAIT}))]);
 Promise.all([u('${CSS_ID}'),u('${CODE_ID}')]).then(async([css,js])=>{
 await f;const c=$('${STYLE_ID}')??document.head.appendChild(document.createElement('style'));c.id='${STYLE_ID}';c.textContent=css;
 const d=document.documentElement.dataset;d.fonts='${fonts === 'system' ? 'system' : 'app'}';d.colorScheme=${scheme ? `'${scheme}'` : `matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'`};
-const s=document.createElement('script');s.textContent=js;document.body.append(s);s.remove()}).catch(e=>{console.error(e);auDamaged()})})()`;
+const s=document.createElement('script');s.textContent=js;let bad;const on=()=>bad=1;
+addEventListener('error',on);document.body.append(s);removeEventListener('error',on);s.remove();if(bad)auStuck('failed')}).catch(e=>{console.error(e);auStuck()})})()`;
 
 /** Returns a packed script's text, or a plain one's as it is. */
 export async function docText(
@@ -517,7 +534,7 @@ export async function exportParts(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>${escapeHtml(carried.title)}</title>
-<script>${MARK}${guard(say('document.exportDamaged'))}</script>
+<script>${guard({ damaged: say('document.exportDamaged'), failed: say('document.exportFailed') })}</script>
 <style id="${FONTS_ID}">${blank}${HIDDEN}${faces.join('').replace(/<\/style/gi, '<\\/style')}</style>
 </head>
 <body class="viewer-page">
@@ -544,9 +561,8 @@ ${docScript}
  */
 const withoutScripts = (html: string) => `<div id="${PLAIN_ID}">${html}</div>`;
 
-/** Hides the plain copy where a script ran: the first in the head marks the page, before anything is painted. */
+/** Hides the plain copy where a script ran: the first in the head marks the page, before anything is painted (guard). */
 const HIDDEN = `:root[data-${RAN}] #${PLAIN_ID}{display:none}`;
-const MARK = `document.documentElement.dataset.${RAN}='';`;
 
 /** Reads the files a markdown page embeds as it carries them, masked, by where each shows. */
 async function embedsRead(
