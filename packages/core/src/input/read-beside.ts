@@ -1,6 +1,10 @@
 // Decides which files beside a data file are read, and in what order: every host reads the same ones, each
 // through its own file API.
-import { besideSchema, schemaFiles } from '../infer/schema/schema-refs';
+import {
+	besideSchema,
+	schemaFiles,
+	schemaFromWeb
+} from '../infer/schema/schema-refs';
 import { namedSchema } from './named-schema';
 import { folderAuiPath, sidecarNames } from './sidecar';
 
@@ -17,9 +21,9 @@ export interface Beside {
 	auiText?: string;
 	css?: string;
 	schema?: string;
-	/** Holds where the schema was read, by path from the data's folder. */
+	/** Holds where the schema was read: its path from the data's folder, or its address. */
 	schemaPath?: string;
-	/** Holds the files the schema's `$ref`s reach, by path from its folder. */
+	/** Holds the files the schema's `$ref`s reach, by path from its folder or by address. */
 	schemaFiles: Record<string, string>;
 }
 
@@ -33,23 +37,35 @@ export async function readBeside(
 	dataName: string,
 	/** Holds the data's text, for the schema it names. */
 	dataText = '',
-	{ schema: withSchema = true }: { schema?: boolean } = {}
+	{
+		schema: withSchema = true,
+		web
+	}: {
+		schema?: boolean;
+		/** Reads a schema's text from its address, for a host that loads them; undefined where it can't, or may not. */
+		web?: (url: string) => Promise<string | undefined>;
+	} = {}
 ): Promise<Beside> {
 	const names = sidecarNames(dataName);
-	const named = namedSchema(dataText, dataName)?.path;
+	const named = namedSchema(dataText, dataName);
 	const [auiText, css, [schemaPath, schema]] = await Promise.all([
 		folder.read(names.aui),
 		folder.read(names.css),
 		(async (): Promise<[string?, string?]> => {
 			if (!withSchema) return [];
-			const own = named ? await folder.read(named) : undefined;
-			if (own !== undefined) return [named, own];
+			const own = named?.path && (await folder.read(named.path));
+			if (typeof own === 'string' && named?.path) return [named.path, own];
+			const loaded = named?.url && (await web?.(named.url));
+			const fromWeb = loaded && schemaFromWeb(loaded, named.url!);
+			if (fromWeb) return [named.url, fromWeb];
 			const fallback = await folder.read(names.schema);
 			return fallback === undefined ? [] : [names.schema, fallback];
 		})()
 	]);
-	const refs = await schemaFiles(schema, (p) =>
-		folder.read(besideSchema(schemaPath!, p))
+	const refs = await schemaFiles(
+		schema,
+		(p) => folder.read(besideSchema(schemaPath!, p)),
+		web
 	);
 	return {
 		auiText,

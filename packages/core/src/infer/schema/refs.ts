@@ -1,6 +1,6 @@
 import { copyKeepingWritten } from '../values/written-digits';
 import { isPlainObject, pointerSegments, valueAtPointer } from '../guards';
-import { canonicalRef } from './schema-refs';
+import { canonicalRef, webAddress } from './schema-refs';
 import { t } from '../../i18n/language.svelte';
 
 /**
@@ -64,7 +64,7 @@ export interface FileRef {
 export function fileRef(ref: string): FileRef | undefined {
 	if (!refersElsewhere(ref)) return undefined;
 	const c = canonicalRef('', ref);
-	if (c === undefined) return undefined;
+	if (c === undefined || webAddress(c)) return undefined;
 	const hash = c.indexOf('#');
 	const path = c.slice(0, hash);
 	const pointer = pointerSegments(c.slice(hash));

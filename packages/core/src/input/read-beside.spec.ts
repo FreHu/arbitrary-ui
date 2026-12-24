@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { refsLeftOut } from '../infer/schema/schema-refs';
 import { readBeside, readFolderAui, type FolderReader } from './read-beside';
 
 /** Builds a folder of the given files, by path; a path with `..` isn't reached. */
@@ -43,6 +44,45 @@ describe('readBeside', () => {
 			'{ "$schema": "gone.json" }'
 		);
 		expect(missing.schema).toBe('{"title":"beside"}');
+	});
+
+	it('loads the schema named by address, and what it refers to, only through the host', async () => {
+		const at = 'https://example.com/';
+		const site: Record<string, string> = {
+			[`${at}orders.json`]: '{"$ref": "defs.json#/a", "title": "web"}',
+			[`${at}defs.json`]:
+				'{"a": {"$ref": "orders.json"}, "b": {"$ref": "gone.json"}}'
+		};
+		const asked: string[] = [];
+		const data = `{"$schema": "${at}orders.json"}`;
+		const files = folder({
+			'orders.schema.json': '{"title": "beside"}',
+			'defs.json': '{}'
+		});
+		const read = await readBeside(files, 'orders.json', data, {
+			web: (url) => {
+				asked.push(url);
+				return Promise.resolve(site[url]);
+			}
+		});
+		expect(asked).toEqual([
+			`${at}orders.json`,
+			`${at}defs.json`,
+			`${at}gone.json`
+		]);
+		expect(read.schemaPath).toBe(`${at}orders.json`);
+		expect(JSON.parse(read.schema!)).toEqual({
+			$id: `${at}orders.json`,
+			$ref: `${at}defs.json#/a`,
+			title: 'web'
+		});
+		expect(Object.keys(read.schemaFiles)).toEqual([`${at}defs.json`]);
+		expect(refsLeftOut(read.schema!, read.schemaFiles)).toEqual([
+			`${at}gone.json`
+		]);
+
+		const without = await readBeside(files, 'orders.json', data);
+		expect(without.schemaPath).toBe('orders.schema.json');
 	});
 
 	it('leaves the schema to the caller when asked', async () => {

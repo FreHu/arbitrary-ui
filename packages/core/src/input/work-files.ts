@@ -4,6 +4,7 @@ import { numberRepeats } from '../infer/formats/csv';
 import { masked, wholeMasked } from '../infer/as-shown';
 import { MarkdownDoc } from '../infer/markdown';
 import { writtenMasked } from '../infer/masked-text';
+import { webAddress } from '../infer/schema/schema-refs';
 import { carriedFiles, carriedNotes } from './carried-files';
 import { HiddenValues } from './hidden-values';
 import type { ReadBytes } from './masked-file';
@@ -66,10 +67,10 @@ export function workFiles(
 		{ name: side.css, data: doc.css },
 		{ name: side.schema, data: schema(doc.schema) },
 		...(folder ? [{ name: FOLDER_AUI, data: aui(folder.text) }] : []),
-		...Object.entries(doc.schemaFiles).map(([path, text]) => ({
-			name: path,
-			data: schema(text)
-		}))
+		// One from the web has its address in the schema, not a place beside it.
+		...Object.entries(doc.schemaFiles)
+			.filter(([path]) => !webAddress(path))
+			.map(([path, text]) => ({ name: path, data: schema(text) }))
 	];
 	const seen = new Set<string>();
 	return files.filter(

@@ -148,6 +148,30 @@ describe('validate', () => {
 		]);
 	});
 
+	it('resolves references by address: relative, whole, back to the schema and to one it holds', () => {
+		const at = 'https://example.com/v1/';
+		const number = { type: 'number' };
+		const schema = {
+			$id: `${at}orders.json`,
+			properties: {
+				self: { $ref: `${at}orders.json#/$defs/n` },
+				whole: { $ref: `${at}defs.json#/n` },
+				old: { $ref: 'http://json.schemastore.org/base#/n' },
+				held: { $ref: 'https://example.com/held' }
+			},
+			$defs: { n: number, h: { $id: 'https://example.com/held', ...number } }
+		};
+		const files = {
+			[`${at}defs.json`]: { n: { $ref: '../more.json' } },
+			'https://example.com/more.json': { $ref: 'v1/orders.json#/$defs/n' },
+			'https://json.schemastore.org/base': { n: number }
+		};
+		const data = { self: 'x', whole: 'x', old: 'x', held: 'x' };
+		expect(
+			errorsOf(data, schema, files).map((e) => [e.path[0], e.expected])
+		).toEqual(Object.keys(data).map((k) => [k, 'number']));
+	});
+
 	it('keeps the first errors and counts the rest', () => {
 		const rows = Array.from({ length: 50 }, () => ({ n: 'x' }));
 		const r = validate(

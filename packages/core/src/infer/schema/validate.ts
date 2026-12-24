@@ -18,7 +18,7 @@ import {
 } from '../guards';
 import { setOwn } from '../record';
 import type { Path } from '../aui';
-import { schemaDocs, withoutDeadRefs } from './schema-refs';
+import { schemaDocs, webAddress, withoutDeadRefs } from './schema-refs';
 
 export interface SchemaError {
 	/** Locates the value that fails; for a missing required field, where it would be. */
@@ -188,10 +188,20 @@ function checkerFor(given: unknown, files: Record<string, unknown>): Checker {
 	if (!isPlainObject(schema) && typeof schema !== 'boolean')
 		throw new Error('It is not a JSON Schema: an object or true/false.');
 	const { root, target } = schemaDocs(schema, files);
+	const itself = isPlainObject(schema)
+		? webAddress(String(schema.$id ?? schema.id))
+		: undefined;
+	/** Writes a canonical reference as the address its file is registered at. */
+	const registered = (ref: string) => {
+		const hash = ref.indexOf('#');
+		const file = ref.slice(0, hash);
+		const at = !file || file === itself ? ROOT : new URL(file, BASE).href;
+		return hash === ref.length - 1 ? at : at + ref.slice(hash);
+	};
 	const live = (doc: unknown, from: string, id: string) =>
 		isPlainObject(doc)
 			? ({
-					...(withoutDeadRefs(doc, from, target) as object),
+					...(withoutDeadRefs(doc, from, target, registered) as object),
 					$id: id
 				} as Schema)
 			: (doc as boolean);

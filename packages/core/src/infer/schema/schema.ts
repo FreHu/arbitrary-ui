@@ -36,7 +36,7 @@ export function schemaOptionsOf(
  * own options. Titles name fields, descriptions explain them, formats and enums settle what
  * inference guesses, and properties order a table's columns. References resolve within the
  * schema (`#/$defs/…`) and into `files`, the parsed files beside it by path from its folder
- * (schemaFiles reads them): the page fetches nothing.
+ * (schemaFiles reads them).
  */
 export function schemaOptions(
 	schema: unknown,
