@@ -21,6 +21,7 @@ export interface MessageArgs {
 	'app.auiIntro': never;
 	'app.auiIntroTitle': never;
 	'app.auiTabTitle': never;
+	'app.backToComparison': never;
 	'app.besideOneOnly': never;
 	'app.builtInThemes': never;
 	'app.closePane': { name: string | number };
@@ -162,7 +163,9 @@ export interface MessageArgs {
 	'app.pasteHere': never;
 	'app.pasteRefused': never;
 	'app.pasted': never;
+	'app.pastedBefore': never;
 	'app.pastedNumber': { n: string | number };
+	'app.pastedOverComparison': never;
 	'app.preview': never;
 	'app.readAll': never;
 	'app.readAllTitle': { total: string | number };

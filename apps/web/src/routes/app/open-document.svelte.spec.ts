@@ -897,6 +897,75 @@ describe('comparing a text without a file', () => {
 	});
 });
 
+describe('what a pasted text took the place of', () => {
+	it('is offered to compare it with, and goes once something else opens', async () => {
+		const { od } = await start();
+		await od.openText('{"n": 1}');
+		expect(od.before).toBeUndefined();
+		await od.openText('{"n": 2}');
+		expect(od.before).toBe('text');
+		await od.takeBefore();
+		expect(parseResponse(od.shown.text).value).toEqual({
+			'Pasted 1': { n: 1 },
+			'Pasted 2': { n: 2 }
+		});
+		expect(od.before).toBeUndefined();
+	});
+
+	it('is the text just before, of three', async () => {
+		const { od } = await start();
+		for (const n of [1, 2, 3]) await od.openText(`{"n": ${n}}`);
+		await od.takeBefore();
+		expect(od.shown.text).not.toContain('"n": 1');
+	});
+
+	it.each<[string, (od: OpenDocument) => Promise<unknown>, string]>([
+		['a file', (od) => od.openFile({ id: 'f', path: 'a.json' }), '{"n": 1}'],
+		[
+			'a file opened once',
+			(od) => od.openFiles([new File(['{"n": 1}'], 'x.json')]),
+			'{"n": 2}'
+		],
+		[
+			'an example',
+			(od) => od.openExample(allExamples.find((e) => e.id === 'orders')!),
+			'[{"id": 1}]'
+		],
+		['another kind of data', (od) => od.openText('[{"id": 1}]'), '{"id": 1}'],
+		['the same text', (od) => od.openText('{"n": 1}'), ' {"n": 1}\n'],
+		['a text that doesn’t read', (od) => od.openText('{"n": '), '{"n": 1}'],
+		['nothing', () => Promise.resolve(), '{"n": 1}']
+	])('isn’t offered after %s', async (_, open, text) => {
+		const { od } = await start();
+		await open(od);
+		await od.openText(text);
+		expect(od.shown.text).toBe(text);
+		expect(od.before).toBeUndefined();
+	});
+
+	it('a comparison comes back as it was', async () => {
+		const { od } = await start();
+		await od.openText('{"n": 1}');
+		await od.openText('{"n": 2}');
+		await od.takeBefore();
+		const comparison = od.shown;
+		await od.openText('[1]');
+		expect(od.before).toBe('comparison');
+		await od.takeBefore();
+		expect(od.shown).toBe(comparison);
+	});
+
+	it('dismissed, is gone', async () => {
+		const { od } = await start();
+		await od.openText('{"n": 1}');
+		await od.openText('{"n": 2}');
+		od.dismissBefore();
+		expect(od.before).toBeUndefined();
+		await od.takeBefore();
+		expect(od.shown.text).toBe('{"n": 2}');
+	});
+});
+
 describe('waiting for the other side of a comparison', () => {
 	const A_JSON = { id: 'f', path: 'a.json' };
 
