@@ -3,6 +3,7 @@ import type { Attachment } from 'svelte/attachments';
 import { onEscape } from './floating';
 import { focusedQuietly } from './quiet-focus';
 import { shadowOf } from './shadow';
+import { onWindowResize } from './viewport';
 
 /** Sets how long a pointer rests on an element, and the page rests from scrolling, before its tooltip shows. */
 export const DELAY = 300;
@@ -108,6 +109,7 @@ export function addTooltip(
 	let said: string | undefined;
 	let tip: HTMLDivElement | undefined;
 	let timer: ReturnType<typeof setTimeout> | undefined;
+	let stopResize: (() => void) | undefined;
 	watchScrolling();
 
 	// Not when it only repeats the name (an icon button's label): a screen reader would say it twice.
@@ -177,7 +179,7 @@ export function addTooltip(
 		place();
 		addEventListener('keydown', escape, true);
 		addEventListener('scroll', scrolled, true);
-		addEventListener('resize', hide);
+		stopResize = onWindowResize(hide);
 		addEventListener('pointerdown', elsewhere, true);
 	}
 
@@ -188,7 +190,7 @@ export function addTooltip(
 		tip = undefined;
 		removeEventListener('keydown', escape, true);
 		removeEventListener('scroll', scrolled, true);
-		removeEventListener('resize', hide);
+		stopResize?.();
 		removeEventListener('pointerdown', elsewhere, true);
 	}
 

@@ -2,6 +2,7 @@
 	// Shows the keys a phone's keyboard lacks, for a list open in a markdown field: nest, take out, move up and
 	// down, and Done, which closes the field. Only on a touch screen, above the on-screen keyboard.
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { coveredAtFoot, onVisibleChange } from '../viewport';
 	import IconDown from '~icons/lucide/arrow-down';
 	import IconUp from '~icons/lucide/arrow-up';
 	import IconNest from '~icons/lucide/list-indent-increase';
@@ -34,23 +35,12 @@
 		}
 	]);
 
-	/** Counts how much of the window's foot the on-screen keyboard covers: a browser may lay it over the page. */
+	/** Holds how much of the window's foot the on-screen keyboard covers (see coveredAtFoot). */
 	let covered = $state(0);
 	$effect(() => {
-		const seen = window.visualViewport;
-		if (!seen) return;
-		const measure = () =>
-			(covered = Math.max(
-				0,
-				Math.round(window.innerHeight - seen.height - seen.offsetTop)
-			));
+		const measure = () => (covered = coveredAtFoot());
 		measure();
-		seen.addEventListener('resize', measure);
-		seen.addEventListener('scroll', measure);
-		return () => {
-			seen.removeEventListener('resize', measure);
-			seen.removeEventListener('scroll', measure);
-		};
+		return onVisibleChange(measure);
 	});
 
 	/** Leaves the keyboard in the text: a press would take it, and the field would close. */
