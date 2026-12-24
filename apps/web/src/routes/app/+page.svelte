@@ -91,6 +91,7 @@
 	} from './pane-cycle.ts';
 	import { Folders } from './folders.svelte.ts';
 	import { HOME_FOLDER, type ShownFolder } from './folder-view';
+	import { folderOf } from '@arbitrary-ui/core/input/folder-path';
 	import AskDialog from './AskDialog.svelte';
 	import ComparedBar from './ComparedBar.svelte';
 	import CompareOffer from './CompareOffer.svelte';
@@ -880,6 +881,17 @@
 		if (words === readWith) return;
 		readWith = words;
 		untrack(() => parse(shown.text));
+	});
+
+	// A link to a file, a reload of one, or a response the extension hands over says nothing of Files:
+	// once in view it shows the open file's folder, else Home.
+	$effect(() => {
+		if (restoring || !filesShown || folders.onShow) return;
+		untrack(() => {
+			const at = ws.current;
+			if (at?.path) folders.show(at.id, folderOf(at.path), folders.mode, false);
+			else folders.show(HOME_FOLDER, '', folders.mode, false);
+		});
 	});
 
 	/**

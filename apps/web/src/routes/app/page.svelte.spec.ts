@@ -3308,6 +3308,37 @@ describe('an export clicked as the text is typed', { timeout: 60_000 }, () => {
 	});
 });
 
+describe.each([
+	['a phone upright', 432, 842, true],
+	['a phone in landscape', 842, 432, true],
+	['a computer', 1400, 1000, false]
+])('a file opened by its address, on %s', (_, width, height, finger) => {
+	it('has Files show its folder once looked at', async () => {
+		if (finger) await touchScreen();
+		await rememberFolder({
+			'sales/orders.json': '[{"city":"Brno"}]',
+			'sales/stock.json': '[1]'
+		});
+		history.replaceState(
+			null,
+			'',
+			`${new URL(testAddress).pathname}?folder=page-spec&file=sales/orders.json`
+		);
+		localStorage.clear();
+		localStorage.setItem(KEPT_TEXT, NOTHING_KEPT[KEPT_TEXT]);
+		await page.viewport(width, height);
+		await render(Page);
+		await expect.element(page.getByText('Brno')).toBeVisible();
+		// Where Files stands beside the file it shows already.
+		const stock = page.getByRole('link', { name: 'stock.json' });
+		if (!stock.query())
+			await page
+				.getByRole('button', { name: t('common.files'), exact: true })
+				.click();
+		await expect.element(stock).toBeVisible();
+	});
+});
+
 describe('the phone turned', () => {
 	/** Opens the app on a phone's screen, upright, with a table of orders pasted. */
 	async function orders() {
