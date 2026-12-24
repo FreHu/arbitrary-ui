@@ -128,14 +128,15 @@ final class PhoneTests: XCTestCase {
 		let inside = files.staticTexts["Shown once opened"].firstMatch
 		let opens = waitUntil { inside.exists && inside.isHittable }
 		keepPicture("details")
-		let first = files.staticTexts["first column"].firstMatch
-		let before = first.frame.minX
+		// One that comes into view: a column scrolled out keeps the place of the edge it left by.
+		let sixth = files.staticTexts["sixth column"].firstMatch
+		let before = sixth.frame.minX
 		let from = files.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
-			.withOffset(CGVector(dx: files.frame.width * 0.8, dy: first.frame.midY))
+			.withOffset(CGVector(dx: files.frame.width * 0.8, dy: sixth.frame.midY))
 		from.press(
 			forDuration: 0.05,
 			thenDragTo: from.withOffset(CGVector(dx: files.frame.width * -0.6, dy: 0)))
-		let scrolls = waitUntil { first.frame.minX < before - 50 || !first.exists }
+		let scrolls = waitUntil { sixth.isHittable && sixth.frame.minX < before - 50 }
 		note(
 			"scripts \(script ? "run" : "don't run"), <noscript> \(noscript ? "shows" : "doesn't show"), "
 				+ "@media (scripting: none) \(css ? "applies" : "doesn't apply"), "
