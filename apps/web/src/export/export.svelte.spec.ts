@@ -27,7 +27,7 @@ describe('a page a browser saved while it was open', () => {
 		const page = new DOMParser().parseFromString(
 			`<html><head><title>t</title><style id="${FONTS_ID}">c{}</style><style id="${STYLE_ID}">a{}</style>
 <style data-arbitrary-ui="custom">b{}</style><style>@page{}</style></head>
-<body class="viewer-page"><div id="${APP_ID}"><div class="au-root">drawn</div></div>
+<body class="viewer-page"><noscript>needs scripts</noscript><div id="${APP_ID}"><div class="au-root">drawn</div></div>
 <script type="application/json" id="au-doc">1</script><div popover>left open</div>
 <script data-path="a.png">x</script></body></html>`,
 			'text/html'
@@ -40,6 +40,7 @@ describe('a page a browser saved while it was open', () => {
 			STYLE_ID
 		]);
 		expect([...page.body.children].map((e) => e.localName)).toEqual([
+			'noscript',
 			'div',
 			'script',
 			'script'
@@ -51,7 +52,7 @@ describe('the loader of an exported page', () => {
 	const face = (family: string, data: string) =>
 		`@font-face{font-family:${family};src:url(data:font/woff2;base64,${data})}`;
 	/** Makes a page whose code writes down the color it finds itself drawn in. */
-	const made = (css: string) =>
+	const made = (css: string, colorScheme?: 'light' | 'dark') =>
 		exportHtml(
 			{
 				js: `const app = document.getElementById('${APP_ID}'); app.textContent = 'drawn'; app.title = getComputedStyle(app).color;`,
@@ -65,11 +66,14 @@ describe('the loader of an exported page', () => {
 				format: { locale: 'en' },
 				theme: '',
 				css: '',
-				language: 'en'
+				language: 'en',
+				catalogs: { en: JSON.parse(enText) as Catalog },
+				colorScheme
 			}
 		);
-	function show(html: string) {
+	function show(html: string, sandbox?: string) {
 		const frame = document.createElement('iframe');
+		if (sandbox !== undefined) frame.setAttribute('sandbox', sandbox);
 		frame.srcdoc = html;
 		document.body.append(frame);
 		onTestFinished(() => frame.remove());
@@ -107,6 +111,48 @@ describe('the loader of an exported page', () => {
 				.poll(() => frame.contentDocument?.getElementById(DAMAGED_ID))
 				.toBeTruthy();
 		}
+	});
+
+	/** Opens the page where scripts don't run, and gives the sentence it then shows. */
+	async function unscripted(html: string) {
+		const frame = show(html, 'allow-same-origin');
+		const said = () => frame.contentDocument?.querySelector('noscript p');
+		await expect
+			.poll(() => said()?.getBoundingClientRect().height)
+			.toBeGreaterThan(0);
+		return said()!;
+	}
+
+	it('says that it needs scripts where none run, readable in light and dark', async () => {
+		for (const [scheme, color] of [
+			['light', 'rgb(0, 0, 0)'],
+			['dark', 'rgb(255, 255, 255)']
+		] as const) {
+			const said = await unscripted(await made('', scheme));
+			expect(said.textContent).toBe(
+				'This page needs JavaScript. Open it in a browser, or on a computer.'
+			);
+			expect(said.ownerDocument.defaultView!.getComputedStyle(said).color).toBe(
+				color
+			);
+		}
+	});
+
+	it('keeps the sentence in a copy saved while it was open, and shows none where scripts run', async () => {
+		const page = await opened('');
+		// Where scripts run, what noscript holds is text that nothing draws.
+		expect(page.querySelector('noscript p')).toBeNull();
+		expect(page.querySelector('noscript')!.getBoundingClientRect().height).toBe(
+			0
+		);
+		const saved = `<!doctype html>\n${page.documentElement.outerHTML}`;
+		const copy = show(saved);
+		await expect
+			.poll(() => copy.contentDocument?.getElementById(APP_ID)?.textContent, {
+				timeout: 4000
+			})
+			.toBe('drawn');
+		await unscripted(saved);
 	});
 
 	it('draws when a font can’t be read, and when one never loads', async () => {

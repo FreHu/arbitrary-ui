@@ -507,6 +507,7 @@ export interface MessageArgs {
 	'document.editBlockedOn': { why: 'comparison' | 'file' | 'format' };
 	'document.editTitle': never;
 	'document.exportDamaged': never;
+	'document.exportNeedsScript': never;
 	'document.exportedFrom': { brand: string | number };
 	'document.filterHeadings': never;
 	'document.formulasAsOf': { when: string | number };

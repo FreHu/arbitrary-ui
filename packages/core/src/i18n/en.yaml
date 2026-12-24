@@ -3436,6 +3436,9 @@ document:
   # Warning at the top of an exported page whose file is damaged, or was cut off on its way, as in a mail:
   # its data then doesn't show, or a part of it is missing.
   exportDamaged: 'This file is damaged or incomplete, so its data is missing or not all here. Download it again, or ask for a new copy.'
+  # All an exported page shows where scripts don't run, as in Android's HTML Viewer or a file preview
+  # on an iPhone, whose Files app offers no way into a browser.
+  exportNeedsScript: 'This page needs JavaScript. Open it in a browser, or on a computer.'
 
 link:
   # Under a link in a document to a file the reader clicked, when it isn't in the folder the reader

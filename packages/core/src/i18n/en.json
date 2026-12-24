@@ -1352,6 +1352,7 @@
 	"document.exportedFrom": "Exported from {brand}",
 	"document.formulasAsOf": "Formulas as of {when}",
 	"document.exportDamaged": "This file is damaged or incomplete, so its data is missing or not all here. Download it again, or ask for a new copy.",
+	"document.exportNeedsScript": "This page needs JavaScript. Open it in a browser, or on a computer.",
 	"link.missing": "“{file}” isn't in the opened folder.",
 	"link.several": "“{file}” isn't in the opened folder; these are, in other letter case:",
 	"link.create": "Create it",
