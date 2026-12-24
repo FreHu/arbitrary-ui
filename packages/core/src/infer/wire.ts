@@ -46,6 +46,7 @@ import { reordersAsKeys } from './keys';
 import { complexityOf, TooComplexError } from './formats/too-complex';
 import { hasXmlDeclaration, looksXml, parseXml } from './formats/xml';
 import { readToken, type Token } from './formats/token';
+import { tokenSchema } from './formats/token-schema';
 import { statedUnits } from './formats/stated-units';
 import { testReportOptions } from './formats/test-reports';
 import { looksToml, readToml, tomlComments } from './formats/toml';
@@ -80,6 +81,11 @@ export interface Parsed {
 	log?: LogFormat;
 	/** Marks text read as markdown, by its file's name: `value` is a MarkdownDoc. */
 	markdown?: boolean;
+	/**
+	 * Holds a JSON Schema the format itself comes with, as text: what the document is shown and checked with
+	 * where the reader has none of their own (ownSchema).
+	 */
+	schema?: string;
 	/** Marks text that is a JSON Web Token alone: `value` holds its header and payload (readToken). */
 	token?: Token;
 	/** Marks text read as XML (see parseXml); `comments` are its comments. */
@@ -153,14 +159,20 @@ const TEXT_NAME =
 const isTextName = (name: string) =>
 	!isDataName(name) && (EXTENSION.test(name) || TEXT_NAME.test(name));
 
+/** Reads a text that is a token alone, with the schema of what tokens hold; undefined for any other. */
+function asToken(text: string): Parsed | undefined {
+	const read = readToken(text);
+	return read && { ...read, unwrapped: true, schema: tokenSchema() };
+}
+
 /**
  * Reads a file whose name doesn't say it holds data (`notes.txt`, `info.nfo`, `LICENSE`): data only when
  * it plainly is (JSON, a log, TOML with a table or a value over lines, CSV, well-formed XML), else its text. Never YAML, which takes any
  * line with a colon for a field, and never an error.
  */
 function readText(text: string, options: ReadOptions): Parsed {
-	const token = readToken(text);
-	if (token) return { ...token, unwrapped: true };
+	const token = asToken(text);
+	if (token) return token;
 	try {
 		return parseFramed(text);
 	} catch {
@@ -180,7 +192,6 @@ function readText(text: string, options: ReadOptions): Parsed {
 	return asText(text);
 }
 
-/** Shows text as the text it is. */
 /**
  * Tells whether a file reads as text rather than data, so two of them compare as texts: markdown,
  * source code (`app.ts`), or a text file (`notes.txt`, `LICENSE`) that isn't plainly data inside. A token
@@ -193,6 +204,7 @@ export function readsAsText(name: string, text: string): boolean {
 	return !!token || typeof value === 'string';
 }
 
+/** Shows text as the text it is. */
 const asText = (text: string): Parsed => ({
 	value: text,
 	comments: { $: { format: 'text' } }
@@ -264,8 +276,8 @@ function parseAny(
 	if (hasXmlDeclaration(text)) return readXml(text);
 	if (kind === 'yaml' || YAML_DIRECTIVE.test(text)) return readYamlFile(text);
 	if (name && isTextName(name)) return readText(text, options);
-	const token = kind === 'log' ? undefined : readToken(text);
-	if (token) return { ...token, unwrapped: true };
+	const token = kind === 'log' ? undefined : asToken(text);
+	if (token) return token;
 	try {
 		return parseFramed(text, kind === 'log');
 	} catch (e) {

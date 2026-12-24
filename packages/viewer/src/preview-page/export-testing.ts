@@ -1,5 +1,6 @@
 // Exports a document as the preview page's toolbar does, for the specs of a host's own half: what it read of
 // a file goes in, and what would be saved comes out.
+import { ownSchema } from '@arbitrary-ui/core/infer/schema/schema';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import { viewerDoc } from '../document/doc-testing';
 import { DocumentReader } from '../document/read';
@@ -33,14 +34,15 @@ export function shownToExport(
 ): DocumentToExport {
 	const whole = viewerDoc(doc.text, doc);
 	const { text, name, value } = whole;
+	const read = new DocumentReader().read({
+		text,
+		name,
+		fromBytes: value === undefined ? undefined : { text, value }
+	});
 	const d = documentToExport({
 		doc: whole,
-		read: new DocumentReader().read({
-			text,
-			name,
-			fromBytes: value === undefined ? undefined : { text, value }
-		}),
-		settings: whole,
+		read,
+		settings: { ...whole, schema: ownSchema(whole.schema, read.schema) },
 		edits,
 		maskNotes: []
 	});

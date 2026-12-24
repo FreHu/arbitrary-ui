@@ -59,6 +59,8 @@ export interface DocumentRead {
 	duplicates?: DuplicateKey[];
 	csvProblems?: CsvProblems;
 	cutLines?: Parsed['cutLines'];
+	/** Holds the JSON Schema the text's format comes with (Parsed.schema). */
+	schema?: string;
 	/** Says what a JSON Web Token's contents are worth (TokenNote). */
 	token?: Parsed['token'];
 	/** Lists where a CSV's tables are (Parsed.tables): the page shows them as tables, their totals as footers. */
@@ -119,6 +121,7 @@ export function readShown(
 		duplicates: r.duplicates,
 		csvProblems: r.csvProblems,
 		cutLines: r.cutLines,
+		schema: r.parsed.schema,
 		token: r.parsed.token,
 		tables: r.parsed.tables,
 		markdownAsText: !!r.markdownAsText,

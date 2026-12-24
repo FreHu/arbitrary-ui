@@ -44,6 +44,7 @@ import {
 	schemaBreaks,
 	type SchemaBreaks
 } from '@arbitrary-ui/core/infer/schema/schema-file';
+import { ownSchema } from '@arbitrary-ui/core/infer/schema/schema';
 import {
 	parsedFiles,
 	schemaFiles
@@ -570,11 +571,13 @@ export async function readDocument(
 				`${sidecarNames(name).aui}: not JSON. ${own.errors.join(' ')}`
 			);
 	}
+	// Neither: the one its format comes with.
+	const schemaText = ownSchema(beside.schema, parsed.schema);
 	const schema =
 		o.schema
-		?? (beside.schema === undefined
+		?? (schemaText === undefined
 			? undefined
-			: { text: beside.schema, dir: dirname(join(dir, schemaPath!)) });
+			: { text: schemaText, dir: dirname(join(dir, schemaPath ?? name)) });
 	const schemaRefs = o.schema
 		? await schemaFiles(o.schema.text, (p) => {
 				const t = textOf(join(o.schema!.dir, p));

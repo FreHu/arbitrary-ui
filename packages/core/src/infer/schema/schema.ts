@@ -7,6 +7,15 @@ import { parsedFiles } from './schema-refs';
 import { isEnumLike, schemaResolver } from './schema-walk';
 
 /**
+ * Picks the schema a document is shown and checked with: the reader's, beside the data or given with it,
+ * else the one its format comes with (Parsed.schema).
+ */
+export const ownSchema = (
+	reader: string | undefined,
+	format: string | undefined
+): string | undefined => (reader?.trim() ? reader : format);
+
+/**
  * Reads a schema file's text with `schemaOptions`; gives nothing from blank text or a schema that doesn't parse.
  * `files`: the texts of the files its `$ref`s point to (schemaFiles), by path from its folder.
  */
