@@ -833,6 +833,10 @@
 				min-width: 2.75rem;
 				min-height: 2.75rem;
 			}
+			/* At the line's end: room for its reach, which the list would else scroll sideways to. */
+			.rename:last-child {
+				margin-inline-end: 0.5rem;
+			}
 		}
 		.name {
 			flex: 1;
