@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import '@arbitrary-ui/viewer/render/layout.css';
+import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import ValueViewer from './ValueViewer.svelte';
 import { tapSize, touchScreen } from './render/touch-testing';
 
@@ -13,13 +14,13 @@ const orders = Array.from({ length: 40 }, (_, i) => ({
 }));
 
 /** Shows a table of orders, as an exported page does, on a phone's screen or a desktop's window. */
-async function opened(touch: boolean) {
+async function opened(touch: boolean, auiOptions: AuiOptions = {}) {
 	if (touch) await touchScreen();
 	await page.viewport(390, 844);
 	await render(ValueViewer, {
 		value: orders,
 		settings: {
-			auiOptions: {},
+			auiOptions,
 			format: { locale: 'en-US' },
 			theme: '',
 			css: '',
@@ -60,6 +61,18 @@ describe('buttons under a finger', () => {
 		expectTargets('.corner-tools > button', 32, 44);
 		expectTargets('.pager-row button', 44, 44);
 		expect(sideways()).toBeLessThanOrEqual(0);
+	});
+
+	it('paint nothing over the line under the headings', async () => {
+		// No bars under the names: the heading ends right under its line of text.
+		await opened(true, { $: { valueDistribution: false } });
+		for (const th of all('.au-th')) {
+			const cell = th.getBoundingClientRect();
+			const filter = th.querySelector('.au-th-filter')!.getBoundingClientRect();
+			// The line is the cell's own lower border.
+			expect(filter.bottom).toBeLessThanOrEqual(cell.bottom - 1);
+			expect(filter.top).toBeGreaterThanOrEqual(cell.top);
+		}
 	});
 
 	it('keep room between a heading’s sort and its filter', async () => {
