@@ -29,7 +29,8 @@ export function watchForcedScheme(
 	const system = matchMedia('(prefers-color-scheme: dark)');
 	const follow = () => {
 		const dark = shownDark();
-		tell(dark === system.matches ? undefined : dark ? 'dark' : 'light');
+		if (dark === system.matches) tell(undefined);
+		else tell(dark ? 'dark' : 'light');
 	};
 	follow();
 	system.addEventListener('change', follow);

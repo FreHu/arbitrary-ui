@@ -208,7 +208,11 @@ describe('with an older build’s cache still there', () => {
 describe('what is kept for offline use', () => {
 	it('holds the app’s files, and no picture of the site or the install dialog', async () => {
 		let installed: Promise<unknown> | undefined;
-		onInstall({ waitUntil: (p) => (installed = p) });
+		onInstall({
+			waitUntil: (p) => {
+				installed = p;
+			}
+		});
 		await installed;
 		expect(added).toContain('/app');
 		expect(added).toContain('/icon.svg');

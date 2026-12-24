@@ -57,23 +57,22 @@ try {
 
 	mkdirSync(OUT, { recursive: true });
 	for (const { name } of PHONE_PICTURES)
-		for (const scheme of ['light', 'dark'])
-			for (const scale of [1, 2]) {
-				const size = await write(
-					`${name}-${scheme}`,
-					join(OUT, `${name}-${scheme}${scale === 2 ? '@2x' : ''}.webp`),
-					{
-						type: 'image/webp',
-						quality: QUALITY,
-						width: PHONE_PICTURE.width * scale
-					}
+		for (const scheme of ['light', 'dark']) {
+			const source = `${name}-${scheme}`;
+			const webp = (suffix: string, scale: number) =>
+				write(source, join(OUT, `${source}${suffix}.webp`), {
+					type: 'image/webp',
+					quality: QUALITY,
+					width: PHONE_PICTURE.width * scale
+				});
+			const size = await webp('', 1);
+			// The page holds each picture's room by this size before it loads.
+			if (size.height !== PHONE_PICTURE.height)
+				throw new Error(
+					`${source} is ${size.width}x${size.height}: set PHONE_PICTURE to match.`
 				);
-				// The page holds each picture's room by this size before it loads.
-				if (scale === 1 && size.height !== PHONE_PICTURE.height)
-					throw new Error(
-						`${name}-${scheme} is ${size.width}x${size.height}: set PHONE_PICTURE to match.`
-					);
-			}
+			await webp('@2x', 2);
+		}
 
 	for (const { src, sizes } of INSTALL.screenshots) {
 		const name = src.match(/install-(\w+)\.jpg$/)?.[1];
