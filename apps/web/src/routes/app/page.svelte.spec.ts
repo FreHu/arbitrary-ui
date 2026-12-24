@@ -2864,6 +2864,21 @@ describe('a folder', { timeout: 60_000 }, () => {
 		expect(localStorage.getItem(KEPT_TEXT)).not.toContain('eyJ');
 	});
 
+	it('keeps a login response typed over files compared', async () => {
+		const typed = JSON.stringify({ access_token: madeUpToken(), note: 'mine' });
+		await openApp(
+			{ layout: 'side', panes: 'files,preview' },
+			{
+				[KEPT_TEXT]: JSON.stringify({ text: typed }),
+				[KEPT_WRITTEN]: JSON.stringify({
+					written: {},
+					auiAround: { compared: [{ key: 'x' }, { key: 'y' }] }
+				})
+			}
+		);
+		await expect.element(page.getByText('mine')).toBeVisible();
+	});
+
 	it('drops a token an older version kept', async () => {
 		await openApp(
 			{ layout: 'side', panes: 'files,preview' },

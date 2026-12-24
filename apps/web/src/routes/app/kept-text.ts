@@ -62,8 +62,11 @@ function comparesTokens(text: string): boolean {
 	const { auiAround } = loadJson(KEPT_WRITTEN, isWritten, NOTHING_WRITTEN);
 	if (!auiAround.compared) return false;
 	const sides = parseJsonString(text);
+	const compared = new Set(auiAround.compared.map((place) => place.key));
 	return (
 		isPlainObject(sides)
+		// Still those files: typed over since, the text is the reader's own, a token among its fields or not.
+		&& Object.keys(sides).every((key) => compared.has(key))
 		&& Object.values(sides).some((v) => typeof v === 'string' && !!readToken(v))
 	);
 }
