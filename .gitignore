@@ -50,6 +50,7 @@ packages/examples/src/fixtures/huge-table.json
 /scripts/.cache
 
 .dsh
+.codegraph/
 
 # Written by `node scripts/release.ts pack`: the files a release attaches
 /release
