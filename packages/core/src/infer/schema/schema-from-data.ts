@@ -8,6 +8,7 @@ import { isPlainObject } from '../guards';
 import { detectShape, holdsPerson } from '../shape';
 import { titleRank } from '../title-rank';
 import { formatValue } from '../values';
+import { isWholeAmount } from '../values/money';
 import { stringify } from '../json';
 import { keyWords } from '../keys';
 
@@ -68,6 +69,8 @@ const NAME_RANK = 4;
 const ENUM_MAX_LENGTH = 40;
 /** Counts the strings whose format is detected before the most common one is settled. */
 const FORMAT_SAMPLE = 1000;
+/** Counts the whole numbers read for whether they are money or a percentage. */
+const AMOUNT_SAMPLE = 1000;
 /** Limits the distinct strings counted per field: past this, no enum. */
 const MAX_DISTINCT = 1000;
 /** Limits the exceptions quoted in a comment. */
@@ -91,6 +94,10 @@ interface Node {
 	samples: Partial<Record<Family, unknown[]>>;
 	/** Counts numbers with a fraction. */
 	fractions: number;
+	/** Says that a number other than 0 and 1 was seen, or an ID: those two are also a score's or a share's ends. */
+	counts: boolean;
+	/** Says that a whole number reads as money or a percentage, so the next may have a fraction. */
+	amounts: boolean;
 	/** Counts each string; undefined past MAX_DISTINCT. */
 	strings: Map<string, number> | undefined;
 	/** Groups strings by the format they fit ('' none), with a few of each. */
@@ -117,6 +124,8 @@ const node = (): Node => ({
 	},
 	samples: {},
 	fractions: 0,
+	counts: false,
+	amounts: false,
 	strings: new Map(),
 	formats: new Map(),
 	maps: 0,
@@ -130,6 +139,37 @@ function familyOf(v: unknown): Family {
 	if (typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string')
 		return typeof v === 'boolean' ? 'boolean' : (typeof v as Family);
 	return 'object';
+}
+
+/** Tells whether a key names an ID, which is never a fraction or a date: `EmployeeID`, `sub_id`, `ids`. */
+const namesId = (key: string | undefined) =>
+	key !== undefined && /^ids?$/.test(keyWords(key).at(-1) ?? '');
+
+/** Tells whether the viewer reads a whole number as an amount that may have a fraction: money, a percentage. */
+function mayHaveFraction(
+	key: string | undefined,
+	v: unknown,
+	parent: unknown
+): boolean {
+	const { kind } = formatValue(key, v, parent);
+	return (
+		kind === 'percent'
+		|| (kind === 'money' && !isWholeAmount(key ? keyWords(key) : [], parent))
+	);
+}
+
+/** Takes in what a number says of its field: whether it is always whole, and rightly so. */
+function visitNumber(
+	n: Node,
+	v: unknown,
+	key: string | undefined,
+	parent: unknown
+) {
+	const x = Number(v);
+	if ((x !== 0 && x !== 1) || namesId(key)) n.counts = true;
+	if (!Number.isInteger(x)) n.fractions++;
+	else if (!n.amounts && !n.fractions && n.families.number <= AMOUNT_SAMPLE)
+		n.amounts = mayHaveFraction(key, v, parent);
 }
 
 /** Finds the JSON Schema format a string fits, from the kind detection reads in it, when the validator agrees. */
@@ -161,7 +201,7 @@ function visit(n: Node, v: unknown, key: string | undefined, parent: unknown) {
 	n.families[family]++;
 	const samples = (n.samples[family] ??= []);
 	if (samples.length < MAX_QUOTED) samples.push(v);
-	if (family === 'number' && !Number.isInteger(Number(v))) n.fractions++;
+	if (family === 'number') visitNumber(n, v, key, parent);
 	else if (family === 'string') {
 		const s = v as string;
 		if (n.strings) {
@@ -264,15 +304,11 @@ function emit(
 				left.push(quoted(plural(f[k], ...FAMILY_NAMES[k]), n.samples[k]));
 			}
 	const whole = types.includes('number') && n.fractions === 0;
-	const names = types.map((k) => (k === 'number' && whole ? 'integer' : k));
+	const integer = whole && n.counts && !n.amounts;
+	const names = types.map((k) => (k === 'number' && integer ? 'integer' : k));
 	if (nullable) names.push('null');
 	if (names.length) schema.type = names.length === 1 ? names[0] : names;
-	if (whole)
-		notes.push(
-			f.number === 1
-				? 'A whole number'
-				: `All ${f.number === said ? '' : `${count(f.number)} `}are whole numbers`
-		);
+	if (whole) notes.push(wholeNote(n, said));
 	if (left.length) notes.push(`Exceptions: ${left.join(', ')}`);
 
 	if (types.includes('string')) {
@@ -338,6 +374,20 @@ function emit(
 		exceptions,
 		notes
 	};
+}
+
+/** Says how many numbers are whole, and why a fraction is allowed all the same; `said` as emit's. */
+function wholeNote(
+	{ families: { number }, counts, amounts }: Node,
+	said?: number
+) {
+	const all = `All ${number === said ? '' : `${count(number)} `}are`;
+	if (!counts)
+		return `${number === 1 ? 'A' : all} 0 or 1, so fractions are allowed too`;
+	const base = number === 1 ? 'A whole number' : `${all} whole numbers`;
+	return amounts
+		? `${base}, but money and percentages may have fractions`
+		: base;
 }
 
 /** Says how many strings fit a format; `said` as emit's, not counted again. */

@@ -243,6 +243,18 @@ function amountScale(
 	return undefined;
 }
 
+/**
+ * Tells whether an amount can only be a whole number: its key or object states the smallest unit
+ * (`price_cents`, Stripe's), or its currency has none (yen).
+ */
+export function isWholeAmount(
+	words: readonly string[],
+	parent: unknown
+): boolean {
+	const currency = currencyFor(words, parent);
+	return !!amountScale(words, parent, currency) || minorDigits(currency) === 0;
+}
+
 /** Remembers the currencies the browser can format as such; BTC, ETH and the like it can't, and rounds to cents. */
 let currencies: Set<string> | undefined;
 export function isCurrency(code: string): boolean {

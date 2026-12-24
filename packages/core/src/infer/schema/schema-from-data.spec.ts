@@ -82,6 +82,42 @@ describe('schemaFromData', () => {
 		expect(breaks(data, schema)).toBe(0);
 	});
 
+	it('allows a fraction where 0 and 1 are all there is, but not in an ID', () => {
+		const { schema } = schemaFromData([
+			{ score: 1, retries: 2, employeeId: 1 },
+			{ score: 0, retries: 0, employeeId: 0 }
+		]);
+		expect(fieldsOf(schema)).toEqual({
+			score: {
+				$comment:
+					'In all 2 items. All are 0 or 1, so fractions are allowed too',
+				type: 'number'
+			},
+			retries: {
+				$comment: 'In all 2 items. All are whole numbers',
+				type: 'integer'
+			},
+			employeeId: {
+				$comment: 'In all 2 items. All are whole numbers',
+				type: 'integer'
+			}
+		});
+	});
+
+	it('allows a fraction in money and percentages, except where the smallest unit is counted', () => {
+		const typeOf = (order: Record<string, unknown>, field: string) =>
+			(schemaFromData(order).schema.properties as Record<string, JsonSchema>)[
+				field
+			].type;
+		expect(typeOf({ total: 52, currency: 'EUR' }, 'total')).toBe('number');
+		expect(typeOf({ total: 52 }, 'total')).toBe('integer');
+		expect(typeOf({ passPercent: 75 }, 'passPercent')).toBe('number');
+		expect(typeOf({ price_cents: 5200, currency: 'EUR' }, 'price_cents')).toBe(
+			'integer'
+		);
+		expect(typeOf({ total: 5200, currency: 'JPY' }, 'total')).toBe('integer');
+	});
+
 	it('takes a rare exception for a mistake: the schema holds, the comment records it', () => {
 		const data = orders(1000, (rows) => {
 			delete rows[10].email;
