@@ -7,6 +7,7 @@ import {
 	everyExport,
 	shownToExport
 } from '@arbitrary-ui/viewer/preview-page/export-testing';
+import { TOKEN_SIGNATURE } from '@arbitrary-ui/core/infer/token-testing';
 import './install-core';
 import { kindsSaid, pageDoc, WARNING_SAMPLES } from './warning-samples-testing';
 
@@ -60,6 +61,27 @@ describe('a page exported from a preview', () => {
 		expect(page.warnings?.map((w) => w.intro)).toEqual([
 			expect.not.stringContaining('"header"')
 		]);
+	});
+
+	describe('of a token', () => {
+		const [name, data] = WARNING_SAMPLES.token;
+
+		it('carries what it says and when it expires, not its signature', async () => {
+			const page = await exported(name, data);
+			expect(page.token).toEqual({
+				kind: 'signed',
+				expires: 1_700_003_600_000
+			});
+			expect(page.value).toMatchObject({ payload: { sub: 'ann' } });
+			expect(JSON.stringify(page)).not.toContain(TOKEN_SIGNATURE);
+		});
+
+		it('tells no expiry its mask hides', async () => {
+			const page = await exported(name, data, {
+				auiText: '{ "exp": { "mask": "redact" } }'
+			});
+			expect(JSON.stringify(page)).not.toContain('1700003600');
+		});
 	});
 
 	const embeds = (

@@ -3349,6 +3349,21 @@ document:
   # Warning above a markdown file shown as its plain text: reading its formatting took too long, and
   # doing it in the page would have frozen the page.
   markdownAsText: 'Shown as text: laying out this Markdown takes too long, and would freeze the page.'
+  # Note above a decoded JSON Web Token (JWT), such as an access token: what the file is. JSON Web Token
+  # stays as is. One of tokenExpires, tokenExpired, tokenStarts or tokenNoExpiry follows, then
+  # tokenUnchecked or tokenUnsigned.
+  token: 'JSON Web Token.'
+  # When the token stops counting. {when} is relative, e.g. "in 5 minutes".
+  tokenExpires: 'Expires {when}.'
+  # {when} is relative, e.g. "3 years ago".
+  tokenExpired: 'Expired {when}.'
+  # The token doesn't count before {date}, a date with its time.
+  tokenStarts: 'Not valid until {date}.'
+  tokenNoExpiry: 'It names no expiry.'
+  # What a decoded token's contents are worth. Never say it is valid or verified: nothing was checked.
+  tokenUnchecked: "This is what the token says, not proof that it is genuine: its signature isn't checked."
+  # The same of a token that says it has no signature. alg: none is how it is written in the token.
+  tokenUnsigned: 'This token is unsigned (alg: none): anyone could have written it.'
   # Warning above a file shown as its plain text: the parser gave up on it, as an alias bomb or
   # nesting thousands of levels deep makes it do.
   tooComplex: 'Shown as text: this file is too complex to show as data.'

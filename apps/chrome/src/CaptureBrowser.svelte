@@ -310,7 +310,7 @@
 		<!-- The document layer every host shows a document through: its strips, then its views. -->
 		<DocumentBars
 			read={summary.read}
-			locale={format.locale}
+			{format}
 		>
 			{#snippet notices()}
 				{#if summary?.note}

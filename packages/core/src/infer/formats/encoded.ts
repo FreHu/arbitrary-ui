@@ -10,7 +10,7 @@ import { memoLong } from '../memo';
 import { own } from '../record';
 
 const BASE64 = /^[A-Za-z0-9+/_-]+={0,2}$/;
-const JWT = /^[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*$/;
+const JWT = /^[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{2,}\.[A-Za-z0-9_-]*$/;
 
 const standard = (s: string) => s.replace(/-/g, '+').replace(/_/g, '/');
 

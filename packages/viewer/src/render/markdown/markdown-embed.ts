@@ -18,7 +18,8 @@ import {
 	type MarkdownEmbed
 } from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
 import { placeBlockOptions } from '@arbitrary-ui/core/infer/markdown/markdown-options';
-import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+import { parseJson } from '@arbitrary-ui/core/infer/json';
+import { parseResponse, type Parsed } from '@arbitrary-ui/core/infer/wire';
 import { readFile } from '@arbitrary-ui/core/input/decode';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import type { DocumentPart } from '@arbitrary-ui/core/plugins';
@@ -175,9 +176,11 @@ export async function loadEmbed(
 	const markdown = embedsMarkdown(embed);
 	if (markdown && own !== undefined && text === own) return { kind: 'self' };
 	const { versions, lists, header } = cellReading(beside ?? {});
-	let parsed;
+	let parsed: Parsed;
 	try {
 		parsed = parseResponse(text, embed.path, { versions, lists, header });
+		// A token stays the text it is: nothing in the document says that its signature isn't checked.
+		if (parsed.token) parsed = { value: parseJson(text) };
 	} catch (e) {
 		return { kind: 'failed', reason: messageOf(e) };
 	}

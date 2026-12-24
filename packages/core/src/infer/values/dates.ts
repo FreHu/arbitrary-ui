@@ -223,7 +223,11 @@ function namedNumberReader(
 		?? epochMoment(scale ? n / scale : n);
 }
 
-function formatDate(d: Date, withTime: boolean, o: FormatOptions): string {
+export function formatDate(
+	d: Date,
+	withTime: boolean,
+	o: FormatOptions
+): string {
 	return dateFormat(o.locale, {
 		dateStyle: 'medium',
 		timeStyle: withTime ? 'short' : undefined,

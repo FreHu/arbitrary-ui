@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { madeUpToken } from '@arbitrary-ui/core/infer/token-testing';
 import '../render/layout.css';
 import { heading, tooltipOf } from '../render/table-testing';
 import { viewerDoc as doc } from './doc-testing';
@@ -148,6 +149,48 @@ describe('the document layer', () => {
 			doc: doc('{"price": 1.50, "count": 2}', { view: 'outline' })
 		});
 		await expect.element(page.getByText('1.50')).toBeVisible();
+	});
+
+	describe('a token', () => {
+		const at = (ms: number) => Math.round((Date.now() + ms) / 1000);
+		const YEAR = 366 * 24 * 3_600_000;
+		const note = () =>
+			document
+				.querySelector('.au-token')
+				?.textContent.replace(/\s+/g, ' ')
+				.trim();
+
+		it.each([
+			[/ Expired 3 years ago\. /, { exp: at(-3 * YEAR - 1000) }],
+			[/ Expires in 2 years\. /, { exp: at(2 * YEAR + 60_000) }],
+			[/ Not valid until /, { nbf: at(YEAR) }],
+			[/ It names no expiry\. /, { sub: 'ann' }]
+		])('says it above its header and payload: %s', async (time, claims) => {
+			await render(Viewer, { doc: doc(madeUpToken(claims)) });
+			await expect.poll(note).toMatch(time);
+			expect(note()).toContain(t('document.tokenUnchecked'));
+			await expect.element(page.getByText('made-up-key')).toBeVisible();
+		});
+
+		it('unsigned: anyone could have written it', async () => {
+			await render(Viewer, { doc: doc(madeUpToken({}, '{"alg":"none"}')) });
+			await expect.poll(note).toContain(t('document.tokenUnsigned'));
+		});
+
+		it('can’t be changed, and its masked expiry isn’t told', async () => {
+			const canEdit = vi.fn();
+			await render(Viewer, {
+				doc: doc(madeUpToken({ exp: at(YEAR) }), {
+					auiOptions: { exp: { mask: 'redact' } },
+					writeText: () => Promise.resolve(undefined)
+				}),
+				host: { canEdit }
+			});
+			await expect
+				.poll(note)
+				.toBe(`${t('document.token')} ${t('document.tokenUnchecked')}`);
+			expect(canEdit).toHaveBeenLastCalledWith(false, 'format');
+		});
 	});
 
 	it('says when it took a guard off the JSON', async () => {

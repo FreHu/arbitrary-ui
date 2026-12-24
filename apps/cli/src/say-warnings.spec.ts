@@ -1,5 +1,6 @@
 // Every command that reads a data file says on stderr what is wrong with it, in the page's words.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { madeUpToken } from '@arbitrary-ui/core/infer/token-testing';
 import '@arbitrary-ui/shipped/install-core';
 import { addFieldsFile } from './add-fields-file';
 import { diffFiles } from './diff-files';
@@ -120,6 +121,15 @@ describe('a command says what is wrong with the file it reads', () => {
 	])('%s', async (_, files, line) => {
 		await selectFile(folder.write(files), '$', o());
 		expect(said).toEqual([expect.stringMatching(line)]);
+	});
+
+	it('of a token that its signature isn’t checked, its claims selected', async () => {
+		const path = folder.write({ 'access.jwt': madeUpToken({ sub: 'ann' }) });
+		const found = await selectFile(path, '$.payload.sub', o());
+		expect(JSON.stringify(found)).toContain('"ann"');
+		expect(said).toEqual([
+			"warning: access.jwt: This is what the token says, not proof that it is genuine: its signature isn't checked."
+		]);
 	});
 
 	it('leaves a first line read as data alone where an option states it', async () => {

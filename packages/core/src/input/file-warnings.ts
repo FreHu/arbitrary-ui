@@ -13,7 +13,9 @@ import {
 import type { DuplicateKey } from '../infer/duplicates';
 import type { CsvProblems, QuoteLine } from '../infer/formats/csv';
 import type { CutLine } from '../infer/formats/logs';
+import type { Token } from '../infer/formats/token';
 import { parseResponse } from '../infer/wire';
+import { tokenProof } from './token-note';
 import { uncertain, type Decoded } from './decode';
 
 /** Counts the places listed before "…and N more". */
@@ -31,6 +33,7 @@ export interface FileWarning {
 		| 'repeated-headers'
 		| 'repeated-key'
 		| 'cut-lines'
+		| 'token'
 		| 'guessed-encoding'
 		| 'misnamed';
 	/** Names the file, where the words don't. */
@@ -198,6 +201,8 @@ export interface FileRead {
 	csvProblems?: CsvProblems;
 	duplicates?: readonly DuplicateKey[];
 	cutLines?: readonly CutLine[];
+	/** Says what a JSON Web Token's contents are worth. */
+	token?: Token;
 	/** Says an option states whether a CSV's first line is its header. */
 	headerStated?: boolean;
 }
@@ -206,11 +211,13 @@ export interface FileRead {
 export const toldBy = ({
 	csvProblems,
 	duplicates,
-	cutLines
-}: Pick<FileRead, 'csvProblems' | 'duplicates' | 'cutLines'>) => ({
+	cutLines,
+	token
+}: Pick<FileRead, 'csvProblems' | 'duplicates' | 'cutLines' | 'token'>) => ({
 	csvProblems,
 	duplicates,
-	cutLines
+	cutLines,
+	token
 });
 
 /**
@@ -221,7 +228,10 @@ export function readAlone(
 	name: string,
 	text: string,
 	auiOptions: AuiOptions
-): Pick<FileRead, 'csvProblems' | 'duplicates' | 'cutLines' | 'headerStated'> {
+): Pick<
+	FileRead,
+	'csvProblems' | 'duplicates' | 'cutLines' | 'token' | 'headerStated'
+> {
 	try {
 		const parsed = parseResponse(text, name, cellReading(auiOptions));
 		return {
@@ -245,6 +255,7 @@ export function fileWarningList(
 		csvProblems,
 		duplicates = [],
 		cutLines = [],
+		token,
 		headerStated
 	}: FileRead,
 	{ advised, ...words }: WarningWords & { advised?: boolean } = {}
@@ -273,6 +284,13 @@ export function fileWarningList(
 	out.push(
 		...cutLineWarnings(cutLines, words).map((w) => ({ ...w, file: name }))
 	);
+	if (token)
+		out.push({
+			kind: 'token',
+			file: name,
+			intro: tokenProof(token, translate),
+			places: []
+		});
 	const key = (intro: string): FileWarning => ({
 		kind: 'repeated-key',
 		file: name,

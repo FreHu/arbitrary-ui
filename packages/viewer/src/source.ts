@@ -111,6 +111,7 @@ export function formatOf(r: Parsed): TextFormat {
 	if (r.toml) return 'toml';
 	if (r.xml) return 'xml';
 	if (r.csv) return 'csv';
+	if (r.token) return 'jwt';
 	return r.log ? 'log' : 'json';
 }
 
