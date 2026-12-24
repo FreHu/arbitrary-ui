@@ -175,6 +175,27 @@ export async function checkPages(phone: Phone, pages: string, app: string) {
 				);
 		}
 	);
+	await check(
+		'Exported page: the pager scrolls clear of the bar of Safari',
+		async () => {
+			const at = await until('the pager', () => {
+				const pager = document.querySelector('.au-table-block .pager');
+				if (!pager) return false;
+				const opened = Math.round(pager.getBoundingClientRect().bottom);
+				scrollTo(0, document.documentElement.scrollHeight);
+				return {
+					opened,
+					scrolled: Math.round(pager.getBoundingClientRect().bottom),
+					visible: innerHeight
+				};
+			});
+			if (at.scrolled > at.visible)
+				throw new Error(
+					`it ends at ${at.scrolled} px, and Safari shows ${at.visible} px`
+				);
+			return `at ${at.opened} px of the ${at.visible} px Safari shows when the page opens, ${at.scrolled} px scrolled down`;
+		}
+	);
 	await check('Exported page: searches all rows', async () => {
 		await press('.search-rows');
 		await until('the search field', () => {

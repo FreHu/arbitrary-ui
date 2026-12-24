@@ -9,6 +9,9 @@ import type { Result } from './summary.ts';
 export const UI_TESTS: Record<string, { name: string; paste?: true }> = {
 	testFingerSortsATable: { name: 'Finger: a tap on a heading sorts' },
 	testFingerScrollsAWideTable: { name: 'Finger: swipes scroll a wide table' },
+	testClipboardPage: {
+		name: 'Safari’s Paste bubble, on a page that only reads the clipboard'
+	},
 	testPasteBubble: {
 		name: 'Paste: a tap in Safari’s bubble opens the text',
 		paste: true
@@ -18,7 +21,10 @@ export const UI_TESTS: Record<string, { name: string; paste?: true }> = {
 		paste: true
 	},
 	testFilesAppPreview: { name: 'Files app: previews an exported page' },
-	testFilesAppPlainPage: { name: 'Files app: previews a page of plain HTML' }
+	testFilesAppPlainPage: { name: 'Files app: previews a page of plain HTML' },
+	testFilesAppNoscriptPage: {
+		name: 'Files app: previews a table kept in <noscript>'
+	}
 };
 
 /** Sets how long the build and the tests may take together. */

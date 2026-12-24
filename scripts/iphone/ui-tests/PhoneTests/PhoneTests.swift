@@ -68,6 +68,28 @@ final class PhoneTests: XCTestCase {
 			"the text pasted into the field opens")
 	}
 
+	/// Tries what the web app's Paste builds on, with a page that only reads the clipboard: Safari's
+	/// bubble refuses the read when a tap goes beside it, and allows it when the tap goes on it.
+	func testClipboardPage() throws {
+		let safari = try show("PAGES", "/clipboard.html")
+		let read = safari.webViews.buttons["Read the clipboard"].firstMatch
+		XCTAssertTrue(read.waitForExistence(timeout: 60), "the page shows")
+		read.tap()
+		_ = try bubble(safari)
+		keepPicture("bubble")
+		keepTree(safari)
+		safari.webViews.staticTexts["Tap here to refuse"].firstMatch.tap()
+		XCTAssertTrue(
+			safari.webViews.staticTexts["Refused: NotAllowedError"].firstMatch
+				.waitForExistence(timeout: 20), "a tap beside the bubble refuses the read")
+		read.tap()
+		try bubble(safari).tap()
+		XCTAssertTrue(
+			safari.webViews.staticTexts
+				.matching(NSPredicate(format: "label CONTAINS %@", pasted)).firstMatch
+				.waitForExistence(timeout: 20), "a tap on the bubble gives the page the text")
+	}
+
 	/// Pictures how the Files app shows an exported page. Notes what it shows instead of failing: the
 	/// preview is the iPhone's own.
 	func testFilesAppPreview() throws {
@@ -108,19 +130,32 @@ final class PhoneTests: XCTestCase {
 				+ "the table \(scrolls ? "scrolls" : "doesn't scroll") sideways")
 	}
 
+	/// Tells whether the Files app shows what a page keeps in <noscript> for where scripts don't run.
+	func testFilesAppNoscriptPage() throws {
+		let files = try openInFiles("noscript")
+		let kept = files.staticTexts["Kept in noscript"].firstMatch.waitForExistence(timeout: 10)
+		let drawn = files.staticTexts["Drawn by script"].firstMatch.exists
+		keepTree(files)
+		note(
+			"what is in <noscript> \(kept ? "shows" : "isn't found"), "
+				+ "what a script draws \(drawn ? "shows" : "isn't found"): see the picture")
+	}
+
 	/// Opens the page `name` from "On My iPhone" in the Files app.
 	private func openInFiles(_ name: String) throws -> XCUIApplication {
 		let files = XCUIApplication(bundleIdentifier: "com.apple.DocumentsApp")
 		files.launch()
 		let page = files.cells
 			.matching(NSPredicate(format: "label CONTAINS[c] %@", name)).firstMatch
-		if !page.waitForExistence(timeout: 10) {
-			let browse = files.tabBars.buttons["Browse"].firstMatch
-			if browse.exists { browse.tap() }
-			let phone = files.staticTexts["On My iPhone"].firstMatch
-			if phone.waitForExistence(timeout: 10) { phone.tap() }
+		let phone = files.cells
+			.matching(NSPredicate(format: "label CONTAINS 'On My iPhone'")).firstMatch
+		let browse = files.tabBars.buttons["Browse"].firstMatch
+		// The app's first start shows Recents, and takes a while before a tap does anything.
+		let end = Date().addingTimeInterval(120)
+		while !page.waitForExistence(timeout: 5), Date() < end {
+			if phone.exists { phone.tap() } else if browse.exists { browse.tap() }
 		}
-		if !page.waitForExistence(timeout: 20) {
+		if !page.exists {
 			throw skip(files, "did not find the page in the Files app")
 		}
 		page.tap()

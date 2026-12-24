@@ -1,6 +1,5 @@
 /** Boots an iPhone simulator and opens its Safari to WebDriver. Needs a Mac with Xcode. */
 import { execFile, spawn } from 'node:child_process';
-import { cpus, loadavg } from 'node:os';
 import { promisify } from 'node:util';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { driverReady, startSession, type Session } from '../lib/webdriver.ts';
@@ -44,29 +43,27 @@ const byNumber = (a: string, b: string) =>
 export async function boot(udid: string) {
 	await simctl(['boot', udid], 120_000);
 	await simctl(['bootstatus', udid, '-b'], 600_000);
-	await settled();
-	// Safari's first-run tips would lie over the page. Without this they may, which a picture shows.
-	await simctl(
-		['spawn', udid, 'defaults', 'write', '-g'].concat(
-			'com.apple.TipKit.HideAllTips',
-			'-bool',
-			'true'
-		)
-	).catch((e: unknown) => console.warn(String(e)));
+	await settled(udid);
 }
 
 /**
- * Waits until the Mac is no longer busy with the phone's first start, which goes on for minutes after
- * bootstatus says it is over: until then a tap or a session runs into its time limit. Gives up
- * waiting after six minutes, and the checks tell.
+ * Hides Safari's first-run tips, which would lie over the page, again and again until the phone does
+ * it promptly: its first start goes on for minutes after bootstatus says it is over, and until then a
+ * tap or a session runs into its time limit. Gives up waiting after six minutes, and the checks tell.
  */
-async function settled() {
-	const start = Date.now();
-	const seconds = () => Math.round((Date.now() - start) / 1000);
-	while (loadavg()[0] > cpus().length * 2 && seconds() < 360) await sleep(5000);
-	console.log(
-		`Settled after ${seconds()} s, at load ${loadavg()[0].toFixed(1)}`
+async function settled(udid: string) {
+	const hideTips = ['spawn', udid, 'defaults', 'write', '-g'].concat(
+		'com.apple.TipKit.HideAllTips',
+		'-bool',
+		'true'
 	);
+	const start = Date.now();
+	for (let took = Infinity; took > 3000 && Date.now() - start < 360_000;) {
+		const asked = Date.now();
+		await simctl(hideTips).catch((e: unknown) => console.warn(String(e)));
+		took = Date.now() - asked;
+		console.log(`The phone took ${took} ms to set a preference`);
+	}
 }
 
 /** Sets how often a session is tried: on a simulator just booted, safaridriver may not find Safari. */

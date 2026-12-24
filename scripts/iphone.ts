@@ -70,7 +70,9 @@ try {
 	await step('The Files app takes files', () =>
 		putInFiles(
 			phone.udid,
-			['prices', 'plain'].map((name) => join(site, 'pages', `${name}.html`))
+			['prices', 'plain', 'noscript'].map((name) =>
+				join(site, 'pages', `${name}.html`)
+			)
 		)
 	);
 	const filled = await step('simctl fills the clipboard', () =>

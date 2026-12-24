@@ -139,3 +139,48 @@ ${row.repeat(3)}
 </html>
 `;
 }
+
+/** Holds a page that a script draws, with a table in <noscript> for where none runs. */
+export const NOSCRIPT_PAGE = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page with a noscript part</title>
+</head>
+<body style="margin:16px;font:17px/1.5 system-ui">
+<noscript><style>.kept{background:#fff3d6}.kept td{padding:8px;border:1px solid}</style>
+<div class="kept"><h1>Kept in noscript</h1>
+<table><tr><td>Desk lamp</td><td>53.30</td></tr><tr><td>Keyboard</td><td>141.50</td></tr></table>
+</div></noscript>
+<div id="app"></div>
+<script>document.getElementById('app').innerHTML = '<h1>Drawn by script</h1>';</script>
+</body>
+</html>
+`;
+
+/** Holds a page that reads the clipboard straight from a tap, and says what came of it. */
+export const CLIPBOARD_PAGE = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clipboard</title>
+</head>
+<body style="margin:16px;font:17px/1.5 system-ui">
+<p>Tap here to refuse</p>
+<button style="margin-top:200px;padding:16px;font:inherit">Read the clipboard</button>
+<p id="got">Nothing read yet</p>
+<script>
+const got = document.getElementById('got');
+document.querySelector('button').addEventListener('click', () => {
+	got.textContent = 'Reading';
+	navigator.clipboard.readText().then(
+		(text) => (got.textContent = 'Read: ' + text),
+		(e) => (got.textContent = 'Refused: ' + e.name)
+	);
+});
+</script>
+</body>
+</html>
+`;
