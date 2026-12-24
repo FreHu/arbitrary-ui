@@ -104,7 +104,8 @@ export function tableHtml(
 					})
 				)
 			: '';
-	return table + short + said(o.out);
+	// Before the table for who starts to read, and after it for who comes to its end.
+	return short + table + short + said(o.out);
 }
 
 /** Writes a column's total as the page's footer says it. */
