@@ -44,12 +44,20 @@ export function bringIntoView(el: Element, block: 'center' | 'nearest') {
 		box.scrollBy({ top: toward(aim), left, behavior: 'instant' });
 	}
 	if (!free) return;
-	const was = field.getBoundingClientRect().top;
-	scrollBy({ top: toward(free), behavior: 'instant' });
-	// A field that scrolls with the page stays where it was.
+	const from = scrollY;
+	const was = field.getBoundingClientRect();
+	const far = toward(free);
+	scrollBy({ top: far, behavior: 'instant' });
+	const shows = screenSpan();
 	const now = field.getBoundingClientRect();
-	if (now.top < (visualViewport?.offsetTop ?? 0) || now.top > free.bottom)
-		scrollBy({ top: now.top - was, behavior: 'instant' });
+	if (now.top >= shows.top && now.bottom <= shows.bottom) return;
+	// The field moved off the screen with the page, which goes only as far as the field has room. Counted
+	// from where the page was: a field that sticks moves less than the page, so its own way back is too short.
+	const room =
+		far > 0
+			? Math.min(far, Math.max(0, was.top - shows.top))
+			: Math.max(far, Math.min(0, was.bottom - shows.bottom));
+	scrollTo({ top: from + room, behavior: 'instant' });
 }
 
 /** Holds a stretch of the screen, up and down. */
@@ -77,13 +85,18 @@ const ROOM = 40;
 
 const middle = (r: Span) => (r.top + r.bottom) / 2;
 
+/** Finds what shows of the page, which a phone's keyboard makes small. */
+function screenSpan(): Span {
+	const top = visualViewport?.offsetTop ?? 0;
+	return { top, bottom: top + (visualViewport?.height ?? innerHeight) };
+}
+
 /**
  * Finds what shows between the search `field` is in and the far side of the screen: the search lies
  * over the page, its matches with it. Where that leaves too little to aim at, all that shows.
  */
 function beside(field: Element): Span {
-	const top = visualViewport?.offsetTop ?? 0;
-	const shows = { top, bottom: top + (visualViewport?.height ?? innerHeight) };
+	const shows = screenSpan();
 	const taken = (
 		field.closest('[role=search]') ?? field
 	).getBoundingClientRect();
