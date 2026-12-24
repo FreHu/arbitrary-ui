@@ -2,7 +2,7 @@
 	"name": "arbitrary-ui-repo",
 	"private": true,
 	"license": "PolyForm-Noncommercial-1.0.0",
-	"version": "0.18.0",
+	"version": "0.19.0",
 	"type": "module",
 	"workspaces": [
 		"packages/*",

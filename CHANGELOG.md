@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.19.0] - 2026-12-24
 
 ### Export in VS Code and DeepSeek Harness
 
