@@ -11,6 +11,7 @@ import {
 	maskable,
 	namedAndMasked,
 	namedBy,
+	plainCopyIn,
 	SECRET,
 	textsOfFiles,
 	textsOfPage,
@@ -144,6 +145,15 @@ describe('the app’s exports hold no value a mask hides', () => {
 			});
 		}
 	);
+
+	it('nor the plain copy of a page, which shows the mask', async () => {
+		const [page] = await exports({
+			'people.csv': (await maskable())['people.csv'].data,
+			'people.aui.json': '{ "email": { "mask": "redact" } }'
+		});
+		expect(plainCopyIn(page)).toMatch(/<td>Ann<\/td><td>•+<\/td>/);
+		expect(leaks([plainCopyIn(page)])).toEqual([]);
+	});
 
 	it.each(Object.entries(namedBy))(
 		'nor a file its own aui file masks whole, named by %s',

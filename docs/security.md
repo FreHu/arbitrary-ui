@@ -105,6 +105,7 @@ What the file holds matters when you send it:
 - **What is wrong with its files is in it**: their names, the lines a warning names and each key written twice. A key that a mask or `select` leaves out of the page isn't named.
 - **Nothing is exported while an aui file doesn't read**, the data's own or a folder's `aui.json`: its masks aren't known.
 - **Nothing is exported while a file that would go with it can't be read**, such as a locked one, or in DeepSeek Harness one over 32 MiB. The message names the files.
+- **Its text and the first items of each table are in it as plain text too**, for apps that run no JavaScript, so system search, mail filters and previews can read them.
 - **A hidden field is still in it.** Hiding only stops showing it.
 - **A value hidden by CSS is still in it**, whether the CSS removes it from view, covers it or blurs it.
 - **The files the document names go with it**: embeds, images, songs, and data files it links to, at or below its folder. An embed too large to show in place is left out. So is a file that can't be written with its values masked, such as a workbook or XML, and the export says so.

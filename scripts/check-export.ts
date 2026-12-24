@@ -1,7 +1,7 @@
 /**
  * Exports the price-list comparison as an HTML page, opens the file with the network cut off and
  * fails unless it shows the same rows as the app and still sorts them, prints them, and shows them once
- * after a browser has saved the open page, twice over. A damaged copy has to say that it is.
+ * after a browser has saved the open page, twice over. Without scripts it has to show the rows as text. A damaged copy has to say that it is.
  *
  * The release runs it, and CI, as `npm run check:export`, which builds the page's renderer first. Uses the
  * dev server that runs, or starts one of its own.
@@ -78,6 +78,26 @@ async function damagedProblems(page: Page, file: string) {
 	return out;
 }
 
+/** Opens the page where scripts don't run, and says what its plain copy lacks, and what it asks for. */
+async function plainProblems(browser: Browser, file: string, rows: string[]) {
+	const context = await browser.newContext({ javaScriptEnabled: false });
+	const page = await context.newPage();
+	const asked: string[] = [];
+	page.on('request', (r) => asked.push(r.url()));
+	await page.goto(pathToFileURL(file).href);
+	const text = await page.locator('noscript .plain').innerText();
+	await context.close();
+	const missing = rows.filter((sku) => !text.includes(sku));
+	return [
+		...(missing.length
+			? [`without scripts, doesn't show ${missing.join(', ')}`]
+			: []),
+		...(asked.length > 1
+			? [`without scripts, asks for ${asked.slice(1).join(', ')}`]
+			: [])
+	];
+}
+
 const skus = (page: Page) =>
 	page
 		.locator('.au-diff-view tbody td[data-key="sku"]')
@@ -145,6 +165,7 @@ async function check(browser: Browser) {
 		fail.push('sorting by price changed nothing');
 	if (requests.length) fail.push(`fetched: ${requests.join(', ')}`);
 	if (errors.length) fail.push(`errors: ${errors.join('; ')}`);
+	fail.push(...(await plainProblems(browser, file, exported)));
 	fail.push(...(await damagedProblems(page, file)));
 	console.log(
 		`${download.suggestedFilename()} (${Math.round(statSync(file).size / 1024)} KB): ${exported.length} rows, sorted ${sorted.join(',')}`

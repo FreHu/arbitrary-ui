@@ -1,0 +1,170 @@
+// Holds what the parts of an exported page's plain copy (plain-page.ts) write with: the room left, what is to
+// be said of what they leave out, and a value's text as the page shows it.
+import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
+import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
+import { oneLine, shorten } from '@arbitrary-ui/core/infer/shorten';
+import { detectShape, summarize } from '@arbitrary-ui/core/infer/shape';
+import { formatValue, type Formatted } from '@arbitrary-ui/core/infer/values';
+import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import type { RenderSettings } from '../render/context';
+
+/** Limits the plain copy, in bytes: nothing can unpack it, so all of it adds to the file as it is. */
+const MAX_BYTES = 200_000;
+/** Limits a text in a table's cell: about four lines, so that one long text doesn't set its row far apart. */
+const CELL_TEXT = 120;
+/** Holds the length from which a cell's text may wrap: a shorter one stays on its line. */
+const WRAPS_FROM = 32;
+
+const encoder = new TextEncoder();
+
+/** Says what a part of the copy leaves out of what it shows. */
+export type LeftOut = 'goesOn' | 'inside' | 'pictures';
+
+const SAID = {
+	goesOn: 'plain.goesOn',
+	inside: 'plain.inside',
+	pictures: 'plain.pictures'
+} as const satisfies Record<LeftOut, string>;
+
+/** Writes a sentence of the page's own, set apart from the document. */
+export const aside = (text: string) => `<p class="m">${escapeHtml(text)}</p>`;
+
+/** Holds the room left for the copy, and what it comes across that the page's foot says. */
+export class PlainWriter {
+	#left = MAX_BYTES;
+	/** Tells that something found no room: nothing is written after it. */
+	full = false;
+	/** Tells that a time of day was written, which the zone it is in explains. */
+	timed = false;
+	/** Tells how far a formula read the clock: its day, or its time too. */
+	clockRead?: 'day' | 'moment';
+
+	/** Gives `html` where there is room for all of it; else nothing, and the copy ends there. */
+	take(html: string): string {
+		if (this.full) return '';
+		const size = encoder.encode(html).length;
+		if (size > this.#left) {
+			this.full = true;
+			return '';
+		}
+		this.#left -= size;
+		return html;
+	}
+
+	/** Holds the bytes still free. */
+	get left(): number {
+		return this.full ? 0 : this.#left;
+	}
+}
+
+/** Says what was left out, a sentence each. */
+export const said = (out: ReadonlySet<LeftOut>): string =>
+	out.size
+		? aside(
+				(Object.keys(SAID) as LeftOut[])
+					.filter((k) => out.has(k))
+					.map((k) => t(SAID[k]))
+					.join(' ')
+			)
+		: '';
+
+/** Holds a value's text as the page shows it, and where it leads. */
+export interface Shown {
+	text: string;
+	href?: string;
+}
+
+/** Picks an address a click may follow: the web, a mail, a phone. Any other stays text. */
+const followed = (href: string | undefined) =>
+	href && /^(?:https?:|mailto:|tel:)/i.test(href) ? href : undefined;
+
+/** Gives a formatted value's text, and notes what it stands for. */
+function formattedText(w: PlainWriter, f: Formatted, out: Set<LeftOut>): Shown {
+	if (f.kind === 'image') out.add('pictures');
+	if (f.moment?.time) w.timed = true;
+	return { text: f.text, href: followed(f.href) };
+}
+
+/** Lists the shapes whose values show on one line, joined. */
+const JOINED = new Set(['chips', 'numbers', 'tuples']);
+
+/**
+ * Gives the text of a value that shows on a line: a plain one, an amount, a short list of plain ones.
+ * Undefined for a list or an object that shows its own lines.
+ */
+export function inlineText(
+	w: PlainWriter,
+	s: RenderSettings,
+	o: {
+		value: unknown;
+		key: string | undefined;
+		parent: unknown;
+		options: FieldOptions | undefined;
+		out: Set<LeftOut>;
+	}
+): Shown | undefined {
+	const { value, key, parent, options, out } = o;
+	const { kind } = detectShape(value, key);
+	if (JOINED.has(kind))
+		return {
+			text: (value as unknown[])
+				.map((x) =>
+					Array.isArray(x) ? `[${x.map(String).join(', ')}]` : String(x)
+				)
+				.join(', ')
+		};
+	if (kind === 'empty') return { text: Array.isArray(value) ? '[]' : '{}' };
+	if (kind === 'ref')
+		return { text: summarize(value, undefined, s.format.locale) };
+	if (kind !== 'primitive' && kind !== 'money') return undefined;
+	return formattedText(
+		w,
+		formatValue(key, value, parent, s.format, options),
+		out
+	);
+}
+
+/** Writes a text, as a link where it has somewhere to lead. */
+export const linked = ({ text, href }: Shown): string =>
+	href
+		? `<a href="${escapeHtml(href)}">${escapeHtml(text)}</a>`
+		: escapeHtml(text);
+
+/** Writes a table's cell. */
+export function cellHtml(
+	w: PlainWriter,
+	s: RenderSettings,
+	o: {
+		value: unknown;
+		/** Formats a plain value as its column does. */
+		formatted: (v: unknown) => Formatted;
+		key: string;
+		numeric: boolean;
+		out: Set<LeftOut>;
+	}
+): string {
+	const { value, out } = o;
+	// As the page marks a value the item doesn't have; null and an empty text show as themselves.
+	if (value === undefined) return '<td>·</td>';
+	const nested = Array.isArray(value) || isPlainObject(value);
+	let shown: Shown;
+	if (nested) {
+		const inline = inlineText(w, s, {
+			value,
+			key: o.key,
+			parent: undefined,
+			options: undefined,
+			out
+		});
+		if (!inline) out.add('inside');
+		shown = inline ?? { text: summarize(value, undefined, s.format.locale) };
+	} else shown = formattedText(w, o.formatted(value), out);
+	const line = oneLine(shown.text);
+	const text = shorten(line, CELL_TEXT);
+	if (text !== line) out.add('goesOn');
+	let cls = '';
+	if (o.numeric) cls = ' class="n"';
+	else if (text.length > WRAPS_FROM) cls = ' class="l"';
+	return `<td${cls}>${linked({ ...shown, text })}</td>`;
+}

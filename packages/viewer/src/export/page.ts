@@ -18,6 +18,7 @@ import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { embedMaxBytes } from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
 import { masked, wholeMasked } from '@arbitrary-ui/core/infer/as-shown';
 import { resolvedLanguage, translator } from '@arbitrary-ui/core/i18n/index';
+import { inLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import {
 	carriedFiles,
 	carriedNotes,
@@ -29,6 +30,7 @@ import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 import { fontFaces, withoutFonts, withUsedFonts } from './fonts';
 import type { Token } from '@arbitrary-ui/core/infer/formats/token';
 import { pageWarnings, type EmbeddedRead } from './page-warnings';
+import { plainPage, type PlainDoc } from './plain-page';
 
 /**
  * Describes what an exported page shows: what the app showed of the document (exportedPart: the part the
@@ -497,6 +499,9 @@ export async function exportParts(
 		: await documentScript(json);
 	const lang = resolvedLanguage(doc.language, doc.catalogs);
 	const say = translator(doc.language, doc.catalogs);
+	const plain =
+		plainCopy({ ...carried, ...said })
+		?? `<p style="${SENTENCE_STYLE}">${escapeHtml(say('document.exportNeedsScript'))}</p>`;
 	const fileParts: string[] = [];
 	for (const [path, file] of files)
 		fileParts.push(await fileScript(path, file));
@@ -512,7 +517,7 @@ export async function exportParts(
 <style id="${FONTS_ID}">${blank}${faces.join('').replace(/<\/style/gi, '<\\/style')}</style>
 </head>
 <body class="viewer-page">
-<noscript><p style="${SENTENCE_STYLE}">${escapeHtml(say('document.exportNeedsScript'))}</p></noscript>
+${withoutScripts(plain)}
 <div id="${APP_ID}"></div>
 ${docScript}
 <script type="${PACKED_TYPE}" id="${CSS_ID}">${await pack(rules)}</script>
@@ -526,6 +531,29 @@ ${docScript}
 `
 	];
 	return { parts, notes: carriedNotes(carriedSaid) };
+}
+
+/**
+ * Puts what the page shows where scripts don't run into it: here alone it is decided where. Nothing of it is
+ * drawn where they do. A copy a browser saved holds what was drawn too, which would show it all twice.
+ */
+const withoutScripts = (html: string) =>
+	`<noscript><style>#${APP_ID}{display:none}</style>${html}</noscript>`;
+
+/**
+ * Writes the document as text and tables, in the page's language; undefined where that fails, which must not
+ * cost the page.
+ */
+function plainCopy(doc: PlainDoc): string | undefined {
+	try {
+		const html = inLanguage(doc.language, doc.catalogs, () => plainPage(doc));
+		// Where scripts run, the browser ends the element at its first closing tag, even in an attribute.
+		if (!/<\/noscript/i.test(html)) return html;
+		console.error('The plain copy of the page holds a closing noscript tag.');
+	} catch (e) {
+		console.error('Writing the plain copy of the page failed:', e);
+	}
+	return undefined;
 }
 
 /** Leaves what lists a masked field's values out of the options and schemas a page carries. */

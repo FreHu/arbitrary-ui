@@ -67,6 +67,27 @@ export function useLanguage(next: string, extra: Record<string, Catalog> = {}) {
 }
 
 /**
+ * Runs `work` with the UI's words in another language, for a text written apart from the page: `work` must
+ * end at once, so that nothing on the page is drawn in between. `extra` has to hold the language's words.
+ */
+export function inLanguage<T>(
+	next: string,
+	extra: Record<string, Catalog> | undefined,
+	work: () => T
+): T {
+	if (next === locale) return work();
+	const [was, wasLocale] = [current, locale];
+	current = translator(next, extra);
+	locale = next;
+	try {
+		return work();
+	} finally {
+		current = was;
+		locale = wasLocale;
+	}
+}
+
+/**
  * Joins items as the UI's language joins them, from the browser rather than the catalogs:
  * "Prague and Brno" (`conjunction`), "Prague or Brno" (`disjunction`), "a, b" (`unit`).
  */

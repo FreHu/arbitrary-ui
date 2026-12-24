@@ -1,0 +1,235 @@
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import type { FileWarning } from '@arbitrary-ui/core/input/file-warnings';
+import { exportHtml } from './page';
+import { plainPage, type PlainDoc } from './plain-page';
+
+const plain = (value: unknown, more: Partial<PlainDoc> = {}) =>
+	plainPage({
+		title: 'orders',
+		value,
+		auiOptions: {},
+		format: { locale: 'en', timeZone: 'UTC' },
+		theme: '',
+		css: '',
+		language: 'en',
+		...more
+	});
+
+/** Lists the texts of the table's cells, a row each. */
+const rowsOf = (html: string) =>
+	[
+		.../<tbody>([\s\S]*?)<\/tbody>/.exec(html)![1].matchAll(/<tr>(.*?)<\/tr>/g)
+	].map(([, row]) =>
+		[...row.matchAll(/<td[^>]*>(.*?)<\/td>/g)].map(([, x]) =>
+			x.replace(/<[^>]*>/g, '')
+		)
+	);
+const orders = (n: number) =>
+	Array.from({ length: n }, (_, i) => ({ id: `A-${i}`, total: i + 0.5 }));
+
+describe('the plain copy of a table', () => {
+	it('holds the rows as the page shows them: named, sorted, filtered, formatted, totaled', () => {
+		const html = plain(
+			[
+				{ city: 'Brno', state: 'P', total: 1200, secret: 1 },
+				{ city: 'Zlín', state: 'N', total: 5, secret: 1 },
+				{ city: 'Praha', state: 'P', total: 3400, secret: 1 }
+			],
+			{
+				auiOptions: {
+					$: { sort: [{ by: 'total' as never, dir: 'desc' }] },
+					state: { label: 'Paid?', values: { P: 'Paid' }, filter: ['P'] },
+					total: { aggregate: 'sum', currency: 'EUR' },
+					secret: { hidden: true }
+				}
+			}
+		);
+		expect(html).toContain('Paid?');
+		expect(html).not.toContain('Zlín');
+		expect(html).not.toContain('Secret');
+		expect(rowsOf(html).map((r) => r[1])).toEqual(['Paid', 'Paid']);
+		expect(html).toMatch(/<tfoot>.*€4,600\.00.*<\/tfoot>/);
+	});
+
+	it('holds the first 100 rows, and says of how many', () => {
+		expect(rowsOf(plain(orders(250)))).toHaveLength(100);
+		expect(plain(orders(250))).toContain('Showing the first 100 of 250 items.');
+		expect(plain(orders(100))).not.toContain('Showing the first');
+	});
+
+	it('cuts a long text on one line, marks where, and says so', () => {
+		const long = `Ring twice.\n${'The bell is quiet. '.repeat(20)}`;
+		const html = plain([
+			{ id: 1, note: long },
+			{ id: 2, note: 'Short' }
+		]);
+		const [[, note]] = rowsOf(html);
+		expect(note).toMatch(/^Ring twice\. The bell.*…$/);
+		expect(note.length).toBeLessThanOrEqual(120);
+		expect(html).toContain(t('plain.goesOn'));
+		expect(plain([{ note: 'a' }, { note: 'b' }])).not.toContain(
+			t('plain.goesOn')
+		);
+	});
+
+	it('sums up what a cell holds, and names pictures', () => {
+		const html = plain([
+			{ id: 1, lines: [{ sku: 'a' }, { sku: 'b' }], photo: 'img/a.png' },
+			{ id: 2, lines: [{ sku: 'a' }], photo: 'img/b.png' }
+		]);
+		expect(rowsOf(html)[0].slice(1)).toEqual([
+			'2 items',
+			expect.stringContaining('a.png')
+		]);
+		expect(html).toContain(t('plain.inside'));
+		expect(html).toContain(t('plain.pictures'));
+		expect(html).not.toContain('<img');
+	});
+
+	it('stays under its limit whatever the size, and says that more follows', () => {
+		const long = Object.fromEntries(
+			Array.from({ length: 20 }, (_, i) => [`t${i}`, 'x'.repeat(19_000)])
+		);
+		const html = plain({ a: long, b: 'the end' });
+		expect(html.length).toBeLessThan(205_000);
+		expect(html).toContain(t('plain.rest'));
+		expect(html).not.toContain('the end');
+	});
+});
+
+describe('the plain copy of an object', () => {
+	it('holds its fields, and those of what they hold', () => {
+		const html = plain({
+			orderNumber: 7,
+			tags: ['new', 'gift'],
+			customer: { name: 'Ann', web: 'https://example.com/a' },
+			lines: orders(2),
+			empty: null
+		});
+		expect(html).toContain('<dt>Order Number</dt><dd>7</dd>');
+		expect(html).toContain('<dd>new, gift</dd>');
+		expect(html).toContain('<dt>Name</dt><dd>Ann</dd>');
+		expect(html).toContain('href="https://example.com/a"');
+		expect(rowsOf(html)).toHaveLength(2);
+	});
+
+	it('holds a text whole, its lines kept', () => {
+		expect(plain({ note: 'one\ntwo' })).toContain(
+			'<div class="v">one\ntwo</div>'
+		);
+	});
+});
+
+describe('what the plain copy says', () => {
+	it('is that it is a copy, what is wrong with the files, and that only a part is there', () => {
+		const warning: FileWarning = {
+			kind: 'long-rows',
+			file: 'a<b.csv',
+			intro: 'A row is long:',
+			places: [{ path: [], text: 'line 3' }],
+			more: 'and 2 more'
+		};
+		const html = plain(orders(2), {
+			warnings: [warning],
+			part: { shown: 2, total: 9000 }
+		});
+		expect(html).toContain(t('document.exportPlainCopy'));
+		expect(html).toContain('a&lt;b.csv: A row is long: line 3 and 2 more');
+		expect(html).toContain('Showing the first 2 of 9,000 items.');
+	});
+
+	it('of a token is the date it expires, not how long ago', () => {
+		const html = plain(
+			{ header: {}, payload: {} },
+			{ token: { kind: 'signed', expires: 1_700_003_600_000 } }
+		);
+		expect(html).toContain('Its expiry: Nov 14, 2023');
+		expect(html).toContain('its signature isn');
+		expect(html).not.toContain('ago');
+	});
+
+	it('names the zone of a time, and writes dates in full', () => {
+		const at = '2026-01-01T10:00:00Z';
+		const html = plain(
+			[
+				{ id: 1, at },
+				{ id: 2, at }
+			],
+			{
+				format: { locale: 'en', timeZone: 'Europe/Prague', dates: 'relative' }
+			}
+		);
+		expect(rowsOf(html)[0][1]).toMatch(/Jan 1, 2026.*11:00/);
+		expect(html).toContain('Times are in the time zone Europe/Prague.');
+		expect(plain(orders(2))).not.toContain('time zone');
+	});
+});
+
+describe('the plain copy in a page', () => {
+	const page = (value: unknown, more: object = {}) =>
+		exportHtml(
+			{ js: '', css: '' },
+			{
+				read: {},
+				title: 't',
+				value,
+				auiOptions: {},
+				format: {},
+				theme: '',
+				css: '',
+				language: 'en',
+				...more
+			}
+		);
+	const copyIn = (html: string) =>
+		/<noscript>([\s\S]*?)<\/noscript>/.exec(html)![1];
+
+	it('is in the page’s language, whatever the app’s', async () => {
+		const html = copyIn(
+			await page(orders(250), {
+				language: 'cs',
+				catalogs: { cs: { 'app.partShown': 'Prvních {n} z {total}' } }
+			})
+		);
+		expect(html).toContain('Prvních 100 z 250');
+		expect(t('common.copy')).toBe('Copy');
+	});
+
+	it('lets no text of the data out of its place', async () => {
+		const out = '</noscript><img src=x onerror=alert(1)>';
+		const html = copyIn(
+			await page([
+				{ [out]: out, url: 'javascript:alert(1)' },
+				{ [out]: `https://example.com/${out}`, url: `"${out}` }
+			])
+		);
+		// Read up to the first closing tag, as a browser does: all of it is there.
+		expect(html).toContain('</table>');
+		expect(html).not.toMatch(/<img|href="javascript/);
+	});
+
+	it('holds only the mask of a masked value', async () => {
+		const html = copyIn(
+			await page([{ name: 'Ann', mail: 'ann@example.com' }, { name: 'Bob' }], {
+				auiOptions: { mail: { mask: 'redact' } }
+			})
+		);
+		expect(html).toContain('Ann');
+		expect(html).toContain('••');
+		expect(html).not.toContain('ann@');
+	});
+
+	it('gives way to a sentence where it can’t be written', async () => {
+		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+		onTestFinished(() => error.mockRestore());
+		const html = copyIn(
+			await page([], {
+				format: { timeZone: 'Nowhere/Here', clock: { today: '', now: '' } },
+				token: { kind: 'signed', expires: 1 }
+			})
+		);
+		expect(html).toContain(t('document.exportNeedsScript'));
+		expect(error).toHaveBeenCalled();
+	});
+});

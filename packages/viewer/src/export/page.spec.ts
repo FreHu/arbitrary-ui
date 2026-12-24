@@ -51,6 +51,9 @@ function docScript(html: string, id = DOC_ID) {
 		getAttribute: (name: string) => (name === 'type' ? m[1] : null)
 	};
 }
+/** Leaves out the plain copy, which nothing can unpack: it is in the page as it is. */
+const packedPart = (html: string) =>
+	html.replace(/<noscript>[\s\S]*?<\/noscript>/, '');
 /** Returns the page's document as JSON text, unpacked as the page does. */
 const docOf = (html: string) => docText(docScript(html));
 const readBack = async (html: string): Promise<unknown> =>
@@ -98,9 +101,9 @@ describe('exportHtml', () => {
 		const packed = await exportHtml({ js: '', css: '' }, d);
 		const plain = await exportHtml({ js: '', css: '' }, d, readable);
 		expect(packed).toContain(`type="${PACKED_TYPE}"`);
-		expect(packed).not.toContain('Prague');
+		expect(packedPart(packed)).not.toContain('Prague');
 		expect(await readBack(packed)).toEqual(inPage(d));
-		expect(packed.length).toBeLessThan(plain.length / 5);
+		expect(packedPart(packed).length).toBeLessThan(plain.length / 5);
 		expect(plain).toContain('Prague');
 		expect(await readBack(plain)).toEqual(inPage(d));
 	});
@@ -171,7 +174,7 @@ describe('exportHtml', () => {
 		for (const o of [{}, readable]) {
 			const html = await exportHtml({ js, css }, doc([]), o);
 			expect(html).not.toContain('renderer');
-			expect(html.length).toBeLessThan(js.length / 5);
+			expect(packedPart(html).length).toBeLessThan(js.length / 5);
 			expect(await docText(docScript(html, CODE_ID))).toBe(js);
 			expect(await docText(docScript(html, CSS_ID))).toBe(css);
 		}

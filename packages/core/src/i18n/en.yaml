@@ -3436,9 +3436,29 @@ document:
   # Warning at the top of an exported page whose file is damaged, or was cut off on its way, as in a mail:
   # its data then doesn't show, or a part of it is missing.
   exportDamaged: 'This file is damaged or incomplete, so its data is missing or not all here. Download it again, or ask for a new copy.'
-  # All an exported page shows where scripts don't run, as in Android's HTML Viewer or a file preview
-  # on an iPhone, whose Files app offers no way into a browser.
+  # At the top of an exported page where scripts don't run, as in Android's HTML Viewer or a file preview
+  # on an iPhone, whose Files app offers no way into a browser. Under it, the data shows as text and tables.
+  exportPlainCopy: 'This is a plain copy, as JavaScript doesn''t run here. To sort, search and see everything, open the page in a browser, or on a computer.'
+  # All an exported page shows in the same places, where its data couldn't be written as text.
   exportNeedsScript: 'This page needs JavaScript. Open it in a browser, or on a computer.'
+
+# What an exported page says where scripts don't run, as in Android's HTML Viewer: it then shows the data as
+# text and tables, and names what they leave out. "The full page" is the same file open in a browser.
+plain:
+  # Under a table or a value: some texts are cut, each ending in ….
+  goesOn: 'A text that ends in … goes on in the full page.'
+  # Under a table: its cells hold lists or objects, written as "2 items" or by their name.
+  inside: 'Lists and objects inside the items show as a summary.'
+  # Under a table or a value with pictures in it.
+  pictures: 'Pictures show by name only.'
+  # In place of a chart, a diagram or a player; the data it is drawn from follows.
+  drawn: 'The full page draws this. Its data:'
+  # At the end, where the document is too long for the copy.
+  rest: 'The rest of the document shows only in the full page.'
+  # At the end: the time zone the times above are in, by its name, e.g. Europe/Prague.
+  timeZone: 'Times are in the time zone {zone}.'
+  # Above a decoded token (document.token): the date it stops counting, past or to come.
+  tokenExpiry: 'Its expiry: {date}.'
 
 link:
   # Under a link in a document to a file the reader clicked, when it isn't in the folder the reader

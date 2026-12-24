@@ -12,6 +12,7 @@ import {
 	FONTS_ID,
 	STYLE_ID
 } from '@arbitrary-ui/viewer/export/page';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import ValueViewer from '@arbitrary-ui/viewer/ValueViewer.svelte';
 import '@arbitrary-ui/viewer/render/layout.css';
 
@@ -113,35 +114,33 @@ describe('the loader of an exported page', () => {
 		}
 	});
 
-	/** Opens the page where scripts don't run, and gives the sentence it then shows. */
+	/** Opens the page where scripts don't run, and gives the plain copy it then shows. */
 	async function unscripted(html: string) {
 		const frame = show(html, 'allow-same-origin');
-		const said = () => frame.contentDocument?.querySelector('noscript p');
+		const said = () => frame.contentDocument?.querySelector('noscript .plain');
 		await expect
 			.poll(() => said()?.getBoundingClientRect().height)
 			.toBeGreaterThan(0);
 		return said()!;
 	}
 
-	it('says that it needs scripts where none run, readable in light and dark', async () => {
+	it('shows a plain copy where no scripts run, readable in light and dark', async () => {
 		for (const [scheme, color] of [
 			['light', 'rgb(0, 0, 0)'],
 			['dark', 'rgb(255, 255, 255)']
 		] as const) {
 			const said = await unscripted(await made('', scheme));
-			expect(said.textContent).toBe(
-				'This page needs JavaScript. Open it in a browser, or on a computer.'
-			);
+			expect(said.textContent).toContain(t('document.exportPlainCopy'));
 			expect(said.ownerDocument.defaultView!.getComputedStyle(said).color).toBe(
 				color
 			);
 		}
 	});
 
-	it('keeps the sentence in a copy saved while it was open, and shows none where scripts run', async () => {
+	it('keeps it in a copy saved while the page was open, alone there, and shows none where scripts run', async () => {
 		const page = await opened('');
 		// Where scripts run, what noscript holds is text that nothing draws.
-		expect(page.querySelector('noscript p')).toBeNull();
+		expect(page.querySelector('noscript .plain')).toBeNull();
 		expect(page.querySelector('noscript')!.getBoundingClientRect().height).toBe(
 			0
 		);
@@ -152,7 +151,11 @@ describe('the loader of an exported page', () => {
 				timeout: 4000
 			})
 			.toBe('drawn');
-		await unscripted(saved);
+		const said = await unscripted(saved);
+		// What was drawn before the save is in the copy too, and would show the document twice.
+		const drawn = said.ownerDocument.getElementById(APP_ID)!;
+		expect(drawn.textContent).toBe('drawn');
+		expect(drawn.getBoundingClientRect().height).toBe(0);
 	});
 
 	it('draws when a font can’t be read, and when one never loads', async () => {
