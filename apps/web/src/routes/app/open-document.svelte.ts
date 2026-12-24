@@ -15,7 +15,12 @@ import {
 	type ReadFile
 } from '@arbitrary-ui/core/input/decode';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
-import { FOLDER_AUI, loneDataFile } from '@arbitrary-ui/core/input/sidecar';
+import {
+	FOLDER_AUI,
+	loneDataFile,
+	sidecarNames
+} from '@arbitrary-ui/core/input/sidecar';
+import { renameSideInAui } from '@arbitrary-ui/core/infer/aui-rename';
 import {
 	editableAui,
 	editAui,
@@ -66,6 +71,8 @@ import {
 	filesOf,
 	isUnnamed,
 	kindOf,
+	namedAs,
+	sideNameProblem,
 	sideNames,
 	sideOfShown,
 	sideOfText,
@@ -726,6 +733,57 @@ export class OpenDocument {
 				}),
 				onlyCompared: true
 			}
+		);
+	}
+
+	/** Says what is wrong with `name` for a side of the comparison shown; undefined where it can have it. */
+	sideNameProblem(side: Side, name: string) {
+		const { sides = [], filesRead } = this.shown;
+		return sideNameProblem(name, side, sides, filesRead?.read ?? []);
+	}
+
+	/**
+	 * Names a side of the comparison shown `name`, wherever its name shows: the same comparison, with what the
+	 * reader wrote on it and chose in the view, which follow the side to its new name.
+	 */
+	async renameSide(side: Side, name: string) {
+		const was = this.shown;
+		const files = was.filesRead;
+		const data = files?.read.find((f) => f.key === side.key);
+		if (!files || !data || name === side.key) return;
+		const { written } = was;
+		written.aui = renameSideInAui(written.aui, side.key, name);
+		written.viewEdits.choices.renameSide(side.key, name);
+		await this.#openRead(
+			{ ...files, read: namedAs(files.read, data, name) },
+			{
+				again: was,
+				sides: was.sides?.map((s) =>
+					s.key === side.key ? { ...s, key: name } : s
+				)
+			}
+		);
+	}
+
+	/** Opens a side of the comparison shown by itself: a text as it was left, a file from where it is. */
+	async openSide(side: Side) {
+		if (side.doc) {
+			this.#replace(side.doc);
+			return;
+		}
+		if (side.remembered) {
+			await this.openFile(side.remembered);
+			return;
+		}
+		const { read = [], folderAui } = this.shown.filesRead ?? {};
+		const data = read.find((f) => f.key === side.key);
+		if (!data) return;
+		const aui = sidecarNames(data.name).aui;
+		await this.openRead(
+			[{ ...data, key: undefined }, ...read.filter((f) => f.name === aui)],
+			[],
+			undefined,
+			folderAui
 		);
 	}
 

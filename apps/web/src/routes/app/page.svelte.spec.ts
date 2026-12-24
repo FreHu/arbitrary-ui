@@ -2082,6 +2082,48 @@ describe('a folder', { timeout: 60_000 }, () => {
 		expect(offer.query()).toBeNull();
 	});
 
+	it('the sides of a comparison take the reader’s names, and open alone', async () => {
+		await openApp({ layout: 'side', panes: 'files,preview' }, NOTHING_KEPT);
+		pasteText('{"city":"Brno"}');
+		await expect.element(page.getByText('Brno')).toBeVisible();
+		pasteText('{"city":"Zlín"}');
+		await page
+			.getByRole('button', { name: t('folders.compare'), exact: true })
+			.click();
+		const side = (name: string) =>
+			page.getByRole('status').getByRole('button', { name, exact: true });
+		await side('Pasted 1').click();
+		await page.getByRole('menuitem', { name: t('folders.rename') }).click();
+		const field = page.getByRole('textbox', {
+			name: t('folders.renameTo', { name: 'Pasted 1' })
+		});
+		await userEvent.fill(field, 'Pasted 2');
+		await userEvent.keyboard('{Enter}');
+		await expect
+			.element(page.getByText(t('folders.nameTaken', { name: 'Pasted 2' })))
+			.toBeVisible();
+		await userEvent.fill(field, 'works');
+		await userEvent.keyboard('{Enter}');
+		const headings = () =>
+			[...document.querySelectorAll('.au-table thead th')].map((th) =>
+				th.textContent.trim()
+			);
+		await expect.poll(headings).toEqual(['Key', 'works', 'Pasted 2']);
+
+		await userEvent.keyboard('{Control>}s{/Control}');
+		await expect
+			.element(page.getByText(t('app.comparisonNotSaved')))
+			.toBeVisible();
+
+		await side('works').click();
+		await page.getByRole('menuitem', { name: t('app.openAlone') }).click();
+		await expect.poll(headings).toEqual([]);
+		await expect.element(page.getByText('Brno')).toBeVisible();
+		expect(page.getByText('Zlín').query()).toBeNull();
+		history.back();
+		await expect.poll(headings).toEqual(['Key', 'works', 'Pasted 2']);
+	});
+
 	it('a text pasted on the last visit is offered too', async () => {
 		await openApp(
 			{ layout: 'side', panes: 'files,preview' },

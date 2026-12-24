@@ -92,11 +92,13 @@
 	import { Folders } from './folders.svelte.ts';
 	import { HOME_FOLDER, type ShownFolder } from './folder-view';
 	import AskDialog from './AskDialog.svelte';
+	import ComparedBar from './ComparedBar.svelte';
 	import CompareOffer from './CompareOffer.svelte';
 	import NameDialog from './NameDialog.svelte';
 	import PasteDialog from './PasteDialog.svelte';
 	import { readPasted } from './paste';
-	import { askToSave } from './ask.svelte';
+	import { askName, askToSave } from './ask.svelte';
+	import type { Side } from './sides.ts';
 	import { askUtf8 } from './ask-utf8';
 	import SchemaMadeBar from './SchemaMadeBar.svelte';
 	import { examples, exampleGroups } from '@arbitrary-ui/examples';
@@ -1051,6 +1053,31 @@
 		shown.jumpedTo = { path, name: shown.shownName };
 	}
 
+	/** Asks for a new name for a side of the comparison shown. */
+	const renameSide = (side: Side) =>
+		askName({
+			title: t('folders.renameTo', { name: side.key }),
+			yes: t('folders.renameNow'),
+			typed: side.key,
+			picked: side.key.length,
+			use: async (name) => {
+				const problem = od.sideNameProblem(side, name);
+				if (problem === undefined) await od.renameSide(side, name);
+				return problem;
+			}
+		});
+
+	/** Opens a side of the comparison shown by itself, a step Back returns from. */
+	async function openSide(side: Side) {
+		const opening = Promise.withResolvers<void>();
+		jumps.jump(viewNow(), 'other', opening.promise);
+		try {
+			await od.openSide(side);
+		} finally {
+			opening.resolve();
+		}
+	}
+
 	/** Finds the preview's scrolling box, where one shows. */
 	const previewScroller = () =>
 		[...document.querySelectorAll<HTMLElement>('.preview-scroll')].find((el) =>
@@ -1927,6 +1954,13 @@
 					{#if !filesShown}
 						{@render reopenBar()}
 					{/if}
+					{#if shown.sides}
+						<ComparedBar
+							sides={shown.sides}
+							onrename={(side) => inBackground(renameSide(side))}
+							onopen={(side) => inBackground(openSide(side))}
+						/>
+					{/if}
 					{#if od.before}
 						<CompareOffer
 							was={od.before}
@@ -2129,8 +2163,8 @@
 		if (key === 's') {
 			e.preventDefault();
 			if (ws.current) inBackground(onDisk.save());
-			else if (shown.text.trim() && !shown.comparison)
-				inBackground(saveAsNew());
+			else if (shown.comparison) toast(t('app.comparisonNotSaved'));
+			else if (shown.text.trim()) inBackground(saveAsNew());
 		}
 		// Ctrl+F: the status bar's find, but in the editor (its own find, over the file's text) and in
 		// the status bar's box itself (the browser's find, for the words around the values).
