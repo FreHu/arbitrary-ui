@@ -63,6 +63,7 @@
 	import DocumentBars from '@arbitrary-ui/viewer/document/DocumentBars.svelte';
 	import DocumentBody from '@arbitrary-ui/viewer/document/DocumentBody.svelte';
 	import { sourceAt } from '@arbitrary-ui/core/input/combined-source';
+	import { ownSchema } from '@arbitrary-ui/core/infer/schema/schema';
 	import { toldBy } from '@arbitrary-ui/core/input/file-warnings';
 	import { visitStart } from './visit-start.ts';
 	import { followExampleLink, followLink } from './follow-link.ts';
@@ -1386,7 +1387,7 @@
 			compared: shown.auiAround.compared,
 			parts: shown.auiAround.parts,
 			stated: shown.auiAround.stated,
-			schema: shown.written.schema,
+			schema: ownSchema(shown.written.schema, parsed.read.schema),
 			schemaFiles: shown.written.schemaFrom.files,
 			language,
 			names: {
@@ -1420,7 +1421,7 @@
 		// An exported comparison says what its rules leave out, as the app does.
 		rulesFrom,
 		schemaOptions: underOptions,
-		schema: shown.written.schema || undefined,
+		schema: ownSchema(shown.written.schema, parsed.read.schema),
 		schemaFiles: shown.written.schemaFrom.files,
 		format,
 		paging: display.paging,
@@ -2370,7 +2371,7 @@
 								locale={format.locale}
 								reveal={structureReveal}
 								markPaths
-								schema={shown.written.schema || undefined}
+								schema={settings.schema}
 								schemaFiles={shown.written.schemaFrom.files}
 								onshowonly={showOnlyPart}
 							/>

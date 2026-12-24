@@ -113,6 +113,7 @@
 		documentOptions({
 			aui: summary?.auiOptions && { file: summary.auiOptions },
 			comments: summary?.read.comments,
+			schema: summary?.read.schema,
 			language: settings.language
 		})
 	);
@@ -120,6 +121,7 @@
 	const documentSettings = $derived<ViewerSettings>({
 		auiOptions: options.auiOptions,
 		schemaOptions: options.schemaOptions,
+		schema: summary?.read.schema,
 		format,
 		paging: settings.paging,
 		theme: settings.themeCss,

@@ -73,6 +73,7 @@ describe('a page exported from a preview', () => {
 				expires: 1_700_003_600_000
 			});
 			expect(page.value).toMatchObject({ payload: { sub: 'ann' } });
+			expect(page.schema).toContain('Expiration Time');
 			expect(JSON.stringify(page)).not.toContain(TOKEN_SIGNATURE);
 		});
 

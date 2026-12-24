@@ -28,7 +28,7 @@ export function documentToExport({
 	doc: ViewerDoc;
 	read: DocumentRead;
 	/** Holds the options as the preview shows them, the text's own comments laid in. */
-	settings: Pick<ViewerDoc, 'auiOptions' | 'schemaOptions'>;
+	settings: Pick<ViewerDoc, 'auiOptions' | 'schemaOptions' | 'schema'>;
 	edits: readonly AuiEdit[];
 	/** Says which masks hide nothing, a sentence each. */
 	maskNotes: readonly string[];
@@ -75,7 +75,7 @@ export function documentToExport({
 			ownMasks: doc.ownMasks,
 			rulesFrom: doc.rulesFrom,
 			schemaOptions: settings.schemaOptions,
-			schema: doc.schema || undefined,
+			schema: settings.schema || undefined,
 			schemaFiles: doc.schemaFiles,
 			format: doc.format,
 			paging: doc.paging,

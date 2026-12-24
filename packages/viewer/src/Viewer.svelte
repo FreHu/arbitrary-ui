@@ -3,6 +3,10 @@
 	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { locate, pathAt } from '@arbitrary-ui/core/infer/locate';
 	import { cellReading, type Path } from '@arbitrary-ui/core/infer/aui';
+	import {
+		ownSchema,
+		schemaOptionsOf
+	} from '@arbitrary-ui/core/infer/schema/schema';
 	import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 	import { editsInPlace } from '@arbitrary-ui/core/infer/edit';
 	import { untrack } from 'svelte';
@@ -150,16 +154,21 @@
 	// A warning names a row of the CSV or the log, also when the file is shown as its text.
 	const revealRow = $derived(revealer(read.log ? 'log' : 'csv'));
 
-	// The host works out the options without the text's comments (documentOptions); only this read has them.
+	const schema = $derived(ownSchema(doc.schema, read.schema));
+	// The host works out the options without the text's comments and its format's schema (documentOptions);
+	// only this read has them.
 	const settings = $derived({
 		...doc,
+		schema,
 		auiOptions: withClefColumns(doc.auiOptions, {
 			...doc.fileOptions,
 			...read.comments
 		}),
 		schemaOptions: withComments(
 			read.comments,
-			doc.schemaOptions,
+			schema === doc.schema
+				? doc.schemaOptions
+				: { ...doc.schemaOptions, ...schemaOptionsOf(schema) },
 			doc.fileOptions
 		)
 	});
