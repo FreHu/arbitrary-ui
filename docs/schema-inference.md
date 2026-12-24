@@ -58,7 +58,7 @@ Part of the schema for those orders:
 }
 ```
 
-- **`type`**: `integer`, `number`, `string`, `boolean`, `array` or `object`. A field that is sometimes `null` takes both types.
+- **`type`**: `integer`, `number`, `string`, `boolean`, `array` or `object`. A field that is sometimes `null` takes both types. One that is always `null` here gets no type, so it takes any value.
   - `integer` allows whole numbers only. Money, percentages and fields that hold only 0 and 1 get `number`, even when every value here is whole: the next score may be `0.94`. IDs and amounts in cents stay `integer`.
   - A price with no currency beside it can still get `integer`. Change it to `number` if prices have cents.
 - **Text that looks like a number**: in a CSV, ZIP codes, phone numbers and versions stay text ([reading-formats.md](reading-formats.md#csv)).

@@ -119,6 +119,14 @@ describe('a masked field', () => {
 		expect([text, ...comments].join('\n')).not.toMatch(/paid|due|43/);
 	});
 
+	it('that is always null is told by nothing', () => {
+		const { text } = schemaFile(
+			{ salary: null },
+			{ auiOptions: { salary: { mask: 'redact' } } }
+		);
+		expect(JSON.parse(text).properties).toEqual({ salary: {} });
+	});
+
 	it('on "$", leaves the type of the whole alone', () => {
 		const { text } = schemaFile(rows, {
 			auiOptions: { $: { mask: 'redact' } }

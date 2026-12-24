@@ -174,6 +174,17 @@ describe('schemaFromData', () => {
 		expect(requiredOf(schema)).not.toContain('email');
 	});
 
+	it('allows any value where every one is null', () => {
+		const always = {
+			$comment: 'Always null here, so any value is allowed'
+		};
+		const { schema } = schemaFromData({ nextPage: null, errors: [null, null] });
+		expect(schema.properties).toEqual({
+			nextPage: always,
+			errors: { type: 'array', items: always }
+		});
+	});
+
 	it('makes no enum of names, long text, one value, or too few rows', () => {
 		const products = ['Running Shoes', 'Water Bottle', 'Desk Lamp'];
 		const rows = Array.from({ length: 200 }, (_, i) => ({

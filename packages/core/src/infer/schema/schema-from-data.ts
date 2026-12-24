@@ -306,7 +306,10 @@ function emit(
 	const whole = types.includes('number') && n.fractions === 0;
 	const integer = whole && n.counts && !n.amounts;
 	const names = types.map((k) => (k === 'number' && integer ? 'integer' : k));
-	if (nullable) names.push('null');
+	// A field that is only ever null is one no value was seen of: a last page's `nextPage`.
+	if (nullable && !present.length)
+		notes.push('Always null here, so any value is allowed');
+	else if (nullable) names.push('null');
 	if (names.length) schema.type = names.length === 1 ? names[0] : names;
 	if (whole) notes.push(wholeNote(n, said));
 	if (left.length) notes.push(`Exceptions: ${left.join(', ')}`);
