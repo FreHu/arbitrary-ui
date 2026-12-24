@@ -6,8 +6,12 @@ import { cdp } from 'vitest/browser';
  * finishes. What a component read of the pointer as it mounted stays.
  */
 export async function touchScreen(): Promise<void> {
+	// Chromium's session: its methods are typed by the provider, whose types bring in Node's.
+	const session = cdp() as unknown as {
+		send(method: string, params: object): Promise<unknown>;
+	};
 	const touch = (enabled: boolean) =>
-		cdp().send('Emulation.setTouchEmulationEnabled', { enabled });
+		session.send('Emulation.setTouchEmulationEnabled', { enabled });
 	await touch(true);
 	onTestFinished(async () => void (await touch(false)));
 }
