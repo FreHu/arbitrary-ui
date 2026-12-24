@@ -70,7 +70,9 @@ self.onmessage = (e: MessageEvent) => {
 };
 
 setInterval(() => {
-	if (open || asking || !visible) return;
+	// Before the first beat there is no silence to measure: a worker that loads late starts while the
+	// page's messages are still on their way.
+	if (open || asking || !visible || !beats.length) return;
 	const silent = Date.now() - last;
 	if (silent < STALL_MS) return;
 	open = {
