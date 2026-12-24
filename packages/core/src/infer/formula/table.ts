@@ -26,6 +26,7 @@ import {
 } from './compile';
 import { compileLink } from './link';
 import { computeColumn, type ResultKind } from './run';
+import { keptOptions, type KeptInputs } from './kept';
 import { tableShape } from './shapes';
 import { Duration, rememberGiven, type FormulaFault } from './values';
 import { unknownNames, type UnknownName } from '../closest-name';
@@ -70,12 +71,34 @@ export interface ComputedColumns {
 	kinds: Map<string, ResultKind>;
 	/** Holds the fields each computed column's formula reads, for placing it beside the first. */
 	reads: Map<string, string[]>;
+	/** Holds the options each computed column keeps from the columns it reads (keptOptions). */
+	kept: Map<string, FieldOptions>;
 	/** Says what `today()` or `now()` stood for, where a formula reads the clock. */
 	asOf?: AsOf;
 	problems: FormulaProblem[];
 }
 
-type OptionsFor = (column: string) => FieldOptions | undefined;
+/** Gives the options of a column; with `below`, of a field inside its values (`lines`, EACH, `total`). */
+type OptionsFor = (
+	column: string,
+	...below: string[]
+) => FieldOptions | undefined;
+
+/** Gives what `keptOptions` asks of a table: a computed column's options with what it keeps itself. */
+function keptInputs(
+	rows: readonly Row[],
+	optionsFor: OptionsFor,
+	computed: ReadonlyMap<string, ResultKind>,
+	kept: ReadonlyMap<string, FieldOptions>
+): KeptInputs {
+	return {
+		options: (column, ...below) =>
+			below.length || !kept.has(column)
+				? optionsFor(column, ...below)
+				: { ...kept.get(column), ...optionsFor(column) },
+		kind: (column) => columnKinds(rows, [column], computed)[0].kind
+	};
+}
 
 /** Holds how many filled values decide whether a number column is money with its currency beside it. */
 const SAMPLE = 50;
@@ -292,8 +315,10 @@ export function computeColumns(
 	const added: ColumnKey[] = [];
 	const kinds = new Map<string, ResultKind>();
 	const reads = new Map<string, string[]>();
+	const kept = new Map<string, FieldOptions>();
 	const problems: FormulaProblem[] = [];
 	const known = new Set(columns);
+	const inputsOf = keptInputs(rows, optionsFor, kinds, kept);
 	const compiled = entries.map(([name, text]) =>
 		known.has(name) ? undefined : compileFormula(text, o)
 	);
@@ -301,7 +326,7 @@ export function computeColumns(
 		entries.forEach(([name, text], i) =>
 			problems.push(compileProblem(name, text, compiled[i]))
 		);
-		return { rows, columns: added, kinds, reads, problems };
+		return { rows, columns: added, kinds, reads, kept, problems };
 	}
 	const out = rows.map((r) => ({
 		key: r.key,
@@ -335,7 +360,9 @@ export function computeColumns(
 			inputs[i].cells[name] = hidden ?? run.given[i];
 		});
 		added.push(columnKey(name));
-		kinds.set(name, mask ? 'text' : run.kind);
+		const kind = mask ? 'text' : run.kind;
+		kept.set(name, keptOptions(text, kind, inputsOf));
+		kinds.set(name, kind);
 		reads.set(name, f.reads);
 		const problem = runProblem(name, text, rows, run, f.reads, known);
 		if (problem) problems.push(problem);
@@ -346,6 +373,7 @@ export function computeColumns(
 		columns: added,
 		kinds,
 		reads,
+		kept,
 		problems,
 		...(asOf && { asOf })
 	};
@@ -403,6 +431,8 @@ export interface FormulaTrial {
 	error?: FormulaError;
 	/** Says what the formula gives. */
 	kind?: ResultKind;
+	/** Holds the options its column would keep from the columns it reads (keptOptions). */
+	kept?: FieldOptions;
 	/** Lists the fields it reads. */
 	reads: string[];
 	/** Lists the fields it reads that no column has, each with the closest column; absent when none. */
@@ -447,6 +477,8 @@ export function tryFormula(
 		every?: boolean;
 		/** Holds what each computed column holds, as computeColumns says: a duration's cells hold ms. */
 		computed?: ReadonlyMap<string, ResultKind>;
+		/** Holds what each computed column keeps, as computeColumns says. */
+		kept?: ReadonlyMap<string, FieldOptions>;
 	} = {}
 ): FormulaTrial {
 	const computed = o.computed ?? new Map<string, ResultKind>();
@@ -470,9 +502,15 @@ export function tryFormula(
 		if (o.every || !run.errors.has(i))
 			values.push({ key: rows[i].key, value: run.values[i] });
 	const unknown = unknownNames(f.reads, new Set(columns));
+	const kept = keptOptions(
+		text,
+		run.kind,
+		keptInputs(rows, optionsFor, computed, o.kept ?? new Map())
+	);
 	return {
 		columns: listed,
 		kind: run.kind,
+		...(Object.keys(kept).length && { kept }),
 		reads: f.reads,
 		...(unknown.length && { unknown }),
 		values,

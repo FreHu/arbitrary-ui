@@ -479,3 +479,52 @@ describe('a table of an object’s keys and values', () => {
 		expect(trial.unknown).toEqual([{ name: 'key' }]);
 	});
 });
+
+describe('a column with a multiplier', () => {
+	const rows = [
+		{ team: 'a', sold: 10, price: 30, fee: 5, currency: 'EUR' },
+		{ team: 'a', sold: 20, price: 40, fee: 6, currency: 'EUR' },
+		{ team: 'b', sold: 5, price: 10, fee: 1, currency: 'EUR' }
+	];
+	const options = {
+		$: {
+			compute: { twice: 'sold * 2', left: 'price - fee' },
+			groupBy: 'team',
+			measure: 'sold'
+		},
+		sold: { multiplier: 1000, aggregate: 'sum' },
+		price: { multiplier: 1000 },
+		fee: { multiplier: 1000 },
+		twice: { aggregate: 'sum' },
+		left: { aggregate: 'sum', decimals: 1 },
+		team: { aggregate: 'count' }
+	};
+	const figure = (value: unknown, text: string) =>
+		expect.objectContaining({ value, text, multiplier: 1000 });
+
+	it('is named beside each value the report gives of it, a formula’s column too', () => {
+		const [table] = report(rows, options);
+		expect(table.totals).toEqual([
+			expect.not.objectContaining({ multiplier: 1000 }),
+			figure(35, '35,000'),
+			figure(70, '70,000'),
+			figure(68, '€68,000.0')
+		]);
+		expect(table.groups?.list[0].measure).toEqual(figure(30, '30,000'));
+		expect(table.groups?.list[0].totals[1]).toEqual(figure(30, '30,000'));
+	});
+
+	it('is kept by a formula tried on it', () => {
+		const [trial] = formulaTrialOf(
+			'sold + twice',
+			rows,
+			auiOf(options),
+			FORMAT
+		);
+		expect(trial.multiplier).toBe(1000);
+		expect(trial).not.toHaveProperty('kept');
+		expect(
+			formulaTrialOf('sold / twice', rows, auiOf(options), FORMAT)[0]
+		).not.toHaveProperty('multiplier');
+	});
+});

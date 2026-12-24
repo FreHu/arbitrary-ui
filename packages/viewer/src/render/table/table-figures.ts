@@ -153,11 +153,15 @@ export function totalText(
 	if (fn === 'count' || fn === 'distinct')
 		return { text: formatValue('count', v, undefined, format).text };
 	// Money objects carry their currency, so a figure over them in one currency is in it; as their
-	// cells, it takes only the decimals from the options.
+	// cells, it takes only the decimals and the multiplier from the options.
 	const objects = moneyCurrencies(rows, c);
 	const options =
 		objects.size === 1
-			? { decimals: fieldOptions?.decimals, currency: [...objects][0] }
+			? {
+					decimals: fieldOptions?.decimals,
+					multiplier: fieldOptions?.multiplier,
+					currency: [...objects][0]
+				}
 			: fieldOptions;
 	// In the kind and scale its cells settled on, not guessed again from the total's size.
 	const shown = (o: FieldOptions | undefined) =>

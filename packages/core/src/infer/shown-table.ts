@@ -143,6 +143,8 @@ export interface ShownTable {
 	columns: ColumnKey[];
 	/** Holds each column the `compute` option adds, with what its formula gives. */
 	computed: Map<string, ResultKind>;
+	/** Holds the options each computed column keeps from the columns it reads. */
+	kept: Map<string, FieldOptions>;
 	/** Holds what the `check` option's formulas found, by the column each checks. */
 	checks: Map<string, ColumnCheck>;
 	/** Lists what went wrong with the `compute` and `check` options' formulas. */
@@ -192,7 +194,7 @@ export function shownTable(
 				converted.rows,
 				columns,
 				fieldOptions.compute,
-				(c) => optionsAt([...path, EACH, c]),
+				(c, ...below) => optionsAt([...path, EACH, c, ...below]),
 				clock
 			)
 		: undefined;
@@ -217,6 +219,7 @@ export function shownTable(
 		converted: converted.columns,
 		columns: all,
 		computed: computed?.kinds ?? new Map(),
+		kept: computed?.kept ?? new Map(),
 		checks: checked?.checks ?? new Map(),
 		formulaProblems: [
 			...(computed?.problems ?? []),

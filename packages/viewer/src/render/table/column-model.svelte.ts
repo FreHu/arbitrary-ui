@@ -465,10 +465,16 @@ export class ColumnModel {
 			this.converted.rows,
 			this.#withConversions,
 			compute,
-			(c) => this.resolveColumnOptions(columnKey(c)),
+			this.#formulaInput,
 			formulaClock(this.#host.settings.format)
 		);
 	});
+
+	/** Gives the options a formula's input shows with: a column's, or a value's inside a nested cell. */
+	#formulaInput = (column: string, ...below: string[]) =>
+		below.length
+			? this.nestedOptions(columnKey(column), below)
+			: this.resolveColumnOptions(columnKey(column));
 
 	/**
 	 * Works the formulas out again over the first file's version of each changed row, in a
@@ -501,7 +507,7 @@ export class ColumnModel {
 			before,
 			this.#withConversions,
 			compute,
-			(c) => this.resolveColumnOptions(columnKey(c)),
+			this.#formulaInput,
 			formulaClock(this.#host.settings.format)
 		);
 		const after = new Map(computed.rows.map((r) => [r.key, r.cells]));
@@ -551,7 +557,12 @@ export class ColumnModel {
 				...[...this.brokenFormulas].map((c) => [c, undefined] as const)
 			].map(([c, kind]) => [
 				c,
-				computedColumnOptions(c, kind, this.resolveColumnOptions(columnKey(c)))
+				computedColumnOptions(
+					c,
+					kind,
+					this.resolveColumnOptions(columnKey(c)),
+					this.computed?.kept.get(c)
+				)
 			])
 		)
 	);

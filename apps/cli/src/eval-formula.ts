@@ -118,9 +118,16 @@ export function formulaValues(
 	const values = trials.flatMap((t) => t.values.map((v) => v.value));
 	const failed = trials.reduce((n, t) => n + t.failed, 0);
 	const first = trials.find((t) => t.failures.length)?.failures[0];
+	// A list of bare values has no place to say what they count in.
+	const scaled = trials.find((t) => t.multiplier !== undefined)?.multiplier;
 	return {
 		values,
 		warnings: [
+			...(scaled === undefined
+				? []
+				: [
+						`${path}: the values are as written; "multiplier": ${scaled} shows them scaled.`
+					]),
 			...(first
 				? [
 						failedText(

@@ -164,16 +164,19 @@ export function optionsForColumn(
 
 /**
  * Gives a computed column's own options, under what the options set for the column: its name as
- * written for a heading, as someone typed it ("Lines of several", never title-cased as a key), and a
- * duration (a span of two dates) read as one, from milliseconds.
+ * written for a heading, as someone typed it ("Lines of several", never title-cased as a key), a
+ * duration (a span of two dates) read as one, from milliseconds, and what its formula keeps from the
+ * columns it reads (`kept`, keptOptions).
  */
 export const computedColumnOptions = (
 	name: string,
 	kind: string | undefined,
-	fieldOptions: FieldOptions | undefined
+	fieldOptions: FieldOptions | undefined,
+	kept?: FieldOptions
 ): FieldOptions => ({
 	label: name,
 	...(kind === 'duration' && { format: 'duration', sourceUnit: 'ms' }),
+	...kept,
 	...fieldOptions
 });
 

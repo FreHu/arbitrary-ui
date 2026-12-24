@@ -1458,7 +1458,8 @@ function guess(
 	if (isPlainObject(value)) {
 		const token = tokenAmount(value, o);
 		if (token) return token;
-		// Money that states its currency reads as that amount; only the decimals shown are a choice.
+		// Money that states its currency reads as that amount: its column says only the decimals shown,
+		// and what the amounts count in.
 		const money = moneyOf(value);
 		if (money)
 			return formatValue(
@@ -1466,9 +1467,14 @@ function guess(
 				money.amount,
 				{ currency: money.currency },
 				o,
-				fieldOptions?.decimals === undefined
-					? undefined
-					: { decimals: fieldOptions.decimals }
+				{
+					...(fieldOptions?.decimals !== undefined && {
+						decimals: fieldOptions.decimals
+					}),
+					...(fieldOptions?.multiplier !== undefined && {
+						multiplier: fieldOptions.multiplier
+					})
+				}
 			);
 	}
 	// An object or list as text, for a chart label or a copied column: what a table cell shows.

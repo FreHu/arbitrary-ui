@@ -106,7 +106,7 @@ A markdown file's tables, data blocks and embedded files are under `$.blocks`:
 - **`decimals`**: digits after the decimal point, 0 to 100.
 - **`sourceDecimals`**: how many decimals the numbers are written with, 2 for `1004.40`. The numbers and their totals keep that many. A CSV or markdown column sets it by itself. JSON needs it to show `1004.4` as 1,004.40. `decimals` wins over it.
 - **`sourceUnit`**: the unit the number is in. See [Units](#units-sourceunit).
-- **`multiplier`**: multiplies each number before showing it, for a column written in thousands: with `1000`, 1,234 reads 1,234,000. Totals and charts scale with it. Formulas, `check`, `filter`, `range` and `split` take the number as written.
+- **`multiplier`**: multiplies each number before showing it, for a column written in thousands: with `1000`, 1,234 reads 1,234,000. Totals and charts scale with it. Formulas, `check`, `filter`, `range` and `split` take the number as written, and a formula's column [keeps the multiplier](#what-a-formulas-column-keeps) where the arithmetic does.
 - **`separator`**: reads each cell of a CSV or markdown column as a list. With `";"`, `gift;priority` is two items.
 - **`header`**, on `$`: whether a CSV file's first line names its columns (`true`) or is data (`false`). Without it, the first line is data when it holds a number in every column of numbers.
 - **`dateFormat`**: `auto`, `date`, `datetime`, `time`, `month` ("Jan 2026"), `iso`, or `relative` ("3 days ago").
@@ -198,6 +198,19 @@ Computed, nested and converted columns aren't in the data file. `arbitrary-ui ad
 - **A field that is `null` or absent** is `empty` in both cases. `has(row, 'skipped')` is true only when the item has the field.
 
 `arbitrary-ui expr` tries a formula on a file and lists the items it fails for.
+
+##### What a formula's column keeps
+
+A formula's column shows its numbers and dates as the columns it reads do. An option set on the formula's own column wins.
+
+| Option       | Kept in                                                                                        | Where two columns differ                                   |
+| ------------ | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `multiplier` | sums, differences, rounding, `abs`, `min`, `max`, and times or divided by a number without one | the result shows as written                                |
+| `sourceUnit` | as `multiplier`                                                                                | the result shows as written                                |
+| `decimals`   | sums, differences, `abs`, `min`, `max`, times or divided by a number without them              | the higher number wins                                     |
+| `dateFormat` | a date worked out from dates, such as `max(start, end)` or `start + 7d`                        | the more detailed wins: `month`, `date`, `datetime`, `iso` |
+
+A sum of a column with the option and one without it shows as written, or with its whole date.
 
 ### Layout (`view`)
 

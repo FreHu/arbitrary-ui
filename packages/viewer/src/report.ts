@@ -62,6 +62,7 @@ import {
 	formatValue,
 	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
+import { multiplierOf } from '@arbitrary-ui/core/infer/values/multiplier';
 import type { RenderSettings } from './render/context';
 import {
 	scatterPoints,
@@ -82,6 +83,8 @@ import { everyRowPattern } from './render/view-edits';
 export interface Figure {
 	value: unknown;
 	text: string;
+	/** Holds the column's `multiplier`, where `value` is in its numbers as written and `text` shows it scaled. */
+	multiplier?: number;
 	/** Counts the filled cells the figure leaves out, as they hold no amount: unset where it counts every one. */
 	leftOut?: number;
 }
@@ -108,6 +111,8 @@ export interface ReportCheck {
 	condition?: true;
 	/** Counts the items whose cell holds something else than the formula gives; for a condition, those that don't meet it. */
 	differ: number;
+	/** Holds the column's `multiplier`, where `first` gives its numbers as written. */
+	multiplier?: number;
 	/** Counts the items whose empty cell shows what the formula gives. */
 	filled: number;
 	/** Gives the first item that differs: what its cell holds, and what the formula gives. */
@@ -237,6 +242,15 @@ export function documentReport(
 		fields,
 		moreFields
 	};
+}
+
+/** Lists the totals that count a column's values: they read no number of it. */
+const COUNTS: ReadonlySet<Aggregate> = new Set(['count', 'distinct']);
+
+/** Gives a figure the `multiplier` of its column's options, where it changes a number. */
+function scaleOf(options: FieldOptions | undefined): { multiplier?: number } {
+	const multiplier = multiplierOf(options);
+	return multiplier === undefined ? {} : { multiplier };
 }
 
 /** Cuts a long text, or a value written as JSON, to FIELD_TEXT characters. */
@@ -408,7 +422,12 @@ function blockPlaces(
  * Holds a formula tried on one table: where the table sits, what the formula gives there, and what an
  * agent should be told of it, as ReportTable's `warnings`.
  */
-export type TableTrial = { path: string; warnings?: string[] } & FormulaTrial;
+export type TableTrial = {
+	path: string;
+	warnings?: string[];
+	/** Holds the `multiplier` a column of the formula would keep: its `values` are as written. */
+	multiplier?: number;
+} & Omit<FormulaTrial, 'kept'>;
 
 /**
  * Says a formula reads fields no column of the table has, with the closest column for each: `"x"
@@ -517,8 +536,13 @@ export function formulaTrialOf(
 				drawn.rows,
 				drawn.columns.filter((c) => !isIdColumn(c, ids) && !isInternalKey(c)),
 				formula,
-				(c) => optionsAt([...place.path, EACH, c]),
-				{ ...clock, computed: drawn.computed, every: o.every }
+				(c, ...below) => optionsAt([...place.path, EACH, c, ...below]),
+				{
+					...clock,
+					computed: drawn.computed,
+					kept: drawn.kept,
+					every: o.every
+				}
 			);
 			const warnings = [
 				...(trial.unknown && !o.every
@@ -528,9 +552,12 @@ export function formulaTrialOf(
 					.filter((p) => !p.link && trial.reads.includes(p.name))
 					.map((p) => problemText(p, p.name))
 			];
+			const { kept, ...tried } = trial;
 			return {
 				path: patternOf(place.path),
-				...trial,
+				...tried,
+				// What the formula's column would keep that says what its values count in.
+				...scaleOf(kept),
 				...(warnings.length && { warnings })
 			};
 		}
@@ -673,6 +700,7 @@ function tableReport(
 					// Over several currencies, each currency's total by its code: they don't add up.
 					value: mixed ?? v,
 					text,
+					...(!COUNTS.has(fn) && scaleOf(optionsOf(c))),
 					...leftOutBy(of, c, fn, datesOf(c))
 				}
 			];
@@ -688,6 +716,7 @@ function tableReport(
 			return {
 				column,
 				formula: c.formula,
+				...scaleOf(optionsOf(column)),
 				...(c.condition && { condition: true as const }),
 				differ: c.differ.size,
 				filled: c.filled.size,
@@ -831,6 +860,7 @@ function groupsOf(
 									format,
 									columnOptions
 								).text,
+							...scaleOf(columnOptions),
 							...leftOutBy(summed, column, 'sum')
 						},
 				totals: o.totalsOver(members)

@@ -312,7 +312,7 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 	},
 	multiplier: {
 		description:
-			"Multiplies every number by this before showing it. It suits a column written in thousands or in 万元 (tens of thousands of yuan). With 10000, 1,234 reads 12,340,000. The tooltip shows the value as written. Totals, groups and charts scale with it. Formulas read the value as written. It can't be 0."
+			"Multiplies every number by this before showing it. It suits a column written in thousands or in 万元 (tens of thousands of yuan). With 10000, 1,234 reads 12,340,000. The tooltip shows the value as written. Totals, groups and charts scale with it. Formulas read the value as written, and the column of a formula keeps the multiplier where its arithmetic does. It can't be 0."
 	},
 	view: {
 		intro:
