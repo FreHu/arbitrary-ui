@@ -3247,8 +3247,6 @@ carried:
   unreadable: 'Файл «{file}» пропущено: його не вдалося прочитати, тож його маски не вдалося застосувати.'
   # The aui file beside it, or its folder's, isn't JSON.
   settings: 'Файл «{file}» пропущено: файл aui поруч із ним не є JSON, тож його маски невідомі.'
-  # The file went along. One of its fields that nothing masks holds a value that is masked in another place.
-  telling: 'Файл «{file}» показує значення, яке маска приховує в іншому місці. Щоб приховати його, замаскуйте це поле й там.'
 
 # The whole document, as the preview shows it.
 document:

@@ -12,20 +12,6 @@ const hiding = () => {
 };
 
 describe('HiddenValues', () => {
-	/** Gives a label as the options say it under the masks: any text of theirs reads the same way. */
-	const said = (label: string) => hiding().inOptions({ a: { label } }).a.label;
-
-	it('writes the mask over whole values in a text, and leaves a part of a word', () => {
-		expect(said('Praha, Prahana (4242 4242 4242 4242)')).toBe(
-			'••••••••, Prahana (•••• •••• •••• 4242)'
-		);
-		expect(said('nothing here')).toBe('nothing here');
-	});
-
-	it('leaves out short numbers, which are in many a formula', () => {
-		expect(said('price * 12')).toBe('price * 12');
-	});
-
 	it('leaves what lists a masked column’s values out of its options, and the rest as written', () => {
 		expect(
 			hiding().inOptions({
@@ -40,14 +26,48 @@ describe('HiddenValues', () => {
 		});
 	});
 
-	it('keeps an aui file as written where it names none, its entries included', () => {
-		const h = hiding();
-		const text = '{ "files": [{ "match": "*.csv", "id": { "label": "ID" } }] }';
-		expect(h.inAuiText(text)).toBe(text);
+	it('writes the mask for an item’s key that is a hidden value, but not for a short number', () => {
+		const notes = { Praha: 'Moved', 12: 'Twelve' };
 		expect(
-			h.inAuiText('{ "files": [{ "note": { "description": "Praha" } }] }')
-		).not.toContain('Praha');
+			hiding().inOptions({
+				$: {
+					notes,
+					expected: {
+						Praha: { city: { from: 1, to: 2 }, id: { from: 1, to: 2 } }
+					}
+				}
+			})
+		).toEqual({
+			$: {
+				notes: { '••••••••': 'Moved', 12: 'Twelve' },
+				expected: { '••••••••': { id: { from: 1, to: 2 } } }
+			}
+		});
+	});
+
+	it('leaves a value written anywhere else: a mask belongs to its field', () => {
+		const h = hiding();
+		const text =
+			'{ "files": [{ "note": { "description": "Praha", "values": { "a": "Praha" } } }] }';
+		expect(h.inAuiText(text)).toBe(text);
 		expect(h.inAuiText('{ "a": ')).toBeUndefined();
+		const schema =
+			'{ "title": "Praha", "properties": { "id": { "enum": ["Praha"] } } }';
+		expect(h.inSchemaText(schema)).toBe(schema);
+	});
+
+	it('takes every field inside a structure masked whole for a masked one', () => {
+		const schema =
+			'{ "properties": { "people": { "items": { "properties": { "email": { "enum": ["a@b.cz"] } } } } } }';
+		const rows = [{ email: 'a@b.cz' }];
+		for (const [value, shown] of [
+			[{ people: rows }, { people: '••••••••' }],
+			[{ people: rows }, '••••••••']
+		]) {
+			const h = new HiddenValues();
+			h.add(value, shown);
+			expect(h.inSchemaText(schema)).not.toContain('a@b.cz');
+		}
 	});
 
 	it('leaves a masked field’s examples and codes out of a schema, where it points too', () => {

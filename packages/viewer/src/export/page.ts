@@ -385,8 +385,8 @@ export const exportHtml = async (
  * beside them, packed by column and gzipped too (documentScript), unless `readable`, which leaves it as JSON a text editor can read. The files it carries follow, one
  * part each: an album's worth is more text than one string holds, so a host writes the parts in turn.
  *
- * The document and each file go masked, and the options and the schemas without the values that name a
- * hidden one (HiddenValues). What is wrong with the files goes along, for the page to say (pageWarnings).
+ * The document and each file go masked, and the options and the schemas without what lists a masked
+ * field's values (HiddenValues). What is wrong with the files goes along, for the page to say (pageWarnings).
  */
 export async function exportParts(
 	runtime: { js: string; css: string },
@@ -421,7 +421,6 @@ export async function exportParts(
 		: {
 				files: new Map<string, CarriedFile>(),
 				left: [],
-				telling: [],
 				unused: []
 			};
 	const whole = wholeMasked(doc.auiOptions);
@@ -508,7 +507,7 @@ ${docScript}
 	return { parts, notes: carriedNotes(carriedSaid) };
 }
 
-/** Leaves the values masks hide out of the options and schemas a page carries beside its document. */
+/** Leaves what lists a masked field's values out of the options and schemas a page carries. */
 function withoutHidden(doc: ExportedDoc, hidden: HiddenValues): ExportedDoc {
 	if (!hidden.any) return doc;
 	// A schema that isn't JSON says nothing the page could use.

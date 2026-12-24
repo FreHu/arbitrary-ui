@@ -15,7 +15,7 @@ interface Maskable {
 	data: string | Uint8Array;
 	/** Says it can be written back masked; any other stays behind. */
 	carried: boolean;
-	/** Says no reader finds SECRET in it, so nothing can know it where another file names it. */
+	/** Says no reader finds SECRET in it. */
 	unread?: true;
 }
 
@@ -59,7 +59,7 @@ export const maskable = async (): Promise<Record<string, Maskable>> => ({
 		carried: true
 	},
 	'people.yaml': {
-		data: `# was ${SECRET}\npeople:\n  - name: ${OPEN}\n    email: ${SECRET}\n`,
+		data: `# the team\npeople:\n  - name: ${OPEN}\n    email: ${SECRET}\n`,
 		carried: true
 	},
 	'people.ndjson': {
@@ -119,10 +119,9 @@ const workbook = () => {
 };
 
 const MASK = { mask: 'email' };
-/** Holds options that name the hidden value: its color, an item's note, a description. */
+/** Holds options that key something by the hidden value: an item's note. */
 const naming = {
-	$: { notes: { [SECRET]: 'Left' } },
-	name: { description: `Not ${SECRET}` }
+	$: { notes: { [SECRET]: 'Left' } }
 };
 const json = (value: unknown) => JSON.stringify(value);
 
@@ -170,14 +169,13 @@ export const namedBy: Record<string, (name: string) => Record<string, string>> =
 		})
 	};
 
-/** Holds what lies beside the file `name` and names the hidden value in its own words. */
+/** Holds what lies beside the file `name` and lists the hidden value as its field's. */
 export const besideIt = (name: string): Record<string, string> => ({
 	[`data/${stem(name)}.schema.json`]: json({
 		type: 'array',
 		items: {
 			properties: {
-				email: { type: 'string', examples: [SECRET], default: SECRET },
-				name: { description: `Not ${SECRET}` }
+				email: { type: 'string', examples: [SECRET], default: SECRET }
 			}
 		}
 	}),
@@ -289,7 +287,7 @@ export const wholeMaskedBy: Record<
 > = {
 	'its own aui file': (name) => ({
 		file: `data/${stem(name)}.aui.json`,
-		options: { $: { ...naming.$, mask: 'ends' }, name: naming.name }
+		options: { $: { ...naming.$, mask: 'ends' } }
 	}),
 	'its folder’s aui.json': () => ({
 		file: 'data/aui.json',

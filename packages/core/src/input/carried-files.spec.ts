@@ -98,7 +98,7 @@ describe('carriedFiles', () => {
 			read,
 			doc()
 		);
-		expect(said).toEqual({ left: [], telling: [], unused: [] });
+		expect(said).toEqual({ left: [], unused: [] });
 		expect([...carried.keys()].sort()).toEqual(
 			[
 				'sub/notes.md',
@@ -215,7 +215,6 @@ describe('carriedFiles', () => {
 			expect(got).toEqual({
 				files: {},
 				left: [{ path: 'a.csv', why: 'settings' }],
-				telling: [],
 				unused: []
 			});
 		});
@@ -228,19 +227,6 @@ describe('carriedFiles', () => {
 			expect(got.unused).toEqual([
 				{ name: 'emial', suggestion: 'email', file: 'a.aui.json', of: 'a.csv' }
 			]);
-		});
-
-		it('names a file that shows in the clear what another masks', async () => {
-			const got = await carry(
-				{
-					'a.csv': people,
-					'a.aui.json': '{ "email": { "mask": "email" } }',
-					'orders.csv': 'id,buyer\n1,ann@example.com\n'
-				},
-				['a.csv orders.csv']
-			);
-			expect(got.telling).toEqual(['orders.csv']);
-			expect(got.files['a.csv']).toBe('name,email\nAnn,a•••@example.com\n');
 		});
 
 		it('masks a file by the masks of every file that names it, whichever comes first', async () => {

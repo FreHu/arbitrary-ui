@@ -1285,7 +1285,6 @@
 	"carried.notRead": "Nothing was exported: couldn't read {files}. Try again once {count, plural, one {it} other {they}} can be read.",
 	"carried.overLimit": "Files over {limit} can't be read here.",
 	"carried.settings": "“{file}” was left out: the aui file beside it isn't JSON, so its masks aren't known.",
-	"carried.telling": "“{file}” shows a value that a mask hides in another place. Mask the field there too to hide it.",
 	"document.edit": "Edit",
 	"document.editTitle": "Edit (E): click a value or a text to change it. Ctrl+Z takes a change back.",
 	"document.editBlockedOn": "{why, select,\n  format {Edit is on, but a file of this format can't be changed here.}\n  comparison {Edit is on, but files can't be changed while they are compared.}\n  file {Edit is on, but this file can't be changed here.}\n  other {Edit is on, but this can't be changed here.}\n}",

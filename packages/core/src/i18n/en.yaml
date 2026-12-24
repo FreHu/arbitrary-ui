@@ -3236,8 +3236,6 @@ carried:
   overLimit: "Files over {limit} can't be read here."
   # The aui file beside it, or its folder's, isn't JSON.
   settings: "“{file}” was left out: the aui file beside it isn't JSON, so its masks aren't known."
-  # The file went along. One of its fields that nothing masks holds a value that is masked in another place.
-  telling: '“{file}” shows a value that a mask hides in another place. Mask the field there too to hide it.'
 
 # The whole document, as shown in the preview.
 document:

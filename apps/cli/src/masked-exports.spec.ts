@@ -97,7 +97,7 @@ describe('an exported page holds no value a mask hides', () => {
 		}
 	);
 
-	/** Gives what lies beside a file masked whole at `file`: of one nothing can read, nothing names its value. */
+	/** Gives what lies beside a file masked whole at `file`: of one nothing can read, the mask alone. */
 	const besideWhole = (
 		name: string,
 		file: string,

@@ -1280,7 +1280,6 @@
 	"carried.format": "Soubor „{file}“ byl vynechán: obsahuje hodnoty, které skrývá maska, a tento druh souboru se s nimi zamaskovanými nedá zapsat.",
 	"carried.unreadable": "Soubor „{file}“ byl vynechán: nepodařilo se ho přečíst, takže na něj nešlo použít jeho masky.",
 	"carried.settings": "Soubor „{file}“ byl vynechán: aui soubor vedle něj není JSON, takže jeho masky nejsou známé.",
-	"carried.telling": "Soubor „{file}“ ukazuje hodnotu, kterou maska jinde skrývá. Chcete-li ji skrýt, zamaskujte to pole i tam.",
 	"document.edit": "Upravit",
 	"document.editTitle": "Upravit (E): na hodnotu nebo text stačí kliknout. Ctrl+Z vrátí změnu zpět.",
 	"document.editBlockedOn": "{why, select,\n  format {Úpravy jsou zapnuté, ale soubor v tomto formátu se tu měnit nedá.}\n  comparison {Úpravy jsou zapnuté, ale během porovnávání se soubory měnit nedají.}\n  file {Úpravy jsou zapnuté, ale tento soubor se tu měnit nedá.}\n  other {Úpravy jsou zapnuté, ale tohle se tu měnit nedá.}\n}",

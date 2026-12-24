@@ -251,7 +251,6 @@ export interface MessageArgs {
 	'carried.notRead': { count: number; files: string | number };
 	'carried.overLimit': { limit: string | number };
 	'carried.settings': { file: string | number };
-	'carried.telling': { file: string | number };
 	'carried.unreadable': { file: string | number };
 	'cell.openImageFields': never;
 	'cell.openText': never;

@@ -132,7 +132,7 @@ export interface ExportOptions extends ReadOptions {
 
 export interface Exported {
 	doc: PageSource;
-	/** Holds what masks hide in the document, for the page to hold none of it (PageOptions.hidden). */
+	/** Holds what masks hide in the document, for the page's options and schemas to list none of it (PageOptions.hidden). */
 	hidden: HiddenValues;
 	/** Lists what the reader would see flagged in the app: option errors, a theme not found. */
 	warnings: string[];

@@ -99,7 +99,7 @@ An aui file may come with a file someone sent, so its formulas are treated as un
 
 What the file holds matters when you send it:
 
-- **A mask belongs to a field.** It hides that field's values wherever the field is, mostly a table's column, and the export holds only the mask, in the files that go with it too ([`masked-file.ts`](../packages/core/src/input/masked-file.ts), `masked-exports.spec.ts` in each host). It doesn't look for the same value elsewhere. An address you mask in a column still stands in the text around the table, in a heading, in another field, or in a Parquet file's column summary, unless you mask it there. Read what you send.
+- **A mask belongs to a field.** It hides that field's values wherever the field is, mostly a table's column, and the export holds only the mask, in the files that go with it too ([`masked-file.ts`](../packages/core/src/input/masked-file.ts), `masked-exports.spec.ts` in each host). It doesn't look for the same value elsewhere. An address you mask in a column still stands in the text around the table, in a heading, in another field or file, in a comment or a description, or in a Parquet file's column summary, unless you mask it there. Read what you send.
   To mask a Parquet file's column summary, mask `min`, `max` and `values` by name, or one column's entry by its place, such as `"$.columns[2]"`.
 - **With `select`, only what the query finds is in it.**
 - **What is wrong with its files is in it**: their names, the lines a warning names and each key written twice. A key that a mask or `select` leaves out of the page isn't named.
@@ -108,7 +108,6 @@ What the file holds matters when you send it:
 - **A hidden field is still in it.** Hiding only stops showing it.
 - **A value hidden by CSS is still in it**, whether the CSS removes it from view, covers it or blurs it.
 - **The files the document names go with it**: embeds, images, songs, and data files it links to, at or below its folder. An embed too large to show in place is left out. So is a file that can't be written with its values masked, such as a workbook or XML, and the export says so.
-- **A value masked in one file but not in another is in it.** The export names the file that shows it, so you can mask it there too.
 
 **Data and settings, zipped** follows the same rules. A file the app only reads, such as Parquet or a workbook, goes into the zip as it is, so the choice is off once a mask hides something in it.
 

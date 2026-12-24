@@ -3242,8 +3242,6 @@ carried:
   unreadable: 'Soubor „{file}“ byl vynechán: nepodařilo se ho přečíst, takže na něj nešlo použít jeho masky.'
   # The aui file beside it, or its folder's, isn't JSON.
   settings: 'Soubor „{file}“ byl vynechán: aui soubor vedle něj není JSON, takže jeho masky nejsou známé.'
-  # The file went along. One of its fields that nothing masks holds a value that is masked in another place.
-  telling: 'Soubor „{file}“ ukazuje hodnotu, kterou maska jinde skrývá. Chcete-li ji skrýt, zamaskujte to pole i tam.'
 
 # The whole document, as the preview shows it.
 document:

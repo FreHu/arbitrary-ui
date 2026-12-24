@@ -146,8 +146,6 @@ export interface Carried {
 	files: Map<string, CarriedFile>;
 	/** Lists the files the document names that stay behind, and why. */
 	left: { path: string; why: LeftOutFor }[];
-	/** Lists the files carried that hold a value in the clear which a mask hides elsewhere. */
-	telling: string[];
 	/** Lists the masks the own aui files of the files carried set that hide nothing in them. */
 	unused: UnusedMask[];
 }
@@ -310,7 +308,7 @@ export async function carriedFiles(
 	if (unread.size) throw notExported(unread);
 
 	// Masks found late can hide a name: only what is still named goes.
-	const out: Carried = { files: new Map(), left: [], telling: [], unused: [] };
+	const out: Carried = { files: new Map(), left: [], unused: [] };
 	const seen = new Set<string>();
 	const waiting = [...first];
 	for (let path = waiting.shift(); path !== undefined; path = waiting.shift()) {
@@ -327,13 +325,6 @@ export async function carriedFiles(
 			out.left.push({ path, why: result });
 			continue;
 		}
-		if (
-			!side
-			&& result.text
-			&& result.bytes.length <= SCANNED_BYTES
-			&& doc.hidden.tellsIn(decoder.decode(result.bytes))
-		)
-			out.telling.push(path);
 		out.files.set(path, result);
 		out.unused.push(...f.unused);
 		waiting.push(...f.names);
@@ -341,7 +332,7 @@ export async function carriedFiles(
 	return out;
 }
 
-/** Leaves the values masks hide out of an aui file or a schema beside the data. */
+/** Leaves what lists a masked field's values out of an aui file or a schema beside the data. */
 function withoutHidden(
 	side: 'aui' | 'schema',
 	bytes: Uint8Array,
@@ -361,10 +352,8 @@ function withoutHidden(
  */
 export const carriedNotes = ({
 	left,
-	telling,
 	unused
-}: Pick<Carried, 'left' | 'telling' | 'unused'>): string[] => [
+}: Pick<Carried, 'left' | 'unused'>): string[] => [
 	...left.map(({ path, why }) => t(`carried.${why}` as const, { file: path })),
-	...telling.map((path) => t('carried.telling', { file: path })),
 	...unused.map(unusedMaskText)
 ];
