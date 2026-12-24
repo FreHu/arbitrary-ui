@@ -8,7 +8,7 @@ async function send(
 	method: string,
 	url: string,
 	body?: unknown,
-	timeout = 60_000
+	timeout = 120_000
 ): Promise<unknown> {
 	const res = await fetch(url, {
 		method,

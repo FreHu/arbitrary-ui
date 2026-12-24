@@ -61,11 +61,11 @@ export async function checkPages(phone: Phone, pages: string, app: string) {
 		fn: (...args: A) => T,
 		...args: A
 	): Promise<Exclude<T, false | null | undefined>> {
-		for (const end = Date.now() + 30_000; ; await sleep(200)) {
+		for (const end = Date.now() + 60_000; ; await sleep(200)) {
 			const got = await safari.run(fn, ...args);
 			if (got !== false && got !== null && got !== undefined)
 				return got as Exclude<T, false | null | undefined>;
-			if (Date.now() > end) throw new Error(`${what}: not within 30 s`);
+			if (Date.now() > end) throw new Error(`${what}: not within 60 s`);
 		}
 	}
 
@@ -143,7 +143,9 @@ export async function checkPages(phone: Phone, pages: string, app: string) {
 			light
 		);
 	});
-	await phone.appearance('light');
+	await phone
+		.appearance('light')
+		.catch((e: unknown) => console.warn(`Still dark: ${String(e)}`));
 	await check(`Exported page: ${MANY} rows open`, async () => {
 		const start = Date.now();
 		await open('orders');

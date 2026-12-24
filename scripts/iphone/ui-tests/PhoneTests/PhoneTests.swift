@@ -159,7 +159,7 @@ final class PhoneTests: XCTestCase {
 	}
 
 	private func waitUntil(_ met: () -> Bool) -> Bool {
-		let end = Date().addingTimeInterval(15)
+		let end = Date().addingTimeInterval(30)
 		while !met() {
 			if Date() > end { return false }
 			Thread.sleep(forTimeInterval: 0.3)

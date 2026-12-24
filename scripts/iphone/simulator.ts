@@ -1,13 +1,14 @@
 /** Boots an iPhone simulator and opens its Safari to WebDriver. Needs a Mac with Xcode. */
 import { execFile, spawn } from 'node:child_process';
+import { cpus, loadavg } from 'node:os';
 import { promisify } from 'node:util';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { driverReady, startSession, type Session } from '../lib/webdriver.ts';
 
 const exec = promisify(execFile);
 
-/** Runs `xcrun simctl`, and gives what it printed. */
-export const simctl = async (args: string[], timeout = 60_000) =>
+/** Runs `xcrun simctl`, and gives what it printed. A phone just booted takes minutes over anything. */
+export const simctl = async (args: string[], timeout = 180_000) =>
 	(await exec('xcrun', ['simctl', ...args], { timeout })).stdout;
 
 /** Describes what `simctl list devices available -j` prints, as far as it is read here. */
@@ -43,13 +44,28 @@ const byNumber = (a: string, b: string) =>
 export async function boot(udid: string) {
 	await simctl(['boot', udid], 120_000);
 	await simctl(['bootstatus', udid, '-b'], 600_000);
-	// Safari's first-run tips would lie over the page.
+	await settled();
+	// Safari's first-run tips would lie over the page. Without this they may, which a picture shows.
 	await simctl(
 		['spawn', udid, 'defaults', 'write', '-g'].concat(
 			'com.apple.TipKit.HideAllTips',
 			'-bool',
 			'true'
 		)
+	).catch((e: unknown) => console.warn(String(e)));
+}
+
+/**
+ * Waits until the Mac is no longer busy with the phone's first start, which goes on for minutes after
+ * bootstatus says it is over: until then a tap or a session runs into its time limit. Gives up
+ * waiting after six minutes, and the checks tell.
+ */
+async function settled() {
+	const start = Date.now();
+	const seconds = () => Math.round((Date.now() - start) / 1000);
+	while (loadavg()[0] > cpus().length * 2 && seconds() < 360) await sleep(5000);
+	console.log(
+		`Settled after ${seconds()} s, at load ${loadavg()[0].toFixed(1)}`
 	);
 }
 
