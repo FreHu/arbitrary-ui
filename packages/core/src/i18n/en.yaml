@@ -3438,7 +3438,7 @@ document:
   exportDamaged: 'This file is damaged or incomplete, so its data is missing or not all here. Download it again, or ask for a new copy.'
   # At the top of an exported page where scripts don't run, as in Android's HTML Viewer or a file preview
   # on an iPhone, whose Files app offers no way into a browser. Under it, the data shows as text and tables.
-  exportPlainCopy: 'This is a plain copy, as JavaScript doesn''t run here. To sort, search and see everything, open the page in a browser, or on a computer.'
+  exportPlainCopy: "This is a plain copy, as JavaScript doesn't run here. To sort, search and see everything, open the page in a browser, or on a computer."
   # All an exported page shows in the same places, where its data couldn't be written as text.
   exportNeedsScript: 'This page needs JavaScript. Open it in a browser, or on a computer.'
 
@@ -3453,6 +3453,10 @@ plain:
   pictures: 'Pictures show by name only.'
   # In place of a chart, a diagram or a player; the data it is drawn from follows.
   drawn: 'The full page draws this. Its data:'
+  # Above a table the full page draws a chart of.
+  charted: 'The full page draws a chart of this.'
+  # Above a comparison: {n} differences the rules in force let pass, such as a tolerance.
+  passed: "{count, plural, one {The rules let {n} difference pass. It isn't marked here.} other {The rules let {n} differences pass. They aren't marked here.}}"
   # Above the text of a diagram or another drawing in a Markdown file: {kind} says what it is, e.g.
   # Mermaid diagram (value.markdownFence).
   drawnFence: '{kind} · drawn in the full page'

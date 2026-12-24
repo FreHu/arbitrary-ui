@@ -4,14 +4,12 @@
 	import {
 		BY_VALUES,
 		diffRows,
-		keyChoices,
-		type RowStatus
+		keyChoices
 	} from '@arbitrary-ui/core/infer/diff';
 	import { internalKey } from '@arbitrary-ui/core/infer/guards';
 	import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import {
-		columnKey,
 		comparesLanguages,
 		type ColumnKey,
 		type Row
@@ -37,6 +35,15 @@
 	import { expectItem, type ExpectTarget } from './table/expected-items';
 	import type { MenuItem } from './menu';
 	import { EACH } from '@arbitrary-ui/core/infer/aui';
+	import {
+		diffColumns,
+		diffLabels,
+		diffOptions,
+		diffTableRows,
+		STATUS,
+		statusCounts,
+		statusOptions
+	} from './table/diff-table';
 	import ComparisonNotes from './table/ComparisonNotes.svelte';
 	import { diffComparison, fieldsAlwaysDiffering } from './table/comparison';
 	import type { ComparedPlace } from '@arbitrary-ui/core/infer/compare-suggest';
@@ -124,32 +131,9 @@
 	/** Unchanged rows are hidden until asked for: the changes are the point. */
 	let showSame = $state(false);
 
-	const STATUS = columnKey(internalKey('change'));
-	const columns = $derived<ColumnKey[]>([
-		STATUS,
-		...diff.columns.map((c) => columnKey(c.name))
-	]);
-	const shown = $derived(
-		diff.rows.filter((r) => showSame || r.status !== 'same')
-	);
-	const rows = $derived<Row[]>(
-		shown.map((r) => ({
-			key: r.key,
-			cells: { [STATUS]: r.status, ...(r.after ?? r.before) }
-		}))
-	);
-	/**
-	 * Holds the options of the table of items: the comparison's own, where the reader's choices on the table (its
-	 * sort, its cards) are kept too. A `columns` list names fields, so the Change column stays before them. A
-	 * `compute` is worked out on each file's items, then compared as the rest are (ColumnModel.computedBefore).
-	 */
-	const tableOptions = $derived<FieldOptions>({
-		...fieldOptions,
-		...(fieldOptions?.columns && {
-			columns: [STATUS, ...fieldOptions.columns.filter((c) => c !== STATUS)]
-		}),
-		compare: diff.key === undefined ? undefined : { by: diff.key }
-	});
+	const columns = $derived(diffColumns(diff));
+	const rows = $derived(diffTableRows(diff, showSame));
+	const tableOptions = $derived(diffOptions(fieldOptions, diff.key));
 	/** Holds what the diff says of each item and cell, for the table to mark. */
 	const comparison = $derived(diffComparison(diff, rules.expected));
 
@@ -173,26 +157,7 @@
 		);
 	}
 
-	const STATUSES: RowStatus[] = [
-		'added',
-		'removed',
-		'changed',
-		'expected',
-		'same'
-	];
-	const statusOptions = $derived<FieldOptions>({
-		format: 'chip',
-		tones: {
-			added: 'good',
-			removed: 'bad',
-			changed: 'warn',
-			expected: 'good',
-			same: 'neutral'
-		},
-		values: Object.fromEntries(
-			STATUSES.map((st) => [st, t(`diff.${st}` as const)])
-		)
-	});
+	const status = $derived(statusOptions());
 	/**
 	 * Lists the Compare section for a column: the field it shows, the values its changed items hold
 	 * before and after, the right-clicked item's first.
@@ -261,26 +226,7 @@
 		namesInside([...before, ...after].flatMap((r) => Object.values(r)))
 	);
 
-	/** Columns only one side has, or not compared, say so in their heading. */
-	const labels = $derived({
-		[STATUS]: t('diff.status'),
-		...Object.fromEntries(
-			diff.columns
-				.filter((c) => c.side !== 'both')
-				.map((c) => [
-					c.name,
-					t(c.side === 'added' ? 'diff.columnAdded' : 'diff.columnRemoved', {
-						column: keyLabel(c.name, s.format)
-					})
-				])
-		),
-		...Object.fromEntries(
-			diff.notCompared.map((c) => [
-				c,
-				t('compare.columnNotCompared', { column: keyLabel(c, s.format) })
-			])
-		)
-	});
+	const labels = $derived(diffLabels(diff, s.format));
 </script>
 
 <div
@@ -320,13 +266,10 @@
 			</select>
 		</label>
 		<span class="counts">
-			{#each STATUSES.filter((st) => st !== 'expected' || diff.counts.expected) as st, i (st)}
+			{#each statusCounts(diff, count) as [st, text], i (st)}
 				{#if i}<span aria-hidden="true">·</span>{/if}
-				<span class="count {statusOptions.tones?.[st]}">
-					{t(`diff.count.${st}` as const, {
-						count: diff.counts[st],
-						n: count(diff.counts[st])
-					})}
+				<span class="count {status.tones?.[st]}">
+					{text}
 				</span>
 			{/each}
 			{#if diff.counts.same}
@@ -358,7 +301,7 @@
 			{depth}
 			{labels}
 			{comparison}
-			columnOverrides={{ [STATUS]: statusOptions }}
+			columnOverrides={{ [STATUS]: status }}
 			{compareItems}
 			fieldOptions={tableOptions}
 		/>

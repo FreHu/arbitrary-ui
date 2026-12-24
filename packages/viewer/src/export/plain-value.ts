@@ -2,6 +2,8 @@
 // can (viewsOf), its fields and items written the same way in turn.
 import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import { stringify } from '@arbitrary-ui/core/infer/json';
+import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
+import { unifiedDiff } from '@arbitrary-ui/core/infer/text-diff';
 import { keyLabel, prefixNeeded } from '@arbitrary-ui/core/infer/keys';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { cutText } from '@arbitrary-ui/core/infer/shorten';
@@ -25,6 +27,7 @@ import {
 	rootOptionsOf,
 	type RenderSettings
 } from '../render/context';
+import { plainDiff, plainPivot } from './plain-comparison';
 import { plainMarkdown } from './plain-markdown';
 import { count, plainTable } from './plain-table';
 import {
@@ -150,6 +153,8 @@ function shapeHtml(
 				);
 				return plainTable(w, s, { ...grid, path, options });
 			}
+			if (shape.pivot && isPlainObject(value))
+				return plainPivot(w, s, { value, shape, path, options });
 			return plainTable(w, s, { ...shape, path, options });
 		}
 		case 'object':
@@ -224,9 +229,19 @@ export function plainValue(
 		case 'plugin':
 		case 'graph':
 		case 'heatmap':
-		case 'diff':
-		case 'textDiff':
 			return aside(t('plain.drawn')) + data();
+		case 'diff':
+			return plainDiff(w, s, { lists: view.lists, path, options });
+		case 'textDiff':
+			return written(
+				w,
+				unifiedDiff(
+					view.before[0],
+					view.after[0],
+					view.before[1],
+					view.after[1]
+				)
+			);
 		default:
 			// A new way to show a value has to be written here: the type check fails until it is.
 			return view satisfies never;

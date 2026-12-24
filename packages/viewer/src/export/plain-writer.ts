@@ -141,6 +141,10 @@ export const linked = ({ text, href }: Shown): string =>
 		? `<a href="${escapeHtml(href)}">${escapeHtml(text)}</a>`
 		: escapeHtml(text);
 
+/** Writes the cell of a comparison whose side lacks the field. */
+export const missingCell = () =>
+	`<td><i>${escapeHtml(t('common.missing'))}</i></td>`;
+
 /** Writes a table's cell. */
 export function cellHtml(
 	w: PlainWriter,
@@ -152,29 +156,40 @@ export function cellHtml(
 		key: string;
 		numeric: boolean;
 		out: Set<LeftOut>;
+		/** Holds what a changed value was. */
+		was?: { value: unknown };
 	}
 ): string {
 	const { value, out } = o;
-	// As the page marks a value the item doesn't have; null and an empty text show as themselves.
-	if (value === undefined) return '<td>·</td>';
-	const nested = Array.isArray(value) || isPlainObject(value);
-	let shown: Shown;
-	if (nested) {
-		const inline = inlineText(w, s, {
-			value,
-			key: o.key,
-			parent: undefined,
-			options: undefined,
-			out
-		});
-		if (!inline) out.add('inside');
-		shown = inline ?? { text: summarize(value, undefined, s.format.locale) };
-	} else shown = formattedText(w, o.formatted(value), out);
-	const line = oneLine(shown.text);
-	const text = shorten(line, CELL_TEXT);
-	if (text !== line) out.add('goesOn');
+	/** Gives a value on one line, cut where it is long. */
+	const lineOf = (v: unknown): Shown => {
+		// As the page marks a value the item doesn't have; null and an empty text show as themselves.
+		if (v === undefined) return { text: o.was ? '—' : '·' };
+		let shown: Shown;
+		if (Array.isArray(v) || isPlainObject(v)) {
+			const inline = inlineText(w, s, {
+				value: v,
+				key: o.key,
+				parent: undefined,
+				options: undefined,
+				out
+			});
+			if (!inline) out.add('inside');
+			shown = inline ?? { text: summarize(v, undefined, s.format.locale) };
+		} else shown = formattedText(w, o.formatted(v), out);
+		const line = oneLine(shown.text);
+		const text = shorten(line, CELL_TEXT);
+		if (text !== line) out.add('goesOn');
+		return { ...shown, text };
+	};
+	const now = lineOf(value);
+	const was = o.was && lineOf(o.was.value);
+	const length = now.text.length + (was?.text.length ?? 0);
 	let cls = '';
 	if (o.numeric) cls = ' class="n"';
-	else if (text.length > WRAPS_FROM) cls = ' class="l"';
-	return `<td${cls}>${linked({ ...shown, text })}</td>`;
+	else if (length > WRAPS_FROM) cls = ' class="l"';
+	const html = was
+		? `<s>${escapeHtml(was.text)}</s> → ${linked(now)}`
+		: linked(now);
+	return `<td${cls}>${html}</td>`;
 }
