@@ -30,7 +30,9 @@ import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 import { fontFaces, withoutFonts, withUsedFonts } from './fonts';
 import type { Token } from '@arbitrary-ui/core/infer/formats/token';
 import { pageWarnings, type EmbeddedRead } from './page-warnings';
+import { embedKey, type PlainEmbeds } from './plain-markdown';
 import { plainPage, type PlainDoc } from './plain-page';
+import { loadEmbed, type EmbedState } from '../render/markdown/markdown-embed';
 
 /**
  * Describes what an exported page shows: what the app showed of the document (exportedPart: the part the
@@ -500,7 +502,10 @@ export async function exportParts(
 	const lang = resolvedLanguage(doc.language, doc.catalogs);
 	const say = translator(doc.language, doc.catalogs);
 	const plain =
-		plainCopy({ ...carried, ...said })
+		plainCopy(
+			{ ...carried, ...said },
+			await embedsRead(carried.value, files, format.locale ?? doc.language)
+		)
 		?? `<p style="${SENTENCE_STYLE}">${escapeHtml(say('document.exportNeedsScript'))}</p>`;
 	const fileParts: string[] = [];
 	for (const [path, file] of files)
@@ -540,13 +545,35 @@ ${docScript}
 const withoutScripts = (html: string) =>
 	`<noscript><style>#${APP_ID}{display:none}</style>${html}</noscript>`;
 
+/** Reads the files a markdown page embeds as it carries them, masked, by where each shows. */
+async function embedsRead(
+	value: unknown,
+	files: ReadonlyMap<string, CarriedFile>,
+	locale: string
+): Promise<PlainEmbeds> {
+	const read = new Map<string, EmbedState>();
+	if (!(value instanceof MarkdownDoc)) return read;
+	const file = (path: string) => {
+		const bytes = files.get(path)?.bytes as Uint8Array<ArrayBuffer> | undefined;
+		return Promise.resolve(bytes && new Blob([bytes]));
+	};
+	for (const [i, b] of value.blocks.entries()) {
+		if (b.kind !== 'embed') continue;
+		const at = ['blocks', i, 'value'];
+		read.set(embedKey(at), await loadEmbed(file, b, at, { locale }));
+	}
+	return read;
+}
+
 /**
  * Writes the document as text and tables, in the page's language; undefined where that fails, which must not
  * cost the page.
  */
-function plainCopy(doc: PlainDoc): string | undefined {
+function plainCopy(doc: PlainDoc, embeds: PlainEmbeds): string | undefined {
 	try {
-		const html = inLanguage(doc.language, doc.catalogs, () => plainPage(doc));
+		const html = inLanguage(doc.language, doc.catalogs, () =>
+			plainPage(doc, embeds)
+		);
 		// Where scripts run, the browser ends the element at its first closing tag, even in an attribute.
 		if (!/<\/noscript/i.test(html)) return html;
 		console.error('The plain copy of the page holds a closing noscript tag.');

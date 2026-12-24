@@ -8,6 +8,7 @@ import { formatValue, type Formatted } from '@arbitrary-ui/core/infer/values';
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { RenderSettings } from '../render/context';
+import type { PlainEmbeds } from './plain-markdown';
 
 /** Limits the plain copy, in bytes: nothing can unpack it, so all of it adds to the file as it is. */
 const MAX_BYTES = 200_000;
@@ -39,6 +40,12 @@ export class PlainWriter {
 	timed = false;
 	/** Tells how far a formula read the clock: its day, or its time too. */
 	clockRead?: 'day' | 'moment';
+	/** Holds the files the document embeds, by where each shows. */
+	readonly embeds: PlainEmbeds;
+
+	constructor(embeds: PlainEmbeds = new Map()) {
+		this.embeds = embeds;
+	}
 
 	/** Gives `html` where there is room for all of it; else nothing, and the copy ends there. */
 	take(html: string): string {
@@ -51,6 +58,9 @@ export class PlainWriter {
 		this.#left -= size;
 		return html;
 	}
+
+	/** Tells whether there is room for `html`. */
+	fits = (html: string): boolean => encoder.encode(html).length <= this.left;
 
 	/** Holds the bytes still free. */
 	get left(): number {
@@ -76,7 +86,7 @@ export interface Shown {
 }
 
 /** Picks an address a click may follow: the web, a mail, a phone. Any other stays text. */
-const followed = (href: string | undefined) =>
+export const followed = (href: string | undefined) =>
 	href && /^(?:https?:|mailto:|tel:)/i.test(href) ? href : undefined;
 
 /** Gives a formatted value's text, and notes what it stands for. */

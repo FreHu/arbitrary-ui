@@ -4,13 +4,9 @@
 >
 	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { messageOf } from '@arbitrary-ui/core/infer/guards';
-	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { localFileProblem, localImageCaption } from '../local-file-note';
-	import {
-		DRAWN_FENCES,
-		type DrawnFence,
-		type MarkdownHtmlOptions
-	} from '@arbitrary-ui/core/infer/markdown';
+	import type { MarkdownHtmlOptions } from '@arbitrary-ui/core/infer/markdown';
+	import { drawnFence, markdownWords } from './markdown-words';
 	import { fenceComponentFor } from '../../plugins';
 	import type { RenderSettings } from '../context';
 	import { directionByText, safeHtml, webAddress } from './safe-html';
@@ -19,16 +15,10 @@
 
 	/** Gives the caption of a fenced block a plugin draws, or one of a format other tools draw, under what it is. */
 	function fence(lang: string) {
-		const lower = lang.toLowerCase();
-		const known = (DRAWN_FENCES as readonly string[]).includes(lower);
-		if (!known && !fenceComponentFor(lower)) return undefined;
-		return {
-			caption: known
-				? t('value.markdownFence', {
-						lang: lower.replace('-', '') as Exclude<DrawnFence, 'vega-lite'>
-					})
-				: undefined
-		};
+		const caption = drawnFence(lang);
+		if (caption === undefined && !fenceComponentFor(lang.toLowerCase()))
+			return undefined;
+		return { caption };
 	}
 
 	/**
@@ -50,21 +40,7 @@
 			idPrefix,
 			sanitize: (html) => safeHtml(html, { idPrefix, webImages }),
 			fence,
-			tasks: {
-				done: t('value.markdownTaskDone'),
-				open: t('value.markdownTaskOpen')
-			},
-			calloutTitle: (kind) => t('value.markdownCallout', { kind }),
-			footnotes: {
-				label: t('value.markdownFootnotes'),
-				backLabel: (note, citation) =>
-					citation > 1
-						? t('value.markdownFootnoteBackAgain', {
-								n: String(note + 1),
-								m: String(citation)
-							})
-						: t('value.markdownFootnoteBack', { n: String(note + 1) })
-			}
+			...markdownWords()
 		};
 	};
 </script>

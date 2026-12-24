@@ -33,7 +33,7 @@ import {
 import { markdownSyntax, markdownTokens } from './markdown/markdown-tokens';
 import { calloutsHtml, type CalloutKind } from './markdown/callouts';
 import { drawsFence, markdownSyntaxes } from '../plugins';
-import { escapeHtml } from './values/escape-html';
+import { escapeHtml, unescapeHtml } from './values/escape-html';
 import { syntaxHtml } from './values/highlight';
 import { syntaxLanguage } from './values/syntax';
 import { dedentDiff } from './markdown/diff-dedent';
@@ -537,14 +537,6 @@ const PRE = /<pre>[\s\S]*?<\/pre>/g;
 /** Matches micromark's fenced block with a language: `<pre><code class="language-sql">…</code></pre>`. */
 const FENCED =
 	/(<pre><code class="language-([^"]+)">)([\s\S]*?)<\/code><\/pre>/g;
-
-/** Undoes micromark's escaping, which covers `&`, `<`, `>` and `"`. */
-const unescapeHtml = (s: string) =>
-	s
-		.replaceAll('&lt;', '<')
-		.replaceAll('&gt;', '>')
-		.replaceAll('&quot;', '"')
-		.replaceAll('&amp;', '&');
 
 /** Reads a markdown text; its tables' and data blocks' cells as `options` say (ReadOptions). */
 export function parseMarkdown(

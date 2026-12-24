@@ -35,15 +35,22 @@ export async function describeMaskedExports(
 ) {
 	const formats = Object.entries(await maskable());
 	describe('what the preview exports holds no value a mask hides', () => {
-		it('in the plain copy of a page, which shows the mask', async () => {
-			const [page] = await exported({
-				'people.csv': (await maskable())['people.csv'].data,
-				'people.aui.json': '{ "email": { "mask": "redact" } }'
-			});
-			const plain = plainCopyIn(await page.data.text());
-			expect(plain).toMatch(/<td>Ann<\/td><td>•+<\/td>/);
-			expect(leaks([plain])).toEqual([]);
-		});
+		it.each([
+			['itself', {}],
+			['embedded', { 'report.md': '[Them](people.csv "embed")\n' }]
+		])(
+			'in the plain copy of a page, which shows the mask: %s',
+			async (_, by) => {
+				const [page] = await exported({
+					...by,
+					'people.csv': (await maskable())['people.csv'].data,
+					'people.aui.json': '{ "email": { "mask": "redact" } }'
+				});
+				const plain = plainCopyIn(await page.data.text());
+				expect(plain).toMatch(/<td>Ann<\/td><td>•+<\/td>/);
+				expect(leaks([plain])).toEqual([]);
+			}
+		);
 
 		describe.each([
 			['its own aui file', maskedBy['its own aui file']],

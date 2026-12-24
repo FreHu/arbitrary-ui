@@ -7,3 +7,11 @@ export const escapeHtml = (s: string) =>
 		.replaceAll('<', '&lt;')
 		.replaceAll('>', '&gt;')
 		.replaceAll('"', '&quot;');
+
+/** Undoes what escapeHtml does, which is micromark's escaping too. */
+export const unescapeHtml = (s: string) =>
+	s
+		.replaceAll('&lt;', '<')
+		.replaceAll('&gt;', '>')
+		.replaceAll('&quot;', '"')
+		.replaceAll('&amp;', '&');
