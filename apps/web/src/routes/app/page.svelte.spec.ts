@@ -2482,9 +2482,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 			.getByRole('button', { name: t('folders.compare'), exact: true })
 			.click();
 		const table = () =>
-			document.querySelector<HTMLElement>(
-				'section:not(.files-pane) .au-table'
-			);
+			document.querySelector<HTMLElement>('section:not(.files-pane) .au-table');
 		await expect.poll(() => table()?.querySelector('.au-date')).toBeTruthy();
 		const box = table()!.closest('.au-table-box')!;
 		await expect
@@ -2499,6 +2497,60 @@ describe('a folder', { timeout: 60_000 }, () => {
 					value.textContent
 				).toBeLessThanOrEqual(end);
 		}
+	});
+
+	it('on a phone, the menu a long press opens says what a column or a field means, in full', async () => {
+		await touchScreen();
+		const meaning =
+			'When the order was placed, in the time of the warehouse that took it in, not in the customer’s.';
+		await rememberFolder({
+			'orders.json':
+				'[{"placed":"2026-01-01","city":"Brno"},{"placed":"2026-01-02","city":"Praha"}]',
+			'orders.aui.json': JSON.stringify({ placed: { description: meaning } })
+		});
+		await openApp({ folder: 'page-spec' }, NOTHING_KEPT);
+		await page.viewport(390, 844);
+		/** Opens the menu a finger held on `el` does, and gives what it says the thing means. */
+		async function held(el: Element) {
+			await userEvent.keyboard('{Escape}');
+			await expect.poll(() => document.querySelector('.au-menu')).toBeNull();
+			const { left, top } = el.getBoundingClientRect();
+			el.dispatchEvent(
+				new MouseEvent('contextmenu', {
+					bubbles: true,
+					cancelable: true,
+					clientX: left + 4,
+					clientY: top + 4
+				})
+			);
+			await expect.poll(() => document.querySelector('.au-menu')).toBeTruthy();
+			return document.querySelector<HTMLElement>('.au-menu .about');
+		}
+		const heading = (name: string) =>
+			[...document.querySelectorAll('.au-th')].find(
+				(th) => th.textContent?.trim() === name
+			)!;
+		await page.getByRole('link', { name: 'orders.json' }).click();
+		await expect.element(page.getByText('Brno')).toBeVisible();
+		const about = await held(heading('Placed'));
+		expect(about?.textContent).toBe(meaning);
+		// In full, wrapped, within the screen.
+		expect(about!.getBoundingClientRect().height).toBeGreaterThan(30);
+		expect(about!.scrollWidth).toBeLessThanOrEqual(about!.clientWidth);
+		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
+		// A column the data says nothing of: its menu as it was.
+		expect(await held(heading('City'))).toBeNull();
+		await userEvent.keyboard('{Escape}');
+
+		// A token's claims: its schema says what each means.
+		pasteText(madeUpToken({ sub: 'ann', exp: 1798107200 }));
+		await expect.element(page.getByText('ann', { exact: true })).toBeVisible();
+		const claim = () =>
+			[...document.querySelectorAll('.au-field > dt')].find(
+				(dt) => dt.getAttribute('data-key') === 'exp'
+			)!;
+		await expect.poll(claim).toBeTruthy();
+		expect((await held(claim()))?.textContent).toContain('token');
 	});
 
 	describe('Paste on Home', () => {

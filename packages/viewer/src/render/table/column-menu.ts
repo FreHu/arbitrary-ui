@@ -241,6 +241,8 @@ export function columnMenuItems(o: {
 	/** Holds the right-clicked column; unset off a heading-less part of the table. */
 	heading?: {
 		label: string;
+		/** Says what the column means, where the options or a schema do. */
+		description: string | undefined;
 		kind: FieldKind | undefined;
 		found: Uniqueness;
 		rowCount: number;
@@ -283,6 +285,7 @@ export function columnMenuItems(o: {
 			// Named once at the top, so the actions below don't each repeat it.
 			{
 				title: h.label,
+				description: h.description,
 				kind: h.kind,
 				subtitle:
 					h.kind

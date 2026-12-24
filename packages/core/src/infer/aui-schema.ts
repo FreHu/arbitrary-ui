@@ -370,7 +370,7 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 	},
 	description: {
 		description:
-			"Explains what the field means. It shows on hover over the field's name or its column's heading."
+			"Explains what the field means. It shows on hover over the field's name or its column's heading, and in the menu of either."
 	},
 	expected: {
 		additionalProperties: {

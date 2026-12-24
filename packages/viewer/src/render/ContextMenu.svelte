@@ -212,6 +212,7 @@
 						{/if}
 					</button>
 				{/each}
+				{#if item.description}<span class="about">{item.description}</span>{/if}
 			</div>
 		{:else if 'options' in item}
 			<!-- Labels share one column, as wide as the longest in this language. -->
@@ -358,6 +359,7 @@
 		}
 		.title {
 			display: flex;
+			flex-wrap: wrap;
 			align-items: center;
 			gap: 0.5rem;
 			margin-bottom: 0.25rem;
@@ -370,6 +372,14 @@
 			min-width: 0;
 			flex: 1;
 			flex-direction: column;
+		}
+		/* What the field means, in full, on a line of its own under the name. */
+		.about {
+			flex-basis: 100%;
+			max-width: 18rem;
+			white-space: pre-line;
+			overflow-wrap: anywhere;
+			color: var(--color-ink-soft);
 		}
 		.title-text {
 			overflow: hidden;

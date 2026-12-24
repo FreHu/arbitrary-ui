@@ -18,7 +18,7 @@ A `$ref` may point into another file (`"defs/money.json#/$defs/amount"`) when th
 | In the schema                                                  | In the view                                       |
 | -------------------------------------------------------------- | ------------------------------------------------- |
 | `title`                                                        | The field's or column's name                      |
-| `description`                                                  | Shown on hover over the name                      |
+| `description`                                                  | Shown on hover over the name, and in its menu     |
 | `format`: `date-time`, `date`, `duration`, `email`, `uri`      | How the value shows                               |
 | `contentMediaType`: `image/…`, `text/markdown`                 | Base64 as the image, text as markdown             |
 | `type: integer`, `multipleOf: 0.01`                            | No decimals, two decimals                         |

@@ -81,13 +81,15 @@ export type MenuItem =
 	/**
 	 * Says what the menu is about, e.g. the column, named once at the top; `actions` as icons beside
 	 * it. `kind` draws the icon of the kind of value it holds before it, `subtitle` a line under it
-	 * saying what it was read as ("Identifier · All 8 values are unique").
+	 * saying what it was read as ("Identifier · All 8 values are unique"). `description` is what the data's
+	 * options or schema say it means, shown in full: a finger has no other way to read it.
 	 */
 	| {
 			title: string;
 			actions?: MenuOption[];
 			kind?: FieldKind;
 			subtitle?: string;
+			description?: string;
 	  }
 	/** Holds one line of choices: `Sort [Ascending] [Descending] [Clear]`. Wraps when long. */
 	| {

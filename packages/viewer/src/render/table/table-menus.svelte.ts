@@ -1037,6 +1037,7 @@ export class TableMenus {
 			: openLine;
 		return {
 			label: cm.labelOf(column),
+			description: cm.columnOptions.get(column)?.description,
 			kind: facts.kind,
 			found,
 			rowCount: cm.rows.length,
