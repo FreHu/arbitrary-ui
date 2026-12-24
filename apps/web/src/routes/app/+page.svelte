@@ -440,7 +440,8 @@
 		csv: 'csv',
 		log: 'log',
 		markdown: 'md',
-		xml: 'xml'
+		xml: 'xml',
+		jwt: 'jwt'
 	};
 	/**
 	 * Saves text no file holds (pasted, an example) as a new file where the reader picks, then opens
@@ -1885,7 +1886,8 @@
 			<!-- While the last visit's file comes back, the text may be read before its name is known. -->
 			<DocumentBars
 				read={parsed.read}
-				locale={format.locale}
+				{format}
+				auiOptions={settings.auiOptions}
 				hideError={restoring}
 				onrevealrow={(path, from) =>
 					selectPathInEditor(path, from, parsed.log ? 'log' : 'csv')}

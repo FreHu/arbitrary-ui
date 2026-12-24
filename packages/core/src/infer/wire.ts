@@ -45,6 +45,7 @@ import { isDataName, isXmlOrCsvName, readerKindOf } from './file-names';
 import { reordersAsKeys } from './keys';
 import { complexityOf, TooComplexError } from './formats/too-complex';
 import { hasXmlDeclaration, looksXml, parseXml } from './formats/xml';
+import { readToken, type Token } from './formats/token';
 import { statedUnits } from './formats/stated-units';
 import { testReportOptions } from './formats/test-reports';
 import { looksToml, readToml, tomlComments } from './formats/toml';
@@ -79,6 +80,8 @@ export interface Parsed {
 	log?: LogFormat;
 	/** Marks text read as markdown, by its file's name: `value` is a MarkdownDoc. */
 	markdown?: boolean;
+	/** Marks text that is a JSON Web Token alone: `value` holds its header and payload (readToken). */
+	token?: Token;
 	/** Marks text read as XML (see parseXml); `comments` are its comments. */
 	xml?: boolean;
 	/** Lists the keys written twice or more in one object of the JSON or YAML text: `value` holds the last of each. */
@@ -156,6 +159,8 @@ const isTextName = (name: string) =>
  * line with a colon for a field, and never an error.
  */
 function readText(text: string, options: ReadOptions): Parsed {
+	const token = readToken(text);
+	if (token) return { ...token, unwrapped: true };
 	try {
 		return parseFramed(text);
 	} catch {
@@ -178,12 +183,15 @@ function readText(text: string, options: ReadOptions): Parsed {
 /** Shows text as the text it is. */
 /**
  * Tells whether a file reads as text rather than data, so two of them compare as texts: markdown,
- * source code (`app.ts`), or a text file (`notes.txt`, `LICENSE`) that isn't plainly data inside.
+ * source code (`app.ts`), or a text file (`notes.txt`, `LICENSE`) that isn't plainly data inside. A token
+ * is compared as written: nothing in a comparison says that its signature isn't checked.
  */
-export const readsAsText = (name: string, text: string) =>
-	isMarkdownName(name)
-	|| isCodeFile(name)
-	|| (isTextName(name) && typeof readText(text, {}).value === 'string');
+export function readsAsText(name: string, text: string): boolean {
+	if (isMarkdownName(name) || isCodeFile(name)) return true;
+	if (!isTextName(name)) return false;
+	const { value, token } = readText(text, {});
+	return !!token || typeof value === 'string';
+}
 
 const asText = (text: string): Parsed => ({
 	value: text,
@@ -256,6 +264,8 @@ function parseAny(
 	if (hasXmlDeclaration(text)) return readXml(text);
 	if (kind === 'yaml' || YAML_DIRECTIVE.test(text)) return readYamlFile(text);
 	if (name && isTextName(name)) return readText(text, options);
+	const token = kind === 'log' ? undefined : readToken(text);
+	if (token) return { ...token, unwrapped: true };
 	try {
 		return parseFramed(text, kind === 'log');
 	} catch (e) {

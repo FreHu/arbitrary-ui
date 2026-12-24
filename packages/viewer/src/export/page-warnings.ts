@@ -4,6 +4,7 @@
 import { translator } from '@arbitrary-ui/core/i18n/index';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
 import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
+import type { Token } from '@arbitrary-ui/core/infer/formats/token';
 import { valueAt } from '@arbitrary-ui/core/infer/guards';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import {
@@ -11,6 +12,7 @@ import {
 	type FileRead,
 	type FileWarning
 } from '@arbitrary-ui/core/input/file-warnings';
+import { tokenShown } from '@arbitrary-ui/core/input/token-note';
 import type { CarriedFile } from '@arbitrary-ui/core/input/masked-file';
 import { loadEmbed } from '../render/markdown/markdown-embed';
 import type { PageOptions, PageSource } from './page';
@@ -18,6 +20,8 @@ import type { PageOptions, PageSource } from './page';
 /** Keeps what an exported page is told of its files. */
 export interface PageWarnings {
 	warnings?: FileWarning[];
+	/** Says what the token shown is worth: worded as the page is read, since its expiry nears. */
+	token?: Token;
 	/** Lists the keys the page marks as written twice, by their paths in its value. */
 	duplicates?: DuplicateKey[];
 }
@@ -144,7 +148,7 @@ export async function pageWarnings(
 	);
 	const warnings: FileWarning[] = fileWarningList(
 		source.dataName ?? source.fileName ?? '',
-		{ ...read, duplicates: unmarked },
+		{ ...read, duplicates: unmarked, token: undefined },
 		words
 	).map((w) => ({ ...w, file: undefined }));
 	const carried =
@@ -173,6 +177,9 @@ export async function pageWarnings(
 		warnings.push(...fileWarningList(e.name, e.read, words));
 	return {
 		...(warnings.length && { warnings }),
+		...(read.token && {
+			token: tokenShown(read.token, listed ? undefined : value, source.path)
+		}),
 		...(marked.length && { duplicates: marked })
 	};
 }

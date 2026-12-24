@@ -508,6 +508,13 @@ export interface MessageArgs {
 	'document.railHint': never;
 	'document.repeatedHeaders': { count: number; n: string | number };
 	'document.strayQuotes': { count: number; n: string | number };
+	'document.token': never;
+	'document.tokenExpired': { when: string | number };
+	'document.tokenExpires': { when: string | number };
+	'document.tokenNoExpiry': never;
+	'document.tokenStarts': { date: string | number };
+	'document.tokenUnchecked': never;
+	'document.tokenUnsigned': never;
 	'document.tooComplex': never;
 	'document.tooComplexNests': never;
 	'document.tooComplexRepeats': never;

@@ -27,6 +27,7 @@ import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
 import type { CarriedFile } from '@arbitrary-ui/core/input/masked-file';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 import { fontFaces, withoutFonts, withUsedFonts } from './fonts';
+import type { Token } from '@arbitrary-ui/core/infer/formats/token';
 import { pageWarnings, type EmbeddedRead } from './page-warnings';
 
 /**
@@ -52,12 +53,17 @@ export interface ExportedDoc extends ViewerSettings {
 	nonFinite?: NonFinite[];
 	/** Lists what is wrong with the files it shows (fileWarnings), worded in the page's language. */
 	warnings?: FileWarning[];
+	/** Says what the JSON Web Token its value was read from is worth, for the page to say by its reader's clock. */
+	token?: Token;
 	/** Lists the keys marked as written twice, by their paths in the page. */
 	duplicates?: DuplicateKey[];
 }
 
 /** Holds what a host hands over to make a page: what it shows, and what reading told of its files. */
-export type PageSource = Omit<ExportedDoc, 'warnings' | 'duplicates'> & {
+export type PageSource = Omit<
+	ExportedDoc,
+	'warnings' | 'token' | 'duplicates'
+> & {
 	/** Holds what reading the document's file told of it: the page says what is wrong with it. */
 	read: FileRead;
 	/** Names that file, where `fileName`, the name the page prints, isn't its name. */

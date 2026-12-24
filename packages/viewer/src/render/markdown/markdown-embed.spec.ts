@@ -8,6 +8,7 @@ import {
 } from '@arbitrary-ui/core/plugins';
 import { EMBED_MAX_BYTES } from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
+import { madeUpToken } from '@arbitrary-ui/core/infer/token-testing';
 import { loadEmbed, readerFrom } from './markdown-embed';
 
 /** Makes a host's reader over files by path; one named `broken` fails as a revoked permission would. */
@@ -39,6 +40,16 @@ describe('loadEmbed', () => {
 			table: true,
 			options: { '$.blocks[1].value[].ms': { format: 'duration' } }
 		});
+	});
+
+	it('keeps a token the text it is', async () => {
+		const token = madeUpToken();
+		const read = await loadEmbed(
+			folder({ 'token.json': JSON.stringify(token) }),
+			{ path: 'token.json' },
+			under
+		);
+		expect(read).toMatchObject({ kind: 'data', value: token });
 	});
 
 	it('brings the masks of its folder’s aui.json, as opened alone', async () => {

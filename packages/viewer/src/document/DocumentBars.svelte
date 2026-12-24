@@ -1,6 +1,10 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import type { Path } from '@arbitrary-ui/core/infer/aui';
+	import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
+	import { withAuiEdits } from '@arbitrary-ui/core/infer/aui-edit';
+	import { masked } from '@arbitrary-ui/core/infer/as-shown';
+	import { tokenShown } from '@arbitrary-ui/core/input/token-note';
+	import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 	import type { DocumentPart } from '@arbitrary-ui/core/plugins';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { debounced } from '@arbitrary-ui/core/input/debounced.svelte';
@@ -11,6 +15,7 @@
 	import { cutLineWarnings } from '@arbitrary-ui/core/input/file-warnings';
 	import MarkdownAsText from '../render/markdown/MarkdownAsText.svelte';
 	import TooComplex from '../render/TooComplex.svelte';
+	import TokenNote from '../render/TokenNote.svelte';
 	import PartBar from '../render/PartBar.svelte';
 	import SaveViewBar from '../render/SaveViewBar.svelte';
 	import type { DocumentRead } from './read';
@@ -25,7 +30,8 @@
 	 */
 	let {
 		read,
-		locale,
+		format,
+		auiOptions,
 		onrevealrow,
 		hideError = false,
 		part,
@@ -39,8 +45,10 @@
 		inMenu = false
 	}: {
 		read: DocumentRead;
-		/** Picks how counts read in the CSV warnings. */
-		locale?: string;
+		/** Picks how the strips write counts and dates. */
+		format: FormatOptions;
+		/** Holds the document's options: what they mask, a strip doesn't tell either. */
+		auiOptions?: AuiOptions;
 		/** Shows a CSV row a warning names in the host's text; unset, the warning only names it. */
 		onrevealrow?: (path: Path, from: Element) => void;
 		/** Holds the error back while the host can't tell yet what it reads (a last visit's file coming back). */
@@ -66,6 +74,15 @@
 		 */
 		inMenu?: boolean;
 	} = $props();
+
+	const { locale } = $derived(format);
+	const token = $derived(
+		read.token
+			&& tokenShown(
+				read.token,
+				masked(read.value, withAuiEdits(auiOptions ?? {}, edits?.edits ?? []))
+			)
+	);
 
 	/** Marks where a file's name sits in the note, so the name can be a button inside a translated sentence. */
 	const MARK = String.fromCharCode(0xe000);
@@ -130,6 +147,12 @@
 	<MarkdownAsText />
 {:else if read.tooComplex}
 	<TooComplex complexity={read.tooComplex} />
+{/if}
+{#if token && !read.error}
+	<TokenNote
+		{token}
+		{format}
+	/>
 {/if}
 {#if read.framing}
 	<p

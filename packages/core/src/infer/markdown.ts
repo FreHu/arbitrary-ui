@@ -211,6 +211,8 @@ function readData(
 	} catch {
 		return undefined;
 	}
+	// A token in a block stays the code it is: nothing there would say its signature isn't checked.
+	if (read.token) return undefined;
 	const { value, csv, comments } = read;
 	if (value === null || typeof value !== 'object') return undefined;
 	return {

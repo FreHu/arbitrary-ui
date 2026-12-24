@@ -4,7 +4,7 @@
 
 - **`document/` is the shared document layer** used by `Viewer.svelte` (VS Code, `<arbitrary-ui>`), the web app, and the Chrome extension:
   - `read.ts`: `DocumentReader` (pure, safe in `$derived`, keeps last good read until another document opens) and `DocumentState` (state wrapper).
-  - `DocumentBars.svelte` (read errors, CSV warnings, framing note, host notices, `PartBar`, Save view and auto-save), `DocumentBody.svelte` (faded while broken, Discard, empty, Alt+click), `DocumentViews.svelte` (preview, outline, structure).
+  - `DocumentBars.svelte` (read errors, CSV warnings, token and framing notes, host notices, `PartBar`, Save view and auto-save), `DocumentBody.svelte` (faded while broken, Discard, empty, Alt+click), `DocumentViews.svelte` (preview, outline, structure).
   - `view-choices.svelte.ts`: `ViewChoices` per document in `ViewEdits` drives `settings.auiOptions` and Save view edits. Views set choices via `settings.choices` (never local state); choices matching saved options are cleared. Grouped tables, pivots, and nested cell tables use isolated, unsaved scopes.
   - Hosts extend via props and snippets rather than copying.
 

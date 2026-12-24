@@ -27,6 +27,7 @@ import {
 } from './formats/csv-bracketed';
 import { gridOf, gridPathAt, gridPlace, readsAsGrid } from './formats/csv-grid';
 import { parseLog } from './formats/logs';
+import { locateToken, tokenPathAt } from './formats/token';
 import { fenceCode, markdownLayout } from './markdown';
 import { memoLong } from './memo';
 import { unaliased, yamlKeyName, yamlPairs } from './formats/yaml-keys';
@@ -41,7 +42,7 @@ export interface TextRange {
 }
 
 export type TextFormat =
-	'json' | 'yaml' | 'toml' | 'csv' | 'log' | 'markdown' | 'xml';
+	'json' | 'yaml' | 'toml' | 'csv' | 'log' | 'markdown' | 'xml' | 'jwt';
 
 /**
  * Says how a text was read where its format leaves a choice, so a place is found as the reading
@@ -80,6 +81,7 @@ export function locate(
 	if (format === 'xml') return locateXml(text, path);
 	if (format === 'csv') return locateDelimited(text, path, reading.header);
 	if (format === 'log') return logRows(text)[Number(path[0])];
+	if (format === 'jwt') return locateToken(text, path);
 	if (format === 'toml') return locateToml(text, path);
 	return format === 'yaml' ? locateYaml(text, path) : locateJson(text, path);
 }
@@ -523,6 +525,7 @@ export function pathAt(
 			? gridPathAt(gridOf(text), offset)
 			: delimitedPathAt(text, offset, reading.header);
 	if (format === 'toml') return tomlPathAt(text, offset);
+	if (format === 'jwt') return tokenPathAt(text, offset);
 	if (format === 'log') {
 		const row = logRows(text).findIndex((r) => offset <= r.end);
 		return row < 0 ? [] : [row];

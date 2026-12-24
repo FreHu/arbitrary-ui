@@ -2,6 +2,7 @@
 // saying all of them. The type holds a new kind to a file of its own here.
 import { base64ToBytes } from '@arbitrary-ui/core/infer/formats/base64';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
+import { madeUpToken } from '@arbitrary-ui/core/infer/token-testing';
 import type { FileWarning } from '@arbitrary-ui/core/input/file-warnings';
 import {
 	DOC_ID,
@@ -34,6 +35,7 @@ export const WARNING_SAMPLES: Record<
 		'cut.ndjson',
 		'{"id":1,"pay":100}\n{"id":2,"pay":\n{"id":3,"pay":300}\n{"id":4,"pay":400}\n'
 	],
+	token: ['access.jwt', madeUpToken({ sub: 'ann', exp: 1_700_003_600 })],
 	// Windows-1250: no UTF-8.
 	'guessed-encoding': [
 		'towns.csv',
@@ -61,7 +63,12 @@ export async function pageDoc(html: string): Promise<ExportedDoc> {
 }
 
 /** Lists the kinds of warning an exported page says, a key marked as written twice among them. */
-export const kindsSaid = ({ warnings = [], duplicates = [] }: ExportedDoc) => [
+export const kindsSaid = ({
+	warnings = [],
+	token,
+	duplicates = []
+}: ExportedDoc) => [
 	...warnings.map((w) => w.kind),
+	...(token ? (['token'] as const) : []),
 	...duplicates.map((): FileWarning['kind'] => 'repeated-key')
 ];

@@ -76,7 +76,7 @@ export function copiedAs({
 	log?: LogFormat;
 	value: unknown;
 }): 'json' | 'ndjson' | undefined {
-	if (format === 'xml' || format === 'toml') return 'json';
+	if (format === 'xml' || format === 'toml' || format === 'jwt') return 'json';
 	if (format === 'log') return log === 'json' ? undefined : 'ndjson';
 	// Several tables read as one object, which a CSV can't be written from.
 	if (format === 'csv') return Array.isArray(value) ? undefined : 'json';

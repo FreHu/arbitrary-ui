@@ -5,8 +5,10 @@
 	import PrintedName from './render/PrintedName.svelte';
 	import BrandLine from './render/BrandLine.svelte';
 	import PartBar from './render/PartBar.svelte';
+	import TokenNote from './render/TokenNote.svelte';
 	import FileWarnings from './render/FileWarnings.svelte';
 	import type { FileWarning } from '@arbitrary-ui/core/input/file-warnings';
+	import type { Token } from '@arbitrary-ui/core/infer/formats/token';
 	import type { DocumentPart } from '@arbitrary-ui/core/plugins';
 	import FormulasAsOf from './render/FormulasAsOf.svelte';
 	import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
@@ -27,6 +29,7 @@
 		printedName,
 		part,
 		warnings = [],
+		token,
 		scheme,
 		fills = false,
 		...views
@@ -37,6 +40,8 @@
 		part?: DocumentPart;
 		/** Lists what is wrong with the files the value came from, shown above it. */
 		warnings?: readonly FileWarning[];
+		/** Says what the token the value came from is worth, shown above it. */
+		token?: Token;
 		/** Tells that the viewer is all the host's window shows: a lone table then runs edge to edge. */
 		fills?: boolean;
 		/** Points to the element carrying the color scheme and fonts (`data-color-scheme`); unset, the page's html. */
@@ -80,6 +85,12 @@
 	/>
 {/if}
 <FileWarnings {warnings} />
+{#if token}
+	<TokenNote
+		{token}
+		format={settings.format}
+	/>
+{/if}
 <DocumentViews
 	{...views}
 	{settings}

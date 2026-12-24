@@ -243,7 +243,8 @@
 
 <DocumentBars
 	{read}
-	locale={doc.format.locale}
+	format={doc.format}
+	auiOptions={settings.auiOptions}
 	onrevealrow={revealRow}
 	part={doc.part}
 	onreadall={doc.readWhole}

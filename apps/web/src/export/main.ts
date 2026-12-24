@@ -39,6 +39,7 @@ inBackground(
 			log,
 			markdown,
 			warnings,
+			token,
 			duplicates,
 			...settings
 		} = doc;
@@ -53,6 +54,7 @@ inBackground(
 				path,
 				part,
 				warnings,
+				token,
 				duplicates,
 				settings,
 				printedName: fileName,
