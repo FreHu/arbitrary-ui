@@ -1,15 +1,11 @@
 import { tick, untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
+import { touchPointer } from '@arbitrary-ui/core/i18n/touch-words';
 import { inBackground } from './in-background';
 import { focusLost, keyboardAt } from './shadow';
 import { focusQuietly } from './quiet-focus';
 import { takesTyping } from './typing';
-import {
-	coveredAtFoot,
-	onVisibleChange,
-	onWindowResize,
-	touchPointer
-} from './viewport';
+import { coveredAtFoot, onVisibleChange, onWindowResize } from './viewport';
 
 /** Returns a keydown listener that calls `f` on Esc. */
 export const onEscape = (f: () => void) => (e: KeyboardEvent) => {

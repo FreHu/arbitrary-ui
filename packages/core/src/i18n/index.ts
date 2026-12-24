@@ -3,6 +3,7 @@ import { argumentsOf } from './arguments';
 import en from './en.json';
 import type { MessageArgs } from './message-args';
 import { joinMessages, SOURCE } from './messages';
+import { touchPointer, withoutKeys } from './touch-words';
 
 /**
  * Names a message in the UI's words. Messages are ICU MessageFormat (`{n, plural, one {# item} other {# items}}`),
@@ -256,27 +257,33 @@ export function resolvedLanguage(
 	);
 }
 
-/** Translates messages into `locale`, from its own catalogs (`extra` beside the bundled ones) or the next in line. */
+/**
+ * Translates messages into `locale`, from its own catalogs (`extra` beside the bundled ones) or the next
+ * in line. Where the pointer is a finger, the words name no keys (withoutKeys).
+ */
 export function translator(
 	locale: string,
 	extra: Record<string, Catalog> = {}
 ): Translate {
 	const catalogs = catalogsFor(locale, extra);
-	const formats = new Map<MessageKey, IntlMessageFormat | string>();
+	const formats = new Map<string, IntlMessageFormat | string>();
 	const translate = (
 		key: MessageKey,
 		values?: Record<string, string | number>
 	) => {
-		let f = formats.get(key);
+		const touch = touchPointer();
+		const as = touch ? `touch:${key}` : key;
+		let f = formats.get(as);
 		if (f === undefined) {
-			const text = messageFrom(catalogs, key);
+			const message = messageFrom(catalogs, key);
+			const text = touch ? withoutKeys(message) : message;
 			try {
 				f = new IntlMessageFormat(text, locale);
 			} catch {
 				// A broken message in a reader's catalog shows as written rather than breaking the page.
 				f = text;
 			}
-			formats.set(key, f);
+			formats.set(as, f);
 		}
 		if (typeof f === 'string') return f;
 		try {

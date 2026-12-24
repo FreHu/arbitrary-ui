@@ -201,7 +201,7 @@ Copy, the words themselves (also applies to `CHANGELOG.md`, not commit subjects)
   - no implementation terms ("Project column", "Locale"): say what reader gets ("Show as columns", "Language").
   - formats keep their names, in capitals: JSON, CSV, JWT, URL, HTML.
 - **No positions.** Layout moves: "into the editor", never "on the left".
-- **Label is short; tooltip adds what it can't**: scope, consequence, shortcut ("Fill the window with this table; Esc restores it").
+- **Label is short; tooltip adds what it can't**: scope, consequence, shortcut ("Find in document (Ctrl+F)"). A shortcut goes in parentheses: a touch screen drops it there ([packages/core/AGENTS.md](packages/core/AGENTS.md)).
   - tooltip repeating the label goes. text that may be cut takes `{@attach whenCut()}` (`tooltip.svelte.ts`): its whole, only while it is cut.
   - control whose visible text + `aria-expanded` already say everything gets no tooltip.
 - **Name the object only where nothing else does**: icon-only button that can appear several times on a page, named by what makes it unique, title quoted: "Close “Area against price”". Elsewhere generic verb.

@@ -227,7 +227,7 @@
 		/>
 	{/if}
 	{#if ed.below && !problem}
-		<span class="hint">
+		<span class="hint keys-only">
 			{t('table.editNewLine', { key: chordText('Alt+Enter') })}
 		</span>
 	{/if}
