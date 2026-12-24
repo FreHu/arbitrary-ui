@@ -189,6 +189,10 @@ export class Folders implements KindHost {
 	#ignoredAsked = new Map<string, readonly DiskFile[]>();
 	/** Counts what was asked to show, so a folder listed after another click shows nothing; not state. */
 	#showAsked = 0;
+	/** Says a folder was asked to show, though it may still be listing (`onShow` then unset). */
+	get asked() {
+		return this.#showAsked > 0;
+	}
 	/** Holds why opening or changing something in a folder failed, for the banner over its table. */
 	failure = $state<string>();
 

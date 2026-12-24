@@ -886,7 +886,7 @@
 	// A link to a file, a reload of one, or a response the extension hands over says nothing of Files:
 	// once in view it shows the open file's folder, else Home.
 	$effect(() => {
-		if (restoring || !filesShown || folders.onShow) return;
+		if (restoring || !filesShown || folders.onShow || folders.asked) return;
 		untrack(() => {
 			const at = ws.current;
 			if (at?.path) folders.show(at.id, folderOf(at.path), folders.mode, false);
