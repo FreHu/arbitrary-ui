@@ -6,7 +6,7 @@ import {
 } from '@arbitrary-ui/core/infer/schema/schema-file';
 import { parseResponse, type Parsed } from '@arbitrary-ui/core/infer/wire';
 import { optionsBeside } from '@arbitrary-ui/core/input/masked-file';
-import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
+import { cellReading, type AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { folderOfInput, nameOf, PipedData, type DataInput } from './data-input';
@@ -37,14 +37,6 @@ export async function dataSchemaFile(
 	comments: CommentPlace = 'schema'
 ): Promise<DataSchemaFile> {
 	const { text, decoded, misnamed } = await readDataFile(input);
-	let parsed: Parsed;
-	try {
-		parsed = parseResponse(text, nameOf(input));
-	} catch (e) {
-		throw notExported(nameOf(input), e, text);
-	}
-	const { value } = parsed;
-	if (input instanceof PipedData) input.readAs(value, text);
 	const dir = folderOfInput(input);
 	const { auiOptions, unknown, own } =
 		dir === undefined
@@ -56,6 +48,15 @@ export async function dataSchemaFile(
 		throw new Error(
 			`${nameOf(input)}: the aui file beside it isn't JSON, so its masks aren't known. A schema could tell what they hide.`
 		);
+	let parsed: Parsed;
+	try {
+		// The aui files say how a CSV's cells read: whether its first line is the header, what holds a list.
+		parsed = parseResponse(text, nameOf(input), cellReading(auiOptions));
+	} catch (e) {
+		throw notExported(nameOf(input), e, text);
+	}
+	const { value } = parsed;
+	if (input instanceof PipedData) input.readAs(value, text);
 	sayFileWarnings(nameOf(input), {
 		decoded,
 		misnamed,

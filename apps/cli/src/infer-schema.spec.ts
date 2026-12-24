@@ -111,3 +111,17 @@ describe('the masks beside a data file', () => {
 		await expect(dataSchemaFile(path)).rejects.toThrow(/masks aren't known/);
 	});
 });
+
+describe('dataSchemaFile of a CSV', () => {
+	it('reads its cells as the aui file beside it says', async () => {
+		const dir = mkdtempSync(join(tmpdir(), 'arbitrary-ui-cli-'));
+		const path = join(dir, 'sites.csv');
+		writeFileSync(path, '1,google.com\n2,youtube.com\n3,wikipedia.org\n');
+		writeFileSync(join(dir, 'sites.aui.json'), '{ "$": { "header": true } }');
+		const { text } = await dataSchemaFile(path);
+		expect(Object.keys(JSON.parse(text).items.properties)).toEqual([
+			'1',
+			'google.com'
+		]);
+	});
+});
