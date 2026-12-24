@@ -22,6 +22,7 @@ Options are a JSON object. Each key is a field name, or a JSONPath for a table (
 
 - A line's total, the days between two dates: try it with `arbitrary-ui expr <file> 'amount / items'` until the kind and the first values look right.
 - A formula naming a field that isn't there gives nothing, and a `warning:` with the closest column.
+- `unit` beside a value says what it counts in (`ms`, `percent`). Columns whose `sourceUnit` or name states a time, a bitrate or a percentage convert by themselves: `wait > 2s`, `waitMs + pauseSeconds`. `*` and `/` don't.
 - Then use it with `--compute name=formula` on `report` or `export`, or as `compute` on the table in the options.
 - **Every value, for a script**: `expr orders.json 'price * qty' --values` prints `[30, null, 20]`, one per item in order. `null` is an item it failed for; stderr says how many and why. `--lines` prints one a line. With several tables, name one: `--table '$.orders'`.
 - **One answer for the whole file**: `expr shop.json 'sum(orders[status == "paid"].total)' --root` prints `1204.5`. `@` is the document: `'count(@[total > 100])'`.

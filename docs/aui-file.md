@@ -190,7 +190,7 @@ Computed, nested and converted columns aren't in the data file. `arbitrary-ui ad
 
 - **Fields** go by their name, or in backticks when it has spaces: `` `Unit price` * qty ``. A formula can read the columns computed before it.
 - **Lists** take `[ ]`: `sum(lines[].total)` adds up every line. A condition inside keeps some of them: `count(tags[@ == 'gift'])`, where `@` is the list's item. `row` is the table's item.
-- **Dates** subtract to a duration, which compares with `3d`, `12h` or `30m`.
+- **Dates** subtract to a duration, which compares with `3d`, `12h` or `30m`, or with a column that [counts time](#units-in-a-formula).
 - **`today()` and `now()`** are when you open the file. An exported page keeps the day of the export, and says so.
 - **An empty cell gives an empty result.** `firstOf(discount, 0)` takes 0 instead.
 - **Text from a template**: `fill('{name}, {city}', row)`.
@@ -206,7 +206,7 @@ A formula's column shows its numbers and dates as the columns it reads do. An op
 | Option       | Kept in                                                                                        | Where two columns differ                                   |
 | ------------ | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | `multiplier` | sums, differences, rounding, `abs`, `min`, `max`, and times or divided by a number without one | the result shows as written                                |
-| `sourceUnit` | as `multiplier`                                                                                | the formula [fails](#two-units-in-a-formula)               |
+| `sourceUnit` | as `multiplier`, and `%`                                                                       | the result is in the [finer unit](#units-in-a-formula)     |
 | `decimals`   | sums, differences, `abs`, `min`, `max`, times or divided by a number without them              | the higher number wins                                     |
 | `dateFormat` | a date worked out from dates, such as `max(start, end)` or `start + 7d`                        | the more detailed wins: `month`, `date`, `datetime`, `iso` |
 
@@ -221,11 +221,22 @@ A written number that steps between two units may be a conversion you made by ha
 
 A span of time divided by a column with a unit, such as `(end - start) / wait`, is a plain number.
 
-##### Two units in a formula
+##### Units in a formula
 
-A sum, a comparison, `min`, `max`, `avg` or `? :` of two columns in different units fails, and names both: “wait” is in ms and “pause” in s. Convert one of them: `wait / 1000 + pause`.
+A formula converts units of time, bitrates and percentages, where the whole column states its unit:
 
-A unit counts when `sourceUnit`, `"format": "bytes"` or the column's name states it, such as `durationMs` or `weightKg`. A column or a written number without a unit is taken as written, so `wait + 500` adds 500.
+- **Two columns**: `wait + pause` with 4000 ms and 2 s gives 6 s. So do comparisons, `min`, `max`, `avg`, `%` and `? :`.
+- **A written time**: `wait > 2s`, `wait in [4s, 9s]`.
+- **Dates**: `end - start > wait`, `start + wait`.
+
+The result counts in the finer unit, milliseconds here. Set `sourceUnit` on the formula's column to get another: with `"s"`, its value is 6.
+
+A column states its unit by `sourceUnit`, `"format": "bytes"` or its name, such as `durationMs` or `weightKg`. A column or a written number without a unit is taken as written, so `wait + 500` adds 500.
+
+Units without one exact factor fail, and the message names both: kilograms and pounds, °C and °F, a time and a size. So does a column with a `multiplier` beside another unit.
+
+> [!WARNING]
+> `*` and `/` never convert: `wait / pause` divides 4000 by 2. After `*` or `/` by a column, a sum adds the numbers as written too, as in `retries * wait + pause`. Convert one side yourself: `retries * wait / 1000 + pause`.
 
 ### Layout (`view`)
 

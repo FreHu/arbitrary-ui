@@ -17,6 +17,7 @@ import {
 	withConversions,
 	type Conversion
 } from './values/convert';
+import { columnUnit } from './values/column-unit';
 import { isPlainObject } from './guards';
 import {
 	EACH,
@@ -128,6 +129,19 @@ export function readAsShown(
  */
 export const isIdColumn = (column: string, ids: Map<string, unknown>) =>
 	column === '$id' && ids.size > 0;
+
+/**
+ * Names the unit the numbers of a column count in, as `report` and the copy with added fields say it: its
+ * option's, what a computed column's formula gives (`units`), else what its name states.
+ */
+export const unitOfColumn = (
+	column: string,
+	options: FieldOptions | undefined,
+	units: ComputedColumns['units'] | undefined
+): string | undefined =>
+	options?.sourceUnit
+	?? units?.get(column)?.unit
+	?? columnUnit(column, options)?.unit;
 
 export interface ShownTable {
 	shape: Extract<Shape, { kind: 'table' }>;

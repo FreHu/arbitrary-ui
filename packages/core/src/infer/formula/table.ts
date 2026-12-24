@@ -11,6 +11,8 @@ import { keyWords } from '../keys';
 import { columnKey, type ColumnKey, type Row, type RowKey } from '../shape';
 import { inSourceZone, namesMoment, toDate } from '../values/dates';
 import { columnUnit } from '../values/column-unit';
+import { unitConverter, unitKind, type Converter } from '../values/unit-table';
+import { multiplierOf } from '../values/multiplier';
 import { isEmpty, maskOne } from '../values/mask-one';
 import {
 	CENTS_LAST,
@@ -26,10 +28,11 @@ import {
 	type FormulaError
 } from './compile';
 import { compileLink } from './link';
+import { childrenOf, type Node } from './syntax';
 import { computeColumn, type ResultKind } from './run';
 import { keptOptions, quotientKind } from './kept';
 import { planUnits, type Counted, type FormulaInputs } from './units';
-import { tableShape } from './shapes';
+import { shapeOf, tableShape, type RecordShape } from './shapes';
 import { countOf, Duration, FormulaFault, rememberGiven } from './values';
 import { oneLine, shorten } from '../shorten';
 import { unknownNames, type UnknownName } from '../closest-name';
@@ -101,9 +104,27 @@ export interface WorkedOut {
 function inputsFrom(
 	rows: readonly Row[],
 	optionsFor: OptionsFor,
-	{ computed, kept, units }: WorkedOut
+	{ computed, kept, units }: WorkedOut,
+	/** Gives the rows as a formula reads them (formulaCells). */
+	read: () => readonly Row[]
 ): FormulaInputs {
 	return {
+		gives: (node) => {
+			const names = [...namesIn(node)];
+			const raw = tableShape(read().slice(0, 200), names);
+			const item: RecordShape = {
+				kind: 'record',
+				fields: new Map(
+					names.map((c) => [
+						c,
+						computed?.get(c) === 'duration'
+							? { kind: 'duration' }
+							: raw.fields.get(c)!
+					])
+				)
+			};
+			return shapeOf(node, { item, row: item }).kind;
+		},
 		options: (column, ...below) =>
 			below.length || !kept?.has(column)
 				? optionsFor(column, ...below)
@@ -112,6 +133,12 @@ function inputsFrom(
 		unit: (column) =>
 			optionsFor(column)?.sourceUnit ? undefined : units?.get(column)
 	};
+}
+
+/** Lists the names a part of a formula reads. */
+function* namesIn(node: Node): Generator<string> {
+	if (node.type === 'name' || node.type === 'field') yield node.name;
+	for (const n of childrenOf(node)) yield* namesIn(n);
 }
 
 /** Compiles a formula for a table, with what its columns' units make of it, and what its numbers count in. */
@@ -331,6 +358,45 @@ function formulaInputs(
 	}));
 }
 
+/** Turns a number of a result into another unit; anything else stays as it is. */
+const converted = (v: unknown, convert: Converter) =>
+	typeof v === 'number' ? convert(v) : v;
+
+/**
+ * Says what the values a formula gave count in: a span of time in milliseconds, in doubt where a
+ * number written in the formula or a column may have converted it.
+ */
+function resultUnit(
+	kind: ResultKind,
+	counted: Counted | undefined
+): Counted | undefined {
+	if (kind === 'duration')
+		return counted?.span ? counted : { unit: 'ms', sure: false, span: true };
+	return kind === 'number' && !counted?.span ? counted : undefined;
+}
+
+/**
+ * Says how a computed column holds its values where its own `sourceUnit` names the unit: converted to it
+ * where what the formula gives is known, else as they are, taken for that unit. A span held so is a number.
+ */
+function ownUnit(
+	kind: ResultKind,
+	result: Counted | undefined,
+	own: FieldOptions | undefined
+): { counted?: Counted; kind?: ResultKind; convert?: Converter } {
+	const unit = own?.sourceUnit;
+	if (!unit || unit === result?.unit) return { counted: result };
+	if (!result)
+		return kind === 'number' ? { counted: { unit, sure: true } } : {};
+	const convert = result.sure ? unitConverter(result.unit, unit) : undefined;
+	const { scaled } = result;
+	return {
+		counted: { unit, sure: true, ...(scaled && { scaled }) },
+		...(result.span && unitKind(unit) === 'time' && { kind: 'number' }),
+		...(convert && { convert })
+	};
+}
+
 /**
  * Adds a column per formula of the `compute` option. Each formula compiles before any row is read:
  * when none can run (an empty one being written, a mistake), the rows come back as given, so what is
@@ -351,11 +417,14 @@ export function computeColumns(
 	const units = new Map<string, Counted>();
 	const problems: FormulaProblem[] = [];
 	const known = new Set(columns);
-	const inputsOf = inputsFrom(rows, optionsFor, {
-		computed: kinds,
-		kept,
-		units
-	});
+	// What the formulas read, set once one can run.
+	let inputs: readonly Row[] = rows;
+	const inputsOf = inputsFrom(
+		rows,
+		optionsFor,
+		{ computed: kinds, kept, units },
+		() => inputs
+	);
 	const compiled = entries.map(([name, text]) =>
 		known.has(name) ? undefined : compileFormula(text, o)
 	);
@@ -374,7 +443,7 @@ export function computeColumns(
 	const sourceZones = sourceZoneColumns(columns, optionsFor);
 	// What the formulas read: the money columns as money, moments as moments, the computed columns as
 	// their formulas gave them, so a duration held in ms still reads as a duration.
-	const inputs = out.map((r) => ({
+	inputs = out.map((r) => ({
 		key: r.key,
 		// A copy of its own: it holds the computed values as given, `out` as data holds them.
 		cells: formulaCells({ ...r.cells }, money, moments, sourceZones)
@@ -391,19 +460,29 @@ export function computeColumns(
 		const f = 'error' in formula ? first : formula;
 		asOf ??= f.asOf;
 		const run = computeColumn(inputs, f, o.budgetMs);
-		const mask = optionsFor(name)?.mask;
+		const own = optionsFor(name);
+		const mask = own?.mask;
 		const gives = quotientKind(text, run.kind, inputsOf);
-		run.values.forEach((v, i) => {
+		const result = resultUnit(gives, counted);
+		const inOwn = ownUnit(gives, result, own);
+		const holds = inOwn.kind ?? gives;
+		run.values.forEach((worked, i) => {
+			const v = inOwn.convert ? converted(worked, inOwn.convert) : worked;
 			// An empty result, or a failure, leaves the item without the field: nothing wrote null there.
 			const hidden = mask && !isEmpty(v) ? maskOne(v, mask) : undefined;
 			if (v !== null) out[i].cells[name] = hidden ?? v;
 			// A formula after it reads the mask, as it does a masked field of the data.
-			inputs[i].cells[name] = hidden ?? (gives === run.kind ? run.given[i] : v);
+			inputs[i].cells[name] =
+				hidden ?? (holds === run.kind && !inOwn.convert ? run.given[i] : v);
 		});
 		added.push(columnKey(name));
-		const kind = mask ? 'text' : gives;
-		kept.set(name, keptOptions(text, kind, inputsOf, counted));
-		if (kind === 'number' && counted) units.set(name, counted);
+		const kind = mask ? 'text' : holds;
+		kept.set(name, {
+			...keptOptions(text, kind, inputsOf, counted),
+			// Held in the column's own unit, it is a plain number that shows as the span it is.
+			...(gives === 'duration' && kind === 'number' && { format: 'duration' })
+		});
+		if (!mask && inOwn.counted) units.set(name, inOwn.counted);
 		kinds.set(name, kind);
 		reads.set(name, f.reads);
 		const problem = runProblem(name, text, rows, run, f.reads, known);
@@ -474,6 +553,8 @@ export interface FormulaTrial {
 	error?: FormulaError;
 	/** Says what the formula gives. */
 	kind?: ResultKind;
+	/** Names the unit its numbers count in, where that is known: a duration's milliseconds, an input's `s`. */
+	unit?: string;
 	/** Holds the options its column would keep from the columns it reads (keptOptions). */
 	kept?: FieldOptions;
 	/** Lists the fields it reads. */
@@ -522,7 +603,13 @@ export function tryFormula(
 ): FormulaTrial {
 	const computed = o.computed ?? new Map<string, ResultKind>();
 	const listed = columnKinds(rows, columns, computed);
-	const inputsOf = inputsFrom(rows, optionsFor, o);
+	let inputs: Row[] | undefined;
+	const inputsOf = inputsFrom(
+		rows,
+		optionsFor,
+		o,
+		() => (inputs ??= formulaInputs(rows, columns, optionsFor, computed))
+	);
 	const { formula: f, counted } = compileCounted(text, o, inputsOf);
 	if ('error' in f)
 		return {
@@ -534,7 +621,7 @@ export function tryFormula(
 			failures: [],
 			stopped: false
 		};
-	const inputs = formulaInputs(rows, columns, optionsFor, computed);
+	inputs ??= formulaInputs(rows, columns, optionsFor, computed);
 	const first = o.first ?? 10;
 	const run = computeColumn(inputs, f, o.budgetMs);
 	const values: FormulaTrial['values'] = [];
@@ -544,9 +631,11 @@ export function tryFormula(
 	const unknown = unknownNames(f.reads, new Set(columns));
 	const kind = quotientKind(text, run.kind, inputsOf);
 	const kept = keptOptions(text, kind, inputsOf, counted);
+	const unit = resultUnit(kind, counted)?.unit;
 	return {
 		columns: listed,
 		kind,
+		...(unit && { unit }),
 		...(Object.keys(kept).length && { kept }),
 		reads: f.reads,
 		...(unknown.length && { unknown }),
@@ -606,22 +695,44 @@ function holds(written: unknown, given: unknown): boolean {
 	return stringify(written) === stringify(given);
 }
 
-/** Gives the fault of a check whose formula counts in another unit than the column it checks. */
-function checkClash(
+/** Finds what a column of the data states its numbers count in. */
+function statedBy(name: string, inputs: FormulaInputs): Counted | undefined {
+	const options = inputs.options(name);
+	const stated = columnUnit(name, options);
+	return (
+		stated && {
+			...stated,
+			sure: true,
+			...(multiplierOf(options) !== undefined && { scaled: true as const })
+		}
+	);
+}
+
+/**
+ * Says how a check's formula, which gives numbers in `given`, holds against the column it checks, in
+ * `held`: converted to it, or a fault where no exact factor is known. Undefined where they hold as they are.
+ */
+function checkUnits(
 	name: string,
 	formula: string,
-	given: Counted | undefined,
-	inputs: FormulaInputs
-): FormulaFault | undefined {
-	const held = inputs.unit(name) ?? columnUnit(name, inputs.options(name));
-	return held && given?.sure && held.unit !== given.unit
-		? new FormulaFault('different_units', {
-				left: held.unit,
-				right: given.unit,
-				leftField: name,
-				rightField: shorten(oneLine(formula), 40)
-			})
-		: undefined;
+	held: Counted | undefined,
+	given: Counted | undefined
+): { convert?: Converter; fault?: FormulaFault } | undefined {
+	if (!held || !given?.sure || held.unit === given.unit) return undefined;
+	const convert =
+		held.scaled || given.scaled
+			? undefined
+			: unitConverter(given.unit, held.unit);
+	return convert
+		? { convert }
+		: {
+				fault: new FormulaFault('different_units', {
+					left: held.unit,
+					right: given.unit,
+					leftField: name,
+					rightField: shorten(oneLine(formula), 40)
+				})
+			};
 }
 
 /**
@@ -645,7 +756,14 @@ export function checkColumns(
 	const known = new Set(columns);
 	let inputs: Row[] | undefined;
 	let out: Row[] | undefined;
-	const inputsOf = inputsFrom(rows, optionsFor, o);
+	const read = () =>
+		(inputs ??= formulaInputs(
+			rows,
+			columns,
+			optionsFor,
+			o.computed ?? new Map()
+		));
+	const inputsOf = inputsFrom(rows, optionsFor, o, read);
 	for (const [name, text] of Object.entries(check)) {
 		const { formula: f, counted } = known.has(name)
 			? compileCounted(text, o, inputsOf)
@@ -654,25 +772,24 @@ export function checkColumns(
 			problems.push(compileProblem(name, text, f, 'no_column'));
 			continue;
 		}
-		inputs ??= formulaInputs(
-			rows,
-			columns,
-			optionsFor,
-			o.computed ?? new Map()
-		);
-		const run = computeColumn(inputs, f, o.budgetMs);
+		const run = computeColumn(read(), f, o.budgetMs);
 		const differ = new Map<RowKey, unknown>();
 		const filled = new Set<RowKey>();
 		// On a column of true and false, true or false is what the cell should hold.
 		const condition =
 			run.kind === 'boolean'
 			&& !rows.some((r) => typeof r.cells[name] === 'boolean');
-		const clash =
-			run.kind === 'number'
-				? checkClash(name, text, counted, inputsOf)
-				: undefined;
-		run.values.forEach((given, i) => {
-			if (clash && countOf(given) !== undefined) run.errors.set(i, clash);
+		const held = inputsOf.unit(name) ?? statedBy(name, inputsOf);
+		const joins = checkUnits(
+			name,
+			text,
+			held,
+			resultUnit(quotientKind(text, run.kind, inputsOf), counted)
+		);
+		run.values.forEach((worked, i) => {
+			if (joins?.fault && countOf(worked) !== undefined)
+				run.errors.set(i, joins.fault);
+			const given = joins?.convert ? converted(worked, joins.convert) : worked;
 			if (given === null || run.errors.has(i)) return;
 			if (condition) {
 				if (given === false) differ.set(rows[i].key, false);

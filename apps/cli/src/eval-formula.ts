@@ -119,10 +119,12 @@ export function formulaValues(
 	const failed = trials.reduce((n, t) => n + t.failed, 0);
 	const first = trials.find((t) => t.failures.length)?.failures[0];
 	// A list of bare values has no place to say what they count in.
+	const unit = trials.find((t) => t.unit !== undefined)?.unit;
 	const scaled = trials.find((t) => t.multiplier !== undefined)?.multiplier;
 	return {
 		values,
 		warnings: [
+			...(unit === undefined ? [] : [`${path}: the values are in ${unit}.`]),
 			...(scaled === undefined
 				? []
 				: [

@@ -101,6 +101,7 @@ describe('what a formula’s column keeps of its inputs’ options', () => {
 		['wait * 2', { sourceUnit: 'ms' }],
 		['wait + wait', { sourceUnit: 'ms' }],
 		['max(wait, 0)', { sourceUnit: 'ms' }],
+		['wait + pause', { sourceUnit: 'ms' }],
 		['wait + qty', {}],
 		['wait / wait', {}],
 		['wait * wait', {}],
@@ -115,6 +116,17 @@ describe('what a formula’s column keeps of its inputs’ options', () => {
 		['price / tax', {}]
 	])('keeps of units and decimals in %s', (formula, expected) => {
 		expect(kept(formula)).toEqual(expected);
+	});
+
+	it.each<[string, object]>([
+		['wait + wait', { sourceUnit: 'percent', format: 'percent' }],
+		['wait * 2', { sourceUnit: 'percent' }],
+		['1200 * wait', { sourceUnit: 'percent' }],
+		['wait * qty', { sourceUnit: 'percent' }]
+	])('shows a percentage as one until a product: %s', (formula, expected) => {
+		expect(kept(formula, { wait: { sourceUnit: 'percent' } })).toEqual(
+			expected
+		);
 	});
 
 	it.each<[string, object]>([

@@ -38,7 +38,11 @@ import {
 	type TranslationsFound
 } from '@arbitrary-ui/core/infer/placeholders';
 import { currencyIn } from '@arbitrary-ui/core/infer/values/money';
-import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
+import {
+	columnKey,
+	type ColumnKey,
+	type Row
+} from '@arbitrary-ui/core/infer/shape';
 import {
 	innerPlaces,
 	isIdColumn,
@@ -46,6 +50,7 @@ import {
 	readAsShown,
 	shownTable,
 	topPlace,
+	unitOfColumn,
 	type OptionsAt,
 	type TablePlace
 } from '@arbitrary-ui/core/infer/shown-table';
@@ -85,6 +90,8 @@ export interface Figure {
 	text: string;
 	/** Holds the column's `multiplier`, where `value` is in its numbers as written and `text` shows it scaled. */
 	multiplier?: number;
+	/** Names the unit `value` counts in, where the column states one: `ms`, `percent`, `bytes`, `kilogram`. */
+	unit?: string;
 	/** Counts the filled cells the figure leaves out, as they hold no amount: unset where it counts every one. */
 	leftOut?: number;
 }
@@ -113,6 +120,8 @@ export interface ReportCheck {
 	differ: number;
 	/** Holds the column's `multiplier`, where `first` gives its numbers as written. */
 	multiplier?: number;
+	/** Names the unit `first` gives its numbers in, where the column states one. */
+	unit?: string;
 	/** Counts the items whose empty cell shows what the formula gives. */
 	filled: number;
 	/** Gives the first item that differs: what its cell holds, and what the formula gives. */
@@ -674,6 +683,13 @@ function tableReport(
 	const columnOptions = cm.columnOptions;
 	const optionsOf = (c: string) => columnOptions.get(c);
 	const labelOf = (c: string) => keyLabel(c, format, optionsOf(c)?.label);
+	/** Says what a column's plain numbers count in: its multiplier and its unit. */
+	const countsIn = (c: string) => {
+		const unit = datesOf(columnKey(c))
+			? undefined
+			: unitOfColumn(c, optionsOf(c), drawn.units);
+		return { ...scaleOf(optionsOf(c)), ...(unit && { unit }) };
+	};
 	const shown = state.rows.filtered;
 	const aggs = aggregatedColumns(cm.columns, cm.aggregateOf);
 	const dates = new Map(aggs.map(([c]) => [c, cm.datesOf(c)]));
@@ -701,7 +717,7 @@ function tableReport(
 					// Over several currencies, each currency's total by its code: they don't add up.
 					value: mixed ?? v,
 					text,
-					...(!COUNTS.has(fn) && scaleOf(optionsOf(c))),
+					...(!COUNTS.has(fn) && countsIn(c)),
 					...leftOutBy(of, c, fn, datesOf(c))
 				}
 			];
@@ -717,7 +733,7 @@ function tableReport(
 			return {
 				column,
 				formula: c.formula,
-				...scaleOf(optionsOf(column)),
+				...countsIn(column),
 				...(c.condition && { condition: true as const }),
 				differ: c.differ.size,
 				filled: c.filled.size,
@@ -759,6 +775,7 @@ function tableReport(
 		table.groups = groupsOf(group, fieldOptions, shown, aggs, {
 			optionsOf,
 			labelOf,
+			countsIn,
 			datesOf,
 			totalsOver,
 			format
@@ -776,6 +793,7 @@ function groupsOf(
 	o: {
 		optionsOf: (c: string) => FieldOptions | undefined;
 		labelOf: (c: string) => string;
+		countsIn: (c: string) => { multiplier?: number; unit?: string };
 		datesOf: (c: ColumnKey) => DateReader | undefined;
 		totalsOver: (of: Row[]) => ReportTotal[];
 		format: FormatOptions;
@@ -861,7 +879,7 @@ function groupsOf(
 									format,
 									columnOptions
 								).text,
-							...scaleOf(columnOptions),
+							...o.countsIn(column),
 							...leftOutBy(summed, column, 'sum')
 						},
 				totals: o.totalsOver(members)

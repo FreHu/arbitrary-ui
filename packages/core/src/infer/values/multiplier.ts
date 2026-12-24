@@ -11,7 +11,7 @@ export function multiplierOf(
 }
 
 /** Keeps the digits a double holds for certain: `1.1 * 1000` is 1100, not 1100.0000000000002. */
-const certain = (n: number) => Number(n.toPrecision(15));
+export const certain = (n: number) => Number(n.toPrecision(15));
 
 /** Turns a number of a column, or a figure worked out from its numbers, into the one its cells show. */
 export function shownNumber(

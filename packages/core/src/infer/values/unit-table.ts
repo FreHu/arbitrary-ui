@@ -2,6 +2,8 @@
 // them, reads a written `2s` and scales a cell all take a unit's size from here. A unit that isn't in
 // it (kilograms, °C) has no exact factor the product knows, so it converts into nothing.
 
+import { certain } from './multiplier';
+
 /** Names what a unit measures: units of one kind convert into each other. */
 export type UnitKind = 'time' | 'percent' | 'bitrate' | 'bytes';
 
@@ -46,6 +48,21 @@ export const unitRatio = (from: string, to: string): number | undefined =>
 	isSized(from) && isSized(to) && TABLE[from][0] === TABLE[to][0]
 		? TABLE[from][1] / TABLE[to][1]
 		: undefined;
+
+/** Turns a number of one unit into another's. */
+export type Converter = (n: number) => number;
+
+/**
+ * Gives how to turn a number of `from` into one of `to`, without the noise a binary fraction adds:
+ * 8.2 h is 29,520,000 ms, not 29,519,999.999999996. Undefined where no exact factor is known.
+ */
+export function unitConverter(from: string, to: string): Converter | undefined {
+	const up = unitRatio(from, to);
+	const down = unitRatio(to, from);
+	if (up === undefined || down === undefined) return undefined;
+	if (up < 1) return (n) => n / down;
+	return (n) => (Number.isInteger(n) ? n * up : certain(n * up));
+}
 
 /** Gives the milliseconds in a unit of time. */
 export const msIn = (unit: TimeUnit): number => TABLE[unit][1] / TABLE.ms[1];

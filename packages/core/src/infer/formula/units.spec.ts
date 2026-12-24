@@ -20,6 +20,8 @@ const JOB = {
 	pct: 15,
 	frac: 0.15,
 	bpv: 30,
+	elapsedNanos: 500,
+	retentionInDays: 1,
 	none: null,
 	start: '2026-03-01T10:00:00Z',
 	end: '2026-03-01T10:00:05Z',
@@ -52,7 +54,7 @@ const OPTIONS: AuiOptions = {
 };
 
 function table(options: AuiOptions) {
-	const shape = detectShape([JOB, { ...JOB, id: 'B' }]);
+	const shape = detectShape([{ ...JOB }, { ...JOB, id: 'B' }]);
 	if (shape.kind !== 'table') throw new Error(shape.kind);
 	return {
 		...shape,
@@ -74,34 +76,74 @@ function given(formula: string, options = OPTIONS): unknown {
 
 describe('two units in one formula', () => {
 	it.each([
-		['wait + pause', '“wait” is in ms and “pause” in s'],
-		['wait - pause', '“wait” is in ms and “pause” in s'],
-		['wait > pause', '“wait” is in ms and “pause” in s'],
-		['wait == pause', '“wait” is in ms and “pause” in s'],
-		['wait in [pause, 3]', '“wait” is in ms and “pause” in s'],
-		['max(wait, pause)', '“wait” is in ms and “pause” in s'],
-		['min(wait, pause)', '“wait” is in ms and “pause” in s'],
-		['avg([wait, pause])', '“wait” is in ms and “pause” in s'],
-		['firstOf(none, wait, pause)', '“wait” is in ms and “pause” in s'],
-		["team == 'x' ? wait : pause", '“wait” is in ms and “pause” in s'],
+		['wait + pause', 6000],
+		['wait - pause', 2000],
+		['wait > pause', true],
+		['pause > wait2', true],
+		['wait == pause * 2', true],
+		['wait != pause * 2', false],
+		['wait2 in [pause, 1]', false],
+		['pause * 2 in [wait, wait2]', true],
+		['max(wait, pause)', 4000],
+		['min(wait, pause)', 2000],
+		['avg([wait, pause])', 3000],
+		['sum([wait, pause, wait2])', 7000],
+		['firstOf(none, pause, wait)', 2000],
+		["team == 'x' ? wait : pause", 4000],
+		["team == 'y' ? wait : pause", 2000],
+		["team == 'y' ? wait : 2s", 2000],
+		['rate + rateM', 1320],
+		['pct + frac', 30],
+		['pct + bpv', 1530],
+		['durationMs + pauseSeconds', 6000],
+		['wait > hours', false],
+		['wait * 2 + pause', 10_000],
+		['round(wait) + pause', 6000],
+		['wait + pause + hours', 10_806_000],
+		['elapsedNanos + wait', 4_000_000.5],
+		['retentionInDays + hours', 27],
+		['count(steps[took > row.pause])', 1],
+		['sum(steps[].took) + pause', 6000]
+	])('converts in %s', (formula, value) => {
+		expect(given(formula)).toBe(value);
+	});
+
+	it.each([
+		['wait > 2s', true],
+		['pause > 2s', false],
+		['pause >= 2s', true],
+		['wait == 4s', true],
+		['wait != 4s', false],
+		['wait in [4s, 9s]', true],
+		['pause in [4s, 9s]', false],
+		['durationMs > 2s', true],
+		['wait + 2s', 6000],
+		['2s - pause', 0],
+		['max(wait, 5s)', 5000],
+		['end - start > 2s', true],
+		['end - start + wait', 9000],
+		['end - start > wait', true],
+		['end - start == wait2 * 5', true],
+		['firstOf(none, end - start, pause)', 5000],
+		['start + wait', '2026-03-01T10:00:04.000Z'],
+		['end - pause', '2026-03-01T10:00:03.000Z'],
+		['date(start) + retentionInDays', '2026-03-02']
+	])('reads a span of time in %s', (formula, value) => {
+		expect(given(formula)).toBe(value);
+	});
+
+	it.each([
 		['wait + size', '“wait” is in ms and “size” in bytes'],
 		['wait > size', '“wait” is in ms and “size” in bytes'],
-		['rate + rateM', '“rate” is in kbps and “rateM” in Mbps'],
-		['pct + frac', '“pct” is in percent and “frac” in fraction'],
-		['pct + bpv', '“pct” is in percent and “bpv” in bp'],
+		['wait == size', '“wait” is in ms and “size” in bytes'],
+		['wait in [size, 3]', '“wait” is in ms and “size” in bytes'],
+		['max(wait, size)', '“wait” is in ms and “size” in bytes'],
+		['avg([wait, size])', '“wait” is in ms and “size” in bytes'],
+		["team == 'x' ? wait : size", '“wait” is in ms and “size” in bytes'],
 		['weightKg + weightLb', '“weightKg” is in kg and “weightLb” in lb'],
 		['tempC + tempF', '“tempC” is in °C and “tempF” in °F'],
-		[
-			'durationMs + pauseSeconds',
-			'“durationMs” is in ms and “pauseSeconds” in s'
-		],
-		['wait * 2 + pause', '“wait * 2” is in ms and “pause” in s'],
-		['round(wait) + pause', '“round(wait)” is in ms and “pause” in s'],
-		['count(steps[took > row.pause])', '“took” is in ms and “row.pause” in s'],
-		[
-			'sum(steps[].took) + pause',
-			'“sum(steps[].took)” is in ms and “pause” in s'
-		]
+		// The cells show 4,000 s, and a formula reads 4.
+		['scaled + wait', '“scaled” is in s and “wait” in ms']
 	])('refuses %s', (formula, message) => {
 		expect(given(formula)).toBe(message);
 	});
@@ -118,28 +160,97 @@ describe('two units in one formula', () => {
 		// Products and quotients.
 		['wait * wait2', 4_000_000],
 		['wait * plain', 12_000],
+		['wait / wait2', 4],
 		['wait / pause', 2000],
 		['size / pause', 2.5],
+		['(end - start) / wait', 1.25],
 		// Converted by hand, in the formula or by a column.
+		['wait / 1000', 4],
+		['pause * 1000', 2000],
+		['frac * 100', 15],
 		['wait / 1000 + pause', 6],
 		['wait / 100 / 10 + pause', 6],
 		['wait + pause * 1000', 6000],
 		['wait / msPerSecond + pause', 6],
-		['wait * 1s / 1000 + pause * 1s', 6000]
+		['wait * 1s / 1000 + pause * 1s', 6000],
+		// Moments as numbers.
+		['epoch - epoch', 0],
+		['round(wait, 0)', 4000],
+		['wait > 1000', true]
 	])('takes %s as written', (formula, value) => {
 		expect(given(formula)).toBe(value);
+	});
+
+	it('takes no number of a moment for a span', () => {
+		expect(given('epoch > 2s')).toMatch(/^Can't use >/);
+	});
+
+	it('adds no noise by converting', () => {
+		const options = {
+			...OPTIONS,
+			plain: { sourceUnit: 'h' },
+			wait: { sourceUnit: 'ms' }
+		} satisfies AuiOptions;
+		const { rows, columns, optionsFor } = table(options);
+		for (const r of rows)
+			Object.assign(r.cells, { plain: 8.2, wait: 29_520_000 });
+		const trial = tryFormula(rows, columns, 'plain == wait', optionsFor);
+		expect(trial.values[0].value).toBe(true);
+	});
+
+	it.each([
+		['wait + pause', 'ms'],
+		['durationMs + pauseSeconds', 'ms'],
+		['pct + bpv', 'bp'],
+		['fileSize + size', 'bytes'],
+		['weightKg + weightKg', 'kilogram'],
+		['retentionInDays + retentionInDays', 'd'],
+		['end - start', 'ms'],
+		['wait / 1000', undefined],
+		['wait + 500', undefined],
+		['hours * plain', undefined],
+		['wait > pause', undefined]
+	])('names the unit of %s', (formula, unit) => {
+		const { rows, columns, optionsFor } = table(OPTIONS);
+		expect(tryFormula(rows, columns, formula, optionsFor).unit).toBe(unit);
 	});
 });
 
 describe('the units of computed columns', () => {
-	const computed = (compute: Record<string, string>, options = OPTIONS) => {
-		const { rows, columns, optionsFor } = table(options);
-		return computeColumns(rows, columns, compute, optionsFor);
+	const computed = (
+		compute: Record<string, string>,
+		own: AuiOptions = {},
+		job = {}
+	) => {
+		const { rows, columns, optionsFor } = table({ ...OPTIONS, ...own });
+		Object.assign(rows[0].cells, job);
+		const run = computeColumns(rows, columns, compute, optionsFor);
+		return { ...run, cells: run.rows[0].cells };
 	};
 
-	it('refuses by what the column before counts in', () => {
-		const run = computed({ twice: 'wait * 2', sum: 'twice + pause' });
-		expect(run.problems.map((p) => [p.name, p.failed])).toEqual([['sum', 2]]);
+	it.each<[string, unknown]>([
+		['wait + pause', 6],
+		['wait * 2', 8],
+		['end - start', 5],
+		['end - start + wait', 9],
+		// Converted by hand: the option says what the number counts in already.
+		['wait / 1000', 4],
+		['(end - start) / 1000', 5],
+		['wait / msPerSecond', 4]
+	])('gives %s in the column’s own unit', (formula, value) => {
+		const run = computed({ c: formula }, { c: { sourceUnit: 's' } });
+		expect(run.cells.c).toBe(value);
+		expect(run.units.get('c')?.unit).toBe('s');
+		expect(run.kinds.get('c')).toBe('number');
+	});
+
+	it('reads a column held in its own unit in it', () => {
+		const run = computed(
+			{ c: 'end - start', d: 'c + wait', e: 'c > 4s' },
+			{ c: { sourceUnit: 's' } }
+		);
+		expect(run.problems).toEqual([]);
+		expect(run.cells).toMatchObject({ c: 5, d: 9000, e: true });
 	});
 
 	it('refuses by a unit no option names', () => {
@@ -150,25 +261,49 @@ describe('the units of computed columns', () => {
 		});
 	});
 
-	it('refuses nothing by a column that may have been converted by another', () => {
+	it('takes a column that another may have converted as written', () => {
 		const run = computed({
 			seconds: 'wait / msPerSecond',
 			sum: 'seconds + pause'
 		});
 		expect(run.problems).toEqual([]);
-		expect(run.rows[0].cells.sum).toBe(6);
+		expect(run.cells.sum).toBe(6);
+	});
+
+	it('gives every item a span where only some have the dates', () => {
+		const run = computed(
+			{ c: 'firstOf(end - start, pause)' },
+			{},
+			{ end: null }
+		);
+		expect([run.cells.c, run.kinds.get('c')]).toEqual([2000, 'duration']);
+	});
+
+	it('gives no item a value where only the masked text is there', () => {
+		const run = computed({ c: 'wait + pause' }, {}, { wait: '••••' });
+		expect(run.cells.c).toBeUndefined();
 	});
 });
 
 describe('a check in another unit than its column', () => {
-	it('fails instead of marking or filling every cell', () => {
+	const check = (column: string, formula: string, cell?: unknown) => {
 		const { rows, columns, optionsFor } = table(OPTIONS);
-		const run = checkColumns(
-			rows,
-			columns,
-			{ weightLb: 'weightKg' },
-			optionsFor
-		);
+		if (cell !== undefined) rows[0].cells[column] = cell;
+		return checkColumns(rows, columns, { [column]: formula }, optionsFor);
+	};
+
+	it('holds and fills the column in its own unit', () => {
+		const run = check('pause', 'end - start', null);
+		expect(run.rows[0].cells.pause).toBe(5);
+		expect([...run.checks.get('pause')!.differ.values()]).toEqual([5]);
+		expect(check('wait', 'pause * 2').checks.get('wait')!.differ.size).toBe(0);
+		expect(
+			check('pause', '(end - start) / 2500').checks.get('pause')!.differ.size
+		).toBe(2);
+	});
+
+	it('fails where no exact factor is known, instead of marking every cell', () => {
+		const run = check('weightLb', 'weightKg');
 		expect(run.checks.get('weightLb')!.differ.size).toBe(0);
 		expect(run.problems.map((p) => faultText(p.example!.fault))).toEqual([
 			'“weightLb” is in lb and “weightKg” in kg'

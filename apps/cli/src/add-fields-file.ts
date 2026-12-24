@@ -126,10 +126,15 @@ function groupByTable(
 
 /**
  * Lists what the tables gained, a line per table, the tables in every row as one:
- * `$.orders: customer.name`, `$.orders[].lines: total_EUR`.
+ * `$.orders: customer.name`, `$.orders[].lines: took (ms)`, a formula's numbers with their unit.
  */
 export const addedLines = (copy: DataCopy): string[] =>
-	groupByTable(copy.added);
+	groupByTable(
+		copy.added.map(({ path, fields, units }) => ({
+			path,
+			fields: fields.map((f) => (units.has(f) ? `${f} (${units.get(f)})` : f))
+		}))
+	);
 
 /** Lists what the tables lost, a line per table, the tables in every row as one. */
 export const droppedLines = (copy: DataCopy): string[] =>

@@ -240,6 +240,7 @@ It takes the options of `export` that change what is counted or how it reads: `-
 - **`shown`** is how many items the filters keep. Totals and groups count only those.
 - **`value`** is the plain number, before any `multiplier`, and **`text`** the figure as shown. Money in several currencies has a total for each: `{ "CZK": 900, "EUR": 50 }`.
 - **`multiplier`** stands beside a `value` of a column that has one: multiply by it before you quote the number.
+- **`unit`** names what a `value` counts in, where the column states it: `ms`, `percent`, `bytes`, `kilogram`.
 - **`leftOut`** is how many filled cells a figure couldn't count, such as `about 20` among numbers. Say so when you quote the figure.
 - **`fields`** lists the values outside the tables by path, such as a period above a CSV's table. `moreFields` counts those left off a long list.
 - **A column marked `made`** is the app's own, so no option or formula can name it.
@@ -266,7 +267,8 @@ arbitrary-ui expr shop.json 'sum(orders[status == "paid"].total)' --root        
 
 - **`--values`** prints the value for every item of one table. `null` is an item it failed for, or gives nothing for.
 - **`multiplier`** on a table means the values are as written, to be multiplied by it. With `--values`, a warning says so.
-- **`--root`** works the formula out once, for the whole document. Use `@` when the document is a list: `count(@[total > 100])`.
+- **`unit`** names what the values count in, such as `ms` for `wait + pause` in milliseconds and seconds. With `--values`, a warning says so.
+- **`--root`** works the formula out once, for the whole document. It reads no options, so it converts no units. Use `@` when the document is a list: `count(@[total > 100])`.
 - **`--table <path>`** picks the table, such as `$.orders[].lines`.
 - **`--lines`**, with `--values` or `--root`, prints one value a line.
 
@@ -381,7 +383,7 @@ It also takes `--options`, `--schema`, `--data-only`, `--stdin-name` and `-o`.
 - **Nothing is written** when a formula has a mistake, or a name matches nothing: `--drop: no column "emial" at $ (did you mean "email"?).`
 - **A formula that fails for some items** gives `null` there, and stderr says for how many.
 - **Masked fields** are written masked.
-- **Values are plain**, not as shown: a time between two dates is in milliseconds, and a joined list is text (`Shoes, Coffee`).
+- **Values are plain**, not as shown. Stderr names the unit of a formula's numbers: `added $: total (ms)`. A time between two dates is in milliseconds, and a joined list is text (`Shoes, Coffee`).
 
 The copy keeps the file's format where it can:
 

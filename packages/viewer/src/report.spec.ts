@@ -598,6 +598,34 @@ describe('a formula that converts between units by hand', () => {
 		}
 	);
 
+	it.each<[string, object, object]>([
+		['wait + pause', {}, { value: 10_000, text: '10 s', unit: 'ms' }],
+		[
+			'wait + pause',
+			{ sourceUnit: 's' },
+			{ value: 10, text: '10 s', unit: 's' }
+		],
+		['frac + frac', {}, { value: 0.4, text: '40%', unit: 'fraction' }]
+	])('names the unit of %s with %o', (formula, own, total) => {
+		const [table] = report(jobs, {
+			...options,
+			$: { compute: { c: formula } },
+			c: { aggregate: 'max', ...own }
+		});
+		expect(table.totals.find((t) => t.column === 'c')).toMatchObject(total);
+	});
+
+	it('names no unit where none is known', () => {
+		const [table] = report(jobs, {
+			...options,
+			$: { compute: { c: 'wait / 1000' } },
+			c: { aggregate: 'max' }
+		});
+		expect(table.totals.find((t) => t.column === 'c')).not.toHaveProperty(
+			'unit'
+		);
+	});
+
 	it('gives the plain number to a formula that reads it', () => {
 		const [table] = report(jobs, {
 			...options,

@@ -6,6 +6,7 @@
 import { SOURCE_UNITS, type FieldOptions } from '../aui-options';
 import { isOneOf } from '../guards';
 import type { DateFormat } from '../values';
+import { unitKind } from '../values/unit-table';
 import type { ResultKind } from './run';
 import { itemScope, pathOf, sources, writtenNumber } from './paths';
 import { parseFormula, type Node } from './syntax';
@@ -193,13 +194,19 @@ export function keptOptions(
 	const kept: FieldOptions = {};
 	if (problems.length) return kept;
 	// A span a formula works out is in milliseconds already, whatever its inputs counted in.
-	if (
-		kind === 'number'
-		&& counted
-		&& !counted.named
-		&& isOneOf(SOURCE_UNITS, counted.unit)
-	)
-		kept.sourceUnit = counted.unit;
+	if (kind === 'number' && counted && !counted.span) {
+		const { unit, sure, by } = counted;
+		if (isOneOf(SOURCE_UNITS, unit)) kept.sourceUnit = unit;
+		// These units show by the format alone. Past a product it may be an amount: 1200 times a rate.
+		const shows = unitKind(unit);
+		if (
+			sure
+			&& by === undefined
+			&& unit !== 'bp'
+			&& (shows === 'percent' || shows === 'bytes')
+		)
+			kept.format = shows;
+	}
 	for (const option of Object.keys(KEPT) as (keyof typeof KEPT)[]) {
 		const rule = KEPT[option] as Rule<unknown>;
 		if (!rule.kinds.includes(kind)) continue;

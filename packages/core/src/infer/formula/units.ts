@@ -2,14 +2,22 @@
 // options or its name state it (column-unit.ts), carried through the parts of the formula. Where two
 // parts meet in different units (a sum, a comparison, the arms of `? :`), the compiler takes from here
 // what to do with their values. Where nothing states a unit, numbers are taken as written.
-import type { FieldOptions } from '../aui';
-import { EACH } from '../guards';
+import { SOURCE_UNITS, type FieldOptions } from '../aui-options';
+import { EACH, isOneOf } from '../guards';
 import { keyWords } from '../keys';
 import { namesBytes, statedBitrate } from '../values/bytes-and-rates';
 import { columnUnit } from '../values/column-unit';
-import { statedTimeUnit } from '../values/durations';
+import { namesMoment } from '../values/dates';
+import { SPAN_ANY, statedTimeUnit } from '../values/durations';
 import { multiplierOf } from '../values/multiplier';
-import { unitKind, unitSteps, type UnitKind } from '../values/unit-table';
+import {
+	unitConverter,
+	unitKind,
+	unitRatio,
+	unitSteps,
+	type Converter,
+	type UnitKind
+} from '../values/unit-table';
 import { fieldsIn, itemScope, pathOf, writtenNumber } from './paths';
 import { childrenOf, type Node, type NodeOf } from './syntax';
 
@@ -21,6 +29,8 @@ export interface FormulaInputs {
 	kind(column: string): string;
 	/** Says what a computed column's numbers count in, as its formula gave them; undefined for any other column. */
 	unit(column: string): Counted | undefined;
+	/** Says what a part of the formula gives, by the table's items: `duration` for a day less a day. */
+	gives(node: Node): string;
 }
 
 /** Lists the functions that give one of their values, or their values added up: the unit stays. */
@@ -65,6 +75,18 @@ const isStep = (n: number, step: number) =>
 	[step, 1 / step].some(
 		(s) => Math.abs(Math.abs(n) - Math.abs(s)) <= Math.abs(s) * 1e-9
 	);
+
+/** Says which of a column's numbers are moments, by its options or its name. */
+function momentsIn(
+	name: string,
+	options: FieldOptions | undefined
+): Counted['dated'] {
+	if (options?.format === 'date' || options?.dateFormat) return 'all';
+	const words = keyWords(name);
+	return namesMoment(words) && !words.some((w) => SPAN_ANY.has(w))
+		? 'recent'
+		: undefined;
+}
 
 const nameOf = (path: readonly string[]) => path.findLast((s) => s !== EACH)!;
 
@@ -114,6 +136,12 @@ export interface Counted {
 	sure: boolean;
 	/** Says only a column's name states the unit. */
 	named?: true;
+	/** Says the values are spans of time, which hold their milliseconds. */
+	span?: true;
+	/** Says the numbers are moments, so none reads as a span: all of them, or those that fall in recent decades. */
+	dated?: 'all' | 'recent';
+	/** Says a `multiplier` scales what the cells show: it converts into no other unit. */
+	scaled?: true;
 	/** Holds what the written numbers around it have multiplied it by, so `/ 100 / 10` counts as `/ 1000`. */
 	by?: number;
 }
@@ -129,12 +157,61 @@ export interface Clash {
 	rightUnit: string;
 }
 
+/** Says how a part's numbers join the others'. */
+export interface Bring {
+	/** Turns a number into the unit the parts meet in; absent where it counts in it already. */
+	count?: Converter;
+	/** Gives a number's milliseconds, to meet a span of time; undefined for one that is a moment. */
+	ms?: (n: number) => number | undefined;
+}
+
+/** Says what to do with the values of parts that meet in different units: fail, or bring them to one. */
+export type Meeting =
+	| { clash: Clash }
+	| {
+			/** Holds how each part's numbers join, in the parts' order. */
+			brings: readonly Bring[];
+			/** Says a part gives a span of time, so every part gives one. */
+			spans: boolean;
+	  };
+
 /** Holds what a formula's units come to. */
 export interface UnitPlan {
-	/** Holds the two parts in different units, by the operator, call or list item where they meet. */
-	clashes: ReadonlyMap<Node, Clash>;
+	/** Holds what to do where units meet, by the operator, call or list item where they do. */
+	meetings: ReadonlyMap<Node, Meeting>;
 	/** Says what the formula's own numbers count in; undefined where that isn't known. */
 	result?: Counted;
+}
+
+const DATES: ReadonlySet<string> = new Set(['day', 'moment']);
+
+const SPAN: Counted = { unit: 'ms', sure: true, span: true };
+
+/** Holds the window a number of milliseconds is read as a moment in, as the cells read it (dates.ts). */
+const RECENT = { from: 1e11, to: 4e12 };
+
+/** Gives how a part's numbers read as milliseconds; undefined for one that counts no time, or moments. */
+function msOf({ unit, dated, scaled }: Counted): Bring['ms'] {
+	const ms = unitKind(unit) === 'time' && unitConverter(unit, 'ms');
+	if (!ms || scaled || dated === 'all') return undefined;
+	if (!dated) return ms;
+	return (n) => {
+		const at = ms(n);
+		return at >= RECENT.from && at < RECENT.to ? undefined : at;
+	};
+}
+
+/**
+ * Finds the unit the others convert into by multiplying, among those an option can name, so the
+ * column can say what it counts in: nanoseconds and seconds meet in microseconds.
+ */
+function finest(units: readonly string[]): string {
+	const smallest = (of: readonly string[]) =>
+		of.reduce((a, b) => (unitRatio(b, a)! < 1 ? b : a));
+	const least = smallest(units);
+	return isOneOf(SOURCE_UNITS, least)
+		? least
+		: smallest(SOURCE_UNITS.filter((u) => (unitRatio(u, least) ?? 0) > 1));
 }
 
 const isCounted = (p: Part): p is Counted => typeof p === 'object';
@@ -144,13 +221,13 @@ export function planUnits(node: Node, inputs: FormulaInputs): UnitPlan {
 	const walk = new UnitWalk(inputs);
 	const result = walk.at(node, []);
 	return {
-		clashes: walk.clashes,
+		meetings: walk.meetings,
 		...(isCounted(result) && { result })
 	};
 }
 
 class UnitWalk {
-	readonly clashes = new Map<Node, Clash>();
+	readonly meetings = new Map<Node, Meeting>();
 	readonly #inputs: FormulaInputs;
 
 	constructor(inputs: FormulaInputs) {
@@ -170,6 +247,8 @@ class UnitWalk {
 			case 'text':
 			case 'null':
 				return 'nothing';
+			case 'duration':
+				return SPAN;
 			case 'list': {
 				const parts = node.items.map((n) => this.at(n, scope));
 				const [first] = parts;
@@ -222,11 +301,17 @@ class UnitWalk {
 	#field([column, ...below]: string[]): Part {
 		const computed = below.length ? undefined : this.#inputs.unit(column);
 		if (computed) return computed;
-		const stated = columnUnit(
-			nameOf([column, ...below]),
-			this.#inputs.options(column, ...below)
-		);
-		return stated && { ...stated, sure: true };
+		const name = nameOf([column, ...below]);
+		const options = this.#inputs.options(column, ...below);
+		const stated = columnUnit(name, options);
+		if (!stated) return undefined;
+		const dated = momentsIn(name, options);
+		return {
+			...stated,
+			sure: true,
+			...(dated && { dated }),
+			...(multiplierOf(options) !== undefined && { scaled: true as const })
+		};
 	}
 
 	#call(node: NodeOf<'call'>, scope: readonly string[]): Part {
@@ -238,6 +323,7 @@ class UnitWalk {
 			if (VARIADIC.has(node.name)) return this.#meet(node, args, scope);
 		}
 		const [first] = args.map((n) => this.at(n, scope));
+		if (node.name === 'since') return SPAN;
 		return KEEPS_UNIT.has(node.name) ? first : undefined;
 	}
 
@@ -253,8 +339,17 @@ class UnitWalk {
 			case '/':
 				return this.#scaled(node, scope);
 			case '+':
-			case '-':
+			case '%':
 				return this.#meet(node, [left, right], scope);
+			case '-': {
+				const rest = this.#meet(node, [left, right], scope);
+				// A day less a day. Inside a list, what a name holds isn't looked up.
+				return rest === undefined
+					&& !scope.length
+					&& [left, right].every((n) => DATES.has(this.#inputs.gives(n)))
+					? SPAN
+					: rest;
+			}
 			case 'in':
 				// Each value of a list written out is compared on its own.
 				if (right.type === 'list')
@@ -299,7 +394,7 @@ class UnitWalk {
 			: { ...one, by };
 	}
 
-	/** Works out what parts that meet count in together, noting the first two whose units differ. */
+	/** Works out what parts that meet count in together, noting what to do with the values where units differ. */
 	#meet(node: Node, nodes: readonly Node[], scope: readonly string[]): Part {
 		const parts = nodes.map((n) => this.at(n, scope));
 		const known = parts.flatMap((p, i) =>
@@ -307,24 +402,76 @@ class UnitWalk {
 		);
 		if (!known.length)
 			return parts.every((p) => p === 'nothing') ? 'nothing' : undefined;
-		const [{ unit }] = known;
-		if (known.every((k) => k.unit === unit))
-			return parts.includes(undefined)
-				? undefined
-				: {
-						unit,
-						sure: known.every((k) => k.sure),
-						...(known.every((k) => k.named) && { named: true as const })
-					};
 		const sure = known.filter((k) => k.sure);
-		const other = sure.find((k) => k.unit !== sure[0].unit);
-		if (other)
-			this.clashes.set(node, {
-				left: sure[0].node,
-				leftUnit: sure[0].unit,
-				right: other.node,
-				rightUnit: other.unit
+		const units = [...new Set(sure.map((k) => k.unit))];
+		const clash = clashOf(sure);
+		if (clash) {
+			this.meetings.set(node, { clash });
+			return undefined;
+		}
+		const spans = known.some((k) => k.span);
+		const unit = units.length > 1 ? finest(units) : known[0].unit;
+		if (units.length > 1 || spans || this.#mayMeetSpan(nodes, parts))
+			this.meetings.set(node, {
+				spans,
+				brings: parts.map((p) =>
+					isCounted(p) && p.sure && !p.span
+						? {
+								count:
+									p.unit === unit ? undefined : unitConverter(p.unit, unit),
+								ms: msOf(p)
+							}
+						: {}
+				)
 			});
-		return undefined;
+		// Beside a part of no known unit, or one that may be converted by hand, nothing says what they count in.
+		if (
+			parts.includes(undefined)
+			|| (known.length > sure.length && known.some((k) => k.unit !== unit))
+		)
+			return undefined;
+		const every = (has: (k: Counted) => unknown) => known.every(has);
+		// A moment less a moment is a span.
+		const dated =
+			node.type === 'binary' && node.op === '-' && every((k) => k.dated)
+				? undefined
+				: known.find((k) => k.dated)?.dated;
+		return {
+			unit: spans ? 'ms' : unit,
+			sure: every((k) => k.sure),
+			...(every((k) => k.named) && { named: true as const }),
+			...(spans && { span: true as const }),
+			...(dated && { dated }),
+			...(known.some((k) => k.scaled) && { scaled: true as const })
+		};
 	}
+
+	/** Tells whether a number that counts time stands beside a part that may give a date or a span: any but a written number. */
+	#mayMeetSpan(nodes: readonly Node[], parts: readonly Part[]): boolean {
+		return (
+			parts.some((p) => isCounted(p) && p.sure && msOf(p))
+			&& parts.some(
+				(p, i) => p === undefined && writtenNumber(nodes[i]) === undefined
+			)
+		);
+	}
+}
+
+/** Finds two parts whose units no exact factor turns into each other, or of which a `multiplier` scales one. */
+function clashOf(
+	parts: readonly (Counted & { node: Node })[]
+): Clash | undefined {
+	for (const [i, a] of parts.entries())
+		for (const b of parts.slice(i + 1))
+			if (
+				a.unit !== b.unit
+				&& (a.scaled || b.scaled || unitRatio(a.unit, b.unit) === undefined)
+			)
+				return {
+					left: a.node,
+					leftUnit: a.unit,
+					right: b.node,
+					rightUnit: b.unit
+				};
+	return undefined;
 }

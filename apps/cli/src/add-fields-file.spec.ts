@@ -76,7 +76,7 @@ describe('addFieldsFile', () => {
 					'{ "$.orders[].lines": { "compute": { "since previous": "since(at)" } } }'
 			})
 		);
-		expect(addedLines(copy)).toEqual(['$.orders[].lines: since previous']);
+		expect(addedLines(copy)).toEqual(['$.orders[].lines: since previous (ms)']);
 	});
 
 	it('refuses a file with no tables', async () => {

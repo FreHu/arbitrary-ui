@@ -16,7 +16,7 @@ import { isPlainObject } from '../guards';
 import { oneLine, shorten } from '../shorten';
 import { formulaFunction, takesList, type FormulaFunction } from './functions';
 import type { FixedClock } from './fixed-clock';
-import type { Clash } from './units';
+import type { Bring, Meeting } from './units';
 import { dayIn, LIBRARY, type Clock } from './library';
 import { riskyPattern } from './patterns';
 import { marksMany } from './shapes';
@@ -30,6 +30,7 @@ import {
 } from './syntax';
 import {
 	asDay,
+	asMoment,
 	compare,
 	countOf,
 	Day,
@@ -100,8 +101,8 @@ export interface CompileOptions {
 	now?: Date;
 	/** Names the zone a moment's day is taken in: the display time zone. */
 	timeZone?: string;
-	/** Works out where parts of the formula in different units meet (planUnits): each fails there. */
-	planUnits?: (node: Node) => { clashes: ReadonlyMap<Node, Clash> };
+	/** Works out where parts of the formula in different units meet, and what to do with their values there (planUnits). */
+	planUnits?: (node: Node) => { meetings: ReadonlyMap<Node, Meeting> };
 	/** Told as a formula that reads the clock is compiled; `moment` when it reads `now()`, not `today()` alone. */
 	onclock?: (moment: boolean) => void;
 }
@@ -158,7 +159,7 @@ export function compileFormula(
 			|| dayIn(new Moment(now.getTime()), options.timeZone),
 		timeZone: options.timeZone
 	};
-	const c = new Compiler(clock, text, options.planUnits?.(node).clashes);
+	const c = new Compiler(clock, text, options.planUnits?.(node).meetings);
 	let run: Run;
 	try {
 		run = c.part(node, true);
@@ -252,26 +253,32 @@ class Compiler {
 	readsNow = false;
 	readonly #clock: Clock;
 	readonly #text: string;
-	readonly #clashes: ReadonlyMap<Node, Clash> | undefined;
+	readonly #meetings: ReadonlyMap<Node, Meeting> | undefined;
 
-	constructor(clock: Clock, text: string, clashes?: ReadonlyMap<Node, Clash>) {
+	constructor(
+		clock: Clock,
+		text: string,
+		meetings?: ReadonlyMap<Node, Meeting>
+	) {
 		this.#clock = clock;
 		this.#text = text;
-		this.#clashes = clashes;
+		this.#meetings = meetings;
 	}
 
-	/** Gives the fault of two parts whose units differ meeting at `node`, where they do. */
-	#clash(node: Node): FormulaFault | undefined {
-		const clash = this.#clashes?.get(node);
-		return (
-			clash
-			&& new FormulaFault('different_units', {
+	/** Gives what brings the values that meet at `node` to one unit, where their units differ. */
+	#join(node: Node): Join | undefined {
+		const meeting = this.#meetings?.get(node);
+		if (!meeting) return undefined;
+		if (!('clash' in meeting)) return meeting;
+		const { clash } = meeting;
+		return {
+			fault: new FormulaFault('different_units', {
 				left: clash.leftUnit,
 				right: clash.rightUnit,
 				leftField: this.#written(clash.left),
 				rightField: this.#written(clash.right)
 			})
-		);
+		};
 	}
 
 	/** Gives a part of the formula as written, cut short, for a message to name it. */
@@ -362,16 +369,14 @@ class Compiler {
 				const test = this.part(node.test, top);
 				const then = this.part(node.then, top);
 				const otherwise = this.part(node.otherwise, top);
-				const pick: Run = (env) =>
-					condition(test(env)) === true ? then(env) : otherwise(env);
-				const clash = this.#clash(node);
-				return clash
-					? (env) => {
-							const v = pick(env);
-							refuseCounts([v], clash);
-							return v;
-						}
-					: pick;
+				const join = this.#join(node);
+				return join
+					? (env) =>
+							condition(test(env)) === true
+								? joined(then(env), 0, join)
+								: joined(otherwise(env), 1, join)
+					: (env) =>
+							condition(test(env)) === true ? then(env) : otherwise(env);
 			}
 		}
 	}
@@ -451,13 +456,14 @@ class Compiler {
 		const clock = this.#clock;
 		// A fault about a value names the argument that gave it; the arguments run outside, so a
 		// fault of theirs keeps its own name.
-		const clash = this.#clash(node);
-		const impl = (values: unknown[]) => {
-			if (clash)
-				refuseCounts(
-					Array.isArray(values[0]) ? (values[0] as unknown[]) : values,
-					clash
-				);
+		const join = this.#join(node);
+		const ofList = node.args[0]?.type === 'list';
+		const impl = (given: unknown[]) => {
+			let values = given;
+			if (join) {
+				const all = (vs: unknown[]) => vs.map((v, i) => joined(v, i, join));
+				values = ofList ? [all(given[0] as unknown[])] : all(given);
+			}
 			try {
 				return library(values, clock);
 			} catch (e) {
@@ -587,16 +593,15 @@ class Compiler {
 		let left = this.part(node.left, top);
 		let right = this.part(node.right, top);
 		const op = node.op;
-		const clash = op === 'in' ? undefined : this.#clash(node);
-		if (clash) {
+		const join = op === 'in' ? undefined : this.#join(node);
+		if (join) {
 			// Both sides are worked out as the first is asked for, so they can be held against each other.
 			const [first, second] = [left, right];
 			let b: unknown;
 			left = (env) => {
-				const a = first(env);
-				b = second(env);
-				refusePair(a, b, clash);
-				return a;
+				const pair = joinedPair(first(env), second(env), join, op);
+				b = pair[1];
+				return pair[0];
 			};
 			right = () => b;
 		}
@@ -632,17 +637,16 @@ class Compiler {
 			case 'in': {
 				const each =
 					node.right.type === 'list'
-						? node.right.items.map((item) => this.#clash(item))
+						? node.right.items.map((item) => this.#join(item))
 						: undefined;
-				const all = this.#clash(node);
+				const all = this.#join(node);
 				return (env) => {
 					const list = this.#list(right(env), node.right);
 					if (!list) return null;
 					const v = left(env);
 					return list.some((x, i) => {
-						const clash = each ? each[i] : all;
-						if (clash) refusePair(v, x, clash);
-						return same(v, x);
+						const join = each ? each[i] : all;
+						return join ? same(...joinedPair(v, x, join, op)) : same(v, x);
 					});
 				};
 			}
@@ -682,15 +686,59 @@ class Compiler {
 	}
 }
 
-/** Fails where two values are both numbers, which count in different units. */
-function refusePair(a: unknown, b: unknown, clash: FormulaFault) {
-	if (countOf(a) !== undefined && countOf(b) !== undefined) throw clash;
+/** Holds how values that meet are brought to one unit, or the fault of those that can't be. */
+type Join =
+	| { fault: FormulaFault }
+	| { fault?: undefined; brings: readonly Bring[]; spans: boolean };
+
+/**
+ * Brings one of several values to pick from or add up to the unit they meet in: a span of time where
+ * one of them is. Fails for a number no factor converts.
+ */
+function joined(v: unknown, i: number, join: Join): unknown {
+	const n = countOf(v);
+	if (n === undefined) return v;
+	if (join.fault) throw join.fault;
+	const { count, ms } = join.brings[i];
+	const span = join.spans ? ms?.(n) : undefined;
+	if (span !== undefined) return new Duration(span);
+	return count ? count(n) : v;
 }
 
-/** Fails where a value to pick or add up is a number: the numbers beside it count in another unit. */
-function refuseCounts(values: readonly unknown[], clash: FormulaFault) {
-	if (values.some((v) => countOf(v) !== undefined)) throw clash;
+/**
+ * Brings an operator's two values to one unit: numbers by their factor, a number that counts time to a
+ * span beside a span, or beside the date it is added to or taken from.
+ */
+function joinedPair(
+	a: unknown,
+	b: unknown,
+	join: Join,
+	op: BinaryOp
+): [unknown, unknown] {
+	const x = countOf(a);
+	const y = countOf(b);
+	if (x !== undefined && y !== undefined) {
+		if (join.fault) throw join.fault;
+		const [left, right] = join.brings;
+		return [left.count ? left.count(x) : a, right.count ? right.count(y) : b];
+	}
+	if (join.fault) return [a, b];
+	const spanOf = (n: number, i: number) => {
+		const ms = join.brings[i].ms?.(n);
+		return ms === undefined ? n : new Duration(ms);
+	};
+	if (x !== undefined && (b instanceof Duration || (op === '+' && isDate(b))))
+		return [spanOf(x, 0), b];
+	if (
+		y !== undefined
+		&& (a instanceof Duration || ((op === '+' || op === '-') && isDate(a)))
+	)
+		return [a, spanOf(y, 1)];
+	return [a, b];
 }
+
+const isDate = (v: unknown) =>
+	asDay(v) !== undefined || asMoment(v) !== undefined;
 
 /** Lists the parts that are a value written out, the same for every item. */
 const PLAIN = new Set<Node['type']>([

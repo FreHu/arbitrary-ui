@@ -29,6 +29,8 @@ export interface AddedFields {
 	fields: ColumnKey[];
 	/** Maps each of the data's own columns to the new fields that follow it. */
 	after: Map<string, ColumnKey[]>;
+	/** Names the unit a formula's numbers count in, by field, where that is known. */
+	units: Map<string, string>;
 }
 
 /** Tells how one formula of the `compute` option went, over every table at its place (each order's lines). */
@@ -195,7 +197,13 @@ function tableFields(
 		fields: {
 			path,
 			fields,
-			after
+			after,
+			units: new Map(
+				fields.flatMap((f) => {
+					const unit = table.units.get(f)?.unit;
+					return unit ? [[f, unit]] : [];
+				})
+			)
 		},
 		rows
 	};

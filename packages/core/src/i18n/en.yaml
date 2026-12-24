@@ -3526,9 +3526,9 @@ formula:
   checkRemove: 'Remove the check'
   # Why a formula failed for an item. {left} and {right} are currency codes, e.g. EUR.
   differentCurrencies: '{left} and {right} are different currencies'
-  # A formula adds or compares two columns whose numbers count in different units. {leftField} and {rightField}
+  # A formula adds or compares two columns whose units don't convert into each other. {leftField} and {rightField}
   # are parts of the formula as written, {left} and {right} their units, as the aui file names them (ms, s,
-  # percent) or as a symbol (kg): “wait” is in ms and “pause” in s.
+  # percent) or as a symbol (kg): “wait” is in ms and “size” in bytes.
   differentUnits: '“{leftField}” is in {left} and “{rightField}” in {right}'
   wholeDays: 'Only whole days can be added to a day'
   tooLarge: 'A number is too large to calculate with exactly'
