@@ -8,14 +8,17 @@ const files = [
 ];
 
 describe('sourceAt', () => {
-	it.each(['csv', 'txt'])('finds a cell of a table in a .%s file', (extension) => {
-		const tables = [2, 5].map((n, i) => ({
-			name: `${'ab'[i]}.${extension}`,
-			text: `id,n\n1,${n}\n2,3\n`
-		}));
-		const hit = sourceAt(combineFiles(tables), tables, ['a', 0, 'n']);
-		expect(hit?.range).toEqual({ start: 7, end: 8 });
-	});
+	it.each(['csv', 'txt'])(
+		'finds a cell of a table in a .%s file',
+		(extension) => {
+			const tables = [2, 5].map((n, i) => ({
+				name: `${'ab'[i]}.${extension}`,
+				text: `id,n\n1,${n}\n2,3\n`
+			}));
+			const hit = sourceAt(combineFiles(tables), tables, ['a', 0, 'n']);
+			expect(hit?.range).toEqual({ start: 7, end: 8 });
+		}
+	);
 
 	const combined = combineFiles(files);
 	const at = (path: (string | number)[]) => {

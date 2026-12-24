@@ -90,6 +90,14 @@ function pasteText(text: string, taken = false) {
 	document.body.dispatchEvent(e);
 }
 
+/** Finds the editor on show. */
+function shownEditor() {
+	const el = [...document.querySelectorAll<HTMLElement>('.cm-editor')].find(
+		(e) => e.checkVisibility()
+	);
+	return el && EditorView.findFromDOM(el);
+}
+
 /** Gives the button that names the side `name` above a comparison. */
 const sideButton = (name: string) =>
 	page.getByRole('status').getByRole('button', { name, exact: true });
@@ -527,13 +535,6 @@ describe('a pane that fills the window', { timeout: 60_000 }, () => {
 });
 
 describe('the data editor', { timeout: 60_000 }, () => {
-	/** Finds the editor on show. */
-	const shownEditor = () => {
-		const el = [...document.querySelectorAll<HTMLElement>('.cm-editor')].find(
-			(e) => e.checkVisibility()
-		);
-		return el && EditorView.findFromDOM(el);
-	};
 	const param = (p: string) => new URLSearchParams(location.search).get(p);
 	/** Opens the orders example in `panes` and waits for its text in the editor. */
 	const openOrders = async (panes: string) => {
@@ -2146,18 +2147,12 @@ describe('a folder', { timeout: 60_000 }, () => {
 	it('renaming a side keeps what was typed over the comparison, and Undo goes back over it', async () => {
 		await openApp({ layout: 'side', panes: 'editor,preview' }, NOTHING_KEPT);
 		await comparePasted();
-		const editor = () => {
-			const el = [...document.querySelectorAll<HTMLElement>('.cm-editor')].find(
-				(e) => e.checkVisibility()
-			);
-			return el && EditorView.findFromDOM(el);
-		};
-		const text = () => editor()?.state.doc.toString();
+		const text = () => shownEditor()?.state.doc.toString();
 		// The editors' key: pasting shows the preview beside Files.
 		await userEvent.keyboard('{Alt>}2{/Alt}');
 		await expect.poll(text).toContain('"Pasted 2"');
 		const made = text()!;
-		editor()!.dispatch({
+		shownEditor()!.dispatch({
 			changes: { from: made.indexOf('Brno'), insert: 'by hand, ' }
 		});
 		const typed = text()!;
@@ -2168,9 +2163,9 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await expect.poll(text).toBe(typed.replace('"Pasted 1"', '"works"'));
 		await expect.element(page.getByText('by hand, Brno')).toBeVisible();
 
-		undo(editor()!);
+		undo(shownEditor()!);
 		expect(text()).toBe(typed);
-		undo(editor()!);
+		undo(shownEditor()!);
 		expect(text()).toBe(made);
 	});
 
@@ -2372,14 +2367,10 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await sideButton('a.json').click();
 		await page.getByRole('menuitem', { name: t('app.openAlone') }).click();
 		await userEvent.keyboard('{Alt>}2{/Alt}');
-		const editor = () => {
-			const el = [...document.querySelectorAll<HTMLElement>('.cm-editor')].find(
-				(e) => e.checkVisibility()
-			);
-			return el && EditorView.findFromDOM(el);
-		};
-		await expect.poll(() => editor()?.state.doc.toString()).toContain('10');
-		const view = editor()!;
+		await expect
+			.poll(() => shownEditor()?.state.doc.toString())
+			.toContain('10');
+		const view = shownEditor()!;
 		view.dispatch({
 			changes: { from: 0, to: view.state.doc.length, insert: '{"price":11}' }
 		});
@@ -2393,7 +2384,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 			.getByRole('button', { name: t('common.cancel'), exact: true })
 			.click();
 		await wait();
-		expect(editor()?.state.doc.toString()).toBe('{"price":11}');
+		expect(shownEditor()?.state.doc.toString()).toBe('{"price":11}');
 	});
 
 	it('a file opened while Paste waits for the clipboard stays', async () => {
@@ -3420,16 +3411,10 @@ describe('an export clicked as the text is typed', { timeout: 60_000 }, () => {
 			layout: 'side',
 			panes: 'editor,preview'
 		});
-		const editor = () => {
-			const el = [...document.querySelectorAll<HTMLElement>('.cm-editor')].find(
-				(e) => e.checkVisibility()
-			);
-			return el && EditorView.findFromDOM(el);
-		};
 		await expect
-			.poll(() => editor()?.state.doc.toString() ?? '')
+			.poll(() => shownEditor()?.state.doc.toString() ?? '')
 			.toContain('"Ann Berg"');
-		editor()!.dispatch({ changes: { from: 0, insert: 'x' } });
+		shownEditor()!.dispatch({ changes: { from: 0, insert: 'x' } });
 		// Before the pause in typing that reads it.
 		document.querySelector<HTMLButtonElement>('.export-now')!.click();
 		await expect

@@ -3,6 +3,7 @@
 import type { ItemNotes } from './aui';
 import { keyCandidates } from './diff';
 import { isPlainObject } from './guards';
+import { isPrimitive } from './shape';
 
 /**
  * Picks the field a list's items are told apart by, for notes kept by item: `by` when its values are
@@ -43,7 +44,7 @@ export function noteShown(
 ): string | undefined {
 	if (!notes || keyField === undefined) return undefined;
 	const v = cells[keyField];
-	const key = v === null || typeof v === 'object' ? '' : String(v ?? '');
+	const key = isPrimitive(v) ? String(v ?? '') : '';
 	if (!key) return undefined;
 	return field === keyField
 		? itemNote(notes, key, keyField)

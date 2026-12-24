@@ -220,8 +220,7 @@ export function aboveTableHtml(
 				})
 		),
 		said(
-			hidden
-				&& t('plain.hiddenColumns', { count: hidden, n: count(hidden) })
+			hidden && t('plain.hiddenColumns', { count: hidden, n: count(hidden) })
 		),
 		// What the page's chips say is wrong, in their words: a value that differs from its formula.
 		...rv.formulaProblems.map((p) => `<p class="w">${escapeHtml(p.text)}</p>`),

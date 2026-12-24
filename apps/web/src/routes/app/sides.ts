@@ -9,7 +9,11 @@ import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import { editAui } from '@arbitrary-ui/core/infer/aui-edit';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
-import { readAs, readFile, type ReadFile } from '@arbitrary-ui/core/input/decode';
+import {
+	readAs,
+	readFile,
+	type ReadFile
+} from '@arbitrary-ui/core/input/decode';
 import { extensionStart } from '@arbitrary-ui/core/input/file-name';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import {

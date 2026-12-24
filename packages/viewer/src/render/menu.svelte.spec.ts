@@ -594,9 +594,7 @@ describe('on a phone', () => {
 		await touchScreen();
 		await show(orders);
 		await openColumnsPanel();
-		const box = document.querySelector(
-			'.au-side-panel input[type=checkbox]'
-		)!;
+		const box = document.querySelector('.au-side-panel input[type=checkbox]')!;
 		expect(box.getBoundingClientRect().width).toBe(24);
 	});
 

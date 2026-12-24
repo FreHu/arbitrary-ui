@@ -1472,8 +1472,7 @@ export class Workspace {
 			want.includes(f.path)
 		);
 		// One in a folder never listed, opened by its address, is looked up on disk.
-		const listed = new Set(files.map((f) => f.path));
-		for (const path of want.filter((p) => !listed.has(p))) {
+		for (const path of want.filter((p) => !files.some((f) => f.path === p))) {
 			const found = await this.#fileOf(id, path);
 			if (found) files.push(found);
 		}

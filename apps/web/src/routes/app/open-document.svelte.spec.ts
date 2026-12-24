@@ -890,13 +890,16 @@ describe('comparing over unsaved changes to the open file', () => {
 		expect(host.askToSave).toHaveBeenCalledOnce();
 	});
 
-	it.each(WAYS)('%s: asked once, and dropped they stay out', async (_, open) => {
-		const { od, host } = await typedOver('other');
-		await open(od);
-		expect(od.shown.text).not.toContain('"typed"');
-		expect(od.shown.text).toContain('"a"');
-		expect(host.askToSave).toHaveBeenCalledOnce();
-	});
+	it.each(WAYS)(
+		'%s: asked once, and dropped they stay out',
+		async (_, open) => {
+			const { od, host } = await typedOver('other');
+			await open(od);
+			expect(od.shown.text).not.toContain('"typed"');
+			expect(od.shown.text).toContain('"a"');
+			expect(host.askToSave).toHaveBeenCalledOnce();
+		}
+	);
 });
 
 describe('what was asked for, once something else came meanwhile', () => {
@@ -932,7 +935,6 @@ describe('what was asked for, once something else came meanwhile', () => {
 		await opening;
 		expect(od.shown.text).toBe('{"later": 1}');
 	});
-
 });
 
 describe('a rules file deleted since it was kept', () => {
@@ -1260,11 +1262,7 @@ describe('the sides of a comparison with a pasted text', () => {
 		await ws.ensureLevel('f', '');
 		await od.openText('{"n": 0}');
 		od.startCompare();
-		const paths = [
-			'north/orders.json',
-			'south/orders.json',
-			'orders (2).json'
-		];
+		const paths = ['north/orders.json', 'south/orders.json', 'orders (2).json'];
 		const { read, unreadable, folderAui } = await ws.readPaths('f', paths);
 		await od.openRead(read, unreadable, undefined, folderAui, {
 			remembered: paths.map((path) => ({ id: 'f', path }))

@@ -129,34 +129,26 @@ describe('comparisonFiles', () => {
 		}
 	});
 
-	it('two files of one name: the second numbered', () => {
-		const same = [
-			{ name: 'a.json', data: '1' },
-			{ name: 'a.json', data: '2' }
-		];
-		expect(
-			comparisonFiles(
-				{
-					files: same,
-					text: 'x',
-					auiText: ''
-				},
-				doc({ text: 'x', value: 'x' })
-			).map((f) => f.name)
-		).toEqual(['a.json', 'a (2).json']);
-	});
-
-	it('numbers past a name another file has, or the zip would hold one of them', () => {
-		const same = ['a.json', 'a.json', 'a (2).json'].map((name, i) => ({
-			name,
-			data: String(i)
-		}));
+	it.each([
+		[
+			'two files of one name: the second numbered',
+			['a.json', 'a.json'],
+			['a.json', 'a (2).json']
+		],
+		[
+			// Or the zip would hold one of the two.
+			'numbered past a name another file has',
+			['a.json', 'a.json', 'a (2).json'],
+			['a.json', 'a (3).json', 'a (2).json']
+		]
+	])('%s', (_, named, zipped) => {
+		const same = named.map((name, i) => ({ name, data: String(i) }));
 		expect(
 			comparisonFiles(
 				{ files: same, text: 'x', auiText: '' },
 				doc({ text: 'x', value: 'x' })
 			).map((f) => f.name)
-		).toEqual(['a.json', 'a (3).json', 'a (2).json']);
+		).toEqual(zipped);
 	});
 });
 

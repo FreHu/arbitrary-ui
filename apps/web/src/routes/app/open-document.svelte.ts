@@ -523,10 +523,7 @@ export class OpenDocument {
 	): Promise<boolean> {
 		const files = { read, unreadable, folder, folderAui };
 		return this.waiting && !how.again
-			? this.#compareWith(
-					[{ ...files, remembered: how.remembered }],
-					how.left
-				)
+			? this.#compareWith([{ ...files, remembered: how.remembered }], how.left)
 			: this.#openRead(files, how);
 	}
 
@@ -633,13 +630,11 @@ export class OpenDocument {
 		const whole = await wholeWhenTogether(read, this.#ws.textLocale);
 		// Something else opened while these were read: it stays.
 		if (this.shown !== was) return;
-		await this.openRead(
-			whole,
-			unreadable,
-			undefined,
-			undefined,
-			{ remembered: picked, ...(rules && { compared: picked }), left }
-		);
+		await this.openRead(whole, unreadable, undefined, undefined, {
+			remembered: picked,
+			...(rules && { compared: picked }),
+			left
+		});
 	}
 
 	/**
@@ -727,11 +722,7 @@ export class OpenDocument {
 		// Canceled, or something else opened, while the other side was read.
 		if (!this.waiting) return false;
 		const doc = this.shown;
-		if (
-			this.onDisk.dirty
-			&& doc.text !== left
-			&& !(await this.#mayLeave())
-		)
+		if (this.onDisk.dirty && doc.text !== left && !(await this.#mayLeave()))
 			return false;
 		const given = doc.text;
 		const at = this.#ws.current;
