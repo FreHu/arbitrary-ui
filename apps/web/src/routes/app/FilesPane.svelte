@@ -153,8 +153,8 @@
 		{#if onShow.id === HOME_FOLDER}
 			<!-- Ways in that nothing else on the page shows: in the background, read once and passed over. -->
 			<ul class="tips">
-				<li>{t('app.homeTipDrop')}</li>
-				<li>{t('app.homeTipPaste')}</li>
+				<li class="by-mouse">{t('app.homeTipDrop')}</li>
+				<li class="by-mouse">{t('app.homeTipPaste')}</li>
 				<li>{t('app.homeTipInstall')}</li>
 			</ul>
 		{/if}
@@ -181,6 +181,12 @@
 			list-style: none;
 			text-align: center;
 			color: var(--color-muted);
+		}
+		/* Dropping and Ctrl+V: not on a touch screen, whose ways in are the tiles. */
+		.by-mouse {
+			@media (pointer: coarse) {
+				display: none;
+			}
 		}
 		/* A folder's table is the pane's whole content: edge to edge, no frame of its own, the room going
 		   to the files. Only its toolbar keeps a little, so its buttons don't touch the edge. */

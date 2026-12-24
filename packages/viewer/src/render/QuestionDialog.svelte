@@ -16,8 +16,8 @@
 		body?: string;
 		/** Words the safe answer's button. */
 		no: string;
-		/** Draws the other answer's button, which calls what it is given. */
-		yes: Snippet<[answer: () => void]>;
+		/** Draws the other answer's button, which calls what it is given; none where filling in the field answers. */
+		yes?: Snippet<[answer: () => void]>;
 		/** Draws what the question asks to fill in, which takes the focus itself. */
 		children?: Snippet;
 		onanswer: (yes: boolean) => void;
@@ -59,13 +59,21 @@
 		>
 			{no}
 		</button>
-		{@render yes(() => onanswer(true))}
+		{@render yes?.(() => onanswer(true))}
 	</div>
 </dialog>
 
 <style>
 	@layer reset, base, components;
 	@layer components {
+		/* What the question asks to fill in. */
+		.question :global(.form-control) {
+			width: 100%;
+			/* Safari on a phone zooms the page into a field with smaller text. */
+			@media (pointer: coarse) {
+				font-size: 1rem;
+			}
+		}
 		.answers {
 			display: flex;
 			justify-content: flex-end;

@@ -509,6 +509,15 @@ app:
   moreErrors: '{count, plural, other {…and # more}}'
   # Tile on the home page. A verb: opens the file picker.
   openFiles: 'Open files…'
+  # Tile on the home page, beside "Open files…". A verb: opens the text on the clipboard, as Ctrl+V does.
+  paste: 'Paste'
+  # Heading of the dialog shown when the browser refuses the page the clipboard, and its field's
+  # screen-reader name: what is pasted into the field opens.
+  pasteHere: 'Paste here'
+  # That dialog's text, over the field.
+  pasteRefused: "The browser didn't let the page read the clipboard. Paste into this field instead."
+  # Toast after Paste where the clipboard is empty, or holds only an image.
+  pasteEmpty: 'There is no text on the clipboard.'
   # A panel beside the page, and its toggle on the rail: the editors for the data, its aui file, CSS and schema.
   paneEditor: 'Editor'
   # Name of the status bar's button (an icon) that fills the window with one pane, hiding the top bar and the other pane.

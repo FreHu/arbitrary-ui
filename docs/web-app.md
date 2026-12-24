@@ -6,7 +6,7 @@ This doc is about opening, saving and exporting. What you see in an open file is
 
 ## Opening data
 
-Use **Open files…** or **Open folder** on Home, drop files or a folder anywhere on the page, or paste data with Ctrl+V.
+Use **Open files…** or **Open folder** on Home, drop files or a folder anywhere on the page, or paste data with Ctrl+V. On a phone, tap **Paste** on Home.
 
 - **Open a folder** when a file uses others beside it, such as a markdown file's images and embeds. An aui file, CSS or schema can also be picked together with its data file.
 - **Several files together** are compared ([viewer.md](viewer.md#comparing-files)). In an opened folder, select them and use **Compare**.

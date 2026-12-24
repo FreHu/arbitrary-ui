@@ -58,7 +58,7 @@ The web app runs in your browser at [ui.arbitrary.one/app](https://ui.arbitrary.
 
 ## What it adds
 
-- **Your files on its home page**: **Open folder**, **Open files…**, or drop a file or a folder anywhere on the page. Paste data with Ctrl+V.
+- **Your files on its home page**: **Open folder**, **Open files…**, or drop a file or a folder anywhere on the page. Paste data with Ctrl+V, or with **Paste** on a phone.
 - **Folders** open and stay listed between visits in Chrome and Edge on a computer, and Ctrl+S saves your changes back to the file.
 - **Install it** from the browser's address bar, or Add to Home Screen on a phone: it gets its own window and works offline.
 - **Save view** writes what you arranged into the aui file beside your file, so it opens that way next time.

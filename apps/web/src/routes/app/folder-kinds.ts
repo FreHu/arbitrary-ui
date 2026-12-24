@@ -62,6 +62,8 @@ export interface FoldersHost {
 	): void;
 	/** Asks for files to open, from a click. */
 	pickFiles(): Promise<void>;
+	/** Opens the text on the clipboard, from a click. */
+	paste(): Promise<void>;
 	/** Returns the locale counts are written in: the reader's number format. */
 	numberLocale(): string | undefined;
 	/** Opens the list of what changed in each version. */

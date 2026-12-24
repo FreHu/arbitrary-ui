@@ -269,7 +269,7 @@ Units without one exact factor fail, and the message names both: kilograms and p
 
 Each tile is named by its `title` field. It shows the item's image, else the icon `icons` gives for a value.
 
-- **`icons`**, on a column: an icon per value: `folder`, `file`, `file-text`, `file-json`, `file-code`, `table`, `image`, `music`, `video`, `archive`, `book-open`, `file-plus`, `folder-plus`, `settings`, `sparkles`, `alert` or `lock`.
+- **`icons`**, on a column: an icon per value: `folder`, `file`, `file-text`, `file-json`, `file-code`, `table`, `image`, `music`, `video`, `archive`, `book-open`, `file-plus`, `folder-plus`, `clipboard`, `settings`, `sparkles`, `alert` or `lock`.
 - **`badge`**, on the list: the field that marks a tile with a small icon, where the item has a value in it.
 - **`tileSize`**, on the list: `small`, `medium` (unset) or `large`.
 

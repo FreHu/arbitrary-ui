@@ -86,11 +86,6 @@
 	@layer reset, base, components;
 	@layer components {
 		.name {
-			width: 100%;
-			/* Safari on a phone zooms the page into a field with smaller text. */
-			@media (pointer: coarse) {
-				font-size: 1rem;
-			}
 			&[aria-invalid='true'] {
 				border-color: var(--color-bad-solid);
 			}

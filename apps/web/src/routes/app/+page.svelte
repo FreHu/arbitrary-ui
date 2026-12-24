@@ -93,6 +93,8 @@
 	import { HOME_FOLDER, type ShownFolder } from './folder-view';
 	import AskDialog from './AskDialog.svelte';
 	import NameDialog from './NameDialog.svelte';
+	import PasteDialog from './PasteDialog.svelte';
+	import { readPasted } from './paste';
 	import { askUtf8 } from './ask-utf8';
 	import SchemaMadeBar from './SchemaMadeBar.svelte';
 	import { examples, exampleGroups } from '@arbitrary-ui/examples';
@@ -491,7 +493,7 @@
 			const pasted = e.clipboardData?.getData('text/plain') ?? '';
 			if (!pasted.trim()) return;
 			e.preventDefault();
-			od.openText(pasted);
+			takePasted(pasted);
 		};
 		document.addEventListener('paste', onPaste);
 		// The home page shows at once; the opened folders join it as they list.
@@ -682,6 +684,7 @@
 			showFiles: (read, unreadable, folder, folderAui) =>
 				void od.openRead(read, unreadable, folder, folderAui),
 			pickFiles,
+			paste,
 			numberLocale: () => format.locale,
 			showChangelog: () => (changesSince = { since: changelog.open() }),
 			changelogUnseen: () => changelog.unseen
@@ -689,6 +692,17 @@
 		groups
 	);
 
+	/** Opens a pasted text as the document, however it was pasted: Ctrl+V, or Home's Paste. */
+	function takePasted(text: string) {
+		od.openText(text);
+	}
+	/** Opens the text on the clipboard, from a click. */
+	async function paste() {
+		const text = await readPasted();
+		if (text === undefined) return;
+		if (text.trim()) takePasted(text);
+		else toast(t('app.pasteEmpty'));
+	}
 	/** Asks for files: one opens, several compare; where the browser can't keep them, read once. */
 	async function pickFiles() {
 		if (!supported()) return fileInput.click();
@@ -2405,6 +2419,7 @@
 	<!-- Asks before files or folders are deleted: one question at a time, above everything. -->
 	<AskDialog />
 	<NameDialog />
+	<PasteDialog />
 </div>
 
 <style>

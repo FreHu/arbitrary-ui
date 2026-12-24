@@ -131,6 +131,10 @@ The browser asks before the app may read a folder or write a file, for each one,
 - **An aui file, CSS or schema is written as you type it**, into the folder you opened. A column you rename in the data is renamed in its aui file at once.
 - **Create it**, under a link to a missing file, makes that file, empty.
 
+### The clipboard
+
+**Paste** on Home reads the clipboard's text, only when you click it. The browser asks first, and Chrome remembers your answer for the site. If you block it, a field opens to paste into, which needs no permission ([`paste.ts`](../apps/web/src/routes/app/paste.ts)).
+
 ### Remembered across visits, in this browser only
 
 - **The files and folders you opened**, as the browser's references to them, not their text.

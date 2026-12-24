@@ -1,5 +1,5 @@
 // Lists the home page as a folder table's rows: each folder and file the reader opened, then the
-// app's own tiles (the examples, Open folder, Open files…). A tile is keyed by what it opens, an
+// app's own tiles (the examples, Open folder, Open files…, Paste). A tile is keyed by what it opens, an
 // opened entry by its id, so two folders of the same name are two tiles; the names it shows come
 // from the path column's `values` option. Its kind (homeKind) is what its tiles do.
 import IconFolderOpen from '~icons/lucide/folder-open';
@@ -21,6 +21,7 @@ export const HOME_TILES = {
 	examples: 'examples',
 	openFiles: 'open-files',
 	openFolder: 'open-folder',
+	paste: 'paste',
 	settings: 'settings',
 	whatsNew: 'whats-new'
 } as const;
@@ -31,7 +32,7 @@ export const isHomeTile = (row: { path?: unknown }) =>
 
 /**
  * Lists the home page's tiles: what the reader opened, folders first, then the app's own (Open
- * folder only where the browser can keep a folder, Open files…, the examples, the settings, What's
+ * folder only where the browser can keep a folder, Open files…, Paste, the examples, the settings, What's
  * new, marked while it holds changes the reader hasn't seen), which the viewer shows on a line of
  * their own (isHomeTile).
  */
@@ -58,6 +59,7 @@ export function homeRows(
 		})),
 		...(canOpenFolder ? [tile(HOME_TILES.openFolder)] : []),
 		tile(HOME_TILES.openFiles),
+		tile(HOME_TILES.paste),
 		tile(HOME_TILES.examples),
 		tile(HOME_TILES.settings),
 		{
@@ -90,9 +92,10 @@ const stateField = (o: Opened) => {
  */
 export function homeKind(h: KindHost): FolderKind {
 	const rowKey = (rows: readonly FileRow[], p: Path) => rowAt(rows, p)?.key;
-	/** Opens what a tile is keyed by, from the click or key itself: the pickers open only from one. */
+	/** Opens what a tile is keyed by, from the click or key itself: the pickers and the clipboard open only from one. */
 	async function open(key: string) {
 		if (key === HOME_TILES.openFiles) return h.host.pickFiles();
+		if (key === HOME_TILES.paste) return h.host.paste();
 		if (key === HOME_TILES.openFolder) return h.pickFolder();
 		if (key === HOME_TILES.examples) return h.show(EXAMPLES_FOLDER, '');
 		if (key === HOME_TILES.settings) return h.showSettings();
@@ -157,6 +160,7 @@ export function homeOptions(opened: readonly Opened[]): AuiOptions {
 				[HOME_TILES.examples]: t('folders.examples'),
 				[HOME_TILES.openFolder]: t('folders.openFolder'),
 				[HOME_TILES.openFiles]: t('app.openFiles'),
+				[HOME_TILES.paste]: t('app.paste'),
 				[HOME_TILES.settings]: t('common.settings'),
 				[HOME_TILES.whatsNew]: t('changelog.title'),
 				...Object.fromEntries(opened.map((o) => [o.entry.id, o.entry.name]))

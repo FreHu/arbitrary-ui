@@ -23,6 +23,7 @@
 		video: 'var(--tile-video, var(--tile-all, #d84a48))',
 		archive: 'var(--tile-archive, var(--tile-all, #a7773e))',
 		'book-open': 'var(--tile-book, var(--tile-all, #3f86c9))',
+		clipboard: 'var(--tile-text, var(--tile-all, #4f7fd1))',
 		settings: 'var(--tile-settings, var(--tile-all, #6f7f96))',
 		sparkles: 'var(--tile-news, var(--tile-all, #c98a1e))',
 		alert: 'var(--color-bad)',
@@ -164,6 +165,28 @@
 		<path
 			class="mark-line"
 			d="M24 13v28"
+		/>
+	{:else if name === 'clipboard'}
+		<!-- A board with its clip, a few lines of text on it. -->
+		<rect
+			class="body"
+			x="9"
+			y="8"
+			width="30"
+			height="36"
+			rx="3"
+		/>
+		<rect
+			class="deep"
+			x="17"
+			y="4"
+			width="14"
+			height="8"
+			rx="2"
+		/>
+		<path
+			class="mark-line"
+			d="M16 21h16M16 28h16M16 35h10"
 		/>
 	{:else if name === 'settings'}
 		<!-- A panel of three sliders, each knob set at its own place. -->

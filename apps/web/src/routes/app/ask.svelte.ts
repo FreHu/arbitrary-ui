@@ -1,6 +1,7 @@
 // Asks the reader in the app's own dialogs rather than the browser's: themed, one question at a time,
 // and closing one never gives the window its focus back, which would list the open folder again. A yes
-// or no goes through `ask` (AskDialog), a name through `askName` (NameDialog).
+// or no goes through `ask` (AskDialog), a name through `askName` (NameDialog), a text to paste through
+// `askPaste` (PasteDialog).
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 
 /** Describes a question answered by doing what it asks about, or not. */
@@ -74,6 +75,24 @@ export function askName(question: NameQuestion): Promise<void> {
 			close() {
 				nameAsked.current = undefined;
 				resolve();
+			}
+		};
+	});
+}
+
+/** Holds the wait for a text pasted into PasteDialog's field. */
+export const pasteAsked = $state<{
+	current?: { answer(text?: string): void };
+}>({});
+
+/** Asks for a text to be pasted into a field; resolves to it, or to undefined where the reader gives up. */
+export function askPaste(): Promise<string | undefined> {
+	pasteAsked.current?.answer();
+	return new Promise((resolve) => {
+		pasteAsked.current = {
+			answer(text) {
+				pasteAsked.current = undefined;
+				resolve(text);
 			}
 		};
 	});
