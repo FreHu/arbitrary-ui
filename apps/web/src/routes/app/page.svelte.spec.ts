@@ -3379,9 +3379,9 @@ describe.each([
 	it('has Files show its folder once looked at', async () => {
 		await follow('sales/orders.json', NOTHING_KEPT);
 		await expect.element(page.getByText('Brno')).toBeVisible();
-		// Where Files stands beside the file it shows already.
+		// Where Files stands beside the file, it is in view already: its table may still be drawing.
 		const stock = page.getByRole('link', { name: 'stock.json' });
-		if (!stock.query())
+		if (!document.querySelector('.files-pane'))
 			await page
 				.getByRole('button', { name: t('common.files'), exact: true })
 				.click();
