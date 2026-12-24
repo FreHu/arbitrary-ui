@@ -70,6 +70,19 @@ function goBackTo(query: Record<string, string>) {
 	dispatchEvent(new PopStateEvent('popstate'));
 }
 
+/** Pastes `text` on the page, as Ctrl+V does with the focus in no field; `taken`, by an editor. */
+function pasteText(text: string, taken = false) {
+	const clipboardData = new DataTransfer();
+	clipboardData.setData('text/plain', text);
+	const e = new ClipboardEvent('paste', {
+		clipboardData,
+		bubbles: true,
+		cancelable: true
+	});
+	if (taken) e.preventDefault();
+	document.body.dispatchEvent(e);
+}
+
 /** Returns the name the page carries for print and export, rendered whether shown or not. */
 const printedName = () =>
 	document.querySelector('header.printed h1')?.textContent ?? '';
@@ -2047,22 +2060,11 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await expect.element(page.getByText(t('app.homeTipDrop'))).toBeVisible();
 		await expect.element(page.getByText(t('app.homeTipPaste'))).toBeVisible();
 		expect(document.querySelector('.au-status-find')).toBeNull();
-		const paste = (text: string, taken = false) => {
-			const pasted = new DataTransfer();
-			pasted.setData('text/plain', text);
-			const e = new ClipboardEvent('paste', {
-				clipboardData: pasted,
-				bubbles: true,
-				cancelable: true
-			});
-			if (taken) e.preventDefault();
-			document.body.dispatchEvent(e);
-		};
-		paste('[{"city":"Ostrava"}]');
+		pasteText('[{"city":"Ostrava"}]');
 		await expect.element(page.getByText('Ostrava')).toBeVisible();
 		// What an editor took, or refused as too large, isn't a new document.
-		paste('[{"city":"Brno"}]', true);
-		paste('[{"city":"Zlín"}]');
+		pasteText('[{"city":"Brno"}]', true);
+		pasteText('[{"city":"Zlín"}]');
 		await expect.element(page.getByText('Zlín')).toBeVisible();
 		expect(page.getByText('Brno').query()).toBeNull();
 	});
@@ -2398,17 +2400,22 @@ describe('values changed in the preview', () => {
 		});
 	}
 
-	it('change the text, unsaved until Save writes the file; Ctrl+Z takes the last one back', async () => {
-		const field = await openStock();
+	/** Turns Edit on and writes `value` over the first price, in the field openStock gives. */
+	async function changeFirst(
+		field: Awaited<ReturnType<typeof openStock>>,
+		value: string
+	) {
 		await page
-			.getByRole('button', {
-				name: t('document.edit'),
-				exact: true
-			})
+			.getByRole('button', { name: t('document.edit'), exact: true })
 			.click();
 		price(0).click();
-		await userEvent.fill(field, '11.255');
+		await userEvent.fill(field, value);
 		await userEvent.keyboard('{Enter}');
+	}
+
+	it('change the text, unsaved until Save writes the file; Ctrl+Z takes the last one back', async () => {
+		const field = await openStock();
+		await changeFirst(field, '11.255');
 		await expect
 			.element(
 				page.getByRole('button', { name: t('common.save'), exact: true })
@@ -2425,6 +2432,24 @@ describe('values changed in the preview', () => {
 		await expect.poll(() => price(1)?.textContent?.trim()).toBe('20.00');
 		await userEvent.keyboard('{Control>}s{/Control}');
 		await expect.poll(onDisk).toBe(STOCK.replace('10.50', '11.255'));
+	});
+
+	it('are asked about before a pasted text takes the file’s place', async () => {
+		await changeFirst(await openStock(), '11.25');
+		await expect.poll(() => price(0).textContent.trim()).toBe('11.25');
+		const question = page.getByRole('dialog', {
+			name: t('app.saveFirstTitle', { file: 'stock.csv' })
+		});
+		const answer = (name: string) =>
+			question.getByRole('button', { name, exact: true }).click();
+		pasteText('[{"city":"Brno"}]');
+		await answer(t('common.cancel'));
+		await expect.element(page.getByText('B-2')).toBeVisible();
+		expect(await onDisk()).toBe(STOCK);
+		pasteText('[{"city":"Brno"}]');
+		await answer(t('common.save'));
+		await expect.element(page.getByText('Brno')).toBeVisible();
+		expect(await onDisk()).toBe(STOCK.replace('10.50', '11.25'));
 	});
 
 	it('start only with Edit on, which says so for a file the browser won’t save', async () => {
@@ -2643,18 +2668,6 @@ describe('“Show them” for images from the web', { timeout: 60_000 }, () => {
 		page
 			.getByRole('button', { name: t('webMedia.imagesShow', { count: 1 }) })
 			.click();
-	function paste(text: string) {
-		const data = new DataTransfer();
-		data.setData('text/plain', text);
-		document.body.dispatchEvent(
-			new ClipboardEvent('paste', {
-				clipboardData: data,
-				bubbles: true,
-				cancelable: true
-			})
-		);
-	}
-
 	it('holds for a folder’s file, also after going back to it, and the next file asks', async () => {
 		await rememberFolder({ 'one.md': md('one'), 'two.md': md('two') });
 		await openApp({ folder: 'page-spec', file: 'one.md' }, NOTHING_KEPT);
@@ -2682,7 +2695,7 @@ describe('“Show them” for images from the web', { timeout: 60_000 }, () => {
 				{ name, photo: `https://img.example.invalid/${name}.png` }
 			]);
 		for (const name of ['three', 'four']) {
-			paste(pasted(name));
+			pasteText(pasted(name));
 			await expect
 				.poll(() => document.querySelector('.au-root')?.textContent)
 				.toContain(name);

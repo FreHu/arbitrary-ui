@@ -185,6 +185,9 @@ export interface MessageArgs {
 	'app.rulesFileOwned': { data: string | number; name: string | number };
 	'app.saveBeside': never;
 	'app.saveBesideTitle': { kind: 'aui' | 'css' | 'schema' };
+	'app.saveFirst': never;
+	'app.saveFirstNot': never;
+	'app.saveFirstTitle': { file: string | number };
 	'app.saveInFolderTitle': { kind: 'aui' | 'css' | 'schema' };
 	'app.saveTitle': never;
 	'app.saveView': never;

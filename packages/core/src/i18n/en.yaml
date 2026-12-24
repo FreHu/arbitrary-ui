@@ -200,6 +200,13 @@ app:
   builtInThemes: 'Built in'
   # Warning banner. Followed by the buttons "Load from disk" and "Keep mine".
   conflict: 'The file changed on disk while you had unsaved edits.'
+  # Heading of a dialog as something else is about to open (a file, pasted text) while the open file has
+  # changes that aren't saved. {file} is its name, e.g. orders.json. Its buttons: Cancel, saveFirstNot, Save.
+  saveFirstTitle: 'Save {file} first?'
+  # Under that heading.
+  saveFirst: "It has changes that aren't saved. Opening something else loses them."
+  # Button in that dialog: goes on without saving. Beside it is Save.
+  saveFirstNot: "Don't save"
   # Warning banner: a file beside the open one changed on disk while its tab held other text. {name}
   # is that file's name, e.g. orders.aui.json. Its buttons are loadFromDisk and keepMine.
   conflictBeside: "{name} changed on disk, and you have changes to it that aren't saved."
