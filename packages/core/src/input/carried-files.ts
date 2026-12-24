@@ -21,14 +21,9 @@ import {
 	type LeftOutFor,
 	type ReadBytes
 } from './masked-file';
-import {
-	AUI_FILE,
-	companionName,
-	FOLDER_AUI,
-	localSchemaPath,
-	sidecarNames
-} from './sidecar';
+import { AUI_FILE, companionName, FOLDER_AUI, sidecarNames } from './sidecar';
 import { unusedMaskText, type UnusedMask } from './sidecar-options';
+import { namedSchema } from './named-schema';
 import { OverReadLimit, Refusal } from './unreadable';
 
 /** Caps a text file looked into for the names it holds; a larger one is carried, not read. */
@@ -279,7 +274,7 @@ export async function carriedFiles(
 		if (!carried.text || carried.bytes.length > SCANNED_BYTES) return;
 		const text = decoder.decode(carried.bytes);
 		for (const n of filesNamedIn(text, folderOf(path), files)) names.add(n);
-		const named = side ? undefined : localSchemaPath(text);
+		const named = side ? undefined : namedSchema(text, path)?.path;
 		if (named) schemas.add(joinPath(folderOf(path), named));
 		// A schema's own files are parts of it.
 		if (side === 'schema') for (const n of names) schemas.add(n);

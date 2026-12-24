@@ -1,7 +1,7 @@
 // Options, labels and CSS live beside their data, by name: `orders.json` → `orders.aui.json`,
 // `orders.css`; a folder's `aui.json` applies to every data file in that folder. The examples, the hosts and
 // the export share this: a name rule written anywhere else checks against these.
-import { LANGUAGE_TAG, localPath } from '../infer/guards';
+import { LANGUAGE_TAG } from '../infer/guards';
 import { isDataName } from '../infer/file-names';
 import { fileTypeOf } from '../plugins';
 import { fileStem } from './file-name';
@@ -161,13 +161,4 @@ export function loneDataFile<F extends { name: string }>(
 ): F | undefined {
 	const data = dataFilesAmong(files);
 	return data.length === 1 ? data[0] : undefined;
-}
-
-/**
- * Finds where the data's own `"$schema"` points, when it's a file beside it or below: `orders.schema.json`,
- * `./schemas/orders.json`. A URL, or a path out of the folder, is left alone: the page fetches nothing.
- */
-export function localSchemaPath(text: string): string | undefined {
-	const m = /"\$schema"\s*:\s*"([^"]+)"/.exec(text.slice(0, 4096));
-	return m ? localPath(m[1]) : undefined;
 }

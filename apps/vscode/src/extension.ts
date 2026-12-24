@@ -16,7 +16,6 @@ import {
 	isAuiFile,
 	isBinaryFile,
 	dataFilesAmong,
-	localSchemaPath,
 	isSchemaOfAnother,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
@@ -30,6 +29,10 @@ import {
 	renamedInAui,
 	type Renamed
 } from '@arbitrary-ui/core/infer/aui-rename';
+import {
+	namedSchema,
+	SCHEMA_WITHIN
+} from '@arbitrary-ui/core/input/named-schema';
 import {
 	inFolder,
 	linkInFolder,
@@ -1292,9 +1295,9 @@ class Following extends Panel {
 		]);
 	}
 
-	/** Watches where the data's own `"$schema"` points, beside `name.schema.json`, as it changes. */
+	/** Watches the schema file the data itself names, beside `name.schema.json`, as it changes. */
 	private watchNamedSchema(text: string) {
-		const local = localSchemaPath(text);
+		const local = namedSchema(text, fileName(this.uri))?.path;
 		const at = local
 			? vscode.Uri.joinPath(onDisk(this.uri), '..', local)
 			: undefined;
@@ -1880,11 +1883,11 @@ async function readShown(
 	return unsaved === undefined ? readSaved(uri) : { text: unsaved };
 }
 
-/** Takes the start of a file, enough for its `"$schema"` (localSchemaPath reads 4096 characters). */
+/** Takes the start of a file, enough for the schema it names (namedSchema). */
 const head = (text: string | Uint8Array) =>
 	typeof text === 'string'
 		? text
-		: new TextDecoder().decode(text.subarray(0, 4 * 4096));
+		: new TextDecoder().decode(text.subarray(0, 4 * SCHEMA_WITHIN));
 
 /**
  * Saves to options: makes the edits to the aui file as an editor edit, so Undo takes them back and

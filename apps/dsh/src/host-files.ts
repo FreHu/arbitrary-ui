@@ -13,7 +13,7 @@ import {
 	type FolderAui,
 	type FolderReader
 } from '@arbitrary-ui/core/input/read-beside';
-import { localSchemaPath } from '@arbitrary-ui/core/input/sidecar';
+import { namedSchema } from '@arbitrary-ui/core/input/named-schema';
 import {
 	besideSchema,
 	schemaFiles
@@ -383,7 +383,7 @@ export async function readBesideFor(
 		dataFolder.read(names.aui),
 		dataFolder.read(names.css)
 	]);
-	const named = localSchemaPath(request.head ?? '');
+	const named = namedSchema(request.head ?? '', request.path)?.path;
 	let schemaPath: string | undefined;
 	let schema: string | undefined;
 	if (named) {

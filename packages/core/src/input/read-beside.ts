@@ -1,7 +1,8 @@
 // Decides which files beside a data file are read, and in what order: every host reads the same ones, each
 // through its own file API.
 import { besideSchema, schemaFiles } from '../infer/schema/schema-refs';
-import { folderAuiPath, localSchemaPath, sidecarNames } from './sidecar';
+import { namedSchema } from './named-schema';
+import { folderAuiPath, sidecarNames } from './sidecar';
 
 /**
  * Reads a folder by `/`-separated paths from it. A file it doesn't have, or a path it won't
@@ -23,14 +24,14 @@ export interface Beside {
 }
 
 /**
- * Reads what lies beside the data file `dataName` in `folder`. The schema is where the data's own
- * `"$schema"` points, when that's a file there, else `name.schema.json`; `schema: false` leaves
+ * Reads what lies beside the data file `dataName` in `folder`. The schema is where the data
+ * itself says (namedSchema), when that's a file there, else `name.schema.json`; `schema: false` leaves
  * it to the caller.
  */
 export async function readBeside(
 	folder: FolderReader,
 	dataName: string,
-	/** Holds the data's text, for a `$schema` it names. */
+	/** Holds the data's text, for the schema it names. */
 	dataText = '',
 	{
 		schema: withSchema = true,
@@ -42,7 +43,7 @@ export async function readBeside(
 	} = {}
 ): Promise<Beside> {
 	const names = sidecarNames(dataName);
-	const named = localSchemaPath(dataText);
+	const named = namedSchema(dataText, dataName)?.path;
 	const [auiText, css, [schemaPath, schema]] = await Promise.all([
 		folder.read(names.aui),
 		folder.read(names.css),

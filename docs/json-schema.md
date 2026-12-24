@@ -7,7 +7,18 @@ No schema yet? **Make from the data**, in the web app's **Schema** tab, writes o
 ## Where the schema comes from
 
 - **`orders.schema.json` beside `orders.json`**, opened with it or in the same folder.
-- **The data's own `"$schema"`**, when it is a path in the opened folder. A web address isn't fetched.
+- **The path the data itself names**, in the opened folder. It wins over the one beside the data. A web address isn't fetched.
+
+```json
+{ "$schema": "schemas/orders.json", "orders": [] }
+```
+
+```yaml
+# yaml-language-server: $schema=schemas/orders.json
+orders: []
+```
+
+In YAML, a `$schema` field at the top works too.
 
 A JSON Web Token comes with a schema of its own, which names the standard claims. Yours replaces it.
 

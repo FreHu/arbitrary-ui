@@ -10,7 +10,6 @@ import {
 	isBinaryFile,
 	isDataFile,
 	isSchemaOfAnother,
-	localSchemaPath,
 	sidecarNames
 } from './sidecar';
 
@@ -58,17 +57,6 @@ describe('files beside the data', () => {
 	it('a sound file is no data file without a plugin that opens it', () => {
 		expect(isDataFile('intro.mp3')).toBe(false);
 		expect(isDataFile('intro.lrc')).toBe(false);
-	});
-	it('a schema sits beside the data, or where its own $schema points within the folder', () => {
-		expect(sidecarNames('orders.json').schema).toBe('orders.schema.json');
-		expect(
-			localSchemaPath('{ "$schema": "./schemas/orders.json", "a": 1 }')
-		).toBe('schemas/orders.json');
-		expect(
-			localSchemaPath('{"$schema":"https://json.schemastore.org/package"}')
-		).toBe(undefined);
-		expect(localSchemaPath('{"$schema":"../secret.json"}')).toBe(undefined);
-		expect(localSchemaPath('{"$schema":"/etc/x.json"}')).toBe(undefined);
 	});
 	it('a folder’s aui file is looked for in the data’s own folder only', () => {
 		expect(folderAuiPath('2026/q3/orders.json')).toBe('2026/q3/aui.json');

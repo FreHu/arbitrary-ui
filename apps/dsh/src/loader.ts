@@ -2,9 +2,12 @@
 import {
 	companionName,
 	FOLDER_AUI,
-	localSchemaPath,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
+import {
+	namedSchema,
+	SCHEMA_WITHIN
+} from '@arbitrary-ui/core/input/named-schema';
 import { folderOf } from '@arbitrary-ui/core/input/folder-path';
 import { OverReadLimit } from '@arbitrary-ui/core/input/unreadable';
 import { besideSchema } from '@arbitrary-ui/core/infer/schema/schema-refs';
@@ -284,8 +287,8 @@ export function withSidecars(
 	};
 }
 
-/** Holds how much of a text the Host gets, for a `"$schema"` it names. */
-const HEAD = 4096;
+/** Holds how much of a text the Host gets, for the schema it names. */
+const HEAD = SCHEMA_WITHIN;
 
 /** Reads the files beside the data file at `path`, whose text starts with `head`. */
 export function readBeside(
@@ -314,7 +317,7 @@ export function readBeside(
 /** Lists the files beside `file` that say how it shows, there or not, by path as its own is written. */
 export function besidePaths(file: LoadedDocument): string[] {
 	const names = sidecarNames(file.name);
-	const named = localSchemaPath(file.text.slice(0, HEAD));
+	const named = namedSchema(file.text, file.name)?.path;
 	const companion = companionName(file.name);
 	const { schemaPath, schemaFiles } = file.sidecars;
 	const dir = folderOf(slashPath(file.path));

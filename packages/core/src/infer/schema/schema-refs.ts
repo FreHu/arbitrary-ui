@@ -11,6 +11,22 @@ import {
 } from '../guards';
 import { parseJson } from '../json';
 
+/** Lists the sites schemas are named at by `http:` addresses, from before they had `https:` ones. */
+const SECURE_NOW =
+	/^http:\/\/((?:json|www)\.schemastore\.org|json-schema\.org)(?=\/|$)/i;
+
+/** Gives a schema's address on the web as it is asked for, without its fragment; undefined for what is none. */
+export function webAddress(s: string): string | undefined {
+	if (!/^https?:\/\//i.test(s)) return undefined;
+	try {
+		const url = new URL(s.replace(SECURE_NOW, 'https://$1'));
+		url.hash = '';
+		return url.href;
+	} catch {
+		return undefined;
+	}
+}
+
 /** Keeps the files that parse; one that doesn't leaves its references unresolved. */
 export function parsedFiles(
 	files: Record<string, string>
