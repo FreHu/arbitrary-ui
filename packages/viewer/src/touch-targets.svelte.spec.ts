@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import { render } from 'vitest-browser-svelte';
+import { cleanup, render } from 'vitest-browser-svelte';
 import '@arbitrary-ui/viewer/render/layout.css';
 import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import ValueViewer from './ValueViewer.svelte';
@@ -13,12 +13,16 @@ const orders = Array.from({ length: 40 }, (_, i) => ({
 	total: i * 137.3
 }));
 
-/** Shows a table of orders, as an exported page does, on a phone's screen or a desktop's window. */
-async function opened(touch: boolean, auiOptions: AuiOptions = {}) {
+/** Shows a table of orders, or of `value`, as an exported page does, on a phone's screen or a desktop's window. */
+async function opened(
+	touch: boolean,
+	auiOptions: AuiOptions = {},
+	value: unknown[] = orders
+) {
 	if (touch) await touchScreen();
 	await page.viewport(390, 844);
 	await render(ValueViewer, {
-		value: orders,
+		value,
 		settings: {
 			auiOptions,
 			format: { locale: 'en-US' },
@@ -52,12 +56,62 @@ function expectTargets(selector: string, width: number, height: number) {
 
 const sideways = () => document.documentElement.scrollWidth - innerWidth;
 
+describe('column headings under a finger', () => {
+	/** Holds rows of one-digit numbers, short words and a long one: narrow columns, more than fit. */
+	const narrow = Array.from({ length: 12 }, (_, i) => ({
+		a: i % 10,
+		b: (i + 3) % 10,
+		c: (i + 5) % 10,
+		ok: i % 2 === 0,
+		kind: ['x', 'y'][i % 2],
+		d: (i + 7) % 10,
+		e: (i + 2) % 10,
+		amount: i * 1234.5,
+		note: 'Delivered to the back door'
+	}));
+
+	it.each([
+		['of orders', orders],
+		['of narrow columns', narrow]
+	] as [string, unknown[]][])(
+		'are no wider than with a mouse, in a table %s',
+		async (_, value) => {
+			/** Reads the columns' widths once they stay: the bars under the names are counted after the rows show. */
+			async function widths() {
+				const now = () =>
+					all('.au-th').map((th) =>
+						Math.round(th.getBoundingClientRect().width)
+					);
+				let was = '';
+				await expect
+					.poll(() => was === (was = now().join()), { interval: 100 })
+					.toBe(true);
+				return now();
+			}
+			await opened(false, {}, value);
+			const mouse = await widths();
+			await cleanup();
+			await opened(true, {}, value);
+			const touch = await widths();
+			expect(touch).toHaveLength(mouse.length);
+			touch.forEach((w, i) =>
+				expect(w, `column ${i}`).toBeLessThanOrEqual(mouse[i])
+			);
+			// Their buttons stay a finger high.
+			expectTargets('.au-th-sort', 24, 44);
+			expectTargets('.au-th-filter', 20, 44);
+		}
+	);
+});
+
 describe('buttons under a finger', () => {
 	it('are large in the toolbar, the headings, the pager and the corner, with nothing wider than the screen', async () => {
 		await opened(true);
 		expectTargets('.au-table-toolbar button', 44, 44);
-		expectTargets('.au-th-sort', 40, 44);
-		expectTargets('.au-th-filter', 36, 44);
+		// As wide as with a mouse (their columns mustn't grow), and a finger high. The resize grip
+		// takes the filter's last pixels.
+		expectTargets('.au-th-sort', 24, 44);
+		expectTargets('.au-th-filter', 20, 44);
 		expectTargets('.corner-tools > button', 32, 44);
 		expectTargets('.pager-row button', 44, 44);
 		expect(sideways()).toBeLessThanOrEqual(0);
@@ -72,15 +126,6 @@ describe('buttons under a finger', () => {
 			// The line is the cell's own lower border.
 			expect(filter.bottom).toBeLessThanOrEqual(cell.bottom - 1);
 			expect(filter.top).toBeGreaterThanOrEqual(cell.top);
-		}
-	});
-
-	it('keep room between a heading’s sort and its filter', async () => {
-		await opened(true);
-		for (const th of all('.au-th')) {
-			const sort = th.querySelector('.au-th-sort')!.getBoundingClientRect();
-			const filter = th.querySelector('.au-th-filter')!.getBoundingClientRect();
-			expect(filter.left - sort.right).toBeGreaterThanOrEqual(8);
 		}
 	});
 

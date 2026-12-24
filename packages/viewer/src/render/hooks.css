@@ -304,34 +304,21 @@
 		color: var(--color-accent);
 		opacity: 1;
 	}
-	/* Under a finger: 44px high both, the filter 36px wide, and 8px between them that does neither,
-	   so a near miss of one isn't the other. The sort reaches 4px into the heading's padding, which
-	   takes no width; a number column keeps the wider room too. */
+	/* Under a finger: the sort and the filter are 44px high, and as wide as ever: wider ones would take
+	   columns off a phone's screen. */
 	@media (pointer: coarse) {
 		.au-th {
 			padding-top: 0.75rem;
 		}
 		.au-th-sort {
 			--au-th-sort-room: max(0px, (44px - 1lh) / 2);
-			min-width: 40px;
-			margin-inline-start: -4px;
-			padding-inline-start: 4px;
-		}
-		.au-th-menu {
-			width: calc(8px + 36px + 0.125rem);
-			/* Clear of the resize grip on the heading's edge. */
-			margin-inline-end: calc(-0.75rem + 0.375rem);
 		}
 		/* Drawn as ever, its gray would else paint over the line under the headings: the finger's
 		   room is around it. */
 		.au-th-filter::after {
 			content: '';
 			position: absolute;
-			inset: calc(50% - 22px) 0 calc(50% - 22px) -12px;
-		}
-		.au-td-num,
-		.au-tf-num {
-			padding-inline-end: calc(8px + 36px + 0.5rem);
+			inset: calc(50% - 22px) 0;
 		}
 	}
 	/* A column dragged to a width: its heading and cells wrap within it rather than holding it
