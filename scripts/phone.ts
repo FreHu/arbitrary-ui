@@ -13,6 +13,9 @@
  * warms the cache and lets Vite's dev server finish optimizing dependencies (it reloads the page
  * when it does). Screenshots go to `screenshots/phone/`.
  *
+ * On a localhost address, `probe` and `load` dismiss the notice about a missing license key for good,
+ * so it is in none of their pictures, nor in a `shot` of a page loaded after them.
+ *
  * The dev server must listen on 127.0.0.1: adb's tunnel connects over IPv4, and Vite on Windows
  * listens on `[::1]` only by default. `npm run dev:phone` starts it that way.
  *
@@ -168,6 +171,16 @@ async function openInFront(
 	return page;
 }
 
+/** Dismisses the app's notice about a missing license key, as its Dismiss button does; run before the page's own code. */
+const NO_LICENSE_NOTICE = `localStorage.setItem('arbitrary-ui:license-notice', 'no-key')`;
+
+/** Has a localhost page load without the notice about a missing license key from its next load on; tells whether it is one. */
+async function withoutLicenseNotice(page: Page, url: string) {
+	const local = ['localhost', '127.0.0.1'].includes(new URL(url).hostname);
+	if (local) await page.addInitScript(NO_LICENSE_NOTICE);
+	return local;
+}
+
 /**
  * Records, from inside the page, when text first reaches a painted frame and the latest
  * largest-contentful-paint. A frame callback only runs for a tab that paints.
@@ -235,6 +248,7 @@ async function load(url: string, runs: number, cold: boolean) {
 	const browser = await chromium.connectOverCDP(DEVTOOLS);
 	try {
 		const page = await openInFront(browser.contexts()[0], url);
+		await withoutLicenseNotice(page, url);
 		await page.addInitScript(MARKS);
 		const cdp = await page.context().newCDPSession(page);
 		await timeLoad(page, url);
@@ -289,6 +303,10 @@ async function probe(url: string) {
 		});
 		context.on('weberror', (e) => logs.push(`uncaught: ${e.error().message}`));
 		const page = await openInFront(context, url);
+		if (await withoutLicenseNotice(page, url)) {
+			logs.length = 0;
+			await page.reload();
+		}
 		await page.waitForFunction(() => document.body?.innerText.trim(), null, {
 			timeout: 60_000
 		});
