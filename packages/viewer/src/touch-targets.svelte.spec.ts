@@ -83,7 +83,7 @@ describe('buttons under a finger', () => {
 
 		document.body.dispatchEvent(new PointerEvent('pointerdown'));
 		await expect.poll(() => document.querySelector('.au-menu')).toBeNull();
-		all('.au-th-filter')[1]!.click();
+		all('.au-th-filter')[1].click();
 		await expect.poll(() => document.querySelector('.au-filter')).toBeTruthy();
 		expectTargets('.au-filter .check-label.value', 44, 44);
 		expectTargets('.au-filter .link', 44, 44);
