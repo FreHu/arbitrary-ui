@@ -34,7 +34,7 @@ music:
   resizeSongs: 'Змінити ширину списку пісень'
   # Caption of an audio player whose sound is a file beside the data that can't be read: no folder
   # is open, or the file isn't in it. {caption} is the file's path, e.g. clips/intro.mp3.
-  notInFolder: '{caption} · немає у відкритій папці'
+  notInFolder: '{caption} · немає у відкритій теці'
   # Caption of an audio player whose sound wouldn't play: a link that's gone, a format the
   # browser can't read. {caption} is the sound's caption, e.g. MP3.
   couldNotPlay: '{caption} · не вдалося відтворити'
@@ -48,7 +48,7 @@ music:
   # The same, when the browser knows the format but the data in it is broken.
   damagedTitle: 'Не вдалося відтворити до кінця: аудіофайл пошкоджено або обрізано.'
   # The same, when reading its file failed while it played: it was moved, changed or its folder closed.
-  fileLostTitle: 'Відтворення зупинилося: файл перемістили або змінили. Відкрийте його папку ще раз.'
+  fileLostTitle: 'Відтворення зупинилося: файл перемістили або змінили. Відкрийте його теку ще раз.'
   # The same for a sound on the web, when the link stopped answering while it played.
   linkLostTitle: 'Посилання перестало відповідати під час відтворення: запустіть його ще раз.'
   # On the status bar's song, for a song on the web the reader didn't agree to load.
@@ -113,7 +113,7 @@ music:
   fence:
     # Over the block's player, for lines that are neither a sound file by its path nor a link to
     # one on the web (a page, a word). {lines} is them as a list, e.g. notes.txt and C:\Music\a.mp3.
-    skipped: 'Не відтворено: {lines}. Музичний блок відтворює звукові файли за шляхом у відкритій папці або за посиланням в інтернеті.'
+    skipped: 'Не відтворено: {lines}. Музичний блок відтворює звукові файли за шляхом у відкритій теці або за посиланням в інтернеті.'
     # Over a block that lists songs on the web, until the reader agrees to load them. Follows
     # webMedia.privacy. {hosts} is the sites as a list, e.g. example.com; {count} is how many songs.
     # Playing one opens the dialog that asks.

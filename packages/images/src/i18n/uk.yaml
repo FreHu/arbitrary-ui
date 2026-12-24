@@ -28,9 +28,9 @@ images:
     byDateTitle: 'Коли кожне знято, інакше коли востаннє змінився його файл; спершу найдавніші. Зображення без обох дат — у кінці.'
     # Tooltips on a thumbnail or the large image when it doesn't show, saying why.
     # The file isn't in the opened folder, or no folder is open.
-    missing: 'Цього зображення немає у відкритій папці: відкрийте папку, у якій воно лежить.'
+    missing: 'Цього зображення немає у відкритій теці: відкрийте теку, у якій воно лежить.'
     # The file is there but couldn't be read. {reason} is the browser's, in English.
-    readFailed: 'Не вдалося прочитати це зображення: {reason}. Відкрийте його папку ще раз.'
+    readFailed: 'Не вдалося прочитати це зображення: {reason}. Відкрийте його теку ще раз.'
     # The file was read, but the browser couldn't draw it.
     damaged: 'Браузер не може показати це зображення: файл пошкоджено або це не зображення.'
     # The browser doesn't draw the format, and the file carries no preview. {format} is HEIC or TIFF.

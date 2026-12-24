@@ -33,7 +33,7 @@
 	"Arbitrary UI: {name} is {data}'s own aui file. Put comparison rules in another aui file.": "Arbitrary UI: {name} — власний файл aui файлу {data}; правила для файлів, що порівнюються разом, мають бути в іншому.",
 	"Arbitrary UI: couldn't make a schema from {name}: {reason}": "Arbitrary UI: не вдалося створити схему з {name}: {reason}",
 	"The aui file beside it isn't JSON, so its masks aren't known.": "Файл aui поруч із ним не є JSON, тож його маски невідомі.",
-	"Arbitrary UI: couldn't write {name} ({reason}). Check that you can write to its folder.": "Arbitrary UI: не вдалося записати {name} ({reason}). Перевірте, чи можна записувати в його папку.",
+	"Arbitrary UI: couldn't write {name} ({reason}). Check that you can write to its folder.": "Arbitrary UI: не вдалося записати {name} ({reason}). Перевірте, чи можна записувати в його теку.",
 	"Arbitrary UI: saved {name}.": "Arbitrary UI: {name} збережено.",
 	"Open in Browser": "Відкрити в браузері",
 	"Reveal": "Показати в теці",

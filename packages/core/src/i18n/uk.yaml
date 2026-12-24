@@ -205,11 +205,11 @@ app:
   rereadFailed: 'Не вдалося знову прочитати «{name}»: {reason}.'
   # Warning banner after a click on a file or folder opened here before, whose disk isn't there:
   # an unplugged drive, or it was moved or deleted. {kind} is folder or file.
-  openedGone: '{kind, select, folder {Папки «{name}» немає там, де вона була. Підключіть диск, на якому вона є, або приберіть її з головної сторінки пунктом «Забути» в її меню.} file {Файлу «{name}» немає там, де він був. Підключіть диск, на якому він є, або приберіть його з головної сторінки пунктом «Забути» в його меню.} other {Файлу «{name}» немає там, де він був. Підключіть диск, на якому він є, або приберіть його з головної сторінки пунктом «Забути» в його меню.}}'
+  openedGone: '{kind, select, folder {Теки «{name}» немає там, де вона була. Підключіть диск, на якому вона є, або приберіть її з головної сторінки пунктом «Забути» в її меню.} file {Файлу «{name}» немає там, де він був. Підключіть диск, на якому він є, або приберіть його з головної сторінки пунктом «Забути» в його меню.} other {Файлу «{name}» немає там, де він був. Підключіть диск, на якому він є, або приберіть його з головної сторінки пунктом «Забути» в його меню.}}'
   # The same, when reading it failed another way. {reason} is the browser's own words.
-  openedUnreadable: '{kind, select, folder {Не вдалося відкрити папку «{name}»: {reason}.} file {Не вдалося відкрити файл «{name}»: {reason}.} other {Не вдалося відкрити файл «{name}»: {reason}.}}'
+  openedUnreadable: '{kind, select, folder {Не вдалося відкрити теку «{name}»: {reason}.} file {Не вдалося відкрити файл «{name}»: {reason}.} other {Не вдалося відкрити файл «{name}»: {reason}.}}'
   # The same, when the reader didn't let the browser read it. Clicking it asks again.
-  openedNotAllowed: '{kind, select, folder {Браузер не може читати папку «{name}»: клацніть її ще раз, і він запитає.} file {Браузер не може читати файл «{name}»: клацніть його ще раз, і він запитає.} other {Браузер не може читати файл «{name}»: клацніть його ще раз, і він запитає.}}'
+  openedNotAllowed: '{kind, select, folder {Браузер не може читати теку «{name}»: клацніть її ще раз, і він запитає.} file {Браузер не може читати файл «{name}»: клацніть його ще раз, і він запитає.} other {Браузер не може читати файл «{name}»: клацніть його ще раз, і він запитає.}}'
   # Warning banner: a link to the app names a file in a folder opened here before, and the browser
   # wants permission again before the page reads it. {file} is the path in the folder
   # (docs/setup.md), {folder} the folder's name. Followed by the button linkReconnectButton.
@@ -2311,12 +2311,12 @@ folders:
   ignoredColumn: 'Ігнорується'
   # Banner over a folder's table when the browser refused a rename, new file or delete. {reason} is
   # the browser's own message.
-  changeFailed: 'Не вдалося змінити папку на диску: {reason}.'
+  changeFailed: 'Не вдалося змінити теку на диску: {reason}.'
   # Context menu item on a file or folder in an opened folder: deletes it from disk after asking.
   delete: 'Видалити…'
   # Question in the dialog before deleting, with Delete and Cancel. {name} is the file or folder
   # name; {kind} is folder or file.
-  deleteConfirm: '{kind, select, folder {Видалити папку «{name}» з усім умістом? Її буде видалено з диска, а не переміщено в кошик.} file {Видалити «{name}»? Його буде видалено з диска, а не переміщено в кошик.} other {Видалити «{name}»? Його буде видалено з диска, а не переміщено в кошик.}}'
+  deleteConfirm: '{kind, select, folder {Видалити теку «{name}» з усім умістом? Її буде видалено з диска, а не переміщено в кошик.} file {Видалити «{name}»? Його буде видалено з диска, а не переміщено в кошик.} other {Видалити «{name}»? Його буде видалено з диска, а не переміщено в кошик.}}'
   # Question before deleting a data file that has files of its own beside it (its aui file, CSS,
   # schema). {others} is a list of those file names, e.g. orders.aui.json and orders.css.
   deleteConfirmWith: 'Видалити «{name}» разом із {others}? Їх буде видалено з диска, а не переміщено в кошик.'
@@ -2343,7 +2343,7 @@ folders:
   # disk. {name} is a file or folder name, e.g. orders.csv.
   forget: 'Забути {name}'
   # Name of the home page's tile that opens a folder picker. A verb.
-  openFolder: 'Відкрити папку'
+  openFolder: 'Відкрити теку'
   # Banner over an opened folder's table naming its subfolders that couldn't be listed (the system
   # refused, as Windows does for the old "My Music" links in Documents); the rest of the folder is
   # listed. {names} are the first few subfolders' paths, comma-separated; {n} (count) how many
@@ -2351,10 +2351,10 @@ folders:
   unlisted: |-
     {count, plural,
       =0 {Не вдалося показати вміст {names}: пропущено.}
-      one {Не вдалося показати вміст {names} та ще {n} папки: пропущено.}
-      few {Не вдалося показати вміст {names} та ще {n} папок: пропущено.}
-      many {Не вдалося показати вміст {names} та ще {n} папок: пропущено.}
-      other {Не вдалося показати вміст {names} та ще {n} папки: пропущено.}}
+      one {Не вдалося показати вміст {names} та ще {n} теки: пропущено.}
+      few {Не вдалося показати вміст {names} та ще {n} тек: пропущено.}
+      many {Не вдалося показати вміст {names} та ще {n} тек: пропущено.}
+      other {Не вдалося показати вміст {names} та ще {n} теки: пропущено.}}
   # Banner over a folder's table shown as a tree while the app is still listing the files in all its
   # subfolders, leaving out what .gitignore names. {n} is how many files it has listed so far.
   walking: '{count, plural, =0 {Показуємо файли з усіх тек нижче…} other {Показуємо файли з усіх тек нижче: поки що {n}…}}'
@@ -2891,7 +2891,7 @@ value:
   keyColumn: 'Ключ: {prefix}…'
   # Tooltip on a sound or image that is a path to a file beside the data, when it can't be read.
   # {path} is the path as the data writes it, e.g. clips/intro.mp3.
-  localMissing: '{path} немає у відкритій папці: відкрийте папку з даними, щоб побачити його.'
+  localMissing: '{path} немає у відкритій теці: відкрийте теку з даними, щоб побачити його.'
   # Tooltip on a sound or image beside the data that is there but couldn't be read: the folder's
   # permission was taken back, or the read failed. {path} as above; {reason} the browser's, in English.
   localUnreadable: 'Не вдалося прочитати {path}: {reason}.'
@@ -3404,7 +3404,7 @@ link:
   create: 'Створити'
   # In place of that message when the browser didn't let the app write to the folder: the reader
   # said no when it asked, or took the permission back.
-  createRefused: 'Не вдалося створити файл: застосунку не дозволено записувати в цю папку. Дозвольте редагування, коли браузер запитає, і створіть його ще раз.'
+  createRefused: 'Не вдалося створити файл: застосунку не дозволено записувати в цю теку. Дозвольте редагування, коли браузер запитає, і створіть його ще раз.'
   # In place of that message when making the file failed otherwise. {reason} is the browser's,
   # in English.
   createFailed: 'Не вдалося створити файл: {reason}. Спробуйте ще раз або створіть його поза застосунком.'
