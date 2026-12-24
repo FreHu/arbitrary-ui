@@ -255,6 +255,7 @@
 	format={doc.format}
 	auiOptions={settings.auiOptions}
 	onrevealrow={revealRow}
+	tokens={doc.tokens}
 	part={doc.part}
 	onreadall={doc.readWhole}
 	{cells}

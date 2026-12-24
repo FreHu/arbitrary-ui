@@ -3,6 +3,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import {
+	madeUpToken,
+	TOKEN_SIGNATURE
+} from '@arbitrary-ui/core/infer/token-testing';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { exportHtml } from '@arbitrary-ui/viewer/export/page';
 import {
@@ -33,6 +37,20 @@ async function openOn(files: Record<string, string>) {
 	await expect.poll(() => document.querySelector('.au-table')).toBeTruthy();
 }
 
+/** Exports what shows as a page, which `exported` then holds. */
+async function exportPage() {
+	await userEvent.click(
+		page.getByRole('button', { name: t('app.exportPage'), exact: true })
+	);
+	await expect.poll(() => exported.length).toBe(1);
+}
+
+/** Exports the page and writes it with no renderer: the document it carries is what counts. */
+async function exportedHtml() {
+	await exportPage();
+	return exportHtml({ js: '', css: '' }, exported[0], { readable: true });
+}
+
 /** Opens the app on a file of two cards. */
 const openCards = () =>
 	openOn({
@@ -56,10 +74,7 @@ describe('exporting a view changed and not saved', () => {
 			'Test cards'
 		);
 		await userEvent.keyboard('{Enter}');
-		await userEvent.click(
-			page.getByRole('button', { name: t('app.exportPage'), exact: true })
-		);
-		await expect.poll(() => exported.length).toBe(1);
+		await exportPage();
 		expect(exported[0].title).toBe('Test cards');
 		expect(exported[0].auiOptions.$?.heading).toBe('Test cards');
 	});
@@ -73,14 +88,7 @@ describe('exporting a view changed and not saved', () => {
 		await panelClick(t('menu.maskRedact'));
 		await userEvent.keyboard('{Escape}');
 
-		await userEvent.click(
-			page.getByRole('button', { name: t('app.exportPage'), exact: true })
-		);
-		await expect.poll(() => exported.length).toBe(1);
-		// Written as the page is, with no renderer: the document it carries is what counts.
-		const html = await exportHtml({ js: '', css: '' }, exported[0], {
-			readable: true
-		});
+		const html = await exportedHtml();
 		expect(html).not.toContain('4242');
 		expect(exported[0].auiOptions['$[].card']).toEqual({ mask: 'redact' });
 		// The app is drawn in its own fonts here; the page goes out in the reader's.
@@ -89,15 +97,28 @@ describe('exporting a view changed and not saved', () => {
 });
 
 describe('exporting files opened together', () => {
+	it('of two tokens carries their claims and that nobody checked them, without their signatures', async () => {
+		await openOn({
+			'works.jwt': madeUpToken({ aud: 'orders' }),
+			'fails.jwt': madeUpToken({ aud: 'stock' })
+		});
+		await expect
+			.element(page.getByText(t('document.tokensUnchecked')))
+			.toBeVisible();
+		const html = await exportedHtml();
+		expect(html).toContain('"stock"');
+		expect(html).toContain(
+			`works.jwt","intro":"${t('document.tokenUnchecked')}`
+		);
+		expect(html).not.toContain(TOKEN_SIGNATURE);
+	});
+
 	it('reads one the compared data names from what was opened', async () => {
 		await openOn({
 			'a.json': '{ "see": "b.json" }',
 			'b.json': '{ "see": "a.json" }'
 		});
-		await userEvent.click(
-			page.getByRole('button', { name: t('app.exportPage'), exact: true })
-		);
-		await expect.poll(() => exported.length).toBe(1);
+		await exportPage();
 		// No folder to read them from: unread, they would stop the export.
 		const { folder } = exportedWith[0];
 		expect(folder?.files).toContain('b.json');

@@ -1328,6 +1328,7 @@
 	"document.tokenStarts": "Not valid until {date}.",
 	"document.tokenNoExpiry": "It names no expiry.",
 	"document.tokenUnchecked": "This is what the token says, not proof that it is genuine: its signature isn't checked.",
+	"document.tokensUnchecked": "This is what the tokens say, not proof that they are genuine: their signatures aren't checked.",
 	"document.tokenUnsigned": "This token is unsigned (alg: none): anyone could have written it.",
 	"document.tokenEncrypted": "This token is encrypted: only its header can be read without the key.",
 	"document.tokenCut": "The token is cut short: some of what it says is missing, and the last value may be incomplete.",

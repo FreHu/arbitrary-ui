@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { madeUpToken } from '@arbitrary-ui/core/infer/token-testing';
 import '../install-core';
 import type { FilesMessage } from '../protocol';
 import { filesShown } from './files-shown';
@@ -39,6 +40,18 @@ describe('filesShown', () => {
 		});
 		expect(s.skipped.map((f) => f.name)).toEqual(['broken.json']);
 		expect(s.problems).toEqual([]);
+	});
+
+	it('says which of the files are tokens, for the viewer to say that nobody checked them', () => {
+		const { doc } = shownOf(
+			filesMessage({
+				files: ['old.jwt', 'new.jwt'].map((name) => ({
+					name,
+					text: madeUpToken({ sub: name })
+				}))
+			})
+		);
+		expect(doc.tokens?.map((n) => n.name)).toEqual(['old', 'new']);
 	});
 
 	it('names one data file sent with its aui file, so its name says how to read it', () => {

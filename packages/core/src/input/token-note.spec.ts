@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { masked } from '../infer/as-shown';
 import type { Token } from '../infer/formats/token';
-import { tokenProof, tokenShown, tokenTime } from './token-note';
+import { tokenProof, tokenShown, tokensNote, tokenTime } from './token-note';
 
 const NOW = Date.UTC(2026, 11, 24, 12);
 const HOUR = 3_600_000;
@@ -43,4 +43,25 @@ it('says that a signature isn’t checked, or that there is none', () => {
 	expect(tokenProof({ kind: 'unsigned' })).toContain(
 		'anyone could have written'
 	);
+});
+
+it('says of tokens compared what all are worth in one sentence, or of each where they differ', () => {
+	const signed = { kind: 'signed' } as const;
+	const both = (other: Token) =>
+		tokensNote([
+			{ name: 'works', token: signed },
+			{ name: 'fails', token: other }
+		]);
+	expect(both(signed)).toEqual([
+		"This is what the tokens say, not proof that they are genuine: their signatures aren't checked."
+	]);
+	expect(both({ kind: 'unsigned' })).toEqual([
+		expect.stringMatching(/^works: .*its signature isn't checked\.$/),
+		expect.stringMatching(/^fails: This token is unsigned/)
+	]);
+	expect(both({ ...signed, cut: true })[1]).toMatch(/^fails: .*cut short/);
+	expect(tokensNote([{ name: 'works', token: signed }])).toEqual([
+		expect.stringMatching(/^works: /)
+	]);
+	expect(tokensNote([])).toEqual([]);
 });

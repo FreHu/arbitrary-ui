@@ -132,6 +132,23 @@ describe('a command says what is wrong with the file it reads', () => {
 		]);
 	});
 
+	it('of two tokens compared, whose claims are what differs', async () => {
+		const [works, fails] = ['orders', 'stock'].map((aud) =>
+			madeUpToken({ sub: 'ann', aud })
+		);
+		const paths = folder.writeAll({ 'works.jwt': works, 'fails.jwt': fails });
+		const { text } = await diffFiles(paths, { ...several, format: 'markdown' });
+		expect(text).toContain('payload.aud');
+		expect(text).not.toContain(works.split('.')[1]);
+		expect(said).toEqual(
+			['works', 'fails'].map((n) =>
+				expect.stringMatching(
+					new RegExp(`^warning: ${n}\\.jwt: .*its signature isn't checked\\.$`)
+				)
+			)
+		);
+	});
+
 	it('leaves a first line read as data alone where an option states it', async () => {
 		const files = {
 			'sites.csv': '1,google.com\n2,youtube.com\n3,wikipedia.org\n'

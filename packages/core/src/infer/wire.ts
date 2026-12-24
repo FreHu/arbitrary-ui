@@ -194,14 +194,12 @@ function readText(text: string, options: ReadOptions): Parsed {
 
 /**
  * Tells whether a file reads as text rather than data, so two of them compare as texts: markdown,
- * source code (`app.ts`), or a text file (`notes.txt`, `LICENSE`) that isn't plainly data inside. A token
- * is compared as written: nothing in a comparison says that its signature isn't checked.
+ * source code (`app.ts`), or a text file (`notes.txt`, `LICENSE`) that isn't plainly data inside.
  */
 export function readsAsText(name: string, text: string): boolean {
 	if (isMarkdownName(name) || isCodeFile(name)) return true;
 	if (!isTextName(name)) return false;
-	const { value, token } = readText(text, {});
-	return !!token || typeof value === 'string';
+	return typeof readText(text, {}).value === 'string';
 }
 
 /** Shows text as the text it is. */

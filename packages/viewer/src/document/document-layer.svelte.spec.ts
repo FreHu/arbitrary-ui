@@ -161,6 +161,20 @@ describe('the document layer', () => {
 				?.textContent.replace(/\s+/g, ' ')
 				.trim();
 
+		it('says of tokens compared that nobody checked them, printed too', async () => {
+			await render(Viewer, {
+				doc: doc('{"a": {}, "b": {}}', {
+					tokens: ['a', 'b'].map((name) => ({
+						name,
+						token: { kind: 'signed' }
+					}))
+				})
+			});
+			const said = page.getByText(t('document.tokensUnchecked'));
+			await expect.element(said).toBeVisible();
+			expect(said.element().closest('.screen-only')).toBeNull();
+		});
+
 		it.each([
 			[/ Expired 3 years ago\. /, { exp: at(-3 * YEAR - 1000) }],
 			[/ Expires in 2 years\. /, { exp: at(2 * YEAR + 60_000) }],

@@ -109,7 +109,7 @@ What the file holds matters when you send it:
 - **A value hidden by CSS is still in it**, whether the CSS removes it from view, covers it or blurs it.
 - **The files the document names go with it**: embeds, images, songs, and data files it links to, at or below its folder. An embed too large to show in place is left out. So is a file that can't be written with its values masked, such as a workbook or XML, and the export says so.
 
-**A token opened alone goes into a page decoded, without its signature**, so nobody can use it. One inside other data goes in whole, unless you mask it.
+**A token opened alone, or compared, goes into a page decoded, without its signature**, so nobody can use it. One inside other data goes in whole, unless you mask it.
 
 **Data and settings, zipped** follows the same rules, but holds a token as it is in the file. A file the app only reads, such as Parquet or a workbook, goes into the zip as it is, so the choice is off once a mask hides something in it.
 

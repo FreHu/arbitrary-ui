@@ -12,7 +12,10 @@ import type { ReadFile } from '@arbitrary-ui/core/input/decode';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { baseName, fileStem } from '@arbitrary-ui/core/input/file-name';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
-import type { RulesFrom } from '@arbitrary-ui/core/input/open-together';
+import type {
+	RulesFrom,
+	Together
+} from '@arbitrary-ui/core/input/open-together';
 import {
 	FOLDER_AUI,
 	isAuiFile,
@@ -103,6 +106,7 @@ export type ShownInit = Partial<
 		| 'comparedProblems'
 		| 'openedAuiName'
 		| 'rulesFrom'
+		| 'tokens'
 		| 'fromBytes'
 		| 'documentOptions'
 		| 'partOf'
@@ -216,6 +220,8 @@ export class ShownDoc {
 	openedAuiName = $state<string>();
 	/** Names the aui files the rules of the files compared come from, and counts them; unset without any. */
 	rulesFrom = $state.raw<RulesFrom>();
+	/** Lists the files compared that are tokens, whose signatures nobody checked. */
+	tokens = $state.raw<Together['tokens']>();
 	/**
 	 * Holds a document that shows as a value rather than as the editor's text: a file read from its
 	 * bytes, while the editor holds its text unchanged (edited, the text is read instead), or a

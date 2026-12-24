@@ -3378,6 +3378,8 @@ document:
   tokenNoExpiry: 'It names no expiry.'
   # What a decoded token's contents are worth. Never say it is valid or verified: nothing was checked.
   tokenUnchecked: "This is what the token says, not proof that it is genuine: its signature isn't checked."
+  # The same above several tokens compared side by side.
+  tokensUnchecked: "This is what the tokens say, not proof that they are genuine: their signatures aren't checked."
   # The same of a token that says it has no signature. alg: none is how it is written in the token.
   tokenUnsigned: 'This token is unsigned (alg: none): anyone could have written it.'
   # The same of a token whose contents are encrypted: only the header shows.

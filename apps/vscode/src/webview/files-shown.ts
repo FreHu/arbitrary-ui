@@ -73,6 +73,7 @@ export function filesShown(
 			auiFiles: auiFilesUsed(together.optionSources),
 			ownMasks: ownMasks(together.optionSources),
 			...(together.rules && { rulesFrom: together.rules }),
+			...(together.tokens && { tokens: together.tokens }),
 			files: {
 				auiText: together.auiText ?? '',
 				...(together.auiName && { auiName: together.auiName }),
