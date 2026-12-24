@@ -13,6 +13,7 @@ import {
 import { decks } from '#web/workspace/test-plugin.ts';
 import { handOver, takeHandedOver } from '#web/workspace/handover.ts';
 import { EditorView } from '@codemirror/view';
+import { undo } from '@codemirror/commands';
 import Page from './+page.svelte';
 import { asked, nameAsked, pasteAsked } from './ask.svelte';
 import { OpenDocument } from './open-document.svelte';
@@ -2140,6 +2141,37 @@ describe('a folder', { timeout: 60_000 }, () => {
 		expect(page.getByText('Zlín').query()).toBeNull();
 		history.back();
 		await expect.poll(headings).toEqual(['Key', 'works', 'Pasted 2']);
+	});
+
+	it('renaming a side keeps what was typed over the comparison, and Undo goes back over it', async () => {
+		await openApp({ layout: 'side', panes: 'editor,preview' }, NOTHING_KEPT);
+		await comparePasted();
+		const editor = () => {
+			const el = [...document.querySelectorAll<HTMLElement>('.cm-editor')].find(
+				(e) => e.checkVisibility()
+			);
+			return el && EditorView.findFromDOM(el);
+		};
+		const text = () => editor()?.state.doc.toString();
+		// The editors' key: pasting shows the preview beside Files.
+		await userEvent.keyboard('{Alt>}2{/Alt}');
+		await expect.poll(text).toContain('"Pasted 2"');
+		const made = text()!;
+		editor()!.dispatch({
+			changes: { from: made.indexOf('Brno'), insert: 'by hand, ' }
+		});
+		const typed = text()!;
+		await expect.element(page.getByText('by hand, Brno')).toBeVisible();
+
+		await userEvent.fill(await renamingSide('Pasted 1'), 'works');
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(text).toBe(typed.replace('"Pasted 1"', '"works"'));
+		await expect.element(page.getByText('by hand, Brno')).toBeVisible();
+
+		undo(editor()!);
+		expect(text()).toBe(typed);
+		undo(editor()!);
+		expect(text()).toBe(made);
 	});
 
 	describe('Compare with…', () => {

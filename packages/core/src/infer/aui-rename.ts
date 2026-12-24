@@ -3,7 +3,7 @@
 // Without it a rename in the file leaves the column's label, format and totals on a name no column
 // has. A markdown block renamed in its fence (` ```csv #sales `) is followed the same way, through the
 // keys that name it. The file's text is kept: only the names change, where they are written.
-import { parseTree, type Node as JsonNode } from 'jsonc-parser';
+import { parseTree, visit, type Node as JsonNode } from 'jsonc-parser';
 import { matchingKeys, parsePattern, type AuiOptions, type Path } from './aui';
 import { nameInFormula } from './formula/names';
 import { parseFormula, type Node } from './formula/syntax';
@@ -212,6 +212,39 @@ export const renameSideInAui = (text: string, from: string, to: string) =>
 			? renamedAfter(written, '$', from, to)
 			: undefined;
 	});
+
+/**
+ * Lists the keys the root object of a JSON text holds itself, with where each is written, as far as the
+ * text reads: half-typed JSON has them too. The text is only scanned, as a comparison may be large.
+ */
+export function rootKeysIn(text: string) {
+	const keys: { key: string; start: number; end: number }[] = [];
+	let depth = 0;
+	const down = () => void depth++;
+	const up = () => void depth--;
+	visit(text, {
+		onObjectBegin: down,
+		onObjectEnd: up,
+		onArrayBegin: down,
+		onArrayEnd: up,
+		onObjectProperty: (key, offset, length) => {
+			if (depth === 1) keys.push({ key, start: offset, end: offset + length });
+		}
+	});
+	return keys;
+}
+
+/**
+ * Renames a side of a comparison in the comparison's text as it stands: the key of the root object, the
+ * rest as written. A text that lacks the key comes back as it was.
+ */
+export const renameSideInText = (text: string, from: string, to: string) =>
+	applied(
+		text,
+		rootKeysIn(text)
+			.filter((k) => k.key === from)
+			.map(({ start, end }) => ({ start, end, by: stringify(to) }))
+	);
 
 /** Renames the keys of an aui file's text that `renamed` gives another pattern for. */
 function renameKeysInAui(

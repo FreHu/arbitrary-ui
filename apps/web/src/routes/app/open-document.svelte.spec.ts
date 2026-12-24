@@ -1068,6 +1068,32 @@ describe('the sides of a comparison with a pasted text', () => {
 		).toBe('redact');
 	});
 
+	it('take another name in a text typed over, which stays as typed', async () => {
+		const { od, side } = await compared('{"n": 1}', '{"n": 2}');
+		// Nested under its own name, so only the side's key is one to rename.
+		const typed = (name: string) =>
+			`{ "${name}": {"n": 1, "Pasted 1": "by hand"},\n  "Pasted 2": {"n": 3} }`;
+		od.shown.text = typed('Pasted 1');
+		await od.renameSide(side, 'works');
+		expect(od.shown.text).toBe(typed('works'));
+		expect(od.shown.sides?.map((s) => s.key)).toEqual(['works', 'Pasted 2']);
+		// Typed over, it is no longer what the files make.
+		expect(od.shown.text).not.toBe(od.shown.comparison?.text);
+		await od.renameSide(od.shown.sides![1], 'fails');
+		expect(od.shown.text).toBe(typed('works').replace('"Pasted 2"', '"fails"'));
+	});
+
+	it('refuse a name typed into the text as a key', async () => {
+		const { od, side } = await compared('{"n": 1}', '{"n": 2}');
+		od.shown.text =
+			'{"Pasted 1": {}, "Pasted 2": {}, "works": {}, "half": {"n": ';
+		for (const name of ['works', 'Half'])
+			expect(od.sideNameProblem(side, name), name).toBe(
+				t('folders.nameTaken', { name })
+			);
+		expect(od.sideNameProblem(side, 'n')).toBeUndefined();
+	});
+
 	it('keep a mask the text had before it was compared', async () => {
 		const { od } = await start();
 		await od.openText('{"sub": "ann"}');

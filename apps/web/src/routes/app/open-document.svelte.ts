@@ -20,7 +20,11 @@ import {
 	loneDataFile,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
-import { renameSideInAui } from '@arbitrary-ui/core/infer/aui-rename';
+import {
+	renameSideInAui,
+	renameSideInText,
+	rootKeysIn
+} from '@arbitrary-ui/core/infer/aui-rename';
 import {
 	editableAui,
 	editAui,
@@ -91,6 +95,8 @@ interface OpenedHow {
 	sides?: Side[];
 	/** Leaves what shows where they make no comparison: a side that doesn't read. */
 	onlyCompared?: boolean;
+	/** Holds the text to show in place of the one the files make: the reader's own, typed over it. */
+	typed?: string;
 }
 
 /** Describes what the page does around an open: bring the document into view, read its text. */
@@ -525,7 +531,8 @@ export class OpenDocument {
 			compared,
 			remembered = compared,
 			sides = again?.sides,
-			onlyCompared
+			onlyCompared,
+			typed
 		}: OpenedHow = {}
 	): Promise<boolean> {
 		const { read, unreadable, folder, folderAui, inOrder } = filesRead;
@@ -574,6 +581,7 @@ export class OpenDocument {
 		// beside it or not; files compared together don't.
 		const lone = loneDataFile(read);
 		if (lone) next.readFromBytes(lone, s.content.text);
+		if (typed !== undefined) next.text = next.arrived = typed;
 		this.#kept = this.#kept.map((doc) => (doc === again ? next : doc));
 		this.#replace(next, { shows: !again });
 		return true;
@@ -755,13 +763,18 @@ export class OpenDocument {
 
 	/** Says what is wrong with `name` for a side of the comparison shown; undefined where it can have it. */
 	sideNameProblem(side: Side, name: string) {
-		const { sides = [], filesRead } = this.shown;
-		return sideNameProblem(name, side, sides, filesRead?.read ?? []);
+		const { sides = [], filesRead, text } = this.shown;
+		return sideNameProblem(name, side, {
+			sides,
+			read: filesRead?.read ?? [],
+			keys: rootKeysIn(text).map((k) => k.key)
+		});
 	}
 
 	/**
 	 * Names a side of the comparison shown `name`, wherever its name shows: the same comparison, with what the
-	 * reader wrote on it and chose in the view, which follow the side to its new name.
+	 * reader wrote on it and chose in the view, which follow the side to its new name. A text typed over
+	 * stays as typed, the side's key renamed in it.
 	 */
 	async renameSide(side: Side, name: string) {
 		const was = this.shown;
@@ -772,13 +785,19 @@ export class OpenDocument {
 		written.aui = renameSideInAui(written.aui, side.key, name);
 		written.viewEdits.choices.renameSide(side.key, name);
 		if (side.doc) side.doc.sideName = name;
+		// The files as first read hold nothing typed since.
+		const typed =
+			was.text === was.comparison?.text
+				? undefined
+				: renameSideInText(was.text, side.key, name);
 		await this.#openRead(
 			{ ...files, read: namedAs(files.read, data, name) },
 			{
 				again: was,
 				sides: was.sides?.map((s) =>
 					s.key === side.key ? { ...s, key: name } : s
-				)
+				),
+				typed
 			}
 		);
 	}

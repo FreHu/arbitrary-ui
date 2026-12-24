@@ -120,20 +120,30 @@ export async function sideOfShown(
 }
 
 /**
- * Says what is wrong with `name` for the side `side`, one of `sides`, whose files are `read`; undefined where it
- * can have it. JavaScript puts a key of digits first, which would turn the sides round.
+ * Says what is wrong with `name` for the side `side`, one of `sides`, whose files are `read` and whose
+ * text has the `keys`, one typed by hand among them; undefined where it can have it. JavaScript puts a key
+ * of digits first, which would turn the sides round.
  */
 export function sideNameProblem(
 	name: string,
 	side: Side,
-	sides: readonly Side[],
-	read: readonly ReadFile[]
+	{
+		sides,
+		read,
+		keys
+	}: {
+		sides: readonly Side[];
+		read: readonly ReadFile[];
+		keys: readonly string[];
+	}
 ): string | undefined {
 	if (/^\d*$/.test(name)) return t('app.sideNameNumber');
 	const data = read.find((f) => f.key === side.key);
 	const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 	const taken =
-		sides.some((s) => s.key !== side.key && same(s.key, name))
+		[...sides.map((s) => s.key), ...keys].some(
+			(key) => key !== side.key && same(key, name)
+		)
 		// Its file's name in a zip, which tells its options from another's.
 		|| (!!data
 			&& dataFilesAmong(read).some(
