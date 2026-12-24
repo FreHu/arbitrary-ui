@@ -49,6 +49,9 @@ export async function runUiTests(run: Run): Promise<Result[]> {
 		['test', '-project', project, '-scheme', 'PhoneTests']
 			.concat('-destination', `platform=iOS Simulator,id=${run.udid}`)
 			.concat('-parallel-testing-enabled', 'NO')
+			// One that hangs ends there, and the others still run.
+			.concat('-test-timeouts-enabled', 'YES')
+			.concat('-maximum-test-execution-time-allowance', '300')
 			.concat(skipped.map((id) => `-skip-testing:PhoneTests/PhoneTests/${id}`)),
 		// xcodebuild hands what starts with TEST_RUNNER_ to the tests, without that start.
 		{

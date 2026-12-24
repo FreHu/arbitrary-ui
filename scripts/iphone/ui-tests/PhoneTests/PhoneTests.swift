@@ -52,13 +52,17 @@ final class PhoneTests: XCTestCase {
 
 	func testPasteBubbleDismissed() throws {
 		let safari = try show("APP", "/app")
-		try tapPasteTile(safari)
-		_ = try bubble(safari)
+		XCTAssertTrue(
+			safari.webViews.links["Paste"].firstMatch.waitForExistence(timeout: 60),
+			"Home shows its Paste tile")
 		// The heading of the Files pane: nothing happens there but the bubble closing.
 		let heading = safari.webViews.staticTexts
 			.matching(NSPredicate(format: "label ==[c] 'files'")).firstMatch
 		if !heading.exists { throw skip(safari, "found nowhere to tap beside the bubble") }
-		heading.tap()
+		let beside = spot(heading, in: safari)
+		try tapPasteTile(safari)
+		_ = try bubble(safari)
+		beside.tap()
 		let field = safari.webViews.textViews.firstMatch
 		XCTAssertTrue(field.waitForExistence(timeout: 20), "a field to paste into shows")
 		field.press(forDuration: 1.2)
@@ -74,11 +78,12 @@ final class PhoneTests: XCTestCase {
 		let safari = try show("PAGES", "/clipboard.html")
 		let read = safari.webViews.buttons["Read the clipboard"].firstMatch
 		XCTAssertTrue(read.waitForExistence(timeout: 60), "the page shows")
+		let beside = spot(safari.webViews.staticTexts["Tap here to refuse"].firstMatch, in: safari)
 		read.tap()
 		_ = try bubble(safari)
 		keepPicture("bubble")
 		keepTree(safari)
-		safari.webViews.staticTexts["Tap here to refuse"].firstMatch.tap()
+		beside.tap()
 		XCTAssertTrue(
 			safari.webViews.staticTexts["Refused: NotAllowedError"].firstMatch
 				.waitForExistence(timeout: 20), "a tap beside the bubble refuses the read")
@@ -113,6 +118,8 @@ final class PhoneTests: XCTestCase {
 			return
 		}
 		let script = files.staticTexts["Scripts run"].firstMatch.exists
+		let noscript = files.staticTexts["This is the noscript text"].firstMatch.exists
+		let css = files.staticTexts["CSS knows that scripts are off"].firstMatch.exists
 		opener.tap()
 		let inside = files.staticTexts["Shown once opened"].firstMatch
 		let opens = waitUntil { inside.exists && inside.isHittable }
@@ -126,18 +133,22 @@ final class PhoneTests: XCTestCase {
 			thenDragTo: from.withOffset(CGVector(dx: files.frame.width * -0.6, dy: 0)))
 		let scrolls = waitUntil { first.frame.minX < before - 50 || !first.exists }
 		note(
-			"scripts \(script ? "run" : "don't run"), <details> \(opens ? "opens" : "doesn't open"), "
+			"scripts \(script ? "run" : "don't run"), <noscript> \(noscript ? "shows" : "doesn't show"), "
+				+ "@media (scripting: none) \(css ? "applies" : "doesn't apply"), "
+				+ "<details> \(opens ? "opens" : "doesn't open"), "
 				+ "the table \(scrolls ? "scrolls" : "doesn't scroll") sideways")
 	}
 
 	/// Tells whether the Files app shows what a page keeps in <noscript> for where scripts don't run.
 	func testFilesAppNoscriptPage() throws {
 		let files = try openInFiles("noscript")
+		let always = files.staticTexts["Always there"].firstMatch.waitForExistence(timeout: 20)
 		let kept = files.staticTexts["Kept in noscript"].firstMatch.waitForExistence(timeout: 10)
 		let drawn = files.staticTexts["Drawn by script"].firstMatch.exists
 		keepTree(files)
 		note(
-			"what is in <noscript> \(kept ? "shows" : "isn't found"), "
+			"plain text \(always ? "shows" : "isn't found"), "
+				+ "what is in <noscript> \(kept ? "shows" : "isn't found"), "
 				+ "what a script draws \(drawn ? "shows" : "isn't found"): see the picture")
 	}
 
@@ -150,12 +161,15 @@ final class PhoneTests: XCTestCase {
 		let phone = files.cells
 			.matching(NSPredicate(format: "label CONTAINS 'On My iPhone'")).firstMatch
 		let browse = files.tabBars.buttons["Browse"].firstMatch
+		// A page left open by an earlier test lies over the files.
+		let close = files.buttons["QLOverlayDoneButtonAccessibilityIdentifier"].firstMatch
+		if close.waitForExistence(timeout: 5) { close.tap() }
 		// The app's first start shows Recents, and takes a while before a tap does anything.
 		let end = Date().addingTimeInterval(120)
-		while !page.waitForExistence(timeout: 5), Date() < end {
+		while !(page.waitForExistence(timeout: 5) && page.isHittable), Date() < end {
 			if phone.exists { phone.tap() } else if browse.exists { browse.tap() }
 		}
-		if !page.exists {
+		if !page.exists || !page.isHittable {
 			throw skip(files, "did not find the page in the Files app")
 		}
 		page.tap()
@@ -178,6 +192,13 @@ final class PhoneTests: XCTestCase {
 		let tile = safari.webViews.links["Paste"].firstMatch
 		XCTAssertTrue(tile.waitForExistence(timeout: 60), "Home shows its Paste tile")
 		tile.tap()
+	}
+
+	/// Notes where an element is, for a tap while the bubble is open: the page waits for the answer
+	/// then, and a question about anything in it hangs for minutes.
+	private func spot(_ element: XCUIElement, in app: XCUIApplication) -> XCUICoordinate {
+		app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
+			.withOffset(CGVector(dx: element.frame.midX, dy: element.frame.midY))
 	}
 
 	/// Finds the Paste that Safari shows over the page. It isn't part of the page, and which kind of

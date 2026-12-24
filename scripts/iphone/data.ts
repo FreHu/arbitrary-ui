@@ -124,10 +124,12 @@ export function plainPage(picture: string): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plain page</title>
+<style>#css{display:none}@media (scripting:none){#css{display:block}}</style>
 <body style="margin:16px;font:17px/1.5 system-ui;color:#123;background:#eef6ff">
 <h1 style="color:#0a5">A page of plain HTML</h1>
 <p id="scripts">Scripts don't run</p>
 <noscript><p>This is the noscript text</p></noscript>
+<p id="css">CSS knows that scripts are off</p>
 <details style="padding:8px;background:#fff"><summary>Tap to open</summary><p>Shown once opened</p></details>
 <div style="overflow-x:auto;margin:16px 0"><table style="border-collapse:collapse;white-space:nowrap">
 <tr>${cells('th', headings)}</tr>
@@ -149,6 +151,7 @@ export const NOSCRIPT_PAGE = `<!doctype html>
 <title>Page with a noscript part</title>
 </head>
 <body style="margin:16px;font:17px/1.5 system-ui">
+<p>Always there</p>
 <noscript><style>.kept{background:#fff3d6}.kept td{padding:8px;border:1px solid}</style>
 <div class="kept"><h1>Kept in noscript</h1>
 <table><tr><td>Desk lamp</td><td>53.30</td></tr><tr><td>Keyboard</td><td>141.50</td></tr></table>

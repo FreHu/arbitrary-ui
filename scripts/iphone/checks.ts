@@ -178,22 +178,28 @@ export async function checkPages(phone: Phone, pages: string, app: string) {
 	await check(
 		'Exported page: the pager scrolls clear of the bar of Safari',
 		async () => {
-			const at = await until('the pager', () => {
-				const pager = document.querySelector('.au-table-block .pager');
-				if (!pager) return false;
-				const opened = Math.round(pager.getBoundingClientRect().bottom);
-				scrollTo(0, document.documentElement.scrollHeight);
-				return {
-					opened,
-					scrolled: Math.round(pager.getBoundingClientRect().bottom),
-					visible: innerHeight
-				};
-			});
-			if (at.scrolled > at.visible)
-				throw new Error(
-					`it ends at ${at.scrolled} px, and Safari shows ${at.visible} px`
-				);
-			return `at ${at.opened} px of the ${at.visible} px Safari shows when the page opens, ${at.scrolled} px scrolled down`;
+			const place = () =>
+				until('the pager', () => {
+					const pager = document.querySelector('.au-table-block .pager');
+					if (!pager) return false;
+					const { top, bottom } = pager.getBoundingClientRect();
+					return {
+						top: Math.round(top),
+						bottom: Math.round(bottom),
+						shown: innerHeight,
+						scrolled: Math.round(scrollY)
+					};
+				});
+			const opened = await place();
+			await safari.run(() =>
+				scrollTo(0, document.documentElement.scrollHeight - innerHeight)
+			);
+			// Safari settles where the page is only after the script has ended.
+			await sleep(2000);
+			const { top, bottom, shown, scrolled } = await place();
+			const told = `ends at ${opened.bottom} of ${opened.shown} px when the page opens, at ${bottom} of ${shown} px scrolled down by ${scrolled} px`;
+			if (top < 0 || bottom > shown) throw new Error(`it ${told}`);
+			return told;
 		}
 	);
 	await check('Exported page: searches all rows', async () => {
