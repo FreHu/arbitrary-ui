@@ -326,7 +326,7 @@ export async function searchFile(
 ): Promise<{
 	found: Found[];
 	total: number;
-	/** Says masks cover some of the values, which aren't searched. */
+	/** Says masks cover some of the values, of which only the mask is searched. */
 	masks: boolean;
 	warnings: string[];
 }> {

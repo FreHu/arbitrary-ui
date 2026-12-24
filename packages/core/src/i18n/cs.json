@@ -794,7 +794,7 @@
 	"find.stopped": "{count, plural, one {{n} shoda} few {{n} shody} other {{n} shod}} · zastaveno",
 	"find.noMatches": "Nic nenalezeno",
 	"find.count": "{count, plural, one {{n} shoda} few {{n} shody} other {{n} shod}}",
-	"find.masked": "V maskovaných hodnotách se nehledá.",
+	"find.masked": "U maskovaných hodnot se hledá jen v masce.",
 	"find.listed": "V seznamu je {listed} z {n}.",
 	"find.matchAt": "{at} z {n}",
 	"find.countHidden": "{count, plural, one {{n} shoda} few {{n} shody} other {{n} shod}}, skryté: {hidden}",

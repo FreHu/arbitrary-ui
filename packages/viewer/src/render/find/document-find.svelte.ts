@@ -102,7 +102,7 @@ export interface FindScope {
 /** Holds what a find searches of a document: its values as the views show them, masks applied. */
 export interface Searchable {
 	value: unknown;
-	/** Tells whether masks cover any of its values, for the find to say that those aren't searched. */
+	/** Tells whether masks cover any of its values, for the find to say that it sees only their masks. */
 	masks: () => boolean;
 	/** Holds the part searched, where the views show only that. */
 	scope?: FindScope;
@@ -302,8 +302,8 @@ export class DocumentFind {
 
 	#masks = $state.raw<() => boolean>();
 	/**
-	 * Says that masked values aren't searched: whatever was found, once something is typed. Said only when nothing
-	 * matches, or fewer than the file holds, it would tell that a masked value does.
+	 * Says that only masks are searched of masked values: whatever was found, once something is typed. Said only
+	 * when nothing matches, or fewer than the file holds, it would tell that a masked value does.
 	 */
 	readonly maskedNote = $derived.by(() => {
 		if (!this.query.trim()) return undefined;

@@ -222,7 +222,7 @@ export interface RenderSettings {
 	readonly edit?: ValueEditing;
 	/** Tells what of the document can be changed here, Edit on or off; unset where the host can't write it. */
 	readonly canEdit?: EditableParts;
-	/** Tells whether masks cover any value of the document: a search says that those aren't searched. */
+	/** Tells whether masks cover any value of the document: a search says that it sees only their masks. */
 	readonly masks?: boolean;
 	/** Tells whether a mask hides the value at a path, or part of it: it can't be changed. Unset, none does. */
 	readonly maskedAt?: (path: Path) => boolean;

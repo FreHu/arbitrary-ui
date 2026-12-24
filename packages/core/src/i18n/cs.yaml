@@ -1966,8 +1966,9 @@ find:
   # Beside the search box: how many values and field names match, e.g. 120 matches.
   count: '{count, plural, one {{n} shoda} few {{n} shody} other {{n} shod}}'
   # Under the search box while something is typed, in a document with masked values (the mask option), found or not:
-  # it must not say whether one of them would match, as that would give the value away.
-  masked: 'V maskovaných hodnotách se nehledá.'
+  # a search matches a masked value's mask, never what it hides. It must not say whether that would match, as
+  # that would give the value away.
+  masked: 'U maskovaných hodnot se hledá jen v masce.'
   # Under the list of matches when there are more than it holds: {listed} of {n}.
   listed: 'V seznamu je {listed} z {n}.'
   # Beside the search box: the match in view is the {at}th of {n}, e.g. 3 of 120.

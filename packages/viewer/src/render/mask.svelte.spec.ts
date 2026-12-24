@@ -30,6 +30,12 @@ describe('a masked column', () => {
 		await expect
 			.poll(rows)
 			.toEqual([expect.stringMatching(/^No matches\s*Clear search$/)]);
+		// The mask's own text is what it searches.
+		await userEvent.keyboard(`{Control>}a{/Control}${REDACTED}`);
+		await expect.poll(() => rows()[0]).toContain('Customer 0');
+		await expect
+			.poll(() => document.body.textContent)
+			.toContain(t('find.masked'));
 	});
 });
 

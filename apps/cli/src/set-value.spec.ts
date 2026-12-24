@@ -2,7 +2,6 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { pathPattern } from '@arbitrary-ui/core/infer/aui';
-import { REDACTED } from '@arbitrary-ui/core/infer/values/mask';
 import { TempFolder } from './files-testing';
 import { placeNamed, setValue } from './set-value';
 
@@ -143,14 +142,19 @@ describe('setValue', () => {
 });
 
 describe('setValue under a mask', () => {
-	it('finds the value by a query on the masked data', async () => {
+	it('finds the place by the values in the file: a mask is for a recipient', async () => {
 		file('a.aui.json', '{ "email": { "mask": "redact" } }');
-		const path = file('a.json', '[{ "id": 1, "email": "ann@x.com" }]');
-		await expect(
-			setValue(path, '$[?@.email=="ann@x.com"].id', '9')
-		).rejects.toThrow('set: nothing in a.json matches');
+		const path = file(
+			'a.json',
+			'[{ "email": "ann@x.com", "pay": 1 }, { "email": "bo@x.com", "pay": 2 }, { "email": "ann@x.com", "pay": 3 }]'
+		);
 		expect(
-			await setValue(path, `$[?@.email=="${REDACTED}"].id`, '9')
-		).toMatchObject({ was: '1', now: '9' });
+			await setValue(path, '$[?@.email=="bo@x.com"].pay', '5')
+		).toMatchObject({ was: '2', now: '5' });
+		await expect(
+			setValue(path, '$[?@.email=="ann@x.com"].pay', '5')
+		).rejects.toThrow(
+			"finds 2 values in a.json. Name one, such as '$[0].pay'."
+		);
 	});
 });

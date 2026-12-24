@@ -620,12 +620,12 @@ async function searchCommand(args: string[]) {
 		const { found, total, masks, warnings } = result;
 		warn(warnings);
 		// Said whatever was found: said for some words alone, it would tell that a masked value holds them.
-		const unsearched = "Masked values aren't searched.";
+		const maskOnly = 'Only the mask of a masked value is searched.';
 		if (!total)
 			throw new Error(
-				`search: nothing in ${nameOf(input)} matches ${text}.${masks ? ` ${unsearched}` : ''}`
+				`search: nothing in ${nameOf(input)} matches ${text}.${masks ? ` ${maskOnly}` : ''}`
 			);
-		if (masks) console.error(unsearched);
+		if (masks) console.error(maskOnly);
 		emit(jsonOut(found, values.lines), values.out, input);
 		if (total > found.length)
 			console.error(

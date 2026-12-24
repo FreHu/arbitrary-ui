@@ -382,7 +382,7 @@ describe('a file a mask on "$" hides whole', () => {
 		await expect(selected(path, '$..*', o())).rejects.toThrow(/nothing in/);
 	});
 
-	it('holds nothing to search, and says that masked values aren’t searched', async () => {
+	it('holds nothing to search, and says that a mask covers values', async () => {
 		const { found, masks } = await searchFile(
 			write(files),
 			{ text: 'novak', keys: true },

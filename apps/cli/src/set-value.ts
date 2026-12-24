@@ -2,11 +2,7 @@
 // file's comments, layout, line ends and encoding as they were.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
-import {
-	pathPattern,
-	type AuiOptions,
-	type Path
-} from '@arbitrary-ui/core/infer/aui';
+import { pathPattern, type Path } from '@arbitrary-ui/core/infer/aui';
 import { editValue, type EditRefusal } from '@arbitrary-ui/core/infer/edit';
 import { jsonString } from '@arbitrary-ui/core/infer/json';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
@@ -65,13 +61,9 @@ export function placeNamed(query: string): Path | undefined {
 }
 
 /** Gives the place of the one value a searching query finds; several, or none, is an error. */
-function oneMatch(
-	value: unknown,
-	query: string,
-	name: string,
-	auiOptions: AuiOptions
-): Path {
-	const matches = queryMatches(value, query, name, 'set', auiOptions);
+function oneMatch(value: unknown, query: string, name: string): Path {
+	// On the values in the file, masked or not: a mask is for a recipient, and set edits the original.
+	const matches = queryMatches(value, query, name, 'set', undefined);
 	if (matches.length !== 1)
 		throw new Error(
 			`set: ${query} finds ${matches.length} values in ${name}. Name one, such as '${pathPattern(matches[0].path)}'.`
@@ -95,7 +87,7 @@ export async function setValue(
 	const { text } = decoded;
 	// Read as query and export read it, its aui file included: a CSV whose aui file says it has no
 	// header numbers its rows from the first line.
-	const { reading, auiOptions } = await readDocument(
+	const { reading } = await readDocument(
 		path,
 		{ sidecars: true, language: 'en' },
 		locale
@@ -106,8 +98,7 @@ export async function setValue(
 	} catch (e) {
 		throw new Error(`${name}: couldn't read it.`, { cause: e });
 	}
-	const at =
-		placeNamed(query) ?? oneMatch(parsed.value, query, name, auiOptions);
+	const at = placeNamed(query) ?? oneMatch(parsed.value, query, name);
 	const edit = editValue(text, at, to, formatOf(parsed), name, reading);
 	if (edit.refused) throw new Error(`set: ${name}: ${WHY[edit.refused]}`);
 	const now = edit.text.slice(edit.range.start, edit.range.end);

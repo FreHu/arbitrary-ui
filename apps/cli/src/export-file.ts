@@ -378,7 +378,7 @@ export function queryMatches(
 	query: string,
 	name: string,
 	from: string,
-	auiOptions: AuiOptions
+	auiOptions: AuiOptions | undefined
 ): Match[] {
 	const r = selectMatches(value, query, auiOptions);
 	if ('error' in r && r.error.deeperThan !== undefined)
