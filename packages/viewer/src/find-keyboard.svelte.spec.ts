@@ -33,7 +33,7 @@ describe.each([
 		const field = () =>
 			document.querySelector<HTMLInputElement>('.au-find-box input')!;
 		await expect.poll(() => document.activeElement).toBe(field());
-		const shows = await keyboardShows(0.3);
+		const shows = await keyboardShows();
 		// As a phone shows the field its keyboard is for.
 		field().scrollIntoView({ block: 'nearest' });
 		expect(shows(field())).toBe(true);

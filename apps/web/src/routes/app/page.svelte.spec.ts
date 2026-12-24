@@ -3407,9 +3407,7 @@ describe.each([
 			['vendor', vendor],
 			['maxTouchPoints', touches]
 		] as const) {
-			const spy = vi
-				.spyOn(navigator, key, 'get')
-				.mockReturnValue(value as never);
+			const spy = vi.spyOn(navigator, key, 'get').mockReturnValue(value);
 			onTestFinished(() => spy.mockRestore());
 		}
 		await openApp({}, NOTHING_KEPT);

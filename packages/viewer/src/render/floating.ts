@@ -134,11 +134,8 @@ export function openFloating(node: HTMLElement, o: FloatingOptions) {
 		});
 		let r = node.getBoundingClientRect();
 		if (!sheet) {
-			const left = o.centered
-				? x - r.width / 2
-				: x + r.width > vw - 8
-					? x - r.width
-					: x;
+			const flipped = x + r.width > vw - 8 ? x - r.width : x;
+			const left = o.centered ? x - r.width / 2 : flipped;
 			node.style.left = `${Math.max(8, Math.min(left, vw - r.width - 8))}px`;
 		}
 		// The room it has: 8px off the window's edges, a sheet's only above it.
@@ -164,8 +161,7 @@ export function openFloating(node: HTMLElement, o: FloatingOptions) {
 		// A listener on the window sees a pointerdown inside a shadow root retargeted
 		// to its host, so `contains(e.target)` would call every in-popup click outside.
 		const path = e.composedPath();
-		if (!path.includes(node) && !(o.anchor && path.includes(o.anchor)))
-			leave();
+		if (!path.includes(node) && !(o.anchor && path.includes(o.anchor))) leave();
 	};
 	// A phone scrolls the page to show the field its keyboard is for. A reader's own scroll starts
 	// with a press outside, which closes it.

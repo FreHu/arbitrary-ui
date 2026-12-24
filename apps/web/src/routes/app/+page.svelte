@@ -559,7 +559,10 @@
 				// Dev only: the files the address names with ?devfile=, over whatever came back.
 				const dev = await devFiles(location.search);
 				if (dev.length) await od.openFiles(dev);
-			})().finally(() => (restoring = awaiting = false))
+			})().finally(() => {
+				restoring = false;
+				awaiting = false;
+			})
 		);
 		return () => {
 			stop();

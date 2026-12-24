@@ -484,8 +484,7 @@ export class TableCells {
 			number:
 				pos === undefined
 					? undefined
-					: (typeof v === 'bigint' && String(v))
-						|| String(scaledAmount(v)),
+					: (typeof v === 'bigint' && String(v)) || String(scaledAmount(v)),
 			pins: h.pins().attrs(c),
 			invalid:
 				[at && objectInvalidTitle(s, at), this.#checkTitle(row, c)]
