@@ -807,19 +807,13 @@
 	 */
 	const fixedMinRem = $derived.by(() => {
 		const columns = [...strip.lead, ...strip.shown, ...strip.trail];
-		const keyRem = Math.min(
-			keyColumnRem ?? 0,
-			((boxWidth || 1600) * 0.4) / 16
-		);
+		const keyRem = Math.min(keyColumnRem ?? 0, ((boxWidth || 1600) * 0.4) / 16);
+		const others = columns.filter((c) => !isComparedColumn(c));
 		const fixed =
 			(sel.on ? 2.25 : 0)
 			+ (showIndex ? 4 : 0)
-			+ columns.reduce(
-				(sum, c) =>
-					sum + (c === KEY_COLUMN ? keyRem : isComparedColumn(c) ? 0 : 10),
-				0
-			);
-		const compared = columns.filter(isComparedColumn).length;
+			+ others.reduce((sum, c) => sum + (c === KEY_COLUMN ? keyRem : 10), 0);
+		const compared = columns.length - others.length;
 		const side =
 			twoSides && boxWidth
 				? Math.max(7, Math.min(10, (boxWidth / 16 - fixed) / 2))
@@ -2777,7 +2771,8 @@
 			position: relative;
 		}
 		/* Two sides compared: where one is too narrow, a value with spaces wraps rather than be cut. */
-		.two-sides :global(tr.au-row > td :is(.au-date, .au-aligned, .chips, .au-chip)) {
+		.two-sides
+			:global(tr.au-row > td :is(.au-date, .au-aligned, .chips, .au-chip)) {
 			white-space: normal;
 		}
 		/* A chip that wraps grows with its lines; one that fits keeps its height. */

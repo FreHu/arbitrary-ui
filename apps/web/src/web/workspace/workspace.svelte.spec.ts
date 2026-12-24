@@ -820,6 +820,14 @@ async function picking(
 	);
 }
 
+/** Checks that picking `handles` keeps none of them, and gives them all to read once. */
+const readOnce = (handles: FileSystemFileHandle[]) =>
+	picking(handles, async (ws, { picked, once }) => {
+		expect(picked).toEqual([]);
+		expect(once).toEqual(handles);
+		expect(ws.opened).toEqual([]);
+	});
+
 describe('the pickers', () => {
 	beforeEach(fresh);
 
@@ -828,11 +836,7 @@ describe('the pickers', () => {
 			await file(root, 'statement-2026-12.csv', 'a\n1\n'),
 			await file(root, 'aui.json', '{"a":{}}')
 		];
-		await picking(handles, async (ws, { picked, once }) => {
-			expect(picked).toEqual([]);
-			expect(once).toEqual(handles);
-			expect(ws.opened).toEqual([]);
-		});
+		await readOnce(handles);
 	});
 
 	it('picking files remembers each data file with the aui file and CSS picked along with it', async () => {
@@ -872,11 +876,7 @@ describe('the pickers', () => {
 			await file(root, 'token.txt', 'x'),
 			await file(root, 'logs.zip', 'x')
 		];
-		await picking(handles, async (ws, { picked, once }) => {
-			expect(picked).toEqual([]);
-			expect(once).toEqual(handles);
-			expect(ws.opened).toEqual([]);
-		});
+		await readOnce(handles);
 		const read = (...names: string[]) =>
 			readsOnce(names.map((name) => ({ name })));
 		expect(read('a.json', 'a.aui.json', 'a.css', 'a.schema.json')).toBe(false);

@@ -242,7 +242,7 @@ export function columnMenuItems(o: {
 	heading?: {
 		label: string;
 		/** Says what the column means, where the options or a schema do. */
-		description: string | undefined;
+		description?: string;
 		kind: FieldKind | undefined;
 		found: Uniqueness;
 		rowCount: number;

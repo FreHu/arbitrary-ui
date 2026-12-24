@@ -95,12 +95,10 @@ export async function openDrop(
 		return { once: drop.files, folders: [] };
 	const folders = [];
 	for (const d of dirs) folders.push(await ws.addFolder(d));
-	// Beside a folder, the drop's own list holds the folder too: the files are read from their handles.
-	if (files.length && readsOnce(files))
-		return {
-			once: await Promise.all(files.map((f) => f.getFile())),
-			folders: []
-		};
+	// Beside a folder, the drop's own list holds the folder too. One with no handle is in it alone.
+	const beside = drop.files.filter((f) => !dirs.some((d) => d.name === f.name));
+	if (beside.length > files.length || readsOnce(files))
+		return { once: beside, folders: [] };
 	const picked = await ws.addFiles(files);
 	if (picked.length > 1) return { compare: picked };
 	if (picked[0]) return { open: picked[0] };
