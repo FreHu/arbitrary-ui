@@ -96,6 +96,7 @@ export type ShownInit = Partial<
 		| 'aboutOpened'
 		| 'comparison'
 		| 'compared'
+		| 'remembered'
 		| 'guessed'
 		| 'exampleId'
 		| 'editedFrom'
@@ -193,6 +194,8 @@ export class ShownDoc {
 	comparison = $state.raw<Compared>();
 	/** Holds the remembered files compared together, picked or dropped: their rules file is kept by them. */
 	compared = $state.raw<Current[]>([]);
+	/** Lists every file behind a document made from several that the browser remembers, compared by a rules file or not. */
+	remembered = $state.raw<Current[]>([]);
 	/** Lists shown files whose encoding was guessed or picked rather than known. */
 	guessed = $state.raw<ReadFile[]>([]);
 	/** Names the example the editor still matches; '' once the text is edited away from it. */
@@ -313,11 +316,11 @@ export class ShownDoc {
 		return this.compared.length > 1;
 	}
 	/**
-	 * Says a file the browser remembers is behind the document: open, or compared. It comes back from
+	 * Says a file the browser remembers is behind the document: open, or among several. It comes back from
 	 * there, so nothing of it is kept in page storage, where forgetting the file wouldn't reach.
 	 */
 	get fromRemembered() {
-		return !!this.#ws.current || this.compared.length > 0;
+		return !!this.#ws.current || this.remembered.length > 0;
 	}
 	/** Says the example's options were changed here. */
 	exampleChanged = $derived.by(

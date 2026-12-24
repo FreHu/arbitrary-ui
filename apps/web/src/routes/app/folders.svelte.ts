@@ -125,6 +125,10 @@ function layered(base: AuiOptions, own: string | null): string {
 	return JSON.stringify(out, null, 2);
 }
 
+/** Names files read in the folder `id`, as the browser remembers them. */
+const filesIn = (id: string, read: readonly { path?: string }[]) =>
+	read.map(({ path }) => ({ id, path }));
+
 /** Lists the files `dir` of `o` holds itself, as listed now. */
 const levelFiles = (o: Opened, dir: string) =>
 	(o.files ?? []).filter((f) => folderOf(f.path) === dir);
@@ -725,8 +729,14 @@ export class Folders implements KindHost {
 		);
 		const folder = baseName(dir) || this.name(id);
 		const name = type.together?.name?.() ?? folder;
-		if (!(await this.host.showFiles(read, unreadable, folder, folderAui)))
-			return;
+		const shows = await this.host.showFiles(
+			read,
+			unreadable,
+			folder,
+			folderAui,
+			filesIn(id, read)
+		);
+		if (!shows) return;
 		this.#together = {
 			id,
 			dir,
@@ -739,7 +749,13 @@ export class Folders implements KindHost {
 	/** Opens files of the folder `id`, by their paths from its root, compared together; the folder stays in Files. */
 	async compare(id: string, paths: readonly string[]) {
 		const { read, unreadable, folderAui } = await this.ws.readPaths(id, paths);
-		await this.host.showFiles(read, unreadable, undefined, folderAui);
+		await this.host.showFiles(
+			read,
+			unreadable,
+			undefined,
+			folderAui,
+			filesIn(id, read)
+		);
 	}
 
 	/** Finds a file a folder's table names by its path from the folder on show: an image for its tile. */

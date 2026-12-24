@@ -189,7 +189,7 @@ export class OpenDocument {
 		ctx.ws.onClosed(() => this.close());
 		// Files compared together close when one of them, or the folder it is in, is forgotten.
 		ctx.ws.onForgotten((id) => {
-			if (this.shown.compared.some((c) => c.id === id)) this.close();
+			if (this.shown.remembered.some((c) => c.id === id)) this.close();
 		});
 	}
 
@@ -443,7 +443,8 @@ export class OpenDocument {
 
 	/**
 	 * Shows files opened or dropped together, as filesToShow decides; where none reads, says why and
-	 * leaves what shows. `compared`: the remembered files they are, compared by their rules file. `again`:
+	 * leaves what shows. `remembered`: those the browser remembers; `compared`: where they are compared by their
+	 * rules file. `again`:
 	 * the document they show already, read again: what the reader wrote on it goes along.
 	 */
 	async openRead(
@@ -451,7 +452,15 @@ export class OpenDocument {
 		unreadable: SkippedFile[] = [],
 		folder?: string,
 		folderAui?: FolderAui[],
-		{ again, compared }: { again?: ShownDoc; compared?: Current[] } = {}
+		{
+			again,
+			compared,
+			remembered = compared
+		}: {
+			again?: ShownDoc;
+			compared?: Current[];
+			remembered?: Current[];
+		} = {}
 	): Promise<boolean> {
 		const s = filesToShow(read, unreadable, folder, folderAui);
 		// Opened as what their bytes are, not their names: said, so a wrong name gets fixed.
@@ -475,6 +484,7 @@ export class OpenDocument {
 		const next = this.#make({
 			...contentOf(s.content, written),
 			compared: again?.compared ?? compared ?? [],
+			remembered: again?.remembered ?? remembered ?? [],
 			filesRead: { read, unreadable, folder, folderAui },
 			opened: s.opened,
 			openedFolder: s.openedFolder,
@@ -524,7 +534,7 @@ export class OpenDocument {
 			unreadable,
 			undefined,
 			undefined,
-			rules ? { compared: picked } : {}
+			{ remembered: picked, ...(rules && { compared: picked }) }
 		);
 	}
 

@@ -802,6 +802,42 @@ describe('the open file changed on disk', () => {
 	});
 });
 
+describe('files the browser remembers, shown together', () => {
+	const both = ['a.json', 'c.json'].map((path) => ({ id: 'f', path }));
+	const kept = () =>
+		new Promise((r) => setTimeout(r, 400)).then(() =>
+			JSON.stringify({ ...localStorage })
+		);
+
+	it.each<[string, (od: OpenDocument, ws: Workspace) => Promise<unknown>]>([
+		[
+			'dropped',
+			(od) =>
+				od.openRemembered([{ id: 'a.json' }, { id: 'c.json' }], {
+					rules: false
+				})
+		],
+		[
+			'compared in their folder',
+			async (od, ws) => {
+				await ws.ensureLevel('f', '');
+				const { read, unreadable, folderAui } = await ws.readPaths('f', [
+					'a.json',
+					'c.json'
+				]);
+				await od.openRead(read, unreadable, undefined, folderAui, {
+					remembered: both
+				});
+			}
+		]
+	])('%s: nothing of them is kept in page storage', async (_, open) => {
+		const { od, ws } = await start();
+		await open(od, ws);
+		expect(od.shown.text).toContain('"name"');
+		expect(await kept()).not.toContain('name');
+	});
+});
+
 describe('files compared, read again', () => {
 	it('in another encoding: the same comparison, its rules file, what was typed beside it and view choices kept', async () => {
 		const { od, host } = await start();

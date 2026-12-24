@@ -683,8 +683,8 @@
 					return Promise.resolve(showOpenDocument());
 				return pickExample(id);
 			},
-			showFiles: (read, unreadable, folder, folderAui) =>
-				od.openRead(read, unreadable, folder, folderAui),
+			showFiles: (read, unreadable, folder, folderAui, remembered) =>
+				od.openRead(read, unreadable, folder, folderAui, { remembered }),
 			pickFiles,
 			paste,
 			numberLocale: () => format.locale,
@@ -931,7 +931,9 @@
 		const hit = sourceAt({ sources: c.sources }, c.inputs, path);
 		if (!hit) return false;
 		const { path: filePath } = c.inputs[hit.index];
-		const remembered = shown.compared.find((at) => ws.nameOf(at) === hit.name);
+		const remembered = shown.remembered.find(
+			(at) => ws.nameOf(at) === hit.name && at.path === filePath
+		);
 		const read = shown.opened.find(
 			(f) => f.name === hit.name && f.path === filePath
 		);
