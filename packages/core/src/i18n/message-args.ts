@@ -1125,12 +1125,15 @@ export interface MessageArgs {
 	'plain.charted': never;
 	'plain.drawn': never;
 	'plain.drawnFence': { kind: string | number };
+	'plain.filtered': { count: number; filters: string | number; n: string | number; total: string | number };
 	'plain.goesOn': never;
+	'plain.hiddenColumns': { count: number; n: string | number };
 	'plain.inside': never;
 	'plain.passed': { count: number; n: string | number };
 	'plain.picture': { name: string | number };
 	'plain.pictures': never;
 	'plain.rest': never;
+	'plain.selected': never;
 	'plain.timeZone': { zone: string | number };
 	'plain.tokenExpiry': { date: string | number };
 	'schemaError.anyOf': never;

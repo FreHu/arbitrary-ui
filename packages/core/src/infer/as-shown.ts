@@ -317,6 +317,8 @@ export function exportedPart(
 	path?: Path;
 	/** Says where each match sits, where the value is a list of several. */
 	listed?: Path[];
+	/** Says the value is what a query found, the rest of the document left behind. */
+	selected?: boolean;
 	auiOptions: AuiOptions;
 } {
 	const whole = wholeMasked(auiOptions);
@@ -325,6 +327,7 @@ export function exportedPart(
 	const part = shownPart(value, path, matches, auiOptions);
 	return {
 		value: part.value,
+		...(matches && { selected: true }),
 		// Hidden whole, the part has no place to tell of either.
 		...(part.path && !whole && { path: part.path }),
 		...(!part.path

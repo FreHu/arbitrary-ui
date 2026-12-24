@@ -144,6 +144,7 @@ describe('the document as shown', () => {
 		).toEqual({
 			value: { name: 'Ann', email: REDACTED },
 			path: ['users', 0],
+			selected: true,
 			auiOptions: { ...options, $: { heading: 'Users' } }
 		});
 		// Nothing found: nothing carried, and the page says so as the app does.

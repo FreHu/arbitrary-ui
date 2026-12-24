@@ -3,6 +3,7 @@
 // from the views and the table state the page draws, so it can't show other values. What it leaves out, it says.
 import { t, uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
+import { selectQuery } from '@arbitrary-ui/core/infer/aui';
 import { readAsShown } from '@arbitrary-ui/core/infer/shown-table';
 import { clockText } from '@arbitrary-ui/core/infer/formula/fixed-clock';
 import type { Token } from '@arbitrary-ui/core/infer/formats/token';
@@ -92,7 +93,12 @@ export function plainPage(doc: PlainDoc, embeds?: PlainEmbeds): string {
 	const { part, token, warnings = [] } = doc;
 	const heading = doc.auiOptions.$?.heading?.trim();
 	const n = (count: number) => formatCount(count, uiLanguage());
-	const value = plainValue(w, settings, { value: read.doc, path: at });
+	// Left in the options of a page whose query found nothing (exportedPart): the page says so.
+	const query = selectQuery(doc.auiOptions, !!doc.markdown);
+	const value =
+		query && doc.value === null
+			? aside(t('select.none', { query }))
+			: plainValue(w, settings, { value: read.doc, path: at });
 	return [
 		`<style>${STYLE}</style><div class="plain">`,
 		aside(t('document.exportPlainCopy')),
@@ -102,6 +108,7 @@ export function plainPage(doc: PlainDoc, embeds?: PlainEmbeds): string {
 					`${t('app.partShown', { n: n(part.shown), count: part.shown, total: n(part.total) })} ${t('app.partCounted')}`
 				)}</p>`
 			: '',
+		doc.selected ? aside(t('plain.selected')) : '',
 		...warnings.map(warningHtml),
 		token ? tokenHtml(token, format) : '',
 		value,

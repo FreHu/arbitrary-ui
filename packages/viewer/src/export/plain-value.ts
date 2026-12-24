@@ -27,6 +27,7 @@ import {
 	rootOptionsOf,
 	type RenderSettings
 } from '../render/context';
+import { hiddenFieldsOf } from '../render/hidden-fields';
 import { plainDiff, plainPivot } from './plain-comparison';
 import { plainMarkdown } from './plain-markdown';
 import { count, plainTable } from './plain-table';
@@ -90,6 +91,7 @@ function objectHtml(
 	{ value, path, depth = 0 }: PlainValue & { value: Record<string, unknown> }
 ): string {
 	const keepPrefix = prefixNeeded(Object.keys(value));
+	const hidden = hiddenFieldsOf(s, value, path).length;
 	const fields = Object.entries(value).flatMap(([key, v]) => {
 		const at = [...path, key];
 		const options = optionsAt(s, at);
@@ -109,7 +111,14 @@ function objectHtml(
 			? `${name}<dd>${plainValue(w, s, { ...f, parent: value, depth: depth + 1 })}</dd>`
 			: '';
 	});
-	return `<dl>${lines.join('')}</dl>${shortened(fields.length)}`;
+	// Said as the page says it under the object, or in its place where nothing else is left.
+	const said =
+		hidden
+		&& t(fields.length ? 'value.hiddenFields' : 'value.allFieldsHidden', {
+			count: hidden,
+			n: count(hidden)
+		});
+	return `<dl>${lines.join('')}</dl>${shortened(fields.length)}${said ? aside(said) : ''}`;
 }
 
 /** Writes a list's items, a line each. */

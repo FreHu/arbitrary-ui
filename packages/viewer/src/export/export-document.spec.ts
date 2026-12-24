@@ -1,10 +1,11 @@
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { describe, expect, it } from 'vitest';
 import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { DocShown } from '../preview-page/doc-shown';
 import { useSaver } from '../render/download';
 import { exportDocument, type FileExport } from './export-document';
-import { filesIn } from './masked-testing';
+import { filesIn, plainCopyIn } from './masked-testing';
 import { everyExport, shownToExport } from '../preview-page/export-testing';
 import type { ToolbarExports } from '../preview-page/toolbar';
 
@@ -156,6 +157,29 @@ describe('a file that is there and can’t be read', () => {
 		it('saves once they all read', async () => {
 			expect((await exporting(as, [])).saved).toHaveLength(1);
 		});
+	});
+});
+
+describe('the plain copy of a part the select option finds', () => {
+	/** Exports two orders with `select`, and gives the page's plain copy. */
+	const copy = async (select: string) => {
+		const saved = await exported({
+			name: 'orders.json',
+			text: '[{"city":"Oslo"},{"city":"Rome"}]',
+			auiOptions: { $: { select } }
+		});
+		const page = saved.find((s) => s.as === 'page')!;
+		return plainCopyIn(await page.data.text());
+	};
+
+	it('says that only a part is there', async () => {
+		expect(await copy("$[?@.city=='Oslo']")).toContain(t('plain.selected'));
+	});
+
+	it('says that nothing matches, not a value the document lacks', async () => {
+		const none = await copy("$[?@.city=='Kyiv']");
+		expect(none).toContain('Nothing in the document matches');
+		expect(none).not.toContain('null');
 	});
 });
 

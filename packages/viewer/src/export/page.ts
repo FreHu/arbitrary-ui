@@ -47,6 +47,8 @@ export interface ExportedDoc extends ViewerSettings {
 	value: unknown;
 	/** Says where `value` sits in the document it was selected from; unset, it is the document, or a list of matches. */
 	path?: Path;
+	/** Says `value` is only what the select option found of the document (exportedPart). */
+	selected?: boolean;
 	/** Says `value` holds only the first items of its file, for the page to say so (PartBar). */
 	part?: DocumentPart;
 	/** Marks that the value was read from a log (see Preview's `log`). */

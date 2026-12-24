@@ -154,7 +154,38 @@ function groupsHtml(
 	});
 }
 
-/** Writes a table: its groups, its first rows, and its totals over all of them. */
+/**
+ * Says what the options keep out of a table that changes how its numbers read: the items its filters leave
+ * out, `kept` of them staying, under the filters as the page's chips word them, and the columns hidden.
+ */
+export function narrowedHtml(state: TableState, kept: number): string {
+	const { columns: cm, rows: rv } = state;
+	const total = cm.rows.length;
+	const left = total - kept;
+	const hidden = cm.hiddenCount;
+	const chips = () =>
+		[...rv.filters.shown].map(([c, f]) =>
+			t('table.filterChip', {
+				column: cm.labelOf(c),
+				filter: rv.filters.describe(c, f)
+			})
+		);
+	return [
+		left
+			&& t('plain.filtered', {
+				filters: chips().join(' · '),
+				count: left,
+				n: count(left),
+				total: count(total)
+			}),
+		hidden
+			&& t('plain.hiddenColumns', { count: hidden, n: count(hidden) })
+	]
+		.map((said) => (said ? aside(said) : ''))
+		.join('');
+}
+
+/** Writes a table: its groups, its first rows, and its totals over those the filters keep. */
 export function plainTable(
 	w: PlainWriter,
 	s: RenderSettings,
@@ -170,7 +201,8 @@ export function plainTable(
 		const groups = shownGroups(state, s.format);
 		const { chart, scatter } = state.fieldOptions ?? {};
 		const before =
-			(chart || scatter ? aside(t('plain.charted')) : '')
+			narrowedHtml(state, sorted.length)
+			+ (chart || scatter ? aside(t('plain.charted')) : '')
 			// Groups of one item each say what the rows under them do.
 			+ (groups?.list.some((g) => g.items > 1) ? groupsHtml(w, groups) : '');
 		const items = tableHtml(w, {

@@ -34,7 +34,13 @@ import {
 	statusCounts,
 	statusOptions
 } from '../render/table/diff-table';
-import { count, plainState, plainTable, tableHtml } from './plain-table';
+import {
+	count,
+	narrowedHtml,
+	plainState,
+	plainTable,
+	tableHtml
+} from './plain-table';
 import {
 	aside,
 	cellHtml,
@@ -210,7 +216,8 @@ export function plainPivot(
 				)
 			: '';
 		return (
-			(said.length ? aside(said.join(' · ')) : '')
+			narrowedHtml(state, sorted.length)
+			+ (said.length ? aside(said.join(' · ')) : '')
 			+ notes
 			+ (lines.length
 				? tableHtml(w, {

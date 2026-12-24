@@ -123,6 +123,19 @@ describe('the plain copy of a table', () => {
 });
 
 describe('the plain copy of an object', () => {
+	it('says how many of its fields are hidden, as the page does', () => {
+		const value = { id: 1, secret: 2 };
+		expect(
+			plain(value, { auiOptions: { secret: { hidden: true } } })
+		).toContain(t('value.hiddenFields', { count: 1, n: '1' }));
+		expect(
+			plain(value, {
+				auiOptions: { id: { hidden: true }, secret: { hidden: true } }
+			})
+		).toContain(t('value.allFieldsHidden', { count: 2, n: '2' }));
+		expect(plain(value)).not.toContain('hidden');
+	});
+
 	it('holds its fields, and those of what they hold', () => {
 		const html = plain({
 			orderNumber: 7,
