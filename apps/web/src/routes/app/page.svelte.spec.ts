@@ -2488,6 +2488,11 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await expect
 			.poll(() => box.scrollWidth - box.clientWidth)
 			.toBeLessThanOrEqual(0);
+		// A key under its group steps in little: the room is the values'.
+		const nested = [...table()!.querySelectorAll('tr.au-row > td')].find(
+			(td) => td.textContent?.trim() === 'aud'
+		)!;
+		expect(parseFloat(getComputedStyle(nested).paddingLeft)).toBe(42);
 		// Nothing a cell holds is cut: each value ends within it.
 		for (const cell of table()!.querySelectorAll('tr.au-row > td')) {
 			const end = cell.getBoundingClientRect().right;
