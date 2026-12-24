@@ -152,12 +152,17 @@ export const dataOf = (sides: readonly SideFiles[]) =>
 		dataFilesAmong(side.read).map((data) => ({ side, data }))
 	);
 
-/** Names each data file of `sides` as its heading: files by their names, texts as pasted, in their order. */
+/**
+ * Names each data file of `sides` as its heading, in their order: files by their names, texts as pasted,
+ * a text the reader named in a comparison before by that name.
+ */
 export function sideNames(sides: readonly SideFiles[]): string[] {
-	const texts = sides.filter((s) => isUnnamed(s.doc)).length;
+	const pasted = (s: SideFiles) => isUnnamed(s.doc) && !s.doc?.sideName;
+	const texts = sides.filter(pasted).length;
 	let n = 0;
 	const names = sides.flatMap((s) => {
-		if (!isUnnamed(s.doc)) return dataFilesAmong(s.read).map((f) => f.name);
+		if (s.doc?.sideName) return [s.doc.sideName];
+		if (!pasted(s)) return dataFilesAmong(s.read).map((f) => f.name);
 		n++;
 		return [
 			texts > 1 ? t('app.pastedNumber', { n: String(n) }) : t('app.pasted')
