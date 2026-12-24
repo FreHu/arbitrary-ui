@@ -63,6 +63,7 @@ import {
 	volunteerNetwork,
 	WEBHOOK_SCHEMA,
 	webhookDeliveries,
+	accessToken,
 	wideExport
 } from './examples/data.ts';
 import { type Example } from './examples/example.ts';
@@ -524,6 +525,8 @@ const examples: Example[] = [
 		data: EXPORTED_ORDERS,
 		schema: schemaFromData(EXPORTED_ORDERS).schema
 	},
+	// A token alone, made up: its header and claims, under the names its format gives them.
+	{ file: 'api-responses/an-access-token', data: accessToken() },
 	// Each event type has its own fields; the sample event's tabs show without opening anything.
 	{
 		file: 'api-responses/webhook-deliveries',

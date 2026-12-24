@@ -376,7 +376,7 @@ export function bareToken(s: string): string {
 export function tokenHeader(part: string): Record<string, unknown> | undefined {
 	const header = parseJsonString(decodeBase64(part) ?? '');
 	return header && typeof header === 'object' && 'alg' in header
-		? (header as Record<string, unknown>)
+		? header
 		: undefined;
 }
 

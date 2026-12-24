@@ -20,6 +20,13 @@
 			"uk": "Компанія"
 		}
 	},
+	"email": {
+		"label": {
+			"cs": "E-mail",
+			"sk": "E-mail",
+			"uk": "Ел. пошта"
+		}
+	},
 	"city": {
 		"label": {
 			"cs": "Město",
@@ -212,6 +219,13 @@
 			"cs": "Dopravce",
 			"sk": "Prepravca",
 			"uk": "Перевізник"
+		}
+	},
+	"roles": {
+		"label": {
+			"cs": "Role",
+			"sk": "Roly",
+			"uk": "Ролі"
 		}
 	},
 	"active": {

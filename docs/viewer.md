@@ -11,6 +11,11 @@ JSON, YAML, TOML, XML, CSV and TSV, logs, markdown, Excel workbooks, Parquet, an
 - **A big Parquet file opens with its first rows.** Totals and searches cover only those until you click **Read all**.
 - **Test results**, such as JUnit's or Vitest's, read as a report, failures first.
 
+- **An access token (JWT)** alone in a file, or pasted, shows its header and payload, and when it expires.
+
+> [!WARNING]
+> A token's signature isn't checked. A decoded token may be forged, so don't trust one because it opens here.
+
 How each format is read, and what to do when a CSV is read wrong, is in [reading-formats.md](reading-formats.md).
 
 ## Keeping what you change

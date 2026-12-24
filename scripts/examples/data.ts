@@ -2112,6 +2112,37 @@ export function graphqlShop() {
 	};
 }
 
+/**
+ * Generates an access token as an identity server issues one, made up: its signature signs nothing, and it
+ * has expired.
+ */
+export function accessToken() {
+	const issued = Date.UTC(2026, 9, 17, 0, 0) / 1000;
+	return [
+		b64url({ alg: 'RS256', typ: 'JWT', kid: 'shop-2026' }),
+		b64url({
+			iss: 'https://login.example.com/realms/shop',
+			sub: 'c9f1e2',
+			aud: ['orders-api', 'account'],
+			exp: issued + 3600,
+			nbf: issued,
+			iat: issued,
+			jti: '7f1d2c1e-0000-4000-8000-000000000001',
+			azp: 'shop-web',
+			scope: 'openid email profile',
+			name: 'Ann Novák',
+			email: 'ann@example.com',
+			email_verified: true,
+			realm_access: { roles: ['customer', 'warehouse-manager'] },
+			resource_access: {
+				'orders-api': { roles: ['orders:read', 'orders:write'] },
+				account: { roles: ['view-profile'] }
+			}
+		}),
+		'c2lnbmF0dXJlLW5vdC1jaGVja2Vk'
+	].join('.');
+}
+
 /** Generates strings that hold something else: a token, base64 JSON, images, CSS, SQL, HTML. */
 export function stringsWithContent() {
 	const token = [
