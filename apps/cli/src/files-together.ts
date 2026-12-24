@@ -44,7 +44,7 @@ async function sayFileRead(
 	return sayFileWarnings(name, {
 		decoded,
 		misnamed,
-		...readAlone(name, text, auiOptions)
+		...(decoded && readAlone(name, text, auiOptions))
 	});
 }
 
@@ -91,7 +91,13 @@ export async function filesTogether(
 		if (!isAuiFile(f.name))
 			found.push(...(await sayFileRead(f.path, f, sidecars)));
 	const files: TogetherFile[] = read.map(
-		({ name, text, auiOptions, path }) => ({ name, text, auiOptions, path })
+		({ name, text, auiOptions, decoded, path }) => ({
+			name,
+			text,
+			auiOptions,
+			fromBytes: !decoded,
+			path
+		})
 	);
 	if (sidecars)
 		for (const p of dataPaths) {

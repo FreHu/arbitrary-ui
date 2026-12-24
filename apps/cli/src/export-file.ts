@@ -541,9 +541,11 @@ export async function readDocument(
 		decoded,
 		misnamed
 	} = await readDataFile(input, locale);
+	// A file read from its bytes (no `decoded`) is its document as JSON, whatever its name says.
+	const readBy = decoded && name;
 	let parsed: Parsed;
 	try {
-		parsed = parseResponse(text, name);
+		parsed = parseResponse(text, readBy);
 	} catch (e) {
 		if (o.forExport) throw notExported(name, e, text);
 		throw new Error(`${name}: couldn't read it. ${messageOf(e)}`, { cause: e });
@@ -628,7 +630,7 @@ export async function readDocument(
 	// again with them.
 	const { versions, lists, header } = cellReading(auiOptions);
 	if (versions.length || Object.keys(lists).length || header !== undefined)
-		parsed = parseResponse(text, name, { versions, lists, header });
+		parsed = parseResponse(text, readBy, { versions, lists, header });
 	const own = [
 		{ from: sidecarNames(name).aui, text: auiText },
 		{ from: '--options', text: flagText, written: o.auiText }

@@ -53,6 +53,8 @@ export interface InputFile {
 	text: string;
 	/** Holds what a file read from its bytes states about how it shows (ReadFile.auiOptions). */
 	auiOptions?: AuiOptions;
+	/** Marks a file read from its bytes: `text` is its document as JSON, whatever its name says. */
+	fromBytes?: boolean;
 }
 
 export interface Combined {
@@ -435,7 +437,10 @@ function combineData(
 			sources: [{ index: files[0].index }]
 		};
 	// Two texts (markdown, code, notes): side by side, line by line, the earlier name first.
-	if (files.length === 2 && files.every((f) => readsAsText(f.name, f.text)))
+	if (
+		files.length === 2
+		&& files.every((f) => !f.fromBytes && readsAsText(f.name, f.text))
+	)
 		return compareTexts(files, inOrder, sharedLanguage(files));
 	const skipped: Combined['skipped'] = [];
 	const ok: ((typeof files)[number] & ReturnType<typeof parseFile>)[] = [];

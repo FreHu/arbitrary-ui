@@ -443,9 +443,10 @@ function comparedReads(
 	return files.flatMap((f, i) => {
 		if (isAuiFile(f.name)) return [];
 		const opened = 'decoded' in f ? f : undefined;
+		const fromBytes = opened ? !!opened.value : 'fromBytes' in f && f.fromBytes;
 		const read: FileRead = {
 			misnamed: opened?.misnamed,
-			...(!opened?.value && {
+			...(!fromBytes && {
 				decoded: opened?.decoded,
 				...readAlone(f.name, textOf(f), optionsOf(f.name)),
 				...(noted && { duplicates: undefined })

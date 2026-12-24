@@ -42,9 +42,10 @@ const pickRead = ({ value, comments }: Parsed) => ({ value, comments });
 
 /** Parses a file into a value, with what its text states about how it shows. */
 export function parseFile(f: InputFile, reading: ReadOptions = {}): ParsedFile {
-	const kind = readerKindOf(f.name);
+	const kind = f.fromBytes ? undefined : readerKindOf(f.name);
 	if (kind === 'markdown') throw new Error(t('wire.markdownAlone'));
-	if (isTextType(f.name)) return { value: f.text, converted: true };
+	if (!f.fromBytes && isTextType(f.name))
+		return { value: f.text, converted: true };
 	switch (kind) {
 		case 'yaml':
 			return {

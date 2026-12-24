@@ -51,7 +51,11 @@ export async function dataSchemaFile(
 	let parsed: Parsed;
 	try {
 		// The aui files say how a CSV's cells read: whether its first line is the header, what holds a list.
-		parsed = parseResponse(text, nameOf(input), cellReading(auiOptions));
+		parsed = parseResponse(
+			text,
+			decoded && nameOf(input),
+			cellReading(auiOptions)
+		);
 	} catch (e) {
 		throw notExported(nameOf(input), e, text);
 	}
