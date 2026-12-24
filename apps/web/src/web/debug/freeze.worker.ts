@@ -37,13 +37,20 @@ const crumbs: Crumb[] = [];
 const beats: Beat[] = [];
 let last = Date.now();
 let visible = true;
+/** Says the browser is asking the reader something (askingReader), until the page beats again. */
+let asking = false;
 let open: Report | undefined;
 let url = '';
 
 self.onmessage = (e: MessageEvent) => {
 	const m = e.data as
 		| { type: 'beat'; beat: Beat; visible: boolean; url: string }
-		| { type: 'crumb'; crumb: Crumb };
+		| { type: 'crumb'; crumb: Crumb }
+		| { type: 'asking' };
+	if (m.type === 'asking') {
+		asking = true;
+		return;
+	}
 	if (m.type === 'crumb') {
 		pushCapped(crumbs, m.crumb, KEEP_CRUMBS);
 		return;
@@ -56,13 +63,14 @@ self.onmessage = (e: MessageEvent) => {
 		open = undefined;
 	}
 	last = now;
+	asking = false;
 	visible = m.visible;
 	url = m.url;
 	pushCapped(beats, m.beat, KEEP_BEATS);
 };
 
 setInterval(() => {
-	if (open || !visible) return;
+	if (open || asking || !visible) return;
 	const silent = Date.now() - last;
 	if (silent < STALL_MS) return;
 	open = {

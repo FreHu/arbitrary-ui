@@ -1,7 +1,8 @@
 /**
  * Records freezes, page side: breadcrumbs of what the user did, and a heartbeat carrying
  * resize, frame and long-task counts. The worker (freeze.worker.ts) keeps the record and saves
- * it when the heartbeat stops; the next load reports it.
+ * it when the heartbeat stops; the next load reports it. A browser that stops the page to ask the
+ * reader something is no freeze (askingReader).
  */
 import type { Beat, Crumb } from './freeze-store';
 
@@ -11,6 +12,12 @@ const RESIZE_STORM = 400;
 
 let worker: Worker | undefined;
 const post = (m: unknown) => worker?.postMessage(m);
+
+/**
+ * Tells the recorder the browser is about to ask the reader something, which may stop the page until
+ * they answer: silence from here to the next heartbeat is theirs, not a freeze. Call it right before.
+ */
+export const askingReader = () => post({ type: 'asking' });
 
 /** Describes an element, e.g. "button "Bar" in .au-grouped": enough to find the control again. */
 function describe(el: Element | null): string {
@@ -78,6 +85,10 @@ export function startFreezeRecorder() {
 		return;
 	}
 	countResizes();
+	// Print, from the app or the browser's menu, and "Leave site?" stop the page while their dialog
+	// shows. A reader who leaves would else be told on the next visit that the page froze.
+	addEventListener('beforeprint', askingReader);
+	addEventListener('beforeunload', askingReader);
 	const opts = { capture: true, passive: true };
 	addEventListener(
 		'click',

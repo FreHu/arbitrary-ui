@@ -1,4 +1,5 @@
 // Reads the clipboard from a tap: the one place that does. What the text is for is the caller's.
+import { askingReader } from '#web/debug/freeze.ts';
 import { askPaste } from './ask.svelte';
 
 /**
@@ -9,6 +10,8 @@ import { askPaste } from './ask.svelte';
  */
 export async function readPasted(): Promise<string | undefined> {
 	try {
+		// Safari stops the page while its Paste bubble waits.
+		askingReader();
 		return await navigator.clipboard.readText();
 	} catch {
 		return (await readOnceAllowed()) ?? askPaste();
