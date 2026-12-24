@@ -81,11 +81,8 @@ export class QuerySelect {
 			if (this.#last) this.#channel.send(this.#last);
 		},
 		// Deep $state proxies can't be posted; a snapshot is plain.
-		plain: (r) => ({
-			id: r.id,
-			query: r.query,
-			value: $state.snapshot(r.value)
-		})
+		// The message whole, never field by field: one left out would reach the worker as undefined.
+		plain: (r) => $state.snapshot(r)
 	});
 
 	/**

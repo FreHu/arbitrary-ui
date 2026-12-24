@@ -48,4 +48,16 @@ describe('SchemaCheck', () => {
 		expect([...(check.result?.at.keys() ?? [])]).toEqual(['["0","n"]']);
 		check.stop();
 	});
+
+	it('checks the text it is handed where a host holds the schema’s files in deep state', async () => {
+		const check = new SchemaCheck();
+		const { value, files } = proxied(
+			{ text: '[{ "n": "x" }]' },
+			{ 'n.json': JSON.stringify({ type: 'number' }) }
+		);
+		check.run(undefined, schema, files, value as { text: string });
+		await expect.poll(() => check.result?.total).toBe(1);
+		expect(check.unchecked).toBeUndefined();
+		check.stop();
+	});
 });
