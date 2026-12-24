@@ -52,6 +52,16 @@ describe('loadEmbed', () => {
 		expect(read).toMatchObject({ kind: 'data', value: token });
 	});
 
+	it('keeps a bare token the text it is, in a file named as JSON too', async () => {
+		const token = madeUpToken();
+		const read = await loadEmbed(
+			folder({ 'token.json': token }),
+			{ path: 'token.json' },
+			under
+		);
+		expect(read).toMatchObject({ kind: 'data', value: token });
+	});
+
 	it('brings the masks of its folder’s aui.json, as opened alone', async () => {
 		const read = await loadEmbed(
 			folder({

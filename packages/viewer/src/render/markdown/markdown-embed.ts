@@ -180,7 +180,11 @@ export async function loadEmbed(
 	try {
 		parsed = parseResponse(text, embed.path, { versions, lists, header });
 		// A token stays the text it is: nothing in the document says that its signature isn't checked.
-		if (parsed.token) parsed = { value: parseJson(text) };
+		// Bare in a file named `.json`, it is no JSON string to read.
+		if (parsed.token)
+			parsed = {
+				value: text.trimStart().startsWith('"') ? parseJson(text) : text
+			};
 	} catch (e) {
 		return { kind: 'failed', reason: messageOf(e) };
 	}
