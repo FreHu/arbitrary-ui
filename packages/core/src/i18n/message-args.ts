@@ -29,6 +29,10 @@ export interface MessageArgs {
 	'app.colorSchemeDark': never;
 	'app.colorSchemeLight': never;
 	'app.colorSchemeSystem': never;
+	'app.compareWith': never;
+	'app.compareWithBusy': never;
+	'app.compareWithTitle': never;
+	'app.compareWithWhat': never;
 	'app.comparingSides': { sides: string | number };
 	'app.comparisonNotSaved': never;
 	'app.conflict': never;
@@ -51,6 +55,7 @@ export interface MessageArgs {
 	'app.dockSide': never;
 	'app.documentHeading': never;
 	'app.dropFiles': never;
+	'app.dropToCompare': never;
 	'app.droppedFolderCut': { cut: 'both' | 'deep' | 'files'; depth: string | number; n: string | number; names: string | number };
 	'app.droppedFolderOnce': { names: string | number };
 	'app.editorReadOnly': never;

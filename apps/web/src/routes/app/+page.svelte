@@ -94,6 +94,8 @@
 	import AskDialog from './AskDialog.svelte';
 	import ComparedBar from './ComparedBar.svelte';
 	import CompareOffer from './CompareOffer.svelte';
+	import CompareWait from './CompareWait.svelte';
+	import IconGitCompare from '~icons/lucide/git-compare';
 	import NameDialog from './NameDialog.svelte';
 	import PasteDialog from './PasteDialog.svelte';
 	import { readPasted } from './paste';
@@ -457,7 +459,12 @@
 	async function saveAsNew() {
 		const name = `${shown.exampleId || 'data'}.${SAVED_EXTENSION[parsed.format]}`;
 		const at = await ws.saveNew(shown.text, name);
-		if (at) await od.openFile(at);
+		if (!at) return;
+		// The same document, now a file: not the other side it may wait for.
+		const { waiting } = od;
+		od.cancelCompare();
+		await od.openFile(at);
+		if (waiting) od.startCompare();
 	}
 
 	/** Opens a file in the open document's folder from a link, at the heading it names. */
@@ -635,8 +642,12 @@
 	async function openDropped(drop: Drop) {
 		const opens = await openDrop(ws, drop);
 		if (!opens) return;
-		if ('open' in opens) await od.openFile(opens.open);
-		else if ('compare' in opens)
+		if ('open' in opens) {
+			const { id, path } = opens.open;
+			// A folder dropped to pick the other side from: which of its files is the reader's to say.
+			if (od.waiting && path !== undefined) folders.show(id, '');
+			else await od.openFile(opens.open);
+		} else if ('compare' in opens)
 			await od.openRemembered(opens.compare, { rules: false });
 		else {
 			const { once, folders, cut } = opens;
@@ -1051,6 +1062,18 @@
 			opening
 		);
 		shown.jumpedTo = { path, name: shown.shownName };
+	}
+
+	/** Tells whether there is a document to compare with another; files compared already are the comparison. */
+	const comparable = $derived.by(
+		() => documentOpen && parsed.hasValue && !shown.comparison
+	);
+	/** Waits, above the document, for the text or file to compare it with. */
+	function startCompare() {
+		if (!comparable) return;
+		if (area.view.page !== 'preview') area.pick('preview');
+		showOpenDocument();
+		od.startCompare();
 	}
 
 	/** Asks for a new name for a side of the comparison shown. */
@@ -1954,6 +1977,13 @@
 					{#if !filesShown}
 						{@render reopenBar()}
 					{/if}
+					{#if od.waiting}
+						<CompareWait
+							onpaste={startInBackground(paste)}
+							onpick={startInBackground(pickFiles)}
+							oncancel={() => od.cancelCompare()}
+						/>
+					{/if}
 					{#if shown.sides}
 						<ComparedBar
 							sides={shown.sides}
@@ -2142,6 +2172,19 @@
 			keysHere = appPlaceOf(document.activeElement);
 			return;
 		}
+		// Esc stops waiting for the other side of a comparison, once no menu or dialog is open.
+		if (
+			e.key === 'Escape'
+			&& held === 'none'
+			&& od.waiting
+			&& !e.defaultPrevented
+			&& !typingIn(e)
+			&& !document.querySelector('dialog, [role=menu], .au-maximized')
+		) {
+			e.preventDefault();
+			od.cancelCompare();
+			return;
+		}
 		// Esc shows the rest again, once nothing it would close first is open: a menu, a field being
 		// typed in, a table or code block over the window.
 		if (
@@ -2189,7 +2232,7 @@
 
 <!-- Dropping files anywhere opens them; several at once are combined for comparison. -->
 <FileDropTarget
-	label={t('app.dropFiles')}
+	label={t(od.waiting ? 'app.dropToCompare' : 'app.dropFiles')}
 	ondrop={(data) => inBackground(openDropped(takeDrop(data, supported())))}
 />
 <div class="app">
@@ -2271,6 +2314,22 @@
 					{t('common.save')}
 				</button>
 			{/if}
+			{#if wide && documentOpen && parsed.hasValue}
+				<button
+					class={[
+						'form-control header-button compare-with',
+						{ off: !comparable }
+					]}
+					aria-label={t('app.compareWith')}
+					aria-disabled={!comparable}
+					{@attach tooltip(() =>
+						t(comparable ? 'app.compareWithTitle' : 'app.compareWithBusy')
+					)}
+					onclick={startCompare}
+				>
+					<IconGitCompare aria-hidden="true" />
+				</button>
+			{/if}
 			{#if documentOpen && area.view.page === 'preview'}
 				<EditToggle
 					mode={editMode}
@@ -2282,6 +2341,15 @@
 			{#if parsed.hasValue && (viewStatus.save || viewStatus.auiFiles.length)}
 				<ViewMenu
 					status={viewStatus}
+					first={wide
+						? []
+						: [
+								{
+									label: t('app.compareWith'),
+									disabled: !comparable,
+									onclick: startCompare
+								}
+							]}
 					locale={format.locale}
 					class="form-control header-button"
 				/>
@@ -2571,7 +2639,11 @@
 				gap: 0.5rem;
 			}
 		}
-		/* Edit: an icon as wide as the header's others; lit while editing is on, as a pressed button. */
+		.compare-with.off :global(svg) {
+			opacity: 0.45;
+		}
+		/* Icons as wide as the header's others: Compare with…, and Edit, lit while editing is on. */
+		.compare-with,
 		.tools :global(.edit-values) {
 			display: inline-flex;
 			align-items: center;
