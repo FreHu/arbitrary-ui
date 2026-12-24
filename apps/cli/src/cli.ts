@@ -22,6 +22,7 @@ import {
 	sharedSchemaFile,
 	type DataSchemaFile
 } from './infer-schema';
+import { applySchemaHint } from './apply-schema';
 import { diffFiles } from './diff-files';
 import { reportFiles } from './report-files';
 import { optionsOf } from './options-file';
@@ -484,6 +485,13 @@ async function inferSchemaCommand(args: string[]) {
 		const paths = onDisk('infer-schema of several files', positionals);
 		const made = await sharedSchemaFile(paths, place);
 		say(made, made.data);
+		// On stderr: what is on stdout is the schema's path and its comments.
+		const hint =
+			values.out
+			&& values.out !== '-'
+			&& made.data.length > 1
+			&& applySchemaHint(values.out, made.data);
+		if (hint) console.error(hint);
 		return;
 	}
 	const raw = oneFileArg('infer-schema', positionals);

@@ -24,6 +24,13 @@ One API response can't tell a field that is always there from one it happens to 
 - **Each file's own aui file applies.** A field masked in one of them is masked in the schema.
 - **Warnings name the file.** An aui file or a schema among the files is not described, so in a shell that expands it, `orders*.json` picks only the data.
 
+With `-o`, the command ends with the entry to paste into the folder's `aui.json`, so that the schema checks these files and the next ones ([json-schema.md](json-schema.md#one-schema-for-many-files)). It doesn't write it for you:
+
+```
+To check these files against the schema, add this to D:\data\aui.json:
+{"files":[{"match":"orders-2026-*.csv","schema":"orders.schema.json"}]}
+```
+
 ### In the web app
 
 Use one of these:
@@ -95,7 +102,7 @@ So in data with fewer than 1,000 items, nothing is reported as a mistake. Look f
 
 ## Using the schema
 
-Save it beside the data as `orders.schema.json`. The app and `arbitrary-ui export` then flag the values that break it ([json-schema.md](json-schema.md)). First edit it:
+Save it beside the data as `orders.schema.json`, or [name it for several files](json-schema.md#one-schema-for-many-files). The app and `arbitrary-ui export` then flag the values that break it ([json-schema.md](json-schema.md)). First edit it:
 
 - **Drop an `enum` that will grow**, such as one of warehouses or cities. A `city` field with 4 cities in it gets an `enum` of the 4.
 - **Remove fields from `required`** that this data happens to have in every item.
