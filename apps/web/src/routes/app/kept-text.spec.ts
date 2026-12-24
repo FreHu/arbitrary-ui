@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { madeUpToken } from '@arbitrary-ui/core/infer/token-testing';
 import { MAX_KEPT_CHARS, toKeep, type Keepable } from './kept-text';
 
 const doc = (over: Partial<Keepable> = {}): Keepable => ({
@@ -31,5 +32,10 @@ describe('toKeep', () => {
 		expect(
 			toKeep(doc({ text: 'x'.repeat(MAX_KEPT_CHARS + 1) }))
 		).toBeUndefined();
+	});
+
+	it('keeps nothing of a token, which whoever holds it can use', () => {
+		for (const text of [madeUpToken(), `"${madeUpToken()}"\n`])
+			expect(toKeep(doc({ text, name: 'access.jwt' }))).toBeUndefined();
 	});
 });

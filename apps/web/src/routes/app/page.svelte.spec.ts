@@ -16,6 +16,7 @@ import { EditorView } from '@codemirror/view';
 import Page from './+page.svelte';
 import { asked, nameAsked } from './ask.svelte';
 import { openFiles } from './open-files-testing';
+import { madeUpToken } from '@arbitrary-ui/core/infer/token-testing';
 import { KEPT_TEXT } from './kept-text';
 import { watchCopies } from '@arbitrary-ui/viewer/render/clipboard-testing';
 import {
@@ -2136,6 +2137,29 @@ describe('a folder', { timeout: 60_000 }, () => {
 		expect(page.getByText('Cited sources').query()).toBeNull();
 		expect(localStorage.getItem('arbitrary-ui:text')).toBeNull();
 		expect(localStorage.getItem('arbitrary-ui:edited-from')).toBeNull();
+	});
+
+	it('keeps nothing of a token, nor what was kept before it', async () => {
+		const token = madeUpToken({ sub: 'ann-example' });
+		await openApp(
+			{ layout: 'side', panes: 'files,preview' },
+			{ [KEPT_TEXT]: JSON.stringify({ text: '# Plan' }) }
+		);
+		openFiles({ 'access.jwt': token });
+		await expect.element(page.getByText('ann-example')).toBeVisible();
+		await expect.poll(() => localStorage.getItem(KEPT_TEXT)).toBeNull();
+		expect(JSON.stringify({ ...localStorage })).not.toContain(
+			token.split('.')[1]
+		);
+	});
+
+	it('drops a token an older version kept', async () => {
+		await openApp(
+			{ layout: 'side', panes: 'files,preview' },
+			{ [KEPT_TEXT]: JSON.stringify({ text: madeUpToken() }) }
+		);
+		await expect.element(page.getByText(t('app.homeTipDrop'))).toBeVisible();
+		expect(localStorage.getItem(KEPT_TEXT)).not.toContain('eyJ');
 	});
 
 	it('keeps a file opened once with its name, so the next visit reads it as that file', async () => {
