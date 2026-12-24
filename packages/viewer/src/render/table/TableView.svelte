@@ -18,6 +18,7 @@
 	import { oneStopInTree, treeKey } from '../tab-keys';
 	import { below } from '../floating';
 	import { tick, untrack, type Snippet } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { listPathOf } from '@arbitrary-ui/core/infer/added-columns';
 
 	import {
@@ -563,6 +564,8 @@
 	let candlesClosed = $state(false);
 	const candles = $derived(candlesOf(cm.rows.slice(-2000), cm.columns));
 
+	/** Says the window is a phone's: a tree's levels step in less there (`--tree-step`, hooks.css). */
+	const phone = new MediaQuery('width < 40rem');
 	/**
 	 * Sizes a comparison's key column as wide as its longest key, closed sections included (in rem, at
 	 * the key's monospace size, its indent and padding added): opening a section then can't
@@ -574,10 +577,11 @@
 		const measure = (chars: number, indent: number) =>
 			(widest = Math.max(widest, indent + chars * 0.5));
 		if (rv.tree) {
+			const step = phone.current ? 0.75 : 1.25;
 			const walk = (nodes: TreeNode[]) => {
 				for (const n of nodes)
 					if (n.kind === 'leaf')
-						measure(n.label.join(' › ').length, 2.625 + n.depth * 1.25);
+						measure(n.label.join(' › ').length, 2.625 + n.depth * step);
 					else walk(n.children);
 			};
 			walk(rv.tree);

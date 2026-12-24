@@ -304,6 +304,13 @@
 		color: var(--color-accent);
 		opacity: 1;
 	}
+	/* A phone's width is short: a tree's levels step in less. */
+	@media (width < 40rem) {
+		:root,
+		:host {
+			--tree-step: 0.75rem;
+		}
+	}
 	/* Under a finger: the sort and the filter are 44px high, and as wide as ever: wider ones would take
 	   columns off a phone's screen. */
 	@media (pointer: coarse) {
