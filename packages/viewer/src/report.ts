@@ -678,51 +678,10 @@ function tableReport(
 	if (!drawn) return undefined;
 	const state = stateOf(drawn, place, settings);
 	const cm = state.columns;
-	// Each read once: the command line compiles the state for the server, where a value derived
-	// outside a render is worked out again on every read.
-	const columnOptions = cm.columnOptions;
-	const optionsOf = (c: string) => columnOptions.get(c);
-	const labelOf = (c: string) => keyLabel(c, format, optionsOf(c)?.label);
-	/** Says what a column's plain numbers count in: its multiplier and its unit. */
-	const countsIn = (c: string) => {
-		const unit = datesOf(columnKey(c))
-			? undefined
-			: unitOfColumn(c, optionsOf(c), drawn.units);
-		return { ...scaleOf(optionsOf(c)), ...(unit && { unit }) };
-	};
 	const shown = state.rows.filtered;
-	const aggs = aggregatedColumns(cm.columns, cm.aggregateOf);
-	const dates = new Map(aggs.map(([c]) => [c, cm.datesOf(c)]));
-	const datesOf = (c: ColumnKey) => dates.get(c);
 	const fieldOptions = state.fieldOptions;
-	const totalsOver = (of: Row[]) => {
-		const shared = commonFields(of);
-		return aggs.flatMap(([c, fn]): ReportTotal[] => {
-			const v = aggregate(of, c, fn, datesOf(c));
-			if (v === undefined) return [];
-			const { text, mixed } = totalText(
-				c,
-				fn,
-				v,
-				of,
-				shared,
-				format,
-				optionsOf(c)
-			);
-			return [
-				{
-					column: c,
-					label: labelOf(c),
-					aggregate: fn,
-					// Over several currencies, each currency's total by its code: they don't add up.
-					value: mixed ?? v,
-					text,
-					...(!COUNTS.has(fn) && countsIn(c)),
-					...leftOutBy(of, c, fn, datesOf(c))
-				}
-			];
-		});
-	};
+	const figures = figuresOf(state, format, drawn.units);
+	const { optionsOf, labelOf, countsIn, totalsOver } = figures;
 
 	const { formulaProblems } = cm;
 	const checks = [...(cm.checked?.checks ?? [])].map(
@@ -771,17 +730,81 @@ function tableReport(
 		warnings.push(
 			`groupBy: no column ${stringify(group)} in this table, so it isn't grouped. The \`columns\` option may leave it out.`
 		);
-	else if (group)
-		table.groups = groupsOf(group, fieldOptions, shown, aggs, {
-			optionsOf,
-			labelOf,
-			countsIn,
-			datesOf,
-			totalsOver,
-			format
-		});
+	else if (group) table.groups = groupsOf(group, fieldOptions, shown, figures);
 	if (warnings.length) table.warnings = warnings;
 	return table;
+}
+
+/** Holds how a table's columns are named, read and added up. */
+type Figures = ReturnType<typeof figuresOf>;
+
+/** Reads from a table's state what its figures go by. */
+function figuresOf(
+	state: TableState,
+	format: FormatOptions,
+	units: NonNullable<ReturnType<typeof shownTable>>['units'] | undefined
+) {
+	const cm = state.columns;
+	// Each read once: the command line compiles the state for the server, where a value derived
+	// outside a render is worked out again on every read.
+	const columnOptions = cm.columnOptions;
+	const optionsOf = (c: string) => columnOptions.get(c);
+	const labelOf = (c: string) => keyLabel(c, format, optionsOf(c)?.label);
+	/** Says what a column's plain numbers count in: its multiplier and its unit. */
+	const countsIn = (c: string) => {
+		const unit = datesOf(columnKey(c))
+			? undefined
+			: unitOfColumn(c, optionsOf(c), units);
+		return { ...scaleOf(optionsOf(c)), ...(unit && { unit }) };
+	};
+	const aggs = aggregatedColumns(cm.columns, cm.aggregateOf);
+	const dates = new Map(aggs.map(([c]) => [c, cm.datesOf(c)]));
+	const datesOf = (c: ColumnKey) => dates.get(c);
+	const totalsOver = (of: Row[]) => {
+		const shared = commonFields(of);
+		return aggs.flatMap(([c, fn]): ReportTotal[] => {
+			const v = aggregate(of, c, fn, datesOf(c));
+			if (v === undefined) return [];
+			const { text, mixed } = totalText(
+				c,
+				fn,
+				v,
+				of,
+				shared,
+				format,
+				optionsOf(c)
+			);
+			return [
+				{
+					column: c,
+					label: labelOf(c),
+					aggregate: fn,
+					// Over several currencies, each currency's total by its code: they don't add up.
+					value: mixed ?? v,
+					text,
+					...(!COUNTS.has(fn) && countsIn(c)),
+					...leftOutBy(of, c, fn, datesOf(c))
+				}
+			];
+		});
+	};
+	return { aggs, optionsOf, labelOf, countsIn, datesOf, totalsOver, format };
+}
+
+/**
+ * Gives the groups a table's options put its items in, as the page shows them, with what the chart draws of
+ * each; undefined for a table that isn't grouped.
+ */
+export function shownGroups(state: TableState, format: FormatOptions) {
+	const { fieldOptions } = state;
+	const group = fieldOptions?.groupBy;
+	if (!group || !state.columns.available.includes(group)) return undefined;
+	const figures = figuresOf(state, format, undefined);
+	const { column } = measureParts(fieldOptions.measure ?? GROUP_COUNT);
+	return {
+		...groupsOf(group, fieldOptions, state.rows.filtered, figures),
+		measureLabel: figures.labelOf(column)
+	};
 }
 
 /** Builds the groups as GroupedTable makes them, with what its chart draws for each. */
@@ -789,17 +812,9 @@ function groupsOf(
 	group: ColumnKey,
 	fieldOptions: FieldOptions,
 	shown: Row[],
-	aggs: [ColumnKey, Aggregate][],
-	o: {
-		optionsOf: (c: string) => FieldOptions | undefined;
-		labelOf: (c: string) => string;
-		countsIn: (c: string) => { multiplier?: number; unit?: string };
-		datesOf: (c: ColumnKey) => DateReader | undefined;
-		totalsOver: (of: Row[]) => ReportTotal[];
-		format: FormatOptions;
-	}
-): ReportTable['groups'] {
-	const { format } = o;
+	o: Figures
+): NonNullable<ReportTable['groups']> {
+	const { format, aggs } = o;
 	const groupOptions = o.optionsOf(group);
 	const bucket = groupBucket(
 		shown,

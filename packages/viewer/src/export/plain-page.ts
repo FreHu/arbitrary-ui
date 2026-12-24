@@ -11,6 +11,7 @@ import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { tokenWorth } from '@arbitrary-ui/core/input/token-note';
 import type { FileWarning } from '@arbitrary-ui/core/input/file-warnings';
+import type { RenderSettings } from '../render/context';
 import { settingsApart } from '../render/table/table-state.svelte';
 import type { ExportedDoc } from './page';
 import type { PlainEmbeds } from './plain-markdown';
@@ -78,13 +79,16 @@ export function plainPage(doc: PlainDoc, embeds?: PlainEmbeds): string {
 	};
 	const at = doc.path ?? [];
 	const read = readAsShown(doc.value, doc.auiOptions, doc.schemaOptions, at);
-	const settings = settingsApart({
-		auiOptions: read.auiOptions,
-		schemaOptions: doc.schemaOptions,
-		format,
-		root: read.doc,
-		ids: read.ids
-	});
+	const settings: RenderSettings = {
+		...settingsApart({
+			auiOptions: read.auiOptions,
+			schemaOptions: doc.schemaOptions,
+			format,
+			root: read.doc,
+			ids: read.ids
+		}),
+		rulesFrom: doc.rulesFrom
+	};
 	const { part, token, warnings = [] } = doc;
 	const heading = doc.auiOptions.$?.heading?.trim();
 	const n = (count: number) => formatCount(count, uiLanguage());

@@ -1,0 +1,110 @@
+// Gives how a comparison of two lists shows as a table of items: the column that says what became of each,
+// the headings of columns one side lacks, the options. DiffView draws it, export/plain-comparison.ts writes it.
+import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
+import type { RowStatus, TableDiff } from '@arbitrary-ui/core/infer/diff';
+import { internalKey } from '@arbitrary-ui/core/infer/guards';
+import { keyLabel } from '@arbitrary-ui/core/infer/keys';
+import {
+	columnKey,
+	type ColumnKey,
+	type Row
+} from '@arbitrary-ui/core/infer/shape';
+import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+
+/** Names the column that says what became of an item. */
+export const STATUS = columnKey(internalKey('change'));
+
+/** Lists what can have become of an item, in the order the counts say it. */
+export const STATUSES: readonly RowStatus[] = [
+	'added',
+	'removed',
+	'changed',
+	'expected',
+	'same'
+];
+
+/** Gives the options of the Change column. */
+export const statusOptions = (): FieldOptions => ({
+	format: 'chip',
+	tones: {
+		added: 'good',
+		removed: 'bad',
+		changed: 'warn',
+		expected: 'good',
+		same: 'neutral'
+	},
+	values: Object.fromEntries(
+		STATUSES.map((st) => [st, t(`diff.${st}` as const)])
+	)
+});
+
+/** Counts the items of each kind there are, a phrase each: "3 added". */
+export const statusCounts = (
+	diff: TableDiff,
+	count: (n: number) => string
+): [RowStatus, string][] =>
+	STATUSES.filter((st) => st !== 'expected' || diff.counts.expected).map(
+		(st) => [
+			st,
+			t(`diff.count.${st}` as const, {
+				count: diff.counts[st],
+				n: count(diff.counts[st])
+			})
+		]
+	);
+
+/** Lists the table's columns: what became of the item, then its fields. */
+export const diffColumns = (diff: TableDiff): ColumnKey[] => [
+	STATUS,
+	...diff.columns.map((c) => columnKey(c.name))
+];
+
+/** Gives the items as rows, those that stayed the same only when asked. */
+export const diffTableRows = (diff: TableDiff, same: boolean): Row[] =>
+	diff.rows
+		.filter((r) => same || r.status !== 'same')
+		.map((r) => ({
+			key: r.key,
+			cells: { [STATUS]: r.status, ...(r.after ?? r.before) }
+		}));
+
+/**
+ * Gives the options of the table of items: the comparison's own, where the reader's choices on the table
+ * (its sort, its cards) are kept too. A `columns` list names fields, so the Change column stays before them. A
+ * `compute` is worked out on each file's items, then compared as the rest are (ColumnModel.computedBefore).
+ */
+export const diffOptions = (
+	fieldOptions: FieldOptions | undefined,
+	key: string | undefined
+): FieldOptions => ({
+	...fieldOptions,
+	...(fieldOptions?.columns && {
+		columns: [STATUS, ...fieldOptions.columns.filter((c) => c !== STATUS)]
+	}),
+	compare: key === undefined ? undefined : { by: key }
+});
+
+/** Gives the headings of the Change column, and of columns only one side has or no rule compares: they say so. */
+export const diffLabels = (
+	diff: TableDiff,
+	format: FormatOptions
+): Record<string, string> => ({
+	[STATUS]: t('diff.status'),
+	...Object.fromEntries(
+		diff.columns
+			.filter((c) => c.side !== 'both')
+			.map((c) => [
+				c.name,
+				t(c.side === 'added' ? 'diff.columnAdded' : 'diff.columnRemoved', {
+					column: keyLabel(c.name, format)
+				})
+			])
+	),
+	...Object.fromEntries(
+		diff.notCompared.map((c) => [
+			c,
+			t('compare.columnNotCompared', { column: keyLabel(c, format) })
+		])
+	)
+});

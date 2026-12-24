@@ -8,8 +8,13 @@ import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 import { t, uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { RenderSettings } from '../render/context';
 import type { Comparison } from '../render/table/comparison';
+import { shownGroups } from '../report';
 import { TableState } from '../render/table/table-state.svelte';
-import { countedOf, type Total } from '../render/table/table-view';
+import {
+	aggregateLabel,
+	countedOf,
+	type Total
+} from '../render/table/table-view';
 import {
 	aside,
 	cellHtml,
@@ -109,7 +114,46 @@ function totalLine(total: Total | undefined, label: string): string {
 	return `${label} ${total.text}${counted}`;
 }
 
-/** Writes a table: its first rows, and its totals over all of them. */
+/** Writes the groups the options put a table's items in, with what each adds up to. */
+function groupsHtml(
+	w: PlainWriter,
+	groups: NonNullable<ReturnType<typeof shownGroups>>
+): string {
+	const { list } = groups;
+	// What the chart draws has a column of its own unless a total says it already.
+	const measured = groups.measure !== 'count';
+	const column =
+		typeof groups.measure === 'string' ? groups.measure : groups.measure.column;
+	const totals = list[0]?.totals ?? [];
+	const own =
+		measured
+		&& !totals.some((x) => x.column === column && x.aggregate === 'sum');
+	const headers = [
+		groups.label,
+		t('common.items'),
+		...totals.map((x) => `${aggregateLabel(x.aggregate, false)} ${x.label}`),
+		...(own ? [`${aggregateLabel('sum', false)} ${groups.measureLabel}`] : [])
+	];
+	return tableHtml(w, {
+		headers,
+		numeric: headers.map((_, i) => i > 0),
+		total: list.length,
+		row: (i) => {
+			const g = list[i];
+			const figures = [
+				count(g.items),
+				...totals.map(
+					(x) => g.totals.find((y) => y.column === x.column)?.text ?? ''
+				),
+				...(own ? [g.measure.text] : [])
+			];
+			return `<td>${escapeHtml(g.label)}</td>${figures.map((x) => `<td class="n">${escapeHtml(x)}</td>`).join('')}`;
+		},
+		out: new Set()
+	});
+}
+
+/** Writes a table: its groups, its first rows, and its totals over all of them. */
 export function plainTable(
 	w: PlainWriter,
 	s: RenderSettings,
@@ -122,7 +166,13 @@ export function plainTable(
 		const { columns, numeric, headers, columnOptions } = cm;
 		const { sorted, totals, stated } = rv;
 		const out = new Set<LeftOut>();
-		return tableHtml(w, {
+		const groups = shownGroups(state, s.format);
+		const { chart, scatter } = state.fieldOptions ?? {};
+		const before =
+			(chart || scatter ? aside(t('plain.charted')) : '')
+			// Groups of one item each say what the rows under them do.
+			+ (groups?.list.some((g) => g.items > 1) ? groupsHtml(w, groups) : '');
+		const items = tableHtml(w, {
 			headers,
 			numeric,
 			total: sorted.length,
@@ -140,6 +190,9 @@ export function plainTable(
 									columnOptions.get(c)
 								),
 							key: c,
+							was: p.comparison?.changed(sorted[r].key, c)
+								? { value: p.comparison.before(sorted[r].key)?.[c] }
+								: undefined,
 							numeric: !!numeric[i],
 							out
 						})
@@ -158,6 +211,7 @@ export function plainTable(
 			],
 			out
 		});
+		return before + items;
 	} finally {
 		state.rows.dispose();
 	}

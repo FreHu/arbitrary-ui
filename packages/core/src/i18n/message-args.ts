@@ -1116,10 +1116,12 @@ export interface MessageArgs {
 	'placeholders.noOther': never;
 	'placeholders.type': { expected: string | number; source: string | number; written: string | number };
 	'placeholders.unknown': { name: string | number; source: string | number };
+	'plain.charted': never;
 	'plain.drawn': never;
 	'plain.drawnFence': { kind: string | number };
 	'plain.goesOn': never;
 	'plain.inside': never;
+	'plain.passed': { count: number; n: string | number };
 	'plain.picture': { name: string | number };
 	'plain.pictures': never;
 	'plain.rest': never;
