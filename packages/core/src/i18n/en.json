@@ -1376,7 +1376,7 @@
 	"formula.momentAndDay": "A date with a time can't be compared with a day: wrap it in date()",
 	"formula.textArithmetic": "Text can't be used with {op}",
 	"formula.twoWays": "{value} could be {whole} or {decimal}. Write {writeWhole} for {whole}, or {writeDecimal} for {decimal}",
-	"formula.twoWaysInside": "{value} could be {whole} or {decimal}. Take the comma out with replace() first",
+	"formula.twoWaysInside": "{value} could be {whole} or {decimal}. Use replace() to take the comma out for {whole}, or to turn it into a dot for {decimal}",
 	"formula.caseOnly": "No item has “{written}”. {count, plural, one {{n} has} other {{n} have}} “{value}”",
 	"formula.arity": "Wrong number of values for {name}()",
 	"formula.allNeedsCondition": "all() needs a condition in the brackets, as in all(lines[shipped])",

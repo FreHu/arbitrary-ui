@@ -3500,7 +3500,7 @@ formula:
   # (28893, 28.893). {writeWhole} and {writeDecimal} are formula code: replace(price, ',', '').
   twoWays: '{value} може означати {whole} або {decimal}. Напишіть {writeWhole}, щоб отримати {whole}, або {writeDecimal}, щоб отримати {decimal}'
   # As twoWays, where the value is inside a list or a long part of the formula. replace() is a function.
-  twoWaysInside: '{value} може означати {whole} або {decimal}. Спочатку приберіть кому функцією replace()'
+  twoWaysInside: '{value} може означати {whole} або {decimal}. Функцією replace() приберіть кому, щоб отримати {whole}, або замініть її крапкою, щоб отримати {decimal}'
   # {written} is the text in the formula, {value} the value items have, which differs only in case or accents.
   caseOnly: 'Жоден елемент не має «{written}». «{value}» {count, plural, one {має {n} елемент} few {мають {n} елементи} many {мають {n} елементів} other {мають {n} елемента}}'
   # {name} is a function.

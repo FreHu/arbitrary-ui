@@ -94,7 +94,7 @@ describe('a number that reads two ways', () => {
 
 	it('names no part to write where a list holds it', () => {
 		expect(why('sum(lines)')).toBe(
-			'6,420 could be 6420 or 6.420. Take the comma out with replace() first'
+			'6,420 could be 6420 or 6.420. Use replace() to take the comma out for 6420, or to turn it into a dot for 6.420'
 		);
 	});
 

@@ -3495,7 +3495,7 @@ formula:
   # (28893, 28.893). {writeWhole} and {writeDecimal} are formula code: replace(price, ',', '').
   twoWays: '{value} může být {whole} i {decimal}. Pro {whole} napište {writeWhole}, pro {decimal} {writeDecimal}'
   # As twoWays, where the value is inside a list or a long part of the formula. replace() is a function.
-  twoWaysInside: '{value} může být {whole} i {decimal}. Nejdřív odstraňte čárku funkcí replace()'
+  twoWaysInside: '{value} může být {whole} i {decimal}. Pro {whole} odstraňte čárku funkcí replace(), pro {decimal} ji nahraďte tečkou'
   # {written} is the text in the formula, {value} the value items have, which differs only in case or accents.
   caseOnly: 'Žádná položka nemá „{written}“. „{value}“ {count, plural, one {má {n} položka} few {mají {n} položky} other {má {n} položek}}'
   # {name} is a function.

@@ -1376,7 +1376,7 @@
 	"formula.momentAndDay": "Datum s časem nelze porovnat se dnem: dejte ho do date()",
 	"formula.textArithmetic": "Text nelze použít s {op}",
 	"formula.twoWays": "{value} může být {whole} i {decimal}. Pro {whole} napište {writeWhole}, pro {decimal} {writeDecimal}",
-	"formula.twoWaysInside": "{value} může být {whole} i {decimal}. Nejdřív odstraňte čárku funkcí replace()",
+	"formula.twoWaysInside": "{value} může být {whole} i {decimal}. Pro {whole} odstraňte čárku funkcí replace(), pro {decimal} ji nahraďte tečkou",
 	"formula.caseOnly": "Žádná položka nemá „{written}“. „{value}“ {count, plural, one {má {n} položka} few {mají {n} položky} other {má {n} položek}}",
 	"formula.arity": "Nesprávný počet hodnot pro {name}()",
 	"formula.allNeedsCondition": "all() potřebuje v závorkách podmínku, například all(lines[shipped])",

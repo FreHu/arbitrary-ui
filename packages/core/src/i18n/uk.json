@@ -1376,7 +1376,7 @@
 	"formula.momentAndDay": "Дату з часом не можна порівняти з днем: обгорніть її в date()",
 	"formula.textArithmetic": "Текст не можна використати з {op}",
 	"formula.twoWays": "{value} може означати {whole} або {decimal}. Напишіть {writeWhole}, щоб отримати {whole}, або {writeDecimal}, щоб отримати {decimal}",
-	"formula.twoWaysInside": "{value} може означати {whole} або {decimal}. Спочатку приберіть кому функцією replace()",
+	"formula.twoWaysInside": "{value} може означати {whole} або {decimal}. Функцією replace() приберіть кому, щоб отримати {whole}, або замініть її крапкою, щоб отримати {decimal}",
 	"formula.caseOnly": "Жоден елемент не має «{written}». «{value}» {count, plural, one {має {n} елемент} few {мають {n} елементи} many {мають {n} елементів} other {мають {n} елемента}}",
 	"formula.arity": "Неправильна кількість значень для {name}()",
 	"formula.allNeedsCondition": "all() потребує умови в дужках, наприклад all(lines[shipped])",
