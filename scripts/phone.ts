@@ -19,19 +19,24 @@
  * Android Chrome doesn't paint background tabs, so a screenshot or timing of one hangs or comes
  * out blank. Every command opens its URL through an Android intent, which brings the tab to front.
  *
- * Baseline, 2026-11-26, Motorola Edge 50 Fusion, Chrome 157. Median time to first text of 5 loads.
- * The dev server and the build (`vite preview` on :4173) ran over USB. The live site ran over the
- * phone's Wi-Fi and served the same commit as the build. The phone was at 8 % battery, where
- * Android may slow the CPU, so these are likely pessimistic.
+ * Baseline, 2026-12-24, Motorola Edge 50 Fusion, Android 16, Chrome 159. Median time to first text of
+ * 5 loads. The dev server and the build (`vite preview`), both of e9654ad5, ran over USB. The live site
+ * was 0.19.0, over the phone's weak Wi-Fi (-74 dBm). The phone was at 100 % on the charger, 28–30 °C, with
+ * no thermal throttling.
  *
  *                       landing warm  landing cold  app warm   app cold
- *   dev server (USB)     169 ms        189 ms       2701 ms    3244 ms   26 MB, 920 requests
- *   build (USB)          112           190           245        423      1.1 MB, 33 requests
- *   live (Wi-Fi)         183          1243           332       1950      1.1 MB, 33 requests
+ *   dev server (USB)     183 ms        149 ms       3160 ms    3619 ms   29 MB, 1143 requests
+ *   build (USB)          156           219           268        854      1.3 MB, 138 requests
+ *   live (Wi-Fi)         272           379           529       1076      1.3 MB, 137 requests
  *
- * So the dev server's app costs about 2.5 s over the build: it serves every module as its own file.
- * The network adds about 1–1.5 s to a cold load and under 100 ms to a warm one. A cold load here
- * reuses open connections, so a reader's first visit pays DNS and TLS on top.
+ * The bytes and requests are the app's cold load. The dev server's app costs about 3 s over the build:
+ * it serves every module as its own file. A cold load here reuses open connections, so a reader's first
+ * visit pays DNS and TLS on top.
+ *
+ * `load` repeats its loads in one tab, where Chrome still holds the compiled code. A new tab, as a reader
+ * opens one, takes about twice as long: the build's app shows its first text after 610 ms, live after
+ * 690 ms. The attached DevTools also slow a page whose script is one large inline file, as an exported
+ * page is, by about 250 ms.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
