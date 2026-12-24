@@ -3306,3 +3306,122 @@ describe('an export clicked as the text is typed', { timeout: 60_000 }, () => {
 			.toBe(t('app.exportInvalid', { file: 'orders.json', line: 1 }));
 	});
 });
+
+describe('the phone turned', () => {
+	/** Opens the app on a phone's screen, upright, with a table of orders pasted. */
+	async function orders() {
+		// A note an earlier test left open says so as its page goes.
+		for (const toast of document.querySelectorAll('.au-toast')) toast.remove();
+		await touchScreen();
+		await openApp({}, NOTHING_KEPT);
+		await page.viewport(432, 842);
+		pasteText(
+			JSON.stringify(
+				Array.from({ length: 12 }, (_, i) => ({
+					id: i + 1,
+					city: ['Brno', 'Praha', 'Zlín'][i % 3]
+				}))
+			)
+		);
+		await expect.element(page.getByText('Praha').first()).toBeVisible();
+	}
+
+	const turn = async (width = 842, height = 432) => {
+		await page.viewport(width, height);
+		// The window's resize, and the layout it changes.
+		await new Promise((r) => setTimeout(r, 300));
+	};
+
+	const popup = () => document.querySelector<HTMLElement>('.popup');
+
+	/** Checks the popup open lies within the screen. */
+	function onScreen() {
+		const r = popup()!.getBoundingClientRect();
+		expect(r.left).toBeGreaterThanOrEqual(0);
+		expect(r.top).toBeGreaterThanOrEqual(0);
+		expect(r.right).toBeLessThanOrEqual(innerWidth);
+		expect(r.bottom).toBeLessThanOrEqual(innerHeight);
+	}
+
+	/** Opens the note on the first item's city, and types in it. */
+	async function writeNote(text: string) {
+		const cell = document.querySelector('td[data-key="city"]')!;
+		const { left, top } = cell.getBoundingClientRect();
+		cell.dispatchEvent(
+			new MouseEvent('contextmenu', {
+				bubbles: true,
+				cancelable: true,
+				clientX: left + 4,
+				clientY: top + 4
+			})
+		);
+		await page
+			.getByRole('menuitemradio', { name: t('notes.onThisValue') })
+			.click();
+		const field = () =>
+			document.querySelector<HTMLTextAreaElement>('.au-note-editor textarea');
+		await expect.poll(field).toBeTruthy();
+		await userEvent.fill(field()!, text);
+		return field;
+	}
+
+	const noted = () => document.querySelector('.au-note-mark');
+
+	it('keeps a note being written and its text, turned and turned back', async () => {
+		await orders();
+		const field = await writeNote('Call before noon');
+		await turn();
+		expect(field()?.value).toBe('Call before noon');
+		onScreen();
+		await turn(432, 842);
+		expect(field()?.value).toBe('Call before noon');
+		onScreen();
+		// Another app for a moment.
+		dispatchEvent(new Event('blur'));
+		expect(field()?.value).toBe('Call before noon');
+		expect(noted()).toBeNull();
+	});
+
+	it('keeps what was typed in a note left by a press outside it', async () => {
+		await orders();
+		const field = await writeNote('Call before noon');
+		document.body.dispatchEvent(new PointerEvent('pointerdown'));
+		await expect.poll(field).toBeNull();
+		await expect.poll(noted).toBeTruthy();
+	});
+
+	it('offers to copy a note another document took the page from', async () => {
+		await orders();
+		const field = await writeNote('Call before noon');
+		const copies = watchCopies();
+		pasteText('{"other":"document"}');
+		await expect.poll(field).toBeNull();
+		await expect.element(page.getByText(t('notes.lost'))).toBeVisible();
+		await page
+			.getByRole('button', { name: t('table.editLostCopy') })
+			.click();
+		await expect.poll(copies.lastText).toBe('Call before noon');
+		copies.restore();
+	});
+
+	it('keeps a filter’s typed text, and doesn’t apply a half-made one', async () => {
+		await orders();
+		await page
+			.getByRole('button', { name: t('filter.title', { column: 'City' }) })
+			.click();
+		const terms = () =>
+			document.querySelector<HTMLInputElement>('.au-filter input[type=search]');
+		await expect.poll(terms).toBeTruthy();
+		await userEvent.fill(terms()!, 'bra');
+		await turn();
+		expect(terms()?.value).toBe('bra');
+		onScreen();
+		await userEvent.fill(terms()!, '');
+		await page.getByRole('checkbox', { name: /Brno/ }).click();
+		await turn(432, 842);
+		expect(document.querySelector('.au-filter')).toBeTruthy();
+		onScreen();
+		// Not applied: every item is still there.
+		expect(document.querySelectorAll('td[data-key="city"]')).toHaveLength(12);
+	});
+});

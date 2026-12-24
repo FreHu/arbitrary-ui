@@ -2,10 +2,12 @@
 	import { untrack } from 'svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { floating } from '../floating';
+	import { sayLost } from '../lost-edit';
 
 	/**
 	 * Writes a note on an item or a value, in a small popup where the menu was: Enter keeps it, Shift+Enter
-	 * starts a new line, Esc leaves it as it was. Empty text, or Remove, takes the note away.
+	 * starts a new line, Esc leaves it as it was. Empty text, or Remove, takes the note away. A press
+	 * outside keeps what was typed; closed any other way with it unkept, it offers to copy it.
 	 */
 	let {
 		x,
@@ -28,11 +30,40 @@
 		onclose: () => void;
 	} = $props();
 
-	let value = $state(untrack(() => text));
+	const started = untrack(() => text);
+	let value = $state(started);
+	/** Marks the note as kept, removed or dropped by the reader: nothing typed is left to lose. */
+	let settled = false;
+	const save = () => {
+		settled = true;
+		onsave(value);
+	};
+	const cancel = () => {
+		settled = true;
+		onclose();
+	};
+	// The page it was on went away under it: another document, another view.
+	$effect(() => () => {
+		if (!settled && value !== started)
+			sayLost(value, undefined, t('notes.lost'));
+	});
 </script>
 
+<!-- A reload or a closed tab would take the text without a word: the browser asks. -->
+<svelte:window
+	onbeforeunload={(e) => {
+		if (value !== started) e.preventDefault();
+	}}
+/>
+
 <div
-	{@attach floating(() => ({ x, y, onclose, focus: 'textarea' }))}
+	{@attach floating(() => ({
+		x,
+		y,
+		onclose: cancel,
+		onleave: () => (value === started ? cancel() : save()),
+		focus: 'textarea'
+	}))}
 	class="au-note-editor popup menu"
 	role="dialog"
 	aria-label={title}
@@ -46,20 +77,24 @@
 		onkeydown={(e) => {
 			if (e.key !== 'Enter' || e.shiftKey) return;
 			e.preventDefault();
-			onsave(value);
+			save();
 		}}></textarea>
 	<div class="buttons">
 		{#if onremove || text}
 			<button
 				class="action"
-				onclick={() => (onremove ? onremove() : onsave(''))}
+				onclick={() => {
+					settled = true;
+					if (onremove) onremove();
+					else onsave('');
+				}}
 			>
 				{t('notes.remove')}
 			</button>
 		{/if}
 		<button
 			class="action done"
-			onclick={() => onsave(value)}
+			onclick={save}
 		>
 			{t('notes.done')}
 		</button>

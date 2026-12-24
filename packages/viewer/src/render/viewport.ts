@@ -4,17 +4,13 @@
 
 /**
  * Calls `f` on a `resize` that left the window at another size than it had, not on one the keyboard
- * alone sends. While `typing` says the reader types with a finger's keyboard, a change of the height
- * alone is that keyboard's too. Returns what stops it.
+ * alone sends. Returns what stops it.
  */
-export function onWindowResize(
-	f: () => void,
-	typing: () => boolean = () => false
-): () => void {
+export function onWindowResize(f: () => void): () => void {
 	let width = innerWidth;
 	let height = innerHeight;
 	const resized = () => {
-		if (innerWidth === width && (innerHeight === height || typing())) return;
+		if (innerWidth === width && innerHeight === height) return;
 		width = innerWidth;
 		height = innerHeight;
 		f();

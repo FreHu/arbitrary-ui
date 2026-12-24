@@ -1083,6 +1083,7 @@ export interface MessageArgs {
 	'notes.done': never;
 	'notes.editItem': never;
 	'notes.editValue': never;
+	'notes.lost': never;
 	'notes.noKey': never;
 	'notes.note': never;
 	'notes.onItem': { item: string | number };

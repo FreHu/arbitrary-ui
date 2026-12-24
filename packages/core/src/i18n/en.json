@@ -631,6 +631,7 @@
 	"notes.onItem": "Note on {item}",
 	"notes.done": "Done",
 	"notes.remove": "Remove",
+	"notes.lost": "The note closed before it was kept.",
 	"menu.none": "None",
 	"menu.collapse": "Collapse",
 	"menu.collapseTitle": "Close this column for every item",

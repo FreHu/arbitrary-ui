@@ -109,12 +109,29 @@ describe('a popup on a phone, as the keyboard comes up', () => {
 		expect(getComputedStyle(menu).overflowY).toBe('auto');
 	});
 
-	it('closes when the window changes its width', async () => {
-		await sized(390, 800);
+	it('stays through a turn of the screen, placed anew: a sheet upright, a popup sideways', async () => {
+		await sized(432, 842);
 		await touchScreen();
-		const { onclose } = await openForm();
-		await page.viewport(800, 390);
-		expect(onclose).toHaveBeenCalledOnce();
+		const { menu, onclose } = await openForm();
+		const field = menu.querySelector('input')!;
+		field.value = 'half a word';
+		expect(menu.getBoundingClientRect().width).toBe(432);
+
+		await page.viewport(842, 432);
+		await expect
+			.poll(() => menu.getBoundingClientRect().width)
+			.toBeLessThan(842);
+		const r = menu.getBoundingClientRect();
+		expect(r.left).toBeGreaterThanOrEqual(0);
+		expect(r.right).toBeLessThanOrEqual(842);
+		expect(r.bottom).toBeLessThanOrEqual(432);
+		expect(onclose).not.toHaveBeenCalled();
+		expect(document.activeElement).toBe(field);
+		expect(field.value).toBe('half a word');
+
+		await page.viewport(432, 842);
+		await expect.poll(() => menu.getBoundingClientRect().width).toBe(432);
+		expect(menu.getBoundingClientRect().bottom).toBe(842);
 	});
 
 	// An app on an iPhone's home screen shrinks the window too, and scrolls the page to the field.
@@ -127,14 +144,40 @@ describe('a popup on a phone, as the keyboard comes up', () => {
 		expect(onclose).not.toHaveBeenCalled();
 
 		menu.querySelector('button')!.focus();
-		await page.viewport(390, 500);
+		document.dispatchEvent(new Event('scroll'));
 		expect(onclose).toHaveBeenCalledOnce();
 	});
+});
 
-	it('closes on a change of height with a mouse', async () => {
+describe('a popup on a computer', () => {
+	it('with a field stays through a resize and another window, pulled back into it', async () => {
+		await sized(1200, 700);
+		const { menu, onclose } = await openForm();
+		menu.style.width = '20rem';
+		menu.style.left = '860px';
+		await page.viewport(700, 500);
+		await expect
+			.poll(() => menu.getBoundingClientRect().right)
+			.toBeLessThanOrEqual(700);
+		dispatchEvent(new Event('blur'));
+		expect(onclose).not.toHaveBeenCalled();
+	});
+
+	it('without one closes on either', async () => {
 		await sized(800, 600);
-		const { onclose } = await openForm();
-		await page.viewport(800, 500);
-		expect(onclose).toHaveBeenCalledOnce();
+		for (const happens of [
+			() => page.viewport(800, 500),
+			() => void dispatchEvent(new Event('blur'))
+		]) {
+			const menu = document.createElement('div');
+			menu.innerHTML = '<button type="button">Group</button>';
+			document.body.append(menu);
+			const onclose = vi.fn();
+			const action = openFloating(menu, { x: 10, y: 10, onclose });
+			await happens();
+			await expect.poll(() => onclose.mock.calls.length).toBe(1);
+			action.destroy();
+			menu.remove();
+		}
 	});
 });

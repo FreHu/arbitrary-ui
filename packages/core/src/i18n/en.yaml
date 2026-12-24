@@ -1583,6 +1583,9 @@ notes:
   done: 'Done'
   # Button in that box: takes the note away.
   remove: 'Remove'
+  # Brief message at the bottom of the window: another document or view took the page while a note was
+  # being written, so the box went. The button beside it is table.editLostCopy, "Copy what I typed".
+  lost: "The note closed before it was kept."
 
 # Context menu of a table's column headings and cells (right-click or heading click): submenus,
 # items and section headings.
