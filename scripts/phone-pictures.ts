@@ -4,6 +4,10 @@
  * as WebP, light and dark, at 1x and 2x. Which they are, and their words, is
  * apps/web/src/routes/phone-pictures.ts.
  *
+ * The install dialog's are the `screenshots` of apps/web/static/manifest.webmanifest, taken from the
+ * light PNGs: `/phone/install-table.jpg` from `table-light.png`. They are JPEG, as Chrome documents
+ * only JPEG and PNG there.
+ *
  *   npm run phone-pictures -- <the folder with the PNGs>
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -16,7 +20,15 @@ import {
 import { encodeImage } from './lib/encode-image.ts';
 
 const root = join(import.meta.dirname, '..');
-const OUT = join(root, 'apps/web/static/phone');
+const STATIC = join(root, 'apps/web/static');
+const OUT = join(STATIC, 'phone');
+const INSTALL = JSON.parse(
+	readFileSync(join(STATIC, 'manifest.webmanifest'), 'utf8')
+) as { screenshots: { src: string; sizes: string }[] };
+/** Sets the width of the install dialog's pictures: a phone shows one at about half its screen's height. */
+const INSTALL_WIDTH = 720;
+/** Sets the install dialog's JPEG quality: JPEG needs more than WebP to keep small text sharp. */
+const INSTALL_QUALITY = 0.9;
 /** Sets WebP's quality, as the hero frames take it: lower blurs the small text. */
 const QUALITY = 0.8;
 
@@ -60,6 +72,21 @@ try {
 						`${name}-${scheme} is ${size.width}x${size.height}: set PHONE_PICTURE to match.`
 					);
 			}
+
+	for (const { src, sizes } of INSTALL.screenshots) {
+		const name = src.match(/install-(\w+)\.jpg$/)?.[1];
+		if (!name) throw new Error(`No source is named by ${src}.`);
+		const size = await write(`${name}-light`, join(STATIC, src), {
+			type: 'image/jpeg',
+			quality: INSTALL_QUALITY,
+			width: INSTALL_WIDTH
+		});
+		// Chrome leaves out a picture whose shape differs from the first one's.
+		if (`${size.width}x${size.height}` !== sizes)
+			throw new Error(
+				`${src} is ${size.width}x${size.height}, not ${sizes}: update manifest.webmanifest.`
+			);
+	}
 } finally {
 	await browser.close();
 }

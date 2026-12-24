@@ -11,6 +11,13 @@ const VISUAL = /^(image\/|video\/|application\/pdf$)/;
 const MOSTLY_VIDEO = ['.webm', '.mpeg'];
 
 type Manifest = {
+	screenshots: {
+		src: string;
+		sizes: string;
+		type: string;
+		form_factor: string;
+		label: string;
+	}[];
 	file_handlers: { action: string; accept: Record<string, string[]> }[];
 };
 
@@ -42,5 +49,31 @@ describe('the kinds of file the installed app offers to open from the system', (
 		const types = manifest.file_handlers.flatMap((h) => Object.keys(h.accept));
 		expect(types.filter((t) => VISUAL.test(t))).toEqual([]);
 		for (const ext of MOSTLY_VIDEO) expect(claimed).not.toContain(ext);
+	});
+});
+
+describe('the pictures the install dialog shows', () => {
+	const { screenshots } = manifest;
+	const held = Object.keys(import.meta.glob('../static/phone/*'));
+
+	it('are files under phone/, which isn’t kept for offline use, each with its words', () => {
+		for (const s of screenshots) {
+			expect(s.src).toMatch(/^\/phone\//);
+			expect(held).toContain(`../static${s.src}`);
+			expect(s.type).toBe('image/jpeg');
+			expect(s.label).toBeTruthy();
+		}
+	});
+
+	// Chrome's rules: https://web.dev/articles/web-apps/richer-install-ui
+	it('are upright, of one shape and of a size Chrome takes', () => {
+		expect(screenshots.map((s) => s.form_factor)).toEqual(
+			screenshots.map(() => 'narrow')
+		);
+		expect(new Set(screenshots.map((s) => s.sizes)).size).toBe(1);
+		const [width, height] = screenshots[0].sizes.split('x').map(Number);
+		expect(width).toBeGreaterThanOrEqual(320);
+		expect(height).toBeGreaterThan(width);
+		expect(height).toBeLessThanOrEqual(Math.min(3840, width * 2.3));
 	});
 });

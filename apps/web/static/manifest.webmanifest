@@ -13,6 +13,36 @@
 		{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
 		{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
 	],
+	"screenshots": [
+		{
+			"src": "/phone/install-table.jpg",
+			"sizes": "720x1404",
+			"type": "image/jpeg",
+			"form_factor": "narrow",
+			"label": "Orders as a table, with statuses, amounts and their total"
+		},
+		{
+			"src": "/phone/install-report.jpg",
+			"sizes": "720x1404",
+			"type": "image/jpeg",
+			"form_factor": "narrow",
+			"label": "A report with a chart drawn from its own data"
+		},
+		{
+			"src": "/phone/install-compare.jpg",
+			"sizes": "720x1404",
+			"type": "image/jpeg",
+			"form_factor": "narrow",
+			"label": "Two access tokens compared, their differences marked"
+		},
+		{
+			"src": "/phone/install-home.jpg",
+			"sizes": "720x1404",
+			"type": "image/jpeg",
+			"form_factor": "narrow",
+			"label": "Home: open a folder or files, or paste"
+		}
+	],
 	"file_handlers": [
 		{
 			"action": "/app",
