@@ -899,6 +899,40 @@ describe('comparing over unsaved changes to the open file', () => {
 	});
 });
 
+describe('comparing a file read in an encoding the reader picked', () => {
+	it.each([
+		['a file of a folder', { id: 'f', path: 'names.txt' }],
+		['a file remembered by itself', { id: 'names.txt' }]
+	])('%s is compared in it', async (_, at) => {
+		const handle = await writeFile(root, 'names.txt', '');
+		const out = await handle.createWritable();
+		// "Łódź, Žilina" in windows-1250.
+		await out.write(
+			new Uint8Array([
+				0xa3, 0xf3, 0x64, 0x9f, 0x2c, 0x20, 0x8e, 0x69, 0x6c, 0x69, 0x6e, 0x61
+			])
+		);
+		await out.close();
+		await putEntry({
+			id: 'names.txt',
+			kind: 'file',
+			name: 'names.txt',
+			handle,
+			openedAt: 1
+		});
+		const { od, ws } = await start();
+		await ws.ensureLevel('f', '');
+		await od.openFile(at);
+		await od.readAs('names.txt', 'windows-1250');
+		expect(od.shown.text).toBe('Łódź, Žilina');
+		od.startCompare();
+		await od.openText('Łódź, Praha');
+		expect(Object.values(parseResponse(od.shown.text).value as object)[0]).toBe(
+			'Łódź, Žilina'
+		);
+	});
+});
+
 describe('comparing a text without a file', () => {
 	/** Pastes `texts` in turn; gives the documents they were. */
 	async function pasted(od: OpenDocument, ...texts: string[]) {

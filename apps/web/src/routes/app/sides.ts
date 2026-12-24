@@ -6,7 +6,7 @@ import { editAui } from '@arbitrary-ui/core/infer/aui-edit';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
-import { readFile, type ReadFile } from '@arbitrary-ui/core/input/decode';
+import { readAs, readFile, type ReadFile } from '@arbitrary-ui/core/input/decode';
 import { extensionStart } from '@arbitrary-ui/core/input/file-name';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import {
@@ -95,7 +95,12 @@ export async function sideOfShown(
 	onDisk: SideFiles | undefined
 ): Promise<SideFiles> {
 	const data = onDisk && loneDataFile(onDisk.read);
-	if (data) return { ...onDisk, read: await withOptionsOf(doc, data) };
+	if (data) {
+		// Read in the encoding it shows in: one the reader picked isn't in the file to read.
+		const picked = doc.guessed.find((f) => f.decoded.by === 'chosen');
+		const shown = picked ? readAs(data, picked.decoded.encoding) : data;
+		return { ...onDisk, read: await withOptionsOf(doc, shown) };
+	}
 	// Gone from the disk: its text as last read.
 	if (onDisk && doc.currentName) {
 		const file = await textFile(doc.currentName, doc.text);
