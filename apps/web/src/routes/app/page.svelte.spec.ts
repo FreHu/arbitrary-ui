@@ -2659,23 +2659,24 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await sideButton('a.json').click();
 		await page.getByRole('menuitem', { name: t('app.openAlone') }).click();
 		await userEvent.keyboard('{Alt>}2{/Alt}');
+		// The whole text: the comparison, on show until the file is read, holds the 10 too.
 		await expect
 			.poll(() => shownEditor()?.state.doc.toString())
-			.toContain('10');
+			.toBe('{"price":10}');
 		const view = shownEditor()!;
 		view.dispatch({
 			changes: { from: 0, to: view.state.doc.length, insert: '{"price":11}' }
 		});
 		await expect.element(page.getByText('11', { exact: true })).toBeVisible();
-		const wait = () => new Promise((r) => setTimeout(r, 500));
-		await wait();
-		const dialog = page.getByRole('dialog');
+		// Named once the step that Back undoes is in the history.
+		await expect.poll(() => location.search).toContain('file=a.json');
 		history.back();
-		await wait();
-		await dialog
+		await page
+			.getByRole('dialog')
 			.getByRole('button', { name: t('common.cancel'), exact: true })
 			.click();
-		await wait();
+		// Time for the panes to move, were they to.
+		await new Promise((r) => setTimeout(r, 500));
 		expect(shownEditor()?.state.doc.toString()).toBe('{"price":11}');
 	});
 
