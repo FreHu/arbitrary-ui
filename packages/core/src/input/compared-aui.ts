@@ -78,6 +78,7 @@ export function comparedAui(
 		own?: InputFile;
 	}
 ): Pick<Combined, 'parts' | 'stated' | 'partRules' | 'problems'> {
+	const isOption = optionsAmong(files.map((f) => f.name));
 	const { file, rules, problems } = partsAui(files, sources);
 	const stated = statedOf(read);
 	if (tables) {
@@ -85,7 +86,9 @@ export function comparedAui(
 			comparedTables(tables, files),
 			mergeAuiOptions([
 				...folderAui,
-				...files.filter((f) => isFolderAui(f.name)).map((f) => f.text),
+				...files
+					.filter((f) => isOption(f.name) && isFolderAui(f.name))
+					.map((f) => f.text),
 				own?.text ?? ''
 			])
 		);
@@ -234,7 +237,8 @@ function partsAui(files: InputFile[], sources: readonly Source[]): PartsAui {
 			.flat()
 			.map(({ name, at }) => ({ name, pattern: at }))
 	];
-	const folder = files.find((f) => isFolderAui(f.name));
+	const isOption = optionsAmong(files.map((f) => f.name));
+	const folder = files.find((f) => isOption(f.name) && isFolderAui(f.name));
 	if (folder) {
 		const read = readAui(folder.text);
 		const names = files.flatMap((f) =>

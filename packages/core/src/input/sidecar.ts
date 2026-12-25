@@ -10,8 +10,8 @@ import { fileStem } from './file-name';
 export const AUI_SUFFIX = '.aui.json';
 /** Names a folder's aui file: it applies to every data file in that folder, not in its subfolders. */
 export const FOLDER_AUI = 'aui.json';
-/** Matches an aui file, a data file's own or a folder's. */
-export const AUI_FILE = /(?:^|\.)aui\.json$/i;
+/** Matches an aui file, a data file's own or a folder's, by its name or its path. */
+export const AUI_FILE = /(?:^|[./\\])aui\.json$/i;
 
 /** Matches files a folder lists but the app can't show: archives, programs, fonts, office documents, databases, videos. */
 const BINARY =
@@ -45,8 +45,9 @@ export function optionsAmong(
 export const asAuiName = (name: string) =>
 	isAuiFile(name) ? name : name.replace(/\.json$/i, '') + AUI_SUFFIX;
 
-/** Tells whether a file is a folder's `aui.json`. */
-export const isFolderAui = (name: string) => name.toLowerCase() === FOLDER_AUI;
+/** Tells whether a file is a folder's `aui.json`, by its name or its path. */
+export const isFolderAui = (name: string) =>
+	/(?:^|[/\\])aui\.json$/i.test(name);
 
 /**
  * Names where a data file's folder aui file can be, by path from the opened folder: the `aui.json` in

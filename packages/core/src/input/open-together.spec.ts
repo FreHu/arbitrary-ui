@@ -179,6 +179,38 @@ describe('openTogether', () => {
 		expect(t.problems.map((p) => p.name)).toEqual(['aui.json']);
 	});
 
+	it('compares the aui.json of a folder and of one in it, neither as options of the other', () => {
+		const t = openTogether([
+			{ name: 'aui.json', path: 'aui.json', text: '{"id": {"label": "A"}}' },
+			{ name: 'aui.json', path: 'q3/aui.json', text: '{"id": {"label": "B"}}' }
+		]);
+		expect(t.sources).toHaveLength(2);
+		expect(t.auiName).toBeUndefined();
+		expect(t.optionsIn('en').id).toBeUndefined();
+	});
+
+	it('compares no folder’s aui.json picked with data, numbered by VS Code or not', () => {
+		const at = (dir: string, name: string, n: number, text: unknown) => ({
+			name: name.replace('.', ` (${n}).`),
+			path: `${dir}/${name}`,
+			text: json(text)
+		});
+		const label = json({ total: { label: 'Total' } });
+		const t = openTogether(
+			[
+				at('a', 'orders.json', 1, { total: 1 }),
+				at('a', 'aui.json', 1, { total: { label: 'Total' } }),
+				at('b', 'orders.json', 2, { total: 2 }),
+				at('b', 'aui.json', 2, { total: { label: 'Total' } })
+			],
+			{
+				folders: ['a', 'b'].map((d) => ({ path: `${d}/aui.json`, text: label }))
+			}
+		);
+		expect(t.sources.map((s) => s.index)).toEqual([0, 2]);
+		expect(t.auiName).toBeUndefined();
+	});
+
 	it('names the aui file a lone data file takes: its own before one naming no file', () => {
 		const t = openTogether([
 			{ name: 'orders.json', text: '[]' },

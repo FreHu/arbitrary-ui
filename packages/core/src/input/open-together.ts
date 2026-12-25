@@ -160,8 +160,12 @@ export function openTogether(
 ): Together {
 	const readAbove = new Set(o.folders?.map((f) => f.path));
 	const names = namesApart(files);
+	const isOption = optionsAmong(names);
 	const kept = files.flatMap((f, index) =>
-		isFolderAui(f.name) && f.path !== undefined && readAbove.has(f.path)
+		isOption(names[index])
+		&& isFolderAui(names[index])
+		&& f.path !== undefined
+		&& readAbove.has(f.path)
 			? []
 			: [{ ...f, name: names[index], index }]
 	);
@@ -172,11 +176,13 @@ export function openTogether(
 	});
 	const sources = c.sources.map((s) => ({ ...s, index: kept[s.index].index }));
 	const own = readAui(c.auiText ?? '');
-	const isOption = optionsAmong(files.map((f) => f.name));
-	const dataName = files.find((f) => !isOption(f.name))?.name ?? 'data.json';
+	const dataNames = files.flatMap((f, i) =>
+		isOption(names[i]) ? [] : [f.name]
+	);
+	const [dataName = 'data.json'] = dataNames;
 	const layers = {
 		...(o.folders?.length && { folders: o.folders }),
-		dataNames: files.flatMap((f) => (isOption(f.name) ? [] : [f.name])),
+		dataNames,
 		...(placesOf(sources).length && { compared: placesOf(sources) }),
 		...(c.parts && { parts: c.parts }),
 		...(c.stated && { stated: c.stated }),

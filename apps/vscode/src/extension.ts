@@ -1537,7 +1537,11 @@ class Comparison extends Panel {
 		this.ownAui = ownAuiOf(this.places).filter(
 			(u, i, all) => all.findIndex((v) => same(u, v)) === i
 		);
-		this.folderAui = folderAuiOf(this.places);
+		const around = folderAuiOf(this.places);
+		// Nothing but aui files: they are the data compared, so no folder's is options.
+		this.folderAui = files.every((u) => isAuiFile(fileName(u)))
+			? { ...around, paths: [], uris: [] }
+			: around;
 		this.state = context.workspaceState;
 		const rulesName = comparisonAuiName(files.map(fileName));
 		this.rulesAmong = files.find((u) => fileName(u) === rulesName);
