@@ -57,6 +57,7 @@
 
 	let {
 		key,
+		heldAs = key,
 		value,
 		parent,
 		path,
@@ -71,6 +72,8 @@
 		oncut
 	}: {
 		key?: string;
+		/** Names the value in `parent` where that isn't `key`: a comparison's line holds it by its file. */
+		heldAs?: string;
 		value: unknown;
 		parent?: unknown;
 		path?: Path;
@@ -101,10 +104,10 @@
 	const openApi = inOpenApi();
 	/** Holds the markdown a markdown table's cell was written as. */
 	const markup = $derived.by(() => {
-		if (key === undefined) return undefined;
-		const own = markupAt(parent, key);
+		if (heldAs === undefined) return undefined;
+		const own = markupAt(parent, heldAs);
 		return own !== undefined
-			&& (parent as Record<string, unknown>)[key] === value
+			&& (parent as Record<string, unknown>)[heldAs] === value
 			? own
 			: undefined;
 	});
@@ -115,7 +118,8 @@
 			value,
 			parent,
 			s.format,
-			openApi() ? openApiOptions(key, fieldOptions) : fieldOptions
+			openApi() ? openApiOptions(key, fieldOptions) : fieldOptions,
+			heldAs
 		);
 		if (formatted.live) everyMinute();
 		return text === undefined

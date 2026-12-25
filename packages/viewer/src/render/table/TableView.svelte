@@ -2013,6 +2013,7 @@
 				{const isText = $derived(shows.as === 'long' || shows.as === 'text')}
 				<Primitive
 					key={f.key}
+					heldAs={c}
 					value={v}
 					text={f.shown?.text}
 					title={f.shown?.title}
@@ -2432,6 +2433,7 @@
 									{:else if plain}
 										<Primitive
 											key={cellModel.primitiveKey(row, c)}
+											heldAs={c}
 											value={row.cells[c]}
 											parent={parentOf(row, c)}
 											path={cellModel.cellPath(row, c)}

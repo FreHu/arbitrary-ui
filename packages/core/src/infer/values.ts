@@ -531,14 +531,16 @@ function scaledBy(value: unknown, multiplier: number): unknown {
 
 /**
  * Classifies and formats a primitive value. The key name and sibling fields drive the guess;
- * an explicit option overrides it.
+ * an explicit option overrides it. `heldAs`: the key `parent` holds the value under where that isn't its
+ * name, as in a comparison's line, whose cells are named by their files.
  */
 export function formatValue(
 	key: string | undefined,
 	value: unknown,
 	parent?: unknown,
 	o: FormatOptions = {},
-	fieldOptions?: FieldOptions
+	fieldOptions?: FieldOptions,
+	heldAs = key
 ): Formatted {
 	const words = key ? keyWords(key) : [];
 	// A price or amount keeps the data's digits; a change is signed and colored; -0 is 0.
@@ -552,7 +554,9 @@ export function formatValue(
 		multiplier === undefined ? zeroed : scaledBy(zeroed, multiplier);
 	// The digits written in the file, where a double holds fewer, unless a multiplier changed the value.
 	const written =
-		key !== undefined && scaled === value ? writtenAt(parent, key) : undefined;
+		heldAs !== undefined && scaled === value
+			? writtenAt(parent, heldAs)
+			: undefined;
 	// Nothing to format: an empty string reads `""` whatever its option (an OpenAPI description's markdown).
 	// A list or object has no format to take: as text it would read "[object Object]".
 	const f =

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
+import { parseJson } from '@arbitrary-ui/core/infer/json';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { plainPage } from './plain-page';
 
@@ -64,6 +65,15 @@ describe('the plain copy of a comparison', () => {
 			{ $: { view: 'diff' } }
 		);
 		expect(rows(html)[1]).toContain('$10.00 → €20.00');
+	});
+
+	it('keeps the digits of a number written with more than a double holds', () => {
+		const value = parseJson(
+			'{"a":{"rate":0.1234567890123456789},"b":{"rate":0.9}}'
+		);
+		expect(plain(value, { rate: { decimals: 19 } })).toContain(
+			'0.1234567890123456789'
+		);
 	});
 
 	it('of two objects holds the fields that differ', () => {

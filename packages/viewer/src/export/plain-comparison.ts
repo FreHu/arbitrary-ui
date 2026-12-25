@@ -242,7 +242,7 @@ export function plainPivot(
 									return cellHtml(w, s, {
 										value: v,
 										formatted: (x) =>
-											formatValue(named, x, undefined, s.format, own),
+											formatValue(named, x, cells, s.format, own, c),
 										key: named ?? c,
 										numeric: false,
 										out
