@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { cdp } from 'vitest/browser';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { lightWhilePrinting } from '../colorScheme';
 import { show, table } from './table-testing';
@@ -48,6 +49,29 @@ describe('printing', () => {
 		expect(heads()).toBe(2);
 		expect(note()).toBeUndefined();
 		expect(document.head.textContent).not.toContain('size: landscape');
+	});
+
+	it('has no button in its headings on paper: Chromium repeats none on the next sheets', async () => {
+		await show([
+			{ a: 1, b: 2 },
+			{ a: 3, b: 4 },
+			{ a: 5, b: 6 }
+		]);
+		await expect.poll(heads).toBe(2);
+		const session = cdp() as unknown as {
+			send: (method: string, params: object) => Promise<unknown>;
+		};
+		const boxes = () =>
+			[...table().querySelectorAll('thead button')].filter(
+				(b) => getComputedStyle(b).display !== 'contents'
+			).length;
+		expect(boxes()).toBeGreaterThan(0);
+		await session.send('Emulation.setEmulatedMedia', { media: 'print' });
+		try {
+			await expect.poll(boxes).toBe(0);
+		} finally {
+			await session.send('Emulation.setEmulatedMedia', { media: '' });
+		}
 	});
 
 	it('prints in light colors, and goes back after', () => {

@@ -1617,6 +1617,15 @@
 		.au-table-box > table > thead {
 			display: table-header-group;
 		}
+		/* Chromium leaves a button out of the headings it repeats on the next sheets, and the names are in
+		   buttons, to sort by: on paper, only what is in them. Important, over each button's own display. */
+		.au-table-box > table > thead button {
+			display: contents !important;
+		}
+		/* The column's menu keeps its room, its icon only where the column filters. */
+		.au-th-menu:not(.au-th-menu-on) {
+			visibility: hidden;
+		}
 		.au-table-box > table > tfoot {
 			display: table-footer-group;
 		}
