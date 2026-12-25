@@ -5,6 +5,7 @@ import { stringify } from '@arbitrary-ui/core/infer/json';
 import type { Component } from 'svelte';
 import type { SVGAttributes } from 'svelte/elements';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
+import type { LiveWrites } from '../as-typed';
 import type { MenuItem } from '../menu';
 import { eventTarget, typingIn } from '../typing';
 
@@ -90,10 +91,18 @@ export interface RowEdit {
 	 * row, or take it out of view. Whoever shows the field then takes the answer (`taken`).
 	 */
 	saving?: {
+		/** Holds what is being saved: the reader may have typed on since. */
+		text: string;
 		how: FieldClose;
 		done: Promise<string | undefined>;
 		taken?: boolean;
 	};
+	/** Holds what Ctrl+S saved with the field still open: what is typed next is told from it, and Esc goes back to it. */
+	kept?: { text: string; plain: boolean };
+	/** Holds what of the field's text the file has already: saved, or written as it was typed. */
+	inFile?: { text: string; plain: boolean };
+	/** Writes what is typed so far (`plain`: as written in the file); unset where the host takes a text only once it is done. */
+	live?: LiveWrites<[value: string, plain: boolean]>;
 	/** Saves what was typed; resolves to what's wrong with it, shown under the field, or undefined once done. */
 	save(value: string): Promise<string | undefined>;
 }

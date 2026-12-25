@@ -88,6 +88,7 @@
 			name: doc.name,
 			reading: read.reading,
 			write: doc.writeText,
+			asTyped: doc.asTyped,
 			renamed: doc.renamed
 		}));
 	});

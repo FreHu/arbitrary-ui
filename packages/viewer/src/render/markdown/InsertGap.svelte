@@ -10,6 +10,7 @@
 	import IconBlocks from '~icons/lucide/layout-grid';
 	import IconPlus from '~icons/lucide/plus';
 	import { samePath, type ValueEditing } from '../context';
+	import { liveWrites } from '../as-typed';
 	import { inBackground } from '../in-background';
 	import { claimDrafts, keepDraft, openNext } from './kept-drafts';
 	import { keepKeyboard, letKeyboardGo } from './keyboard-back';
@@ -33,7 +34,7 @@
 	 */
 	let draft = $state.raw<Draft>();
 	/** Holds the editing the field was opened with, and its place in that text. */
-	let from: { edit: ValueEditing; at: Path } | undefined;
+	let from = $state.raw<{ edit: ValueEditing; at: Path }>();
 	let button = $state<HTMLButtonElement>();
 
 	function open(text: string) {
@@ -92,6 +93,10 @@
 		focus={draft.focused}
 		placeholder={t('value.markdownInsertPlaceholder')}
 		{save}
+		asTyped={from
+			&& liveWrites(from.edit, (to: string) =>
+				from!.edit.insertProse(from!.at, to)
+			)}
 		onclose={(keyboard) => {
 			draft = undefined;
 			// Its button shows once the field is gone.

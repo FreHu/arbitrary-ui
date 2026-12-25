@@ -24,6 +24,7 @@
 	import type { EditorView } from '@codemirror/view';
 	import { untrack, type Component } from 'svelte';
 	import { fenceComponentFor, type FenceProps } from '../../plugins';
+	import { AsTyped, type LiveWrites } from '../as-typed';
 	import { inBackground } from '../in-background';
 	import { settings } from '../context';
 	import { sayLost } from '../lost-edit';
@@ -52,6 +53,7 @@
 		still,
 		margin,
 		save,
+		asTyped,
 		onclose
 	}: {
 		/** Holds the element's markdown as written in the file. */
@@ -72,6 +74,8 @@
 		margin?: string;
 		/** Writes the markdown; resolves to why it wasn't, or undefined once written. */
 		save: (to: string) => Promise<string | undefined>;
+		/** Writes what is typed so far, where the host takes that. */
+		asTyped?: LiveWrites<[to: string]>;
 		/** Puts the element back: nothing more to write. `keyboard`: the field had it, for the element to take. */
 		onclose: (keyboard: boolean) => void;
 	} = $props();
@@ -135,7 +139,45 @@
 	});
 
 	/** Gives the element's markdown the field's text is told from: as saved while it was open, else as it opened. */
-	const base = () => draft.saved ?? source;
+	const base = () => draft.saved ?? draft.base ?? source;
+	/** Gives what is typed as it would be written. */
+	const toWrite = () => {
+		// The slash an empty field may open with only asks for the list of blocks (InsertGap).
+		if (!base() && ['', '/'].includes(text.trim())) return '';
+		return withoutEmptyEnd(text, base());
+	};
+
+	/** Tells whether the file has what is typed: as it was, or written since. */
+	const inText = () => toWrite() === (draft.live ?? base());
+
+	/** Says why the file didn't take what was typed last. */
+	let wrongTyped: string | undefined;
+	// svelte-ignore state_referenced_locally
+	const typing =
+		asTyped
+		&& new AsTyped(async () => {
+			// What closes the field writes it.
+			if (draft.busy || writing || inText()) return true;
+			// A block is being picked from the list.
+			if (!base() && /^\/\S*$/.test(text.trim())) return true;
+			const to = toWrite();
+			const was = draft.live;
+			if (to === base()) {
+				await asTyped.takeBack(true);
+				draft.live = undefined;
+			} else {
+				// Noted first: the page may be drawn anew before the host answers.
+				draft.base ??= base();
+				draft.live = to;
+				wrongTyped = await asTyped.write(to);
+				if (wrongTyped !== undefined) {
+					draft.live = was;
+					return false;
+				}
+			}
+			typedChanged();
+			return true;
+		});
 
 	/** Remembers the text the file refused: the same again, Esc closes the field instead of trying it anew. */
 	let refused: string | undefined;
@@ -147,12 +189,21 @@
 		// Closing it blurs it, which must not write again.
 		if (draft.busy) return Promise.resolve(true);
 		draft.busy = true;
-		if (withoutEmptyEnd(text, base()) === base()) {
+		typing?.stop();
+		if (toWrite() === base()) {
+			if (asTyped) return dropped(asTyped);
 			onclose(focused());
 			return Promise.resolve(true);
 		}
 		writing = written().finally(() => (writing = undefined));
 		return writing;
+	}
+
+	/** Takes back what was written as it was typed, then closes. */
+	async function dropped(live: LiveWrites<[string]>) {
+		await live.takeBack();
+		onclose(focused());
+		return true;
 	}
 
 	async function written() {
@@ -180,6 +231,7 @@
 	 */
 	async function writeOn(): Promise<boolean> {
 		if (writing) return writing;
+		if (typing) return keep(typing);
 		const was = draft.saved;
 		const to = withoutEmptyEnd(text, base());
 		const typed = text;
@@ -194,6 +246,19 @@
 		const written = await writing.finally(() => (writing = undefined));
 		typedChanged();
 		return written;
+	}
+
+	/** Writes what is typed and has it stay, whatever is typed next. */
+	async function keep(live: AsTyped): Promise<boolean> {
+		if (!(await live.flush())) {
+			problem = wrongTyped;
+			refused = text;
+			return false;
+		}
+		await asTyped?.keep();
+		draft.saved = draft.live ?? draft.saved;
+		draft.live = undefined;
+		return true;
 	}
 
 	/** Has the field write before the next one opens, or Edit goes off; refused, it takes the keyboard back. */
@@ -212,18 +277,21 @@
 
 	/** Tells whether the field holds text to write: not once it is written, nor for a new element left empty. */
 	function changed() {
-		if (writing) return true;
+		if (writing || typing?.writing) return true;
 		if (draft.busy) return false;
-		// The slash an empty field may open with only asks for the list of blocks (InsertGap).
-		if (!base() && ['', '/'].includes(text.trim())) return false;
-		return withoutEmptyEnd(text, base()) !== base();
+		return !inText();
 	}
+	$effect(() => {
+		if (untrack(changed)) typing?.hear();
+		return () => typing?.stop();
+	});
 	// Noted once: what it reads of the text as it opens is no reason to note it again.
 	$effect(() =>
 		untrack(() =>
 			noteField({
 				ofText: true,
 				changed,
+				unsaved: () => !draft.busy && draft.live !== undefined,
 				text: () => text,
 				finish: (stay) => (stay ? writeOn() : finish())
 			})
@@ -245,6 +313,8 @@
 		}
 		if (draft.busy) return;
 		draft.busy = true;
+		typing?.stop();
+		if (asTyped) inBackground(asTyped.takeBack());
 		const viewer = box?.closest('.au-root');
 		onclose(true);
 		if (text !== base()) sayLost(text, viewer, t('value.markdownEditDropped'));
@@ -300,6 +370,7 @@
 		text = e.currentTarget.value;
 		draft.text = text;
 		typedChanged();
+		typing?.hear();
 		select(e.currentTarget);
 	}
 
@@ -366,6 +437,7 @@
 				draft.caret = at;
 				draft.anchor = anchor;
 				typedChanged();
+				typing?.hear();
 				listed = !!field && !!live?.inList(field);
 			},
 			onsave: () => inBackground(done()),

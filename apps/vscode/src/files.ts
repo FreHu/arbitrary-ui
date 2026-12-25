@@ -24,22 +24,30 @@ export const exists = (uri: vscode.Uri): Promise<boolean> =>
 export const same = (a: vscode.Uri, b: vscode.Uri) =>
 	a.toString() === b.toString();
 
-/** Writes the start of `doc` over with what it holds: unsaved from then on, with the same text. */
-export async function rewriteStart(doc: vscode.TextDocument): Promise<void> {
-	const { uri } = doc;
-	const first = new vscode.Range(doc.positionAt(0), doc.positionAt(1));
-	const text = doc.getText(first);
-	const write = async (range: vscode.Range, to: string) => {
-		const edit = new vscode.WorkspaceEdit();
-		edit.replace(uri, range, to);
-		await vscode.workspace.applyEdit(edit);
-	};
-	if (text) {
-		await write(first, text);
-		return;
-	}
-	await write(first, ' ');
-	await write(new vscode.Range(0, 0, 0, 1), '');
+/** Changes `doc` into `text`, only where the two differ: nothing the reader didn't change is written again. */
+export async function writeDifference(
+	doc: vscode.TextDocument,
+	text: string
+): Promise<boolean> {
+	const was = doc.getText();
+	if (was === text) return true;
+	const max = Math.min(was.length, text.length);
+	let start = 0;
+	while (start < max && was[start] === text[start]) start++;
+	let end = 0;
+	while (end < max - start && was.at(-1 - end) === text.at(-1 - end)) end++;
+	// Not between the halves of an emoji or of a line end.
+	const cuts = (i: number) =>
+		/^(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|\r\n)$/.test(was.slice(i - 1, i + 1));
+	if (cuts(start)) start--;
+	if (cuts(was.length - end)) end--;
+	const edit = new vscode.WorkspaceEdit();
+	edit.replace(
+		doc.uri,
+		new vscode.Range(doc.positionAt(start), doc.positionAt(was.length - end)),
+		text.slice(start, text.length - end)
+	);
+	return vscode.workspace.applyEdit(edit);
 }
 
 /** Replaces the whole text of `doc` with `text`, as one undoable edit; says whether VS Code took it. */

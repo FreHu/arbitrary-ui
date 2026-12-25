@@ -8,6 +8,8 @@ export interface OpenField {
 	ofText: boolean;
 	/** Tells whether it holds something other than what it opened with, not written yet. */
 	changed(): boolean;
+	/** Tells whether what it wrote as it was typed isn't saved yet: Esc takes that back until the reader saves. */
+	unsaved?(): boolean;
 	/** Gives what is typed in it. */
 	text(): string;
 	/**
@@ -43,22 +45,27 @@ export function onTyped(hear: () => void): () => void {
 
 const unwritten = () => [...open].filter((f) => f.changed());
 
+/** Tells whether any field is open. */
+export const fieldsOpen = () => open.size > 0;
+
 /** Tells whether an open field holds text that isn't written yet. */
 export const typedUnwritten = () => unwritten().length > 0;
 
 /** Gives what is typed for the document's text and isn't written yet; undefined where there is nothing. */
-export const unwrittenText = () =>
-	unwritten()
-		.filter((f) => f.ofText)
-		.map((f) => f.text())
-		.join('\n\n') || undefined;
+export function unwrittenText(): string | undefined {
+	const fields = unwritten().filter((f) => f.ofText);
+	return fields.length ? fields.map((f) => f.text()).join('\n\n') : undefined;
+}
 
 /**
  * Writes what is typed in the open fields (`stay`: OpenField.finish); resolves to whether the document has it
  * all: false where a field of its text was refused and is still open.
  */
 export async function writeTyped({ stay = false } = {}): Promise<boolean> {
-	for (const field of unwritten())
+	const fields = [...open].filter(
+		(f) => f.changed() || (stay && f.unsaved?.())
+	);
+	for (const field of fields)
 		if (!(await field.finish(stay)) && field.ofText) return false;
 	return true;
 }

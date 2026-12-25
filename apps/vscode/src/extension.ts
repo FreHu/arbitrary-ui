@@ -5,7 +5,11 @@
 // - a comparison: several files picked in the Explorer, or a folder's, combined into one
 //   document (see combineFiles); one panel per set of files.
 import { readerKindOf } from '@arbitrary-ui/core/infer/file-names';
-import { plainLineEnds, textMark } from '@arbitrary-ui/core/infer/text-shift';
+import {
+	plainLineEnds,
+	textMark,
+	type LinePlace
+} from '@arbitrary-ui/core/infer/text-shift';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import {
 	comparisonAuiName,
@@ -79,7 +83,7 @@ import {
 	exists,
 	fileName,
 	replaceText,
-	rewriteStart,
+	writeDifference,
 	same,
 	unsavedText
 } from './files';
@@ -175,7 +179,7 @@ export function activate(context: vscode.ExtensionContext) {
 	context.subscriptions.push(
 		vscode.workspace.onWillSaveTextDocument((e) => {
 			for (const p of editors) {
-				const written = p.beforeSave(e.document);
+				const written = p.beforeSave(e.document, e.reason);
 				if (written) e.waitUntil(written);
 			}
 		}),
@@ -1223,6 +1227,8 @@ abstract class Panel {
 	}
 }
 
+type WriteText = Extract<ToHost, { type: 'writeText' }>;
+
 /** Shows the preview: the active data file, with its options and CSS. */
 class Following extends Panel {
 	/** The file it shows; `follow` changes it. */
@@ -1274,8 +1280,9 @@ class Following extends Panel {
 			vscode.window.onDidChangeTextEditorSelection((e) => this.cursorMoved(e)),
 			// The preview shows what the editor holds, saved or not: it follows what's typed.
 			vscode.workspace.onDidChangeTextDocument((e) => {
-				if (e.contentChanges.length && same(e.document.uri, this.uri))
-					this.sendSoon();
+				if (!e.contentChanges.length || !same(e.document.uri, this.uri)) return;
+				if (this.typing) this.unsent = true;
+				else this.sendSoon();
 			}),
 			// Closed without saving: the file on disk is the text again.
 			vscode.workspace.onDidCloseTextDocument((d) => {
@@ -1407,28 +1414,28 @@ class Following extends Panel {
 	protected override receive(m: ToHost) {
 		if (m.type === 'writeText') {
 			const { id } = m;
-			// In turn with markTyped, whose undo would else take this back.
-			this.marking = this.marking.then(async () => {
-				const problem = await writeRange(this.uri, m, !this.holdsText).catch(
-					(e: unknown) => messageOf(e)
-				);
+			this.writes = this.writes.then(async () => {
+				const problem = await this.write(m).catch((e: unknown) => messageOf(e));
 				// What was typed is in the file, though the preview may close before it can say so.
 				if (problem === undefined) this.typed = undefined;
+				this.askedOnClose = !!this.document()?.isDirty;
 				this.post({ type: 'textWritten', id, problem });
 			});
-			inBackground(this.marking);
+			inBackground(this.writes);
+			return;
+		}
+		if (m.type === 'settled') {
+			this.writes = this.writes.then(() => {
+				this.live = undefined;
+				if (this.unsent) this.sendSoon();
+			});
+			inBackground(this.writes);
 			return;
 		}
 		if (m.type === 'typed') {
 			this.typed = m.text;
 			this.refused = false;
-			if (this.holdsText)
-				this.marking = this.marking
-					.then(() => this.markTyped())
-					// A mark that failed must not hold up the writes after it.
-					.catch((e: unknown) =>
-						log(`${this.named()}: ${messageOf(e)}`, 'warn')
-					);
+			this.askedOnClose = !!this.document()?.isDirty;
 			return;
 		}
 		if (m.type === 'typedWritten') {
@@ -1465,10 +1472,27 @@ class Following extends Panel {
 	/** Holds who waits for what is typed to be written, by the question's number. */
 	private readonly typedAsked = new Map<number, () => void>();
 	private asked = 0;
-	/** Holds the version of the text document that says no more than that something is typed (markTyped). */
-	private marked: number | undefined;
-	/** Ends once the last marking or write has: each goes by what the one before left. */
-	private marking: Promise<void> = Promise.resolve();
+	/** Says the tab showed unsaved when last looked at: VS Code asks before it closes one. */
+	private askedOnClose = false;
+	/** Ends once the last write has: each goes by what the one before left. */
+	private writes: Promise<void> = Promise.resolve();
+	/** Holds what is typed so far in an open field, as the text document has it. */
+	private live:
+		| {
+				/** Holds the text without it. */
+				base: string;
+				/** Holds the document's version with it: changed since, it is a change like any other. */
+				version: number;
+				/** Counts the document's undo steps it takes. */
+				steps: number;
+				/** Says the preview shows the text without it. */
+				baseShown: boolean;
+		  }
+		| undefined;
+	/** Says the document is being changed by what is typed in an open field. */
+	private typing = false;
+	/** Says the document changed so since the preview was last given its text. */
+	private unsent = false;
 
 	/** Finds the shown file's text document, where VS Code holds one. */
 	private document() {
@@ -1476,25 +1500,73 @@ class Following extends Panel {
 	}
 
 	/**
-	 * Has the tab show unsaved while something is typed in a field, so closing it asks and Ctrl+S saves: VS Code
-	 * knows only its text document, so that is changed to the same text. Taken back where nothing came of what was typed.
+	 * Writes a change the preview asks for. What is typed in a field still open goes into the document as it is
+	 * typed, in the file's own tab: the tab is then unsaved, and saving, closing and undoing it are VS Code's, as
+	 * in a text editor.
 	 */
-	private async markTyped() {
+	private async write(m: WriteText): Promise<string | undefined> {
+		if (!m.live && !m.over) return writeRange(this.uri, m, !this.holdsText);
+		this.typing = true;
+		const problem = await this.writeTyped(m).finally(
+			() => (this.typing = false)
+		);
+		// The field is done, and the preview has yet to show what it wrote.
+		if (problem === undefined && !m.live && m.text !== m.was && this.unsent)
+			this.sendSoon();
+		return problem;
+	}
+
+	/** Writes what is typed so far, in place of what was before (`over`), for one undo to take back all of it. */
+	private async writeTyped(m: WriteText): Promise<string | undefined> {
+		const { live } = this;
 		const doc = this.document();
-		if (!doc) return;
-		if (this.typed !== undefined) {
-			if (doc.isDirty) return;
-			// An empty file takes two changes, which one undo doesn't take back: it stays unsaved.
-			const empty = !doc.getText();
-			await rewriteStart(doc);
-			this.marked = empty ? undefined : doc.version;
-			return;
+		const back = m.over && m.text === m.was;
+		if (!doc || !m.over) {
+			const base = doc?.getText() ?? '';
+			const baseShown = !this.unsent;
+			const problem = await writeRange(this.uri, m, false);
+			if (problem === undefined && doc)
+				this.live = { base, version: doc.version, steps: 1, baseShown };
+			return problem;
 		}
-		const { marked } = this;
-		this.marked = undefined;
-		// Undo is the active editor's: in another one it would take back something else.
-		if (marked === doc.version && this.panel.active)
-			await vscode.commands.executeCommand('undo');
+		if (live?.version !== doc.version || textMark(live.base) !== m.mark)
+			return changedMeanwhile(fileName(this.uri));
+		let { steps } = live;
+		if (await this.undone(doc, live)) {
+			const problem = back ? undefined : await writeRange(this.uri, m, false);
+			if (problem !== undefined) {
+				await repeated('redo', steps);
+				live.version = doc.version;
+				return problem;
+			}
+			steps = 1;
+		} else {
+			// Undo is the active editor's, and this isn't it: the document gets what differs.
+			const to = back ? { text: live.base } : changedText(doc, live.base, m);
+			if (to.problem !== undefined) return to.problem;
+			if (!(await writeDifference(doc, to.text)))
+				return vscode.l10n.t("Couldn't write {name}.", {
+					name: fileName(this.uri)
+				});
+			steps++;
+		}
+		if (back && live.baseShown) this.unsent = false;
+		this.live =
+			m.live && !back ? { ...live, version: doc.version, steps } : undefined;
+		return undefined;
+	}
+
+	/** Takes what is typed so far back by VS Code's undo; says whether that left the text without it. */
+	private async undone(
+		doc: vscode.TextDocument,
+		live: { base: string; version: number; steps: number }
+	): Promise<boolean> {
+		if (!this.panel.active) return false;
+		await repeated('undo', live.steps);
+		if (doc.getText() === live.base) return true;
+		// It took back something else, or nothing.
+		if (doc.version !== live.version) await repeated('redo', live.steps);
+		return false;
 	}
 
 	/**
@@ -1502,15 +1574,20 @@ class Following extends Panel {
 	 * editor: it saves as part of writing a field, which would wait here for itself, and VS Code stops asking a
 	 * listener that ran out of time a few times.
 	 */
-	beforeSave(doc: vscode.TextDocument): Promise<void> | undefined {
-		if (!this.holdsText || this.typed === undefined) return undefined;
-		if (!same(doc.uri, this.uri)) return undefined;
+	beforeSave(
+		doc: vscode.TextDocument,
+		reason: vscode.TextDocumentSaveReason
+	): Promise<void> | undefined {
+		if (!this.holdsText || !same(doc.uri, this.uri)) return undefined;
+		// Saved by itself, after a delay: the document has what was typed so far, and the reader types on.
+		if (reason === vscode.TextDocumentSaveReason.AfterDelay) return this.writes;
+		if (this.typed === undefined && !this.live) return this.writes;
 		const id = ++this.asked;
 		const done = new Promise<void>((resolve) =>
 			this.typedAsked.set(id, resolve)
 		);
 		this.post({ type: 'writeTyped', id });
-		return done;
+		return done.then(() => this.writes);
 	}
 
 	/**
@@ -1519,10 +1596,16 @@ class Following extends Panel {
 	 */
 	private async sayTypedLost() {
 		// The click that closed the preview may have had the field write first.
-		await this.marking.catch(() => {});
+		await this.writes.catch(() => {});
 		const { typed } = this;
 		if (typed === undefined) return;
-		if (this.holdsText && !this.refused && !this.document()?.isDirty) return;
+		if (
+			this.holdsText
+			&& this.askedOnClose
+			&& !this.refused
+			&& !this.document()?.isDirty
+		)
+			return;
 		const copy = vscode.l10n.t('Copy what I typed');
 		inBackground(
 			vscode.window
@@ -1560,6 +1643,7 @@ class Following extends Panel {
 
 	protected async message(): Promise<ToWebview | undefined> {
 		const uri = this.uri;
+		const version = this.document()?.version;
 		const read = await readShown(uri);
 		// Another file was followed meanwhile: its send is due.
 		if (!same(uri, this.uri)) return undefined;
@@ -1595,6 +1679,16 @@ class Following extends Panel {
 		]);
 		if (!same(uri, this.uri)) return undefined;
 		this.watchSchemaRefs(looked);
+		if (this.holdsText) {
+			await this.writes;
+			// Typed in meanwhile: the preview is past this text.
+			if (version !== undefined && this.document()?.version !== version) {
+				this.sendSoon();
+				return undefined;
+			}
+			this.unsent = false;
+			if (this.live) this.live.baseShown = false;
+		}
 		return {
 			type: 'doc',
 			text,
@@ -1615,6 +1709,7 @@ class Following extends Panel {
 			savesView: savesViewSetting() && !isUntitled(uri),
 			webMediaSites: webMediaSites(),
 			...(onDisk(uri) !== uri && { readOnly: true as const }),
+			...(this.holdsText && { asTyped: true as const }),
 			state: { kind: 'follow', uri: uri.toString() }
 		};
 	}
@@ -1906,7 +2001,7 @@ function onDisk(uri: vscode.Uri): vscode.Uri {
  */
 async function writeRange(
 	uri: vscode.Uri,
-	c: Extract<ToHost, { type: 'writeText' }>,
+	c: WriteText,
 	save: boolean
 ): Promise<string | undefined> {
 	const name = fileName(uri);
@@ -1936,31 +2031,14 @@ async function writeRange(
 		plainLineEnds(doc.getText(range)) !== plainLineEnds(c.was)
 		|| textMark(doc.getText()) !== c.mark
 	)
-		return vscode.l10n.t(
-			'{name} changed since the preview read it. Change the value again.',
-			{ name }
-		);
-	// VS Code saves the file in its encoding, and a character that lacks would go as a question mark.
-	let { text } = c;
-	const holds = holdsIn(doc.encoding);
-	if (holds) {
-		const was = doc.getText();
-		const start = doc.offsetAt(range.start);
-		const whole =
-			was.slice(0, start) + c.text + was.slice(doc.offsetAt(range.end));
-		const fit = escapeUnfit(whole, holds, escapesOf(saveFormat(name, whole)), {
-			from: start,
-			to: start + c.text.length
-		});
-		if (fit.text === undefined)
-			return unfitText(name, doc.encoding, fit.missing);
-		text = fit.text.slice(
-			start,
-			fit.text.length - (whole.length - start - c.text.length)
-		);
-	}
+		return changedMeanwhile(name);
+	const fit = fitted(doc, doc.getText(), c, {
+		start: doc.offsetAt(range.start),
+		end: doc.offsetAt(range.end)
+	});
+	if (fit.problem !== undefined) return fit.problem;
 	const edit = new vscode.WorkspaceEdit();
-	edit.replace(uri, range, text);
+	edit.replace(uri, range, fit.text);
 	if (
 		!(await vscode.workspace.applyEdit(edit))
 		|| (save && !unsaved && !(await doc.save()))
@@ -1968,6 +2046,70 @@ async function writeRange(
 		return vscode.l10n.t("Couldn't write {name}.", { name });
 	return undefined;
 }
+
+type Fit = { text: string; problem?: undefined } | { problem: string };
+
+/**
+ * Gives a change's text as it goes over `at` of `was`, the text of `doc`: VS Code saves the file in its encoding, and a
+ * character that lacks would go as a question mark.
+ */
+function fitted(
+	doc: vscode.TextDocument,
+	was: string,
+	{ text }: WriteText,
+	{ start, end }: { start: number; end: number }
+): Fit {
+	const holds = holdsIn(doc.encoding);
+	if (!holds) return { text };
+	const name = fileName(doc.uri);
+	const whole = was.slice(0, start) + text + was.slice(end);
+	const fit = escapeUnfit(whole, holds, escapesOf(saveFormat(name, whole)), {
+		from: start,
+		to: start + text.length
+	});
+	if (fit.text === undefined)
+		return { problem: unfitText(name, doc.encoding, fit.missing) };
+	return {
+		text: fit.text.slice(
+			start,
+			fit.text.length - (whole.length - start - text.length)
+		)
+	};
+}
+
+/** Gives `base`, a text `doc` had, with a change made in it. */
+function changedText(
+	doc: vscode.TextDocument,
+	base: string,
+	c: WriteText
+): Fit {
+	const start = placeOffset(base, c.from);
+	const end = placeOffset(base, c.to);
+	const fit = fitted(doc, base, c, { start, end });
+	if (fit.problem !== undefined) return fit;
+	const eol = doc.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n';
+	const text = plainLineEnds(fit.text).replaceAll('\n', eol);
+	return { text: base.slice(0, start) + text + base.slice(end) };
+}
+
+/** Finds the offset of a place given by line in `text`, whose lines end as VS Code holds them. */
+function placeOffset(text: string, { line, character }: LinePlace): number {
+	let start = 0;
+	for (let i = 0; i < line; i++) start = text.indexOf('\n', start) + 1;
+	return start + character;
+}
+
+/** Runs VS Code's undo or redo in the active editor, `times` over. */
+async function repeated(command: 'undo' | 'redo', times: number) {
+	for (let i = 0; i < times; i++) await vscode.commands.executeCommand(command);
+}
+
+/** Says a change isn't made, as the text isn't the one it was made on. */
+const changedMeanwhile = (name: string) =>
+	vscode.l10n.t(
+		'{name} changed since the preview read it. Change the value again.',
+		{ name }
+	);
 
 /** Says a value can't be written, as the file's encoding has no such character, and what to do. */
 const unfitText = (name: string, encoding: string, char: string) =>

@@ -8,7 +8,6 @@ import { inBackground } from '../in-background';
 import { sayLost } from '../lost-edit';
 import type { Draft } from './prose-editing';
 import { whenFree } from '../when-free';
-import { elementAfter } from './keyboard-back';
 
 /** Holds what is typed in a field that left the page: on an element (`part`), or of a new one after `at` (`gap`). */
 export interface KeptDraft {
@@ -43,7 +42,8 @@ export function claimDrafts(edit: ValueEditing, claim: Claim): () => void {
 export function keepDraft(edit: ValueEditing, kept: KeptDraft) {
 	inBackground(
 		tick().then(() => {
-			if (kept.draft.saved !== undefined) kept = goesOn(edit, kept);
+			if ((kept.draft.live ?? kept.draft.saved) !== undefined)
+				kept = goesOn(edit, kept);
 			const at = kept.edit.now(kept.at);
 			const all = [...(claims.get(edit) ?? [])];
 			// None left: the document itself is gone, and its fields with it, or its host ended the editing.
@@ -55,19 +55,20 @@ export function keepDraft(edit: ValueEditing, kept: KeptDraft) {
 }
 
 /**
- * Gives the field to open for one whose text was saved while it was open (Ctrl+S): on the element that text is
+ * Gives the field to open for one whose text was written while it was open (Ctrl+S, or as it was typed): on the element that text is
  * now, for the reader to type on, a new element's too. Where it became several (two paragraphs), on the one
  * the cursor is in.
  */
 function goesOn(edit: ValueEditing, kept: KeptDraft): KeptDraft {
-	const { saved = '', ...draft } = kept.draft;
-	const at = kept.kind === 'gap' ? elementAfter(kept.at) : kept.at;
-	const one = edit.prose(at)?.trimEnd() === saved.trimEnd();
-	const on = one
-		? { at, offset: draft.caret }
-		: edit.proseHolding(at, draft.caret);
-	// Typed on before the page showed the text saved, and that is several elements now: it stays as it is.
-	if (!on || (!one && draft.text !== saved)) return kept;
+	const { saved: byKey = '', live, ...rest } = kept.draft;
+	const draft = { ...rest, base: undefined };
+	// The page doesn't have it yet: the field stays what it is, on the text it opened with.
+	if (kept.edit.behind) return { ...kept, typed: true };
+	const saved = live ?? byKey;
+	const on = kept.edit.proseWritten(draft.caret);
+	const one = !!on && edit.prose(on.at)?.trimEnd() === saved.trimEnd();
+	// Typed on, and what was written is several elements now: it stays as it is.
+	if (!on || (!one && draft.text !== saved)) return { ...kept, typed: true };
 	return {
 		kind: 'part',
 		edit: edit.started(),

@@ -3,6 +3,7 @@
 	import { flushSync, onMount, untrack } from 'svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { activeElement } from '../active-element';
+	import { AsTyped } from '../as-typed';
 	import { inBackground } from '../in-background';
 	import { chordText } from '../key-list';
 	import { sayLost } from '../lost-edit';
@@ -45,6 +46,7 @@
 		plain = !plain;
 		value = plain ? ed.asWritten.value : ed.value;
 		problem = undefined;
+		live?.hear();
 		queueMicrotask(() => input?.select());
 	}
 	const problemId = $props.id();
@@ -75,20 +77,25 @@
 		// Drawn anew by the change it made: it ends as the field before it would have.
 		if (ed.saving) {
 			ed.saving.taken = true;
-			inBackground(ends(typed(), ed.saving));
+			inBackground(ends(ed.saving));
 		}
 		const notes = [
 			ed.opened?.(() => save('away')),
 			noteField({
 				ofText: !!ed.opened,
-				changed: () => !closed && typed() !== started,
+				changed,
+				unsaved: () => !closed && !!ed.live && ed.inFile !== ed.kept,
 				text: typed,
-				finish: (stay) => save(stay ? 'stay' : 'away')
+				finish: (stay) =>
+					stay && live ? writeOn(live) : save(stay ? 'stay' : 'away')
 			})
 		];
+		// Drawn anew before it was written.
+		if (changed()) live?.hear();
 		leaves = () => notes.forEach((end) => end?.());
 		return () => {
 			leaves?.();
+			live?.stop();
 			// Its place is taken: a save still on its way closes nothing.
 			closed = true;
 		};
@@ -96,6 +103,50 @@
 
 	/** Gives what is typed as it would be saved: a long text keeps the space and the empty lines around it, as they are part of it. */
 	const typed = () => (ed.below ? value : value.trim());
+
+	/** Tells whether the file has the field's text: as it opened, as saved since, or as written while it was typed. */
+	function written() {
+		return ed.inFile ? holds(ed.inFile) : unchanged();
+	}
+	const holds = (was: { text: string; plain: boolean }) =>
+		typed() === was.text && plain === was.plain;
+	/** Tells whether the field holds what it opened with, or what Ctrl+S saved since. */
+	const unchanged = () => (ed.kept ? holds(ed.kept) : typed() === started);
+	const changed = () => !closed && !written();
+
+	/** Says why the file didn't take what was typed last. */
+	let wrongTyped: string | undefined;
+	const live =
+		ed.live
+		&& new AsTyped(async () => {
+			// What closes the field writes it.
+			if (closed || saving || ed.draft?.moving || !changed()) return true;
+			const text = typed();
+			const as = plain;
+			if (unchanged()) {
+				await ed.live?.takeBack(true);
+				ed.inFile = ed.kept;
+			} else {
+				wrongTyped = await ed.live?.write(inLines(text), as);
+				if (wrongTyped !== undefined) return false;
+				ed.inFile = { text, plain: as };
+			}
+			typedChanged();
+			return true;
+		});
+	const inLines = (text: string) => text.replaceAll('\n', lineEnd);
+
+	/** Writes what is typed and stays open, as a text editor saves (Ctrl+S). */
+	async function writeOn(typing: AsTyped): Promise<boolean> {
+		if (saving) return saving;
+		if (!(await typing.flush())) {
+			if (!closed) problem = wrongTyped;
+			return false;
+		}
+		await ed.live?.keep();
+		ed.kept = ed.inFile;
+		return true;
+	}
 
 	/** Keeps what is typed with the edit: the text may change under the field, which is then drawn on another row. */
 	function keep() {
@@ -121,8 +172,11 @@
 	function save(how: FieldClose): Promise<boolean> {
 		if (saving) return saving;
 		if (closed || ed.draft?.moving) return Promise.resolve(true);
+		live?.stop();
 		const text = typed();
-		if (text === started) {
+		// Written as it was typed, it is still to be taken back, or to stay.
+		if (ed.live && unchanged()) return drop(ed.live, how);
+		if (!ed.live && written()) {
 			close(how);
 			return Promise.resolve(true);
 		}
@@ -130,27 +184,39 @@
 		const said = ed.says?.(text, plain);
 		const viewer = box?.closest('.au-root');
 		const done = (plain && ed.asWritten ? ed.asWritten : ed)
-			.save(text.replaceAll('\n', lineEnd))
+			.save(inLines(text))
 			.then((wrong) => {
 				if (wrong === undefined && said) toast(said, viewer, { tone: 'warn' });
 				return wrong;
 			});
-		const on = { how, done };
+		const on = { text, how, done };
 		ed.saving = on;
-		return ends(text, on);
+		return ends(on);
+	}
+
+	/** Takes back what was written as it was typed, then closes: what opens next goes by the text without it. */
+	function drop(written: NonNullable<RowEdit['live']>, how: FieldClose) {
+		going = how;
+		saving = written
+			.takeBack()
+			.then(() => close(how))
+			.then(() => true)
+			.finally(() => (saving = undefined));
+		return saving;
 	}
 
 	/** Has the field end with the save `on` its way. */
-	function ends(text: string, on: NonNullable<RowEdit['saving']>) {
+	function ends(on: NonNullable<RowEdit['saving']>) {
 		going = on.how;
-		const ended = written(text, on).finally(() => (saving = undefined));
+		const ended = saved(on).finally(() => (saving = undefined));
 		saving = ended;
 		return ended;
 	}
 
-	async function written(text: string, on: NonNullable<RowEdit['saving']>) {
+	async function saved(on: NonNullable<RowEdit['saving']>) {
 		const viewer = box?.closest('.au-root');
-		const { how } = on;
+		const { text, how } = on;
+		const as = plain;
 		const wrong = await on.done;
 		if (ed.saving === on) ed.saving = undefined;
 		if (closed) {
@@ -159,9 +225,18 @@
 			return true;
 		}
 		problem = wrong;
-		if (wrong === undefined) close(how);
-		else input?.focus();
-		return wrong === undefined;
+		if (wrong !== undefined) {
+			input?.focus();
+			return false;
+		}
+		if (typed() === text) {
+			close(how);
+			return true;
+		}
+		// Typed on before the host answered: that is still to be written, so the field stays.
+		ed.inFile = { text, plain: as };
+		typedChanged();
+		return true;
 	}
 
 	/** Says where Enter or Tab goes once the value is saved; undefined for a key that doesn't close the field. */
@@ -218,7 +293,9 @@
 			inBackground(save(how));
 		} else if (e.key === 'Escape') {
 			e.preventDefault();
-			close('stay');
+			live?.stop();
+			if (!ed.live) close('stay');
+			else if (!saving) inBackground(drop(ed.live, 'stay'));
 		} else if (e.key === 'F2' && ed.asWritten) {
 			e.preventDefault();
 			swapSpelling();
@@ -258,6 +335,7 @@
 			problem = undefined;
 			keep();
 			typedChanged();
+			live?.hear();
 		},
 		onselect: keep,
 		onkeyup: keep,

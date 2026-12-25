@@ -120,14 +120,6 @@ export interface ValueEditing {
 	 * Undefined where it can't be changed.
 	 */
 	prose(part: Path): string | undefined;
-	/**
-	 * Finds the element of text at `offset` from the start of the one at `part`, with the offset in it: a text saved
-	 * in one's place may be several.
-	 */
-	proseHolding(
-		part: Path,
-		offset: number
-	): { at: Path; offset: number } | undefined;
 	/** Writes the markdown `to` in place of that element; resolves as `write` does. */
 	writeProse(part: Path, to: string): Promise<string | undefined>;
 	/**
@@ -165,6 +157,21 @@ export interface ValueEditing {
 	): { value: unknown; written: string } | undefined;
 	/** Tells whether `to` written there turns a number into text, which what reads the file may not take. */
 	turnsToText(path: Path, to: string): boolean;
+	/** Says what is typed goes into the text as the reader pauses (`typed`), as the host's document is the reader's draft. */
+	readonly asTyped: boolean;
+	/**
+	 * Makes a change with `make` that holds what is typed so far: it takes the place of the last one made so by this
+	 * editing, and so does the change that closes the field, made without this.
+	 */
+	typed(make: () => Promise<string | undefined>): Promise<string | undefined>;
+	/** Takes back what `typed` put into the text, as if nothing had been typed; `open`, the field stays open. */
+	takeBack(open?: boolean): Promise<void>;
+	/** Has what `typed` put into the text stay, whatever this editing makes of it next. */
+	keep(): Promise<void>;
+	/** Says the reader's own last change isn't on the page yet. */
+	readonly behind: boolean;
+	/** Finds the element of markdown on the page that holds the place `offset` characters into the text this editing wrote. */
+	proseWritten(offset: number): { at: Path; offset: number } | undefined;
 	/** Says a field is open on the document, whose text may not be written yet. */
 	readonly typing: boolean;
 	/**

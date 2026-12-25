@@ -112,6 +112,13 @@ export interface TextChange {
 	of: string;
 	/** Holds the row the change is in, in `of` (core's rowAround): `rangeAfter` finds the place where all of it still is. */
 	row?: TextRange;
+	/** Says it is what the reader has typed so far in a field still open (`asTyped`). */
+	live?: true;
+	/**
+	 * Says it takes the place of the `live` change before it, which `of` is the text without: the host takes that one
+	 * back and makes this one, for undo to have one step for a field. With `text` as `was`, it only takes it back.
+	 */
+	over?: true;
 }
 
 /**
@@ -190,6 +197,13 @@ export interface ViewerDoc extends ViewerSettings {
 	 * written; the host then gives the viewer the new text.
 	 */
 	writeText?: (change: TextChange) => Promise<string | undefined>;
+	/**
+	 * Has what is typed in a field go into the text as the reader pauses (TextChange's `live`), for a host whose
+	 * document is unsaved from then on, as in a text editor. The host gives the viewer no new text for those
+	 * changes: the page stays as it is around the field. `settled` says that the last one stays as it is, the field
+	 * closed.
+	 */
+	asTyped?: { settled: () => void };
 	/**
 	 * Says a column or a markdown block was renamed in the document's text, once that is written: for
 	 * the host to follow it through the document's aui file, whose options name it (core's renamedInAui).

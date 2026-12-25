@@ -628,7 +628,15 @@ describe('with Edit off', () => {
 		now: { run: (e) => e.now(intro) },
 		columnSample: { run: (e) => e.columnSample([0, 'price'], () => true) },
 		turnsToText: { run: (e) => e.turnsToText([0, 'price'], 'x') },
-		proseHolding: { run: (e) => e.proseHolding(['blocks', 0, 'text', 0], 0) },
+		asTyped: { run: (e) => e.asTyped },
+		typed: {
+			writes: true,
+			run: (e) => e.typed(() => e.writeProse(intro, 'Mine.'))
+		},
+		takeBack: { run: (e) => e.takeBack() },
+		keep: { run: (e) => e.keep() },
+		behind: { run: (e) => e.behind },
+		proseWritten: { run: (e) => e.proseWritten(0) },
 		prose: { run: (e) => e.prose(intro) },
 		table: { run: (e) => e.table(table) },
 		written: { run: (e) => e.written([...table, 0, 'word']) },

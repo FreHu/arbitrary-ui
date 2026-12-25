@@ -21,6 +21,7 @@ import type {
 } from '../protocol';
 import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 import {
+	fieldsOpen,
 	onTyped,
 	unwrittenText,
 	writeTyped
@@ -179,7 +180,8 @@ const wholeAt = (text: string, i: number) =>
 
 /** Asks the host to change the shown file's text (see ToHost's `writeText`) and waits for what became of it. */
 function writeText(change: TextChange): Promise<string | undefined> {
-	const { start, end, text, was, of } = change;
+	const { start, end, text, was, of, live, over } = change;
+	if (live) unsettled = true;
 	return writesAsked.ask((id) =>
 		host.postMessage({
 			type: 'writeText',
@@ -194,10 +196,27 @@ function writeText(change: TextChange): Promise<string | undefined> {
 			beside: [
 				of.slice(wholeAt(of, Math.max(0, start - BESIDE)), start),
 				of.slice(end, wholeAt(of, end + BESIDE))
-			]
+			],
+			live,
+			over
 		})
 	);
 }
+
+/** Says the host has yet to give the page what was typed in a field (`settled`). */
+let unsettled = false;
+function settled() {
+	unsettled = false;
+	host.postMessage({ type: 'settled' });
+}
+/** Sets how long (ms) a field that went without a word, its view gone, may be drawn anew before it counts as done. */
+const GONE = 1000;
+onTyped(() => {
+	if (!unsettled || fieldsOpen()) return;
+	setTimeout(() => {
+		if (unsettled && !fieldsOpen()) settled();
+	}, GONE);
+});
 
 /** Holds what the host was last told is typed in an open field. */
 let typed: string | undefined;
@@ -404,6 +423,7 @@ function showShown(
 			...(readWhole && { readWhole }),
 			// Set either way: the viewer keeps what an update leaves out, the document before's.
 			writeText: writable ? writeText : undefined,
+			asTyped: m.type === 'doc' && m.asTyped ? { settled } : undefined,
 			renamed: writable
 				? (r) =>
 						host.postMessage({

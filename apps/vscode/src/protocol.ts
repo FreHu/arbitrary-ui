@@ -56,6 +56,8 @@ export interface DocMessage {
 	name: string;
 	/** Says the text isn't a file's to write: an earlier version from Git, the old side of a diff. */
 	readOnly?: true;
+	/** Says the file is changed as the reader types (`writeText`'s `live`): its own tab, whose document is their draft. */
+	asTyped?: true;
 	/** Says when the file last changed, in ms; 0 where unknown (an untitled one). An image's document shows it. */
 	modified: number;
 	/** Holds its aui file beside it, `name.aui.json`, if there is one. */
@@ -277,10 +279,18 @@ export type ToHost =
 			was: string;
 			mark: string;
 			beside: [string, string];
+			/**
+			 * `live`: what is typed so far in a field still open. The preview gets no new text for it until `settled`.
+			 * `over`: in place of the live one before it, `mark` summing up the text without that.
+			 */
+			live?: true;
+			over?: true;
 	  }
+	/** The field a live change was typed in is done: the preview shows the text as it is now. */
+	| { type: 'settled' }
 	/**
 	 * What is typed in a field of the preview and isn't in the file's text yet; without `text`, there is
-	 * nothing any more. The host shows the file unsaved by it, and offers it where the preview closes over it.
+	 * nothing any more. The host offers it to copy where the preview closes over it.
 	 */
 	| { type: 'typed'; text?: string }
 	/** What is typed is in the file's text (`writeTyped`); not `done`, the file can't take it and its field says why. */

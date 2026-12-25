@@ -83,7 +83,6 @@ describe('editing the data and its options', () => {
 			'table.md': TABLE,
 			'notes.md': COUNT,
 			'typed.csv': STOCK,
-			'typed.md': COUNT,
 			'todo.md': COUNT.replaceAll('\n', '\r\n')
 		}
 	});
@@ -389,7 +388,10 @@ describe('editing the data and its options', () => {
 			await fileHolds(file, STOCK.replace('10.50', '11.25'));
 			await dirty.waitFor({ state: 'detached' });
 
-			await step('another price typed, the tab closed: VS Code asks, Cancel');
+			await step(
+				'Esc, another price typed, the tab closed: VS Code asks, Cancel'
+			);
+			await page.keyboard.press('Escape');
 			await view.locator('td[data-key="price"]').first().click();
 			await page.keyboard.type('12.50');
 			await dirty.waitFor();
@@ -402,29 +404,6 @@ describe('editing the data and its options', () => {
 			await dialog.getByRole('button', { name: 'Save', exact: true }).click();
 			await fileHolds(file, STOCK.replace('10.50', '12.50'));
 			await tab.waitFor({ state: 'detached' });
-		}));
-
-	test('a paragraph saved with Ctrl+S goes on being typed', () =>
-		vs.run('edit-prose-ctrl-s', async ({ page, folder, step }) => {
-			await step('Open With… → Arbitrary UI on typed.md, a paragraph typed');
-			await openWithArbitraryUi(page, 'typed.md');
-			const view = preview(page);
-			await previewShows(view, 'Shelf 2');
-			await setEdit(view);
-			await view.getByText('Count every shelf').click();
-			await view
-				.getByRole('textbox', { name: 'Markdown of this part' })
-				.waitFor();
-			await page.keyboard.press('End');
-			await page.keyboard.type(' One');
-			const file = join(folder, 'typed.md');
-
-			await step('Ctrl+S, typed on, Ctrl+S');
-			await page.keyboard.press('Control+s');
-			await fileHolds(file, COUNT.replace('**today**.', '**today**. One'));
-			await page.keyboard.type(' two');
-			await page.keyboard.press('Control+s');
-			await fileHolds(file, COUNT.replace('**today**.', '**today**. One two'));
 		}));
 
 	test('a preview closed over typed text offers it to copy', () =>

@@ -7,6 +7,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { samePath, type EditableParts, type ValueEditing } from '../context';
 import { addTooltip, sayAt } from '../tooltip.svelte.ts';
+import { liveWrites } from '../as-typed';
 import { inBackground } from '../in-background';
 import ProseField from './ProseField.svelte';
 import InsertGap from './InsertGap.svelte';
@@ -32,6 +33,9 @@ export interface Draft {
 	busy: boolean;
 	/** Holds the text as last saved with the field still open (Ctrl+S). */
 	saved?: string;
+	/** Holds the text as last written while it was typed, not saved yet (as-typed.ts), and what it was before that. */
+	live?: string;
+	base?: string;
 }
 
 /**
@@ -256,6 +260,7 @@ export function proseEditing(
 					else letKeyboardGo(edit);
 					return from.writeProse(at, to);
 				},
+				asTyped: liveWrites(from, (to: string) => from.writeProse(at, to)),
 				onclose: (keyboard: boolean) => close(o, keyboard)
 			},
 			context
@@ -366,7 +371,7 @@ export function proseEditing(
 		// rendered anew.
 		unclaim();
 		for (const o of opens) {
-			const typed = o.draft.text !== (o.draft.saved ?? o.was);
+			const typed = o.draft.text !== (o.draft.saved ?? o.draft.base ?? o.was);
 			if (!o.draft.busy && (typed || o.draft.focused))
 				keepDraft(edit, {
 					kind: 'part',

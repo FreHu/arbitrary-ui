@@ -20,6 +20,7 @@ import {
 	type ValueEditing
 } from '../context';
 import { followValue, HOLDERS, placeAmong } from '../field-edits.svelte';
+import { liveWrites } from '../as-typed';
 import { inBackground } from '../in-background';
 import { sayAt } from '../tooltip.svelte.ts';
 import { whenFree } from '../when-free';
@@ -373,16 +374,17 @@ export class CellEditing {
 			options: cm.columnOptions.get(c),
 			label
 		});
-		this.#ask(edit, label, first, '', (value) => {
+		const add = (value: string) =>
+			edit.addItem(path, first, typed?.written(value) ?? value);
+		const save = (value: string) => {
 			const key = cm.rows.length;
-			return edit
-				.addItem(path, first, typed?.written(value) ?? value)
-				.then((problem) => {
-					if (problem === undefined && this.#host.ownRows())
-						this.#added = { key, c };
-					return problem;
-				});
-		});
+			return add(value).then((problem) => {
+				if (problem === undefined && this.#host.ownRows())
+					this.#added = { key, c };
+				return problem;
+			});
+		};
+		this.#ask(edit, label, first, '', save, add);
 	};
 
 	/** Holds the item just added, until its row shows: the last of the file's, by its first column. */
@@ -413,7 +415,9 @@ export class CellEditing {
 		label: string,
 		column: string,
 		value: string,
-		save: RowEdit['save']
+		save: RowEdit['save'],
+		/** Writes what is typed so far, with nothing that follows from it. */
+		write = save
 	) {
 		const path = this.#host.path();
 		this.problem = undefined;
@@ -423,7 +427,8 @@ export class CellEditing {
 			label,
 			save,
 			now: () => edit.now(path),
-			opened: (finish) => edit.opened(finish)
+			opened: (finish) => edit.opened(finish),
+			live: liveWrites(edit, (value: string) => write(value))
 		};
 	}
 

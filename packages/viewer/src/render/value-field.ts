@@ -15,6 +15,7 @@ import {
 	booleanWrittenAs,
 	dayOrderOf
 } from '@arbitrary-ui/core/infer/values/written-as';
+import { liveWrites } from './as-typed';
 import type { RenderSettings } from './context';
 import type { RowEdit } from './table/row-commands';
 
@@ -111,7 +112,10 @@ export function changeOf(s: RenderSettings, v: ShownValue): Change {
 			},
 			now: () => editing.now(path),
 			opened: (finish) => editing.opened(finish),
-			save: (to) => write(toWrite(to))
+			save: (to) => write(toWrite(to)),
+			live: liveWrites(editing, (to: string, plain: boolean) =>
+				write(plain ? to : toWrite(to))
+			)
 		})
 	};
 }
