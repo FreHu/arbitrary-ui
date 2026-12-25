@@ -59,6 +59,72 @@ describe('with Edit on', () => {
 		await expect.poll(() => field()?.value).toBe('A-1');
 	});
 
+	describe('a change that moves its row or takes it out of view', () => {
+		const ORDERS = 'sku,note,qty\nA-1,aaa,1\nB-2,bbb,2\nC-3,ccc,3\nD-4,ddd,4\n';
+		const SORTED = { $: { sort: [{ by: 'note', dir: 'asc' as const }] } };
+		const FILTERED = { note: { filter: ['aaa', 'bbb', 'ccc'] } };
+		const said = () => document.querySelector('.au-toast')?.textContent ?? '';
+		/** Reads the cell the keyboard is on: its row's first cell, and its column. */
+		const at = () =>
+			field()?.closest('td') ?? document.querySelector('td.au-active-cell');
+		const where = () => [
+			at()?.closest('tr')?.querySelector('td')?.textContent?.trim(),
+			at()?.getAttribute('data-key')
+		];
+
+		/** Opens the note of the first row and types `zzz` over it, then `keys`; `late`, as VS Code answers. */
+		async function typeFirst(auiOptions: object, keys: string, late?: number) {
+			for (const el of document.querySelectorAll('.au-toast')) el.remove();
+			const shown = editing(ORDERS, 'a.csv', true, { auiOptions }, late);
+			await expect.poll(() => cell(1, 'sku')).toBeTruthy();
+			await page.elementLocator(cell(0, 'note')).click();
+			await userEvent.keyboard(`zzz${keys}`);
+			await expect.poll(() => shown.host.text).toContain('A-1,zzz,1');
+			await new Promise((r) => setTimeout(r, 2 * (late ?? 0) + 60));
+			return shown;
+		}
+
+		for (const late of [undefined, 40]) {
+			const host = late
+				? 'a host that answers late'
+				: 'a host that answers at once';
+			it(`goes on to the next cell of its row, with ${host}`, async () => {
+				const { host } = await typeFirst(SORTED, '{Tab}', late);
+				expect(where()).toEqual(['A-1', 'qty']);
+				await userEvent.keyboard('9{Enter}');
+				await expect.poll(() => host.text).toContain('A-1,zzz,9');
+				expect(field()).toBeNull();
+			});
+
+			it(`goes down to the row that was below, with ${host}`, async () => {
+				await typeFirst(SORTED, '{Enter}', late);
+				expect(field()).toBeNull();
+				await userEvent.keyboard('{Enter}');
+				await expect.poll(() => field()?.value).toBe('bbb');
+			});
+
+			it(`says nothing where a filter hides its row, and goes on with the one after it, with ${host}`, async () => {
+				await typeFirst(FILTERED, '{Enter}', late);
+				expect(document.querySelectorAll('.au-row')).toHaveLength(2);
+				expect(said()).toBe('');
+				await userEvent.keyboard('{Enter}');
+				await expect.poll(() => field()?.value).toBe('bbb');
+			});
+		}
+	});
+
+	it('emptying a cell of the first row leaves its column in place, and Tab goes to the next', async () => {
+		const { host } = editing('id,name,city\n1,Ann,Oslo\n2,Bob,Brno\n', 'a.csv');
+		await expect.poll(() => cell(1, 'name')).toBeTruthy();
+		await page.elementLocator(cell(0, 'name')).click();
+		await userEvent.keyboard('{Delete}{Tab}Paris{Enter}');
+		await expect
+			.poll(() => host.text)
+			.toBe('id,name,city\n1,,Paris\n2,Bob,Brno\n');
+		const heads = [...document.querySelectorAll<HTMLElement>('th[data-key]')];
+		expect(heads.map((h) => h.dataset.key)).toEqual(['id', 'name', 'city']);
+	});
+
 	it.each([true, false])(
 		'Ctrl+S writes the field; the browser never saves the page where there is nothing more to save (%s)',
 		async (savesAtOnce) => {

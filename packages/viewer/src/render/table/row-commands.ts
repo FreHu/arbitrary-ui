@@ -81,6 +81,15 @@ export interface RowEdit {
 		/** Says the field is being drawn elsewhere: its leaving the page mustn't write it. */
 		moving?: boolean;
 	};
+	/**
+	 * Holds the save on its way, for the field to end with where it is drawn anew meanwhile: the change may move its
+	 * row, or take it out of view. Whoever shows the field then takes the answer (`taken`).
+	 */
+	saving?: {
+		how: FieldClose;
+		done: Promise<string | undefined>;
+		taken?: boolean;
+	};
 	/** Saves what was typed; resolves to what's wrong with it, shown under the field, or undefined once done. */
 	save(value: string): Promise<string | undefined>;
 }

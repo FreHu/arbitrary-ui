@@ -66,7 +66,8 @@ export function followValue<K>(
 		untrack(() => {
 			if (to !== undefined && edit.draft) edit.draft.moving = true;
 			move(to, edit);
-			if (to === undefined) sayLost(typedIn(edit), near());
+			// On its way to the file, it is written, or its field says why not.
+			if (to === undefined && !edit.saving) sayLost(typedIn(edit), near());
 		});
 	});
 }

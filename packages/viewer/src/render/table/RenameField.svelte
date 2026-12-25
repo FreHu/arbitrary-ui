@@ -71,6 +71,11 @@
 		const [start, stop] = ed.draft?.caret ?? ed.select ?? [0, value.length];
 		input?.setSelectionRange(start, stop);
 		if (ed.draft) ed.draft.moving = false;
+		// Drawn anew by the change it made: it ends as the field before it would have.
+		if (ed.saving) {
+			ed.saving.taken = true;
+			ends(typed(), ed.saving);
+		}
 		const notes = [
 			ed.opened?.(() => save('away')),
 			noteField({
@@ -120,19 +125,27 @@
 			close(how);
 			return Promise.resolve(true);
 		}
-		going = how;
-		saving = written(text, how).finally(() => (saving = undefined));
+		const done = (plain && ed.asWritten ? ed.asWritten : ed).save(
+			text.replaceAll('\n', lineEnd)
+		);
+		return ends(text, (ed.saving = { how, done }));
+	}
+
+	/** Has the field end with the save `on` its way. */
+	function ends(text: string, on: NonNullable<RowEdit['saving']>) {
+		going = on.how;
+		saving = written(text, on).finally(() => (saving = undefined));
 		return saving;
 	}
 
-	async function written(text: string, how: FieldClose) {
+	async function written(text: string, on: NonNullable<RowEdit['saving']>) {
 		const viewer = box?.closest('.au-root');
-		const wrong = await (plain && ed.asWritten ? ed.asWritten : ed).save(
-			text.replaceAll('\n', lineEnd)
-		);
+		const { how } = on;
+		const wrong = await on.done;
+		if (ed.saving === on) ed.saving = undefined;
 		if (closed) {
 			// Another field took its place meanwhile: nothing is left to say it under.
-			if (wrong !== undefined) sayLost(text, viewer, wrong);
+			if (wrong !== undefined && !on.taken) sayLost(text, viewer, wrong);
 			return true;
 		}
 		problem = wrong;
@@ -202,6 +215,32 @@
 		}
 	}
 
+	/** Holds when a press began, which takes the keyboard with it. */
+	let pressedAt = -Infinity;
+	const press = (e: Event) => (pressedAt = e.timeStamp);
+
+	/**
+	 * Saves as the keyboard goes elsewhere. Not where nothing took it: a row that changes its place in the table is moved
+	 * in the page, which drops the keyboard of the field in it. That gets it back.
+	 */
+	function left(e: FocusEvent) {
+		const taken =
+			e.relatedTarget
+			|| e.timeStamp - pressedAt < 50
+			|| !document.hasFocus();
+		if (taken) {
+			inBackground(save('away'));
+			return;
+		}
+		queueMicrotask(() => {
+			const on = activeElement();
+			if (closed || !input) return;
+			if (input.isConnected && (!on || on === document.body))
+				input.focus({ preventScroll: true });
+			else inBackground(save('away'));
+		});
+	}
+
 	/** Holds what both kinds of field share. */
 	const shared = $derived({
 		'aria-label': ed.label,
@@ -215,12 +254,17 @@
 		onselect: keep,
 		onkeyup: keep,
 		onkeydown,
-		onblur: () => inBackground(save('away')),
+		onblur: left,
 		// Neither the row's nor the cell's.
 		onclick: (e: MouseEvent) => e.stopPropagation(),
 		ondblclick: (e: MouseEvent) => e.stopPropagation()
 	});
 </script>
+
+<svelte:window
+	onpointerdowncapture={press}
+	onmousedowncapture={press}
+/>
 
 <span
 	bind:this={box}

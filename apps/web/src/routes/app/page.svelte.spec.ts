@@ -3753,7 +3753,7 @@ describe('values changed in the preview', () => {
 			await expect
 				.poll(() => document.activeElement?.closest('.au-prose-field'))
 				.toBeTruthy();
-			await userEvent.keyboard('```{Enter}');
+			await userEvent.keyboard('{Control>}{Home}{/Control}```{Enter}');
 			pasteText('[{"city":"Brno"}]');
 			const asks = page.getByRole('dialog', {
 				name: t('app.saveFirstTitle', { file: 'stock.md' })

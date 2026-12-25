@@ -63,6 +63,11 @@ export class CellEditing {
 	/** Holds what went wrong with the last change to the table's rows or columns. */
 	problem = $state<string>();
 
+	/**
+	 * Remembers the rows around the open field's as it opened, and its place among them: a change may move its row, or
+	 * take it out of view, and the keys go on to the row the reader saw there.
+	 */
+	#around: { up?: Row['key']; down?: Row['key']; place: number } | undefined;
 	/** Remembers a row opened only to change its text, and the cell it had open before. */
 	#openedToEdit: { row: Row['key']; was: ColumnKey | undefined } | undefined;
 	/** Marks the row whose open text, still being written, closes once it is. */
@@ -372,6 +377,7 @@ export class CellEditing {
 	) {
 		const { columns: cm, cells, selection: sel } = this.#host;
 		const { written } = change;
+		this.#lookAround(row.key);
 		sel.moveToCell(row.key, c);
 		if (cm.isClosedDetail(c)) cells.openDetail(row.key, c, true);
 		const place = cm.isDetail(c)
@@ -391,6 +397,16 @@ export class CellEditing {
 		this.open = { at: row.key, edit: change.field(c, place) };
 	}
 
+	#lookAround(row: Row['key']) {
+		const rows = this.#host.navRows();
+		const place = rows.findIndex((r) => r.key === row);
+		this.#around = {
+			up: rows[place - 1]?.key,
+			down: rows[place + 1]?.key,
+			place
+		};
+	}
+
 	/** Finds the row whose cell the text holds at `at` now; undefined where the table shows none. */
 	#rowAt(at: Path): Row['key'] | undefined {
 		const { path, navRows } = this.#host;
@@ -408,8 +424,18 @@ export class CellEditing {
 		if (opened) cells.expanded.delete(opened.row);
 		if (to === undefined) {
 			this.open = this.#openedToEdit = undefined;
+			// Its own change took the row out of view: the keys go on from there once it is written.
+			const { saving } = edit;
+			if (saving && saving.how !== 'away')
+				inBackground(
+					saving.done.then((problem) => {
+						if (problem === undefined && !this.open)
+							this.#goOn(undefined, columnKey(edit.column), saving.how);
+					})
+				);
 			return;
 		}
+		this.#lookAround(to);
 		if (opened) opened.row = to;
 		this.open = { at: to, edit };
 		const c = columnKey(edit.column);
@@ -444,10 +470,29 @@ export class CellEditing {
 						?.focus({ preventScroll: true })
 				)
 			);
-		if (how === 'down' || how === 'up') sel.step(how === 'down' ? 1 : -1);
-		else if (how === 'next' || how === 'previous')
-			this.#changeBeside(how === 'next' ? 1 : -1);
+		if (was) this.#goOn(was.at, columnKey(was.edit.column), how);
 	};
+
+	/**
+	 * Goes where the keys that closed the field on `row` asked, among the rows as they were when it opened. A row no
+	 * longer shown leaves the keyboard on the one in its place, and opens no other's field.
+	 */
+	#goOn(row: Row['key'] | undefined, c: ColumnKey, how: FieldClose) {
+		const { selection: sel, navRows } = this.#host;
+		const rows = navRows();
+		const shown = (key: Row['key'] | undefined) =>
+			key !== undefined && rows.some((r) => r.key === key);
+		const { up, down, place = 0 } = this.#around ?? {};
+		const gone = !shown(row);
+		if (gone) sel.focus();
+		if (gone || how === 'down' || how === 'up') {
+			const beside = how === 'up' || how === 'previous' ? up : down;
+			const inPlace = rows[Math.min(place, rows.length - 1)]?.key;
+			const to = [beside, gone ? inPlace : row].find(shown);
+			if (to !== undefined) sel.moveToCell(to, c);
+		} else if (how === 'next' || how === 'previous')
+			this.#changeBeside(how === 'next' ? 1 : -1);
+	}
 
 	/**
 	 * Opens the field of the next cell that opens one after the keyboard's cell (`delta` 1), or before
@@ -462,10 +507,15 @@ export class CellEditing {
 		let c =
 			sel.activeColumn === undefined ? -1 : columns.indexOf(sel.activeColumn);
 		if (r < 0 || !columns.length) return;
+		let crossed = false;
 		for (let left = 2 * columns.length; left > 0; left--) {
 			c += delta;
 			if (c >= columns.length || c < 0) {
-				r += delta;
+				// The first row on is the one that was beside it as the field opened.
+				const beside = delta > 0 ? this.#around?.down : this.#around?.up;
+				const at = rows.findIndex((row) => row.key === beside);
+				r = crossed || at < 0 ? r + delta : at;
+				crossed = true;
 				c = delta > 0 ? 0 : columns.length - 1;
 			}
 			const row = rows[r];
