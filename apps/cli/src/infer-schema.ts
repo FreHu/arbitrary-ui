@@ -12,10 +12,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 import { folderOfInput, nameOf, PipedData, type DataInput } from './data-input';
 import {
-	isAuiFile,
-	isSchemaName,
-	sidecarNames
-} from '@arbitrary-ui/core/input/sidecar';
+	goesWithData,
+	kindsDiffer,
+	masksUnknown,
+	notDescribed
+} from '@arbitrary-ui/core/input/shared-schema';
+import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import {
 	breaksText,
 	maskWarnings,
@@ -60,10 +62,7 @@ async function readForSchema(
 			: await optionsBeside(nameOf(input), (name) =>
 					Promise.resolve(bytesAt(join(dir, name)))
 				);
-	if (unknown)
-		throw new Error(
-			`${name}: the aui file beside it isn't JSON, so its masks aren't known. A schema could tell what they hide.`
-		);
+	if (unknown) throw new Error(masksUnknown(name));
 	let parsed: Parsed;
 	try {
 		// The aui files say how a CSV's cells read: whether its first line is the header, what holds a list.
@@ -106,17 +105,6 @@ export async function dataSchemaFile(
 	};
 }
 
-/** Names what a file holds at its top, for the message that two differ. */
-function kindOf(value: unknown): string {
-	if (Array.isArray(value)) return 'a list';
-	if (value === null || value === undefined) return 'nothing';
-	return typeof value === 'object' ? 'an object' : 'a single value';
-}
-
-/** Tells whether a file goes with data, as a name pattern such as `orders*.json` also picks: an aui file, a schema. */
-const goesWithData = (path: string) =>
-	isAuiFile(basename(path)) || isSchemaName(path);
-
 /**
  * Makes the one schema that describes every data file of `paths`. A field masked in one of them is masked in
  * the schema. Files that share a name go by their paths from `from`. `data` lists the files read: a schema
@@ -128,27 +116,21 @@ export async function sharedSchemaFile(
 	from = process.cwd()
 ): Promise<DataSchemaFile & { data: string[] }> {
 	const given = [...new Set(paths)];
-	const some = given.filter((p) => !goesWithData(p));
+	const some = given.filter((p) => !goesWithData(basename(p)));
 	const data = some.length ? some : given;
 	const named = (path: string) =>
 		given.filter((p) => basename(p) === basename(path)).length > 1
 			? relative(from, path)
 			: basename(path);
 	warn(
-		given
-			.filter((p) => !data.includes(p))
-			.map((p) => `${named(p)}: not data, so the schema doesn't describe it.`)
+		given.filter((p) => !data.includes(p)).map((p) => notDescribed(named(p)))
 	);
 	if (data.length === 1)
 		return { ...(await dataSchemaFile(data[0], comments)), data };
 	const files: SchemaInput[] = [];
 	for (const path of data) files.push(await readForSchema(path, named(path)));
-	const [first] = files;
-	const other = files.find((f) => kindOf(f.value) !== kindOf(first.value));
-	if (other)
-		throw new Error(
-			`${first.name} holds ${kindOf(first.value)} and ${other.name} holds ${kindOf(other.value)}, so one schema can't describe both. Give files of one kind.`
-		);
+	const why = kindsDiffer(files);
+	if (why !== undefined) throw new Error(why);
 	const { text, comments: listed, breaks } = schemaOfFiles(files, comments);
 	return {
 		text,

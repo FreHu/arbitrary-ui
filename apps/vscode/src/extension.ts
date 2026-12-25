@@ -75,12 +75,13 @@ import { fetchSchema } from '@arbitrary-ui/node/fetch-schema';
 import { KeptSchemas } from '@arbitrary-ui/node/kept-schemas';
 import { SCHEMA_DOWNLOAD, schemaRules } from './schema-sites';
 import { WebSchemas } from './web-schemas';
-import { exists, fileName, unsavedText } from './files';
+import { exists, fileName, replaceText, same, unsavedText } from './files';
 import { holdsIn } from './encodings';
 import { pickRulesFile, rememberRules, rememberedRules } from './rules-file';
 import { ruleEdits } from '@arbitrary-ui/core/input/rules-files';
 import { offerSaved, saveFile } from './save-file';
 import { writeDataSchema } from './schema-command';
+import { writeSharedSchema } from './shared-schema-command';
 import { colorColumns } from './column-colors';
 import { log, startLog } from './log';
 import {
@@ -255,7 +256,19 @@ export function activate(context: vscode.ExtensionContext) {
 		),
 		vscode.commands.registerCommand(
 			'arbitraryUi.inferSchema',
-			(uri?: vscode.Uri) => {
+			(uri?: vscode.Uri, uris?: unknown) => {
+				// From a menu of the editor's title, the second argument is no list.
+				const picked: vscode.Uri[] = Array.isArray(uris) ? uris : [];
+				if (picked.length > 1) {
+					const shown = preview?.uri;
+					// The preview stays on what it shows while the schema opens.
+					inBackground(
+						writeSharedSchema(picked, () => {
+							if (shown) preview?.follow(shown);
+						})
+					);
+					return;
+				}
 				const fromPreview = uri?.scheme === 'webview-panel';
 				const data = fromPreview
 					? preview?.uri
@@ -516,8 +529,6 @@ const namesIn =
 			(entries) => entries.map(([name]) => name),
 			() => undefined
 		);
-const same = (a: vscode.Uri, b: vscode.Uri) => a.toString() === b.toString();
-
 /**
  * Gives where `uri` is after a rename of `from` to `to`, which is the file itself or a folder
  * holding it; undefined when the rename didn't move it.
@@ -1748,20 +1759,6 @@ async function renameInAui(aui: vscode.Uri, r: Renamed) {
 				name
 			})
 		);
-}
-
-/** Replaces the whole text of `doc` with `text`, as one undoable edit; says whether VS Code took it. */
-function replaceText(
-	doc: vscode.TextDocument,
-	text: string
-): Thenable<boolean> {
-	const edit = new vscode.WorkspaceEdit();
-	edit.replace(
-		doc.uri,
-		new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length)),
-		text
-	);
-	return vscode.workspace.applyEdit(edit);
 }
 
 /**

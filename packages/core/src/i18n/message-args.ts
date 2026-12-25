@@ -1220,6 +1220,9 @@ export interface MessageArgs {
 	'settings.startOver': never;
 	'settings.startOverConfirm': never;
 	'settings.startOverHint': never;
+	'sharedSchema.kindsDiffer': { first: string | number; firstKind: 'list' | 'nothing' | 'object' | 'value'; other: string | number; otherKind: 'list' | 'nothing' | 'object' | 'value' };
+	'sharedSchema.masksUnknown': { name: string | number };
+	'sharedSchema.notData': { name: string | number };
 	'sidePanel.close': never;
 	'sidePanel.pinnedEnd': never;
 	'sidePanel.pinnedStart': never;

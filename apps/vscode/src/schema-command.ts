@@ -8,6 +8,9 @@ import {
 	breakLines,
 	schemaFile
 } from '@arbitrary-ui/core/infer/schema/schema-file';
+import type { SchemaSource } from '@arbitrary-ui/core/infer/schema/schema-from-data';
+import { cellReading } from '@arbitrary-ui/core/infer/aui';
+import { masksUnknown } from '@arbitrary-ui/core/input/shared-schema';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { readWithCompanion } from '@arbitrary-ui/core/input/decode';
 import { optionsBeside } from '@arbitrary-ui/core/input/masked-file';
@@ -18,12 +21,17 @@ import * as vscode from 'vscode';
 import { exists, fileName, unsavedText } from './files';
 
 /** Sets how many values that break the new schema are named in the message. */
-const NAMED = 3;
+export const NAMED = 3;
 
-/** Reads the data file's text as the preview shows it: an editor's unsaved one, else the file's (readWithCompanion). */
-async function readData(uri: vscode.Uri): Promise<string> {
+/**
+ * Reads the data file's text as the preview shows it: an editor's unsaved one, else the file's (readWithCompanion).
+ * `readBy`: the name that says its format, where the text is the file's own.
+ */
+async function readData(
+	uri: vscode.Uri
+): Promise<{ text: string; readBy?: string }> {
 	const unsaved = unsavedText(uri);
-	if (unsaved !== undefined) return unsaved;
+	if (unsaved !== undefined) return { text: unsaved, readBy: fileName(uri) };
 	const bytes = await vscode.workspace.fs.readFile(uri);
 	const file = new File([bytes as Uint8Array<ArrayBuffer>], fileName(uri), {
 		lastModified: (await vscode.workspace.fs.stat(uri)).mtime
@@ -40,7 +48,87 @@ async function readData(uri: vscode.Uri): Promise<string> {
 	});
 	// A schema of the document that says the file couldn't be read would describe nothing.
 	if (read.error !== undefined) throw new Error(read.error);
-	return read.decoded.text;
+	const { text } = read.decoded;
+	// A file read from its bytes is its document as JSON, whatever its name says.
+	return read.value ? { text } : { text, readBy: fileName(uri) };
+}
+
+/** Has core's words, what a schema expects at a value among them, in the reader's language. */
+export async function speak() {
+	await loadLanguage(vscode.env.language);
+	useLanguage(vscode.env.language);
+}
+
+/** Holds a data file as read for its schema. */
+export interface SchemaInput extends SchemaSource {
+	uri: vscode.Uri;
+	/** Names the file in messages. */
+	name: string;
+	text: string;
+}
+
+/**
+ * Reads the data file at `uri` as the preview shows it, with the options that say what is masked in it; undefined
+ * where it can't be read (deleted since the click, not what its format is) or its masks aren't known, which is said.
+ */
+export async function readForSchema(
+	uri: vscode.Uri,
+	name = fileName(uri)
+): Promise<SchemaInput | undefined> {
+	try {
+		const { text, readBy } = await readData(uri);
+		const { auiOptions, unknown } = await optionsBeside(
+			fileName(uri),
+			(beside) =>
+				vscode.workspace.fs
+					.readFile(vscode.Uri.joinPath(uri, '..', beside))
+					.then(undefined, () => undefined) as Promise<Uint8Array | undefined>
+		);
+		if (unknown) throw new Refusal(masksUnknown(name));
+		try {
+			// The options say how a CSV's cells read: whether its first line is the header, what holds a list.
+			const { value } = parseResponse(text, readBy, cellReading(auiOptions));
+			return { uri, name, text, value, auiOptions };
+		} catch (e) {
+			throw new Refusal(unreadDocument(name, messageOf(e), text), { cause: e });
+		}
+	} catch (e) {
+		vscode.window.showWarningMessage(
+			e instanceof Refusal
+				? `Arbitrary UI: ${e.message}`
+				: vscode.l10n.t(
+						"Arbitrary UI: couldn't make a schema from {name}: {reason}",
+						{ name, reason: messageOf(e) }
+					)
+		);
+		return undefined;
+	}
+}
+
+/** Writes `text` at `target`, saying why where that fails; tells whether it did. */
+export async function writeOrSay(
+	target: vscode.Uri,
+	text: string
+): Promise<boolean> {
+	try {
+		await vscode.workspace.fs.writeFile(target, new TextEncoder().encode(text));
+		return true;
+	} catch (e) {
+		vscode.window.showWarningMessage(
+			vscode.l10n.t(
+				"Arbitrary UI: couldn't write {name} ({reason}). Check that you can write to its folder.",
+				{ name: fileName(target), reason: messageOf(e) }
+			)
+		);
+		return false;
+	}
+}
+
+/** Writes a schema's text at `target` and opens it; tells whether it was written. */
+export async function saveSchema(target: vscode.Uri, text: string) {
+	if (!(await writeOrSay(target, text))) return false;
+	await vscode.window.showTextDocument(target, { preview: false });
+	return true;
 }
 
 /** Writes the schema of the data file at `uri` beside it, asking before replacing one. */
@@ -60,59 +148,11 @@ export async function writeDataSchema(uri: vscode.Uri) {
 		);
 		if (answer !== replace) return;
 	}
-	// What the schema expects at a value is told in the reader's language.
-	await loadLanguage(vscode.env.language);
-	useLanguage(vscode.env.language);
-	let made: ReturnType<typeof schemaFile>;
-	// A data file deleted since the click, or one that doesn't read as its format.
-	try {
-		const text = await readData(uri);
-		let value: unknown;
-		try {
-			({ value } = parseResponse(text, name));
-		} catch (e) {
-			throw new Refusal(unreadDocument(name, messageOf(e), text), { cause: e });
-		}
-		const { auiOptions, unknown } = await optionsBeside(
-			name,
-			(beside) =>
-				vscode.workspace.fs
-					.readFile(vscode.Uri.joinPath(uri, '..', beside))
-					.then(undefined, () => undefined) as Promise<Uint8Array | undefined>
-		);
-		if (unknown)
-			throw new Error(
-				vscode.l10n.t(
-					"The aui file beside it isn't JSON, so its masks aren't known."
-				)
-			);
-		made = schemaFile(value, { auiOptions });
-	} catch (e) {
-		vscode.window.showWarningMessage(
-			e instanceof Refusal
-				? `Arbitrary UI: ${e.message}`
-				: vscode.l10n.t(
-						"Arbitrary UI: couldn't make a schema from {name}: {reason}",
-						{ name, reason: messageOf(e) }
-					)
-		);
-		return;
-	}
-	try {
-		await vscode.workspace.fs.writeFile(
-			target,
-			new TextEncoder().encode(made.text)
-		);
-	} catch (e) {
-		vscode.window.showWarningMessage(
-			vscode.l10n.t(
-				"Arbitrary UI: couldn't write {name} ({reason}). Check that you can write to its folder.",
-				{ name: targetName, reason: messageOf(e) }
-			)
-		);
-		return;
-	}
-	await vscode.window.showTextDocument(target, { preview: false });
+	await speak();
+	const data = await readForSchema(uri);
+	if (!data) return;
+	const made = schemaFile(data.value, data);
+	if (!(await saveSchema(target, made.text))) return;
 	// The schema was just made from this data: its own checker rejecting it is a product bug.
 	if (made.unchecked !== undefined)
 		vscode.window.showWarningMessage(

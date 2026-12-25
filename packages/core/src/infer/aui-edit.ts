@@ -1,5 +1,6 @@
 import {
 	applyEdits,
+	createScanner,
 	findNodeAtLocation,
 	findNodeAtOffset,
 	getNodePath,
@@ -9,16 +10,19 @@ import {
 	parseTree,
 	visit,
 	type FormattingOptions,
+	type Node as JsonNode,
 	type ParseError
 } from 'jsonc-parser';
 import { isPlainObject } from './guards';
+import { Token } from './formats/json-tokens';
 import { uiLanguage } from '../i18n/language.svelte';
 import { stringify } from './json';
 import {
 	entriesOf,
 	entryPath,
 	fileSettings,
-	pathInEntry
+	pathInEntry,
+	ROOT_KEY
 } from './file-settings';
 import { keyFor, type AuiOptions, type FieldOptions } from './aui';
 
@@ -92,13 +96,18 @@ function formattingOf(text: string): FormattingOptions {
 /** Tells whether aui text can take edits: empty, or a JSON object (trailing commas allowed). */
 export const editableAui = (text: string): boolean => !auiUneditable(text);
 
+/** Says why an aui file takes no edits: an offset into its text, or that it isn't laid out as one. */
+export type AuiUneditable = { parseErrorAt: number } | { notObject: true };
+
+/** Reads aui text as an editor does, trailing commas and comments allowed. */
+export const readLoosely = (text: string): unknown =>
+	parse(text, [], { allowTrailingComma: true });
+
 /**
  * Says why aui text can't take edits: where it stops reading as JSON (an offset into the text), or
  * that it reads but isn't an object. Undefined when it can take them.
  */
-export function auiUneditable(
-	text: string
-): { parseErrorAt: number } | { notObject: true } | undefined {
+export function auiUneditable(text: string): AuiUneditable | undefined {
 	if (!text.trim()) return undefined;
 	const errors: ParseError[] = [];
 	const root: unknown = parse(text, errors, { allowTrailingComma: true });
@@ -219,9 +228,7 @@ export function editAui(
 		if (isPlainObject(options) && Object.keys(options).length === 0)
 			write(key, undefined);
 	}
-	const unit = formattingOptions.insertSpaces
-		? ' '.repeat(formattingOptions.tabSize ?? 2)
-		: '\t';
+	const unit = indentOf(formattingOptions);
 	const laid = new Set<string>();
 	for (const key of keys) {
 		if (laid.has(stringify(key))) continue;
@@ -235,6 +242,105 @@ export function editAui(
 		out = laidOutAt(out, [...keys[i], e.option], unit);
 	return out;
 }
+
+/** Holds the longest entry written on one line. */
+const MAX_LINE = 100;
+
+/** Writes JSON on one line, spaced as in an aui file: `{ "match": ["a.csv", "b.csv"] }`. */
+export function spaced(v: unknown): string {
+	if (Array.isArray(v)) return `[${v.map(spaced).join(', ')}]`;
+	if (!isPlainObject(v)) return stringify(v);
+	const fields = Object.entries(v).map(
+		([k, x]) => `${stringify(k)}: ${spaced(x)}`
+	);
+	return fields.length ? `{ ${fields.join(', ')} }` : '{}';
+}
+
+/**
+ * Adds an item to the end of the object or list `into` of a JSON text, which stays as it is around it: laid out
+ * as its neighbors are, a line each or all on one. `item` writes it, given its line's indentation; none, on one line.
+ */
+function appended(
+	text: string,
+	into: JsonNode,
+	unit: string,
+	item: (indent?: string) => string
+): string {
+	const eol = text.includes('\r\n') ? '\r\n' : '\n';
+	const close = into.offset + into.length - 1;
+	const inside = text.slice(into.offset + 1, close);
+	const end = into.offset + 1 + inside.trimEnd().length;
+	const last = into.children?.at(-1);
+	const lineIndent = (at: number) =>
+		/^[ \t]*/.exec(text.slice(text.lastIndexOf('\n', at - 1) + 1))![0];
+	if (last && !inside.includes('\n'))
+		return `${text.slice(0, end)}, ${item()}${text.slice(end)}`;
+	const outer = lineIndent(into.offset);
+	const indent = last ? lineIndent(last.offset) : outer + unit;
+	const after = last ? last.offset + last.length : end;
+	// What follows the last item: comments, and a comma where the file ends its lists with one.
+	const rest = text.slice(after, end);
+	const comma = createScanner(rest, true).scan() === Token.Comma;
+	return [
+		text.slice(0, after),
+		last && !comma ? ',' : '',
+		rest,
+		eol,
+		indent,
+		item(indent).replaceAll('\n', eol),
+		comma ? ',' : '',
+		eol,
+		outer,
+		text.slice(close)
+	].join('');
+}
+
+/**
+ * Writes `entry` into the `files` of aui text, as the last one, or its schema into the entry at `at`: the rest of
+ * the text, comments and layout, stays as it was. Text that can't take edits comes back as it is.
+ */
+export function withFileEntry(
+	text: string,
+	entry: { $: { schema: string } },
+	at?: number
+): string {
+	if (!editableAui(text)) return text;
+	const out = text.trim() ? text : '{}\n';
+	const unit = indentOf(formattingOf(out));
+	const root = parseTree(out, [], { allowTrailingComma: true })!;
+	const nodeAt = (path: (string | number)[]) => findNodeAtLocation(root, path);
+	if (at !== undefined) {
+		const own = [...entryPath(at), ROOT_KEY];
+		const was = nodeAt([...own, 'schema']);
+		const schema = stringify(entry.$.schema);
+		return was
+			? out.slice(0, was.offset) + schema + out.slice(was.offset + was.length)
+			: appended(out, nodeAt(own)!, unit, () => `"schema": ${schema}`);
+	}
+	const one = spaced(entry);
+	const entryText = (indent?: string) =>
+		indent === undefined || one.length <= MAX_LINE
+			? one
+			: layOut(entry, unit, 0).replaceAll('\n', `\n${indent}`);
+	/** Writes `key` and `inner` in the brackets it goes in. */
+	const holding =
+		(key: string, [open, close]: string, inner: typeof entryText) =>
+		(indent?: string) =>
+			indent === undefined
+				? `"${key}": ${open}${open === '{' ? ` ${inner()} ` : inner()}${close}`
+				: `"${key}": ${open}\n${indent}${unit}${inner(indent + unit)}\n${indent}${close}`;
+	const files = nodeAt([ROOT_KEY, 'files']);
+	if (files) return appended(out, files, unit, entryText);
+	const filesText = holding('files', '[]', entryText);
+	const settings = nodeAt([ROOT_KEY]);
+	return settings
+		? appended(out, settings, unit, filesText)
+		: appended(out, root, unit, holding(ROOT_KEY, '{}', filesText));
+}
+
+/** Gives one step of a file's indentation. */
+const indentOf = ({ insertSpaces, tabSize }: FormattingOptions) =>
+	insertSpaces ? ' '.repeat(tabSize ?? 2) : '\t';
 
 /** Lays out the value at `key` a property per line (see layOut), where it holds no comment to lose. */
 function laidOutAt(

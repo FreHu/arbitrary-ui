@@ -3,42 +3,13 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { stringify } from '@arbitrary-ui/core/infer/json';
-import { matchesName } from '@arbitrary-ui/core/input/file-pattern';
 import { schemaInAui } from '@arbitrary-ui/core/input/schema-in-aui';
+import { schemaEntries } from '@arbitrary-ui/core/input/shared-schema';
 import {
 	FOLDER_AUI,
 	isDataFile,
 	isSchemaName
 } from '@arbitrary-ui/core/input/sidecar';
-
-/** Finds how much all of `names` share at their start. */
-function sharedStart(names: readonly string[]): string {
-	const [first] = names;
-	let n = 0;
-	while (n < first.length && names.every((name) => name[n] === first[n])) n++;
-	return first.slice(0, n);
-}
-
-const reversed = (s: string) => [...s].reverse().join('');
-
-/**
- * Finds a pattern that matches `names` and none of `others`: what they share at the start and the end, without a
- * number cut in two (`orders-2026-0`, of May and June, would miss October). Undefined where they share too little.
- */
-export function patternOf(
-	names: readonly string[],
-	others: readonly string[]
-): string | undefined {
-	const start = sharedStart(names).replace(/\d+$/, '');
-	const rest = names.map((n) => reversed(n.slice(start.length)));
-	const end = reversed(sharedStart(rest)).replace(/^\d+/, '');
-	const pattern = `${start}*${end}`;
-	return /\p{L}/u.test(start)
-		&& /\.[^.]+$/.test(end)
-		&& !others.some((n) => matchesName([pattern], n))
-		? pattern
-		: undefined;
-}
 
 /**
  * Says how to have the schema written at `schema` check the files at `paths`, and others like them. Undefined
@@ -59,12 +30,13 @@ export function applySchemaHint(
 	const from = relative(dir, resolve(schema)).replaceAll('\\', '/');
 	// On another drive the path stays absolute; an aui file reaches no folder above its own.
 	const reached = !/^(\.\.(\/|$)|\/|[a-z]:)/i.test(from);
-	const entry = {
-		$: {
-			match: patternOf(names, others) ?? names,
-			schema: reached ? from : basename(schema)
-		}
-	};
+	const { byPattern, byName, also } = schemaEntries(
+		names,
+		others,
+		reached ? from : basename(schema)
+	);
+	// A pattern that takes in other data would check it against a schema that wasn't made from it.
+	const entry = byPattern && !also.length ? byPattern : byName;
 	const file = join(dir, FOLDER_AUI);
 	const there = existsSync(file) ? readFileSync(file, 'utf8') : undefined;
 	if (names.every((n) => schemaInAui(there, n)?.written === from))

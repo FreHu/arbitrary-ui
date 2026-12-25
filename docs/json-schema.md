@@ -45,7 +45,7 @@ An export that comes under a new name every month needs no schema of its own eac
 - **Without `files`**, `"$": { "schema": … }` in `aui.json` applies to every data file in the folder.
 - **A change in the Schema tab** goes into a schema for the open file alone, `orders-06.schema.json`. That one then applies to it, and the shared schema stays as it was.
 
-To make such a schema from several files, see [schema-inference.md](schema-inference.md#several-files-of-one-kind). The **One schema for every month** example shows one at work.
+To make such a schema from several files, see [schema-inference.md](schema-inference.md#several-files-of-one-kind). VS Code can write the entry too ([how](schema-inference.md#in-vs-code)). The **One schema for every month** example shows one at work.
 
 Files compared are checked against no schema.
 

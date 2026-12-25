@@ -19,3 +19,21 @@ export const exists = (uri: vscode.Uri): Promise<boolean> =>
 		() => true,
 		() => false
 	);
+
+/** Tells whether two addresses are the same file's. */
+export const same = (a: vscode.Uri, b: vscode.Uri) =>
+	a.toString() === b.toString();
+
+/** Replaces the whole text of `doc` with `text`, as one undoable edit; says whether VS Code took it. */
+export function replaceText(
+	doc: vscode.TextDocument,
+	text: string
+): Thenable<boolean> {
+	const edit = new vscode.WorkspaceEdit();
+	edit.replace(
+		doc.uri,
+		new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length)),
+		text
+	);
+	return vscode.workspace.applyEdit(edit);
+}

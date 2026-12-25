@@ -1935,6 +1935,17 @@ schemaNote:
   # The same where the app can load them: a button follows, or why they weren't loaded.
   partlyAt: 'Partly checked: the schema also uses {files}, not loaded yet.'
 
+# On the command line and in a VS Code message, when one JSON Schema is made for several files. A {name} is a
+# file's name, or its path where two files share a name.
+sharedSchema:
+  # An aui file, a schema or another file that holds no data was picked among the data files.
+  notData: "{name}: not data, so the schema doesn't describe it."
+  # No schema is made: the aui file holds settings, masks among them, which hide values.
+  masksUnknown: "{name}: the aui file beside it isn't JSON, so its masks aren't known. A schema could tell what they hide."
+  # No schema is made. {first} and {other} are file names; what each holds at its top follows.
+  kindsDiffer: |-
+    {first} holds {firstKind, select, list {a list} object {an object} nothing {nothing} value {a single value} other {something else}} and {other} holds {otherKind, select, list {a list} object {an object} nothing {nothing} value {a single value} other {something else}}, so one schema can't describe both. Give files of one kind.
+
 # Tooltips on a value that breaks the data's JSON Schema (a file beside the data that says what
 # it may hold). Each says what the schema expects there. {limit} and {step} are numbers.
 schemaError:

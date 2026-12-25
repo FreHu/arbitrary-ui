@@ -167,7 +167,8 @@ It starts when you open a preview, or when a CSV or TSV file opens, to color its
 - **The data file**, when you change a value. In the preview beside the text and in files over 50 MB, that is at once. In a tab from **Open With…**, it is when you save.
 - **The aui file beside the data**, on **Save view**, on every change of the view once you turn on **Always save**, and when you rename a column.
 - **An aui file you pick**, for the rules of a comparison.
-- **A JSON Schema beside the data**, on **Make JSON Schema from the Data**. It asks before it replaces one.
+- **A JSON Schema beside the data**, on **Make JSON Schema from the Data**. It asks before it replaces one. Made from several files, it goes only where you say in the save dialog.
+- **The folder's `aui.json`**, after a schema was made from several files: one entry that names it, and only once you agree to the entry shown. While the file has unsaved changes, the entry goes into its editor, for you to save.
 - **A file you save from the preview**, such as an exported page, a chart's image or a table's CSV: only where you say in VS Code's save dialog.
 - **A new, empty file**, on **Create it** under a link to a missing file.
 - **Your user settings**, when you answer **Always**: `workbench.editorAssociations` and `workbench.diffEditorAssociations` for a kind of file, `arbitraryUi.webMediaSites` for a site, and `arbitraryUi.saveViewAutomatically` for **Always save**.

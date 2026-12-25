@@ -1,27 +1,7 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { applySchemaHint, patternOf } from './apply-schema';
+import { applySchemaHint } from './apply-schema';
 import { TempFolder } from './files-testing';
-
-describe('patternOf', () => {
-	it('is what the names share, no number cut in two', () => {
-		expect(patternOf(['orders-2026-05.csv', 'orders-2026-06.csv'], [])).toBe(
-			'orders-2026-*.csv'
-		);
-		expect(patternOf(['o-15.json', 'o-25.json'], [])).toBe('o-*.json');
-		expect(patternOf(['orders.json', 'orders-2.json'], [])).toBe(
-			'orders*.json'
-		);
-	});
-
-	it('is none where they share too little, or another file would match', () => {
-		expect(patternOf(['may.json', 'june.json'], [])).toBeUndefined();
-		expect(patternOf(['orders-1.csv', 'orders-2.json'], [])).toBeUndefined();
-		expect(
-			patternOf(['orders-1.csv', 'orders-2.csv'], ['orders-old.csv'])
-		).toBeUndefined();
-	});
-});
 
 describe('applySchemaHint', () => {
 	const folder = new TempFolder();
@@ -41,6 +21,13 @@ describe('applySchemaHint', () => {
 		expect(written(hint)).toEqual(entry);
 		folder.write({ 'aui.json': JSON.stringify({ $: { files: [entry] } }) });
 		expect(applySchemaHint(schema, paths)).toBeUndefined();
+	});
+
+	it('names the files where a pattern would take in other data', () => {
+		const paths = folder.writeAll({ 'o-1.csv': '', 'o-2.csv': '' });
+		folder.write({ 'o-old.csv': '' });
+		const hint = applySchemaHint(join(folder.dir, 'o.schema.json'), paths);
+		expect(written(hint).$.files[0].$.match).toEqual(['o-1.csv', 'o-2.csv']);
 	});
 
 	it('names the files where no pattern fits, and says to move a schema from elsewhere', () => {

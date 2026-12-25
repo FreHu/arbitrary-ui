@@ -31,6 +31,16 @@ To check these files against the schema, add this to D:\data\aui.json:
 {"$":{"files":[{"$":{"match":"orders-2026-*.csv","schema":"orders.schema.json"}}]}}
 ```
 
+### In VS Code
+
+Select the files in the Explorer, right-click, and pick **Make JSON Schema from the Data with Arbitrary UI**.
+
+- **One file** gets `orders.schema.json` beside it.
+- **Several files** get one schema that fits them all, as [above](#several-files-of-one-kind). You say where to save it.
+- **Then it offers the entry** for the folder's `aui.json`. It shows the pattern and which files it matches, those you didn't select too. `aui.json` changes only when you agree.
+
+A file with unsaved changes is read as it is in the editor.
+
 ### In the web app
 
 Use one of these:
