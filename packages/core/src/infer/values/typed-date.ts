@@ -124,7 +124,8 @@ function monthOf(word: string, w: DateWords): number | undefined {
  *   `2026年3月3日`), leaves the day and the year apart by their length or the locale's order.
  * - Without a year, `thisYear`; two digits for a year are this century.
  * - A year written first (`2026-11-25`, `2026.11.25`) reads year, month, day whatever the locale.
- * - A time after the day (`2026-03-03T10:00Z`, `3. 3. 2026 10:00`) is left out: the day is as written.
+ * - A time after the day (`2026-03-03T10:00Z`, `3. 3. 2026 10:00`) is left out: the day is as written, and
+ *   readTypedTime reads the time.
  */
 export function readTypedDay(
 	text: string,
@@ -164,6 +165,64 @@ export function readTypedDay(
 	return year === undefined
 		? undefined
 		: isoOfParts(year, Number(at('month')), Number(at('day')));
+}
+
+/** Holds a time of day the reader typed. */
+export interface TypedTime {
+	hour: number;
+	minute: number;
+	/** Holds the seconds, unset where none were typed. */
+	second?: number;
+	/** Holds the digits after the seconds' point. */
+	fraction: string;
+	/** Counts the minutes its zone is ahead of UTC, where one was typed (`Z`, `+02:00`). */
+	offset?: number;
+}
+
+/** Matches a time of day, and a zone right after it. */
+const TIME_ZONED =
+	/(\d{1,2}):(\d{2})(?::(\d{2})(?:[.,](\d+))?)?(?:\s*(Z)(?![\p{L}])|\s?([+-])(\d{2})(?::?(\d{2}))?)?/iu;
+
+/** Reads the time of day typed with a day (readTypedDay), `3:30 PM` as 15:30; undefined where none was. */
+export function readTypedTime(
+	text: string,
+	locale: string | undefined
+): TypedTime | undefined {
+	const t = asciiDigits(text);
+	const m = TIME_ZONED.exec(t);
+	if (!m) return undefined;
+	const [all, h, minute, second, fraction = '', z, sign, zh, zm = '0'] = m;
+	const half = halfOf(
+		t.slice(0, m.index),
+		t.slice(m.index + all.length),
+		locale
+	);
+	const hour =
+		half === undefined ? Number(h) : (Number(h) % 12) + (half ? 12 : 0);
+	const ahead =
+		sign && (Number(zh) * 60 + Number(zm)) * (sign === '-' ? -1 : 1);
+	return {
+		hour,
+		minute: Number(minute),
+		second: second === undefined ? undefined : Number(second),
+		fraction,
+		offset: z ? 0 : ahead || (sign ? 0 : undefined)
+	};
+}
+
+/** Tells whether the words beside a time say it is after noon, in the locale's language or English; undefined where they don't say. */
+function halfOf(before: string, after: string, locale: string | undefined) {
+	const plain = (s: string) => s.replace(/[\s.]/g, '').toLowerCase();
+	const [b, a] = [plain(before), plain(after)];
+	for (const l of [locale, 'en'])
+		for (const pm of [false, true]) {
+			const word = dateFormat(l, { ...TIME_FORMAT, timeZone: 'UTC' })
+				.formatToParts(Date.UTC(2026, 0, 15, pm ? 13 : 1))
+				.find((p) => p.type === 'dayPeriod')?.value;
+			const said = word && plain(word);
+			if (said && (a.startsWith(said) || b.endsWith(said))) return pm;
+		}
+	return undefined;
 }
 
 /**

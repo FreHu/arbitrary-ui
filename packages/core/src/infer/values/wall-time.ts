@@ -77,3 +77,14 @@ export function wallTime(ms: number, timeZone = LOCAL_ZONE): number {
 	// The first and last day a Date can hold have no room for an offset.
 	return Math.min(Math.max(ms + ahead, -DATE_RANGE_MS), DATE_RANGE_MS);
 }
+
+/**
+ * Finds the moment the clock in `timeZone` (unset, the reader's) shows `wall`, as wallTime gives it; the first of two
+ * where the clock goes back over it. Undefined for an hour it skips as summer time starts.
+ */
+export function momentAt(wall: number, timeZone?: string): number | undefined {
+	return [wall - DAY_MS, wall + DAY_MS]
+		.map((near) => wall - (wallTime(near, timeZone) - near))
+		.sort((a, b) => a - b)
+		.find((ms) => wallTime(ms, timeZone) === wall);
+}

@@ -52,3 +52,13 @@ describe('a number typed with the unit it shows with', () => {
 		expect(read(typed, key, was)).toBeUndefined();
 	});
 });
+
+it('keeps every digit typed with a unit', () => {
+	expect(read('9007199254740993 ms', 'wait_ms', 5)).toBe('9007199254740993');
+	expect(read('1234567890123456789 B', 'size_bytes', 5000)).toBe(
+		'1234567890123456789'
+	);
+	expect(read('1.234567890123456789 kB', 'size_bytes', 5000)).toBe(
+		'1234.567890123456789'
+	);
+});

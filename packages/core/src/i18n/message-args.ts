@@ -1360,6 +1360,8 @@ export interface MessageArgs {
 	'table.editSeveral': never;
 	'table.editStale': never;
 	'table.editTextNow': { value: string | number };
+	'table.editTime': never;
+	'table.editTimeColumn': never;
 	'table.editTotals': never;
 	'table.editUnwrapped': never;
 	'table.editYourWay': never;

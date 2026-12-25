@@ -87,11 +87,11 @@ export function changeOf(s: RenderSettings, v: ShownValue): Change {
 	// Of the text as it is now, whatever it is by the time it is written.
 	const editing = edit.started();
 	if (other !== undefined) return { flip: () => editing.write(path, other) };
-	const typed = isEmpty(value)
-		? typedInColumn(s, v)
-		: typedValue(s, v, written);
+	const like = isEmpty(value) ? likeColumn(s, v) : undefined;
+	const typed = like ? like.typed : typedValue(s, v, written);
 	const write = (to: string) => editing.write(path, to);
 	const toWrite = (to: string) => typed?.written(to) ?? to;
+	const save = (to: string) => saveTyped(typed, to, write, !isEmpty(value));
 	return {
 		written,
 		field: (column, place) => ({
@@ -101,7 +101,7 @@ export function changeOf(s: RenderSettings, v: ShownValue): Change {
 			...place(!typed && typeof value === 'string'),
 			...(typed
 				&& !isEmpty(value) && { asWritten: { value: written, save: write } }),
-			...(!typed && spelledInFile(s, v) && { raw: true }),
+			...((like?.raw ?? (!typed && spelledInFile(s, v))) && { raw: true }),
 			says: (to, plain) => {
 				if (typeof value !== 'number') return undefined;
 				if (!editing.turnsToText(path, plain ? to : toWrite(to)))
@@ -112,12 +112,29 @@ export function changeOf(s: RenderSettings, v: ShownValue): Change {
 			},
 			now: () => editing.now(path),
 			opened: (finish) => editing.opened(finish),
-			save: (to) => write(toWrite(to)),
+			save,
 			live: liveWrites(editing, (to: string, plain: boolean) =>
-				write(plain ? to : toWrite(to))
+				plain ? write(to) : save(to)
 			)
 		})
 	};
+}
+
+/**
+ * Writes what was typed in the spelling of the value it is for; refuses a time of day that has no place in it, which
+ * would be lost. `swaps`: F2 shows the value as written in the file.
+ */
+export function saveTyped(
+	typed: TypedEdit | undefined,
+	to: string,
+	write: (text: string) => Promise<string | undefined>,
+	swaps = false
+): Promise<string | undefined> {
+	if (typed?.refused?.(to))
+		return Promise.resolve(
+			t(swaps ? 'table.editTime' : 'table.editTimeColumn')
+		);
+	return write(typed?.written(to) ?? to);
 }
 
 const isEmpty = (value: unknown) =>
@@ -132,20 +149,39 @@ const spelledInFile = (
 	|| (!isEmpty(value)
 		&& formatValue(key, value, parent, format, options).kind === 'date');
 
+/** Limits how many values of a column are looked at for how it writes one: each is read out of the text. */
+const LOOKED = 8;
+
 /**
  * Gives the way to fill an empty value the way the reader writes one, written as the others of its column are: a day
- * in their order, a number with their separators. None in a column of moments, whose time of day nobody typed, or
- * with nothing in it to go by.
+ * in their order, a number with their separators. One value alone may not tell (`1.234`, a thousand or a fraction),
+ * so further ones are tried. `raw`: they are dates or numbers and none tells, or they are moments, whose time of day
+ * a day alone doesn't give; what is typed is then written as typed.
  */
-export function typedInColumn(
+export function likeColumn(
 	s: RenderSettings,
 	v: Pick<ShownValue, 'path' | 'key' | 'options' | 'label'>
-): TypedEdit | undefined {
-	const like = s.edit?.columnSample(v.path, (x) => !isEmpty(x));
-	if (!like || /\d:\d/.test(like.written)) return undefined;
-	const { value, written } = like;
-	const typed = typedValue(s, { ...v, value }, written);
-	return typed && { ...typed, text: '' };
+): { typed?: TypedEdit; raw?: boolean } {
+	/** Tells whether a number may tell: one with three decimals can be read as thousands too. */
+	const tells = (x: unknown) =>
+		typeof x !== 'number' || !/^-?\d{1,3}\.\d{3}$/.test(String(x));
+	let raw = false;
+	for (const fits of [tells, (x: unknown) => !tells(x)]) {
+		let looked = 0;
+		const samples = s.edit?.columnSamples(
+			v.path,
+			(x) => !isEmpty(x) && fits(x)
+		);
+		for (const { value, written } of samples ?? []) {
+			const typed = /\d:\d/.test(written)
+				? undefined
+				: typedValue(s, { ...v, value }, written);
+			if (typed) return { typed: { ...typed, text: '' } };
+			raw ||= spelledInFile(s, { ...v, value });
+			if (!raw || ++looked === LOOKED) break;
+		}
+	}
+	return { raw };
 }
 
 /**
@@ -172,19 +208,20 @@ function typedValue(
 				);
 	const time = shownTimes(key ?? '', format, options)(value);
 	if (time === undefined) return undefined;
+	const clock = { wall: time, timeZone: format.timeZone };
 	const year = new Date().getFullYear();
 	const day = periodKey(time, 'day');
 	const was = number ?? written;
 	return (
-		typedDay(was, day, format.locale, year)
+		typedDay(was, day, format.locale, year, undefined, clock)
 		// Its day and month may be alike: another date of its column tells which comes first.
-		?? typedDay(was, day, format.locale, year, columnOrder())
+		?? typedDay(was, day, format.locale, year, columnOrder(), clock)
 	);
 
 	function columnOrder() {
 		const proves = (v: unknown) =>
 			typeof v === 'string' && /^\d{4}-(\d\d)-(?!\1)\d\d/.test(v);
-		const other = edit?.columnSample(path, proves);
+		const [other] = edit?.columnSamples(path, proves) ?? [];
 		return other && dayOrderOf(other.written, String(other.value).slice(0, 10));
 	}
 }

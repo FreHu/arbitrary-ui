@@ -626,7 +626,9 @@ describe('with Edit off', () => {
 		opened: { run: (e) => e.opened(() => Promise.resolve(true)) },
 		started: { run: (e) => e.started() },
 		now: { run: (e) => e.now(intro) },
-		columnSample: { run: (e) => e.columnSample([0, 'price'], () => true) },
+		columnSamples: {
+			run: (e) => [...e.columnSamples([0, 'price'], () => true)]
+		},
 		turnsToText: { run: (e) => e.turnsToText([0, 'price'], 'x') },
 		asTyped: { run: (e) => e.asTyped },
 		typed: {

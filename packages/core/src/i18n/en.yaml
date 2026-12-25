@@ -2545,6 +2545,11 @@ table:
   editAsWritten: 'F2 shows it as written in the file'
   # Hint under a field that holds a date or a number only as written in the file: its spelling there has no other.
   editRaw: 'As written in the file. Type it the same way.'
+  # Under a field for a date, where a time typed with it isn't written: the date in the file has none, or less of one.
+  # F2 swaps the field to the value as written in the file.
+  editTime: 'The date in the file has no room for this time. Leave the time out, or press F2 and type the date as written in the file.'
+  # The same for an empty value: the other dates of its column have no time.
+  editTimeColumn: 'The dates in this column have no room for this time. Leave the time out.'
   # Brief message at the bottom of the window, once what was typed over a number of a JSON file is written as text:
   # {value} is what was typed.
   editTextNow: '“{value}” is text in the file now, not a number.'

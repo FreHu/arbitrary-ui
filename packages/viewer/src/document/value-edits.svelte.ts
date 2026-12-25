@@ -630,19 +630,18 @@ export class ValueEdits implements ValueEditing {
 		);
 	}
 
-	columnSample(shown: Path, fits: (value: unknown) => boolean) {
+	*columnSamples(shown: Path, fits: (value: unknown) => boolean) {
 		const d = this.#paths();
 		const at = readPath(d.value, shown);
 		const rows = valueAt(queried(d.value), at.slice(0, -2));
 		const column = at.at(-1);
-		if (!Array.isArray(rows) || typeof column !== 'string') return undefined;
-		const row = rows.findIndex((r) => fits(valueAt(r, [column])));
-		if (row < 0) return undefined;
-		const path = [...shown.slice(0, -2), row, column];
-		const written = this.written(path);
-		return written === undefined
-			? undefined
-			: { value: valueAt(rows[row], [column]), written };
+		if (!Array.isArray(rows) || typeof column !== 'string') return;
+		for (const [row, r] of rows.entries()) {
+			const value = valueAt(r, [column]);
+			if (!fits(value)) continue;
+			const written = this.written([...shown.slice(0, -2), row, column]);
+			if (written !== undefined) yield { value, written };
+		}
 	}
 
 	turnsToText(shown: Path, to: string): boolean {

@@ -111,11 +111,14 @@ const UNGROUPED = /^([-+]?)(\d+)(?:([.,])(\d+))?$/;
 
 /**
  * Writes the number `to` as `was` is written: its decimal separator, at least as many digits after
- * it, and what groups its thousands. Undefined where `was` isn't a number written so, or its one
+ * it, and what groups its thousands. A number a double doesn't hold comes as its digits (`-1300.50`). Undefined where `was` isn't a number written so, or its one
  * separator could group digits or be the decimal separator (`1,234`, `1.234`).
  */
-export function numberWrittenAs(was: string, to: number): string | undefined {
-	if (!Number.isFinite(to)) return undefined;
+export function numberWrittenAs(
+	was: string,
+	to: number | string
+): string | undefined {
+	if (typeof to === 'number' && !Number.isFinite(to)) return undefined;
 	const text = was.trim();
 	const plain = UNGROUPED.exec(text);
 	const grouped = plain ? undefined : GROUPED.exec(text);
@@ -128,13 +131,24 @@ export function numberWrittenAs(was: string, to: number): string | undefined {
 	if (grouped && !mark && (group === ',' || group === '.')) return undefined;
 	if (group && group === mark) return undefined;
 	// Never fewer digits than the number has: what was typed isn't rounded away.
-	const own = String(Math.abs(to));
+	const own = String(to).replace(/^[-+]/, '');
 	if (own.includes('e')) return undefined;
-	const decimals = Math.max(written, (own.split('.')[1] ?? '').length);
-	const [whole, fraction = ''] = Math.abs(to).toFixed(decimals).split('.');
+	const [whole, given = ''] = own.split('.');
+	const fraction = given.padEnd(written, '0');
 	const digits = group ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole;
-	const sign = to < 0 ? '-' : '';
-	return `${sign}${digits}${decimals ? (mark || '.') + fraction : ''}`;
+	const sign = Number(to) < 0 ? '-' : '';
+	return `${sign}${digits}${fraction ? (mark || '.') + fraction : ''}`;
+}
+
+/** Gives the number `digits` (`-1300.50`) are, or the digits themselves where a double doesn't give them back. */
+export function keptWhole(digits: string): number | string {
+	const plain = digits
+		.replace(/^\+/, '')
+		.replace(/^(-?)0+(?=\d)/, '$1')
+		.replace(/(\.\d*?)0+$/, '$1')
+		.replace(/\.$/, '');
+	const n = Number(plain);
+	return String(n) === plain || n === 0 ? n : plain;
 }
 
 /** Lists the words for true and false, each pair as written in small letters. */

@@ -28,7 +28,8 @@ import {
 	changeOf,
 	refusalOf,
 	takesField,
-	typedInColumn,
+	likeColumn,
+	saveTyped,
 	type Change,
 	type ShownValue
 } from '../value-field';
@@ -368,14 +369,14 @@ export class CellEditing {
 		});
 		const c = columnKey(first);
 		// As its column writes one, typed as the reader does: which row it will be doesn't matter to that.
-		const typed = typedInColumn(settings, {
+		const { typed, raw } = likeColumn(settings, {
 			path: [...path, 0, first],
 			key: first,
 			options: cm.columnOptions.get(c),
 			label
 		});
 		const add = (value: string) =>
-			edit.addItem(path, first, typed?.written(value) ?? value);
+			saveTyped(typed, value, (to) => edit.addItem(path, first, to));
 		const save = (value: string) => {
 			const key = cm.rows.length;
 			return add(value).then((problem) => {
@@ -384,7 +385,7 @@ export class CellEditing {
 				return problem;
 			});
 		};
-		this.#ask(edit, label, first, '', save, add);
+		this.#ask(edit, label, first, '', save, { write: add, raw });
 	};
 
 	/** Holds the item just added, until its row shows: the last of the file's, by its first column. */
@@ -416,8 +417,14 @@ export class CellEditing {
 		column: string,
 		value: string,
 		save: RowEdit['save'],
-		/** Writes what is typed so far, with nothing that follows from it. */
-		write = save
+		{
+			write = save,
+			raw
+		}: {
+			/** Writes what is typed so far, with nothing that follows from it. */
+			write?: RowEdit['save'];
+			raw?: boolean;
+		} = {}
 	) {
 		const path = this.#host.path();
 		this.problem = undefined;
@@ -428,7 +435,8 @@ export class CellEditing {
 			save,
 			now: () => edit.now(path),
 			opened: (finish) => edit.opened(finish),
-			live: liveWrites(edit, (value: string) => write(value))
+			live: liveWrites(edit, (value: string) => write(value)),
+			raw
 		};
 	}
 

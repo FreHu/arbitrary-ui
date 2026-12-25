@@ -148,13 +148,14 @@ export interface ValueEditing {
 	 */
 	now(path: Path): Path | undefined;
 	/**
-	 * Gives another value of the column the one at `path` is in, with how the text writes it: the first that `fits`.
+	 * Gives the values of the column the one at `path` is in that `fits`, each with how the text writes it, read as it
+	 * is asked for.
 	 * What a cell can't tell by itself its column does: which way round its dates are, how an empty one is written.
 	 */
-	columnSample(
+	columnSamples(
 		path: Path,
 		fits: (value: unknown) => boolean
-	): { value: unknown; written: string } | undefined;
+	): Iterable<{ value: unknown; written: string }>;
 	/** Tells whether `to` written there turns a number into text, which what reads the file may not take. */
 	turnsToText(path: Path, to: string): boolean;
 	/** Says what is typed goes into the text as the reader pauses (`typed`), as the host's document is the reader's draft. */

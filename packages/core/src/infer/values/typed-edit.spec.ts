@@ -99,3 +99,124 @@ describe('readTypedNumber', () => {
 		expect(readTypedNumber(numberText(-0.125, 'sk'), 'sk')).toBe(-0.125);
 	});
 });
+
+describe('a leading zero groups nothing', () => {
+	it.each([
+		['0.5', 0.5, 'de-DE', '0.125', '0.125'],
+		['0,5', 0.5, 'de-DE', '-0.125', '-0,125'],
+		['0.5', 0.5, 'en-US', '0,300', undefined],
+		['5', 5, 'de-DE', '1.300', '1300']
+	])('over %s (%d) in %s, %s is written %s', (was, value, locale, typed, to) =>
+		expect(typedNumber(was, value, locale)!.written(typed)).toBe(to)
+	);
+	it('reads so in a filter too', () => {
+		expect(readTypedNumber('0.125', 'de-DE')).toBe(0.125);
+		expect(readTypedNumber('0,300', 'en-US')).toBeUndefined();
+	});
+});
+
+describe('digits a double doesn’t give back', () => {
+	it.each([
+		['5', '9007199254740993', '9007199254740993'],
+		['5', '12345678901234567890', '12345678901234567890'],
+		['5', '-1234567890123456789012', '-1234567890123456789012'],
+		['1 004', '12345678901234567890', '12 345 678 901 234 567 890'],
+		['0,5', '0,12345678901234567891', '0,12345678901234567891'],
+		['0.5', '0.0000001', '0.0000001'],
+		['0.50', '9007199254740993', '9007199254740993.00'],
+		['5', '007', '7'],
+		['5', '5.10', '5.1']
+	])('over %s, %s is written %s', (was, typed, to) =>
+		expect(
+			typedNumber(
+				was,
+				Number(was.replace(',', '.').replace(' ', '')),
+				'cs'
+			)!.written(typed)
+		).toBe(to)
+	);
+	it('are no limit for a filter, which would leave out another number', () => {
+		expect(readTypedNumber('9007199254740993', 'en-US')).toBeUndefined();
+		expect(readTypedNumber('9007199254740992', 'en-US')).toBe(2 ** 53);
+	});
+});
+
+describe('a time typed with a day', () => {
+	/** Changes `was`, shown at `wall` on the clock of `timeZone`, as a Slovak types `typed`. */
+	function over(
+		was: string | number,
+		wall: string,
+		typed: string,
+		timeZone = 'UTC'
+	) {
+		const edit = typedDay(was, wall.slice(0, 10), 'sk', 2026, undefined, {
+			wall: Date.parse(`${wall}Z`),
+			timeZone
+		})!;
+		return edit.refused!(typed) ? 'refused' : edit.written(typed);
+	}
+	const UTC = '2026-07-12T08:00:00Z';
+	const AT8 = '2026-07-12T08:00:00';
+	it.each([
+		[UTC, AT8, '13.7.2026 10:00', '2026-07-13T10:00:00Z'],
+		[UTC, AT8, '13.7.2026', '2026-07-13T08:00:00Z'],
+		[UTC, AT8, '2026-07-13T10:00:05+02:00', '2026-07-13T08:00:05Z'],
+		[
+			'2026-07-12T08:00:30Z',
+			'2026-07-12T08:00:30',
+			'13.7.2026 8:00',
+			'2026-07-13T08:00:30Z'
+		],
+		['2026-07-12 08:00', AT8, '13.7.2026 9:05', '2026-07-13 09:05'],
+		['12.7.2026 8:00', AT8, '13.7.2026 9:05', '13.7.2026 9:05'],
+		['7/12/2026 8:00 AM', AT8, '13.7.2026 15:30', '7/13/2026 3:30 PM'],
+		[
+			'2026-07-12T08:00:00.000+02:00',
+			'2026-07-12T06:00:00',
+			'13.7.2026 23:30:00.5',
+			'2026-07-14T01:30:00.500+02:00'
+		],
+		[
+			Date.parse(UTC),
+			AT8,
+			'13.7.2026 10:00',
+			String(Date.parse('2026-07-13T10:00Z'))
+		],
+		[
+			Date.parse(UTC) / 1000,
+			AT8,
+			'13.7.2026 10:00',
+			String(Date.parse('2026-07-13T10:00Z') / 1000)
+		],
+		['2026-07-12', '2026-07-12T00:00:00', '2026-07-13T00:00', '2026-07-13']
+	])('over %s, shown at %s, %s gives %s', (was, wall, typed, to) =>
+		expect(over(was, wall, typed)).toBe(to)
+	);
+	it('is on the clock the page shows, summer time or not', () => {
+		const shown = '2026-07-12T10:00:00';
+		const at = (typed: string) => over(UTC, shown, typed, 'Europe/Bratislava');
+		expect(at('13.7.2026 10:00')).toBe('2026-07-13T08:00:00Z');
+		expect(at('13.12.2026 10:00')).toBe('2026-12-13T09:00:00Z');
+		expect(at('13.7.2026 0:30')).toBe('2026-07-12T22:30:00Z');
+		// The clock skips it.
+		expect(at('29.3.2026 2:30')).toBe('refused');
+	});
+	it.each([
+		['2026-07-12', '2026-07-12T00:00:00', '13.7.2026 10:00'],
+		['2026-07-12 08:00', AT8, '13.7.2026 8:00:05'],
+		['2026-07-12 08:00', AT8, '2026-07-13T08:00Z'],
+		[UTC, AT8, '13.7.2026 10:00:00.5'],
+		[UTC, AT8, '13.7.2026 25:00'],
+		[Date.parse(UTC) / 1000, AT8, '13.7.2026 10:00:00.5']
+	])('is refused over %s, shown at %s: %s', (was, wall, typed) =>
+		expect(over(was, wall, typed)).toBe('refused')
+	);
+	it('reads afternoon in the reader’s words', () => {
+		const us = typedDay(UTC, '2026-07-12', 'en-US', 2026, undefined, {
+			wall: Date.parse(UTC),
+			timeZone: 'UTC'
+		})!;
+		expect(us.written('7/13/2026, 3:30 PM')).toBe('2026-07-13T15:30:00Z');
+		expect(us.written('7/13/2026, 12:05 am')).toBe('2026-07-13T00:05:00Z');
+	});
+});
