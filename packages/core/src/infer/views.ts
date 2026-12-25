@@ -170,8 +170,8 @@ function emptyTable(
 }
 
 /**
- * Gives a table read from a table's text the columns its header names and no row fills
- * (headerColumns), each at its place in the header: a column just added shows, empty.
+ * Gives a table read from a table's text the columns its header names (headerColumns), in its order, where the
+ * rows alone don't tell them: a column just added shows, empty, and one empty in the first rows keeps its place.
  */
 function withHeaderColumns(shape: ViewShape, value: unknown): ViewShape {
 	const names = headerColumns(value);
