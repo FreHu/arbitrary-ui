@@ -174,7 +174,7 @@ export function activate(context: vscode.ExtensionContext) {
 	} satisfies vscode.CustomReadonlyEditorProvider;
 	context.subscriptions.push(
 		vscode.workspace.onWillSaveTextDocument((e) => {
-			for (const p of [...editors, ...(preview ? [preview] : [])]) {
+			for (const p of editors) {
 				const written = p.beforeSave(e.document);
 				if (written) e.waitUntil(written);
 			}
@@ -1497,9 +1497,14 @@ class Following extends Panel {
 			await vscode.commands.executeCommand('undo');
 	}
 
-	/** Has the preview write what is typed in a field into `doc`, about to be saved. */
+	/**
+	 * Has the file's own tab write what is typed in a field into `doc`, about to be saved. Not the preview beside a text
+	 * editor: it saves as part of writing a field, which would wait here for itself, and VS Code stops asking a
+	 * listener that ran out of time a few times.
+	 */
 	beforeSave(doc: vscode.TextDocument): Promise<void> | undefined {
-		if (this.typed === undefined || !same(doc.uri, this.uri)) return undefined;
+		if (!this.holdsText || this.typed === undefined) return undefined;
+		if (!same(doc.uri, this.uri)) return undefined;
 		const id = ++this.asked;
 		const done = new Promise<void>((resolve) =>
 			this.typedAsked.set(id, resolve)
