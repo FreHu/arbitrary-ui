@@ -263,6 +263,11 @@ export interface ViewerHost {
 	/** The viewer is all the host's window shows (a VS Code panel): no button to fill the window with the document. */
 	fillsWindow?: boolean;
 	/**
+	 * Every change is in the file as soon as it is written: Ctrl+S has a field that is open write its text, and
+	 * is then done. Unset, it goes on to the host, which saves.
+	 */
+	savesAtOnce?: boolean;
+	/**
 	 * The host has its own button for the document's search, on a line of its own above the viewer,
 	 * and opens it with the handle's `search()`: the viewer shows no opener of its own (Ctrl+F still
 	 * opens it). With `fillsWindow` too, the preview keeps no corner and no gutter for its buttons.

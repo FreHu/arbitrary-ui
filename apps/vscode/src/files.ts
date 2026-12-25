@@ -24,6 +24,24 @@ export const exists = (uri: vscode.Uri): Promise<boolean> =>
 export const same = (a: vscode.Uri, b: vscode.Uri) =>
 	a.toString() === b.toString();
 
+/** Writes the start of `doc` over with what it holds: unsaved from then on, with the same text. */
+export async function rewriteStart(doc: vscode.TextDocument): Promise<void> {
+	const { uri } = doc;
+	const first = new vscode.Range(doc.positionAt(0), doc.positionAt(1));
+	const text = doc.getText(first);
+	const write = async (range: vscode.Range, to: string) => {
+		const edit = new vscode.WorkspaceEdit();
+		edit.replace(uri, range, to);
+		await vscode.workspace.applyEdit(edit);
+	};
+	if (text) {
+		await write(first, text);
+		return;
+	}
+	await write(first, ' ');
+	await write(new vscode.Range(0, 0, 0, 1), '');
+}
+
 /** Replaces the whole text of `doc` with `text`, as one undoable edit; says whether VS Code took it. */
 export function replaceText(
 	doc: vscode.TextDocument,

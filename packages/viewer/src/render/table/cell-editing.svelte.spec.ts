@@ -59,6 +59,34 @@ describe('with Edit on', () => {
 		await expect.poll(() => field()?.value).toBe('A-1');
 	});
 
+	it.each([true, false])(
+		'Ctrl+S writes the field; the browser never saves the page where there is nothing more to save (%s)',
+		async (savesAtOnce) => {
+			const { host } = editing(
+				'sku,qty\nA-1,2\nB-2,3\n',
+				'a.csv',
+				true,
+				{},
+				undefined,
+				{
+					savesAtOnce
+				}
+			);
+			await expect.poll(() => cell(1, 'sku')).toBeTruthy();
+			await page.elementLocator(cell(0, 'sku')).click();
+			await userEvent.keyboard('mine');
+			let kept: boolean | undefined;
+			const hear = (e: KeyboardEvent) => void (kept = e.defaultPrevented);
+			addEventListener('keydown', hear);
+			await userEvent.keyboard('{Control>}s{/Control}');
+			removeEventListener('keydown', hear);
+			await expect.poll(() => host.text).toBe('sku,qty\nmine,2\nB-2,3\n');
+			expect(field()).toBeNull();
+			// The Control key is let go after it.
+			expect(kept).toBe(savesAtOnce);
+		}
+	);
+
 	it('a double-click flips a yes or no once', async () => {
 		const { host, changes } = await show(['sku', 'sold']);
 		await page.elementLocator(cell(0, 'sold')).dblClick();

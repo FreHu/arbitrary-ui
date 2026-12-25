@@ -109,6 +109,14 @@ export interface ValueEditing {
 	 * Undefined where it can't be changed.
 	 */
 	prose(part: Path): string | undefined;
+	/**
+	 * Finds the element of text at `offset` from the start of the one at `part`, with the offset in it: a text saved
+	 * in one's place may be several.
+	 */
+	proseHolding(
+		part: Path,
+		offset: number
+	): { at: Path; offset: number } | undefined;
 	/** Writes the markdown `to` in place of that element; resolves as `write` does. */
 	writeProse(part: Path, to: string): Promise<string | undefined>;
 	/**

@@ -8,6 +8,7 @@ import { inBackground } from '../in-background';
 import { sayLost } from '../lost-edit';
 import type { Draft } from './prose-editing';
 import { whenFree } from '../when-free';
+import { elementAfter } from './keyboard-back';
 
 /** Holds what is typed in a field that left the page: on an element (`part`), or of a new one after `at` (`gap`). */
 export interface KeptDraft {
@@ -42,6 +43,7 @@ export function claimDrafts(edit: ValueEditing, claim: Claim): () => void {
 export function keepDraft(edit: ValueEditing, kept: KeptDraft) {
 	inBackground(
 		tick().then(() => {
+			if (kept.draft.saved !== undefined) kept = goesOn(edit, kept);
 			const at = kept.edit.now(kept.at);
 			const all = [...(claims.get(edit) ?? [])];
 			// None left: the document itself is gone, and its fields with it, or its host ended the editing.
@@ -50,6 +52,29 @@ export function keepDraft(edit: ValueEditing, kept: KeptDraft) {
 			if (!opened && kept.typed) sayLost(kept.draft.text);
 		})
 	);
+}
+
+/**
+ * Gives the field to open for one whose text was saved while it was open (Ctrl+S): on the element that text is
+ * now, for the reader to type on, a new element's too. Where it became several (two paragraphs), on the one
+ * the cursor is in.
+ */
+function goesOn(edit: ValueEditing, kept: KeptDraft): KeptDraft {
+	const { saved = '', ...draft } = kept.draft;
+	const at = kept.kind === 'gap' ? elementAfter(kept.at) : kept.at;
+	const one = edit.prose(at)?.trimEnd() === saved.trimEnd();
+	const on = one
+		? { at, offset: draft.caret }
+		: edit.proseHolding(at, draft.caret);
+	// Typed on before the page showed the text saved, and that is several elements now: it stays as it is.
+	if (!on || (!one && draft.text !== saved)) return kept;
+	return {
+		kind: 'part',
+		edit: edit.started(),
+		at: on.at,
+		draft: one ? draft : { ...draft, caret: on.offset, anchor: undefined },
+		typed: one && draft.text !== saved
+	};
 }
 
 /** Opens a field once the one open has written its text: where its place is by then, as the page may be drawn anew. */

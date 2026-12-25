@@ -3,6 +3,7 @@
 // file, embeds, links to other files) can be read, and the page names the file's type
 // (src/plugin-files.ts).
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
+import { writeTyped } from '@arbitrary-ui/viewer/render/open-fields';
 import { resolvedLanguage } from '@arbitrary-ui/core/i18n/index';
 import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
 import { rangeAfter } from '@arbitrary-ui/core/infer/text-shift';
@@ -187,7 +188,8 @@ async function start() {
 		await show(next);
 		return undefined;
 	}
-	orca.on('editor.flush', () => writing);
+	// A field still open writes first: what is typed in it is saved with the rest.
+	orca.on('editor.flush', () => writeTyped({ stay: true }).then(() => writing));
 
 	/** Names the currently shown document (`fileType` on `bytes` editors beats the page's fallback). */
 	let shownName = name;

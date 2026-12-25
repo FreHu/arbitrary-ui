@@ -20,6 +20,11 @@ import type {
 	ToWebview
 } from '../protocol';
 import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
+import {
+	onTyped,
+	unwrittenText,
+	writeTyped
+} from '@arbitrary-ui/viewer/render/open-fields';
 import { useSaver, type Saved } from '@arbitrary-ui/viewer/render/download';
 import { builtInTheme } from '@arbitrary-ui/viewer/themes/index';
 import { browserFormat } from '@arbitrary-ui/viewer/settings.svelte.ts';
@@ -194,6 +199,15 @@ function writeText(change: TextChange): Promise<string | undefined> {
 	);
 }
 
+/** Holds what the host was last told is typed in an open field. */
+let typed: string | undefined;
+onTyped(() => {
+	const text = unwrittenText();
+	if (text === typed) return;
+	typed = text;
+	host.postMessage({ type: 'typed', text });
+});
+
 const linksAsked = new Questions<LinkAnswer>();
 
 /** Asks the host about a link (see ToHost's `openLink`) and waits for its answer. */
@@ -283,6 +297,11 @@ async function receive(m: ToWebview) {
 	}
 	if (m.type === 'textWritten') {
 		writesAsked.answer(m.id, m.problem);
+		return;
+	}
+	if (m.type === 'writeTyped') {
+		const done = await writeTyped({ stay: true });
+		host.postMessage({ type: 'typedWritten', id: m.id, done });
 		return;
 	}
 	if (m.type === 'runtime') {

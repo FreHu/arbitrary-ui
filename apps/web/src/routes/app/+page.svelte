@@ -763,6 +763,17 @@
 		return true;
 	}
 
+	/**
+	 * Saves what shows (Ctrl+S), with what is typed in a field still open. Not where the file can't take that: the
+	 * field says why.
+	 */
+	async function saveShown() {
+		if (typedUnwritten() && !(await writeTyped({ stay: true }))) return;
+		if (ws.current) await onDisk.save();
+		else if (shown.comparison) toast(t('app.comparisonNotSaved'));
+		else if (shown.text.trim()) await saveAsNew();
+	}
+
 	/** Opens a pasted text as the document, however it was pasted: Ctrl+V, or Home's Paste. */
 	function takePasted(text: string) {
 		inBackground(od.openText(text));
@@ -2317,9 +2328,7 @@
 		// browser's own Save, which would save the app's page.
 		if (key === 's') {
 			e.preventDefault();
-			if (ws.current) inBackground(onDisk.save());
-			else if (shown.comparison) toast(t('app.comparisonNotSaved'));
-			else if (shown.text.trim()) inBackground(saveAsNew());
+			inBackground(saveShown());
 		}
 		// Ctrl+F: the status bar's find, but in the editor (its own find, over the file's text) and in
 		// the status bar's box itself (the browser's find, for the words around the values).

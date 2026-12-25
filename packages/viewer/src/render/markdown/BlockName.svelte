@@ -8,7 +8,7 @@
 	import { samePath, type ValueEditing } from '../context';
 	import { inBackground } from '../in-background';
 	import { sayLost } from '../lost-edit';
-	import { noteField } from '../open-fields';
+	import { noteField, typedChanged } from '../open-fields';
 	import { toast } from '../toast';
 
 	let {
@@ -46,13 +46,17 @@
 	function start() {
 		from = { edit: edit.started(), block, name };
 		// Refused, the name goes back to the one it had, and a message says why: nothing stays open.
-		const finish = () => write().then(() => true);
 		const notes = [
-			edit.opened(finish),
+			edit.opened(() => write().then(() => true)),
 			noteField({
 				ofText: true,
 				changed: () => !!from && text.trim() !== from.name,
-				finish
+				text: () => text,
+				finish: async (stay) => {
+					await write();
+					if (stay && field?.matches(':focus')) start();
+					return true;
+				}
 			})
 		];
 		leaves = () => notes.forEach((end) => end());
@@ -84,7 +88,10 @@
 		placeholder={t('common.name')}
 		aria-label={t('common.name')}
 		onfocus={start}
-		oninput={() => (text = text.replace(/[^\p{L}\p{N}_-]/gu, ''))}
+		oninput={() => {
+			text = text.replace(/[^\p{L}\p{N}_-]/gu, '');
+			typedChanged();
+		}}
 		onkeydown={(e) => {
 			if (e.key === 'Enter') {
 				e.preventDefault();

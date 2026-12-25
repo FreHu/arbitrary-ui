@@ -125,6 +125,15 @@ export function linePlace(text: string, offset: number): LinePlace {
 export const plainLineEnds = (text: string) =>
 	text.includes('\r') ? text.replace(/\r\n?/g, '\n') : text;
 
+/** Gives the place in `text` that is at `offset` with its line ends written as `\n` (plainLineEnds). */
+export function writtenOffset(text: string, offset: number): number {
+	if (!text.includes('\r')) return offset;
+	let at = 0;
+	for (let n = 0; n < offset && at < text.length; n++)
+		at += text.startsWith('\r\n', at) ? 2 : 1;
+	return at;
+}
+
 /**
  * Sums a text up in a few characters, for two programs to tell whether they hold the same one without
  * sending it. Line ends don't count: an editor may hold a file's mixed ones as one kind, so a place in one is

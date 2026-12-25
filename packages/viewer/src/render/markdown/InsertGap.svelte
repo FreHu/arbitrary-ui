@@ -70,7 +70,7 @@
 			unclaim();
 			const typed = untrack(() => draft);
 			if (!from || !typed || typed.busy) return;
-			const some = !!typed.text.trim();
+			const some = !!typed.text.trim() && typed.text !== typed.saved;
 			if (some || typed.focused)
 				keepDraft(edit, {
 					kind: 'gap',

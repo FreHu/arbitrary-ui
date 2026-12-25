@@ -46,7 +46,7 @@ export function keyboardPlace(edit: ValueEditing, node: Node) {
 }
 
 /** Names the element a new one put down after `at` is: in its text, in the block after it, or the file's first. */
-function elementAfter(at: Path): Path {
+export function elementAfter(at: Path): Path {
 	const [blocks = 'blocks', block, text, part] = at;
 	if (typeof block !== 'number') return [blocks, 0, 'text', 0];
 	return text === 'text' && typeof part === 'number'

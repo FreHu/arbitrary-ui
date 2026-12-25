@@ -27,7 +27,7 @@
 	import { inBackground } from '../in-background';
 	import { settings } from '../context';
 	import { sayLost } from '../lost-edit';
-	import { noteField } from '../open-fields';
+	import { noteField, typedChanged } from '../open-fields';
 	import TouchListKeys from './TouchListKeys.svelte';
 	import { withoutEmptyEnd } from './list-keys';
 	import { holdStill } from './hold-still';
@@ -134,6 +134,9 @@
 			: { component: undefined, stale: true };
 	});
 
+	/** Gives the element's markdown the field's text is told from: as saved while it was open, else as it opened. */
+	const base = () => draft.saved ?? source;
+
 	/** Remembers the text the file refused: the same again, Esc closes the field instead of trying it anew. */
 	let refused: string | undefined;
 	/** Holds the write on its way, which tells whether it closed the field. */
@@ -144,7 +147,7 @@
 		// Closing it blurs it, which must not write again.
 		if (draft.busy) return Promise.resolve(true);
 		draft.busy = true;
-		if (withoutEmptyEnd(text, source) === source) {
+		if (withoutEmptyEnd(text, base()) === base()) {
 			onclose(focused());
 			return Promise.resolve(true);
 		}
@@ -155,7 +158,7 @@
 	async function written() {
 		const typed = text;
 		const viewer = box?.closest('.au-root');
-		const wrong = await save(withoutEmptyEnd(typed, source));
+		const wrong = await save(withoutEmptyEnd(typed, base()));
 		if (wrong === undefined) {
 			onclose(focused());
 			return true;
@@ -169,6 +172,28 @@
 		refused = typed;
 		draft.busy = false;
 		return false;
+	}
+
+	/**
+	 * Writes what was typed and keeps the field open, the cursor where it is (Ctrl+S). The page is drawn anew
+	 * around it, and the field opens again there (kept-drafts.ts).
+	 */
+	async function writeOn(): Promise<boolean> {
+		if (writing) return writing;
+		const was = draft.saved;
+		const to = withoutEmptyEnd(text, base());
+		const typed = text;
+		draft.saved = to;
+		writing = save(to).then((wrong) => {
+			if (wrong === undefined) return true;
+			draft.saved = was;
+			problem = wrong;
+			refused = typed;
+			return false;
+		});
+		const written = await writing.finally(() => (writing = undefined));
+		typedChanged();
+		return written;
 	}
 
 	/** Has the field write before the next one opens, or Edit goes off; refused, it takes the keyboard back. */
@@ -187,12 +212,23 @@
 
 	/** Tells whether the field holds text to write: not once it is written, nor for a new element left empty. */
 	function changed() {
-		if (draft.busy && !writing) return false;
+		if (writing) return true;
+		if (draft.busy) return false;
 		// The slash an empty field may open with only asks for the list of blocks (InsertGap).
-		if (!source && ['', '/'].includes(text.trim())) return false;
-		return withoutEmptyEnd(text, source) !== source;
+		if (!base() && ['', '/'].includes(text.trim())) return false;
+		return withoutEmptyEnd(text, base()) !== base();
 	}
-	$effect(() => noteField({ ofText: true, changed, finish }));
+	// Noted once: what it reads of the text as it opens is no reason to note it again.
+	$effect(() =>
+		untrack(() =>
+			noteField({
+				ofText: true,
+				changed,
+				text: () => text,
+				finish: (stay) => (stay ? writeOn() : finish())
+			})
+		)
+	);
 
 	let box = $state<HTMLElement>();
 	/** Tells whether the keyboard is in the field: elsewhere, the reader went on, and it stays there. */
@@ -211,7 +247,7 @@
 		draft.busy = true;
 		const viewer = box?.closest('.au-root');
 		onclose(true);
-		if (text !== source) sayLost(text, viewer, t('value.markdownEditDropped'));
+		if (text !== base()) sayLost(text, viewer, t('value.markdownEditDropped'));
 	}
 
 	/**
@@ -225,7 +261,7 @@
 			draft.focused = false;
 			inBackground(done());
 		};
-		if (pressed && goesAway(pressed) && text !== source) inBackground(finish());
+		if (pressed && goesAway(pressed) && text !== base()) inBackground(finish());
 		else if (pressed) release = () => setTimeout(write);
 		else setTimeout(write);
 	}
@@ -263,6 +299,7 @@
 	function typed(e: Event & { currentTarget: HTMLTextAreaElement }) {
 		text = e.currentTarget.value;
 		draft.text = text;
+		typedChanged();
 		select(e.currentTarget);
 	}
 
@@ -328,6 +365,7 @@
 				draft.text = to;
 				draft.caret = at;
 				draft.anchor = anchor;
+				typedChanged();
 				listed = !!field && !!live?.inList(field);
 			},
 			onsave: () => inBackground(done()),

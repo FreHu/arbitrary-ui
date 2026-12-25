@@ -23,7 +23,9 @@ const captured = vi.hoisted(() => ({
 	/** Holds each mounted toolbar's store, and how often it was told to read it again. */
 	toolbars: [] as { store: Kept; reloads: number }[],
 	/** Holds what listens for another window writing the page's storage. */
-	storage: [] as ((e: { key: string }) => void)[]
+	storage: [] as ((e: { key: string }) => void)[],
+	/** Hears the viewer go. */
+	destroyed: undefined as (() => void) | undefined
 }));
 
 vi.mock('@arbitrary-ui/core/i18n/language.svelte', () => ({
@@ -49,7 +51,7 @@ vi.mock('@arbitrary-ui/viewer/mount.svelte.ts', () => ({
 			},
 			heading() {},
 			search() {},
-			destroy: async () => {}
+			destroy: async () => void captured.destroyed?.()
 		};
 	}
 }));
@@ -86,6 +88,7 @@ const element = () => ({
 beforeEach(() => {
 	captured.doc = undefined;
 	captured.updates = 0;
+	captured.destroyed = undefined;
 	captured.toasts.length = 0;
 	vi.stubGlobal('document', {
 		documentElement: { dataset: {}, lang: 'en' },
@@ -279,6 +282,28 @@ describe('document viewer writes', () => {
 		show(viewer, { whole: false });
 		expect(await captured.doc!.writeText(ACME)).toBeTruthy();
 		expect(writes).toEqual([]);
+	});
+
+	it('writes what is typed in an open field as its tab closes, before the viewer goes', async () => {
+		const viewer = await mountViewer();
+		show(viewer);
+		const { noteField } =
+			await import('@arbitrary-ui/viewer/render/open-fields');
+		const done: string[] = [];
+		const leave = noteField({
+			ofText: true,
+			changed: () => true,
+			text: () => 'mine',
+			finish: async () => {
+				done.push('written');
+				await captured.doc!.writeText(ACME);
+				return true;
+			}
+		});
+		captured.destroyed = () => done.push('gone');
+		viewer.destroy();
+		await expect.poll(() => done).toEqual(['written', 'gone']);
+		leave();
 	});
 
 	it('reports the version each text write returns, so the Host does not reload its tab', async () => {

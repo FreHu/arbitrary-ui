@@ -21,8 +21,10 @@ import {
 import type { TextEdit } from '@arbitrary-ui/core/infer/edit';
 import {
 	movedBy,
+	plainLineEnds,
 	rangeAfter,
 	shiftBetween,
+	writtenOffset,
 	type PlaceInRow
 } from '@arbitrary-ui/core/infer/text-shift';
 import { keysAround, rowAround } from '@arbitrary-ui/core/infer/row-around';
@@ -42,6 +44,7 @@ import {
 	editFrontMatter,
 	editProse,
 	proseAt as proseFound,
+	proseHeld,
 	proseRange,
 	frontMatterSource,
 	insertProse as insertProseAt,
@@ -518,6 +521,23 @@ export class ValueEdits implements ValueEditing {
 		const at = proseAt(d, part);
 		return at && proseSource(d.text, at);
 	}
+	proseHolding(part: Path, offset: number) {
+		const d = this.#paths();
+		const at = proseAt(d, part);
+		const start = at && proseRange(d.text, at)?.start;
+		// Lines end with one character in a field, whatever they end with in the text.
+		const place =
+			start === undefined
+				? undefined
+				: start + writtenOffset(d.text.slice(start), offset);
+		const held = place === undefined ? undefined : proseHeld(d.text, place);
+		return (
+			held && {
+				at: ['blocks', held.block, 'text', held.part],
+				offset: plainLineEnds(d.text.slice(held.start, place)).length
+			}
+		);
+	}
 	writeProse = (part: Path, to: string) =>
 		isFrontMatter(this.#paths(), part)
 			? this.#make((d) => editFrontMatter(d.text, to), {
@@ -603,7 +623,9 @@ export class ValueEdits implements ValueEditing {
 		const from = { ...this.#paths() };
 		const edit = work(from);
 		if (edit.refused) return Promise.resolve(t(refused[edit.refused]));
-		if (edit.text === from.text) return Promise.resolve(undefined);
+		// Written before, the text typed back to what it was then is a change too.
+		if (edit.text === from.text && !this.#wrote)
+			return Promise.resolve(undefined);
 		const whole = this.#whole;
 		const { start, end } = edit.range;
 		const was = withRow(from, { start, end: start + edit.was.length });
@@ -627,8 +649,10 @@ export class ValueEdits implements ValueEditing {
 			const change: Change = {
 				...at,
 				text: edit.text.slice(start, end),
-				was: edit.was
+				// As it is there now: these edits may have written there before.
+				was: text.slice(at.start, at.end)
 			};
+			if (change.text === change.was) return undefined;
 			const made: Made = { change, rename, beside, keys };
 			this.#wrote = true;
 			whole.#sent = made;

@@ -1,6 +1,6 @@
 import { onTestFinished } from 'vitest';
 import { mountViewer } from '../mount.svelte';
-import type { TextChange, ViewerDoc } from '../types';
+import type { TextChange, ViewerDoc, ViewerHost } from '../types';
 import { viewerDoc } from './doc-testing';
 
 /**
@@ -13,7 +13,8 @@ export function editing(
 	name = 'stock.csv',
 	on = true,
 	more: Partial<ViewerDoc> = {},
-	late?: number
+	late?: number,
+	asked: ViewerHost = {}
 ) {
 	const target = document.createElement('div');
 	document.body.append(target);
@@ -39,7 +40,8 @@ export function editing(
 				);
 			},
 			...more
-		})
+		}),
+		asked
 	);
 	onTestFinished(async () => {
 		await v.destroy();

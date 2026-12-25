@@ -30,6 +30,8 @@ export interface Draft {
 	anchor?: number;
 	focused: boolean;
 	busy: boolean;
+	/** Holds the text as last saved with the field still open (Ctrl+S). */
+	saved?: string;
 }
 
 /**
@@ -364,7 +366,7 @@ export function proseEditing(
 		// rendered anew.
 		unclaim();
 		for (const o of opens) {
-			const typed = o.draft.text !== o.was;
+			const typed = o.draft.text !== (o.draft.saved ?? o.was);
 			if (!o.draft.busy && (typed || o.draft.focused))
 				keepDraft(edit, {
 					kind: 'part',

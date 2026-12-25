@@ -75,7 +75,14 @@ import { fetchSchema } from '@arbitrary-ui/node/fetch-schema';
 import { KeptSchemas } from '@arbitrary-ui/node/kept-schemas';
 import { SCHEMA_DOWNLOAD, schemaRules } from './schema-sites';
 import { WebSchemas } from './web-schemas';
-import { exists, fileName, replaceText, same, unsavedText } from './files';
+import {
+	exists,
+	fileName,
+	replaceText,
+	rewriteStart,
+	same,
+	unsavedText
+} from './files';
 import { holdsIn } from './encodings';
 import { pickRulesFile, rememberRules, rememberedRules } from './rules-file';
 import { ruleEdits } from '@arbitrary-ui/core/input/rules-files';
@@ -166,6 +173,12 @@ export function activate(context: vscode.ExtensionContext) {
 			resolve(document.uri, panel, false)
 	} satisfies vscode.CustomReadonlyEditorProvider;
 	context.subscriptions.push(
+		vscode.workspace.onWillSaveTextDocument((e) => {
+			for (const p of [...editors, ...(preview ? [preview] : [])]) {
+				const written = p.beforeSave(e.document);
+				if (written) e.waitUntil(written);
+			}
+		}),
 		vscode.window.registerCustomEditorProvider(
 			EDITOR_TYPE,
 			byBytes,
@@ -1257,6 +1270,7 @@ class Following extends Panel {
 		this.holdsText = holdsText;
 		this.follow(uri);
 		this.disposables.push(
+			{ dispose: () => this.sayTypedLost() },
 			vscode.window.onDidChangeTextEditorSelection((e) => this.cursorMoved(e)),
 			// The preview shows what the editor holds, saved or not: it follows what's typed.
 			vscode.workspace.onDidChangeTextDocument((e) => {
@@ -1400,6 +1414,20 @@ class Following extends Panel {
 			);
 			return;
 		}
+		if (m.type === 'typed') {
+			this.typed = m.text;
+			this.refused = false;
+			if (this.holdsText)
+				this.marking = this.marking.then(() => this.markTyped());
+			inBackground(this.marking);
+			return;
+		}
+		if (m.type === 'typedWritten') {
+			this.refused = !m.done;
+			this.typedAsked.get(m.id)?.();
+			this.typedAsked.delete(m.id);
+			return;
+		}
 		if (m.type === 'loadSchema') {
 			inBackground(this.webSchemas.load(m.url, askWebSchema));
 			return;
@@ -1419,6 +1447,80 @@ class Following extends Panel {
 			for (const f of m.folders ?? [])
 				if (root) this.writeView(vscode.Uri.joinPath(root, f.path), f.edits);
 		}
+	}
+
+	/** Holds what is typed in a field of the preview and isn't in the file's text yet. */
+	private typed: string | undefined;
+	/** Says the file couldn't take it as it was last saved. */
+	private refused = false;
+	/** Holds who waits for what is typed to be written, by the question's number. */
+	private readonly typedAsked = new Map<number, () => void>();
+	private asked = 0;
+	/** Holds the version of the text document that says no more than that something is typed (markTyped). */
+	private marked: number | undefined;
+	/** Ends once the last marking has: each goes by what the one before left. */
+	private marking: Promise<void> = Promise.resolve();
+
+	/** Finds the shown file's text document, where VS Code holds one. */
+	private document() {
+		return vscode.workspace.textDocuments.find((d) => same(d.uri, this.uri));
+	}
+
+	/**
+	 * Has the tab show unsaved while something is typed in a field, so closing it asks and Ctrl+S saves: VS Code
+	 * knows only its text document, so that is changed to the same text. Taken back where nothing came of what was typed.
+	 */
+	private async markTyped() {
+		const doc = this.document();
+		if (!doc) return;
+		if (this.typed !== undefined) {
+			if (doc.isDirty) return;
+			// An empty file takes two changes, which one undo doesn't take back: it stays unsaved.
+			const empty = !doc.getText();
+			await rewriteStart(doc);
+			this.marked = empty ? undefined : doc.version;
+			return;
+		}
+		const { marked } = this;
+		this.marked = undefined;
+		// Undo is the active editor's: in another one it would take back something else.
+		if (marked === doc.version && this.panel.active)
+			await vscode.commands.executeCommand('undo');
+	}
+
+	/** Has the preview write what is typed in a field into `doc`, about to be saved. */
+	beforeSave(doc: vscode.TextDocument): Promise<void> | undefined {
+		if (this.typed === undefined || !same(doc.uri, this.uri)) return undefined;
+		const id = ++this.asked;
+		const done = new Promise<void>((resolve) =>
+			this.typedAsked.set(id, resolve)
+		);
+		this.post({ type: 'writeTyped', id });
+		return done;
+	}
+
+	/**
+	 * Offers what was typed to copy, where the preview closed over it. Not where VS Code asked, as it closed a tab
+	 * that showed unsaved: the reader let it go. The file still unsaved, it is open elsewhere, and nothing asked.
+	 */
+	private sayTypedLost() {
+		const { typed } = this;
+		if (typed === undefined) return;
+		if (this.holdsText && !this.refused && !this.document()?.isDirty) return;
+		const copy = vscode.l10n.t('Copy what I typed');
+		inBackground(
+			vscode.window
+				.showWarningMessage(
+					vscode.l10n.t(
+						"Arbitrary UI: the preview of {name} closed before what you typed was written, so it isn't in the file.",
+						{ name: fileName(this.uri) }
+					),
+					copy
+				)
+				.then((picked) =>
+					picked === copy ? vscode.env.clipboard.writeText(typed) : undefined
+				)
+		);
 	}
 
 	/**

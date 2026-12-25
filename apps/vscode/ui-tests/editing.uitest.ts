@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
+import type { Page } from 'playwright';
 import {
 	answerSaveDialog,
 	clickOpenPreview,
@@ -348,6 +349,97 @@ describe('editing the data and its options', () => {
 				file,
 				COUNT.replace('- [ ] Shelf 2', '- [ ] Shelf 2\n- [ ] Shelf 3')
 			);
+		}));
+
+	/** Opens the first price of stock.csv for typing, in a tab from Open With…. */
+	async function openPrice(page: Page) {
+		await openWithArbitraryUi(page, 'stock.csv');
+		const view = preview(page);
+		await previewShows(view, '20.00');
+		await setEdit(view);
+		await view.locator('td[data-key="price"]').first().click();
+		await view.getByRole('textbox', { name: /^Price/ }).waitFor();
+		return {
+			view,
+			dirty: page.locator('.tab.dirty', { hasText: 'stock.csv' }),
+			dialog: page.locator('.monaco-dialog-box')
+		};
+	}
+
+	test('text typed in an open field leaves the tab of a CSV unsaved: Ctrl+S saves it, closing asks', () =>
+		vs.run('edit-typed-unsaved', async ({ page, folder, step }) => {
+			await step('Open With… → Arbitrary UI on stock.csv, a price typed');
+			const { view, dirty, dialog } = await openPrice(page);
+			const file = join(folder, 'stock.csv');
+			await page.keyboard.type('11.25');
+			await dirty.waitFor();
+			assert.equal(readFileSync(file, 'utf8'), STOCK);
+
+			await step('Esc: nothing came of it, the tab is as saved');
+			await page.keyboard.press('Escape');
+			await dirty.waitFor({ state: 'detached' });
+
+			await step('typed again, Ctrl+S in the field');
+			await page.keyboard.press('Enter');
+			await page.keyboard.type('11.25');
+			await dirty.waitFor();
+			await page.keyboard.press('Control+s');
+			await fileHolds(file, STOCK.replace('10.50', '11.25'));
+			await dirty.waitFor({ state: 'detached' });
+
+			await step('another price typed, the tab closed: VS Code asks, Cancel');
+			await view.locator('td[data-key="price"]').first().click();
+			await page.keyboard.type('12.50');
+			await dirty.waitFor();
+			const tab = page.locator('.tab', { hasText: 'stock.csv' });
+			await tab.click({ button: 'middle' });
+			await dialog.getByRole('button', { name: 'Cancel' }).click();
+
+			await step('closed again, Save: the file holds what was typed');
+			await tab.click({ button: 'middle' });
+			await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+			await fileHolds(file, STOCK.replace('10.50', '12.50'));
+			await tab.waitFor({ state: 'detached' });
+		}));
+
+	test('a paragraph saved with Ctrl+S goes on being typed', () =>
+		vs.run('edit-prose-ctrl-s', async ({ page, folder, step }) => {
+			await step('Open With… → Arbitrary UI on notes.md, a paragraph typed');
+			await openWithArbitraryUi(page, 'notes.md');
+			const view = preview(page);
+			await previewShows(view, 'Shelf 2');
+			await setEdit(view);
+			await view.getByText('Count every shelf').click();
+			await view
+				.getByRole('textbox', { name: 'Markdown of this part' })
+				.waitFor();
+			await page.keyboard.press('End');
+			await page.keyboard.type(' One');
+			const file = join(folder, 'notes.md');
+
+			await step('Ctrl+S, typed on, Ctrl+S');
+			await page.keyboard.press('Control+s');
+			await fileHolds(file, COUNT.replace('**today**.', '**today**. One'));
+			await page.keyboard.type(' two');
+			await page.keyboard.press('Control+s');
+			await fileHolds(file, COUNT.replace('**today**.', '**today**. One two'));
+		}));
+
+	test('a preview closed over typed text offers it to copy', () =>
+		vs.run('edit-preview-closed', async ({ page, step }) => {
+			await step('the preview beside people.json, an age typed');
+			await openFile(page, 'people.json');
+			await clickOpenPreview(page);
+			const view = preview(page);
+			await setEdit(view);
+			await view.locator('td[data-key="age"]').first().click();
+			await page.keyboard.type('99');
+
+			await step('the preview closed: a message offers what was typed');
+			await page
+				.locator('.tab', { hasText: 'Preview people' })
+				.click({ button: 'middle' });
+			await page.getByRole('button', { name: 'Copy what I typed' }).waitFor();
 		}));
 
 	test('a sort set in the preview is saved into the aui file, which then opens sorted', () =>

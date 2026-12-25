@@ -140,7 +140,7 @@
 	$effect(() => {
 		if (s.edit || !front) return;
 		const { was, draft } = front;
-		if (!draft.busy && draft.text !== was) sayLost(draft.text);
+		if (!draft.busy && draft.text !== (draft.saved ?? was)) sayLost(draft.text);
 		front = undefined;
 	});
 	const openFront = () => whenFree(s.edit, showFront);
@@ -169,7 +169,7 @@
 					source={frontSource}
 					caret={front.draft.caret}
 					draft={front.draft}
-					note={frontSource === front.was
+					note={[front.was, front.draft.saved].includes(frontSource)
 						? undefined
 						: t('value.markdownEditChanged')}
 					save={(to) =>

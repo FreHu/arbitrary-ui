@@ -190,6 +190,17 @@ export function proseAt(
 	return undefined;
 }
 
+/** Finds the element of the text that holds the place `at`, its end included, and where it starts. */
+export function proseHeld(
+	text: string,
+	at: number
+): (ProsePlace & { start: number }) | undefined {
+	for (const [block, { parts }] of markdownLayout(text).blocks.entries())
+		for (const [part, p] of (parts ?? []).entries())
+			if (p.start <= at && at <= p.end) return { block, part, start: p.start };
+	return undefined;
+}
+
 /**
  * Gives an element of the text (or a list's item) as written, its markdown: what a field opens on.
  * Its lines end with `\n`, as a field holds them; editProse writes them back with their own.

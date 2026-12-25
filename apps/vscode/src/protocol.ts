@@ -169,6 +169,12 @@ export interface TextWrittenMessage {
 	problem?: string;
 }
 
+/** Asks, host → webview, to write what is typed in an open field, as the file is about to be saved: answered by `id` (`typedWritten`). */
+export interface WriteTypedMessage {
+	type: 'writeTyped';
+	id: number;
+}
+
 /**
  * Carries, host → webview, the script and styles an exported page holds (`readRuntime`), UTF-8, answered by
  * `id`; `problem` where they couldn't be read.
@@ -196,6 +202,7 @@ export interface WebMediaAnswerMessage {
 export type ToWebview =
 	| WebMediaAnswerMessage
 	| TextWrittenMessage
+	| WriteTypedMessage
 	| FileSavedMessage
 	| RuntimeMessage
 	| DocMessage
@@ -271,6 +278,13 @@ export type ToHost =
 			mark: string;
 			beside: [string, string];
 	  }
+	/**
+	 * What is typed in a field of the preview and isn't in the file's text yet; without `text`, there is
+	 * nothing any more. The host shows the file unsaved by it, and offers it where the preview closes over it.
+	 */
+	| { type: 'typed'; text?: string }
+	/** What is typed is in the file's text (`writeTyped`); not `done`, the file can't take it and its field says why. */
+	| { type: 'typedWritten'; id: number; done: boolean }
 	/**
 	 * A column or a markdown block was renamed in the shown file: the host renames it in the file's
 	 * own aui file too, where options name it.

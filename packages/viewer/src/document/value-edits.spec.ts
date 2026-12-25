@@ -600,6 +600,7 @@ describe('with Edit off', () => {
 		opened: { run: (e) => e.opened(() => Promise.resolve(true)) },
 		started: { run: (e) => e.started() },
 		now: { run: (e) => e.now(intro) },
+		proseHolding: { run: (e) => e.proseHolding(['blocks', 0, 'text', 0], 0) },
 		prose: { run: (e) => e.prose(intro) },
 		table: { run: (e) => e.table(table) },
 		written: { run: (e) => e.written([...table, 0, 'word']) },

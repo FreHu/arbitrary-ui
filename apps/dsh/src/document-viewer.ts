@@ -15,6 +15,10 @@ import { rangeAfter } from '@arbitrary-ui/core/infer/text-shift';
 import { routedEdits } from '@arbitrary-ui/core/input/sidecar-options';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
+import {
+	typedUnwritten,
+	writeTyped
+} from '@arbitrary-ui/viewer/render/open-fields';
 import { toast } from '@arbitrary-ui/viewer/render/toast';
 import { mountOwnViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
 import {
@@ -778,6 +782,7 @@ export class DocumentViewer {
 				filesBeside: this.#filesBeside,
 				openLink: this.#openLink,
 				fillsWindow: true,
+				savesAtOnce: true,
 				// On the toolbar.
 				opensSearch: true,
 				viewStatus: this.#toolbar.status,
@@ -801,10 +806,13 @@ export class DocumentViewer {
 		removeEventListener('storage', this.#otherWindow);
 		this.#observer.disconnect();
 		this.#rootObserver.disconnect();
-		const gone = this.#viewer?.destroy();
-		this.#viewer = undefined;
-		const toolbarGone = this.#toolbar.destroy();
-		inBackground(Promise.all([Promise.resolve(gone), toolbarGone]));
+		const end = () => {
+			const gone = this.#viewer?.destroy();
+			this.#viewer = undefined;
+			return Promise.all([Promise.resolve(gone), this.#toolbar.destroy()]);
+		};
+		// Leaving a field writes it, and so does closing the tab over it: nothing here would ask.
+		inBackground(typedUnwritten() ? writeTyped().then(end, end) : end());
 		this.#page.remove();
 	}
 }

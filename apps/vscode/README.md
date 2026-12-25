@@ -56,7 +56,7 @@ You can change values in CSV, TSV, JSON and markdown files. Turn on **Edit** (th
 > When a change reaches the file depends on how you opened it:
 >
 > - **In the preview beside the text**, each change is saved at once. If the file has unsaved changes, yours is added to them, unsaved.
-> - **In a tab from Open With…**, nothing is saved until you press Ctrl+S.
+> - **In a tab from Open With…**, nothing is saved until you press Ctrl+S, which also takes what you are typing.
 > - **In a file over 50 MB**, each change is saved at once, everywhere.
 
 Ctrl+Z in the preview takes the last change back.

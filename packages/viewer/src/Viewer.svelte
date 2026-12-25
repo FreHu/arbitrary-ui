@@ -29,6 +29,8 @@
 	import { placeOf, viewerKeys } from './render/key-list';
 	import { activeElement } from './render/active-element';
 	import type { NotEditable } from './render/edit-mode.svelte.ts';
+	import { isSaveKey, typedUnwritten, writeTyped } from './render/open-fields';
+	import { inBackground } from './render/in-background';
 	import { typingIn } from './render/typing';
 
 	/**
@@ -235,6 +237,12 @@
 	 */
 	function onWindowKey(e: KeyboardEvent) {
 		if (valueEdits.key(e)) return;
+		if (isSaveKey(e) && doc.editing) {
+			// Never the browser's own Save, which would save the page around the document.
+			if (host.savesAtOnce) e.preventDefault();
+			if (typedUnwritten()) inBackground(writeTyped({ stay: true }));
+			return;
+		}
 		if (!host.fillsWindow || keysHere || e.key !== '?') return;
 		if (e.ctrlKey || e.metaKey || e.altKey || typingIn(e)) return;
 		e.preventDefault();

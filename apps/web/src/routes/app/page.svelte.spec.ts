@@ -3339,12 +3339,13 @@ describe('docking a pane from the keyboard', () => {
 
 describe('values changed in the preview', () => {
 	const STOCK = 'sku,price\nA-1,10.50\nB-2,20.00\n';
-	const onDisk = async () => {
+	const held = async (name: string) => {
 		const dir = await (
 			await navigator.storage.getDirectory()
 		).getDirectoryHandle('page-spec');
-		return (await (await dir.getFileHandle('stock.csv')).getFile()).text();
+		return (await (await dir.getFileHandle(name)).getFile()).text();
 	};
+	const onDisk = () => held('stock.csv');
 	const price = (row: number) =>
 		document.querySelectorAll<HTMLElement>(
 			'.au-table tbody td[data-key="price"]'
@@ -3625,6 +3626,110 @@ describe('values changed in the preview', () => {
 			const shown = () => document.querySelector('.au-table')?.textContent;
 			await expect.poll(shown).toContain('9.00');
 			expect(shown()).toContain('11.25');
+		});
+
+		describe('is saved by Ctrl+S', () => {
+			const save = () => userEvent.keyboard('{Control>}s{/Control}');
+			const inField = () =>
+				!!document.activeElement?.closest('.au-prose-field');
+			/** Opens notes.md holding `text`, the field of the element that reads `click` open. */
+			async function typeIn(text: string, click: string) {
+				await openEditing('notes.md', text);
+				await page.getByText(click, { exact: true }).click();
+				await expect.poll(inField).toBe(true);
+				await userEvent.keyboard('{Control>}{End}{/Control}');
+			}
+			const notes = () => held('notes.md');
+
+			it('from a cell, which closes, the keyboard on it; the browser’s own Save stays shut', async () => {
+				const field = await typeFirst('11.25');
+				const kept = vi.fn((e: KeyboardEvent) => e.defaultPrevented);
+				addEventListener('keydown', kept);
+				onTestFinished(() => removeEventListener('keydown', kept));
+				await save();
+				await expect.poll(onDisk).toBe(STOCK.replace('10.50', '11.25'));
+				expect(field.query()).toBeNull();
+				expect(kept.mock.results.at(-1)?.value).toBe(true);
+				expect(asksToClose()).toBe(false);
+				await userEvent.keyboard('{ArrowDown}{Enter}');
+				await expect.element(field).toHaveValue('20.00');
+			});
+
+			it.each([
+				['a paragraph', 'Some words.\n\nMore.\n', 'Some words.', '', ''],
+				['a list', '- Milk\n- Bread\n', 'Bread', '', ''],
+				[
+					'a list, with Windows line ends',
+					'- Milk\r\n- Bread\r\n',
+					'Bread',
+					'',
+					''
+				]
+			])('from %s, typed on after it', async (_, text, click) => {
+				await typeIn(text, click);
+				await userEvent.keyboard(' One');
+				await save();
+				await expect.poll(notes).toBe(text.replace(click, `${click} One`));
+				expect(asksToClose()).toBe(false);
+				await expect.poll(inField).toBe(true);
+				await userEvent.keyboard(' two');
+				await save();
+				await expect.poll(notes).toBe(text.replace(click, `${click} One two`));
+				await expect.poll(inField).toBe(true);
+				await userEvent.keyboard('{Backspace}{Escape}');
+				await save();
+				await expect.poll(notes).toBe(text.replace(click, `${click} One tw`));
+			});
+
+			it('from text that became two paragraphs, typed on in the second', async () => {
+				await typeIn('Some words.\n\nMore.\n', 'Some words.');
+				await userEvent.keyboard('{Enter}{Enter}Next');
+				await save();
+				await expect.poll(notes).toBe('Some words.\n\nNext\n\nMore.\n');
+				await expect.poll(inField).toBe(true);
+				await userEvent.keyboard(' one');
+				await save();
+				await expect.poll(notes).toBe('Some words.\n\nNext one\n\nMore.\n');
+			});
+
+			it('from a new element, typed on after it', async () => {
+				await openEditing('notes.md', 'Some words.\n');
+				await expect.element(page.getByText('Some words.')).toBeVisible();
+				document
+					.querySelectorAll<HTMLElement>('.au-prose-insert button')[1]
+					.click();
+				await expect.poll(inField).toBe(true);
+				await userEvent.keyboard('Next');
+				await save();
+				await expect.poll(notes).toBe('Some words.\n\nNext\n');
+				await userEvent.keyboard(' one');
+				await save();
+				await expect.poll(notes).toBe('Some words.\n\nNext one\n');
+			});
+
+			it('from front matter, typed on after it', async () => {
+				await typeIn('---\ncity: Oslo\n---\n\nSome words.\n', 'Oslo');
+				await userEvent.keyboard('{End} N');
+				await save();
+				await expect.poll(notes).toContain('city: Oslo N\n---');
+				await userEvent.keyboard('O');
+				await save();
+				await expect.poll(notes).toContain('city: Oslo NO\n---');
+				await expect
+					.poll(() => page.getByText(t('value.markdownEditChanged')).query())
+					.toBeNull();
+			});
+
+			it('not where the file can’t take it: the field stays, saying why, and nothing is saved', async () => {
+				await typeIn('Some words.\n\nMore.\n', 'Some words.');
+				await userEvent.keyboard('{Enter}```{Enter}');
+				await save();
+				await expect
+					.element(page.getByText(t('value.markdownEditFence')))
+					.toBeVisible();
+				expect(await notes()).toBe('Some words.\n\nMore.\n');
+				expect(asksToClose()).toBe(true);
+			});
 		});
 
 		it('is asked about before Back shows another file', async () => {

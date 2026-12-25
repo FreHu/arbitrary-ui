@@ -6,7 +6,7 @@
 	import { inBackground } from '../in-background';
 	import { chordText } from '../key-list';
 	import { sayLost } from '../lost-edit';
-	import { noteField } from '../open-fields';
+	import { isSaveKey, noteField, typedChanged } from '../open-fields';
 	import type { FieldClose, RowEdit } from './row-commands';
 
 	let {
@@ -71,13 +71,13 @@
 		const [start, stop] = ed.draft?.caret ?? ed.select ?? [0, value.length];
 		input?.setSelectionRange(start, stop);
 		if (ed.draft) ed.draft.moving = false;
-		const finish = () => save('away');
 		const notes = [
-			ed.opened?.(finish),
+			ed.opened?.(() => save('away')),
 			noteField({
 				ofText: !!ed.opened,
 				changed: () => !closed && typed() !== started,
-				finish
+				text: typed,
+				finish: (stay) => save(stay ? 'stay' : 'away')
 			})
 		];
 		leaves = () => notes.forEach((end) => end?.());
@@ -178,6 +178,8 @@
 	}
 
 	function onkeydown(e: KeyboardEvent) {
+		// The page saves, with what is typed here (writeTyped).
+		if (isSaveKey(e)) return;
 		// The field's keys are its own: not the row's, not the table's.
 		e.stopPropagation();
 		// Enter that ends a composed character (Japanese, Chinese) is the keyboard's.
@@ -208,6 +210,7 @@
 		oninput: () => {
 			problem = undefined;
 			keep();
+			typedChanged();
 		},
 		onselect: keep,
 		onkeyup: keep,
