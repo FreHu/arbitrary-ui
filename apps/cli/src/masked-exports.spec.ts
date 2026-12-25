@@ -192,6 +192,31 @@ describe('an exported page holds no value a mask hides', () => {
 	});
 });
 
+describe('an aui file that isn’t JSON', () => {
+	/** Lacks its last brace. */
+	const BROKEN = '{ "email": { "mask": "redact" }';
+	const people = `name,email\nAnn,${SECRET}\n`;
+
+	it.each(['people.aui.json', 'aui.json'])(
+		'beside the data, as %s, stops the export',
+		async (name) => {
+			await expect(
+				exported({ 'people.csv': people, [name]: BROKEN })
+			).rejects.toThrow(`${name}: not JSON.`);
+		}
+	);
+
+	it('beside an embedded file leaves that file out, and says so', async () => {
+		const { html, warnings } = await exported({
+			'report.md': '[People](data/people.csv "embed")\n',
+			'data/people.csv': people,
+			'data/people.aui.json': BROKEN
+		});
+		expect(leaks(await textsOfPage(html))).toEqual([]);
+		expect(warnings.join('\n')).toMatch(/data\/people\.csv: .*isn't JSON/);
+	});
+});
+
 describe('a mask that hides nothing is a warning', () => {
 	const people = `[{ "name": "Ann", "email": "${SECRET}" }]`;
 	const page = '```json #sales\n[{ "email": "x" }]\n```\n';

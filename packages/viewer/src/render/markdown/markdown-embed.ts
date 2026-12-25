@@ -64,6 +64,8 @@ export interface EmbedBeside {
 	schemaOptions: AuiOptions;
 	/** Holds the masks of its own aui file and its folder's, by paths from the file: undefined where they set none. */
 	masks?: AuiOptions;
+	/** Says that one of those files isn't JSON, so what they mask isn't known. */
+	masksUnknown: boolean;
 	/** Lists the masks of its own aui file that hide nothing in it. */
 	unusedMasks: UnusedMask[];
 }
@@ -153,6 +155,7 @@ export async function loadEmbed(
 	});
 	const besideFor = (value: unknown): EmbedBeside => ({
 		masks: masksOf(alone.auiOptions),
+		masksUnknown: alone.unknown,
 		unusedMasks: unusedMasksOf(embed.path, value, alone),
 		schema: found.schema,
 		schemaFiles: found.schemaFiles,

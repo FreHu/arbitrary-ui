@@ -5,10 +5,11 @@ import { isPlainObject, messageOf } from '@arbitrary-ui/core/infer/guards';
 import { unreadDocument } from '@arbitrary-ui/core/input/unread-document';
 import { setOwn } from '@arbitrary-ui/core/infer/record';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { loadLanguage, resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
 import {
 	parseAui,
+	auiReads,
 	readAui,
 	selectQuery,
 	cellReading,
@@ -492,6 +493,18 @@ export interface ReadDocument {
 	own: OwnOptions[];
 }
 
+/**
+ * Stops on an aui file that isn't JSON, as on such --options: its masks aren't known, so what it hides would
+ * go out in a page, a report or an answer.
+ */
+export function stopOnUnread(
+	files: readonly { name?: string; path?: string; text: string | undefined }[]
+) {
+	for (const { path, name = basename(path ?? ''), text = '' } of files)
+		if (!auiReads(text))
+			throw new Error(`${name}: not JSON. ${readAui(text).errors.join(' ')}`);
+}
+
 /** Reads the `aui.json` in the folder of each of `paths`, each folder once, by its full path. */
 export function folderAuiOf(paths: readonly string[]): FolderAui[] {
 	return [...new Set(paths.map((p) => join(dirname(p), FOLDER_AUI)))].flatMap(
@@ -555,14 +568,8 @@ export async function readDocument(
 			})
 		: { schemaFiles: {} };
 	const { auiText, folderAuiText, schemaPath } = beside;
-	// As --options: options that aren't JSON stop it, rather than a page or report made without them.
-	if (auiText !== undefined) {
-		const own = readAui(auiText);
-		if (own.invalid)
-			throw new Error(
-				`${sidecarNames(name).aui}: not JSON. ${own.errors.join(' ')}`
-			);
-	}
+	const folders = sidecars ? folderAuiOf([join(dir, name)]) : [];
+	stopOnUnread([{ name: sidecarNames(name).aui, text: auiText }, ...folders]);
 	// Neither: the one its format comes with.
 	const schemaText = ownSchema(beside.schema, parsed.schema);
 	const schema =
@@ -575,7 +582,6 @@ export async function readDocument(
 				return Promise.resolve(textOf(join(o.schema!.dir, p)));
 			})
 		: beside.schemaFiles;
-	const folders = sidecars ? folderAuiOf([join(dir, name)]) : [];
 	for (const f of folders) {
 		const files = readdirSync(dirname(f.path));
 		warnings.push(

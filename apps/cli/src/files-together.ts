@@ -15,7 +15,8 @@ import {
 	folderAuiOf,
 	fsReader,
 	maskWarnings,
-	readDataFile
+	readDataFile,
+	stopOnUnread
 } from './export-file';
 
 /**
@@ -62,7 +63,7 @@ export const ownMaskWarnings = (
 /**
  * Opens the files `paths` name together, in the order given. An aui file among them is the comparison's; with
  * `sidecars`, each data file's own beside it applies to its part, and the `aui.json` in each one's folder.
- * Stops on a comparison's aui file that isn't JSON. `warnings` name what was left out, and what the aui files
+ * Stops on an aui file that isn't JSON. `warnings` name what was left out, and what the aui files
  * say wrong; what is wrong with each file itself is said as it is read, and listed in `fileWarnings`.
  */
 export async function filesTogether(
@@ -107,14 +108,9 @@ export async function filesTogether(
 			const text = await fsReader(dirname(p)).read(name);
 			if (text !== undefined) files.push({ name, text, path });
 		}
+	stopOnUnread([...files.filter((f) => isAuiFile(f.name)), ...folders]);
 	// Files of one kind that open as a list together (images: a gallery) are compared here.
 	const together = openTogether(files, { folders, keyed: true, inOrder: true });
-	if (together.auiInvalid) {
-		const said = together.problems.filter((p) => p.name === together.auiName);
-		throw new Error(
-			`${together.auiName}: not JSON. ${said.map((p) => p.error).join(' ')}`
-		);
-	}
 	return {
 		files,
 		together,

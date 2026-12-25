@@ -192,6 +192,19 @@ describe('masks of the files compared', () => {
 			}
 	});
 
+	it.each(['aui.json', 'a.aui.json'])(
+		'stop the diff where they aren’t known: %s isn’t JSON',
+		async (name) => {
+			await expect(
+				diff({
+					'a.json': `{ "email": "${SECRET}" }`,
+					'b.json': `{ "email": "${NEW}" }`,
+					[name]: '{ "email": { "mask": "redact" }'
+				})
+			).rejects.toThrow(`${name}: not JSON.`);
+		}
+	);
+
 	it('hide the value whole where a folder’s entry differs from a file’s own', async () => {
 		const text = await diff({
 			'a.json': `{ "email": "${SECRET}" }`,

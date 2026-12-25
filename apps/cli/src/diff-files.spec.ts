@@ -574,7 +574,7 @@ describe('diffFiles', () => {
 			'a.json': '{"id": 1}',
 			'b.json': '{"id": 2}',
 			'a.aui.json': '{ "id": { "bogus": 1 } }',
-			'b.aui.json': '{ "id": '
+			'b.aui.json': '{ "id": { "worse": 1 } }'
 		});
 		const { warnings } = await diffFiles([a, b], { ...o, format: 'patch' });
 		expect(warnings).toEqual([

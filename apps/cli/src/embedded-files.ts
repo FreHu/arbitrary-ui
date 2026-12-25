@@ -95,6 +95,15 @@ export async function withEmbeds(
 				// Every row, as a Parquet file opened alone counts them: report and expr total what they read.
 				whole: true
 			});
+			if (
+				(read.kind === 'data' || read.kind === 'markdown')
+				&& read.beside.masksUnknown
+			) {
+				warnings[i] = [
+					`Embedded ${b.path}: the aui file beside it isn't JSON, so its masks aren't known. It stays a link.`
+				];
+				return b;
+			}
 			if (read.kind === 'data' || read.kind === 'markdown') {
 				// The schema's names under the file's own options, as for the file opened alone.
 				auiOptions = {
