@@ -23,8 +23,17 @@ export interface SourceHit {
 	range: TextRange | undefined;
 }
 
+/** Remembers the format of each file asked about: telling it may take reading the whole text. */
+const formats = new WeakMap<InputFile, TextFormat>();
+
+function formatOf(file: InputFile): TextFormat {
+	const known = formats.get(file) ?? readFormat(file);
+	formats.set(file, known);
+	return known;
+}
+
 /** Picks the format a file's text is laid out in, by its name or as a token, for `locate`. */
-function formatOf({ name, text }: InputFile): TextFormat {
+function readFormat({ name, text }: InputFile): TextFormat {
 	const kind = readerKindOf(name);
 	if (kind === 'delimited') return 'csv';
 	if (kind && kind !== 'json') return kind;

@@ -106,3 +106,28 @@ describe('documentPath', () => {
 		expect(documentPath(combined, two, 'c.json', ['x'])).toEqual(['x']);
 	});
 });
+
+describe('the format of a file asked about again', () => {
+	it('is known: a long table in a text file isn’t read for it at every click', () => {
+		let reads = 0;
+		const table = {
+			name: 'a.txt',
+			get text() {
+				reads++;
+				return 'id,name,price\n1,Pen,2.5\n2,Ink,4.5\n3,Pad,1.5\n';
+			}
+		};
+		const other = { name: 'b.txt', text: table.text };
+		const sources = [
+			{ index: 0, key: 'a' },
+			{ index: 1, key: 'b' }
+		];
+		const readsOf = () => {
+			reads = 0;
+			const hit = sourceAt({ sources }, [table, other], ['a', '1', 'name']);
+			expect(hit?.range).toBeDefined();
+			return reads;
+		};
+		expect(readsOf()).toBeGreaterThan(readsOf());
+	});
+});
