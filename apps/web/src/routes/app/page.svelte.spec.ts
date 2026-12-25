@@ -1181,6 +1181,45 @@ describe(
 			await expect.element(page.getByText('Ostrava')).toBeVisible();
 		});
 
+		it('Files says which folder a link waits for', async () => {
+			await rememberFolder({ 'sales/orders.json': '1' });
+			const answers = Promise.withResolvers<void>();
+			const get = FileSystemDirectoryHandle.prototype.getDirectoryHandle;
+			vi.spyOn(
+				FileSystemDirectoryHandle.prototype,
+				'getDirectoryHandle'
+			).mockImplementation(async function (
+				this: FileSystemDirectoryHandle,
+				name,
+				o
+			) {
+				if (name === 'sales') await answers.promise;
+				return get.call(this, name, o);
+			});
+			onTestFinished(() => {
+				answers.resolve();
+				vi.restoreAllMocks();
+			});
+			await openApp(
+				{
+					folder: 'page-spec',
+					dir: 'sales',
+					layout: 'side',
+					panes: 'files,preview'
+				},
+				NOTHING_KEPT
+			);
+			const said = page.getByText(
+				t('app.restoringFolder', { name: 'sales', count: 0, n: '0' })
+			);
+			await expect.element(said).toBeVisible();
+			answers.resolve();
+			await expect
+				.element(page.getByRole('link', { name: 'orders.json' }))
+				.toBeVisible();
+			expect(said.query()).toBeNull();
+		});
+
 		it('the last example keeps its name through a link that is reloaded and can’t open', async () => {
 			await openApp({ example: 'orders' });
 			await expect.poll(printedName).toBe(ORDERS);

@@ -17,6 +17,7 @@
 	import Banner from './Banner.svelte';
 	import FolderTools from './FolderTools.svelte';
 	import HeaderName from './HeaderName.svelte';
+	import RestoringBanner from './RestoringBanner.svelte';
 	import type { Folders } from './folders.svelte.ts';
 	import { HOME_FOLDER } from './folder-view';
 	import { isHomeTile } from './home';
@@ -108,6 +109,9 @@
 {/if}
 {#if folders.onShow?.id === HOME_FOLDER}
 	{@render homeNotice?.()}
+{/if}
+{#if !onShow && folders.awaited}
+	<RestoringBanner folder={{ name: folders.awaited, seen: 0 }} />
 {/if}
 {#each folders.notices as notice (notice)}
 	<Banner tone="note">{notice}</Banner>

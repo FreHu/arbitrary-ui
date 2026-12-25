@@ -193,6 +193,8 @@ export class Folders implements KindHost {
 	get asked() {
 		return this.#showAsked > 0;
 	}
+	/** Names the folder asked to show while it is still being listed. */
+	awaited = $state<string>();
 	/** Holds why opening or changing something in a folder failed, for the banner over its table. */
 	failure = $state<string>();
 
@@ -641,14 +643,17 @@ export class Folders implements KindHost {
 		const asked = ++this.#showAsked;
 		// A subfolder not listed yet shows once it is, the table on show staying until then.
 		if (kind.onDisk && !this.ws.levelListed(id, dir)) {
+			this.awaited = baseName(dir) || kind.name();
 			inBackground(
-				this.ws.ensureLevel(id, dir).then(() => {
-					if (asked === this.#showAsked && this.ws.levelListed(id, dir))
-						this.show(id, dir, picked, bring);
+				this.ws.ensureLevel(id, dir).finally(() => {
+					if (asked !== this.#showAsked) return;
+					this.awaited = undefined;
+					if (this.ws.levelListed(id, dir)) this.show(id, dir, picked, bring);
 				})
 			);
 			return;
 		}
+		this.awaited = undefined;
 		const mode = kind.fixedMode ?? picked;
 		if (!kind.fixedMode) {
 			this.mode = mode;
