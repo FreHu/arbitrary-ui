@@ -165,6 +165,12 @@ const allWhole = (read: ReadFile[], locale: string | undefined) =>
 		)
 	);
 
+/** Lists the texts a document holds, to tell whether the reader typed in one of them. */
+const textsOf = (doc: ShownDoc) => [
+	doc.text,
+	...SIDECARS.map((kind) => doc.written[kind])
+];
+
 /**
  * Holds the document the app page shows, and opens another in its place. Each way in builds a new
  * ShownDoc and replaces the old one whole; reading the same document again (from disk, in another
@@ -204,12 +210,21 @@ export class OpenDocument {
 	/** Holds the document that waits for the other side of a comparison; another shown in its place ends the wait. */
 	#waitsFor = $state.raw<ShownDoc>();
 
+	/**
+	 * Holds the document the visit itself last showed, with what it held then: what it starts on, then what
+	 * it brings back.
+	 */
+	#visit!: { doc: ShownDoc; texts: string[] };
+	/** Counts what the reader asked to open and is still being read. */
+	#asked = 0;
+
 	/** Starts on `init`, what the last visit left or nothing. */
 	constructor(ctx: ShownContext, host: OpenDocumentHost, init: ShownInit = {}) {
 		this.#ctx = ctx;
 		this.#ws = ctx.ws;
 		this.#host = host;
 		this.shown = new ShownDoc(ctx, init);
+		this.#showsForVisit();
 		this.onDisk = new FileOnDisk(ctx.ws, {
 			text: () => this.shown.text,
 			show: (d) => this.reread(d),
@@ -226,10 +241,10 @@ export class OpenDocument {
 				() => this.#put(kind)
 			);
 		debounced(
-			() => writtenToKeep(this.shown),
+			() => ({ awaited: this.shown.awaited, kept: writtenToKeep(this.shown) }),
 			200,
-			(kept) => {
-				if (!this.shown.awaited) keep(KEPT_WRITTEN, kept);
+			({ awaited, kept }) => {
+				if (!awaited) keep(KEPT_WRITTEN, kept);
 			}
 		);
 		// Kept again as what it is changes: a remembered file opened over the text, or a name given to it.
@@ -249,6 +264,35 @@ export class OpenDocument {
 	/** Says an example was asked for and hasn't shown yet. */
 	get examplePending() {
 		return !!this.#examplePicked;
+	}
+
+	/** Remembers the document shown as the visit's own. */
+	#showsForVisit() {
+		this.#visit = { doc: this.shown, texts: textsOf(this.shown) };
+	}
+
+	/**
+	 * Says the visit may still show something by itself. Not once the reader opened, pasted or typed
+	 * something, or waits for it to open: that stays, whatever the visit still had on its way.
+	 */
+	get leftToVisit() {
+		const { doc, texts } = this.#visit;
+		return (
+			!this.#asked
+			&& !this.waiting
+			&& this.shown === doc
+			&& textsOf(doc).every((text, i) => text === texts[i])
+		);
+	}
+
+	/** Runs `open`, something the reader asked for: until it is done, the visit opens nothing by itself. */
+	async #forReader<T>(open: () => Promise<T>): Promise<T> {
+		this.#asked++;
+		try {
+			return await open();
+		} finally {
+			this.#asked--;
+		}
 	}
 
 	/**
@@ -333,6 +377,7 @@ export class OpenDocument {
 	/** Goes on with the text as typed, once typing pauses: an example changed is no longer it, and the next visit gets it. */
 	typed() {
 		const s = this.shown;
+		if (s.text) s.awaited = false;
 		if (s.loadedText !== undefined && s.text !== s.loadedText) {
 			s.editedFrom ??= s.exampleFileName;
 			s.exampleId = '';
@@ -455,14 +500,36 @@ export class OpenDocument {
 	 * Opens a file from disk, with the options and CSS beside it; false where it couldn't be read, undefined
 	 * where the reader stays on the open one, whose changes aren't saved.
 	 */
-	async openFile(
+	openFile(
 		at: Current,
 		extra: Pick<ShownInit, 'linkedHeading'> = {}
 	): Promise<boolean | undefined> {
-		if (this.onDisk.dirty && !(await this.#mayLeave())) return undefined;
-		if (this.waiting)
-			return this.#compareWith([await this.#sideOf(at)], this.shown.text);
-		const d = await this.#ws.load(at, () => this.#putAll());
+		return this.#forReader(async () => {
+			if (this.onDisk.dirty && !(await this.#mayLeave())) return undefined;
+			if (this.waiting)
+				return this.#compareWith([await this.#sideOf(at)], this.shown.text);
+			return this.#load(at, extra);
+		});
+	}
+
+	/**
+	 * Opens a file for the visit itself: the one its address names, or the one shown last. Not once the
+	 * reader did something (leftToVisit), be it while the file is read. False where it couldn't be read.
+	 */
+	async bringBack(at: Current): Promise<boolean> {
+		if (!this.leftToVisit) return false;
+		const opened = await this.#load(at, {}, () => this.leftToVisit);
+		if (opened) this.#showsForVisit();
+		return opened;
+	}
+
+	/** Reads a file and shows it, where `wanted` still says so once it is read. */
+	async #load(
+		at: Current,
+		extra: Pick<ShownInit, 'linkedHeading'>,
+		wanted?: () => boolean
+	): Promise<boolean> {
+		const d = await this.#ws.load(at, () => this.#putAll(), wanted);
 		if (!d) return false;
 		const next = this.#make({
 			...contentOf(d, { imageAnswers: this.#answersFor([at]) }),
@@ -597,21 +664,27 @@ export class OpenDocument {
 	}
 
 	/** Opens files picked or dropped once (Open files…): one as itself, several together. */
-	async openFiles(list: FileList | File[], folder?: string) {
-		const locale = this.#ws.textLocale;
-		const { read, unreadable } = await readFiles(list, locale);
-		await this.openRead(
-			await wholeWhenTogether(read, locale),
-			unreadable,
-			folder
-		);
+	openFiles(list: FileList | File[], folder?: string) {
+		return this.#forReader(async () => {
+			const locale = this.#ws.textLocale;
+			const { read, unreadable } = await readFiles(list, locale);
+			await this.openRead(
+				await wholeWhenTogether(read, locale),
+				unreadable,
+				folder
+			);
+		});
 	}
 
 	/**
 	 * Opens remembered files: one as itself, several together, compared by their rules file unless
 	 * `rules` is false (files dropped).
 	 */
-	async openRemembered(picked: Current[], { rules = true } = {}) {
+	openRemembered(picked: Current[], { rules = true } = {}) {
+		return this.#forReader(() => this.#openPicked(picked, rules));
+	}
+
+	async #openPicked(picked: Current[], rules: boolean) {
 		if (picked.length === 1) {
 			await this.openFile(picked[0]);
 			return;
@@ -855,7 +928,11 @@ export class OpenDocument {
 	 * would have the text shown meanwhile, the last document's, read under it: a parse error for a
 	 * frame. The last document stays until then.
 	 */
-	async openExample(e: Example) {
+	openExample(e: Example) {
+		return this.#forReader(() => this.#openPickedExample(e));
+	}
+
+	async #openPickedExample(e: Example) {
 		if (this.onDisk.dirty && !(await this.#mayLeave())) return;
 		this.#examplePicked = e.id;
 		let l: LoadedExample;
@@ -881,17 +958,20 @@ export class OpenDocument {
 		const l = await loadExample(e);
 		// A file from disk opened meanwhile, from the last visit, or the extension handed one over;
 		// or another example, picked before this one loaded.
-		if (this.#ws.current || !wanted() || this.#examplePicked !== e.id)
-			return false;
+		// The text kept from it may be typed in by now: it is still told apart from the example.
+		const here = kept ? this.shown === this.#visit.doc : this.leftToVisit;
+		if (!here || !wanted() || this.#examplePicked !== e.id) return false;
 		this.#examplePicked = '';
 		if (kept) {
 			this.shown.loadedText = editorText(l.text);
 			this.shown.exampleOptions = l.auiText;
-		} else
+		} else {
 			this.#replace(
 				this.#make(exampleContent(l, e, this.#answersFor({ example: e.id }))),
 				{ shows: false }
 			);
+			this.#showsForVisit();
+		}
 		return true;
 	}
 
@@ -914,6 +994,7 @@ export class OpenDocument {
 	/** Shows what the visit starts with where the file its address names couldn't open. */
 	showUnlinked(init: ShownInit) {
 		this.#replace(this.#make(init), { shows: false });
+		this.#showsForVisit();
 	}
 
 	/** Closes the document: nothing shows, and nothing of it is kept for the next visit. */

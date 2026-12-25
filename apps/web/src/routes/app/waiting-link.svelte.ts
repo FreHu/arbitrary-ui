@@ -42,15 +42,21 @@ export class WaitingLink {
 		});
 	}
 
-	/** Opens a link's file in a folder where the folder is remembered and may be read; else says why not. */
-	async tryOpen(link: FolderFile): Promise<Waiting | undefined> {
+	/**
+	 * Opens a link's file in a folder where the folder is remembered and may be read; else says why not.
+	 * `openDoc` opens it another way than a click does: as the visit starts.
+	 */
+	async tryOpen(
+		link: FolderFile,
+		openDoc = this.#openDoc
+	): Promise<Waiting | undefined> {
 		if (!supported()) return { link, problem: 'unsupported' };
 		const ws = this.#ws;
 		const found = await findLinked(ws.opened, link, (id, p) =>
 			ws.inFolder(id, p)
 		);
 		if ('open' in found) {
-			await this.#openDoc(found.open);
+			await openDoc(found.open);
 			return undefined;
 		}
 		if ('reconnect' in found)

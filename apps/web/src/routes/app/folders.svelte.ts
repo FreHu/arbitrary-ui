@@ -695,8 +695,14 @@ export class Folders implements KindHost {
 		);
 	}
 
-	/** Shows a folder an address names, as it was shown; false where there's no such folder now. */
-	async showPlace(p: FolderPlace): Promise<boolean> {
+	/**
+	 * Shows a folder an address names, as it was shown; false where there's no such folder now. It
+	 * comes into view, with what its files make together, only while `wanted` says so.
+	 */
+	async showPlace(
+		p: FolderPlace,
+		wanted: () => boolean = () => true
+	): Promise<boolean> {
 		const id = p.examples
 			? EXAMPLES_FOLDER
 			: // Of folders sharing the name, the first that can be listed.
@@ -710,9 +716,14 @@ export class Folders implements KindHost {
 		const type = this.togetherTypesIn(id, p.dir).find(
 			(t) => t.together?.rootOptions.view === p.mode
 		);
-		this.show(id, p.dir, isOneOf(FOLDER_MODES, p.mode) ? p.mode : this.mode);
+		this.show(
+			id,
+			p.dir,
+			isOneOf(FOLDER_MODES, p.mode) ? p.mode : this.mode,
+			wanted()
+		);
 		// What its files make together is the document, beside the folder.
-		if (type) await this.openTogether(id, p.dir, type);
+		if (type) await this.openTogether(id, p.dir, type, wanted);
 		return true;
 	}
 
@@ -729,8 +740,17 @@ export class Folders implements KindHost {
 		return togetherIn(files, dir).map((g) => g.type);
 	}
 
-	/** Opens a folder's files of a type as one document (a playlist, a gallery), the folder staying in Files. */
-	async openTogether(id: string, dir: string, type: FileType) {
+	/**
+	 * Opens a folder's files of a type as one document (a playlist, a gallery), the folder staying in
+	 * Files; not once `wanted` says no, be it while they are read.
+	 */
+	async openTogether(
+		id: string,
+		dir: string,
+		type: FileType,
+		wanted: () => boolean = () => true
+	) {
+		if (!wanted()) return;
 		// Asked before the files are read: one saved at the answer is then read as saved.
 		if (!(await this.host.mayClose())) return;
 		const left = this.host.text();
@@ -739,6 +759,7 @@ export class Folders implements KindHost {
 			dir,
 			type
 		);
+		if (!wanted()) return;
 		const folder = baseName(dir) || this.name(id);
 		const name = type.together?.name?.() ?? folder;
 		const shows = await this.host.showFiles(

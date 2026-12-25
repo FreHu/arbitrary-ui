@@ -1075,6 +1075,128 @@ describe('a visit at an address that names nothing', () => {
 	});
 });
 
+describe(
+	'what the reader does while the remembered folders still list',
+	{ timeout: 60_000 },
+	() => {
+		const LINK = { folder: 'page-spec', file: 'linked.json' };
+		const LAST = {
+			'arbitrary-ui:own-text': '{"text":""}',
+			'arbitrary-ui:current': '{"id":"f","path":"linked.json"}'
+		};
+		const shows = () =>
+			document.querySelector(`section.pane[aria-label="${t('app.preview')}"]`)
+				?.textContent ?? '';
+		const kept = () => localStorage.getItem(KEPT_TEXT) ?? '';
+		const waits = () => page.getByText(t('app.restoring')).query();
+
+		/** Remembers a folder with linked.json, and one on a drive that answers only once the test lets it. */
+		async function slowly() {
+			await rememberFolder({ 'linked.json': '[{"city":"Brno"}]' });
+			const top = await freshFolder('slow-drive');
+			await putEntry({
+				id: 's',
+				kind: 'folder',
+				name: 'slow-drive',
+				handle: top,
+				openedAt: 2
+			});
+			const answers = Promise.withResolvers<void>();
+			const ask = FileSystemHandle.prototype.queryPermission;
+			vi.spyOn(
+				FileSystemHandle.prototype,
+				'queryPermission'
+			).mockImplementation(async function (this: FileSystemHandle, o) {
+				if (this.name === 'slow-drive') await answers.promise;
+				return ask.call(this, o);
+			});
+			onTestFinished(() => {
+				answers.resolve();
+				vi.restoreAllMocks();
+			});
+			return async () => {
+				answers.resolve();
+				await expect.poll(waits).toBeNull();
+				// What the visit still had on its way would show by then.
+				await new Promise((r) => setTimeout(r, 300));
+			};
+		}
+
+		const picks = () => openFiles({ 'mine.json': '[{"city":"Ostrava"}]' });
+		const pastes = () => pasteText('[{"city":"Ostrava"}]');
+		it.each([
+			['a file picked', 'a link to a file', LINK, NOTHING_KEPT, picks],
+			['a pasted text', 'a link to a file', LINK, NOTHING_KEPT, pastes],
+			[
+				'a pasted text',
+				'a link to a file that is gone',
+				{ ...LINK, file: 'gone.json' },
+				NOTHING_KEPT,
+				pastes
+			],
+			['a file picked', 'the file open last time', {}, LAST, picks],
+			['a pasted text', 'the file open last time', {}, LAST, pastes]
+		] as const)('%s stays, over %s', async (_, _over, query, start, does) => {
+			const answer = await slowly();
+			await openApp(query, start);
+			does();
+			await expect.poll(shows).toContain('Ostrava');
+			await answer();
+			expect(shows()).toContain('Ostrava');
+			expect(kept()).toContain('Ostrava');
+		});
+
+		it('a text typed after Skip stays, and is kept for the next visit', async () => {
+			const answer = await slowly();
+			await openApp(
+				{ ...LINK, layout: 'side', panes: 'preview,editor' },
+				NOTHING_KEPT
+			);
+			await page
+				.getByRole('button', { name: t('app.restoringSkip') })
+				.click({ timeout: 10_000 });
+			await expect.poll(() => shownEditor()).toBeTruthy();
+			shownEditor()!.dispatch({
+				changes: { from: 0, insert: '[{"city":"Ostrava"}]' }
+			});
+			await expect.poll(kept).toContain('Ostrava');
+			await answer();
+			expect(shows()).toContain('Ostrava');
+			expect(kept()).toContain('Ostrava');
+		});
+
+		it('a text pasted on a phone stays in view, where the browser asks before the last file opens', async () => {
+			const answer = await slowly();
+			const ask = vi.mocked(FileSystemHandle.prototype.queryPermission);
+			const slow = ask.getMockImplementation()!;
+			ask.mockImplementation(async function (this: FileSystemHandle, o) {
+				await slow.call(this, o);
+				return 'prompt';
+			});
+			sessionStorage.setItem('arbitrary-ui:tab-shows', 'document');
+			await openApp({}, LAST, 400);
+			pastes();
+			await expect.element(page.getByText('Ostrava')).toBeVisible();
+			await answer();
+			await expect.element(page.getByText('Ostrava')).toBeVisible();
+		});
+
+		it('the last example keeps its name through a link that is reloaded and can’t open', async () => {
+			await openApp({ example: 'orders' });
+			await expect.poll(printedName).toBe(ORDERS);
+			await expect.poll(kept).not.toBe('');
+			const last = { ...localStorage };
+			cleanup();
+			const gone = { folder: 'nowhere', file: 'x.json' };
+			await openApp(gone, last);
+			const reloaded = { ...localStorage };
+			cleanup();
+			await openApp(gone, reloaded);
+			await expect.poll(printedName).toBe(ORDERS);
+		});
+	}
+);
+
 describe('files handed over from the landing page', () => {
 	it('opens a picked file, remembered as a file picked here is', async () => {
 		const dir = await freshFolder('handover-spec');

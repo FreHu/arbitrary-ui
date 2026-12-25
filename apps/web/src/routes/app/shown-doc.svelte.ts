@@ -204,8 +204,8 @@ export class ShownDoc {
 	remembered = $state.raw<Current[]>([]);
 	/** Lists the sides of files compared where one of them is a text without a file: its name is the reader's to change. */
 	sides = $state.raw<Side[]>();
-	/** Says the document stands in for a linked file on its way: nothing of it is kept. */
-	awaited = false;
+	/** Says the document stands in for a linked file on its way: nothing of it is kept, until something is typed in it. */
+	awaited = $state(false);
 	/** Says the text came without a file: pasted, or sent by the browser extension. */
 	pasted = $state(false);
 	/** Holds the name the reader gave the text as a side of a comparison: it goes by it in the next one too. */

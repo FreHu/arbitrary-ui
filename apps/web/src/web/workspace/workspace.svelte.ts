@@ -1276,12 +1276,17 @@ export class Workspace {
 
 	/**
 	 * Reads `at` and makes it the open file; undefined when it can't be read or a later load began meanwhile.
-	 * `leaving` runs right before, while the file open until now still takes writes beside it.
+	 * `leaving` runs right before, while the file open until now still takes writes beside it. Once read,
+	 * it opens only where `wanted` still says so.
 	 */
-	async load(at: Current, leaving?: () => void): Promise<Loaded | undefined> {
+	async load(
+		at: Current,
+		leaving?: () => void,
+		wanted: () => boolean = () => true
+	): Promise<Loaded | undefined> {
 		const n = ++this.#loads;
 		const read = await this.#read(at);
-		if (!read || n !== this.#loads) return undefined;
+		if (!read || n !== this.#loads || !wanted()) return undefined;
 		leaving?.();
 		this.#open = { ...read, asRead: textsBeside(read.disk) };
 		this.current = at;

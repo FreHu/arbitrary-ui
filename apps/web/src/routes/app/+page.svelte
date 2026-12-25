@@ -542,29 +542,34 @@
 				// Files picked or dropped on the landing page open as dropped here; the visit is on the home page.
 				const handed = takeHandedOver();
 				if (handed) await openDropped(handed);
-				// The reader may have opened something while the folders were listing: keep it.
+				// The reader may have opened, pasted or typed something while the folders were listing: every
+				// step from here on leaves that as it is (OpenDocument.leftToVisit).
 				const { linkedFile } = start;
-				const blank = shown;
 				const waiting =
-					linkedFile && !start.handedOff && !ws.current && !shown.opened.length
-						? await linkWait.tryOpen(linkedFile)
+					linkedFile && !start.handedOff && od.leftToVisit
+						? await linkWait.tryOpen(linkedFile, bringBack)
 						: undefined;
-				// The linked file didn't open, and nothing else did meanwhile.
-				if (awaiting && shown === blank && !ws.current) {
+				// The linked file didn't open.
+				if (awaiting && !ws.current && od.leftToVisit) {
 					od.showUnlinked(unlinked());
 					startedWith = shown;
 					loadStartExample();
 				}
 				awaiting = false;
 				// A link to a folder shows it once the folders are listed.
-				if (start.showsPlace) await showAddress(address);
+				if (start.showsPlace && address.place) {
+					const wanted = () => od.leftToVisit;
+					if (wanted()) await showAddress(address, undefined, wanted);
+					else await folders.showPlace(address.place, wanted);
+				}
 				// A link's file that can't open yet leaves the page as a visit without it opens.
 				if (lastFile && start.reopensLast && !ws.current && !shown.exampleId) {
 					await reopenLast(lastFile);
 					// The file a refresh showed doesn't open, or the browser asks first: Home says so.
-					if (again && !ws.current && !start.text?.trim()) showFilesPane();
+					if (again && !ws.current && od.leftToVisit && !start.text?.trim())
+						showFilesPane();
 				}
-				linkWait.wait(waiting);
+				if (od.leftToVisit) linkWait.wait(waiting);
 				// Dev only: the files the address names with ?devfile=, over whatever came back.
 				const dev = await devFiles(location.search);
 				if (dev.length) await od.openFiles(dev);
@@ -588,12 +593,16 @@
 		if (reopenOffer && shown !== reopenOffer.over) reopenOffer = undefined;
 	});
 
+	/** Opens a file as the visit starts: not over what the reader did meanwhile. */
+	const bringBack = async (at: Current) => void (await od.bringBack(at));
+
 	/**
 	 * Opens `at`, the remembered file shown last, where the browser still lets the page read it; offers
 	 * it for a click where it asks first. One forgotten, deleted or moved since opens nothing, unsaid:
 	 * Files shows it as gone.
 	 */
 	async function reopenLast(at: Current) {
+		if (!od.leftToVisit) return;
 		const o = ws.openedOf(at.id);
 		if (o?.access === 'prompt')
 			reopenOffer = {
@@ -601,7 +610,7 @@
 				name: at.path ? baseName(at.path) : o.entry.name,
 				over: shown
 			};
-		else if (o?.access === 'granted') await od.openFile(at).catch(() => false);
+		else if (o?.access === 'granted') await bringBack(at).catch(() => {});
 	}
 
 	// The last file forgotten (or the folder it is in) is no longer offered, nor opened on a later visit.
@@ -789,13 +798,17 @@
 
 	/**
 	 * Shows what Back or Forward lands on: its place, then where you were in its panes when you jumped
-	 * from it (`view`), else the value it was a jump to (`at`).
+	 * from it (`view`), else the value it was a jump to (`at`). `wanted`: as showPlace has it.
 	 */
-	async function showAddress(a: Address, view?: ViewState) {
+	async function showAddress(
+		a: Address,
+		view?: ViewState,
+		wanted?: () => boolean
+	) {
 		// Asked before anything moves: staying leaves the panes as they are, the editor among them.
 		if (view?.comparison !== undefined && !(await od.mayClose())) return;
 		const left = od.shown.text;
-		await showPlace(a);
+		await showPlace(a, wanted);
 		if (view?.comparison !== undefined)
 			await od.reopenComparison(view.comparison, left);
 		shown.jumpedTo = a.at && { path: a.at, name: shown.shownName };
@@ -811,11 +824,13 @@
 
 	/**
 	 * Shows the place an address names: the folder in Files, then the document (an example, a file in
-	 * a folder), which a phone shows in Files' place; the home page where it names neither.
+	 * a folder), which a phone shows in Files' place; the home page where it names neither. No document
+	 * once `wanted` says no, while the folder was shown.
 	 */
-	async function showPlace(a: Address) {
+	async function showPlace(a: Address, wanted: () => boolean = () => true) {
 		if (a.settings) return folders.showSettings();
-		const inFiles = !!a.place && (await folders.showPlace(a.place));
+		const inFiles = !!a.place && (await folders.showPlace(a.place, wanted));
+		if (!wanted()) return;
 		// The document named open already (Back to it beside Files, Forward to it on a phone) shows again
 		// as it is, not read anew.
 		const e = a.example && exampleFromLink(allExamples, a.example);
@@ -1488,7 +1503,10 @@
 		},
 		show: showAddress
 	});
-	$effect(() => save(STORE.example, shown.exampleId));
+	// Not while a linked file is on its way: what the last visit left is still the one to go back to.
+	$effect(() => {
+		if (!shown.awaited) save(STORE.example, shown.exampleId);
+	});
 	$effect(() => save(STORE.tab, editors.tab));
 	$effect(() => save(STORE.tab2, editors2.tab));
 	/** A shown editor pane has the data open. */
