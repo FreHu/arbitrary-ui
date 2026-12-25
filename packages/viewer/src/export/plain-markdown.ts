@@ -66,6 +66,8 @@ const LINK = /<a\b[^>]*>/g;
 /** Matches the frame the viewer's buttons need around a code block. */
 const CODE_BOX =
 	/<div class="code-box"><div class="code-frame">(<pre[\s\S]*?<\/pre>)<\/div><\/div>/g;
+/** Matches a footnote's number in the text, which is no part of a heading's name. */
+const NOTE_NUMBER = /<sup><a\b[^>]*\bdata-footnote-ref\b[^>]*>.*?<\/a><\/sup>/g;
 /** Matches a tag of colored code: a `<` of the text is escaped. */
 const COLOR = /<\/?span\b[^>]*>/g;
 
@@ -106,8 +108,12 @@ function settled(
 		})
 		.replace(LINK, (tag) => {
 			const href = attribute(tag, 'href') ?? '';
-			const id = attribute(tag, 'id');
-			const own = id === undefined ? '' : ` id="${escapeHtml(id)}"`;
+			// What a screen reader says of a footnote's links: the way back shows only an arrow.
+			const said = ['id', 'aria-label', 'aria-describedby'].flatMap((name) => {
+				const own = attribute(tag, name);
+				return own === undefined ? [] : [` ${name}="${escapeHtml(own)}"`];
+			});
+			const own = said.join('');
 			if (href.startsWith('#')) {
 				let anchor = href.slice(1);
 				try {
@@ -255,7 +261,8 @@ function documentHtml(c: Context, shift: number): string {
 	const prefix = `plain-${path.length ? `${path.join('-')}-` : ''}`;
 	const options: MarkdownHtmlOptions = {
 		...markdownWords(),
-		idPrefix: prefix,
+		// A dot is in no heading's name: a heading called "fn-1" has another id than the footnote.
+		idPrefix: `${prefix}.`,
 		headingShift: shift,
 		fence: (lang) => {
 			const kind = drawnFence(lang);
@@ -266,7 +273,9 @@ function documentHtml(c: Context, shift: number): string {
 	};
 	const { blocks, footnotes } = markdownDocHtml(doc, options);
 	const names = blocks.flatMap((html) =>
-		[...(html ?? '').matchAll(HEADING)].map(([, , text]) => textOf(text))
+		[...(html ?? '').matchAll(HEADING)].map(([, , text]) =>
+			textOf(text.replace(NOTE_NUMBER, ''))
+		)
 	);
 	const anchors = headingAnchors(names);
 	const reached = new Set(anchors);

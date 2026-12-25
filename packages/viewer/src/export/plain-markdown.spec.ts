@@ -51,6 +51,19 @@ describe('the plain copy of a markdown file', () => {
 		expect(order).toEqual([...order].sort((a, b) => a - b));
 	});
 
+	it('leads to a heading that has a footnote, and tells a heading named as one apart', async () => {
+		const html = await plain(
+			'[TOC]\n\n[See](#results)\n\n## Results[^n]\n\n## fn-n\n\n[^n]: Note.\n'
+		);
+		const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+		expect(new Set(ids).size).toBe(ids.length);
+		const links = [...html.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+		expect(links.filter((to) => !ids.includes(to))).toEqual([]);
+		expect(links.filter((to) => to === 'plain-results')).toHaveLength(2);
+		// The way back shows an arrow alone.
+		expect(html).toMatch(/<a aria-label="[^"]+" href="#[^"]+">↩/);
+	});
+
 	it('leads its links to headings, footnotes and contents', async () => {
 		const html = await plain(
 			'[[_TOC_]]\n\n# Top\n\nSee [the end](#the-end) and a note[^1].\n\n## The end\n\n### More\n\n[^1]: Noted.\n'
