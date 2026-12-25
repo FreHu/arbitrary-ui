@@ -203,6 +203,11 @@ export interface FormatOptions {
 	timeZone?: string;
 	/** Sets the style for date columns without their own `dateFormat` option. */
 	dates?: 'absolute' | 'relative';
+	/**
+	 * Writes a date set to `relative` in full: the text is read at any time after it is written, when
+	 * "5 days ago" would be wrong.
+	 */
+	lasting?: true;
 	/** Sets "now" for relative dates, in ms; fixed in tests, else the moment of formatting. */
 	now?: number;
 	/** Fixes the day and moment formulas read (`today()`, `now()`): an exported page's. Unset, the reader's. */

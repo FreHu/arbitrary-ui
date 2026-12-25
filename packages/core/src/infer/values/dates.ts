@@ -276,7 +276,7 @@ function dateText(
 	const o = zoned ? format : { ...format, timeZone: 'UTC' };
 	const naive = time && !zoned;
 	let s = style ?? (o.dates === 'relative' ? 'relative' : 'auto');
-	if (naive && s === 'relative') s = 'auto';
+	if ((naive || o.lasting) && s === 'relative') s = 'auto';
 	const shown: Formatted = {
 		...styledDate(new Date(ms), time, raw, o, s),
 		moment: { ms, time, zone: o.timeZone }

@@ -273,29 +273,29 @@ export function plainTable(
 			headers,
 			numeric,
 			total: sorted.length,
-			row: (r) =>
-				columns
+			row: (r) => {
+				const { key, cells } = sorted[r];
+				// Its changed cells as they were, over those that stayed.
+				const before = { ...cells, ...p.comparison?.before(key) };
+				/** Formats column `c` as an item says that holds `of`. */
+				const as = (c: string, of: unknown) => (v: unknown) =>
+					formatValue(c, v, of, s.format, columnOptions.get(c));
+				return columns
 					.map((c, i) =>
 						cellHtml(w, s, {
-							value: sorted[r].cells[c],
-							formatted: (v) =>
-								formatValue(
-									c,
-									v,
-									sorted[r].cells,
-									s.format,
-									columnOptions.get(c)
-								),
+							value: cells[c],
+							formatted: as(c, cells),
 							key: c,
-							was: p.comparison?.changed(sorted[r].key, c)
-								? { value: p.comparison.before(sorted[r].key)?.[c] }
+							was: p.comparison?.changed(key, c)
+								? { value: before[c], formatted: as(c, before) }
 								: undefined,
 							numeric: !!numeric[i],
 							compared: !!p.comparison && !p.pivot,
 							out
 						})
 					)
-					.join(''),
+					.join('');
+			},
 			foot: [
 				...(totals
 					? [

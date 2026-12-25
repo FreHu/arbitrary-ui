@@ -167,15 +167,15 @@ export function cellHtml(
 		key: string;
 		numeric: boolean;
 		out: Set<LeftOut>;
-		/** Holds what a changed value was. */
-		was?: { value: unknown };
+		/** Holds what a changed value was, and formats it as its own item says: the currency may have changed too. */
+		was?: { value: unknown; formatted: (v: unknown) => Formatted };
 		/** The table is a comparison: a cell of several words may wrap, as a changed one does. */
 		compared?: boolean;
 	}
 ): string {
 	const { value, out } = o;
 	/** Gives a value on one line, cut where it is long. */
-	const lineOf = (v: unknown): Shown => {
+	const lineOf = (v: unknown, formatted: typeof o.formatted): Shown => {
 		// As the page marks a value the item doesn't have; null and an empty text show as themselves.
 		if (v === undefined)
 			return o.was ? { text: '—' } : { text: '·', faint: true };
@@ -190,14 +190,14 @@ export function cellHtml(
 			});
 			if (!inline) out.add('inside');
 			shown = inline ?? { text: summarize(v, undefined, s.format.locale) };
-		} else shown = formattedText(w, o.formatted(v), out);
+		} else shown = formattedText(w, formatted(v), out);
 		const line = oneLine(shown.text);
 		const text = shorten(line, CELL_TEXT);
 		if (text !== line) out.add('goesOn');
 		return { ...shown, text };
 	};
-	const now = lineOf(value);
-	const was = o.was && lineOf(o.was.value);
+	const now = lineOf(value, o.formatted);
+	const was = o.was && lineOf(o.was.value, o.was.formatted);
 	const length = now.text.length + (was?.text.length ?? 0);
 	const classes = [
 		o.numeric ? 'n' : length > WRAPS_FROM && 'l',

@@ -75,7 +75,7 @@ export function plainPage(doc: PlainDoc, embeds?: PlainEmbeds): string {
 		...doc.format,
 		// Nothing here knows the reader's: the page's language writes the values, and dates in full.
 		locale: doc.format.locale ?? doc.language,
-		dates: 'absolute',
+		lasting: true,
 		onclock: (moment) =>
 			(w.clockRead = moment ? 'moment' : (w.clockRead ??= 'day'))
 	};
@@ -87,7 +87,8 @@ export function plainPage(doc: PlainDoc, embeds?: PlainEmbeds): string {
 			schemaOptions: doc.schemaOptions,
 			format,
 			root: read.doc,
-			ids: read.ids
+			ids: read.ids,
+			log: doc.log
 		}),
 		rulesFrom: doc.rulesFrom
 	};

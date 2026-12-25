@@ -1,4 +1,5 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { FileWarning } from '@arbitrary-ui/core/input/file-warnings';
 import { plainCopyIn } from './masked-testing';
@@ -51,6 +52,29 @@ describe('the plain copy of a table', () => {
 		expect(html).not.toContain('Secret');
 		expect(rowsOf(html).map((r) => r[1])).toEqual(['Paid', 'Paid']);
 		expect(html).toMatch(/<tfoot>.*€4,600\.00.*<\/tfoot>/);
+	});
+
+	it('writes a date set to be relative in full, as the file is read at any later time', () => {
+		const seen = { seen: '2026-11-20T10:00:00Z' };
+		const auiOptions: AuiOptions = { seen: { dateFormat: 'relative' } };
+		for (const value of [[seen, seen], seen])
+			expect(plain(value, { auiOptions })).toContain('Nov 20, 2026');
+		const format = {
+			locale: 'en',
+			timeZone: 'UTC',
+			dates: 'relative'
+		} as const;
+		expect(plain([seen], { format })).toContain('Nov 20, 2026');
+	});
+
+	it('keeps the rare columns of a log, as the page does', () => {
+		const lines = Array.from({ length: 100 }, (_, n) => ({
+			n,
+			msg: 'ok',
+			...(n === 42 && { err: 'timeout' })
+		}));
+		expect(plain(lines, { log: true })).toContain('timeout');
+		expect(plain(lines)).not.toContain('timeout');
 	});
 
 	it('holds the first 100 rows, and says of how many', () => {

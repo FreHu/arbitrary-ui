@@ -55,6 +55,17 @@ describe('the plain copy of a comparison', () => {
 		expect(html).toContain('The rules let 1 difference pass.');
 	});
 
+	it('writes an amount from before in the currency it had', () => {
+		const html = plain(
+			{
+				old: [{ id: 1, amount: 10, currency: 'USD' }],
+				new: [{ id: 1, amount: 20, currency: 'EUR' }]
+			},
+			{ $: { view: 'diff' } }
+		);
+		expect(rows(html)[1]).toContain('$10.00 → €20.00');
+	});
+
 	it('of two objects holds the fields that differ', () => {
 		const html = plain(
 			{

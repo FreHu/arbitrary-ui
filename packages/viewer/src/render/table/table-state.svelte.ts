@@ -154,11 +154,14 @@ export const settingsApart = (o: {
 	root?: unknown;
 	/** Holds the document's .NET `$id`s (see RenderSettings.ids); an empty map for other documents. */
 	ids: Map<string, unknown>;
+	/** Marks a document read as a log (see RenderSettings.log). */
+	log?: boolean;
 }): RenderSettings => ({
 	auiOptions: o.auiOptions,
 	schemaOptions: o.schemaOptions,
 	format: o.format,
 	root: o.root,
 	ids: o.ids,
+	log: o.log,
 	markPaths: false
 });
