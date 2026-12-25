@@ -79,9 +79,7 @@ describe('the select option', () => {
 
 	it('a long decimal compared side by side keeps its written digits', async () => {
 		await render(Preview, {
-			value: parseJson(
-				'{"a":{"rate":0.1234567890123456789},"b":{"rate":0.9}}'
-			),
+			value: parseJson('{"a":{"rate":0.1234567890123456789},"b":{"rate":0.9}}'),
 			auiOptions: auiOf(
 				'{ "$": { "view": "pivot" }, "rate": { "decimals": 19 } }'
 			),

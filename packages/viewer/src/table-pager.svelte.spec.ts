@@ -10,6 +10,19 @@ const orders = Array.from({ length: 200 }, (_, i) => ({
 	city: ['Brno', 'Praha'][i % 2]
 }));
 
+/** Shows the orders as an exported page does, 100 to a page. */
+const showOrders = () =>
+	render(ValueViewer, {
+		value: orders,
+		settings: {
+			auiOptions: { $: { pageSize: 100 } },
+			format: { locale: 'en-US' },
+			theme: '',
+			css: '',
+			language: 'en'
+		}
+	});
+
 describe.each([
 	['upright', 432, 842, 0],
 	['in landscape', 842, 432, 0],
@@ -22,16 +35,7 @@ describe.each([
 			await touchScreen();
 			await page.viewport(width, height);
 			document.body.style.paddingTop = `${lower}px`;
-			await render(ValueViewer, {
-				value: orders,
-				settings: {
-					auiOptions: { $: { pageSize: 100 } },
-					format: { locale: 'en-US' },
-					theme: '',
-					css: '',
-					language: 'en'
-				}
-			});
+			await showOrders();
 			const pager = () =>
 				document.querySelector('.pager-row')?.getBoundingClientRect();
 			await expect.poll(() => pager()?.bottom).toBeLessThanOrEqual(height);
@@ -48,16 +52,7 @@ it('a long table takes the room of what goes from above it', async () => {
 	banner.style.height = '80px';
 	document.body.prepend(banner);
 	onTestFinished(() => banner.remove());
-	await render(ValueViewer, {
-		value: orders,
-		settings: {
-			auiOptions: { $: { pageSize: 100 } },
-			format: { locale: 'en-US' },
-			theme: '',
-			css: '',
-			language: 'en'
-		}
-	});
+	await showOrders();
 	const box = () => document.querySelector('.au-table-box')?.clientHeight ?? 0;
 	const bottom = () =>
 		document.querySelector('.pager-row')?.getBoundingClientRect().bottom ?? 0;
