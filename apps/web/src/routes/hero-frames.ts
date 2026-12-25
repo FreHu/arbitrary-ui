@@ -36,7 +36,7 @@ export const HERO_FRAMES: HeroFrame[] = [
 	{
 		name: 'compared',
 		caption: 'Compared with last month’s',
-		alt: 'The price list compared with September’s: 3 added, 2 removed, 5 changed. Each changed price shows beside the old one: the standing desk down from 549.00 to 499.00.'
+		alt: 'The price list compared with September’s: 3 added, 2 removed, 5 changed. Each changed price shows under the old one: the standing desk down from 549.00 to 499.00.'
 	}
 ];
 
