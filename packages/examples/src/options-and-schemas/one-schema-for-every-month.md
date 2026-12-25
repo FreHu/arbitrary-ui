@@ -4,12 +4,16 @@ A shop exports its orders as a CSV file each month. A CSV file has no place to n
 
 ```json #folder
 {
-	"files": [
-		{
-			"match": "orders-*.csv",
-			"schema": "orders.schema.json"
-		}
-	]
+	"$": {
+		"files": [
+			{
+				"$": {
+					"match": "orders-*.csv",
+					"schema": "orders.schema.json"
+				}
+			}
+		]
+	}
 }
 ```
 

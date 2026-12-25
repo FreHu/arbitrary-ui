@@ -68,7 +68,9 @@ describe('workFiles', () => {
 		const files = workFiles(
 			doc({
 				schema: '{ "title": "Shared" }',
-				folderAui: [{ path: 'aui.json', text: '{ "schema": "shop.json" }' }]
+				folderAui: [
+					{ path: 'aui.json', text: '{ "$": { "schema": "shop.json" } }' }
+				]
 			})
 		);
 		const unzipped = new Map(files.map((f) => [f.name, f.data as string]));

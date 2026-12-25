@@ -134,7 +134,7 @@ describe('the files beside a DSH document', () => {
 		const root = tempDir();
 		const api = setupOrders(
 			root,
-			'{ "files": [{ "match": "*.csv", "schema": "s/shop.json" }] }'
+			'{ "$": { "files": [{ "$": { "match": "*.csv", "schema": "s/shop.json" } }] } }'
 		);
 		write(root, 'docs/s/shop.json', '{"$ref":"money.json"}');
 		write(root, 'docs/s/money.json', '{"title":"Money"}');

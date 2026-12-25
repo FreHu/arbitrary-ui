@@ -1,5 +1,6 @@
 // Finds what an aui file can name in a document: its field names, their paths as options
 // write them, and the values a field holds, for an editor to offer as they're typed.
+import { pathInEntry } from './file-settings';
 import { stringify } from './json';
 import { getLocation } from 'jsonc-parser';
 import { EACH, parsePattern, pathPattern, type Path } from './aui';
@@ -82,7 +83,7 @@ const KEYED_BY_VALUE = new Set(['values', 'tones', 'icons']);
 
 /**
  * Describes where a key is being typed in an aui file: a field's key at the top
- * (`{ "am|` ), or one of a field's values under `values`, `tones` or `icons`. `from`..`to` is
+ * (`{ "am|` ) or of an entry of its `files`, or one of a field's values under `values`, `tones` or `icons`. `from`..`to` is
  * the text typed so far, inside its quotes when it has them.
  */
 export type KeyPlace = { from: number; to: number; quoted: boolean } & (
@@ -98,7 +99,7 @@ export function keyPlaceAt(text: string, offset: number): KeyPlace | undefined {
 		node?.type === 'property' || node?.type === 'string'
 			? { from: node.offset + 1, to: offset, quoted: true }
 			: { from: offset, to: offset, quoted: false };
-	const path = at.path;
+	const path = pathInEntry(at.path);
 	if (path.length === 1) return { kind: 'field', ...typed };
 	if (path.length === 3 && KEYED_BY_VALUE.has(String(path[1])))
 		return { kind: 'value', field: String(path[0]), ...typed };

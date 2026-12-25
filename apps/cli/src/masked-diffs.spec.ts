@@ -197,7 +197,7 @@ describe('masks of the files compared', () => {
 			'a.json': `{ "email": "${SECRET}" }`,
 			'b.json': `{ "email": "${NEW}" }`,
 			'aui.json': JSON.stringify({
-				files: [{ match: 'b*', email: { mask: 'email' } }]
+				$: { files: [{ $: { match: 'b*' }, email: { mask: 'email' } }] }
 			}),
 			'a.aui.json': '{ "$.email": { "mask": "redact" } }'
 		});

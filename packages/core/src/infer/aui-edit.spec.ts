@@ -41,10 +41,12 @@ describe('editAui: into a files entry', () => {
 	const text = [
 		'{',
 		'\t"amount": { "format": "money" },',
-		'\t"files": [',
-		'\t\t{ "match": "orders.json" },',
-		'\t\t{ "match": "statement-*.csv", "amount": { "label": "Paid" } }',
-		'\t]',
+		'\t"$": {',
+		'\t\t"files": [',
+		'\t\t\t{ "$": { "match": "orders.json" } },',
+		'\t\t\t{ "$": { "match": "statement-*.csv" }, "amount": { "label": "Paid" } }',
+		'\t\t]',
+		'\t}',
 		'}',
 		''
 	].join('\n');
@@ -66,15 +68,28 @@ describe('editAui: into a files entry', () => {
 			}
 		]);
 		expect(readAui(out).file).toEqual({ amount: { format: 'money' } });
-		expect(out).toContain('\t\t\t"amount": {\n\t\t\t\t"label": "Paid",');
+		expect(out).toContain('\t\t\t\t"amount": {\n\t\t\t\t\t"label": "Paid",');
+		expect(out).toContain('\t\t\t{ "$": { "match": "orders.json" } },');
 	});
 
 	it('finds where an entry starts, and nothing for one the file doesn’t have', () => {
 		expect(text.slice(entryOffset(text, 1))).toMatch(
-			/^\{ "match": "statement-\*\.csv"/
+			/^\{ "\$": \{ "match": "statement-\*\.csv"/
 		);
 		expect(entryOffset(text, 5)).toBeUndefined();
 		expect(entryOffset('{ nope', 0)).toBeUndefined();
+	});
+
+	it('keeps the entries as laid out where an option of the whole document changes', () => {
+		const out = editAui(text, [
+			{ pattern: '$', option: 'pageSize', value: 15 }
+		]);
+		expect(readAui(out).file.$).toEqual({ pageSize: 15 });
+		expect(out).toContain(text.slice(text.indexOf('"files"'), -6));
+		const back = editAui(out, [
+			{ pattern: '$', option: 'pageSize', value: undefined }
+		]);
+		expect(readAui(back)).toEqual(readAui(text));
 	});
 
 	it('removes a key the entry is left without, and keeps its match', () => {
@@ -91,7 +106,7 @@ describe('editAui: into a files entry', () => {
 
 describe('editsMoved', () => {
 	const files = (...match: string[]) =>
-		JSON.stringify({ files: match.map((m) => ({ match: m })) });
+		JSON.stringify({ $: { files: match.map((m) => ({ $: { match: m } })) } });
 	const at = (entry?: number): AuiEdit => ({
 		pattern: 'id',
 		option: 'label',
@@ -231,6 +246,15 @@ describe('optionAt', () => {
 		expect(at('"code"')).toEqual({ option: 'view', value: 'code' });
 		expect(at('"to"')).toEqual({ option: 'convert' });
 		expect(at('"EUR"')).toEqual({ option: 'convert' });
+	});
+	it('names an option in an entry of "files", and "match" and "files" themselves', () => {
+		const entry =
+			'{ "$": { "files": [{ "$": { "match": "a*" }, "id": { "label": "No." } }] } }';
+		const on = (s: string) => optionAt(entry, entry.indexOf(s) + 1);
+		expect(on('"files"')).toEqual({ option: 'files' });
+		expect(on('"a*"')).toEqual({ option: 'match', value: 'a*' });
+		expect(on('"No."')).toEqual({ option: 'label', value: 'No.' });
+		expect(on('"id"')).toBeUndefined();
 	});
 	it('nothing on a key of the file, between keys, or in a comment', () => {
 		expect(at('"$"')).toBeUndefined();

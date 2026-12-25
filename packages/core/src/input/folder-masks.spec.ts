@@ -46,7 +46,7 @@ describe('masks of a folder’s aui.json', () => {
 
 	it('of an entry are looked for in the files it is for', async () => {
 		const { said } = await notes(
-			{ files: [{ match: 'o*.json', email: mask, total: mask }] },
+			{ $: { files: [{ $: { match: 'o*.json' }, email: mask, total: mask }] } },
 			{ 'people.json': PEOPLE, 'orders.json': '[{"total":1}]' }
 		);
 		expect(said).toEqual([

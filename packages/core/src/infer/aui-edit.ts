@@ -14,6 +14,12 @@ import {
 import { isPlainObject } from './guards';
 import { uiLanguage } from '../i18n/language.svelte';
 import { stringify } from './json';
+import {
+	entriesOf,
+	entryPath,
+	fileSettings,
+	pathInEntry
+} from './file-settings';
 import { keyFor, type AuiOptions, type FieldOptions } from './aui';
 
 /** Sets one option of one options key to a value, or removes it with `undefined`. */
@@ -28,7 +34,7 @@ export interface AuiEdit {
 /** Finds where an aui file's `files` entry at `entry` starts in its text; undefined where it has none. */
 export function entryOffset(text: string, entry: number): number | undefined {
 	const tree = parseTree(text, [], { allowTrailingComma: true });
-	return tree && findNodeAtLocation(tree, ['files', entry])?.offset;
+	return tree && findNodeAtLocation(tree, entryPath(entry))?.offset;
 }
 
 /**
@@ -43,10 +49,7 @@ export function editsMoved(
 ): AuiEdit[] | undefined {
 	const matches = (text: string) => {
 		const root: unknown = parse(text, [], { allowTrailingComma: true });
-		const files = isPlainObject(root) ? root.files : undefined;
-		return Array.isArray(files)
-			? files.map((e: unknown) => stringify(isPlainObject(e) ? e.match : e))
-			: [];
+		return entriesOf(root).map((e) => stringify(fileSettings(e).match));
 	};
 	const before = matches(was);
 	const after = matches(now);
@@ -68,7 +71,7 @@ export function editsMoved(
 
 /** Gives where an edit's keys sit in the file: its top level, or inside its `files` entry. */
 const keysAt = (e: Pick<AuiEdit, 'entry'>): (string | number)[] =>
-	e.entry === undefined ? [] : ['files', e.entry];
+	e.entry === undefined ? [] : entryPath(e.entry);
 
 /** Reads the file's own indentation from its first indented line; uses tabs for a new file. */
 function formattingOf(text: string): FormattingOptions {
@@ -222,6 +225,8 @@ export function editAui(
 	const laid = new Set<string>();
 	for (const key of keys) {
 		if (laid.has(stringify(key))) continue;
+		// Entries nobody edited keep the layout they have.
+		if (written([...key, 'files']) !== undefined) continue;
 		laid.add(stringify(key));
 		out = laidOutAt(out, key, unit);
 	}
@@ -315,7 +320,7 @@ export function optionAt(
 	});
 	const node = root && findNodeAtOffset(root, offset, true);
 	if (!node) return undefined;
-	const path = getNodePath(node);
+	const path = pathInEntry(getNodePath(node));
 	if (path.length < 2) return undefined;
 	const isKey =
 		node.parent?.type === 'property' && node.parent.children?.[0] === node;

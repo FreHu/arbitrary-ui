@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../i18n/language.svelte';
 import { runQuery } from './jsonpath';
+import { schemaInAui } from '../input/schema-in-aui';
+import { FILE_SETTING_NAMES } from './file-settings';
 import { REST } from './shape';
 import {
 	EACH,
+	OPTIONS,
 	patternPath,
 	headingLevel,
 	fieldNamesOf,
@@ -680,20 +683,21 @@ describe('labels and values in an aui file', () => {
 
 describe('readAui: files entries', () => {
 	const statement = {
-		match: 'statement-*.csv',
-		$: { sort: [{ by: 'date' }] },
+		$: { match: 'statement-*.csv', sort: [{ by: 'date' }] },
 		category: { label: 'Category' }
 	};
 
-	it('reads a "files" list as entries, each an aui file of its own, "$" and paths included', () => {
+	it('reads "files" as entries, each an aui file of its own, without the settings that say what for', () => {
 		const read = readAui(
 			JSON.stringify({
 				amount: { format: 'money' },
-				$: { heading: 'All' },
-				files: [
-					statement,
-					{ match: ['a.json', 'b.json'], 'x[].y': { hidden: true } }
-				]
+				$: {
+					heading: 'All',
+					files: [
+						statement,
+						{ $: { match: ['a.json', 'b.json'] }, 'x[].y': { hidden: true } }
+					]
+				}
 			})
 		);
 		expect(read.errors).toEqual([]);
@@ -718,57 +722,49 @@ describe('readAui: files entries', () => {
 		]);
 	});
 
-	it('reads "files" holding an object as a field named files', () => {
-		const read = readAui('{ "files": { "label": "Attachments" } }');
-		expect(read.errors).toEqual([]);
-		expect(read.file).toEqual({ files: { label: 'Attachments' } });
-		expect(read.entries).toBeUndefined();
-	});
-
-	it('reads "schema" holding a text as a schema, holding an object as a field named schema', () => {
-		const named = readAui(
-			'{ "schema": "a.json", "files": [{ "match": "b.csv", "schema": "b.json" }] }'
+	it('lists each "$" that names a schema, and says of one that is no text', () => {
+		const files = (schema: unknown) =>
+			readAui(
+				JSON.stringify({
+					$: { schema, files: [{ $: { match: 'b.csv', schema } }] }
+				})
+			);
+		expect(files('a.json')).toEqual({
+			file: {},
+			entries: [{ at: 0, match: ['b.csv'], file: {} }],
+			schemas: ['$', 'files[0] $'],
+			errors: []
+		});
+		expect(files(3).errors).toEqual(
+			['$', 'files[0] $'].map((pattern) =>
+				t('aui.errorUnsupportedValue', {
+					pattern,
+					option: 'schema',
+					value: '3'
+				})
+			)
 		);
-		expect(named.errors).toEqual([]);
-		expect(named.file).toEqual({});
-		expect(named.entries?.[0].file).toEqual({});
-		expect(named.schemas).toEqual(['files[0] schema', 'schema']);
-		const field = readAui(
-			'{ "schema": { "label": "S" }, "files": [{ "match": "b.csv", "schema": { "hidden": true } }] }'
-		);
-		expect(field.errors).toEqual([]);
-		expect(field.file).toEqual({ schema: { label: 'S' } });
-		expect(field.entries?.[0].file).toEqual({ schema: { hidden: true } });
-		expect(field.schemas).toBeUndefined();
-	});
-
-	it('says what a "schema" that is neither should be', () => {
-		const read = readAui(
-			'{ "schema": 3, "files": [{ "match": "b.csv", "schema": " " }] }'
-		);
-		expect(read.errors.toSorted()).toEqual([
-			t('aui.errorSchema', { pattern: 'files[0] schema' }),
-			t('aui.errorSchema', { pattern: 'schema' })
-		]);
 	});
 
 	it('leaves out an entry without a usable match, and a "files" list nested in one', () => {
 		const read = readAui(
 			JSON.stringify({
-				files: [
-					{ amount: { hidden: true } },
-					{ match: 'x/*.csv' },
-					{ match: [] },
-					{ ...statement, files: [] },
-					'nope'
-				]
+				$: {
+					files: [
+						{ amount: { hidden: true } },
+						{ $: { match: 'x/*.csv' } },
+						{ $: { match: [] } },
+						{ ...statement, $: { ...statement.$, files: [] } },
+						'nope'
+					]
+				}
 			})
 		);
 		expect(read.entries?.map((e) => e.match)).toEqual([['statement-*.csv']]);
 		expect(read.errors).toEqual([
-			t('aui.errorEntryMatch', { entry: 'files[0]' }),
-			t('aui.errorEntryMatch', { entry: 'files[1]' }),
-			t('aui.errorEntryMatch', { entry: 'files[2]' }),
+			t('aui.errorEntryMatch', { entry: 'files[0] $' }),
+			t('aui.errorEntryMatch', { entry: 'files[1] $' }),
+			t('aui.errorEntryMatch', { entry: 'files[2] $' }),
 			t('aui.errorEntryNested', { entry: 'files[3]' }),
 			t('aui.errorEntryNotObject', { pattern: 'files[4]' })
 		]);
@@ -776,7 +772,7 @@ describe('readAui: files entries', () => {
 
 	it('names an entry’s mistakes by the entry', () => {
 		const read = readAui(
-			'{ "files": [{ "match": "a.json", "amount": { "nope": 1 } }] }'
+			'{ "$": { "files": [{ "$": { "match": "a.json" }, "amount": { "nope": 1 } }] } }'
 		);
 		expect(read.errors).toEqual([
 			t('aui.errorUnknownOption', {
@@ -784,6 +780,34 @@ describe('readAui: files entries', () => {
 				option: 'nope'
 			})
 		]);
+	});
+});
+
+describe('a key outside "$"', () => {
+	// Every setting there is, so one added later is held to it too.
+	const names = [...Object.keys(OPTIONS), ...FILE_SETTING_NAMES];
+
+	it.each(names)('names a field, when it is called %s too', (name) => {
+		const field = { [name]: { label: 'A field' } };
+		for (const value of [
+			field,
+			{ $: { files: [{ $: { match: 'a' }, ...field }] } }
+		]) {
+			const read = readAui(JSON.stringify(value));
+			expect(read.errors).toEqual([]);
+			expect(read.entries?.[0].file ?? read.file).toEqual(field);
+		}
+	});
+
+	it.each(names)('sets nothing, whatever %s holds', (name) => {
+		for (const value of ['a.json', true, 5, [{ $: { match: 'a.json' } }]]) {
+			const text = JSON.stringify({ [name]: value });
+			expect(readAui(text)).toEqual({
+				file: {},
+				errors: [t('aui.errorEntryNotObject', { pattern: name })]
+			});
+			expect(schemaInAui(text, 'a.json')).toBeUndefined();
+		}
 	});
 });
 
@@ -850,10 +874,16 @@ describe('auiFor', () => {
 	const read = readAui(
 		JSON.stringify({
 			amount: { label: 'Amount', format: 'money' },
-			files: [
-				{ match: 'statement-*.csv', amount: { label: 'Paid' } },
-				{ match: '*.csv', amount: { label: 'Any CSV' }, id: { hidden: true } }
-			]
+			$: {
+				files: [
+					{ $: { match: 'statement-*.csv' }, amount: { label: 'Paid' } },
+					{
+						$: { match: '*.csv' },
+						amount: { label: 'Any CSV' },
+						id: { hidden: true }
+					}
+				]
+			}
 		})
 	);
 

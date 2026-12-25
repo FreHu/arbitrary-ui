@@ -7,6 +7,7 @@ import {
 	type AuiOptions,
 	type FieldOptions
 } from '../infer/aui';
+import { fileSettings, ROOT_KEY } from '../infer/file-settings';
 import { isPlainObject } from '../infer/guards';
 import { parseJson, stringify } from '../infer/json';
 import { MarkdownDoc } from '../infer/markdown';
@@ -139,18 +140,17 @@ export class HiddenValues {
 	/** Changes an aui file's text as inOptions does; undefined where it isn't JSON. */
 	inAuiText(text: string): string | undefined {
 		return this.#inJson(text, (raw) => {
-			const { files, ...own } = raw;
+			const { files } = fileSettings(raw);
+			const own = this.inOptions(raw as AuiOptions);
+			if (!Array.isArray(files)) return own;
 			return {
-				...this.inOptions(own as AuiOptions),
-				...(files !== undefined && {
-					files: Array.isArray(files)
-						? files.map((entry) =>
-								isPlainObject(entry)
-									? this.inOptions(entry as AuiOptions)
-									: entry
-							)
-						: files
-				})
+				...own,
+				[ROOT_KEY]: {
+					...own[ROOT_KEY],
+					files: files.map((entry: unknown) =>
+						isPlainObject(entry) ? this.inOptions(entry as AuiOptions) : entry
+					)
+				}
 			};
 		});
 	}

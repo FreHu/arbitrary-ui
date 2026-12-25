@@ -143,7 +143,11 @@ export const maskedBy: Record<
 	}),
 	'an entry of its folder’s aui.json': (name) => ({
 		file: 'data/aui.json',
-		options: { files: [{ match: name, ...naming, email: MASK }] }
+		options: {
+			$: {
+				files: [{ $: { match: name, ...naming.$ }, email: MASK }]
+			}
+		}
 	}),
 	'the document’s aui file': () => ({
 		file: 'report.aui.json',
@@ -299,7 +303,7 @@ export const wholeMaskedBy: Record<
 	}),
 	'an entry of its folder’s aui.json': (name) => ({
 		file: 'data/aui.json',
-		options: { files: [{ match: name, $: { mask: 'redact' } }] }
+		options: { $: { files: [{ $: { match: name, mask: 'redact' } }] } }
 	}),
 	'the document’s aui file, on the whole document': () => ({
 		file: 'report.aui.json',

@@ -298,7 +298,7 @@ describe('exportFile', () => {
 		const files = {
 			'orders-06.csv': 'id,status\n1,paid\n2,lost\n',
 			'aui.json':
-				'{ "files": [{ "match": "orders-*.csv", "schema": "orders.schema.json" }] }'
+				'{ "$": { "files": [{ "$": { "match": "orders-*.csv", "schema": "orders.schema.json" } }] } }'
 		};
 		const path = folder.write(files);
 		const without = await readDocument(path, o());

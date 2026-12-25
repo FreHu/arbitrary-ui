@@ -9,7 +9,7 @@ No schema yet? **Make from the data**, in the web app's **Schema** tab, writes o
 The first of these that is there applies:
 
 1. **The path the data itself names**, in the opened folder.
-2. **The path its own aui file names**: `{ "schema": "shop.schema.json" }` in `orders.aui.json`. A CSV file can't name a schema itself.
+2. **The path its own aui file names**: `{ "$": { "schema": "shop.schema.json" } }` in `orders.aui.json`. A CSV file can't name a schema itself.
 3. **`orders.schema.json` beside `orders.json`**, opened with it or in the same folder.
 4. **The path the folder's `aui.json` names**, for [one schema for many files](#one-schema-for-many-files).
 
@@ -31,12 +31,18 @@ In YAML, a `$schema` field at the top works too.
 An export that comes under a new name every month needs no schema of its own each time. Name one in the folder's `aui.json`, for every file `match` fits:
 
 ```json
-{ "files": [{ "match": "orders-*.csv", "schema": "orders.schema.json" }] }
+{
+	"$": {
+		"files": [
+			{ "$": { "match": "orders-*.csv", "schema": "orders.schema.json" } }
+		]
+	}
+}
 ```
 
 - **`schema`** is a path from this folder, or a [web address](#a-schema-on-the-web). It can't lead out of the folder.
 - **`match`** works as for [options](aui-file.md#options-for-some-files-only). With several entries, the last that matches applies.
-- **Without `files`**, `"schema"` at the top of `aui.json` applies to every data file in the folder.
+- **Without `files`**, `"$": { "schema": … }` in `aui.json` applies to every data file in the folder.
 - **A change in the Schema tab** goes into a schema for the open file alone, `orders-06.schema.json`. That one then applies to it, and the shared schema stays as it was.
 
 To make such a schema from several files, see [schema-inference.md](schema-inference.md#several-files-of-one-kind). The **One schema for every month** example shows one at work.

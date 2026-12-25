@@ -13,10 +13,12 @@ describe('optionsOf', () => {
 			'statement-2026-12.csv': 'date,amount\n2026-12-01,3\n',
 			'aui.json': JSON.stringify({
 				amount: { format: 'money', label: 'Amount' },
-				files: [
-					{ match: 'orders.json', amount: { hidden: true } },
-					{ match: 'statement-*.csv', amount: { label: 'Paid' } }
-				]
+				$: {
+					files: [
+						{ $: { match: 'orders.json' }, amount: { hidden: true } },
+						{ $: { match: 'statement-*.csv' }, amount: { label: 'Paid' } }
+					]
+				}
 			}),
 			'statement-2026-12.aui.json': '{ "amount": { "decimals": 0 } }'
 		});
@@ -50,11 +52,11 @@ describe('optionsOf', () => {
 		const path = folder.write({
 			'orders-06.csv': 'id\n1\n',
 			'aui.json':
-				'{ "files": [{ "match": "orders-*.csv", "schema": "orders.schema.json" }] }',
+				'{ "$": { "files": [{ "$": { "match": "orders-*.csv", "schema": "orders.schema.json" } }] } }',
 			'orders.schema.json': '{}'
 		});
 		const line = {
-			key: 'schema',
+			key: '$',
 			option: 'schema',
 			value: 'orders.schema.json',
 			from: `${relative(process.cwd(), join(folder.dir, 'aui.json'))} files[0]`
@@ -68,8 +70,8 @@ describe('optionsOf', () => {
 		const path = folder.write({ 'a.csv': 'id\n1\n' });
 		const { warnings } = await optionsOf(
 			path,
-			o({ auiText: '{ "schema": "a.json" }' })
+			o({ auiText: '{ "$": { "schema": "a.json" } }' })
 		);
-		expect(warnings.join()).toMatch(/^--options: "schema": /);
+		expect(warnings.join()).toMatch(/^--options: "\$"\.schema: /);
 	});
 });

@@ -118,7 +118,7 @@ describe('carriedFiles', () => {
 			const files: Record<string, string> = {
 				'may.csv': 'id\n1',
 				'aui.json':
-					'{ "files": [{ "match": "may.csv", "schema": "s/o.json" }] }',
+					'{ "$": { "files": [{ "$": { "match": "may.csv", "schema": "s/o.json" } }] } }',
 				's/o.json': '{ "$ref": "money.json" }',
 				's/money.json': '{}',
 				...more

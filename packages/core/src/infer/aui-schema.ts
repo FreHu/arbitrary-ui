@@ -10,6 +10,13 @@ import {
 	type OptionName
 } from './aui-options';
 import type { ChoiceOption, JsonSchema } from './aui-option';
+import {
+	FILE_SETTING_NAMES,
+	FILE_SETTINGS,
+	ROOT_KEY,
+	settingIn,
+	type FileSettingName
+} from './file-settings';
 import { pluginViews, valueKinds } from '../plugins';
 
 /** Pairs one value of an option with fixed values with what it does, in markdown. */
@@ -832,53 +839,53 @@ function optionSchemas(root: boolean): Record<string, object> {
 const ENTRY_DESCRIPTION =
 	'Sets how to show what the key matches, such as a value, a field, a table or its columns.';
 
-/** Builds the schema of the options under one key: the root's, or any other's. */
-const keyOptions = (root: boolean) => ({
+/** Explains the file settings: what each does, in an aui file's `"$"` or an entry's. */
+const FILE_SETTING_TEXTS: Record<FileSettingName, string> = {
+	schema:
+		'Names the JSON Schema of the data, by its path from this folder, such as "orders.schema.json", or by its web address. Values that break it are marked. A schema the data names itself wins over it. In a folder\'s aui.json, so does one beside the data file under its name.',
+	match:
+		'Names the data files in this folder the entry applies to. * stands for any run of characters and ? for one, so "statement-*.csv" matches every month\'s statement. A list matches any of its names. Letter case doesn\'t count.',
+	files:
+		'Gives options to some data files only: a list of entries, each written as an aui file is, with "match" in its "$" to name its files. For example: [{ "$": { "match": "statement-*.csv" }, "amount": { "format": "money" } }]. An entry\'s options lay over the rest of this aui file, the later entries winning. A folder\'s aui.json uses it for files that arrive under new names, such as a monthly export.'
+};
+
+/** Builds the schema of each file setting that `"$"` takes at `place`. */
+const fileSettingSchemas = (place: 'file' | 'entry') =>
+	Object.fromEntries(
+		FILE_SETTING_NAMES.filter((name) => settingIn(name, place)).map((name) => [
+			name,
+			{
+				description: FILE_SETTING_TEXTS[name],
+				...FILE_SETTINGS[name].rules(),
+				...(name === 'files' && { items: fileEntry() })
+			}
+		])
+	);
+
+/** Builds the schema of the options under a field's key. */
+const fieldOptionsSchema = () => ({
 	type: 'object',
-	description: root
-		? `${ENTRY_DESCRIPTION} Here, the whole document.`
-		: ENTRY_DESCRIPTION,
+	description: ENTRY_DESCRIPTION,
 	additionalProperties: false,
-	properties: optionSchemas(root)
+	properties: optionSchemas(false)
 });
 
-/** Builds the schema of the `schema` key: a text names a JSON Schema, an object is a field's options. */
-const schemaKey = (forWhat: string) => ({
-	description: `Names the JSON Schema for ${forWhat}; or, holding an object, the options of a field named schema.`,
-	oneOf: [
-		{
-			type: 'string',
-			minLength: 1,
-			pattern: '\\S',
-			description: `Names the JSON Schema for ${forWhat}, by its path from this folder, such as "orders.schema.json", or by its web address. Values that break it are marked. A schema the data names itself wins over it. In a folder's aui.json, so does one beside the data file under its name.`
-		},
-		keyOptions(false)
-	]
+/** Builds the schema of `"$"`, the one key that holds settings: of the document, and of the file at `place`. */
+const rootSchema = (place: 'file' | 'entry') => ({
+	type: 'object',
+	description: `${ENTRY_DESCRIPTION} Here, the whole document.`,
+	additionalProperties: false,
+	properties: { ...optionSchemas(true), ...fileSettingSchemas(place) }
 });
 
-/** Builds the schema of one `files` entry: the keys an aui file takes, and the files it is for. */
-const fileEntry = () => ({
+/** Builds the schema of one `files` entry: an aui file's own, whose `"$"` names the files it is for. */
+const fileEntry = (): JsonSchema => ({
 	type: 'object',
 	description:
-		'Holds options for the data files "match" names, laid over the rest of this aui file. It takes the same keys as the aui file itself.',
-	required: ['match'],
-	properties: {
-		match: {
-			description:
-				'Names the data files in this folder the entry applies to. * stands for any run of characters and ? for one, so "statement-*.csv" matches every month\'s statement. A list matches any of its names. Letter case doesn\'t count.',
-			oneOf: [
-				{ type: 'string', minLength: 1, pattern: '^[^/\\\\]+$' },
-				{
-					type: 'array',
-					minItems: 1,
-					items: { type: 'string', minLength: 1, pattern: '^[^/\\\\]+$' }
-				}
-			]
-		},
-		schema: schemaKey('the data files "match" names'),
-		$: keyOptions(true)
-	},
-	additionalProperties: keyOptions(false)
+		'Holds options for the data files that "match" in its "$" names, laid over the rest of this aui file. It takes the same keys as the aui file itself.',
+	required: [ROOT_KEY],
+	properties: { [ROOT_KEY]: { ...rootSchema('entry'), required: ['match'] } },
+	additionalProperties: fieldOptionsSchema()
 });
 
 /**
@@ -894,28 +901,12 @@ export const auiSchema = () =>
 			[
 				'A field name, such as "amount", matches that field at any depth.',
 				'A path from the root matches the places it names. For example: "$.orders[].amount", "orders.*.amount", "orders[2].amount" for the third item only, or "$.labels[\'app.kubernetes.io/name\']" for a key with dots.',
-				'"$" alone is the root, the whole document.',
-				'"files" holding a list gives options to some data files only, each entry to the files its "match" names. Holding an object, it is a field named files.',
-				'"schema" holding a text names the data\'s JSON Schema. Holding an object, it is a field named schema.'
+				'"$" alone is the root, the whole document. Every setting goes inside it, "files" and "schema" too. Any other key names a field, whatever it is called.'
 			],
 			'Options you set on the table go on the list\'s own key. That is "$" when the document is the list, or "orders" or "$.orders" for { "orders": [...] }. Options you set on a column go on the field name, such as "amount", or on a path through every item, such as "$.orders[].amount". A path with an index is ignored inside a table. When several keys match, their options merge. Field names come first, then paths, with the most specific last.'
 		),
 		properties: {
-			$: keyOptions(true),
-			schema: schemaKey('the data'),
-			files: {
-				description:
-					'A list of entries, each with options for some data files only; or, holding an object, the options of a field named files.',
-				oneOf: [
-					{
-						type: 'array',
-						description:
-							'Gives options to some data files only. An entry\'s options lay over the rest of this aui file for the files its "match" names, the later entries winning. A folder\'s aui.json uses it for files that arrive under new names, such as a monthly export.',
-						items: fileEntry()
-					},
-					keyOptions(false)
-				]
-			}
+			$: rootSchema('file')
 		},
-		additionalProperties: keyOptions(false)
+		additionalProperties: fieldOptionsSchema()
 	});

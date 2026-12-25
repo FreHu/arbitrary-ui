@@ -2930,7 +2930,9 @@ describe('a folder', { timeout: 60_000 }, () => {
 
 	it('checks a CSV against the schema its folder’s aui.json names, and follows that file', async () => {
 		const naming = (schema: string) =>
-			JSON.stringify({ files: [{ match: 'cities-*.csv', schema }] });
+			JSON.stringify({
+				$: { files: [{ $: { match: 'cities-*.csv', schema } }] }
+			});
 		await rememberFolder({
 			'cities-06.csv': 'city,people\nBrno,400\nOslo,-7\n',
 			'aui.json': naming('towns.schema.json'),
@@ -3409,17 +3411,21 @@ describe('files beside the data that another program writes meanwhile', () => {
 
 	it('Save view keeps what was written into the folder’s aui.json, and finds its entry where it moved to', async () => {
 		const orders = (dir: string) => ({
-			match: 'orders*',
-			$: { sort: [{ by: dir === 'desc' ? 'id' : 'name', dir }] }
+			$: {
+				match: 'orders*',
+				sort: [{ by: dir === 'desc' ? 'id' : 'name', dir }]
+			}
 		});
-		const refunds = { match: 'refunds*', id: { label: 'Refund' } };
+		const refunds = { $: { match: 'refunds*' }, id: { label: 'Refund' } };
 		await saveSortOver(
-			{ 'aui.json': JSON.stringify({ files: [orders('desc')] }) },
-			{ 'aui.json': JSON.stringify({ files: [refunds, orders('desc')] }) }
+			{ 'aui.json': JSON.stringify({ $: { files: [orders('desc')] } }) },
+			{
+				'aui.json': JSON.stringify({ $: { files: [refunds, orders('desc')] } })
+			}
 		);
 		await expect
 			.poll(() => onDisk('aui.json'))
-			.toEqual({ files: [refunds, orders('asc')] });
+			.toEqual({ $: { files: [refunds, orders('asc')] } });
 	});
 
 	it('text typed in the options tab isn’t written over what changed on disk: the reader picks which stays', async () => {

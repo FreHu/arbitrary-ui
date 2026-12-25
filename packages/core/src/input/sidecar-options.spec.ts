@@ -54,15 +54,17 @@ describe('documentOptions', () => {
 	it('lays the entries that match the data’s name over each file’s top level', () => {
 		const folder = JSON.stringify({
 			amount: { currency: 'EUR' },
-			$: { heading: 'Any file' },
-			files: [
-				{ match: 'statement-*.csv', $: { heading: 'Statement' } },
-				{ match: 'orders.json', amount: { currency: 'CZK' } }
-			]
+			$: {
+				heading: 'Any file',
+				files: [
+					{ $: { match: 'statement-*.csv', heading: 'Statement' } },
+					{ $: { match: 'orders.json' }, amount: { currency: 'CZK' } }
+				]
+			}
 		});
 		const options = (data: string) =>
 			documentOptions({
-				aui: '{ "files": [{ "match": "statement-*.csv", "amount": { "label": "Paid" } }] }',
+				aui: '{ "$": { "files": [{ "$": { "match": "statement-*.csv" }, "amount": { "label": "Paid" } }] } }',
 				folders: [{ path: 'aui.json', text: folder }],
 				language: 'en',
 				names: { data }
@@ -85,10 +87,15 @@ describe('documentOptions', () => {
 						path: 'aui.json',
 						text: JSON.stringify({
 							amount: { format: 'money', label: 'Amount' },
-							files: [
-								{ match: 'other.csv', amount: { hidden: true } },
-								{ match: 'statement-*.csv', amount: { label: 'Paid' } }
-							]
+							$: {
+								files: [
+									{ $: { match: 'other.csv' }, amount: { hidden: true } },
+									{
+										$: { match: 'statement-*.csv' },
+										amount: { label: 'Paid' }
+									}
+								]
+							}
 						})
 					}
 				],
@@ -115,7 +122,9 @@ describe('documentOptions', () => {
 						path: 'aui.json',
 						text: JSON.stringify({
 							amount: { format: 'money' },
-							files: [{ match: '*.csv', amount: { label: 'Paid' } }]
+							$: {
+								files: [{ $: { match: '*.csv' }, amount: { label: 'Paid' } }]
+							}
 						})
 					}
 				],

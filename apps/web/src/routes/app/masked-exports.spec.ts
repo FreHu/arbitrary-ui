@@ -189,7 +189,10 @@ describe('the app’s exports hold no value a mask hides', () => {
 	});
 
 	it('and say which masks hide nothing: the document’s, and a folder’s own, and its entry for a file that isn’t there', async () => {
-		const entry = (match: string) => ({ match, email: { mask: 'redact' } });
+		const entry = (match: string) => ({
+			$: { match },
+			email: { mask: 'redact' }
+		});
 		await exports(
 			{ 'people.json': '[{ "email": "x" }]' },
 			{},
@@ -197,7 +200,7 @@ describe('the app’s exports hold no value a mask hides', () => {
 				maskNotes: ['The mask on “emial” hides nothing.'],
 				folder: JSON.stringify({
 					emali: { mask: 'redact' },
-					files: [entry('pepole.json'), entry('*.json')]
+					$: { files: [entry('pepole.json'), entry('*.json')] }
 				})
 			}
 		);

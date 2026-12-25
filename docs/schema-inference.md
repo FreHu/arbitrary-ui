@@ -28,7 +28,7 @@ With `-o`, the command ends with the entry to paste into the folder's `aui.json`
 
 ```
 To check these files against the schema, add this to D:\data\aui.json:
-{"files":[{"match":"orders-2026-*.csv","schema":"orders.schema.json"}]}
+{"$":{"files":[{"$":{"match":"orders-2026-*.csv","schema":"orders.schema.json"}}]}}
 ```
 
 ### In the web app

@@ -19,6 +19,7 @@
   - ESLint (`scripts/eslint/through-as-shown.js`) restricts `maskValue`, `normalize`, and `normalizeRefs` to it and specs.
 - `input/file-warnings.ts`: what is wrong with a data file as read, in the page's words. The page's CSV strips and key marks take theirs from it, and so do the command line and an exported page: a new warning about a file goes there.
 - **Aui file options** (`OPTIONS` in `infer/aui-options.ts`, builders in `aui-option.ts`: `text`, `flag`, `whole`, `oneOf`, `column`, `custom`):
+  - **A new setting goes inside `"$"`, never beside it.** Every other key of an aui file, and of an entry of its `files`, names a field, whatever its value is. An option of the document alone takes `root: true`. One about the file, not how the data shows (`files`, `match`, `schema`), goes in `infer/file-settings.ts`, and `readAui` keeps it out of the options. `aui.spec.ts` ("a key outside "$"") and `aui-schema.spec.ts` hold both to it.
   - Single source for reader errors, JSON Schema rules, and mapped types (`WrittenOptions`, `FieldOptions` in `aui.ts`).
   - `OPTION_TEXTS` (`aui-schema.ts`) holds editor descriptions separately so `readAui` doesn't bundle them; typed by option/value.
   - `npm run aui-options` (`infer/aui-options-table.ts`) updates `docs/aui-options.csv` (checked by `shipped/src/aui-options-table.spec.ts`).

@@ -1,12 +1,9 @@
-// Finds the JSON Schema an aui file names for a data file: `"schema": "orders.schema.json"` at its top, or in
-// the `files` entry whose `match` names the file. Imports no options or translations, as hosts that only
-// read files use it.
-import { isPlainObject } from '../infer/guards';
+// Finds the JSON Schema an aui file names for a data file: `"$": { "schema": "orders.schema.json" }` at its
+// top, or in the entry of `files` whose `match` names the file. Imports no options or translations, as hosts
+// that only read files use it.
+import { entriesOf, matchOf, schemaOf } from '../infer/file-settings';
 import { parseJson } from '../infer/json';
-import { entryPatterns, matchesName } from './file-pattern';
-
-/** Names the key that holds a schema, when its value is a text (a field's options are an object). */
-export const SCHEMA_KEY = 'schema';
+import { matchesName } from './file-pattern';
 
 /** Holds a schema as an aui file names it. */
 export interface SchemaInAui {
@@ -14,12 +11,6 @@ export interface SchemaInAui {
 	written: string;
 	/** Holds the place in the file's `files` list of the entry that says it; unset, the file's top level. */
 	entry?: number;
-}
-
-/** Takes the schema an aui file's object, or an entry of it, names; undefined for a field called `schema`. */
-export function schemaIn(options: Record<string, unknown>): string | undefined {
-	const named = options[SCHEMA_KEY];
-	return typeof named === 'string' && named.trim() ? named.trim() : undefined;
 }
 
 /**
@@ -31,22 +22,19 @@ export function schemaInAui(
 	name: string
 ): SchemaInAui | undefined {
 	// Most aui files name none: they aren't parsed for it.
-	if (!text?.includes(`"${SCHEMA_KEY}"`)) return undefined;
-	let raw: unknown;
+	if (!text?.includes('"schema"')) return undefined;
+	let file: unknown;
 	try {
-		raw = parseJson(text);
+		file = parseJson(text);
 	} catch {
 		return undefined;
 	}
-	if (!isPlainObject(raw)) return undefined;
-	const top = schemaIn(raw);
+	const top = schemaOf(file);
 	let found: SchemaInAui | undefined = top ? { written: top } : undefined;
-	if (Array.isArray(raw.files))
-		for (const [entry, e] of raw.files.entries()) {
-			if (!isPlainObject(e)) continue;
-			const written = schemaIn(e);
-			const match = written && entryPatterns(e.match);
-			if (match && matchesName(match, name)) found = { written, entry };
-		}
+	for (const [entry, e] of entriesOf(file).entries()) {
+		const written = schemaOf(e);
+		const match = written && matchOf(e);
+		if (match && matchesName(match, name)) found = { written, entry };
+	}
 	return found;
 }

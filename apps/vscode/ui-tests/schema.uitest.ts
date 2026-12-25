@@ -50,7 +50,7 @@ describe('schemas and labels beside the data', () => {
 				'{ "amount": { "label": { "en": "Amount due" } } }',
 			// folder-schema
 			'exports/aui.json':
-				'{ "files": [{ "match": "orders-*.csv", "schema": "shop.schema.json" }] }',
+				'{ "$": { "files": [{ "$": { "match": "orders-*.csv", "schema": "shop.schema.json" } }] } }',
 			'exports/shop.schema.json':
 				'{ "items": { "properties": { "status": { "enum": ["paid", "shipped"] } } } }',
 			'exports/orders-06.csv':
@@ -153,7 +153,7 @@ describe('schemas and labels beside the data', () => {
 			await step('aui.json names a schema that is not there: a note says so');
 			writeFileSync(
 				at('aui.json'),
-				'{ "files": [{ "match": "orders-*.csv", "schema": "gone.json" }] }'
+				'{ "$": { "files": [{ "$": { "match": "orders-*.csv", "schema": "gone.json" } }] } }'
 			);
 			await previewShows(view, "couldn't read the schema gone.json");
 

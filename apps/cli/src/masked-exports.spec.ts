@@ -240,7 +240,7 @@ describe('a mask that hides nothing is a warning', () => {
 			people,
 			{
 				'aui.json':
-					'{ "files": [{ "match": "pepole.json", "email": { "mask": "redact" } }] }'
+					'{ "$": { "files": [{ "$": { "match": "pepole.json" }, "email": { "mask": "redact" } }] } }'
 			},
 			/aui\.json: .*pepole\.json/
 		],

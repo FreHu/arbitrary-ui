@@ -48,7 +48,7 @@ describe('what is said of a schema that is not applied', () => {
 			name: 'orders-06.csv',
 			text: 'id\n1',
 			folderAuiText: JSON.stringify({
-				files: [{ match: 'orders-*.csv', schema }]
+				$: { files: [{ $: { match: 'orders-*.csv', schema } }] }
 			})
 		});
 		const said = (schema: string, read: SchemaRead = {}) => {
@@ -64,7 +64,10 @@ describe('what is said of a schema that is not applied', () => {
 			said('orders.json', { schema: '{}', schemaPath: 'orders.json' })
 		).toBeUndefined();
 		expect(said('gone.json', { schema: '{}' })).toBeUndefined();
-		const own = { ...of('orders.json'), auiText: '{ "schema": "gone.json" }' };
+		const own = {
+			...of('orders.json'),
+			auiText: '{ "$": { "schema": "gone.json" } }'
+		};
 		expect(
 			schemaNote(
 				schemaLeftOut(own, { schema: '{}', schemaPath: 'orders.json' })!

@@ -60,8 +60,10 @@ export function applySchemaHint(
 	// On another drive the path stays absolute; an aui file reaches no folder above its own.
 	const reached = !/^(\.\.(\/|$)|\/|[a-z]:)/i.test(from);
 	const entry = {
-		match: patternOf(names, others) ?? names,
-		schema: reached ? from : basename(schema)
+		$: {
+			match: patternOf(names, others) ?? names,
+			schema: reached ? from : basename(schema)
+		}
 	};
 	const file = join(dir, FOLDER_AUI);
 	const there = existsSync(file) ? readFileSync(file, 'utf8') : undefined;
@@ -69,7 +71,7 @@ export function applySchemaHint(
 		return undefined;
 	const where =
 		there !== undefined
-			? `this entry to the "files" list in ${file}:\n${stringify(entry)}`
-			: `this to ${file}:\n${stringify({ files: [entry] })}`;
+			? `this entry to the "files" list inside "$" in ${file}:\n${stringify(entry)}`
+			: `this to ${file}:\n${stringify({ $: { files: [entry] } })}`;
 	return `To check these files against the schema, ${reached ? '' : 'move it into their folder and '}add ${where}`;
 }

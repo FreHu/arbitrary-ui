@@ -87,7 +87,9 @@ describe('readBeside', () => {
 
 	describe('a schema an aui file names', () => {
 		const aui = (schema: string) =>
-			JSON.stringify({ files: [{ match: 'orders-*.csv', schema }] });
+			JSON.stringify({
+				$: { files: [{ $: { match: 'orders-*.csv', schema } }] }
+			});
 		const files: Record<string, string> = {
 			'aui.json': aui('schemas/orders.json'),
 			'schemas/orders.json': '{"$ref":"money.json"}',
@@ -109,7 +111,7 @@ describe('readBeside', () => {
 				schemaFiles: { 'money.json': '{}' }
 			});
 			expect(await at({}, 'returns.csv')).toBeUndefined();
-			expect(await at({ 'aui.json': '{ "files": ' })).toBeUndefined();
+			expect(await at({ 'aui.json': '{ "$": { "files": ' })).toBeUndefined();
 		});
 
 		it('gives way to the data’s own, its aui file’s and the one beside it, in that order', async () => {
@@ -117,15 +119,15 @@ describe('readBeside', () => {
 			const own = {
 				...beside,
 				'own.json': '{}',
-				'orders-06.aui.json': '{ "schema": "own.json" }'
+				'orders-06.aui.json': '{ "$": { "schema": "own.json" } }'
 			};
 			expect(await at(beside)).toBe('orders-06.schema.json');
 			expect(await at(own)).toBe('own.json');
 			const json = {
-				'aui.json': '{ "schema": "schemas/orders.json" }',
+				'aui.json': '{ "$": { "schema": "schemas/orders.json" } }',
 				'orders.schema.json': '{}',
 				'own.json': '{}',
-				'orders.aui.json': '{ "schema": "own.json" }'
+				'orders.aui.json': '{ "$": { "schema": "own.json" } }'
 			};
 			const text = '{ "$schema": "schemas/money.json" }';
 			expect(await at(json, 'orders.json', text)).toBe('schemas/money.json');
@@ -134,12 +136,14 @@ describe('readBeside', () => {
 
 		it('is the last matching entry’s, before the one at the top', async () => {
 			const text = JSON.stringify({
-				schema: 'schemas/money.json',
-				files: [
-					{ match: '*.csv', schema: 'gone.json' },
-					{ match: 'orders-*', schema: 'schemas/orders.json' },
-					{ match: 'orders-06.csv', schema: { label: 'A field' } }
-				]
+				$: {
+					schema: 'schemas/money.json',
+					files: [
+						{ $: { match: '*.csv', schema: 'gone.json' } },
+						{ $: { match: 'orders-*', schema: 'schemas/orders.json' } },
+						{ $: { match: 'orders-06.csv' }, schema: { label: 'A field' } }
+					]
+				}
 			});
 			expect(await at({ 'aui.json': text })).toBe('schemas/orders.json');
 			expect(await at({ 'aui.json': text }, 'x.json')).toBe(

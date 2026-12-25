@@ -175,7 +175,9 @@ const MONTHLY_ORDERS_SCHEMA = {
 export function oneSchemaForEveryMonth(): Example {
 	const folder = 'one-schema-for-every-month';
 	const names = {
-		files: [{ match: 'orders-*.csv', schema: 'orders.schema.json' }]
+		$: {
+			files: [{ $: { match: 'orders-*.csv', schema: 'orders.schema.json' } }]
+		}
 	};
 	const page = markdownPage([
 		`# One schema for every month

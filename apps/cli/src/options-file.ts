@@ -4,7 +4,7 @@
 import { isAbsolute, relative } from 'node:path';
 import { readAui } from '@arbitrary-ui/core/infer/aui';
 import type { OptionSource } from '@arbitrary-ui/core/input/sidecar-options';
-import { SCHEMA_KEY } from '@arbitrary-ui/core/input/schema-in-aui';
+import { ROOT_KEY } from '@arbitrary-ui/core/infer/file-settings';
 import type { DataInput } from './data-input';
 import { readDocument, type ReadOptions } from './export-file';
 
@@ -53,8 +53,8 @@ export async function optionsOf(
 	const { schemaNamed } = read;
 	if (schemaNamed)
 		options.push({
-			key: SCHEMA_KEY,
-			option: SCHEMA_KEY,
+			key: ROOT_KEY,
+			option: 'schema',
 			value: schemaNamed.path,
 			from: sourceName(schemaNamed.from)
 		});

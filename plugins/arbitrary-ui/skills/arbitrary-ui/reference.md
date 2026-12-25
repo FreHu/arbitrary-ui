@@ -65,7 +65,7 @@ arbitrary-ui add-fields orders.json --compute 'total=price * qty' --drop 'price,
 
 ## Before writing code against unknown data
 
-`infer-schema <file>…` writes a JSON Schema: types, formats, enums, required fields. Its warnings are values that look like mistakes. Give it every response or export of the same kind you have, five or more if you can: from one object it can't tell which fields are always there. Pass a schema you have to any command with `--schema`. To have one schema check every file of a kind, a CSV too, name it in the folder's `aui.json`: `{ "files": [{ "match": "orders-*.csv", "schema": "orders.schema.json" }] }`. With several files and `-o`, `infer-schema` prints that entry for you to paste.
+`infer-schema <file>…` writes a JSON Schema: types, formats, enums, required fields. Its warnings are values that look like mistakes. Give it every response or export of the same kind you have, five or more if you can: from one object it can't tell which fields are always there. Pass a schema you have to any command with `--schema`. To have one schema check every file of a kind, a CSV too, name it in the folder's `aui.json`: `{ "$": { "files": [{ "$": { "match": "orders-*.csv", "schema": "orders.schema.json" } }] } }`. With several files and `-o`, `infer-schema` prints that entry for you to paste.
 
 ## Pages
 

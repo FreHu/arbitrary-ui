@@ -15,6 +15,7 @@ It is a JSON object beside the data: `orders.aui.json` for `orders.json`. Each k
 }
 ```
 
+- **Settings go inside `"$"`**: those of the whole document, and those of the file itself, `files` and `schema`. Every other key is the name of a field, even one called `files` or `schema`.
 - **Set what you can by clicking**, then save it ([below](#saving-what-you-set-in-a-table)). Write by hand what no menu offers.
 - **The editor completes and checks the options** as you type, with your data's field names. **Reference** beside it explains each one.
 - **For a program or an agent**, `arbitrary-ui schema` prints the file's JSON Schema. `arbitrary-ui options orders.json` lists the options that apply and where each comes from ([cli.md](cli.md#where-each-option-comes-from)).
@@ -358,35 +359,28 @@ An `aui.json` applies to every data file in its folder, but not in the folders i
 
 ### Options for some files only
 
-A `files` list in the folder's `aui.json` gives options to the files that `match` names. It keeps one view for an export that comes under a new name every month:
+A `files` list in the `"$"` of the folder's `aui.json` gives options to some files. Each entry is written as an aui file is, and `match` in its own `"$"` names its files. It keeps one view for an export that comes under a new name every month:
 
 ```json
 {
-	"amount": { "format": "money", "currency": "EUR" },
-	"files": [
-		{
-			"match": "statement-*.csv",
-			"$": { "sort": [{ "by": "date", "dir": "desc" }] },
-			"category": { "label": "Category" }
-		}
-	]
+	"$": {
+		"files": [
+			{
+				"$": {
+					"match": "statement-*.csv",
+					"sort": [{ "by": "date", "dir": "desc" }]
+				},
+				"category": { "label": "Category" }
+			}
+		]
+	},
+	"amount": { "format": "money", "currency": "EUR" }
 }
 ```
 
 - **`match`** is a file name or a list of them. `*` stands for any characters and `?` for one. Letter case doesn't count.
 - **An entry wins over the rest of the file**, and a later entry over an earlier one.
-- **`schema`** names a JSON Schema for the files the entry matches ([json-schema.md](json-schema.md#one-schema-for-many-files)). It also works at the top of an aui file.
-
-### A field called `files` or `schema`
-
-Both are also names a field can have. What the key holds decides:
-
-| Key      | Holds a list or a text  | Holds an object                        |
-| -------- | ----------------------- | -------------------------------------- |
-| `files`  | A list: the entries     | The options of a field called `files`  |
-| `schema` | A text: the JSON Schema | The options of a field called `schema` |
-
-In an entry, `match` always names the files. For a field called `match`, write its path, such as `"$[].match"`.
+- **`schema`** names a JSON Schema for the files the entry matches ([json-schema.md](json-schema.md#one-schema-for-many-files)). It also works in the `"$"` of the aui file itself.
 
 ### Two files that share a column
 

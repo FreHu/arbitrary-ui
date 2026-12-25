@@ -263,7 +263,6 @@ export interface MessageArgs {
 	'aui.errorNotObject': never;
 	'aui.errorOrderGone': { pattern: string | number };
 	'aui.errorRootOnly': { option: string | number; pattern: string | number };
-	'aui.errorSchema': { pattern: string | number };
 	'aui.errorSchemaHere': { pattern: string | number };
 	'aui.errorSelect': { at: string | number; message: string | number };
 	'aui.errorUnknownOption': { option: string | number; pattern: string | number };

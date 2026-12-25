@@ -51,6 +51,12 @@ describe('valueSuggestions', () => {
 
 describe('keyPlaceAt', () => {
 	const at = (s: string) => keyPlaceAt(s.replace('|', ''), s.indexOf('|'));
+	it('finds a key of an entry of "files", but none among the entries', () => {
+		expect(
+			at('{ "$": { "files": [{ "$": { "match": "a" }, "am|" }] } }')
+		).toMatchObject({ kind: 'field', quoted: true });
+		expect(at('{ "$": { "files": [{ "$": { "ma|" } }] } }')).toBeUndefined();
+	});
 	it('finds a top-level key being typed, inside its quotes', () => {
 		expect(at('{ "am|" }')).toEqual({
 			kind: 'field',

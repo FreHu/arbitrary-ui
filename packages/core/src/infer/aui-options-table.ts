@@ -130,8 +130,7 @@ function row(option: string, appliesTo: string, forms: Schema[]): Row {
 export function optionRows(schema: Schema): Row[] {
 	const root = asSchema(asSchema(asSchema(schema.properties).$).properties);
 	const anyKey = asSchema(asSchema(schema.additionalProperties).properties);
-	return Object.entries(root).flatMap(([name, option]) => {
-		const appliesTo = name in anyKey ? 'any key' : '"$" only';
+	const rowsOf = ([name, option]: [string, unknown], appliesTo: string) => {
 		const s = asSchema(option);
 		return [
 			row(name, appliesTo, [s]),
@@ -139,7 +138,17 @@ export function optionRows(schema: Schema): Row[] {
 				row(`${name}.${part}`, appliesTo, forms)
 			)
 		];
-	});
+	};
+	const entry = asSchema(asSchema(asSchema(root.files).items).properties);
+	const inEntry = asSchema(asSchema(entry.$).properties);
+	return [
+		...Object.entries(root).flatMap((o) =>
+			rowsOf(o, o[0] in anyKey ? 'any key' : '"$" only')
+		),
+		...Object.entries(inEntry)
+			.filter(([name]) => !(name in root))
+			.flatMap((o) => rowsOf(o, '"$" of a "files" entry'))
+	];
 }
 
 /** Writes {@link optionRows} as CSV: a header first, lines ended by `\n`. */

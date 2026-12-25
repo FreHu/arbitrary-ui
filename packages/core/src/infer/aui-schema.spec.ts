@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { readAui } from './aui';
 import { auiSchema } from './aui-schema';
+import { FILE_SETTING_NAMES, FILE_SETTINGS, settingIn } from './file-settings';
 import { validate } from './schema/validate';
 
 /**
@@ -62,16 +64,44 @@ describe('the options schema', () => {
 		walk(auiSchema(), '');
 		expect(unexplained).toEqual([]);
 	});
-	it('takes a text or a field’s options under "schema", at the top and in an entry', () => {
-		const errorsOf = (schema: unknown) =>
-			validate(
-				{ schema, files: [{ match: 'orders-*.csv', schema }] },
-				auiSchema()
-			).total;
-		expect(errorsOf('orders.schema.json')).toBe(0);
-		expect(errorsOf({ label: 'Schema' })).toBe(0);
-		expect(errorsOf(' ')).toBeGreaterThan(0);
-		expect(errorsOf(3)).toBeGreaterThan(0);
+	it('knows no key but "$", in the file and in an entry: any other names a field', () => {
+		const keysOf = (s: unknown) =>
+			Object.keys((s as { properties: object }).properties);
+		const schema = auiSchema();
+		expect(keysOf(schema)).toEqual(['$']);
+		const { files } = schema.properties.$.properties as unknown as {
+			files: { items: unknown };
+		};
+		expect(keysOf(files.items)).toEqual(['$']);
+	});
+
+	it.each(FILE_SETTING_NAMES)(
+		'%s: takes the examples in "$", where it means something, as readAui does',
+		(name) => {
+			const inEntry = !settingIn(name, 'file');
+			const verdict = (value: unknown, key = '$') => {
+				const options = { [key]: { [name]: value } };
+				const aui = inEntry
+					? { $: { files: [{ $: { match: 'a.json' }, ...options }] } }
+					: options;
+				return [
+					!validate(aui, auiSchema()).total,
+					!readAui(JSON.stringify(aui)).errors.length
+				];
+			};
+			const { valid, invalid } = FILE_SETTINGS[name].examples;
+			for (const v of valid)
+				expect(verdict(v), JSON.stringify(v)).toEqual([true, true]);
+			for (const v of invalid)
+				expect(verdict(v), JSON.stringify(v)).toEqual([false, false]);
+			expect(verdict(valid[0], 'amount')).toEqual([false, false]);
+		}
+	);
+
+	it('takes "match" in an entry alone', () => {
+		const aui = { $: { match: 'a.json' } };
+		expect(validate(aui, auiSchema()).total).toBeGreaterThan(0);
+		expect(readAui(JSON.stringify(aui)).errors).toHaveLength(1);
 	});
 
 	it('writes quoted names and JSON in a description as code, in its markdown', () => {

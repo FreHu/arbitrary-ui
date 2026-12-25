@@ -31,15 +31,15 @@ describe('applySchemaHint', () => {
 	it('gives the aui.json to write, or the entry to add to the one there', () => {
 		const paths = folder.writeAll({ 'o-1.csv': '', 'o-2.csv': '' });
 		const schema = join(folder.dir, 'schemas', 'o.schema.json');
-		const entry = { match: 'o-*.csv', schema: 'schemas/o.schema.json' };
+		const entry = { $: { match: 'o-*.csv', schema: 'schemas/o.schema.json' } };
 		expect(written(applySchemaHint(schema, paths))).toEqual({
-			files: [entry]
+			$: { files: [entry] }
 		});
 		folder.write({ 'aui.json': '{}' });
 		const hint = applySchemaHint(schema, paths);
 		expect(hint).toContain('"files" list');
 		expect(written(hint)).toEqual(entry);
-		folder.write({ 'aui.json': JSON.stringify({ files: [entry] }) });
+		folder.write({ 'aui.json': JSON.stringify({ $: { files: [entry] } }) });
 		expect(applySchemaHint(schema, paths)).toBeUndefined();
 	});
 
@@ -48,7 +48,9 @@ describe('applySchemaHint', () => {
 		const hint = applySchemaHint(join(folder.dir, '..', 'o.json'), paths);
 		expect(hint).toContain('move it into their folder');
 		expect(written(hint)).toEqual({
-			files: [{ match: ['may.csv', 'june.csv'], schema: 'o.json' }]
+			$: {
+				files: [{ $: { match: ['may.csv', 'june.csv'], schema: 'o.json' } }]
+			}
 		});
 	});
 

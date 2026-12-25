@@ -206,7 +206,11 @@ describe('openTogether', () => {
 					path: 'aui.json',
 					text: json({
 						'$.total': { label: 'T' },
-						files: [{ match: 'call.*.json', requestId: { hidden: true } }]
+						$: {
+							files: [
+								{ $: { match: 'call.*.json' }, requestId: { hidden: true } }
+							]
+						}
 					})
 				}
 			]
@@ -239,10 +243,12 @@ describe('openTogether', () => {
 			{
 				name: 'aui.json',
 				text: json({
-					files: [
-						{ match: 'statement-*.csv', amount: { label: 'Paid' } },
-						{ match: 'orders.json', amount: { hidden: true } }
-					]
+					$: {
+						files: [
+							{ $: { match: 'statement-*.csv' }, amount: { label: 'Paid' } },
+							{ $: { match: 'orders.json' }, amount: { hidden: true } }
+						]
+					}
 				})
 			}
 		]);
