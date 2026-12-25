@@ -674,3 +674,17 @@ describe('with Edit off', () => {
 		expect(f.text).toBe(mine);
 	});
 });
+
+describe('a field an item leaves out', () => {
+	it('is taken back and made again, once filled', async () => {
+		const text = '[{ "a": 1, "b": 2 }, { "a": 3 }]';
+		const f = new Open(text, 'a.json', 'json');
+		expect(await f.edits.write([1, 'b'], '4')).toBeUndefined();
+		const filled = f.text;
+		expect(filled).not.toBe(text);
+		await f.edits.undo();
+		expect(f.text).toBe(text);
+		await f.edits.redo();
+		expect(f.text).toBe(filled);
+	});
+});

@@ -94,8 +94,11 @@ interface Made {
 	rename?: Renamed;
 	/** Counts the characters of its row before and after it (rowAround), which it can be taken back in alone. */
 	beside: readonly [number, number];
-	/** Holds the keys on the way to the value changed (keysAround); unset for a change of more than a value. */
-	keys?: string;
+	/**
+	 * Holds the keys on the way to the value changed (keysAround), before the change and after it: a field written anew
+	 * has none of its own before. Unset for a change of more than a value.
+	 */
+	keys?: readonly [string, string];
 }
 
 const REFUSED = {
@@ -702,7 +705,16 @@ export class ValueEdits implements ValueEditing {
 				was: text.slice(at.start, at.end)
 			};
 			if (change.text === change.was) return undefined;
-			const made: Made = { change, rename, beside, keys };
+			const now = { start: at.start, end: at.start + change.text.length };
+			const made: Made = {
+				change,
+				rename,
+				beside,
+				keys:
+					keys === undefined
+						? undefined
+						: [keys, keysIn(from, now, applied(text, change))]
+			};
 			this.#wrote = true;
 			whole.#sent = made;
 			const problem = await d
@@ -824,7 +836,7 @@ export class ValueEdits implements ValueEditing {
 			const apply = back ? inverse(change) : change;
 			const there =
 				text.slice(apply.start, apply.end) === apply.was
-				&& (keys === undefined || keysIn(d, apply, text) === keys);
+				&& (!keys || keysIn(d, apply, text) === keys[back ? 1 : 0]);
 			if (!there) {
 				this.#done = [];
 				this.#undone = [];
