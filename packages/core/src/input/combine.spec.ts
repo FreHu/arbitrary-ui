@@ -65,6 +65,19 @@ describe('sides named by digits', () => {
 		expect(keys).toEqual(['Pasted', '#2024']);
 		expect(Object.keys(parseResponse(c.text).value as object)).toEqual(keys);
 	});
+
+	it.each(['json', 'md'])(
+		'keep apart from one named so already (%s)',
+		(ext) => {
+			const c = combineFiles([
+				{ name: `#2024.${ext}`, text: '1' },
+				{ name: `2024.${ext}`, text: '2' }
+			]);
+			expect(Object.values(parseResponse(c.text).value as object)).toHaveLength(
+				2
+			);
+		}
+	);
 });
 
 describe('sides whose names repeat', () => {
