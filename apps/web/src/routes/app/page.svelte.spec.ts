@@ -2960,6 +2960,8 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await page.getByRole('tab', { name: t('common.schema') }).click();
 		await expect.poll(inView).toBe(true);
 		expect(list.scrollLeft).toBeGreaterThan(0);
+		// By a finger too, not only by the page.
+		expect(getComputedStyle(list).overflowX).toBe('auto');
 		for (const button of document.querySelectorAll(
 			'.editor-tabs .actions button'
 		))

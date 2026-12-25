@@ -87,6 +87,9 @@ describe('comparing files, and files saved as UTF-16', () => {
 			'calls/api-rules.aui.json': '{ "requestId": { "compare": false } }',
 			'deliveries/monday.json': '{ "parcel": "p1", "status": "Late" }',
 			'deliveries/tuesday.json': '{ "parcel": "p2", "status": "LATE" }',
+			'labels-old/aui.json': '{ "status": { "label": "State" } }',
+			'labels-old/labels.zip': 'PK',
+			'labels-new/aui.json': '{ "status": { "label": "Status" } }',
 			'workbooks/may.xlsx': workbook,
 			'workbooks/june.xlsx': workbook,
 			'shots/icon.png': image('../icon.png'),
@@ -258,6 +261,33 @@ describe('comparing files, and files saved as UTF-16', () => {
 			const view = preview(page);
 			await previewShows(view, 'Brno');
 			await previewShows(view, 'Plzeň');
+		}));
+
+	test('the aui.json of two folders is compared as data, no warning about options', () =>
+		vs.run('compare-aui-files', async ({ page, step }) => {
+			await step('pick both aui.json, Compare in Arbitrary UI');
+			await explorerRow(page, 'labels-old').click();
+			await explorerRow(page, 'labels-new').click();
+			const files = explorerRow(page, 'aui.json');
+			await files.nth(1).waitFor();
+			await files.nth(0).click();
+			await files.nth(1).click({ modifiers: ['Control'] });
+			await files.nth(1).click({ button: 'right' });
+			await pickContextMenu(page, 'Compare in Arbitrary UI');
+			const view = preview(page);
+			assert.deepEqual(await headings(view), ['Key', 'old', 'new']);
+			assert.equal(await page.locator('.notification-toast').count(), 0);
+		}));
+
+	test('aui.json picked beside a file the preview can’t open shows as its data', () =>
+		vs.run('compare-aui-alone', async ({ page, step }) => {
+			await step('pick aui.json and labels.zip, Compare in Arbitrary UI');
+			await explorerRow(page, 'labels-old').click();
+			await explorerRow(page, 'aui.json').click();
+			await explorerRow(page, 'labels.zip').click({ modifiers: ['Control'] });
+			await explorerRow(page, 'labels.zip').click({ button: 'right' });
+			await pickContextMenu(page, 'Compare in Arbitrary UI');
+			await previewShows(preview(page), 'State');
 		}));
 
 	test('Save view in a comparison asks which aui file keeps its rules, and writes them there', () =>
