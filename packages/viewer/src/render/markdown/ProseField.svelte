@@ -209,7 +209,17 @@
 	async function written() {
 		const typed = text;
 		const viewer = box?.closest('.au-root');
-		const wrong = await save(withoutEmptyEnd(typed, base()));
+		const to = withoutEmptyEnd(typed, base());
+		const wrong = await save(to);
+		if (wrong === undefined && box?.isConnected && text !== typed) {
+			// Typed on before the host answered: that is still to be written, so the field stays.
+			draft.saved = to;
+			draft.live = undefined;
+			draft.busy = false;
+			typedChanged();
+			typing?.hear();
+			return true;
+		}
 		if (wrong === undefined) {
 			onclose(focused());
 			return true;

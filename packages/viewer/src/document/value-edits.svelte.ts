@@ -820,7 +820,17 @@ export class ValueEdits implements ValueEditing {
 						edit.text.slice(edit.range.start, edit.range.end)
 					)
 				: undefined;
-		return this.#make(() => edit, { rename });
+		if (edit.refused === undefined)
+			// The fence's first mark stays: the block is found by where it starts, as it is named (rangeOf).
+			return this.#make(
+				() => ({
+					...edit,
+					range: { start: edit.range.start + 1, end: edit.range.end },
+					was: edit.was.slice(1)
+				}),
+				{ rename }
+			);
+		return this.#make(() => edit);
 	};
 	toggleTask = (part: Path, n: number) =>
 		this.#make((d) => {

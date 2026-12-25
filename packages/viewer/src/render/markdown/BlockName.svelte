@@ -43,8 +43,9 @@
 
 	/** Notes the field as left, once it was noted as open. */
 	let leaves: (() => void) | undefined;
-	function start() {
-		from = { edit: edit.started(), block, name };
+	/** Takes the field as open on the block, whose fence gives `has` or is about to. */
+	function start(has = name) {
+		from = { edit: edit.started(), block, name: has };
 		// Refused, the name goes back to the one it had, and a message says why: nothing stays open.
 		const notes = [
 			edit.opened(() => write().then(() => true)),
@@ -53,8 +54,11 @@
 				changed: () => !!from && text.trim() !== from.name,
 				text: () => text,
 				finish: async (stay) => {
-					await write();
-					if (stay && field?.matches(':focus')) start();
+					const to = text.trim();
+					const written = write();
+					// Open again at once: what is typed before the host answers is the next name.
+					if (stay && field?.matches(':focus')) start(to);
+					await written;
 					return true;
 				}
 			})
@@ -63,15 +67,22 @@
 	}
 	onDestroy(() => leaves?.());
 
+	/** Has the field that is open told from the name `has`. */
+	function reopened(has: string) {
+		if (from) from.name = has;
+	}
+
 	async function write() {
 		const to = text.trim();
 		const started = from;
 		from = undefined;
 		leaves?.();
-		if (!started || to === name) return;
+		if (!started || to === started.name) return;
 		const problem = await started.edit.nameBlock(started.block, to);
 		if (problem === undefined) return;
-		text = name;
+		// Open again since (finish), it is still the block's old name.
+		reopened(name);
+		if (text.trim() === to) text = name;
 		toast(problem, field, { tone: 'error' });
 	}
 </script>
@@ -87,7 +98,7 @@
 		spellcheck="false"
 		placeholder={t('common.name')}
 		aria-label={t('common.name')}
-		onfocus={start}
+		onfocus={() => start()}
 		oninput={() => {
 			text = text.replace(/[^\p{L}\p{N}_-]/gu, '');
 			typedChanged();
