@@ -34,10 +34,20 @@ describe('typedDay', () => {
 			typedDay('12 Jul 2026', '2026-07-12', 'en-US', 2026)
 		).toBeUndefined();
 		expect(typedDay('03.03.2024', '2024-03-03', 'cs', 2026)).toBeUndefined();
-		// Shown on another day than it is written on, in a zone behind: the cell alone can't be moved by a day.
-		expect(
-			typedDay('2026-07-12T00:30:00Z', '2026-07-11', 'en-US', 2026)
-		).toBeUndefined();
+	});
+
+	it('goes by the order of its column where the cell’s day and month are alike', () => {
+		const us = typedDay('03/03/2026', '2026-03-03', 'en-GB', 2026, 'mdy')!;
+		expect(us.text).toBe('03/03/2026');
+		expect(us.written('04/03/2026')).toBe('03/04/2026');
+		const gb = typedDay('03/03/2026', '2026-03-03', 'en-US', 2026, 'dmy')!;
+		expect(gb.written('4/3/2026')).toBe('03/04/2026');
+	});
+
+	it('moves a moment shown on another day than it is written on by as many days', () => {
+		const edit = typedDay('2026-07-12T00:30:00Z', '2026-07-11', 'en-US', 2026)!;
+		expect(edit.text).toBe('7/11/2026');
+		expect(edit.written('7/14/2026')).toBe('2026-07-15T00:30:00Z');
 	});
 });
 
@@ -66,11 +76,21 @@ describe('typedNumber', () => {
 });
 
 describe('readTypedNumber', () => {
-	it('reads the locale’s decimal separator or a dot, and no grouped number that could be either', () => {
+	it('reads digits grouped as the reader’s locale groups them, and no others', () => {
+		expect(readTypedNumber('1,300.50', 'en-US')).toBe(1300.5);
+		expect(readTypedNumber('1,234', 'en-US')).toBe(1234);
+		expect(readTypedNumber('-1.234.567,5', 'de-DE')).toBe(-1234567.5);
+		expect(readTypedNumber('1.300', 'de-DE')).toBe(1300);
+		expect(readTypedNumber('1.3', 'de-DE')).toBe(1.3);
+		expect(readTypedNumber("1'300", 'de-CH')).toBe(1300);
+		for (const other of ['12,34', '1,30', '1,2345', '1,300,5', '1.300,50'])
+			expect(readTypedNumber(other, 'en-US')).toBeUndefined();
+	});
+
+	it('reads the locale’s decimal separator or a dot', () => {
 		expect(readTypedNumber('12,5', 'cs')).toBe(12.5);
 		expect(readTypedNumber('12.5', 'cs')).toBe(12.5);
 		expect(readTypedNumber('1 250', 'cs')).toBe(1250);
-		expect(readTypedNumber('1,234', 'en-US')).toBeUndefined();
 		expect(readTypedNumber('', 'en-US')).toBeUndefined();
 	});
 	it('reads back what numberText writes', () => {

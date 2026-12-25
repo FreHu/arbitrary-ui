@@ -7,6 +7,7 @@ import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
 import {
 	editValue,
+	numberTurnsText,
 	writtenValue,
 	type EditRefusal
 } from '@arbitrary-ui/core/infer/edit';
@@ -463,6 +464,32 @@ export class ValueEdits implements ValueEditing {
 			readPath(d.value, shown),
 			d.format,
 			d.name,
+			d.reading
+		);
+	}
+
+	columnSample(shown: Path, fits: (value: unknown) => boolean) {
+		const d = this.#paths();
+		const at = readPath(d.value, shown);
+		const rows = valueAt(queried(d.value), at.slice(0, -2));
+		const column = at.at(-1);
+		if (!Array.isArray(rows) || typeof column !== 'string') return undefined;
+		const row = rows.findIndex((r) => fits(valueAt(r, [column])));
+		if (row < 0) return undefined;
+		const path = [...shown.slice(0, -2), row, column];
+		const written = this.written(path);
+		return written === undefined
+			? undefined
+			: { value: valueAt(rows[row], [column]), written };
+	}
+
+	turnsToText(shown: Path, to: string): boolean {
+		const d = this.#paths();
+		return numberTurnsText(
+			d.text,
+			readPath(d.value, shown),
+			to,
+			d.format,
 			d.reading
 		);
 	}

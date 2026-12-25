@@ -130,7 +130,8 @@ Only the value you change is rewritten. Comments and layout in the file stay as 
 
 ### Cells
 
-- **Type dates and numbers the way you write them.** They are written in the file's own spelling. F2 shows the value as the file has it, for example to change a time.
+- **Type dates and numbers the way you write them**, with a unit or a percent sign where the page shows one. They are written in the file's own spelling. F2 shows the value as the file has it, for example to change a time.
+- **Anything else over a number in JSON becomes text**, and a message says so.
 - **Alt+Enter** starts a new line in a long text.
 
 ### Items and columns

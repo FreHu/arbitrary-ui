@@ -413,7 +413,7 @@ arbitrary-ui set report.md '$.blocks[2].value[0].ms' 3100
 - **The query must find one value.** `select` lists the paths. Unlike there, a query here reads the real values of masked fields: you're changing your own file. An empty cell or a missing key takes its place in full: `$[3].total`.
 - **Write the value as the file writes it**, such as `20.03.2024` in a column of such dates.
 - **In JSON, a string stays a string.** Where the file has a number, `true`, `false` or `null`, a new value of those kinds is written bare, and anything else as a string.
-- **It prints** what the file held (`was`) and holds now (`now`).
+- **It prints** what the file held (`was`) and holds now (`now`). `"added": true` says that the file had no such key or cell, which a mistyped path adds. `"numberToText": true` says that a number is text now.
 - **`--locale <tag>`** helps to read a file that isn't UTF-8.
 
 ## Where each option comes from

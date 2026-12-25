@@ -600,6 +600,8 @@ describe('with Edit off', () => {
 		opened: { run: (e) => e.opened(() => Promise.resolve(true)) },
 		started: { run: (e) => e.started() },
 		now: { run: (e) => e.now(intro) },
+		columnSample: { run: (e) => e.columnSample([0, 'price'], () => true) },
+		turnsToText: { run: (e) => e.turnsToText([0, 'price'], 'x') },
 		proseHolding: { run: (e) => e.proseHolding(['blocks', 0, 'text', 0], 0) },
 		prose: { run: (e) => e.prose(intro) },
 		table: { run: (e) => e.table(table) },

@@ -22,13 +22,15 @@ const YEAR_LAST = /^(\d{1,2})([-/.] ?)(\d{1,2})\2(\d{4})(?!\d)/;
 /**
  * Writes the day `to` (`yyyy-mm-dd`) as `was` is written, a cell that reads as the day `wasDay`: the
  * same order, separators and padding, and whatever follows the day (a time) kept. A number of
- * seconds or milliseconds moves by whole days, its time of day kept. Undefined where `was` is written
- * another way, or its day and month could be either (`03.03.2024`).
+ * seconds or milliseconds moves by whole days, its time of day kept. `order` says which of the two its column writes
+ * first, for one whose day and month are alike (`03.03.2024`): without it, that is undefined, as is a day written
+ * another way.
  */
 export function dayWrittenAs(
 	was: string | number,
 	wasDay: string,
-	to: string
+	to: string,
+	order?: DayOrder
 ): string | undefined {
 	const from = dayParts(wasDay);
 	const next = dayParts(to);
@@ -49,14 +51,34 @@ export function dayWrittenAs(
 	const dayFirst = Number(a) === from[2] && Number(b) === from[1];
 	const monthFirst = Number(a) === from[1] && Number(b) === from[2];
 	// Day and month alike (`03.03.`): the cell alone doesn't say which comes first.
-	if (dayFirst === monthFirst) return undefined;
-	const [p, q] = dayFirst ? [d, m] : [m, d];
+	const alike = dayFirst && monthFirst;
+	if (alike ? !order : dayFirst === monthFirst) return undefined;
+	const [p, q] = (alike ? order === 'dmy' : dayFirst) ? [d, m] : [m, d];
 	// One digit beside two (`9/12`) shows the file pads neither.
 	const like = a.length < b.length ? a : b;
 	return `${pad(p, like)}${sep}${pad(q, like)}${sep}${pad(y, year)}${was.slice(all.length)}`;
 }
 
+/** Says whether a date's day or its month is written first. */
+export type DayOrder = 'dmy' | 'mdy';
+
+/** Tells the order a cell written `was`, which reads as `day` (`yyyy-mm-dd`), proves; undefined where it could be either. */
+export function dayOrderOf(was: string, day: string): DayOrder | undefined {
+	const last = YEAR_LAST.exec(was);
+	const parts = dayParts(day);
+	if (!last || !parts || parts[1] === parts[2]) return undefined;
+	return Number(last[1]) === parts[2] ? 'dmy' : 'mdy';
+}
+
 const DAY_MS = 86_400_000;
+
+/** Gives the day `days` after `day`, both `yyyy-mm-dd`. */
+export const dayAfter = (day: string, days: number) =>
+	new Date(Date.parse(day) + days * DAY_MS).toISOString().slice(0, 10);
+
+/** Gives how many days `to` is after `from`. */
+export const daysBetween = (from: string, to: string) =>
+	Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);
 
 /** Moves a moment written as seconds or milliseconds from one day to another, its time of day kept. */
 function epochMovedTo(

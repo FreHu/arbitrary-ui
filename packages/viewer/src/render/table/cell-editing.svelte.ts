@@ -25,6 +25,7 @@ import {
 	changeOf,
 	refusalOf,
 	takesField,
+	typedInColumn,
 	type Change,
 	type ShownValue
 } from '../value-field';
@@ -271,8 +272,16 @@ export class CellEditing {
 		const label = t('table.newItemValue', {
 			column: cm.labelOf(columnKey(first))
 		});
+		const c = columnKey(first);
+		// As its column writes one, typed as the reader does: which row it will be doesn't matter to that.
+		const typed = typedInColumn(settings, {
+			path: [...path, 0, first],
+			key: first,
+			options: cm.columnOptions.get(c),
+			label
+		});
 		this.#ask(edit, label, first, '', (value) =>
-			edit.addRow(path, { [first]: value })
+			edit.addRow(path, { [first]: typed?.written(value) ?? value })
 		);
 	};
 

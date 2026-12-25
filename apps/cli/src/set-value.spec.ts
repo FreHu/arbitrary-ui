@@ -66,6 +66,17 @@ describe('setValue', () => {
 		);
 	});
 
+	it('says when a number became text, and when the file had no such key', async () => {
+		const path = file('a.json', '{ "port": 80, "name": "a" }\n');
+		expect(await setValue(path, '$.port', 'abc')).toMatchObject({
+			numberToText: true
+		});
+		expect(await setValue(path, '$.prot', '81')).toMatchObject({ added: true });
+		const plain = await setValue(path, '$.name', 'b');
+		expect(plain).not.toHaveProperty('added');
+		expect(plain).not.toHaveProperty('numberToText');
+	});
+
 	it('writes nothing where the file has the value already', async () => {
 		const path = file('a.json', '{ "a": 1 }\n');
 		expect((await setValue(path, '$.a', '1')).unchanged).toBe(true);

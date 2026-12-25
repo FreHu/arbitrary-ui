@@ -14,6 +14,8 @@ function settings(written: string, masked = false) {
 		written: (path: Path) => (path[0] === 'gone' ? undefined : written),
 		refused: (path: Path) => (path[0] === 'gone' ? 'Not there.' : undefined),
 		write,
+		columnSample: () => undefined,
+		turnsToText: () => false,
 		now: (path: Path) => path,
 		started: () => edit as unknown as ValueEditing
 	};

@@ -547,6 +547,14 @@ async function setCommand(args: string[]) {
 	const [path] = onDisk('set', [file]);
 	const set = await setValue(path, query, to, values.locale);
 	if (set.unchanged) console.error(`${basename(file)} has that value already.`);
+	if (set.added)
+		console.error(
+			`${basename(file)} had nothing at ${query}: it was added. Check the spelling if you meant to change a value.`
+		);
+	if (set.numberToText)
+		console.error(
+			`${basename(file)} had a number at ${query}, which is text now.`
+		);
 	console.log(stringify({ file: basename(file), ...set }, 2));
 }
 

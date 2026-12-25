@@ -4,7 +4,13 @@
 // written-as.ts. Offered only for a cell whose spelling has a writer; any other is changed as written.
 import { dateFormat } from '../../i18n/intl';
 import { readTypedDay } from './typed-date';
-import { dayWrittenAs, numberWrittenAs } from './written-as';
+import {
+	dayAfter,
+	daysBetween,
+	dayWrittenAs,
+	numberWrittenAs,
+	type DayOrder
+} from './written-as';
 
 /** Describes a value changed as the reader writes it. */
 export interface TypedEdit {
@@ -20,17 +26,24 @@ export interface TypedEdit {
 /**
  * Lets the day of a date be changed: `was` is the cell as written (a number for seconds or
  * milliseconds), `day` the day it shows (`yyyy-mm-dd`). The field holds the day in the order the
- * reader's locale writes one; a time the cell has stays as it is. Undefined where the cell's spelling
- * has no writer, or its day and month could be either.
+ * reader's locale writes one; a time the cell has stays as it is. `order`: whether its column writes the day or
+ * the month first, for a cell that could be either. Undefined where the cell's spelling has no writer, or its
+ * day and month could be either and no `order` is known.
  */
 export function typedDay(
 	was: string | number,
 	day: string,
 	locale: string | undefined,
-	thisYear: number
+	thisYear: number,
+	order?: DayOrder
 ): TypedEdit | undefined {
-	// Writing the day it has gives the cell back: the writer knows its spelling.
-	if (dayWrittenAs(was, day, day) !== String(was)) return undefined;
+	// Writing the day it has gives the cell back: the writer knows its spelling. A moment shown in another zone
+	// may be written on the day before or after.
+	const on = [0, -1, 1]
+		.slice(0, typeof was === 'string' && /\d:\d\d/.test(was) ? 3 : 1)
+		.map((days) => dayAfter(day, days))
+		.find((d) => dayWrittenAs(was, d, d, order) === String(was));
+	if (on === undefined) return undefined;
 	const [y, m, d] = day.split('-').map(Number);
 	const text = dateFormat(locale, {
 		timeZone: 'UTC',
@@ -44,31 +57,43 @@ export function typedDay(
 		text,
 		written: (typed) => {
 			const to = readTypedDay(typed, locale, thisYear);
-			return to === undefined ? undefined : dayWrittenAs(was, day, to);
+			return to === undefined
+				? undefined
+				: dayWrittenAs(was, on, dayAfter(on, daysBetween(day, to)), order);
 		}
 	};
 }
 
-/** Finds the decimal separator of a locale's numbers. */
-function decimalSeparator(locale: string | undefined): string {
-	return (
-		new Intl.NumberFormat(locale)
-			.formatToParts(1.5)
-			.find((p) => p.type === 'decimal')?.value ?? '.'
-	);
+/** Finds what a locale writes in a number: before its fraction, and between its thousands. */
+function separators(locale: string | undefined) {
+	const parts = new Intl.NumberFormat(locale).formatToParts(1234567.5);
+	const of = (type: 'decimal' | 'group') =>
+		parts.find((p) => p.type === type)?.value;
+	return { decimal: of('decimal') ?? '.', group: of('group') };
 }
 
+/** Writes the apostrophes and spaces that group digits as one kind each. */
+const plainGroups = (s: string) => s.replace(/’/g, "'").replace(/\s/g, '');
+
 /**
- * Reads a number the reader typed: digits, with the locale's decimal separator or a dot before its
- * fraction, spaces between digits left out. Undefined for anything else, a grouped `1,234` in a
- * locale that writes fractions with a dot among them: it could be either.
+ * Reads a number the reader typed: digits, grouped as their locale groups them or by spaces (`1,300.50`), with
+ * the locale's decimal separator or a dot before its fraction. What their locale groups by is no fraction's:
+ * `1.300` is 1300 in German. Undefined for anything else.
  */
 export function readTypedNumber(
 	typed: string,
 	locale: string | undefined
 ): number | undefined {
-	let text = typed.trim().replace(/\s/g, '');
-	if (decimalSeparator(locale) === ',') text = text.replace(',', '.');
+	const { decimal, group } = separators(locale);
+	let text = plainGroups(typed);
+	const between = plainGroups(group ?? '');
+	if (between && text.includes(between)) {
+		const [whole, ...rest] = text.split(decimal);
+		const [first, ...groups] = whole.split(between);
+		if (/^[-+]?\d{1,3}$/.test(first) && groups.every((g) => /^\d{3}$/.test(g)))
+			text = [first + groups.join(''), ...rest].join(decimal);
+	}
+	if (decimal === ',') text = text.replace(',', '.');
 	return /^[-+]?\d+(\.\d+)?$/.test(text) ? Number(text) : undefined;
 }
 
@@ -82,13 +107,14 @@ export const numberText = (value: number, locale: string | undefined) =>
 /**
  * Lets a number be changed: `was` is the cell as written, `value` the number it holds. The field
  * holds it with the reader's decimal separator and as many digits after it as the cell has,
- * ungrouped.
+ * ungrouped. `read` reads what is no number by itself, such as one with its unit.
  * Undefined where the cell's spelling has no writer.
  */
 export function typedNumber(
 	was: string,
 	value: number,
-	locale: string | undefined
+	locale: string | undefined,
+	read?: (typed: string) => number | undefined
 ): TypedEdit | undefined {
 	const same = numberWrittenAs(was, value);
 	if (same === undefined || same !== was.trim()) return undefined;
@@ -102,7 +128,7 @@ export function typedNumber(
 	return {
 		text,
 		written: (typed) => {
-			const to = readTypedNumber(typed, locale);
+			const to = readTypedNumber(typed, locale) ?? read?.(typed);
 			return to === undefined ? undefined : numberWrittenAs(was, to);
 		}
 	};

@@ -144,6 +144,16 @@ export interface ValueEditing {
 	 * text, a table. Undefined where it can't be told: it changed too, or was removed.
 	 */
 	now(path: Path): Path | undefined;
+	/**
+	 * Gives another value of the column the one at `path` is in, with how the text writes it: the first that `fits`.
+	 * What a cell can't tell by itself its column does: which way round its dates are, how an empty one is written.
+	 */
+	columnSample(
+		path: Path,
+		fits: (value: unknown) => boolean
+	): { value: unknown; written: string } | undefined;
+	/** Tells whether `to` written there turns a number into text, which what reads the file may not take. */
+	turnsToText(path: Path, to: string): boolean;
 	/** Says a field is open on the document, whose text may not be written yet. */
 	readonly typing: boolean;
 	/**

@@ -10,7 +10,11 @@ import {
 	typedNumber,
 	type TypedEdit
 } from '@arbitrary-ui/core/infer/values/typed-edit';
-import { booleanWrittenAs } from '@arbitrary-ui/core/infer/values/written-as';
+import { readTypedQuantity } from '@arbitrary-ui/core/infer/values/typed-quantity';
+import {
+	booleanWrittenAs,
+	dayOrderOf
+} from '@arbitrary-ui/core/infer/values/written-as';
 import type { RenderSettings } from './context';
 import type { RowEdit } from './table/row-commands';
 
@@ -82,8 +86,11 @@ export function changeOf(s: RenderSettings, v: ShownValue): Change {
 	// Of the text as it is now, whatever it is by the time it is written.
 	const editing = edit.started();
 	if (other !== undefined) return { flip: () => editing.write(path, other) };
-	const typed = typedValue(s, v, written);
+	const typed = isEmpty(value)
+		? typedInColumn(s, v)
+		: typedValue(s, v, written);
 	const write = (to: string) => editing.write(path, to);
+	const toWrite = (to: string) => typed?.written(to) ?? to;
 	return {
 		written,
 		field: (column, place) => ({
@@ -91,12 +98,50 @@ export function changeOf(s: RenderSettings, v: ShownValue): Change {
 			value: typed?.text ?? written,
 			label: t('table.editCell', { column: v.label }),
 			...place(!typed && typeof value === 'string'),
-			...(typed && { asWritten: { value: written, save: write } }),
+			...(typed
+				&& !isEmpty(value) && { asWritten: { value: written, save: write } }),
+			...(!typed && spelledInFile(s, v) && { raw: true }),
+			says: (to, plain) => {
+				if (typeof value !== 'number') return undefined;
+				if (!editing.turnsToText(path, plain ? to : toWrite(to)))
+					return undefined;
+				return to
+					? t('table.editTextNow', { value: to })
+					: t('table.editEmptyNow');
+			},
 			now: () => editing.now(path),
 			opened: (finish) => editing.opened(finish),
-			save: (to) => write(typed?.written(to) ?? to)
+			save: (to) => write(toWrite(to))
 		})
 	};
+}
+
+const isEmpty = (value: unknown) =>
+	value === undefined || value === null || value === '';
+
+/** Tells whether a value shows as a date or is a number: what a reader writes another way than the file may. */
+const spelledInFile = (
+	{ format }: RenderSettings,
+	{ key, value, parent, options }: ShownValue
+) =>
+	typeof value === 'number'
+	|| (!isEmpty(value)
+		&& formatValue(key, value, parent, format, options).kind === 'date');
+
+/**
+ * Gives the way to fill an empty value the way the reader writes one, written as the others of its column are: a day
+ * in their order, a number with their separators. None in a column of moments, whose time of day nobody typed, or
+ * with nothing in it to go by.
+ */
+export function typedInColumn(
+	s: RenderSettings,
+	v: Pick<ShownValue, 'path' | 'key' | 'options' | 'label'>
+): TypedEdit | undefined {
+	const like = s.edit?.columnSample(v.path, (x) => !isEmpty(x));
+	if (!like || /\d:\d/.test(like.written)) return undefined;
+	const { value, written } = like;
+	const typed = typedValue(s, { ...v, value }, written);
+	return typed && { ...typed, text: '' };
 }
 
 /**
@@ -104,18 +149,38 @@ export function changeOf(s: RenderSettings, v: ShownValue): Change {
  * a number and its spelling in the file has a writer. None for any other, which is changed as written.
  */
 function typedValue(
-	{ format }: RenderSettings,
-	{ key, value, parent, options }: ShownValue,
+	{ format, edit }: RenderSettings,
+	{ path, key, value, parent, options }: ShownValue,
 	written: string
 ): TypedEdit | undefined {
 	const number = typeof value === 'number' ? value : undefined;
 	if (formatValue(key, value, parent, format, options).kind !== 'date')
 		return number === undefined
 			? undefined
-			: typedNumber(written, number, format.locale);
+			: typedNumber(written, number, format.locale, (typed) =>
+					readTypedQuantity(typed, {
+						key,
+						value: number,
+						parent,
+						format,
+						options
+					})
+				);
 	const time = shownTimes(key ?? '', format, options)(value);
 	if (time === undefined) return undefined;
 	const year = new Date().getFullYear();
 	const day = periodKey(time, 'day');
-	return typedDay(number ?? written, day, format.locale, year);
+	const was = number ?? written;
+	return (
+		typedDay(was, day, format.locale, year)
+		// Its day and month may be alike: another date of its column tells which comes first.
+		?? typedDay(was, day, format.locale, year, columnOrder())
+	);
+
+	function columnOrder() {
+		const proves = (v: unknown) =>
+			typeof v === 'string' && /^\d{4}-(\d\d)-(?!\1)\d\d/.test(v);
+		const other = edit?.columnSample(path, proves);
+		return other && dayOrderOf(other.written, String(other.value).slice(0, 10));
+	}
 }

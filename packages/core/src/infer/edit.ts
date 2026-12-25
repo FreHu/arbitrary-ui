@@ -70,6 +70,42 @@ function jsonWrite(
 	];
 }
 
+/** Matches a number as a JSON file writes one. */
+const JSON_NUMBER = /^-?\d/;
+
+/**
+ * Tells whether `to` written over the value at `path` turns a number of a JSON file into text: what reads the file
+ * may count on a number there.
+ */
+export function numberTurnsText(
+	text: string,
+	path: Path,
+	to: string,
+	format: TextFormat,
+	reading: TextReading = {}
+): boolean {
+	if (format === 'markdown' && path[0] === 'blocks' && path[2] === 'value') {
+		const fence = fenceCode(text, Number(path[1]));
+		return (
+			!!fence
+			&& numberTurnsText(
+				text.slice(fence.code.start, fence.code.end),
+				path.slice(3),
+				to,
+				fence.format
+			)
+		);
+	}
+	const r =
+		format === 'json' ? valueRange(text, path, format, reading) : undefined;
+	return (
+		!!r
+		&& !quoted(text, r)
+		&& JSON_NUMBER.test(text.slice(r.start, r.end))
+		&& !JSON_BARE.test(to.trim())
+	);
+}
+
 /** Gives the characters that write `written` as the CSV field at `r`: quoted as the field was, or where it has to be. */
 function csvWrite(
 	text: string,

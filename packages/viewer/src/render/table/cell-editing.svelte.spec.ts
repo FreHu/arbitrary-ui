@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { columnKey } from '@arbitrary-ui/core/infer/shape';
+import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { editing } from '../../document/value-edits-testing';
 import '../layout.css';
 
@@ -61,7 +62,9 @@ describe('with Edit on', () => {
 
 	describe('a change that moves its row or takes it out of view', () => {
 		const ORDERS = 'sku,note,qty\nA-1,aaa,1\nB-2,bbb,2\nC-3,ccc,3\nD-4,ddd,4\n';
-		const SORTED = { $: { sort: [{ by: 'note', dir: 'asc' as const }] } };
+		const SORTED = {
+			$: { sort: [{ by: columnKey('note'), dir: 'asc' as const }] }
+		};
 		const FILTERED = { note: { filter: ['aaa', 'bbb', 'ccc'] } };
 		const said = () => document.querySelector('.au-toast')?.textContent ?? '';
 		/** Reads the cell the keyboard is on: its row's first cell, and its column. */
@@ -73,7 +76,11 @@ describe('with Edit on', () => {
 		];
 
 		/** Opens the note of the first row and types `zzz` over it, then `keys`; `late`, as VS Code answers. */
-		async function typeFirst(auiOptions: object, keys: string, late?: number) {
+		async function typeFirst(
+			auiOptions: AuiOptions,
+			keys: string,
+			late?: number
+		) {
 			for (const el of document.querySelectorAll('.au-toast')) el.remove();
 			const shown = editing(ORDERS, 'a.csv', true, { auiOptions }, late);
 			await expect.poll(() => cell(1, 'sku')).toBeTruthy();
@@ -93,7 +100,7 @@ describe('with Edit on', () => {
 				expect(where()).toEqual(['A-1', 'qty']);
 				await userEvent.keyboard('9{Enter}');
 				await expect.poll(() => host.text).toContain('A-1,zzz,9');
-				expect(field()).toBeNull();
+				await expect.poll(field).toBeNull();
 			});
 
 			it(`goes down to the row that was below, with ${host}`, async () => {
@@ -111,6 +118,88 @@ describe('with Edit on', () => {
 				await expect.poll(() => field()?.value).toBe('bbb');
 			});
 		}
+	});
+
+	describe('what is typed the way the reader writes it', () => {
+		const format = { locale: 'en-GB', timeZone: 'UTC' };
+		const toast = () => document.querySelector('.au-toast')?.textContent ?? '';
+		const hint = () => document.querySelector('.rename .hint')?.textContent;
+
+		/** Types `typed` over the cell in the column `key` of the row `row`, and gives the file's text then. */
+		async function type(
+			text: string,
+			name: string,
+			[row, key]: [number, string],
+			typed: string
+		) {
+			for (const el of document.querySelectorAll('.au-toast')) el.remove();
+			const { host } = editing(text, name, true, { format });
+			await expect.poll(() => cell(row, key)).toBeTruthy();
+			await page.elementLocator(cell(row, key)).click();
+			await expect.poll(field).toBeTruthy();
+			const shown = { value: field()!.value, hint: hint() };
+			await userEvent.keyboard(
+				`{Control>}a{/Control}${typed || '{Delete}'}{Enter}`
+			);
+			await expect.poll(() => host.text).not.toBe(text);
+			return { ...shown, text: host.text };
+		}
+
+		const US = 'who,when\nAnn,03/03/2026\nBob,04/13/2026\nEva,\n';
+		it('a day goes into the order of its column, though the cell could be either', async () => {
+			const { value, text } = await type(
+				US,
+				'a.csv',
+				[0, 'when'],
+				'04/03/2026'
+			);
+			expect(value).toBe('03/03/2026');
+			expect(text).toContain('Ann,03/04/2026');
+		});
+
+		it('a day filled in goes into it too', async () => {
+			const { text } = await type(US, 'a.csv', [2, 'when'], '04/03/2026');
+			expect(text).toContain('Eva,03/04/2026');
+		});
+
+		it('a number with no other spelling says that it shows as written', async () => {
+			const text = '[{ "sku": "A-1", "n": 1e3 }, { "sku": "B-2", "n": 2e3 }]';
+			const { value, hint } = await type(text, 'a.json', [0, 'n'], '4e3');
+			expect(value).toBe('1e3');
+			expect(hint).toBe(t('table.editRaw'));
+		});
+
+		const PRICES = JSON.stringify([
+			{ sku: 'A-1', price: 1249.5, timeout_ms: 3000 },
+			{ sku: 'B-2', price: 20, timeout_ms: 1000 }
+		]);
+		it.each([
+			['price', '1,300.50', '"price":1300.5'],
+			['timeout_ms', '5 s', '"timeout_ms":5000']
+		] as const)(
+			'a number stays one: %s typed as %s',
+			async (key, typed, now) => {
+				const { text } = await type(PRICES, 'a.json', [0, key], typed);
+				expect(text).toContain(now);
+				expect(toast()).toBe('');
+			}
+		);
+
+		it.each([
+			[
+				'about 9',
+				'"price":"about 9"',
+				t('table.editTextNow', { value: 'about 9' })
+			],
+			['', '"price":""', t('table.editEmptyNow')]
+		])(
+			'a number typed over with “%s” is text, and it is said',
+			async (typed, now, said) => {
+				const { text } = await type(PRICES, 'a.json', [0, 'price'], typed);
+				expect(text).toContain(now);
+				await expect.poll(toast).toBe(said);
+			}
+		);
 	});
 
 	it('emptying a cell of the first row leaves its column in place, and Tab goes to the next', async () => {

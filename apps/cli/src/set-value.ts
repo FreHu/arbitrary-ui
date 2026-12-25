@@ -3,7 +3,13 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { pathPattern, type Path } from '@arbitrary-ui/core/infer/aui';
-import { editValue, type EditRefusal } from '@arbitrary-ui/core/infer/edit';
+import {
+	editValue,
+	numberTurnsText,
+	type EditRefusal
+} from '@arbitrary-ui/core/infer/edit';
+import { queried } from '@arbitrary-ui/core/infer/as-shown';
+import { valueAt } from '@arbitrary-ui/core/infer/guards';
 import { jsonString } from '@arbitrary-ui/core/infer/json';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { decodeBytes } from '@arbitrary-ui/core/input/decode';
@@ -21,6 +27,10 @@ export interface ValueSet {
 	now: string;
 	/** Says nothing was written: the file had the value already. */
 	unchanged: boolean;
+	/** Says that a number of the file became text. */
+	numberToText?: true;
+	/** Says that the file had no such key or cell, and has one now: a key mistyped adds one. */
+	added?: true;
 }
 
 const WHY: Record<EditRefusal, string> = {
@@ -102,7 +112,17 @@ export async function setValue(
 	const edit = editValue(text, at, to, formatOf(parsed), name, reading);
 	if (edit.refused) throw new Error(`set: ${name}: ${WHY[edit.refused]}`);
 	const now = edit.text.slice(edit.range.start, edit.range.end);
-	const shown = { path: query, was: edit.was, now };
+	const shown = {
+		path: query,
+		was: edit.was,
+		now,
+		...(numberTurnsText(text, at, to, formatOf(parsed), reading) && {
+			numberToText: true as const
+		}),
+		...(valueAt(queried(parsed.value), at) === undefined && {
+			added: true as const
+		})
+	};
 	if (edit.text === text) return { ...shown, unchanged: true };
 	// UTF-8 changes where it is on disk: an agent setting value after value in a large file would
 	// otherwise write the whole file each time.

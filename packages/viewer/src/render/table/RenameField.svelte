@@ -6,6 +6,7 @@
 	import { inBackground } from '../in-background';
 	import { chordText } from '../key-list';
 	import { sayLost } from '../lost-edit';
+	import { toast } from '../toast';
 	import { isSaveKey, noteField, typedChanged } from '../open-fields';
 	import type { FieldClose, RowEdit } from './row-commands';
 
@@ -74,7 +75,7 @@
 		// Drawn anew by the change it made: it ends as the field before it would have.
 		if (ed.saving) {
 			ed.saving.taken = true;
-			ends(typed(), ed.saving);
+			inBackground(ends(typed(), ed.saving));
 		}
 		const notes = [
 			ed.opened?.(() => save('away')),
@@ -125,9 +126,15 @@
 			close(how);
 			return Promise.resolve(true);
 		}
-		const done = (plain && ed.asWritten ? ed.asWritten : ed).save(
-			text.replaceAll('\n', lineEnd)
-		);
+		// Told of the text as it is before the change.
+		const said = ed.says?.(text, plain);
+		const viewer = box?.closest('.au-root');
+		const done = (plain && ed.asWritten ? ed.asWritten : ed)
+			.save(text.replaceAll('\n', lineEnd))
+			.then((wrong) => {
+				if (wrong === undefined && said) toast(said, viewer, { tone: 'warn' });
+				return wrong;
+			});
 		return ends(text, (ed.saving = { how, done }));
 	}
 
@@ -225,9 +232,7 @@
 	 */
 	function left(e: FocusEvent) {
 		const taken =
-			e.relatedTarget
-			|| e.timeStamp - pressedAt < 50
-			|| !document.hasFocus();
+			e.relatedTarget || e.timeStamp - pressedAt < 50 || !document.hasFocus();
 		if (taken) {
 			inBackground(save('away'));
 			return;
@@ -294,6 +299,9 @@
 		<span class="hint">
 			{plain ? t('table.editYourWay') : t('table.editAsWritten')}
 		</span>
+	{/if}
+	{#if ed.raw && !problem}
+		<span class="hint">{t('table.editRaw')}</span>
 	{/if}
 	{#if problem}
 		<span

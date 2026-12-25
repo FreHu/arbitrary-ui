@@ -71,6 +71,10 @@ export interface RowEdit {
 	 * the text changes elsewhere; undefined where that can't be told. Unset for a field that changes no text.
 	 */
 	now?(): Path | undefined;
+	/** Says the field holds a date or a number as written in the file, not the way the reader writes one, with no other to swap to. */
+	raw?: boolean;
+	/** Gives what to say once `typed` is saved, about what became of it; `plain`, it was typed as written in the file. */
+	says?(typed: string, plain: boolean): string | undefined;
 	/** Notes the field as open on the document (ValueEditing.opened). Unset for a field that changes no text. */
 	opened?(finish: () => Promise<boolean>): () => void;
 	/** Holds what is typed and where the caret is, for the field to go on with where it is drawn anew. */

@@ -10,7 +10,9 @@ function columns(text: string, name: string) {
 		value !== null && typeof value === 'object' && 'blocks' in value
 			? (value.blocks as { rows: unknown }[])[0].rows
 			: value;
-	const { shape } = shapeView(viewsOf(at, {}));
+	const { shape } = shapeView(
+		viewsOf(at, { key: undefined, parent: undefined, fieldOptions: undefined })
+	);
 	return 'columns' in shape ? shape.columns : undefined;
 }
 

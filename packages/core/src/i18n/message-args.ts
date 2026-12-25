@@ -1338,6 +1338,7 @@ export interface MessageArgs {
 	'table.editCell': { column: string | number };
 	'table.editComputed': never;
 	'table.editConverted': never;
+	'table.editEmptyNow': never;
 	'table.editFormat': never;
 	'table.editLost': never;
 	'table.editLostCopy': never;
@@ -1346,9 +1347,11 @@ export interface MessageArgs {
 	'table.editOff': never;
 	'table.editOffTouch': never;
 	'table.editPlace': never;
+	'table.editRaw': never;
 	'table.editRefused': never;
 	'table.editSeveral': never;
 	'table.editStale': never;
+	'table.editTextNow': { value: string | number };
 	'table.editYourWay': never;
 	'table.emptyCount': never;
 	'table.expandAllTitle': never;
