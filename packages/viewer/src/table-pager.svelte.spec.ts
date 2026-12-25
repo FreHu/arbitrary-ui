@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import '@arbitrary-ui/shipped/layout.css';
@@ -41,3 +41,28 @@ describe.each([
 		});
 	}
 );
+
+it('a long table takes the room of what goes from above it', async () => {
+	await page.viewport(1000, 900);
+	const banner = document.createElement('div');
+	banner.style.height = '80px';
+	document.body.prepend(banner);
+	onTestFinished(() => banner.remove());
+	await render(ValueViewer, {
+		value: orders,
+		settings: {
+			auiOptions: { $: { pageSize: 100 } },
+			format: { locale: 'en-US' },
+			theme: '',
+			css: '',
+			language: 'en'
+		}
+	});
+	const box = () => document.querySelector('.au-table-box')?.clientHeight ?? 0;
+	const bottom = () =>
+		document.querySelector('.pager-row')?.getBoundingClientRect().bottom ?? 0;
+	await expect.poll(() => Math.round(bottom())).toBe(900);
+	const before = box();
+	banner.remove();
+	await expect.poll(box).toBe(before + 80);
+});

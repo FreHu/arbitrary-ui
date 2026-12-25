@@ -12,22 +12,26 @@ export function followBoxTop(
 	box: HTMLElement,
 	set: (px: number | undefined) => void
 ): () => void {
+	const around: Element[] = [];
 	for (
 		let at: Element | null = box.parentElement;
 		at;
 		at = at.parentElement ?? shadowOf(at)?.host ?? null
-	)
+	) {
 		if (getComputedStyle(at).containerType === 'size') return () => {};
+		around.push(at);
+	}
 	let frame = 0;
 	const measure = () => {
 		frame = 0;
 		const top = box.getBoundingClientRect().top + scrollY;
 		set(top < innerHeight / 3 ? Math.ceil(top) : undefined);
 	};
-	// The block's height changes with what stands above the box in it: a toolbar that wraps, chips.
+	// What stands above the box changes the height of what holds them both: a toolbar that wraps, a
+	// section folded, a host's banner that goes.
 	const later = () => (frame ||= requestAnimationFrame(measure));
 	const resized = new ResizeObserver(later);
-	resized.observe(box.parentElement?.parentElement ?? box);
+	for (const el of around) resized.observe(el);
 	addEventListener('resize', later);
 	return () => {
 		resized.disconnect();
