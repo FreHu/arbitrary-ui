@@ -9,7 +9,9 @@ import {
 	type SchemaSource
 } from './schema-from-data';
 import { validate } from './validate';
-import { stringify } from '../json';
+import { parseJson, stringify } from '../json';
+import { messageOf } from '../guards';
+import { parsedFiles } from './schema-refs';
 
 /** Lists where the `$comment`s saying what each rule rests on go: in the schema, listed apart, or nowhere. */
 export const COMMENT_PLACES = ['schema', 'stdout', 'none'] as const;
@@ -63,6 +65,31 @@ export function schemaBreaks(
 		text: schemaErrorText(e)
 	}));
 	return { breaks, more: values - valuesOf(breaks).size };
+}
+
+/**
+ * Says what checking data against its schema came to: how many values break it, or why it wasn't checked, the
+ * reason unset where the check itself couldn't run.
+ */
+export type SchemaChecked = { broken: number } | { unchecked?: string };
+
+/** Counts the values of `value` that break the schema in `text`; `files`: the texts its `$ref`s reach. */
+export function checkedAgainst(
+	value: unknown,
+	text: string,
+	files: Record<string, string> = {}
+): SchemaChecked {
+	try {
+		const { values, unchecked } = validate(
+			value,
+			parseJson(text),
+			parsedFiles(files),
+			0
+		);
+		return unchecked === undefined ? { broken: values } : { unchecked };
+	} catch (e) {
+		return { unchecked: messageOf(e) };
+	}
 }
 
 /** Gives the paths of the values in `breaks`: one that breaks two rules is listed twice there. */

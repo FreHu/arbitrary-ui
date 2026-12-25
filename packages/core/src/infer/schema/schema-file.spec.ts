@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	breakLines,
 	brokenValues,
+	checkedAgainst,
 	schemaBreaks,
 	schemaFile,
 	MAX_SCHEMA_BREAKS
@@ -191,5 +192,30 @@ describe('a masked field', () => {
 			'$schema',
 			'type'
 		]);
+	});
+});
+
+describe('checkedAgainst', () => {
+	const rows = '{"items":{"properties":{"n":{"type":"integer","maximum":5}}}}';
+
+	it('counts values, not broken rules, past any limit', () => {
+		expect(checkedAgainst([{ n: 7.5 }, { n: 2 }], rows)).toEqual({ broken: 1 });
+		const many = Array.from({ length: 12_000 }, () => ({ n: 9 }));
+		expect(checkedAgainst(many, rows)).toEqual({ broken: 12_000 });
+	});
+
+	it('reads what the schema refers to', () => {
+		expect(
+			checkedAgainst(['x'], '{"items":{"$ref":"n.json"}}', {
+				'n.json': '{"type":"number"}'
+			})
+		).toEqual({ broken: 1 });
+	});
+
+	it('gives a reason in place of a number where the schema can’t be used', () => {
+		for (const text of ['{ nope', '3'])
+			expect(checkedAgainst([], text)).toEqual({
+				unchecked: expect.stringMatching(/./) as string
+			});
 	});
 });

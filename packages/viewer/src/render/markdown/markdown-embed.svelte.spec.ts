@@ -298,3 +298,52 @@ describe('an embed with a schema and CSS beside its file', () => {
 		expect(getComputedStyle(own).textTransform).toBe('none');
 	});
 });
+
+describe('a file’s own schema, inside a markdown page', () => {
+	const schema = (more = '') =>
+		`{"items":{"properties":{"card":{"minimum":1000},"n":{"minimum":5}${more}}}}`;
+	const rows = '[{"card":42,"n":1},{"card":2000,"n":9}]';
+	const flagged = () =>
+		[...document.querySelectorAll('.au-invalid')].map((el) =>
+			el.textContent?.trim()
+		);
+
+	it('marks no value a mask of its folder hides, and says nothing of it', async () => {
+		const folder: Record<string, string> = {
+			'months/a.json': rows,
+			'months/a.schema.json': schema(),
+			'months/aui.json': '{"card":{"mask":"redact"}}'
+		};
+		await renderView(Preview, {
+			value: parseMarkdown('[A](months/a.json "embed")'),
+			localFile: (path: string) =>
+				Promise.resolve(path in folder ? new Blob([folder[path]]) : undefined)
+		});
+		await expect.poll(flagged).toEqual(['1']);
+	});
+
+	it('checks a file read into its place in the page', async () => {
+		const doc = parseMarkdown('```json\n[]\n```');
+		const [block] = doc.blocks;
+		if (block.kind !== 'data') throw new Error('no data block');
+		block.value = JSON.parse(rows);
+		block.schema = { text: schema(), files: {} };
+		await renderView(Preview, { value: doc });
+		await expect.poll(flagged).toEqual(['42', '1']);
+	});
+
+	it('says that it can’t check against a schema that isn’t JSON', async () => {
+		const folder: Record<string, string> = {
+			'a.json': rows,
+			'a.schema.json': '{ nope'
+		};
+		await renderView(Preview, {
+			value: parseMarkdown('[A](a.json "embed")'),
+			localFile: (path: string) =>
+				Promise.resolve(path in folder ? new Blob([folder[path]]) : undefined)
+		});
+		await expect
+			.poll(() => document.querySelector('.au-schema-unchecked')?.textContent)
+			.toContain('Not checked against the schema');
+	});
+});

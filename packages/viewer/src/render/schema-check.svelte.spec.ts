@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SchemaCheck } from './schema-check.svelte';
+import { checkOnce, SchemaCheck } from './schema-check.svelte';
 import { proxied } from './schema-check-testing.svelte';
 
 const schema = JSON.stringify({
@@ -59,5 +59,19 @@ describe('SchemaCheck', () => {
 		await expect.poll(() => check.result?.total).toBe(1);
 		expect(check.unchecked).toBeUndefined();
 		check.stop();
+	});
+});
+
+describe('checkOnce', () => {
+	it('counts the values that break the schema, or says why it can’t', async () => {
+		const schema = '{"items":{"type":"integer","maximum":5}}';
+		expect(await checkOnce([1, 7.5, 9], schema)).toEqual({ broken: 2 });
+		const { value, files } = proxied([1, 'x'], {
+			'n.json': '{"type":"number"}'
+		});
+		expect(
+			await checkOnce(value, '{"items":{"$ref":"n.json"}}', files)
+		).toEqual({ broken: 1 });
+		expect(await checkOnce([], '{ nope')).toHaveProperty('unchecked');
 	});
 });

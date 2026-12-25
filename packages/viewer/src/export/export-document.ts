@@ -58,6 +58,7 @@ import {
 import type { ZipFile } from '@arbitrary-ui/core/input/zip';
 import type { DocumentPart } from '@arbitrary-ui/core/plugins';
 import type { Saved } from '../render/download';
+import { checkOnce } from '../render/schema-check.svelte';
 import { selectOnce } from '../render/table/query-select.svelte.ts';
 import { toast } from '../render/toast';
 import type { ViewerSettings } from '../types';
@@ -253,6 +254,12 @@ async function pageExport(
 	const selected = part.auiOptions !== auiOptions;
 	const hidden = new HiddenValues();
 	hidden.add(value, masked(value, auiOptions));
+	const { schema, schemaFiles } = d.settings;
+	// Checked here, not taken from the preview: its last check may be of an older text.
+	const schemaChecked =
+		schema?.trim() && !selected && !(value instanceof MarkdownDoc)
+			? await checkOnce(value, schema, schemaFiles)
+			: undefined;
 	const folder = await d.folder?.();
 	const { saved, notes } = await downloadPage(
 		host.runtime,
@@ -260,6 +267,7 @@ async function pageExport(
 			...d.settings,
 			// The schema describes the whole file: the page would flag the part against it.
 			...(selected && { schema: undefined, schemaFiles: undefined }),
+			schemaChecked,
 			title: d.title,
 			fileName: d.printedName,
 			read: d.read,

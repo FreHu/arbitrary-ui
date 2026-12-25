@@ -3,6 +3,7 @@
 import { masked, readied } from '@arbitrary-ui/core/infer/as-shown';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
 import { stringify } from '@arbitrary-ui/core/infer/json';
+import type { SchemaChecked } from '@arbitrary-ui/core/infer/schema/schema-file';
 import {
 	markdownDocHtml,
 	markdownHeadings,
@@ -30,16 +31,22 @@ import {
 	opensWithHeading,
 	type ContentsNode
 } from '../render/markdown/markdown-contents';
-import type { EmbedState } from '../render/markdown/markdown-embed';
+import { overEmbed, type EmbedState } from '../render/markdown/markdown-embed';
 import { drawnFence, markdownWords } from '../render/markdown/markdown-words';
 import { count } from './plain-table';
 import type { PlainValue } from './plain-value';
-import { aside, followed, type PlainWriter } from './plain-writer';
+import { aside, checkedHtml, followed, type PlainWriter } from './plain-writer';
 
 /** Holds the files a markdown page embeds, as read, by where each shows (pathKey). */
 export type PlainEmbeds = ReadonlyMap<string, EmbedState>;
 
-/** Names a place, for PlainEmbeds. */
+/**
+ * Holds what checking each embedded file against its schema came to, by where it shows (embedKey). One with a
+ * schema that isn't among them has a masked value, which may be one that breaks it.
+ */
+export type PlainChecks = ReadonlyMap<string, SchemaChecked>;
+
+/** Names a place, for PlainEmbeds and PlainChecks. */
 export const embedKey = (path: Path) => stringify(path);
 
 type Block<K extends MarkdownBlock['kind']> = Extract<
@@ -165,6 +172,14 @@ function dataHtml(c: Context, value: unknown, table: boolean, path: Path) {
 	});
 }
 
+/** Says what breaks the schema of the file shown `at` a place, as far as that is known. */
+function embedCheckHtml(w: PlainWriter, at: Path): string {
+	const checked = w.checks.get(embedKey(at));
+	if (checked) return checkedHtml(checked);
+	w.schema = true;
+	return '';
+}
+
 /** Writes an embedded file: under its caption what it holds, or why it doesn't show. */
 function embedHtml(c: Context, block: Block<'embed'>, i: number): string {
 	const { w, path } = c;
@@ -179,7 +194,7 @@ function embedHtml(c: Context, block: Block<'embed'>, i: number): string {
 			const { beside } = read;
 			const s: RenderSettings = {
 				...c.s,
-				auiOptions: { ...read.options, ...c.s.auiOptions },
+				auiOptions: overEmbed(read.options, c.s.auiOptions),
 				schemaOptions: { ...beside.schemaOptions, ...c.s.schemaOptions }
 			};
 			const shown = masked(
@@ -188,7 +203,10 @@ function embedHtml(c: Context, block: Block<'embed'>, i: number): string {
 				at
 			);
 			const inner = { ...c, s, path: at };
-			if (read.kind === 'data' && beside.schema?.trim()) w.schema = true;
+			const breaks =
+				read.kind === 'data' && beside.schema?.trim()
+					? embedCheckHtml(w, at)
+					: '';
 			if (shown instanceof MarkdownDoc) {
 				const caption = opensWithHeading(shown) ? '' : line(name);
 				const shift = embedShift(levelAbove(c.doc, i), shown);
@@ -216,7 +234,13 @@ function embedHtml(c: Context, block: Block<'embed'>, i: number): string {
 				? aside(schemaNote({ ...left, saveAs: undefined }))
 				: '';
 			const table = read.kind === 'data' && !!read.table;
-			return line(name) + part + unchecked + dataHtml(inner, shown, table, at);
+			return (
+				line(name)
+				+ part
+				+ unchecked
+				+ breaks
+				+ dataHtml(inner, shown, table, at)
+			);
 		}
 		case 'large':
 			return line(t('value.markdownEmbedTooLarge', { name }));
@@ -307,18 +331,18 @@ function documentHtml(c: Context, shift: number): string {
 							: { ...given, view: 'table' }
 				});
 			}
-			case 'data':
-				return b.value instanceof MarkdownDoc
-					? documentHtml(
-							{
-								...c,
-								doc: b.value,
-								path: [...path, 'blocks', i, 'value'],
-								embedded: true
-							},
-							embedShift(levelAbove(doc, i), b.value)
-						)
-					: dataHtml(c, b.value, !!b.table, [...path, 'blocks', i, 'value']);
+			case 'data': {
+				const at = [...path, 'blocks', i, 'value'];
+				if (b.value instanceof MarkdownDoc)
+					return documentHtml(
+						{ ...c, doc: b.value, path: at, embedded: true },
+						embedShift(levelAbove(doc, i), b.value)
+					);
+				return (
+					(b.schema ? embedCheckHtml(w, at) : '')
+					+ dataHtml(c, b.value, !!b.table, at)
+				);
+			}
 			case 'embed':
 				return embedHtml(c, b, i);
 			case 'contents': {

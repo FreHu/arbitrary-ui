@@ -23,12 +23,13 @@
 	import { localFileProblem } from '../local-file-note';
 	import {
 		loadEmbed,
+		overEmbed,
 		readerFrom,
 		type EmbedBeside,
 		type EmbedState
 	} from './markdown-embed';
-	import { SchemaCheck } from '../schema-check.svelte';
-	import { errorsUnder, variantsUnder } from '../schema-index';
+	import { EmbedCheck } from './embed-check.svelte';
+	import SchemaUnchecked from '../SchemaUnchecked.svelte';
 	import { scopedCss } from '../web-css';
 	import { styleParent } from '../shadow';
 	import { embedShift, opensWithHeading } from './markdown-contents';
@@ -94,7 +95,7 @@
 	/** Holds the options the file brings, under the document's own. */
 	const auiOptions = $derived(
 		'options' in read && Object.keys(read.options).length
-			? { ...read.options, ...s.auiOptions }
+			? overEmbed(read.options, s.auiOptions)
 			: s.auiOptions
 	);
 	/** Reads what the embedded file names from its own folder. */
@@ -108,13 +109,18 @@
 			? { ...beside.schemaOptions, ...s.schemaOptions }
 			: s.schemaOptions
 	);
-	/** Checks the file against its own schema, as the file opened alone is checked. */
-	const check = new SchemaCheck();
-	$effect(() => {
-		const value = read.kind === 'data' ? read.value : undefined;
-		check.run(value, beside?.schema, beside?.schemaFiles);
-	});
-	$effect(() => () => check.stop());
+	const check = new EmbedCheck(
+		s,
+		() => path,
+		() =>
+			read.kind === 'data'
+				? {
+						value: read.value,
+						schema: read.beside.schema,
+						files: read.beside.schemaFiles
+					}
+				: { value: undefined }
+	);
 	markNotInPlace('elsewhere');
 	setSettings(
 		Object.create(s, {
@@ -122,18 +128,7 @@
 			localFile: { get: () => localFile },
 			masks: { get: () => s.masks || masksOwn() },
 			schemaOptions: { get: () => schemaOptions },
-			schemaErrors: {
-				get: () =>
-					check.result
-						? errorsUnder(check.result, path, s.schemaErrors)
-						: s.schemaErrors
-			},
-			schemaVariants: {
-				get: () =>
-					check.variants
-						? variantsUnder(check.variants, path, s.schemaVariants)
-						: s.schemaVariants
-			}
+			...check.settings()
 		}) as RenderSettings
 	);
 	/** Names this embed for its CSS, which reaches only inside it. */
@@ -288,6 +283,7 @@
 				<SchemaNote left={read.read.schema} />
 			</p>
 		{/if}
+		<SchemaUnchecked unchecked={check.unchecked} />
 		{#if read.kind === 'data'}
 			<MarkdownData
 				block={{

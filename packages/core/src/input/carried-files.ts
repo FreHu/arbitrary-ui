@@ -139,8 +139,8 @@ export interface CarryingDocument {
 /** Holds the files an export carries, and what it says of the others. */
 export interface Carried {
 	files: Map<string, CarriedFile>;
-	/** Lists the files the document names that stay behind, and why. */
-	left: { path: string; why: LeftOutFor }[];
+	/** Lists the files the document names that stay behind, and why, and whether each is a schema. */
+	left: { path: string; why: LeftOutFor; schema?: true }[];
 	/** Lists the masks the own aui files of the files carried set that hide nothing in them. */
 	unused: UnusedMask[];
 }
@@ -350,7 +350,11 @@ export async function carriedFiles(
 				? withoutHidden(side, f.bytes, doc.hidden)
 				: f.result;
 		if (typeof result === 'string') {
-			out.left.push({ path, why: result });
+			out.left.push({
+				path,
+				why: result,
+				...(side === 'schema' && { schema: true as const })
+			});
 			continue;
 		}
 		out.files.set(path, result);

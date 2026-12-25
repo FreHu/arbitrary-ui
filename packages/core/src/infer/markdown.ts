@@ -105,6 +105,11 @@ export type MarkdownBlock =
 			 * heading as written), rooted at the block itself: `$[].Price`.
 			 */
 			comments?: AuiOptions;
+			/**
+			 * Holds the JSON Schema of the file read into the block's place, which the page checks its values
+			 * against: its text, and the files its `$ref`s reach, by path from its folder.
+			 */
+			schema?: { text: string; files: Record<string, string> };
 	  }
 	/** A table of contents other tools write alone in a paragraph (`[[_TOC_]]`, `[TOC]`, `[[toc]]`): the page's headings. */
 	| { kind: 'contents' }

@@ -132,6 +132,7 @@
 	import { toast } from './toast';
 	import { urlFragment, urlPath } from '@arbitrary-ui/core/input/folder-path';
 	import { SchemaCheck } from './schema-check.svelte';
+	import SchemaUnchecked from './SchemaUnchecked.svelte';
 	import { FindHighlights } from './find/find-highlights';
 	import type {
 		DocumentFind,
@@ -1404,14 +1405,8 @@
 					})}
 				</p>
 			{/if}
-			{#if check.unchecked && !listed}
-				<p class="au-schema-unchecked note error">
-					{check.unchecked === 'lost'
-						? t('schemaUnchecked.lost')
-						: t('schemaUnchecked.reason', {
-								message: check.unchecked.reason
-							})}
-				</p>
+			{#if !listed}
+				<SchemaUnchecked unchecked={check.unchecked} />
 			{/if}
 			<!-- The root's own failure (its shape, its plugin's check): each value below has its own. -->
 			<svelte:boundary

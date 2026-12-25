@@ -171,7 +171,7 @@ export function timeAxis(
 		ticks,
 		...(!period
 			&& ticks.every((t) => t.at % DAY_MS !== 0) && {
-			days: day.formatRange(lo, hi)
-		})
+				days: day.formatRange(lo, hi)
+			})
 	};
 }

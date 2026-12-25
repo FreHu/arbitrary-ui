@@ -2,7 +2,7 @@
 // twice: all of fileWarnings, in the page's language. Only the words and the keys' places go into the page,
 // never what a file holds, and a key only where the page's masked value still holds it.
 import { translator } from '@arbitrary-ui/core/i18n/index';
-import type { Path } from '@arbitrary-ui/core/infer/aui';
+import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
 import type { Token } from '@arbitrary-ui/core/infer/formats/token';
 import { valueAt } from '@arbitrary-ui/core/infer/guards';
@@ -15,7 +15,13 @@ import {
 import { leftOutUnderMasks } from '@arbitrary-ui/core/input/schema-note';
 import { tokenShown } from '@arbitrary-ui/core/input/token-note';
 import type { CarriedFile } from '@arbitrary-ui/core/input/masked-file';
-import { loadEmbed } from '../render/markdown/markdown-embed';
+import { holdsMasked } from '@arbitrary-ui/core/infer/as-shown';
+import {
+	checkedAgainst,
+	type SchemaChecked
+} from '@arbitrary-ui/core/infer/schema/schema-file';
+import { loadEmbed, type EmbedState } from '../render/markdown/markdown-embed';
+import { embedKey, type PlainChecks } from './plain-markdown';
 import type { PageOptions, PageSource } from './page';
 
 /** Keeps what an exported page is told of its files. */
@@ -33,7 +39,30 @@ export interface EmbeddedRead {
 	read: FileRead;
 	/** Says where its content sits in the value; unset for a file compared, under one of its entries. */
 	at?: Path;
+	/** Holds the schema it goes by, which the page checks it against at its place. */
+	schema?: { text: string; files: Record<string, string> };
+	/** Holds what checking it as written came to; unset where its own masks hide a value of it. */
+	checked?: SchemaChecked;
 }
+
+/**
+ * Checks an embedded file as written against its schema. Undefined where it has none, or where a mask of its
+ * own or of the document's (`auiOptions`, the file shown `at` a place) hides a value of it: that one may be
+ * among those that break it.
+ */
+const embedChecked = (
+	{
+		value,
+		beside: { schema, schemaFiles, masks }
+	}: Extract<EmbedState, { kind: 'data' }>,
+	auiOptions: AuiOptions,
+	at: Path
+): SchemaChecked | undefined =>
+	schema?.trim()
+	&& !holdsMasked(value, masks)
+	&& !holdsMasked(value, auiOptions, at)
+		? checkedAgainst(value, schema, schemaFiles)
+		: undefined;
 
 /** Tells whether `path` lies at or under `place`. */
 const under = (path: Path, place: Path) =>
@@ -88,7 +117,7 @@ async function embedReads(
 	value: MarkdownDoc,
 	files: ReadonlyMap<string, CarriedFile>,
 	read: NonNullable<PageOptions['folder']>['read'],
-	locale: string | undefined
+	{ auiOptions, locale }: { auiOptions: AuiOptions; locale?: string }
 ): Promise<EmbeddedRead[]> {
 	const blob = (bytes: Uint8Array | undefined) =>
 		bytes && new Blob([bytes as Uint8Array<ArrayBuffer>]);
@@ -119,7 +148,15 @@ async function embedReads(
 		}
 		// The page says at the embed what isn't applied of its schema.
 		const told = { ...original.read, duplicates, schema: undefined };
-		found.push({ name: b.path, read: told });
+		found.push({
+			name: b.path,
+			read: told,
+			at,
+			checked:
+				original.kind === 'data'
+					? embedChecked(original, auiOptions, at)
+					: undefined
+		});
 	}
 	return found;
 }
@@ -127,14 +164,14 @@ async function embedReads(
 /**
  * Gives what the page of `source` says is wrong: its own file's warnings, then those of each file whose
  * content it holds, under that file's name. `value` is what the page holds, masked, and `files` what it
- * carries beside it.
+ * carries beside it. `checks`: what breaks the schema of each embedded file no mask hides a value of.
  */
 export async function pageWarnings(
 	source: PageSource,
 	value: unknown,
 	files: ReadonlyMap<string, CarriedFile>,
 	folder: PageOptions['folder']
-): Promise<PageWarnings> {
+): Promise<PageWarnings & { checks: PlainChecks }> {
 	const { read, listed, embedded = [], language, catalogs, format } = source;
 	const locale = format.locale ?? language;
 	const words = {
@@ -161,7 +198,10 @@ export async function pageWarnings(
 	).map((w) => ({ ...w, file: undefined }));
 	const carried =
 		value instanceof MarkdownDoc && folder
-			? await embedReads(value, files, folder.read, locale)
+			? await embedReads(value, files, folder.read, {
+					auiOptions: source.auiOptions,
+					locale
+				})
 			: [];
 	for (const e of embedded) {
 		const { duplicates } = e.read;
@@ -184,7 +224,15 @@ export async function pageWarnings(
 	}
 	for (const e of carried)
 		warnings.push(...fileWarningList(e.name, e.read, words));
+	const checks = new Map(
+		[...embedded, ...carried].flatMap(({ at, checked }) =>
+			at && checked && !holdsMasked(valueAt(value, at), source.auiOptions, at)
+				? [[embedKey(at), checked] as const]
+				: []
+		)
+	);
 	return {
+		checks,
 		...(warnings.length && { warnings }),
 		...(read.token && {
 			token: tokenShown(read.token, listed ? undefined : value, source.path)

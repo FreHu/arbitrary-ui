@@ -44,7 +44,8 @@ import {
 	breakLines,
 	brokenValues,
 	schemaBreaks,
-	type SchemaBreaks
+	type SchemaBreaks,
+	type SchemaChecked
 } from '@arbitrary-ui/core/infer/schema/schema-file';
 import { ownSchema } from '@arbitrary-ui/core/infer/schema/schema';
 import {
@@ -333,6 +334,32 @@ export function pageSizeWarning(bytes: number): string | undefined {
 	if (bytes <= ARTIFACT_BYTES) return undefined;
 	const mib = (bytes / 2 ** 20).toFixed(1);
 	return `The page is ${mib} MiB. A GitHub pull request artifact takes 3.74 MiB at most, and GitHub answers a bigger one with a 503. --select keeps a part of the data.`;
+}
+
+/** Checks data against a schema's text: what to say of it, and what a page says. `refs`: the files it refers to. */
+export function foundIn(
+	value: unknown,
+	schema: string,
+	refs: Record<string, string>
+): { lines: string[]; checked: SchemaChecked; notJson?: boolean } {
+	let parsed: unknown;
+	try {
+		parsed = parseJson(schema);
+	} catch (e) {
+		const unchecked = messageOf(e);
+		return {
+			lines: breaksText({ breaks: [], more: 0, unchecked }),
+			checked: { unchecked },
+			notJson: true
+		};
+	}
+	const found = schemaBreaks(value, parsed, parsedFiles(refs));
+	const { unchecked } = found;
+	return {
+		lines: breaksText(found),
+		checked:
+			unchecked === undefined ? { broken: brokenValues(found) } : { unchecked }
+	};
 }
 
 /** Lists where the data breaks a schema, one line each, and a line counting the rest. */
@@ -705,24 +732,9 @@ export async function exportFile(
 
 	// Finds where the data as written breaks the schema: the page flags it, its plain copy counts it, and
 	// the caller hears it here. A JSON-lines log's levels are numbers there, not the names the page shows.
-	let broken: number | undefined;
-	if (schema) {
-		let parsedSchema: unknown;
-		try {
-			parsedSchema = parseJson(schema.text);
-		} catch {
-			// A schema that doesn't parse is already a warning.
-		}
-		if (parsedSchema !== undefined) {
-			const found = schemaBreaks(
-				parsed.value,
-				parsedSchema,
-				parsedFiles(schemaRefs)
-			);
-			warnings.push(...breaksText(found));
-			if (found.unchecked === undefined) broken = brokenValues(found);
-		}
-	}
+	const found = schema && foundIn(parsed.value, schema.text, schemaRefs);
+	// A schema that doesn't parse is already a warning.
+	if (found && !found.notJson) warnings.push(...found.lines);
 
 	// Takes --select, else the select option: the page carries only what it finds, masked.
 	const markdown = parsed.value instanceof MarkdownDoc;
@@ -761,7 +773,7 @@ export async function exportFile(
 			schemaOptions,
 			// The schema describes the whole file: the page would flag the part against it.
 			schema: query === undefined ? schema?.text : undefined,
-			schemaBreaks: query === undefined ? broken : undefined,
+			schemaChecked: query === undefined ? found?.checked : undefined,
 			schemaFiles: query === undefined ? schemaRefs : undefined,
 			format: {
 				locale: o.locale,

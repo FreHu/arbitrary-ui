@@ -16,9 +16,9 @@ import type { FileWarning } from '@arbitrary-ui/core/input/file-warnings';
 import type { RenderSettings } from '../render/context';
 import { settingsApart } from '../render/table/table-state.svelte';
 import type { ExportedDoc } from './page';
-import type { PlainEmbeds } from './plain-markdown';
+import type { PlainChecks, PlainEmbeds } from './plain-markdown';
 import { plainValue } from './plain-value';
-import { aside, PlainWriter } from './plain-writer';
+import { aside, checkedHtml, PlainWriter } from './plain-writer';
 
 /**
  * Styles the copy, under the page's own color scheme: its colors are the browser's for it. Its classes are
@@ -68,9 +68,13 @@ function tokenHtml(token: Token, format: FormatOptions): string {
 	)}</p>`;
 }
 
-/** Writes the plain copy of `doc`, in the UI's current language. `embeds`: the files it embeds, as the page carries them. */
-export function plainPage(doc: PlainDoc, embeds?: PlainEmbeds): string {
-	const w = new PlainWriter(embeds);
+/** Writes the plain copy of `doc`, in the UI's current language. `embeds`: the files it embeds, as the page carries them, and `checks` what breaks their schemas. */
+export function plainPage(
+	doc: PlainDoc,
+	embeds?: PlainEmbeds,
+	checks?: PlainChecks
+): string {
+	const w = new PlainWriter(embeds, checks);
 	const format: FormatOptions = {
 		...doc.format,
 		// Nothing here knows the reader's: the page's language writes the values, and dates in full.
@@ -104,7 +108,7 @@ export function plainPage(doc: PlainDoc, embeds?: PlainEmbeds): string {
 	// The page checks a document against its schema, and each embedded file against its own
 	// (PlainWriter.schema), and marks what breaks them.
 	const checked = !!doc.schema?.trim() && !doc.markdown;
-	const broken = checked ? doc.schemaBreaks : undefined;
+	const found = checked ? doc.schemaChecked : undefined;
 	return [
 		`<style>${STYLE}</style><div class="plain">`,
 		aside(t('document.exportPlainCopy')),
@@ -124,12 +128,8 @@ export function plainPage(doc: PlainDoc, embeds?: PlainEmbeds): string {
 					})
 				)}</p>`
 			: '',
-		broken
-			? `<p class="w">${escapeHtml(t('structure.breaks', { count: broken, n: n(broken) }))}</p>`
-			: '',
-		w.schema || (checked && broken === undefined)
-			? aside(t('plain.schema'))
-			: '',
+		found ? checkedHtml(found) : '',
+		w.schema || (checked && !found) ? aside(t('plain.schema')) : '',
 		token ? tokenHtml(token, format) : '',
 		value,
 		w.full ? aside(t('plain.rest')) : '',

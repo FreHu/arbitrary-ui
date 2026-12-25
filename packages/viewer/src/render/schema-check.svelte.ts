@@ -12,6 +12,47 @@ import type { DocSource } from './doc-source';
 import type { CheckRequest, CheckResult } from './validate.worker';
 import { checkHandler } from './validate-work';
 import { WorkerChannel } from './worker-channel';
+import type { SchemaChecked } from '@arbitrary-ui/core/infer/schema/schema-file';
+
+/**
+ * Counts, once, the values of `value` that break `schema`, in a worker as SchemaCheck does: for what needs the
+ * number about this very value, where a page's check may still be at an older one (an export).
+ */
+export function checkOnce(
+	value: unknown,
+	schema: string,
+	files: Record<string, string> = {}
+): Promise<SchemaChecked> {
+	return new Promise((resolve) => {
+		const done = (checked: SchemaChecked) => {
+			channel.destroy();
+			resolve(checked);
+		};
+		const channel = new WorkerChannel<CheckRequest, CheckResult>({
+			worker: () => new CheckWorker(),
+			handler: checkHandler,
+			onReply: (r) => {
+				if (r.kind !== 'errors') return;
+				done(
+					r.unchecked === undefined
+						? { broken: r.values }
+						: { unchecked: r.unchecked }
+				);
+			},
+			onLost: () => done({}),
+			plain: (r) => $state.snapshot(r)
+		});
+		try {
+			channel.send({ id: 1, value, schema, files: $state.snapshot(files) });
+		} catch (e) {
+			console.error(
+				'Arbitrary UI: the document could not be checked against its schema',
+				e
+			);
+			done({});
+		}
+	});
+}
 
 export class SchemaCheck {
 	/** Holds the last finished check, kept while the next runs, so flags don't blink as text is typed. */

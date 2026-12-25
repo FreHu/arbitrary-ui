@@ -6,9 +6,11 @@ import { oneLine, shorten } from '@arbitrary-ui/core/infer/shorten';
 import { detectShape, summarize } from '@arbitrary-ui/core/infer/shape';
 import { formatValue, type Formatted } from '@arbitrary-ui/core/infer/values';
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
-import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { t, uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { RenderSettings } from '../render/context';
-import type { PlainEmbeds } from './plain-markdown';
+import type { SchemaChecked } from '@arbitrary-ui/core/infer/schema/schema-file';
+import { formatCount } from '@arbitrary-ui/core/i18n/intl';
+import type { PlainChecks, PlainEmbeds } from './plain-markdown';
 
 /** Limits the plain copy, in bytes: nothing can unpack it, so all of it adds to the file as it is. */
 const MAX_BYTES = 200_000;
@@ -31,6 +33,29 @@ const SAID = {
 /** Writes a sentence of the page's own, set apart from the document. */
 export const aside = (text: string) => `<p class="m">${escapeHtml(text)}</p>`;
 
+/** Writes a sentence on what is wrong with the data. */
+export const warned = (text: string) => `<p class="w">${escapeHtml(text)}</p>`;
+
+/** Says how many values break a schema, or why they weren't checked; nothing where none does. */
+export function checkedHtml(checked: SchemaChecked): string {
+	if ('broken' in checked) {
+		const { broken } = checked;
+		return broken
+			? warned(
+					t('structure.breaks', {
+						count: broken,
+						n: formatCount(broken, uiLanguage())
+					})
+				)
+			: '';
+	}
+	return warned(
+		checked.unchecked === undefined
+			? t('schemaUnchecked.lost')
+			: t('schemaUnchecked.reason', { message: checked.unchecked })
+	);
+}
+
 /** Holds the room left for the copy, and what it comes across that the page's foot says. */
 export class PlainWriter {
 	#left = MAX_BYTES;
@@ -42,12 +67,18 @@ export class PlainWriter {
 	clockRead?: 'day' | 'moment';
 	/** Holds the files the document embeds, by where each shows. */
 	readonly embeds: PlainEmbeds;
+	/** Holds what checking each of them against its schema came to. */
+	readonly checks: PlainChecks;
 
-	/** Says a JSON Schema applies to a file written here, which the copy doesn't check it against. */
+	/** Says a JSON Schema applies to a file written here whose breaks the copy can't count. */
 	schema = false;
 
-	constructor(embeds: PlainEmbeds = new Map()) {
+	constructor(
+		embeds: PlainEmbeds = new Map(),
+		checks: PlainChecks = new Map()
+	) {
 		this.embeds = embeds;
+		this.checks = checks;
 	}
 
 	/** Gives `html` where there is room for all of it; else nothing, and the copy ends there. */

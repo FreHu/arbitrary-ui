@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import '@arbitrary-ui/shipped/install-core';
-import { exportParts } from '@arbitrary-ui/viewer/export/page';
+import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
+import { exportHtml, exportParts } from '@arbitrary-ui/viewer/export/page';
+import { plainCopyIn } from '@arbitrary-ui/viewer/export/masked-testing';
 import { reportOf } from '@arbitrary-ui/viewer/report';
 import { exportWithEmbeds } from './embedded-files';
 import type { ExportOptions } from './export-file';
@@ -128,5 +130,116 @@ describe('a page export of embeds read into their places', () => {
 				}
 			})
 		).rejects.toThrow("couldn't read data/timings.aui.json");
+	});
+});
+
+describe('the schemas of the files a markdown page embeds', () => {
+	const files = {
+		'notes.md': [
+			'# Month',
+			'[Orders](orders.csv "embed")',
+			'[Stock](stock.json "embed")',
+			'[May](months/orders-05.csv "embed")',
+			'[Pay](pay.csv "embed")',
+			'[Cards](months/cards.csv "embed")',
+			'[Odd](odd.json "embed")',
+			'[Fine](fine.json "embed")'
+		].join('\n\n'),
+		// Beside it.
+		'orders.csv': 'id,total\n1,12\n2,-5.5\n',
+		'orders.schema.json':
+			'{"items":{"properties":{"total":{"minimum":0,"multipleOf":1}}}}',
+		// Named in the data.
+		'stock.json': '{"$schema":"defs/s.json","n":"many","of":[{}]}',
+		'defs/s.json':
+			'{"properties":{"n":{"type":"integer"},"of":{"items":{"$ref":"sku.json"}}}}',
+		'defs/sku.json': '{"required":["sku"]}',
+		// Named in the folder's "files".
+		'months/orders-05.csv': 'id,total\n1,-1\n2,-2\n3,-3\n',
+		'months/cards.csv': 'id,card\n1,42\n',
+		'months/cards.schema.json':
+			'{"items":{"properties":{"card":{"minimum":1000},"id":{"minimum":5}}}}',
+		'months/aui.json':
+			'{"$":{"files":[{"$":{"match":"orders-*.csv","schema":"m.json"}}]},"card":{"mask":"redact"}}',
+		'months/m.json': '{"items":{"properties":{"total":{"minimum":0}}}}',
+		// Named in its aui file, which masks a column.
+		'pay.csv': 'id,pin,total\n1,42,-1\n',
+		'pay.aui.json': '{"$":{"schema":"p.json"},"$[].pin":{"mask":"redact"}}',
+		'p.json':
+			'{"items":{"properties":{"pin":{"minimum":1000},"total":{"minimum":0}}}}',
+		'odd.json': '{"n":1}',
+		'odd.schema.json': '{ nope',
+		'fine.json': '{"n":1}',
+		'fine.schema.json': '{"properties":{"n":{"type":"integer"}}}'
+	};
+	const runtime = { js: '', css: '' };
+	/** Reads off a plain copy what it says of each schema, in order. */
+	const saidIn = (html: string) =>
+		(
+			plainCopyIn(html).match(
+				/\d+ values? here breaks? the schema|Not checked against the schema|JSON Schema aren/g
+			) ?? []
+		).map((s) => s.replace(' here', ''));
+
+	it('are what its values are checked against, as in an export from the app', async () => {
+		const path = folder.write(files);
+		const all = await folderOf(folder.dir);
+		const { doc, hidden, holds, warnings } = await exportWithEmbeds(
+			path,
+			options<ExportOptions>()
+		);
+		const fromCli = (
+			await exportParts(runtime, doc, {
+				hidden,
+				folder: { ...all, holds }
+			})
+		).parts.join('');
+		const said = saidIn(fromCli);
+		expect(said).toEqual([
+			// Of the two files that hold a masked value.
+			'JSON Schema aren',
+			'1 value breaks the schema',
+			'2 values break the schema',
+			'3 values break the schema',
+			'Not checked against the schema'
+		]);
+		// The app hands over the document with its embeds as links, and the page reads the files it carries.
+		const fromApp = await exportHtml(
+			runtime,
+			{ ...doc, value: parseMarkdown(files['notes.md']), embedded: undefined },
+			{ folder: all }
+		);
+		expect(saidIn(fromApp)).toEqual(said);
+
+		expect(warnings.filter((w) => w.startsWith('Embedded'))).toEqual([
+			'Embedded orders.csv: $[1].total: The schema expects at least 0.',
+			'Embedded orders.csv: $[1].total: The schema expects a multiple of 1.',
+			'Embedded stock.json: $.n: The schema expects a whole number here, not text.',
+			'Embedded stock.json: $.of[0].sku: Missing: the schema requires it.',
+			'Embedded months/orders-05.csv: $[0].total: The schema expects at least 0.',
+			'Embedded months/orders-05.csv: $[1].total: The schema expects at least 0.',
+			'Embedded months/orders-05.csv: $[2].total: The schema expects at least 0.',
+			expect.stringContaining('Embedded pay.csv: $[0].pin'),
+			'Embedded pay.csv: $[0].total: The schema expects at least 0.',
+			expect.stringContaining('Embedded months/cards.csv: $[0].card'),
+			expect.stringContaining('Embedded months/cards.csv: $[0].id'),
+			expect.stringContaining("Embedded odd.json: Schema: couldn't check")
+		]);
+	});
+
+	it('go into the page without what lists a masked field’s values', async () => {
+		const { doc, hidden } = await exportWithEmbeds(
+			folder.write({
+				'notes.md': '[Pay](pay.csv "embed")\n',
+				'pay.csv': 'id,pin\n1,sesame\n',
+				'pay.schema.json':
+					'{"items":{"properties":{"pin":{"enum":["sesame","kumquat"]},"id":{"minimum":5}}}}',
+				'pay.aui.json': '{"pin":{"mask":"redact"}}'
+			}),
+			options<ExportOptions>()
+		);
+		const html = await exportHtml(runtime, doc, { hidden, readable: true });
+		expect(html).toContain('minimum');
+		expect(html).not.toMatch(/sesame|kumquat/);
 	});
 });

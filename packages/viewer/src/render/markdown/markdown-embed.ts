@@ -70,6 +70,17 @@ export interface EmbedBeside {
 	unusedMasks: UnusedMask[];
 }
 
+/**
+ * Lays the document's options over those an embedded file brings. A field either masks stays masked: what
+ * reads the options, such as a schema's marks, must know that its value isn't there.
+ */
+export function overEmbed(file: AuiOptions, document: AuiOptions): AuiOptions {
+	const out = { ...file, ...document };
+	for (const [pattern, { mask }] of Object.entries(file))
+		if (mask && !out[pattern].mask) out[pattern] = { ...out[pattern], mask };
+	return out;
+}
+
 /** Says what became of an embed's file. */
 export type EmbedState =
 	| { kind: 'loading' }
@@ -153,6 +164,10 @@ export async function loadEmbed(
 		const file = await localFile?.(path).catch(() => undefined);
 		return file && new Uint8Array(await file.arrayBuffer());
 	});
+	const masks = masksOf(alone.auiOptions) ?? {};
+	/** Moves the options the file states under its place, with its folder's masks. */
+	const placed = (stated: AuiOptions, value: unknown) =>
+		embedOptions(overEmbed(masks, stated), under, value);
 	const besideFor = (value: unknown): EmbedBeside => ({
 		masks: masksOf(alone.auiOptions),
 		masksUnknown: alone.unknown,
@@ -171,7 +186,7 @@ export async function loadEmbed(
 		return {
 			kind: 'data',
 			value: read.value,
-			options: embedOptions(stated, under, read.value),
+			options: placed(stated, read.value),
 			...(read.part && { part: read.part }),
 			beside: besideFor(read.value),
 			read: { misnamed: read.misnamed }
@@ -205,7 +220,7 @@ export async function loadEmbed(
 		return {
 			kind: 'markdown',
 			doc,
-			options: embedOptions(placeBlockOptions(stated, doc), under, doc),
+			options: placed(placeBlockOptions(stated, doc), doc),
 			beside: besideFor(doc),
 			read: fileRead
 		};
@@ -215,7 +230,7 @@ export async function loadEmbed(
 		value: parsed.value,
 		...(parsed.csv !== undefined
 			&& Array.isArray(parsed.value) && { table: true as const }),
-		options: embedOptions(stated, under, parsed.value),
+		options: placed(stated, parsed.value),
 		beside: besideFor(parsed.value),
 		read: fileRead
 	};

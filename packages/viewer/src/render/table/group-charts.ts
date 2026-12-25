@@ -302,8 +302,7 @@ function groupMark(i: GroupChartInputs, r: Row) {
 	return {
 		label: groupLabel(i, r),
 		key: groupFilterKey(i, r),
-		...(i.bucket
-			&& time !== undefined && { span: periodSpan(time, i.bucket) })
+		...(i.bucket && time !== undefined && { span: periodSpan(time, i.bucket) })
 	};
 }
 

@@ -214,3 +214,39 @@ describe('a select option that filters on a masked field', () => {
 		expect(page.texts.join()).not.toContain('Annabel');
 	});
 });
+
+describe('what an exported page says of its schema', () => {
+	const schema =
+		'{"items":{"properties":{"n":{"type":"integer","maximum":5},"s":{"enum":["a"]}}}}';
+	const copy = async (doc: Partial<NonNullable<DocShown['doc']>>) => {
+		const [page] = await exported({ name: 'rows.json', schema, ...doc });
+		return plainCopyIn(await page.data.text());
+	};
+	const breaks = (n: number) =>
+		t('structure.breaks', { count: n, n: String(n) });
+
+	it('counts the values of the text exported that break it, one that breaks two rules once', async () => {
+		expect(await copy({ text: '[{"n":7.5},{"n":1,"s":"b"}]' })).toContain(
+			breaks(2)
+		);
+		const clean = await copy({ text: '[{"n":1}]' });
+		expect(clean).not.toContain(t('plain.schema'));
+		expect(clean).not.toMatch(/breaks? the schema/);
+	});
+
+	it('gives the reason in place of a number where it can’t be used', async () => {
+		const html = await copy({ text: '[{"n":7}]', schema: '{ nope' });
+		expect(html).toContain('Not checked against the schema: ');
+	});
+
+	it('gives neither a number nor a quote of the schema where a mask hides a value', async () => {
+		const masked = { auiOptions: { s: { mask: 'redact' as const } } };
+		const text = '[{"n":7,"s":"b"}]';
+		const html = await copy({ text, ...masked });
+		expect(html).toContain('JSON Schema');
+		expect(html).not.toMatch(/breaks? the schema/);
+		const broken = await copy({ text, schema: 'secret-a', ...masked });
+		expect(broken).toContain(t('schemaUnchecked.lost'));
+		expect(broken).not.toContain('secret');
+	});
+});

@@ -9,7 +9,7 @@ import {
 	MarkdownDoc,
 	type MarkdownBlock
 } from '@arbitrary-ui/core/infer/markdown';
-import { masked } from '@arbitrary-ui/core/infer/as-shown';
+import { holdsMasked, masked } from '@arbitrary-ui/core/infer/as-shown';
 import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
 import { unusedMaskText } from '@arbitrary-ui/core/input/sidecar-options';
 import { leftOutUnderMasks } from '@arbitrary-ui/core/input/schema-note';
@@ -23,6 +23,7 @@ import { sayFileWarnings } from './say-warnings';
 import type { EmbeddedRead } from '@arbitrary-ui/viewer/export/page-warnings';
 import {
 	exportFile,
+	foundIn,
 	maskWarnings,
 	type Exported,
 	type ExportOptions
@@ -116,6 +117,13 @@ export async function withEmbeds(
 				const shown = masked(own, read.beside.masks);
 				hidden.add(own, shown);
 				holds.push(b.path);
+				const { schema, schemaFiles, masks } = read.beside;
+				// One hidden whole goes without its schema, which tells what it holds.
+				const against =
+					read.kind === 'data' && schema?.trim() && typeof shown !== 'string'
+						? { text: schema, files: schemaFiles }
+						: undefined;
+				const breaks = against && foundIn(own, against.text, against.files);
 				found[i] = sayFileWarnings(b.path, read.read, locale);
 				embedded[i] = {
 					name: b.path,
@@ -123,9 +131,14 @@ export async function withEmbeds(
 						...read.read,
 						schema: leftOutUnderMasks(read.read.schema, read.beside.masks)
 					},
-					at: ['blocks', i, 'value']
+					at: ['blocks', i, 'value'],
+					schema: against,
+					checked: holdsMasked(own, masks) ? undefined : breaks?.checked
 				};
-				warnings[i] = read.beside.unusedMasks.map(unusedMaskText);
+				warnings[i] = [
+					...(breaks?.lines ?? []).map((line) => `Embedded ${b.path}: ${line}`),
+					...read.beside.unusedMasks.map(unusedMaskText)
+				];
 				return {
 					kind: 'data',
 					lang: b.path.split('.').at(-1) ?? '',

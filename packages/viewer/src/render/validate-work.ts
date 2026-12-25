@@ -31,6 +31,8 @@ export type CheckResult =
 			kind: 'errors';
 			errors: SchemaError[];
 			total: number;
+			/** Counts the values that break it (Validation.values). */
+			values: number;
 			/** Says why it couldn't be checked (validate.ts). */
 			unchecked?: string;
 	  }
@@ -50,6 +52,7 @@ export const checkHandler: Handler<CheckRequest, CheckResult> =
 				kind: 'errors',
 				errors: [],
 				total: 0,
+				values: 0,
 				unchecked: messageOf(e)
 			});
 			post({

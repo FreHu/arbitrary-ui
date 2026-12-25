@@ -25,12 +25,16 @@ import {
 	stringsIn
 } from '@arbitrary-ui/core/input/carried-files';
 import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
-import type { CarriedFile } from '@arbitrary-ui/core/input/masked-file';
+import {
+	asCarried,
+	type CarriedFile
+} from '@arbitrary-ui/core/input/masked-file';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 import { fontFaces, withoutFonts, withUsedFonts } from './fonts';
+import type { SchemaChecked } from '@arbitrary-ui/core/infer/schema/schema-file';
 import type { Token } from '@arbitrary-ui/core/infer/formats/token';
 import { pageWarnings, type EmbeddedRead } from './page-warnings';
-import { embedKey, type PlainEmbeds } from './plain-markdown';
+import { embedKey, type PlainChecks, type PlainEmbeds } from './plain-markdown';
 import { plainPage, type PlainDoc } from './plain-page';
 import { loadEmbed, type EmbedState } from '../render/markdown/markdown-embed';
 
@@ -64,10 +68,10 @@ export interface ExportedDoc extends ViewerSettings {
 	/** Lists the keys marked as written twice, by their paths in the page. */
 	duplicates?: DuplicateKey[];
 	/**
-	 * Holds how many values of `value` break `schema`, where whoever exports has checked: the plain copy,
-	 * which marks none, then says the number. Unset, nobody checked.
+	 * Holds what checking `value` against `schema` came to, where whoever exports has: the plain copy, which
+	 * marks nothing, then says how many values break it, or why they weren't checked. Unset, nobody checked.
 	 */
-	schemaBreaks?: number;
+	schemaChecked?: SchemaChecked;
 }
 
 /** Holds what a host hands over to make a page: what it shows, and what reading told of its files. */
@@ -469,11 +473,15 @@ export async function exportParts(
 				left: [],
 				unused: []
 			};
+	for (const { path, schema } of carriedSaid.left)
+		if (schema) files.set(path, asCarried(new TextEncoder().encode(NO_SCHEMA)));
 	const whole = wholeMasked(doc.auiOptions);
 	const carried = {
 		...withoutHidden({ ...doc, value }, hidden),
 		// Counted in the data as written: a mask may change what breaks in what the page holds.
-		...(hidden.any && { schemaBreaks: undefined }),
+		...(hidden.any && {
+			schemaChecked: doc.schemaChecked && uncounted(doc.schemaChecked)
+		}),
 		// Its other options and its schemas tell what a document hidden whole holds.
 		...(whole && {
 			auiOptions: hidden.inOptions(whole),
@@ -498,7 +506,16 @@ export async function exportParts(
 				&& (files.get(b.path)?.bytes.length ?? 0) > embedMaxBytes(b.path)
 			)
 				files.delete(b.path);
-	const said = await pageWarnings(source, carried.value, files, folder);
+	const { checks: found, ...said } = await pageWarnings(
+		source,
+		carried.value,
+		files,
+		folder
+	);
+	const checks: PlainChecks = hidden.any
+		? new Map([...found].map(([at, c]) => [at, 'broken' in c ? c : {}]))
+		: found;
+	carried.value = withEmbedSchemas(carried.value, source.embedded, hidden);
 	const nonFinite = nonFiniteOf(carried.value);
 	const json = (readable ? scriptJson : stringify)({
 		...carried,
@@ -529,7 +546,8 @@ export async function exportParts(
 	const plain =
 		plainCopy(
 			{ ...carried, ...said },
-			await embedsRead(carried.value, files, format.locale ?? doc.language)
+			await embedsRead(carried.value, files, format.locale ?? doc.language),
+			checks
 		)
 		?? `<p style="${SENTENCE_STYLE}">${escapeHtml(say('document.exportNeedsScript'))}</p>`;
 	const fileParts: string[] = [];
@@ -597,20 +615,79 @@ async function embedsRead(
  * Writes the document as text and tables, in the page's language; undefined where that fails, which must not
  * cost the page.
  */
-function plainCopy(doc: PlainDoc, embeds: PlainEmbeds): string | undefined {
+function plainCopy(
+	doc: PlainDoc,
+	embeds: PlainEmbeds,
+	checks: PlainChecks
+): string | undefined {
 	try {
-		return inLanguage(doc.language, doc.catalogs, () => plainPage(doc, embeds));
+		return inLanguage(doc.language, doc.catalogs, () =>
+			plainPage(doc, embeds, checks)
+		);
 	} catch (e) {
 		console.error('Writing the plain copy of the page failed:', e);
 		return undefined;
 	}
 }
 
+/**
+ * Stands in for a schema that isn't JSON where the document has masked values: it can't be looked through for
+ * them, so none of it goes. Not JSON either, so the page says that it checked nothing.
+ */
+const NO_SCHEMA = '{';
+
+/** Gives a schema's text without what lists a masked field's values. */
+const schemaShown = (text: string, hidden: HiddenValues) =>
+	hidden.inSchemaText(text) ?? NO_SCHEMA;
+
+/**
+ * Leaves of a check what may be said of data with masked values: that it wasn't checked, not how many values
+ * break the schema, as a masked one may be among them, nor the reason, which may quote the schema.
+ */
+const uncounted = (checked: SchemaChecked): SchemaChecked | undefined =>
+	'broken' in checked ? undefined : {};
+
+/**
+ * Gives each file read into its place in a markdown page the schema the page checks it against, without what
+ * lists a masked field's values.
+ */
+function withEmbedSchemas(
+	value: unknown,
+	embedded: readonly EmbeddedRead[] = [],
+	hidden: HiddenValues
+): unknown {
+	if (!(value instanceof MarkdownDoc)) return value;
+	const shown = (text: string) => schemaShown(text, hidden);
+	const schemas = new Map(
+		embedded.flatMap(({ at, schema }) =>
+			at && schema
+				? [
+						[
+							at[1],
+							{
+								text: shown(schema.text),
+								files: Object.fromEntries(
+									Object.entries(schema.files).map(([p, f]) => [p, shown(f)])
+								)
+							}
+						] as const
+					]
+				: []
+		)
+	);
+	if (!schemas.size) return value;
+	return new MarkdownDoc(
+		value.frontMatter,
+		value.blocks.map((b, i) =>
+			b.kind === 'data' && schemas.has(i) ? { ...b, schema: schemas.get(i) } : b
+		)
+	);
+}
+
 /** Leaves what lists a masked field's values out of the options and schemas a page carries. */
 function withoutHidden(doc: ExportedDoc, hidden: HiddenValues): ExportedDoc {
 	if (!hidden.any) return doc;
-	// A schema that isn't JSON says nothing the page could use.
-	const schema = (text: string) => hidden.inSchemaText(text) ?? '';
+	const schema = (text: string) => schemaShown(text, hidden);
 	return {
 		...doc,
 		auiOptions: hidden.inOptions(doc.auiOptions),

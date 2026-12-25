@@ -98,16 +98,25 @@ describe('the plain copy of a markdown file', () => {
 		expect(html).toContain(t('value.markdownEmbedMissing', { name: 'Gone' }));
 	});
 
-	it('says it marks nothing a schema finds, where an embedded file has one', async () => {
+	it('says how many values of an embedded file break its schema', async () => {
 		const text = '[Orders](orders.csv "embed")\n';
 		const files = { 'orders.csv': 'id,total\n1,20\n' };
-		expect(await plain(text, files)).not.toContain('JSON Schema');
-		expect(
-			await plain(text, {
-				...files,
-				'orders.schema.json': '{"items":{"properties":{"total":{"maximum":1}}}}'
-			})
-		).toContain('JSON Schema');
+		const schema = {
+			'orders.schema.json': '{"items":{"properties":{"total":{"maximum":1}}}}'
+		};
+		const breaks = t('structure.breaks', { count: 1, n: '1' });
+		expect(await plain(text, files)).not.toContain(breaks);
+		const counted = await plain(text, { ...files, ...schema });
+		expect(counted).toContain(breaks);
+		expect(counted).not.toContain('JSON Schema');
+		// A value the document masks may be the one: no number then.
+		const masked = await plain(
+			text,
+			{ ...files, ...schema },
+			{ total: { mask: 'redact' } }
+		);
+		expect(masked).not.toContain(breaks);
+		expect(masked).toContain('JSON Schema');
 	});
 
 	it('says which schema an embedded file names and the page lacks, unless a mask hides it', async () => {

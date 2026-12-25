@@ -7,11 +7,14 @@
 		optionsAt,
 		setSettings,
 		settings,
-		withOwnDocument
+		withOwnDocument,
+		type RenderSettings
 	} from '../context';
 	import { markToolbarNote, ToolbarNote } from '../toolbar-note.svelte';
 	import Value from '../Value.svelte';
+	import SchemaUnchecked from '../SchemaUnchecked.svelte';
 	import BlockName from './BlockName.svelte';
+	import { EmbedCheck } from './embed-check.svelte';
 
 	/**
 	 * Renders a markdown file's fenced block of data (```json, ```yaml, ```csv…) as the data it
@@ -28,7 +31,22 @@
 	const s = settings();
 	/** Holds the block read as a document of its own, as Preview reads a file. */
 	const doc = $derived(readied(block.value));
-	setSettings(withOwnDocument(s, () => doc));
+	/** Checks a file read into the block's place against its own schema (the command line's embeds). */
+	const check = new EmbedCheck(
+		s,
+		() => path,
+		() => ({
+			value: block.value,
+			schema: block.schema?.text,
+			files: block.schema?.files
+		})
+	);
+	setSettings(
+		Object.create(
+			withOwnDocument(s, () => doc),
+			check.settings()
+		) as RenderSettings
+	);
 	/** Names what base64 was decoded to: it is read only as JSON or CSV. */
 	const decodedAs = $derived(block.lang === 'csv' ? 'csv' : 'json');
 	/** Says what was decoded in the toolbar of the table or code shown for it; on a line of its own while there's none. */
@@ -62,6 +80,7 @@
 			{t('value.markdownDataDecoded', { lang: decodedAs })}
 		</span>
 	{/if}
+	<SchemaUnchecked unchecked={check.unchecked} />
 	<Value
 		value={doc.value}
 		{path}

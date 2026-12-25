@@ -101,7 +101,7 @@ describe('exportFile', () => {
 				'{ "items": { "properties": { "amount": { "type": "number" }, "qty": { "maximum": 100 } } } }'
 		});
 		const { doc } = await exportFile(path, o());
-		expect(doc.schemaBreaks).toBe(2);
+		expect(doc.schemaChecked).toEqual({ broken: 2 });
 	});
 
 	it('a schema it can’t run says the data went unchecked, not nothing', async () => {
@@ -311,7 +311,7 @@ describe('exportFile', () => {
 		});
 		const { doc, warnings } = await exportFile(path, o());
 		expect(warnings.join()).toContain('$[1].status');
-		expect(doc.schemaBreaks).toBe(1);
+		expect(doc.schemaChecked).toEqual({ broken: 1 });
 		expect(doc.schema).toContain('enum');
 		const alone = await exportFile(path, o({ sidecars: false }));
 		expect(alone.doc.schema).toBeUndefined();

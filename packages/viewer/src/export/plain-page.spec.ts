@@ -277,19 +277,23 @@ describe('the plain copy in a page', () => {
 	it('counts what breaks the schema where the export was told', () => {
 		const schema = '{}';
 		const said = (more: Partial<PlainDoc>) => plain(orders(2), more);
-		expect(said({ schema, schemaBreaks: 2 })).toContain(
+		expect(said({ schema, schemaChecked: { broken: 2 } })).toContain(
 			t('structure.breaks', { count: 2, n: '2' })
 		);
-		expect(said({ schema, schemaBreaks: 2 })).not.toContain('JSON Schema');
+		expect(said({ schema, schemaChecked: { broken: 2 } })).not.toContain(
+			'JSON Schema'
+		);
 		// Checked, and nothing breaks it: there is nothing the copy leaves out.
-		expect(said({ schema, schemaBreaks: 0 })).not.toMatch(/schema\./i);
+		expect(said({ schema, schemaChecked: { broken: 0 } })).not.toMatch(
+			/schema\./i
+		);
 	});
 
 	it('gives no count where a mask may have changed what breaks', async () => {
 		const html = copyIn(
 			await page(orders(2), {
 				schema: '{}',
-				schemaBreaks: 2,
+				schemaChecked: { broken: 2 },
 				auiOptions: { id: { mask: 'redact' } }
 			})
 		);
