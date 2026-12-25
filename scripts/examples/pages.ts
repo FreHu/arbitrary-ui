@@ -777,7 +777,7 @@ A month's cloud bill by service. Two dozen services, a few costing most of it, e
 		},
 		`## Lines over time
 
-Daily visitors over months, a line per channel, where columns would be too thin to read.`,
+Daily visitors over months, a line per channel, where columns would be too thin to read. Nothing was counted for three weeks in March. The pause is as wide as it was long, with a dot on each side of it.`,
 		{
 			...json(dailyTraffic(), 'lines'),
 			auiOptions: {

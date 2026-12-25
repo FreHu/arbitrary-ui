@@ -349,6 +349,7 @@ export interface MessageArgs {
 	'chart.treemapOpen': { name: string | number };
 	'chart.treemapPath': never;
 	'chart.treemapTop': never;
+	'chart.undated': { value: string | number };
 	'chart.untimed': { count: number; n: string | number };
 	'chart.values': { count: number; n: string | number };
 	'chart.weekHoursTitle': { column: string | number };

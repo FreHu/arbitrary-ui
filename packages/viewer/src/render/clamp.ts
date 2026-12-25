@@ -14,6 +14,11 @@ export const wrapIndex = (i: number, n: number) => ((i % n) + n) % n;
 export const slotAt = (offset: number, size: number, n: number) =>
 	clampIndex(Math.floor(offset / size), n);
 
-/** Finds the nearest of `n` points spread evenly from one end of `width` pixels to the other, for a position `offset` pixels along. */
-export const nearestAt = (offset: number, width: number, n: number) =>
-	clampIndex(Math.round((offset / width) * (n - 1)), n);
+/** Finds which of `places`, in rising order, is nearest to `at`: its index, the first of two as near. */
+export function nearestTo(at: number, places: readonly number[]): number {
+	let best = 0;
+	places.forEach((p, i) => {
+		if (Math.abs(p - at) < Math.abs(places[best] - at)) best = i;
+	});
+	return best;
+}

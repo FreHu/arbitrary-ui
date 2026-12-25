@@ -422,9 +422,11 @@
 	>
 		{@render children()}
 	</GroupToolbar>
-	{#if bars && drawn === 'line'}
+	{#if bars && drawn === 'line' && bucket}
 		<LineChart
 			stack={bars.stack}
+			period={bucket}
+			locale={s.format.locale}
 			title={bars.title}
 			format={bars.format}
 			onpick={onfiltergroup

@@ -316,6 +316,7 @@
 	"chart.heatmapLabel": "{title}: {rows} {rowLabel} by {columns} {columnLabel}",
 	"chart.histogramLabel": "{title}: {bins, plural, one {# bin} other {# bins}} from {from} to {to}",
 	"chart.lineLabel": "{title}: from {from} to {to}",
+	"chart.undated": "No date, so not on the line: {value}",
 	"chart.notAmountsLeftOut": "Values that aren't numbers are left out.",
 	"chart.widened": "The axis is stated as {min} to {max}; it {end, select, start {starts at {from}} both {runs from {from} to {to}} top {runs to {to}} other {runs to {to}}} to fit {values}.",
 	"chart.widenedValue": "{category} ({value})",

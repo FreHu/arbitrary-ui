@@ -343,7 +343,8 @@ export function sales(count: number) {
 
 /**
  * Generates a site's daily visitors per channel over four months: weekends dip, organic grows, a paid
- * campaign spikes for two weeks. Too many periods for columns to read; lines do.
+ * campaign spikes for two weeks. Too many periods for columns to read; lines do. Three weeks in March
+ * weren't counted: the line's dates keep the width of the pause.
  */
 export function dailyTraffic() {
 	const r = random(37);
@@ -374,7 +375,9 @@ export function dailyTraffic() {
 				signups: Math.round(visitors * r.between(0.018, 0.03))
 			};
 		});
-	}).flat();
+	})
+		.filter((_, d) => d < 28 || d >= 49)
+		.flat();
 }
 
 /**

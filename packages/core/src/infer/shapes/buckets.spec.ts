@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { bucketDateRange, bucketKey, bucketLabel, pickBucket } from './buckets';
+import {
+	bucketDateRange,
+	bucketKey,
+	bucketLabel,
+	DATE_BUCKETS,
+	periodKey,
+	periodSpan,
+	pickBucket
+} from './buckets';
 import { GROUP_COUNT, groupRows } from '../table';
 import { at, rowsOf } from '../infer-testing';
 import { toDate } from '../values/dates';
@@ -77,6 +85,37 @@ describe('labels in a locale with another default calendar', () => {
 		expect(bucketLabel('2024-03', 'month', 'th-TH')).toContain('2024');
 		expect(bucketLabel('2024-03-01', 'day', 'th-TH')).toContain('2024');
 		expect(bucketLabel('2024-03', 'month', 'fa-IR')).toMatch(/2024|۲۰۲۴/);
+	});
+});
+
+describe('periodSpan', () => {
+	it.each([
+		['2026-03-15T23:30Z', 'day', '2026-03-15', '2026-03-16'],
+		// A Thursday of the week that begins the ISO year 2026.
+		['2026-01-01T12:00Z', 'week', '2025-12-29', '2026-01-05'],
+		['2026-01-04T12:00Z', 'week', '2025-12-29', '2026-01-05'],
+		['2024-02-29T00:00Z', 'month', '2024-02-01', '2024-03-01'],
+		['2026-12-31T00:00Z', 'quarter', '2026-10-01', '2027-01-01'],
+		['2026-12-31T00:00Z', 'year', '2026-01-01', '2027-01-01'],
+		['0001-05-05T00:00Z', 'year', '0001-01-01', '0002-01-01']
+	] as const)('%s by %s spans %s to %s', (iso, bucket, from, to) => {
+		expect(periodSpan(at(iso).getTime(), bucket)).toEqual({
+			from: Date.parse(from),
+			to: Date.parse(to)
+		});
+	});
+	it('covers what periodKey names alike, and no more', () => {
+		for (const bucket of DATE_BUCKETS) {
+			const time = at('2027-01-02T08:00Z').getTime();
+			const { from, to } = periodSpan(time, bucket);
+			const key = periodKey(time, bucket);
+			expect([from, to - 1].map((t) => periodKey(t, bucket))).toEqual([
+				key,
+				key
+			]);
+			for (const outside of [from - 1, to])
+				expect(periodKey(outside, bucket)).not.toBe(key);
+		}
 	});
 });
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { DateBucket } from './buckets';
 import { timeAxis } from './time-axis';
 
 const at = (iso: string) => Date.parse(iso.length > 10 ? `${iso}Z` : iso);
@@ -62,6 +63,44 @@ describe('timeAxis', () => {
 			end = place(t.at) + half;
 		}
 		expect(end).toBeLessThanOrEqual(120);
+	});
+
+	it('names periods as the points of a line are, none finer, the ends pulled in', () => {
+		const periods = (lo: string, hi: string, by: DateBucket, width = 600) => {
+			const axis = timeAxis(
+				at(lo),
+				at(hi),
+				width,
+				(s) => s.length * 6,
+				'en-US',
+				by
+			);
+			expect([axis.min, axis.max]).toEqual([at(lo), at(hi)]);
+			expect(axis.days).toBeUndefined();
+			return axis.ticks.map((t) => [t.label, t.pulled ?? 'centered']);
+		};
+		expect(periods('2026-01-01', '2026-03-01', 'month')).toEqual([
+			['Jan 2026', 'start'],
+			['Feb 2026', 'centered'],
+			['Mar 2026', 'end']
+		]);
+		// Weeks count from the first, whose Monday is on no boundary of the calendar.
+		expect(periods('2026-03-09', '2026-04-06', 'week')).toEqual([
+			['Week 11, 2026', 'start'],
+			['Week 12, 2026', 'centered'],
+			['Week 13, 2026', 'centered'],
+			['Week 14, 2026', 'centered'],
+			['Week 15, 2026', 'end']
+		]);
+		expect(periods('2025-10-01', '2026-04-01', 'quarter')).toEqual([
+			['Q4 2025', 'start'],
+			['Q1 2026', 'centered'],
+			['Q2 2026', 'end']
+		]);
+		expect(periods('2024-01-01', '2026-01-01', 'year', 60)).toEqual([
+			['2024', 'start'],
+			['2026', 'end']
+		]);
 	});
 
 	it('has room around a single moment, and reaches back to year 1', () => {

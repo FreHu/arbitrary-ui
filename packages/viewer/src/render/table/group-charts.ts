@@ -5,6 +5,7 @@ import {
 } from '@arbitrary-ui/core/infer/shapes/bars';
 import {
 	periodKey,
+	periodSpan,
 	type DateBucket
 } from '@arbitrary-ui/core/infer/shapes/buckets';
 import { shownTimes } from '@arbitrary-ui/core/infer/values/shown-time';
@@ -287,13 +288,30 @@ export function groupLabel(i: GroupChartInputs, r: Row): string {
 		: formatValue(i.group, raw, r.cells, i.format, i.optionsOf(i.group)).text;
 }
 
+/** Finds a time in the period a group of dates is over; undefined for the group without a date. */
+function timeOfGroup(i: GroupChartInputs, r: Row): number | undefined {
+	if (isEmpty(r.cells[i.group])) return undefined;
+	const members = r.cells[GROUP_ROWS] as Record<string, unknown>[];
+	const timeOf = shownTimes(i.group, i.format, i.optionsOf(i.group));
+	return timeOf(members[0]?.[i.group]);
+}
+
+/** Gives a chart what tells a group from the others: its name, its key, and the period it is over. */
+function groupMark(i: GroupChartInputs, r: Row) {
+	const time = i.bucket && timeOfGroup(i, r);
+	return {
+		label: groupLabel(i, r),
+		key: groupFilterKey(i, r),
+		...(i.bucket
+			&& time !== undefined && { span: periodSpan(time, i.bucket) })
+	};
+}
+
 /** Gives the raw value key (or date bucket key) for filtering back to a group's rows. */
 function groupFilterKey(i: GroupChartInputs, r: Row): string {
 	if (isEmpty(r.cells[i.group])) return '';
 	if (i.bucket) {
-		const members = r.cells[GROUP_ROWS] as Record<string, unknown>[];
-		const timeOf = shownTimes(i.group, i.format, i.optionsOf(i.group));
-		const time = timeOf(members[0]?.[i.group]);
+		const time = timeOfGroup(i, r);
 		return time === undefined ? '' : periodKey(time, i.bucket);
 	}
 	return String(r.key);
@@ -398,8 +416,7 @@ export function barsOf(
 	const stack: Stack = sp
 		? stackBars(
 				i.groups.map((r) => ({
-					label: groupLabel(i, r),
-					key: groupFilterKey(i, r),
+					...groupMark(i, r),
 					members: membersOf(i, r, m)
 				})),
 				sp,
@@ -412,8 +429,7 @@ export function barsOf(
 					const n = measureOf(i, r, m);
 					const v = Number.isFinite(n) ? n : 0;
 					return {
-						label: groupLabel(i, r),
-						key: groupFilterKey(i, r),
+						...groupMark(i, r),
 						values: [v],
 						total: v
 					};

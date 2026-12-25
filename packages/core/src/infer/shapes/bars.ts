@@ -4,6 +4,7 @@ import { amountIn } from '../values/money';
 import { exactSum } from '../exact-sum';
 import { valueText } from '../table';
 import { isPrimitive } from '../shape';
+import type { PeriodSpan } from './buckets';
 
 /** Limits series to one color per validated palette slot; past that, the smallest series fold into "Other". */
 export const MAX_SERIES = 8;
@@ -23,6 +24,8 @@ export interface Bar {
 	label: string;
 	/** Holds the source group key when built from grouped rows, for filtering back to those rows. */
 	key?: string;
+	/** Holds the period it is over, in a chart over time; unset for the group without a date. */
+	span?: PeriodSpan;
 	/** Holds one per series, in series order. */
 	values: number[];
 	total: number;
@@ -40,6 +43,7 @@ export interface Stack {
 export interface Group {
 	label: string;
 	key?: string;
+	span?: PeriodSpan;
 	members: Record<string, unknown>[];
 }
 
@@ -109,6 +113,7 @@ export function stackBars(
 		return {
 			label: g.label,
 			...(g.key !== undefined ? { key: g.key } : {}),
+			...(g.span && { span: g.span }),
 			values,
 			total: Number(exactSum(values))
 		};

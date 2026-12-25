@@ -324,6 +324,44 @@ describe('spread chart', () => {
 	});
 });
 
+describe('barsOf over dates', () => {
+	it('gives each period its time, whatever the order, and none to what is no date', () => {
+		const list = [
+			{ day: '2026-10-09', n: 3 },
+			{ day: 'soon', n: 7 },
+			{ day: '2026-10-01', n: 1 },
+			{ day: null, n: 2 },
+			{ day: '2026-10-09T18:00:00Z', n: 4 }
+		];
+		const plain = inputsOf(list, 'day', ['n']);
+		const i: GroupChartInputs = {
+			...plain,
+			bucket: 'day',
+			groups: groupedRows(
+				plain.rows,
+				plain.group,
+				[[columnKey('n'), 'sum']],
+				'day',
+				FORMAT,
+				undefined,
+				() => undefined
+			).rows
+		};
+		const day = (iso: string) => ({
+			from: Date.parse(iso),
+			to: Date.parse(iso) + 86_400_000
+		});
+		for (const split of [undefined, columnKey('n')]) {
+			const { bars } = barsOf(i, measuresOf(i, [])[1], split, 'line').stack;
+			expect(bars.map((b) => [b.span, b.total])).toEqual([
+				[day('2026-10-01'), 1],
+				[day('2026-10-09'), 7],
+				[undefined, 9]
+			]);
+		}
+	});
+});
+
 describe('drawnChart', () => {
 	it('draws bars for a line over anything but periods', () => {
 		expect(drawnChart('line', undefined)).toBe('bar');

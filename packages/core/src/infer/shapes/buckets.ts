@@ -99,6 +99,27 @@ function periodOf(at: Date, bucket: DateBucket): string {
 	}
 }
 
+/** Holds where a period starts and where the next one does, on the clock its dates are read on. */
+export interface PeriodSpan {
+	from: number;
+	to: number;
+}
+
+/** Finds the period a time falls in (periodKey names it). */
+export function periodSpan(wall: number, bucket: DateBucket): PeriodSpan {
+	const day = Math.floor(wall / DAY_MS) * DAY_MS;
+	if (bucket === 'day') return { from: day, to: day + DAY_MS };
+	const at = new Date(day);
+	if (bucket === 'week') {
+		const from = day - ((at.getUTCDay() || 7) - 1) * DAY_MS;
+		return { from, to: from + 7 * DAY_MS };
+	}
+	const months = { month: 1, quarter: 3, year: 12 }[bucket];
+	const y = at.getUTCFullYear();
+	const first = Math.floor(at.getUTCMonth() / months) * months + 1;
+	return { from: utcDay(y, first, 1), to: utcDay(y, first + months, 1) };
+}
+
 /** Names the period a moment falls in where the reader is (or in `timeZone`). */
 export const bucketKey = (
 	d: Date,

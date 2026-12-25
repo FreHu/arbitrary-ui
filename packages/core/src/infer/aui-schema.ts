@@ -736,7 +736,7 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 			bar: 'Horizontal bars, one for each group',
 			column:
 				'Vertical bars: the usual way to draw groups that are periods of time',
-			line: 'A line when grouped by date, otherwise horizontal bars',
+			line: 'A line when grouped by date, otherwise horizontal bars. Each point stands at its date, so a period without items is as wide as it was long.',
 			pie: "Each group's share of the whole",
 			treemap:
 				"Each group's share of the whole, as a rectangle sized by it. It shows every group, however many, the biggest first.",

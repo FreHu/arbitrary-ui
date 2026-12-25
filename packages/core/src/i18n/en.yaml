@@ -740,6 +740,10 @@ chart:
   # the first and last points on the horizontal axis, e.g. Revenue by month: from Jan 2025 to Dec
   # 2025.
   lineLabel: '{title}: from {from} to {to}'
+  # Note under a line chart over time: what the items without a date come to, which have no place on it.
+  # {value} is a formatted number, e.g. No date, so not on the line: 1,250. With a mouse or a finger it is
+  # a button that filters the table to those items.
+  undated: 'No date, so not on the line: {value}'
   # Note under a stacked bar chart: values of the measure that aren't numbers ("n/a", empty) are not drawn.
   notAmountsLeftOut: "Values that aren't numbers are left out."
   # Note under a chart whose author stated the value axis' range (a Mermaid XY chart's y-axis

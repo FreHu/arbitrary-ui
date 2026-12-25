@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { Stack } from '@arbitrary-ui/core/infer/shapes/bars';
+	import type { DateBucket } from '@arbitrary-ui/core/infer/shapes/buckets';
+	import { timeAxis } from '@arbitrary-ui/core/infer/shapes/time-axis';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import {
 		otherHolds,
@@ -9,7 +11,8 @@
 	} from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import ChartLegend from './ChartLegend.svelte';
-	import { nearestAt } from '../clamp';
+	import { nearestTo } from '../clamp';
+	import { textWidth } from './chart-rows.svelte';
 	import '../palette.css';
 	import { stackRows } from './csv-item';
 	import ChartMenu from './ChartMenu.svelte';
@@ -17,13 +20,19 @@
 
 	let {
 		stack,
+		period,
+		locale,
 		title,
 		format,
 		menu,
 		onpick
 	}: {
-		/** Holds periods in time order; a line per series, not stacked. */
+		/** Holds periods in time order; a line per series, not stacked. A bar without a `span` is on no line. */
 		stack: Stack;
+		/** Says how long each period is. */
+		period: DateBucket;
+		/** Names the language the time axis is written in. */
+		locale?: string;
 		title: string;
 		format: (n: number) => string;
 		/** Adds the caller's own lines above the right-click menu's image and CSV. */
@@ -32,29 +41,62 @@
 		onpick?: (period: number) => void;
 	} = $props();
 
-	const points = $derived(stack.bars);
+	/** Lists the periods, each where its time is: a stretch without items is as wide as it was long. */
+	const points = $derived(
+		stack.bars
+			.flatMap(({ span, ...p }, i) => (span ? [{ ...p, i, ...span }] : []))
+			.sort((a, b) => a.from - b.from)
+	);
+	/** Holds the items without a date, which have no place on the line. */
+	const undated = $derived(stack.bars.findIndex((b) => !b.span));
 	const all = $derived(points.flatMap((p) => p.values));
 	const { lo, hi, at } = $derived(
 		percentScale(Math.min(0, ...all), Math.max(0, ...all))
 	);
-	/** Gives position in percent of the plot: x by period, y by value from the bottom. */
-	const x = (i: number) =>
-		points.length > 1 ? (i / (points.length - 1)) * 100 : 50;
+	let width = $state(0);
+	let labels = $state<HTMLElement>();
+	const axis = $derived(
+		timeAxis(
+			points[0]?.from ?? 0,
+			points.at(-1)?.from ?? 0,
+			width,
+			textWidth(labels),
+			locale,
+			period
+		)
+	);
+	const across = (time: number) =>
+		((time - axis.min) / (axis.max - axis.min)) * 100;
+	/** Gives position in percent of the plot: x by time, y by value from the bottom. */
+	const xs = $derived(points.map((p) => across(p.from)));
+	const x = (i: number) => xs[i];
 	const y = (v: number) => 100 - at(v);
 	const line = (j: number) =>
 		points.map((p, i) => `${x(i)},${y(p.values[j] ?? 0)}`).join(' ');
+	/**
+	 * Marks the points a stretch without items lies between, and a point alone: a line drawn straight
+	 * across missing periods would read as a value for each of them.
+	 */
+	const marks = $derived(
+		points.flatMap((p, i) => {
+			const before = points[i - 1];
+			const after = points[i + 1];
+			const pause =
+				(before && before.to !== p.from) || (after && after.from !== p.to);
+			return pause || points.length === 1 ? [i] : [];
+		})
+	);
+	const dots = (j: number) =>
+		marks.map((i) => `M${x(i)} ${y(points[i].values[j] ?? 0)}h0`).join('');
 	const color = (j: number) => seriesFill(j, stack.series.length, stack.other);
 	const several = $derived(stack.series.length > 1);
-
-	/** Labels under the plot thin out so they don't run into each other. */
-	const every = $derived(Math.ceil(points.length / 8));
 
 	/** Tracks the period under the pointer, and where the pointer is in the plot. */
 	const tip = new PointerTip<number>();
 	const holds = otherHolds();
 	const periodAt = (e: { clientX: number }) => {
 		const r = tip.box!.getBoundingClientRect();
-		return nearestAt(e.clientX - r.left, r.width, points.length);
+		return nearestTo(((e.clientX - r.left) / r.width) * 100, xs);
 	};
 	const on = (e: PointerEvent) => tip.on(periodAt(e));
 	const active = $derived(tip.active);
@@ -66,9 +108,8 @@
 	const periodKeys = tip.keys({
 		marks: () => points.map((_, i) => i),
 		place: (i) => {
-			const w = tip.box?.clientWidth ?? 0;
 			return {
-				x: points.length > 1 ? (i / (points.length - 1)) * w : w / 2,
+				x: (x(i) / 100) * (tip.box?.clientWidth ?? 0),
 				y: (tip.box?.clientHeight ?? 0) / 3
 			};
 		}
@@ -110,9 +151,10 @@
 		<div class="axis-label">{format(hi)}</div>
 		<div
 			bind:this={tip.box}
+			bind:clientWidth={width}
 			class={['plot', { clickable: !!onpick }]}
 			role="presentation"
-			onclick={(e) => points.length && onpick?.(periodAt(e))}
+			onclick={(e) => points.length && onpick?.(points[periodAt(e)].i)}
 			onpointermove={(e) => points.length && on(e).onpointermove(e)}
 			onpointerdown={(e) => points.length && on(e).onpointerdown(e)}
 			onpointerleave={(e) => points.length && on(e).onpointerleave(e)}
@@ -144,6 +186,12 @@
 						vector-effect="non-scaling-stroke"
 						class={{ dim: active !== undefined && several }}
 					/>
+					<path
+						class="mark"
+						d={dots(j)}
+						stroke={color(j)}
+						vector-effect="non-scaling-stroke"
+					/>
 				{/each}
 			</svg>
 			{#if active !== undefined}
@@ -162,20 +210,43 @@
 				{/each}
 			{/if}
 		</div>
-		<div class="axis-label labels">
-			{#each points as p, i (i)}
-				{#if i % every === 0}
-					<!-- Centered under its point, except the first, which would hang off the left edge. -->
-					<span
-						class={['label', { centered: i !== 0 }]}
-						style:left="{x(i)}%"
-					>
-						{p.label}
-					</span>
-				{/if}
+		<div
+			bind:this={labels}
+			class="axis-label labels"
+		>
+			{#each axis.ticks as tick (tick.at)}
+				<span
+					class="tick"
+					style:left="{across(tick.at)}%"
+				></span>
+				<span
+					class={['label', tick.pulled ?? 'centered']}
+					style:left={tick.pulled ? undefined : `${across(tick.at)}%`}
+				>
+					{tick.label}
+				</span>
 			{/each}
 		</div>
 	</div>
+
+	{#if undated >= 0}
+		{const text = $derived(
+			t('chart.undated', { value: format(stack.bars[undated].total) })
+		)}
+		<p class="note small-note">
+			{#if onpick}
+				<button
+					type="button"
+					class="link"
+					onclick={() => onpick(undated)}
+				>
+					{text}
+				</button>
+			{:else}
+				{text}
+			{/if}
+		</p>
+	{/if}
 
 	{#if active !== undefined && tip.at}
 		{const p = $derived(points[active])}
@@ -229,6 +300,11 @@
 		.zero {
 			stroke: var(--color-line-strong);
 		}
+		.mark {
+			fill: none;
+			stroke-width: 6;
+			stroke-linecap: round;
+		}
 		polyline {
 			transition: opacity 120ms;
 		}
@@ -265,6 +341,19 @@
 			&.centered {
 				translate: -50%;
 			}
+			&.start {
+				left: 0;
+			}
+			&.end {
+				right: 0;
+			}
+		}
+		.tick {
+			position: absolute;
+			bottom: 100%;
+			width: 1px;
+			height: 0.25rem;
+			background-color: var(--color-line-strong);
 		}
 		.clickable {
 			cursor: pointer;

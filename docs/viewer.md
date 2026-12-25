@@ -175,6 +175,7 @@ If items are matched wrongly, pick another field beside **Items matched by**. **
 
 - **Click a bar, slice or other group** to see the items in it.
 - **A scatter plot of many items draws a sample**, and says so. It always includes the lowest, the highest and the outliers.
+- **A line over dates keeps a pause as wide as it was long**, with a dot on each side of it. Bars and candlesticks leave periods without items out, so read their dates.
 - **From the keyboard**, Tab reaches a chart and the arrows step through its figures.
 
 The **Charts** examples in the web app show each kind.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nearestAt, slotAt } from './clamp';
+import { nearestTo, slotAt } from './clamp';
 
 describe('slotAt: the slot a position falls in', () => {
 	it.each([
@@ -14,19 +14,20 @@ describe('slotAt: the slot a position falls in', () => {
 	});
 });
 
-describe('nearestAt: the point nearest a position', () => {
+describe('nearestTo: the place nearest a position', () => {
 	it.each([
 		[0, 0],
-		[24, 0],
-		[26, 1],
-		[100, 2],
+		[4, 0],
+		[6, 1],
+		[54, 1],
+		[56, 2],
 		[-10, 0],
 		[900, 2]
-	])('puts %i px of 100 at point %i of three', (offset, point) => {
-		expect(nearestAt(offset, 100, 3)).toBe(point);
+	])('takes %i to place %i of 0, 10 and 100', (at, place) => {
+		expect(nearestTo(at, [0, 10, 100])).toBe(place);
 	});
 
-	it('picks the only point of one', () => {
-		expect(nearestAt(40, 100, 1)).toBe(0);
+	it('picks the only place of one', () => {
+		expect(nearestTo(40, [50])).toBe(0);
 	});
 });
