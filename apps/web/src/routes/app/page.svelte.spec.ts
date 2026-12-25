@@ -1236,6 +1236,26 @@ describe('what opens replaces what showed', { timeout: 60_000 }, () => {
 			await openApp({ example: 'orders' });
 			await expect.poll(printedName).toBe(ORDERS);
 			const deck = () =>
+describe('files picked, one of them gone before it is read', () => {
+	it('opens the others and names it', async () => {
+		const dir = await freshFolder('gone-spec');
+		await writeFiles(dir, { 'notes.txt': 'Ring twice', 'gone.txt': 'x' });
+		const handles = await Promise.all(
+			['notes.txt', 'gone.txt'].map((name) => dir.getFileHandle(name))
+		);
+		await dir.removeEntry('gone.txt');
+		vi.spyOn(
+			window as unknown as { showOpenFilePicker: () => Promise<unknown> },
+			'showOpenFilePicker'
+		).mockResolvedValue(handles);
+		onTestFinished(() => void vi.restoreAllMocks());
+		await openApp({ layout: 'side', panes: 'files,preview' }, NOTHING_KEPT);
+		await page.getByRole('link', { name: t('app.openFiles') }).click();
+		await expect.element(page.getByText('Ring twice')).toBeVisible();
+		await expect.element(page.getByText(/gone\.txt/)).toBeVisible();
+	});
+});
+
 				document
 					.querySelector(`section.pane[aria-label="${t('app.preview')}"]`)
 					?.textContent?.match(/\w+\.deck/)?.[0];

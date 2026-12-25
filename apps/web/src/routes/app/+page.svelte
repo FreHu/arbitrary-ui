@@ -139,6 +139,7 @@
 	import { altClickedValue } from '@arbitrary-ui/viewer/source';
 	import type { Reveal } from '@arbitrary-ui/viewer/render/context';
 	import { debounced } from '@arbitrary-ui/core/input/debounced.svelte';
+	import { settleAll } from '@arbitrary-ui/core/input/settle';
 	import { receiveFromExtension } from '@arbitrary-ui/core/input/handoff';
 	import {
 		load,
@@ -793,7 +794,12 @@
 	}
 	/** Reads files the app can't all keep once, as a drop of them opens (readsOnce). */
 	async function openOnce(handles: readonly FileSystemFileHandle[]) {
-		await od.openFiles(await Promise.all(handles.map((h) => h.getFile())));
+		const { read, unreadable } = await settleAll(
+			handles,
+			(h) => h.name,
+			(h) => h.getFile()
+		);
+		await od.openFiles(read, undefined, unreadable);
 	}
 
 	/**

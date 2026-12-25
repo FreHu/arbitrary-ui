@@ -663,14 +663,21 @@ export class OpenDocument {
 		return true;
 	}
 
-	/** Opens files picked or dropped once (Open files…): one as itself, several together. */
-	openFiles(list: FileList | File[], folder?: string) {
+	/**
+	 * Opens files picked or dropped once (Open files…): one as itself, several together. `gone`: those of
+	 * them the browser couldn't hand over, to be said.
+	 */
+	openFiles(
+		list: FileList | File[],
+		folder?: string,
+		gone: SkippedFile[] = []
+	) {
 		return this.#forReader(async () => {
 			const locale = this.#ws.textLocale;
 			const { read, unreadable } = await readFiles(list, locale);
 			await this.openRead(
 				await wholeWhenTogether(read, locale),
-				unreadable,
+				[...gone, ...unreadable],
 				folder
 			);
 		});
