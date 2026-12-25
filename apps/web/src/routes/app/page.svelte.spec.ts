@@ -3394,6 +3394,13 @@ describe('values changed in the preview', () => {
 		await userEvent.keyboard('{Enter}');
 	}
 
+	/** Answers the question with Save: the first price is in the file, and the city that was to open shows. */
+	async function savesFirst() {
+		await answer(t('common.save'));
+		await expect.element(page.getByText('Brno')).toBeVisible();
+		expect(await onDisk()).toBe(STOCK.replace('10.50', '11.25'));
+	}
+
 	it('change the text, unsaved until Save writes the file; Ctrl+Z takes the last one back', async () => {
 		const field = await openStock();
 		await changeFirst(field, '11.255');
@@ -3454,9 +3461,7 @@ describe('values changed in the preview', () => {
 		await expect.element(page.getByText('B-2')).toBeVisible();
 		expect(await onDisk()).toBe(STOCK);
 		pasteText('[{"city":"Brno"}]');
-		await answer(t('common.save'));
-		await expect.element(page.getByText('Brno')).toBeVisible();
-		expect(await onDisk()).toBe(STOCK.replace('10.50', '11.25'));
+		await savesFirst();
 	});
 
 	it('are asked about before Forget, Start over, and by the browser before a reload', async () => {
@@ -3487,6 +3492,188 @@ describe('values changed in the preview', () => {
 		await expect.poll(listEntries).toEqual([]);
 		expect(await onDisk()).toBe(STOCK.replace('10.50', '11.25'));
 		await expect.poll(() => page.getByText('B-2').query()).toBeNull();
+	});
+
+	describe('typed in a field still open', () => {
+		/** Tells whether the browser would ask before the tab closes or reloads. */
+		const asksToClose = () => {
+			const leaving = new Event('beforeunload', { cancelable: true });
+			dispatchEvent(leaving);
+			return leaving.defaultPrevented;
+		};
+		const editOn = () =>
+			page
+				.getByRole('button', { name: t('document.edit'), exact: true })
+				.click();
+
+		/** Opens the file `name` holding `text`, Edit on already. */
+		async function openEditing(name: string, text: string, width?: number) {
+			await rememberFolder({ [name]: text });
+			await openApp(
+				{ folder: 'page-spec', file: name },
+				{ ...NOTHING_KEPT, [EDITING_KEY]: 'on' },
+				width
+			);
+		}
+
+		/** Opens the field of the first price, with `typed` in it. */
+		async function typeFirst(typed: string) {
+			const field = await openStock();
+			await editOn();
+			price(0).click();
+			await userEvent.fill(field, typed);
+			return field;
+		}
+
+		it('have the browser ask before the tab closes, once something is changed there', async () => {
+			const field = await typeFirst('10.50');
+			expect(asksToClose()).toBe(false);
+			await userEvent.fill(field, '11.25');
+			expect(asksToClose()).toBe(true);
+			await userEvent.keyboard('{Escape}');
+			expect(asksToClose()).toBe(false);
+		});
+
+		it.each([
+			[
+				'a column’s new name',
+				t('table.renameColumn'),
+				t('table.renameColumnField', { column: 'Price' })
+			],
+			[
+				'a new column’s name',
+				t('table.addColumnAfter'),
+				t('table.addColumnAfterField', { column: 'Price' })
+			]
+		])('have the browser ask: %s', async (_, command, label) => {
+			await openStock();
+			await editOn();
+			await rightClick(price(0));
+			await page.getByRole('menuitem', { name: command }).click();
+			const field = page.getByRole('textbox', { name: label });
+			await expect.element(field).toHaveFocus();
+			expect(asksToClose()).toBe(false);
+			await userEvent.keyboard('Cost');
+			expect(asksToClose()).toBe(true);
+		});
+
+		it('have the browser ask: a new item’s first value', async () => {
+			await openStock();
+			await editOn();
+			await page.getByRole('button', { name: t('table.addItem') }).click();
+			expect(asksToClose()).toBe(false);
+			await userEvent.keyboard('C-3');
+			expect(asksToClose()).toBe(true);
+		});
+
+		it.each([
+			['a paragraph', 'Some words.'],
+			['a heading', 'Trip'],
+			['a list', 'Milk'],
+			['front matter', 'Oslo']
+		])('have the browser ask: %s', async (_, text) => {
+			await openEditing(
+				'notes.md',
+				'---\ncity: Oslo\n---\n\n# Trip\n\nSome words.\n\n- Milk\n- Bread\n'
+			);
+			const shown = page
+				.elementLocator(document.body)
+				.getByText(text, { exact: true });
+			await shown.first().click();
+			await expect
+				.poll(() => document.activeElement?.closest('.au-prose-field'))
+				.toBeTruthy();
+			expect(asksToClose()).toBe(false);
+			await userEvent.keyboard('x');
+			expect(asksToClose()).toBe(true);
+		});
+
+		it('have the browser ask: a value outside a table', async () => {
+			await openEditing('trip.json', '{"city":"Oslo","days":3}');
+			await page.getByText('Oslo', { exact: true }).click();
+			expect(asksToClose()).toBe(false);
+			await userEvent.keyboard('Brno');
+			expect(asksToClose()).toBe(true);
+		});
+
+		it('is written and asked about before a pasted text takes the file’s place', async () => {
+			await typeFirst('11.25');
+			pasteText('[{"city":"Brno"}]');
+			await answer(t('common.cancel'));
+			await expect.poll(() => price(0).textContent.trim()).toBe('11.25');
+			expect(await onDisk()).toBe(STOCK);
+			pasteText('[{"city":"Brno"}]');
+			await savesFirst();
+		});
+
+		it('is asked about before files picked open', async () => {
+			await typeFirst('11.25');
+			openFiles({ 'other.csv': 'city\nBrno\nOslo\n' });
+			await savesFirst();
+		});
+
+		it('is a side of the comparison Compare with… makes', async () => {
+			const field = await openStock();
+			await editOn();
+			await page
+				.getByRole('button', { name: t('app.compareWith'), exact: true })
+				.click();
+			price(0).click();
+			await userEvent.fill(field, '11.25');
+			pasteText(STOCK.replace('20.00', '9.00'));
+			await answer(t('common.save'));
+			const shown = () => document.querySelector('.au-table')?.textContent;
+			await expect.poll(shown).toContain('9.00');
+			expect(shown()).toContain('11.25');
+		});
+
+		it('is asked about before Back shows another file', async () => {
+			await typeFirst('11.25');
+			await writeFile(
+				await (
+					await navigator.storage.getDirectory()
+				).getDirectoryHandle('page-spec'),
+				'other.csv',
+				'city\nBrno\nOslo\n'
+			);
+			goBackTo({ folder: 'page-spec', file: 'other.csv' });
+			await answer(t('app.saveFirstNot'));
+			await expect.element(page.getByText('Brno')).toBeVisible();
+			expect(await onDisk()).toBe(STOCK);
+		});
+
+		it('is asked about where the file can’t take it, its field staying open', async () => {
+			await openEditing('stock.md', 'Some words.\n\nMore.\n');
+			await page.getByText('Some words.', { exact: true }).click();
+			await expect
+				.poll(() => document.activeElement?.closest('.au-prose-field'))
+				.toBeTruthy();
+			await userEvent.keyboard('```{Enter}');
+			pasteText('[{"city":"Brno"}]');
+			const asks = page.getByRole('dialog', {
+				name: t('app.saveFirstTitle', { file: 'stock.md' })
+			});
+			await asks
+				.getByRole('button', { name: t('common.save'), exact: true })
+				.click();
+			await expect.element(asks).not.toBeInTheDocument();
+			expect(page.getByText('Brno').query()).toBeNull();
+			expect(asksToClose()).toBe(true);
+		});
+
+		it('is written where Back only takes its pane off a phone', async () => {
+			await openEditing('stock.csv', STOCK, 390);
+			await expect.poll(() => price(0)).toBeTruthy();
+			price(0).click();
+			await userEvent.keyboard('11.25');
+			goBackTo({ folder: 'page-spec' });
+			await expect
+				.element(page.getByRole('link', { name: 'stock.csv' }))
+				.toBeVisible();
+			expect(asksToClose()).toBe(true);
+			await page.getByRole('link', { name: 'stock.csv' }).click();
+			await expect.poll(() => price(0)?.textContent.trim()).toBe('11.25');
+		});
 	});
 
 	it('start only with Edit on, which says so for a file the browser won’t save', async () => {

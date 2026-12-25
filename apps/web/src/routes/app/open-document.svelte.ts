@@ -42,6 +42,10 @@ import { formatList } from '@arbitrary-ui/core/i18n/intl';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { WebImageAnswers } from '@arbitrary-ui/viewer/render/web-images.svelte.ts';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
+import {
+	typedUnwritten,
+	writeTyped
+} from '@arbitrary-ui/viewer/render/open-fields';
 import { toast } from '@arbitrary-ui/viewer/render/toast';
 import type { TextChange } from '@arbitrary-ui/viewer/types';
 import {
@@ -316,15 +320,28 @@ export class OpenDocument {
 	}
 
 	/**
+	 * Tells whether leaving the document would lose something: changes to the open file that aren't saved, or text
+	 * typed in a field still open on the page. `left`: the text whose changes the reader let go already.
+	 */
+	#unsaved(left?: string): boolean {
+		return typedUnwritten() || (this.onDisk.dirty && this.shown.text !== left);
+	}
+
+	/**
 	 * Asks about the open file's changes that aren't saved, before another document takes its place. True
-	 * where they are saved now, or may go; false to stay on the file, also where saving failed. Ask only
-	 * where the file is `dirty`: without an `await` in between, what opens shows at once.
+	 * where they are saved now, or may go; false to stay on the file, also where saving failed. What is typed in an
+	 * open field is written into the text first, and is one of those changes. Ask only where something is
+	 * `#unsaved`: without an `await` in between, what opens shows at once.
 	 */
 	async #mayLeave(): Promise<boolean> {
+		const written = await writeTyped();
+		// A text no file holds has nothing to save it to: only one its field can't write keeps the reader there.
+		if (!this.#ws.current) return written;
+		if (written && !this.onDisk.dirty) return true;
 		const answer = await this.#host.askToSave(this.shown.currentName ?? '');
 		if (answer !== true) return answer === 'other';
 		await this.onDisk.save();
-		return !this.onDisk.dirty;
+		return written && !this.onDisk.dirty;
 	}
 
 	/**
@@ -333,7 +350,7 @@ export class OpenDocument {
 	 */
 	async mayClose(id?: string): Promise<boolean> {
 		const goes = id === undefined || this.#ws.current?.id === id;
-		return !goes || !this.onDisk.dirty || this.#mayLeave();
+		return !goes || !this.#unsaved() || this.#mayLeave();
 	}
 
 	/** Finds the answers kept for the document `id` names (its files, or its example), or starts them. */
@@ -505,7 +522,7 @@ export class OpenDocument {
 		extra: Pick<ShownInit, 'linkedHeading'> = {}
 	): Promise<boolean | undefined> {
 		return this.#forReader(async () => {
-			if (this.onDisk.dirty && !(await this.#mayLeave())) return undefined;
+			if (this.#unsaved() && !(await this.#mayLeave())) return undefined;
 			if (this.waiting) return this.#compareWithPicked([at]);
 			return this.#load(at, extra);
 		});
@@ -624,12 +641,7 @@ export class OpenDocument {
 			if (s.skipped) this.shown.skippedFiles = s.skipped;
 			return false;
 		}
-		if (
-			this.onDisk.dirty
-			&& this.shown.text !== left
-			&& !(await this.#mayLeave())
-		)
-			return false;
+		if (this.#unsaved(left) && !(await this.#mayLeave())) return false;
 		again?.readBesideAgain(contentOf(s.content));
 		const written =
 			again?.written
@@ -697,7 +709,7 @@ export class OpenDocument {
 		}
 		if (!picked.length) return;
 		// Asked before the files are read: one saved at the answer is then read as saved.
-		if (this.onDisk.dirty && !(await this.#mayLeave())) return;
+		if (this.#unsaved() && !(await this.#mayLeave())) return;
 		if (this.waiting) {
 			await this.#compareWithPicked(picked);
 			return;
@@ -720,7 +732,7 @@ export class OpenDocument {
 	 * it the same way: as TOML, markdown, YAML.
 	 */
 	async openText(text: string, name?: string) {
-		if (!this.waiting && this.onDisk.dirty && !(await this.#mayLeave())) return;
+		if (!this.waiting && this.#unsaved() && !(await this.#mayLeave())) return;
 		const next = this.#make({
 			...contentOf({ text }),
 			...(name && { editedFrom: name }),
@@ -761,6 +773,7 @@ export class OpenDocument {
 	async takeBefore() {
 		const before = this.#before;
 		if (!before || before.over !== this.shown) return;
+		if (this.#unsaved() && !(await this.#mayLeave())) return;
 		if (before.was === 'comparison') {
 			this.#replace(before.doc);
 			return;
@@ -808,8 +821,7 @@ export class OpenDocument {
 		// Canceled, or something else opened, while the other side was read.
 		if (!this.waiting) return false;
 		const doc = this.shown;
-		if (this.onDisk.dirty && doc.text !== left && !(await this.#mayLeave()))
-			return false;
+		if (this.#unsaved(left) && !(await this.#mayLeave())) return false;
 		const given = doc.text;
 		const at = this.#ws.current;
 		const onDisk = at && (await this.#sideOf(at));
@@ -946,7 +958,7 @@ export class OpenDocument {
 	}
 
 	async #openPickedExample(e: Example) {
-		if (this.onDisk.dirty && !(await this.#mayLeave())) return;
+		if (this.#unsaved() && !(await this.#mayLeave())) return;
 		this.#examplePicked = e.id;
 		let l: LoadedExample;
 		try {
@@ -1022,7 +1034,7 @@ export class OpenDocument {
 	async readAs(name: string, encoding: string) {
 		const was = this.shown;
 		if (this.#ws.current) {
-			if (this.onDisk.dirty && !(await this.#mayLeave())) return;
+			if (this.#unsaved() && !(await this.#mayLeave())) return;
 			const f = this.#ws.readAs(encoding);
 			if (!f) return;
 			was.guessed = [f];
@@ -1079,12 +1091,7 @@ export class OpenDocument {
 	async reopenComparison(id: number, left?: string) {
 		const doc = this.#kept.at(id - 1);
 		if (!doc || doc === this.shown) return;
-		if (
-			this.onDisk.dirty
-			&& this.shown.text !== left
-			&& !(await this.#mayLeave())
-		)
-			return;
+		if (this.#unsaved(left) && !(await this.#mayLeave())) return;
 		this.#replace(doc);
 	}
 }

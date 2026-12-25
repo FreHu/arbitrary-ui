@@ -81,6 +81,10 @@
 	import { WaitingLink } from './waiting-link.svelte.ts';
 	import { glider } from './glide.ts';
 	import { heldModifier } from './shortcuts.ts';
+	import {
+		typedUnwritten,
+		writeTyped
+	} from '@arbitrary-ui/viewer/render/open-fields';
 	import { typingIn } from '@arbitrary-ui/viewer/render/typing';
 	import { onMac } from '@arbitrary-ui/viewer/render/key-list';
 	import {
@@ -813,6 +817,8 @@
 	) {
 		// Asked before anything moves: staying leaves the panes as they are, the editor among them.
 		if (view?.comparison !== undefined && !(await od.mayClose())) return;
+		// The document may stay and only its pane go, with the field open in it.
+		if (typedUnwritten() && !(await writeTyped())) return;
 		const left = od.shown.text;
 		await showPlace(a, wanted);
 		if (view?.comparison !== undefined)
@@ -2331,8 +2337,8 @@
 		if (e.key === EDITING_KEY) inBackground(editMode.reload());
 	}}
 	onbeforeunload={(e) => {
-		// Unsaved changes to a file: the browser asks before the tab closes or reloads.
-		if (onDisk.dirty) e.preventDefault();
+		// Unsaved changes to a file, or text in an open field: the browser asks before the tab closes or reloads.
+		if (onDisk.dirty || typedUnwritten()) e.preventDefault();
 	}}
 />
 

@@ -27,6 +27,7 @@
 	import { inBackground } from '../in-background';
 	import { settings } from '../context';
 	import { sayLost } from '../lost-edit';
+	import { noteField } from '../open-fields';
 	import TouchListKeys from './TouchListKeys.svelte';
 	import { withoutEmptyEnd } from './list-keys';
 	import { holdStill } from './hold-still';
@@ -183,6 +184,15 @@
 		return closed;
 	}
 	$effect(() => untrack(() => s.edit)?.opened(finish));
+
+	/** Tells whether the field holds text to write: not once it is written, nor for a new element left empty. */
+	function changed() {
+		if (draft.busy && !writing) return false;
+		// The slash an empty field may open with only asks for the list of blocks (InsertGap).
+		if (!source && ['', '/'].includes(text.trim())) return false;
+		return withoutEmptyEnd(text, source) !== source;
+	}
+	$effect(() => noteField({ ofText: true, changed, finish }));
 
 	let box = $state<HTMLElement>();
 	/** Tells whether the keyboard is in the field: elsewhere, the reader went on, and it stays there. */

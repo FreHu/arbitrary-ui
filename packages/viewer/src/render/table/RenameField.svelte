@@ -6,6 +6,7 @@
 	import { inBackground } from '../in-background';
 	import { chordText } from '../key-list';
 	import { sayLost } from '../lost-edit';
+	import { noteField } from '../open-fields';
 	import type { FieldClose, RowEdit } from './row-commands';
 
 	let {
@@ -70,13 +71,25 @@
 		const [start, stop] = ed.draft?.caret ?? ed.select ?? [0, value.length];
 		input?.setSelectionRange(start, stop);
 		if (ed.draft) ed.draft.moving = false;
-		leaves = ed.opened?.(() => save('away'));
+		const finish = () => save('away');
+		const notes = [
+			ed.opened?.(finish),
+			noteField({
+				ofText: !!ed.opened,
+				changed: () => !closed && typed() !== started,
+				finish
+			})
+		];
+		leaves = () => notes.forEach((end) => end?.());
 		return () => {
 			leaves?.();
 			// Its place is taken: a save still on its way closes nothing.
 			closed = true;
 		};
 	});
+
+	/** Gives what is typed as it would be saved: a long text keeps the space and the empty lines around it, as they are part of it. */
+	const typed = () => (ed.below ? value : value.trim());
 
 	/** Keeps what is typed with the edit: the text may change under the field, which is then drawn on another row. */
 	function keep() {
@@ -102,25 +115,24 @@
 	function save(how: FieldClose): Promise<boolean> {
 		if (saving) return saving;
 		if (closed || ed.draft?.moving) return Promise.resolve(true);
-		// A long text keeps the space and the empty lines around it: they are part of it.
-		const typed = ed.below ? value : value.trim();
-		if (typed === started) {
+		const text = typed();
+		if (text === started) {
 			close(how);
 			return Promise.resolve(true);
 		}
 		going = how;
-		saving = written(typed, how).finally(() => (saving = undefined));
+		saving = written(text, how).finally(() => (saving = undefined));
 		return saving;
 	}
 
-	async function written(typed: string, how: FieldClose) {
+	async function written(text: string, how: FieldClose) {
 		const viewer = box?.closest('.au-root');
 		const wrong = await (plain && ed.asWritten ? ed.asWritten : ed).save(
-			typed.replaceAll('\n', lineEnd)
+			text.replaceAll('\n', lineEnd)
 		);
 		if (closed) {
 			// Another field took its place meanwhile: nothing is left to say it under.
-			if (wrong !== undefined) sayLost(typed, viewer, wrong);
+			if (wrong !== undefined) sayLost(text, viewer, wrong);
 			return true;
 		}
 		problem = wrong;

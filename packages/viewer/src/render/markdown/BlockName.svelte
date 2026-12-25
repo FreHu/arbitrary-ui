@@ -8,6 +8,7 @@
 	import { samePath, type ValueEditing } from '../context';
 	import { inBackground } from '../in-background';
 	import { sayLost } from '../lost-edit';
+	import { noteField } from '../open-fields';
 	import { toast } from '../toast';
 
 	let {
@@ -45,7 +46,16 @@
 	function start() {
 		from = { edit: edit.started(), block, name };
 		// Refused, the name goes back to the one it had, and a message says why: nothing stays open.
-		leaves = edit.opened(() => write().then(() => true));
+		const finish = () => write().then(() => true);
+		const notes = [
+			edit.opened(finish),
+			noteField({
+				ofText: true,
+				changed: () => !!from && text.trim() !== from.name,
+				finish
+			})
+		];
+		leaves = () => notes.forEach((end) => end());
 	}
 	onDestroy(() => leaves?.());
 
