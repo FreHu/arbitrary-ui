@@ -17,7 +17,8 @@ function links(column: string): (HTMLAnchorElement | null)[] {
 /** Stands for a host that can write values: a text is drawn to be changed. */
 const EDITING = {
 	on: true,
-	table: () => undefined
+	table: () => undefined,
+	newItemField: () => undefined
 } as Partial<ValueEditing> as ValueEditing;
 
 describe('values that link somewhere', () => {
