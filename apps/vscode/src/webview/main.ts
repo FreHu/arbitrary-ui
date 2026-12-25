@@ -178,6 +178,15 @@ const BESIDE = 200;
 const wholeAt = (text: string, i: number) =>
 	/[\uDC00-\uDFFF]/.test(text.charAt(i)) ? i - 1 : i;
 
+/**
+ * Tells whether the preview has the keyboard. A field left for another part of VS Code loses it first, while the
+ * document still counts as focused.
+ */
+const hasKeyboard = () =>
+	document.hasFocus()
+	&& document.activeElement !== null
+	&& document.activeElement !== document.body;
+
 /** Asks the host to change the shown file's text (see ToHost's `writeText`) and waits for what became of it. */
 function writeText(change: TextChange): Promise<string | undefined> {
 	const { start, end, text, was, of, live, over } = change;
@@ -198,7 +207,8 @@ function writeText(change: TextChange): Promise<string | undefined> {
 				of.slice(end, wholeAt(of, end + BESIDE))
 			],
 			live,
-			over
+			over,
+			focused: hasKeyboard()
 		})
 	);
 }

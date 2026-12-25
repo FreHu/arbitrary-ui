@@ -285,6 +285,8 @@ export type ToHost =
 			 */
 			live?: true;
 			over?: true;
+			/** Says the preview had the keyboard: elsewhere, VS Code's undo would take text out of what has it. */
+			focused: boolean;
 	  }
 	/** The field a live change was typed in is done: the preview shows the text as it is now. */
 	| { type: 'settled' }

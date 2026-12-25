@@ -5,8 +5,9 @@ import { readFileSync } from 'node:fs';
 import { EOL } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
-import type { Page } from 'playwright';
+import type { FrameLocator, Locator, Page } from 'playwright';
 import {
+	explorerRow,
 	fileHolds,
 	openWithArbitraryUi,
 	preview,
@@ -170,4 +171,104 @@ describe('typing in a file opened with Arbitrary UI', () => {
 			await dirty(page, 'late.csv').waitFor({ state: 'detached' });
 			await previewShows(view, 'blueish');
 		}));
+});
+
+describe('leaving a field for another part of VS Code', () => {
+	const vs = session('typing-left', {
+		settings: { 'git.enabled': true },
+		files: {
+			// Enough for Git to show its commit message.
+			'.git/HEAD': 'ref: refs/heads/main\n',
+			'.git/config': '[core]\n\trepositoryformatversion = 0\n\tbare = false\n',
+			'.git/objects/keep': '',
+			'.git/refs/keep': '',
+			'commit-cell.csv': STOCK,
+			'commit-text.md': PARTY,
+			'search-cell.csv': STOCK,
+			'search-text.md': PARTY
+		}
+	});
+
+	const BOXES = {
+		commit: {
+			text: 'Fix the totals of the monthly report',
+			show: 'Source Control: Focus on Changes View',
+			at: '.scm-editor .view-lines',
+			reads: (box: Locator) => box.innerText()
+		},
+		search: {
+			text: 'hello',
+			show: 'View: Show Search',
+			at: '.search-view .search-widget .search-container textarea',
+			reads: (box: Locator) => box.inputValue()
+		}
+	};
+
+	const FIELDS = {
+		cell: {
+			file: 'cell.csv',
+			shows: '20.00',
+			opens: (view: FrameLocator) =>
+				view.locator('td[data-key="note"]').first(),
+			field: '.rename .field',
+			written: STOCK.replace('big, red', 'onetwo')
+		},
+		text: {
+			file: 'text.md',
+			shows: 'Bring cake.',
+			opens: (view: FrameLocator) => view.getByText('Bring cake.'),
+			field: '.au-prose-field .cm-content',
+			written: PARTY.replace('cake.', 'cake.onetwo')
+		}
+	};
+
+	for (const [boxName, box] of Object.entries(BOXES))
+		for (const [fieldName, f] of Object.entries(FIELDS))
+			test(`${boxName}: its text stays whole as a ${fieldName} is left for it`, () =>
+				vs.run(
+					`typing-left-${boxName}-${fieldName}`,
+					async ({ page, folder, step }) => {
+						const name = `${boxName}-${f.file}`;
+						// The test before left another view in its place.
+						if (!(await explorerRow(page, name).isVisible()))
+							await runCommand(page, 'View: Show Explorer');
+						await openWithArbitraryUi(page, name);
+						const view = preview(page);
+						await previewShows(view, f.shows);
+						await setEdit(view);
+
+						await step(`${box.text} typed in the ${boxName} box`);
+						await page.locator('.tab.active').click();
+						await runCommand(page, box.show);
+						const other = page.locator(box.at).first();
+						await other.click();
+						await page.keyboard.press('Control+A');
+						await page.keyboard.type(box.text);
+
+						await step('typed in the field, then left at once');
+						await f.opens(view).click();
+						await view.locator(f.field).waitFor();
+						if (fieldName === 'text') await page.keyboard.press('Control+End');
+						await page.keyboard.type('one');
+						await wait(700);
+						await page.keyboard.type('two');
+						await other.click();
+						await wait(800);
+						assert.equal(
+							await view.locator('body').evaluate(() => document.hasFocus()),
+							false,
+							'the preview knows that the keyboard left it'
+						);
+						// Monaco draws spaces as no-break ones.
+						assert.equal(
+							(await box.reads(other)).replaceAll('\u00a0', ' '),
+							box.text
+						);
+
+						await step('saved, the file has all that was typed');
+						await page.locator('.tab.active').click();
+						await page.keyboard.press('Control+s');
+						await fileHolds(join(folder, name), f.written);
+					}
+				));
 });

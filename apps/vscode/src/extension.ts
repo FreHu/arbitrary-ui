@@ -1532,7 +1532,7 @@ class Following extends Panel {
 		if (live?.version !== doc.version || textMark(live.base) !== m.mark)
 			return changedMeanwhile(fileName(this.uri));
 		let { steps } = live;
-		if (await this.undone(doc, live)) {
+		if (m.focused && (await this.undone(doc, live))) {
 			const problem = back ? undefined : await writeRange(this.uri, m, false);
 			if (problem !== undefined) {
 				await repeated('redo', steps);
@@ -1541,7 +1541,7 @@ class Following extends Panel {
 			}
 			steps = 1;
 		} else {
-			// Undo is the active editor's, and this isn't it: the document gets what differs.
+			// Undo is for what has the keyboard, and this doesn't: the document gets what differs.
 			const to = back ? { text: live.base } : changedText(doc, live.base, m);
 			if (to.problem !== undefined) return to.problem;
 			if (!(await writeDifference(doc, to.text)))
