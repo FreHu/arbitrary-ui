@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import type { Page } from 'playwright';
 import {
+	fileHolds,
 	openWithArbitraryUi,
 	preview,
 	previewShows,
@@ -61,17 +62,6 @@ describe('typing in a file opened with Arbitrary UI', () => {
 		await field.waitFor();
 		await page.keyboard.press('Control+End');
 		return field;
-	}
-
-	/** Waits until the file at `path` holds `text`, and fails saying what it holds instead. */
-	async function fileHolds(path: string, text: string) {
-		let held = '';
-		for (let i = 0; i < 50; i++) {
-			held = readFileSync(path, 'utf8');
-			if (held === text) return;
-			await wait(100);
-		}
-		assert.equal(held, text);
 	}
 
 	for (const [name, { text, at }] of Object.entries(STARTS))

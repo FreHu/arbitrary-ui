@@ -3,6 +3,7 @@
 // editors, the webview. A test has a VS Code of its own (`withVSCode`) or shares one with the
 // tests of its `describe` (`session`). Every session is recorded; the videos land in
 // screenshots/vscode-ui-tests/.
+import assert from 'node:assert/strict';
 import {
 	copyFileSync,
 	cpSync,
@@ -656,3 +657,14 @@ export const activeTab = (page: Page) =>
 
 export const escape = (text: string) =>
 	text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Waits until the file at `path` holds `text`, and fails saying what it holds instead. */
+export async function fileHolds(path: string, text: string) {
+	let held = '';
+	for (let i = 0; i < 50; i++) {
+		held = readFileSync(path, 'utf8');
+		if (held === text) return;
+		await new Promise((r) => setTimeout(r, 100));
+	}
+	assert.equal(held, text);
+}

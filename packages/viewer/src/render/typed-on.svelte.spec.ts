@@ -20,6 +20,15 @@ const cell = (column: string) => () =>
 	document.querySelector<HTMLElement>(`td[data-key="${column}"]`);
 
 describe.each([60, 300])('a host that answers after %i ms', (late) => {
+	/** Types over the open field, saves, and types on before the answer; then waits for the page to show it. */
+	async function typeOnAfterSave() {
+		await userEvent.keyboard('{Control>}a{/Control}one');
+		const saved = writeTyped({ stay: true });
+		await userEvent.keyboard('two');
+		await saved;
+		await wait(late * 2 + 50);
+	}
+
 	it.each([
 		['a cell', 'sku,note\nA-1,red\nB-2,blue\n', 'a.csv'],
 		['a long text', `sku,note\nA-1,${LONG}\nB-2,blue\n`, 'a.csv']
@@ -36,14 +45,10 @@ describe.each([60, 300])('a host that answers after %i ms', (late) => {
 				cell('note')()?.querySelector<HTMLElement>('.au-text') ?? cell('note')()
 		);
 		await expect.poll(field).toBeTruthy();
-		await userEvent.keyboard('{Control>}a{/Control}one');
-		const saved = writeTyped({ stay: true });
-		await userEvent.keyboard(' two');
-		await saved;
-		await wait(late * 2 + 50);
-		expect(field()?.value).toBe('one two');
+		await typeOnAfterSave();
+		expect(field()?.value).toBe('onetwo');
 		await userEvent.keyboard('{Tab}');
-		await expect.poll(() => host.text).toContain('A-1,one two');
+		await expect.poll(() => host.text).toContain('A-1,onetwo');
 	});
 
 	it('keeps what is typed in an object’s field after Ctrl+S', async () => {
@@ -60,14 +65,10 @@ describe.each([60, 300])('a host that answers after %i ms', (late) => {
 			)
 		);
 		await expect.poll(field).toBeTruthy();
-		await userEvent.keyboard('{Control>}a{/Control}one');
-		const saved = writeTyped({ stay: true });
-		await userEvent.keyboard(' two');
-		await saved;
-		await wait(late * 2 + 50);
-		expect(field()?.value).toBe('one two');
+		await typeOnAfterSave();
+		expect(field()?.value).toBe('onetwo');
 		await userEvent.keyboard('{Enter}');
-		await expect.poll(() => host.text).toContain('"one two"');
+		await expect.poll(() => host.text).toContain('"onetwo"');
 	});
 
 	it('keeps what is typed in a block’s name after Ctrl+S', async () => {
@@ -81,11 +82,7 @@ describe.each([60, 300])('a host that answers after %i ms', (late) => {
 		const name = () =>
 			document.querySelector<HTMLInputElement>('.quiet-field input');
 		await click(name);
-		await userEvent.keyboard('{Control>}a{/Control}one');
-		const saved = writeTyped({ stay: true });
-		await userEvent.keyboard('two');
-		await saved;
-		await wait(late * 2 + 50);
+		await typeOnAfterSave();
 		expect(name()?.value).toBe('onetwo');
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(() => host.text).toContain('#onetwo\n');

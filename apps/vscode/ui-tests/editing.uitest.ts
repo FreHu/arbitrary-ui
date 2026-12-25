@@ -9,6 +9,7 @@ import type { Page } from 'playwright';
 import {
 	answerSaveDialog,
 	clickOpenPreview,
+	fileHolds,
 	headings,
 	jsonOnceHolding,
 	openFile,
@@ -40,17 +41,6 @@ const PRICES_AUI = `{
 	"price": { "label": "Unit price" }
 }
 `;
-
-/** Waits until the file at `path` holds `text`, and fails saying what it holds instead. */
-async function fileHolds(path: string, text: string) {
-	let held = '';
-	for (let i = 0; i < 50; i++) {
-		held = readFileSync(path, 'utf8');
-		if (held === text) return;
-		await new Promise((r) => setTimeout(r, 100));
-	}
-	assert.equal(held, text);
-}
 
 describe('editing the data and its options', () => {
 	const vs = session('editing', {
