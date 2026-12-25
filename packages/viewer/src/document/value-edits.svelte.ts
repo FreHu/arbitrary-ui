@@ -383,8 +383,18 @@ export class ValueEdits implements ValueEditing {
 	/** Gives the text the host has now, as far as the page knows. */
 	#text(): string {
 		const { text, latest = text } = this.#doc();
-		const w = this.#whole.#written;
-		return w?.shown === latest ? w.text : latest;
+		const whole = this.#whole;
+		const w = whole.#written;
+		if (!w) return latest;
+		if (latest === w.text) {
+			// The host has shown it: whatever it gives from now on is newer.
+			whole.#written = undefined;
+			return latest;
+		}
+		// It may show the text between two of the reader's own changes, made faster than it answers.
+		return w.shown === latest || this.#ownSteps(latest, w.text)
+			? w.text
+			: latest;
 	}
 
 	/**

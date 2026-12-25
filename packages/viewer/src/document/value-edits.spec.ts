@@ -39,12 +39,13 @@ class Open {
 			}
 		}));
 	}
-	#read = () => ({
-		text: this.text,
-		value: parseResponse(this.text, this.name).value
+	#read = (text = this.text) => ({
+		text,
+		value: parseResponse(text, this.name).value
 	});
-	shows() {
-		this.#shown = this.#read();
+	/** Has the page show the file's text, or the one it had before, as a host behind the writes does. */
+	shows(text?: string) {
+		this.#shown = this.#read(text);
 	}
 	/** Has another program write the file. */
 	becomes(text: string) {
@@ -52,6 +53,31 @@ class Open {
 		this.shows();
 	}
 }
+
+describe('changes made faster than the host shows them', () => {
+	it('go into the text with those before, though the page shows it between two of them', async () => {
+		const g = new Open('id,word\n1,a\n2,b\n3,c\n', 'a.csv', 'csv');
+		g.slow = true;
+		expect(await g.edits.write([0, 'word'], 'aa')).toBeUndefined();
+		const between = g.text;
+		expect(await g.edits.write([1, 'word'], 'bb')).toBeUndefined();
+		g.shows(between);
+		expect(await g.edits.write([2, 'word'], 'cc')).toBeUndefined();
+		expect(g.text).toBe('id,word\n1,aa\n2,bb\n3,cc\n');
+	});
+
+	it('don’t hide a text taken back elsewhere, once the page has shown them', async () => {
+		const was = 'id,word\n1,a\n2,b\n';
+		const g = new Open(was, 'a.csv', 'csv');
+		g.slow = true;
+		await g.edits.write([0, 'word'], 'aa');
+		g.shows();
+		expect(g.edits.written([0, 'word'])).toBe('aa');
+		g.becomes(was);
+		expect(await g.edits.write([1, 'word'], 'bb')).toBeUndefined();
+		expect(g.text).toBe('id,word\n1,a\n2,bb\n');
+	});
+});
 
 type Rows = string[];
 /** Holds a table of the lines `rows`, each an id and a word, in each format. */

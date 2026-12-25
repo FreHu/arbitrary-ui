@@ -82,6 +82,8 @@ describe('editing the data and its options', () => {
 			'embed.md': COUNT,
 			'table.md': TABLE,
 			'notes.md': COUNT,
+			'typed.csv': STOCK,
+			'typed.md': COUNT,
 			'todo.md': COUNT.replaceAll('\n', '\r\n')
 		}
 	});
@@ -351,9 +353,9 @@ describe('editing the data and its options', () => {
 			);
 		}));
 
-	/** Opens the first price of stock.csv for typing, in a tab from Open With…. */
+	/** Opens the first price of typed.csv for typing, in a tab from Open With…. */
 	async function openPrice(page: Page) {
-		await openWithArbitraryUi(page, 'stock.csv');
+		await openWithArbitraryUi(page, 'typed.csv');
 		const view = preview(page);
 		await previewShows(view, '20.00');
 		await setEdit(view);
@@ -361,16 +363,16 @@ describe('editing the data and its options', () => {
 		await view.getByRole('textbox', { name: /^Price/ }).waitFor();
 		return {
 			view,
-			dirty: page.locator('.tab.dirty', { hasText: 'stock.csv' }),
+			dirty: page.locator('.tab.dirty', { hasText: 'typed.csv' }),
 			dialog: page.locator('.monaco-dialog-box')
 		};
 	}
 
 	test('text typed in an open field leaves the tab of a CSV unsaved: Ctrl+S saves it, closing asks', () =>
 		vs.run('edit-typed-unsaved', async ({ page, folder, step }) => {
-			await step('Open With… → Arbitrary UI on stock.csv, a price typed');
+			await step('Open With… → Arbitrary UI on typed.csv, a price typed');
 			const { view, dirty, dialog } = await openPrice(page);
-			const file = join(folder, 'stock.csv');
+			const file = join(folder, 'typed.csv');
 			await page.keyboard.type('11.25');
 			await dirty.waitFor();
 			assert.equal(readFileSync(file, 'utf8'), STOCK);
@@ -391,7 +393,7 @@ describe('editing the data and its options', () => {
 			await view.locator('td[data-key="price"]').first().click();
 			await page.keyboard.type('12.50');
 			await dirty.waitFor();
-			const tab = page.locator('.tab', { hasText: 'stock.csv' });
+			const tab = page.locator('.tab', { hasText: 'typed.csv' });
 			await tab.click({ button: 'middle' });
 			await dialog.getByRole('button', { name: 'Cancel' }).click();
 
@@ -404,8 +406,8 @@ describe('editing the data and its options', () => {
 
 	test('a paragraph saved with Ctrl+S goes on being typed', () =>
 		vs.run('edit-prose-ctrl-s', async ({ page, folder, step }) => {
-			await step('Open With… → Arbitrary UI on notes.md, a paragraph typed');
-			await openWithArbitraryUi(page, 'notes.md');
+			await step('Open With… → Arbitrary UI on typed.md, a paragraph typed');
+			await openWithArbitraryUi(page, 'typed.md');
 			const view = preview(page);
 			await previewShows(view, 'Shelf 2');
 			await setEdit(view);
@@ -415,7 +417,7 @@ describe('editing the data and its options', () => {
 				.waitFor();
 			await page.keyboard.press('End');
 			await page.keyboard.type(' One');
-			const file = join(folder, 'notes.md');
+			const file = join(folder, 'typed.md');
 
 			await step('Ctrl+S, typed on, Ctrl+S');
 			await page.keyboard.press('Control+s');

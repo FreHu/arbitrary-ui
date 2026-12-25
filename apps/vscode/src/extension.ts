@@ -1270,7 +1270,7 @@ class Following extends Panel {
 		this.holdsText = holdsText;
 		this.follow(uri);
 		this.disposables.push(
-			{ dispose: () => this.sayTypedLost() },
+			{ dispose: () => inBackground(this.sayTypedLost()) },
 			vscode.window.onDidChangeTextEditorSelection((e) => this.cursorMoved(e)),
 			// The preview shows what the editor holds, saved or not: it follows what's typed.
 			vscode.workspace.onDidChangeTextDocument((e) => {
@@ -1407,19 +1407,28 @@ class Following extends Panel {
 	protected override receive(m: ToHost) {
 		if (m.type === 'writeText') {
 			const { id } = m;
-			inBackground(
-				writeRange(this.uri, m, !this.holdsText)
-					.catch((e: unknown) => messageOf(e))
-					.then((problem) => this.post({ type: 'textWritten', id, problem }))
-			);
+			// In turn with markTyped, whose undo would else take this back.
+			this.marking = this.marking.then(async () => {
+				const problem = await writeRange(this.uri, m, !this.holdsText).catch(
+					(e: unknown) => messageOf(e)
+				);
+				// What was typed is in the file, though the preview may close before it can say so.
+				if (problem === undefined) this.typed = undefined;
+				this.post({ type: 'textWritten', id, problem });
+			});
+			inBackground(this.marking);
 			return;
 		}
 		if (m.type === 'typed') {
 			this.typed = m.text;
 			this.refused = false;
 			if (this.holdsText)
-				this.marking = this.marking.then(() => this.markTyped());
-			inBackground(this.marking);
+				this.marking = this.marking
+					.then(() => this.markTyped())
+					// A mark that failed must not hold up the writes after it.
+					.catch((e: unknown) =>
+						log(`${this.named()}: ${messageOf(e)}`, 'warn')
+					);
 			return;
 		}
 		if (m.type === 'typedWritten') {
@@ -1458,7 +1467,7 @@ class Following extends Panel {
 	private asked = 0;
 	/** Holds the version of the text document that says no more than that something is typed (markTyped). */
 	private marked: number | undefined;
-	/** Ends once the last marking has: each goes by what the one before left. */
+	/** Ends once the last marking or write has: each goes by what the one before left. */
 	private marking: Promise<void> = Promise.resolve();
 
 	/** Finds the shown file's text document, where VS Code holds one. */
@@ -1503,7 +1512,9 @@ class Following extends Panel {
 	 * Offers what was typed to copy, where the preview closed over it. Not where VS Code asked, as it closed a tab
 	 * that showed unsaved: the reader let it go. The file still unsaved, it is open elsewhere, and nothing asked.
 	 */
-	private sayTypedLost() {
+	private async sayTypedLost() {
+		// The click that closed the preview may have had the field write first.
+		await this.marking.catch(() => {});
 		const { typed } = this;
 		if (typed === undefined) return;
 		if (this.holdsText && !this.refused && !this.document()?.isDirty) return;
