@@ -5,7 +5,12 @@ import { inBackground } from './in-background';
 import { focusLost, keyboardAt } from './shadow';
 import { focusQuietly } from './quiet-focus';
 import { takesTyping } from './typing';
-import { coveredAtFoot, onVisibleChange, onWindowResize } from './viewport';
+import {
+	coveredAtFoot,
+	onVisibleChange,
+	onWindowResize,
+	visiblePart
+} from './viewport';
 
 /** Returns a keydown listener that calls `f` on Esc. */
 export const onEscape = (f: () => void) => (e: KeyboardEvent) => {
@@ -112,16 +117,17 @@ export function openFloating(node: HTMLElement, o: FloatingOptions) {
 	};
 	// Anew each time: the window may have turned, and what shows changes as the keyboard comes up.
 	const place = () => {
-		// The visual viewport: what is on screen, even when the page is zoomed or wider than it.
-		const vw = visualViewport?.width ?? innerWidth;
-		const top = visualViewport?.offsetTop ?? 0;
-		const height = visualViewport?.height ?? innerHeight;
-		const sheet = vw < SHEET_BELOW;
+		// What is on screen, even when the page is zoomed or wider than it.
+		const { left: start, top, width, height } = visiblePart();
+		const end = start + width;
+		const sheet = width < SHEET_BELOW;
 		const { x, y } = at();
-		// A sheet runs to the window's edges, rounded only where it meets the page above it.
+		// A sheet runs to the edges of what is on screen, rounded only where it meets the page above it.
 		Object.assign(node.style, {
-			left: sheet ? '0' : '',
-			right: sheet ? '0' : '',
+			left: sheet ? `${start}px` : '',
+			right: sheet
+				? `${Math.max(0, document.documentElement.clientWidth - end)}px`
+				: '',
 			top: sheet ? 'auto' : '',
 			bottom: '',
 			width: sheet ? 'auto' : '',
@@ -134,9 +140,9 @@ export function openFloating(node: HTMLElement, o: FloatingOptions) {
 		});
 		let r = node.getBoundingClientRect();
 		if (!sheet) {
-			const flipped = x + r.width > vw - 8 ? x - r.width : x;
+			const flipped = x + r.width > end - 8 ? x - r.width : x;
 			const left = o.centered ? x - r.width / 2 : flipped;
-			node.style.left = `${Math.max(8, Math.min(left, vw - r.width - 8))}px`;
+			node.style.left = `${Math.max(start + 8, Math.min(left, end - r.width - 8))}px`;
 		}
 		// The room it has: 8px off the window's edges, a sheet's only above it.
 		const room = height - (sheet ? 8 : 16);

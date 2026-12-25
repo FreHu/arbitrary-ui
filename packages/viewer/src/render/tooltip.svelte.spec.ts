@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { DELAY, addTooltip, cutsText } from './tooltip.svelte.ts';
+import { pinched } from './touch-testing';
 import './layout.css';
 
 let cleanup: (() => void)[] = [];
@@ -265,6 +266,19 @@ describe('a tooltip', () => {
 			select.getBoundingClientRect().top
 		);
 		await userEvent.keyboard('{Escape}');
+	});
+
+	it('opens on the part of the page a pinch zoomed in to', () => {
+		const seen = { left: innerWidth / 2, width: innerWidth / 2 };
+		pinched(seen);
+		stopClock();
+		const { button, tip } = setup('Groups the items by this column.');
+		button.style.cssText = `position: fixed; top: 9px; left: ${innerWidth - 40}px`;
+		enter(button);
+		vi.advanceTimersByTime(DELAY);
+		const r = tip()!.getBoundingClientRect();
+		expect(r.left).toBeGreaterThanOrEqual(seen.left);
+		expect(r.right).toBeLessThanOrEqual(innerWidth);
 	});
 
 	it('says nothing more to a screen reader when it only repeats the name', () => {

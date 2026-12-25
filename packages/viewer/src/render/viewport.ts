@@ -19,6 +19,24 @@ export function onWindowResize(f: () => void): () => void {
 	return () => removeEventListener('resize', resized);
 }
 
+/** Finds the part of the window on screen, in the window's own coordinates: all of it, unless a pinch zoomed in or a keyboard is up. */
+export function visiblePart(): {
+	left: number;
+	top: number;
+	width: number;
+	height: number;
+} {
+	const seen = visualViewport;
+	return seen
+		? {
+				left: seen.offsetLeft,
+				top: seen.offsetTop,
+				width: seen.width,
+				height: seen.height
+			}
+		: { left: 0, top: 0, width: innerWidth, height: innerHeight };
+}
+
 /** Counts how much of the window's foot the keyboard covers: a browser may lay it over the page. */
 export function coveredAtFoot(): number {
 	const seen = visualViewport;

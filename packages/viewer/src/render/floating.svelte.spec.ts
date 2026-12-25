@@ -2,6 +2,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import '@arbitrary-ui/shipped/layout.css';
 import { openFloating } from './floating';
+import { pinched } from './touch-testing';
 import { touchScreen } from './touch-testing';
 
 /** Builds a popup and its anchor, both inside a shadow root, as the `<arbitrary-ui>` tag has them. */
@@ -152,6 +153,31 @@ describe('a popup on a phone, as the keyboard comes up', () => {
 });
 
 describe('a popup on a computer', () => {
+	it.each([
+		['a popup', 1600, 2],
+		['a sheet, with little of the page on screen', 1200, 3]
+	])('opens on the part a pinch zoomed in to: %s', async (_, width, scale) => {
+		await sized(width, 800);
+		const seen = { left: width - width / scale, width: width / scale };
+		pinched(seen);
+		const menu = document.createElement('div');
+		menu.className = 'popup';
+		menu.style.width = '300px';
+		document.body.append(menu);
+		const action = openFloating(menu, {
+			x: width - 60,
+			y: 10,
+			onclose: () => {}
+		});
+		onTestFinished(() => {
+			action.destroy();
+			menu.remove();
+		});
+		const r = menu.getBoundingClientRect();
+		expect(r.left).toBeGreaterThanOrEqual(seen.left);
+		expect(r.right).toBeLessThanOrEqual(width);
+	});
+
 	it('with a field stays through a resize and another window, pulled back into it', async () => {
 		await sized(1200, 700);
 		const { menu, onclose } = await openForm();

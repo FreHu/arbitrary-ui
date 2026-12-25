@@ -3,7 +3,7 @@ import type { Attachment } from 'svelte/attachments';
 import { onEscape } from './floating';
 import { focusedQuietly } from './quiet-focus';
 import { shadowOf } from './shadow';
-import { onWindowResize } from './viewport';
+import { onWindowResize, visiblePart } from './viewport';
 
 /** Sets how long a pointer rests on an element, and the page rests from scrolling, before its tooltip shows. */
 export const DELAY = 300;
@@ -134,20 +134,23 @@ export function addTooltip(
 		if (!tip) return;
 		const r = node.getBoundingClientRect();
 		const t = tip.getBoundingClientRect();
-		const vw = visualViewport?.width ?? innerWidth;
-		const vh = visualViewport?.height ?? innerHeight;
-		const left = Math.min(
-			Math.max(EDGE, r.left + r.width / 2 - t.width / 2),
-			vw - t.width - EDGE
+		const seen = visiblePart();
+		const start = seen.top + EDGE;
+		const left = Math.max(
+			seen.left + EDGE,
+			Math.min(
+				r.left + r.width / 2 - t.width / 2,
+				seen.left + seen.width - t.width - EDGE
+			)
 		);
 		const below = r.bottom + GAP;
 		const above = r.top - GAP - t.height;
 		// A field's list or suggestions open below it, so its tooltip goes above where there's room.
 		const field = node.matches(FIELDS) || !!node.querySelector(FIELDS);
 		let top = below;
-		if (field && above >= EDGE) top = above;
-		else if (!field && below + t.height > vh - EDGE)
-			top = Math.max(EDGE, above);
+		if (field && above >= start) top = above;
+		else if (!field && below + t.height > seen.top + seen.height - EDGE)
+			top = Math.max(start, above);
 		tip.style.left = `${left}px`;
 		tip.style.top = `${top}px`;
 		// Grows out of the control it explains.

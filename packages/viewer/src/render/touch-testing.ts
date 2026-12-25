@@ -16,6 +16,17 @@ export async function touchScreen(): Promise<void> {
 	onTestFinished(async () => void (await touch(false)));
 }
 
+/** Shows only the part `seen` of the page until the test finishes, as a pinch zoomed in to it does. */
+export function pinched(seen: { left: number; width: number }): void {
+	const spies = [
+		vi.spyOn(visualViewport!, 'offsetLeft', 'get').mockReturnValue(seen.left),
+		vi.spyOn(visualViewport!, 'width', 'get').mockReturnValue(seen.width)
+	];
+	onTestFinished(() => {
+		for (const spy of spies) spy.mockRestore();
+	});
+}
+
 /**
  * Measures what a finger can hit of `el`: how far a tap still reaches it, going out from its middle
  * each way. A neighbor that takes some of its room, or a box that clips it, shortens it.

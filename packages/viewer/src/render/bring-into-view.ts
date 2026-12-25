@@ -2,6 +2,7 @@
 import { touchPointer } from '@arbitrary-ui/core/i18n/touch-words';
 import { activeElement } from './active-element';
 import { takesTyping } from './typing';
+import { visiblePart } from './viewport';
 
 /**
  * Brings `el` into view: in the `center`, or by the `nearest` edge of the boxes around it.
@@ -87,8 +88,8 @@ const middle = (r: Span) => (r.top + r.bottom) / 2;
 
 /** Finds what shows of the page, which a phone's keyboard makes small. */
 function screenSpan(): Span {
-	const top = visualViewport?.offsetTop ?? 0;
-	return { top, bottom: top + (visualViewport?.height ?? innerHeight) };
+	const { top, height } = visiblePart();
+	return { top, bottom: top + height };
 }
 
 /**
