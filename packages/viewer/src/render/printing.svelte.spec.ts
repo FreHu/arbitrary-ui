@@ -9,6 +9,16 @@ const note = () => document.querySelector('p.print-cut')?.textContent?.trim();
 const print = (event: 'beforeprint' | 'afterprint') =>
 	dispatchEvent(new Event(event));
 
+/** Shows a table of two columns. */
+async function showNarrow() {
+	await show([
+		{ a: 1, b: 2 },
+		{ a: 3, b: 4 },
+		{ a: 5, b: 6 }
+	]);
+	await expect.poll(heads).toBe(2);
+}
+
 afterEach(() => print('afterprint'));
 
 describe('printing', () => {
@@ -39,12 +49,7 @@ describe('printing', () => {
 	});
 
 	it('a narrow table prints whole, at its size, on an upright page', async () => {
-		await show([
-			{ a: 1, b: 2 },
-			{ a: 3, b: 4 },
-			{ a: 5, b: 6 }
-		]);
-		await expect.poll(heads).toBe(2);
+		await showNarrow();
 		print('beforeprint');
 		expect(heads()).toBe(2);
 		expect(note()).toBeUndefined();
@@ -52,12 +57,7 @@ describe('printing', () => {
 	});
 
 	it('has no button in its headings on paper: Chromium repeats none on the next sheets', async () => {
-		await show([
-			{ a: 1, b: 2 },
-			{ a: 3, b: 4 },
-			{ a: 5, b: 6 }
-		]);
-		await expect.poll(heads).toBe(2);
+		await showNarrow();
 		const session = cdp() as unknown as {
 			send: (method: string, params: object) => Promise<unknown>;
 		};
