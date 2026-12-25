@@ -167,7 +167,10 @@ function onTable(
 	change: (
 		text: string,
 		l: Laid
-	) => { changes: Change[]; names: readonly string[]; rows: number } | undefined
+	) =>
+		| { changes: Change[]; names: readonly string[]; rows: number }
+		| 'taken'
+		| undefined
 ): TextEdit {
 	// A block of CSV in a markdown file reads by its own lights, not the document's aui file.
 	if (format === 'markdown' && table[0] === 'blocks' && table[2] === 'value')
@@ -178,6 +181,7 @@ function onTable(
 	const l = laid(text, table, format, reading.header);
 	if (!l) return { refused: 'place' };
 	const made = change(text, l);
+	if (made === 'taken') return { refused: made };
 	if (!made) return { refused: 'place' };
 	const edit = changed(text, made.changes);
 	if (edit.refused) return edit;
@@ -270,7 +274,8 @@ export function addColumn(
 ): TextEdit {
 	return onTable(text, table, format, reading, (t, l) => {
 		const k = after === undefined ? l.names.length - 1 : columnAt(l, after);
-		if (k < 0 || !name.trim() || columnAt(l, name) >= 0) return undefined;
+		if (k < 0 || !name.trim()) return undefined;
+		if (columnAt(l, name) >= 0) return 'taken';
 		const changes: Change[] = [];
 		for (const line of lines(l)) {
 			const cells = l.cells(line);
@@ -362,7 +367,7 @@ export function renameColumn(
 		const cell = k < 0 ? undefined : l.cells(l.header)[k];
 		if (!cell || !to.trim()) return undefined;
 		const taken = columnAt(l, to);
-		if (taken >= 0 && taken !== k) return undefined;
+		if (taken >= 0 && taken !== k) return 'taken';
 		const by =
 			l.delimiter === undefined
 				? markdownWrite(to)

@@ -135,14 +135,17 @@
 				if (wrong === undefined && said) toast(said, viewer, { tone: 'warn' });
 				return wrong;
 			});
-		return ends(text, (ed.saving = { how, done }));
+		const on = { how, done };
+		ed.saving = on;
+		return ends(text, on);
 	}
 
 	/** Has the field end with the save `on` its way. */
 	function ends(text: string, on: NonNullable<RowEdit['saving']>) {
 		going = on.how;
-		saving = written(text, on).finally(() => (saving = undefined));
-		return saving;
+		const ended = written(text, on).finally(() => (saving = undefined));
+		saving = ended;
+		return ended;
 	}
 
 	async function written(text: string, on: NonNullable<RowEdit['saving']>) {

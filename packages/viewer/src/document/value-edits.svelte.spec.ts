@@ -176,7 +176,7 @@ describe('editing a table’s cell', () => {
 		editing(JSON.stringify({ id: 1, payload: inner }), 'log.json');
 		await expect.poll(() => cell(0, 'sku')).toBeTruthy();
 		expect(cell(0, 'sku').classList.contains('au-readonly')).toBe(true);
-		expect(cell(0, 'sku').dataset.tooltip).toBe(t('table.editPlace'));
+		expect(cell(0, 'sku').dataset.tooltip).toBe(t('table.editNested'));
 	});
 
 	it('says why a computed column’s cell can’t be changed, and opens no field on it', async () => {
@@ -756,7 +756,7 @@ describe('a date, a number and a yes or no', () => {
 
 describe('changing a table’s rows and columns', () => {
 	const menuItem = (name: string) =>
-		page.getByRole('menuitem', { name, exact: true });
+		page.getByRole('menuitemradio', { name, exact: true });
 	const asked = (name: string) => page.getByRole('textbox', { name });
 
 	it('adds an item from under the table, by its first column’s value', async () => {
@@ -767,6 +767,75 @@ describe('changing a table’s rows and columns', () => {
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(() => host.text).toBe(`${CSV}D-4,,\n`);
 		await expect.poll(() => cell(3, 'sku')?.textContent?.trim()).toBe('D-4');
+	});
+
+	describe('an item added', () => {
+		const add = async (first: string) => {
+			await page.getByRole('button', { name: t('table.addItem') }).click();
+			await userEvent.keyboard(`${first}{Enter}`);
+		};
+		const inRow = (sku: string) =>
+			[...document.querySelectorAll('.au-row')].find((r) =>
+				r.textContent?.includes(sku)
+			);
+		const inField = () => document.activeElement as HTMLInputElement;
+
+		it.each([undefined, 40])(
+			'is gone on with in its next cell (a host that answers in %s ms)',
+			async (late) => {
+				const { host } = editing(CSV, 'stock.csv', true, {}, late);
+				await add('D-4');
+				await expect
+					.poll(() => inRow('D-4')?.contains(document.activeElement))
+					.toBe(true);
+				await expect.poll(() => inField().tagName).toBe('INPUT');
+				await userEvent.keyboard('7{Enter}');
+				await expect.poll(() => host.text).toMatch(/D-4,7(\.00)?,/);
+			}
+		);
+
+		it('shows where it is sorted to, on its page', async () => {
+			const rows = Array.from({ length: 60 }, (_, i) => `S-${i + 10},1,\n`);
+			editing(`sku,price,note\n${rows.join('')}`, 'stock.csv', true, {
+				auiOptions: { $: { pageSize: 25 } }
+			});
+			await add('Z-9');
+			await expect.poll(() => !!inRow('Z-9')).toBe(true);
+		});
+
+		it('shows under a filter that leaves it out, until the filter changes', async () => {
+			const { viewer } = editing(CSV, 'stock.csv', true, {
+				auiOptions: { sku: { filter: ['A-1'] } }
+			});
+			await expect
+				.poll(() => document.querySelectorAll('.au-row').length)
+				.toBe(1);
+			await add('D-4');
+			await expect.poll(() => !!inRow('D-4')).toBe(true);
+			expect(inRow('B-2')).toBeUndefined();
+			await userEvent.keyboard('{Escape}');
+			viewer.update({ auiOptions: { sku: { filter: ['B-2'] } } });
+			await expect.poll(() => !!inRow('B-2')).toBe(true);
+			expect(inRow('D-4')).toBeUndefined();
+		});
+	});
+
+	it('has what changes the file at the top of its menu', async () => {
+		editing(CSV);
+		await expect.poll(() => cell(1, 'sku')).toBeTruthy();
+		rightClick(cell(1, 'sku'));
+		await expect.element(menuItem(t('table.deleteItem'))).toBeVisible();
+		const names = [
+			...document.querySelectorAll(
+				'[role=menu] [role=menuitemradio]:not([aria-label])'
+			)
+		].map((b) => b.textContent?.trim());
+		expect(names.filter(Boolean).slice(0, 4)).toEqual([
+			t('table.deleteItem'),
+			t('table.addColumnAfter'),
+			t('table.renameColumn'),
+			t('table.deleteColumn')
+		]);
 	});
 
 	it('deletes an item from its row’s menu, and Ctrl+Z brings it back', async () => {

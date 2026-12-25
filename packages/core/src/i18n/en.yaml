@@ -244,6 +244,9 @@ app:
   compareWithWhat: 'Compare with what? Paste a text or open a file.'
   # Overlay shown over the page while the user drags files onto it, and the open document waits for the other side.
   dropToCompare: 'Drop a file to compare it with the open one.'
+  # Brief message where Ctrl+V is pressed on a cell or a text of the document while Edit is on: nothing is pasted.
+  # 'Paste' is the tile on Home of that name (paste), which opens the text on the clipboard.
+  pasteWhileEditing: 'To paste into a value or a text, click it first. To open what you copied instead, use Paste on Home.'
   # Heading of a dialog as the open file is about to go (something else opens, Forget, Start over, another
   # encoding) while it has changes that aren't saved. {file} is its name, e.g. orders.json. Its buttons: Cancel, saveFirstNot, Save.
   saveFirstTitle: 'Save {file} first?'
@@ -2552,6 +2555,20 @@ table:
   editFormat: "Values in a file of this format can't be changed here yet."
   editPlace: "This value isn't stored on its own in the file, so it can't be changed here."
   editBroke: 'With this value the file would read differently: rows or fields would be gone or added.'
+  # The same where the last row of a CSV adds up the column, with nothing else to tell it is a total.
+  editTotals: 'The last row adds up this column, and nothing else tells it from the items: with this value it would read as one of them. Change both in the text.'
+  # Why a value of JSON that is itself written inside a text can't be changed.
+  editNested: "It is part of a text that holds JSON, so it can't be changed here. Change it in the file's text."
+  # Why a value of a file shown inside a markdown document can't be changed there. {file} is its path.
+  editEmbedded: 'It is in {file}. Open that file to change it.'
+  # Why the key of an item can't be changed: the name an object of objects gives it.
+  editKey: "Keys can't be changed here yet. Change it in the file's text."
+  # Why what a grouped table shows for a group can't be changed.
+  editGroup: 'This stands for a whole group. Open the group to change its items.'
+  # Why nothing of a document can be changed that shows without what its format wraps values in (a Firestore export).
+  editUnwrapped: "This document isn't shown as written in the file, so it can't be changed here. Change it in the file's text."
+  # Why nothing can be changed while only a part of the document shows (Show only this, the select option).
+  editPart: 'Only a part of the document shows. Show all of it to change it.'
   # The text was changed in the editor since the preview last read it, so the value's place there
   # may have moved: nothing was written.
   editStale: 'The text changed since the preview read it. Change the value again.'
@@ -3391,6 +3408,7 @@ document:
       format {Edit is on, but a file of this format can't be changed here.}
       comparison {Edit is on, but a comparison can't be changed.}
       file {Edit is on, but this file can't be changed here.}
+      unwrapped {Edit is on, but this document isn't shown as written in the file, so it can't be changed here.}
       other {Edit is on, but this can't be changed here.}
     }
   editBlockedOff: |-
@@ -3398,6 +3416,7 @@ document:
       format {A file of this format can't be changed here. Edit (E) turns on for the next one.}
       comparison {A comparison can't be changed. Edit (E) turns on for what you open next.}
       file {This file can't be changed here. Edit (E) turns on for the next one.}
+      unwrapped {This document isn't shown as written in the file, so it can't be changed here. Edit (E) turns on for the next one.}
       other {This can't be changed here. Edit (E) turns on for the next one.}
     }
   # Tooltip of the heading above a document, in big letters: a click on it opens it as a field.

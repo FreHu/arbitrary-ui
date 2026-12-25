@@ -161,7 +161,7 @@ describe('an object’s field', () => {
 		});
 		expect(value('tags').dataset.tooltip).toBe(t('table.editSeveral'));
 		expect(value('name').dataset.tooltip).toBe(t('value.editMasked'));
-		expect(value('inner').dataset.tooltip).toBe(t('table.editPlace'));
+		expect(value('inner').dataset.tooltip).toBe(t('table.editNested'));
 		for (const key of ['tags', 'name', 'inner']) {
 			value(key).click();
 			await expect.poll(said).toBe(value(key).dataset.tooltip);

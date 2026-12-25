@@ -52,7 +52,7 @@ import { untrack } from 'svelte';
 import { samePath, type RenderSettings } from '../context';
 import { likelySeparator } from '@arbitrary-ui/core/infer/list-separator';
 import { below } from '../floating';
-import type { MenuItem } from '../menu';
+import type { MenuItem, MenuOption } from '../menu';
 import {
 	commandItems,
 	commandsOn as hostCommandsOn,
@@ -80,6 +80,19 @@ import {
 	type Uniqueness
 } from './table-menu';
 import { valueSettings } from './value-settings';
+
+/**
+ * Puts what changes the file on a line of its own right under the menu's title: with Edit on, that is what the reader
+ * opened it for, and a long menu keeps what is at its end out of sight.
+ */
+function withChanges(items: MenuItem[], changes: MenuOption[]): MenuItem[] {
+	if (!changes.length) return items;
+	const line = { label: t('document.edit'), options: changes };
+	const [first] = items;
+	return first && 'title' in first
+		? [first, line, ...items.slice(1)]
+		: [line, { separator: true }, ...items];
+}
 
 /** Describes what a table hands its menus: its parts, its props, and what the menus do to it. */
 export interface TableMenusHost {
@@ -439,26 +452,26 @@ export class TableMenus {
 		const host = this.#hostRowItems(menu.row);
 		return host.length
 			? host
-			: [
-					...this.#buildMenu(menu.column, menu.cell, menu.cells, menu.row),
-					...this.#editItems(menu.column, menu.row)
-				];
+			: withChanges(
+					this.#buildMenu(menu.column, menu.cell, menu.cells, menu.row),
+					this.#changes(menu.column, menu.row)
+				);
 	});
 
 	/**
 	 * Lists what changes the table's rows and columns in the file, while Edit is on: on a row, on a column
 	 * written in the text.
 	 */
-	#editItems(
+	#changes(
 		column: ColumnKey | undefined,
 		row: Row['key'] | undefined
-	): MenuItem[] {
+	): MenuOption[] {
 		const h = this.#host;
 		const edit = this.#editing;
 		const cells = h.editing();
 		const names = cells.columns;
 		if (!edit || !names) return [];
-		const items: MenuItem[] = [];
+		const items: MenuOption[] = [];
 		if (row !== undefined)
 			items.push({
 				label: t('table.deleteItem'),
@@ -480,7 +493,7 @@ export class TableMenus {
 					onclick: () => cells.run(edit.deleteColumn(h.path(), column))
 				}
 			);
-		return items.length ? [{ separator: true }, ...items] : [];
+		return items;
 	}
 
 	readonly settingsPanel = $derived.by(() => {

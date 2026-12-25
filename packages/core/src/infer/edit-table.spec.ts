@@ -75,7 +75,7 @@ describe('columns of a CSV', () => {
 	});
 
 	it('refuses a name the table has, and an empty one', () => {
-		expect(result(addColumn(CSV, [], 'price', 'csv'))).toBe('place');
+		expect(result(addColumn(CSV, [], 'price', 'csv'))).toBe('taken');
 		expect(result(addColumn(CSV, [], ' ', 'csv'))).toBe('place');
 	});
 
@@ -93,7 +93,7 @@ describe('columns of a CSV', () => {
 		expect(result(renameColumn(CSV, [], 'price', 'unit price', 'csv'))).toBe(
 			CSV.replace('sku,price,note', 'sku,unit price,note')
 		);
-		expect(result(renameColumn(CSV, [], 'price', 'note', 'csv'))).toBe('place');
+		expect(result(renameColumn(CSV, [], 'price', 'note', 'csv'))).toBe('taken');
 	});
 });
 

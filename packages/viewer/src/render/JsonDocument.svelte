@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
 	import { isOpenApi } from '@arbitrary-ui/core/infer/formats/openapi';
 	import { markNotInPlace, markOpenApi } from './context';
@@ -26,7 +27,7 @@
 	} = $props();
 
 	markOpenApi(() => isOpenApi(value));
-	markNotInPlace('elsewhere');
+	markNotInPlace({ why: () => t('table.editNested') });
 </script>
 
 <Value

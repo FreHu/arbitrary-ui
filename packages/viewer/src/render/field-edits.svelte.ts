@@ -1,9 +1,13 @@
 // Changes the values an object's fields or a list's items show, in place, with a table cell's gestures while
 // Edit is on: a click, or the value's own button (Changeable.svelte).
-import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
 import { tick, untrack } from 'svelte';
-import { notInPlace, samePath, type RenderSettings } from './context';
+import {
+	answersClicks,
+	notInPlace,
+	samePath,
+	type RenderSettings
+} from './context';
 import { inBackground } from './in-background';
 import { sayLost, typedIn } from './lost-edit';
 import {
@@ -95,10 +99,7 @@ export class FieldEdits {
 
 	/** Tells whether the values can be changed: Edit is on, and they are the text's. */
 	get able() {
-		return (
-			!!this.#s.edit
-			&& (this.#elsewhere === undefined || this.#elsewhere === 'elsewhere')
-		);
+		return !!this.#s.edit && answersClicks(this.#elsewhere);
 	}
 
 	/** Gives the field a value is being changed in. */
@@ -109,9 +110,7 @@ export class FieldEdits {
 	/** Says why a value can't be changed, while Edit is on; undefined for one that can. */
 	readonly(path: Path, value: unknown): string | undefined {
 		if (!this.able) return undefined;
-		return this.#elsewhere
-			? t('table.editPlace')
-			: readonlyReason(this.#s, path, value);
+		return this.#why() ?? readonlyReason(this.#s, path, value);
 	}
 
 	/** Attaches the gestures to the element around the values; none where they can't be changed. */
@@ -160,8 +159,12 @@ export class FieldEdits {
 	}
 
 	/** Gives a value as a change of it takes it, with why this place refuses any. */
-	#shown = (slot: Slot): ShownValue =>
-		this.#elsewhere ? { ...slot, why: t('table.editPlace') } : slot;
+	#shown = (slot: Slot): ShownValue => ({
+		...slot,
+		why: this.#why() ?? slot.why
+	});
+	#why = () =>
+		typeof this.#elsewhere === 'object' ? this.#elsewhere.why() : undefined;
 
 	/** Opens a value's field, or flips a yes or no; says why where it can't be changed. */
 	#change(slot: Slot, el: HTMLElement) {

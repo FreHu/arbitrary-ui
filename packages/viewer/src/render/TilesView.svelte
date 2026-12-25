@@ -148,7 +148,7 @@
 	}
 
 	/** Holds a tile's name turned into a field by a host's command (a file renamed in place). */
-	let editing = $state<{ i: number; edit: RowEdit }>();
+	let editing = $state.raw<{ i: number; edit: RowEdit }>();
 	/** Opens a host's edit on the tile `i`. */
 	const editOn = (i: number) => (edit: RowEdit) => (editing = { i, edit });
 

@@ -525,11 +525,15 @@ export const tableScope = (): string | undefined =>
 	contextOr<string | undefined>(getTableScope, hasTableScope, () => undefined);
 
 /**
- * Says why values below aren't changed one by one in the text: `elsewhere`, the text doesn't
- * hold them by themselves (JSON inside a string, a file a markdown one embeds); `compared`, they are laid side by side, by a path that isn't theirs; `whole`, a click opens
- * what holds them as written (a markdown file's front matter).
+ * Says why values below aren't changed one by one in the text: `why`, for a click to say, where the text doesn't
+ * hold them by themselves (JSON inside a string, a file a markdown one embeds); `compared`, they are laid side by
+ * side, by a path that isn't theirs; `whole`, a click opens what holds them as written (a markdown file's front
+ * matter).
  */
-export type NotInPlace = 'elsewhere' | 'compared' | 'whole';
+export type NotInPlace = { why: () => string } | 'compared' | 'whole';
+/** Tells whether a click on values there has something to do: to open a field, or to say why it can't. */
+export const answersClicks = (at: NotInPlace | undefined) =>
+	typeof at !== 'string';
 const [getNotInPlace, setNotInPlace, hasNotInPlace] =
 	createContext<NotInPlace>();
 export const markNotInPlace = (why: NotInPlace) => setNotInPlace(why);

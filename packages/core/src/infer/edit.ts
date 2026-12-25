@@ -11,6 +11,7 @@ import { readsAsGrid } from './formats/csv-grid';
 import { sectionRow, sectionsOf } from './formats/csv-sections';
 import { delimitedField } from './formats/csv-field';
 import { queried } from './as-shown';
+import { unwrap } from './shape';
 import { isPlainObject, valueAt } from './guards';
 import { stringify } from './json';
 import {
@@ -27,9 +28,11 @@ import { parseResponse } from './wire';
  * Says why a value can't be changed in the text:
  * - `format`: values of this format aren't written yet (YAML, TOML, XML, a log);
  * - `place`: the text holds no such value by itself, and has no place to write one (a computed column, a column the header lacks, JSON inside a string);
- * - `broke`: with the change the text would read as another document (rows or fields gone or added).
+ * - `broke`: with the change the text would read as another document (rows or fields gone or added);
+ * - `totals`: it would, as a CSV's last row is told from its items by adding them up alone, and no longer would;
+ * - `taken`: the table has a column of that name.
  */
-export type EditRefusal = 'format' | 'place' | 'broke';
+export type EditRefusal = 'format' | 'place' | 'broke' | 'totals' | 'taken';
 
 export type TextEdit =
 	| {
@@ -153,8 +156,9 @@ export function writtenValue(
 	const held = text.slice(r.start, r.end);
 	if (format === 'markdown')
 		return path.length === 5 ? held.replaceAll('\\|', '|') : undefined;
-	// A row, a list or an object is its values.
-	if (format === 'json' && /^[[{]/.test(held)) return undefined;
+	// A row, a list or an object is its values, and so is one written inside a text.
+	const isText = quoted(text, r);
+	if (format === 'json' && !isText && /^[[{]/.test(held)) return undefined;
 	// So is a CSV's line, but for a detail before the table: its name leads to its one value.
 	if (
 		format === 'csv'
@@ -162,10 +166,10 @@ export function writtenValue(
 		&& editValue(text, path, '0', format, name, reading).refused
 	)
 		return undefined;
-	if (!quoted(text, r)) return held;
-	return format === 'json'
-		? (JSON.parse(`"${held}"`) as string)
-		: held.replaceAll('""', '"');
+	if (!isText) return held;
+	if (format !== 'json') return held.replaceAll('""', '"');
+	const said = JSON.parse(`"${held}"`) as string;
+	return unwrap(said) === said ? said : undefined;
 }
 
 /** Gives the characters that write `written` as a markdown table's cell: a pipe escaped, a line break a space. */
@@ -455,8 +459,11 @@ export function editValue(
 	const edit = written(text, path, to, format, reading);
 	if (edit.refused) return edit;
 	let before: unknown;
+	let summed: boolean;
 	try {
-		before = parseResponse(text, name, { header: reading.header }).value;
+		const read = parseResponse(text, name, { header: reading.header });
+		before = read.value;
+		summed = !!read.tables?.some((t) => t.totals);
 	} catch {
 		return { refused: 'place' };
 	}
@@ -470,7 +477,8 @@ export function editValue(
 	} catch {
 		return { refused: 'broke' };
 	}
-	if (!sameLayout(before, after, path)) return { refused: 'broke' };
+	if (!sameLayout(before, after, path))
+		return { refused: summed ? 'totals' : 'broke' };
 	// A field written anew must be where the reader looks for it: of a key an object writes twice, the last counts.
 	const added = held === undefined && format === 'json';
 	return added && valueAt(queried(after), path) === undefined

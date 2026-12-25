@@ -118,7 +118,7 @@ Neither search looks behind a mask. To find a masked value, search the file's te
 
 You can change CSV, TSV, JSON and markdown files in place, in the web app and in editors. When the change reaches the file depends on where you are: see [the web app](web-app.md#changing-values) or [VS Code](../apps/vscode/README.md#edit-values-in-place).
 
-- **Turn on Edit** first: the pencil, or E. With it off, nothing you do on the page changes the file. It stays as you left it, from file to file and the next time. On a file that can't be changed, the pencil is dimmed and says why.
+- **Turn on Edit** first: the pencil, or E. With it off, nothing you do on the page changes the file. It stays as you left it, from file to file and the next time. On a file that can't be changed, the pencil is dimmed, and a click on a value says why.
 - **Click what you want to change**: a table's cell, an object's field, a value on a card, or a markdown file's text. A click on a link changes the link.
 - **Enter** writes a value and **Esc** drops it. In a markdown text, Esc writes too. **Ctrl+Z** takes the last change back.
 - **Ctrl+S** saves with what you are typing. In a markdown text you can type on after it.
@@ -136,7 +136,7 @@ Only the value you change is rewritten. Comments and layout in the file stay as 
 
 ### Items and columns
 
-In a CSV file or a markdown table, **Add item** is under the table once **Edit** is on. Deleting an item, and adding, renaming or deleting a column, are in the right-click menu.
+In a CSV file or a markdown table, **Add item** is under the table once **Edit** is on. The new item shows even where a filter would leave it out, and you go on in its next cell. Deleting an item, and adding, renaming or deleting a column, are at the top of the right-click menu.
 
 **Rename the column in the file…** changes the data. To change only the heading you see, set the column's **Label** in its settings instead.
 

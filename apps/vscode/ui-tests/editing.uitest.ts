@@ -676,7 +676,7 @@ describe('editing the data and its options', () => {
 				.locator('th', { hasText: 'Unit price' })
 				.click({ button: 'right' });
 			await view
-				.getByRole('menuitem', { name: 'Rename the column in the file…' })
+				.getByRole('menuitemradio', { name: 'Rename the column in the file…' })
 				.click();
 			const name = view.getByRole('textbox', {
 				name: 'New name for “Unit price” in the file'

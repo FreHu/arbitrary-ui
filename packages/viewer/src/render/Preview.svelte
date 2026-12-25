@@ -41,6 +41,8 @@
 		readied
 	} from '@arbitrary-ui/core/infer/as-shown';
 	import { blockEditPattern } from '@arbitrary-ui/core/infer/markdown/markdown-options';
+	import type { NotEditable } from './edit-mode.svelte';
+	import { hasOwnClick } from './table/clicks';
 	import { shownPath as pathAsShown } from '@arbitrary-ui/core/infer/formats/normalize';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import { selectShown } from './table/select-shown';
@@ -84,7 +86,7 @@
 		OutlineFound,
 		setOutlineFound
 	} from './diagram/outline-shown.svelte';
-	import { tooltip } from './tooltip.svelte.ts';
+	import { answerAt, tooltip } from './tooltip.svelte.ts';
 	import IconTableOfContents from '~icons/lucide/table-of-contents';
 	import IconSettings from '~icons/lucide/sliders-horizontal';
 	import IconEye from '~icons/lucide/eye';
@@ -169,6 +171,7 @@
 		text,
 		edit,
 		canEdit,
+		notEditable,
 		markPaths = false,
 		log = false,
 		tables,
@@ -236,6 +239,8 @@
 		edit?: ValueEditing;
 		/** Tells what of the document could be changed, Edit on or off; unset where the host can't write it. */
 		canEdit?: EditableParts;
+		/** Says why nothing of the document can be changed while Edit is on, for a click on a value to say; unset where it can, or Edit is off. */
+		notEditable?: NotEditable;
 		/**
 		 * Values carry their path (`data-path`): for a host with the document's text, where Alt+click
 		 * finds a value's place in it and `reveal` finds the value. Without text they are dead weight.
@@ -560,6 +565,23 @@
 		|| (masked !== asRead
 			&& unmaskedDoc.value === value
 			&& !(value instanceof MarkdownDoc));
+	/** Gives what a click on a value says while Edit is on and nothing shown can be changed. */
+	function whyNotEdited(): string | undefined {
+		if (notEditable === 'unwrapped') return t('table.editUnwrapped');
+		if (notEditable === 'format') return t('table.editFormat');
+		if (notEditable) return t('document.editBlockedOn', { why: notEditable });
+		return edit && !editsShown() ? t('table.editPart') : undefined;
+	}
+	/** Answers a click on a value that nothing here can change, where the click has nothing else to do. */
+	function sayNotEdited(e: MouseEvent) {
+		const why = whyNotEdited();
+		if (!why || e.defaultPrevented || !getSelection()?.isCollapsed) return;
+		if (hasOwnClick(e.target)) return;
+		const at = (e.target as Element).closest(
+			'td[data-key], [data-path], .au-text'
+		);
+		if (at && !at.querySelector('.au-table')) answerAt(at, why);
+	}
 	const rendering: RenderSettings = {
 		get fileOptions() {
 			return auiOptions;
@@ -1338,6 +1360,10 @@
 	]}
 	lang={format.locale}
 	{@attach maximize(() => maximized)}
+	{@attach (el) => {
+		el.addEventListener('click', sayNotEdited);
+		return () => el.removeEventListener('click', sayNotEdited);
+	}}
 >
 	<div class="au-doc doc">
 		{#if ownSearch}

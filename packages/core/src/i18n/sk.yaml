@@ -3273,6 +3273,7 @@ document:
       format {Úpravy sú zapnuté, ale súbor v tomto formáte sa tu meniť nedá.}
       comparison {Úpravy sú zapnuté, ale porovnanie sa meniť nedá.}
       file {Úpravy sú zapnuté, ale tento súbor sa tu meniť nedá.}
+      unwrapped {Úpravy sú zapnuté, ale tento dokument sa nezobrazuje tak, ako je zapísaný v súbore, takže sa tu meniť nedá.}
       other {Úpravy sú zapnuté, ale toto sa tu meniť nedá.}
     }
   editBlockedOff: |-
@@ -3280,6 +3281,7 @@ document:
       format {Súbor v tomto formáte sa tu meniť nedá. Tlačidlom Upraviť (E) zapnete úpravy pre ďalší súbor.}
       comparison {Porovnanie sa meniť nedá. Tlačidlom Upraviť (E) zapnete úpravy pre to, čo otvoríte nabudúce.}
       file {Tento súbor sa tu meniť nedá. Tlačidlom Upraviť (E) zapnete úpravy pre ďalší súbor.}
+      unwrapped {Tento dokument sa nezobrazuje tak, ako je zapísaný v súbore, takže sa tu meniť nedá. Tlačidlom Upraviť (E) zapnete úpravy pre ďalší súbor.}
       other {Toto sa tu meniť nedá. Tlačidlom Upraviť (E) zapnete úpravy pre ďalší súbor.}
     }
   # Tooltip of the heading above a document, in big letters: a click on it opens it as a field.

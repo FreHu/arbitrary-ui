@@ -121,7 +121,9 @@
 					}
 				: { value: undefined }
 	);
-	markNotInPlace('elsewhere');
+	markNotInPlace({
+		why: () => t('table.editEmbedded', { file: block.path })
+	});
 	setSettings(
 		Object.create(s, {
 			auiOptions: { get: () => auiOptions },

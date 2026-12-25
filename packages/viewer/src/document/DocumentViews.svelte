@@ -11,6 +11,7 @@
 </script>
 
 <script lang="ts">
+	import type { NotEditable } from '../render/edit-mode.svelte';
 	import type {
 		DocumentText,
 		EditableParts,
@@ -58,6 +59,7 @@
 		text,
 		edit,
 		canEdit,
+		notEditable,
 		duplicates,
 		keyNotes,
 		spellings,
@@ -120,6 +122,8 @@
 		edit?: ValueEditing;
 		/** Tells what of the document could be changed, Edit on or off (see Preview). */
 		canEdit?: EditableParts;
+		/** Says why nothing of it can be changed while Edit is on (see Preview). */
+		notEditable?: NotEditable;
 		/** Lists the keys written more than once in an object of the text (see Preview). */
 		duplicates?: DuplicateKey[];
 		/** Holds notes on keys, shown as a repeated key's are (see Preview). */
@@ -201,6 +205,7 @@
 		{text}
 		{edit}
 		{canEdit}
+		{notEditable}
 		{duplicates}
 		{keyNotes}
 		format={settings.format}

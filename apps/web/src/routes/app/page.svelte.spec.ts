@@ -3550,7 +3550,7 @@ describe('values changed in the preview', () => {
 			await openStock();
 			await editOn();
 			await rightClick(price(0));
-			await page.getByRole('menuitem', { name: command }).click();
+			await page.getByRole('menuitemradio', { name: command }).click();
 			const field = page.getByRole('textbox', { name: label });
 			await expect.element(field).toHaveFocus();
 			expect(asksToClose()).toBe(false);
@@ -3779,6 +3779,44 @@ describe('values changed in the preview', () => {
 			await page.getByRole('link', { name: 'stock.csv' }).click();
 			await expect.poll(() => price(0)?.textContent.trim()).toBe('11.25');
 		});
+	});
+
+	it('stay where a text is pasted on a cell the keyboard is on, with a word on how', async () => {
+		await changeFirst(await openStock(), '11.25');
+		await expect.poll(() => price(0).textContent.trim()).toBe('11.25');
+		const clipboardData = new DataTransfer();
+		clipboardData.setData('text/plain', '1\t2');
+		document.activeElement!.dispatchEvent(
+			new ClipboardEvent('paste', {
+				clipboardData,
+				bubbles: true,
+				cancelable: true
+			})
+		);
+		await expect
+			.element(page.getByText(t('app.pasteWhileEditing')))
+			.toBeVisible();
+		await expect.element(page.getByText('B-2')).toBeVisible();
+	});
+
+	it('leave the page where it is on a phone, as Save comes up', async () => {
+		await rememberFolder({ 'stock.csv': STOCK });
+		await openApp(
+			{ folder: 'page-spec', file: 'stock.csv' },
+			{ ...NOTHING_KEPT, [EDITING_KEY]: 'on' },
+			390
+		);
+		await expect.poll(() => price(0)).toBeTruthy();
+		const top = () => price(1).getBoundingClientRect().top;
+		const was = top();
+		price(0).click();
+		await userEvent.keyboard('11.25{Enter}');
+		await expect
+			.element(
+				page.getByRole('button', { name: t('common.save'), exact: true })
+			)
+			.toBeVisible();
+		expect(top()).toBe(was);
 	});
 
 	it('start only with Edit on, which says so for a file the browser won’t save', async () => {

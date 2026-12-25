@@ -8,7 +8,6 @@
 		schemaOptionsOf
 	} from '@arbitrary-ui/core/infer/schema/schema';
 	import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
-	import { editsInPlace } from '@arbitrary-ui/core/infer/edit';
 	import { untrack } from 'svelte';
 	import type { Reveal } from './render/context';
 	import { withClefColumns } from '@arbitrary-ui/core/infer/formats/clef';
@@ -28,7 +27,7 @@
 	import KeysDialog from './render/KeysDialog.svelte';
 	import { placeOf, viewerKeys } from './render/key-list';
 	import { activeElement } from './render/active-element';
-	import type { NotEditable } from './render/edit-mode.svelte.ts';
+	import { notEditableIn } from './render/edit-mode.svelte.ts';
 	import { isSaveKey, typedUnwritten, writeTyped } from './render/open-fields';
 	import { inBackground } from './render/in-background';
 	import { typingIn } from './render/typing';
@@ -131,17 +130,17 @@
 	const value = $derived(read.value);
 	const textFormat = $derived(read.format);
 	const spellings = $derived(spellingsOf(read));
-	/** Tells whether values can be changed in place: the host writes the text, read as a format that is written. */
-	const editable = $derived(
-		!!doc.writeText && read.hasValue && editsInPlace(textFormat)
+	/** Says why values can't be changed in place, as far as the viewer knows; undefined where they can. */
+	const notEditable = $derived(
+		notEditableIn({
+			writes: !!doc.writeText,
+			hasValue: read.hasValue,
+			value,
+			format: textFormat,
+			fromBytes: !!read.fromBytes
+		})
 	);
-	/** Says why it can't, as far as the viewer knows: a file read from its bytes has no text of its own. */
-	const notEditable = $derived.by((): NotEditable | undefined => {
-		if (editable) return undefined;
-		return read.fromBytes || (read.hasValue && !editsInPlace(textFormat))
-			? 'format'
-			: 'file';
-	});
+	const editable = $derived(!notEditable);
 	$effect(() => host.canEdit?.(editable, notEditable));
 	/** Shows the value at `path`, found in the text as `format` lays it out, in the host's editor; unset where the host has none to show. */
 	const revealer = (format: TextFormat) =>
@@ -299,6 +298,7 @@
 		text={read.text}
 		edit={editable && doc.editing ? valueEdits : undefined}
 		canEdit={editable ? valueEdits : undefined}
+		notEditable={doc.editing ? notEditable : undefined}
 		duplicates={read.duplicates}
 		{spellings}
 		{scheme}

@@ -1,3 +1,4 @@
+import { stringify } from '@arbitrary-ui/core/infer/json';
 import { keepWritten } from '@arbitrary-ui/core/infer/values/written-digits';
 import { untrack } from 'svelte';
 import { SvelteSet } from 'svelte/reactivity';
@@ -520,8 +521,33 @@ export class RowView {
 		return this.allFormulaProblems.filter((p) => p.name !== draft);
 	});
 
-	/** Holds the rows matching the search, the filters and the differences toggle. */
-	readonly filtered = $derived.by(() =>
+	/** Holds a row that shows though it doesn't match, with what the rows were narrowed by when it was asked for. */
+	#keeps = $state.raw<{ row: Row['key']; under: string }>();
+	#narrowedBy = () =>
+		stringify([
+			this.query,
+			this.wrongOnly,
+			[...this.filters.active].map(([c, f]) => [
+				c,
+				Object.values(f).map((v) => (v instanceof Set ? [...v] : v))
+			])
+		]);
+
+	/** Has `row` show though the search or a filter leaves it out, until the reader narrows the rows anew. */
+	keepShown(row: Row['key']) {
+		this.#keeps = { row, under: this.#narrowedBy() };
+	}
+
+	/** Holds the rows matching the search, the filters and the differences toggle, and one kept with them (keepShown). */
+	readonly filtered = $derived.by(() => {
+		const rows = this.#matching;
+		const keeps = this.#keeps;
+		if (!keeps || rows.some((r) => r.key === keeps.row)) return rows;
+		const row = this.#host.columns.rows.find((r) => r.key === keeps.row);
+		return row && keeps.under === this.#narrowedBy() ? [...rows, row] : rows;
+	});
+
+	readonly #matching = $derived.by(() =>
 		this.filters.keep(
 			(this.differencesOnly && this.diffs) || this.wrongOnly
 				? this.searched.rows.filter(

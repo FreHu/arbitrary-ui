@@ -267,10 +267,22 @@ export function shownPart(
  * are each read so on their own (MarkdownData), and its tables are rows as written, which unwrapping
  * would turn into something else (a table whose `name` column is unique reads as an object).
  */
-export const readied = (value: unknown): Readied =>
-	value instanceof MarkdownDoc
-		? { value, ids: new Map<string, unknown>() }
-		: normalizeRefs(normalize(value));
+export function readied(value: unknown): Readied {
+	if (value instanceof MarkdownDoc)
+		return { value, ids: new Map<string, unknown>() };
+	if (typeof value !== 'object' || value === null)
+		return normalizeRefs(normalize(value));
+	let made = READIED.get(value);
+	if (!made) READIED.set(value, (made = normalizeRefs(normalize(value))));
+	return made;
+}
+
+/** Remembers what each document reads as for the views: a host asks (isUnwrapped) before the page draws it. */
+const READIED = new WeakMap<object, Readied>();
+
+/** Tells whether the views show the document otherwise than it is written: unwrapped, or its `$ref`s resolved. */
+export const isUnwrapped = (value: unknown): boolean =>
+	readied(value).value !== value;
 
 /** Holds a document as shown: the part with its masks, and that part as the views read it. */
 export interface AsShown extends ShownPart {

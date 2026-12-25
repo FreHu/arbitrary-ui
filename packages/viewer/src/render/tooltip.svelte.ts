@@ -36,6 +36,12 @@ const says = new WeakMap<Element, (text: string) => void>();
  */
 export const sayAt = (el: Element, text: string) => says.get(el)?.(text);
 
+/** Shows `text` at `el` as sayAt does, on an element that may have no tooltip of its own. */
+export function answerAt(el: Element, text: string) {
+	if (!says.has(el)) addTooltip(el as HTMLElement, undefined);
+	sayAt(el, text);
+}
+
 /** Adds one listener for every tooltip: while the page scrolls, elements pass under a still pointer. */
 function watchScrolling() {
 	if (watching) return;

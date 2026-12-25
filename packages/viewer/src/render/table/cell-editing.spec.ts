@@ -54,7 +54,8 @@ function editingOf(data: Record<string, unknown>[], $: AuiOptions['$'] = {}) {
 		path: () => [],
 		pivot: () => false,
 		placeOf: () => undefined,
-		elsewhere: false,
+		elsewhere: () => undefined,
+		gathered: () => false,
 		comparison: () => undefined,
 		cellText: () => undefined,
 		noteText: () => undefined
@@ -76,6 +77,8 @@ function editingOf(data: Record<string, unknown>[], $: AuiOptions['$'] = {}) {
 		navRows,
 		grid: () => undefined,
 		ownRows: () => true,
+		ownCells: () => true,
+		keepShown: () => undefined,
 		elsewhere: undefined
 	});
 	const at = () => editing.open && [editing.open.at, editing.open.edit.column];

@@ -48,8 +48,10 @@ export interface TableCellsHost {
 	pivot: () => PivotKind | false | undefined;
 	/** Finds where a gathered row's cell sits in the document; unset, at the table's path. */
 	placeOf: () => ((row: RowKey, c: ColumnKey) => Path | undefined) | undefined;
-	/** Says that the table's values aren't written in the document's text by themselves (NotInPlace). */
-	elsewhere: boolean;
+	/** Says why the table's values aren't written in the document's text by themselves (NotInPlace); undefined where they are. */
+	elsewhere: () => string | undefined;
+	/** Tells whether each row stands for several of the table's: a group. */
+	gathered: () => boolean;
 	/** Gives what a diff or pivot says of each cell: changed from what, let pass by a rule, expected. */
 	comparison: () => Comparison | undefined;
 	/** Gives the text a cell shows in place of its value's, where the caller has one. */
@@ -198,7 +200,10 @@ export class TableCells {
 	 */
 	readonlyTitle(row: Row, c: ColumnKey): string | undefined {
 		const { columns: cm, settings } = this.#host;
-		if (this.#host.elsewhere) return t('table.editPlace');
+		const elsewhere = this.#host.elsewhere();
+		if (elsewhere) return elsewhere;
+		if (this.#host.gathered()) return t('table.editGroup');
+		if (c === KEY_COLUMN) return t('table.editKey');
 		if (cm.isFormula(c)) return t('table.editComputed');
 		if (cm.convertedFrom.has(c)) return t('table.editConverted');
 		return readonlyReason(settings, this.cellPath(row, c), row.cells[c]);

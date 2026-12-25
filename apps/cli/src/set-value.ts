@@ -38,6 +38,9 @@ const WHY: Record<EditRefusal, string> = {
 		"values of this format can't be changed yet. CSV, JSON and markdown tables can.",
 	place:
 		"the file doesn't write that value by itself, and has no place for it: a computed column, a column its header lacks, a whole row, or text around a table.",
+	totals:
+		'the last row adds up this column, which alone tells it from the items: with that value it would read as one of them. Change the total in a text editor too.',
+	taken: 'the table has a column of that name.',
 	broke:
 		'with that value the file would read differently: rows or fields would be gone or added.'
 };

@@ -744,7 +744,9 @@
 		path: () => path,
 		pivot: () => pivot,
 		placeOf: () => placeOf,
-		elsewhere: elsewhere === 'elsewhere',
+		elsewhere: () =>
+			typeof elsewhere === 'object' ? elsewhere.why() : undefined,
+		gathered: () => !!gathered,
 		comparison: () => cm.comparison,
 		cellText: () => cellText,
 		noteText: (row, c) => menus.noteText(row, c),
@@ -1004,6 +1006,8 @@
 		navRows: () => navRows,
 		grid: () => grid,
 		ownRows: () => !pivot && !placeOf,
+		ownCells: () => !pivot,
+		keepShown: (row) => rv.keepShown(row),
 		elsewhere
 	});
 
@@ -1451,7 +1455,7 @@
 						'au-table rows-table',
 						{
 							windowed,
-							'au-editing': s.edit && !pivot && !placeOf,
+							'au-editing': s.edit && !pivot,
 							'au-fixed': fixedWidths,
 							'two-sides': twoSides,
 							'au-cards': cm.cards,

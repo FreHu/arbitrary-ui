@@ -101,7 +101,10 @@ interface Made {
 const REFUSED = {
 	format: 'table.editFormat',
 	place: 'table.editPlace',
-	broke: 'table.editBroke'
+	broke: 'table.editBroke',
+	totals: 'table.editTotals',
+	// Said with the name, where a column gets one (#make's `taken`).
+	taken: 'table.editBroke'
 } as const satisfies Record<EditRefusal, PlainKey>;
 
 /** Says why the prose `to` can't be written: only its own text can break the rest of the file. */
@@ -531,15 +534,16 @@ export class ValueEdits implements ValueEditing {
 	deleteRow = (row: Path) =>
 		this.#make((d) => deleteRow(d.text, row, d.format, d.reading));
 	addColumn = (table: Path, name: string, after: string) =>
-		this.#make((d) =>
-			addColumn(d.text, table, name, d.format, after, d.reading)
+		this.#make(
+			(d) => addColumn(d.text, table, name, d.format, after, d.reading),
+			{ taken: name }
 		);
 	deleteColumn = (table: Path, column: string) =>
 		this.#make((d) => deleteColumn(d.text, table, column, d.format, d.reading));
 	renameColumn = (table: Path, column: string, to: string) =>
 		this.#make(
 			(d) => renameColumn(d.text, table, column, to, d.format, d.reading),
-			{ rename: { kind: 'column', table, from: column, to } }
+			{ rename: { kind: 'column', table, from: column, to }, taken: to }
 		);
 
 	prose(part: Path): string | undefined {
@@ -637,7 +641,8 @@ export class ValueEdits implements ValueEditing {
 			rename,
 			refused = REFUSED,
 			land = false,
-			value = false
+			value = false,
+			taken = ''
 		}: {
 			rename?: Renamed;
 			refused?: Record<EditRefusal, PlainKey>;
@@ -645,11 +650,18 @@ export class ValueEdits implements ValueEditing {
 			land?: boolean;
 			/** Says the change is of a value, which its keys name. */
 			value?: boolean;
+			/** Holds the name the change gives a column: what is said where the table has one of it. */
+			taken?: string;
 		} = {}
 	): Promise<string | undefined> {
 		const from = { ...this.#paths() };
 		const edit = work(from);
-		if (edit.refused) return Promise.resolve(t(refused[edit.refused]));
+		if (edit.refused)
+			return Promise.resolve(
+				edit.refused === 'taken'
+					? t('formula.columnExists', { name: taken })
+					: t(refused[edit.refused])
+			);
 		// Written before, the text typed back to what it was then is a change too.
 		if (edit.text === from.text && !this.#wrote)
 			return Promise.resolve(undefined);

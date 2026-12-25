@@ -12,6 +12,7 @@ import {
 } from '@arbitrary-ui/core/infer/shape';
 import { tick, untrack } from 'svelte';
 import {
+	answersClicks,
 	samePath,
 	type NotInPlace,
 	type RenderSettings,
@@ -47,10 +48,37 @@ export interface CellEditingHost {
 	/** Lists rows in screen order over all pages. */
 	navRows: () => Row[];
 	grid: () => HTMLElement | undefined;
-	/** Tells whether the rows are the text's: not a pivot's, nor those of a table split into rows. */
+	/** Tells whether the rows are the text's: not a pivot's, nor a group's or those of a table split into rows. */
 	ownRows: () => boolean;
+	/** Has a row show though a search or a filter leaves it out, until either changes: an item just added. */
+	keepShown: (row: Row['key']) => void;
+	/** Tells whether each cell has its own place in the text, as a group's items do: not a pivot's. */
+	ownCells: () => boolean;
 	/** Says why the table's values aren't changed one by one in the text (notInPlace). */
 	elsewhere: NotInPlace | undefined;
+}
+
+/**
+ * Holds where the keys that closed a field go on, for a table that is drawn anew by the change on its way: a group's,
+ * as the change puts the groups in another order. Its next drawing takes it over.
+ */
+const goingOn = new WeakMap<
+	ValueEditing,
+	{ around: Around | undefined; c: ColumnKey; how: FieldClose; at: number }
+>();
+
+/** Limits how long (ms) that waits: later, the reader is somewhere else. */
+const GOES_ON_WITHIN = 1000;
+
+/**
+ * Describes where an open field is as it opened, by places in the text: its cell and those above and below it, and
+ * its row's place in the table.
+ */
+interface Around {
+	own?: Path;
+	up?: Path;
+	down?: Path;
+	place: number;
 }
 
 export class CellEditing {
@@ -58,17 +86,18 @@ export class CellEditing {
 	readonly clicks = new Clicks();
 
 	/** Holds a row's cell turned into a field: a value being changed, or a host's command (a file renamed in place). */
-	open = $state<{ at: Row['key']; edit: RowEdit }>();
+	open = $state.raw<{ at: Row['key']; edit: RowEdit }>();
 	/** Holds the field under the table that asks for a name or a first value. */
-	asking = $state<RowEdit>();
+	asking = $state.raw<RowEdit>();
 	/** Holds what went wrong with the last change to the table's rows or columns. */
 	problem = $state<string>();
 
 	/**
-	 * Remembers the rows around the open field's as it opened, and its place among them: a change may move its row, or
-	 * take it out of view, and the keys go on to the row the reader saw there.
+	 * Remembers the open field's cell and those above and below it as it opened, by their places in the text, and its
+	 * row's place in the table: a change may move its row, or take it out of view, and the keys go on to the row the
+	 * reader saw there.
 	 */
-	#around: { up?: Row['key']; down?: Row['key']; place: number } | undefined;
+	#around: Around | undefined;
 	/** Remembers a row opened only to change its text, and the cell it had open before. */
 	#openedToEdit: { row: Row['key']; was: ColumnKey | undefined } | undefined;
 	/** Marks the row whose open text, still being written, closes once it is. */
@@ -76,8 +105,8 @@ export class CellEditing {
 
 	/** Tells whether the cells are the text's values, each in a place of its own there. */
 	readonly #ofText = $derived.by(() => {
-		const { elsewhere, ownRows } = this.#host;
-		return ownRows() && (elsewhere === undefined || elsewhere === 'elsewhere');
+		const { elsewhere, ownCells } = this.#host;
+		return ownCells() && answersClicks(elsewhere);
 	});
 	/** Tells whether the table's cells can be changed: Edit is on, and they are the text's values. */
 	readonly able = $derived.by(() => !!this.#host.settings.edit && this.#ofText);
@@ -112,9 +141,25 @@ export class CellEditing {
 	constructor(host: CellEditingHost) {
 		this.#host = host;
 		$effect(() => this.#land());
+		$effect(() => this.#showAdded());
+		$effect(() => {
+			const { edit } = this.#host.settings;
+			if (edit) inBackground(tick().then(() => this.#takeOver(edit)));
+			return () => {
+				const open = untrack(() => this.open);
+				const how = open?.edit.saving?.how;
+				if (edit && open && how && how !== 'away')
+					goingOn.set(edit, {
+						around: this.#around,
+						c: columnKey(open.edit.column),
+						how,
+						at: performance.now()
+					});
+			};
+		});
 		followValue(
 			() => this.open,
-			(to) => this.#rowAt(to),
+			(to) => this.open && this.#rowAt(to, columnKey(this.open.edit.column)),
 			(to, edit) => this.#move(to, edit),
 			host.grid
 		);
@@ -280,10 +325,39 @@ export class CellEditing {
 			options: cm.columnOptions.get(c),
 			label
 		});
-		this.#ask(edit, label, first, '', (value) =>
-			edit.addRow(path, { [first]: typed?.written(value) ?? value })
-		);
+		this.#ask(edit, label, first, '', (value) => {
+			const key = cm.rows.length;
+			return edit
+				.addRow(path, { [first]: typed?.written(value) ?? value })
+				.then((problem) => {
+					if (problem === undefined && this.#host.ownRows())
+						this.#added = { key, c };
+					return problem;
+				});
+		});
 	};
+
+	/** Holds the item just added, until its row shows: the last of the file's, by its first column. */
+	#added = $state.raw<{ key: number; c: ColumnKey }>();
+
+	/** Brings the item just added into view, wherever it is sorted to, and goes on in its next cell. */
+	#showAdded() {
+		const added = this.#added;
+		const { columns: cm, selection: sel, keepShown } = this.#host;
+		if (!added || cm.rows.length <= added.key) return;
+		untrack(() => {
+			this.#added = undefined;
+			keepShown(added.key);
+		});
+		inBackground(
+			tick().then(() => {
+				sel.focus();
+				sel.moveToCell(added.key, added.c);
+				this.#lookAround(added.key, added.c);
+				this.#changeBeside(1);
+			})
+		);
+	}
 
 	/** Opens the field under the table, which goes when another table shows here (constructor). */
 	#ask(
@@ -359,7 +433,7 @@ export class CellEditing {
 			const path = cells.cellPath(row, c);
 			whenFree(s.edit, () => {
 				const at = from.now(path);
-				const key = at && this.#rowAt(at);
+				const key = at && this.#rowAt(at, c);
 				const now = this.#host.navRows().find((r) => r.key === key);
 				if (now) go(now);
 			});
@@ -386,7 +460,7 @@ export class CellEditing {
 	) {
 		const { columns: cm, cells, selection: sel } = this.#host;
 		const { written } = change;
-		this.#lookAround(row.key);
+		this.#lookAround(row.key, c);
 		sel.moveToCell(row.key, c);
 		if (cm.isClosedDetail(c)) cells.openDetail(row.key, c, true);
 		const place = cm.isDetail(c)
@@ -406,19 +480,25 @@ export class CellEditing {
 		this.open = { at: row.key, edit: change.field(c, place) };
 	}
 
-	#lookAround(row: Row['key']) {
-		const rows = this.#host.navRows();
+	#lookAround(row: Row['key'], c: ColumnKey) {
+		const { cells, navRows } = this.#host;
+		const rows = navRows();
 		const place = rows.findIndex((r) => r.key === row);
+		const at = (i: number) => rows[i] && cells.cellPath(rows[i], c);
 		this.#around = {
-			up: rows[place - 1]?.key,
-			down: rows[place + 1]?.key,
+			own: at(place),
+			up: at(place - 1),
+			down: at(place + 1),
 			place
 		};
 	}
 
-	/** Finds the row whose cell the text holds at `at` now; undefined where the table shows none. */
-	#rowAt(at: Path): Row['key'] | undefined {
-		const { path, navRows } = this.#host;
+	/** Finds the row whose cell in column `c` the text holds at `at` now; undefined where the table shows none. */
+	#rowAt(at: Path, c: ColumnKey): Row['key'] | undefined {
+		const { path, navRows, ownRows, cells } = this.#host;
+		// A group's rows are numbered in the group: their cells say where they are.
+		if (!ownRows())
+			return navRows().find((r) => samePath(cells.cellPath(r, c), at))?.key;
 		const [n, row] = [path().length, at[path().length]];
 		return samePath(at.slice(0, n), path())
 			&& navRows().some((r) => r.key === row)
@@ -439,12 +519,12 @@ export class CellEditing {
 				inBackground(
 					saving.done.then((problem) => {
 						if (problem === undefined && !this.open)
-							this.#goOn(undefined, columnKey(edit.column), saving.how);
+							this.#goOn(columnKey(edit.column), saving.how);
 					})
 				);
 			return;
 		}
-		this.#lookAround(to);
+		this.#lookAround(to, columnKey(edit.column));
 		if (opened) opened.row = to;
 		this.open = { at: to, edit };
 		const c = columnKey(edit.column);
@@ -479,25 +559,40 @@ export class CellEditing {
 						?.focus({ preventScroll: true })
 				)
 			);
-		if (was) this.#goOn(was.at, columnKey(was.edit.column), how);
+		if (was) this.#goOn(columnKey(was.edit.column), how);
 	};
 
+	/** Goes on for the table this one is drawn in place of, where it left a field on one of these rows. */
+	#takeOver(edit: ValueEditing) {
+		const left = goingOn.get(edit);
+		if (!left || this.open) return;
+		const { around, c, how, at } = left;
+		const mine = [around?.own, around?.down, around?.up].some(
+			(cell) => cell && this.#rowAt(cell, c) !== undefined
+		);
+		if (!mine) return;
+		goingOn.delete(edit);
+		if (performance.now() - at > GOES_ON_WITHIN) return;
+		this.#around = around;
+		this.#host.selection.focus();
+		this.#goOn(c, how);
+	}
+
 	/**
-	 * Goes where the keys that closed the field on `row` asked, among the rows as they were when it opened. A row no
+	 * Goes where the keys that closed the field asked, among the rows as they were when it opened. A row no
 	 * longer shown leaves the keyboard on the one in its place, and opens no other's field.
 	 */
-	#goOn(row: Row['key'] | undefined, c: ColumnKey, how: FieldClose) {
+	#goOn(c: ColumnKey, how: FieldClose) {
 		const { selection: sel, navRows } = this.#host;
 		const rows = navRows();
-		const shown = (key: Row['key'] | undefined) =>
-			key !== undefined && rows.some((r) => r.key === key);
-		const { up, down, place = 0 } = this.#around ?? {};
-		const gone = !shown(row);
+		const { own, up, down, place = 0 } = this.#around ?? {};
+		const row = own && this.#rowAt(own, c);
+		const gone = row === undefined;
 		if (gone) sel.focus();
 		if (gone || how === 'down' || how === 'up') {
 			const beside = how === 'up' || how === 'previous' ? up : down;
 			const inPlace = rows[Math.min(place, rows.length - 1)]?.key;
-			const to = [beside, gone ? inPlace : row].find(shown);
+			const to = (beside && this.#rowAt(beside, c)) ?? row ?? inPlace;
 			if (to !== undefined) sel.moveToCell(to, c);
 		} else if (how === 'next' || how === 'previous')
 			this.#changeBeside(how === 'next' ? 1 : -1);
@@ -522,7 +617,9 @@ export class CellEditing {
 			if (c >= columns.length || c < 0) {
 				// The first row on is the one that was beside it as the field opened.
 				const beside = delta > 0 ? this.#around?.down : this.#around?.up;
-				const at = rows.findIndex((row) => row.key === beside);
+				const next =
+					beside && this.#rowAt(beside, columnKey(String(beside.at(-1))));
+				const at = rows.findIndex((row) => row.key === next);
 				r = crossed || at < 0 ? r + delta : at;
 				crossed = true;
 				c = delta > 0 ? 0 : columns.length - 1;

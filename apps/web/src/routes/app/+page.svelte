@@ -50,9 +50,8 @@
 	import {
 		EDITING_KEY,
 		EditMode,
-		type NotEditable
+		notEditableIn
 	} from '@arbitrary-ui/viewer/render/edit-mode.svelte.ts';
-	import { editsInPlace } from '@arbitrary-ui/core/infer/edit';
 	import { renamedInAui } from '@arbitrary-ui/core/infer/aui-rename';
 	import { readerKindOf } from '@arbitrary-ui/core/infer/file-names';
 	import { type SaveView } from '@arbitrary-ui/viewer/document/view-edits.svelte.ts';
@@ -521,6 +520,12 @@
 			const pasted = e.clipboardData?.getData('text/plain') ?? '';
 			if (!pasted.trim()) return;
 			e.preventDefault();
+			// A cell or a text of the document has the keyboard, and the reader is editing: it was meant for that.
+			const on = at?.closest('.au-root');
+			if (editing && canEdit && on && !on.closest('.files-pane')) {
+				toast(t('app.pasteWhileEditing'), on);
+				return;
+			}
 			takePasted(pasted);
 		};
 		document.addEventListener('paste', onPaste);
@@ -1417,18 +1422,18 @@
 		);
 	}
 
-	/** Tells whether the preview may change the document's values in its text (Edit shows). */
-	const canEdit = $derived(
-		shown.writesInPlace && parsed.hasValue && editsInPlace(parsed.format)
+	/** Says why the preview may not change the document's values in its text, for the pencil to; undefined where it may. */
+	const notEditable = $derived(
+		notEditableIn({
+			writes: shown.writesInPlace,
+			hasValue: parsed.hasValue,
+			value: parsed.value,
+			format: parsed.format,
+			fromBytes: !!shown.fromBytes,
+			compared: !!shown.comparison
+		})
 	);
-	/** Says why it can't, for the pencil to. */
-	const notEditable = $derived.by((): NotEditable | undefined => {
-		if (canEdit) return undefined;
-		if (shown.comparison) return 'comparison';
-		return shown.fromBytes || (parsed.hasValue && !editsInPlace(parsed.format))
-			? 'format'
-			: 'file';
-	});
+	const canEdit = $derived(!notEditable);
 	// One per document: what was changed in another one isn't this one's to take back. It works on
 	// the text the value was read from, which typing may have left behind; `write` checks the text now.
 	const valueEdits = $derived.by(() => {
@@ -2226,6 +2231,7 @@
 				text={parsed.text}
 				edit={canEdit && editing ? valueEdits : undefined}
 				canEdit={canEdit ? valueEdits : undefined}
+				notEditable={editing ? notEditable : undefined}
 				markPaths
 				log={parsed.format === 'log'}
 				tables={parsed.tables}
@@ -2426,9 +2432,14 @@
 		/>
 		<div class="tools">
 			<!-- Values changed in the preview with the editor closed: its Save isn't in view, this is. -->
-			{#if ws.current && onDisk.dirty && !area.shown.includes('editor')}
+			<!-- On a phone it has its place from when Edit is on: taking it at the first change would move the
+			     page from under the finger. -->
+			{#if ws.current && (onDisk.dirty || (editing && canEdit)) && !area.shown.includes('editor')}
 				<button
-					class="form-control header-button reach"
+					class={[
+						'form-control header-button reach save-shown',
+						{ waits: !onDisk.dirty }
+					]}
 					{@attach tooltip(() => t('app.saveTitle'))}
 					onclick={startInBackground(() => onDisk.save())}
 				>
@@ -2772,6 +2783,12 @@
 			gap: 0.375rem;
 			@media (width >= 40rem) {
 				gap: 0.5rem;
+			}
+		}
+		.save-shown.waits {
+			visibility: hidden;
+			@media (width >= 40rem) {
+				display: none;
 			}
 		}
 		.compare-with.off :global(svg) {

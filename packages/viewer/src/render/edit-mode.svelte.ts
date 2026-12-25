@@ -1,15 +1,50 @@
 // Holds whether the reader is reading or editing: one mode for all they open in a host, kept for the next time.
 // No file turns it off, not even one that can't be changed.
+import { isUnwrapped } from '@arbitrary-ui/core/infer/as-shown';
+import { editsInPlace } from '@arbitrary-ui/core/infer/edit';
+import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 import type { SettingsStore } from '../settings.svelte.ts';
 
 /** Names where a host keeps the mode, beside the display settings. */
 export const EDITING_KEY = 'arbitrary-ui:editing';
 
 /**
- * Says why the document shown can't be changed: its format isn't written, several files are compared, or it
- * can't be told more closely (a read-only file, one read in part).
+ * Says why the document shown can't be changed: its format isn't written, several files are compared, it shows
+ * otherwise than it is written (a Firestore export's values without their wrapping), or it can't be told more closely
+ * (a read-only file, one read in part).
  */
-export type NotEditable = 'format' | 'comparison' | 'file';
+export type NotEditable = 'format' | 'comparison' | 'unwrapped' | 'file';
+
+/** Describes the document shown, by what tells whether its values can be changed in place. */
+export interface EditedAsShown {
+	/** Tells whether the host writes its text. */
+	writes: boolean;
+	/** Tells whether its text reads. */
+	hasValue: boolean;
+	value: unknown;
+	format: TextFormat;
+	/** Tells whether it was read from bytes, with no text of its own. */
+	fromBytes: boolean;
+	/** Tells whether several files are compared in it. */
+	compared?: boolean;
+}
+
+/** Says why nothing of the document can be changed in place; undefined where something can. */
+export function notEditableIn({
+	writes,
+	hasValue,
+	value,
+	format,
+	fromBytes,
+	compared
+}: EditedAsShown): NotEditable | undefined {
+	if (compared) return 'comparison';
+	// A plain text file is one text, which no field here changes.
+	const written = editsInPlace(format) && typeof value !== 'string';
+	if (fromBytes || (hasValue && !written)) return 'format';
+	if (!writes || !hasValue) return 'file';
+	return isUnwrapped(value) ? 'unwrapped' : undefined;
+}
 
 export class EditMode {
 	/** Says the reader is editing. */

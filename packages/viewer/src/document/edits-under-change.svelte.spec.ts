@@ -113,7 +113,7 @@ describe('a cell’s field', () => {
 
 describe('a menu', () => {
 	const choose = async (label: string) =>
-		page.getByRole('menuitem', { name: label }).click();
+		page.getByRole('menuitemradio', { name: label }).click();
 
 	/** Opens the menu of row B-2. */
 	const ofRow = async () => {
@@ -121,7 +121,7 @@ describe('a menu', () => {
 		await expect.poll(() => cell(1, 'sku')).toBeTruthy();
 		rightClick(cell(1, 'sku')!);
 		await expect
-			.element(page.getByRole('menuitem', { name: t('table.deleteItem') }))
+			.element(page.getByRole('menuitemradio', { name: t('table.deleteItem') }))
 			.toBeVisible();
 		return e;
 	};
