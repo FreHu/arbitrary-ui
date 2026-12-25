@@ -870,10 +870,13 @@ export class ValueEdits implements ValueEditing {
 					: t(refused[edit.refused])
 			);
 		// Written before, the text typed back to what it was then is a change too.
-		if (edit.text === from.text && !this.#last)
-			return Promise.resolve(undefined);
 		const whole = this.#whole;
 		const typing = this.#isTyping;
+		if (edit.text === from.text && !this.#last) {
+			// Typed and taken back meanwhile, the page may still show that.
+			if (!typing) whole.#settle();
+			return Promise.resolve(undefined);
+		}
 		const { start, end } = edit.range;
 		const was = withRow(from, { start, end: start + edit.was.length });
 		const keys = value ? keysIn(from, was) : undefined;

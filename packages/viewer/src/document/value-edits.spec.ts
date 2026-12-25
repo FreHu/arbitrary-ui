@@ -1,5 +1,5 @@
 // Edits a text that someone else changes meanwhile: an edit goes to what it was started on, or nowhere.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
@@ -697,4 +697,29 @@ describe('a field an item leaves out', () => {
 		await f.edits.redo();
 		expect(f.text).toBe(filled);
 	});
+});
+
+it('has the page shown again once a value typed over is what it was, though it is written again', async () => {
+	let text = 'w\naa\nbb\n';
+	const settled = vi.fn();
+	const edits = new ValueEdits(() => ({
+		on: true,
+		text,
+		value: parseResponse(text, 'a.csv').value,
+		format: 'csv',
+		name: 'a.csv',
+		asTyped: { settled },
+		write: (c) => {
+			text = c.of.slice(0, c.start) + c.text + c.of.slice(c.end);
+			return Promise.resolve(undefined);
+		}
+	}));
+	const field = edits.started();
+	await field.typed(() => field.write([0, 'w'], 'x'));
+	await field.takeBack(true);
+	expect(settled).not.toHaveBeenCalled();
+	await field.write([0, 'w'], 'aa');
+	await field.keep();
+	expect(settled).toHaveBeenCalledOnce();
+	expect(text).toBe('w\naa\nbb\n');
 });
