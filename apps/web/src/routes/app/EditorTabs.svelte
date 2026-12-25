@@ -28,6 +28,15 @@
 	const tabId = (id: Id) => `${uid}-tab-${id}`;
 	const panelId = (id: Id) => `${uid}-panel-${id}`;
 	const buttons: HTMLButtonElement[] = $state([]);
+	/** Holds the room the tabs have: less of it can leave the open one behind their edge. */
+	let room = $state(0);
+	$effect(() => {
+		void room;
+		buttons[tabs.findIndex((tb) => tb.id === value)]?.scrollIntoView({
+			block: 'nearest',
+			inline: 'nearest'
+		});
+	});
 
 	/** Arrows, Home and End open the tab they land on; the list is one Tab stop. */
 	function onkeydown(e: KeyboardEvent) {
@@ -49,6 +58,7 @@
 		<div
 			class="list"
 			role="tablist"
+			bind:clientWidth={room}
 		>
 			{#each tabs as tb, i (tb.id)}
 				<button

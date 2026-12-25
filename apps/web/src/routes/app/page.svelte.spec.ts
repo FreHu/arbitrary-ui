@@ -48,6 +48,8 @@ afterEach(async () => {
 	asked.current?.answer(false);
 	nameAsked.current?.close();
 	pasteAsked.current?.answer();
+	// Gone before what it kept is: a page still up writes it again, and the next test starts from that.
+	cleanup();
 	history.replaceState(null, '', testAddress);
 	localStorage.clear();
 	sessionStorage.clear();
@@ -1236,6 +1238,26 @@ describe(
 	}
 );
 
+describe('files picked, one of them gone before it is read', () => {
+	it('opens the others and names it', async () => {
+		const dir = await freshFolder('gone-spec');
+		await writeFiles(dir, { 'notes.txt': 'Ring twice', 'gone.txt': 'x' });
+		const handles = await Promise.all(
+			['notes.txt', 'gone.txt'].map((name) => dir.getFileHandle(name))
+		);
+		await dir.removeEntry('gone.txt');
+		vi.spyOn(
+			window as unknown as { showOpenFilePicker: () => Promise<unknown> },
+			'showOpenFilePicker'
+		).mockResolvedValue(handles);
+		onTestFinished(() => void vi.restoreAllMocks());
+		await openApp({ layout: 'side', panes: 'files,preview' }, NOTHING_KEPT);
+		await page.getByRole('link', { name: t('app.openFiles') }).click();
+		await expect.element(page.getByText('Ring twice')).toBeVisible();
+		await expect.element(page.getByText(/gone\.txt/)).toBeVisible();
+	});
+});
+
 describe('files handed over from the landing page', () => {
 	it('opens a picked file, remembered as a file picked here is', async () => {
 		const dir = await freshFolder('handover-spec');
@@ -1275,26 +1297,6 @@ describe('what opens replaces what showed', { timeout: 60_000 }, () => {
 			await openApp({ example: 'orders' });
 			await expect.poll(printedName).toBe(ORDERS);
 			const deck = () =>
-describe('files picked, one of them gone before it is read', () => {
-	it('opens the others and names it', async () => {
-		const dir = await freshFolder('gone-spec');
-		await writeFiles(dir, { 'notes.txt': 'Ring twice', 'gone.txt': 'x' });
-		const handles = await Promise.all(
-			['notes.txt', 'gone.txt'].map((name) => dir.getFileHandle(name))
-		);
-		await dir.removeEntry('gone.txt');
-		vi.spyOn(
-			window as unknown as { showOpenFilePicker: () => Promise<unknown> },
-			'showOpenFilePicker'
-		).mockResolvedValue(handles);
-		onTestFinished(() => void vi.restoreAllMocks());
-		await openApp({ layout: 'side', panes: 'files,preview' }, NOTHING_KEPT);
-		await page.getByRole('link', { name: t('app.openFiles') }).click();
-		await expect.element(page.getByText('Ring twice')).toBeVisible();
-		await expect.element(page.getByText(/gone\.txt/)).toBeVisible();
-	});
-});
-
 				document
 					.querySelector(`section.pane[aria-label="${t('app.preview')}"]`)
 					?.textContent?.match(/\w+\.deck/)?.[0];
@@ -2946,6 +2948,27 @@ describe('a folder', { timeout: 60_000 }, () => {
 			.poll(() => close.element().getBoundingClientRect().right)
 			.toBeLessThanOrEqual(390);
 		expect(pastScreenEdges()).toEqual([]);
+		const list = document.querySelector('.editor-tabs [role=tablist]')!;
+		const tab = () => list.querySelector('[aria-selected=true]')!;
+		/** Tells whether the open tab shows whole. */
+		const inView = () => {
+			const [t, l] = [tab(), list].map((e) => e.getBoundingClientRect());
+			return t.left >= l.left - 1 && t.right <= l.right + 1;
+		};
+		// The last one, reached by scrolling.
+		await page.viewport(360, 844);
+		await page.getByRole('tab', { name: t('common.schema') }).click();
+		await expect.poll(inView).toBe(true);
+		expect(list.scrollLeft).toBeGreaterThan(0);
+		for (const button of document.querySelectorAll(
+			'.editor-tabs .actions button'
+		))
+			expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(360);
+		// Opened with room, it stays in view as the screen narrows.
+		await page.viewport(740, 844);
+		await expect.poll(() => list.scrollLeft).toBe(0);
+		await page.viewport(360, 844);
+		await expect.poll(inView).toBe(true);
 	});
 
 	describe('Paste on Home', () => {
@@ -3933,7 +3956,12 @@ describe('the phone turned', () => {
 			.getByRole('menuitemradio', { name: t('notes.onThisValue') })
 			.click();
 		const field = () =>
-			document.querySelector<HTMLTextAreaElement>('.au-note-editor textarea');
+			page
+				.getByRole('textbox', {
+					name: t('notes.onValue', { field: 'City', item: '1' }),
+					exact: true
+				})
+				.query() as HTMLTextAreaElement | null;
 		await expect.poll(field).toBeTruthy();
 		await userEvent.fill(field()!, text);
 		return field;
@@ -3981,8 +4009,17 @@ describe('the phone turned', () => {
 		await page
 			.getByRole('button', { name: t('filter.title', { column: 'City' }) })
 			.click();
+		const cities = new Set(
+			[...document.querySelectorAll('td[data-key="city"]')].map(
+				(td) => td.textContent
+			)
+		).size;
 		const terms = () =>
-			document.querySelector<HTMLInputElement>('.au-filter input[type=search]');
+			page
+				.getByRole('searchbox', {
+					name: t('filter.searchValues', { count: cities, n: String(cities) })
+				})
+				.query() as HTMLInputElement | null;
 		await expect.poll(terms).toBeTruthy();
 		await userEvent.fill(terms()!, 'bra');
 		await turn();
@@ -4069,8 +4106,11 @@ describe.each([
 		);
 		await expect.element(page.getByText(t('find.stop'))).toBeVisible();
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
-		for (const button of document.querySelectorAll('.au-status-bar button'))
-			expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(width);
+		for (const button of document.querySelectorAll('.au-status-bar button')) {
+			const { left, right } = button.getBoundingClientRect();
+			expect(left).toBeGreaterThanOrEqual(0);
+			expect(right).toBeLessThanOrEqual(width);
+		}
 		await page.getByText(t('find.stop')).click();
 	});
 });
