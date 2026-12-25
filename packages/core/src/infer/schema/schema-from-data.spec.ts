@@ -368,7 +368,11 @@ describe('schemaFromData', () => {
 				$comment: `Lists and objects past ${MAX_LEVELS} levels aren't described`,
 				type: Array.isArray(data) ? 'array' : 'object'
 			});
-			expect(validate(data, schema)).toEqual({ errors: [], total: 0 });
+			expect(validate(data, schema)).toEqual({
+				errors: [],
+				total: 0,
+				values: 0
+			});
 		}
 	});
 

@@ -2,7 +2,10 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
-	import type { SchemaBreaks } from '@arbitrary-ui/core/infer/schema/schema-file';
+	import {
+		brokenValues,
+		type SchemaBreaks
+	} from '@arbitrary-ui/core/infer/schema/schema-file';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import Banner from './Banner.svelte';
 	import { schemaWentText, type SchemaWent } from './schema-went.ts';
@@ -29,7 +32,7 @@
 		ondismiss: () => void;
 	} = $props();
 
-	const total = $derived(made.breaks.length + made.more);
+	const total = $derived(brokenValues(made));
 	const went = $derived(schemaWentText(made.went, made.name));
 </script>
 

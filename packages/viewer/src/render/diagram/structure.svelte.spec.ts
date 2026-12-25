@@ -556,6 +556,25 @@ describe('DocumentStructure', () => {
 			expect(localStorage.getItem('arbitrary-ui:structure-schema')).toBe('on');
 		});
 
+		it('counts a value that breaks two rules once', async () => {
+			localStorage.setItem('arbitrary-ui:structure-schema', 'on');
+			await page.viewport(1400, 900);
+			await render(DocumentStructure, {
+				value: [
+					{ id: 1, code: 'a' },
+					{ id: 2, code: '12345' }
+				],
+				schema: JSON.stringify({
+					items: {
+						properties: {
+							code: { type: 'string', minLength: 3, pattern: '^\\d+$' }
+						}
+					}
+				})
+			});
+			await expect.poll(() => rowText('$', 'code')).toContain('✕ 1');
+		});
+
 		it('offers no button without a schema', async () => {
 			await page.viewport(1400, 900);
 			await render(DocumentStructure, { value: orders });

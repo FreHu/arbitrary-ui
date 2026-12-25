@@ -448,11 +448,8 @@
 	/** Counts the values that break the schema, by the shape of the box that lists them and its row ('' for the box's own). */
 	const breaks = $derived(
 		countByBoxRow(
-			[...((schemaPlace ? check.result : undefined)?.at ?? [])].map(
-				([key, errors]) => ({
-					path: JSON.parse(key) as Path,
-					count: errors.length
-				})
+			[...((schemaPlace ? check.result : undefined)?.at.keys() ?? [])].map(
+				(key) => ({ path: JSON.parse(key) as Path, count: 1 })
 			),
 			(path) => matchAt(structure, path)
 		).byBox

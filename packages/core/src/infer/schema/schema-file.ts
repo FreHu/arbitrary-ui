@@ -30,14 +30,14 @@ export interface SchemaBreak {
 export interface SchemaBreaks {
 	/** Holds the first MAX_SCHEMA_BREAKS. */
 	breaks: SchemaBreak[];
-	/** Counts how many more there are. */
+	/** Counts the values that break it too and aren't among them. */
 	more: number;
 	/** Says why the data couldn't be checked against the schema at all. */
 	unchecked?: string;
 }
 
 /**
- * Finds where `value` breaks `schema`, by path: the first MAX_SCHEMA_BREAKS and a count of the rest.
+ * Finds where `value` breaks `schema`, by path: the first MAX_SCHEMA_BREAKS and a count of the other values that do.
  * `files`: the parsed files the schema's `$ref`s reach.
  */
 export function schemaBreaks(
@@ -45,7 +45,7 @@ export function schemaBreaks(
 	schema: unknown,
 	files: Record<string, unknown> = {}
 ): SchemaBreaks {
-	const { errors, total, unchecked } = validate(
+	const { errors, values, unchecked } = validate(
 		value,
 		schema,
 		files,
@@ -57,28 +57,31 @@ export function schemaBreaks(
 			more: 0,
 			unchecked
 		};
-	return {
-		breaks: errors.map((e) => ({
-			at: e.path,
-			path: pathPattern(e.path),
-			text: schemaErrorText(e)
-		})),
-		more: total - errors.length
-	};
+	const breaks = errors.map((e) => ({
+		at: e.path,
+		path: pathPattern(e.path),
+		text: schemaErrorText(e)
+	}));
+	return { breaks, more: values - valuesOf(breaks).size };
 }
 
-/** Counts the values that break the schema; past the breaks listed, a break is taken as a value. */
-export const brokenValues = ({ breaks, more }: SchemaBreaks) =>
-	new Set(breaks.map((b) => b.path)).size + more;
+/** Gives the paths of the values in `breaks`: one that breaks two rules is listed twice there. */
+const valuesOf = (breaks: readonly SchemaBreak[]) =>
+	new Set(breaks.map((b) => b.path));
 
-/** Lists the first `limit` breaks as `<path>: <text>` lines, and how many more there are. */
+/** Counts the values that break the schema. */
+export const brokenValues = ({ breaks, more }: SchemaBreaks) =>
+	valuesOf(breaks).size + more;
+
+/** Lists the first `limit` breaks as `<path>: <text>` lines, and counts the values in none of them. */
 export function breakLines(
 	{ breaks, more }: SchemaBreaks,
 	limit = breaks.length
 ): { lines: string[]; more: number } {
+	const listed = breaks.slice(0, limit);
 	return {
-		lines: breaks.slice(0, limit).map((b) => `${b.path}: ${b.text}`),
-		more: more + Math.max(0, breaks.length - limit)
+		lines: listed.map((b) => `${b.path}: ${b.text}`),
+		more: more + valuesOf(breaks).size - valuesOf(listed).size
 	};
 }
 

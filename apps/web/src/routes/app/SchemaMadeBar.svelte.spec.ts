@@ -33,6 +33,22 @@ describe('the bar after Export made a schema', () => {
 		expect(revealed).toEqual([[7, 'status']]);
 	});
 
+	it('counts a value that breaks two rules once', async () => {
+		const breaks = ['too short', 'no digits'].map((text) => ({
+			at: [0],
+			path: '$[0]',
+			text
+		}));
+		await render(SchemaMadeBar, {
+			made: { breaks, more: 0, name: 'data.schema.json', went: 'tab' },
+			onreveal: () => {},
+			ondismiss: () => {}
+		});
+		await expect
+			.element(page.getByText('1 value looks like a mistake', { exact: false }))
+			.toBeVisible();
+	});
+
 	it('made in the Schema tab, lists only the values it leaves out: the tab shows the rest', async () => {
 		await render(SchemaMadeBar, {
 			made: {

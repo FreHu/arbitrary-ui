@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	breakLines,
+	brokenValues,
 	schemaBreaks,
 	schemaFile,
 	MAX_SCHEMA_BREAKS
@@ -66,6 +67,28 @@ describe('schemaBreaks', () => {
 		expect(breaks).toHaveLength(MAX_SCHEMA_BREAKS);
 		expect(breaks[0].path).toBe('$[0]');
 		expect(more).toBe(5);
+	});
+
+	it('counts a value that breaks two rules once, listed or not', () => {
+		const found = schemaBreaks(Array(MAX_SCHEMA_BREAKS + 1).fill('a'), {
+			type: 'array',
+			items: { type: 'string', minLength: 3, pattern: '^\\d+$' }
+		});
+		expect(brokenValues(found)).toBe(MAX_SCHEMA_BREAKS + 1);
+		const { lines, more } = breakLines(found);
+		expect(new Set(lines.map((l) => l.split(':')[0])).size + more).toBe(
+			MAX_SCHEMA_BREAKS + 1
+		);
+		expect(breakLines(found, 3).more).toBe(MAX_SCHEMA_BREAKS - 1);
+	});
+
+	it('counts each missing field, past those listed too', () => {
+		const found = schemaBreaks(
+			Array.from({ length: MAX_SCHEMA_BREAKS }, () => ({})),
+			{ items: { required: ['a/b', 'c'] } }
+		);
+		expect(found.breaks[1].path).toBe('$[0].c');
+		expect(brokenValues(found)).toBe(2 * MAX_SCHEMA_BREAKS);
 	});
 });
 

@@ -12,6 +12,7 @@ import {
 import {
 	isPlainObject,
 	messageOf,
+	pointerOf,
 	pointerSegments,
 	valueAt,
 	valueAtPointer
@@ -36,6 +37,8 @@ export interface Validation {
 	errors: SchemaError[];
 	/** Counts every error, past `max`. */
 	total: number;
+	/** Counts the values that fail, past `max` too: one that breaks two rules once, each missing field by itself. */
+	values: number;
 	/** Says why the data couldn't be checked: then no errors says nothing about it. */
 	unchecked?: string;
 }
@@ -248,21 +251,26 @@ export function validate(
 		return {
 			errors: [],
 			total: 0,
+			values: 0,
 			unchecked: messageOf(e)
 		};
 	}
 	const { root, target } = checker;
 	const errors: SchemaError[] = [];
 	let total = 0;
+	/** Holds where each failing value is, as the checker writes a place. */
+	const places = new Set<string>();
 	/** Counts how many of an object's missing required fields have had their error. */
 	const missingSeen = new Map<string, number>();
 	for (const u of units) {
 		if (WRAPPERS.has(u.keyword) || TRIES.test(u.keywordLocation)) continue;
 		total++;
-		if (errors.length >= max) continue;
+		const missingField = u.keyword === 'required';
+		if (!missingField) places.add(u.instanceLocation);
+		if (errors.length >= max && !missingField) continue;
 		const node = nodeAt(u.keywordLocation, root, target);
 		const path = pathOf(u.instanceLocation, value);
-		if (u.keyword === 'required') {
+		if (missingField) {
 			// One error per missing field, in the order `required` lists them: each goes where its field would be.
 			const instance = valueAt(value, path);
 			const missing = (
@@ -274,6 +282,12 @@ export function validate(
 			const key = `${u.instanceLocation} ${u.keywordLocation}`;
 			const n = missingSeen.get(key) ?? 0;
 			missingSeen.set(key, n + 1);
+			places.add(
+				missing[n] === undefined
+					? u.instanceLocation
+					: u.instanceLocation + pointerOf([missing[n]])
+			);
+			if (errors.length >= max) continue;
 			errors.push({
 				path: missing[n] === undefined ? path : [...path, missing[n]],
 				keyword: 'required'
@@ -290,5 +304,5 @@ export function validate(
 		if (u.keyword === 'type') e.actual = typeName(valueAt(value, path));
 		errors.push(e);
 	}
-	return { errors, total };
+	return { errors, total, values: places.size };
 }
