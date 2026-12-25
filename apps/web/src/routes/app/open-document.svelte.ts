@@ -506,8 +506,7 @@ export class OpenDocument {
 	): Promise<boolean | undefined> {
 		return this.#forReader(async () => {
 			if (this.onDisk.dirty && !(await this.#mayLeave())) return undefined;
-			if (this.waiting)
-				return this.#compareWith([await this.#sideOf(at)], this.shown.text);
+			if (this.waiting) return this.#compareWithPicked([at]);
 			return this.#load(at, extra);
 		});
 	}
@@ -699,13 +698,12 @@ export class OpenDocument {
 		if (!picked.length) return;
 		// Asked before the files are read: one saved at the answer is then read as saved.
 		if (this.onDisk.dirty && !(await this.#mayLeave())) return;
-		const left = this.shown.text;
 		if (this.waiting) {
-			const sides = await Promise.all(picked.map((at) => this.#sideOf(at)));
-			await this.#compareWith(sides, left);
+			await this.#compareWithPicked(picked);
 			return;
 		}
 		const was = this.shown;
+		const left = was.text;
 		const { read, unreadable } = await this.#ws.readFiles(picked);
 		const whole = await wholeWhenTogether(read, this.#ws.textLocale);
 		// Something else opened while these were read: it stays.
@@ -797,6 +795,14 @@ export class OpenDocument {
 		return { ...(await this.#ws.readOne(at)), remembered: [at] };
 	}
 
+	/** Compares the document shown with remembered files. What is typed in it while they are read is asked about. */
+	async #compareWithPicked(picked: Current[]): Promise<boolean> {
+		const { shown } = this;
+		const left = shown.text;
+		const sides = await Promise.all(picked.map((at) => this.#sideOf(at)));
+		return this.shown === shown && this.#compareWith(sides, left);
+	}
+
 	/** Compares the document shown with `others`. `left`: as OpenedHow has it. */
 	async #compareWith(others: SideFiles[], left?: string): Promise<boolean> {
 		// Canceled, or something else opened, while the other side was read.
@@ -808,8 +814,8 @@ export class OpenDocument {
 		const at = this.#ws.current;
 		const onDisk = at && (await this.#sideOf(at));
 		const first = await sideOfShown(doc, onDisk);
-		// The same may have happened while this side was.
-		if (!this.waiting) return false;
+		// The same may have happened while this side was: another may wait for a side of its own by now.
+		if (!this.waiting || this.shown !== doc) return false;
 		return this.compare([first, ...others], given);
 	}
 

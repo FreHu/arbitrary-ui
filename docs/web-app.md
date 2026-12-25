@@ -76,7 +76,7 @@ You can change values in a CSV, TSV, JSON or markdown file: turn on **Edit** (th
 
 - **Nothing is written until you save**: **Save** in the header, or Ctrl+S. Pasted data asks where to save.
 - **Nothing drops unsaved changes to a file on disk without asking**: not opening something else, **Forget**, **Start over**, or reading the file in another encoding.
-- **A pasted text is replaced by the next thing you open**, so save it to keep it.
+- **A pasted text is replaced by the next thing you open**, so save it to keep it. Click **Compare with…** first to compare the two instead.
 - **Renaming a column is the exception for its aui file**, which is saved at once.
 - **A file keeps its encoding.** For a character the encoding lacks, the app writes the format's own escape, such as `\u0159` in JSON, and says so. A CSV has none, so the app asks before it saves the file as UTF-8.
 

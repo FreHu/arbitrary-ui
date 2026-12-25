@@ -1,6 +1,14 @@
 // The open document against the browser's private file system (OPFS): every way in replaces the
 // whole document, and reading the same one again keeps what the reader changed.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	onTestFinished,
+	vi
+} from 'vitest';
 import { examples } from '@arbitrary-ui/examples';
 import { DocumentState } from '@arbitrary-ui/viewer/document/document-state.svelte.ts';
 import {
@@ -18,6 +26,27 @@ import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { sideOfText } from './sides.ts';
 import { KEPT_WRITTEN, loadKeptWritten } from './kept-text.ts';
 import { ShownDoc, type ShownInit, type Written } from './shown-doc.svelte.ts';
+
+/** Holds back reading the file `name` until let go, as a slow drive does. */
+function slowly(name: string) {
+	const gate = Promise.withResolvers<void>();
+	const getFile = FileSystemFileHandle.prototype.getFile;
+	const asked = vi.fn();
+	vi.spyOn(FileSystemFileHandle.prototype, 'getFile').mockImplementation(
+		async function (this: FileSystemFileHandle) {
+			if (this.name === name) {
+				asked();
+				await gate.promise;
+			}
+			return getFile.call(this);
+		}
+	);
+	onTestFinished(() => {
+		gate.resolve();
+		vi.restoreAllMocks();
+	});
+	return { asked, answer: gate.resolve };
+}
 
 const allExamples = examples([]);
 
@@ -935,6 +964,45 @@ describe('what was asked for, once something else came meanwhile', () => {
 		await opening;
 		expect(od.shown.text).toBe('{"later": 1}');
 	});
+
+	it('asks about what was typed while the other side was read', async () => {
+		const { od, host } = await start();
+		await od.openFile({ id: 'a.json' });
+		od.startCompare();
+		const { asked, answer } = slowly('c.json');
+		const opening = od.openFile({ id: 'c.json' });
+		await expect.poll(() => asked.mock.calls.length).toBeGreaterThan(0);
+		od.shown.text = '{"name": "typed"}';
+		answer();
+		await opening;
+		expect(host.askToSave).toHaveBeenCalledOnce();
+	});
+
+	it.each([
+		['the document', 'a.json', (od: OpenDocument) => od.openText('{"n": 1}')],
+		[
+			'the other side',
+			'c.json',
+			(od: OpenDocument) => od.openFile({ id: 'c.json' })
+		]
+	])(
+		'leaves another that waits for a side of its own by now, %s still being read',
+		async (_, name, give) => {
+			const { od } = await start();
+			await od.openFile({ id: 'a.json' });
+			od.startCompare();
+			const { asked, answer } = slowly(name);
+			const opening = give(od);
+			await expect.poll(() => asked.mock.calls.length).toBeGreaterThan(0);
+			await od.openExample(allExamples.find((e) => e.id === 'orders')!);
+			const other = od.shown;
+			od.startCompare();
+			answer();
+			await opening;
+			expect(od.shown).toBe(other);
+			expect(od.waiting).toBe(true);
+		}
+	);
 });
 
 describe('a rules file deleted since it was kept', () => {
