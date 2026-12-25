@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest';
 import {
 	barLayout,
 	barParts,
+	MIN_SLOT,
 	PART_GAP,
+	periodPlaces,
 	PLOT,
 	TOP,
 	widen,
 	type BarLayoutInput
 } from './bar-layout';
-import { stackOf } from './stack-testing';
+import { stackOf, stackOver } from './stack-testing';
 
 const MONTHS = ['Jul', 'Aug', 'Sep'];
 
@@ -122,8 +124,8 @@ describe('barLayout, columns', () => {
 
 	it('thins out labels that would run into each other', () => {
 		const wide = layout({ Orders: [1, 2, 3] }, { measure: () => 1000 });
-		expect(wide.every).toBeGreaterThan(1);
-		expect(layout({ Orders: [1, 2, 3] }).every).toBe(1);
+		expect(wide.labels.size).toBe(1);
+		expect(layout({ Orders: [1, 2, 3] }).labels.size).toBe(3);
 	});
 
 	it('reserves room for a value axis title and for the title under the columns', () => {
@@ -257,5 +259,46 @@ describe('barLayout, bars across', () => {
 		expect(
 			layout({ Orders: [1, 2, 3] }, { ...base, categoryTitle: 'Month' }).head
 		).toBeGreaterThan(0);
+	});
+});
+
+describe('barLayout, columns over periods', () => {
+	const over = (dates: (string | undefined)[], width = 400) => {
+		const { bars } = stackOver(dates, 'day', { n: dates.map(() => 1) });
+		return layout(
+			{},
+			{ bars, places: periodPlaces(bars, 'day'), width, measure: () => 60 }
+		);
+	};
+
+	it('leaves an empty place for each missing period', () => {
+		const l = over(['2026-10-01', '2026-10-02', '2026-10-06', undefined]);
+		// Seven places: six days, and the items without a date after them.
+		expect(l.slot).toBeCloseTo((400 + PART_GAP) / 7);
+		expect(l.boxes.map((b) => Math.round(b.x / l.slot))).toEqual([0, 1, 5, 6]);
+		expect(l.closedUp).toBe(false);
+		// Labels need two places here: the second day's would run into the first's.
+		expect([...l.labels.keys()]).toEqual([0, 2]);
+		// The first is pulled in from the chart's edge.
+		expect(l.labels.get(0)).toBe(30);
+	});
+
+	it('places nothing apart where no period is missing', () => {
+		const { bars } = stackOver(['2026-10-01', '2026-10-02'], 'day', {
+			n: [1, 1]
+		});
+		expect(periodPlaces(bars, 'day')).toBeUndefined();
+		expect(periodPlaces([], 'day')).toBeUndefined();
+	});
+
+	it('stands them side by side, and tells, where the places would be too thin', () => {
+		const days = Math.floor((400 + PART_GAP) / MIN_SLOT);
+		const after = (n: number) =>
+			new Date(Date.UTC(2026, 0, 1 + n)).toISOString().slice(0, 10);
+		expect(over([after(0), after(days - 1)]).closedUp).toBe(false);
+		const l = over(['1970-01-01', after(0), after(1)]);
+		expect(l.closedUp).toBe(true);
+		expect(l.slot).toBeCloseTo((400 + PART_GAP) / 3);
+		expect(l.boxes.every((b) => b.w > 100)).toBe(true);
 	});
 });

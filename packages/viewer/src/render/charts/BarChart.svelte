@@ -11,12 +11,14 @@
 
 <script lang="ts">
 	import type { Stack } from '@arbitrary-ui/core/infer/shapes/bars';
+	import type { DateBucket } from '@arbitrary-ui/core/infer/shapes/buckets';
 	import { t, uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { formatList } from '@arbitrary-ui/core/i18n/intl';
 	import {
 		barLayout,
 		BOTTOM,
 		PART_GAP,
+		periodPlaces,
 		PLOT,
 		RADIUS,
 		TITLE_LINE,
@@ -44,6 +46,7 @@
 		title,
 		format,
 		vertical = false,
+		period,
 		grouped = false,
 		lines = [],
 		categoryTitle = '',
@@ -60,6 +63,8 @@
 		format: (n: number) => string;
 		/** Draws columns over time instead of bars across categories. */
 		vertical?: boolean;
+		/** Says how long each group's period is: columns then leave an empty place for each missing one, where all have room. */
+		period?: DateBucket;
 		/** Puts several series side by side within each group, not stacked. */
 		grouped?: boolean;
 		/** Draws lines over the bars, on the same scale, each point at the middle of its group. */
@@ -90,6 +95,9 @@
 	const several = $derived(stack.series.length > 1);
 	const stacked = $derived(several && !grouped);
 	const bars = $derived(stack.bars.slice(0, LIMIT));
+	const places = $derived(
+		vertical && period ? periodPlaces(bars, period) : undefined
+	);
 	const more = $derived(stack.bars.length - bars.length);
 	/** Counts the bars side by side in each group: one per series when grouped, else one. */
 	const of = $derived(grouped && several ? stack.series.length : 1);
@@ -110,6 +118,7 @@
 	const layout = $derived(
 		barLayout({
 			bars,
+			places,
 			lines,
 			vertical,
 			of,
@@ -132,7 +141,9 @@
 		plotX,
 		plotW,
 		slot,
-		every,
+		slotX,
+		closedUp,
+		labels,
 		head,
 		band,
 		bandY,
@@ -141,7 +152,6 @@
 		height,
 		x,
 		boxes,
-		middle,
 		point,
 		linePoints
 	} = $derived(layout);
@@ -318,10 +328,10 @@
 					{/if}
 					<g class="labels">
 						{#each bars as b, i (i)}
-							{#if i % every === 0}
+							{#if labels.has(i)}
 								<text
 									class="axis"
-									x={middle(i)}
+									x={labels.get(i)}
 									y={TOP + PLOT + 13}
 									text-anchor="middle"
 								>
@@ -466,7 +476,7 @@
 					{#each bars, i (i)}
 						<rect
 							class={['hit', { clickable: !!onpick }]}
-							x={vertical ? plotX + i * slot - PART_GAP / 2 : rows.trackX}
+							x={vertical ? slotX(i) - PART_GAP / 2 : rows.trackX}
 							y={vertical ? TOP : bandY(i) - ROW_GAP / 2}
 							width={vertical ? slot : rows.trackW}
 							height={vertical ? PLOT : band + ROW_GAP}
@@ -483,6 +493,9 @@
 
 	{#if widened}
 		<p class="note small-note widened">{widened}</p>
+	{/if}
+	{#if closedUp && width > 0}
+		<p class="note small-note">{t('chart.periodsLeftOut')}</p>
 	{/if}
 	{#if more > 0 || stack.notAmounts}
 		<p class="note small-note">

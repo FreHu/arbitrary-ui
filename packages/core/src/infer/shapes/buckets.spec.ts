@@ -5,6 +5,7 @@ import {
 	bucketLabel,
 	DATE_BUCKETS,
 	periodKey,
+	periodsBetween,
 	periodSpan,
 	pickBucket
 } from './buckets';
@@ -116,6 +117,19 @@ describe('periodSpan', () => {
 			for (const outside of [from - 1, to])
 				expect(periodKey(outside, bucket)).not.toBe(key);
 		}
+	});
+});
+
+describe('periodsBetween', () => {
+	it.each([
+		['2026-02-27', '2026-03-02', 'day', 3],
+		['2025-12-29', '2026-01-12', 'week', 2],
+		['2025-11-01', '2026-02-01', 'month', 3],
+		['2025-10-01', '2026-04-01', 'quarter', 2],
+		['1970-01-01', '2026-01-01', 'year', 56],
+		['2026-01-01', '2026-01-01', 'month', 0]
+	] as const)('%s to %s by %s is %i', (a, b, bucket, n) => {
+		expect(periodsBetween(Date.parse(a), Date.parse(b), bucket)).toBe(n);
 	});
 });
 

@@ -327,6 +327,7 @@ export interface MessageArgs {
 	'chart.notAmountsLeftOut': never;
 	'chart.other': never;
 	'chart.outliers': { count: number };
+	'chart.periodsLeftOut': never;
 	'chart.pieLargestFirst': never;
 	'chart.pieOrder': never;
 	'chart.pieShare': never;

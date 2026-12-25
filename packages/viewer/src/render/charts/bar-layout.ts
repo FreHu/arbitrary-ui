@@ -1,5 +1,9 @@
 // Lays out a bar chart's geometry from plain numbers: scale, slots, boxes and their parts, line points.
 import type { Stack } from '@arbitrary-ui/core/infer/shapes/bars';
+import {
+	periodsBetween,
+	type DateBucket
+} from '@arbitrary-ui/core/infer/shapes/buckets';
 import { niceStep } from '@arbitrary-ui/core/infer/table';
 import { labelStride, percentScale } from './chart.svelte';
 import { ROW, ROW_GAP } from './chart-rows.svelte';
@@ -17,9 +21,34 @@ export const TITLE_LINE = 16;
 /** Sets how thick each of several bars across is. */
 export const SIDE = 10;
 
+/** Sets the least width of a column with the gap after it, where missing periods take room too. */
+export const MIN_SLOT = 6;
+
+/**
+ * Counts, for each bar, the places from the first one to it when every period between has a place. A bar without
+ * a date comes right after the one before it. Undefined where no period is missing.
+ */
+export function periodPlaces(
+	bars: Stack['bars'],
+	period: DateBucket
+): number[] | undefined {
+	const first = bars[0]?.span?.from;
+	if (first === undefined) return undefined;
+	const places: number[] = [];
+	for (const { span } of bars)
+		places.push(
+			span
+				? periodsBetween(first, span.from, period)
+				: (places.at(-1) ?? -1) + 1
+		);
+	return places.at(-1)! >= bars.length ? places : undefined;
+}
+
 export interface BarLayoutInput {
 	/** Holds the groups to draw, already cut to the most that are drawn. */
 	bars: Stack['bars'];
+	/** Holds the place of each column among all, the empty ones counted too (periodPlaces); unset, side by side. */
+	places?: number[];
 	/** Holds the values of each line drawn over the bars, in the bars' order. */
 	lines: { values: number[] }[];
 	vertical: boolean;
@@ -130,6 +159,7 @@ export function widen(range: Range, values: readonly number[]): Range {
 export function barLayout(input: BarLayoutInput) {
 	const {
 		bars,
+		places,
 		lines,
 		vertical,
 		of,
@@ -182,13 +212,40 @@ export function barLayout(input: BarLayoutInput) {
 			: 0;
 	const plotX = titleRoom + scaleRoom;
 	const plotW = Math.max(1, width - plotX);
-	// Gives each column a slot, with labels under them.
-	const slot = (plotW + PART_GAP) / Math.max(1, bars.length);
+	// Gives each column a slot, with labels under them, and each missing period one, left empty, where they
+	// all have room.
+	const slotOf = (count: number) => (plotW + PART_GAP) / Math.max(1, count);
+	const spread =
+		vertical && places && slotOf(places.at(-1)! + 1) >= MIN_SLOT
+			? places
+			: undefined;
+	/** Tells that periods are missing, and the columns stand side by side as if none were. */
+	const closedUp = vertical && !!places && !spread;
+	const placeOf = (i: number) => spread?.[i] ?? i;
+	const slot = slotOf(spread ? spread.at(-1)! + 1 : bars.length);
+	/** Finds where the slot of column `i` starts. */
+	const slotX = (i: number) => plotX + placeOf(i) * slot;
 	const columnW = Math.max(1, slot - PART_GAP);
 	/** Labels under columns thin out so they don't run into each other: every one that fits, with a gap. */
 	const every = vertical
 		? labelStride(slot, Math.max(...bars.map((b) => measure(b.label))) + 8)
 		: 1;
+	/**
+	 * Holds the middle of the label of each column that has one: `every` places or more after the last, under its
+	 * column, or pulled in where it would run off the chart's edge.
+	 */
+	const labels = new Map<number, number>();
+	let nextLabel = 0;
+	let labelEnd = -Infinity;
+	bars.forEach((b, i) => {
+		if (!vertical || placeOf(i) < nextLabel) return;
+		const half = measure(b.label) / 2;
+		const at = Math.max(half, Math.min(width - half, slotX(i) + columnW / 2));
+		if (at - half < labelEnd) return;
+		labels.set(i, at);
+		nextLabel = placeOf(i) + every;
+		labelEnd = at + half + 4;
+	});
 	const columnY = (percent: number) => TOP + PLOT * (1 - percent / 100);
 
 	// Reserves room, for bars across, for the groups' title above them and the values' axis under them.
@@ -221,7 +278,7 @@ export function barLayout(input: BarLayoutInput) {
 		const partOf = (j: number) => series ?? j;
 		if (vertical) {
 			const w = Math.max(1, (columnW - SIDE_GAP * (of - 1)) / of);
-			const bx = plotX + i * slot + k * (w + SIDE_GAP);
+			const bx = slotX(i) + k * (w + SIDE_GAP);
 			const h = (PLOT * length) / 100;
 			const y = columnY(start) - h;
 			return {
@@ -288,7 +345,7 @@ export function barLayout(input: BarLayoutInput) {
 
 	/** Finds the middle of group `i` across the bars. */
 	const middle = (i: number) =>
-		vertical ? plotX + i * slot + columnW / 2 : bandY(i) + band / 2;
+		vertical ? slotX(i) + columnW / 2 : bandY(i) + band / 2;
 	/** Finds where value `v` falls along the bars. */
 	const along = (v: number) => (vertical ? columnY(at(v)) : x(at(v)));
 	const point = (i: number, v: number) =>
@@ -313,7 +370,9 @@ export function barLayout(input: BarLayoutInput) {
 		plotX,
 		plotW,
 		slot,
-		every,
+		slotX,
+		closedUp,
+		labels,
 		head,
 		band,
 		bandY,

@@ -687,6 +687,9 @@ chart:
   # Note under a bar chart or box plot that shows only the biggest groups. {shown} and {total} are
   # numbers of groups, e.g. 12 of 40. The table below lists every group.
   barsFirst: '{count, plural, other {First {shown} of {total}; every group is in the table.}}'
+  # Note under columns over dates, when the days (weeks, months…) without items are too many to leave an
+  # empty place for each: the columns then stand next to each other whatever lies between their dates.
+  periodsLeftOut: 'Dates without items are left out: columns side by side can be far apart in time.'
   # Range of one histogram bar in its tooltip, where {to} itself is not included. {from} and {to}
   # are formatted numbers, e.g. 100 – 200 (excl.).
   binRange: '{from} – {to} (excl.)'

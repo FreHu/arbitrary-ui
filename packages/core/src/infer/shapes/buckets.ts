@@ -120,6 +120,21 @@ export function periodSpan(wall: number, bucket: DateBucket): PeriodSpan {
 	return { from: utcDay(y, first, 1), to: utcDay(y, first + months, 1) };
 }
 
+/** Counts the periods from the one that starts at `a` to the one that starts at `b` (periodSpan): 1 for the next. */
+export function periodsBetween(
+	a: number,
+	b: number,
+	bucket: DateBucket
+): number {
+	if (bucket === 'day' || bucket === 'week')
+		return Math.round((b - a) / (bucket === 'day' ? DAY_MS : 7 * DAY_MS));
+	const monthOf = (time: number) => {
+		const at = new Date(time);
+		return at.getUTCFullYear() * 12 + at.getUTCMonth();
+	};
+	return (monthOf(b) - monthOf(a)) / { month: 1, quarter: 3, year: 12 }[bucket];
+}
+
 /** Names the period a moment falls in where the reader is (or in `timeZone`). */
 export const bucketKey = (
 	d: Date,

@@ -735,7 +735,7 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 		each: {
 			bar: 'Horizontal bars, one for each group',
 			column:
-				'Vertical bars: the usual way to draw groups that are periods of time',
+				'Vertical bars: the usual way to draw groups that are periods of time. A period without items leaves an empty place, unless there are too many to fit.',
 			line: 'A line when grouped by date, otherwise horizontal bars. Each point stands at its date, so a period without items is as wide as it was long.',
 			pie: "Each group's share of the whole",
 			treemap:

@@ -5,7 +5,7 @@ import type { ComponentProps } from 'svelte';
 import '../layout.css';
 import BarChart from './BarChart.svelte';
 import { chartSvg } from './chart-image';
-import { stackOf } from './stack-testing';
+import { stackOf, stackOver } from './stack-testing';
 import { stackBars } from '@arbitrary-ui/core/infer/shapes/bars';
 import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { pointer, renderOnce, renderView, rightClick } from '../table-testing';
@@ -118,6 +118,64 @@ describe('bar chart', () => {
 			.toBe(tipText());
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(tipText).toBeUndefined();
+	});
+
+	it('skips the empty places of missing periods: only columns are hovered, walked to, clicked and copied', async () => {
+		const picked: number[] = [];
+		const figure = await drawn({
+			vertical: true,
+			period: 'day',
+			stack: stackOver(['2026-10-01', '2026-10-02', '2026-10-09'], 'day', {
+				Web: [100, 200, 300],
+				Phone: [50, 100, 300]
+			}),
+			onpick: ({ bar }) => picked.push(bar)
+		});
+		const segs = [...figure.querySelectorAll('rect.seg')];
+		expect(segs).toHaveLength(6);
+		const [a, b, c] = [0, 2, 4].map((i) => segs[i].getBoundingClientRect().x);
+		expect((c - a) / (b - a)).toBeCloseTo(8, 1);
+		figure.focus();
+		await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
+		await expect.poll(tipText).toContain('Oct 2, 2026');
+		await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+		await expect.poll(tipText).toContain('Oct 9, 2026');
+		(segs[4] as SVGRectElement).dispatchEvent(
+			new MouseEvent('click', { bubbles: true })
+		);
+		expect(picked).toEqual([2]);
+		expect(figure.getAttribute('aria-label')!.match(/2026/g)).toHaveLength(3);
+		expect(figure.querySelector('.note')).toBeNull();
+	});
+
+	it('says that dates are left out where one is decades away, and counts groups, not places, for its limit', async () => {
+		const far = await drawn({
+			vertical: true,
+			period: 'day',
+			stack: stackOver(['1970-01-01', '2026-10-01', '2026-10-02'], 'day', {
+				Web: [1, 2, 3]
+			})
+		});
+		expect(far.querySelector('.note')?.textContent).toBe(
+			t('chart.periodsLeftOut')
+		);
+		const days = Array.from({ length: 62 }, (_, i) =>
+			new Date(Date.UTC(2026, 0, 1 + i * 2)).toISOString().slice(0, 10)
+		);
+		await renderView(BarChart, {
+			title: 'Orders',
+			format,
+			vertical: true,
+			period: 'day',
+			stack: stackOver(days, 'day', { Web: days.map(() => 1) })
+		});
+		await expect
+			.poll(() =>
+				[...document.querySelectorAll('figure.au-bars .note')]
+					.map((n) => n.textContent?.trim())
+					.join(' ')
+			)
+			.toContain('First 60 of 62');
 	});
 
 	it('ends each row’s name before its bar starts', async () => {

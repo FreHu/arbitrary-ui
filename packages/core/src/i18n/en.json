@@ -298,6 +298,7 @@
 	"cell.openTextNamed": "“{text}” in full, below",
 	"cell.openImageFields": "Show the rest below",
 	"chart.barsFirst": "{count, plural, other {First {shown} of {total}; every group is in the table.}}",
+	"chart.periodsLeftOut": "Dates without items are left out: columns side by side can be far apart in time.",
 	"chart.binRange": "{from} – {to} (excl.)",
 	"chart.binRangeLast": "{from} – {to}",
 	"chart.candles": "Candles",

@@ -439,6 +439,7 @@
 			title={bars.title}
 			format={bars.format}
 			vertical={bars.vertical}
+			period={bucket}
 			onpick={onfiltergroup
 				? ({ bar, series }) =>
 						pickChartGroup(bars.stack.bars[bar]?.key, undefined, series)
