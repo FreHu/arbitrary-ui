@@ -3650,27 +3650,21 @@ describe('values changed in the preview', () => {
 				await expect.poll(onDisk).toBe(STOCK.replace('10.50', '11.25'));
 				expect(field.query()).toBeNull();
 				expect(kept.mock.results.at(-1)?.value).toBe(true);
-				expect(asksToClose()).toBe(false);
+				await expect.poll(asksToClose).toBe(false);
 				await userEvent.keyboard('{ArrowDown}{Enter}');
 				await expect.element(field).toHaveValue('20.00');
 			});
 
 			it.each([
-				['a paragraph', 'Some words.\n\nMore.\n', 'Some words.', '', ''],
-				['a list', '- Milk\n- Bread\n', 'Bread', '', ''],
-				[
-					'a list, with Windows line ends',
-					'- Milk\r\n- Bread\r\n',
-					'Bread',
-					'',
-					''
-				]
+				['a paragraph', 'Some words.\n\nMore.\n', 'Some words.'],
+				['a list', '- Milk\n- Bread\n', 'Bread'],
+				['a list, with Windows line ends', '- Milk\r\n- Bread\r\n', 'Bread']
 			])('from %s, typed on after it', async (_, text, click) => {
 				await typeIn(text, click);
 				await userEvent.keyboard(' One');
 				await save();
 				await expect.poll(notes).toBe(text.replace(click, `${click} One`));
-				expect(asksToClose()).toBe(false);
+				await expect.poll(asksToClose).toBe(false);
 				await expect.poll(inField).toBe(true);
 				await userEvent.keyboard(' two');
 				await save();
