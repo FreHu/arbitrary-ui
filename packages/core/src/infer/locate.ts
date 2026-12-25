@@ -787,9 +787,15 @@ function exactRange(
 		: undefined;
 }
 
-function exactJson(text: string, path: Path): TextRange | undefined {
+/** Finds the JSON value at `path` in the text's tree; undefined where the text hasn't all of the path. */
+export function jsonNodeAt(text: string, path: Path): JsonNode | undefined {
 	let node = jsonTree(text);
 	for (const segment of path) node &&= jsonChild(node, segment)?.[0];
+	return node;
+}
+
+function exactJson(text: string, path: Path): TextRange | undefined {
+	const node = jsonNodeAt(text, path);
 	return node && { start: node.offset, end: node.offset + node.length };
 }
 

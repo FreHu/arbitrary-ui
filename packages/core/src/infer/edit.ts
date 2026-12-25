@@ -2,7 +2,6 @@
 // file, or one of those inside a markdown file's block of data. The text stays the document: only
 // the value's own characters change, in its format's spelling (a CSV field quoted where it must be),
 // and the text is read again to prove that nothing else in the document moved.
-import { findNodeAtLocation, parseTree } from 'jsonc-parser';
 import type { Path } from './aui';
 import { delimitedLayout, fieldIndex, type LaidRow } from './formats/csv';
 import { blockPath, blocksOf, shiftedRow } from './formats/csv-blocks';
@@ -14,6 +13,13 @@ import { queried } from './as-shown';
 import { unwrap } from './shape';
 import { isPlainObject, valueAt } from './guards';
 import { stringify } from './json';
+import {
+	fieldAdded,
+	JSON_BARE,
+	jsonScalar,
+	listAround,
+	type Change
+} from './json-layout';
 import {
 	tableCells,
 	valueRange,
@@ -54,23 +60,20 @@ export type TextEdit =
 const quoted = (text: string, r: TextRange) =>
 	text[r.start - 1] === '"' && text[r.end] === '"';
 
-/** Matches what is written bare in a JSON file: a number, true, false or null. */
-const JSON_BARE =
-	/^(?:-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][-+]?\d+)?|true|false|null)$/;
-
-/** Gives the characters that write `written` in place of the JSON value at `r`, and the range they replace. */
+/** Gives the characters that write `written` in place of the JSON value at `r`, which `path` names, and the range they replace. */
 function jsonWrite(
 	text: string,
 	r: TextRange,
+	path: Path,
 	written: string
 ): [TextRange, string] {
 	// Inside a string's quotes: the text, escaped as JSON escapes it.
 	if (quoted(text, r)) return [r, stringify(written).slice(1, -1)];
-	// A number, true, false or null stays bare when the new value is one too; anything else is a string.
-	return [
-		r,
-		JSON_BARE.test(written.trim()) ? written.trim() : stringify(written)
-	];
+	// A number, true, false or null stays bare when the new value is one too; anything else is a string. A null is
+	// of no kind itself: the others of its column tell.
+	const list =
+		text.slice(r.start, r.end) === 'null' ? listAround(text, path) : undefined;
+	return [r, jsonScalar(written, list, path.at(-1))];
 }
 
 /** Matches a number as a JSON file writes one. */
@@ -183,6 +186,20 @@ export const spliced = (text: string, r: TextRange, by: string): TextEdit => ({
 	was: text.slice(r.start, r.end)
 });
 
+/** Makes the changes in `text` as one edit, over all that lies from the first to the last. */
+export function withChanges(text: string, changes: Change[]): TextEdit {
+	const sorted = [...changes].sort((a, b) => a.start - b.start);
+	const { start } = sorted[0];
+	const { end } = sorted.at(-1)!;
+	let by = '';
+	let at = start;
+	for (const c of sorted) {
+		by += text.slice(at, c.start) + c.by;
+		at = c.end;
+	}
+	return spliced(text, { start, end }, by);
+}
+
 /**
  * Finds the CSV row `path` names, with its columns' names and the path past it: a row of a
  * statement's table (sectionsOf), of one of several tables (blocksOf), of the table under details, or
@@ -261,36 +278,10 @@ function csvAdded(
 	);
 }
 
-/**
- * Writes a field an object of a JSON file lacks, as the file is laid out, after its other fields.
- * Refused where what holds it isn't an object written in the text.
- */
+/** Writes a field an object of a JSON file lacks (fieldAdded). Refused where what holds it isn't an object written in the text. */
 function jsonAdded(text: string, path: Path, to: string): TextEdit {
-	const key = path.at(-1);
-	const root = parseTree(text, [], { allowTrailingComma: true });
-	const parent = root && findNodeAtLocation(root, path.slice(0, -1));
-	if (typeof key !== 'string' || parent?.type !== 'object')
-		return { refused: 'place' };
-	const value = JSON_BARE.test(to.trim()) ? to.trim() : stringify(to);
-	const field = `${stringify(key)}: ${value}`;
-	const last = parent.children?.at(-1);
-	// An object with no fields: the one field, a space each side of it.
-	if (!last)
-		return spliced(
-			text,
-			{ start: parent.offset + 1, end: parent.offset + parent.length - 1 },
-			` ${field} `
-		);
-	// As far from the field before it as that one is from its own: the file's line break and indent, or a space.
-	const gap = /\s*$/.exec(text.slice(0, last.offset))![0];
-	const end = last.offset + last.length;
-	// A comma after the last field, as JSONC allows: the new field goes after it and ends with one.
-	const trailing = /^\s*,/.exec(text.slice(end))?.[0].length ?? 0;
-	return spliced(
-		text,
-		{ start: end + trailing, end: end + trailing },
-		trailing ? `${gap}${field},` : `,${gap}${field}`
-	);
+	const changes = fieldAdded(text, path, to);
+	return changes ? withChanges(text, changes) : { refused: 'place' };
 }
 
 /**
@@ -385,7 +376,7 @@ function written(
 			: csvAdded(text, path, to, reading.header);
 	const [range, by] =
 		format === 'json'
-			? jsonWrite(text, r, to)
+			? jsonWrite(text, r, path, to)
 			: csvWrite(
 					text,
 					r,

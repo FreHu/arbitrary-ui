@@ -11,6 +11,7 @@ import {
 	type LaidRow
 } from './formats/csv';
 import { delimitedField } from './formats/csv-field';
+import type { Change } from './json-layout';
 import {
 	tableCells,
 	type TextFormat,
@@ -18,11 +19,6 @@ import {
 	type TextReading
 } from './locate';
 import { markdownLayout } from './markdown';
-
-/** Holds one replacement in a text, by where it goes. */
-interface Change extends TextRange {
-	by: string;
-}
 
 /** Makes the changes in `text`, and says what they span as one edit: from the first character changed to the last. */
 function changed(text: string, changes: Change[]): TextEdit {
