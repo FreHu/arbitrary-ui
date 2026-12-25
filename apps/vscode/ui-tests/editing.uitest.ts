@@ -506,6 +506,48 @@ describe('editing the data and its options', () => {
 			await fileHolds(file, STOCK);
 		}));
 
+	test('an item is added to a JSON list and another deleted from it in the preview, and Ctrl+Z takes both back', () =>
+		vs.run('edit-json-items', async ({ page, folder, step }) => {
+			await step('open team.json and its preview');
+			await openFile(page, 'team.json');
+			await clickOpenPreview(page);
+			const view = preview(page);
+			await previewShows(view, 'Vienna');
+			const file = join(folder, 'team.json');
+			const was = readFileSync(file, 'utf8');
+
+			await step('add an item, and go on in its next cell');
+			await setEdit(view);
+			await view.getByRole('button', { name: 'Add item' }).click();
+			await page.keyboard.type('Eva Dvořáková');
+			await page.keyboard.press('Enter');
+			await view.getByRole('textbox', { name: /^City/ }).fill('Oslo');
+			await page.keyboard.press('Enter');
+			const more = was.replace(
+				'"Brno"\n  }',
+				'"Brno"\n  },\n  {\n    "name": "Eva Dvořáková",\n    "city": "Oslo"\n  }'
+			);
+			await fileHolds(file, more);
+
+			await step('delete the first item from its menu');
+			await view
+				.locator('td[data-key="name"]')
+				.first()
+				.click({ button: 'right' });
+			await view.getByRole('menuitemradio', { name: 'Delete item' }).click();
+			await fileHolds(
+				file,
+				more.replace(/\{\n {4}"name": "Ann[^}]*\},\n {2}/, '')
+			);
+
+			await step('Ctrl+Z puts it back, then takes the new one out');
+			await page.keyboard.press('Control+z');
+			await fileHolds(file, more);
+			await page.keyboard.press('Control+z');
+			await page.keyboard.press('Control+z');
+			await fileHolds(file, was);
+		}));
+
 	test('a cell changed in a file with mixed line ends is that cell, and Ctrl+Z puts it back', () =>
 		vs.run('mixed-line-ends', async ({ page, folder, step }) => {
 			await step('open mixed.csv and its preview');

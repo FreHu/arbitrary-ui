@@ -2520,6 +2520,10 @@ table:
   newItemValue: '{column} of the new item'
   # Items of a row's and a column's right-click menu while values are edited in place. Each changes the file.
   deleteItem: 'Delete item'
+  # Why deleteItem is off, said under it: in a JSON file, the item is a field of an object, not in a list.
+  deleteKeyed: "It is stored under a key, not in a list, so it can't be deleted here. Delete it in the file's text."
+  # The same for a row that shows values from several places: of a list split into its nested items, of translations side by side.
+  deleteGathered: "It is put together from several places in the file, so it can't be deleted here. Change them in the file's text."
   addColumnAfter: 'Add a column after this one…'
   renameColumn: 'Rename the column in the file…'
   deleteColumn: 'Delete column'

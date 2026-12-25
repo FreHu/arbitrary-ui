@@ -78,13 +78,24 @@ export interface ValueEditing {
 	 * be changed (a CSV's, a markdown table's). Undefined for any other table.
 	 */
 	table(table: Path): string[] | undefined;
-	/** Adds a row holding `cells` by column, as the table's last. Resolves as `write` does, and so do the rest. */
-	addRow(
+	/**
+	 * Names the field whose value an item added to the table at `table` starts with: a table with columns to change
+	 * (`table`), or a JSON file's list of objects. Undefined where no item can be added.
+	 */
+	newItemField(table: Path): string | undefined;
+	/**
+	 * Tells whether the item at `item` can be deleted from the text, or why it can't be. Undefined where what is
+	 * there is no item of a table or of a list of objects.
+	 */
+	item(item: Path): { refused?: string } | undefined;
+	/** Adds an item that holds `value` in `field`, as the table's last. Resolves as `write` does, and so do the rest. */
+	addItem(
 		table: Path,
-		cells: Record<string, string>
+		field: string,
+		value: string
 	): Promise<string | undefined>;
-	/** Removes the row at `row`: the table's path, then the row's place in it. */
-	deleteRow(row: Path): Promise<string | undefined>;
+	/** Deletes the item at `item`: the table's path, then the item's place in it. */
+	deleteItem(item: Path): Promise<string | undefined>;
 	/** Adds an empty column named `name` after column `after`. */
 	addColumn(
 		table: Path,

@@ -79,7 +79,8 @@ function editingOf(data: Record<string, unknown>[], $: AuiOptions['$'] = {}) {
 		ownRows: () => true,
 		ownCells: () => true,
 		keepShown: () => undefined,
-		elsewhere: undefined
+		elsewhere: undefined,
+		gathered: () => false
 	});
 	const at = () => editing.open && [editing.open.at, editing.open.edit.column];
 	return {

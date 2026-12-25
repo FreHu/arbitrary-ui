@@ -85,9 +85,12 @@ import { valueSettings } from './value-settings';
  * Puts what changes the file on a line of its own right under the menu's title: with Edit on, that is what the reader
  * opened it for, and a long menu keeps what is at its end out of sight.
  */
-function withChanges(items: MenuItem[], changes: MenuOption[]): MenuItem[] {
-	if (!changes.length) return items;
-	const line = { label: t('document.edit'), options: changes };
+function withChanges(
+	items: MenuItem[],
+	{ options, note }: { options: MenuOption[]; note?: string }
+): MenuItem[] {
+	if (!options.length) return items;
+	const line = { label: t('document.edit'), options, note };
 	const [first] = items;
 	return first && 'title' in first
 		? [first, line, ...items.slice(1)]
@@ -465,19 +468,23 @@ export class TableMenus {
 	#changes(
 		column: ColumnKey | undefined,
 		row: Row['key'] | undefined
-	): MenuOption[] {
+	): { options: MenuOption[]; note?: string } {
 		const h = this.#host;
 		const edit = this.#editing;
 		const cells = h.editing();
-		const names = cells.columns;
-		if (!edit || !names) return [];
+		if (!edit) return { options: [] };
 		const items: MenuOption[] = [];
-		if (row !== undefined)
+		const item = row === undefined ? undefined : cells.itemOf(row, edit);
+		if (item)
 			items.push({
 				label: t('table.deleteItem'),
-				onclick: () => cells.run(edit.deleteRow([...h.path(), row]))
+				disabled: 'refused' in item,
+				onclick: () => {
+					if ('at' in item) cells.run(edit.deleteItem(item.at));
+				}
 			});
-		if (column !== undefined && names.includes(column))
+		const names = cells.columns;
+		if (column !== undefined && names?.includes(column))
 			items.push(
 				{
 					label: t('table.addColumnAfter'),
@@ -493,7 +500,10 @@ export class TableMenus {
 					onclick: () => cells.run(edit.deleteColumn(h.path(), column))
 				}
 			);
-		return items;
+		return {
+			options: items,
+			note: item && 'refused' in item ? item.refused : undefined
+		};
 	}
 
 	readonly settingsPanel = $derived.by(() => {

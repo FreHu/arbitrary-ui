@@ -1008,7 +1008,8 @@
 		ownRows: () => !pivot && !placeOf,
 		ownCells: () => !pivot,
 		keepShown: (row) => rv.keepShown(row),
-		elsewhere
+		elsewhere,
+		gathered: () => !!gathered
 	});
 
 	/** Tells whether a row is the cursor's: while picking rows, or while the table has focus. */
@@ -1710,18 +1711,16 @@
 				</p>
 			{/if}
 
-			{#if pagerAt.below || pickFigures || editing.columns || editing.problem}<div
+			{#if pagerAt.below || pickFigures || editing.newItemIn !== undefined || editing.asking || editing.problem}<div
 					class="screen-only pager-row"
 					bind:offsetHeight={pagerRowHeight}
 				>
-					{#if editing.columns || editing.problem}
+					{#if editing.newItemIn !== undefined || editing.asking || editing.problem}
 						<!-- At the start of the row under the table while its rows and columns can be
 						     changed: a new item, and the field that asks for its first value or a
 						     column's name. Under any table, why the last change wasn't made. -->
-						<div class="au-table-edit table-edit">
-							{#if !editing.columns}
-								<!-- Nothing to add to. -->
-							{:else if editing.asking}
+						<div class={['au-table-edit table-edit', { inside: depth > 0 }]}>
+							{#if editing.asking}
 								<span class="asked">{editing.asking.label}</span>
 								{#key editing.asking}
 									<RenameField
@@ -1729,7 +1728,7 @@
 										ondone={() => (editing.asking = undefined)}
 									/>
 								{/key}
-							{:else}
+							{:else if editing.newItemIn !== undefined}
 								<button
 									class="secondary-button"
 									onclick={editing.askItem}
@@ -2720,6 +2719,10 @@
 			flex-wrap: wrap;
 			align-items: center;
 			gap: 0.5rem;
+		}
+		/* In a section, off its frame's edge. */
+		.table-edit.inside {
+			margin-block-end: 0.5rem;
 		}
 		.table-edit {
 			display: flex;

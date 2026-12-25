@@ -7,6 +7,7 @@ import { showsNothing } from '@arbitrary-ui/core/infer/guards';
 import {
 	columnKey,
 	isPrimitive,
+	VALUE_COLUMN,
 	type ColumnKey,
 	type Row
 } from '@arbitrary-ui/core/infer/shape';
@@ -56,6 +57,8 @@ export interface CellEditingHost {
 	ownCells: () => boolean;
 	/** Says why the table's values aren't changed one by one in the text (notInPlace). */
 	elsewhere: NotInPlace | undefined;
+	/** Tells whether each row stands for a group of items. */
+	gathered: () => boolean;
 }
 
 /**
@@ -137,6 +140,51 @@ export class CellEditing {
 		const { settings, ownRows, path } = this.#host;
 		return ownRows() ? settings.edit?.table(path()) : undefined;
 	});
+
+	/** Names the column a new item of the table is started in, where one can be added: Edit is on, and the text has the list. */
+	readonly newItemIn = $derived.by(() => {
+		const { settings, ownRows, path, elsewhere } = this.#host;
+		return ownRows() && !elsewhere
+			? settings.edit?.newItemField(path())
+			: undefined;
+	});
+
+	/**
+	 * Finds the item a row stands for in the text, or why it can't be deleted there. Undefined where the row is no item
+	 * and nothing is to be said.
+	 */
+	itemOf(
+		key: Row['key'],
+		edit: ValueEditing
+	): { at: Path } | { refused: string } | undefined {
+		const { columns: cm, cells, elsewhere, ownCells, ownRows } = this.#host;
+		if (elsewhere)
+			return typeof elsewhere === 'object'
+				? { refused: elsewhere.why() }
+				: undefined;
+		if (!ownCells()) return { refused: t('table.deleteGathered') };
+		if (this.#host.gathered()) return { refused: t('table.editGroup') };
+		const row = cm.rows.find((r) => r.key === key);
+		if (!row) return undefined;
+		let at: Path = [...this.#host.path(), key];
+		if (!ownRows()) {
+			// Gathered from their places in the text: an item where all its cells are of one.
+			const places = cm.available.map((c) => {
+				const cell = cells.cellPath(row, c);
+				return cell.at(-1) === c ? cell.slice(0, -1) : cell;
+			});
+			if (!places.length || !places.every((p) => samePath(p, places[0])))
+				return { refused: t('table.deleteGathered') };
+			at = places[0];
+		}
+		// Hidden whole, it shows as one value in place of its fields.
+		if (VALUE_COLUMN in row.cells && this.#host.settings.maskedAt?.(at))
+			return { refused: t('value.editMasked') };
+		const item = edit.item(at);
+		return item?.refused === undefined
+			? item && { at }
+			: { refused: item.refused };
+	}
 
 	constructor(host: CellEditingHost) {
 		this.#host = host;
@@ -312,7 +360,7 @@ export class CellEditing {
 		const { settings, columns: cm } = this.#host;
 		const path = this.#host.path();
 		const edit = settings.edit?.started();
-		const first = this.columns?.[0];
+		const first = this.newItemIn;
 		if (!edit || first === undefined) return;
 		const label = t('table.newItemValue', {
 			column: cm.labelOf(columnKey(first))
@@ -328,7 +376,7 @@ export class CellEditing {
 		this.#ask(edit, label, first, '', (value) => {
 			const key = cm.rows.length;
 			return edit
-				.addRow(path, { [first]: typed?.written(value) ?? value })
+				.addItem(path, first, typed?.written(value) ?? value)
 				.then((problem) => {
 					if (problem === undefined && this.#host.ownRows())
 						this.#added = { key, c };

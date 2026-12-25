@@ -171,22 +171,20 @@ describe.each(Object.entries(formats))(
 			});
 		});
 
-		// JSON's rows aren't deleted in place.
-		if (format !== 'json')
-			it.each(changes)(
-				'someone %s while a row’s menu is open',
-				async (_w, rows, follows) => {
-					const f = open();
-					const menu = f.edits.started();
-					f.becomes(write(rows));
-					await menu.deleteRow(row(1));
-					const gone = with2(rows, () => undefined);
-					// Someone changed the row's value: the row isn't the one the menu was opened on.
-					expect(f.text).toBe(follows ? gone : write(rows));
-				}
-			);
+		it.each(changes)(
+			'someone %s while a row’s menu is open',
+			async (_w, rows, follows) => {
+				const f = open();
+				const menu = f.edits.started();
+				f.becomes(write(rows));
+				await menu.deleteItem(row(1));
+				const gone = with2(rows, () => undefined);
+				// Someone changed the row's value: the row isn't the one the menu was opened on.
+				expect(f.text).toBe(follows ? gone : write(rows));
+			}
+		);
 
-		// Nor are its columns.
+		// JSON's columns aren't changed in place.
 		if (format !== 'json')
 			it('a column renamed goes by the text it was asked on', async () => {
 				const f = open();
@@ -603,8 +601,10 @@ describe('with Edit off', () => {
 		{ writes?: true; run: (e: ValueEditing) => unknown }
 	> = {
 		write: { writes: true, run: (e) => e.write([...table, 0, 'word'], 'x') },
-		addRow: { writes: true, run: (e) => e.addRow(table, { id: '2' }) },
-		deleteRow: { writes: true, run: (e) => e.deleteRow([...table, 0]) },
+		addItem: { writes: true, run: (e) => e.addItem(table, 'id', '2') },
+		deleteItem: { writes: true, run: (e) => e.deleteItem([...table, 0]) },
+		newItemField: { run: (e) => e.newItemField(table) },
+		item: { run: (e) => e.item([...table, 0]) },
 		addColumn: { writes: true, run: (e) => e.addColumn(table, 'n', 'id') },
 		deleteColumn: { writes: true, run: (e) => e.deleteColumn(table, 'id') },
 		renameColumn: {

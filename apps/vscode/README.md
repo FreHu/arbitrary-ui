@@ -50,7 +50,7 @@ You can leave out differences that don't count, such as a field or a small chang
 
 ## Edit values in place
 
-You can change values in CSV, TSV, JSON and markdown files. Turn on **Edit** (the pencil, or E) and click a value. In markdown, a click also opens paragraphs, headings and lists.
+You can change values in CSV, TSV, JSON and markdown files. Turn on **Edit** (the pencil, or E) and click a value. In markdown, a click also opens paragraphs, headings and lists. **Add item** under a table and **Delete item** in the right-click menu change its items.
 
 > [!WARNING]
 > When a change reaches the file depends on how you opened it:

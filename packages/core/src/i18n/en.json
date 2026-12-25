@@ -1027,6 +1027,8 @@
 	"table.addItem": "Add item",
 	"table.newItemValue": "{column} of the new item",
 	"table.deleteItem": "Delete item",
+	"table.deleteKeyed": "It is stored under a key, not in a list, so it can't be deleted here. Delete it in the file's text.",
+	"table.deleteGathered": "It is put together from several places in the file, so it can't be deleted here. Change them in the file's text.",
 	"table.addColumnAfter": "Add a column after this one…",
 	"table.renameColumn": "Rename the column in the file…",
 	"table.deleteColumn": "Delete column",

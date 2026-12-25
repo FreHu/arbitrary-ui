@@ -124,7 +124,7 @@ You can change CSV, TSV, JSON and markdown files in place, in the web app and in
 - **Ctrl+S** saves with what you are typing. In a markdown text you can type on after it.
 - **?** lists all the keys.
 
-Only the value you change is rewritten. Comments and layout in the file stay as they were. Keys, new fields and lists shown as chips are changed in the file's text.
+Only the value you change is rewritten. Comments and layout in the file stay as they were. Keys, new fields and lists of texts or numbers are changed in the file's text.
 
 **When another program changes the file while you type**, your change still goes to the value you opened. If that value changed too, or its place isn't certain, nothing is written, and a button copies what you typed.
 
@@ -136,11 +136,18 @@ Only the value you change is rewritten. Comments and layout in the file stay as 
 
 ### Items and columns
 
-In a CSV file or a markdown table, **Add item** is under the table once **Edit** is on. The new item shows even where a filter would leave it out, and you go on in its next cell. Deleting an item, and adding, renaming or deleting a column, are at the top of the right-click menu.
+Under a table from a CSV file, a markdown table or a JSON list, **Add item** shows once **Edit** is on. The new item shows even where a filter would leave it out, and you go on in its next cell. **Delete item** is at the top of an item's right-click menu.
+
+In JSON, a new item is laid out as the ones before it and holds only the fields you fill in. Deleting an item takes the comment on its line along. An empty list, or a list with a single item, shows no table: add to it in the file's text.
+
+In a CSV file or a markdown table, the same menu adds, renames and deletes columns.
+
+> [!WARNING]
+> Options for an item by its place, such as `"$[2]"` in the aui file, stay with the place. Delete an item above it, and a mask set that way hides another item.
 
 **Rename the column in the file…** changes the data. To change only the heading you see, set the column's **Label** in its settings instead.
 
-> [!WARNING]
+> [!NOTE]
 > Save the view before you rename a column. A rename updates the file's own aui file, but not unsaved view changes, a folder's `aui.json` or comparison rules. Those keep the old name and stop applying to the column.
 
 ### Markdown text

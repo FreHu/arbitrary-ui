@@ -21,6 +21,13 @@ import {
 } from '@arbitrary-ui/core/infer/edit-table';
 import type { TextEdit } from '@arbitrary-ui/core/infer/edit';
 import {
+	addItem,
+	deleteItem,
+	inJson,
+	isObjectList,
+	newItemField
+} from '@arbitrary-ui/core/infer/edit-items';
+import {
 	movedBy,
 	plainLineEnds,
 	rangeAfter,
@@ -59,7 +66,7 @@ import {
 import type { PlainKey } from '@arbitrary-ui/core/i18n/index';
 import { queried } from '@arbitrary-ui/core/infer/as-shown';
 import { readPath } from '@arbitrary-ui/core/infer/formats/normalize';
-import { valueAt } from '@arbitrary-ui/core/infer/guards';
+import { isPlainObject, valueAt } from '@arbitrary-ui/core/infer/guards';
 import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 import type { ValueEditing } from '../render/context';
 import { inBackground } from '../render/in-background';
@@ -516,9 +523,26 @@ export class ValueEdits implements ValueEditing {
 		// Something else is there: the page made this value up, or shows it by a path of its own.
 		if (!Object.is(valueAt(queried(d.value), at), value))
 			return t(REFUSED.place);
-		if (this.written(shown) !== undefined) return undefined;
+		if (this.written(shown) !== undefined)
+			return this.#holdsSeveral(d, at) ? t('table.editSeveral') : undefined;
 		const probe = editValue(d.text, at, '0', d.format, d.name, d.reading);
 		return t(REFUSED[probe.refused ?? 'place']);
+	}
+
+	/**
+	 * Tells whether the item at `at`'s end leaves out a field that is a list or an object in the first other item of
+	 * its JSON list that has it: a text typed there would be of another kind.
+	 */
+	#holdsSeveral(d: EditedDocument, at: Path): boolean {
+		const document = queried(d.value);
+		if ((valueAt(document, at) ?? undefined) !== undefined) return false;
+		const list = valueAt(document, at.slice(0, -2));
+		if (!isObjectList(list) || !inJson(d.text, at, d.format)) return false;
+		const key = [at.at(-1)!];
+		const other = list.find(
+			(v) => (valueAt(v, key) ?? undefined) !== undefined
+		);
+		return typeof valueAt(other, key) === 'object';
 	}
 
 	write(shown: Path, to: string): Promise<string | undefined> {
@@ -540,12 +564,51 @@ export class ValueEdits implements ValueEditing {
 		const d = this.#paths();
 		return tableColumns(d.text, table, d.format, d.reading);
 	}
-	addRow = (table: Path, cells: Record<string, string>) =>
-		this.#make((d) =>
-			addRow(d.text, table, cells, d.format, undefined, d.reading)
-		);
-	deleteRow = (row: Path) =>
-		this.#make((d) => deleteRow(d.text, row, d.format, d.reading));
+	newItemField(table: Path): string | undefined {
+		const columns = this.table(table);
+		if (columns) return columns[0];
+		const d = this.#paths();
+		const at = readPath(d.value, table);
+		if (!inJson(d.text, at, d.format)) return undefined;
+		return newItemField(valueAt(queried(d.value), at));
+	}
+	item(shown: Path): { refused?: string } | undefined {
+		const d = this.#paths();
+		const key = shown.at(-1);
+		if (this.table(shown.slice(0, -1)))
+			return typeof key === 'number' ? {} : undefined;
+		const at = readPath(d.value, shown);
+		if (!inJson(d.text, at, d.format)) return undefined;
+		const holder = valueAt(queried(d.value), at.slice(0, -1));
+		if (isPlainObject(holder))
+			return valueAt(holder, [at.at(-1)!]) === undefined
+				? undefined
+				: { refused: t('table.deleteKeyed') };
+		return isObjectList(holder) && typeof at.at(-1) === 'number'
+			? {}
+			: undefined;
+	}
+	addItem = (table: Path, field: string, value: string) =>
+		this.#make((d) => {
+			const at = readPath(d.value, table);
+			return inJson(d.text, at, d.format)
+				? addItem(d.text, at, field, value, d.format)
+				: addRow(
+						d.text,
+						table,
+						{ [field]: value },
+						d.format,
+						undefined,
+						d.reading
+					);
+		});
+	deleteItem = (item: Path) =>
+		this.#make((d) => {
+			const at = readPath(d.value, item);
+			return inJson(d.text, at, d.format)
+				? deleteItem(d.text, at, d.format)
+				: deleteRow(d.text, item, d.format, d.reading);
+		});
 	addColumn = (table: Path, name: string, after: string) =>
 		this.#make(
 			(d) => addColumn(d.text, table, name, d.format, after, d.reading),

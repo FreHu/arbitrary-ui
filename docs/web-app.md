@@ -72,7 +72,7 @@ When another program changes an open file, or a file beside it such as its aui f
 
 ## Changing values
 
-You can change values in a CSV, TSV, JSON or markdown file: turn on **Edit** (the pencil, or E) and click one. [viewer.md](viewer.md#changing-values) says how. Files you compare can't be changed this way.
+You can change values in a CSV, TSV, JSON or markdown file: turn on **Edit** (the pencil, or E) and click one. You can also add and delete a table's items. [viewer.md](viewer.md#changing-values) says how. Files you compare can't be changed this way.
 
 - **Nothing is written until you save**: **Save** in the header, or Ctrl+S. Pasted data asks where to save.
 - **Nothing drops unsaved changes to a file on disk without asking**: not opening something else, **Forget**, **Start over**, reading the file in another encoding, or closing the tab. Text in a field you haven't left yet counts too.

@@ -1325,7 +1325,9 @@ export interface MessageArgs {
 	'table.countedOf': { counted: string | number; total: string | number };
 	'table.csv': never;
 	'table.deleteColumn': never;
+	'table.deleteGathered': never;
 	'table.deleteItem': never;
+	'table.deleteKeyed': never;
 	'table.differencesOnly': { n: string | number };
 	'table.distribution': { column: string | number };
 	'table.distributionBin': { from: string | number; n: string | number; to: string | number };
