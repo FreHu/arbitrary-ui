@@ -4,6 +4,7 @@
 
 ### Everywhere
 
+- **CSS rules that pick a chip by its value, such as `.au-chip[data-value='cancelled']`, no longer apply.** A look that depends on a value is set in the aui file: give the value a color with `tones`, as in `"tones": { "cancelled": "neutral" }`.
 - Columns of durations, percentages and grouped numbers written as text, such as `PT45M`, `9%` and `1,234.50`, now have sums, averages, medians, range filters, color scales and charts. Their menus offered **Sum** and a range before, but the sum was empty and the range hid every row. A range on durations is set in milliseconds. A column that mixes two kinds, such as `5.00` and `10%`, totals the one most cells have and says how many it leaves out. A group and a filtered table choose by their own rows.
 - Columns of percentages and grouped numbers written as text now sort by their value: `9.25%` before `9.5%`, and `950.00` before `1,234.50`.
 - **Fixed:** prices written as text in several currencies added up to one total, so $10.00 and €20.00 gave 30.00. They now get a total for each currency, as prices written as numbers do.

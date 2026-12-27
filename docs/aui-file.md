@@ -115,7 +115,7 @@ A markdown file's tables, data blocks and embedded files are under `$.blocks`:
 - **`sourceZone`**: the time zone that times without an offset were written in, such as `"UTC"` or `"Europe/Prague"`. Without it, they show as written, whatever the reader's time zone.
 - **`sourceLocale`**, on `$`: the locale the file writes its numbers and dates in, such as `"de-DE"`. See [The file's locale](#the-files-locale-sourcelocale).
 - **`sourceDecimalSeparator`**, on a column: `","` or `"."`, what stands before its decimals. It wins over the file's locale.
-- **`values`**: what a value reads as: `{ "P": "Paid" }`. `tones`, `filter` and CSS still match the value as written.
+- **`values`**: what a value reads as: `{ "P": "Paid" }`. `tones` and `filter` still match the value as written.
 - **`tones`**: a color per value: `{ "on hold": "warn" }`. The colors are `good`, `bad`, `warn` and `neutral`. It works on chips and yes/no marks, so add `"format": "chip"` where the values aren't chips.
 
 In `values`, `tones`, `icons` and `filter`, a number counts by its value: write `1.50` as `"1.5"`.

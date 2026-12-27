@@ -14,12 +14,14 @@ import { watchCopies } from './clipboard-testing';
 import Preview from './Preview.svelte';
 import './layout.css';
 
-const STATUS = new Set(['added', 'removed', 'changed', 'same']);
-/** Reads each row's status chip (the status column's key is internal, which CSS can't name). */
-const statuses = () =>
-	[...document.querySelectorAll('.au-diff-view tbody .au-chip')]
-		.map((c) => c.getAttribute('data-value'))
-		.filter((v) => STATUS.has(v ?? ''));
+const STATUS = ['added', 'removed', 'changed', 'same'] as const;
+/** Reads each row's status chip by its text (the status column's key is internal). */
+const statuses = () => {
+	const words: string[] = STATUS.map((s) => t(`diff.${s}`));
+	return [...document.querySelectorAll('.au-diff-view tbody .au-chip')]
+		.map((c) => c.textContent.trim())
+		.filter((text) => words.includes(text));
+};
 
 /** Sums a column straight from the CSV text (these files have no quoting). */
 const sumOf = (csv: string, column: string) => {

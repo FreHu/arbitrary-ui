@@ -12,7 +12,7 @@
 		text: string;
 		tone?: Tone;
 		title?: string;
-		/** Holds the value as in the data, for CSS hooks: the same whatever language the text is in. */
+		/** Holds the value as in the data: hidden characters are marked only where the text is it. */
 		value?: string;
 	} = $props();
 </script>
@@ -29,7 +29,6 @@
 {:else if typeof tone === 'number'}
 	<span
 		class="au-chip au-chip-hue"
-		data-value={value}
 		{@attach tooltip(() => title)}
 		style:--h={tone}
 	>
@@ -38,7 +37,6 @@
 {:else}
 	<span
 		class="au-chip au-chip-{tone}"
-		data-value={value}
 		{@attach tooltip(() => title)}
 	>
 		{@render shown()}

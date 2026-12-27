@@ -34,7 +34,8 @@
 	"$[].status": {
 		"tones": {
 			"refunded": "warn",
-			"delivered": "neutral"
+			"delivered": "neutral",
+			"cancelled": "neutral"
 		}
 	}
 }

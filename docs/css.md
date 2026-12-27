@@ -16,9 +16,6 @@ In the web app, open the folder that holds both files, or write in the CSS tab b
 .au-td[data-key='amount'] {
 	font-weight: 600;
 }
-.au-chip[data-value='cancelled'] {
-	text-decoration: line-through;
-}
 [data-color-scheme='dark'] & .au-th {
 	color: #9ab;
 }
@@ -26,7 +23,9 @@ In the web app, open the folder that holds both files, or write in the CSS tab b
 
 The page follows the file each time you save it, in whatever editor. The browser leaves out what it can't read in broken CSS and applies the rest. Nothing after an extra `}` applies. Your next save puts it right.
 
-`data-key` is the field's key, and `data-value` a chip's value as written. These are the classes you can use:
+A look that depends on a value, such as a chip's color for `cancelled`, is the aui file's, not CSS's: set it with [`tones`](aui-file.md#how-a-value-shows), or with [`scale`](#color-scales) for numbers.
+
+`data-key` is the field's key. These are the classes you can use:
 
 ### The document
 
@@ -76,15 +75,15 @@ The page follows the file each time you save it, in whatever editor. The browser
 
 ### Values
 
-| Class                                                                                                                  | What it is                                                                                                            |
-| ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `.au-money`, `.au-number`, `.au-percent`, `.au-bytes`, `.au-duration`, `.au-date`, `.au-plain`, `.au-text`, `.au-null` | A value, by how it shows                                                                                              |
-| `.au-aligned`                                                                                                          | A value whose digits line up down its column                                                                          |
-| `.au-chip`                                                                                                             | A chip (`data-value`), with `.au-chip-good`, `-bad`, `-warn`, `-neutral` or `-hue`. `-hue` takes its color from `--h` |
-| `.au-boolean`, `.au-boolean-yes`                                                                                       | A yes/no mark, and the yes                                                                                            |
-| `.au-link`, `.au-email`, `.au-color`                                                                                   | A link, an address, a color                                                                                           |
-| `.au-image`, `.au-image-link`, `.au-image-large`, `.au-image-object`                                                   | An image, one on the web shown as its link, an opened image file, and an object that wraps an image                   |
-| `.au-h1` … `.au-h6`, `.au-bold`, `.au-italic`, `.au-underline`                                                         | A value the `text` option styles                                                                                      |
+| Class                                                                                                                  | What it is                                                                                             |
+| ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `.au-money`, `.au-number`, `.au-percent`, `.au-bytes`, `.au-duration`, `.au-date`, `.au-plain`, `.au-text`, `.au-null` | A value, by how it shows                                                                               |
+| `.au-aligned`                                                                                                          | A value whose digits line up down its column                                                           |
+| `.au-chip`                                                                                                             | A chip, with `.au-chip-good`, `-bad`, `-warn`, `-neutral` or `-hue`. `-hue` takes its color from `--h` |
+| `.au-boolean`, `.au-boolean-yes`                                                                                       | A yes/no mark, and the yes                                                                             |
+| `.au-link`, `.au-email`, `.au-color`                                                                                   | A link, an address, a color                                                                            |
+| `.au-image`, `.au-image-link`, `.au-image-large`, `.au-image-object`                                                   | An image, one on the web shown as its link, an opened image file, and an object that wraps an image    |
+| `.au-h1` … `.au-h6`, `.au-bold`, `.au-italic`, `.au-underline`                                                         | A value the `text` option styles                                                                       |
 
 ### Marks on values
 

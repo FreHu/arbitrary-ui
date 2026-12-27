@@ -1,6 +1,6 @@
 # Options and CSS on one table
 
-Two files beside the data shape this table. The aui file picks the columns, the page size, the short headings and the decimals. The CSS file changes how it looks.
+Two files beside the data shape this table. The aui file picks the columns, the page size, the short headings, the decimals and the status colors. The CSS file changes how it looks.
 
 ```json #orders
 [
@@ -487,7 +487,7 @@ Two files beside the data shape this table. The aui file picks the columns, the 
 ]
 ```
 
-Because of the options, the page shows 15 rows, Qty instead of Items, Placed as the day alone, and the amounts without cents. The aui file beside the data holds them as:
+Because of the options, the page shows 15 rows, Qty instead of Items, Placed as the day alone, and the amounts without cents. Refunded orders are amber, and delivered and cancelled ones gray. The aui file beside the data holds them as:
 
 ```json #options
 {
@@ -533,13 +533,14 @@ Because of the options, the page shows 15 rows, Qty instead of Items, Placed as 
 	"status": {
 		"tones": {
 			"refunded": "warn",
-			"delivered": "neutral"
+			"delivered": "neutral",
+			"cancelled": "neutral"
 		}
 	}
 }
 ```
 
-Because of the CSS, the headings are uppercase, the amounts bold, every other row shaded and cancelled orders struck through. The CSS file beside the data:
+Because of the CSS, the headings are uppercase, the amounts bold and every other row shaded. The CSS file beside the data:
 
 ```css
 .au-th {
@@ -552,9 +553,6 @@ Because of the CSS, the headings are uppercase, the amounts bold, every other ro
 }
 .au-row:nth-child(even) {
 	background: color-mix(in oklab, currentColor 4%, transparent);
-}
-.au-chip[data-value='cancelled'] {
-	text-decoration: line-through;
 }
 ```
 
