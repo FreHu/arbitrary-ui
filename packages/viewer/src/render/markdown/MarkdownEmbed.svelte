@@ -11,7 +11,7 @@
 	import SchemaNote from '../SchemaNote.svelte';
 	import { extensionOf } from '@arbitrary-ui/core/input/file-name';
 	import {
-		leftOutWarnings,
+		notShownWarnings,
 		warningLine
 	} from '@arbitrary-ui/core/input/file-warnings';
 	import { untrack } from 'svelte';
@@ -285,7 +285,7 @@
 			</p>
 		{/if}
 		{#if read.kind === 'data'}
-			{#each leftOutWarnings(read.read.leftOut, { locale: uiLanguage() }) as w (w.kind)}
+			{#each notShownWarnings(read.read.leftOut, { locale: uiLanguage() }) as w (w.kind)}
 				<p class="au-{w.kind} part">{warningLine(w)}</p>
 			{/each}
 		{/if}

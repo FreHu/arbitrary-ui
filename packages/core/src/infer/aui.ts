@@ -471,6 +471,8 @@ const VALUE_OPTIONS = [
 	'unread',
 	'reading',
 	'dateFormat',
+	'look',
+	'cellLooks',
 	'values',
 	'mask',
 	'hidden'

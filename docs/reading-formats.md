@@ -58,7 +58,7 @@ A file that is no table, such as a form saved as CSV, shows as its cells, with t
 
 ## Number formats in a workbook
 
-An Excel column shows the way most of its cells are formatted: money in its currency, percentages, decimals, dates, and codes with their leading zeros. More on workbooks: [spreadsheets](../packages/spreadsheets/README.md).
+An Excel sheet shows its numbers in their cells' formats: money in its currency, percentages, decimals, dates, millions, and codes with their leading zeros. In a table, a column shows the way most of its cells are formatted, and a cell that says something else keeps its own. More on workbooks: [spreadsheets](../packages/spreadsheets/README.md).
 
 ## A record cut short
 

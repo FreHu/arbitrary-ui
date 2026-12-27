@@ -47,14 +47,24 @@ export function decimalsOf(
 	fieldOptions: FieldOptions | undefined,
 	max: number
 ): Intl.NumberFormatOptions {
+	const grouping = groupingOf(fieldOptions);
 	if (fieldOptions?.decimals === undefined)
-		return { maximumFractionDigits: max };
+		return { ...grouping, maximumFractionDigits: max };
 	// Hosts and sidecars hand options over without parseAui: held to the range here too.
 	const d = Math.min(
 		Math.max(Math.trunc(fieldOptions.decimals) || 0, 0),
 		MAX_DECIMALS
 	);
-	return { minimumFractionDigits: d, maximumFractionDigits: d };
+	return { ...grouping, minimumFractionDigits: d, maximumFractionDigits: d };
+}
+
+/** Says how Intl separates thousands where a file's format leaves the separator out (NumberLook). */
+export function groupingOf(
+	fieldOptions: FieldOptions | undefined
+): Intl.NumberFormatOptions {
+	const ungrouped = fieldOptions?.look?.ungrouped;
+	if (!ungrouped) return {};
+	return { useGrouping: ungrouped === 'always' ? false : 'min2' };
 }
 
 /** Shows a number as written, marking its column with why and the option that would settle it. */

@@ -1,5 +1,6 @@
 // Writes a value of an exported page's plain copy (plain-page.ts): the first of the ways to show it that text
 // can (viewsOf), its fields and items written the same way in turn.
+import { entriesInOrder } from '@arbitrary-ui/core/infer/values/key-order';
 import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
@@ -92,7 +93,7 @@ function objectHtml(
 ): string {
 	const keepPrefix = prefixNeeded(Object.keys(value));
 	const hidden = hiddenFieldsOf(s, value, path).length;
-	const fields = Object.entries(value).flatMap(([key, v]) => {
+	const fields = entriesInOrder(value).flatMap(([key, v]) => {
 		const at = [...path, key];
 		const options = optionsAt(s, at);
 		// A .NET `$id` only exists for `$ref`s to find.

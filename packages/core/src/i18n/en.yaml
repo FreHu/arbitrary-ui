@@ -3498,16 +3498,34 @@ document:
       other {{n} unclosed quotes in cells; each row is shown as written:}}
   # A row named in a warning about quotes, by the line of the file its quote is on. {line} is the line number, e.g. 502.
   quoteLine: 'line {line}'
-  # Warning above a workbook: some of its sheets hold no table (a chart on a sheet of its own), so they
-  # aren't on the page. The sheets follow it, each as sheetLeftOut. {count} is how many, {n} the same
-  # number formatted.
-  sheetsLeftOut: |-
-    {count, plural,
-      one {A sheet of this workbook isn't shown:}
-      other {{n} sheets of this workbook aren't shown:}}
-  # Such a sheet. {name} is its name as in Excel; {kind} what it is: chart, or noTable for the rare kinds
-  # (a dialog, a sheet of macros).
-  sheetLeftOut: '“{name}” ({kind, select, chart {a chart} noTable {not a table} other {not a table}})'
+  # Notice above a workbook: what it holds that isn't on the page. A list follows it: sheets by name
+  # (sheetLeftOut), then counts (charts, pictures, textBoxes, comments).
+  notShown: 'Not shown from this workbook:'
+  # A sheet that holds no table. {name} is its name as in Excel; {kind} what is on it instead.
+  sheetLeftOut: |-
+    {kind, select,
+      chart {“{name}” (a chart)}
+      charts {“{name}” (charts)}
+      pictures {“{name}” (pictures)}
+      text {“{name}” (text boxes)}
+      pivot {“{name}” (a pivot table Excel fills in)}
+      noTable {“{name}” (not a table)}
+      other {“{name}” (not a table)}}
+  # What lies on the sheets that are shown. {count} is how many, {n} the same number formatted.
+  charts: '{count, plural, one {{n} chart} other {{n} charts}}'
+  pictures: '{count, plural, one {{n} picture} other {{n} pictures}}'
+  textBoxes: '{count, plural, one {{n} text box} other {{n} text boxes}}'
+  comments: '{count, plural, one {{n} comment} other {{n} comments}}'
+  # The end of that notice, or all of it: what the workbook's sender hid in Excel, which the page shows, faded.
+  # {parts} lists hiddenSheets, hiddenColumns and hiddenRows: 1 column and 2 rows.
+  hiddenShown: 'Hidden in Excel, shown here: {parts}.'
+  hiddenSheets: '{count, plural, one {{n} sheet} other {{n} sheets}}'
+  hiddenColumns: '{count, plural, one {{n} column} other {{n} columns}}'
+  hiddenRows: '{count, plural, one {{n} row} other {{n} rows}}'
+  # Heading of such a sheet or column, and the number of such a row. {name} is its name: Salary (hidden).
+  hiddenName: '{name} (hidden)'
+  # Tooltip on a faded value of such a row or column.
+  hiddenValue: 'Hidden in Excel'
   # Tooltip on such a line where the editor can show it.
   quoteLineTitle: 'Show this line in the editor'
   # After the lines listed, when there are more. {count} is how many more, {n} the same number formatted.

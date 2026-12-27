@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { placeCellLooks } from '@arbitrary-ui/core/infer/place-cell-looks';
 	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import type { TablePart } from '@arbitrary-ui/core/infer/table-parts';
 	import { untrack, type Snippet } from 'svelte';
@@ -372,7 +373,8 @@
 	/** Holds what the select option leaves to show, masked, and where it sits in the document. */
 	const shown = $derived(
 		selectShown(
-			value,
+			// Before anything formats a cell, the ones the file formats on their own know it.
+			placeCellLooks(value, path, schemaOptions, auiOptions),
 			path,
 			query,
 			query ? querySelect.result : undefined,

@@ -12,6 +12,11 @@ export interface SheetTable {
 	records: Record<string, JsonCell>[];
 	/** Holds each column's cells' format codes, by row, lined up with `records`. */
 	formats: Record<string, (string | null)[]>;
+	/** Lists the records and columns the sender hid in Excel. */
+	hiddenRecords?: ReadonlySet<number>;
+	hiddenColumns?: ReadonlySet<string>;
+	/** Says the sender hid the sheet. */
+	hidden?: true;
 	/**
 	 * Marks a sheet that isn't one table, shown as its grid: a record per row, its cells under their
 	 * column letters, beside the row's number as Excel shows it.
@@ -48,8 +53,35 @@ export function sheetTables(sheets: readonly Sheet[]): SheetTable[] {
 			});
 			return record;
 		});
-		return [{ name: sheet.name, columns, records, formats }];
+		return [
+			{
+				name: sheet.name,
+				columns,
+				records,
+				formats,
+				...hiddenOf(sheet, columns, body)
+			}
+		];
 	});
+}
+
+/** Gives what the sender hid of a sheet as its table has it: `rows` holds each record's row, `columns` each column's name. */
+function hiddenOf(
+	{ hiddenRows, hiddenColumns, hidden }: Sheet,
+	columns: readonly string[],
+	rows: readonly number[]
+): Pick<SheetTable, 'hiddenRecords' | 'hiddenColumns' | 'hidden'> {
+	return {
+		...(hiddenRows && {
+			hiddenRecords: new Set(
+				rows.flatMap((row, i) => (hiddenRows.has(row) ? [i] : []))
+			)
+		}),
+		...(hiddenColumns && {
+			hiddenColumns: new Set(columns.filter((_, c) => hiddenColumns.has(c)))
+		}),
+		...(hidden && { hidden })
+	};
 }
 
 /**
@@ -81,25 +113,39 @@ const lastFilled = (row: readonly CellValue[] | undefined) =>
 /**
  * Shows a sheet that isn't one table as its grid, as Excel lays it out: a record per row up to its
  * last with a value, empty rows included so the numbers stay Excel's, its cells under their column
- * letters. Format codes go with each cell's value only (dates as dates), not as a column's format:
- * a grid's column mixes a form's labels, dates and amounts.
+ * letters. Each cell keeps its own format: a grid's column mixes a form's labels, dates and amounts.
  */
 function sheetGrid(sheet: Sheet): SheetTable {
 	const last = sheet.rows.findLastIndex((row) => lastFilled(row) >= 0);
 	const rows = sheet.rows.slice(0, last + 1);
-	const width = Math.max(...rows.map(lastFilled)) + 1;
+	const width = rows.reduce((n, row) => Math.max(n, lastFilled(row)), -1) + 1;
 	const letters = Array.from({ length: width }, (_, i) => columnLetter(i));
 	const columns = [ROW, ...letters];
+	const formats: SheetTable['formats'] = Object.fromEntries(
+		letters.map((l) => [l, []])
+	);
 	const records = rows.map((row, i) => {
 		const record: Record<string, JsonCell> = { [ROW]: i + 1 };
 		letters.forEach((letter, col) => {
 			const value = row[col] ?? null;
-			if (value !== null)
-				record[letter] = jsonCell(value, sheet.formats[i]?.[col] ?? null);
+			const format = sheet.formats[i]?.[col] ?? null;
+			if (value !== null) record[letter] = jsonCell(value, format);
+			formats[letter].push(format);
 		});
 		return record;
 	});
-	return { name: sheet.name, columns, records, formats: {}, grid: true };
+	return {
+		name: sheet.name,
+		columns,
+		records,
+		formats,
+		grid: true,
+		...hiddenOf(
+			sheet,
+			letters,
+			rows.map((_, i) => i)
+		)
+	};
 }
 
 /** Names the column of a grid's row numbers, as Excel numbers its rows: as a CSV's grid does. */
@@ -111,16 +157,22 @@ export const workbookDocument = (tables: readonly SheetTable[]) =>
 
 /**
  * Names the columns from a header row: a blank heading takes its column's letter (`C`), a repeated one
- * a number after it (`Amount 2`).
+ * the first number after it that no heading has (`Amount 2`).
  */
 export function columnNames(header: readonly CellValue[]): string[] {
-	const seen = new Map<string, number>();
-	return header.map((cell, i) => {
-		const written = cell === null ? '' : String(cellText(cell)).trim();
-		const base = written || columnLetter(i);
-		const n = (seen.get(base) ?? 0) + 1;
-		seen.set(base, n);
-		return n === 1 ? base : `${base} ${n}`;
+	const written = header.map((cell) =>
+		cell === null ? '' : String(cellText(cell)).trim()
+	);
+	const taken = new Set(written);
+	const used = new Set<string>();
+	return written.map((heading, i) => {
+		const base = heading || columnLetter(i);
+		let name = base;
+		if (used.has(base) || (!heading && taken.has(base)))
+			for (let n = 2; used.has(name) || taken.has(name); n++)
+				name = `${base} ${n}`;
+		used.add(name);
+		return name;
 	});
 }
 

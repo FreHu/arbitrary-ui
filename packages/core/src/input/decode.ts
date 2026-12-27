@@ -4,14 +4,14 @@ import {
 	openedParts,
 	SNIFF_BYTES,
 	type DocumentPart,
-	type LeftOutSheet
+	type NotShown
 } from '../plugins';
 import type { AuiOptions } from '../infer/aui';
 import type { SkippedFile } from './combine';
 import { bomEncoding } from './bom';
 import { isPasswordProtected } from './compound-file';
 import { settleAll } from './settle';
-import { onlyLeftOut } from './sheets-left-out';
+import { onlyLeftOut } from './not-shown';
 import { companionName } from './sidecar';
 import { stringify } from '../infer/json';
 import { messageOf } from '../infer/guards';
@@ -187,8 +187,8 @@ export interface ReadFile {
 	auiOptions?: AuiOptions;
 	/** Says the document holds only the first items of its file (DocumentPart): readFile with `whole` reads them all. */
 	part?: DocumentPart;
-	/** Lists the sheets of a workbook its document doesn't show (leavingOut). */
-	leftOut?: LeftOutSheet[];
+	/** Says what of a workbook its document doesn't show, and what its sender hid (leavingOut). */
+	leftOut?: NotShown;
 	/** Marks a file whose bytes are another kind than its name says (`song.mp3` that is a PNG), opened as what they are. */
 	misnamed?: boolean;
 	/**
@@ -291,8 +291,8 @@ export async function readFile(
 		try {
 			opened = await type.document(file.name, bytes, end, facts);
 			const { document, leftOut } = openedParts(opened);
-			if (leftOut && Object.keys(document).length === 0)
-				throw new UnreadableFile(onlyLeftOut(leftOut));
+			if (leftOut?.sheets.length && Object.keys(document).length === 0)
+				throw new UnreadableFile(onlyLeftOut(leftOut.sheets));
 		} catch (e) {
 			const doc = unparsedDocument(file, type.extensions, e);
 			return {

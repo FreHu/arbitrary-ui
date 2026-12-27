@@ -10,6 +10,8 @@ import { normalize } from './formats/normalize';
 import { normalizeRefs } from './schema/refs';
 import { comparedByName } from './shape';
 import { maskValue, REDACTED } from './values/mask';
+import { looksOfRows } from './values/cell-looks';
+import { placeCellLooks } from './place-cell-looks';
 
 /** Holds what the select option leaves to show, and where it sits in the document. */
 export interface ShownPart {
@@ -317,13 +319,15 @@ export function withoutSelect(auiOptions: AuiOptions): AuiOptions {
 /**
  * Gives what an export carries: the selected part, masked, with options that don't select again.
  * `matches` unset: no query ran, or one that failed, which the page says again when it opens. None
- * found: nothing to carry, and the query left for the page to say so.
+ * found: nothing to carry, and the query left for the page to say so. `under` holds what lies beneath the options,
+ * where a file says how its cells show.
  */
 export function exportedPart(
 	value: unknown,
 	auiOptions: AuiOptions,
 	path: Path,
-	matches: readonly Match[] | undefined
+	matches: readonly Match[] | undefined,
+	under?: AuiOptions
 ): {
 	value: unknown;
 	path?: Path;
@@ -336,7 +340,18 @@ export function exportedPart(
 	const whole = wholeMasked(auiOptions);
 	if (matches && !matches.length)
 		return { value: null, auiOptions: whole ?? auiOptions };
-	const part = shownPart(value, path, matches, auiOptions);
+	const part = shownPart(
+		placeCellLooks(value, path, under, auiOptions),
+		path,
+		matches,
+		auiOptions
+	);
+	// Rows a query found have no place in their sheet to take their looks from: the page carries them.
+	const cellLooks =
+		matches && !part.path && !whole && Array.isArray(part.value)
+			? looksOfRows(part.value)
+			: undefined;
+	const carried = matches ? withoutSelect(auiOptions) : auiOptions;
 	return {
 		value: part.value,
 		...(matches && { selected: true }),
@@ -344,6 +359,8 @@ export function exportedPart(
 		...(part.path && !whole && { path: part.path }),
 		...(!part.path
 			&& !whole && { listed: matches?.map((m) => [...path, ...m.path]) }),
-		auiOptions: whole ?? (matches ? withoutSelect(auiOptions) : auiOptions)
+		auiOptions:
+			whole
+			?? (cellLooks ? { ...carried, $: { ...carried.$, cellLooks } } : carried)
 	};
 }

@@ -7,6 +7,9 @@
 //
 // The markdown a table's cell was written as (`[Open](a.md)`, shown as `Open`) is kept and carried the same way.
 
+import { keepCellLooks } from './cell-looks';
+import { keepOrder } from './key-order';
+
 /** Marks a decimal number's text, which Intl.NumberFormat formats digit for digit. */
 export type DecimalText = `${number}`;
 
@@ -178,6 +181,8 @@ export function keepWritten(from: object, to: object) {
 	const markup = MARKUP.get(from);
 	const sources = SOURCES.get(from);
 	if (sources) SOURCES.set(to, sources);
+	keepCellLooks(from, to);
+	keepOrder(from, to);
 	if (!map && !spelled && !markup) return;
 	const a = from as Record<string, unknown>;
 	const b = to as Record<string, unknown>;

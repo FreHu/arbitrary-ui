@@ -2,7 +2,7 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import readXlsxFile from 'read-excel-file/universal';
 import { describe, expect, it } from 'vitest';
 import { readWorkbook } from './workbook';
-import { buildXlsx, numberCell, textCell } from './xlsx-build';
+import { buildXlsx, numberCell, textCell, type SheetXml } from './xlsx-build';
 
 // Cell styles by index: each is a numFmtId; 164 and 165 are custom, the rest built in.
 const GENERAL = 0;
@@ -82,7 +82,7 @@ describe('readWorkbook: sheets that hold no table', () => {
 		);
 		expect(sheets.map((s) => s.name)).toEqual(['Data', 'More']);
 		expect(sheets[0].rows).toEqual([['x']]);
-		expect(leftOut).toEqual([
+		expect(leftOut?.sheets).toEqual([
 			{ name: 'Chart1', kind: 'chart' },
 			{ name: 'Ask', kind: 'noTable' },
 			{ name: 'Macro1', kind: 'noTable' },
@@ -106,7 +106,10 @@ describe('readWorkbook: sheets that hold no table', () => {
 			await readWorkbook(
 				buildXlsx([{ name: 'Chart1', rows: '', kind: 'chartsheet' }])
 			)
-		).toEqual({ sheets: [], leftOut: [{ name: 'Chart1', kind: 'chart' }] });
+		).toEqual({
+			sheets: [],
+			leftOut: { sheets: [{ name: 'Chart1', kind: 'chart' }] }
+		});
 	});
 
 	it('leaves it to the reader to say what is wrong with a file that is no ZIP', async () => {
@@ -124,6 +127,66 @@ describe('readWorkbook: sheets that hold no table', () => {
 			)
 		);
 		await expect(readWorkbook(zipSync(parts))).rejects.toThrow('Sheet 2');
+	});
+});
+
+describe('readWorkbook: what lies on a sheet besides its cells', () => {
+	const chart = '<c:chart r:id="rId1"/>';
+	const picture = (id: string) =>
+		`<xdr:pic><a:blip r:embed="${id}"/></xdr:pic>`;
+	const text = (s: string) =>
+		`<xdr:sp macro=""><xdr:txBody><a:t>${s}</a:t></xdr:txBody></xdr:sp>`;
+	const leftOutOf = async (...sheets: SheetXml[]) =>
+		(await readWorkbook(buildXlsx(sheets))).leftOut;
+
+	it('names a sheet without a cell by what is on it, and leaves an empty one out in silence', async () => {
+		const bare = (name: string, drawing?: string) => ({
+			name,
+			rows: '',
+			drawing
+		});
+		expect(
+			await leftOutOf(
+				table('Data'),
+				bare('Dashboard', chart + chart + picture('a')),
+				bare('Read me', text('Read this')),
+				bare('Photos', picture('a')),
+				bare('Sheet3'),
+				bare('Lines', text(' '))
+			)
+		).toEqual({
+			sheets: [
+				{ name: 'Dashboard', kind: 'charts' },
+				{ name: 'Read me', kind: 'text' },
+				{ name: 'Photos', kind: 'pictures' }
+			]
+		});
+	});
+
+	it('counts what lies on the sheets shown', async () => {
+		expect(
+			await leftOutOf({
+				...table('Data'),
+				drawing: chart + text('Note') + picture('a') + picture('b'),
+				comments: 3
+			})
+		).toEqual({
+			sheets: [],
+			charts: 1,
+			textBoxes: 1,
+			comments: 3,
+			pictures: 2
+		});
+	});
+
+	it('says nothing of a logo, on however many sheets', async () => {
+		const logo = picture('logo');
+		expect(
+			await leftOutOf(
+				{ ...table('One'), drawing: logo },
+				{ ...table('Two'), drawing: logo }
+			)
+		).toBeUndefined();
 	});
 });
 

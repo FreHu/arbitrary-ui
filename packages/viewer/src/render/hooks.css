@@ -602,6 +602,11 @@
 		line-height: 1;
 		color: var(--color-muted);
 	}
+	/* A value in a row or column its sender hid in Excel. */
+	.au-hidden-in-file {
+		font-style: italic;
+		color: var(--color-muted);
+	}
 	/* A character a reader can't see or tell apart, in a value, key or heading (HiddenText.svelte). */
 	.au-hidden-char,
 	.au-odd-space,

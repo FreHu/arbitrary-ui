@@ -9,7 +9,7 @@
 		type NamedToken
 	} from '@arbitrary-ui/core/input/token-note';
 	import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
-	import type { DocumentPart, LeftOutSheet } from '@arbitrary-ui/core/plugins';
+	import type { DocumentPart, NotShown } from '@arbitrary-ui/core/plugins';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { debounced } from '@arbitrary-ui/core/input/debounced.svelte';
 	import { formatCount, formatList } from '@arbitrary-ui/core/i18n/intl';
@@ -18,7 +18,7 @@
 	import FileWarnings from '../render/FileWarnings.svelte';
 	import {
 		cutLineWarnings,
-		leftOutWarnings,
+		notShownWarnings,
 		unreadUnderMasks,
 		unreadWarnings
 	} from '@arbitrary-ui/core/input/file-warnings';
@@ -79,8 +79,8 @@
 		onloadschema?: (url: string) => void;
 		/** Says the document holds only the first items of its file: shown while the document is that file's. */
 		part?: DocumentPart;
-		/** Lists the sheets of a workbook the document leaves out: named while the document is that file's. */
-		leftOut?: readonly LeftOutSheet[];
+		/** Says what of a workbook the document leaves out: named while the document is that file's. */
+		leftOut?: NotShown;
 		/** Reads the whole file, for a host that can (PartBar). */
 		onreadall?: () => void;
 		/** Holds what the reader can choose of how the text's cells are read: the strip on a missing header offers it. */
@@ -186,7 +186,7 @@
 	<TooComplex complexity={read.tooComplex} />
 {/if}
 {#if read.fromBytes}
-	<FileWarnings warnings={leftOutWarnings(leftOut, { locale })} />
+	<FileWarnings warnings={notShownWarnings(leftOut, { locale })} />
 {/if}
 {#if unread.length && !read.error}
 	<FileWarnings

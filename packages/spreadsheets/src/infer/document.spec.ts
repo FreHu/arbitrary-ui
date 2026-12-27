@@ -62,7 +62,10 @@ describe('sheetTables', () => {
 				{ Row: 3, A: 'Invoice no.', B: 'INV-1' },
 				{ Row: 4, A: 'Total', B: 12 }
 			],
-			formats: {},
+			formats: {
+				A: [null, null, null, null],
+				B: [null, null, null, null]
+			},
 			grid: true
 		});
 	});
@@ -208,7 +211,9 @@ describe('a workbook with a chart on a sheet of its own', () => {
 		]);
 		expect(read.error).toBeUndefined();
 		expect(read.value).toHaveProperty('Sales');
-		expect(read.leftOut).toEqual([{ name: 'By month', kind: 'chart' }]);
+		expect(read.leftOut).toEqual({
+			sheets: [{ name: 'By month', kind: 'chart' }]
+		});
 	});
 
 	it('says why it shows nothing where it has no table', async () => {

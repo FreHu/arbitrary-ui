@@ -249,7 +249,8 @@ async function pageExport(
 		value,
 		auiOptions,
 		[],
-		found && !('error' in found) ? found.matches : undefined
+		found && !('error' in found) ? found.matches : undefined,
+		d.settings.schemaOptions
 	);
 	const selected = part.auiOptions !== auiOptions;
 	const hidden = new HiddenValues();

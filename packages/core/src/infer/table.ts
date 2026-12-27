@@ -40,6 +40,7 @@ import type { FieldOptions } from './aui';
 import { keyWords, namesWrittenAsIs, type Label } from './keys';
 import { formatValue, type FormatOptions, type Sample } from './values';
 import { ownDecimals } from './values/number-format';
+import { anyCellLooks, cellLook, lookKind } from './values/cell-looks';
 import {
 	dateReader,
 	isoMoment,
@@ -652,6 +653,8 @@ export interface ColumnReads {
 	beside?: TextAmounts;
 	/** Says the column orders as its text is written: versions, and text an option forces. */
 	asWritten?: true;
+	/** Holds the column's options where its cells may each show their own way (countedKind). */
+	looks?: { fieldOptions: FieldOptions | undefined };
 	/** Says the column holds IP addresses: they order by their value, before any other text. */
 	addresses?: true;
 }
@@ -687,6 +690,7 @@ export function columnReads(
 		};
 	const texts = () => textsOf(rows, column, fieldOptions);
 	return {
+		...(anyCellLooks() && { looks: { fieldOptions } }),
 		...(amounts && { amounts }),
 		...(ordersAsWritten(column, fieldOptions, texts) && { asWritten: true }),
 		...(texts().addresses && { addresses: true })
@@ -715,6 +719,39 @@ export function readsForChart(
 	return over.amounts ? { ...over, amounts: over.amounts.held() } : over;
 }
 
+/**
+ * Tells which rows a figure over `rows` counts where their cells each show their own way: those of the kind
+ * most of its numbers have, since 6.7% and 79,195 don't add up. Undefined where every one is alike.
+ */
+function countedKind(
+	rows: readonly Row[],
+	column: string,
+	fieldOptions: FieldOptions | undefined
+): ((r: Row) => boolean) | undefined {
+	if (!anyCellLooks()) return undefined;
+	const kindOf = (r: Row) =>
+		lookKind(cellLook(r.cells, column, fieldOptions) ?? fieldOptions);
+	const counts = new Map<string, number>();
+	for (const r of rows)
+		if (typeof r.cells[column] === 'number') {
+			const kind = kindOf(r);
+			counts.set(kind, (counts.get(kind) ?? 0) + 1);
+		}
+	if (counts.size < 2) return undefined;
+	const currencies = [...counts.keys()].filter((k) => /^[A-Z]{3}$/.test(k));
+	// Statements name the currency in the first row only: a plain number beside one currency is of it.
+	const same =
+		currencies.length === 1
+			? (kind: string) => (kind === currencies[0] ? '' : kind)
+			: (kind: string) => kind;
+	const by = new Map<string, number>();
+	for (const [kind, n] of counts)
+		by.set(same(kind), (by.get(same(kind)) ?? 0) + n);
+	if (by.size < 2) return undefined;
+	const [most] = [...by].reduce((a, b) => (b[1] > a[1] ? b : a));
+	return (r) => typeof r.cells[column] !== 'number' || same(kindOf(r)) === most;
+}
+
 /** Gives what reads a cell's amount, of a column read by `reads`. */
 export const amountReader = ({ amounts }: ColumnReads): ReadNumber =>
 	amounts?.read ?? amountIn;
@@ -730,11 +767,17 @@ export const rangeReader = ({ amounts }: ColumnReads): ReadNumber =>
  * `reads` reads a column of dates, or of amounts stated as text, which add up in milliseconds or percent.
  */
 export function aggregate(
-	rows: Row[],
+	all: Row[],
 	column: string,
 	fn: Aggregate,
 	ofColumn: ColumnReads
 ): unknown {
+	const counted =
+		ofColumn.looks
+		&& fn !== 'count'
+		&& fn !== 'distinct'
+		&& countedKind(all, column, ofColumn.looks.fieldOptions);
+	const rows = counted ? all.filter(counted) : all;
 	const reads = readsOver(ofColumn, rows);
 	const texts = reads.amounts;
 	const values = rows.map((r) => r.cells[column]).filter((v) => !isEmpty(v));
@@ -884,6 +927,8 @@ export function leftOutOf(
 ): LeftOut | undefined {
 	const counts = counterOf(rows, column, fn, readsOver(reads, rows));
 	if (!counts) return undefined;
+	const kind =
+		reads.looks && countedKind(rows, column, reads.looks.fieldOptions);
 	let of = 0;
 	let count = 0;
 	const distinct = new Set<ValueText>();
@@ -891,7 +936,7 @@ export function leftOutOf(
 		const v = r.cells[column];
 		if (!holdsValue(v)) continue;
 		of++;
-		if (counts(v)) continue;
+		if (counts(v) && (!kind || kind(r))) continue;
 		count++;
 		distinct.add(valueText(v));
 	}
@@ -907,10 +952,13 @@ export function leftOutOf(
  * column whose texts state amounts and that has none gives the first text its figures count, `PT45M`.
  */
 export function sampleOf(
-	rows: Row[],
+	all: Row[],
 	column: ColumnKey,
 	reads: ColumnReads
 ): Sample | undefined {
+	const kind =
+		reads.looks && countedKind(all, column, reads.looks.fieldOptions);
+	const rows = kind ? all.filter(kind) : all;
 	const { amounts } = readsOver(reads, rows);
 	const counted = (type: 'number' | 'string') => (x: Row) => {
 		const v = x.cells[column];
@@ -955,13 +1003,15 @@ export function totalSampleOf(
 	reads: ColumnReads
 ): Sample | undefined {
 	const first = sampleOf(rows, column, reads);
+	const kind =
+		reads.looks && countedKind(rows, column, reads.looks.fieldOptions);
 	return (
 		first && {
 			...first,
 			precise: () => {
 				let best: Row | undefined;
 				let most = 0;
-				for (const r of rows) {
+				for (const r of kind ? rows.filter(kind) : rows) {
 					const v = r.cells[column];
 					const n = typeof v === 'string' ? amountIn(v) : v;
 					if (typeof n !== 'number' || Number.isInteger(n)) continue;
@@ -1051,7 +1101,8 @@ function versionsOf(
  * Gives the options a column shows with, once its values settle how it reads as a whole: the scale of its
  * percentages (percentScaleOf), whether its clocks count minutes (clockReadingOf), whether its `1.2.3.4` is a
  * version (versionsOf). A multiplier goes where `all`
- * the table's rows, of which `rows` may be the first, hold no number for it to scale.
+ * the table's rows, of which `rows` may be the first, hold no number for it to scale. Cells that each show their
+ * own way settle nothing: 79,195 beside 6% says nothing of how the percentages count.
  */
 export const settledOptions = (
 	rows: Row[],
@@ -1059,8 +1110,13 @@ export const settledOptions = (
 	o: FormatOptions,
 	fieldOptions?: FieldOptions,
 	all = rows
-): FieldOptions | undefined =>
-	withoutIdleMultiplier(
+): FieldOptions | undefined => {
+	if (
+		anyCellLooks()
+		&& rows.some((r) => cellLook(r.cells, column, fieldOptions)?.format)
+	)
+		return fieldOptions;
+	return withoutIdleMultiplier(
 		all,
 		column,
 		versionsOf(
@@ -1074,6 +1130,7 @@ export const settledOptions = (
 			)
 		)
 	);
+};
 
 /**
  * Lists the primitive fields whose value is the same in every row, e.g. a shared `currency`.

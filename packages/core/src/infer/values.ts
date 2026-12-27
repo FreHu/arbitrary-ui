@@ -21,7 +21,8 @@ import {
 	SPAN_ANY,
 	stringAsDuration,
 	type ClockReading,
-	durationText
+	durationText,
+	parseDuration
 } from './values/durations';
 import {
 	cutShortBase64Json,
@@ -49,6 +50,7 @@ import {
 	asWritten,
 	decimalsOf,
 	formatNumber,
+	groupingOf,
 	numericOf,
 	ownDecimals,
 	percentText
@@ -94,6 +96,12 @@ import {
 	writtenAt,
 	type DecimalText
 } from './values/written-digits';
+import {
+	cellLook,
+	clockText,
+	withLook,
+	type NumberLook
+} from './values/cell-looks';
 import { unitOf } from './values/units';
 import { formulaClock } from './formula/compile';
 import type { FixedClock } from './formula/fixed-clock';
@@ -193,6 +201,8 @@ export interface Formatted {
 	 * a tool cut short): why, for a warning mark beside it.
 	 */
 	warning?: string;
+	/** Says the sender hid the row or column the value is in: it shows faded, and says so. */
+	hidden?: true;
 	/** Holds a percentage's scale, which a total or a chart's tick from its column keeps. */
 	scale?: PercentScale;
 }
@@ -549,19 +559,31 @@ export function formatValue(
 	value: unknown,
 	parent?: unknown,
 	o: FormatOptions = {},
-	fieldOptions?: FieldOptions,
+	ofColumn?: FieldOptions,
 	heldAs = key
 ): Formatted {
+	const own =
+		heldAs === undefined ? undefined : cellLook(parent, heldAs, ofColumn);
+	const fieldOptions = own ? withLook(ofColumn, own) : ofColumn;
+	// A format of numbers says nothing of a text in the same column.
+	const look =
+		typeof value === 'number' ? numberLook(fieldOptions?.look) : undefined;
 	const words = key ? keyWords(key) : [];
 	// A price or amount keeps the data's digits; a change is signed and colored; -0 is 0.
 	const zeroed = value === 0 ? 0 : value;
 	const digits = digitsFor(fieldOptions, words, parent, zeroed);
-	const shown =
+	let shown =
 		digits === undefined ? fieldOptions : { ...fieldOptions, decimals: digits };
+	// 1,234.5 is no year.
+	if (shown?.look?.ungrouped === 'short' && !Number.isInteger(value))
+		shown = { ...shown, look: undefined };
 	// A column written in thousands or 万元: scale it before it is read as a number.
 	const multiplier = multiplierOf(shown);
+	const times = look?.times;
 	const scaled =
-		multiplier === undefined ? zeroed : scaledBy(zeroed, multiplier);
+		multiplier === undefined && times === undefined
+			? zeroed
+			: scaledBy(zeroed, (multiplier ?? 1) * (times ?? 1));
 	// The digits written in the file, where a double holds fewer, unless a multiplier changed the value.
 	const written =
 		heldAs !== undefined && scaled === value
@@ -569,7 +591,7 @@ export function formatValue(
 			: undefined;
 	// Nothing to format: an empty string reads `""` whatever its option (an OpenAPI description's markdown).
 	// A list or object has no format to take: as text it would read "[object Object]".
-	const f =
+	const plain =
 		(shown?.format
 		&& isPrimitive(scaled)
 		&& scaled !== null
@@ -577,6 +599,9 @@ export function formatValue(
 		&& scaled !== ''
 			? formatAs(shown.format, scaled, words, parent, o, shown, written)
 			: undefined) ?? guess(words, scaled, parent, o, shown, written);
+	const f = look
+		? asLook(plain, look, scaled as number)
+		: onClock(plain, value, fieldOptions?.look);
 	const raw =
 		typeof zeroed === 'string'
 		|| typeof zeroed === 'number'
@@ -603,6 +628,8 @@ export function formatValue(
 		|| (typeof namedTone === 'string' ? namedTone : undefined);
 	let text = named ?? f.text;
 	if (apart) text = withValue(text, f.text);
+	if (fieldOptions?.look?.hidden === 'said')
+		text = t('document.hiddenName', { name: text });
 	// A change says which way it went; a price level never does.
 	const numeric = numericOf(zeroed);
 	const change =
@@ -630,7 +657,10 @@ export function formatValue(
 	if (apart) title = undefined;
 	if (named === undefined && f.title === f.text) title = undefined;
 	// A scaled cell says what the data holds and the scale it was read at.
-	if (scaled !== zeroed) title = `${raw} × ${multiplier}`;
+	if (multiplier !== undefined && scaled !== zeroed)
+		title = `${raw} × ${multiplier}`;
+	// What the format shows in millions is a value of its own.
+	else if (look && scaled !== zeroed) title = raw;
 	// A link's tooltip says where it goes, instead.
 	let tooltip = link ? link.title : title;
 	if (!link && title === text) tooltip = undefined;
@@ -640,6 +670,7 @@ export function formatValue(
 	return {
 		...f,
 		text,
+		...(fieldOptions?.look?.hidden && { hidden: true as const }),
 		title: masked ? undefined : tooltip,
 		href: masked ? undefined : (link?.href ?? f.href),
 		tone:
@@ -647,6 +678,41 @@ export function formatValue(
 				? tone
 				: (direction ?? f.tone)
 	};
+}
+
+/** Gives what a look says of a number; undefined where it only marks the cell as hidden. */
+const numberLook = (look: NumberLook | undefined) =>
+	look && (look.digits ?? look.times ?? look.before ?? look.after) !== undefined
+		? look
+		: undefined;
+
+/** Writes a formatted number as its file's number format has it: filled with zeros, its unit after it. */
+function asLook(f: Formatted, look: NumberLook, n: number): Formatted {
+	if (look.digits !== undefined && Number.isInteger(n))
+		return {
+			kind: 'plain',
+			text: `${n < 0 ? '-' : ''}${String(Math.abs(n)).padStart(look.digits, '0')}`,
+			align: 'right'
+		};
+	const { before = '', after = '' } = look;
+	const minus = /^[-−]/.exec(f.text)?.[0] ?? '';
+	return {
+		...f,
+		text: `${minus}${before}${f.text.slice(minus.length)}${after}`,
+		stated: true
+	};
+}
+
+/** Writes a length of time stated as text on the clock its file's format has it on. */
+function onClock(
+	f: Formatted,
+	value: unknown,
+	look: NumberLook | undefined
+): Formatted {
+	if (!look?.clock || f.kind !== 'duration' || typeof value !== 'string')
+		return f;
+	const length = parseDuration(value, true);
+	return length ? { ...f, text: clockText(length.ms, look.clock) } : f;
 }
 
 /** Remembers, for each map the `values` option gives, the wordings more than one value reads as. */
@@ -801,7 +867,12 @@ const isEndless = (n: number) =>
  * Writes a figure of plain numbers with the digits its cells would show, six at most. One that doesn't end
  * there, as an average seldom does, gets three, or as many as `like`, one of the numbers, has.
  */
-function figureText(n: number, like: () => number, o: FormatOptions): string {
+function figureText(
+	n: number,
+	like: () => number,
+	o: FormatOptions,
+	fieldOptions: FieldOptions | undefined
+): string {
 	if (n !== 0 && Math.abs(n) < 1e-6) return formatNumber(n, o, undefined);
 	let digits = 6;
 	if (ownDecimals(n) > 6 || isEndless(n)) {
@@ -809,7 +880,10 @@ function figureText(n: number, like: () => number, o: FormatOptions): string {
 		// A number that doesn't end itself, such as a ratio, says nothing of how many mean something.
 		digits = own > 6 ? 3 : Math.max(3, own);
 	}
-	return numberFormat(o.locale, { maximumFractionDigits: digits }).format(n);
+	return numberFormat(o.locale, {
+		...groupingOf(fieldOptions),
+		maximumFractionDigits: digits
+	}).format(n);
 }
 
 /**
@@ -825,8 +899,11 @@ export function formatDerived(
 	sample: Sample | undefined,
 	parent: unknown,
 	o: FormatOptions = {},
-	given?: FieldOptions
+	ofColumn?: FieldOptions
 ): Formatted {
+	// A figure over cells that each show their own way shows as the ones it counts do.
+	const own = sample && cellLook(sample.parent, key, ofColumn);
+	const given = own ? withLook(ofColumn, own) : ofColumn;
 	const n = shownNumber(figure, given);
 	/** Holds the options without the multiplier, which `n` has in it. */
 	const fieldOptions = given && { ...given, multiplier: undefined };
@@ -844,7 +921,9 @@ export function formatDerived(
 		&& settled?.kind === 'duration'
 		&& columnUnit(key, given) === undefined
 	)
-		return durationText(n, o);
+		return given?.look?.clock
+			? { ...durationText(n, o), text: clockText(n, given.look.clock) }
+			: durationText(n, o);
 	// The total and the ticks keep the column's digits, not their own size's.
 	let digits = sample
 		? digitsFor(given, words, sample.parent, sample.value)
@@ -867,7 +946,8 @@ export function formatDerived(
 						? figureText(
 								n,
 								() => numericOf((sample!.precise?.() ?? sample!).value) ?? 0,
-								o
+								o,
+								fieldOptions
 							)
 						: numberFormat(
 								o.locale,
@@ -1121,6 +1201,9 @@ function guess(
 	if (value === undefined) return { kind: 'null', text: '—' };
 
 	if (typeof value === 'boolean') return boolText(value);
+	// What a spreadsheet writes for no answer: said, but quieter than a value.
+	if (value === '#N/A' || value === '#NULL!')
+		return { kind: 'null', text: value };
 
 	// A record's version as HTTP gives it: as written, never summed, charted or read as a chip or a hash.
 	if (

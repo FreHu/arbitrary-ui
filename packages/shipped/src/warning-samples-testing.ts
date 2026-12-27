@@ -54,7 +54,7 @@ export const WARNING_SAMPLES: Record<
 		'named.json',
 		'{ "$schema": "https://example.com/orders.json", "total": 5 }'
 	],
-	'sheets-left-out': [
+	'not-shown': [
 		'sales.xlsx',
 		buildXlsx([
 			{

@@ -3,7 +3,11 @@ import { currencyOf, optionsFromFormats, optionsOf } from './format-options';
 
 describe('optionsOf', () => {
 	it('reads numbers, percentages and text as Excel shows them', () => {
-		expect(optionsOf('0')).toEqual({ format: 'number', decimals: 0 });
+		expect(optionsOf('0')).toEqual({
+			format: 'number',
+			decimals: 0,
+			look: { ungrouped: 'always' }
+		});
 		expect(optionsOf('#,##0.00')).toEqual({ format: 'number', decimals: 2 });
 		expect(optionsOf('0%')).toEqual({
 			format: 'percent',
@@ -33,6 +37,25 @@ describe('optionsOf', () => {
 		).toMatchObject({ format: 'money', currency: 'GBP' });
 	});
 
+	it('reads what a code writes around a number, and the scale it shows it in', () => {
+		expect(optionsOf('0.0"%"')?.look).toEqual({ after: '%' });
+		expect(optionsOf('_-* #,##0.0,,"M"_-;\\-* #,##0.0,,"M"_-')?.look).toEqual({
+			times: 1e-6,
+			after: 'M'
+		});
+		expect(optionsOf('0.0\\°\\C')?.look).toMatchObject({ after: '°C' });
+		expect(optionsOf('"~" #,##0')?.look).toEqual({ before: '~ ' });
+		expect(optionsOf('00000')?.look).toEqual({
+			ungrouped: 'always',
+			digits: 5
+		});
+		// Padding, fill and a currency's own sign are nothing to write.
+		expect(optionsOf('_(* #,##0_);_(* \\(#,##0\\)')?.look).toBeUndefined();
+		expect(optionsOf('"€ "#,##0.00')?.look).toBeUndefined();
+		// A first section for small numbers only.
+		expect(optionsOf('[<0.5]0;#,##0.0')).toBeUndefined();
+	});
+
 	it('reads which parts of a date show', () => {
 		expect(optionsOf('dd.mm.yyyy')).toEqual({ dateFormat: 'date' });
 		expect(optionsOf('mmmm yyyy')).toEqual({ dateFormat: 'month' });
@@ -45,7 +68,7 @@ describe('optionsOf', () => {
 	});
 
 	it('says nothing where an option would guess: General, a time alone, fractions, scientific', () => {
-		for (const code of ['General', 'h:mm', '[h]:mm:ss', '# ?/?', '0.00E+00'])
+		for (const code of ['General', 'h:mm', '# ?/?', '0.00E+00'])
 			expect(optionsOf(code), code).toBeUndefined();
 	});
 });
@@ -88,7 +111,24 @@ describe('optionsFromFormats', () => {
 			}
 		]);
 		expect(auiOptions).toEqual({
-			'$["Monthly totals"]': { label: 'Monthly totals' },
+			'$["Monthly totals"]': {
+				label: 'Monthly totals',
+				// One cell in euros, in a column of numbers.
+				cellLooks: {
+					looks: [{ format: 'money', currency: 'EUR', decimals: 2 }],
+					patterns: [{ Revenue: 0 }],
+					rows: [
+						[-1, 1],
+						[0, 1],
+						[-1, 1]
+					],
+					columns: {
+						Month: { dateFormat: 'month' },
+						Revenue: { format: 'number', decimals: 2 },
+						'Customer no.': { format: 'text' }
+					}
+				}
+			},
 			'$["Monthly totals"][].Month': { dateFormat: 'month' },
 			'$["Monthly totals"][].Revenue': { format: 'number', decimals: 2 },
 			'$["Monthly totals"][]["Customer no."]': {
@@ -125,6 +165,14 @@ describe('optionsFromFormats', () => {
 				grid: true
 			}
 		]);
-		expect(auiOptions).toEqual({ '$.Form': { columns: ['Row', 'A', 'B'] } });
+		expect(auiOptions).toEqual({
+			'$.Form': { columns: ['Row', 'A', 'B'] },
+			// Row 1024, as Excel numbers it.
+			'$.Form[].Row': {
+				format: 'number',
+				decimals: 0,
+				look: { ungrouped: 'always' }
+			}
+		});
 	});
 });

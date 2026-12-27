@@ -35,6 +35,7 @@ import {
 	unusedMasksOf
 } from '@arbitrary-ui/core/input/masked-file';
 import type { UnusedMask } from '@arbitrary-ui/core/input/sidecar-options';
+import { placeCellLooks } from '@arbitrary-ui/core/infer/place-cell-looks';
 import { schemaOptionsOf } from '@arbitrary-ui/core/infer/schema/schema';
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import type { LocalFile } from '../context';
@@ -182,6 +183,7 @@ export async function loadEmbed(
 		)
 	});
 	if (read.value) {
+		placeCellLooks(read.value, [], read.auiOptions);
 		const stated = { ...read.auiOptions, ...beside };
 		return {
 			kind: 'data',

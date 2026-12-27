@@ -1,6 +1,7 @@
 // Defines every option of the aui file once: its type, its reader and its JSON Schema rules (aui-option.ts).
 import { DATE_BUCKETS, type DateBucket } from './shapes/buckets';
 import { setOwn } from './record';
+import type { CellLooks, NumberLook } from './values/cell-looks';
 import type { Conversion } from './values/convert';
 import { CLOCK_READINGS } from './values/durations';
 import { isOneOf, isPlainObject, LANGUAGE_TAG } from './guards';
@@ -1367,6 +1368,12 @@ export type FieldOptions = Omit<WrittenOptions, 'label' | 'values'> & {
 	 * its values as written finds them (withWordsRead). Set as `unread` is.
 	 */
 	reading?: SourceWriting;
+	/** Holds what the file's number format says that no option here does (NumberLook). Set as `unread` is. */
+	look?: NumberLook;
+	/** Holds how the cells of a sheet show, each its own way (CellLooks). Set as `unread` is, on the sheet. */
+	cellLooks?: CellLooks;
+	/** Holds the order of an object's keys in its file (key-order.ts). Set as `unread` is. */
+	keyOrder?: string[];
 	/** Shows this name for the field or column instead of its key. */
 	label?: string;
 	/** Gives what a value reads as, e.g. { "P": "Paid" }; the value itself shows on hover. */

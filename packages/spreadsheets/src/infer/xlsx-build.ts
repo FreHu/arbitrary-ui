@@ -11,6 +11,13 @@ export interface SheetXml {
 	merged?: string[];
 	/** Makes it another kind of sheet than a worksheet, with nothing on it: a chart's, a dialog's or a macro's. */
 	kind?: keyof typeof OTHER_SHEETS;
+	/** Lists the columns and rows hidden, from 1; `rows` says itself which are. */
+	hiddenColumns?: number[];
+	hiddenRows?: number[];
+	/** Holds what is drawn on the sheet, as the elements inside its `<xdr:wsDr>`: for specs, no file Excel opens. */
+	drawing?: string;
+	/** Gives the sheet this many comments. For specs too. */
+	comments?: number;
 	/** Hides the sheet's tab, as Excel's Hide does. */
 	hidden?: boolean;
 	/** Gives each column's width in characters, from the first; Excel's default fits no date. */
@@ -114,9 +121,37 @@ export function buildXlsx(
 		const merged = s.merged?.length
 			? `<mergeCells count="${s.merged.length}">${s.merged.map((m) => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>`
 			: '';
+		const hides = (s.hiddenColumns ?? [])
+			.map((c) => `<col min="${c}" max="${c}" width="9" hidden="1"/>`)
+			.join('');
+		const beside: [type: string, path: string, body: string][] = [
+			...(s.drawing === undefined
+				? []
+				: [
+						[
+							'drawing',
+							`drawings/drawing${i + 1}.xml`,
+							`<xdr:wsDr xmlns:xdr="d" xmlns:a="a" xmlns:c="c" xmlns:r="r">${s.drawing}</xdr:wsDr>`
+						] as [string, string, string]
+					]),
+			...(s.comments
+				? [
+						[
+							'comments',
+							`comments${i + 1}.xml`,
+							`<comments xmlns="${NS}"><commentList>${'<comment ref="A1"/>'.repeat(s.comments)}</commentList></comments>`
+						] as [string, string, string]
+					]
+				: [])
+		];
+		if (beside.length)
+			files[`xl/worksheets/_rels/sheet${i + 1}.xml.rels`] = xml(
+				`<Relationships xmlns="${PACKAGE_REL}">${beside.map(([type, path], n) => `<Relationship Id="rId${n + 1}" Type="${REL}/${type}" Target="../${path}"/>`).join('')}</Relationships>`
+			);
+		for (const [, path, body] of beside) files[`xl/${path}`] = xml(body);
 		const cols = s.widths?.length
 			? `<cols>${s.widths.map((w, c) => `<col min="${c + 1}" max="${c + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>`
-			: '';
+			: hides && `<cols>${hides}</cols>`;
 		files[`xl/${sheetPart(i)}`] = xml(
 			s.kind
 				? `<${kindOf(s).root} xmlns="${NS}"><sheetViews><sheetView workbookViewId="0"/></sheetViews></${kindOf(s).root}>`

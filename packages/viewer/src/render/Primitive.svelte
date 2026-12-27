@@ -755,6 +755,14 @@
 	>
 		{@render shown()}
 	</svelte:element>
+{:else if f.hidden}
+	<!-- What the file's sender hid in Excel: shown, and told apart. -->
+	<span
+		class="au-hidden-in-file"
+		{@attach tooltip(() => t('document.hiddenValue'))}
+	>
+		{@render shown()}
+	</span>
 {:else}
 	{@render shown()}
 {/if}

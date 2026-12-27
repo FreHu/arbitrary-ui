@@ -1,6 +1,8 @@
 // Reads a value as shown in the page's table: whether it shows as a table at all, and the columns its
 // options add (pulled-up fields, then converted money, then formulas), as ColumnModel builds them.
 // What reads a document the way the page does (the report, the data copy with added fields) starts here.
+import { placeCellLooks } from './place-cell-looks';
+import { entriesInOrder } from './values/key-order';
 import {
 	checkColumns,
 	computeColumns,
@@ -79,7 +81,7 @@ export function innerPlaces(
 ): [string | number, unknown, TablePlace][] {
 	const entries: [string | number, unknown][] = Array.isArray(v)
 		? v.map((x, i) => [i, x])
-		: Object.entries(v);
+		: entriesInOrder(v);
 	return entries.map(([k, x]) => [
 		k,
 		x,
@@ -110,7 +112,11 @@ export function readAsShown(
 	auiOptions: AuiOptions;
 	optionsAt: OptionsAt;
 } {
-	const shown = asShown(value, auiOptions, { path: at });
+	const shown = asShown(
+		placeCellLooks(value, at, under, auiOptions),
+		auiOptions,
+		{ path: at }
+	);
 	const placed = shown.auiOptions;
 	return {
 		doc: shown.doc.value,

@@ -17,9 +17,9 @@ import type { CutLine } from '../infer/formats/logs';
 import type { Token } from '../infer/formats/token';
 import type { UnreadColumn } from '../infer/source-strings';
 import { parseResponse } from '../infer/wire';
-import type { LeftOutSheet } from '../plugins';
+import type { NotShown } from '../plugins';
 import { schemaNote, type SchemaLeftOut } from './schema-note';
-import { leftOutSheet } from './sheets-left-out';
+import { hiddenText, notShownTexts } from './not-shown';
 import { tokenWorth } from './token-note';
 import { uncertain, type Decoded } from './decode';
 
@@ -43,7 +43,7 @@ export interface FileWarning {
 		| 'token'
 		| 'guessed-encoding'
 		| 'misnamed'
-		| 'sheets-left-out'
+		| 'not-shown'
 		| 'schema';
 	/** Names the file, where the words don't. */
 	file?: string;
@@ -212,24 +212,24 @@ export function cutLineWarnings(
 	];
 }
 
-/** Names the sheets of a workbook that aren't shown, and what each is. */
-export function leftOutWarnings(
-	sheets: readonly LeftOutSheet[] = [],
+/** Says in one notice what of a workbook isn't shown, and what its sender hid, which is. */
+export function notShownWarnings(
+	what: NotShown | undefined,
 	words: WarningWords = {}
 ): FileWarning[] {
-	const { locale, translate = t } = words;
-	if (!sheets.length) return [];
+	if (!what) return [];
+	const { locale, translate = t, language = uiLanguage() } = words;
+	const texts = notShownTexts(what, translate, locale);
+	const hidden = hiddenText(what, translate, language, locale);
+	if (!texts.length)
+		return hidden ? [{ kind: 'not-shown', intro: hidden, places: [] }] : [];
+	const rest = [more(texts, words), hidden].filter(Boolean).join(' ');
 	return [
 		{
-			kind: 'sheets-left-out',
-			intro: translate('document.sheetsLeftOut', {
-				count: sheets.length,
-				n: formatCount(sheets.length, locale)
-			}),
-			places: sheets
-				.slice(0, SHOWN)
-				.map((s) => ({ path: [], text: leftOutSheet(s, translate) })),
-			more: more(sheets, words)
+			kind: 'not-shown',
+			intro: translate('document.notShown'),
+			places: texts.slice(0, SHOWN).map((text) => ({ path: [], text })),
+			...(rest && { more: rest })
 		}
 	];
 }
@@ -350,8 +350,8 @@ export interface FileRead {
 	decoded?: Pick<Decoded, 'by' | 'encoding'>;
 	/** Marks a file whose bytes are another kind than its name says. */
 	misnamed?: boolean;
-	/** Lists the sheets of a workbook that aren't shown. */
-	leftOut?: readonly LeftOutSheet[];
+	/** Says what of a workbook isn't shown, and what its sender hid. */
+	leftOut?: NotShown;
 	csvProblems?: CsvProblems;
 	duplicates?: readonly DuplicateKey[];
 	cutLines?: readonly CutLine[];
@@ -446,7 +446,7 @@ export function fileWarningList(
 			places: []
 		});
 	out.push(
-		...leftOutWarnings(leftOut, words).map((w) => ({ ...w, file: name }))
+		...notShownWarnings(leftOut, words).map((w) => ({ ...w, file: name }))
 	);
 	if (decoded && uncertain(decoded))
 		out.push({

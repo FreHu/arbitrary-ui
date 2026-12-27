@@ -155,17 +155,29 @@ export interface DocumentPart {
 	total: number;
 }
 
-/** Names a sheet of a workbook the document doesn't show, and what it is: a chart, or anything else that is no table. */
+/** Names a sheet of a workbook the document doesn't show, and what is on it instead of a table. */
 export interface LeftOutSheet {
 	name: string;
-	kind: 'chart' | 'noTable';
+	kind: 'chart' | 'charts' | 'pictures' | 'text' | 'pivot' | 'noTable';
+}
+
+/** Says what of a workbook the document doesn't show, and what its sender hid, which it does. */
+export interface NotShown {
+	/** Lists the sheets left out whole. */
+	sheets: LeftOutSheet[];
+	/** Counts what lies on the sheets that are shown. */
+	charts?: number;
+	pictures?: number;
+	textBoxes?: number;
+	comments?: number;
+	hidden?: { sheets?: number; columns?: number; rows?: number };
 }
 
 /** Holds what FileType.document returns beside the document: its file's options, whether it's a part, and what it leaves out. */
 interface OpenedFacts {
 	auiOptions?: AuiOptions;
 	part?: DocumentPart;
-	leftOut?: LeftOutSheet[];
+	leftOut?: NotShown;
 }
 
 /** Holds a document read from a file's bytes, with what its file states (withOptions, inPart). */
@@ -197,14 +209,12 @@ export const inPart = (
 	return { [WITH_OPTIONS]: { ...parts, part } };
 };
 
-/** Names the sheets a document leaves out, which every host then says; none leaves it as it is. */
+/** Says what of a workbook a document leaves out, which every host then tells; undefined leaves it as it is. */
 export const leavingOut = (
 	opened: OpenedDocument,
-	leftOut: LeftOutSheet[]
+	leftOut: NotShown | undefined
 ): OpenedDocument =>
-	leftOut.length
-		? { [WITH_OPTIONS]: { ...openedParts(opened), leftOut } }
-		: opened;
+	leftOut ? { [WITH_OPTIONS]: { ...openedParts(opened), leftOut } } : opened;
 
 /** Splits what FileType.document returned into the document and the facts that came with it. */
 export function openedParts(

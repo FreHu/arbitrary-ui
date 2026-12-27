@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { entriesInOrder } from '@arbitrary-ui/core/infer/values/key-order';
 	import { tooltip } from './tooltip.svelte.ts';
 	import { hiddenText } from './HiddenText.svelte';
 	import IconChevronRight from '~icons/lucide/chevron-right';
@@ -211,7 +212,7 @@
 	const keepPrefix = $derived(prefixNeeded(Object.keys(value)));
 	const fields = $derived.by(() => {
 		const out: Field[] = [];
-		for (const [k, v] of Object.entries(value)) {
+		for (const [k, v] of entriesInOrder(value)) {
 			const fieldOptions = optionsAt(s, [...path, k]);
 			if (fieldOptions?.hidden) continue;
 			// A CSV's totals show as its table's footer, not as a list of their own.

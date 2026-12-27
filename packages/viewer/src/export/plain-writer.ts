@@ -132,7 +132,7 @@ function formattedText(w: PlainWriter, f: Formatted, out: Set<LeftOut>): Shown {
 	return {
 		text: f.text,
 		href: followed(f.href),
-		faint: f.kind === 'null'
+		faint: f.kind === 'null' || !!f.hidden
 	};
 }
 

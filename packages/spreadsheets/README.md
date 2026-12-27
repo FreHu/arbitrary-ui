@@ -9,12 +9,20 @@ It opens `.xlsx` and `.xlsm` files (macros aren't read). An `.xls`, `.xlsb` or `
 - **A sheet laid out like a CSV becomes a table.** Its first row with a value is the header, starting in column A with no empty heading in it, no row is wider than the header, and no empty row sits inside. The headings show as written; a repeated one gets a number (`Amount 2`).
 - **Any other sheet shows as its grid**, as Excel lays it out: a row per sheet row, numbered as in Excel, its cells under their column letters. A title above a table, tables side by side or stacked, a form and a report with notes under it show this way. Nothing is guessed about where a table starts or which row is a total.
 - **Sheets with nothing in them are left out.**
-- **A chart on a sheet of its own isn't shown.** A line above the tables names it, as the command line does. The same goes for the rare sheets that hold a dialog or macros.
-- **A table's columns keep their number formats.** Each column shows the way most of its cells are formatted (a grid's column mixes kinds, so its cells show their values, dates as dates):
+- **What isn't shown is said** in one line above the sheets, as the command line says it: charts, text boxes, pictures, comments, and sheets that hold nothing else. A single picture is taken for a logo and not mentioned.
+- **What the sender hid in Excel shows, faded.** Hidden sheets, columns and rows say so in their name or number, and the line above counts them.
+- **Numbers show in their cells' formats**, dates as dates:
   - money in the currency its sign names, such as `€` or `[$€-407]`; a dollar or krone by the locale beside it
-  - percentages, and a number's decimals
-  - dates as dates: only the date, the date and time, the month and year, or the time alone, as the format shows. Excel's dates have no time zone, so they show as written.
-  - text kept as written, so postcodes and customer numbers keep their leading zeros
+  - percentages, a number's decimals, and what the format writes around it (`35 bps`)
+  - the scale: 79,195,000,000 under `#,##0,,` reads 79,195. Hover it for the full number.
+  - whole numbers without a comma where the format has none, as years and codes do, with the zeros it puts in front (`02108`)
+  - dates: only the date, the date and time, the month and year, or the time alone. Excel's dates have no time zone, so they show as written.
+  - hours past a day (`[h]:mm`) as Excel counts them: 37:30
+- **In a table, a column has one format**, the one most of its cells have. A cell whose format says something else keeps its own, such as a margin in a column of amounts. In a grid every cell keeps its own.
+- **A formula, a query and a copy get the value**, 0.067 for a cell that shows 6.7%.
+- **A total counts one kind**, the one most of its cells have, and says how many it leaves out: amounts and percentages don't add up.
+- **An error shows as written** (`#REF!`), and totals leave it out.
+- **Text is kept as written**, so postcodes and customer numbers stored as text keep their leading zeros.
 - **A formula shows the result Excel saved** with the file, not the formula.
 
 Your own aui file wins over the workbook's formats, and so does a schema's ([reading-formats.md](../../docs/reading-formats.md#number-formats-in-a-workbook)).

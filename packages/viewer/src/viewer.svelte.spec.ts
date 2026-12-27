@@ -1205,22 +1205,62 @@ orders:
 		expect(readWhole).toHaveBeenCalledOnce();
 	});
 
-	it('names the sheets of a workbook that are not shown', async () => {
+	it('shows cells the way their file formats each, and fades what was hidden in it', async () => {
 		await render(Viewer, {
 			doc: doc('', {
-				value: SKUS,
-				leftOut: [
-					{ name: 'By month', kind: 'chart' },
-					{ name: 'Macro1', kind: 'noTable' }
-				]
+				value: {
+					Results: [
+						{ Item: 'Sales', FY25: 79_195_000_000 },
+						{ Item: 'Growth', FY25: 0.067 }
+					]
+				},
+				fileOptions: {
+					'$.Results': {
+						cellLooks: {
+							looks: [
+								{ format: 'number', decimals: 0, look: { times: 1e-6 } },
+								{
+									format: 'percent',
+									sourceUnit: 'fraction',
+									decimals: 1,
+									look: { hidden: true }
+								}
+							],
+							patterns: [{ FY25: 0 }, { FY25: 1 }],
+							rows: [
+								[0, 1],
+								[1, 1]
+							]
+						}
+					}
+				}
 			})
 		});
 		await expect
-			.element(page.getByText("2 sheets of this workbook aren't shown:"))
+			.element(page.getByText('79,195', { exact: true }))
+			.toBeVisible();
+		const faded = page.getByText('6.7%', { exact: true });
+		await expect.element(faded).toBeVisible();
+		expect(faded.element().closest('.au-hidden-in-file')).not.toBeNull();
+	});
+
+	it('says in one notice what of a workbook is not shown, and what was hidden', async () => {
+		await render(Viewer, {
+			doc: doc('', {
+				value: SKUS,
+				leftOut: {
+					sheets: [{ name: 'By month', kind: 'chart' }],
+					comments: 2,
+					hidden: { columns: 1 }
+				}
+			})
+		});
+		await expect
+			.element(page.getByText('Not shown from this workbook:'))
 			.toBeVisible();
 		await expect.element(page.getByText('“By month” (a chart)')).toBeVisible();
 		await expect
-			.element(page.getByText('“Macro1” (not a table)'))
+			.element(page.getByText('Hidden in Excel, shown here: 1 column.'))
 			.toBeVisible();
 	});
 
