@@ -14,14 +14,15 @@ It opens `.xlsx` and `.xlsm` files (macros aren't read). An `.xls`, `.xlsb` or `
 - **Numbers show in their cells' formats**, dates as dates:
   - money in the currency its sign names, such as `€` or `[$€-407]`; a dollar or krone by the locale beside it
   - percentages, a number's decimals, and what the format writes around it (`35 bps`)
-  - what the format has for each sign: `#,##0;(#,##0);"–"` shows -30 as (30) and 0 as –. The value stays -30, for sorting, filters and copies too. A number shows in parentheses wherever the format puts them, a positive one too.
+  - words and arrows it writes for a sign: 3 down, ▼2.0%
   - the scale: 79,195,000,000 under `#,##0,,` reads 79,195. Hover it for the full number.
   - whole numbers without a comma where the format has none, as years and codes do, with the zeros it puts in front (`02108`)
   - dates: only the date, the date and time, the month and year, or the time alone. Excel's dates have no time zone, so they show as written.
   - hours past a day (`[h]:mm`) as Excel counts them: 37:30
+- **A sign and a zero read as anywhere else**, whatever the format makes of them. -30 has its minus where Excel may show (30), 30 has no parentheses, and a zero is 0, not a dash.
 - **In a table, a column has one format**, the one most of its cells have. A cell whose format says something else keeps its own, such as a margin in a column of amounts. In a grid every cell keeps its own. A cell without a format shows its plain number where the column's would scale it or write something around it.
 - **A formula, a query and a copy get the value**, 0.067 for a cell that shows 6.7%.
-- **A total counts one kind**, the one most of its cells have, and says how many it leaves out: amounts and percentages don't add up, nor do 6.7% as a percentage and 6.7 with a percent sign written after it. It is written as its cells are, (60) under (10), (20) and (30), or plainly where they differ. Each group counts its own cells' kind; a chart of the groups has one for all, and names a group that has none of it.
+- **A total counts one kind**, the one most of its cells have, and says how many it leaves out: amounts and percentages don't add up, nor do 6.7% as a percentage and 6.7 with a percent sign written after it. It is written as its cells are, or plainly where they differ. Each group counts its own cells' kind; a chart of the groups has one for all, and names a group that has none of it.
 - **Two workbooks compared** show each cell as its own file does. Where two values differ and look alike, as 12,345 and 12,346 do in thousands, each says its value: 12 · 12,345.
 - **An error shows as written** (`#REF!`), and totals leave it out. One whose kind the file leaves out reads `#ERROR!`.
 - **Text is kept as written**, so postcodes and customer numbers stored as text keep their leading zeros.

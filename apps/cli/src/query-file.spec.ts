@@ -188,7 +188,7 @@ describe('searchFile', () => {
 					name: 'S',
 					columns: [
 						{ heading: 'Rate', format: '0.0%' },
-						{ heading: 'Costs', format: '(#,##0);(#,##0)' }
+						{ heading: 'Costs', format: '#,##0" bps"' }
 					],
 					rows: [
 						[0.067, 1200],
@@ -199,7 +199,7 @@ describe('searchFile', () => {
 		);
 		for (const [text, at] of [
 			['6.7%', '$.S[0].Rate'],
-			['(1,200)', '$.S[0].Costs']
+			['1,200 bps', '$.S[0].Costs']
 		]) {
 			const { found } = await searchFile(path, { text }, s());
 			expect(found.map((f) => f.path)).toEqual([at]);

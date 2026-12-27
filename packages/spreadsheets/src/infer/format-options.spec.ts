@@ -57,16 +57,30 @@ describe('optionsOf', () => {
 	});
 
 	it('reads what the sections for a negative number and a zero have otherwise', () => {
-		expect(optionsOf('_(* #,##0_);_(* \\(#,##0\\);_(* "-"??_)')?.look).toEqual({
-			negative: { before: '(', after: ')' },
-			zero: { text: '-' }
+		// Parentheses, a red number and a dash for a zero are Excel's way to write what a minus and a 0 say.
+		for (const code of [
+			'_(* #,##0_);_(* \\(#,##0\\);_(* "-"??_)',
+			'$#,##0;($#,##0)',
+			'(#,##0);(#,##0)',
+			'(#,##0)',
+			'#,##0;[Red]#,##0',
+			'-#,##0;#,##0'
+		])
+			expect(optionsOf(code)?.look, code).toBeUndefined();
+		expect(optionsOf('0" up";0" down";"–"')?.look).toEqual({
+			ungrouped: 'always',
+			after: ' up',
+			negative: { after: ' down' },
+			zero: {}
 		});
-		expect(optionsOf('$#,##0;($#,##0)')?.look).toEqual({
-			negative: { before: '(', after: ')' }
+		expect(optionsOf('+0.0;-0.0')?.look).toEqual({
+			before: '+',
+			negative: { before: '-' },
+			zero: {}
 		});
-		expect(optionsOf('#,##0;[Red]#,##0')?.look).toEqual({
-			negative: { red: true }
-		});
+		// A name's own hyphen and parentheses are no sign.
+		expect(optionsOf('"INV-"0')?.look).toMatchObject({ before: 'INV-' });
+		expect(optionsOf('"(net) "0')?.look).toMatchObject({ before: '(net) ' });
 		expect(optionsOf('#,##0.00;-#,##0.00;0')?.look).toEqual({
 			zero: { decimals: 0 }
 		});

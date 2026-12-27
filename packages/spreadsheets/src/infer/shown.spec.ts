@@ -75,7 +75,7 @@ describe('a sheet shown as its grid', () => {
 		]);
 	});
 
-	it('writes currencies, and a positive number in the parentheses its format gives it', async () => {
+	it('writes currencies, and a number with its own sign where the format has parentheses', async () => {
 		const { texts } = await shown(
 			book({
 				S: [
@@ -89,7 +89,7 @@ describe('a sheet shown as its grid', () => {
 				]
 			})
 		);
-		expect(texts('S')[1]).toEqual(['2', '€1,250.00', '$1k', '(10)', '10']);
+		expect(texts('S')[1]).toEqual(['2', '€1,250.00', '$1k', '10', '-10']);
 	});
 
 	it('shows them so in a table too, whose columns settle on one scale otherwise', async () => {
@@ -262,6 +262,38 @@ describe('a table', () => {
 	});
 });
 
+describe('a negative number', () => {
+	it.each(['0;[Red]0', '0;;', '0;', '(0);0'])(
+		'has its minus under %s, and so has its total',
+		async (code) => {
+			const { rows, cell, optionsOf } = await shown(
+				book({
+					S: [
+						['Item', 'N'],
+						['a', [-10, code]],
+						['b', [-20, code]]
+					]
+				})
+			);
+			const f = cell('S', 0, 'N');
+			expect(f.text).toBe('-10');
+			// What Excel leaves blank shows faded.
+			expect(!!f.hidden).toBe(code === '0;;' || code === '0;');
+			const reads = columnReads(rows('S'), 'N', optionsOf('S', 'N'));
+			expect(
+				formatDerived(
+					'N',
+					-30,
+					totalSampleOf(rows('S'), columnKey('N'), reads),
+					undefined,
+					{ locale: 'en-US' },
+					optionsOf('S', 'N')
+				).text
+			).toBe('-30');
+		}
+	);
+});
+
 describe('a negative amount of money', () => {
 	it.each(['$#,##0', '$#,##0;($#,##0)', '$#,##0;[Red]$#,##0'])(
 		'shows in red under %s, a positive one not',
@@ -306,9 +338,9 @@ describe('a total', () => {
 	const PAID = '(#,##0);(#,##0)';
 
 	it.each([
-		['(#,##0)', ['(10)', '(20)', '(30)'], '(60)'],
-		['($#,##0);$#,##0', ['($10)', '($20)', '($30)'], '($60)'],
-		['(0%);0%', ['(1,000%)', '(2,000%)', '(3,000%)'], '(6,000%)'],
+		['(#,##0)', ['10', '20', '30'], '60'],
+		['($#,##0);$#,##0', ['$10', '$20', '$30'], '$60'],
+		['(0%);0%', ['1,000%', '2,000%', '3,000%'], '6,000%'],
 		['#,##0" up";#,##0" down"', ['10 up', '20 up', '30 up'], '60 up']
 	])('over cells under %s is written by it', async (code, cells, sum) => {
 		expect(
@@ -339,7 +371,7 @@ describe('a total', () => {
 		).toBe(sum);
 	});
 
-	it('over cells some of which show in parentheses is written plainly', async () => {
+	it('adds up what its cells show, some of them in parentheses in Excel', async () => {
 		expect(
 			await total([
 				[100, '#,##0'],
@@ -348,7 +380,7 @@ describe('a total', () => {
 				[20, PAID],
 				[5, '#,##0']
 			])
-		).toEqual({ cells: ['100', '40', '(30)', '(20)', '5'], sum: '195' });
+		).toEqual({ cells: ['100', '40', '30', '20', '5'], sum: '195' });
 	});
 
 	it('adds up no percentages with numbers a percent sign is written beside', async () => {
@@ -398,7 +430,7 @@ describe('a workbook written by SheetJS', () => {
 		);
 		expect(texts('Orders')).toEqual([
 			['A-1', '$1,250.50', '6.7%', '12,345', 'Jan 1, 2026', '37:30', '00042'],
-			['A-2', '($80.00)', '12.0%', '980', 'Dec 24, 2025', '7:15', '01200']
+			['A-2', '-$80.00', '12.0%', '980', 'Dec 24, 2025', '7:15', '01200']
 		]);
 	});
 });

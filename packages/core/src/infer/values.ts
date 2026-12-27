@@ -578,6 +578,13 @@ export function formatValue(
 	const digits = digitsFor(fieldOptions, words, parent, zeroed);
 	let shown =
 		digits === undefined ? fieldOptions : { ...fieldOptions, decimals: digits };
+	if (signed?.general)
+		shown = {
+			...shown,
+			format: 'number',
+			decimals: undefined,
+			look: { ungrouped: 'short' }
+		};
 	// 1,234.5 is no year.
 	if (shown?.look?.ungrouped === 'short' && !Number.isInteger(value))
 		shown = { ...shown, look: undefined };
@@ -585,7 +592,7 @@ export function formatValue(
 		shown = { ...shown, decimals: signed.decimals };
 	// A column written in thousands or 万元: scale it before it is read as a number.
 	const multiplier = multiplierOf(shown);
-	const times = look?.times;
+	const times = signed?.general ? undefined : look?.times;
 	const stored =
 		multiplier === undefined && times === undefined
 			? zeroed
@@ -678,9 +685,8 @@ export function formatValue(
 	let tooltip = link ? link.title : title;
 	if (!link && title === text) tooltip = undefined;
 	const hidden = fieldOptions?.look?.hidden ?? signed?.hidden;
-	// Negative money is red however its format marks it: `($30)` as `-$30`.
-	const inRed =
-		signed?.red ?? (f.kind === 'money' && signed && (value as number) < 0);
+	// Negative money is red however its format marks it: `$30 down` as `-$30`.
+	const inRed = f.kind === 'money' && signed && (value as number) < 0;
 	// A masked value (`mask` option, bulleted in mask.ts) links nowhere: `mailto:j•••@example.com` or
 	// a link template filled with bullets would only lead to a wrong address.
 	const masked = raw?.includes('•') && f.kind !== 'image';
@@ -703,7 +709,7 @@ const signLook = (look: NumberLook, n: number): SignLook | undefined => {
 	return n === 0 ? look.zero : undefined;
 };
 
-/** Tells whether a format writes something for a number's sign: `(12)`, `▲6.7%`. */
+/** Tells whether a format writes something for a number's sign: `3 down`, `▲6.7%`. */
 const writesSign = (look: NumberLook | undefined) =>
 	!!look && [look.before, look.negative].some((x) => x !== undefined);
 

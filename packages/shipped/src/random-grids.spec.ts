@@ -35,7 +35,7 @@ const grouped = (n: number, decimals = 0) =>
 	});
 const minus = (n: number) => (n < 0 ? '-' : '');
 
-/** Describes a number format: what its numbers count, and what Excel writes for one, written out here by hand. */
+/** Describes a number format: what its numbers count, and what it shows of one, written out here by hand. */
 interface Format {
 	code: string | undefined;
 	kind: 'number' | '%' | '"%"' | 'bps';
@@ -49,14 +49,15 @@ const FORMATS: Format[] = [
 		writes: (n) => minus(n) + String(Math.abs(n))
 	},
 	{ code: '#,##0', kind: 'number', writes: (n) => minus(n) + grouped(n) },
-	{ code: '(#,##0);(#,##0)', kind: 'number', writes: (n) => `(${grouped(n)})` },
+	{
+		code: '(#,##0);(#,##0)',
+		kind: 'number',
+		writes: (n) => minus(n) + grouped(n)
+	},
 	{
 		code: '#,##0;(#,##0);"–"',
 		kind: 'number',
-		writes: (n) => {
-			if (!n) return '–';
-			return n < 0 ? `(${grouped(n)})` : grouped(n);
-		}
+		writes: (n) => minus(n) + grouped(n)
 	},
 	{
 		code: '+#,##0;-#,##0;0',

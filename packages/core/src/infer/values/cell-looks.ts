@@ -20,8 +20,8 @@ export interface NumberLook {
 	before?: string;
 	after?: string;
 	/**
-	 * Says how a negative number shows, and a zero, where the format has a section of its own for them that says something
-	 * else than a minus before the rest, or the same as a positive number.
+	 * Says how a negative number shows, and a zero, where that is otherwise than a minus before the rest, or the same as a
+	 * positive number: `3 down` beside `3 up`, no plus on a zero. Parentheses and a dash are left out by the reader.
 	 */
 	negative?: SignLook;
 	zero?: SignLook;
@@ -37,12 +37,12 @@ export interface NumberLook {
 export interface SignLook {
 	before?: string;
 	after?: string;
-	/** Stands for the number: `–` for a zero. */
+	/** Stands for the number: `loss`. */
 	text?: string;
 	/** Holds the section's decimals where they are others. */
 	decimals?: number;
-	/** Says the section tells a negative number by writing it in red, and by nothing else. */
-	red?: true;
+	/** Says the section writes the number as it is, not scaled or as a percentage (`General`). */
+	general?: true;
 	/** Says the section is empty: the sheet shows nothing. */
 	hidden?: true;
 }
@@ -216,11 +216,11 @@ export const lookKey = (o: FieldOptions | undefined): string =>
 	stringify([...SET.map((k) => o?.[k]), ...LOOK.map((k) => o?.look?.[k])]);
 
 /** Matches what a format writes around a number for its sign alone. */
-const FOR_SIGN = /[()+\-−–▲▼△▽]/g;
+const FOR_SIGN = /[+▲▼△▽↑↓▴▾]/g;
 
 /**
  * Gives the options that write a figure over cells of these: theirs where all share one look. Over cells of several,
- * what they agree on, without parentheses, signs and scales, which would say something of the ones that have none.
+ * what they agree on, without a plus, arrows and scales, which would say something of the ones that have none.
  */
 export function sharedOptions(
 	all: readonly (FieldOptions | undefined)[]

@@ -8,7 +8,6 @@ import {
 } from '@arbitrary-ui/core/infer/aui';
 import { humanizeKey, reordersAsKeys } from '@arbitrary-ui/core/infer/keys';
 import { columnKey } from '@arbitrary-ui/core/infer/shape';
-import { stringify } from '@arbitrary-ui/core/infer/json';
 import type {
 	NumberLook,
 	SignLook
@@ -142,7 +141,7 @@ const bareOf = (section: string) =>
 /**
  * Reads what a number's sections say beyond its decimals: whole numbers without a separator of thousands, as years
  * and codes are, zeros in front (`00000`), a scale (each comma after the digits divides by a thousand), what is
- * written around the number (`0.0" bps"`), and what the sections for a negative number and a zero have otherwise.
+ * written around the number (`0.0" bps"`), and what the sections for a negative number and a zero say in words.
  * `money` says the first names a currency, which shows as one.
  */
 function numberLook(
@@ -158,21 +157,17 @@ function numberLook(
 	const written = fraction.replaceAll(',', '');
 	const least = count(written, '0');
 	const times = 1000 ** -scale;
-	const own = around(section, money);
+	const own = unsigned(around(section, money));
 	const decimals = decimalsIn(bare);
-	// Without a section of its own a negative number is a positive one after a minus.
-	const minus = {
-		before: `-${own.before ?? ''}`,
-		...(own.after && { after: own.after })
-	};
-	const below =
-		negative === undefined
-			? undefined
-			: signLook(negative, minus, decimals, money);
+	const below = negativeLook(negative, own, decimals, money);
 	const nothing =
 		zero === undefined
-			? !/0/.test(whole + written) && blankZero(own)
-			: signLook(zero, own, decimals, money);
+		&& !/0/.test(whole + written)
+		&& !own.before
+		&& !own.after
+			? // `#,###` writes nothing for a zero.
+				{ hidden: true as const }
+			: zeroLook(zero, own, below, decimals, money);
 	const look: NumberLook = {
 		...(!bare.includes('%')
 			&& !fraction
@@ -193,34 +188,105 @@ const SPACED = /[0#](?:\\ | |" ")(?=[0#]{3}(?![0#]))/;
 
 const count = (text: string, char: string) => text.split(char).length - 1;
 
-/** Gives how a zero shows under a format without a zero digit (`#,###`): as what is around the number alone. */
-const blankZero = ({ before = '', after = '' }: SignLook): SignLook => {
-	const text = `${before}${after}`.trim();
-	return text ? { text } : { hidden: true };
-};
+type Around = Pick<SignLook, 'before' | 'after'>;
 
-/** Reads the section for a negative number or a zero; undefined where it says the same as `usual`. */
-function signLook(
-	section: string,
-	usual: SignLook,
+const aroundOf = (before: string, after: string): Around => ({
+	...(before && { before }),
+	...(after && { after })
+});
+
+/**
+ * Leaves out of what a section writes around a number the parentheses and the minus that stand for its sign: a number
+ * shows the sign it is stored with, whatever its format makes of it. A plus stays, and so does a name's hyphen (`INV-`).
+ */
+function unsigned({ before = '', after = '' }: Around): Around {
+	const [opened, closed] = [/\(([^()]*)$/, /^([^()]*)\)/];
+	if (opened.test(before) && closed.test(after)) {
+		before = before.replace(opened, '$1');
+		after = after.replace(closed, '$1').trimEnd();
+	}
+	before = before.replace(/^\s*[-−–]\s*/, '').replace(/\s[-−–]\s*$/, ' ');
+	return aroundOf(before, /^\s*[-−–]\s*$/.test(after) ? '' : after);
+}
+
+/** Leaves out a plus too: what stands around a negative number and a zero. */
+const withoutPlus = ({ before = '', after = '' }: Around): Around =>
+	aroundOf(before.replace(/^\+\s*/, ''), after);
+
+/** Tells whether two sections write the same around their numbers, spaces aside. */
+const isSame = (a: Around, b: Around) =>
+	(['before', 'after'] as const).every(
+		(side) => a[side]?.trim() === b[side]?.trim()
+	);
+
+/** Matches what stands for the number in a section: `General` is one, as it is. */
+const DIGITS = /[0#]|General/i;
+
+/** Says how a section writes the digits where it is otherwise than `decimals` of them; undefined where it isn't. */
+function digitsOf(
+	bare: string,
+	decimals: number
+): Pick<SignLook, 'decimals' | 'general'> | undefined {
+	if (/General/i.test(bare)) return { general: true };
+	const own = decimalsIn(bare);
+	return own === decimals ? undefined : { decimals: own };
+}
+
+/** Matches an arrow, which says a direction beside a minus or parentheses too. */
+const ARROW = /[▲▼△▽↑↓▴▾]/;
+
+/**
+ * Reads what the section for a negative number says: `3 down` and `▼2.0%` say the direction themselves; anything else
+ * is a minus before what a positive number has around it. Undefined where that is all.
+ */
+function negativeLook(
+	section: string | undefined,
+	own: Around,
 	decimals: number,
 	money: boolean
 ): SignLook | undefined {
+	const plain = withoutPlus(own);
+	const minus = (of: Around) => ({ ...of, before: `-${of.before ?? ''}` });
+	const usual = own.before === plain.before ? undefined : minus(plain);
+	if (section === undefined) return usual;
 	const bare = bareOf(section);
-	if (!/[0#]/.test(bare)) {
+	if (!DIGITS.test(bare)) {
 		const text = textIn(section, money);
-		return text ? { text } : { hidden: true };
+		if (!text) return { ...minus(plain), hidden: true };
+		return /[^\s()\-−–—]/.test(text) ? { text } : usual;
 	}
-	const own = around(section, money);
-	// The color is all that tells a negative number from a positive one.
-	const red = /\[red\]/i.test(section)
-		&& (own.before ?? '') === (usual.before ?? '').slice(1) && {
-			red: true as const
-		};
-	const others = decimalsIn(bare);
-	if (stringify(own) === stringify(usual) && others === decimals && !red)
-		return undefined;
-	return { ...own, ...(others !== decimals && { decimals: others }), ...red };
+	const written = around(section, money);
+	const said = withoutPlus(unsigned(written));
+	const more = digitsOf(bare, decimals);
+	if (isSame(said, plain))
+		return usual || more ? { ...minus(plain), ...more } : undefined;
+	const words = `${said.before ?? ''}${said.after ?? ''}`;
+	const marked = !isSame(written, said) && !ARROW.test(words);
+	return { ...(marked || !words ? minus(said) : said), ...more };
+}
+
+/**
+ * Reads what the section for a zero says beyond that it is one, which reads 0: a dash there could be taken for no
+ * value. Without words of its own for it, a format that has some for a negative number (`3 down`) has none here.
+ */
+function zeroLook(
+	section: string | undefined,
+	own: Around,
+	below: SignLook | undefined,
+	decimals: number,
+	money: boolean
+): SignLook | undefined {
+	const plain = withoutPlus(own);
+	const usual = own.before === plain.before ? undefined : plain;
+	if (section === undefined) return usual;
+	const bare = bareOf(section);
+	if (!DIGITS.test(bare)) {
+		if (!textIn(section, money)) return { ...plain, hidden: true };
+		return below && !below.before?.startsWith('-') ? {} : usual;
+	}
+	const said = withoutPlus(unsigned(around(section, money)));
+	const more = digitsOf(bare, decimals);
+	return isSame(said, own) && !more ? undefined : { ...said, ...more };
 }
 
 /** Finds the clock a format of elapsed time writes: `[h]:mm` hours and minutes, however many hours. */
@@ -240,7 +306,7 @@ function written(section: string, money: boolean) {
 	const isSign = (text: string) =>
 		money && currencyOfSign(text.trim(), undefined) !== undefined;
 	const tokens =
-		/"([^"]*)"|\\(.)|\[[^\]]*\]|_.|\*.|([0#?][0#?,.]*|\.[0#?,]+)|(.)/g;
+		/"([^"]*)"|\\(.)|\[[^\]]*\]|_.|\*.|([0#?][0#?,.]*|\.[0#?,]+|General)|(.)/gi;
 	for (const [, quoted, escaped, digits, bare] of section.matchAll(tokens)) {
 		if (digits !== undefined) parts.push(['digits', '']);
 		else if (quoted !== undefined || escaped !== undefined) {
@@ -259,17 +325,14 @@ const textIn = (section: string, money: boolean) =>
 		.trim();
 
 /** Gives the text a section writes before and after its digits. */
-function around(
-	section: string,
-	money: boolean
-): Pick<SignLook, 'before' | 'after'> {
+function around(section: string, money: boolean): Around {
 	const parts = written(section, money);
 	const first = parts.findIndex(([kind]) => kind === 'digits');
 	const last = parts.findLastIndex(([kind]) => kind === 'digits');
 	const text = (some: typeof parts) => some.map(([, s]) => s).join('');
 	const before = text(parts.slice(0, first)).trimStart();
 	const after = text(parts.slice(last + 1)).trimEnd();
-	return { ...(before && { before }), ...(after && { after }) };
+	return aroundOf(before, after);
 }
 
 /** Splits a format code at its section separators, leaving those inside quotes and brackets. */

@@ -68,7 +68,7 @@ describe('two workbooks compared', () => {
 			.toEqual([
 				['12 · 12,345', '12 · 12,346'],
 				['4.1%', '6.7%'],
-				['(30)', '(40)'],
+				['30', '40'],
 				['48:00 · PT48H', '48:00 · PT48H8.64S']
 			]);
 		const notices = [...document.querySelectorAll('.au-left-out')].map((n) =>
