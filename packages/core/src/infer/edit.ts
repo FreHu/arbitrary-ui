@@ -36,9 +36,16 @@ import { parseResponse } from './wire';
  * - `place`: the text holds no such value by itself, and has no place to write one (a computed column, a column the header lacks, JSON inside a string);
  * - `broke`: with the change the text would read as another document (rows or fields gone or added);
  * - `totals`: it would, as a CSV's last row is told from its items by adding them up alone, and no longer would;
- * - `taken`: the table has a column of that name.
+ * - `taken`: the table has a column of that name;
+ * - `item`: it is one of a list packed into a cell (`gift;priority`), which is changed whole.
  */
-export type EditRefusal = 'format' | 'place' | 'broke' | 'totals' | 'taken';
+export type EditRefusal =
+	| 'format'
+	| 'place'
+	| 'broke'
+	| 'totals'
+	| 'taken'
+	| 'item';
 
 export type TextEdit =
 	| {
@@ -47,6 +54,8 @@ export type TextEdit =
 			range: TextRange;
 			/** Holds the characters they replaced. */
 			was: string;
+			/** Says that text is now where numbers were: the value itself, or the others of its column. */
+			numberToText?: true;
 			refused?: undefined;
 	  }
 	| {
@@ -391,9 +400,10 @@ function written(
  * Tells whether two documents hold the same things in the same places, whatever their values: the
  * same fields in each object, as many items in each list, a markdown file's blocks of the same kinds
  * with their tables and data alike. The value at `at` may be there in one and not in the other: an
- * emptied CSV cell is a field the row no longer has.
+ * emptied CSV cell is a field the row no longer has. A list packed into a cell may have other items.
  */
 function sameLayout(a: unknown, b: unknown, at: Path | undefined): boolean {
+	if (at?.length === 0) return true;
 	if (a instanceof MarkdownDoc || b instanceof MarkdownDoc) {
 		if (!(a instanceof MarkdownDoc) || !(b instanceof MarkdownDoc))
 			return false;
@@ -430,6 +440,33 @@ function sameLayout(a: unknown, b: unknown, at: Path | undefined): boolean {
 	);
 }
 
+/** Tells whether `path` names a cell read as a list of its items (ReadOptions' `lists`). */
+const isListCell = (path: Path, format: TextFormat, reading: TextReading) =>
+	(format === 'csv' || format === 'markdown')
+	&& typeof path.at(-1) === 'string'
+	&& Object.hasOwn(reading.lists ?? {}, path.at(-1)!);
+
+/**
+ * Tells whether the change from `before` to `after` put text where numbers are: over the number at `path`, in
+ * a column of numbers, or, as a column's cells are read together, by making its other numbers text.
+ */
+function madeText(before: unknown, after: unknown, path: Path): boolean {
+	const was = valueAt(before, path) ?? undefined;
+	const isText = (at: Path) => typeof valueAt(after, at) === 'string';
+	if (typeof was === 'number' && isText(path)) return true;
+	const table = path.slice(0, -2);
+	const rows = valueAt(before, table);
+	const column = path.at(-1);
+	if (!Array.isArray(rows) || typeof column !== 'string') return false;
+	const row = rows.findIndex(
+		(r, i) => i !== path.at(-2) && typeof valueAt(r, [column]) === 'number'
+	);
+	return (
+		row >= 0
+		&& ((was === undefined && isText(path)) || isText([...table, row, column]))
+	);
+}
+
 /**
  * Changes the value at `path` in a document's text to `to`, the value as written (`20.03.2024`, not
  * a date): the text with that value's characters replaced, the rest as it was. A value the file
@@ -448,24 +485,34 @@ export function editValue(
 	name?: string,
 	reading: TextReading = {}
 ): TextEdit {
+	if (
+		typeof path.at(-1) === 'number'
+		&& isListCell(path.slice(0, -1), format, reading)
+	)
+		return { refused: 'item' };
 	const edit = written(text, path, to, format, reading);
 	if (edit.refused) return edit;
 	let before: unknown;
 	let summed: boolean;
 	try {
-		const read = parseResponse(text, name, { header: reading.header });
+		const read = parseResponse(text, name, reading);
 		before = read.value;
 		summed = !!read.tables?.some((t) => t.totals);
 	} catch {
 		return { refused: 'place' };
 	}
-	// A row, a list or an object is its values: each is changed by itself.
+	// A row, a list or an object is its values: each is changed by itself. A list in one cell is the cell's text.
 	const held = valueAt(queried(before), path);
-	if (typeof held === 'object' && held !== null) return { refused: 'place' };
+	if (
+		typeof held === 'object'
+		&& held !== null
+		&& !isListCell(path, format, reading)
+	)
+		return { refused: 'place' };
 	if (edit.text === text) return edit;
 	let after: unknown;
 	try {
-		after = parseResponse(edit.text, name, { header: reading.header }).value;
+		after = parseResponse(edit.text, name, reading).value;
 	} catch {
 		return { refused: 'broke' };
 	}
@@ -473,7 +520,9 @@ export function editValue(
 		return { refused: summed ? 'totals' : 'broke' };
 	// A field written anew must be where the reader looks for it: of a key an object writes twice, the last counts.
 	const added = held === undefined && format === 'json';
-	return added && valueAt(queried(after), path) === undefined
-		? { refused: 'broke' }
+	if (added && valueAt(queried(after), path) === undefined)
+		return { refused: 'broke' };
+	return madeText(queried(before), queried(after), path)
+		? { ...edit, numberToText: true }
 		: edit;
 }

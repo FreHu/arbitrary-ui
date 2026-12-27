@@ -139,7 +139,8 @@ const REFUSED = {
 	broke: 'table.editBroke',
 	totals: 'table.editTotals',
 	// Said with the name, where a column gets one (#make's `taken`).
-	taken: 'table.editBroke'
+	taken: 'table.editBroke',
+	item: 'table.editPlace'
 } as const satisfies Record<EditRefusal, PlainKey>;
 
 /** Says why the prose `to` can't be written: only its own text can break the rest of the file. */

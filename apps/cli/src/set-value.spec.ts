@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { pathPattern } from '@arbitrary-ui/core/infer/aui';
 import { TempFolder } from './files-testing';
+import { selectFile } from './query-file';
 import { placeNamed, setValue } from './set-value';
 
 const folder = new TempFolder();
@@ -167,5 +168,75 @@ describe('setValue under a mask', () => {
 		).rejects.toThrow(
 			"finds 2 values in a.json. Name one, such as '$[0].pay'."
 		);
+	});
+
+	describe('a file whose aui file says how it reads', () => {
+		const TEXT =
+			'sku;amt;tags;release\nA;1,5;x|y;1.10\nB;2,5;z;1.20\nC;3,5;;1.30\n';
+		/** Writes the file and its aui file anew, and gives its path. */
+		const german = (name: string) => {
+			file(
+				`${name}.aui.json`,
+				'{ "$": { "sourceLocale": "de" }, "tags": { "separator": "|" }, "release": { "format": "version" } }'
+			);
+			return file(`${name}.csv`, TEXT);
+		};
+		/** Gives what `query` finds in the file, as select prints it. */
+		const select = async (path: string, query: string) =>
+			(await selectFile(path, query, { sidecars: true, language: 'en' }))
+				.matches;
+
+		it('finds what select prints: a number, a version', async () => {
+			const path = german('found');
+			expect(await setValue(path, '$[?@.amt==1.5].amt', '3,5')).toMatchObject({
+				was: '1,5',
+				now: '3,5'
+			});
+			expect(
+				await setValue(path, "$[?@.release=='1.10'].release", '1.11')
+			).toMatchObject({ was: '1.10' });
+			expect(await select(path, '$[0]')).toMatchObject([
+				{ value: { amt: 3.5, tags: ['x', 'y'], release: '1.11' } }
+			]);
+		});
+
+		it('says when a value written another way is text among numbers', async () => {
+			const path = german('text');
+			expect(await setValue(path, '$[1].amt', '4,5')).not.toHaveProperty(
+				'numberToText'
+			);
+			expect(await setValue(path, '$[1].amt', 'n/a')).not.toHaveProperty(
+				'numberToText'
+			);
+			// Into the cell left empty: it held no number, the column did.
+			expect(await setValue(path, '$[1].amt', '4.5')).toMatchObject({
+				numberToText: true
+			});
+		});
+
+		it('takes every path select prints, or refuses it by name', async () => {
+			const path = german('every');
+			for (const { path: at } of await select(path, '$..*')) {
+				if (/^\$\[\d\]$/.test(at)) continue;
+				const set = setValue(path, at, '1,1');
+				if (/tags\[/.test(at))
+					await expect(set).rejects.toThrow(/an item of a list in one cell/);
+				else await expect(set).resolves.toMatchObject({ now: '1,1' });
+			}
+			await setValue(path, '$[0].tags', 'p|q|r');
+			await setValue(path, '$[2].tags', 's');
+			expect(await select(path, '$[*].tags')).toMatchObject([
+				{ value: ['p', 'q', 'r'] },
+				{ value: ['1,1'] },
+				{ value: ['s'] }
+			]);
+		});
+	});
+
+	it('says when a word is text in a CSV’s column of numbers', async () => {
+		const path = file('plain.csv', 'id,amt\n1,1.5\n2,2.5\n');
+		expect(await setValue(path, '$[1].amt', 'lots')).toMatchObject({
+			numberToText: true
+		});
 	});
 });

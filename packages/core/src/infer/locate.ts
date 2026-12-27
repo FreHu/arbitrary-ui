@@ -10,7 +10,8 @@ import {
 	delimitedLayout,
 	fieldIndex,
 	fieldName,
-	type LaidRow
+	type LaidRow,
+	type ReadOptions
 } from './formats/csv';
 import { sectionPathAt, sectionRow, sectionsOf } from './formats/csv-sections';
 import {
@@ -52,12 +53,11 @@ export type TextFormat =
 	| 'jwt';
 
 /**
- * Says how a text was read where its format leaves a choice, so a place is found as the reading
- * found it: whether a CSV's first line is its header (ReadOptions' `header`, the aui file's).
+ * Says how a text was read where its format leaves a choice, so a place is found, and a changed text read
+ * again, as the reading found it: whether a CSV's first line is its header, its columns of versions and of
+ * lists, how it writes numbers and dates (the aui file's options, cellReading).
  */
-export interface TextReading {
-	header?: boolean;
-}
+export type TextReading = Omit<ReadOptions, 'missing'>;
 
 /**
  * Remembers the YAML text last asked about, parsed: a cursor moving through unchanged text walks the same

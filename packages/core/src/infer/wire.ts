@@ -131,15 +131,21 @@ export const parseSpelled = (text: string, format: TextFormat): unknown =>
 
 /**
  * Gives how `parsed` was read where its format leaves a choice, for finding places in its text as the
- * read found them (locate, pathAt, editValue): `header: false` for a CSV read without a header, else
- * the `header` the read was asked for, which the layout then follows or guesses alike.
+ * read found them, and reading it again once changed (locate, pathAt, editValue): the `options` the read
+ * was asked for, with `header: false` for a CSV read without a header.
  */
 export function readingOf(
 	parsed: Pick<Parsed, 'csvProblems'>,
-	options: Pick<ReadOptions, 'header'> = {}
+	{ header, sourceLocale, decimalMarks, versions, lists }: ReadOptions = {}
 ): TextReading {
-	if (parsed.csvProblems?.noHeader) return { header: false };
-	return options.header === undefined ? {} : { header: options.header };
+	const first = parsed.csvProblems?.noHeader ? false : header;
+	return {
+		...(first !== undefined && { header: first }),
+		...(sourceLocale !== undefined && { sourceLocale }),
+		...(decimalMarks && { decimalMarks }),
+		...(versions && { versions }),
+		...(lists && { lists })
+	};
 }
 
 /**

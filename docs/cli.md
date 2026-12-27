@@ -412,9 +412,10 @@ arbitrary-ui set report.md '$.blocks[2].value[0].ms' 3100
 
 - **It works on** JSON, CSV and TSV files, markdown tables, and blocks of CSV or JSON in markdown.
 - **The query must find one value.** `select` lists the paths. Unlike there, a query here reads the real values of masked fields: you're changing your own file. An empty cell or a missing key takes its place in full: `$[3].total`.
-- **Write the value as the file writes it**, such as `20.03.2024` in a column of such dates.
+- **Write the value as the file writes it**: `20.03.2024` in a column of such dates, `3,5` where the aui file says `"sourceLocale": "de"`. The query compares the values as `select` prints them: `$[?@.amt == 1.5]`.
+- **A list in one cell** (`"separator"`) is set whole, as the cell writes it: `'$[0].tags' 'gift;new'`.
 - **In JSON, a string stays a string.** Where the file has a number, `true`, `false` or `null`, a new value of those kinds is written bare, and anything else as a string.
-- **It prints** what the file held (`was`) and holds now (`now`). `"added": true` says that the file had no such key or cell, which a mistyped path adds. `"numberToText": true` says that a number is text now.
+- **It prints** what the file held (`was`) and holds now (`now`). `"added": true` says that the file had no such key or cell, which a mistyped path adds. `"numberToText": true` says that text is now where numbers were: the value itself, or the others of its column.
 - **`--locale <tag>`** helps to read a file that isn't UTF-8.
 
 ## Where each option comes from

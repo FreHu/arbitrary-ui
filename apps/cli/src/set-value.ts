@@ -27,7 +27,7 @@ export interface ValueSet {
 	now: string;
 	/** Says nothing was written: the file had the value already. */
 	unchanged: boolean;
-	/** Says that a number of the file became text. */
+	/** Says that the file has text now where it had numbers: this value, or the others of its column. */
 	numberToText?: true;
 	/** Says that the file had no such key or cell, and has one now: a key mistyped adds one. */
 	added?: true;
@@ -41,6 +41,7 @@ const WHY: Record<EditRefusal, string> = {
 	totals:
 		'the last row adds up this column, which alone tells it from the items: with that value it would read as one of them. Change the total in a text editor too.',
 	taken: 'the table has a column of that name.',
+	item: "it is an item of a list in one cell, which is set whole: name the cell, as in '$[0].tags'.",
 	broke:
 		'with that value the file would read differently: rows or fields would be gone or added.'
 };
@@ -99,7 +100,7 @@ export async function setValue(
 	const decoded = decodeBytes(bytes, locale);
 	const { text } = decoded;
 	// Read as query and export read it, its aui file included: a CSV whose aui file says it has no
-	// header numbers its rows from the first line.
+	// header numbers its rows from the first line, one written the German way holds 1.5 where it says 1,5.
 	const { reading } = await readDocument(
 		path,
 		{ sidecars: true, language: 'en' },
@@ -107,7 +108,7 @@ export async function setValue(
 	);
 	let parsed;
 	try {
-		parsed = parseResponse(text, name, { header: reading.header });
+		parsed = parseResponse(text, name, reading);
 	} catch (e) {
 		throw new Error(`${name}: couldn't read it.`, { cause: e });
 	}
@@ -119,7 +120,8 @@ export async function setValue(
 		path: query,
 		was: edit.was,
 		now,
-		...(numberTurnsText(text, at, to, formatOf(parsed), reading) && {
+		...((edit.numberToText
+			|| numberTurnsText(text, at, to, formatOf(parsed), reading)) && {
 			numberToText: true as const
 		}),
 		...(valueAt(queried(parsed.value), at) === undefined && {

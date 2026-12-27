@@ -552,9 +552,7 @@ async function setCommand(args: string[]) {
 			`${basename(file)} had nothing at ${query}: it was added. Check the spelling if you meant to change a value.`
 		);
 	if (set.numberToText)
-		console.error(
-			`${basename(file)} had a number at ${query}, which is text now.`
-		);
+		console.error(`${query} is text now, where ${basename(file)} had numbers.`);
 	console.log(stringify({ file: basename(file), ...set }, 2));
 }
 
