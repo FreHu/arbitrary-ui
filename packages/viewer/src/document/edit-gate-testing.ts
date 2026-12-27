@@ -43,7 +43,7 @@ const ITEMS = JSON.stringify([
 ]);
 
 /** Lists the pages walked over: between them every kind of value and control that can change the document. */
-const PAGES: Record<string, [text: string, name: string, options?: object]> = {
+const PAGES = {
 	'a markdown file': [MD, 'stock.md'],
 	'a table': [ITEMS, 'items.json'],
 	'a CSV file': ['sku,price\nA-1,10\nB-2,20\n', 'stock.csv'],
@@ -52,7 +52,7 @@ const PAGES: Record<string, [text: string, name: string, options?: object]> = {
 		'{"name": "Ann", "paid": false, "tags": ["some words that are longer than a chip takes", "x"], "home": {"city": "Brno"}}',
 		'person.json'
 	]
-};
+} satisfies Record<string, [text: string, name: string, options?: object]>;
 
 /** Selects what the walk goes over: whatever shows a value or takes a click. */
 const PLACES =
@@ -158,8 +158,8 @@ async function typeIn(target: Element) {
  * Walks over a page, and gives how many changes each way in made; `fields` counts those that opened a field.
  * With Edit on, it goes only as far as proves that a click changes something, and an item of the `menus`.
  */
-async function walk(page: string, on: boolean, menus = false) {
-	const [text, name, auiOptions = {}] = PAGES[page];
+async function walk(page: keyof typeof PAGES, on: boolean, menus = false) {
+	const [text, name, auiOptions = {}]: [string, string, object?] = PAGES[page];
 	const made: Record<string, number> = { fields: 0 };
 	/** Opens the page with a change already made on it, there to be taken back, then sets Edit. */
 	const open = async () => {
@@ -258,20 +258,23 @@ async function walk(page: string, on: boolean, menus = false) {
 	return made;
 }
 
-describe.each(Object.keys(PAGES))('%s', { timeout: 60_000 }, (page) => {
-	it('isn’t changed by anything on it with Edit off, and opens no field', async () => {
-		const made = await walk(page, false);
-		expect(Object.values(made).filter(Boolean), JSON.stringify(made)).toEqual(
-			[]
-		);
-	});
+/** Describes the walk over each of `pages`; the specs share them out, as one file runs on one page. */
+export function describeEditGate(pages: readonly (keyof typeof PAGES)[]) {
+	describe.each(pages)('%s', { timeout: 60_000 }, (page) => {
+		it('isn’t changed by anything on it with Edit off, and opens no field', async () => {
+			const made = await walk(page, false);
+			expect(Object.values(made).filter(Boolean), JSON.stringify(made)).toEqual(
+				[]
+			);
+		});
 
-	it('is changed by the same walk with Edit on', async () => {
-		const made = await walk(page, true, page === 'a CSV file');
-		expect(made.click, JSON.stringify(made)).toBeGreaterThan(0);
-		for (const way of ['Ctrl+z', 'Ctrl+y'])
-			expect(made[way], JSON.stringify(made)).toBe(1);
-		if (page === 'a CSV file')
-			expect(made.menu, JSON.stringify(made)).toBeGreaterThan(0);
+		it('is changed by the same walk with Edit on', async () => {
+			const made = await walk(page, true, page === 'a CSV file');
+			expect(made.click, JSON.stringify(made)).toBeGreaterThan(0);
+			for (const way of ['Ctrl+z', 'Ctrl+y'])
+				expect(made[way], JSON.stringify(made)).toBe(1);
+			if (page === 'a CSV file')
+				expect(made.menu, JSON.stringify(made)).toBeGreaterThan(0);
+		});
 	});
-});
+}

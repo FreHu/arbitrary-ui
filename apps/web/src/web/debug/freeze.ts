@@ -75,7 +75,8 @@ function countResizes() {
 	};
 }
 
-export function startFreezeRecorder() {
+/** Starts the recorder; a spec sets how long silence counts as a freeze (ms), to hold its page for less. */
+export function startFreezeRecorder(stallMs?: number) {
 	if (worker || typeof Worker === 'undefined') return;
 	try {
 		worker = new Worker(new URL('./freeze.worker.ts', import.meta.url), {
@@ -84,6 +85,7 @@ export function startFreezeRecorder() {
 	} catch {
 		return;
 	}
+	if (stallMs !== undefined) post({ type: 'stall', ms: stallMs });
 	countResizes();
 	// Print, from the app or the browser's menu, and "Leave site?" stop the page while their dialog
 	// shows. A reader who leaves would else be told on the next visit that the page froze.

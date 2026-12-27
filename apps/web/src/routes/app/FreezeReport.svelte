@@ -24,7 +24,7 @@
 				console.warn(`[freeze recorder]\n${reportText(r)}`);
 			})
 			.catch(() => {})
-			.finally(startFreezeRecorder);
+			.finally(() => startFreezeRecorder());
 	});
 </script>
 

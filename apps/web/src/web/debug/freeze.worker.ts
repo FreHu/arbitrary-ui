@@ -22,8 +22,8 @@ function keep(r: Report) {
 		);
 }
 
-/** Sets how long silence, with the tab visible, counts as a freeze. */
-const STALL_MS = 3000;
+/** Sets how long silence, with the tab visible, counts as a freeze (ms). */
+let stallMs = 3000;
 const KEEP_CRUMBS = 40;
 const KEEP_BEATS = 24;
 
@@ -46,7 +46,12 @@ self.onmessage = (e: MessageEvent) => {
 	const m = e.data as
 		| { type: 'beat'; beat: Beat; visible: boolean; url: string }
 		| { type: 'crumb'; crumb: Crumb }
-		| { type: 'asking' };
+		| { type: 'asking' }
+		| { type: 'stall'; ms: number };
+	if (m.type === 'stall') {
+		stallMs = m.ms;
+		return;
+	}
 	if (m.type === 'asking') {
 		asking = true;
 		return;
@@ -74,7 +79,7 @@ setInterval(() => {
 	// page's messages are still on their way.
 	if (open || asking || !visible || !beats.length) return;
 	const silent = Date.now() - last;
-	if (silent < STALL_MS) return;
+	if (silent < stallMs) return;
 	open = {
 		at: new Date().toISOString(),
 		lastBeatAt: last,

@@ -8,9 +8,12 @@ import { readPasted } from './paste';
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
+/** Sets the silence that counts as a freeze here (ms): half the app's, yet more than a busy machine makes. */
+const STALL_MS = 1500;
+
 /** Holds the page's only thread for longer than the recorder takes to call it a freeze. */
 function stopPage() {
-	const until = Date.now() + 4000;
+	const until = Date.now() + STALL_MS + 800;
 	while (Date.now() < until);
 }
 
@@ -21,7 +24,7 @@ const reported = async () => {
 };
 
 beforeAll(async () => {
-	startFreezeRecorder();
+	startFreezeRecorder(STALL_MS);
 	await wait(1000);
 	await takeReport();
 });
