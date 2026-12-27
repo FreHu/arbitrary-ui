@@ -44,7 +44,7 @@ describe('sortRows', () => {
 				values.map((v, key) => ({ key, cells: { [column]: v } })),
 				column,
 				'asc',
-				format || column === 'version'
+				format || ['version', 'release'].includes(column)
 					? columnReads([], column, { format })
 					: {}
 			).map((r) => r.cells[column]);
@@ -55,14 +55,16 @@ describe('sortRows', () => {
 		]);
 		const versions = ['1.10', '1.9', '1.2'];
 		expect(sorted('version', versions)).toEqual(['1.2', '1.9', '1.10']);
-		expect(sorted('release', versions, 'version')).toEqual([
+		expect(sorted('release', versions)).toEqual(['1.2', '1.9', '1.10']);
+		expect(sorted('build', versions)).toEqual(['1.10', '1.2', '1.9']);
+		expect(sorted('build', versions, 'version')).toEqual([
 			'1.2',
 			'1.9',
 			'1.10'
 		]);
-		expect(sorted('release', versions, 'text')).toEqual(['1.2', '1.9', '1.10']);
+		expect(sorted('build', versions, 'text')).toEqual(['1.2', '1.9', '1.10']);
 		// One that is no number: the whole column goes by its text.
-		expect(sorted('release', ['1.10', '1.9', 'next'])).toEqual([
+		expect(sorted('build', ['1.10', '1.9', 'next'])).toEqual([
 			'1.9',
 			'1.10',
 			'next'

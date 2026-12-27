@@ -537,20 +537,20 @@ describe('operators beside what a cell writes', () => {
 
 	it('compare versions as versions where the name or the format says so', () => {
 		const cells = {
-			release: '1.10',
+			build: '1.10',
 			other: '1.9',
 			version: '1.10',
 			all: ['1.9', '1.10']
 		};
 		const options: Options = {
-			release: { format: 'version' },
+			build: { format: 'version' },
 			other: { format: 'version' },
 			all: { format: 'version' }
 		};
-		expect(given('release > other', cells, options)).toBe(true);
-		expect(given("release > '1.9'", cells, options)).toBe(true);
+		expect(given('build > other', cells, options)).toBe(true);
+		expect(given("build > '1.9'", cells, options)).toBe(true);
 		expect(given('max(all)', cells, options)).toBe('1.10');
 		expect(given('version > other', cells)).toBe(true);
-		expect(given('release > other', cells)).toBe(false);
+		expect(given('build > other', cells)).toBe(false);
 	});
 });

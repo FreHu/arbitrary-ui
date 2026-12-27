@@ -26,7 +26,7 @@ What to do when a CSV is read wrong:
 
 What is read as what:
 
-- **Codes stay as written**, such as ZIP codes and IDs. So do columns whose heading ends in `version`, `ver`, `revision`, `rev` or `code`.
+- **Codes stay as written**, such as ZIP codes and IDs. So do columns whose heading ends in `version`, `ver`, `revision`, `rev`, `release` or `code`.
 - **A comma or a dot in a number**: where a column could be thousands or decimals, such as `6,420`, another column settles it. `1,234.50` or `€41,850` makes it thousands, `12,5` a decimal. So does the column itself: `28,893`, `10,435` and `188` are thousands, as only the numbers above a thousand have a comma. The same goes for tables in markdown.
 - **Dates**: with dots, the day comes first. With slashes, one date that reads only one way, such as `15/03/2024`, settles the whole column. In a column with AM and PM where none does, the month comes first.
 - **An empty cell is a missing value.** Words such as `NULL` and `N/A` are too, in columns of numbers, dates or true and false.

@@ -70,6 +70,21 @@ describe('parseDelimited', () => {
 			}
 		]);
 	});
+	it('a column named release holds versions, dates or words, and its plural a count', () => {
+		const read = (name: string, ...cells: string[]) =>
+			parseDelimited(
+				[`n,${name}`, ...cells.map((c) => `1,${c}`)].join('\n')
+			).rows.map((r) => r[name]);
+		expect(read('Release', '1.9', '1.10')).toEqual(['1.9', '1.10']);
+		expect(read('release', '15.03.2024', '1.4.2024')).toEqual([
+			'2024-03-15',
+			'2024-04-01'
+		]);
+		expect(read('release', 'stable', 'beta')).toEqual(['stable', 'beta']);
+		expect(read('releases', '3', '12')).toEqual([3, 12]);
+		expect(read('release_date', '15.03.2024')).toEqual(['2024-03-15']);
+	});
+
 	it('numbers read as numbers however their decimals vary; versions by their header or the version option alone', () => {
 		const text =
 			'Datasheet,amount,price,reading\n1.10,1643.90,12.50,12.0\n2.0,1643.9,3.00,13.5\n1.2,12,7.10,14.25\n';

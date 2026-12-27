@@ -205,7 +205,14 @@ export function inSentence(label: string): string {
 }
 
 /** Lists the last words of a header whose digits name something rather than count it. */
-const WRITTEN_AS_IS = new Set(['version', 'ver', 'revision', 'rev', 'code']);
+const WRITTEN_AS_IS = new Set([
+	'version',
+	'ver',
+	'revision',
+	'rev',
+	'release',
+	'code'
+]);
 
 /**
  * Decides whether a header is like `version`, `api_ver`, `Rev.`, `Customs code`, `zipCode`: its `1.10` is not `1.1`
@@ -214,3 +221,7 @@ const WRITTEN_AS_IS = new Set(['version', 'ver', 'revision', 'rev', 'code']);
 export function namesWrittenAsIs(header: string): boolean {
 	return WRITTEN_AS_IS.has(keyWords(header).at(-1) ?? '');
 }
+
+/** Tells whether a header written as is may name a day instead (`Release`): dates are read in it, numbers aren't. */
+export const mayNameDay = (header: string): boolean =>
+	keyWords(header).at(-1) === 'release';

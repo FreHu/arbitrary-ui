@@ -10,7 +10,7 @@ import {
 	type AuiOptions,
 	type Path
 } from '../aui';
-import { humanizeKey, namesWrittenAsIs } from '../keys';
+import { humanizeKey, mayNameDay, namesWrittenAsIs } from '../keys';
 import { numericDates } from '../values/numeric-dates';
 import { isFilled, MISSING_WORDS } from '../missing-words';
 import {
@@ -1789,6 +1789,10 @@ export function typedRows(
 			delimiter,
 			Object.hasOwn(lists, names[i]) ? lists[names[i]] : undefined,
 			asWritten[i],
+			!asWritten[i]
+				|| (mayNameDay(names[i])
+					&& !versions.includes(names[i])
+					&& !text?.has(i)),
 			separators,
 			words,
 			quoted && ((r) => quoted(r, i))
@@ -2061,12 +2065,13 @@ const mayReadTwoWays = (filled: string[]) =>
 
 /**
  * Reads a column as numbers, dates or true and false when every filled cell reads as one; else
- * undefined, `trimmed` untouched. Read, `trimmed` may hold the values.
+ * undefined, `trimmed` untouched. `asWritten`: no numbers. `dated`: dates written as digits are read. Read, `trimmed` may hold the values.
  */
 function typedColumn(
 	{ trimmed, filled }: Pick<Cells, 'trimmed' | 'filled'>,
 	delimiter: string,
 	asWritten: boolean,
+	dated: boolean,
 	separators: () => Separators
 ): unknown[] | undefined {
 	if (!asWritten) {
@@ -2085,7 +2090,7 @@ function typedColumn(
 			return eachFilled(trimmed, () => local[i++]);
 		}
 	}
-	if (!asWritten) {
+	if (dated) {
 		const dates = numericDates(filled);
 		if (dates) {
 			let i = 0;
@@ -2111,6 +2116,7 @@ function convert(
 	delimiter: string,
 	separator: string | undefined,
 	asWritten: boolean,
+	dated: boolean,
 	separators: () => Separators,
 	missing: ReadonlySet<string>,
 	quotedAt?: (row: number) => boolean
@@ -2130,6 +2136,7 @@ function convert(
 		{ trimmed, filled },
 		delimiter,
 		asWritten,
+		dated,
 		separators
 	);
 	if (typed) return { values: typed, filled };
@@ -2142,6 +2149,7 @@ function convert(
 			{ trimmed: blanked, filled: known },
 			delimiter,
 			asWritten,
+			dated,
 			separators
 		);
 		if (values) return { values, filled: known };
