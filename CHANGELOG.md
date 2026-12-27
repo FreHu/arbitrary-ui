@@ -50,6 +50,7 @@ A `total_cents` column of `19.99` and `5` totaled `2,499`; it totals `24.99` now
 
 ### Smaller changes
 
+- **Export > Data and settings, zipped:** a masked CSV, YAML or JSON lines file stays in its format instead of becoming JSON.
 - Editor fold arrows match the table chevron.
 - In the web app, **Back** returns to the landing page in one click.
 
