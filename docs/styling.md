@@ -184,6 +184,7 @@ Search the code for a class to see it in use. A modifier (`.on`, `.compact`) is 
 | `.listbox`                                       | A list of options under a field, in the top layer, the keys' option marked by `aria-selected`; its width and its options' layout are its own |
 | `.question`, `.question-title`, `.question-body` | A modal asking one thing: its width and padding, its heading, what it means                                                                  |
 | `.caps-title`                                    | A group's or section's name in small grey capitals over its lines                                                                            |
+| `.settings-title`                                | The heading of a section of the settings: its icon and its name, in the full text color                                                      |
 | `.find-panel`                                    | The box the search's field and matches open in                                                                                               |
 | `.banner`                                        | A strip across the top about the whole page                                                                                                  |
 | `.banner.note`                                   | … telling                                                                                                                                    |

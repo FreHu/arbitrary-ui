@@ -11,6 +11,8 @@
 		startInBackground
 	} from '@arbitrary-ui/viewer/render/in-background';
 	import { ask } from './ask.svelte';
+	import IconKeyRound from '~icons/lucide/key-round';
+	import IconRotateCcw from '~icons/lucide/rotate-ccw';
 	import DisplaySettingsFields from '@arbitrary-ui/viewer/render/DisplaySettingsFields.svelte';
 	import type { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import type { License } from '#web/license.svelte.ts';
@@ -89,8 +91,12 @@
 			>
 				<h3
 					id="{keyId}-heading"
-					class="section-title caps-title"
+					class="settings-title"
 				>
+					<IconKeyRound
+						class="line-icon"
+						aria-hidden="true"
+					/>
 					{t('license.heading')}
 				</h3>
 				<label
@@ -131,8 +137,12 @@
 		>
 			<h3
 				id="{keyId}-start-over"
-				class="section-title caps-title"
+				class="settings-title"
 			>
+				<IconRotateCcw
+					class="line-icon"
+					aria-hidden="true"
+				/>
 				{t('settings.startOver')}
 			</h3>
 			<p class="hint">{t('settings.startOverHint')}</p>
@@ -189,7 +199,9 @@
 			display: flex;
 			flex-direction: column;
 			gap: 0.375rem;
-			margin-top: 1.5rem;
+			margin-top: 1.25rem;
+			padding-top: 1rem;
+			border-top: 1px solid var(--color-line);
 			font-size: var(--text-sm);
 			line-height: var(--text-sm--line-height);
 		}
@@ -197,9 +209,14 @@
 		.own-width {
 			align-self: flex-start;
 		}
-		/* Named as the display settings' sections are (caps-title), a little room under. */
-		.section-title {
-			margin-bottom: 0.25rem;
+		/* As far from its first line as the display settings' headings are. */
+		.part .settings-title {
+			margin-bottom: 0.375rem;
+		}
+		/* A page has room for larger headings than a popup. */
+		.settings-page :global(.settings-title) {
+			font-size: var(--text-base);
+			line-height: var(--text-base--line-height);
 		}
 
 		.key {

@@ -226,9 +226,12 @@ describe('the display settings line up', () => {
 			await document.fonts.ready;
 			const labels = [...document.querySelectorAll('.check-label')];
 			expect(labels.length).toBe(2);
-			const off = labels.flatMap((l) =>
-				offLine(l, l.querySelectorAll('.checkbox'))
-			);
+			const headings = [...document.querySelectorAll('.settings-title')];
+			expect(headings.length).toBeGreaterThan(2);
+			const off = [
+				...labels.flatMap((l) => offLine(l, l.querySelectorAll('.checkbox'))),
+				...headings.flatMap((h) => offLine(h, h.querySelectorAll('svg')))
+			];
 			expect(off).toEqual([]);
 		});
 	}

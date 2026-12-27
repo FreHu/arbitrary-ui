@@ -18,6 +18,10 @@
 		type Theme
 	} from '../themes/index';
 	import { tooltip } from './tooltip.svelte.ts';
+	import IconLanguages from '~icons/lucide/languages';
+	import IconPalette from '~icons/lucide/palette';
+	import IconShield from '~icons/lucide/shield';
+	import IconTable from '~icons/lucide/table';
 	import IconX from '~icons/lucide/x';
 
 	/**
@@ -97,7 +101,11 @@
 
 <div class="settings-fields">
 	<fieldset class="section">
-		<legend class="section-title caps-title">
+		<legend class="settings-title">
+			<IconPalette
+				class="line-icon"
+				aria-hidden="true"
+			/>
 			{t('settings.sectionAppearance')}
 		</legend>
 		<!-- The theme, then light or dark, on one line: two short picks of how it looks. -->
@@ -210,7 +218,11 @@
 	</fieldset>
 
 	<fieldset class="section">
-		<legend class="section-title caps-title">
+		<legend class="settings-title">
+			<IconLanguages
+				class="line-icon"
+				aria-hidden="true"
+			/>
 			{t('settings.sectionLanguage')}
 		</legend>
 		<!-- The UI's language, then the data's number and date format, on one line. -->
@@ -271,7 +283,11 @@
 	</fieldset>
 
 	<fieldset class="section">
-		<legend class="section-title caps-title">
+		<legend class="settings-title">
+			<IconTable
+				class="line-icon"
+				aria-hidden="true"
+			/>
 			{t('common.tables')}
 		</legend>
 		<label
@@ -363,7 +379,11 @@
 
 	{#if offered('webMedia')}
 		<fieldset class="section">
-			<legend class="section-title caps-title">
+			<legend class="settings-title">
+				<IconShield
+					class="line-icon"
+					aria-hidden="true"
+				/>
 				{t('settings.sectionPrivacy')}
 			</legend>
 			<label
@@ -426,9 +446,16 @@
 			padding: 0;
 			border: 0;
 		}
-		.settings-fields :global(.section-title) {
+		/* A line between sections, with more room on both its sides than between fields. */
+		.settings-fields :global(.section + .section) {
+			padding-top: 1rem;
+			border-top: 1px solid var(--color-line);
+		}
+		/* Floated, a legend is laid out as the section's first item, under the line rather than in it. */
+		.settings-fields :global(legend.settings-title) {
+			float: left;
+			width: 100%;
 			padding: 0;
-			margin-bottom: 0.25rem;
 		}
 		.settings-fields :global(.field) {
 			display: flex;

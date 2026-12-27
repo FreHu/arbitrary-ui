@@ -4,6 +4,7 @@
 		WHATS_NEW_AFTER,
 		type WhatsNewAfter
 	} from '@arbitrary-ui/core/changelog/whats-new';
+	import IconMegaphone from '~icons/lucide/megaphone';
 
 	/**
 	 * Offers after which updates What's new shows by itself, as a section of the display settings
@@ -24,7 +25,11 @@
 </script>
 
 <fieldset class="section">
-	<legend class="section-title caps-title">
+	<legend class="settings-title">
+		<IconMegaphone
+			class="line-icon"
+			aria-hidden="true"
+		/>
 		{t('changelog.section')}
 	</legend>
 	<label class="field small-label">
