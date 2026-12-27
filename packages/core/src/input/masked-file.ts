@@ -22,7 +22,8 @@ import { writtenMasked } from '../infer/masked-text';
 import { unusedMasks } from '../infer/unused-masks';
 import { keepingSpellings } from '../infer/values/written-digits';
 import { parseResponse, readingOf, type Parsed } from '../infer/wire';
-import { readFile } from './decode';
+import { bomEncoding } from './bom';
+import { decodeBytes, readFile } from './decode';
 import { baseName, fileStem } from './file-name';
 import { folderOf, joinPath } from './folder-path';
 import type { HiddenValues } from './hidden-values';
@@ -47,12 +48,13 @@ export interface CarriedFile {
  */
 export type LeftOutFor = 'format' | 'unreadable' | 'settings';
 
-/** Holds the bytes a file's start is checked for a NUL in, which no text file holds. */
+/** Holds the bytes a file's start is checked for a NUL in, which no text holds but one in UTF-16. */
 const SNIFFED_BYTES = 8 * 1024;
 
-/** Tells whether bytes read as text: no NUL in their start. */
+/** Tells whether bytes read as text: a byte-order mark first, or no NUL in their start. */
 export const isText = (bytes: Uint8Array) =>
-	!bytes.subarray(0, SNIFFED_BYTES).includes(0);
+	bomEncoding(bytes) !== undefined
+	|| !bytes.subarray(0, SNIFFED_BYTES).includes(0);
 
 /** Makes a file to carry of bytes no mask hides anything in, or what is left of them. */
 export const asCarried = (bytes: Uint8Array): CarriedFile =>
@@ -80,7 +82,7 @@ export async function optionsBeside(
 	const at = (name: string) => joinPath(folderOf(path), name);
 	const textOf = async (p: string) => {
 		const bytes = await read(p);
-		return bytes && new TextDecoder().decode(bytes);
+		return bytes && decodeBytes(bytes).text;
 	};
 	const name = baseName(path);
 	const [own, folder] = await Promise.all([

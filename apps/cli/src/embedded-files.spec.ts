@@ -1,7 +1,10 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import '@arbitrary-ui/shipped/install-core';
+import { carriedFiles } from '@arbitrary-ui/core/input/carried-files';
+import { decodeBytes } from '@arbitrary-ui/core/input/decode';
+import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import { exportHtml, exportParts } from '@arbitrary-ui/viewer/export/page';
 import { plainCopyIn } from '@arbitrary-ui/viewer/export/masked-testing';
@@ -104,6 +107,60 @@ describe('exportWithEmbeds', () => {
 		const { tables } = await reportFile({ 'orders.csv': TIMINGS });
 		expect(tables.map((t) => t.path)).toEqual(['$']);
 	});
+});
+
+describe('the files beside an embedded one, in another encoding', () => {
+	it.each([
+		['UTF-8 with a byte-order mark', 'utf8'],
+		['UTF-16', 'utf16le']
+	] as const)(
+		'%s: its options and masks apply, and the files its schema refers to go along',
+		async (_, encoding) => {
+			const bytes = (text: string) => Buffer.from(`\uFEFF${text}`, encoding);
+			const { doc, hidden, holds, warnings } = await exportWithEmbeds(
+				folder.write({
+					'notes.md': '[People](people.csv "embed")\n',
+					'people.csv':
+						'name,email\nAnn,ann@example.com\nBob,bob@example.com\n',
+					'people.aui.json': bytes(
+						'{ "$": { "schema": "p.json" }, "name": { "label": "Jméno" }, "email": { "mask": "redact", "values": { "ann@example.com": "Ann" } } }'
+					),
+					'p.json': bytes('{ "$ref": "defs.json#/people" }'),
+					'defs.json': '{ "people": { "type": "array" } }'
+				}),
+				options<ExportOptions>()
+			);
+			expect(warnings).toEqual([]);
+			expect(doc.auiOptions).toMatchObject({
+				'$.blocks[0].value[].name': { label: 'Jméno' }
+			});
+			expect(JSON.stringify(doc.value)).not.toContain('@example');
+			const page = await exportParts({ js: '', css: '' }, doc, {
+				hidden,
+				folder: { ...(await folderOf(folder.dir)), holds }
+			});
+			expect(page.notes).toEqual([]);
+			const { files } = await carriedFiles(
+				['people.csv'],
+				['people.csv', 'people.aui.json', 'p.json', 'defs.json'],
+				(path) =>
+					Promise.resolve(
+						existsSync(join(folder.dir, path))
+							? readFileSync(join(folder.dir, path))
+							: undefined
+					),
+				{ value: undefined, auiOptions: {}, hidden: new HiddenValues() }
+			);
+			expect([...files.keys()].sort()).toEqual([
+				'defs.json',
+				'p.json',
+				'people.aui.json',
+				'people.csv'
+			]);
+			for (const { bytes } of files.values())
+				expect(decodeBytes(bytes).text).not.toContain('@example');
+		}
+	);
 });
 
 describe('a page export of embeds read into their places', () => {

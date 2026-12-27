@@ -20,7 +20,7 @@ import {
 import { placeBlockOptions } from '@arbitrary-ui/core/infer/markdown/markdown-options';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
 import { parseResponse, type Parsed } from '@arbitrary-ui/core/infer/wire';
-import { readFile } from '@arbitrary-ui/core/input/decode';
+import { decodeBytes, readFile } from '@arbitrary-ui/core/input/decode';
 import { schemaLeftOut } from '@arbitrary-ui/core/input/schema-note';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import type { DocumentPart } from '@arbitrary-ui/core/plugins';
@@ -247,7 +247,7 @@ const besideReader = (
 		const blob = await localFile?.(joinPath(folderOf(path), p)).catch(
 			() => undefined
 		);
-		return blob?.text();
+		return blob && decodeBytes(new Uint8Array(await blob.arrayBuffer())).text;
 	}
 });
 

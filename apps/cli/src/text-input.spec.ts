@@ -8,7 +8,7 @@ import '@arbitrary-ui/shipped/install-core';
 
 const folder = new TempFolder();
 
-/** Writes `text` as Windows PowerShell does: `Out-File -Encoding utf8` marks UTF-8, `>` writes UTF-16. */
+/** Writes `text` in the encodings that start with a byte-order mark. */
 const AS_WRITTEN: [string, (text: string) => Buffer][] = [
 	['UTF-8 with a mark', (text) => Buffer.from(`\uFEFF${text}`, 'utf8')],
 	['UTF-16', (text) => Buffer.from(`\uFEFF${text}`, 'utf16le')]

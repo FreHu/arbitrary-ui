@@ -1,5 +1,5 @@
 // Reads text a command is given beside its data (options, CSS, a schema) from its bytes as the data file is
-// read: a byte-order mark says the encoding and is no part of the text. Windows PowerShell writes one.
+// read: a byte-order mark says the encoding and is no part of the text.
 import { existsSync, readFileSync } from 'node:fs';
 import { decodeBytes } from '@arbitrary-ui/core/input/decode';
 

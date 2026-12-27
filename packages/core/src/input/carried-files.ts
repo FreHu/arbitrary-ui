@@ -7,6 +7,7 @@ import type { AuiOptions } from '../infer/aui';
 import { namedLeftOut } from '../infer/left-out';
 import { stringify } from '../infer/json';
 import { isMarkdownName, parseMarkdown } from '../infer/markdown';
+import { decodeBytes, decodeStart } from './decode';
 import { baseName, extensionOf } from './file-name';
 import { folderOf, joinPath } from './folder-path';
 import type { HiddenValues } from './hidden-values';
@@ -234,7 +235,6 @@ export async function carriedFiles(
 	doc: CarryingDocument
 ): Promise<Carried> {
 	const listed = new Set(files);
-	const decoder = new TextDecoder();
 	const found = new Map<string, Found>();
 	const unread = new Map<string, unknown>();
 	const schemas = new Set<string>();
@@ -299,7 +299,7 @@ export async function carriedFiles(
 		const carried = f.result;
 		if (!side) {
 			const start = carried.text
-				? decoder.decode(carried.bytes.subarray(0, 4 * SCHEMA_WITHIN))
+				? decodeStart(carried.bytes, 4 * SCHEMA_WITHIN)
 				: '';
 			const named = schemasOf(path, start, own, listed);
 			for (const n of named.schemas) schemas.add(n);
@@ -307,7 +307,7 @@ export async function carriedFiles(
 				if (n !== undefined && listed.has(n)) names.add(n);
 		}
 		if (!carried.text || carried.bytes.length > SCANNED_BYTES) return;
-		const text = decoder.decode(carried.bytes);
+		const { text } = decodeBytes(carried.bytes);
 		for (const n of filesNamedIn(text, folderOf(path), files)) names.add(n);
 		// A schema's own files are parts of it.
 		if (side === 'schema') for (const n of names) schemas.add(n);
@@ -364,7 +364,7 @@ function withoutHidden(
 	hidden: HiddenValues
 ): CarriedFile | LeftOutFor {
 	if (!hidden.any) return asCarried(bytes);
-	const text = new TextDecoder().decode(bytes);
+	const { text } = decodeBytes(bytes);
 	const left = hidden.inAuiText(text);
 	if (left === undefined) return 'unreadable';
 	return asCarried(left === text ? bytes : new TextEncoder().encode(left));

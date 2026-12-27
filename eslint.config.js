@@ -290,6 +290,22 @@ export default defineConfig(
 		}
 	},
 	{
+		// A file beside the data is in any encoding the data may be in.
+		files: ['packages/core/src/input/**'],
+		ignores: ['**/*.spec.ts'],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector:
+						"NewExpression[callee.name='TextDecoder'][arguments.length=0]",
+					message:
+						'Use decodeBytes from input/decode.ts: a bare TextDecoder reads UTF-16 as broken text.'
+				}
+			]
+		}
+	},
+	{
 		// Applies only outside components: `value = $bindable()` marks a prop bindable, it isn't a default.
 		files: ['**/*.ts'],
 		rules: { '@typescript-eslint/no-useless-default-assignment': 'error' }

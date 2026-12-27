@@ -100,6 +100,10 @@ export function decodeAs(bytes: Uint8Array, encoding: string): string {
 	return new TextDecoder(encoding).decode(bytes);
 }
 
+/** Reads the first `length` bytes of a text file, which may end inside a character: by its byte-order mark, else as UTF-8. */
+export const decodeStart = (bytes: Uint8Array, length: number): string =>
+	decodeAs(bytes.subarray(0, length), bomEncoding(bytes) ?? 'utf-8');
+
 /**
  * Lists every encoding a browser's TextDecoder reads (the WHATWG Encoding Standard's), for picking by hand.
  * Leaves out the ones this runtime can't decode: a VS Code fork's extension host on Node 22 has no
