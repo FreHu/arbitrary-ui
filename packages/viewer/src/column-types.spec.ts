@@ -55,6 +55,31 @@ describe('the scale of a column', () => {
 	});
 });
 
+describe('a column of dates', () => {
+	const groups = (values: unknown[]) =>
+		table(rows('note', values), { $: { groupBy: 'note' } }).groups;
+	it('groups by period where most cells are dates, whichever come first', () => {
+		const dates = ['2024-01-05', '2024-02-10', '2024-03-15', 'TBD'];
+		expect(groups(dates)?.period).toBeDefined();
+		expect(groups(dates.toReversed())?.period).toBeDefined();
+	});
+	it('groups by what is written where a date is one of many notes', () => {
+		const found = groups([
+			'2024-01-05',
+			'call back',
+			'paid',
+			'call back',
+			'paid'
+		]);
+		expect(found?.period).toBeUndefined();
+		expect(found?.list.map((g) => [g.label, g.items])).toEqual([
+			['call back', 2],
+			['paid', 2],
+			['Jan 5, 2024', 1]
+		]);
+	});
+});
+
 describe('a stated format', () => {
 	it('leaves out of every figure the cells that contradict it', () => {
 		const latest = (values: unknown[], aggregate: string, o = {}) =>

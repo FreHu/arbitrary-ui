@@ -347,8 +347,8 @@ export class ColumnModel {
 		)
 	);
 
-	/** Tells whether a column holds dates. */
-	isDateColumn = (c: ColumnKey): boolean => this.kindOf(c) === 'date';
+	/** Tells whether a column holds dates, but for a few cells: it groups by period. */
+	isDateColumn = (c: ColumnKey): boolean => this.#reads(c)?.dated ?? false;
 
 	conversionOf = (c: ColumnKey) => this.baseOptions.get(c)?.convert;
 

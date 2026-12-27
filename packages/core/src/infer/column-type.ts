@@ -15,6 +15,11 @@ import { formatValue, type FormatOptions } from './values';
 export interface ColumnType {
 	/** Says what its totals can be (aggregatesFor). */
 	kind: ColumnKind;
+	/**
+	 * Says most of its filled cells are dates, so it groups by period. One date among notes has a latest one, but
+	 * the notes would be a single group without a date.
+	 */
+	dated: boolean;
 	/** Reads its cells for the figures over it. */
 	reads: ColumnReads;
 }
@@ -61,9 +66,10 @@ export function columnType(
 	if (fieldOptions?.format)
 		return {
 			kind: shown,
+			dated: shown === 'date',
 			reads: columnReads(rows, c, fieldOptions, shown === 'date')
 		};
-	const { counts } = textsOf(rows, c, fieldOptions);
+	const { counts, filled } = textsOf(rows, c, fieldOptions);
 	// Numbers under a name such as `createdAt` are moments.
 	const moments =
 		counts.dates
@@ -79,7 +85,8 @@ export function columnType(
 		? counts.dates + moments > others
 		: shown === 'date';
 	const reads = columnReads(rows, c, fieldOptions, dates);
-	if (dates) return { kind: 'date', reads };
-	if (reads.amounts?.amounts) return { kind: 'measure', reads };
-	return { kind: shown === 'date' ? 'other' : shown, reads };
+	const dated = dates && (counts.dates + moments) * 2 > filled;
+	if (dates) return { kind: 'date', dated: dated || !counts.dates, reads };
+	if (reads.amounts?.amounts) return { kind: 'measure', dated, reads };
+	return { kind: shown === 'date' ? 'other' : shown, dated, reads };
 }
