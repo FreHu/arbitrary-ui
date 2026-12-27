@@ -71,6 +71,22 @@ describe('syncAddress', () => {
 		expect(location.search).toContain('example=orders');
 	});
 
+	it('leaves the entry of another page alone when Back goes there', async () => {
+		const { state, show } = follow({ example: 'orders', ...SIDE });
+		const app = location.href;
+		// The app stays up until SvelteKit has loaded the other page.
+		history.pushState(null, '', '/elsewhere');
+		dispatchEvent(new PopStateEvent('popstate'));
+		state.shown = { example: 'invoices', ...SIDE };
+		flushSync();
+		await new Promise((done) => setTimeout(done, 20));
+		flushSync();
+		const at = location.pathname + location.search;
+		history.replaceState(null, '', app);
+		expect(at).toBe('/elsewhere');
+		expect(show).not.toHaveBeenCalled();
+	});
+
 	it('shows what Back lands on, without writing it again', async () => {
 		const { state, show } = follow({ example: 'orders', ...SIDE });
 		history.pushState(null, '', '?example=invoices');

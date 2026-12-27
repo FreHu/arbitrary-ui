@@ -194,6 +194,8 @@ export class OpenDocument {
 	 * files load later is dropped, not shown over what opened since.
 	 */
 	#examplePicked = $state('');
+	/** Says the app picked that example itself: the visit starts on it, or its folder opens with it. */
+	#pickedByApp = $state(false);
 	/** Holds the documents of files compared that a jump left; a history entry names one by its place, from 1. */
 	#kept: ShownDoc[] = [];
 
@@ -268,6 +270,11 @@ export class OpenDocument {
 	/** Says an example was asked for and hasn't shown yet. */
 	get examplePending() {
 		return !!this.#examplePicked;
+	}
+
+	/** Says the app is opening an example by itself, as part of what the reader did before. */
+	get exampleArriving() {
+		return this.examplePending && this.#pickedByApp;
 	}
 
 	/** Remembers the document shown as the visit's own. */
@@ -951,20 +958,21 @@ export class OpenDocument {
 	/**
 	 * Shows the example once its files are loaded, its name and text together. Its name set first
 	 * would have the text shown meanwhile, the last document's, read under it: a parse error for a
-	 * frame. The last document stays until then.
+	 * frame. The last document stays until then. `byApp`: the reader didn't ask for this one.
 	 */
-	openExample(e: Example) {
-		return this.#forReader(() => this.#openPickedExample(e));
+	openExample(e: Example, byApp = false) {
+		return this.#forReader(() => this.#openPickedExample(e, byApp));
 	}
 
-	async #openPickedExample(e: Example) {
+	async #openPickedExample(e: Example, byApp: boolean) {
 		if (this.#unsaved() && !(await this.#mayLeave())) return;
 		this.#examplePicked = e.id;
+		this.#pickedByApp = byApp;
 		let l: LoadedExample;
 		try {
 			l = await loadExample(e);
 		} catch (err) {
-			if (this.#examplePicked === e.id) sayExampleFailed(err);
+			if (this.#dropPick(e)) sayExampleFailed(err);
 			return;
 		}
 		if (this.#examplePicked !== e.id) return;
@@ -973,20 +981,40 @@ export class OpenDocument {
 		);
 	}
 
+	/** Ends the wait for `e`, which won't show; false where another was picked meanwhile. */
+	#dropPick(e: Example): boolean {
+		if (this.#examplePicked !== e.id) return false;
+		this.#examplePicked = '';
+		return true;
+	}
+
 	/**
 	 * Loads the example the visit starts on. With `kept`, the text the last visit left shows, and the
-	 * example is only what it is told apart from; else the example shows. False where something else
-	 * opened meanwhile, or `wanted` says it no longer should.
+	 * example is only what it is told apart from; else the example shows. Calls `ready` once it does,
+	 * to bring it into view; not where something else opened meanwhile, or `wanted` says it no longer
+	 * should.
 	 */
-	async startExample(e: Example, kept: boolean, wanted: () => boolean) {
+	async startExample(
+		e: Example,
+		kept: boolean,
+		wanted: () => boolean,
+		ready: () => void
+	) {
 		this.#examplePicked = e.id;
-		const l = await loadExample(e);
+		this.#pickedByApp = true;
+		let l: LoadedExample;
+		try {
+			l = await loadExample(e);
+		} catch (err) {
+			this.#dropPick(e);
+			throw err;
+		}
 		// A file from disk opened meanwhile, from the last visit, or the extension handed one over;
 		// or another example, picked before this one loaded.
 		// The text kept from it may be typed in by now: it is still told apart from the example.
 		const here = kept ? this.shown === this.#visit.doc : this.leftToVisit;
-		if (!here || !wanted() || this.#examplePicked !== e.id) return false;
-		this.#examplePicked = '';
+		// Asked first: the wait ends also where the example isn't to show.
+		if (!this.#dropPick(e) || !here || !wanted()) return;
 		if (kept) {
 			this.shown.loadedText = editorText(l.text);
 			this.shown.exampleOptions = l.auiText;
@@ -997,7 +1025,7 @@ export class OpenDocument {
 			);
 			this.#showsForVisit();
 		}
-		return true;
+		ready();
 	}
 
 	/**

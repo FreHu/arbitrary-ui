@@ -49,6 +49,7 @@ import {
 } from '#web/workspace/listing.ts';
 import {
 	treeOf,
+	type Current,
 	type Opened,
 	type Workspace
 } from '#web/workspace/workspace.svelte.ts';
@@ -196,6 +197,12 @@ export class Folders implements KindHost {
 	}
 	/** Names the folder asked to show while it is still being listed. */
 	awaited = $state<string>();
+	/** Says the folder last asked for was no click: an address names it, or the open file is in it. */
+	#unclicked = $state(false);
+	/** Says a folder nobody clicked is still being listed. */
+	get arriving() {
+		return this.#unclicked && this.awaited !== undefined;
+	}
 	/** Holds why opening or changing something in a folder failed, for the banner over its table. */
 	failure = $state<string>();
 
@@ -641,6 +648,7 @@ export class Folders implements KindHost {
 		const kind = this.kindOf(id);
 		if (!kind.listed()) return;
 		this.#settings = false;
+		this.#unclicked = false;
 		const asked = ++this.#showAsked;
 		// A subfolder not listed yet shows once it is, the table on show staying until then.
 		if (kind.onDisk && !this.ws.levelListed(id, dir)) {
@@ -679,7 +687,7 @@ export class Folders implements KindHost {
 		// The examples with nothing open beside them open their first, which the table has focused.
 		if (id === EXAMPLES_FOLDER && this.host.nothingOpen()) {
 			const first = rows.find((r) => r.type !== 'folder');
-			if (first) kind.open(first.key);
+			if (first) kind.open(first.key, true);
 		}
 	}
 
@@ -689,6 +697,13 @@ export class Folders implements KindHost {
 	 */
 	showHome(bring = true) {
 		this.show(HOME_FOLDER, '', this.mode, bring);
+	}
+
+	/** Shows the folder the open file `at` is in, else the home page, the panes left as laid out. */
+	showFolderOf(at: Current | undefined) {
+		if (at?.path) this.show(at.id, folderOf(at.path), this.mode, false);
+		else this.showHome(false);
+		this.#unclicked = true;
 	}
 
 	/** Shows the examples' folder holding the example `id` in Files, the panes left as laid out. */
@@ -728,6 +743,7 @@ export class Folders implements KindHost {
 			isOneOf(FOLDER_MODES, p.mode) ? p.mode : this.mode,
 			wanted()
 		);
+		this.#unclicked = true;
 		// What its files make together is the document, beside the folder.
 		if (type) await this.openTogether(id, p.dir, type, wanted);
 		return true;

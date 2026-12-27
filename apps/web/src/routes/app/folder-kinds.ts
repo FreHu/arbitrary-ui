@@ -55,7 +55,8 @@ export interface FoldersHost {
 	/** Shows the document in the Files pane's own place: a file opened with Shift. */
 	showDocumentHere(): void;
 	openDoc(at: Current): Promise<void>;
-	openExample(id: string): Promise<void>;
+	/** Opens an example; `byApp`: by itself, the reader having asked only for its folder. */
+	openExample(id: string, byApp?: boolean): Promise<void>;
 	/** Shows files of a folder together, `remembered` where they are; resolves false where nothing new shows. */
 	showFiles(
 		read: ReadFile[],
@@ -117,8 +118,8 @@ export interface FolderKind {
 	picked?(rows: () => readonly FileRow[], at: ShownFolder): PickedCommands;
 	/** Builds what a folder does that shows as a group line of the tree; none where nothing shows as one. */
 	groups?(at: ShownFolder): GroupCommands;
-	/** Opens the file at `path` as the document, in the preview. */
-	open(path: string): void;
+	/** Opens the file at `path` as the document, in the preview; `byApp` as openExample has it. */
+	open(path: string, byApp?: boolean): void;
 	/** Finds a file its table names (`dir` its folder): an image for its tile; none in the examples. */
 	localFile?(dir: string, path: string): Promise<Blob | undefined>;
 	/** Says how the address names `dir` shown in `mode`; undefined for the home page. */
@@ -238,9 +239,9 @@ export function examplesKind(
 		commands: (rows, at) =>
 			folderRowCommands(rows, doesFor(h, kind, at, false)),
 		groups: (at) => folderGroupCommands(at, doesFor(h, kind, at, false)),
-		open(path) {
+		open(path, byApp) {
 			const id = exampleAt(path);
-			if (id) inBackground(h.host.openExample(id));
+			if (id) inBackground(h.host.openExample(id, byApp));
 		},
 		place: (dir, mode) => ({
 			examples: true,

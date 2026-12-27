@@ -96,7 +96,6 @@
 	} from './pane-cycle.ts';
 	import { Folders } from './folders.svelte.ts';
 	import { HOME_FOLDER, type ShownFolder } from './folder-view';
-	import { folderOf } from '@arbitrary-ui/core/input/folder-path';
 	import AskDialog from './AskDialog.svelte';
 	import ComparedBar from './ComparedBar.svelte';
 	import CompareOffer from './CompareOffer.svelte';
@@ -460,12 +459,10 @@
 			od.startExample(
 				start.example,
 				start.text !== null,
-				() => !start.handedOff
-			).then(
+				() => !start.handedOff,
 				// A first visit opens on Files alone: the example joins it, as one opened from there does.
-				(shows) => shows && area.showDocument(),
-				sayExampleFailed
-			);
+				() => area.showDocument()
+			).catch(sayExampleFailed);
 	}
 	if (!awaiting) loadStartExample();
 
@@ -678,9 +675,9 @@
 	);
 
 	/** Opens the example `id` names, once its files are loaded (OpenDocument.openExample). */
-	async function pickExample(id: string) {
+	async function pickExample(id: string, byApp?: boolean) {
 		const e = allExamples.find((x) => x.id === id);
-		if (e) await od.openExample(e);
+		if (e) await od.openExample(e, byApp);
 	}
 
 	let fileInput: HTMLInputElement;
@@ -744,10 +741,10 @@
 					showOpenDocument();
 				else await od.openFile(at);
 			},
-			openExample: (id) => {
+			openExample: (id, byApp) => {
 				if (id === shown.exampleId && parsed.hasValue)
 					return Promise.resolve(showOpenDocument());
-				return pickExample(id);
+				return pickExample(id, byApp);
 			},
 			showFiles: (read, unreadable, folder, folderAui, remembered, left) =>
 				od.openRead(read, unreadable, folder, folderAui, { remembered, left }),
@@ -966,11 +963,7 @@
 	// once in view it shows the open file's folder, else Home.
 	$effect(() => {
 		if (restoring || !filesShown || folders.onShow || folders.asked) return;
-		untrack(() => {
-			const at = ws.current;
-			if (at?.path) folders.show(at.id, folderOf(at.path), folders.mode, false);
-			else folders.show(HOME_FOLDER, '', folders.mode, false);
-		});
+		untrack(() => folders.showFolderOf(ws.current));
 	});
 
 	/**
@@ -1508,7 +1501,7 @@
 	// The address names the example, the file in a remembered folder or the folder shown (text
 	// pasted or files opened once have none), and the layout.
 	const jumps = syncAddress({
-		ready: () => !restoring,
+		ready: () => !restoring && !od.exampleArriving && !folders.arriving,
 		shown: () => {
 			const e = allExamples.find((x) => x.id === shown.exampleId);
 			// What shows: the document while a pane shows it, Files' folder while Files shows (or what

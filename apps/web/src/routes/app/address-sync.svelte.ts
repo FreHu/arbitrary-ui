@@ -13,7 +13,10 @@ import {
 
 /** Says what the address follows and how it is followed back. */
 export interface AddressHost {
-	/** Says what shows is settled enough to name: until the remembered folders list, a folder has no name. */
+	/**
+	 * Says what shows is settled enough to name: until the remembered folders list, a folder has no
+	 * name, and what the app still opens by itself belongs to the step under way.
+	 */
 	ready: () => boolean;
 	/** Says what shows, for the address to name. */
 	shown: () => Shown;
@@ -28,6 +31,9 @@ export interface AddressHost {
  * up effects.
  */
 export function syncAddress(host: AddressHost) {
+	/** Holds the app's own path: an entry elsewhere is another page's, though the app shows until that page loads. */
+	const app = location.pathname;
+	const away = () => location.pathname !== app;
 	/** Holds where the current history entry is: going somewhere else is a step Back undoes. */
 	let placeNow = placeOf(location.search);
 	/** The address was written once since the visit began. */
@@ -46,6 +52,7 @@ export function syncAddress(host: AddressHost) {
 
 	$effect(() => {
 		const went = () => {
+			if (away()) return;
 			const to = placeOf(location.search);
 			goingTo = to;
 			placeNow = to;
@@ -67,7 +74,7 @@ export function syncAddress(host: AddressHost) {
 	$effect(() => {
 		if (!host.ready()) return;
 		const search = addressQuery(location.search, host.shown());
-		if (goingTo !== undefined) return;
+		if (goingTo !== undefined || away()) return;
 		const settling = landed;
 		landed = false;
 		if (search === location.search) return;
@@ -99,8 +106,10 @@ export function syncAddress(host: AddressHost) {
 		search: string | undefined,
 		state: App.PageState,
 		replace: boolean
-	) =>
-		goto(
+	) => {
+		// A write that waited for a jump's may find the reader gone to another page.
+		if (away()) return Promise.resolve();
+		return goto(
 			// The page's own address with only its query changed: already resolved, and resolve() takes no query.
 			// eslint-disable-next-line svelte/no-navigation-without-resolve
 			`${search ?? `${location.pathname}${location.search}`}${location.hash}`,
@@ -110,6 +119,7 @@ export function syncAddress(host: AddressHost) {
 				replace
 			}
 		);
+	};
 	/** Writes `search` as gotoAddress does: at once, or after a jump's writes still running, with the state then. */
 	function write(search: string, replace: boolean) {
 		if (jumping) afterJump(() => gotoAddress(search, page.state, replace));
