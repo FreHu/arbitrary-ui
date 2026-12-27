@@ -31,7 +31,11 @@ export interface ClassBox {
  * diamond (composition), `o` a hollow diamond (aggregation), `<` an arrow (association).
  */
 export type RelationEnd =
-	'none' | 'triangle' | 'diamond' | 'diamond-open' | 'arrow';
+	| 'none'
+	| 'triangle'
+	| 'diamond'
+	| 'diamond-open'
+	| 'arrow';
 
 export interface Relation {
 	from: string;

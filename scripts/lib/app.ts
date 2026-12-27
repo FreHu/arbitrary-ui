@@ -163,7 +163,8 @@ export async function tableShown(page: Page, rows: number, timeout = 600_000) {
 		(rows) =>
 			performance.getEntriesByName('au:table').some((e) => {
 				const d = (e as PerformanceMark).detail as
-					{ rows: number; nested: boolean } | undefined;
+					| { rows: number; nested: boolean }
+					| undefined;
 				return d?.rows === rows && !d.nested;
 			}),
 		rows,

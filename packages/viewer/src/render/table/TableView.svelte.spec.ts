@@ -185,7 +185,14 @@ const range = () => text().match(/\d[\d,.]*–\d[\d,.]* of [\d,.]+/)?.[0];
 /** Words a figure the way a summary line does, e.g. "Sum 90". */
 const figure = (
 	name:
-		'count' | 'min' | 'median' | 'average' | 'max' | 'stdev' | 'p95' | 'sum',
+		| 'count'
+		| 'min'
+		| 'median'
+		| 'average'
+		| 'max'
+		| 'stdev'
+		| 'p95'
+		| 'sum',
 	value: string
 ) => t('table.figure', { figure: t(`aggregate.${name}`), value });
 

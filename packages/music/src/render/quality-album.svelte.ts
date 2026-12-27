@@ -8,7 +8,8 @@ import {
 } from './quality-check.svelte';
 
 export type TrackQuality =
-	{ phase: 'done'; result: QualityResult } | NotChecked;
+	| { phase: 'done'; result: QualityResult }
+	| NotChecked;
 
 /** Says why a song has no verdict: it failed, it's too long, or it's a link on the web. */
 export type NotChecked =

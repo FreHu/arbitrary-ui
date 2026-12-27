@@ -48,7 +48,9 @@ export type ShownDoc = Pick<ViewerDoc, 'text' | 'auiOptions' | 'css'>
  * in, or nowhere.
  */
 export type SourceTarget<Range extends TextRange = TextRange> =
-	Range | { reveal: Path } | undefined;
+	| Range
+	| { reveal: Path }
+	| undefined;
 
 /** Holds what a file shows as, or why it can't be read. */
 export type DocShown<Range extends TextRange = TextRange> = (

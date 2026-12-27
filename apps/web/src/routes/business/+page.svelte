@@ -331,8 +331,8 @@
 					</li>
 					<li>
 						<strong>The whole group:</strong>
-						one license covers parent, subsidiary and sister companies. Count the
-						people in the whole group on the day you buy or renew.
+						one license covers parent, subsidiary and sister companies. Count
+						the people in the whole group on the day you buy or renew.
 					</li>
 					<li>
 						<strong>A standard contract:</strong>
@@ -341,7 +341,8 @@
 					</li>
 					<li>
 						<strong>Prices aren’t set yet.</strong>
-						Write me with your company’s name and size, and we’ll find one that works.
+						Write me with your company’s name and size, and we’ll find one that
+						works.
 					</li>
 				</ul>
 			</div>

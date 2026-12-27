@@ -51,5 +51,6 @@ export function loadTag(): Promise<void> {
 export const tagThemes = (): TagTheme[] =>
 	(
 		customElements.get('arbitrary-ui') as unknown as
-			{ themes?: TagTheme[] } | undefined
+			| { themes?: TagTheme[] }
+			| undefined
 	)?.themes ?? [];

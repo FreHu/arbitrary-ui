@@ -386,7 +386,8 @@ function openPage(
 	heading?: string
 ) {
 	const sidebar = ctx.get('sidebarRight') as
-		{ openResource?: (address: string, options?: unknown) => void } | undefined;
+		| { openResource?: (address: string, options?: unknown) => void }
+		| undefined;
 	if (typeof sidebar?.openResource !== 'function')
 		throw new Error('The right Sidebar is not available');
 	sidebar.openResource(fileAddress(sessionId, path), {
@@ -397,7 +398,8 @@ function openPage(
 
 function openFolder(ctx: DshContext, path: string): boolean {
 	const sidebar = ctx.get('sidebarRight') as
-		{ openTab?: (kind: string, options?: unknown) => void } | undefined;
+		| { openTab?: (kind: string, options?: unknown) => void }
+		| undefined;
 	if (typeof sidebar?.openTab !== 'function') return false;
 	try {
 		sidebar.openTab('files', { params: { path } });
@@ -550,7 +552,8 @@ export function create(React: unknown) {
 		ctx.effect(() => {
 			const seat = ctx.inject(['betterSidebar'], (injected) => {
 				const service = injected.get('betterSidebar') as
-					BetterSidebarService | undefined;
+					| BetterSidebarService
+					| undefined;
 				if (service === undefined) return;
 				const disposers: (() => void)[] = [];
 				const keep = (dispose: unknown) => {

@@ -7,7 +7,10 @@ import { mermaidText, sourceLines } from './source-lines';
 
 /** Says how many of an entity take part at one end of a relationship: at least, then at most. */
 export type Cardinality =
-	'zero-or-one' | 'exactly-one' | 'zero-or-more' | 'one-or-more';
+	| 'zero-or-one'
+	| 'exactly-one'
+	| 'zero-or-more'
+	| 'one-or-more';
 
 export type Key = 'PK' | 'FK' | 'UK';
 

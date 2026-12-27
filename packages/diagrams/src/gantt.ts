@@ -43,7 +43,13 @@ export interface GanttMarker {
 }
 
 export type TickUnit =
-	'millisecond' | 'second' | 'minute' | 'hour' | 'day' | 'week' | 'month';
+	| 'millisecond'
+	| 'second'
+	| 'minute'
+	| 'hour'
+	| 'day'
+	| 'week'
+	| 'month';
 
 export interface Gantt {
 	title: string;

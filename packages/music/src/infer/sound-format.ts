@@ -7,7 +7,14 @@ import { soundTags, syncsafe } from './sound-tags';
 
 export interface SoundFormat {
 	codec:
-		'MP3' | 'AAC' | 'Opus' | 'Vorbis' | 'FLAC' | 'ALAC' | 'WAV' | 'unknown';
+		| 'MP3'
+		| 'AAC'
+		| 'Opus'
+		| 'Vorbis'
+		| 'FLAC'
+		| 'ALAC'
+		| 'WAV'
+		| 'unknown';
 	lossless?: boolean;
 	sampleRate?: number;
 	channels?: number;

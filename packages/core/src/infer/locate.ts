@@ -42,7 +42,14 @@ export interface TextRange {
 }
 
 export type TextFormat =
-	'json' | 'yaml' | 'toml' | 'csv' | 'log' | 'markdown' | 'xml' | 'jwt';
+	| 'json'
+	| 'yaml'
+	| 'toml'
+	| 'csv'
+	| 'log'
+	| 'markdown'
+	| 'xml'
+	| 'jwt';
 
 /**
  * Says how a text was read where its format leaves a choice, so a place is found as the reading
@@ -809,7 +816,9 @@ export function yamlNodeAt(text: string, path: Path): Node | null | undefined {
 		node = unaliased(node, doc);
 		if (isMap(node))
 			node = yamlEntry(node, String(segment), doc)?.value as
-				Node | null | undefined;
+				| Node
+				| null
+				| undefined;
 		else if (isSeq(node))
 			node = node.items[Number(segment)] as Node | undefined;
 		else return undefined;

@@ -66,7 +66,8 @@ export interface MissedChange extends ExpectedChange {
 
 /** Says why the column stated as the key isn't what rows match by. */
 export type KeyProblem = { field: string; side: 'before' | 'after' } & (
-	{ reason: 'missing' } | { reason: 'repeated'; value: string; count: number }
+	| { reason: 'missing' }
+	| { reason: 'repeated'; value: string; count: number }
 );
 
 /**

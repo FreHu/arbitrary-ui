@@ -465,7 +465,8 @@ export async function writeBlocked(h: FileSystemFileHandle) {
 
 /** Names a file beside the data: a file picked, or one in the data's folder, where it may not be yet. */
 export type Beside =
-	FileSystemFileHandle | { dir: FileSystemDirectoryHandle; name: string };
+	| FileSystemFileHandle
+	| { dir: FileSystemDirectoryHandle; name: string };
 
 const handleOf = async (at: Beside) =>
 	'dir' in at ? fileIn(at.dir, at.name) : at;

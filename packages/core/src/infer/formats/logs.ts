@@ -20,7 +20,12 @@ import { clefOptions } from './clef';
 import { EACH, pathPattern, type AuiOptions } from '../aui';
 
 export type LogFormat =
-	'json' | 'logfmt' | 'access' | 'syslog' | 'plain' | 'clock';
+	| 'json'
+	| 'logfmt'
+	| 'access'
+	| 'syslog'
+	| 'plain'
+	| 'clock';
 
 /** Says where a record stops partway: its row, and its line in the file. */
 export interface CutLine {

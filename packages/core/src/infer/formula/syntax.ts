@@ -114,7 +114,14 @@ export interface Parsed {
 }
 
 type TokenKind =
-	'number' | 'duration' | 'text' | 'name' | 'quoted' | 'op' | 'end' | 'bad';
+	| 'number'
+	| 'duration'
+	| 'text'
+	| 'name'
+	| 'quoted'
+	| 'op'
+	| 'end'
+	| 'bad';
 
 interface Token extends At {
 	kind: TokenKind;

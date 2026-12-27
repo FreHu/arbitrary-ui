@@ -14,7 +14,13 @@ import { qualityWork, type QualityIn, type QualityOut } from './quality-work';
 import QualityWorker from './quality.worker?worker&inline';
 
 export type QualityPhase =
-	'idle' | 'reading' | 'decoding' | 'analyzing' | 'done' | 'failed' | 'tooLong';
+	| 'idle'
+	| 'reading'
+	| 'decoding'
+	| 'analyzing'
+	| 'done'
+	| 'failed'
+	| 'tooLong';
 
 /**
  * Says why a check failed: its bytes couldn't be read (not in the folder, a read error), the browser

@@ -210,7 +210,8 @@ function addedRow(
 	path: Path,
 	header?: boolean
 ):
-	{ row: LaidRow; names: string[]; delimiter: string; rest: Path } | undefined {
+	| { row: LaidRow; names: string[]; delimiter: string; rest: Path }
+	| undefined {
 	const sections = sectionsOf(text);
 	if (sections) {
 		const found = sectionRow(sections, path);

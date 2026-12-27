@@ -5,7 +5,9 @@ import { IntlMessageFormat } from 'intl-messageformat';
  * (`select`, with its options other than `other`), or shows it as given.
  */
 export type ArgumentKind =
-	{ kind: 'text' } | { kind: 'number' } | { kind: 'select'; options: string[] };
+	| { kind: 'text' }
+	| { kind: 'number' }
+	| { kind: 'select'; options: string[] };
 
 interface Node {
 	value?: unknown;

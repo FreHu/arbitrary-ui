@@ -43,7 +43,12 @@ export interface WrongPlaceholders {
  * that; i18next's `{{name}}` and `$t(key)`; Rails' `%{name}`; Python's `%(name)s`; printf's `%s`.
  */
 export type PlaceholderStyle =
-	'icu' | 'braces' | 'double' | 'percent' | 'named' | 'printf';
+	| 'icu'
+	| 'braces'
+	| 'double'
+	| 'percent'
+	| 'named'
+	| 'printf';
 
 /** Holds a message's placeholders, a tag (`<b>`) among them, each by the name it is told apart by. */
 interface Message {

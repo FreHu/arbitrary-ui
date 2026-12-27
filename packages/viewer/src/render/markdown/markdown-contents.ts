@@ -116,7 +116,8 @@ export function headingElement(
 		(o, j) => j < i && o.embed === h.embed && o.block === h.block
 	).length;
 	return parts.filter((p) => p.matches('h1,h2,h3,h4,h5,h6'))[nth] as
-		HTMLElement | undefined;
+		| HTMLElement
+		| undefined;
 }
 
 /** Tells whether a markdown file opens with a heading, which can stand for it where it's embedded. */

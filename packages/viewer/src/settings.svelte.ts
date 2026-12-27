@@ -89,7 +89,11 @@ export type SampleSizeChoice = (typeof SAMPLE_SIZE_CHOICES)[number];
 
 /** Names the settings a host may keep in a place of its own and leave out of the menu (VS Code). */
 export type HostSetting =
-	'colorScheme' | 'theme' | 'fonts' | 'language' | 'webMedia';
+	| 'colorScheme'
+	| 'theme'
+	| 'fonts'
+	| 'language'
+	| 'webMedia';
 
 /** Describes where a host keeps the settings: the page's own storage, or the host's (a VS Code webview's). */
 export interface SettingsStore {

@@ -143,7 +143,9 @@ export class ViewChoices {
 		if (where.scope !== undefined)
 			return this.#unsaved.get(scopedKey(where.scope, pattern))?.[option];
 		return this.#saved.get(keyOf(pattern, option))?.value as
-			FieldOptions[O] | null | undefined;
+			| FieldOptions[O]
+			| null
+			| undefined;
 	}
 
 	/**

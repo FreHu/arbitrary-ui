@@ -50,7 +50,8 @@
 			<div>
 				<h2 class="site-heading">The stairway to hell</h2>
 				<p class="house-voice">
-					The story of a <span class="file-word">file</span> mangled beyond recognition.
+					The story of a <span class="file-word">file</span> mangled beyond
+					recognition.
 				</p>
 			</div>
 			<FileHouse class="entrance-house" />

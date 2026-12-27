@@ -659,7 +659,8 @@ async function writeGuarded(
 
 function isReplaceBusy(error: unknown): boolean {
 	const value = error as
-		{ code?: unknown; errno?: unknown; message?: unknown } | undefined;
+		| { code?: unknown; errno?: unknown; message?: unknown }
+		| undefined;
 	const code = typeof value?.code === 'string' ? value.code : '';
 	const errno =
 		typeof value?.errno === 'number' || typeof value?.errno === 'string'

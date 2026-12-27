@@ -87,7 +87,8 @@ const KEYED_BY_VALUE = new Set(['values', 'tones', 'icons']);
  * the text typed so far, inside its quotes when it has them.
  */
 export type KeyPlace = { from: number; to: number; quoted: boolean } & (
-	{ kind: 'field' } | { kind: 'value'; field: string }
+	| { kind: 'field' }
+	| { kind: 'value'; field: string }
 );
 
 /** Finds whether the cursor at `offset` in an aui file's text is where a key goes, and which. */

@@ -102,12 +102,12 @@
 			</h2>
 			<ul class="site-points">
 				<li>
-					<strong>Your files never leave your device.</strong> Arbitrary UI has no
-					server that receives data, no account and no sign-in.
+					<strong>Your files never leave your device.</strong> Arbitrary UI has
+					no server that receives data, no account and no sign-in.
 				</li>
 				<li>
-					<strong>No analytics, no telemetry, no tracking.</strong> No part of Arbitrary
-					UI reports how you use it.
+					<strong>No analytics, no telemetry, no tracking.</strong> No part of
+					Arbitrary UI reports how you use it.
 				</li>
 				<li>
 					<strong>Nothing is sold or shared</strong>, because nothing is

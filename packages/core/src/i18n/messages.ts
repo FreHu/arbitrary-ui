@@ -8,7 +8,8 @@ export const SOURCE = 'en';
 
 /** Holds a language's messages, or loads them: every language but English loads when the UI first needs it. */
 export type Messages =
-	Record<string, string> | (() => Promise<Record<string, string>>);
+	| Record<string, string>
+	| (() => Promise<Record<string, string>>);
 
 /** Holds a plugin's messages by language: `{ en: { 'music.play': 'Play' }, cs: () => import(…) }`. */
 export type PluginMessages = Record<string, Messages>;

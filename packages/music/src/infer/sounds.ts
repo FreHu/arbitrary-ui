@@ -359,7 +359,8 @@ function eventsOf(
 	track: string | undefined
 ): Note[] | undefined {
 	const first = list.find((v) => typeof v === 'object' && v !== null) as
-		Record<string, unknown> | undefined;
+		| Record<string, unknown>
+		| undefined;
 	if (!first) return undefined;
 	const t = pick(first, TIME_KEYS);
 	const d = pick(first, DURATION_KEYS);

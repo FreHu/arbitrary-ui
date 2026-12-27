@@ -15,7 +15,13 @@ export interface Participant {
 export type Head = 'none' | 'arrow' | 'cross' | 'open';
 
 export type BlockKind =
-	'loop' | 'alt' | 'opt' | 'par' | 'critical' | 'break' | 'rect';
+	| 'loop'
+	| 'alt'
+	| 'opt'
+	| 'par'
+	| 'critical'
+	| 'break'
+	| 'rect';
 
 export type Step =
 	| {
@@ -151,7 +157,9 @@ export function parseSequence(source: string): Sequence | undefined {
 		) {
 			const of = [m[2], m[3]].filter((x): x is string => !!x);
 			const side = m[1].toLowerCase().split(' ')[0] as
-				'left' | 'right' | 'over';
+				| 'left'
+				| 'right'
+				| 'over';
 			if (side !== 'over' && of.length > 1) return undefined;
 			of.forEach(meet);
 			steps.push({

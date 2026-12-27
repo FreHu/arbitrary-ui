@@ -36,7 +36,9 @@ void main() {
 export const MAX_PIXELS = 1280 * 720;
 
 export type ShaderProblem =
-	{ kind: 'compile'; log: string } | { kind: 'unavailable' } | { kind: 'lost' };
+	| { kind: 'compile'; log: string }
+	| { kind: 'unavailable' }
+	| { kind: 'lost' };
 
 /** Runs a shader drawing on a canvas, fed the sound each frame. */
 export class ShaderRun {

@@ -6,7 +6,12 @@ import { load } from '@arbitrary-ui/core/input/storage';
  * as text, rendered, outlined or as its structure; 'none' leaves the pane out.
  */
 export type Pane =
-	'files' | 'editor' | 'preview' | 'outline' | 'structure' | 'none';
+	| 'files'
+	| 'editor'
+	| 'preview'
+	| 'outline'
+	| 'structure'
+	| 'none';
 
 export const PANES: Pane[] = [
 	'files',

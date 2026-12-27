@@ -69,7 +69,8 @@ export function spanFilter(
 
 /** Holds what was clicked in a heading's value distribution: a value's share, or a bar. */
 export type DistributionFilterPick =
-	{ kind: 'share'; key: ValueText } | ({ kind: 'bin' } & BarSpan);
+	| { kind: 'share'; key: ValueText }
+	| ({ kind: 'bin' } & BarSpan);
 
 /**
  * Gives the column's filter after a click in its value distribution: the value alone, or the bar's span. A click

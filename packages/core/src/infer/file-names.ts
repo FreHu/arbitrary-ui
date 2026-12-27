@@ -3,7 +3,13 @@ import { extensionOf } from '../input/file-name';
 
 /** Names the reader a file's text goes to. */
 export type ReaderKind =
-	'json' | 'yaml' | 'toml' | 'delimited' | 'log' | 'xml' | 'markdown';
+	| 'json'
+	| 'yaml'
+	| 'toml'
+	| 'delimited'
+	| 'log'
+	| 'xml'
+	| 'markdown';
 
 /**
  * Lists every extension the app reads by itself: its reader, and the MIME type the file picker

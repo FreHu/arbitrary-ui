@@ -17,7 +17,8 @@ export const whatsNewInEditor = (call: HostCall) =>
 			get: async (key) =>
 				(
 					(await call('storage.get', { key })) as
-						{ value?: unknown } | undefined
+						| { value?: unknown }
+						| undefined
 				)?.value,
 			set: (key, value) => call('storage.set', { key, value })
 		},

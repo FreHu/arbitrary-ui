@@ -256,7 +256,8 @@ function base64Data(
 	code: string,
 	options: ReadOptions
 ):
-	{ lang: string; read: NonNullable<ReturnType<typeof readData>> } | undefined {
+	| { lang: string; read: NonNullable<ReturnType<typeof readData>> }
+	| undefined {
 	const b64 = code.replace(/\s+/g, '');
 	if (b64.length < 16 || !BASE64.test(b64)) return undefined;
 	const text = decodeBase64(b64) ?? cutBase64Text(b64);

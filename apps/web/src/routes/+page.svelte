@@ -253,8 +253,8 @@
 		<section class="site-section hero">
 			<div>
 				<h1 class="site-title title">
-					Think of the worst <span class="file-word">file</span> you’ve ever had to
-					deal with.
+					Think of the worst <span class="file-word">file</span> you’ve ever had
+					to deal with.
 				</h1>
 				<!-- Two whole sentences, one shown: a phone has nothing to drop. -->
 				<p class="house-voice can-drop">
@@ -551,8 +551,8 @@
 							<h3 class="card-title">In your own page</h3>
 						</div>
 						<p class="site-card-text">
-							One <code>&lt;arbitrary-ui&gt;</code> tag embeds this viewer in your
-							admin panel, webhook inspector, or API console.
+							One <code>&lt;arbitrary-ui&gt;</code> tag embeds this viewer in
+							your admin panel, webhook inspector, or API console.
 						</p>
 						<ul class="site-points points">
 							<li>Any framework or plain HTML; your styles stay out</li>
@@ -623,22 +623,23 @@
 				<ul class="privacy-points">
 					<li>
 						<strong>Nothing gets uploaded.</strong>
-						There’s no server to upload to. Your files are read right here, in the
-						browser. Install it and it works offline.
+						There’s no server to upload to. Your files are read right here, in
+						the browser. Install it and it works offline.
 					</li>
 					<li>
 						<strong>Enforced, not promised.</strong>
-						The page’s Content Security Policy forbids it from sending your data anywhere,
-						and your browser holds it to that.
+						The page’s Content Security Policy forbids it from sending your data
+						anywhere, and your browser holds it to that.
 					</li>
 					<li>
 						<strong>Opening a file here fetches nothing.</strong>
-						Loading an image the data links to tells its site you opened the file.
-						So it waits until you ask.
+						Loading an image the data links to tells its site you opened the
+						file. So it waits until you ask.
 					</li>
 					<li>
 						<strong>Security review? Bring it.</strong>
-						What every part asks for, reads and sends is written down, part by part.
+						What every part asks for, reads and sends is written down, part by
+						part.
 					</li>
 				</ul>
 			</div>

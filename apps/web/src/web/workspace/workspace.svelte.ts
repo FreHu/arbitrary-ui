@@ -278,7 +278,10 @@ interface OpenFile {
 
 /** Says what writing a file beside the data came to; `changed` holds what another program wrote there meanwhile, left as it is. */
 export type BesideSaved =
-	'saved' | 'unchanged' | 'needs-pick' | { changed: string };
+	| 'saved'
+	| 'unchanged'
+	| 'needs-pick'
+	| { changed: string };
 
 export class Workspace {
 	/** Holds what the reader opened; raw, as a folder's files can number tens of thousands. */

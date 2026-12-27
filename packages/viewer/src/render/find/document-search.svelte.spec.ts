@@ -309,7 +309,8 @@ describe('searching the whole document', () => {
 		]);
 		const markedAt = () => {
 			const r = [...(CSS.highlights.get('au-find') ?? [])][0] as
-				Range | undefined;
+				| Range
+				| undefined;
 			return r?.startContainer.parentElement?.closest<HTMLElement>(
 				'[data-path]'
 			)?.dataset.path;

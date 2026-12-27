@@ -8,7 +8,13 @@ import { mermaidText } from './source-lines';
 
 /** Names a node's outline: `[ ]` square, `( )` rounded, `(( ))` circle, `)) ((` bang, `) (` cloud, `{{ }}` hexagon. */
 export type MindmapShape =
-	'square' | 'rounded' | 'circle' | 'bang' | 'cloud' | 'hexagon' | 'default';
+	| 'square'
+	| 'rounded'
+	| 'circle'
+	| 'bang'
+	| 'cloud'
+	| 'hexagon'
+	| 'default';
 
 export interface MindmapNode {
 	text: string;

@@ -25,7 +25,8 @@ interface RpcFailure {
 }
 
 type RpcAnswer =
-	{ ok: true; value: unknown } | { ok: false; error: RpcFailure };
+	| { ok: true; value: unknown }
+	| { ok: false; error: RpcFailure };
 
 interface HostScope {
 	connection: {
@@ -119,7 +120,8 @@ function backendOf(scope: HostScope): HostBackend {
 		  }
 		| undefined;
 	const sessions = scope.get('sessions') as
-		{ get?: (sessionId: string) => unknown } | undefined;
+		| { get?: (sessionId: string) => unknown }
+		| undefined;
 	return {
 		fs,
 		scopeOf:

@@ -84,7 +84,8 @@ export function timesIn(
  * date (`timeOf` reads dates), one up with no number, or no item with both.
  */
 export type NoDots =
-	{ why: 'missing' | 'across' | 'up'; column: ColumnKey } | { why: 'pairs' };
+	| { why: 'missing' | 'across' | 'up'; column: ColumnKey }
+	| { why: 'pairs' };
 
 /**
  * Finds why no item makes a dot, from every row of the table, `rows`, whatever a filter leaves. Call it

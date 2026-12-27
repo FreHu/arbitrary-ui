@@ -29,7 +29,8 @@ interface OrcaDocument {
 	/** Matched suffix Orca sends for `bytes` documents (e.g. `.mp3`). */
 	fileType?: string;
 	content:
-		{ kind: 'text'; text: string } | { kind: 'bytes'; bytes: ArrayBuffer };
+		| { kind: 'text'; text: string }
+		| { kind: 'bytes'; bytes: ArrayBuffer };
 }
 
 /** Describes the editor font Orca uses (`editor.readTypography`). */

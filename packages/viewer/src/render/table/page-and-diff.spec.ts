@@ -165,15 +165,12 @@ describe('inputs that told the page and diff apart', () => {
 		).toEqual(['remove', 'add']);
 	});
 
-	it.fails(
-		'an empty list that became an object whose fields are all left out',
-		() => {
-			const value = pair('{"b":[]}', '{"b":{"a":1}}');
-			expect(disagreements(value, options(RULES['a field left out']))).toEqual(
-				[]
-			);
-		}
-	);
+	it.fails('an empty list that became an object whose fields are all left out', () => {
+		const value = pair('{"b":[]}', '{"b":{"a":1}}');
+		expect(disagreements(value, options(RULES['a field left out']))).toEqual(
+			[]
+		);
+	});
 
 	it('a field named as every object has one, taken away, is removed', () => {
 		const value = pair('{"a":{"constructor":1,"b":2}}', '{"a":{"b":2}}');

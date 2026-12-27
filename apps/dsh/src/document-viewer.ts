@@ -126,7 +126,8 @@ export class DocumentViewer {
 	#current: LoadedDocument | undefined;
 	#auiQueue: Promise<void> = Promise.resolve();
 	#lastWrite:
-		{ key: string; before: LoadedDocument; after: LoadedDocument } | undefined;
+		| { key: string; before: LoadedDocument; after: LoadedDocument }
+		| undefined;
 
 	constructor(
 		container: HTMLElement,
@@ -408,7 +409,8 @@ export class DocumentViewer {
 		fallback: LoadedDocument,
 		renamed: Renamed,
 		backup:
-			{ key: string; before: LoadedDocument; after: LoadedDocument } | undefined
+			| { key: string; before: LoadedDocument; after: LoadedDocument }
+			| undefined
 	) {
 		const current = this.#latestFor(key, fallback);
 		const before = current.sidecars.auiText;

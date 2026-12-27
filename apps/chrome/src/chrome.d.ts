@@ -38,7 +38,8 @@ declare namespace chrome {
 		/** To the extension's worker (what background.js answers) or from it to an open panel. */
 		sendMessage<T = unknown>(
 			msg:
-				import('./capture').BackgroundMessage | import('./capture').PanelMessage
+				| import('./capture').BackgroundMessage
+				| import('./capture').PanelMessage
 		): Promise<T>;
 		/** Gives a file packaged with the extension, as a URL a page can fetch. */
 		getURL(path: string): string;
