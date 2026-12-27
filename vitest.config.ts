@@ -66,7 +66,8 @@ const browser = {
 		sequence: { groupOrder: 1 },
 		browser: {
 			enabled: true,
-			provider: playwright(),
+			// A click that finds nothing fails after this long, as a poll does, not at the test's own limit.
+			provider: playwright({ actionTimeout: 15_000 }),
 			instances: [{ browser: 'chromium' as const, headless: true }]
 		},
 		// Above the dev server's 5317. Vitest's default, 63315, falls in ranges Windows reserves
