@@ -99,7 +99,9 @@ State the effect you expect before you measure. A fast development machine is a 
 - **Benchmarks** (`*.bench.ts`) time core's functions on large data. They print timings and never fail: compare before and after a change. `npx vitest bench --run <path>` runs one file, `npm run bench` all of them, which takes many minutes. One of them runs in Chromium too.
 - **Scripts** in `scripts/` measure the running app, through Playwright and the dev server on port 5317. Each says at its top what it takes.
 
-To open a file in the app without the file picker, write it in `.scratch/claude/` and go to `/app?devfile=<path from the repo root>`. Repeat `devfile=` for several files.
+To open a file in the app without the file picker, write it in `.scratch/claude/` and go to `/app?devfile=<path from the repo root>`. Repeat `devfile=` for several files. `&layout=` and `&panes=` pick the panes. It works on the dev server only (`scripts/dev-files.ts`), for files in `.scratch/`, `../.scratch/` or `packages/examples/`.
+
+For a million orders, `npm run big-orders` (or `-- 300k`) writes them as JSON and CSV in `.scratch/big-orders/`, and prints the link that opens each.
 
 | Question                                                      | Script                                                                                      |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |

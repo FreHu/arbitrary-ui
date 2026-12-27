@@ -26,6 +26,10 @@ npm run dev        # http://localhost:5317: the landing page, the app at /app
 - **jscpd** (in `npm run lint`) fails on copied code: 6 lines or more, or a function with the same shape under other names. Move the copy into one shared function. `npx jscpd --update-baseline` accepts what is left, for code that has the same shape and means something else.
 - **`npm run audit`** fails on any advisory that `audit-reviewed.json` doesn't list. Upgrade past it, or add it to that file with the reason it doesn't apply here.
 
+### When lint passes here and fails in CI
+
+ESLint's cache keeps old verdicts on files a changed type affects, until they change too. `npm run check` has no cache. CI keeps the cache between pushes, but a tag push lints from scratch, and so does `npm run lint -- --fresh`.
+
 ### Open with, from the system
 
 To try the system's **Open with** menu:
@@ -410,3 +414,9 @@ Today that is PapaParse's string parser, in `packages/core/src/vendor/papaparse/
 ## Licenses
 
 Every build runs `scripts/licenses.ts`. It fails on a shipped package whose license isn't on its allowlist, and writes `THIRD-PARTY-NOTICES.txt`, `sbom.cdx.json` and `LICENSE.md` into the output. Widening the list is the maintainer's decision.
+
+A build config takes its plugins from `appPlugins` in `scripts/vite-common.ts`, which puts the license check first, so a new one gets it by using it.
+
+## The agent skill
+
+`plugins/arbitrary-ui/` holds the agent skill for the command line, as a Claude Code plugin. `.claude-plugin/marketplace.json` lists it. [testing.md](testing.md#evals-of-the-agent-skill) says how to run its evals.

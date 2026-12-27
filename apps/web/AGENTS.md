@@ -5,7 +5,7 @@ Static SvelteKit app (`adapter-static`): site pages (`/`, `/business`, `/privacy
 ## Rules here
 
 - Import `src/web/` via `#web/...`; route files import neighbors relatively.
-- `src/web/workspace/` must read files with `settleAll` (`@arbitrary-ui/core/input/settle`), never `Promise.all` (one missing file must not fail the rest; enforced by `eslint.config.js`).
+- A first visit opens on Files, a file adds the preview, and the text editor is a pane the reader adds: the app leads with the reader's files and gives the view the room.
 - `ssr` is off globally (`+layout.ts`); a site page is public/indexed (`sitemap.xml`) only when its own `+page.ts` sets both `ssr` and `prerender`. `/app` prerenders as an empty shell only.
 - `static/color-scheme.js` runs outside the build before first paint — it cannot import modules and must stay in sync with `DisplaySettings`'s storage key (`color-scheme-script.svelte.spec.ts`).
 - `npm run dev` and `npm run build` build `static/export/` (`build:export`) and `static/embed/` (`build:tag`) first.

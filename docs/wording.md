@@ -1,6 +1,6 @@
 # Wording
 
-How to word any text a reader sees: the UI, `CHANGELOG.md` and the store pages. Commit subjects have rules of their own ([AGENTS.md](../AGENTS.md#commits)). How a message is written in the catalogs, its placeholders and plurals, is in [AGENTS.md](../AGENTS.md#the-uis-words).
+How to word any text a reader sees: the UI, `CHANGELOG.md` and the store pages. Commit subjects have rules of their own ([AGENTS.md](../AGENTS.md#commits)). How a message is written in the catalogs, its placeholders and plurals, is in [AGENTS.md](../AGENTS.md#the-uis-words). How to write a doc is [at the end](#writing-a-doc).
 
 - **Say what is there and what happens.** "Data files", not "JSON files", when YAML + CSV open too. Tooltip says the consequence: "Saving writes your version over the one on disk".
 - **The reader's words, not ours.**
@@ -18,3 +18,16 @@ How to word any text a reader sees: the UI, `CHANGELOG.md` and the store pages. 
 - **Final period** on a full sentence or several: banners, toasts, notes, errors, empty states, a tooltip that explains, the aui file's schema's descriptions. None on labels, buttons, menu items, headings, chips, placeholders, counts, screen-reader names, a one-phrase tooltip ("Hide this column") or a caption's facet. A translation ends as the English does.
 - **Typography:** sentence case; straight apostrophes; quotation marks as each language prints them (“Other”, „Ostatní“); `…` (one character) ends a label that opens a picker or asks for more; `·` separates facets of a caption ("Piano roll · 12 notes · 0:30").
 - **Each language reads as written in it**, not translated word for word. When Czech says it better, English follows.
+
+## Writing a doc
+
+- **A sentence stays only if its reader would do something differently for having read it.**
+- start from what the reader wants to do, not from what the feature is.
+- cut what the screen says when it happens, how it works inside, limits, numbers that change.
+- a surprise stays only if it costs data, work or a wrong conclusion: a warning, at most one per section.
+- say what must be on first (**Edit**). name a button exactly as on screen: check it in `en.yaml`.
+- one example per feature. one fact in one doc, the others link to it.
+- try it in the product before writing it: the code alone misleads.
+- name the kind of thing, not every case ("logs", not each log format; "external links in the data", not images and sounds). the cases belong in aui-file.md and the other customizing docs, cli.md or the specs.
+- README: what it is and what it's for, in a few cases a reader recognizes, each part in a line, links to each part's doc. short: no list of features. it changes only when a part's one-line summary does.
+- user-facing docs never say "plugin": the reader always has them all. a plugin's own README is linked at the end of README's **Making it yours**.

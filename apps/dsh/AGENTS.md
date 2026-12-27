@@ -22,7 +22,7 @@ DeepSeek Harness plugin (`dsh-arbitrary-ui`). [docs/dsh.md](../../docs/dsh.md) s
 - **File types come from the registry**, not a second hard-coded list. Data and sound files default to Arbitrary UI; markdown, pictures, video and PDF keep DeepSeek Harness's default preview and offer Arbitrary UI in the viewer menu.
 - **The client is one bundle.** No new dependency without asking. Do not add client chunks or assets to the Host bundle. The one exception is the exported page's code, in `build/export` (`npm run build:page`), which the Host's `runtime` method reads, as the asset route serves only images and fonts; the Host half imports only Node and the small core helpers it needs.
 - **The version is the release version.** `apps/dsh/package.json` is in `VERSION_FILES`, and every release packs `dsh-arbitrary-ui-<version>.tgz`.
-- **Public files** (README, DETAIL, locale, docs, package comments) use short sentences and American spelling, and name no local machine paths.
+- **Public files** (README, DETAIL, locale, docs, package comments) use short sentences and name no local machine paths.
 
 ## Testing
 

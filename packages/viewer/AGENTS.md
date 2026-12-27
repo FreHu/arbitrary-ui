@@ -22,6 +22,7 @@
 - `HiddenText.svelte` exports a `hiddenText` snippet rather than a component (a component per table cell cost ~20 µs).
 - `render/async-value.svelte.ts`: `new AsyncValue(() => work or undefined, { dispose, keep, report })` in a component.
   - `start` runs in an effect: what it reads before its first `await` loads it again. Read what shouldn't through `untrack`.
+  - `dispose` frees each value no longer shown (`ImageBitmap.close`, `URL.revokeObjectURL`). A failure is said as `inBackground` does.
   - `current` empties when the inputs change; `keep` holds the last value until the next arrives.
   - `report: false` where the component shows `error` itself (a thumbnail that couldn't be decoded, `FileBeside.failed`).
   - Doesn't fit work whose result is drawn and freed at once (a video frame onto a canvas) or that caches by its own result (`ImageCompare`).
