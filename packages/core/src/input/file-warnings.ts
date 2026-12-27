@@ -82,12 +82,10 @@ export function csvWarnings(
 ): FileWarning[] {
 	const { locale, translate = t } = words;
 	const count = (n: number) => formatCount(n, locale);
-	/** Returns the path of a row of the table: under its field when details come before it. */
-	const rowPath = (row: number) =>
-		problems.table === undefined ? [row] : [problems.table, row];
+	const rowPath = ({ row, path = [row] }: { row: number; path?: Path }) => path;
 	// A line number as shown in the editor beside it: 1502, not 1,502.
 	const quoteAt = (q: QuoteLine) => ({
-		path: rowPath(q.row),
+		path: rowPath(q),
 		text: translate('document.quoteLine', { line: String(q.line) })
 	});
 	const out: FileWarning[] = [];
@@ -95,7 +93,8 @@ export function csvWarnings(
 		strayQuotes = [],
 		longRows = [],
 		otherSeparators = [],
-		repeatedHeaders = []
+		repeatedHeaders = [],
+		noHeaderIn = []
 	} = problems;
 	if (strayQuotes.length)
 		out.push({
@@ -137,7 +136,7 @@ export function csvWarnings(
 				n: count(longRows.length)
 			}),
 			places: longRows.slice(0, SHOWN).map((r) => ({
-				path: rowPath(r.row),
+				path: rowPath(r),
 				text: translate('document.longRow', {
 					line: String(r.line),
 					count: r.fields,
@@ -155,7 +154,7 @@ export function csvWarnings(
 				n: count(rows)
 			}),
 			places: otherSeparators.map((o) => ({
-				path: rowPath(o.row),
+				path: rowPath(o),
 				text: translate('document.otherSeparator', {
 					line: String(o.line),
 					separator: o.separator
@@ -163,13 +162,14 @@ export function csvWarnings(
 			}))
 		});
 	}
-	if (problems.noHeader && !stated)
+	if ((problems.noHeader || noHeaderIn.length) && !stated)
 		out.push({
 			kind: 'no-header',
 			intro: advised
 				? translate('document.noHeader')
 				: translate('document.noHeaderGuessed'),
-			places: []
+			places: noHeaderIn.slice(0, SHOWN).map(quoteAt),
+			more: more(noHeaderIn, words)
 		});
 	if (repeatedHeaders.length)
 		out.push({

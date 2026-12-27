@@ -3,7 +3,11 @@ import { parseJson } from './json';
 import {
 	asCellsReason,
 	looksDelimited,
+	lineCounter,
 	parseDelimited,
+	placedAt,
+	problemsOfAll,
+	quoteProblems,
 	readsAsProse,
 	tableOptions,
 	typedRows,
@@ -489,7 +493,8 @@ function readDelimited(text: string, options: ReadOptions): Parsed {
 			{
 				value: sections.value,
 				csv: sections.delimiter,
-				tables: sections.tables
+				tables: sections.tables,
+				...(sections.problems && { csvProblems: sections.problems })
 			},
 			sections.options
 		);
@@ -576,6 +581,45 @@ function readGrid(text: string): Parsed {
 }
 
 /**
+ * Gives the problems of one table of a CSV, read from its own text (`read`), by their lines in the whole
+ * text, which `lines` counts table after table: this one starts at `start`, its rows are `under` a path.
+ */
+function partProblems(
+	lines: ReturnType<typeof lineCounter>,
+	start: number,
+	{ csvProblems: found }: Parsed,
+	under: Path
+): CsvProblems | undefined {
+	if (!found) return undefined;
+	lines.count(start);
+	const { noHeader, ...rest } = found;
+	return placedAt(
+		noHeader ? { ...rest, noHeaderIn: [{ row: 0, line: 1 }] } : rest,
+		under,
+		lines.line - 1
+	);
+}
+
+/** Gives the quotes out of place in a section of names and values, or of a value a line. */
+function lineProblems(text: string, section: Bracketed): CsvProblems {
+	const names = section.kind === 'record' ? recordNames(section) : undefined;
+	return quoteProblems(
+		text,
+		section.lines.flatMap(({ mark }, i) =>
+			mark ? [{ path: [section.key, names ? names[i] : i], mark }] : []
+		)
+	);
+}
+
+/** Gives the problems of a CSV's tables as its field of Parsed; none, no field. */
+function told(
+	tables: readonly (CsvProblems | undefined)[]
+): Pick<Parsed, 'csvProblems'> {
+	const csvProblems = problemsOfAll(tables);
+	return csvProblems ? { csvProblems } : {};
+}
+
+/**
  * Reads a CSV written in `[Name]` sections (bracketedOf), each under its name: a record of its
  * `name,value` lines, a list of its values, or its table, read as a CSV of its own. Each value reads
  * as a column's would: `151` a number, `11/16/2017` a date.
@@ -586,17 +630,21 @@ function readBracketed(
 	options: ReadOptions
 ): Parsed {
 	const stated: AuiOptions = {};
+	const problems: (CsvProblems | undefined)[] = [];
+	const lines = lineCounter(text);
 	const { delimiter } = sections[0];
 	const single = { ...options, lists: undefined, emptyText: () => true };
 	const value: Record<string, unknown> = {};
 	const tables: TablePart[] = [];
 	for (const s of sections) {
+		if (s.kind !== 'table') problems.push(lineProblems(text, s));
 		if (s.kind === 'table') {
 			const read = readDelimited(text.slice(s.start, s.end), options);
 			const at = pathPattern([s.key]);
 			for (const [pattern, fieldOptions] of Object.entries(read.comments ?? {}))
 				stated[at + pattern.slice(1)] = fieldOptions;
 			tables.push(...rebasedParts(read.tables, [s.key]));
+			problems.push(partProblems(lines, s.start, read, [s.key]));
 			value[s.key] = read.value;
 		} else if (s.kind === 'list') {
 			value[s.key] = typedRows(
@@ -616,7 +664,12 @@ function readBracketed(
 		}
 	}
 	return withOptions(
-		{ value, csv: delimiter, ...(tables.length && { tables }) },
+		{
+			value,
+			csv: delimiter,
+			...(tables.length && { tables }),
+			...told(problems)
+		},
 		stated
 	);
 }
@@ -633,12 +686,17 @@ function readBlocks(
 ): Parsed {
 	const stated: AuiOptions = {};
 	const tables: TablePart[] = [];
+	const problems: (CsvProblems | undefined)[] = [];
+	const lines = lineCounter(text);
 	const tableOf = (block: Block, under: Path) => {
 		const read = readDelimited(text.slice(block.start, block.end), options);
 		const rows = Array.isArray(read.value);
 		const at = pathPattern(rows ? [...under, 'rows'] : under);
 		for (const [pattern, fieldOptions] of Object.entries(read.comments ?? {}))
 			stated[at + pattern.slice(1)] = fieldOptions;
+		problems.push(
+			partProblems(lines, block.start, read, rows ? [...under, 'rows'] : under)
+		);
 		const own = rebasedParts(read.tables, under);
 		tables.push(
 			...(own.length
@@ -659,7 +717,12 @@ function readBlocks(
 		const [block] = blocks;
 		const { value, csv } = tableOf(block, []);
 		return withOptions(
-			{ value: { title: block.title, ...(value as object) }, csv, tables },
+			{
+				value: { title: block.title, ...(value as object) },
+				csv,
+				tables,
+				...told(problems)
+			},
 			stated
 		);
 	}
@@ -671,7 +734,8 @@ function readBlocks(
 				tables: Object.fromEntries(blocks.map((b, i) => [b.key, read[i].value]))
 			},
 			csv: read[0].csv,
-			tables
+			tables,
+			...told(problems)
 		},
 		stated
 	);

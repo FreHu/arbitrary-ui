@@ -8,7 +8,8 @@ import {
 	tableText,
 	walkRows,
 	withoutTrailingBlanks,
-	type LaidRow
+	type LaidRow,
+	type QuoteMark
 } from './csv';
 
 /**
@@ -30,8 +31,8 @@ export interface Bracketed {
 	kind: 'record' | 'list' | 'table';
 	/** Holds the delimiter the file is read by, the same in every section. */
 	delimiter: string;
-	/** Holds each line that isn't blank: its cells up to the last filled one, and where it is. */
-	lines: { cells: string[]; row: LaidRow }[];
+	/** Holds each line that isn't blank: its cells up to the last filled one, and where it is; `mark` where a quote in it is out of place, counted in the whole text. */
+	lines: { cells: string[]; row: LaidRow; mark?: QuoteMark }[];
 }
 
 /** Matches a section's line: its name in brackets, then nothing but empty cells. */
@@ -71,13 +72,14 @@ export const bracketedOf = memoLong((text: string): Bracketed[] | undefined => {
 			text.slice(start, end),
 			{ delimiter, skipEmptyLines: 'greedy' },
 			{
-				row: (cells, rowEnd) => {
+				row: (cells, rowEnd, mark) => {
 					const at = rowEnd + start;
 					const filled = withoutTrailingBlanks(cells);
 					if (filled.length)
 						lines.push({
 							cells: filled,
-							row: laidRow(started(previous), trimmed(at), cells.ranges, start)
+							row: laidRow(started(previous), trimmed(at), cells.ranges, start),
+							...(mark && { mark: { ...mark, quote: mark.quote + start } })
 						});
 					previous = at;
 				}

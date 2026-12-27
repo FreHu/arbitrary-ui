@@ -4,6 +4,13 @@ import type { TablePart } from '../table-parts';
 import { memoLong } from '../memo';
 import {
 	headerNames,
+	lineCounter,
+	quoteProblems,
+	widenedHead,
+	type CsvProblems,
+	type LongRow,
+	type MarkedRow,
+	type QuoteMark,
 	laidRow,
 	rowBounds,
 	tableOptions,
@@ -20,6 +27,9 @@ import {
  */
 const KINDS = ['Header', 'Data', 'SubTotal', 'Total'] as const;
 type Kind = (typeof KINDS)[number];
+
+/** Counts the fields before a line's own: its section and its kind. */
+const KEY_FIELDS = 2;
 
 /** Names the parts of a section's table, as the reading keys them: its rows, then its totals. */
 export const PARTS = ['rows', 'subtotals', 'totals'] as const;
@@ -39,6 +49,10 @@ export interface SectionTable {
 	cells: Record<Part, string[][]>;
 	/** Says where each row of each part is in the text, its fields past the two key fields. */
 	laid: Record<Part, LaidRow[]>;
+	/** Counts the header's fields as written: `head` is widened to the widest row (widenedHead). */
+	width: number;
+	/** Lists the rows read past a quote out of place, the quote's place counted in the whole text. */
+	marked: { part: Part; row: number; mark: QuoteMark }[];
 }
 
 export interface Sections {
@@ -79,7 +93,7 @@ export const sectionsOf = memoLong((text: string): Sections | undefined => {
 		input,
 		{ delimiter: sep, skipEmptyLines: 'greedy' },
 		{
-			row: (cells, end) => {
+			row: (cells, end, mark) => {
 				const at = end + skipped;
 				const [section, kind] = cells;
 				const laid = laidRow(
@@ -100,7 +114,9 @@ export const sectionsOf = memoLong((text: string): Sections | undefined => {
 						names: headerNames(head),
 						head,
 						cells: { rows: [], subtotals: [], totals: [] },
-						laid: { rows: [], subtotals: [], totals: [] }
+						laid: { rows: [], subtotals: [], totals: [] },
+						width: head.length,
+						marked: []
 					};
 					tables.push(table);
 					return;
@@ -111,13 +127,62 @@ export const sectionsOf = memoLong((text: string): Sections | undefined => {
 				const lead = kind === 'Data' ? cells[2]?.trim() : undefined;
 				const part =
 					lead === 'Total' || lead === 'SubTotal' ? PART[lead] : PART[kind];
+				if (mark)
+					table.marked.push({
+						part,
+						row: table.cells[part].length,
+						mark: { ...mark, quote: mark.quote + skipped }
+					});
 				table.cells[part].push(cells.slice(2));
 				table.laid[part].push({ ...laid, fields: laid.fields.slice(2) });
 			}
 		}
 	);
-	return fits && taken.size >= 2 ? { delimiter, tables } : undefined;
+	if (!fits || taken.size < 2) return undefined;
+	for (const t of tables) {
+		t.head = widenedHead(
+			t.head,
+			PARTS.flatMap((p) => t.cells[p])
+		);
+		t.names = headerNames(t.head);
+	}
+	return { delimiter, tables };
 });
+
+/** Finds what is out of place in the lines of a statement's tables, by the lines of the whole `text`. */
+function problemsIn(text: string, { tables }: Sections): CsvProblems {
+	const marked: MarkedRow[] = [];
+	const long: (Omit<LongRow, 'line'> & { start: number })[] = [];
+	for (const t of tables) {
+		const names = fieldNames(t);
+		const at = (part: Part, row: number): Path =>
+			names ? ['tables', t.key, names[row]] : ['tables', t.key, part, row];
+		for (const { part, row, mark } of t.marked)
+			marked.push({ path: at(part, row), mark });
+		for (const part of PARTS)
+			t.cells[part].forEach((cells, row) => {
+				if (cells.length > t.width)
+					long.push({
+						row,
+						fields: cells.length + KEY_FIELDS,
+						path: at(part, row),
+						start: t.laid[part][row].start
+					});
+			});
+	}
+	// By line: a table's totals may stand between its rows.
+	const lines = lineCounter(text);
+	const longRows = long
+		.sort((a, b) => a.start - b.start)
+		.map(({ start, ...row }) => {
+			lines.count(start);
+			return { ...row, line: lines.line };
+		});
+	return {
+		...quoteProblems(text, marked),
+		...(longRows.length && { longRows })
+	};
+}
 
 /** Tells, from the first rows alone, whether the text may be a statement keyed by section (sectionsOf). */
 function startsAsSections(input: string, sep?: string): boolean {
@@ -147,6 +212,8 @@ export function readSections(
 			delimiter: string;
 			options: AuiOptions;
 			tables: TablePart[];
+			/** Holds what in the lines is out of place; none, no field. */
+			problems?: CsvProblems;
 	  }
 	| undefined {
 	const sections = sectionsOf(text);
@@ -190,7 +257,14 @@ export function readSections(
 			size: t.cells.rows.length
 		});
 	}
-	return { value: { tables }, delimiter, options: stated, tables: parts };
+	const problems = problemsIn(text, sections);
+	return {
+		value: { tables },
+		delimiter,
+		options: stated,
+		tables: parts,
+		...(Object.keys(problems).length && { problems })
+	};
 }
 
 /**

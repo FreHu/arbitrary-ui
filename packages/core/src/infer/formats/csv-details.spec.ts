@@ -469,10 +469,10 @@ describe('a CSV with details before its table', () => {
 				{
 					row: 1,
 					line: 8,
-					fields: 6
+					fields: 6,
+					path: ['rows', 1]
 				}
-			],
-			table: 'rows'
+			]
 		});
 	});
 

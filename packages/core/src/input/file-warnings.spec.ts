@@ -6,8 +6,10 @@ describe('csvWarnings', () => {
 
 	it('names the first places and counts the rest', () => {
 		const [w] = csvWarnings({
-			strayQuotes: [2, 3, 4, 5, 6, 7, 8].map(row),
-			table: 'rows'
+			strayQuotes: [2, 3, 4, 5, 6, 7, 8].map((line) => ({
+				...row(line),
+				path: ['rows', line - 2]
+			}))
 		});
 		expect(w.kind).toBe('stray-quotes');
 		expect(w.places.map((p) => p.text)).toEqual([

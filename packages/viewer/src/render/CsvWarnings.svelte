@@ -31,7 +31,11 @@
 	const warnings = $derived(
 		csvWarnings(problems, {
 			locale,
-			header: header && { advised: false, stated: header.stated }
+			// No button reads the first line of one table of several: the option does.
+			header: header && {
+				advised: !problems.noHeader,
+				stated: header.stated
+			}
 		})
 	);
 </script>
@@ -43,7 +47,7 @@
 		places={w.places}
 		more={w.more}
 		revealTitle={t('document.quoteLineTitle')}
-		action={w.kind === 'no-header' && header
+		action={w.kind === 'no-header' && header && problems.noHeader
 			? { label: t('document.useFirstLine'), onclick: header.toggle }
 			: undefined}
 		{onreveal}

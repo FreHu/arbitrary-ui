@@ -87,15 +87,12 @@ export interface CsvProblems {
 	 * the row after it, read into the same table. A header written at the very end names no row.
 	 */
 	repeatedHeaders?: QuoteLine[];
-	/**
-	 * Names the field the rows are under, when details come before the table (Delimited.table): a
-	 * row named above is that field's row, not the document's.
-	 */
-	table?: string;
 	/** Says the file is shown as its grid of cells, not as a table: it doesn't read as one (readsAsGrid). */
 	asCells?: AsCells;
 	/** Says the first row was read as data, not as a header (firstRowIsData): the columns are numbered. */
 	noHeader?: true;
+	/** Names the first row of each such table in a file of several, or of one under a title. */
+	noHeaderIn?: QuoteLine[];
 }
 
 /**
@@ -113,12 +110,12 @@ export interface AsCells {
 export interface QuoteLine {
 	row: number;
 	line: number;
+	/** Holds the row's path in the document, where the document isn't the rows themselves. */
+	path?: Path;
 }
 
 /** Names a row with more fields than the header: its index among the rows, the line it starts on, from 1, and how many fields it has. */
-export interface LongRow {
-	row: number;
-	line: number;
+export interface LongRow extends QuoteLine {
 	fields: number;
 }
 
@@ -482,7 +479,7 @@ function holdsTwoLineBreaks(text: string): boolean {
 }
 
 /** Marks a row read past a quote: a stray one (its row as written) or one never closed (the rest of the text in its field). */
-interface QuoteMark {
+export interface QuoteMark {
 	kind: 'stray' | 'open';
 	/** Holds where the quote is in the text read. */
 	quote: number;
@@ -616,7 +613,7 @@ export function walkRows(
 }
 
 /** Counts the lines up to a place in `text`, on from where the last count stopped. */
-function lineCounter(text: string) {
+export function lineCounter(text: string) {
 	let at = 0;
 	const counter = {
 		line: 1,
@@ -1387,6 +1384,81 @@ function unclosed(found: (QuoteLine & { kind: QuoteMark['kind'] })[]) {
 	return open ? { unclosedQuote: { row: open.row, line: open.line } } : {};
 }
 
+/**
+ * Moves the problems of a table to where the table is in its document: its rows under `under`, its lines
+ * after the `before` ones above its text.
+ */
+export function placedAt(
+	problems: CsvProblems,
+	under: Path,
+	before = 0
+): CsvProblems {
+	const placed = <T extends QuoteLine>(q: T): T => ({
+		...q,
+		line: q.line + before,
+		path: [...under, ...(q.path ?? [q.row])]
+	});
+	const { strayQuotes, unclosedQuote, longRows, noHeaderIn } = problems;
+	const { otherSeparators: others, repeatedHeaders } = problems;
+	return {
+		...problems,
+		...(strayQuotes && { strayQuotes: strayQuotes.map(placed) }),
+		...(unclosedQuote && { unclosedQuote: placed(unclosedQuote) }),
+		...(longRows && { longRows: longRows.map(placed) }),
+		...(others && { otherSeparators: others.map(placed) }),
+		...(repeatedHeaders && { repeatedHeaders: repeatedHeaders.map(placed) }),
+		...(noHeaderIn && { noHeaderIn: noHeaderIn.map(placed) })
+	};
+}
+
+/** Puts together the problems of a file's tables, each placed in the document (placedAt); undefined for none. */
+export function problemsOfAll(
+	tables: readonly (CsvProblems | undefined)[]
+): CsvProblems | undefined {
+	const all: CsvProblems = {};
+	const LISTS = [
+		'strayQuotes',
+		'longRows',
+		'otherSeparators',
+		'repeatedHeaders',
+		'noHeaderIn'
+	] as const;
+	for (const p of tables) {
+		if (!p) continue;
+		for (const list of LISTS)
+			if (p[list])
+				Object.assign(all, { [list]: [...(all[list] ?? []), ...p[list]] });
+		all.unclosedQuote ??= p.unclosedQuote;
+	}
+	if (!all.unclosedQuote) delete all.unclosedQuote;
+	return Object.keys(all).length ? all : undefined;
+}
+
+/** Holds a row read past a quote out of place: its path in the document, and the mark, its `quote` counted in the whole text. */
+export interface MarkedRow {
+	path: Path;
+	mark: QuoteMark;
+}
+
+/** Gives the problems of rows read past a quote out of place, in a file read as several tables. */
+export function quoteProblems(
+	text: string,
+	marked: readonly MarkedRow[]
+): CsvProblems {
+	const lines = lineCounter(text);
+	const at = marked.map(({ path, mark }) => {
+		lines.count(mark.quote);
+		const row = Number(path.at(-1)) || 0;
+		return { kind: mark.kind, place: { row, line: lines.line, path } };
+	});
+	const strayQuotes = at.filter((m) => m.kind === 'stray').map((m) => m.place);
+	const open = at.find((m) => m.kind === 'open');
+	return {
+		...(strayQuotes.length && { strayQuotes }),
+		...(open && { unclosedQuote: open.place })
+	};
+}
+
 export function parseDelimited(
 	text: string,
 	options: ReadOptions = {}
@@ -1427,7 +1499,6 @@ export function parseDelimited(
 		(preamble || cells.notes || cells.totals || cells.summary)
 		&& recordKeys(preamble);
 	const table = keys && keys.table;
-	if (table && Object.keys(problems).length) problems.table = table;
 	// The summary and the totals read with the rows, so a column of numbers reads as one in all.
 	const all =
 		cells.summary || cells.totals
@@ -1459,7 +1530,9 @@ export function parseDelimited(
 			)
 		}),
 		delimiter,
-		...(Object.keys(problems).length ? { problems } : {}),
+		...(Object.keys(problems).length
+			? { problems: table ? placedAt(problems, [table]) : problems }
+			: {}),
 		...(keys && {
 			...(preamble && { details: detailsOf(preamble, delimiter, options) }),
 			table: keys.table,
