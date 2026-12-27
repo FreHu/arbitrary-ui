@@ -12,6 +12,7 @@ import { delimitedField } from './formats/csv-field';
 import { queried } from './as-shown';
 import { unwrap } from './shape';
 import { isPlainObject, valueAt } from './guards';
+import { isDateText } from './values/date-text';
 import { stringify } from './json';
 import {
 	fieldAdded,
@@ -54,8 +55,8 @@ export type TextEdit =
 			range: TextRange;
 			/** Holds the characters they replaced. */
 			was: string;
-			/** Says that text is now where numbers were: the value itself, or the others of its column. */
-			numberToText?: true;
+			/** Says that text is now where numbers or dates were. */
+			toText?: MadeText;
 			refused?: undefined;
 	  }
 	| {
@@ -64,6 +65,12 @@ export type TextEdit =
 			range?: undefined;
 			was?: undefined;
 	  };
+
+/** Says what a change made text, and whether of the value itself, or of the others of its column. */
+export interface MadeText {
+	was: 'numbers' | 'dates';
+	others?: true;
+}
 
 /** Tells whether the characters around `r` are the quotes of a quoted value. */
 const quoted = (text: string, r: TextRange) =>
@@ -446,25 +453,53 @@ const isListCell = (path: Path, format: TextFormat, reading: TextReading) =>
 	&& typeof path.at(-1) === 'string'
 	&& Object.hasOwn(reading.lists ?? {}, path.at(-1)!);
 
+/** Says what a value counts as, where text in its place would be a loss. */
+function countsAs(v: unknown): MadeText['was'] | undefined {
+	if (typeof v === 'number') return 'numbers';
+	return typeof v === 'string' && isDateText(v) ? 'dates' : undefined;
+}
+
 /**
- * Tells whether the change from `before` to `after` put text where numbers are: over the number at `path`, in
- * a column of numbers, or, as a column's cells are read together, by making its other numbers text.
+ * Says what the change from `before` to `after` made text: the number or the date at `path`, one of a column of
+ * them, or, as a column's cells are read together, its others.
  */
-function madeText(before: unknown, after: unknown, path: Path): boolean {
-	const was = valueAt(before, path) ?? undefined;
-	const isText = (at: Path) => typeof valueAt(after, at) === 'string';
-	if (typeof was === 'number' && isText(path)) return true;
+function madeText(
+	before: unknown,
+	after: unknown,
+	path: Path
+): MadeText | undefined {
+	const isText = (at: Path) => {
+		const v = valueAt(after, at);
+		return typeof v === 'string' && v !== '' && countsAs(v) === undefined;
+	};
+	const held = valueAt(before, path) ?? undefined;
+	const own = countsAs(held);
 	const table = path.slice(0, -2);
 	const rows = valueAt(before, table);
 	const column = path.at(-1);
-	if (!Array.isArray(rows) || typeof column !== 'string') return false;
+	const listed = Array.isArray(rows) && typeof column === 'string';
+	/** Tells whether the column shows as dates: one among notes is a note like the others. */
+	const areDates = () => {
+		if (!listed) return own === 'dates';
+		let dates = 0;
+		let others = 0;
+		for (const r of rows) {
+			const v = valueAt(r, [column]) ?? '';
+			if (countsAs(v) === 'dates') dates++;
+			else if (v !== '') others++;
+		}
+		return dates > others;
+	};
+	if (own && isText(path))
+		return own === 'numbers' || areDates() ? { was: own } : undefined;
+	if (!listed) return undefined;
 	const row = rows.findIndex(
-		(r, i) => i !== path.at(-2) && typeof valueAt(r, [column]) === 'number'
+		(r, i) => i !== path.at(-2) && countsAs(valueAt(r, [column]))
 	);
-	return (
-		row >= 0
-		&& ((was === undefined && isText(path)) || isText([...table, row, column]))
-	);
+	const was = countsAs(valueAt(rows[row], [column]));
+	if (!was || (was === 'dates' && !areDates())) return undefined;
+	if (isText([...table, row, column])) return { was, others: true };
+	return held === undefined && isText(path) ? { was } : undefined;
 }
 
 /**
@@ -522,7 +557,6 @@ export function editValue(
 	const added = held === undefined && format === 'json';
 	if (added && valueAt(queried(after), path) === undefined)
 		return { refused: 'broke' };
-	return madeText(queried(before), queried(after), path)
-		? { ...edit, numberToText: true }
-		: edit;
+	const toText = madeText(queried(before), queried(after), path);
+	return toText ? { ...edit, toText } : edit;
 }

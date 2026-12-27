@@ -551,8 +551,13 @@ async function setCommand(args: string[]) {
 		console.error(
 			`${basename(file)} had nothing at ${query}: it was added. Check the spelling if you meant to change a value.`
 		);
-	if (set.numberToText)
-		console.error(`${query} is text now, where ${basename(file)} had numbers.`);
+	const were = set.numberToText ? 'numbers' : set.dateToText && 'dates';
+	if (were)
+		console.error(
+			set.othersToText
+				? `With that value at ${query}, the other ${were} of its column read as text. Write it as they are written.`
+				: `${query} is text now, where ${basename(file)} had ${were}.`
+		);
 	console.log(stringify({ file: basename(file), ...set }, 2));
 }
 

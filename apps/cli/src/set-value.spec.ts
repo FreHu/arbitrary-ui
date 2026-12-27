@@ -233,6 +233,33 @@ describe('setValue under a mask', () => {
 		});
 	});
 
+	it('says when a date written another way makes the column’s others text', async () => {
+		const dates = (at: string) =>
+			`id,at\n1,05.01.2024\n2,${at}\n3,17.03.2024\n`;
+		const path = file('dates.csv', dates('06.02.2024'));
+		expect(await setValue(path, '$[1].at', '07.02.2024')).not.toHaveProperty(
+			'dateToText'
+		);
+		expect(await setValue(path, '$[1].at', '2024-02-07')).toMatchObject({
+			dateToText: true,
+			othersToText: true
+		});
+		writeFileSync(path, dates('06.02.2024'));
+		const word = await setValue(path, '$[1].at', 'soon');
+		expect(word).toMatchObject({ dateToText: true });
+	});
+
+	it('says nothing of a date in a column of notes', async () => {
+		const path = file(
+			'notes.csv',
+			'id,note\n1,call back\n2,2024-01-05\n3,\n4,paid\n'
+		);
+		for (const at of ['$[2].note', '$[1].note'])
+			expect(await setValue(path, at, 'call later')).not.toHaveProperty(
+				'dateToText'
+			);
+	});
+
 	it('says when a word is text in a CSV’s column of numbers', async () => {
 		const path = file('plain.csv', 'id,amt\n1,1.5\n2,2.5\n');
 		expect(await setValue(path, '$[1].amt', 'lots')).toMatchObject({

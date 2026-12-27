@@ -29,6 +29,10 @@ export interface ValueSet {
 	unchanged: boolean;
 	/** Says that the file has text now where it had numbers: this value, or the others of its column. */
 	numberToText?: true;
+	/** Says the same of dates. */
+	dateToText?: true;
+	/** Says that it is the others of the column that are text now. */
+	othersToText?: true;
 	/** Says that the file had no such key or cell, and has one now: a key mistyped adds one. */
 	added?: true;
 }
@@ -120,10 +124,12 @@ export async function setValue(
 		path: query,
 		was: edit.was,
 		now,
-		...((edit.numberToText
+		...((edit.toText?.was === 'numbers'
 			|| numberTurnsText(text, at, to, formatOf(parsed), reading)) && {
 			numberToText: true as const
 		}),
+		...(edit.toText?.was === 'dates' && { dateToText: true as const }),
+		...(edit.toText?.others && { othersToText: true as const }),
 		...(valueAt(queried(parsed.value), at) === undefined && {
 			added: true as const
 		})
