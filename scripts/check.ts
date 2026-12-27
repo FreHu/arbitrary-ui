@@ -3,7 +3,7 @@
  * own output shows only when it found something (an error, a warning, a file to format).
  *
  *   node scripts/check.ts types | lint
- *   node scripts/check.ts lint --fresh   # ESLint without its cache, as the release runs it
+ *   node scripts/check.ts lint --fresh   # ESLint without its cache, as CI lints a tag
  */
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';

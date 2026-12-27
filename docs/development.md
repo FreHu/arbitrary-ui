@@ -64,12 +64,13 @@ npm run ship               # pushes main and the tag, waits for the checks, publ
 
 Before you start:
 
-1. Draft the changelog ([below](#the-changelog)). The release refuses when nothing is under `## [Unreleased]`.
-2. Add the missing translations with the `translate` skill. The checks fail without them.
-3. If the viewer's look changed, take [the site's pictures](#the-sites-pictures) again.
-4. Have the `orca` command on your PATH.
+1. Have CI's pass on the commit you release from. The release asks at the remote `private` where your checkout has one, else at `origin`, and refuses without it.
+2. Draft the changelog ([below](#the-changelog)). The release refuses when nothing is under `## [Unreleased]`.
+3. Add the missing translations with the `translate` skill. The checks fail without them.
+4. If the viewer's look changed, take [the site's pictures](#the-sites-pictures) again.
+5. Have the `orca` command on your PATH.
 
-**`npm run release`** makes two commits, "Release 0.2.0" and "Orca catalog lists 0.2.0". Then it runs CI's checks and tags. If it stops halfway, fix the cause and run it again: it skips what is done. Look at the commits and the tag before you ship.
+**`npm run release`** makes two commits, "Release 0.2.0" and "Orca catalog lists 0.2.0". Then it runs what CI leaves out, the time limits and the translations, and tags. If it stops halfway, fix the cause and run it again: it skips what is done. Look at the commits and the tag before you ship.
 
 **`npm run ship`** pushes, waits for the tag's checks, and runs [the release workflow](../.github/workflows/release.yml) from the tag. Each step is a job in the run's graph:
 
@@ -93,7 +94,7 @@ git add CHANGELOG.md package.json package-lock.json apps/{vscode,chrome,cli,orca
 git commit -m "Release 0.2.0"
 node scripts/release.ts orca-catalog    # after the commit: the catalog names it
 git commit -m "Orca catalog lists 0.2.0" -- orca-catalog.json
-npm run tag                             # CI's checks, then the tag
+npm run tag                             # what CI leaves out, then the tag
 git push origin main v0.2.0
 gh workflow run release.yml --ref v0.2.0    # once the tag's checks have passed
 ```
@@ -274,12 +275,13 @@ npm run package:vscode   # apps/vscode/vsix/arbitrary-ui-vscode-<version>.vsix
 ### UI tests
 
 ```sh
-npm run test:vscode   # builds, then runs apps/vscode/ui-tests/*.uitest.ts in a real VS Code
+npm run test:vscode                      # says what each file of tests covers
+npm run test:vscode -- editing typing    # builds, then runs those files in a real VS Code
 ```
 
 They cover only what VS Code itself does: opening beside a file, following it, and pointing between editor and preview. The viewer's behavior belongs in component specs.
 
-Each session is recorded to `screenshots/vscode-ui-tests/`, and a failing test leaves a picture there. [apps/vscode/AGENTS.md](../apps/vscode/AGENTS.md) says how to run one test.
+A failing test leaves a picture in `screenshots/vscode-ui-tests/`. With `UI_VIDEO=1`, each session is recorded there too, with a pause at each step to read what it does. [apps/vscode/AGENTS.md](../apps/vscode/AGENTS.md) says how to run one test.
 
 ## Orca plugin
 

@@ -35,9 +35,11 @@ jobs:
   #
   # Each runs when `tagged` was skipped (a tag push, a dispatch), found no tag, or failed
   # to look.
+  # A private copy of this repository checks work not released yet, on limited minutes: `types` and `lint`
+  # stay out there, as whoever committed ran both.
   types:
     needs: tagged
-    if: ${{ !cancelled() && needs.tagged.outputs.tag == '' }}
+    if: ${{ !cancelled() && needs.tagged.outputs.tag == '' && !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -70,7 +72,7 @@ jobs:
 
   lint:
     needs: tagged
-    if: ${{ !cancelled() && needs.tagged.outputs.tag == '' }}
+    if: ${{ !cancelled() && needs.tagged.outputs.tag == '' && !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

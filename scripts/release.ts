@@ -45,7 +45,9 @@ import {
 	versionProblem,
 	folderDifferences,
 	filesWithNul,
-	zipFolder
+	zipFolder,
+	githubRepo,
+	releaseStart
 } from './lib/release.ts';
 
 const root = join(import.meta.dirname, '..');
@@ -232,13 +234,72 @@ function git(...args: string[]) {
 }
 
 /**
- * Tags the committed version once the checks CI runs pass here, as `npm run tag`. Pushing the tag and
- * dispatching the release stay separate steps: they are what publish.
+ * Lists what stops a release of `version` as far as CI knows: the commit it starts from hasn't passed there.
+ * Asked at the remote `private` where this checkout has one, else at `origin`.
+ */
+function uncheckedProblems(version: string): string[] {
+	const start = releaseStart(
+		git('log', '-n', '20', '--format=%x01%H%x02%s%x02', '--name-only')
+			.out.split('\x01')
+			.slice(1)
+			.map((entry) => {
+				const [sha, subject, files] = entry.split('\x02');
+				return {
+					sha,
+					subject,
+					files: files.trim().split('\n').filter(Boolean)
+				};
+			}),
+		version,
+		[...RELEASE_FILES, ORCA_CATALOG]
+	);
+	const at = ['private', 'origin'].find((r) => git('remote', 'get-url', r).ok);
+	const repo = at && githubRepo(git('remote', 'get-url', at).out);
+	if (!start || !repo)
+		return [
+			"Found no commit to start from, or no GitHub remote to ask for CI's pass"
+		];
+	const asked = spawnSync(
+		'gh',
+		[
+			'api',
+			`repos/${repo}/actions/workflows/ci.yml/runs?head_sha=${start.sha}&status=success`,
+			'--jq',
+			'.total_count'
+		],
+		{ cwd: root, encoding: 'utf8' }
+	);
+	const what = `${start.sha.slice(0, 8)} (${start.subject})`;
+	if (asked.status !== 0)
+		return [`Couldn't ask ${at} for CI's runs of ${what}: ${asked.stderr}`];
+	if (Number(asked.stdout) > 0) return [];
+	return [
+		`CI hasn't passed on ${what}. Push it to the remote ${at}'s main and wait for its run:`,
+		`  git push ${at} ${start.sha.slice(0, 8)}:main`
+	];
+}
+
+/**
+ * Lists the specs that say more on this machine than in CI's runs between releases: those with time
+ * limits, which CI skips, and those that compare the translations, which only a release needs whole.
+ */
+const specsForRelease = () =>
+	git(
+		'grep',
+		'-lE',
+		'timing-testing|catalog-testing|VITE_CHECK_TRANSLATIONS',
+		'--',
+		'*.spec.ts'
+	).out.split('\n');
+
+/**
+ * Tags the committed version once CI passed on what it was made from and this machine's own checks pass, as
+ * `npm run tag`. Pushing the tag and dispatching the release stay separate steps: they are what publish.
  */
 function tag() {
 	const version = readVersions(root)['package.json'];
 	const name = `v${version}`;
-	const problems = releaseProblems(name);
+	const problems = [...releaseProblems(name), ...uncheckedProblems(version)];
 	// Other sessions' unfinished files may sit in the tree; only the release's own must be committed.
 	const uncommitted = git(
 		'status',
@@ -255,20 +316,18 @@ function tag() {
 		);
 	if (problems.length) fail(problems);
 
-	// What CI checks, so a tag doesn't fail there on what a minute here would have found.
-	run('npm', ['run', 'audit']);
+	// CI has the rest, on the commit this starts from and again on the tag.
 	run('npm', ['run', 'examples']);
-	run('npm', ['run', 'check']);
-	run('npm', ['run', 'lint', '--', '--fresh']);
 	process.env.VITE_CHECK_TRANSLATIONS = '1';
-	const locked = ['scripts/browser-lock.ts', '--wait', '15', '--', 'npm'];
-	run('node', [...locked, 'test']);
-	run('node', [...locked, 'run', 'check:export']);
-	run('node', [...locked, 'run', 'check:element']);
+	run('node', [
+		...['scripts/browser-lock.ts', '--wait', '15', '--'],
+		...['npm', 'run', 'test:unit', '--', '--run'],
+		...specsForRelease()
+	]);
 	if (!git('tag', name).ok) fail([`git couldn't create ${name}`]);
 	console.log(
 		[
-			`Tests passed. Tagged ${name} on ${git('rev-parse', '--short', 'HEAD').out}.`,
+			`Checks passed. Tagged ${name} on ${git('rev-parse', '--short', 'HEAD').out}.`,
 			`Publish it, which pushes, waits for the tag's checks and runs the release:   npm run ship`
 		].join('\n')
 	);
@@ -276,7 +335,7 @@ function tag() {
 
 /**
  * Prepares a release on this machine, as `npm run release -- 1.2.3`: stamps the version, commits the
- * release's files, then tags once CI's checks pass here. Nothing leaves the machine.
+ * release's files, then tags. Nothing leaves the machine.
  */
 function release(version: string) {
 	// Before anything is written: an older version run again would write its number back into the
@@ -299,6 +358,8 @@ function release(version: string) {
 			`${name} exists already: release the next version, or delete the tag`
 		]);
 	}
+	const unchecked = uncheckedProblems(version);
+	if (unchecked.length) fail(unchecked);
 	// Each step that is done already is skipped, so a release stopped halfway runs again.
 	setVersion(version);
 	commitIfChanged(`Release ${version}`, RELEASE_FILES);

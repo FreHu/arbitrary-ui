@@ -18,7 +18,9 @@ import {
 	folderDifferences,
 	filesWithNul,
 	VERSION_FILES,
-	zipFolder
+	zipFolder,
+	githubRepo,
+	releaseStart
 } from '../lib/release.ts';
 import { escapeNuls } from '../vite-common.ts';
 
@@ -74,6 +76,38 @@ describe('shipProblem', () => {
 			"v1.2.3 isn't tagged: run npm run release -- <version> first"
 		);
 	});
+});
+
+describe('releaseStart', () => {
+	const own = ['CHANGELOG.md', 'package.json', 'apps/orca/plugin'];
+	const work = { sha: 'c', subject: 'A fix', files: ['a.ts'] };
+	const release = {
+		sha: 'b',
+		subject: 'Release 1.2.3',
+		files: ['CHANGELOG.md', 'apps/orca/plugin/index.js']
+	};
+
+	it('is the newest commit, or the one below the release’s own', () => {
+		expect(releaseStart([work], '1.2.3', own)).toBe(work);
+		expect(releaseStart([release, work], '1.2.3', own)).toBe(work);
+	});
+
+	it('is a commit that only calls itself the release, or touches the same files', () => {
+		const more = { ...release, files: [...release.files, 'a.ts'] };
+		expect(releaseStart([more, work], '1.2.3', own)).toBe(more);
+		const bump = { ...release, subject: 'Svelte 5.60' };
+		expect(releaseStart([bump, work], '1.2.3', own)).toBe(bump);
+	});
+});
+
+it('githubRepo reads a remote’s address, over HTTPS or SSH', () => {
+	for (const url of [
+		'https://github.com/someone/thing',
+		'https://github.com/someone/thing.git',
+		'git@github.com:someone/thing.git'
+	])
+		expect(githubRepo(url)).toBe('someone/thing');
+	expect(githubRepo('D:/elsewhere')).toBeUndefined();
 });
 
 describe('readVersions', () => {
