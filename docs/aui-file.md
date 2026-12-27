@@ -90,7 +90,7 @@ A markdown file's tables, data blocks and embedded files are under `$.blocks`:
 ### How a value shows
 
 - **`format`**: how the value shows, when the guess is wrong. A value that can't show that way ignores it.
-  - **Text**: `text` (as written, wrapped), `plain` (as written, in the code font), `markdown`, `json`, `code`, `version` (keeps `1.10` as it is)
+  - **Text**: `text` (as written, wrapped), `plain` (as written, in the code font), `markdown`, `json`, `code`, `version` (keeps `1.10` as it is, and sorts it after `1.9`)
   - **Numbers**: `number`, `money`, `percent`, `bytes`, `duration`
   - **Others**: `date`, `chip`, `boolean`, `link`, `email`, `image`, `audio`, `color`
 

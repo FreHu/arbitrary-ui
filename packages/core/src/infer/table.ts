@@ -275,7 +275,8 @@ function digits(
  * Amounts in different currencies don't compare: money objects, and a column whose currency
  * `currencyOf` reads from each row, sort by currency code (in both directions), then by amount
  * within it. Rows of no currency come after the rest. `locale` orders text (the data locale);
- * objects sort by the text their cells show, read with the column's `title` option.
+ * objects sort by the text their cells show, read with the column's `title` option. Under a `format` of text
+ * or versions, digits in text keep the order of what is written: `1.9` before `1.10`.
  */
 export function sortRows(
 	rows: Row[],
@@ -283,7 +284,8 @@ export function sortRows(
 	dir: SortDir,
 	currencyOf?: (row: Row) => string | undefined,
 	locale?: string,
-	title?: string
+	title?: string,
+	format?: FieldOptions['format']
 ): Row[] {
 	const sign = dir === 'asc' ? 1 : -1;
 	const values = rows.map((r) => r.cells[column]);
@@ -291,7 +293,10 @@ export function sortRows(
 	const empty: number[] = [];
 	values.forEach((v, i) => (isEmpty(v) ? empty : filled).push(i));
 	const times = moments(values, filled);
-	const numbers = times ? undefined : digits(values, filled, column);
+	const numbers =
+		times || format === 'version' || format === 'text'
+			? undefined
+			: digits(values, filled, column);
 	let keys: SortKey[] | undefined;
 	let by: (i: number, j: number) => number;
 	if (filled.every((i) => typeof values[i] === 'number')) {

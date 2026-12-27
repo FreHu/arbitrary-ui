@@ -764,7 +764,8 @@ export class RowView {
 				column,
 				dir,
 				mixed: this.mixedMoney(column),
-				title: this.#host.columns.columnOptions.get(column)?.title
+				title: this.#host.columns.columnOptions.get(column)?.title,
+				format: this.#host.columns.columnOptions.get(column)?.format
 			}))
 		)
 	);
@@ -774,14 +775,15 @@ export class RowView {
 		// The sort is stable: sorting by the last column first leaves each earlier one's ties in its order.
 		if (keys.length)
 			return keys.reduceRight(
-				(rows, { column, dir, mixed, title }) =>
+				(rows, { column, dir, mixed, title, format }) =>
 					sortRows(
 						rows,
 						column,
 						dir,
 						mixed ? (r) => currencyOf(r.cells) : undefined,
 						this.#host.settings.format.locale,
-						title
+						title,
+						format
 					),
 				this.filtered
 			);
@@ -792,7 +794,9 @@ export class RowView {
 				this.#dupColumn,
 				'asc',
 				undefined,
-				this.#host.settings.format.locale
+				this.#host.settings.format.locale,
+				undefined,
+				this.#host.columns.columnOptions.get(this.#dupColumn)?.format
 			);
 		return this.filtered;
 	});

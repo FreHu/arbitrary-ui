@@ -34,6 +34,42 @@ function random(seed: number) {
 }
 
 describe('sortRows', () => {
+	it('sorts decimals written as text by their value, and versions as versions', () => {
+		const sorted = (
+			column: string,
+			values: string[],
+			format?: 'version' | 'text' | 'number'
+		) =>
+			sortRows(
+				values.map((v, key) => ({ key, cells: { [column]: v } })),
+				column,
+				'asc',
+				undefined,
+				undefined,
+				undefined,
+				format
+			).map((r) => r.cells[column]);
+		expect(sorted('high', ['0.5', '0.25', '10.0'])).toEqual([
+			'0.25',
+			'0.5',
+			'10.0'
+		]);
+		const versions = ['1.10', '1.9', '1.2'];
+		expect(sorted('version', versions)).toEqual(['1.2', '1.9', '1.10']);
+		expect(sorted('release', versions, 'version')).toEqual([
+			'1.2',
+			'1.9',
+			'1.10'
+		]);
+		expect(sorted('release', versions, 'text')).toEqual(['1.2', '1.9', '1.10']);
+		// One that is no number: the whole column goes by its text.
+		expect(sorted('release', ['1.10', '1.9', 'next'])).toEqual([
+			'1.9',
+			'1.10',
+			'next'
+		]);
+	});
+
 	const r = random(7);
 	const pick = <T>(xs: T[]) => xs[Math.floor(r() * xs.length)];
 	const iso = () =>
