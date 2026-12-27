@@ -3,6 +3,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { floating } from '../floating';
 	import { sayLost } from '../lost-edit';
+	import { composing } from '../typing';
 
 	/**
 	 * Writes a note on an item or a value, in a small popup where the menu was: Enter keeps it, Shift+Enter
@@ -75,7 +76,7 @@
 		aria-label={title}
 		bind:value
 		onkeydown={(e) => {
-			if (e.key !== 'Enter' || e.shiftKey) return;
+			if (composing(e) || e.key !== 'Enter' || e.shiftKey) return;
 			e.preventDefault();
 			save();
 		}}></textarea>

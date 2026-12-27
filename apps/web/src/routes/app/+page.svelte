@@ -86,7 +86,7 @@
 		typedUnwritten,
 		writeTyped
 	} from '@arbitrary-ui/viewer/render/open-fields';
-	import { typingIn } from '@arbitrary-ui/viewer/render/typing';
+	import { composing, typingIn } from '@arbitrary-ui/viewer/render/typing';
 	import { onMac } from '@arbitrary-ui/viewer/render/key-list';
 	import {
 		enter,
@@ -2254,6 +2254,8 @@
 
 <svelte:window
 	onkeydown={(e) => {
+		// F6 and Esc are among an input method's own keys while it composes a word.
+		if (composing(e)) return;
 		// Ctrl+Z and Ctrl+Y outside a field: a value changed in the preview, taken back or made again.
 		if (valueEdits.key(e)) return;
 		// Alt+R: the splitter, whose arrows size the panes or dock one at a side. By the key's place,

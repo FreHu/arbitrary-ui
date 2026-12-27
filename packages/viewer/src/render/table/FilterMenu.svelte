@@ -38,6 +38,7 @@
 	import NumberField from './NumberField.svelte';
 	import RangeBars from './RangeBars.svelte';
 	import { binText, type EdgeText } from './value-distribution';
+	import { composing } from '../typing';
 
 	let {
 		x,
@@ -154,6 +155,7 @@
 		fn?.(mx, my);
 	}
 	function keys(e: KeyboardEvent) {
+		if (composing(e)) return;
 		// A value's new name takes its own Enter and Esc: they keep or drop the name, not the filter.
 		if (e.target instanceof Element && e.target.matches('.rename-value'))
 			return;
@@ -500,6 +502,7 @@
 								el.select();
 							}}
 							onkeydowncapture={(e) => {
+								if (composing(e)) return;
 								if (e.key === 'Enter') {
 									e.preventDefault();
 									e.stopPropagation();

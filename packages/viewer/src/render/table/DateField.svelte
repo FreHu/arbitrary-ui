@@ -10,6 +10,7 @@
 	import { settings } from '../context';
 	import { steppedDay } from './date-field';
 	import { tooltip } from '../tooltip.svelte.ts';
+	import { composing } from '../typing';
 
 	/**
 	 * Takes a day as text, in the order the reader's locale writes dates (`25. 11. 2026`), not the
@@ -64,6 +65,7 @@
 	}
 	/** Steps a day on Up or Down (steppedDay) and writes it in. */
 	function step(e: KeyboardEvent) {
+		if (composing(e)) return;
 		const day = steppedDay(e.key, read, { min, max, today });
 		if (!day) return;
 		e.preventDefault();

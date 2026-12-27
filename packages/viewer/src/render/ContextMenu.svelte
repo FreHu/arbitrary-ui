@@ -5,6 +5,7 @@
 	import IconChevronRight from '~icons/lucide/chevron-right';
 	import { floating } from './floating';
 	import FieldIcon from './FieldIcon.svelte';
+	import { composing } from './typing';
 
 	let {
 		x,
@@ -66,6 +67,7 @@
 	 * and Tab close.
 	 */
 	function onkeydown(e: KeyboardEvent & { currentTarget: HTMLElement }) {
+		if (composing(e)) return;
 		if (menuKey(e, ITEM, true)) return;
 		if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1) {
 			const keyed = lines(items).find(
@@ -278,7 +280,7 @@
 							onkeydown={(e) => {
 								if (e.key === 'Escape') return;
 								e.stopPropagation();
-								if (e.key !== 'Enter') return;
+								if (composing(e) || e.key !== 'Enter') return;
 								e.preventDefault();
 								input.onchange(e.currentTarget.value);
 								onclose();

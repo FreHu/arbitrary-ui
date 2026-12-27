@@ -5,6 +5,7 @@
 	import { pathPattern } from '@arbitrary-ui/core/infer/aui';
 	import { placeLabel, type Place, type RefTargetPlace } from './data-layout';
 	import IconUsedBy from '~icons/lucide/arrow-left';
+	import { composing } from '../typing';
 
 	let {
 		x,
@@ -47,6 +48,7 @@
 	}
 	/** Moves the keyboard through the list: Down from the field into it, Up and Down along it. */
 	function onkeydown(e: KeyboardEvent) {
+		if (composing(e)) return;
 		const items = [...(list?.querySelectorAll<HTMLElement>('button') ?? [])];
 		const at = items.indexOf(document.activeElement as HTMLElement);
 		if (e.key === 'Enter' && e.target instanceof HTMLInputElement) {

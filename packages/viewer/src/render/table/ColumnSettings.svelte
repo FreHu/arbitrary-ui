@@ -22,6 +22,7 @@
 	import FieldIcon from '../FieldIcon.svelte';
 	import type { MenuItem, MenuOption } from '../menu';
 	import type { SettingsPanel } from '../side-panel.svelte';
+	import { composing } from '../typing';
 
 	let {
 		panel,
@@ -92,7 +93,7 @@
 	class="au-column-settings"
 	aria-label={t('columnSettings.title', { column: panel.title })}
 	onkeydown={(e) => {
-		if (e.key !== 'Escape') return;
+		if (composing(e) || e.key !== 'Escape') return;
 		e.stopPropagation();
 		onclose();
 	}}
@@ -132,7 +133,7 @@
 							class="form-control text"
 							value={label.value}
 							onkeydown={(e) => {
-								if (e.key === 'Enter')
+								if (!composing(e) && e.key === 'Enter')
 									keep(e.currentTarget, label.value, label.set);
 							}}
 							onblur={(e) => keep(e.currentTarget, label.value, label.set)}
@@ -151,7 +152,7 @@
 							placeholder={t('columnSettings.descriptionPlaceholder')}
 							value={description.value}
 							onkeydown={(e) => {
-								if (e.key === 'Enter' && !e.shiftKey) {
+								if (!composing(e) && e.key === 'Enter' && !e.shiftKey) {
 									e.preventDefault();
 									keep(e.currentTarget, description.value, description.set);
 								}
@@ -229,7 +230,8 @@
 						placeholder={input.placeholder}
 						value={input.value}
 						onkeydown={(e) => {
-							if (e.key === 'Enter') input.onchange(e.currentTarget.value);
+							if (!composing(e) && e.key === 'Enter')
+								input.onchange(e.currentTarget.value);
 						}}
 						onchange={(e) => input.onchange(e.currentTarget.value)}
 					/>

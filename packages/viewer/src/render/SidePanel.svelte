@@ -13,6 +13,7 @@
 	import FieldIcon from './FieldIcon.svelte';
 	import ColumnSettings from './table/ColumnSettings.svelte';
 	import type { PanelColumn, SidePanel } from './side-panel.svelte';
+	import { composing } from './typing';
 
 	let { panel }: { panel: SidePanel } = $props();
 
@@ -54,7 +55,7 @@
 		class="au-side-panel panel"
 		aria-label={t('sidePanel.title', { name: source.title })}
 		onkeydown={(e) => {
-			if (e.key !== 'Escape') return;
+			if (composing(e) || e.key !== 'Escape') return;
 			e.stopPropagation();
 			panel.close();
 		}}

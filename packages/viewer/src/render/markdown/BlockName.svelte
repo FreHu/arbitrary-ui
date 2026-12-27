@@ -10,6 +10,7 @@
 	import { sayLost } from '../lost-edit';
 	import { noteField, typedChanged } from '../open-fields';
 	import { toast } from '../toast';
+	import { composing } from '../typing';
 
 	let {
 		name = '',
@@ -104,6 +105,7 @@
 			typedChanged();
 		}}
 		onkeydown={(e) => {
+			if (composing(e)) return;
 			if (e.key === 'Enter') {
 				e.preventDefault();
 				field?.blur();

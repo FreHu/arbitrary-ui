@@ -6,6 +6,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import FormulaInput from '../formula/FormulaInput.svelte';
 	import type { FormulaEditing } from './formula-editing.svelte';
+	import { composing } from '../typing';
 
 	let {
 		name,
@@ -92,7 +93,7 @@
 	}}
 	onkeydown={(e) => {
 		e.stopPropagation();
-		if (e.key !== 'Escape') return;
+		if (composing(e) || e.key !== 'Escape') return;
 		e.preventDefault();
 		revert();
 	}}

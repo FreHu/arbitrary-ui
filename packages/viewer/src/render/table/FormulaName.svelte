@@ -12,6 +12,7 @@
 	import Listbox from '../Listbox.svelte';
 	import { tooltip } from '../tooltip.svelte.ts';
 	import type { FormulaEditing } from './formula-editing.svelte';
+	import { composing } from '../typing';
 
 	let {
 		name,
@@ -68,6 +69,7 @@
 	function onkeydown(e: KeyboardEvent) {
 		// The field's keys are its own, not the table's.
 		e.stopPropagation();
+		if (composing(e)) return;
 		if (open) {
 			if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
 				e.preventDefault();

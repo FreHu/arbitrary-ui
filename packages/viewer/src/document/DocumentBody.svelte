@@ -7,6 +7,7 @@
 	import { cursorCell } from '../render/table/cursor-cell';
 	import type { DocumentRead } from './read';
 	import type { ViewEdits } from './view-edits.svelte';
+	import { composing } from '../render/typing';
 
 	/**
 	 * Holds a document's views, the same in every host: faded while its text doesn't read, made anew
@@ -59,7 +60,7 @@
 	 * or button. The Structure pane and the outline take their own keys.
 	 */
 	function altEnter(e: KeyboardEvent) {
-		if (!onaltclick || e.key !== 'Enter' || !e.altKey) return;
+		if (!onaltclick || composing(e) || e.key !== 'Enter' || !e.altKey) return;
 		if (e.ctrlKey || e.metaKey || e.shiftKey) return;
 		const from = e.target as Element;
 		if (from.closest('[role=application], [role=tree]')) return;

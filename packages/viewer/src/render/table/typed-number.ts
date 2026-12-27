@@ -2,6 +2,8 @@
 // the column at that place (1 to 9). In a number, each digit would open another, and Enter would choose
 // from the last: `16.50` moved a column to the left edge.
 
+import { composing } from '../typing';
+
 /** Limits how long after a key the next one still belongs to the same number. */
 const PAUSE_MS = 1000;
 
@@ -22,8 +24,9 @@ export class TypedNumber {
 	 * the number's, and so nobody else's.
 	 */
 	key(e: KeyboardEvent, onTable: boolean): boolean {
-		// A modifier pressed on its own is no key of its own yet.
-		if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return false;
+		// A modifier pressed on its own is no key of its own yet, and an input method's keys are its own.
+		if (composing(e) || ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key))
+			return false;
 		const last = this.#last;
 		const on = !!last && e.timeStamp - last.at < PAUSE_MS;
 		const held = e.ctrlKey || e.altKey || e.metaKey;

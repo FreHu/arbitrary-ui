@@ -16,3 +16,12 @@ export const takesTyping = (el: EventTarget | null | undefined): boolean =>
 
 /** Tells whether a key pressed is typing (see takesTyping). */
 export const typingIn = (e: Event): boolean => takesTyping(eventTarget(e));
+
+/**
+ * Tells whether a key belongs to an input method composing a word (Japanese, Chinese, Korean): Enter
+ * accepts the word there, Esc drops it, Tab and the arrows move in its list. Safari sends the key that
+ * ends a composition with `isComposing` already false, but with 229 for its `keyCode`.
+ */
+export const composing = (
+	e: Pick<KeyboardEvent, 'isComposing' | 'keyCode'>
+): boolean => e.isComposing || e.keyCode === 229;

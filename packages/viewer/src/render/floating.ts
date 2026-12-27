@@ -4,7 +4,7 @@ import { touchPointer } from '@arbitrary-ui/core/i18n/touch-words';
 import { inBackground } from './in-background';
 import { focusLost, keyboardAt } from './shadow';
 import { focusQuietly } from './quiet-focus';
-import { takesTyping } from './typing';
+import { composing, takesTyping } from './typing';
 import {
 	coveredAtFoot,
 	onVisibleChange,
@@ -12,9 +12,9 @@ import {
 	visiblePart
 } from './viewport';
 
-/** Returns a keydown listener that calls `f` on Esc. */
+/** Returns a keydown listener that calls `f` on Esc, unless an input method takes it. */
 export const onEscape = (f: () => void) => (e: KeyboardEvent) => {
-	if (e.key === 'Escape') f();
+	if (e.key === 'Escape' && !composing(e)) f();
 };
 
 /** Finds where a popup opened from `anchor` goes: under it, from its left edge. */

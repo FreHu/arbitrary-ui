@@ -10,6 +10,7 @@
 	import { toast } from '../toast';
 	import { isSaveKey, noteField, typedChanged } from '../open-fields';
 	import type { FieldClose, RowEdit } from './row-commands';
+	import { composing } from '../typing';
 
 	let {
 		edit,
@@ -280,8 +281,7 @@
 		if (isSaveKey(e)) return;
 		// The field's keys are its own: not the row's, not the table's.
 		e.stopPropagation();
-		// Enter that ends a composed character (Japanese, Chinese) is the keyboard's.
-		if (e.isComposing) return;
+		if (composing(e)) return;
 		if (goesOn(e)) return;
 		if (newLine(e)) {
 			e.preventDefault();

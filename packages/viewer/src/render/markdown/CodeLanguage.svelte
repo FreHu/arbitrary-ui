@@ -5,6 +5,7 @@
 	// the name it had. The arrows walk the list.
 	import { untrack } from 'svelte';
 	import Listbox from '../Listbox.svelte';
+	import { composing } from '../typing';
 
 	let {
 		lang,
@@ -53,6 +54,7 @@
 	function onkeydown(e: KeyboardEvent) {
 		// Its keys are its own, not the code's.
 		e.stopPropagation();
+		if (composing(e)) return;
 		const n = shown.length;
 		if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
 			e.preventDefault();

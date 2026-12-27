@@ -27,6 +27,7 @@
 	import { BUTTON, ICON_BUTTON, type TableMode } from './table-view';
 	import type { ToolbarNote } from '../toolbar-note.svelte';
 	import { tooltip } from '../tooltip.svelte.ts';
+	import { composing } from '../typing';
 
 	let {
 		full,
@@ -187,6 +188,7 @@
 					bind:value={rv.query}
 					oninput={() => (rv.page = 0)}
 					onkeydown={(e) => {
+						if (composing(e)) return;
 						if (e.key === 'Escape') {
 							onclosesearch();
 							onleave();

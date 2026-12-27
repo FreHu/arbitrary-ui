@@ -33,6 +33,7 @@
 	import { withoutEmptyEnd } from './list-keys';
 	import { holdStill } from './hold-still';
 	import type { Draft, Still } from './prose-editing';
+	import { composing } from '../typing';
 
 	/**
 	 * Edits one element of a markdown file's text (a paragraph, a heading, a list) as its markdown, in
@@ -385,6 +386,7 @@
 	}
 
 	function keydown(e: KeyboardEvent) {
+		if (composing(e)) return;
 		if (e.key === 'Escape') {
 			e.preventDefault();
 			e.stopPropagation();

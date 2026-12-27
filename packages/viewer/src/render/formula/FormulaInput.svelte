@@ -26,6 +26,7 @@
 		noteText,
 		syntaxText
 	} from '@arbitrary-ui/core/infer/formula/words';
+	import { composing } from '../typing';
 
 	let {
 		value = $bindable(''),
@@ -227,6 +228,7 @@
 	}
 
 	function onkeydown(e: KeyboardEvent) {
+		if (composing(e)) return;
 		const plain = !e.ctrlKey && !e.metaKey && !e.altKey;
 		if (plain && e.key.length === 1 && pair(e.key)) {
 			e.preventDefault();

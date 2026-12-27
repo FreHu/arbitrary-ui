@@ -12,6 +12,7 @@
 	import { DocumentFind, type FindScope } from './document-find.svelte';
 	import { findList } from './find-list.svelte';
 	import { focusedNear, focusLost, keyboardAt, rootOf } from '../shadow';
+	import { composing } from '../typing';
 
 	/**
 	 * Searches every value of the document, wherever it sits: each value found is listed
@@ -155,7 +156,7 @@
 			class="find-panel panel"
 			role="search"
 			onkeydown={(e) => {
-				if (e.key !== 'Escape' || e.defaultPrevented) return;
+				if (composing(e) || e.key !== 'Escape' || e.defaultPrevented) return;
 				e.preventDefault();
 				inBackground(close());
 			}}
