@@ -238,8 +238,8 @@ export function activate(context: vscode.ExtensionContext) {
 				if (leftOut.length && files.length)
 					vscode.window.showInformationMessage(
 						vscode.l10n.t(
-							"Arbitrary UI: left out {0}, which the preview can't open.",
-							leftOut.join(', ')
+							"Arbitrary UI: left out {files}, which the preview can't open.",
+							{ files: leftOut.join(', ') }
 						)
 					);
 				const data = dataFilesAmong(
@@ -2228,7 +2228,7 @@ async function writeAui(uri: vscode.Uri, edits: AuiEdit[]): Promise<boolean> {
 			vscode.window
 				.showWarningMessage(
 					vscode.l10n.t(
-						"Arbitrary UI: couldn't save the view: {name} stops reading as JSON on line {line}. Fix it, then save again.",
+						"Arbitrary UI: couldn't save the view because {name} has invalid JSON on line {line}. Fix it, then save again.",
 						{ name, line: at.line + 1 }
 					),
 					open

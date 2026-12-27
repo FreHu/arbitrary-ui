@@ -10,7 +10,7 @@ Install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/
 2. To see what the page loaded before that, click **Reload to capture**. The browser asks you to allow the site.
 3. Click an item in the list to show it. The panel follows the newest one until you do.
 
-**Open in app** hands the item to the web app, where you can edit and export it. It goes from tab to tab, through no server.
+**Open in app** hands the item to the web app, where you can edit and export it. It goes straight from tab to tab, never through a server.
 
 > [!NOTE]
 > **Reload to capture** allows the site from then on, not only this once. **Turn off** in the panel takes that back.

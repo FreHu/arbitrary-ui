@@ -350,7 +350,7 @@ async function sayUneditable(aui: vscode.Uri, why: AuiUneditable) {
 		`Arbitrary UI: ${
 			'parseErrorAt' in why
 				? vscode.l10n.t(
-						"couldn't add the schema to {name}: it stops reading as JSON on line {line}. Fix it, then run the command again.",
+						"couldn't add the schema to {name}: invalid JSON on line {line}. Fix it, then run the command again.",
 						{ name, line: at.line + 1 }
 					)
 				: vscode.l10n.t(

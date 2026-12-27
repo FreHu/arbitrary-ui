@@ -9,7 +9,7 @@
 	"config.theme.meetsAa": "Kontrast AA: text i značky, které něco znamenají, splňují kontrast WCAG 2.2 AA.",
 	"config.theme.meetsBoth": "Kontrast AA a vhodný pro barvoslepé: dobré a špatné, přidané a odebrané jdou rozlišit i bez rozlišování barev.",
 	"config.theme.meetsNone": "Neslibuje žádný kontrast.",
-	"config.followCursor.description": "Synchronizovat pozici kurzoru v editoru s náhledem.",
+	"config.followCursor.description": "Posouvat náhled na hodnotu u kurzoru v editoru.",
 	"config.colorColumns.description": "Barevně odlišit sloupce v textu souborů CSV a TSV v editoru. Vypnuto, když je nainstalované Rainbow CSV.",
 	"config.saveViewAutomatically.description": "Co v náhledu změníte (řazení, skryté sloupce, poznámky, pravidla porovnání), se hned zapíše do aui souboru vedle dat (name.aui.json). Když je vypnuto, počká na Uložit zobrazení.",
 	"config.loadWebMedia.description": "Načítat média v náhledu ze všech webů bez ptaní. Když se některé načte, jeho web se dozví vaši IP adresu a že jste soubor otevřeli. Je-li vypnuto, bez ptaní se načtou jen weby z `#arbitraryUi.webMediaSites#`, na ostatní se nejdřív zeptá.",

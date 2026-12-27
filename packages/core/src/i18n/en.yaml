@@ -1280,7 +1280,7 @@ extension:
   # Button opening the response in the full Arbitrary UI app. The app name stays as is.
   openInApp: 'Open in app'
   # Tooltip of the Open in app button. {url} is the app's address, e.g. https://example.org.
-  openInAppTitle: 'Open this response in the Arbitrary UI app ({url}), to edit it and change how it looks. It passes straight from tab to tab, through no server.'
+  openInAppTitle: 'Open this response in Arbitrary UI ({url}) to edit it and change how it looks. It is passed straight from tab to tab, never through a server.'
   # Button opening the response's unformatted text in a new browser tab.
   openAsText: 'Open as text'
   openAsTextTitle: 'Open the response text in a new tab'
@@ -1297,7 +1297,7 @@ extension:
   noAccess: 'Click the Arbitrary UI button in the toolbar to see the data this tab loads.'
   # Side panel note: the tab is read only because the person clicked the toolbar button on it.
   # The page is listed until it unloads; response bodies are read only while the panel is open.
-  thisTab: 'Lists what this page loads until you leave it. Reads their contents only while this panel is open.'
+  thisTab: 'Lists responses this page loads until you leave it, and reads their contents only while this panel is open.'
   # Tooltip of the Reload to capture button beside that note: it has the browser ask for the
   # site first. {site} is the site's address, e.g. shop.example.com.
   captureFromStartTitle: 'Read what {site} loads from the start of each page, and reload this one. The browser asks once.'

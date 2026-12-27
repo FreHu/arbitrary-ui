@@ -235,7 +235,7 @@ describe('searching the whole document', () => {
 				`tr[data-row="${[...at.slice(1), key].join('.')}"]`
 			);
 		expect(line()).toBeNull();
-		find.query = 'Synchronize editor cursor';
+		find.query = 'Scroll the preview to the value';
 		flushSync();
 		await expect.poll(() => find.found?.total).toBe(1);
 		expect(find.found?.paths[0]).toEqual([...at, key]);

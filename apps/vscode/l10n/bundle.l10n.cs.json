@@ -1,12 +1,12 @@
 {
 	"Arbitrary UI: none of these files opens in the preview, so there's nothing to compare.": "Arbitrary UI: žádný z těchto souborů se v náhledu neotevře, takže není co porovnávat.",
-	"Arbitrary UI: left out {0}, which the preview can't open.": "Arbitrary UI: vynecháno, co náhled neotevře: {0}.",
+	"Arbitrary UI: left out {files}, which the preview can't open.": "Arbitrary UI: vynecháno, co náhled neotevře: {files}.",
 	"Preview": "Náhled",
 	"Preview {name}": "Náhled {name}",
 	"Compare {title}": "Porovnání {title}",
 	"Arbitrary UI: left out of the comparison: {files}": "Arbitrary UI: vynecháno z porovnání: {files}",
 	"Arbitrary UI: couldn't save the view: {name} isn't a JSON object. Fix it, then save again.": "Arbitrary UI: zobrazení se nepodařilo uložit, soubor {name} není objekt JSON. Opravte ho a uložte znovu.",
-	"Arbitrary UI: couldn't save the view: {name} stops reading as JSON on line {line}. Fix it, then save again.": "Arbitrary UI: zobrazení se nepodařilo uložit, soubor {name} přestává být platným JSON na řádku {line}. Opravte ho a uložte znovu.",
+	"Arbitrary UI: couldn't save the view because {name} has invalid JSON on line {line}. Fix it, then save again.": "Arbitrary UI: zobrazení se nepodařilo uložit, soubor {name} má na řádku {line} neplatný JSON. Opravte ho a uložte znovu.",
 	"Open": "Otevřít",
 	"Arbitrary UI: {name} has unsaved changes, so it still names the block “{from}”. Save it, then rename “{from}” to “{to}” in it.": "Arbitrary UI: {name} má neuložené změny, a tak v něm má blok pořád název „{from}“. Uložte ho a potom v něm přejmenujte „{from}“ na „{to}“.",
 	"Arbitrary UI: {name} has unsaved changes, so it still names the column “{from}”. Save it, then rename “{from}” to “{to}” in it.": "Arbitrary UI: {name} má neuložené změny, a tak v něm má sloupec pořád název „{from}“. Uložte ho a potom v něm přejmenujte „{from}“ na „{to}“.",
@@ -29,7 +29,7 @@
 	"Arbitrary UI: problems in files beside the data: {files}": "Arbitrary UI: soubory vedle dat mají chyby: {files}",
 	"Arbitrary UI: couldn't read {name} ({reason}); the preview isn't up to date.": "Arbitrary UI: soubor {name} se nepodařilo přečíst ({reason}); náhled není aktuální.",
 	"Replace": "Přepsat",
-	"Arbitrary UI: {name} is already beside the data. Write a schema made from the data over it?": "Arbitrary UI: {name} už vedle dat je. Přepsat ho schématem vytvořeným z dat?",
+	"Arbitrary UI: {name} is already beside the data. Replace it with a schema made from the data?": "Arbitrary UI: {name} už vedle dat je. Přepsat ho schématem vytvořeným z dat?",
 	"Arbitrary UI: wrote {name}. Values that look like mistakes are left outside it, and the preview flags them: {values}": "Arbitrary UI: soubor {name} je zapsaný. Hodnoty, které vypadají jako chyby, zůstaly mimo něj a náhled je označí: {values}",
 	"New file…": "Nový soubor…",
 	"Which aui file keeps the rules for these files?": "Který aui soubor uchová pravidla pro tyto soubory?",
@@ -71,6 +71,6 @@
 	"the entry is in {name}, which has unsaved changes. Save it to have the files checked.": "položka je zapsaná v souboru {name}, který má neuložené změny. Uložte ho, aby se soubory ověřovaly.",
 	"couldn't write the entry into {name}.": "položku se nepodařilo zapsat do souboru {name}.",
 	"{name} names {schema} for {match}.": "{name} uvádí {schema} pro {match}.",
-	"couldn't add the schema to {name}: it stops reading as JSON on line {line}. Fix it, then run the command again.": "schéma se do souboru {name} nepodařilo přidat: na řádku {line} přestává být platným JSON. Opravte ho a spusťte příkaz znovu.",
+	"couldn't add the schema to {name}: invalid JSON on line {line}. Fix it, then run the command again.": "schéma se do souboru {name} nepodařilo přidat: na řádku {line} je neplatný JSON. Opravte ho a spusťte příkaz znovu.",
 	"couldn't add the schema to {name}: it isn't a JSON object, or its files setting isn't a list. Fix it, then run the command again.": "schéma se do souboru {name} nepodařilo přidat: není to objekt JSON, nebo jeho možnost files není seznam. Opravte ho a spusťte příkaz znovu."
 }

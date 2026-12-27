@@ -140,7 +140,7 @@ export async function writeDataSchema(uri: vscode.Uri) {
 		const replace = vscode.l10n.t('Replace');
 		const answer = await vscode.window.showWarningMessage(
 			vscode.l10n.t(
-				'Arbitrary UI: {name} is already beside the data. Write a schema made from the data over it?',
+				'Arbitrary UI: {name} is already beside the data. Replace it with a schema made from the data?',
 				{ name: targetName }
 			),
 			{ modal: true },

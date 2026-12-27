@@ -1,12 +1,12 @@
 {
 	"Arbitrary UI: none of these files opens in the preview, so there's nothing to compare.": "Arbitrary UI: жоден із цих файлів не відкривається в перегляді, тож немає чого порівнювати.",
-	"Arbitrary UI: left out {0}, which the preview can't open.": "Arbitrary UI: пропущено те, чого перегляд не відкриває: {0}.",
+	"Arbitrary UI: left out {files}, which the preview can't open.": "Arbitrary UI: пропущено те, чого перегляд не відкриває: {files}.",
 	"Preview": "Перегляд",
 	"Preview {name}": "Перегляд {name}",
 	"Compare {title}": "Порівняння {title}",
 	"Arbitrary UI: left out of the comparison: {files}": "Arbitrary UI: не ввійшли до порівняння: {files}",
 	"Arbitrary UI: couldn't save the view: {name} isn't a JSON object. Fix it, then save again.": "Arbitrary UI: не вдалося зберегти вигляд: файл {name} не є об'єктом JSON. Виправте його й збережіть знову.",
-	"Arbitrary UI: couldn't save the view: {name} stops reading as JSON on line {line}. Fix it, then save again.": "Arbitrary UI: не вдалося зберегти вигляд: файл {name} перестає бути коректним JSON у рядку {line}. Виправте його й збережіть ще раз.",
+	"Arbitrary UI: couldn't save the view because {name} has invalid JSON on line {line}. Fix it, then save again.": "Arbitrary UI: не вдалося зберегти вигляд: у файлі {name} некоректний JSON у рядку {line}. Виправте його й збережіть ще раз.",
 	"Open": "Відкрити",
 	"Arbitrary UI: {name} has unsaved changes, so it still names the block “{from}”. Save it, then rename “{from}” to “{to}” in it.": "Arbitrary UI: {name} має незбережені зміни, тож у ньому блок досі має назву «{from}». Збережіть його, а потім перейменуйте в ньому «{from}» на «{to}».",
 	"Arbitrary UI: {name} has unsaved changes, so it still names the column “{from}”. Save it, then rename “{from}” to “{to}” in it.": "Arbitrary UI: {name} має незбережені зміни, тож у ньому стовпець досі має назву «{from}». Збережіть його, а потім перейменуйте в ньому «{from}» на «{to}».",
@@ -29,7 +29,7 @@
 	"Arbitrary UI: problems in files beside the data: {files}": "Arbitrary UI: у файлах поруч із даними є помилки: {files}",
 	"Arbitrary UI: couldn't read {name} ({reason}); the preview isn't up to date.": "Arbitrary UI: не вдалося прочитати {name} ({reason}); попередній перегляд застарів.",
 	"Replace": "Замінити",
-	"Arbitrary UI: {name} is already beside the data. Write a schema made from the data over it?": "Arbitrary UI: {name} уже лежить поруч із даними. Записати замість нього схему, створену з даних?",
+	"Arbitrary UI: {name} is already beside the data. Replace it with a schema made from the data?": "Arbitrary UI: {name} уже лежить поруч із даними. Замінити його схемою, створеною з даних?",
 	"Arbitrary UI: wrote {name}. Values that look like mistakes are left outside it, and the preview flags them: {values}": "Arbitrary UI: {name} записано. Значення, схожі на помилки, лишилися поза нею, і попередній перегляд їх позначає: {values}",
 	"New file…": "Новий файл…",
 	"Which aui file keeps the rules for these files?": "Який файл aui зберігатиме правила для цих файлів?",
@@ -71,6 +71,6 @@
 	"the entry is in {name}, which has unsaved changes. Save it to have the files checked.": "запис уже в {name}, який має незбережені зміни. Збережіть його, щоб файли перевірялися.",
 	"couldn't write the entry into {name}.": "не вдалося додати запис у {name}.",
 	"{name} names {schema} for {match}.": "{name} називає {schema} для {match}.",
-	"couldn't add the schema to {name}: it stops reading as JSON on line {line}. Fix it, then run the command again.": "не вдалося додати схему в {name}: у рядку {line} він перестає бути коректним JSON. Виправте його й запустіть команду ще раз.",
+	"couldn't add the schema to {name}: invalid JSON on line {line}. Fix it, then run the command again.": "не вдалося додати схему в {name}: у рядку {line} некоректний JSON. Виправте його й запустіть команду ще раз.",
 	"couldn't add the schema to {name}: it isn't a JSON object, or its files setting isn't a list. Fix it, then run the command again.": "не вдалося додати схему в {name}: це не об’єкт JSON, або його параметр files — не список. Виправте його й запустіть команду ще раз."
 }

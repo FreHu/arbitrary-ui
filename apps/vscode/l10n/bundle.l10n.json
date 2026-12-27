@@ -1,12 +1,12 @@
 {
 	"Arbitrary UI: none of these files opens in the preview, so there's nothing to compare.": "Arbitrary UI: none of these files opens in the preview, so there's nothing to compare.",
-	"Arbitrary UI: left out {0}, which the preview can't open.": "Arbitrary UI: left out {0}, which the preview can't open.",
+	"Arbitrary UI: left out {files}, which the preview can't open.": "Arbitrary UI: left out {files}, which the preview can't open.",
 	"Preview": "Preview",
 	"Preview {name}": "Preview {name}",
 	"Compare {title}": "Compare {title}",
 	"Arbitrary UI: left out of the comparison: {files}": "Arbitrary UI: left out of the comparison: {files}",
 	"Arbitrary UI: couldn't save the view: {name} isn't a JSON object. Fix it, then save again.": "Arbitrary UI: couldn't save the view: {name} isn't a JSON object. Fix it, then save again.",
-	"Arbitrary UI: couldn't save the view: {name} stops reading as JSON on line {line}. Fix it, then save again.": "Arbitrary UI: couldn't save the view: {name} stops reading as JSON on line {line}. Fix it, then save again.",
+	"Arbitrary UI: couldn't save the view because {name} has invalid JSON on line {line}. Fix it, then save again.": "Arbitrary UI: couldn't save the view because {name} has invalid JSON on line {line}. Fix it, then save again.",
 	"Open": "Open",
 	"Arbitrary UI: {name} has unsaved changes, so it still names the block “{from}”. Save it, then rename “{from}” to “{to}” in it.": "Arbitrary UI: {name} has unsaved changes, so it still names the block “{from}”. Save it, then rename “{from}” to “{to}” in it.",
 	"Arbitrary UI: {name} has unsaved changes, so it still names the column “{from}”. Save it, then rename “{from}” to “{to}” in it.": "Arbitrary UI: {name} has unsaved changes, so it still names the column “{from}”. Save it, then rename “{from}” to “{to}” in it.",
@@ -29,7 +29,7 @@
 	"Arbitrary UI: problems in files beside the data: {files}": "Arbitrary UI: problems in files beside the data: {files}",
 	"Arbitrary UI: couldn't read {name} ({reason}); the preview isn't up to date.": "Arbitrary UI: couldn't read {name} ({reason}); the preview isn't up to date.",
 	"Replace": "Replace",
-	"Arbitrary UI: {name} is already beside the data. Write a schema made from the data over it?": "Arbitrary UI: {name} is already beside the data. Write a schema made from the data over it?",
+	"Arbitrary UI: {name} is already beside the data. Replace it with a schema made from the data?": "Arbitrary UI: {name} is already beside the data. Replace it with a schema made from the data?",
 	"Arbitrary UI: wrote {name}. Values that look like mistakes are left outside it, and the preview flags them: {values}": "Arbitrary UI: wrote {name}. Values that look like mistakes are left outside it, and the preview flags them: {values}",
 	"New file…": "New file…",
 	"Which aui file keeps the rules for these files?": "Which aui file keeps the rules for these files?",
@@ -71,6 +71,6 @@
 	"the entry is in {name}, which has unsaved changes. Save it to have the files checked.": "the entry is in {name}, which has unsaved changes. Save it to have the files checked.",
 	"couldn't write the entry into {name}.": "couldn't write the entry into {name}.",
 	"{name} names {schema} for {match}.": "{name} names {schema} for {match}.",
-	"couldn't add the schema to {name}: it stops reading as JSON on line {line}. Fix it, then run the command again.": "couldn't add the schema to {name}: it stops reading as JSON on line {line}. Fix it, then run the command again.",
+	"couldn't add the schema to {name}: invalid JSON on line {line}. Fix it, then run the command again.": "couldn't add the schema to {name}: invalid JSON on line {line}. Fix it, then run the command again.",
 	"couldn't add the schema to {name}: it isn't a JSON object, or its files setting isn't a list. Fix it, then run the command again.": "couldn't add the schema to {name}: it isn't a JSON object, or its files setting isn't a list. Fix it, then run the command again."
 }

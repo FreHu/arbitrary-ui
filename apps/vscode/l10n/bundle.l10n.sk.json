@@ -1,12 +1,12 @@
 {
 	"Arbitrary UI: none of these files opens in the preview, so there's nothing to compare.": "Arbitrary UI: žiadny z týchto súborov sa v náhľade neotvorí, takže nie je čo porovnávať.",
-	"Arbitrary UI: left out {0}, which the preview can't open.": "Arbitrary UI: vynechané, čo náhľad neotvorí: {0}.",
+	"Arbitrary UI: left out {files}, which the preview can't open.": "Arbitrary UI: vynechané, čo náhľad neotvorí: {files}.",
 	"Preview": "Náhľad",
 	"Preview {name}": "Náhľad {name}",
 	"Compare {title}": "Porovnanie {title}",
 	"Arbitrary UI: left out of the comparison: {files}": "Arbitrary UI: vynechané z porovnania: {files}",
 	"Arbitrary UI: couldn't save the view: {name} isn't a JSON object. Fix it, then save again.": "Arbitrary UI: zobrazenie sa nepodarilo uložiť, súbor {name} nie je objekt JSON. Opravte ho a uložte znova.",
-	"Arbitrary UI: couldn't save the view: {name} stops reading as JSON on line {line}. Fix it, then save again.": "Arbitrary UI: zobrazenie sa nepodarilo uložiť, súbor {name} prestáva byť platný JSON na riadku {line}. Opravte ho a uložte znova.",
+	"Arbitrary UI: couldn't save the view because {name} has invalid JSON on line {line}. Fix it, then save again.": "Arbitrary UI: zobrazenie sa nepodarilo uložiť, súbor {name} má na riadku {line} neplatný JSON. Opravte ho a uložte znova.",
 	"Open": "Otvoriť",
 	"Arbitrary UI: {name} has unsaved changes, so it still names the block “{from}”. Save it, then rename “{from}” to “{to}” in it.": "Arbitrary UI: {name} má neuložené zmeny, a tak v ňom má blok stále názov „{from}“. Uložte ho a potom v ňom premenujte „{from}“ na „{to}“.",
 	"Arbitrary UI: {name} has unsaved changes, so it still names the column “{from}”. Save it, then rename “{from}” to “{to}” in it.": "Arbitrary UI: {name} má neuložené zmeny, a tak v ňom má stĺpec stále názov „{from}“. Uložte ho a potom v ňom premenujte „{from}“ na „{to}“.",
@@ -29,7 +29,7 @@
 	"Arbitrary UI: problems in files beside the data: {files}": "Arbitrary UI: súbory vedľa dát majú chyby: {files}",
 	"Arbitrary UI: couldn't read {name} ({reason}); the preview isn't up to date.": "Arbitrary UI: súbor {name} sa nepodarilo prečítať ({reason}); náhľad nie je aktuálny.",
 	"Replace": "Prepísať",
-	"Arbitrary UI: {name} is already beside the data. Write a schema made from the data over it?": "Arbitrary UI: {name} už vedľa dát je. Prepísať ho schémou vytvorenou z dát?",
+	"Arbitrary UI: {name} is already beside the data. Replace it with a schema made from the data?": "Arbitrary UI: {name} už vedľa dát je. Prepísať ho schémou vytvorenou z dát?",
 	"Arbitrary UI: wrote {name}. Values that look like mistakes are left outside it, and the preview flags them: {values}": "Arbitrary UI: {name} je zapísaná. Hodnoty, ktoré vyzerajú ako chyby, zostali mimo nej a náhľad ich označí: {values}",
 	"New file…": "Nový súbor…",
 	"Which aui file keeps the rules for these files?": "Ktorý aui súbor uchová pravidlá pre tieto súbory?",
@@ -71,6 +71,6 @@
 	"the entry is in {name}, which has unsaved changes. Save it to have the files checked.": "položka je zapísaná v súbore {name}, ktorý má neuložené zmeny. Uložte ho, aby sa súbory overovali.",
 	"couldn't write the entry into {name}.": "položku sa nepodarilo zapísať do súboru {name}.",
 	"{name} names {schema} for {match}.": "{name} uvádza {schema} pre {match}.",
-	"couldn't add the schema to {name}: it stops reading as JSON on line {line}. Fix it, then run the command again.": "schému sa do súboru {name} nepodarilo pridať: na riadku {line} prestáva byť platným JSON. Opravte ho a spustite príkaz znova.",
+	"couldn't add the schema to {name}: invalid JSON on line {line}. Fix it, then run the command again.": "schému sa do súboru {name} nepodarilo pridať: na riadku {line} je neplatný JSON. Opravte ho a spustite príkaz znova.",
 	"couldn't add the schema to {name}: it isn't a JSON object, or its files setting isn't a list. Fix it, then run the command again.": "schému sa do súboru {name} nepodarilo pridať: nie je to objekt JSON, alebo jeho možnosť files nie je zoznam. Opravte ho a spustite príkaz znova."
 }
