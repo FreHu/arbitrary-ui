@@ -12,7 +12,7 @@ import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { textPair } from '@arbitrary-ui/core/infer/diff';
 import { unifiedDiff } from '@arbitrary-ui/core/infer/text-diff';
-import { overFlagOptions } from './export-file';
+import { flagOptions } from './export-file';
 import { filesTogether, ownMaskWarnings } from './files-together';
 import type { DIFF_FORMATS } from './command-options';
 import { keepingSpellings } from '@arbitrary-ui/core/infer/values/written-digits';
@@ -41,12 +41,7 @@ export async function diffFiles(
 		throw new Error(
 			`diff compares two data files; ${c.sources.length} could be read.`
 		);
-	const auiOptions = overFlagOptions(
-		c.optionsIn(o.language),
-		o.auiText,
-		warnings,
-		o.language
-	);
+	const auiOptions = c.optionsIn(o.language, flagOptions(o.auiText, warnings));
 	const value = keepingSpellings(() => parseResponse(c.text).value);
 	warnings.push(...ownMaskWarnings(c, o.auiText, value, auiOptions));
 	// Two texts (markdown): each masked as written, then their difference line by line, as `git diff`

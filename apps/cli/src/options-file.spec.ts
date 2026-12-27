@@ -74,4 +74,55 @@ describe('optionsOf', () => {
 		);
 		expect(warnings.join()).toMatch(/^--options: "\$"\.schema: /);
 	});
+
+	it('lays --options over a file as a file over its folder: value names add up, by language', async () => {
+		const under = {
+			s: {
+				format: 'chip',
+				label: { en: 'State', cs: 'Stav' },
+				values: { P: { en: 'Paid', cs: 'Zaplaceno' }, N: 'New' },
+				tones: { P: 'good' }
+			}
+		};
+		const over = {
+			s: {
+				label: { cs: 'Stav platby' },
+				values: { P: { cs: 'Uhrazeno' }, D: 'Draft' },
+				tones: { D: 'warn' }
+			}
+		};
+		const data = '[{ "s": "P" }, { "s": "D" }]';
+		const setIn = async (
+			files: Record<string, string>,
+			auiText: string | undefined,
+			language: string
+		) =>
+			(
+				await optionsOf(
+					folder.write({ 'v.json': data, ...files }),
+					o({ auiText, language })
+				)
+			).options.map(({ key, option, value }) => [key, option, value]);
+		const [low, high] = [under, over].map((x) => JSON.stringify(x));
+		for (const language of ['en', 'cs']) {
+			const flag = await setIn(
+				{ 'aui.json': '{}', 'v.aui.json': low },
+				high,
+				language
+			);
+			const files = await setIn(
+				{ 'aui.json': low, 'v.aui.json': high },
+				undefined,
+				language
+			);
+			expect(flag).toEqual(files);
+			expect(flag).toContainEqual([
+				's',
+				'values',
+				{ P: language === 'en' ? 'Paid' : 'Uhrazeno', N: 'New', D: 'Draft' }
+			]);
+			// Everything else is replaced whole, in the files too.
+			expect(flag).toContainEqual(['s', 'tones', { D: 'warn' }]);
+		}
+	});
 });

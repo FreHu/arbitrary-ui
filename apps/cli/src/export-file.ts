@@ -10,12 +10,13 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { loadLanguage, resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
 import {
-	parseAui,
 	auiReads,
+	layered,
 	readAui,
 	selectQuery,
 	cellReading,
 	pathPattern,
+	type AuiFile,
 	type AuiOptions
 } from '@arbitrary-ui/core/infer/aui';
 import { scattersWithoutDots, tablePaths } from '@arbitrary-ui/viewer/report';
@@ -31,7 +32,6 @@ import { hasEmptyList, withFormulaFlags } from './formula-flags';
 import { textOf } from './text-input';
 import { parseJson, stringify } from '@arbitrary-ui/core/infer/json';
 import { unknownNameText } from '@arbitrary-ui/core/infer/closest-name';
-import { withClefColumns } from '@arbitrary-ui/core/infer/formats/clef';
 import { logItems } from '@arbitrary-ui/core/infer/formats/logs';
 import { unmatchedKeys } from '@arbitrary-ui/core/infer/unmatched-keys';
 import {
@@ -157,31 +157,32 @@ export interface OwnOptions {
 	text: string | undefined;
 }
 
-/** Lets `over`'s options win, option by option, where both have a pattern. */
-export function overOptions(base: AuiOptions, over: AuiOptions): AuiOptions {
-	const out: AuiOptions = { ...base };
-	for (const [pattern, h] of Object.entries(over))
-		setOwn(out, pattern, { ...out[pattern], ...h });
-	return out;
+/**
+ * Reads the --options flag's options, the nearest layer of a document's (AuiLayers.over), adding its mistakes to
+ * `warnings`; refuses options that aren't JSON.
+ */
+export function flagOptions(
+	flag: string | undefined,
+	warnings: string[]
+): AuiFile | undefined {
+	if (flag === undefined) return undefined;
+	const read = readAui(flag);
+	if (read.invalid)
+		throw new Error(`--options: not JSON. ${read.errors.join(' ')}`);
+	for (const e of [...read.errors, ...unusedSchemaNotes(read.schemas)])
+		warnings.push(`--options: ${e}`);
+	return read.file;
 }
 
-/**
- * Lays the --options flag's options over `options` (overOptions), adding its mistakes to `warnings`;
- * refuses options that aren't JSON. Their labels read in `language`.
- */
-export function overFlagOptions(
-	auiOptions: AuiOptions,
-	flag: string | undefined,
-	warnings: string[],
-	language: string
+/** Lays the reader's options over a schema's, pattern by pattern. */
+function overSchema(
+	schemaOptions: AuiOptions = {},
+	auiOptions: AuiOptions
 ): AuiOptions {
-	if (flag === undefined) return auiOptions;
-	const agent = parseAui(flag, language);
-	if (agent.invalid)
-		throw new Error(`--options: not JSON. ${agent.errors.join(' ')}`);
-	for (const e of [...agent.errors, ...unusedSchemaNotes(agent.schemas)])
-		warnings.push(`--options: ${e}`);
-	return overOptions(auiOptions, agent.auiOptions);
+	const out: AuiOptions = { ...schemaOptions };
+	for (const [pattern, own] of Object.entries(auiOptions))
+		setOwn(out, pattern, layered(out[pattern], own) ?? own);
+	return out;
 }
 
 /**
@@ -218,7 +219,7 @@ function unmatchedKeyWarnings(
 			Object.keys(read.file),
 			value,
 			// The columns the data states are fields too: a Serilog log's level.
-			overOptions(schemaOptions ?? {}, auiOptions)
+			overSchema(schemaOptions, auiOptions)
 		).map(
 			(k) =>
 				`${from}: ${unknownNameText(k)} matches no field, so its options do nothing.`
@@ -626,7 +627,7 @@ export async function readDocument(
 	/** Lays the options over what a reading of the text states: `said` lists what they say wrong. */
 	const optionsOf = (parsed: Parsed) => {
 		const said: string[] = [];
-		const { problems, sources, schemaOptions, ...fromSidecars } =
+		const optionsWith = (flag: string | undefined, warned: string[]) =>
 			documentOptions({
 				aui: auiText,
 				folders,
@@ -638,30 +639,36 @@ export async function readDocument(
 					schema: o.schema ? '--schema' : schemaPath
 				},
 				comments: parsed.comments,
-				fileOptions
+				fileOptions,
+				over: flagOptions(flag, warned)
 			});
-		for (const p of problems) said.push(`${p.name}: ${p.error}`);
-		const flagText = o.compute?.length
-			? withFormulaFlags(
-					o.auiText,
-					o.compute,
-					computeTarget(
-						parsed.value,
-						// The masks --options gives count too: --select runs on the values as they show.
-						overFlagOptions(fromSidecars.auiOptions, o.auiText, [], o.language),
-						schemaOptions,
-						o.select,
-						name,
-						said,
-						o.compute,
-						o.computeAt
+		const compute = o.compute?.length ? o.compute : undefined;
+		// The masks --options gives count too: --select runs on the values as they show.
+		const given = compute && optionsWith(o.auiText, []);
+		const flagText =
+			given && compute
+				? withFormulaFlags(
+						o.auiText,
+						compute,
+						computeTarget(
+							parsed.value,
+							given.auiOptions,
+							given.schemaOptions,
+							o.select,
+							name,
+							said,
+							compute,
+							o.computeAt
+						)
 					)
-				)
-			: o.auiText;
-		const auiOptions = withClefColumns(
-			overFlagOptions(fromSidecars.auiOptions, flagText, said, o.language),
-			parsed.comments
+				: o.auiText;
+		const fromFlag: string[] = [];
+		const { auiOptions, schemaOptions, sources, problems } = optionsWith(
+			flagText,
+			fromFlag
 		);
+		said.unshift(...problems.map((p) => `${p.name}: ${p.error}`));
+		said.push(...fromFlag);
 		return { auiOptions, schemaOptions, sources, flagText, said };
 	};
 	const { parsed, auiOptions, schemaOptions, sources, flagText, said } =

@@ -97,6 +97,7 @@ arbitrary-ui export shop.json --select '$.data.products' --open
 | `--stdin-name <name>`          | What piped data is, such as `orders.yaml`. The page takes its title and file name from it       | `stdin`                                     |
 | `--open`                       | Opens the page in your browser                                                                  | off                                         |
 
+- **`--options` adds to the names** an aui file gives a field's `values`, and to its `label` in other languages. Every other option it sets replaces the file's.
 - **To choose options**, see [aui-file.md](aui-file.md). `arbitrary-ui schema` prints them all as a JSON Schema.
 - **Inline JSON goes in single quotes**: `--options '{"$":{"heading":"Q3"}}'`. When your shell garbles it, use a file.
 - **Your own schema's `$ref`s** resolve from its folder. For inline or piped JSON, they resolve from the current folder.

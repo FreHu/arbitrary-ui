@@ -3,7 +3,9 @@
 // one list of what those say wrong. Hosts read the files and show the problems; this decides the rest.
 import {
 	inLanguage,
+	mergeAui,
 	readAui,
+	type AuiFile,
 	type AuiOptions,
 	type Path,
 	type ReadAui
@@ -102,8 +104,8 @@ export interface Together {
 	tokens?: Combined['tokens'];
 	/** Says which file (its index among those given) is where in `text` (Combined.sources). */
 	sources: Combined['sources'];
-	/** Gives the options of every aui file, nearest winning, in `language`. */
-	optionsIn(language: string): AuiOptions;
+	/** Gives the options of every aui file, nearest winning, in `language`; `over` lies over them all (AuiLayers.over). */
+	optionsIn(language: string, over?: AuiFile): AuiOptions;
 	/** Gives what the files compared state themselves (Combined.stated), in `language`: under every aui file. */
 	statedIn(language: string): AuiOptions | undefined;
 	/** Finds the file a path of the document leads into (sourceAt). */
@@ -228,7 +230,8 @@ export function openTogether(
 		problems,
 		skipped: c.skipped,
 		sources,
-		optionsIn: (language) => inLanguage(merged.file, language),
+		optionsIn: (language, over) =>
+			inLanguage(over ? mergeAui([merged.file, over]) : merged.file, language),
 		statedIn: (language) => c.stated && inLanguage(c.stated, language),
 		sourceAt: (path) => sourceAt(at, files, path),
 		documentPath: (name, path) => documentPath(at, files, name, path)

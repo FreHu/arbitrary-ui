@@ -59,6 +59,8 @@ export interface AuiLayers {
 	parts?: AuiFile;
 	/** Holds the data's own aui file's text, or the file already read (the web app keeps the last that parsed). */
 	aui?: string | Pick<ReadAui, 'file' | 'entries' | 'schemas'>;
+	/** Holds options given for this one time, over every aui file: a command's `--options`. */
+	over?: AuiFile;
 }
 
 /**
@@ -299,18 +301,19 @@ export function mergedAui(
 	recordSources(sources, [...parts, ...own]);
 	const files = [folderFile, ...[...parts, ...own].map((l) => l.file)];
 	const file = mergeAui(files);
-	return {
-		// Alone, a file's own mask wins over its folder's; compared, no file may show what another hides.
-		file: layers.compared
-			? mergeAui([
-					file,
-					settledMasks([
-						...folders.map((f) => f.file),
-						layers.parts ?? {},
-						mergeAui(own.map((l) => l.file))
-					])
+	// Alone, a file's own mask wins over its folder's; compared, no file may show what another hides.
+	const settled = layers.compared
+		? mergeAui([
+				file,
+				settledMasks([
+					...folders.map((f) => f.file),
+					layers.parts ?? {},
+					mergeAui(own.map((l) => l.file))
 				])
-			: file,
+			])
+		: file;
+	return {
+		file: layers.over ? mergeAui([settled, layers.over]) : settled,
 		problems,
 		sources
 	};
