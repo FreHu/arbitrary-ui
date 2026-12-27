@@ -87,6 +87,21 @@ describe('the file’s locale', () => {
 			.toEqual([{ pattern: '$', option: 'sourceLocale', value: undefined }]);
 	});
 
+	it('leaves what an aui file names by the text in the file working', async () => {
+		const { status } = await show(GERMAN, 'sales.csv', {
+			paid: { filter: ['ja'], values: { ja: 'Bezahlt' }, format: 'chip' }
+		});
+		const chips = () =>
+			[...table().querySelectorAll('tbody .au-chip')].map((c) =>
+				c.textContent?.trim()
+			);
+		const paid = ['Bezahlt', 'Bezahlt', 'Bezahlt'];
+		await expect.poll(chips).toEqual(paid);
+		pick(status, 'German (DE)');
+		await expect.poll(() => cells('day')[0]).toBe('Feb 1, 2024');
+		expect(chips()).toEqual(paid);
+	});
+
 	it('lists each with an example, the one stated among them', () => {
 		expect(localeExample('de-DE')).toBe('1.420,50 · 15.3.2024');
 		expect(localeExample('en-US')).toBe('1,420.50 · 3/15/2024');

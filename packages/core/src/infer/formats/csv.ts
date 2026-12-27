@@ -32,12 +32,14 @@ import {
 	readSourceColumn,
 	sourceReader,
 	type SourceReader,
+	type SourceWriting,
 	type UnreadCells
 } from '../values/source-locale';
 import { otherSeparators, type OtherSeparator } from './csv-separator';
 import {
 	keepsSpellings,
 	losesDigits,
+	rememberSources,
 	rememberSpelling,
 	rememberWritten
 } from '../values/written-digits';
@@ -1659,6 +1661,8 @@ export interface TypedRows {
 	 * nothing stated, numbers that read two ways (`1.420` and `2.305` in a file of semicolons). None, no field.
 	 */
 	unread?: UnreadByName;
+	/** Holds how the columns the file's locale reads otherwise were written, by name. None, no field. */
+	readings?: Record<string, SourceWriting>;
 }
 
 /** Says how a table's text cells are read; each unset as for a CSV nobody configured. */
@@ -1818,6 +1822,7 @@ export function typedRows(
 			{ people: delimiter === '|' }
 		));
 	const unread: NonNullable<TypedRows['unread']> = {};
+	const readings: NonNullable<TypedRows['readings']> = {};
 	const stated = statesWriting(source);
 	const columns = cells.map((c, i) => {
 		let writing =
@@ -1851,6 +1856,7 @@ export function typedRows(
 		);
 		if (odd.unread)
 			unread[names[i]] = { ...odd.unread, writing: writing ?? {} };
+		if (odd.changed && writing) readings[names[i]] = writing;
 		const d = writtenDecimals(filled, values);
 		if (d !== undefined) decimals[names[i]] = d;
 		return values;
@@ -1868,13 +1874,20 @@ export function typedRows(
 				rememberWritten(rows[r], names[i], text);
 		}
 	});
+	if (Object.keys(readings).length) {
+		const places = new Map(names.map((name, i) => [name, i]));
+		rows.forEach((row, r) =>
+			rememberSources(row, body[r], { places, typed: false })
+		);
+	}
 	// A column no row fills is still the table's: the rows alone wouldn't show it.
 	rememberHeader(rows, names);
 	return {
 		rows,
 		names,
 		decimals,
-		...(Object.keys(unread).length && { unread })
+		...(Object.keys(unread).length && { unread }),
+		...(Object.keys(readings).length && { readings })
 	};
 }
 
@@ -1930,8 +1943,9 @@ export function tableOptions(
 		names,
 		decimals,
 		descriptions,
-		unread
-	}: Pick<TypedRows, 'names' | 'decimals' | 'unread'>
+		unread,
+		readings
+	}: Pick<TypedRows, 'names' | 'decimals' | 'unread' | 'readings'>
 		& Pick<Delimited, 'descriptions'>,
 	asWritten: (name: string) => boolean
 ): AuiOptions {
@@ -1944,6 +1958,8 @@ export function tableOptions(
 			fieldOptions.sourceDecimals = decimals[name];
 		if (descriptions?.[name]) fieldOptions.description = descriptions[name];
 		if (unread && Object.hasOwn(unread, name)) fieldOptions.unread = true;
+		if (readings && Object.hasOwn(readings, name))
+			fieldOptions.reading = readings[name];
 		if (Object.keys(fieldOptions).length)
 			out[pathPattern([...rows, EACH, name])] = fieldOptions;
 	}
@@ -1959,6 +1975,32 @@ export const unreadColumns = (
 		...first,
 		path: [...rows, index, name]
 	}));
+
+/**
+ * Gives what a record's names and values state, each value read as a column of its own (typedRows): the options of
+ * those the file's locale read, or didn't, and what of them isn't read. `at` gives a name's place in the document.
+ */
+export function valueOptionsOf(
+	{ unread = {}, readings = {} }: Pick<TypedRows, 'unread' | 'readings'>,
+	at: (name: string, index?: number) => Path
+): { options: AuiOptions; unread: UnreadColumn[] } {
+	const options: AuiOptions = {};
+	for (const name of new Set([
+		...Object.keys(unread),
+		...Object.keys(readings)
+	]))
+		options[pathPattern(at(name))] = {
+			...(Object.hasOwn(unread, name) && { unread: true }),
+			...(Object.hasOwn(readings, name) && { reading: readings[name] })
+		};
+	return {
+		options,
+		unread: Object.entries(unread).map(([name, { index, ...first }]) => ({
+			...first,
+			path: at(name, index)
+		}))
+	};
+}
 
 /** Holds a column's cells trimmed, a blank as undefined (a missing value); the filled ones apart. */
 interface Cells {
@@ -2195,6 +2237,8 @@ function convert(
 	values: unknown[];
 	filled: string[];
 	unread?: UnreadCells;
+	/** Says `source` read some cell as another value than its text. */
+	changed?: boolean;
 } {
 	if (separator)
 		return {
@@ -2218,7 +2262,8 @@ function convert(
 				// An empty text (`""`) is a value of its own.
 				values: read.values.map((v, r) => (trimmed[r] === '' ? '' : v)),
 				filled: filled.filter((c) => c && !missing.has(c)),
-				...(read.unread && { unread: read.unread })
+				...(read.unread && { unread: read.unread }),
+				changed: read.changed
 			};
 		// Nothing is guessed that the locale states.
 		asWritten = true;

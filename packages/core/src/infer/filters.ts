@@ -22,6 +22,7 @@ import {
 } from './table';
 import { textAmounts } from './shown-amounts';
 import { shownTimes, type TimeReader } from './values/shown-time';
+import { sourceAt } from './values/written-digits';
 
 /**
  * Describes per-column filters, like a spreadsheet's AutoFilter: a checklist of values for text, a range
@@ -154,13 +155,19 @@ export function filterFromOption(
 
 /**
  * Writes a filter as an aui file does, what filterFromOption reads back. A checklist is written as
- * the values it keeps, or as `except` when that names fewer of the column's values (`all`).
+ * the values it keeps, or as `except` when that names fewer of the column's values (`all`). `reading` is how the
+ * file's locale read the column (FieldOptions.reading).
  */
 export function optionFromFilter(
 	f: ColumnFilter,
-	all: readonly ValueText[]
+	all: readonly ValueText[],
+	reading?: FieldOptions['reading']
 ): FilterOption | undefined {
-	const value = (k: ValueText): FilterValue => (k === '' ? null : k);
+	const value = (k: ValueText): FilterValue => {
+		if (k === '') return null;
+		// A text would be taken as the file writes it: `1.234` as 1234.
+		return reading && String(Number(k)) === k ? Number(k) : k;
+	};
 	switch (f.kind) {
 		case 'values': {
 			if (!f.keep.size) return undefined;
@@ -343,7 +350,10 @@ export function applyFilters<C extends string>(
 			const v = r.cells[c];
 			if (f.kind === 'duplicates')
 				return !isEmpty(v) && dupes.get(c)!.has(valueText(v));
-			return matchesFilter(v, f, timeZone, timeOf, amountOf);
+			if (matchesFilter(v, f, timeZone, timeOf, amountOf)) return true;
+			// Text is looked for as the file writes it too.
+			const written = f.kind === 'match' && sourceAt(r.cells, c)?.text;
+			return !!written && matchesFilter(written, f);
 		})
 	);
 }

@@ -237,7 +237,12 @@ export class ColumnFilters {
 	set(column: ColumnKey, f: ColumnFilter | undefined) {
 		if (this.popup?.column === column) this.#editing = { column, filter: f };
 		const option =
-			f && optionFromFilter(f, columnValueKeys(this.#host.rows(), column));
+			f
+			&& optionFromFilter(
+				f,
+				columnValueKeys(this.#host.rows(), column),
+				this.#host.optionsOf(column)?.reading
+			);
 		this.#host.choose(column, option ?? null);
 	}
 

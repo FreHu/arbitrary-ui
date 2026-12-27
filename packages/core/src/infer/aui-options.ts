@@ -14,7 +14,12 @@ import { columnKey, REST, type ColumnKey } from './shape';
 import { AGGREGATES, type SortDir } from './table';
 import { DATE_FORMATS, NAMED_TONES, type Kind, type Tone } from './values';
 import { isTimeZone } from './values/dates';
-import { DECIMAL_MARKS, isLocale, knownLocales } from './values/source-locale';
+import {
+	DECIMAL_MARKS,
+	isLocale,
+	knownLocales,
+	type SourceWriting
+} from './values/source-locale';
 import {
 	column,
 	custom,
@@ -1356,6 +1361,11 @@ export type FieldOptions = Omit<WrittenOptions, 'label' | 'values'> & {
 	 * number. Set by the reading of the text (typedRows, readStrings), never written in an aui file.
 	 */
 	unread?: true;
+	/**
+	 * Says how the column's texts were read, by the file's locale or a decimal separator of its own, so what names
+	 * its values as written finds them (withWordsRead). Set as `unread` is.
+	 */
+	reading?: SourceWriting;
 	/** Shows this name for the field or column instead of its key. */
 	label?: string;
 	/** Gives what a value reads as, e.g. { "P": "Paid" }; the value itself shows on hover. */

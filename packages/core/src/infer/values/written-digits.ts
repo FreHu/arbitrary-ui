@@ -45,6 +45,59 @@ export const markupAt = (holder: unknown, key: string): string | undefined =>
 		? MARKUP.get(holder)?.get(key)
 		: undefined;
 
+/** Says where the texts of an object's values are, where its file's locale read them (rememberSources). */
+interface Sources {
+	/** Holds the object the values were read into: a copy's value that differs from its own has no text. */
+	read: Record<string, unknown>;
+	texts: Record<string | number, unknown>;
+	/** Gives a column's place in `texts`, a CSV's row. */
+	places?: ReadonlyMap<string, number>;
+	/** Says the file's format has numbers, so a text is one on purpose. */
+	typed: boolean;
+}
+
+const SOURCES = new WeakMap<object, Sources>();
+let sourced = false;
+
+/** Tells whether any object's texts are remembered: writing out can skip looking when none are. */
+export const anySources = () => sourced;
+
+/**
+ * Remembers the texts `holder`'s values were read from as the file's locale writes them: `1.420,50`, `ja`. By
+ * their keys, or by `places` in a CSV's row.
+ */
+export function rememberSources(
+	holder: object,
+	texts: object,
+	how: Pick<Sources, 'places' | 'typed'>
+) {
+	sourced = true;
+	SOURCES.set(holder, {
+		read: holder as Sources['read'],
+		texts: texts as Sources['texts'],
+		...how
+	});
+}
+
+/** Returns the text `holder[key]` was read from by its file's locale, where the value is another one. */
+export function sourceAt(
+	holder: unknown,
+	key: string | number
+): { text: string; typed: boolean } | undefined {
+	const from =
+		typeof holder === 'object' && holder !== null
+			? SOURCES.get(holder)
+			: undefined;
+	if (!from) return undefined;
+	const v = (holder as Record<string | number, unknown>)[key];
+	if (v === undefined || !Object.is(v, from.read[key])) return undefined;
+	const at = from.places ? from.places.get(String(key)) : key;
+	const text = at === undefined ? undefined : from.texts[at];
+	return typeof text === 'string' && text !== v
+		? { text, typed: from.typed }
+		: undefined;
+}
+
 let keeping = false;
 
 /** Runs `run` with the readers of JSON, YAML, TOML and the rest remembering how each number is spelled. */
@@ -123,6 +176,8 @@ export function keepWritten(from: object, to: object) {
 	const map = WRITTEN.get(from);
 	const spelled = SPELLED.get(from);
 	const markup = MARKUP.get(from);
+	const sources = SOURCES.get(from);
+	if (sources) SOURCES.set(to, sources);
 	if (!map && !spelled && !markup) return;
 	const a = from as Record<string, unknown>;
 	const b = to as Record<string, unknown>;

@@ -8,6 +8,7 @@ import { gfmStrikethroughHtml } from 'micromark-extension-gfm-strikethrough';
 import { gfmTableHtml } from 'micromark-extension-gfm-table';
 import { gfmTaskListItemHtml } from 'micromark-extension-gfm-task-list-item';
 import type { UnreadByName, UnreadColumn } from './source-strings';
+import type { SourceWriting } from './values/source-locale';
 import { decodeNamedCharacterReference } from 'decode-named-character-reference';
 import { decodeNumericCharacterReference } from 'micromark-util-decode-numeric-character-reference';
 import {
@@ -87,6 +88,8 @@ export type MarkdownBlock =
 			decimals: Record<string, number>;
 			/** Holds what of its cells isn't read (see TypedRows), until the reading of the file takes it over. */
 			unread?: UnreadByName;
+			/** Holds how the file's locale read its columns (see TypedRows), until then too. */
+			readings?: Record<string, SourceWriting>;
 	  }
 	| {
 			/**

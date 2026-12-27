@@ -18,6 +18,7 @@ import {
 	tableText,
 	typedRows,
 	unreadColumns,
+	valueOptionsOf,
 	walkRows,
 	type LaidRow,
 	type ReadOptions
@@ -231,7 +232,7 @@ export function readSections(
 		const names = fieldNames(t);
 		if (names) {
 			// One value under each name, read as a column's would be: no column to pack lists in.
-			tables[t.key] = typedRows(
+			const read = typedRows(
 				names,
 				[t.cells.rows.map((r) => r[1] ?? '')],
 				delimiter,
@@ -242,7 +243,11 @@ export function readSections(
 					at: [...(options.at ?? []), 'tables', t.key],
 					pathOf: (name) => [name]
 				}
-			).rows[0];
+			);
+			tables[t.key] = read.rows[0];
+			const said = valueOptionsOf(read, (name) => ['tables', t.key, name]);
+			stated = { ...stated, ...said.options };
+			unread.push(...said.unread);
 			parts.push({ at: ['tables', t.key], size: names.length });
 			continue;
 		}

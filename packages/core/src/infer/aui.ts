@@ -7,6 +7,7 @@ import { t, uiLanguage } from '../i18n/language.svelte';
 import { fallbackChain, SOURCE } from '../i18n/index';
 import { Refusal, type Option } from './aui-option';
 import type { DecimalMark } from './values/source-locale';
+import { withWordsRead } from './words-read';
 import { matchesName } from '../input/file-pattern';
 import {
 	entriesOf,
@@ -468,6 +469,7 @@ const VALUE_OPTIONS = [
 	'sourceClock',
 	'sourceZone',
 	'unread',
+	'reading',
 	'dateFormat',
 	'values',
 	'mask',
@@ -486,20 +488,23 @@ export function valueOptions(auiOptions: AuiOptions): AuiOptions {
 	return out;
 }
 
-/** Lays one option over another, option by option: the reader's over a schema's. `values` merge. */
+/**
+ * Lays one option over another, option by option: the reader's over a schema's. `values` merge. What names a value
+ * as the file writes it names the value read of it too (withWordsRead).
+ */
 export function layered(
 	under: FieldOptions | undefined,
 	over: FieldOptions | undefined
 ) {
 	if (!under) return over;
 	if (!over) return under;
-	return {
+	return withWordsRead({
 		...under,
 		...over,
 		...((under.values || over.values) && {
 			values: { ...under.values, ...over.values }
 		})
-	};
+	});
 }
 
 /** Lists the keys whose options apply to `path`, as resolveOptions finds them; `"$"` for the root. */

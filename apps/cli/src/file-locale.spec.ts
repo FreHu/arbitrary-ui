@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { exportHtml } from '@arbitrary-ui/viewer/export/page';
 import { readShown } from '@arbitrary-ui/viewer/document/read';
 import { documentReport, formulaTrialOf } from '@arbitrary-ui/viewer/report';
-import { cellReading, parseAui } from '@arbitrary-ui/core/infer/aui';
+import { cellReading, EACH, parseAui } from '@arbitrary-ui/core/infer/aui';
+import { formatValue } from '@arbitrary-ui/core/infer/values';
+import { optionsAt } from '@arbitrary-ui/viewer/render/context';
 import { withComments } from '@arbitrary-ui/core/input/sidecar-options';
 import { pageDoc } from '@arbitrary-ui/shipped/warning-samples-testing';
 import { exportWithEmbeds } from './embedded-files';
@@ -97,6 +99,17 @@ describe('a value the file’s locale doesn’t read', () => {
 		expect(now?.totals[0].value).toBe(6);
 	});
 
+	it('is named in a section of names and values too', async () => {
+		const path = folder.write({
+			's.csv':
+				'[Sums]\nnet,"1.420,50"\ntax,7.5\n[Rows]\nk,p\na,"9,50"\nb,"1,25"\n',
+			's.aui.json': '{"$":{"sourceLocale":"de-DE"}}'
+		});
+		const { doc } = await exportWithEmbeds(path, o());
+		expect(doc.value).toMatchObject({ Sums: { net: 1420.5, tax: '7.5' } });
+		expect(doc.schemaOptions?.['$.Sums.tax']).toEqual({ unread: true });
+	});
+
 	it('is refused by a formula', async () => {
 		const path = folder.write({ 'odd.csv': ODD, 'odd.aui.json': AUI });
 		const { doc } = await exportWithEmbeds(path, o());
@@ -123,4 +136,26 @@ describe('a value the file’s locale doesn’t read', () => {
 		const { doc } = await exportWithEmbeds(path, o());
 		expect(totalsOf(doc)[0].text).toBe('6,825');
 	});
+});
+
+it('a filter and a name for “ja” hold in the report and the exported page', async () => {
+	const path = folder.write({
+		'yes.csv': 'k;ok;p\na;ja;1\nb;nein;2\n',
+		'yes.aui.json':
+			'{"$":{"sourceLocale":"de-DE"},"ok":{"filter":["ja"],"values":{"ja":"Bezahlt"}},"p":{"aggregate":"sum"}}'
+	});
+	const { doc, hidden } = await exportWithEmbeds(path, o());
+	const page = await pageDoc(
+		await exportHtml({ js: '', css: '' }, doc, { hidden })
+	);
+	for (const d of [doc, page]) expect(totalsOf(d)[0].value).toBe(1);
+	expect(
+		formatValue(
+			'ok',
+			true,
+			{},
+			{},
+			optionsAt({ ...doc, auiOptions: doc.auiOptions ?? {} }, [EACH, 'ok'])
+		).text
+	).toBe('Bezahlt');
 });

@@ -382,6 +382,28 @@ function readCell(
 
 const HAS_DIGIT = /\p{Nd}/u;
 
+/**
+ * Gives what a text alone is read as, as a cell of a column of its kind is; undefined where it stays that text.
+ * `unread` says other cells of the column aren't read (READ_PERCENT).
+ */
+export function readText(
+	text: string,
+	writing: SourceWriting,
+	unread = false
+): string | number | boolean | undefined {
+	const reader = sourceReader(writing);
+	const small = text.toLowerCase();
+	const pair = reader.words.find((words) => words.includes(small));
+	if (pair) return small === pair[0];
+	if (isAddress(text)) return undefined;
+	const [kind, value] = readCell(text, reader, true);
+	if (value === undefined) return undefined;
+	if (kind === 'number')
+		return String(Number(value)) === text ? undefined : Number(value);
+	if (kind === 'percent' && unread) return value.slice(0, -1) + READ_PERCENT;
+	return value === text ? undefined : value;
+}
+
 /** Says what of a column is read, and what its name says of it. */
 export interface ColumnAsked {
 	/** Reads dates only. */

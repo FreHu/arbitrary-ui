@@ -18,7 +18,7 @@ import {
 	type DecimalMark,
 	type UnreadCells
 } from './values/source-locale';
-import { copyKeepingWritten } from './values/written-digits';
+import { copyKeepingWritten, rememberSources } from './values/written-digits';
 
 /** Says how the texts of a file write numbers and dates (ReadOptions). */
 export interface SourceOptions {
@@ -191,7 +191,7 @@ export function readStrings(
 ): ReadStrings | undefined {
 	const untyped = texts !== value;
 	const missing = new Set(o.missing ?? MISSING_WORDS);
-	const changes = new Map<object, Map<string | number, unknown>>();
+	const changes: Changes = new Map();
 	const options: AuiOptions = {};
 	const unread: UnreadColumn[] = [];
 	for (const { path, name, places, keys } of columnsOf(texts, value)) {
@@ -212,11 +212,15 @@ export function readStrings(
 				path: pathOf(places[index], keys[index]),
 				writing
 			});
-			options[pathPattern(path)] = { unread: true };
 		}
+		if (read.changed || read.unread)
+			options[pathPattern(path)] = {
+				...(read.unread && { unread: true }),
+				...(read.changed && { reading: writing })
+			};
 		if (!read.changed && !untyped) continue;
 		read.values.forEach((v, i) => {
-			const { typed } = places[i];
+			const { typed, holder } = places[i];
 			const held = (typed as Record<string | number, unknown>)[keys[i]];
 			if (
 				v === undefined
@@ -225,20 +229,27 @@ export function readStrings(
 			)
 				return;
 			let own = changes.get(typed);
-			if (!own) changes.set(typed, (own = new Map()));
-			own.set(keys[i], v);
+			if (!own) changes.set(typed, (own = { texts: holder, read: new Map() }));
+			own.read.set(keys[i], v);
 		});
 	}
 	if (!changes.size && !unread.length) return undefined;
-	const read = changes.size ? withChanges(value, changes) : value;
+	const read = changes.size ? withChanges(value, changes, !untyped) : value;
 	if (read !== value) rememberTexts(read as object, value);
 	return { value: read, options, unread };
 }
 
+/** Holds, for each object or list, what some of its texts read as, and the same one with all its values as texts. */
+type Changes = Map<
+	object,
+	{ texts: object; read: Map<string | number, unknown> }
+>;
+
 /** Copies a document with some of its texts replaced; what holds none of them is shared. */
 function withChanges(
 	value: unknown,
-	changes: ReadonlyMap<object, ReadonlyMap<string | number, unknown>>
+	changes: Changes,
+	typed: boolean
 ): unknown {
 	const copied = (v: unknown): unknown => {
 		if (typeof v !== 'object' || v === null) return v;
@@ -249,8 +260,12 @@ function withChanges(
 			const next = copied(x);
 			if (next !== x) setOwn((out ??= copyKeepingWritten(v)), k, next);
 		}
-		for (const [k, x] of changes.get(v) ?? [])
-			setOwn((out ??= copyKeepingWritten(v)), k, x);
+		const own = changes.get(v);
+		if (own) {
+			for (const [k, x] of own.read)
+				setOwn((out ??= copyKeepingWritten(v)), k, x);
+			rememberSources(out!, own.texts, { typed });
+		}
 		return out ?? v;
 	};
 	return copied(value);

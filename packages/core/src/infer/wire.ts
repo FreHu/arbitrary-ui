@@ -12,6 +12,7 @@ import {
 	tableOptions,
 	typedRows,
 	unreadColumns,
+	valueOptionsOf,
 	type CsvProblems,
 	type ReadOptions
 } from './formats/csv';
@@ -385,6 +386,7 @@ function readMarkdown(text: string, options: ReadOptions): Parsed {
 			const stated = tableOptions(rows, b, () => true);
 			// The document's value goes into exported pages, masked: no cell of it stays beside.
 			delete b.unread;
+			delete b.readings;
 			return stated;
 		}
 		if (b.kind === 'data' && b.unread) {
@@ -728,6 +730,10 @@ function readBracketed(
 	const value: Record<string, unknown> = {};
 	const tables: TablePart[] = [];
 	const unread: UnreadColumn[] = [];
+	const state = (read: ReturnType<typeof valueOptionsOf>) => {
+		Object.assign(stated, read.options);
+		unread.push(...read.unread);
+	};
 	for (const s of sections) {
 		if (s.kind !== 'table') problems.push(lineProblems(text, s));
 		if (s.kind === 'table') {
@@ -743,20 +749,23 @@ function readBracketed(
 			unread.push(...unreadUnder(read, [s.key]));
 			value[s.key] = read.value;
 		} else if (s.kind === 'list') {
-			value[s.key] = typedRows(
+			const read = typedRows(
 				['value'],
 				s.lines.map((l) => l.cells),
 				delimiter,
 				{ ...single, at: under(s.key), pathOf: () => [EACH] }
-			).rows.map((r) => r.value);
+			);
+			value[s.key] = read.rows.map((r) => r.value);
+			state(valueOptionsOf(read, (_, index) => [s.key, index ?? EACH]));
 		} else {
-			value[s.key] =
-				typedRows(
-					recordNames(s),
-					[s.lines.map((l) => l.cells[1] ?? '')],
-					delimiter,
-					{ ...single, at: under(s.key), pathOf: (name) => [name] }
-				).rows[0] ?? {};
+			const read = typedRows(
+				recordNames(s),
+				[s.lines.map((l) => l.cells[1] ?? '')],
+				delimiter,
+				{ ...single, at: under(s.key), pathOf: (name) => [name] }
+			);
+			value[s.key] = read.rows[0] ?? {};
+			state(valueOptionsOf(read, (name) => [s.key, name]));
 		}
 	}
 	return withOptions(
