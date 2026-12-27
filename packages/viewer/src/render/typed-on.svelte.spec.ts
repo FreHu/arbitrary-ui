@@ -1,10 +1,10 @@
 // A host may take a moment to write a change and to show it. What is typed meanwhile stays, in every kind of field.
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { editing } from '../document/value-edits-testing';
+import { finish, pass, pollClock, stopClock } from './clock-testing';
 import { writeTyped } from './open-fields';
 
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const LONG = 'A long note that goes on. '.repeat(8).trim();
 
 const field = () =>
@@ -13,11 +13,13 @@ const prose = () =>
 	document.querySelector<HTMLElement>('.au-prose-field .cm-content');
 
 async function click(find: () => HTMLElement | null | undefined) {
-	await expect.poll(find).toBeTruthy();
+	await pollClock(find).toBeTruthy();
 	await page.elementLocator(find()!).click();
 }
 const cell = (column: string) => () =>
 	document.querySelector<HTMLElement>(`td[data-key="${column}"]`);
+
+beforeEach(stopClock);
 
 describe.each([60, 300])('a host that answers after %i ms', (late) => {
 	/** Types over the open field, saves, and types on before the answer; then waits for the page to show it. */
@@ -25,8 +27,8 @@ describe.each([60, 300])('a host that answers after %i ms', (late) => {
 		await userEvent.keyboard('{Control>}a{/Control}one');
 		const saved = writeTyped({ stay: true });
 		await userEvent.keyboard('two');
-		await saved;
-		await wait(late * 2 + 50);
+		await finish(saved);
+		await pass(late * 2 + 50);
 	}
 
 	it.each([
@@ -44,11 +46,11 @@ describe.each([60, 300])('a host that answers after %i ms', (late) => {
 			() =>
 				cell('note')()?.querySelector<HTMLElement>('.au-text') ?? cell('note')()
 		);
-		await expect.poll(field).toBeTruthy();
+		await pollClock(field).toBeTruthy();
 		await typeOnAfterSave();
 		expect(field()?.value).toBe('onetwo');
 		await userEvent.keyboard('{Tab}');
-		await expect.poll(() => host.text).toContain('A-1,onetwo');
+		await pollClock(() => host.text).toContain('A-1,onetwo');
 	});
 
 	it('keeps what is typed in an object’s field after Ctrl+S', async () => {
@@ -64,11 +66,11 @@ describe.each([60, 300])('a host that answers after %i ms', (late) => {
 				(el) => el.textContent?.trim() === 'red' && el.children.length === 0
 			)
 		);
-		await expect.poll(field).toBeTruthy();
+		await pollClock(field).toBeTruthy();
 		await typeOnAfterSave();
 		expect(field()?.value).toBe('onetwo');
 		await userEvent.keyboard('{Enter}');
-		await expect.poll(() => host.text).toContain('"onetwo"');
+		await pollClock(() => host.text).toContain('"onetwo"');
 	});
 
 	it('keeps what is typed in a block’s name after Ctrl+S', async () => {
@@ -85,7 +87,7 @@ describe.each([60, 300])('a host that answers after %i ms', (late) => {
 		await typeOnAfterSave();
 		expect(name()?.value).toBe('onetwo');
 		await userEvent.keyboard('{Enter}');
-		await expect.poll(() => host.text).toContain('#onetwo\n');
+		await pollClock(() => host.text).toContain('#onetwo\n');
 	});
 
 	it.each(['{Escape}', 'Ctrl+S'])(
@@ -98,7 +100,7 @@ describe.each([60, 300])('a host that answers after %i ms', (late) => {
 					(p) => p.textContent === 'Last.'
 				)
 			);
-			await expect.poll(prose).toBeTruthy();
+			await pollClock(prose).toBeTruthy();
 			await userEvent.keyboard('{Control>}{End}{/Control}Z');
 			let saved: Promise<unknown> = Promise.resolve();
 			if (key === 'Ctrl+S') {
@@ -107,11 +109,11 @@ describe.each([60, 300])('a host that answers after %i ms', (late) => {
 				viewer.update({ auiOptions: { $: { title: 'Party' } } });
 			} else await userEvent.keyboard(key);
 			await userEvent.keyboard('YX');
-			await saved;
-			await wait(late * 2 + 80);
+			await finish(saved);
+			await pass(late * 2 + 80);
 			expect(prose()?.textContent).toBe('Last.ZYX');
 			await userEvent.keyboard('{Escape}');
-			await expect.poll(() => host.text).toContain('Last.ZYX');
+			await pollClock(() => host.text).toContain('Last.ZYX');
 		}
 	);
 });

@@ -367,13 +367,18 @@ describe(
 
 		it('a text typed after Skip stays, and is kept for the next visit', async () => {
 			const answer = await slowly();
+			vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+			onTestFinished(() => void vi.useRealTimers());
 			await openApp(
 				{ ...LINK, layout: 'side', panes: 'preview,editor' },
 				NOTHING_KEPT
 			);
-			await page
-				.getByRole('button', { name: t('app.restoringSkip') })
-				.click({ timeout: 10_000 });
+			const skip = page.getByRole('button', { name: t('app.restoringSkip') });
+			expect(skip.elements()).toHaveLength(0);
+			// Skip comes after 3 s: the clock jumps there, and goes on by itself.
+			await vi.advanceTimersByTimeAsync(3000);
+			vi.useRealTimers();
+			await skip.click();
 			await expect.poll(() => shownEditor()).toBeTruthy();
 			shownEditor()!.dispatch({
 				changes: { from: 0, insert: '[{"city":"Ostrava"}]' }

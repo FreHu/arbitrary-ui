@@ -48,6 +48,7 @@ Every run of the tests, the lint and the type check adds a line to `run-log/runs
 Code that only specs use goes beside the code it serves, in `*-testing.ts`, `*-testing.svelte.ts` or a component named `…Testing.svelte`. Look for these before you write one:
 
 - `packages/viewer/src/render/table-testing.ts` renders a document.
+- `packages/viewer/src/render/clock-testing.ts` stops the clock and moves it, for code that waits: a pause in typing, a slow host. A Playwright click may hang while the clock stands.
 - `packages/core/src/infer/binary-testing.ts` builds a binary file part by part.
 - `apps/cli/src/files-testing.ts` gives each spec a fresh folder.
 

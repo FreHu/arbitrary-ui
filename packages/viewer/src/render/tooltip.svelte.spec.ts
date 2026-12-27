@@ -2,11 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { DELAY, addTooltip, cutsText } from './tooltip.svelte.ts';
 import { pinched } from './touch-testing';
+import { stopClock } from './clock-testing';
 import './layout.css';
 
 let cleanup: (() => void)[] = [];
 afterEach(() => {
-	vi.useRealTimers();
 	cleanup.forEach((f) => f());
 	cleanup = [];
 });
@@ -38,16 +38,11 @@ function setup(text: string, parent: ParentNode = document.body, label = 'Go') {
 	};
 }
 
-const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
-/**
- * Stops the clock for the rest of the test: `vi.advanceTimersByTime` moves it, so a wait takes no time.
- * `performance` stays real: stopped, it starts again at 0, before the last scroll an earlier test made.
- */
-const stopClock = () =>
-	vi.useFakeTimers({
-		toFake: ['setTimeout', 'clearTimeout', 'Date']
-	});
-
+/** Stops the clock once the page has lain still for the delay: a scroll an earlier test made holds back no tooltip. */
+function stopClockAtRest() {
+	stopClock();
+	vi.advanceTimersByTime(DELAY);
+}
 /** Drives the pointer synchronously: a real move is a round trip of unbounded length. */
 const enter = (el: Element) =>
 	el.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
@@ -68,6 +63,9 @@ const touch = (el: Element, type: string, dx = 0) =>
 	);
 /** Polls often: how soon it shows after the delay is part of what these test. */
 const SLOW = { interval: 25 };
+const DELAY_AND_MORE = DELAY + 500;
+/** Sets how long (ms) a finger rests here until a long press has shown its tooltip. */
+const LONG_PRESS = 600;
 
 describe('a tooltip', () => {
 	it('shows on hover after a moment, and goes when the pointer leaves', async () => {
@@ -100,20 +98,19 @@ describe('a tooltip', () => {
 		// The real pointer away from it first: one an earlier test left over that spot sends the new
 		// button a real leave a frame later, which ends the hover this test drives itself.
 		await userEvent.hover(away);
+		stopClock();
 		// The pointer is over it as the page starts to scroll.
 		scroll();
 		enter(button);
 		expect(tip(), 'not as it passes under').toBeNull();
 		for (let i = 0; i < 12; i++) {
 			scroll();
-			const at = performance.now();
-			await pause(50);
-			// A loaded machine can pause longer than the delay, and then one is due.
-			if (performance.now() - at < DELAY)
-				expect(tip(), 'none while scrolling').toBeNull();
+			vi.advanceTimersByTime(50);
+			expect(tip(), 'none while scrolling').toBeNull();
 		}
 		scroll();
-		await expect.poll(tip, SLOW).not.toBeNull();
+		vi.advanceTimersByTime(DELAY_AND_MORE);
+		expect(tip()).not.toBeNull();
 	});
 
 	it('shows when the keyboard reaches it; Esc hides it and still does what it does there', async () => {
@@ -185,9 +182,9 @@ describe('a tooltip', () => {
 		touch(button, 'pointerup');
 		vi.advanceTimersByTime(DELAY_AND_MORE);
 		expect(tip()).toBeNull();
-		vi.useRealTimers();
 		touch(button, 'pointerdown');
-		await expect.poll(tip, SLOW).not.toBeNull();
+		vi.advanceTimersByTime(LONG_PRESS);
+		expect(tip()).not.toBeNull();
 		touch(button, 'pointerup');
 		expect(tip(), 'stays a moment after').not.toBeNull();
 	});
@@ -210,36 +207,41 @@ describe('a tooltip', () => {
 		vi.advanceTimersByTime(DELAY_AND_MORE);
 		expect(tip()).toBeNull();
 		touch(button, 'pointerup');
-		vi.useRealTimers();
 		// Or after it has: it goes at once.
 		const opens = press();
-		await expect.poll(tip, SLOW).not.toBeNull();
+		vi.advanceTimersByTime(LONG_PRESS);
+		expect(tip()).not.toBeNull();
 		opens();
 		expect(tip()).toBeNull();
 		touch(button, 'pointerup');
 		// Or as the finger lifts, as Windows does.
 		const late = press();
-		await expect.poll(tip, SLOW).not.toBeNull();
+		vi.advanceTimersByTime(LONG_PRESS);
+		expect(tip()).not.toBeNull();
 		touch(button, 'pointerup');
 		late();
 		expect(tip()).toBeNull();
 		// A menu nothing took, the browser's own on a link, leaves it.
 		button.removeEventListener('contextmenu', menu);
 		const native = press();
-		await expect.poll(tip, SLOW).not.toBeNull();
+		vi.advanceTimersByTime(LONG_PRESS);
+		expect(tip()).not.toBeNull();
 		native();
 		expect(tip()).not.toBeNull();
 	});
 
 	it('goes when the finger lifts elsewhere, as in a view that takes the finger to pan', async () => {
 		const { button, away, tip } = setup('Explained');
+		await userEvent.hover(away);
+		stopClock();
 		touch(button, 'pointerdown');
-		await expect.poll(tip, SLOW).not.toBeNull();
+		vi.advanceTimersByTime(LONG_PRESS);
+		expect(tip()).not.toBeNull();
 		// The view captured the finger: its lift reaches the view, not the button.
 		touch(away, 'pointerup');
-		await expect.poll(tip, { timeout: 3000 }).toBeNull();
+		vi.advanceTimersByTime(3000);
+		expect(tip()).toBeNull();
 		// Moving the finger pans: no long press shows one.
-		stopClock();
 		touch(button, 'pointerdown');
 		touch(away, 'pointermove', 40);
 		vi.advanceTimersByTime(DELAY_AND_MORE);
@@ -271,7 +273,7 @@ describe('a tooltip', () => {
 	it('opens on the part of the page a pinch zoomed in to', () => {
 		const seen = { left: innerWidth / 2, width: innerWidth / 2 };
 		pinched(seen);
-		stopClock();
+		stopClockAtRest();
 		const { button, tip } = setup('Groups the items by this column.');
 		button.style.cssText = `position: fixed; top: 9px; left: ${innerWidth - 40}px`;
 		enter(button);
@@ -308,8 +310,6 @@ describe('a tooltip', () => {
 	});
 });
 
-const DELAY_AND_MORE = DELAY + 500;
-
 describe('a tooltip only for text that is cut', () => {
 	/** Puts a line of text `style`d on the page, with the tooltip. */
 	function line(style: string, text = 'unitPrice text, 9–20 chars · 6 unique') {
@@ -339,8 +339,7 @@ describe('a tooltip only for text that is cut', () => {
 	}
 
 	it('shows the whole while it is cut, measured anew each time', async () => {
-		await pause(DELAY);
-		stopClock();
+		stopClockAtRest();
 		const { el } = line(`${ONE} width: 120px`);
 		expect(hover(el)).toBe(el.textContent);
 		el.style.width = '600px';
@@ -350,7 +349,7 @@ describe('a tooltip only for text that is cut', () => {
 	});
 
 	it('shows on keyboard focus and on a long press', async () => {
-		await pause(DELAY);
+		stopClockAtRest();
 		const { el } = line(`${ONE} width: 120px`);
 		const before = document.createElement('input');
 		el.before(before);
@@ -359,7 +358,6 @@ describe('a tooltip only for text that is cut', () => {
 		expect(shown()).toBe(el.textContent);
 		el.blur();
 		expect(shown()).toBeUndefined();
-		stopClock();
 		touch(el, 'pointerdown');
 		vi.advanceTimersByTime(600);
 		expect(shown()).toBe(el.textContent);

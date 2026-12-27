@@ -8,6 +8,7 @@ import '../render/layout.css';
 import { mountViewer } from '../mount.svelte';
 import { viewerDoc } from './doc-testing';
 import { editing } from './value-edits-testing';
+import { pass, pollClock, stopClock } from '../render/clock-testing';
 import { heading, rightClick, withPlugin } from '../render/table-testing';
 import FenceTesting from '../render/FenceTesting.svelte';
 
@@ -639,8 +640,7 @@ describe('a number typed over a table', () => {
 		await new Promise((r) => setTimeout(r, 200));
 		expect(menu()).toBeNull();
 		expect(headings()).toEqual(before);
-		// A digit alone, then Enter: the menu stays, nothing chosen until an arrow moves into it.
-		await new Promise((r) => setTimeout(r, 1000));
+		// The Enter ended that number. A digit alone, then Enter: the menu stays, nothing chosen until an arrow moves into it.
 		await userEvent.keyboard('2');
 		await expect.poll(menu).not.toBeNull();
 		await expect.poll(() => document.activeElement).toBe(menu());
@@ -1323,7 +1323,6 @@ describe('editing a markdown file’s text', () => {
 	describe('typing on where the page shows each change a moment later', () => {
 		const LATE = 250;
 		const TEXT = `# Stock\n\nWhat is left.\n\n| A | B | C |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n\nCounted on Monday.\n`;
-		const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 		const lost = () => document.querySelector('.au-toast')?.textContent;
 		const opened = async () => {
 			const shown = editing(TEXT, 'stock.md', true, {}, LATE);
@@ -1339,16 +1338,17 @@ describe('editing a markdown file’s text', () => {
 		};
 
 		it('goes from cell to cell with Tab, each value written', async () => {
+			stopClock();
 			const { host } = await opened();
 			cell(0, 'A').click();
 			for (const word of ['one', 'two', 'three', 'four', 'five', 'six']) {
-				await expect.poll(() => document.activeElement?.tagName).toBe('INPUT');
+				await pollClock(() => document.activeElement?.tagName).toBe('INPUT');
 				await userEvent.keyboard(word);
 				await userEvent.keyboard('{Tab}');
 			}
-			await expect
-				.poll(() => host.text)
-				.toContain('| one | two | three |\n| four | five | six |\n');
+			await pollClock(() => host.text).toContain(
+				'| one | two | three |\n| four | five | six |\n'
+			);
 			expect(lost()).toBeUndefined();
 		});
 
@@ -1358,30 +1358,29 @@ describe('editing a markdown file’s text', () => {
 			await userEvent.keyboard('one');
 			await userEvent.click(cell(0, 'C'));
 			await userEvent.keyboard('th');
-			await wait(2 * LATE);
+			await new Promise((r) => setTimeout(r, 2 * LATE));
 			await userEvent.keyboard('ree{Enter}');
 			await expect.poll(() => host.text).toContain('| one |  | three |');
 			expect(lost()).toBeUndefined();
 		});
 
 		it('goes on in the paragraph clicked from a cell, before anything is typed in it', async () => {
+			stopClock();
 			const { host } = await opened();
 			cell(0, 'A').click();
 			await userEvent.keyboard('one');
 			await userEvent.click(part('What is left')!);
-			await expect.poll(view).toBeTruthy();
-			await wait(2 * LATE);
+			await pollClock(view).toBeTruthy();
+			await pass(2 * LATE);
 			// An e typed into nothing would turn Edit off.
 			await userEvent.keyboard('{Control>}{End}{/Control} e');
 			await userEvent.keyboard('{Control>}{Enter}{/Control}');
-			await expect
-				.poll(() => host.text)
-				.toBe(
-					TEXT.replace('What is left.', 'What is left. e').replace(
-						'|  |  |  |',
-						'| one |  |  |'
-					)
-				);
+			await pollClock(() => host.text).toBe(
+				TEXT.replace('What is left.', 'What is left. e').replace(
+					'|  |  |  |',
+					'| one |  |  |'
+				)
+			);
 		});
 
 		it('goes on in the cell clicked from a paragraph, the keyboard not taken back', async () => {
@@ -1389,7 +1388,7 @@ describe('editing a markdown file’s text', () => {
 			await typeInParagraph();
 			await userEvent.click(cell(1, 'C'));
 			await userEvent.keyboard('fi');
-			await wait(2 * LATE);
+			await new Promise((r) => setTimeout(r, 2 * LATE));
 			await userEvent.keyboard('ve{Enter}');
 			await expect
 				.poll(() => host.text)
@@ -1403,19 +1402,20 @@ describe('editing a markdown file’s text', () => {
 		});
 
 		it('goes on in a new field opened with + from a paragraph', async () => {
+			stopClock();
 			const { host } = await opened();
 			await typeInParagraph();
 			(document.activeElement as HTMLElement).blur();
 			document
 				.querySelectorAll<HTMLElement>('.au-prose-insert button')[2]
 				.click();
-			await expect.poll(fieldText).toBe('');
-			await wait(2 * LATE);
+			await pollClock(fieldText).toBe('');
+			await pass(2 * LATE);
 			await userEvent.keyboard('New.');
 			await userEvent.keyboard('{Control>}{Enter}{/Control}');
-			await expect
-				.poll(() => host.text)
-				.toBe(TEXT.replace('What is left.', 'What is left. Little\n\nNew.'));
+			await pollClock(() => host.text).toBe(
+				TEXT.replace('What is left.', 'What is left. Little\n\nNew.')
+			);
 		});
 	});
 
