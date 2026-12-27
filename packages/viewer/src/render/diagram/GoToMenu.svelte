@@ -1,6 +1,7 @@
 <!-- Picks where the data diagram starts: any object something refers to, found by its name. -->
 <script lang="ts">
 	import { floating } from '../floating';
+	import { menuKey } from '../menu';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { pathPattern } from '@arbitrary-ui/core/infer/aui';
 	import { placeLabel, type Place, type RefTargetPlace } from './data-layout';
@@ -40,28 +41,27 @@
 				|| placeLabel(x.place).toLowerCase().includes(q)
 		);
 	});
-	let list = $state<HTMLElement>();
 
 	function pick(place: Place) {
 		onpick(place);
 		onclose();
 	}
-	/** Moves the keyboard through the list: Down from the field into it, Up and Down along it. */
-	function onkeydown(e: KeyboardEvent) {
+	/**
+	 * Moves the keyboard through the list as through a menu. In the search field, Enter picks the first
+	 * match, Down and Up go into the list, and Home and End stay the text's.
+	 */
+	function onkeydown(e: KeyboardEvent & { currentTarget: HTMLElement }) {
 		if (composing(e)) return;
-		const items = [...(list?.querySelectorAll<HTMLElement>('button') ?? [])];
-		const at = items.indexOf(document.activeElement as HTMLElement);
-		if (e.key === 'Enter' && e.target instanceof HTMLInputElement) {
-			const first = matching[0];
-			if (first) pick(first.place);
-			e.preventDefault();
-			return;
+		if (e.target instanceof HTMLInputElement) {
+			if (e.key === 'Enter') {
+				const first = matching[0];
+				if (first) pick(first.place);
+				e.preventDefault();
+				return;
+			}
+			if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
 		}
-		const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-		if (!step) return;
-		e.preventDefault();
-		const next = items[Math.max(0, Math.min(items.length - 1, at + step))];
-		next?.focus();
+		menuKey(e, '.target');
 	}
 </script>
 
@@ -80,10 +80,7 @@
 		aria-label={t('structure.goToSearch')}
 		bind:value={search}
 	/>
-	<ul
-		class="targets"
-		bind:this={list}
-	>
+	<ul class="targets">
 		{#if !atTop}
 			<li>
 				<button

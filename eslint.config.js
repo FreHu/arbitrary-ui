@@ -69,6 +69,13 @@ const aboveCore = [
 
 const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
+const NO_JSON_STRINGIFY = {
+	object: 'JSON',
+	property: 'stringify',
+	message:
+		'Use stringify from @arbitrary-ui/core/infer/json: it writes a BigInt where JSON.stringify throws.'
+};
+
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
 	// Working files, ignored by the global git ignore rather than this repo's,
@@ -277,14 +284,22 @@ export default defineConfig(
 			// The build's config runs it in Node as it is, which can't load core's modules.
 			'apps/orca/src/plugin-files.ts'
 		],
+		rules: { 'no-restricted-properties': ['error', NO_JSON_STRINGIFY] }
+	},
+	{
+		// In a shadow root (the <arbitrary-ui> tag, DeepSeek Harness) the document sees only the root's
+		// host as focused. A second list for one rule replaces the first: both are in it.
+		files: ['packages/*/src/**/*.{ts,svelte}'],
+		ignores: ['**/*.spec.ts', '**/*.bench.ts', '**/*-testing.ts'],
 		rules: {
 			'no-restricted-properties': [
 				'error',
+				NO_JSON_STRINGIFY,
 				{
-					object: 'JSON',
-					property: 'stringify',
+					object: 'document',
+					property: 'activeElement',
 					message:
-						'Use stringify from @arbitrary-ui/core/infer/json: it writes a BigInt where JSON.stringify throws.'
+						'Use activeElement() (viewer/render/active-element) or focusedNear(node) (render/shadow): in a shadow root the document sees only its host.'
 				}
 			]
 		}

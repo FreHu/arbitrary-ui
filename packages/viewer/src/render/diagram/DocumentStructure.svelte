@@ -88,6 +88,7 @@
 		type Place
 	} from './data-layout';
 	import { plainKey } from '../typing';
+	import { activeElement } from '../active-element';
 
 	/**
 	 * Shows the document's structure as boxes: one per kind of object, a list's items merged into one,
@@ -896,7 +897,7 @@
 		e.preventDefault();
 		e.stopPropagation();
 		// A row's button had the keyboard: the drawing takes it, the selection showing where it is.
-		if (document.activeElement !== view.pane)
+		if (activeElement() !== view.pane)
 			view.pane?.focus({ preventScroll: true });
 		act();
 	}

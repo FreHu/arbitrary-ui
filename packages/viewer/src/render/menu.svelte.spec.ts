@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { page } from 'vitest/browser';
+import { mount, unmount } from 'svelte';
+import GoToMenu from './diagram/GoToMenu.svelte';
+import { describe, expect, it, onTestFinished } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
 import orders from '@arbitrary-ui/examples/tables/orders.json';
 import nested from '@arbitrary-ui/examples/tables/orders-with-nested-objects.json';
 import contacts from '@arbitrary-ui/examples/blocks/how-values-show/rare.json';
@@ -709,5 +711,41 @@ describe('the filter popup footer', () => {
 					)?.textContent
 			)
 			.toBeTruthy();
+	});
+});
+
+describe('Go to… in a shadow root', () => {
+	it('walks its list with the arrows, from the search and round the ends', async () => {
+		const host = document.body.appendChild(document.createElement('div'));
+		const root = host.attachShadow({ mode: 'open' });
+		const target = root.appendChild(document.createElement('div'));
+		const menu = mount(GoToMenu, {
+			target,
+			props: {
+				x: 0,
+				y: 0,
+				targets: ['Order', 'Address', 'Item'].map((name) => ({
+					name,
+					place: [name],
+					count: 1
+				})),
+				atTop: true,
+				format: String,
+				onpick: () => {},
+				onclose: () => {}
+			}
+		});
+		onTestFinished(async () => {
+			await unmount(menu);
+			host.remove();
+		});
+		const on = () => root.activeElement?.textContent?.trim().split(' ')[0];
+		await expect.poll(() => root.activeElement?.tagName).toBe('INPUT');
+		const walked: (string | undefined)[] = [];
+		for (const key of ['Down', 'Down', 'Down', 'Down', 'Up']) {
+			await userEvent.keyboard(`{Arrow${key}}`);
+			walked.push(on());
+		}
+		expect(walked).toEqual(['Order', 'Address', 'Item', 'Order', 'Item']);
 	});
 });

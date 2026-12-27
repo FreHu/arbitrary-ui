@@ -1,5 +1,6 @@
 /** Finds the focused element, inside a shadow root too, where the viewer may sit. */
 export function activeElement(): HTMLElement | null {
+	// eslint-disable-next-line no-restricted-properties -- walks down from the page’s own.
 	let a = document.activeElement;
 	while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
 	return a instanceof HTMLElement ? a : null;
