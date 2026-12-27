@@ -107,6 +107,48 @@ describe('a date however it is written', () => {
 	});
 });
 
+describe('dates in two spellings, one less the other', () => {
+	const DAYS = 864e5;
+	const items = [
+		{ due_date: '2024-02-10', paid_date: 20240211 },
+		{ due_date: 20240301, paid_date: '2024-02-28' },
+		{ due_date: 20240331, paid_date: 20240402 }
+	];
+
+	it('are lengths of time in every row, digits less digits too', () => {
+		const late = tried(items, 'paid_date - due_date');
+		expect(late.kind).toBe('duration');
+		expect(late.values.map(({ value }) => value)).toEqual([
+			DAYS,
+			-2 * DAYS,
+			2 * DAYS
+		]);
+		// One column in two spellings is enough, and so is one in a list.
+		const one = items.map((x) => ({ ...x, paid_date: 20240402 }));
+		expect(given(one, 'paid_date - due_date')).toEqual([
+			52 * DAYS,
+			32 * DAYS,
+			2 * DAYS
+		]);
+		expect(given([{ l: items }], 'l.(paid_date - due_date)')).toEqual([
+			[DAYS, -2 * DAYS, 2 * DAYS]
+		]);
+	});
+
+	it('are what the file counts in one spelling', () => {
+		const digits = [{ due_date: 20240331, paid_date: 20240402 }];
+		expect(given(digits, 'paid_date - due_date')).toEqual([71]);
+		const micros = [
+			{ startMicros: 1704412800000000, endMicros: 1704412800002500 }
+		];
+		expect(given(micros, '(endMicros - startMicros) / 1000')).toEqual([2.5]);
+	});
+
+	it('still compare with a number the file has', () => {
+		expect(given(items, 'due_date == 20240331')).toEqual([false, false, true]);
+	});
+});
+
 describe('a number that shows as a date', () => {
 	it('counts as the number the file has', () => {
 		const items = [

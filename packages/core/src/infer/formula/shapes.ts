@@ -61,7 +61,7 @@ export function shapeOfValues(values: Iterable<unknown>, depth = DEPTH): Shape {
 		if (isEmpty(v)) continue;
 		const k = scalarKind(v);
 		written ||= textIn(v) !== undefined && v instanceof Reading;
-		counts ||= v instanceof DateReading && v.counts;
+		counts ||= v instanceof DateReading && v.counts && !v.mixed;
 		if (kind === undefined) kind = k;
 		else if (k !== kind) return ANY;
 		if (k === 'list')

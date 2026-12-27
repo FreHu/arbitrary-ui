@@ -45,6 +45,7 @@ import {
 	compare,
 	countOf,
 	DateReading,
+	datesApart,
 	Day,
 	DAY_MS,
 	Duration,
@@ -948,7 +949,9 @@ function arithmetic(op: BinaryOp, a: unknown, b: unknown): unknown {
 				found: kindOf(typeof a === 'string' ? b : a)
 			});
 	}
-	const [x, y] = op === '+' || op === '-' ? moved(a, b) : asPair(a, b);
+	const [x, y] =
+		(op === '-' ? datesApart(a, b) : undefined)
+		?? (op === '+' || op === '-' ? moved(a, b) : asPair(a, b));
 	if (typeof x === 'number' && typeof y === 'number') return numbers(op, x, y);
 	const result = withUnits(op, x, y);
 	if (result !== undefined) return result;

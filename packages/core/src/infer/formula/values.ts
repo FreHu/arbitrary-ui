@@ -148,11 +148,21 @@ export class Reading {
 export class DateReading extends Reading {
 	readonly #given: string | number | bigint;
 	readonly #date: Day | Moment;
-	constructor(given: string | number | bigint, date: Day | Moment) {
+	readonly #mixed: boolean;
+	constructor(
+		given: string | number | bigint,
+		date: Day | Moment,
+		/** Says the cells of its column write dates in several ways. */
+		mixed = false
+	) {
 		const counts = typeof given !== 'string' || NUMERIC_STRING.test(given);
 		super(String(given), counts ? Number(given) : date, { adds: false });
 		this.#given = given;
 		this.#date = date;
+		this.#mixed = mixed;
+	}
+	get mixed() {
+		return this.#mixed;
 	}
 	/** Holds the cell as the data has it. */
 	get given() {
@@ -164,7 +174,7 @@ export class DateReading extends Reading {
 	/** Gives the cell as a function hands it on: digits in a text as their number, as it does any other. */
 	handedOn(): DateReading {
 		return typeof this.#given === 'string' && this.counts
-			? new DateReading(Number(this.#given), this.#date)
+			? new DateReading(Number(this.#given), this.#date, this.#mixed)
 			: this;
 	}
 	/**
@@ -327,6 +337,19 @@ function asDates(a: unknown, b: unknown): [unknown, unknown] | undefined {
 	const [x, y] = [asDate(a), asDate(b)];
 	return x && y && [x, y];
 }
+
+/**
+ * Reads two values as the dates they are where one is less the other: as asDates, two numbers that write their dates
+ * differently, and any two where a column writes its dates in several ways. Digits less digits in one row would
+ * give a number, beside the lengths of time of the others.
+ */
+export const datesApart = (
+	a: unknown,
+	b: unknown
+): [unknown, unknown] | undefined =>
+	a instanceof DateReading && b instanceof DateReading && (a.mixed || b.mixed)
+		? [a.date, b.date]
+		: comparedDates(a, b);
 
 /** Reads two values as dates to hold them against each other: as asDates, and two numbers that write their dates differently. */
 function comparedDates(a: unknown, b: unknown): [unknown, unknown] | undefined {

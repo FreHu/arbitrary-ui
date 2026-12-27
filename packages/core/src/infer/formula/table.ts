@@ -219,7 +219,12 @@ function inputsFrom(
 		reader: (column, ...below) => {
 			const name = fieldName(column, below);
 			const options = optionsFor(column, ...below);
-			return cellReader(name, options, () => textsIn(column, below));
+			return cellReader(
+				name,
+				options,
+				() => textsIn(column, below),
+				itemsBelow(rows, column, below)
+			);
 		}
 	};
 }
@@ -301,14 +306,21 @@ function cellReader(
 	name: string,
 	options: FieldOptions | undefined,
 	/** Says what the column's texts are, from all of them: asked once a text that may be an amount is met. */
-	textsIn: () => ColumnTexts
+	textsIn: () => ColumnTexts,
+	/** Walks the column's cells, to tell whether they write dates in one way: asked once a date is met. */
+	walk: CellWalk
 ): CellReader {
 	let texts: ColumnTexts | undefined;
+	let mixed: boolean | undefined;
 	// Forced to text, a number joins as one; it still counts wherever a number is asked for.
 	const asText = options?.format === 'text';
 	const stated = toStated(name, options);
 	const hundredths = countsHundredths(name, options);
 	const dates = shownDateReader(keyWords(name), options);
+	const dated = (v: string | number | bigint, date: ReadDate) => {
+		mixed ??= writesSeveralWays(walk, dates!);
+		return new DateReading(v, dateOf(date), mixed);
+	};
 	return (v, cells) => {
 		if (typeof v === 'number' || typeof v === 'bigint') {
 			if (asText)
@@ -316,14 +328,14 @@ function cellReader(
 					? new Reading(String(v), v, { adds: false })
 					: v;
 			const date = dates?.(v);
-			return date ? new DateReading(v, dateOf(date)) : v;
+			return date ? dated(v, date) : v;
 		}
 		if (typeof v !== 'string') return v;
 		if (dates && mayWriteDate(v)) {
 			// Formulas read ISO 8601 as it is.
 			if (ISO_DATE.test(v)) return inSourceZone(v, options ?? {}) ?? v;
 			const date = dates(v);
-			if (date) return new DateReading(v, dateOf(date));
+			if (date) return dated(v, date);
 		}
 		if (!mayWriteAmount(v)) return v;
 		texts ??= textsIn();
@@ -349,6 +361,40 @@ function cellReader(
 /** Gives a cell's date as formulas hold one; a time with no zone is its wall clock. */
 const dateOf = ({ ms, time, zoned }: ReadDate) =>
 	time ? new Moment(ms, !zoned) : new Day(Math.floor(ms / DAY_MS));
+
+/** Holds the sizes between which a number that is a date writes it one way. */
+const DATE_SIZES = [1e8, 1e11, 1e13, 1e14, 1e17, Infinity];
+
+/** Tells whether a column's cells write dates in more than one way: `2024-02-10` beside `20240301`. */
+function writesSeveralWays(
+	walk: CellWalk,
+	read: (v: unknown) => ReadDate | undefined
+): boolean {
+	let first: string | undefined;
+	let several = false;
+	// Sizes looked at: a million seconds are all of one, and only a new one is read.
+	const sizes = new Set<number>();
+	walk((v) => {
+		if (several) return;
+		const isText = typeof v === 'string';
+		if (isText && !mayWriteDate(v)) return;
+		const n = Number(v);
+		// Digits of a day, seconds, milliseconds, a day with its time, microseconds, nanoseconds; NaN for a text.
+		const size = DATE_SIZES.findIndex((s) => n < s);
+		const kind = Number.isNaN(n) ? NaN : size;
+		if (sizes.has(kind)) return;
+		const date = read(v);
+		// One that is no date says nothing of the others of its size.
+		if (!date) return;
+		sizes.add(kind);
+		const way =
+			new DateReading(v as string | number | bigint, dateOf(date)).way
+			?? 'text';
+		first ??= way;
+		several = way !== first;
+	});
+	return several;
+}
 
 /** Tells whether a text may write a date, by its length and first character: a digit, or the slash of `/Date(`. */
 function mayWriteDate(s: string): boolean {
@@ -528,8 +574,11 @@ const readersOf = (
 		)
 		.map((column) => ({
 			column,
-			read: cellReader(column, optionsFor(column), () =>
-				textsOf(rows, column, optionsFor(column))
+			read: cellReader(
+				column,
+				optionsFor(column),
+				() => textsOf(rows, column, optionsFor(column)),
+				itemsBelow(rows, column, [])
 			)
 		}));
 
