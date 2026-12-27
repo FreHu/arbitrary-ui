@@ -41,11 +41,18 @@ describe('lint keeps dependencies running one way', () => {
 	const music = 'packages/music/src/core.ts';
 	const math = 'packages/math/src/core.ts';
 	const diagrams = 'packages/diagrams/src/core.ts';
+	const shipped = 'packages/shipped/src/plugins.ts';
+	const examples = 'packages/examples/src/index.ts';
+	const web = 'apps/web/src/web/example-files.ts';
+	const webview = 'apps/vscode/src/webview/main.ts';
 
 	/** Holds each file's options for the rule, from the config. */
 	const options = new Map<string, Linter.RuleEntry>();
 	beforeAll(async () => {
-		for (const file of [core, viewer, music, math, diagrams]) {
+		for (const file of [
+			...[core, viewer, music, math, diagrams],
+			...[shipped, examples, web, webview]
+		]) {
 			const config = await eslint.calculateConfigForFile(path.join(root, file));
 			const entry = config?.rules?.['no-restricted-imports'];
 			if (!entry)
@@ -85,7 +92,14 @@ describe('lint keeps dependencies running one way', () => {
 		[core, '@arbitrary-ui/node/write-in-place'],
 		[core, '../../../node/src/write-in-place'],
 		[viewer, '@arbitrary-ui/node/write-in-place'],
-		[music, '@arbitrary-ui/node/write-in-place']
+		[music, '@arbitrary-ui/node/write-in-place'],
+		[shipped, '@arbitrary-ui/node/write-in-place'],
+		[examples, '@arbitrary-ui/node/write-in-place'],
+		[web, '@arbitrary-ui/node/write-in-place'],
+		[webview, '@arbitrary-ui/node/write-in-place'],
+		[webview, '@arbitrary-ui/shipped/examples'],
+		[shipped, '@arbitrary-ui/web/csp'],
+		[examples, '../../../apps/web/src/csp']
 	])('%s may not import %s', async (file, specifier) => {
 		expect(await restricted(file, specifier)).toBe(true);
 	});

@@ -16,6 +16,19 @@ const local = {
 	}
 };
 
+/** Keeps Node's code out of what runs in a page. */
+const nodeOnly = {
+	group: ['@arbitrary-ui/node', '**/node/src/**'],
+	message: 'node/ is for the CLI and the VS Code host: this runs in a page.'
+};
+
+/** Keeps the example library out of builds that are one file, and out of the tag. */
+const exampleLibrary = {
+	name: '@arbitrary-ui/shipped/examples',
+	message:
+		'only the web app lists examples: a single-file build would carry them all inlined, and the tag has nowhere to list them.'
+};
+
 /** Lists what core may not import: nothing above it. */
 const aboveCore = [
 	{
@@ -375,11 +388,50 @@ export default defineConfig(
 			'no-restricted-imports': [
 				'error',
 				{
-					paths: [
+					paths: [exampleLibrary]
+				}
+			]
+		}
+	},
+	{
+		// Of those builds, the ones that run in a page. This block's rule replaces the one above for these
+		// files, so it repeats it. Left out: apps/dsh, whose host half runs in Node beside its page half.
+		files: [
+			'apps/web/src/export/**',
+			'apps/vscode/src/webview/**',
+			'apps/orca/src/**',
+			'apps/element/src/**'
+		],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{ paths: [exampleLibrary], patterns: [nodeOnly] }
+			]
+		}
+	},
+	{
+		files: ['apps/web/src/**', 'apps/chrome/src/**'],
+		ignores: ['apps/web/src/export/**'],
+		rules: { 'no-restricted-imports': ['error', { patterns: [nodeOnly] }] }
+	},
+	{
+		// What the apps build on takes nothing from them.
+		files: ['packages/shipped/src/**', 'packages/examples/src/**'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						nodeOnly,
 						{
-							name: '@arbitrary-ui/shipped/examples',
-							message:
-								'only the web app lists examples: a single-file build would carry them all inlined, and the tag has nowhere to list them.'
+							group: [
+								'@arbitrary-ui/web',
+								'@arbitrary-ui/chrome',
+								'@arbitrary-ui/element',
+								'arbitrary-ui-vscode',
+								'**/apps/**'
+							],
+							message: 'packages take nothing from the apps.'
 						}
 					]
 				}

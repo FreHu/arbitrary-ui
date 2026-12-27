@@ -44,6 +44,8 @@ interface Step {
 	quietWhenPassing?: true;
 	/** Reports what it found without failing the run: formatting doesn't change what ships. */
 	warnOnly?: true;
+	/** Says how to fix what it found, where its own output doesn't. */
+	hint?: string;
 }
 
 /** Checks a package against a tsconfig of its own, as the editor reads it; tsc keeps what it checked for the next run. */
@@ -116,7 +118,8 @@ const STEPS: Record<string, Step[]> = {
 				'node_modules/.cache/prettier-repo',
 				'.'
 			],
-			warnOnly: true
+			warnOnly: true,
+			hint: '`npm run format` fixes it.'
 		},
 		{
 			name: 'eslint',
@@ -140,7 +143,8 @@ const STEPS: Record<string, Step[]> = {
 		{
 			name: 'jscpd',
 			args: [bin('jscpd/run-jscpd.js')],
-			quietWhenPassing: true
+			quietWhenPassing: true,
+			hint: 'Move the copied block into one shared function; don\'t list it in the baseline (docs/development.md, "Two checks that fail on more than your change").'
 		}
 	]
 };
@@ -202,7 +206,9 @@ results.push(...(await Promise.all(steps.filter((s) => !s.before).map(run))));
 
 for (const r of results)
 	if (r.code !== 0 || (!r.step.quietWhenPassing && !quiet(r.output)))
-		console.log(`\n── ${r.step.name} ──\n${r.output.trim()}`);
+		console.log(
+			`\n── ${r.step.name} ──\n${r.output.trim()}${r.code !== 0 && r.step.hint ? `\n\n${r.step.hint}` : ''}`
+		);
 const width = Math.max(...results.map((r) => r.step.name.length));
 console.log('');
 /** Marks a step passed, failed, or found something without failing the run (warnOnly). */

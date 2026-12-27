@@ -4,7 +4,7 @@ Code only Node runs, shared by the command line (`apps/cli`) and the VS Code ext
 
 ## Rules here
 
-- **Node only.** Nothing that runs in a page imports it: lint holds core, the viewer and the plugins to it. Code that a page could run too belongs in `core`.
+- **Node only.** Nothing that runs in a page imports it: lint holds the packages and the apps' page code to it, except `apps/dsh`, which is half Node. Code that a page could run too belongs in `core`.
 - **No dependencies on the other packages** unless the code needs them: it is read by Node programs that bundle it whole.
 
 ## Where things are
