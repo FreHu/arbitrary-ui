@@ -14,12 +14,10 @@ function links(column: string): (HTMLAnchorElement | null)[] {
 	);
 }
 
-/** Stands for a host that can write values: a text is drawn to be changed. */
-const EDITING = {
-	on: true,
-	table: () => undefined,
-	newItemField: () => undefined
-} as Partial<ValueEditing> as ValueEditing;
+/** Stands for a host that can write values: a text is drawn to be changed, and whatever else is asked has no answer. */
+const EDITING = new Proxy({} as ValueEditing, {
+	get: (_, asked) => asked === 'on' || (() => undefined)
+});
 
 describe('values that link somewhere', () => {
 	it('coordinates open a map, and still read as numbers', async () => {

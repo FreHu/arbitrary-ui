@@ -70,11 +70,15 @@ export function pastScreenEdges(): string[] {
 	});
 }
 
+/** Sets how much of the runner's page a keyboard leaves, in px. */
+const KEYBOARD_LEAVES = 180;
+
 /**
  * Leaves the screen only a small window onto the spec's page, as a phone's keyboard does: the visual
  * viewport smaller than the page, which `scrollIntoView` moves over it. A pinch zoom does that, to 180
- * pixels high, and `visualViewport` tells the page of it as a phone's would. Returns a check of
- * whether an element shows in it, up and down: a keyboard takes no width.
+ * pixels high whatever the runner's page is (Vitest draws its own around the spec's, but not on CI), and
+ * `visualViewport` tells the page of it as a phone's would. Returns a check of whether an element shows
+ * in it, up and down: a keyboard takes no width.
  */
 export async function keyboardShows(): Promise<(el: Element) => boolean> {
 	const session = cdp() as unknown as {
@@ -95,7 +99,7 @@ export async function keyboardShows(): Promise<(el: Element) => boolean> {
 		transform: `scale(${shrunk})`,
 		zIndex: '2147483647'
 	});
-	await scale(4);
+	await scale(top.innerHeight / KEYBOARD_LEAVES);
 	const seen = top.visualViewport!;
 	// The frame's own visual viewport knows nothing of the zoom of the page it is in.
 	const told = [

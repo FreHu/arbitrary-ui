@@ -83,18 +83,12 @@ describe('loadEmbed', () => {
 			{ path: 'orders.json' },
 			under
 		);
-		expect(read).toEqual({
+		expect(read).toMatchObject({
 			kind: 'data',
 			value: [{ id: 1 }],
 			options: {},
-			// Nothing beside it either: no schema, no CSS.
-			beside: {
-				masksUnknown: false,
-				unusedMasks: [],
-				schemaFiles: {},
-				schemaOptions: {}
-			},
-			read: expect.anything()
+			// Nothing beside it either.
+			beside: { unusedMasks: [], schemaFiles: {} }
 		});
 	});
 

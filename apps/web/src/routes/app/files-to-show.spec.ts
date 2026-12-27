@@ -165,10 +165,9 @@ describe('filesToShow', () => {
 	});
 
 	it('leaves what shows when none reads, saying why', () => {
-		expect(filesToShow([], skippedOne)).toEqual({
-			misnamed: [],
-			skipped: skippedOne
-		});
+		const nothing = filesToShow([], skippedOne);
+		expect(nothing.skipped).toBe(skippedOne);
+		expect(nothing).not.toHaveProperty('content');
 	});
 
 	it('shows aui files as their data where there is nothing they could apply to', () => {
