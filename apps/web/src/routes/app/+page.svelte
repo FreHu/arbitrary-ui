@@ -52,6 +52,7 @@
 		EditMode,
 		notEditableIn
 	} from '@arbitrary-ui/viewer/render/edit-mode.svelte.ts';
+	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { renamedInAui } from '@arbitrary-ui/core/infer/aui-rename';
 	import { readerKindOf } from '@arbitrary-ui/core/infer/file-names';
 	import { type SaveView } from '@arbitrary-ui/viewer/document/view-edits.svelte.ts';
@@ -648,7 +649,7 @@
 	// Remembers the remembered file shown, for the next visit to open again; it stays until another
 	// document opens in its place, or it is forgotten (closed).
 	$effect(() => {
-		if (ws.current) save(STORE.current, JSON.stringify(ws.current));
+		if (ws.current) save(STORE.current, stringify(ws.current));
 		else if (shown !== startedWith) remove(STORE.current);
 	});
 	// Remembers whether this tab shows Home or a document, so a refresh on Home stays there. Not while
@@ -673,8 +674,7 @@
 	const linkWait = new WaitingLink(
 		ws,
 		async (at) => void (await od.openFile(at)),
-		() =>
-			JSON.stringify([ws.current ?? null, shown.exampleId, shown.opened.length])
+		() => stringify([ws.current ?? null, shown.exampleId, shown.opened.length])
 	);
 
 	/** Opens the example `id` names, once its files are loaded (OpenDocument.openExample). */

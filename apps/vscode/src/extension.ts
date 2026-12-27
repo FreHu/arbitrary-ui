@@ -11,6 +11,7 @@ import {
 	type LinePlace
 } from '@arbitrary-ui/core/infer/text-shift';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
+import { stringify } from '@arbitrary-ui/core/infer/json';
 import {
 	comparisonAuiName,
 	companionName,
@@ -2516,7 +2517,7 @@ function html(
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<link rel="stylesheet" href="${asset('webview.css')}" />
 	</head>
-	<body data-kept="${escapeHtml(JSON.stringify(kept))}">
+	<body data-kept="${escapeHtml(stringify(kept))}">
 		<div id="app"></div>
 		<script type="module" nonce="${nonce}" src="${asset('webview.js')}"></script>
 	</body>

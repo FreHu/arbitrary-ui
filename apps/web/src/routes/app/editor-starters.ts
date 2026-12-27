@@ -1,5 +1,6 @@
 import { EACH, pathPattern, type Path } from '@arbitrary-ui/core/infer/aui';
 import { REST } from '@arbitrary-ui/core/infer/shape';
+import { stringify } from '@arbitrary-ui/core/infer/json';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Field } from '@arbitrary-ui/core/infer/structure';
 
@@ -67,15 +68,15 @@ function auiStarter(
 ): Starter {
 	const value = (v: unknown) =>
 		Array.isArray(v)
-			? `[${v.map((x) => JSON.stringify(x)).join(', ')}]`
-			: JSON.stringify(v);
+			? `[${v.map((x) => stringify(x)).join(', ')}]`
+			: stringify(v);
 	const fields = Object.entries(option)
-		.map(([k, v]) => `${JSON.stringify(k)}: ${value(v)}`)
+		.map(([k, v]) => `${stringify(k)}: ${value(v)}`)
 		.join(', ');
 	return {
 		label,
-		shown: `${JSON.stringify(key)}: { ${fields} }`,
-		text: `${JSON.stringify({ [key]: option }, null, 2)}\n`
+		shown: `${stringify(key)}: { ${fields} }`,
+		text: `${stringify({ [key]: option }, 2)}\n`
 	};
 }
 
@@ -118,7 +119,7 @@ export function cssStarters(root: Field | undefined): Starter[] {
 		starters.push(
 			rule(
 				t('app.starterBold'),
-				`[data-key=${JSON.stringify(at.field)}] .au-value { font-weight: 600; }`
+				`[data-key=${stringify(at.field)}] .au-value { font-weight: 600; }`
 			),
 			rule(t('app.starterLabels'), '.au-label { color: var(--color-ink); }')
 		);
@@ -127,7 +128,7 @@ export function cssStarters(root: Field | undefined): Starter[] {
 		starters.push(
 			rule(
 				t('app.starterBoldColumn'),
-				`.au-td[data-key=${JSON.stringify(column)}] { font-weight: 600; }`
+				`.au-td[data-key=${stringify(column)}] { font-weight: 600; }`
 			)
 		);
 	return starters.slice(0, 3);

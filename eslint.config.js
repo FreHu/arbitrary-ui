@@ -252,8 +252,18 @@ export default defineConfig(
 	{
 		// A value read from a file may hold a BigInt (an integer past 2^53), and JSON.stringify throws on
 		// one. Specs, benchmarks and test helpers write their own fixtures.
-		files: ['packages/*/src/**/*.ts', 'packages/*/src/**/*.svelte'],
-		ignores: ['**/*.spec.ts', '**/*.bench.ts', '**/*-testing.ts'],
+		files: ['{packages,apps}/*/src/**/*.{ts,svelte}'],
+		ignores: [
+			'**/*.spec.ts',
+			'**/*.bench.ts',
+			'**/*-testing.ts',
+			// The landing page writes only its own made-up data, and core would add to what it loads first.
+			'apps/web/src/routes/+page.svelte',
+			'apps/web/src/routes/descent.ts',
+			'apps/web/src/routes/live-log.ts',
+			// The build's config runs it in Node as it is, which can't load core's modules.
+			'apps/orca/src/plugin-files.ts'
+		],
 		rules: {
 			'no-restricted-properties': [
 				'error',

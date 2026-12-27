@@ -5,6 +5,7 @@
 // browser. What each kind of folder does is its kind's (folder-kinds.ts, home.ts).
 import { untrack } from 'svelte';
 import { setOwn } from '@arbitrary-ui/core/infer/record';
+import { stringify } from '@arbitrary-ui/core/infer/json';
 import { SvelteMap } from 'svelte/reactivity';
 import type { ExampleGroup } from '@arbitrary-ui/examples';
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
@@ -122,7 +123,7 @@ function layered(base: AuiOptions, own: string | null): string {
 				else setOwn(merged, o, v);
 			setOwn(out, key, merged);
 		}
-	return JSON.stringify(out, null, 2);
+	return stringify(out, 2);
 }
 
 /** Names files read in the folder `id`, as the browser remembers them. */
@@ -451,7 +452,7 @@ export class Folders implements KindHost {
 					this.#readFiles(at.id, rows, this.#detailsAsked, DETAILS);
 					this.#readShownColumns(kind, at, rows);
 				});
-			const json = JSON.stringify(rows);
+			const json = stringify(rows);
 			// The home page's names change on their own: a folder reconnected, or found gone.
 			const auiOptions = this.#auiText(kind, at);
 			if (json === this.#rowsShown && auiOptions === this.#auiShown) return;
@@ -666,7 +667,7 @@ export class Folders implements KindHost {
 		};
 		const rows = kind.rows(dir, mode);
 		this.#shownRows = rows;
-		this.#rowsShown = JSON.stringify(rows);
+		this.#rowsShown = stringify(rows);
 		this.#auiShown = this.#auiText(kind, at);
 		this.listing = {
 			rows,

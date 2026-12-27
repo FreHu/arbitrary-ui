@@ -5,6 +5,7 @@ import type { Path } from '@arbitrary-ui/core/infer/aui';
 import { linePlace, textMark } from '@arbitrary-ui/core/infer/text-shift';
 import { siteOf } from '@arbitrary-ui/core/infer/values/links';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
+import { stringify } from '@arbitrary-ui/core/infer/json';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import { routedEdits } from '@arbitrary-ui/core/input/sidecar-options';
 import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
@@ -142,7 +143,7 @@ function show(doc: ViewerDoc, of: PanelState) {
 	if (markdownShown) doc = { ...doc, view: 'preview' };
 	// The document's language is VS Code's; the words may fall back to English when it has no catalog.
 	document.documentElement.lang = resolvedLanguage(doc.language, doc.catalogs);
-	const files = JSON.stringify(of);
+	const files = stringify(of);
 	if (files !== showing) {
 		logToHost(
 			`${viewer ? 'new viewer for' : 'viewer for'} ${doc.name ?? 'unnamed text'}`

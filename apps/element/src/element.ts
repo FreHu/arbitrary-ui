@@ -10,6 +10,7 @@ import {
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
 import { isOneOf } from '@arbitrary-ui/core/infer/guards';
+import { stringify } from '@arbitrary-ui/core/infer/json';
 import { folderPath, urlPath } from '@arbitrary-ui/core/input/folder-path';
 import type { InputFile } from '@arbitrary-ui/core/input/combine';
 import {
@@ -271,7 +272,7 @@ export class ArbitraryUiElement extends HTMLElement {
 
 	set options(options: AuiFile | string) {
 		const read = readAui(
-			typeof options === 'string' ? options : JSON.stringify(options)
+			typeof options === 'string' ? options : stringify(options)
 		);
 		for (const e of [...read.errors, ...unusedSchemaNotes(read.schemas)])
 			console.warn(`<${TAG}> options: ${e}`);
@@ -299,7 +300,7 @@ export class ArbitraryUiElement extends HTMLElement {
 
 	set schema(schema: object | string | undefined) {
 		this.#schema =
-			typeof schema === 'string' ? schema : (JSON.stringify(schema) ?? '');
+			typeof schema === 'object' ? stringify(schema) : (schema ?? '');
 		this.#changed();
 	}
 

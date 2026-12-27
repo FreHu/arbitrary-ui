@@ -110,7 +110,7 @@ export function keep(key: string, kept: string | undefined) {
 
 /** Keeps the text for the next visit. */
 export const keepText = (kept: KeptText | undefined) =>
-	keep(KEPT_TEXT, kept && JSON.stringify(kept));
+	keep(KEPT_TEXT, kept && stringify(kept));
 
 /**
  * Writes what the reader wrote on `doc`, whole, for the next visit; undefined keeps nothing. The answers on
