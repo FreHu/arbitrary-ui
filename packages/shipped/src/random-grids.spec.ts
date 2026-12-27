@@ -1,10 +1,12 @@
 // Checks on random sheets, each cell under a number format of its own, that all that shows them agrees: the cells, the
 // footer, the groups, their chart, `report`, the rows a query finds and a comparison of two versions.
-import { parseAui, type AuiOptions } from '@arbitrary-ui/core/infer/aui';
+import { parseAui } from '@arbitrary-ui/core/infer/aui';
 import { exportedPart, selectMatches } from '@arbitrary-ui/core/infer/as-shown';
 import { pick, random, whole } from '@arbitrary-ui/core/infer/columns-testing';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
 import { columnKey } from '@arbitrary-ui/core/infer/shape';
+import { readAsShown } from '@arbitrary-ui/core/infer/shown-table';
+import { formatValue } from '@arbitrary-ui/core/infer/values';
 import { readFile } from '@arbitrary-ui/core/input/decode';
 import { openTogether } from '@arbitrary-ui/core/input/open-together';
 import {
@@ -13,6 +15,7 @@ import {
 	type Cell
 } from '@arbitrary-ui/spreadsheets/infer/shown-testing';
 import { plainPage } from '@arbitrary-ui/viewer/export/plain-page';
+import { PLAIN_ROWS } from '@arbitrary-ui/viewer/export/plain-table';
 import {
 	barsOf,
 	measuresOf,
@@ -115,27 +118,39 @@ function items(seed: number): Item[] {
 	});
 }
 
-/** Builds the workbook of `list`: a table of items, or with a title above it a sheet shown as its grid. */
-const sheetOf = (list: Item[], grid = false) =>
-	book(
-		{
-			S: [
-				...(grid ? [['Title'], null].map((x) => x ?? ['']) : []),
-				['part', 'amount'],
-				...list.map((x): Cell[] => [
-					x.part,
-					x.format.code ? [x.value, x.format.code] : [x.value]
-				])
-			]
-		},
-		{
-			S: {
-				hiddenRows: list.flatMap((x, i) =>
-					x.hidden ? [i + (grid ? 4 : 2)] : []
-				)
-			}
-		}
+/** Holds one random sheet: its name in the workbook and its items. */
+interface Sheet {
+	name: string;
+	seed: number;
+	list: Item[];
+}
+
+/** Lists the rows of a sheet, a title above them where it is to show as its grid. */
+const rowsOf = (list: Item[], grid: boolean): Cell[][] => [
+	...(grid ? [['Title'], ['']] : []),
+	['part', 'amount'],
+	...list.map((x): Cell[] => [
+		x.part,
+		x.format.code ? [x.value, x.format.code] : [x.value]
+	])
+];
+
+/** Builds one workbook of the sheets: each a table, or with `grid` its grid too, under its name with a G. */
+function workbookOf(sheets: readonly Sheet[], grid = false) {
+	const all = sheets.flatMap(({ name, list }) =>
+		(grid ? [false, true] : [false]).map((g) => ({
+			name: g ? `G${name}` : name,
+			rows: rowsOf(list, g),
+			hiddenRows: list.flatMap((x, i) => (x.hidden ? [i + (g ? 4 : 2)] : []))
+		}))
 	);
+	return book(
+		Object.fromEntries(all.map((x) => [x.name, x.rows])),
+		Object.fromEntries(
+			all.map(({ name, hiddenRows }) => [name, { hiddenRows }])
+		)
+	);
+}
 
 const total = (list: Item[]) => list.reduce((sum, x) => sum + x.value, 0);
 
@@ -170,8 +185,54 @@ function expectTotal(text: string | undefined, list: Item[], said: string) {
 }
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i * 7919 + 1);
-const saying = (seed: number, list: Item[]) =>
+/** Counts the sheets in one workbook, which is built, opened and reported on once: a slow machine still ends each test in time. */
+const TOGETHER = 5;
+const WORKBOOKS = Array.from({ length: SEEDS.length / TOGETHER }, (_, w) =>
+	SEEDS.slice(w * TOGETHER, (w + 1) * TOGETHER).map((seed, i): Sheet => ({
+		name: `S${i}`,
+		seed,
+		list: items(seed)
+	}))
+);
+const each = it.each(
+	WORKBOOKS.map((sheets, i) => ({ workbook: i + 1, sheets }))
+);
+
+const saying = ({ seed, list }: Pick<Sheet, 'seed' | 'list'>) =>
 	`seed ${seed}: ${list.map((x) => `${x.part} ${x.value} ${x.format.code}`).join(' | ')}`;
+
+/** Changes some values of a sheet for a later version of it, some of them by less than its format shows. */
+function later({ seed, name, list }: Sheet): Sheet {
+	const r = random(seed + 1);
+	return {
+		seed,
+		name,
+		list: list.map((x) => ({
+			...x,
+			value:
+				r() < 0.4
+					? Number((x.value + pick(r, [0.0001, 40])).toFixed(6))
+					: x.value
+		}))
+	};
+}
+
+/** Lists the items whose value changed, as both versions show them. */
+const changesOf = (before: Item[], after: Item[]) =>
+	before.flatMap((x, i) =>
+		after[i].value === x.value
+			? []
+			: [[x, after[i]].map((y) => ({ y, text: y.format.writes(y.value) }))]
+	);
+
+/** Lists the items of a part that a chart counts, of the kind most of all the sheet's have. */
+const countedIn = (
+	list: Item[],
+	part: string,
+	kind: Format['kind'] | undefined
+) => list.filter((x) => x.part === part && x.format.kind === kind);
+
+const partsOf = (list: Item[]) => new Set(list.map((x) => x.part));
 
 /** Lists the texts of the cells of a plain copy's tables, a row each. */
 const cellsOf = (html: string) =>
@@ -180,158 +241,178 @@ const cellsOf = (html: string) =>
 			x.replace(/<[^>]*>/g, '')
 		)
 	);
-const plain = (value: unknown, auiOptions: AuiOptions, under?: AuiOptions) =>
-	plainPage({
-		title: 'S',
-		value,
-		auiOptions,
-		schemaOptions: under,
-		format: FORMAT,
-		theme: '',
-		css: '',
-		language: 'en'
-	});
 const optionsOf = (o: object) => parseAui(JSON.stringify(o)).auiOptions;
 
 describe('random sheets', () => {
-	it('show each cell as its format writes it, in a table, a grid and the rows a query finds', async () => {
-		for (const seed of SEEDS) {
-			const list = items(seed);
-			const said = saying(seed, list);
-			const expected = list.map((x) => x.format.writes(x.value));
-			for (const grid of [false, true]) {
-				const { texts } = await shown(sheetOf(list, grid));
-				expect(
-					texts('S')
-						.slice(grid ? 3 : 0)
-						.map((r) => r.at(-1)),
-					said
-				).toEqual(expected);
-			}
-			const read = await readFile(new File([sheetOf(list)], 'book.xlsx'));
-			const part = list[0].part;
-			const found = selectMatches(read.value, `$.S[?@.part=="${part}"]`, {});
-			const matches = 'matches' in found ? found.matches : [];
-			const page = exportedPart(read.value, {}, [], matches, read.auiOptions);
-			const rows = cellsOf(plain(page.value, page.auiOptions, read.auiOptions));
-			expect(
-				rows.map((r) => r.at(-1)).filter((x) => x !== undefined),
-				said
-			).toEqual(
-				list.flatMap((x, i) =>
-					x.part === part
-						? // One row alone shows as an object.
-							[expected[i]]
-						: []
-				)
-			);
-		}
+	it('hold what these checks are for: groups without a value to chart, changes that look alike', () => {
+		const sheets = WORKBOOKS.flat();
+		const without = sheets.flatMap(({ list }) => {
+			const kind = kindOf(list);
+			return kind
+				? [...partsOf(list)].filter((p) => !countedIn(list, p, kind).length)
+				: [];
+		});
+		const alike = sheets.flatMap((sheet) =>
+			changesOf(sheet.list, later(sheet).list).filter(
+				([a, b]) => a.text === b.text
+			)
+		);
+		expect(without.length).toBeGreaterThan(5);
+		expect(alike.length).toBeGreaterThan(20);
 	});
 
-	it('add up in the footer, in groups, in the chart of them and in report alike', async () => {
-		let without = 0;
-		for (const seed of SEEDS) {
-			const list = items(seed);
-			const said = saying(seed, list);
-			const kind = kindOf(list);
-			const { read, sheets } = await shown(sheetOf(list));
-			const report = (o: object) =>
-				reportOf(read.value, optionsOf(o), FORMAT, read.auiOptions).find(
-					(t) => t.totals.length || t.groups
-				)!;
-			const sum = { amount: { aggregate: 'sum' } };
-			if (kind) {
-				const counted = list.filter((x) => x.format.kind === kind);
-				const [footer] = report({ '$.S': {}, ...sum }).totals;
-				expectTotal(footer.text, counted, said);
-				expect(footer.value, said).toBeCloseTo(total(counted), 6);
-				expect(footer.leftOut ?? 0, said).toBe(list.length - counted.length);
+	each(
+		'show each cell as its format writes it, in a table, a grid and the rows a query finds, workbook $workbook',
+		async ({ sheets }) => {
+			const { read, texts } = await shown(workbookOf(sheets, true));
+			for (const sheet of sheets) {
+				const { name, list } = sheet;
+				const said = saying(sheet);
+				const expected = list.map((x) => x.format.writes(x.value));
+				const amounts = (of: string) => texts(of).map((r) => r.at(-1));
+				expect(amounts(name), said).toEqual(expected);
+				expect(amounts(`G${name}`).slice(3), said).toEqual(expected);
+
+				const { part } = list[0];
+				const query = `$.${name}[?@.part=="${part}"]`;
+				const found = selectMatches(read.value, query, {});
+				const page = exportedPart(
+					read.value,
+					{},
+					[],
+					'matches' in found ? found.matches : [],
+					read.auiOptions
+				);
+				const { doc, optionsAt } = readAsShown(
+					page.value,
+					page.auiOptions,
+					read.auiOptions,
+					page.path
+				);
+				// One row alone is no list, and keeps its place in the sheet.
+				const rows = (Array.isArray(doc) ? doc : [doc]) as Record<
+					string,
+					unknown
+				>[];
+				const options = optionsAt([...(page.path ?? [0]), 'amount']);
+				expect(
+					rows.map(
+						(r) => formatValue('amount', r.amount, r, FORMAT, options).text
+					),
+					said
+				).toEqual(expected.filter((_, i) => list[i].part === part));
 			}
-			const { groups } = report({
-				'$.S': { groupBy: 'part', chart: 'bar', measure: 'amount' },
-				...sum
-			});
-			const i = chartInputsOf(
-				sheets.S,
-				{
-					auiOptions: optionsOf(sum),
-					schemaOptions: read.auiOptions,
-					format: FORMAT
-				},
-				['S']
+		}
+	);
+
+	each(
+		'add up in the footer, in groups, in the chart of them and in report alike, workbook $workbook',
+		async ({ sheets }) => {
+			const { read, sheets: rows } = await shown(workbookOf(sheets));
+			const sum = { amount: { aggregate: 'sum' } };
+			const tables = reportOf(
+				read.value,
+				optionsOf({
+					...Object.fromEntries(
+						sheets.map(({ name }) => [
+							`$.${name}`,
+							{ groupBy: 'part', chart: 'bar', measure: 'amount' }
+						])
+					),
+					...sum
+				}),
+				FORMAT,
+				read.auiOptions
 			);
-			const m = pickedMeasure(
-				measuresOf(i, numberColumnsOf(i)),
-				columnKey('amount')
-			)!;
-			const drawn = barsOf(i, m, undefined, 'bar');
-			const split = barsOf(i, m, columnKey('part'), 'bar');
-			const spreads = spreadChartOf(i, m).groups;
-			for (const part of new Set(list.map((x) => x.part))) {
-				const own = list.filter((x) => x.part === part);
-				const group = groups!.list.find((g) => g.label === part)!;
-				const ownKind = kindOf(own);
-				if (ownKind)
-					expectTotal(
-						group.totals[0].text,
-						own.filter((x) => x.format.kind === ownKind),
-						said
-					);
-				if (!kind) continue;
-				// The chart has one scale: the kind most of all the rows have.
-				const counted = own.filter((x) => x.format.kind === kind);
-				const find = <T extends { label: string }>(all: T[]) =>
-					all.find((x) => x.label === part);
-				const bar = find(drawn.stack.bars)!;
-				const slice = find(sharesOf(i, m).slices);
-				if (counted.length) {
-					expect(bar.total, said).toBeCloseTo(total(counted), 6);
-					expect(slice?.value, said).toBe(bar.total);
-					expect(find(split.stack.bars)!.total, said).toBeCloseTo(bar.total, 6);
-					expect(find(spreads)?.spread.count, said).toBe(counted.length);
-					expect(Number(group.measure.value), said).toBeCloseTo(bar.total, 6);
-				} else {
-					without++;
-					expect(bar.total, said).toBeNaN();
-					expect(find(split.stack.bars)!.total, said).toBeNaN();
-					expect(slice, said).toBeUndefined();
-					expect(find(spreads), said).toBeUndefined();
-					expect(group.measure, said).toMatchObject({ value: null, text: '—' });
-					expect(drawn.title, said).toContain(part);
+			for (const sheet of sheets) {
+				const { name, list } = sheet;
+				const said = saying(sheet);
+				const kind = kindOf(list);
+				const { totals, groups } = tables.find((t) => t.path === `$.${name}`)!;
+				if (kind) {
+					const counted = list.filter((x) => x.format.kind === kind);
+					const [footer] = totals;
+					expectTotal(footer.text, counted, said);
+					expect(footer.value, said).toBeCloseTo(total(counted), 6);
+					expect(footer.leftOut ?? 0, said).toBe(list.length - counted.length);
+				}
+				const i = chartInputsOf(
+					rows[name],
+					{
+						auiOptions: optionsOf(sum),
+						schemaOptions: read.auiOptions,
+						format: FORMAT
+					},
+					[name]
+				);
+				const m = pickedMeasure(
+					measuresOf(i, numberColumnsOf(i)),
+					columnKey('amount')
+				)!;
+				const drawn = barsOf(i, m, undefined, 'bar');
+				const split = barsOf(i, m, columnKey('part'), 'bar');
+				const spreads = spreadChartOf(i, m).groups;
+				const { slices } = sharesOf(i, m);
+				for (const part of partsOf(list)) {
+					const own = list.filter((x) => x.part === part);
+					const group = groups!.list.find((g) => g.label === part)!;
+					const ownKind = kindOf(own);
+					if (ownKind)
+						expectTotal(
+							group.totals[0].text,
+							countedIn(list, part, ownKind),
+							said
+						);
+					if (!kind) continue;
+					// The chart has one scale: the kind most of all the rows have.
+					const counted = countedIn(list, part, kind);
+					const find = <T extends { label: string }>(all: T[]) =>
+						all.find((x) => x.label === part);
+					const bar = find(drawn.stack.bars)!;
+					const stacked = find(split.stack.bars)!.total;
+					const slice = find(slices);
+					if (counted.length) {
+						expect(bar.total, said).toBeCloseTo(total(counted), 6);
+						expect(slice?.value, said).toBe(bar.total);
+						expect(stacked, said).toBeCloseTo(bar.total, 6);
+						expect(find(spreads)?.spread.count, said).toBe(counted.length);
+						expect(Number(group.measure.value), said).toBeCloseTo(bar.total, 6);
+					} else {
+						expect(bar.total, said).toBeNaN();
+						expect(stacked, said).toBeNaN();
+						expect(slice, said).toBeUndefined();
+						expect(find(spreads), said).toBeUndefined();
+						expect(group.measure, said).toMatchObject({
+							value: null,
+							text: '—'
+						});
+						expect(drawn.title, said).toContain(part);
+					}
 				}
 			}
 		}
-		expect(without).toBeGreaterThan(5);
-	});
+	);
 
-	it('compare as each version shows them, two values that look alike told apart', async () => {
-		let alike = 0;
-		for (const seed of SEEDS) {
-			const before = items(seed);
-			const r = random(seed + 1);
-			const after = before.map((x) => ({
-				...x,
-				value:
-					r() < 0.4
-						? Number((x.value + pick(r, [0.0001, 40])).toFixed(6))
-						: x.value
-			}));
-			const said = saying(seed, after);
-			const files = await Promise.all(
-				[before, after].map(async (list, n) => {
-					const read = await readFile(
-						new File([sheetOf(list)], `v${n + 1}.xlsx`)
-					);
-					return {
-						name: read.name,
-						text: read.decoded.text,
-						auiOptions: read.auiOptions,
-						fromBytes: true,
-						...(read.leftOut && { notShown: read.leftOut })
-					};
-				})
+	each(
+		'compare as each version shows them, two values that look alike told apart, workbook $workbook',
+		async ({ sheets }) => {
+			const after = sheets.map(later);
+			const c = openTogether(
+				await Promise.all(
+					[sheets, after].map(async (version, n) => {
+						const read = await readFile(
+							new File([workbookOf(version)], `v${n + 1}.xlsx`)
+						);
+						return {
+							name: read.name,
+							text: read.decoded.text,
+							auiOptions: read.auiOptions,
+							fromBytes: true,
+							...(read.leftOut && { notShown: read.leftOut })
+						};
+					})
+				)
 			);
-			const c = openTogether(files);
 			const html = plainPage({
 				title: 'S',
 				value: parseJson(c.text),
@@ -343,29 +424,27 @@ describe('random sheets', () => {
 				css: '',
 				language: 'en'
 			});
-			const shownTexts = cellsOf(html).flatMap((row) =>
-				row.length === 3 && row[0].endsWith('amount') ? [row.slice(1)] : []
-			);
-			const expected = before.flatMap((x, i) => {
-				const now = after[i];
-				if (now.value === x.value) return [];
-				const texts = [x, now].map((y) => y.format.writes(y.value));
-				if (texts[0] !== texts[1]) return [texts];
-				alike++;
-				return [
-					[x, now].map((y, n) => {
+			const expected = sheets.flatMap(({ list }, n) =>
+				changesOf(list, after[n].list).map((sides) => {
+					if (sides[0].text !== sides[1].text) return sides.map((x) => x.text);
+					return sides.map(({ y, text }) => {
 						const own = y.value.toLocaleString('en-US', {
 							maximumFractionDigits: 20
 						});
-						return own === texts[n] ? own : `${texts[n]} · ${own}`;
-					})
-				];
-			});
-			if (expected.length && expected.length <= 100)
-				expect(shownTexts, said).toEqual(expected);
-			if (before.some((x) => x.hidden))
-				expect(html, said).toContain('Hidden in Excel, shown here');
+						return own === text ? own : `${text} · ${own}`;
+					});
+				})
+			);
+			// The plain copy lists no more.
+			expect(expected.length).toBeLessThanOrEqual(PLAIN_ROWS);
+			expect(
+				cellsOf(html).flatMap((row) =>
+					row.length === 3 && row[0].endsWith('amount') ? [row.slice(1)] : []
+				),
+				after.map(saying).join('\n')
+			).toEqual(expected);
+			if (sheets.some(({ list }) => list.some((x) => x.hidden)))
+				expect(html).toContain('Hidden in Excel, shown here');
 		}
-		expect(alike).toBeGreaterThan(20);
-	});
+	);
 });
