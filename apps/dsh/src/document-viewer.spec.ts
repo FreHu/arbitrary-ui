@@ -33,7 +33,8 @@ vi.mock('@arbitrary-ui/core/i18n/language.svelte', () => ({
 		values?.reason ? `${key}: ${values.reason}` : key,
 	uiLanguage: () => 'en'
 }));
-vi.mock('@arbitrary-ui/viewer/render/in-background', () => ({
+vi.mock('@arbitrary-ui/viewer/render/in-background', async (original) => ({
+	...(await original<object>()),
 	inBackground: (work: Promise<unknown>) => work.catch(() => {})
 }));
 vi.mock('@arbitrary-ui/viewer/render/toast', () => ({
@@ -704,6 +705,21 @@ describe('document viewer writes', () => {
 		expect(writes).toBe(0);
 		captured.doc!.saveView(edit);
 		await vi.waitFor(() => expect(writes).toBe(1));
+	});
+
+	it('says why a save failed with one period after the reason', async () => {
+		const viewer = await mountViewer({
+			writeAui: () => Promise.reject(new Error('The disk is full.'))
+		});
+		show(viewer, {
+			sidecars: sidecarsWith('{"name":{"label":"First"}}\n', 'a1')
+		});
+		captured.doc!.saveView([
+			{ pattern: 'name', option: 'label', value: 'One' }
+		]);
+		await vi.waitFor(() =>
+			expect(captured.toasts).toEqual(['common.failed: The disk is full'])
+		);
 	});
 
 	it('allows an aui write 30 seconds and keeps a rename answered within that time', async () => {

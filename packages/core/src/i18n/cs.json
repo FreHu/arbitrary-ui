@@ -534,7 +534,7 @@
 	"files.passwordProtected": "{kind, select, workbook {Tento sešit je chráněný heslem a nejde tu otevřít.} file {Tento soubor je chráněný heslem a nejde tu otevřít.} other {Tento soubor je chráněný heslem a nejde tu otevřít.}}",
 	"files.noTables": "V tomto sešitu není žádná tabulka k zobrazení, jen {sheets}.",
 	"files.editBlocked": "Změny v „{name}“ nejde uložit: prohlížeč blokuje úpravy skrytých domovských složek (jako .claude) a složek s programy nebo nastavením. Upravte ho v jiném editoru.",
-	"files.writeBlocked": "prohlížeč blokuje úpravy „{name}“ (chrání skryté domovské složky jako .claude a složky s programy nebo nastavením). Upravte ho v jiném editoru.",
+	"files.writeBlocked": "prohlížeč blokuje úpravy „{name}“, protože chrání skryté domovské složky (jako .claude) a složky s programy nebo nastavením. Upravte soubor v jiném editoru",
 	"filter.renameValue": "Přejmenovat „{value}“",
 	"filter.renameValueLabel": "Nový název pro „{value}“",
 	"filter.toneOf": "Barva „{value}“",

@@ -534,7 +534,7 @@
 	"files.passwordProtected": "{kind, select, workbook {This workbook is password-protected and can't be opened here.} file {This file is password-protected and can't be opened here.} other {This file is password-protected and can't be opened here.}}",
 	"files.noTables": "This workbook has no table to show, only {sheets}.",
 	"files.editBlocked": "Changes to “{name}” can't be saved: the browser blocks edits in hidden home folders (such as .claude) and program/settings folders. Edit it in another editor.",
-	"files.writeBlocked": "the browser blocks edits to “{name}” (it protects hidden home folders such as .claude and program/settings folders). Edit it in another editor.",
+	"files.writeBlocked": "the browser blocks edits to “{name}” because it protects hidden home folders (such as .claude) and program or settings folders. Edit it in another editor",
 	"filter.renameValue": "Rename “{value}”",
 	"filter.renameValueLabel": "New name for “{value}”",
 	"filter.toneOf": "Color of “{value}”",

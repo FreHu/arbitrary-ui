@@ -534,7 +534,7 @@
 	"files.passwordProtected": "{kind, select, workbook {Tento zošit je chránený heslom a nedá sa tu otvoriť.} file {Tento súbor je chránený heslom a nedá sa tu otvoriť.} other {Tento súbor je chránený heslom a nedá sa tu otvoriť.}}",
 	"files.noTables": "V tomto zošite nie je žiadna tabuľka na zobrazenie, iba {sheets}.",
 	"files.editBlocked": "Zmeny v „{name}“ sa nedajú uložiť: prehliadač blokuje úpravy skrytých domovských priečinkov (ako .claude) a priečinkov s programami alebo nastaveniami. Upravte ho v inom editore.",
-	"files.writeBlocked": "prehliadač blokuje úpravy „{name}“ (chráni skryté domovské priečinky ako .claude a priečinky s programami alebo nastaveniami). Upravte ho v inom editore.",
+	"files.writeBlocked": "prehliadač blokuje úpravy „{name}“, pretože chráni skryté domovské priečinky (ako .claude) a priečinky s programami alebo nastaveniami. Upravte súbor v inom editore",
 	"filter.renameValue": "Premenovať „{value}“",
 	"filter.renameValueLabel": "Nový názov pre „{value}“",
 	"filter.toneOf": "Farba „{value}“",

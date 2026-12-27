@@ -14,7 +14,10 @@ import { stringify } from '@arbitrary-ui/core/infer/json';
 import { rangeAfter } from '@arbitrary-ui/core/infer/text-shift';
 import { routedEdits } from '@arbitrary-ui/core/input/sidecar-options';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
-import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
+import {
+	failedText,
+	inBackground
+} from '@arbitrary-ui/viewer/render/in-background';
 import {
 	typedUnwritten,
 	writeTyped
@@ -206,9 +209,7 @@ export class DocumentViewer {
 	#errorText(error: unknown): string {
 		if (error instanceof HostError && error.code === 'arbitrary-ui/stale')
 			return t('table.editStale');
-		return t('common.failed', {
-			reason: error instanceof Error ? error.message : String(error)
-		});
+		return failedText(error);
 	}
 
 	#failedText(failed: { code?: string; message: string }): string {

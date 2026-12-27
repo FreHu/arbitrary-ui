@@ -1346,7 +1346,7 @@ files:
   editBlocked: 'Зміни в «{name}» не можна зберегти: браузер блокує редагування прихованих домашніх тек (як-от .claude) і тек із програмами чи налаштуваннями. Змініть файл в іншому редакторі.'
   # Reason inside common.failed ("That didn't work: {reason}. …") when saving such a file is refused.
   # {name} is the file's name.
-  writeBlocked: 'браузер блокує редагування «{name}» (він захищає приховані домашні теки як-от .claude і теки з програмами чи налаштуваннями). Змініть файл в іншому редакторі.'
+  writeBlocked: 'браузер блокує редагування «{name}», бо захищає приховані домашні теки (як-от .claude) і теки з програмами чи налаштуваннями. Змініть файл в іншому редакторі'
 
 # Filter popup opened from a column heading, and the chips that summarize active filters.
 filter:

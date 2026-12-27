@@ -243,7 +243,7 @@
 					<p class="security-text">
 						Not that you shouldn't do your own audit, but your security reviewer
 						gets a full write-up, with the file behind each claim and the
-						automation that check it still holds. Ask for it.
+						automation that checks it still holds. Ask for it.
 					</p>
 				</div>
 				<ul class="facts">

@@ -1331,7 +1331,7 @@ files:
   editBlocked: "Changes to “{name}” can't be saved: the browser blocks edits in hidden home folders (such as .claude) and program/settings folders. Edit it in another editor."
   # Reason inside common.failed ("That didn't work: {reason}. …") when saving such a file is refused.
   # {name} is the file's name.
-  writeBlocked: 'the browser blocks edits to “{name}” (it protects hidden home folders such as .claude and program/settings folders). Edit it in another editor.'
+  writeBlocked: 'the browser blocks edits to “{name}” because it protects hidden home folders (such as .claude) and program or settings folders. Edit it in another editor'
 
 # Filter popup opened from a column heading, and the chips that summarize active filters.
 filter:

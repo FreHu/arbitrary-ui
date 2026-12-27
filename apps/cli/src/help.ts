@@ -5,8 +5,8 @@ export const HELP = `Usage:
   arbitrary-ui export <data file> [options]
   arbitrary-ui report <data file>… [options]
                                    What the page counts, as JSON: each table's rows, the rows
-                                   the filters its options set keep, its totals, its groups and the
-                                   chart's measure per group. In a markdown file, each table and
+                                   kept by the filters in its options, its totals, its groups and
+                                   the chart's measure per group. In a markdown file, each table and
                                    data block, and each file it embeds
   arbitrary-ui expr <data file> <formula> [options]
                                    What a formula gives on each table, as JSON: what it holds,
@@ -71,7 +71,7 @@ diff options:
 report options:
   -o, --out <file>       Write it there and print its path (default: to stdout)
   --options, --schema, --data-only, --lang, --locale, --tz, --keys, --select,
-  --compute, --stdin-name  As for export: the numbers are the page's export would write
+  --compute, --stdin-name  As for export: the numbers are the ones on the page export writes
                          Several files are compared, as the app opens them together: every
                          language of a project's translations, for one
 

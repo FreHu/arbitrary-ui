@@ -3,15 +3,17 @@ import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { Refusal } from '@arbitrary-ui/core/input/unreadable';
 import { toast } from './toast';
 
+/** Says that something failed, and why: `e`'s message closed by the sentence's own period, as many end with one. */
+export const failedText = (e: unknown): string =>
+	t('common.failed', { reason: messageOf(e).replace(/\.+$/, '') });
+
 /** Tells the reader something they started failed, near `near`. */
 export function sayFailure(e: unknown, near?: Element | null) {
 	if (e instanceof Refusal) {
 		toast(e.message, near, { ms: 12000, tone: 'error' });
 		return;
 	}
-	// The message closes the reason with its own period: a browser's error message ends with one.
-	const reason = messageOf(e).replace(/\.+$/, '');
-	toast(t('common.failed', { reason }), near, {
+	toast(failedText(e), near, {
 		ms: 8000,
 		tone: 'error'
 	});

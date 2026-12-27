@@ -1342,7 +1342,7 @@ files:
   editBlocked: 'Změny v „{name}“ nejde uložit: prohlížeč blokuje úpravy skrytých domovských složek (jako .claude) a složek s programy nebo nastavením. Upravte ho v jiném editoru.'
   # Reason inside common.failed ("That didn't work: {reason}. …") when saving such a file is refused.
   # {name} is the file's name.
-  writeBlocked: 'prohlížeč blokuje úpravy „{name}“ (chrání skryté domovské složky jako .claude a složky s programy nebo nastavením). Upravte ho v jiném editoru.'
+  writeBlocked: 'prohlížeč blokuje úpravy „{name}“, protože chrání skryté domovské složky (jako .claude) a složky s programy nebo nastavením. Upravte soubor v jiném editoru'
 
 # Filter popup opened from a column heading, and the chips that summarize active filters.
 filter:
