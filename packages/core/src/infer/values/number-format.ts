@@ -55,16 +55,25 @@ export function decimalsOf(
 		Math.max(Math.trunc(fieldOptions.decimals) || 0, 0),
 		MAX_DECIMALS
 	);
-	return { ...grouping, minimumFractionDigits: d, maximumFractionDigits: d };
+	const least = fieldOptions.look?.least ?? d;
+	return {
+		...grouping,
+		minimumFractionDigits: Math.min(least, d),
+		maximumFractionDigits: d
+	};
 }
 
-/** Says how Intl separates thousands where a file's format leaves the separator out (NumberLook). */
+/** Says how Intl separates thousands where a file's format leaves the separator out, and how far it fills with zeros (NumberLook). */
 export function groupingOf(
 	fieldOptions: FieldOptions | undefined
 ): Intl.NumberFormatOptions {
-	const ungrouped = fieldOptions?.look?.ungrouped;
-	if (!ungrouped) return {};
-	return { useGrouping: ungrouped === 'always' ? false : 'min2' };
+	const { ungrouped, digits } = fieldOptions?.look ?? {};
+	return {
+		...(digits && { minimumIntegerDigits: Math.min(digits, 21) }),
+		...(ungrouped && {
+			useGrouping: ungrouped === 'always' ? false : ('min2' as const)
+		})
+	};
 }
 
 /** Shows a number as written, marking its column with why and the option that would settle it. */

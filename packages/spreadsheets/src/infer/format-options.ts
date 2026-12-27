@@ -8,7 +8,11 @@ import {
 } from '@arbitrary-ui/core/infer/aui';
 import { humanizeKey, reordersAsKeys } from '@arbitrary-ui/core/infer/keys';
 import { columnKey } from '@arbitrary-ui/core/infer/shape';
-import type { NumberLook } from '@arbitrary-ui/core/infer/values/cell-looks';
+import { stringify } from '@arbitrary-ui/core/infer/json';
+import type {
+	NumberLook,
+	SignLook
+} from '@arbitrary-ui/core/infer/values/cell-looks';
 import { GRID_ROW } from '@arbitrary-ui/core/infer/column-letters';
 import { hiddenLabel } from '@arbitrary-ui/core/input/not-shown';
 import { cellLooksOf } from './cell-looks';
@@ -90,14 +94,17 @@ function commonFormat(t: SheetTable, column: string): string | undefined {
  * know (fractions, scientific notation) or what says nothing (General).
  */
 export function optionsOf(code: string): FieldOptions | undefined {
-	// A positive;negative;zero;text code: the first section speaks for the number. One for some numbers only
-	// (`[<1]0.00`) says nothing of the rest.
-	const section = sections(code)[0];
-	if (/\[[<>=]/.test(section)) return undefined;
+	// A positive;negative;zero;text code: the first section speaks for the number, the next two for what they have
+	// otherwise. One for some numbers only (`[<1]0.00`) says nothing of the rest.
+	const [section, ...others] = sections(code);
+	if ([section, ...others].some((s) => /\[[<>=]/.test(s))) return undefined;
+	// Nothing to show: how an author hides a cell (`;;;`).
+	if (!section.trim() && others.length)
+		return { format: 'number', look: { ungrouped: 'short', hidden: true } };
 	const clock = clockOf(section);
 	if (clock) return { look: { clock } };
 	if (section.trim() === '@') return { format: 'text' };
-	const bare = section.replace(/"[^"]*"|\\.|\[[^\]]*\]|_.|\*./g, '');
+	const bare = bareOf(section);
 	if (isDateCode(bare)) {
 		const { date, time } = dateParts(code);
 		// A time of day alone shows as written: it's text with no date for a date option to read.
@@ -109,9 +116,9 @@ export function optionsOf(code: string): FieldOptions | undefined {
 	}
 	if (/[?/]|E[+-]/i.test(bare)) return undefined;
 	if (!/[0#]/.test(bare)) return undefined;
-	const decimals = /\.,*([0#]+)/.exec(bare)?.[1].length ?? 0;
+	const decimals = decimalsIn(bare);
 	const currency = currencyOf(section);
-	const look = numberLook(section, bare, currency !== undefined);
+	const look = numberLook([section, ...others], bare, currency !== undefined);
 	const looks = look && { look };
 	if (bare.includes('%'))
 		return { format: 'percent', sourceUnit: 'fraction', decimals, ...looks };
@@ -125,13 +132,21 @@ export function optionsOf(code: string): FieldOptions | undefined {
 	return { format: 'number', decimals, ...looks };
 }
 
+/** Counts the decimals a section shows, quoted text and brackets gone. */
+const decimalsIn = (bare: string) => /\.,*([0#]+)/.exec(bare)?.[1].length ?? 0;
+
+/** Leaves out of a section what is no placeholder: quoted and escaped text, brackets, padding and fill. */
+const bareOf = (section: string) =>
+	section.replace(/"[^"]*"|\\.|\[[^\]]*\]|_.|\*./g, '');
+
 /**
- * Reads what a number's section says beyond its decimals: whole numbers without a separator of thousands, as years and codes are, zeros in front (`00000`), a
- * scale (each comma after the digits divides by a thousand) and what is written around the number (`0.0" bps"`).
- * `money` says the section names a currency, which shows as one.
+ * Reads what a number's sections say beyond its decimals: whole numbers without a separator of thousands, as years
+ * and codes are, zeros in front (`00000`), a scale (each comma after the digits divides by a thousand), what is
+ * written around the number (`0.0" bps"`), and what the sections for a negative number and a zero have otherwise.
+ * `money` says the first names a currency, which shows as one.
  */
 function numberLook(
-	section: string,
+	[section, negative, zero]: string[],
 	bare: string,
 	money: boolean
 ): NumberLook | undefined {
@@ -139,23 +154,73 @@ function numberLook(
 	const scale =
 		(/,+$/.exec(whole)?.[0].length ?? 0)
 		+ (/[0#](,+)$/.exec(fraction)?.[1].length ?? 0);
-	const zeros = /^0{2,}$/.test(whole) && !fraction ? whole.length : 0;
-	const [before, after] = around(section);
-	// Bookkeeping that shows a positive amount in parentheses counts it as less.
-	const turned = before.endsWith('(') && after.startsWith(')');
-	const times = (turned ? -1 : 1) * 1000 ** -scale;
-	const own = (text: string) =>
-		text && (!money || !isSign(text)) ? text : undefined;
+	const zeros = count(whole, '0');
+	const written = fraction.replaceAll(',', '');
+	const least = count(written, '0');
+	const times = 1000 ** -scale;
+	const own = around(section, money);
+	const decimals = decimalsIn(bare);
+	// Without a section of its own a negative number is a positive one after a minus.
+	const minus = {
+		before: `-${own.before ?? ''}`,
+		...(own.after && { after: own.after })
+	};
+	const below =
+		negative === undefined
+			? undefined
+			: signLook(negative, minus, decimals, money);
+	const nothing =
+		zero === undefined
+			? !/0/.test(whole + written) && blankZero(own)
+			: signLook(zero, own, decimals, money);
 	const look: NumberLook = {
 		...(!bare.includes('%')
 			&& !fraction
-			&& !/[0#],+[0#]/.test(whole) && { ungrouped: 'always' as const }),
-		...(zeros && { digits: zeros }),
+			&& !/[0#],+[0#]/.test(whole)
+			&& !SPACED.test(section) && { ungrouped: 'always' as const }),
+		...(zeros > 1 && { digits: zeros }),
+		...(least < written.length && { least }),
 		...(times !== 1 && { times }),
-		...(!turned && own(before) !== undefined && { before: own(before) }),
-		...(!turned && own(after) !== undefined && { after: own(after) })
+		...own,
+		...(below && { negative: below }),
+		...(nothing && { zero: nothing })
 	};
 	return Object.keys(look).length ? look : undefined;
+}
+
+/** Matches a space that separates thousands, as French and Czech formats write them: `#\ ##0`. */
+const SPACED = /[0#](?:\\ | |" ")(?=[0#]{3}(?![0#]))/;
+
+const count = (text: string, char: string) => text.split(char).length - 1;
+
+/** Gives how a zero shows under a format without a zero digit (`#,###`): as what is around the number alone. */
+const blankZero = ({ before = '', after = '' }: SignLook): SignLook => {
+	const text = `${before}${after}`.trim();
+	return text ? { text } : { hidden: true };
+};
+
+/** Reads the section for a negative number or a zero; undefined where it says the same as `usual`. */
+function signLook(
+	section: string,
+	usual: SignLook,
+	decimals: number,
+	money: boolean
+): SignLook | undefined {
+	const bare = bareOf(section);
+	if (!/[0#]/.test(bare)) {
+		const text = textIn(section, money);
+		return text ? { text } : { hidden: true };
+	}
+	const own = around(section, money);
+	// The color is all that tells a negative number from a positive one.
+	const red = /\[red\]/i.test(section)
+		&& (own.before ?? '') === (usual.before ?? '').slice(1) && {
+			red: true as const
+		};
+	const others = decimalsIn(bare);
+	if (stringify(own) === stringify(usual) && others === decimals && !red)
+		return undefined;
+	return { ...own, ...(others !== decimals && { decimals: others }), ...red };
 }
 
 /** Finds the clock a format of elapsed time writes: `[h]:mm` hours and minutes, however many hours. */
@@ -168,28 +233,43 @@ function clockOf(section: string): NumberLook['clock'] {
 	return first ? 's' : undefined;
 }
 
-/** Tells whether a text around a number is only its currency's sign. */
-const isSign = (text: string) => currencyOf(`"${text.trim()}"0`) !== undefined;
-
-/** Gives the text a section writes before and after its digits, padding and fill aside. */
-function around(section: string): [string, string] {
+/** Lists what a section writes, in order, padding and fill aside; with `money`, its currency's sign too. */
+function written(section: string, money: boolean) {
 	const parts: ['text' | 'digits', string][] = [];
+	/** Tells whether a text is only the currency's sign. */
+	const isSign = (text: string) =>
+		money && currencyOfSign(text.trim(), undefined) !== undefined;
 	const tokens =
 		/"([^"]*)"|\\(.)|\[[^\]]*\]|_.|\*.|([0#?][0#?,.]*|\.[0#?,]+)|(.)/g;
 	for (const [, quoted, escaped, digits, bare] of section.matchAll(tokens)) {
 		if (digits !== undefined) parts.push(['digits', '']);
-		else if (quoted !== undefined || escaped !== undefined)
-			parts.push(['text', quoted ?? escaped]);
-		else if (bare !== undefined && !/[%€£¥₹₽₩₺₴$]/.test(bare))
+		else if (quoted !== undefined || escaped !== undefined) {
+			if (!isSign(quoted ?? escaped)) parts.push(['text', quoted ?? escaped]);
+		} else if (bare !== undefined && !/[%€£¥₹₽₩₺₴$]/.test(bare))
 			parts.push(['text', bare]);
 	}
+	return parts;
+}
+
+/** Gives the text of a section without digits: `–`, `n.a.`. */
+const textIn = (section: string, money: boolean) =>
+	written(section, money)
+		.map(([kind, text]) => (kind === 'text' ? text : ''))
+		.join('')
+		.trim();
+
+/** Gives the text a section writes before and after its digits. */
+function around(
+	section: string,
+	money: boolean
+): Pick<SignLook, 'before' | 'after'> {
+	const parts = written(section, money);
 	const first = parts.findIndex(([kind]) => kind === 'digits');
 	const last = parts.findLastIndex(([kind]) => kind === 'digits');
 	const text = (some: typeof parts) => some.map(([, s]) => s).join('');
-	return [
-		text(parts.slice(0, first)).trimStart(),
-		text(parts.slice(last + 1)).trimEnd()
-	];
+	const before = text(parts.slice(0, first)).trimStart();
+	const after = text(parts.slice(last + 1)).trimEnd();
+	return { ...(before && { before }), ...(after && { after }) };
 }
 
 /** Splits a format code at its section separators, leaving those inside quotes and brackets. */

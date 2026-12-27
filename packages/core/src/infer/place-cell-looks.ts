@@ -1,9 +1,23 @@
 // Hangs the looks a file states for single cells (cell-looks.ts) on the rows they are for, before anything
 // formats them: the page, a report, an exported page and an embedded file each do it to the document they read.
-import { parsePattern, type AuiOptions, type Path } from './aui';
+import {
+	EACH,
+	parsePattern,
+	pathPattern,
+	type AuiOptions,
+	type FieldOptions,
+	type Path
+} from './aui';
 import { isPlainObject, valueAt } from './guards';
 import { rememberOrder } from './values/key-order';
-import { hangLooks, rowLooks, type CellLooks } from './values/cell-looks';
+import {
+	hangLooks,
+	rowLooks,
+	withLook,
+	type CellLook,
+	type CellLooks
+} from './values/cell-looks';
+import { copyKeepingWritten } from './values/written-digits';
 
 /** Remembers which rows a list's looks were hung on, so another draw of the page doesn't do it again. */
 const DONE = new WeakMap<object, CellLooks>();
@@ -21,6 +35,131 @@ function placeOn(rows: readonly unknown[], stated: CellLooks) {
 				hangLooks(row, looks);
 		}
 	}
+}
+
+/** Lists the options that name how a cell shows, of all a column has. */
+const lookOf = ({
+	format,
+	currency,
+	decimals,
+	sourceUnit,
+	dateFormat,
+	look
+}: FieldOptions): CellLook => ({
+	...(format && { format }),
+	...(currency && { currency }),
+	...(decimals !== undefined && { decimals }),
+	...(sourceUnit && { sourceUnit }),
+	...(dateFormat && { dateFormat }),
+	...(look && { look })
+});
+
+/**
+ * Takes rows a query found out of their sheets. They are a list of their own, which none of the sheets' options
+ * reach, so each cell keeps its column's look as its own, and a column its heading. Gives the rows, copied, as the
+ * same rows may show in their sheet too, and the options of the list. Undefined where no row is of a sheet that says
+ * how its cells show. `paths` says where each row sits in the document `stated` names.
+ */
+export function rowsFound(
+	found: readonly unknown[],
+	paths: readonly Path[],
+	...stated: (AuiOptions | undefined)[]
+): { rows: unknown[]; options: AuiOptions } | undefined {
+	const options = Object.assign({}, ...stated) as AuiOptions;
+	const sheets = new Map<string, ReturnType<typeof sheetAt>>();
+	const looks: CellLook[] = [];
+	const patterns: CellLooks['patterns'] = [];
+	const rows: CellLooks['rows'] = [];
+	const known = new Map<string, number>();
+	/** Holds each column's heading, undefined where two sheets give it another. */
+	const labels = new Map<string, string | undefined>();
+	for (const path of paths) {
+		const at = path.at(-1);
+		const name = pathPattern(path.slice(0, -1));
+		if (!sheets.has(name)) {
+			const sheet = sheetAt(options, path.slice(0, -1));
+			sheets.set(name, sheet);
+			for (const [c, o] of Object.entries(sheet?.columns ?? {}))
+				labels.set(
+					c,
+					labels.has(c) && labels.get(c) !== o.label ? undefined : o.label
+				);
+		}
+		const sheet = sheets.get(name);
+		if (!sheet || typeof at !== 'number') {
+			rows.push([-1, 1]);
+			continue;
+		}
+		const own = sheet.patternAt(at);
+		const key = `${name} ${own}`;
+		let pattern = known.get(key);
+		if (pattern === undefined) {
+			const cells: Record<string, CellLook> = Object.fromEntries(
+				Object.entries(sheet.columns).map(([c, o]) => [c, lookOf(o)])
+			);
+			for (const [c, i] of Object.entries(sheet.looks.patterns[own] ?? {}))
+				cells[c] = lookOf(withLook(sheet.columns[c], sheet.looks.looks[i]));
+			pattern =
+				patterns.push(
+					Object.fromEntries(
+						Object.entries(cells).flatMap(([c, look]) =>
+							Object.keys(look).length ? [[c, looks.push(look) - 1]] : []
+						)
+					)
+				) - 1;
+			known.set(key, pattern);
+		}
+		rows.push([pattern, 1]);
+	}
+	if (![...sheets.values()].some(Boolean)) return undefined;
+	const cellLooks = { looks, patterns, rows };
+	const copies = found.map((r) =>
+		typeof r === 'object' && r !== null ? copyKeepingWritten(r) : r
+	);
+	placeOn(copies, cellLooks);
+	return {
+		rows: copies,
+		options: {
+			$: { cellLooks },
+			...Object.fromEntries(
+				[...labels].flatMap(([c, label]) =>
+					label === undefined ? [] : [[pathPattern([EACH, c]), { label }]]
+				)
+			)
+		}
+	};
+}
+
+/** Gives what the options say of the list at `path`: its cells' looks, its columns' options, and each row's pattern. */
+function sheetAt(options: AuiOptions, path: Path) {
+	const looks = options[pathPattern(path)]?.cellLooks;
+	if (!looks) return undefined;
+	const columns: Record<string, FieldOptions> = {};
+	for (const [pattern, o] of Object.entries(options)) {
+		const at = parsePattern(pattern);
+		if (
+			at?.length === path.length + 2
+			&& at[path.length] === '*'
+			&& path.every((k, i) => at[i] === String(k))
+		)
+			columns[at.at(-1)!] = o;
+	}
+	/** Lists the row after each run of rows alike. */
+	let end = 0;
+	const ends = looks.rows.map(([, count]) => (end += count));
+	return {
+		looks,
+		columns,
+		patternAt: (row: number) => {
+			let [low, high] = [0, ends.length];
+			while (low < high) {
+				const middle = (low + high) >> 1;
+				if (ends[middle] > row) high = middle;
+				else low = middle + 1;
+			}
+			return looks.rows[low]?.[0] ?? -1;
+		}
+	};
 }
 
 /** Hangs the look of row `at` on it alone, where a query left nothing else of its sheet. */

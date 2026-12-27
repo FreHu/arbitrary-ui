@@ -1,3 +1,6 @@
+import { writeFileSync } from 'node:fs';
+import { tableXlsx } from '@arbitrary-ui/spreadsheets/infer/xlsx-build';
+import '@arbitrary-ui/shipped/install-core';
 import { describe, expect, it } from 'vitest';
 import { REDACTED } from '@arbitrary-ui/core/infer/values/mask';
 import { type ReadOptions } from './export-file';
@@ -176,6 +179,33 @@ describe('selectFile', () => {
 });
 
 describe('searchFile', () => {
+	it('finds a cell of a workbook by what its format shows', async () => {
+		const path = write({ 'book.txt': '' }).replace(/book\.txt$/, 'book.xlsx');
+		writeFileSync(
+			path,
+			tableXlsx([
+				{
+					name: 'S',
+					columns: [
+						{ heading: 'Rate', format: '0.0%' },
+						{ heading: 'Costs', format: '(#,##0);(#,##0)' }
+					],
+					rows: [
+						[0.067, 1200],
+						[0.5, 7]
+					]
+				}
+			])
+		);
+		for (const [text, at] of [
+			['6.7%', '$.S[0].Rate'],
+			['(1,200)', '$.S[0].Costs']
+		]) {
+			const { found } = await searchFile(path, { text }, s());
+			expect(found.map((f) => f.path)).toEqual([at]);
+		}
+	});
+
 	it('matches keys and values as the app’s search does: every word, case and accents aside', async () => {
 		const path = write({ 'shop.json': SHOP });
 		const { found, total, masks } = await searchFile(

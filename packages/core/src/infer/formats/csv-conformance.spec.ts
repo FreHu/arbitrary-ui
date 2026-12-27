@@ -854,6 +854,13 @@ describe('missing values', () => {
 		}
 	);
 
+	it('an Excel error is a value, the column text beside it', () => {
+		expect(parseDelimited(NUMBERS('#NULL!')).rows[1]).toMatchObject({
+			id: 2,
+			amount: '#NULL!'
+		});
+	});
+
 	it('among dates written as digits, and true and false', () => {
 		expect(
 			parseDelimited('d,ok\n15.03.2024,true\nNULL,NULL\n16.03.2024,false\n')

@@ -40,7 +40,15 @@ import type { FieldOptions } from './aui';
 import { keyWords, namesWrittenAsIs, type Label } from './keys';
 import { formatValue, type FormatOptions, type Sample } from './values';
 import { ownDecimals } from './values/number-format';
-import { anyCellLooks, cellLook, lookKind } from './values/cell-looks';
+import {
+	anyCellLooks,
+	cellLook,
+	lookKey,
+	lookKind,
+	sharedOptions,
+	withLook,
+	type CellLook
+} from './values/cell-looks';
 import {
 	dateReader,
 	isoMoment,
@@ -653,8 +661,14 @@ export interface ColumnReads {
 	beside?: TextAmounts;
 	/** Says the column orders as its text is written: versions, and text an option forces. */
 	asWritten?: true;
-	/** Holds the column's options where its cells may each show their own way (countedKind). */
-	looks?: { fieldOptions: FieldOptions | undefined };
+	/**
+	 * Holds the column's options where its cells may each show their own way (countedKind), and for a chart, whose
+	 * groups share one scale, which rows it counts of all (readsForChart).
+	 */
+	looks?: {
+		fieldOptions: FieldOptions | undefined;
+		counts?: (r: Pick<Row, 'cells'>) => boolean;
+	};
 	/** Says the column holds IP addresses: they order by their value, before any other text. */
 	addresses?: true;
 }
@@ -713,10 +727,16 @@ export const readsOver = (
 /** Gives what reads a column's cells for a chart over `rows`: each of its groups counts the kind most of all of them have. */
 export function readsForChart(
 	reads: ColumnReads,
-	rows: readonly Row[]
+	rows: readonly Row[],
+	column: string
 ): ColumnReads {
 	const over = readsOver(reads, rows);
-	return over.amounts ? { ...over, amounts: over.amounts.held() } : over;
+	const counts = over.looks && countedKind(rows, column, over.looks);
+	return {
+		...over,
+		...(over.amounts && { amounts: over.amounts.held() }),
+		...(counts && { looks: { ...over.looks!, counts } })
+	};
 }
 
 /**
@@ -726,11 +746,21 @@ export function readsForChart(
 function countedKind(
 	rows: readonly Row[],
 	column: string,
-	fieldOptions: FieldOptions | undefined
-): ((r: Row) => boolean) | undefined {
+	{ fieldOptions, counts: held }: NonNullable<ColumnReads['looks']>
+): ((r: Pick<Row, 'cells'>) => boolean) | undefined {
+	if (held) return held;
 	if (!anyCellLooks()) return undefined;
-	const kindOf = (r: Row) =>
-		lookKind(cellLook(r.cells, column, fieldOptions) ?? fieldOptions);
+	const kinds = new Map<CellLook | undefined, string>();
+	const kindOf = (r: Pick<Row, 'cells'>) => {
+		const own = cellLook(r.cells, column, fieldOptions);
+		let kind = kinds.get(own);
+		if (kind === undefined)
+			kinds.set(
+				own,
+				(kind = lookKind(own ? withLook(fieldOptions, own) : fieldOptions))
+			);
+		return kind;
+	};
 	const counts = new Map<string, number>();
 	for (const r of rows)
 		if (typeof r.cells[column] === 'number') {
@@ -750,6 +780,32 @@ function countedKind(
 	if (by.size < 2) return undefined;
 	const [most] = [...by].reduce((a, b) => (b[1] > a[1] ? b : a));
 	return (r) => typeof r.cells[column] !== 'number' || same(kindOf(r)) === most;
+}
+
+/**
+ * Gives the options a figure over `rows` shows by where cells have looks of their own: the cells' where all share
+ * one, so `(10)` and `(20)` add up to `(30)`, else what they agree on. Undefined where none has one.
+ */
+function figureOptions(
+	rows: readonly Row[],
+	column: string,
+	fieldOptions: FieldOptions | undefined
+): FieldOptions | undefined {
+	if (!anyCellLooks()) return undefined;
+	const looks = new Set<CellLook | undefined>();
+	for (const r of rows)
+		if (typeof r.cells[column] === 'number')
+			looks.add(cellLook(r.cells, column, fieldOptions));
+	if (![...looks].some(Boolean)) return undefined;
+	const distinct = new Map<string, FieldOptions>();
+	for (const own of looks) {
+		const { look, ...rest } =
+			(own ? withLook(fieldOptions, own) : fieldOptions) ?? {};
+		// A cell its sender hid counts as the others do, and shows as they do.
+		const options = { ...rest, look: look && { ...look, hidden: undefined } };
+		distinct.set(lookKey(options), options);
+	}
+	return sharedOptions([...distinct.values()]);
 }
 
 /** Gives what reads a cell's amount, of a column read by `reads`. */
@@ -776,7 +832,7 @@ export function aggregate(
 		ofColumn.looks
 		&& fn !== 'count'
 		&& fn !== 'distinct'
-		&& countedKind(all, column, ofColumn.looks.fieldOptions);
+		&& countedKind(all, column, ofColumn.looks);
 	const rows = counted ? all.filter(counted) : all;
 	const reads = readsOver(ofColumn, rows);
 	const texts = reads.amounts;
@@ -927,8 +983,7 @@ export function leftOutOf(
 ): LeftOut | undefined {
 	const counts = counterOf(rows, column, fn, readsOver(reads, rows));
 	if (!counts) return undefined;
-	const kind =
-		reads.looks && countedKind(rows, column, reads.looks.fieldOptions);
+	const kind = reads.looks && countedKind(rows, column, reads.looks);
 	let of = 0;
 	let count = 0;
 	const distinct = new Set<ValueText>();
@@ -956,8 +1011,7 @@ export function sampleOf(
 	column: ColumnKey,
 	reads: ColumnReads
 ): Sample | undefined {
-	const kind =
-		reads.looks && countedKind(all, column, reads.looks.fieldOptions);
+	const kind = reads.looks && countedKind(all, column, reads.looks);
 	const rows = kind ? all.filter(kind) : all;
 	const { amounts } = readsOver(reads, rows);
 	const counted = (type: 'number' | 'string') => (x: Row) => {
@@ -970,10 +1024,15 @@ export function sampleOf(
 		rows.find((x) => text(x) && !isDigits(x.cells[column] as string))
 		?? rows.find(text);
 	const r = rows.find(counted('number')) ?? (amounts && texts());
+	const options =
+		reads.looks
+		&& typeof r?.cells[column] === 'number'
+		&& figureOptions(rows, column, reads.looks.fieldOptions);
 	return (
 		r && {
 			value: r.cells[column],
-			parent: r.cells
+			parent: r.cells,
+			...(options && { options })
 		}
 	);
 }
@@ -1003,8 +1062,7 @@ export function totalSampleOf(
 	reads: ColumnReads
 ): Sample | undefined {
 	const first = sampleOf(rows, column, reads);
-	const kind =
-		reads.looks && countedKind(rows, column, reads.looks.fieldOptions);
+	const kind = reads.looks && countedKind(rows, column, reads.looks);
 	return (
 		first && {
 			...first,

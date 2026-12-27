@@ -119,11 +119,20 @@ function readsOf(i: GroupChartInputs, c: ColumnKey): ColumnReads {
 			c,
 			(found = readsForChart(
 				columnReads(i.rows, c, i.optionsOf(c)),
-				i.filtered
+				i.filtered,
+				c
 			))
 		);
 	return found;
 }
+
+/** Gives what reads the cells a measure is over: those in its currency are of one kind already. */
+const readsIn = (i: GroupChartInputs, m: Measured): ColumnReads => {
+	const reads = readsOf(i, m.column);
+	return m.currency === undefined || !reads.looks?.counts
+		? reads
+		: { ...reads, looks: { fieldOptions: reads.looks.fieldOptions } };
+};
 
 /** Reads an amount of column `c` as its cell shows it. */
 const amountOf = (i: GroupChartInputs, c: ColumnKey, v: unknown) =>
@@ -264,6 +273,18 @@ export function chartKinds(
 	];
 }
 
+/** Lists a group's members the measure counts: those of the kind the chart draws, where the cells are of several. */
+function countedIn(
+	i: GroupChartInputs,
+	r: Row,
+	m: Measured
+): Record<string, unknown>[] {
+	const counts =
+		m.column === GROUP_COUNT ? undefined : readsIn(i, m).looks?.counts;
+	const members = membersOf(i, r, m);
+	return counts ? members.filter((cells) => counts({ cells })) : members;
+}
+
 /** Lists a group's members the measure is over: those in its currency, if it has one. */
 export function membersOf(
 	i: GroupChartInputs,
@@ -286,13 +307,18 @@ export function membersOf(
 export function measureOf(i: GroupChartInputs, r: Row, m: Measured): number {
 	const key = m.column;
 	if (key === GROUP_COUNT) return Number(r.cells[key]);
-	const { amounts } = readsOf(i, key);
+	const { amounts, looks } = readsIn(i, m);
 	// The table's figure is of the kind most of the group's own cells have; the chart has one for all.
-	if (!amounts && m.currency === undefined && i.aggregateOf(key) === 'sum')
+	if (
+		!amounts
+		&& !looks?.counts
+		&& m.currency === undefined
+		&& i.aggregateOf(key) === 'sum'
+	)
 		return amountOf(i, key, r.cells[key]) ?? NaN;
 	const members = membersOf(i, r, m);
 	const sum = sumOfAmounts(
-		members.map((x) =>
+		countedIn(i, r, m).map((x) =>
 			amounts ? amounts.read(x[key]) : (moneyOf(x[key])?.amount ?? x[key])
 		)
 	);
@@ -392,7 +418,7 @@ function counted(i: GroupChartInputs, m: Measured, title: string): string {
 				);
 	const caption = captionCounted(
 		title,
-		leftOutOf(rows, m.column, 'sum', readsOf(i, m.column)),
+		leftOutOf(rows, m.column, 'sum', readsIn(i, m)),
 		i.count
 	);
 	const without = i.groups.filter((r) => Number.isNaN(measureOf(i, r, m)));
@@ -415,7 +441,7 @@ export function spreadChartOf(i: GroupChartInputs, column: Measured) {
 	const c = column.column;
 	const groups = i.groups.flatMap((r) => {
 		const s = spread(
-			membersOf(i, r, column).flatMap((m) => amountOf(i, c, m[c]) ?? [])
+			countedIn(i, r, column).flatMap((m) => amountOf(i, c, m[c]) ?? [])
 		);
 		return s
 			? [{ label: groupLabel(i, r), key: groupFilterKey(i, r), spread: s }]
@@ -509,7 +535,8 @@ export function barsOf(
 				m.column === GROUP_COUNT ? undefined : m.column,
 				(raw) =>
 					formatValue(sp, raw, undefined, i.format, i.optionsOf(sp)).text,
-				amountReader(readsOf(i, m.column))
+				amountReader(readsOf(i, m.column)),
+				readsIn(i, m).looks?.counts
 			)
 		: {
 				series: [{ key: m.key, label: m.label }],

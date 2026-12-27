@@ -31,6 +31,7 @@ import {
 	placedOptions,
 	queried
 } from '@arbitrary-ui/core/infer/as-shown';
+import { placeCellLooks } from '@arbitrary-ui/core/infer/place-cell-looks';
 import type { Match } from '@arbitrary-ui/core/infer/jsonpath';
 import {
 	searchValues,
@@ -117,6 +118,8 @@ async function readValue(input: DataInput, o: ReadOptions) {
 	const { value } = read.parsed;
 	const markdown = value instanceof MarkdownDoc;
 	const { auiOptions } = read;
+	// What the file shows of a cell matches a search too: 6.7%, (30).
+	placeCellLooks(value, [], read.schemaOptions, auiOptions);
 	return {
 		name: read.name,
 		warnings: read.warnings,

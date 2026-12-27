@@ -859,7 +859,15 @@ function groupsOf(
 	// A chart has one scale, so each group's figure is of its kind; without one, of the group's own.
 	const measured =
 		fieldOptions.chart && !byCount
-			? readsForChart(o.readsOf(column), shown)
+			? readsForChart(
+					o.readsOf(column),
+					currency === undefined
+						? shown
+						: shown.filter(
+								(r) => currencyIn(column, r.cells, columnOptions) === currency
+							),
+					column
+				)
 			: undefined;
 	const reads = measured ?? o.readsOf(column);
 	return {

@@ -1,6 +1,12 @@
 // Turns a parsed document into what the page shows: blocks -> masks -> select -> unwrap -> $ref.
 // Every host and command goes through here so masking is consistent; select runs in a worker when needed.
-import { resolveOptions, type AuiOptions, type Path } from './aui';
+import {
+	mergeAui,
+	resolveOptions,
+	type AuiFile,
+	type AuiOptions,
+	type Path
+} from './aui';
 import { isPlainObject, valueAt } from './guards';
 import { runQuery, type Match, type QueryResult } from './jsonpath';
 import { isMarkdownName, MarkdownDoc, parseMarkdown } from './markdown';
@@ -10,8 +16,7 @@ import { normalize } from './formats/normalize';
 import { normalizeRefs } from './schema/refs';
 import { comparedByName } from './shape';
 import { maskValue, REDACTED } from './values/mask';
-import { looksOfRows } from './values/cell-looks';
-import { placeCellLooks } from './place-cell-looks';
+import { placeCellLooks, rowsFound } from './place-cell-looks';
 
 /** Holds what the select option leaves to show, and where it sits in the document. */
 export interface ShownPart {
@@ -347,13 +352,17 @@ export function exportedPart(
 		auiOptions
 	);
 	// Rows a query found have no place in their sheet to take their looks from: the page carries them.
-	const cellLooks =
+	const found =
 		matches && !part.path && !whole && Array.isArray(part.value)
-			? looksOfRows(part.value)
+			? rowsFound(
+					part.value,
+					matches.map((m) => [...path, ...m.path]),
+					under
+				)
 			: undefined;
 	const carried = matches ? withoutSelect(auiOptions) : auiOptions;
 	return {
-		value: part.value,
+		value: found?.rows ?? part.value,
 		...(matches && { selected: true }),
 		// Hidden whole, the part has no place to tell of either.
 		...(part.path && !whole && { path: part.path }),
@@ -361,6 +370,8 @@ export function exportedPart(
 			&& !whole && { listed: matches?.map((m) => [...path, ...m.path]) }),
 		auiOptions:
 			whole
-			?? (cellLooks ? { ...carried, $: { ...carried.$, cellLooks } } : carried)
+			?? (found
+				? (mergeAui([found.options, carried] as AuiFile[]) as AuiOptions)
+				: carried)
 	};
 }

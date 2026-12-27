@@ -2,7 +2,8 @@
 // a table the cells whose format says something else than their column's.
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import {
-	lookKind,
+	lookKey,
+	numberLook,
 	type CellLook,
 	type CellLooks
 } from '@arbitrary-ui/core/infer/values/cell-looks';
@@ -18,6 +19,10 @@ const GENERAL: CellLook = { format: 'number', look: { ungrouped: 'short' } };
 const rounds = (n: number, decimals: number) =>
 	Number(n.toFixed(Math.min(decimals, 100))) !== n;
 
+/** Shows the errors that say no more than that there is no value more quietly than the rest. */
+const QUIET: CellLook = { look: { quiet: true } };
+const isQuiet = (value: JsonCell) => value === '#N/A' || value === '#NULL!';
+
 /** Remembers what each format code says: a workbook has few, and a cell each. */
 const read = new Map<string, FieldOptions | undefined>();
 function optionsFor(code: string | null): FieldOptions | undefined {
@@ -28,6 +33,7 @@ function optionsFor(code: string | null): FieldOptions | undefined {
 
 /** Gives how a cell of a grid shows; undefined for a text, a yes or no and a date, which say it themselves. */
 function gridLook(value: JsonCell, code: string | null): CellLook | undefined {
+	if (isQuiet(value)) return QUIET;
 	const own = optionsFor(code);
 	if (typeof value === 'number')
 		return own?.format && own.format !== 'text' ? own : GENERAL;
@@ -40,6 +46,7 @@ function oddLook(
 	code: string | null,
 	of: FieldOptions | undefined
 ): CellLook | undefined {
+	if (isQuiet(value)) return QUIET;
 	const own = optionsFor(code);
 	if (own?.look?.clock)
 		return own.look.clock === of?.look?.clock ? undefined : own;
@@ -51,18 +58,24 @@ function oddLook(
 			: undefined;
 	const decimals = of?.decimals;
 	if (!own?.format || own.format === 'text')
-		// A cell without a format goes with its column, unless that would round it.
+		// A cell without a format goes with its column, unless that would round it, scale it or write something
+		// around it.
 		return decimals !== undefined
-			&& (of?.format === 'percent' || rounds(value, decimals))
+			&& (of?.format === 'percent'
+				|| numberLook(of?.look)
+				|| rounds(value, decimals))
 			? GENERAL
 			: undefined;
-	if (
-		lookKind(own) !== lookKind(of)
-		|| own.look?.times !== of?.look?.times
-		|| (own.decimals ?? 0) > (decimals ?? 100)
-	)
-		return own;
-	return undefined;
+	const same = {
+		...own,
+		decimals,
+		look: { ...own.look, ungrouped: undefined }
+	};
+	return (own.decimals ?? 0) > (decimals ?? 100)
+		|| lookKey(same)
+			!== lookKey({ ...of, look: { ...of?.look, ungrouped: undefined } })
+		? own
+		: undefined;
 }
 
 /**
@@ -117,7 +130,11 @@ export function cellLooksOf(
 		if (last?.[0] === n) last[1]++;
 		else rows.push([n, 1]);
 	});
-	if (!looks.length) return undefined;
+	// Without a look of its own the sheet still says it has columns, for the rows a query takes out of it.
+	if (!looks.length)
+		return !t.grid && Object.keys(columns).length
+			? { looks: [], patterns: [], rows: [] }
+			: undefined;
 	const stated = Object.fromEntries(
 		Object.entries(columns).flatMap(([c, o]) => {
 			const own = Object.entries(o).filter(([name]) => name !== 'look');

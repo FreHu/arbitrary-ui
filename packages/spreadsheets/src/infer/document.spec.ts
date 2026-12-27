@@ -184,6 +184,7 @@ describe('a workbook file', () => {
 		install(spreadsheetsCore);
 		const read = await readFile(new File([xlsx], 'payments.xlsx'));
 		expect(read.auiOptions).toEqual({
+			'$.Payments': { cellLooks: { looks: [], patterns: [], rows: [] } },
 			'$.Payments[]["Paid on"]': { dateFormat: 'date' },
 			'$.Payments[].Amount': { format: 'number', decimals: 2 }
 		});

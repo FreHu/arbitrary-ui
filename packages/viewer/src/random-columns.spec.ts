@@ -13,18 +13,16 @@ import {
 import { parseAui } from '@arbitrary-ui/core/infer/aui';
 import { AGGREGATES } from '@arbitrary-ui/core/infer/table';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
-import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
+import { columnKey } from '@arbitrary-ui/core/infer/shape';
+import { chartInputsOf } from './group-charts-testing';
 import { reportOf } from './report';
 import {
 	barsOf,
 	measuresOf,
 	numberColumnsOf,
 	pickedMeasure,
-	sharesOf,
-	type GroupChartInputs
+	sharesOf
 } from './render/table/group-charts';
-import { aggregatedColumns, groupedRows } from './render/table/table-figures';
-import { settingsApart, TableState } from './render/table/table-state.svelte';
 
 const FORMAT: FormatOptions = { locale: 'en-US', timeZone: 'UTC' };
 type Item = Record<string, unknown>;
@@ -206,42 +204,12 @@ describe('a range filter on a random column', () => {
 });
 
 describe('a chart of groups over a random column', () => {
-	/** Builds what the page draws a chart from: `c` summed, by `part`. */
-	function chartInputs(items: Item[], c: string, summed: boolean) {
-		const rows: Row[] = items.map((cells, key) => ({ key, cells }));
-		const { auiOptions } = parseAui(JSON.stringify(summed ? sum(c) : {}));
-		const cm = new TableState({
-			rows: () => rows,
-			columns: () => Object.keys(items[0]).map(columnKey),
-			options: () => undefined,
-			path: () => [],
-			settings: settingsApart({ auiOptions, format: FORMAT, ids: new Map() })
-		}).columns;
-		const group = columnKey('part');
-		const i: GroupChartInputs = {
-			group,
-			rows,
-			filtered: rows,
-			columns: cm.columns,
-			groups: groupedRows(
-				rows,
-				group,
-				aggregatedColumns(cm.columns, cm.aggregateOf),
-				undefined,
-				FORMAT,
-				undefined,
-				cm.readsOf
-			).rows,
-			bucket: undefined,
-			aggregateOf: cm.aggregateOf,
-			labelOf: (x) => x,
-			optionsOf: (x) => cm.columnOptions.get(x),
-			mixedMoney: () => false,
-			format: FORMAT,
-			count: String
-		};
-		return i;
-	}
+	/** Gives what the page draws a chart from: `c` summed, by `part`. */
+	const chartInputs = (items: Item[], c: string, summed: boolean) =>
+		chartInputsOf(items, {
+			auiOptions: parseAui(JSON.stringify(summed ? sum(c) : {})).auiOptions,
+			format: FORMAT
+		});
 
 	it('draws the sum of the cells it counts, and no value for a group with none', () => {
 		let without = 0;

@@ -11,97 +11,23 @@ import {
 	columnReads,
 	leftOutOf,
 	sampleOf,
-	settledOptions
+	settledOptions,
+	totalSampleOf
 } from '@arbitrary-ui/core/infer/table';
-import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
-import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
+import { columnKey } from '@arbitrary-ui/core/infer/shape';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { spreadsheetsCore } from '../core';
-import { buildXlsx, numberCell, textCell, type SheetXml } from './xlsx-build';
+import { book, shown, type Cell } from './shown-testing';
+import { buildXlsx, textCell } from './xlsx-build';
 
 beforeAll(() => install(spreadsheetsCore));
 
-/** Writes a cell: a text, or a number with its format's code; `#REF!` as an error. */
-type Cell = string | [number | string, string?] | null;
-
-/** Builds a workbook of sheets given as cells, each number under its own format. */
-function book(
-	sheets: Record<string, Cell[][]>,
-	more: Record<string, Partial<SheetXml>> = {}
-) {
-	const codes = [
-		...new Set(
-			Object.values(sheets)
-				.flat(2)
-				.flatMap((c) => (Array.isArray(c) && c[1] ? [c[1]] : []))
-		)
-	];
-	return buildXlsx(
-		Object.entries(sheets).map(([name, rows]) => ({
-			name,
-			rows: rows
-				.map((row, r) => {
-					const cells = row.map((c, i) => {
-						const ref = `${'ABCDEFGH'[i]}${r + 1}`;
-						if (c === null) return '';
-						if (Array.isArray(c))
-							return numberCell(
-								ref,
-								String(c[0]),
-								c[1] ? codes.indexOf(c[1]) + 1 : 0
-							);
-						return c.startsWith('#')
-							? `<c r="${ref}" t="e"><f>x</f><v>${c}</v></c>`
-							: textCell(ref, c);
-					});
-					const hide = more[name]?.hiddenRows?.includes(r + 1);
-					return `<row r="${r + 1}"${hide ? ' hidden="1"' : ''}>${cells.join('')}</row>`;
-				})
-				.join(''),
-			...more[name]
-		})),
-		{
-			formats: Object.fromEntries(codes.map((c, i) => [164 + i, c])),
-			styles: [0, ...codes.map((_, i) => 164 + i)]
-		}
-	);
-}
-
-/** Opens a workbook as a host does, and gives how each cell shows. */
-async function shown(
-	xlsx: Uint8Array<ArrayBuffer>,
-	auiOptions: AuiOptions = {}
-) {
-	const read = await readFile(new File([xlsx], 'book.xlsx'));
-	const { doc, optionsAt } = readAsShown(
-		read.value,
-		auiOptions,
-		read.auiOptions
-	);
-	const sheets = doc as Record<string, Record<string, unknown>[]>;
-	const o = { locale: 'en-US', timeZone: 'UTC' };
-	const optionsOf = (sheet: string, c: string) => optionsAt([sheet, 0, c]);
-	return {
-		read,
-		sheets,
-		optionsOf,
-		rows: (sheet: string): Row[] =>
-			sheets[sheet].map((cells, key) => ({ key, cells })),
-		texts: (sheet: string) =>
-			sheets[sheet].map((r) =>
-				Object.entries(r).map(
-					([c, v]) => formatValue(c, v, r, o, optionsOf(sheet, c)).text
-				)
-			),
-		cell: (sheet: string, row: number, c: string) =>
-			formatValue(
-				c,
-				sheets[sheet][row][c],
-				sheets[sheet][row],
-				o,
-				optionsOf(sheet, c)
-			)
-	};
+/** Gives what a page carries of the rows `query` finds. */
+function pageOf(read: Awaited<ReturnType<typeof readFile>>, query: string) {
+	const found = selectMatches(read.value, query, {});
+	const matches = 'matches' in found ? found.matches : [];
+	const part = exportedPart(read.value, {}, [], matches, read.auiOptions);
+	return JSON.parse(JSON.stringify(part)) as typeof part;
 }
 
 const PERCENT = '0.0%';
@@ -148,7 +74,7 @@ describe('a sheet shown as its grid', () => {
 		]);
 	});
 
-	it('writes currencies, and a positive number in parentheses as less', async () => {
+	it('writes currencies, and a positive number in the parentheses its format gives it', async () => {
 		const { texts } = await shown(
 			book({
 				S: [
@@ -162,7 +88,7 @@ describe('a sheet shown as its grid', () => {
 				]
 			})
 		);
-		expect(texts('S')[1]).toEqual(['2', '€1,250.00', '$1k', '-10', '10']);
+		expect(texts('S')[1]).toEqual(['2', '€1,250.00', '$1k', '(10)', '10']);
 	});
 
 	it('shows them so in a table too, whose columns settle on one scale otherwise', async () => {
@@ -195,11 +121,7 @@ describe('a sheet shown as its grid', () => {
 		const read = await readFile(new File([results], 'book.xlsx'));
 		const o = { locale: 'en-US' };
 		for (const query of ['$.Results[4]', '$.Results[?@.C]']) {
-			const found = selectMatches(read.value, query, {});
-			const matches = 'matches' in found ? found.matches : [];
-			const part = exportedPart(read.value, {}, [], matches, read.auiOptions);
-			// As the page carries it.
-			const page = JSON.parse(JSON.stringify(part)) as typeof part;
+			const page = pageOf(read, query);
 			const { doc, optionsAt } = readAsShown(
 				page.value,
 				page.auiOptions,
@@ -218,6 +140,44 @@ describe('a sheet shown as its grid', () => {
 				query
 			).toEqual(['2025', '79,195', '-6.7%']);
 		}
+	});
+
+	it('keeps the whole look of a table in the rows a query took out of it', async () => {
+		const xlsx = book(
+			{
+				S: [
+					['Dept', 'Sales', 'Post', 'Rate', 'Pay'],
+					...['Ops', 'HR', 'Ops', 'HR', 'Ops'].map((dept, i): Cell[] => [
+						dept,
+						[(i + 1) * 1e6, MILLIONS],
+						[2108 + i, '00000'],
+						[i + 1, i === 2 ? '0.0' : '0" bps"'],
+						[4200 + i, '#,##0']
+					])
+				]
+			},
+			{ S: { hiddenColumns: [5] } }
+		);
+		const read = await readFile(new File([xlsx], 'book.xlsx'));
+		const page = pageOf(read, '$.S[?@.Dept=="Ops"]');
+		const { doc, optionsAt } = readAsShown(page.value, page.auiOptions);
+		const rows = doc as Record<string, unknown>[];
+		expect(
+			rows.map((r) =>
+				Object.entries(r).map(
+					([c, v]) =>
+						formatValue(c, v, r, { locale: 'en-US' }, optionsAt([0, c])).text
+				)
+			)
+		).toEqual([
+			['Ops', '1', '02108', '1 bps', '4,200'],
+			['Ops', '3', '02110', '3.0', '4,202'],
+			['Ops', '5', '02112', '5 bps', '4,204']
+		]);
+		expect(optionsAt([0, 'Pay'])?.label).toBe('Pay (hidden)');
+		expect(
+			formatValue('Pay', 4200, rows[0], {}, optionsAt([0, 'Pay'])).hidden
+		).toBe(true);
 	});
 
 	it('leaves a column to the options its reader set', async () => {
@@ -301,7 +261,151 @@ describe('a table', () => {
 	});
 });
 
+describe('a total', () => {
+	/** Writes the sum of a sheet's column as its footer does. */
+	async function total(cells: Cell[], heading = 'Amount') {
+		const { rows, texts, optionsOf } = await shown(
+			book({
+				S: [['Item', heading], ...cells.map((c, i): Cell[] => [`i${i}`, c])]
+			})
+		);
+		const options = optionsOf('S', heading);
+		const reads = columnReads(rows('S'), heading, options);
+		return {
+			cells: texts('S').map((r) => r[1]),
+			sum: formatDerived(
+				heading,
+				aggregate(rows('S'), heading, 'sum', reads) as number,
+				totalSampleOf(rows('S'), columnKey(heading), reads),
+				undefined,
+				{ locale: 'en-US' },
+				options
+			).text
+		};
+	}
+	const PAID = '(#,##0);(#,##0)';
+
+	it.each([
+		['(#,##0)', ['(10)', '(20)', '(30)'], '(60)'],
+		['($#,##0);$#,##0', ['($10)', '($20)', '($30)'], '($60)'],
+		['(0%);0%', ['(1,000%)', '(2,000%)', '(3,000%)'], '(6,000%)'],
+		['#,##0" up";#,##0" down"', ['10 up', '20 up', '30 up'], '60 up']
+	])('over cells under %s is written by it', async (code, cells, sum) => {
+		expect(
+			await total([
+				[10, code],
+				[20, code],
+				[30, code]
+			])
+		).toEqual({
+			cells,
+			sum
+		});
+		// In a grid each cell has the format of its own.
+		const grid = await shown(
+			book({
+				S: [['Title'], ...[10, 20, 30].map((n): Cell[] => ['x', [n, code]])]
+			})
+		);
+		const reads = columnReads(grid.rows('S'), 'B', undefined);
+		expect(
+			formatDerived(
+				'B',
+				60,
+				totalSampleOf(grid.rows('S'), columnKey('B'), reads),
+				undefined,
+				{ locale: 'en-US' }
+			).text
+		).toBe(sum);
+	});
+
+	it('over cells some of which show in parentheses is written plainly', async () => {
+		expect(
+			await total([
+				[100, '#,##0'],
+				[40, '#,##0'],
+				[30, PAID],
+				[20, PAID],
+				[5, '#,##0']
+			])
+		).toEqual({ cells: ['100', '40', '(30)', '(20)', '5'], sum: '195' });
+	});
+
+	it('adds up no percentages with numbers a percent sign is written beside', async () => {
+		expect(
+			await total([
+				[0.067, '0.0%'],
+				[0.5, '0.0%'],
+				[4.2, '0.0"%"']
+			])
+		).toEqual({ cells: ['6.7%', '50.0%', '4.2%'], sum: '56.7%' });
+		expect(
+			await total([
+				[4.2, '0.0"%"'],
+				[1.1, '0.0"%"'],
+				[0.067, '0.0%']
+			])
+		).toEqual({ cells: ['4.2%', '1.1%', '6.7%'], sum: '5.3%' });
+	});
+});
+
+describe('a cell without a format', () => {
+	it.each(['#,##0,,', '0" bps"', '#,##0;(#,##0)', '"INV-"0000', '0%'])(
+		'keeps its plain look in a column of %s',
+		async (code) => {
+			const { texts } = await shown(
+				book({
+					S: [
+						['Item', 'Value'],
+						...[1, 2, 3, 4].map((n): Cell[] => ['x', [n, code]]),
+						['plain', [12]],
+						['plain', [-5]]
+					]
+				})
+			);
+			expect(texts('S').slice(4)).toEqual([
+				['plain', '12'],
+				['plain', '-5']
+			]);
+		}
+	);
+});
+
 describe('values the reader loses', () => {
+	it('reads an error without a value as one, and nothing of its formula or the next cell', async () => {
+		const cells = (r: number, b: string, c: string) =>
+			`<row r="${r}">${textCell(`A${r}`, 'x')}${b}${c}</row>`;
+		const { sheets, texts } = await shown(
+			buildXlsx([
+				{
+					name: 'S',
+					rows: [
+						`<row r="1">${['Item', 'Rate', 'Next'].map((h, i) => textCell(`${'ABC'[i]}1`, h)).join('')}</row>`,
+						cells(2, '<c r="B2" t="e"><f>A1</f></c>', '<c r="C2"><v>7</v></c>'),
+						cells(3, '<c r="B3" t="e"/>', '<c r="C3"><v>8</v></c>'),
+						cells(
+							4,
+							'<c r="B4" t="e"><f>IF(A1>0,1,2)</f><v>#REF!</v></c>',
+							'<c r="C4"><v>9</v></c>'
+						),
+						cells(
+							5,
+							'<c r="B5" t="e"><f>IF(A1>0,"v>",2)</f><v>#NULL!</v></c>',
+							'<c r="C5"><v>9</v></c>'
+						)
+					].join('')
+				}
+			])
+		);
+		expect(sheets.S.map((r) => [r.Rate, r.Next])).toEqual([
+			['#ERROR!', 7],
+			['#ERROR!', 8],
+			['#REF!', 9],
+			['#NULL!', 9]
+		]);
+		expect(texts('S').at(-1)).toEqual(['x', '#NULL!', '9']);
+	});
+
 	it('reads hours past a day as a length of time, as many days as they are', async () => {
 		const { sheets, texts, rows, optionsOf } = await shown(
 			book({

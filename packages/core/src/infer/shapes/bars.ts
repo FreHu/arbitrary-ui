@@ -68,7 +68,9 @@ export function stackBars(
 	measure: string | undefined,
 	label: (raw: unknown) => string,
 	/** Reads the measure's amounts, as its column's cells show them. */
-	read: (v: unknown) => number | undefined
+	read: (v: unknown) => number | undefined,
+	/** Tells which members the chart counts, where some are of another kind than it draws. */
+	counts?: (r: { cells: Record<string, unknown> }) => boolean
 ): Stack {
 	/** Holds each value's first raw form, for its label, and its size once the segments are summed. */
 	const totals = new Map<string, { raw: unknown; total: number }>();
@@ -78,6 +80,7 @@ export function stackBars(
 		const amounts = new Map<string, number[]>();
 		for (const m of g.members) {
 			const k = valueText(m[split]);
+			if (counts?.({ cells: m }) === false) continue;
 			const n = amount(m, measure, read);
 			if (n === undefined) {
 				notAmounts = true;

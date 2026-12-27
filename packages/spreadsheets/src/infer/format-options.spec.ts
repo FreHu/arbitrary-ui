@@ -50,10 +50,32 @@ describe('optionsOf', () => {
 			digits: 5
 		});
 		// Padding, fill and a currency's own sign are nothing to write.
-		expect(optionsOf('_(* #,##0_);_(* \\(#,##0\\)')?.look).toBeUndefined();
+		expect(optionsOf('_(* #,##0_);_(* \\-#,##0')?.look).toBeUndefined();
 		expect(optionsOf('"€ "#,##0.00')?.look).toBeUndefined();
 		// A first section for small numbers only.
 		expect(optionsOf('[<0.5]0;#,##0.0')).toBeUndefined();
+	});
+
+	it('reads what the sections for a negative number and a zero have otherwise', () => {
+		expect(optionsOf('_(* #,##0_);_(* \\(#,##0\\);_(* "-"??_)')?.look).toEqual({
+			negative: { before: '(', after: ')' },
+			zero: { text: '-' }
+		});
+		expect(optionsOf('$#,##0;($#,##0)')?.look).toEqual({
+			negative: { before: '(', after: ')' }
+		});
+		expect(optionsOf('#,##0;[Red]#,##0')?.look).toEqual({
+			negative: { red: true }
+		});
+		expect(optionsOf('#,##0.00;-#,##0.00;0')?.look).toEqual({
+			zero: { decimals: 0 }
+		});
+		expect(optionsOf('0.0##')).toEqual({
+			format: 'number',
+			decimals: 3,
+			look: { least: 1 }
+		});
+		expect(optionsOf(';;;')?.look).toMatchObject({ hidden: true });
 	});
 
 	it('reads which parts of a date show', () => {

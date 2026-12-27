@@ -4,22 +4,47 @@
 // host and exported page. Before anything formats, placeCellLooks (place-cell-looks.ts) hangs them on the rows themselves, kept by
 // the object holding the values and carried to its copies as written digits are (written-digits.ts).
 import type { FieldOptions } from '../aui-options';
+import { stringify } from '../json';
 
 /** Holds what a number format says that no option of the aui file does. Set by the reader of a file, never written in one. */
 export interface NumberLook {
 	/** Leaves out the separator of thousands: always, or only in whole numbers of four digits, as a year is. */
 	ungrouped?: 'always' | 'short';
-	/** Fills a whole number with zeros from the left to this many digits: a postcode. */
+	/** Fills the whole part with zeros from the left to this many digits: a postcode. */
 	digits?: number;
+	/** Counts the decimals always there, where the rest of `decimals` show only as far as the number has them. */
+	least?: number;
 	/** Shows the number times this, the value itself unchanged: `#,##0,,` shows millions. */
 	times?: number;
 	/** Writes this before and after the number, as the format has it: ` bps`. */
 	before?: string;
 	after?: string;
+	/**
+	 * Says how a negative number shows, and a zero, where the format has a section of its own for them that says something
+	 * else than a minus before the rest, or the same as a positive number.
+	 */
+	negative?: SignLook;
+	zero?: SignLook;
+	/** Says the cell holds what a spreadsheet writes for no answer (`#N/A`): said, but quieter than a value. */
+	quiet?: true;
 	/** Writes a length of time as a clock that runs on past a day: `37:30` under `[h]:mm`, in the units named. */
 	clock?: 'h:mm' | 'h:mm:ss' | 'm:ss' | 's';
 	/** Says the sender hid the row or column the cell is in; `said`, that the cell names it and says so in words. */
 	hidden?: true | 'said';
+}
+
+/** Holds what a number format's own section for one sign writes around the number, whose minus it leaves to the section. */
+export interface SignLook {
+	before?: string;
+	after?: string;
+	/** Stands for the number: `–` for a zero. */
+	text?: string;
+	/** Holds the section's decimals where they are others. */
+	decimals?: number;
+	/** Says the section tells a negative number by writing it in red, and by nothing else. */
+	red?: true;
+	/** Says the section is empty: the sheet shows nothing. */
+	hidden?: true;
 }
 
 /** Holds how one cell shows: its options, over its column's. */
@@ -64,39 +89,32 @@ export function hangLooks(row: object, looks: RowLooks) {
 	LOOKS.set(row, looks);
 }
 
-/**
- * Lists the looks of rows taken out of their sheet, as a query finds some: a list of its own, which none of the
- * sheet's options reach. A cell that shows as its column does takes the column's look. Undefined where none has one.
- */
-export function looksOfRows(rows: readonly unknown[]): CellLooks | undefined {
-	if (!placed) return undefined;
-	const looks: CellLook[] = [];
-	const patterns: CellLooks['patterns'] = [];
-	const known = new Map<RowLooks | undefined, number>([[undefined, -1]]);
-	const list: CellLooks['rows'] = [];
-	for (const row of rows) {
-		const own =
-			typeof row === 'object' && row !== null ? LOOKS.get(row) : undefined;
-		let pattern = known.get(own);
-		if (pattern === undefined) {
-			const cells = { ...own!.columns, ...Object.fromEntries(own!.cells) };
-			pattern =
-				patterns.push(
-					Object.fromEntries(
-						Object.entries(cells).map(([c, look]) => [c, looks.push(look) - 1])
-					)
-				) - 1;
-			known.set(own, pattern);
-		}
-		list.push([pattern, 1]);
-	}
-	return looks.length ? { looks, patterns, rows: list } : undefined;
-}
-
 /** Carries the looks of `from`'s cells to `to`, a copy of it. */
 export function keepCellLooks(from: object, to: object) {
 	const looks = placed ? LOOKS.get(from) : undefined;
 	if (looks) LOOKS.set(to, looks);
+}
+
+/** Carries the look of the cell `from[key]` to `to[as]`, the same value in a line of a comparison. */
+export function carryCellLook(
+	from: unknown,
+	key: string | number,
+	to: object,
+	as: string
+) {
+	if (!placed || typeof from !== 'object' || from === null) return;
+	const row = LOOKS.get(from);
+	const own = row?.cells.get(String(key));
+	if (!own) return;
+	const stated = row!.columns?.[String(key)];
+	const there = LOOKS.get(to);
+	LOOKS.set(to, {
+		cells: new Map([...(there?.cells ?? []), [as, own]]),
+		columns:
+			stated || there?.columns
+				? { ...there?.columns, ...(stated && { [as]: stated }) }
+				: undefined
+	});
 }
 
 /** Lists the options a look sets. */
@@ -176,14 +194,84 @@ export function clockText(ms: number, clock: NonNullable<NumberLook['clock']>) {
 	return ms < 0 && all ? `-${text}` : text;
 }
 
+/** Lists what of a look says something of the number itself, not of where its separators go or who hid it. */
+const OF_NUMBER = [
+	'digits',
+	'least',
+	'times',
+	'before',
+	'after',
+	'negative',
+	'zero'
+] as const satisfies readonly (keyof NumberLook)[];
+
+const LOOK = ['ungrouped', 'clock', ...OF_NUMBER] as const;
+
+/** Gives a look where it says something of the number itself; undefined where it only marks the cell as hidden, say. */
+export const numberLook = (look: NumberLook | undefined) =>
+	look && OF_NUMBER.some((k) => look[k] !== undefined) ? look : undefined;
+
+/** Spells out all that says how a cell shows, the same for two cells that show alike, one hidden by its sender or not. */
+export const lookKey = (o: FieldOptions | undefined): string =>
+	stringify([...SET.map((k) => o?.[k]), ...LOOK.map((k) => o?.look?.[k])]);
+
+/** Matches what a format writes around a number for its sign alone. */
+const FOR_SIGN = /[()+\-−–▲▼△▽]/g;
+
+/**
+ * Gives the options that write a figure over cells of these: theirs where all share one look. Over cells of several,
+ * what they agree on, without parentheses, signs and scales, which would say something of the ones that have none.
+ */
+export function sharedOptions(
+	all: readonly (FieldOptions | undefined)[]
+): FieldOptions | undefined {
+	const [first] = all;
+	if (all.length < 2) return first;
+	const agreed = <T>(of: (o: FieldOptions | undefined) => T) =>
+		all.every((o) => of(o) === of(first)) ? of(first) : undefined;
+	const text = (side: 'before' | 'after') =>
+		agreed((o) => o?.look?.[side]?.replace(FOR_SIGN, '').trim())
+			? first!.look![side]!.replace(FOR_SIGN, '')
+			: undefined;
+	const times = agreed((o) => o?.look?.times);
+	const ungrouped = agreed((o) => o?.look?.ungrouped);
+	const [before, after] = [text('before'), text('after')];
+	const look: NumberLook = {
+		...(ungrouped && { ungrouped }),
+		...(times !== undefined && { times }),
+		...(before && { before }),
+		...(after && { after })
+	};
+	// Statements name the currency in the first row only.
+	const money = all.find((o) => o?.format === 'money' && o.currency);
+	const decimals = all.map((o) => o?.decimals);
+	return {
+		...(money ?? first),
+		decimals: decimals.every((d) => d !== undefined)
+			? Math.max(...decimals)
+			: undefined,
+		look: Object.keys(look).length ? look : undefined
+	};
+}
+
+/** Gives the options that write how much a cell of these moved: its unit and scale, without what its format writes for a sign. */
+export const changeOptions = (o: FieldOptions): FieldOptions =>
+	sharedOptions([
+		o,
+		{ ...o, look: { ...o.look, negative: { hidden: true } } }
+	])!;
+
 /**
  * Names what a cell's number counts, for a figure that must not add up two kinds: a percentage, a unit its
- * format writes, a currency; empty for a plain number.
+ * format writes, a currency; empty for a plain number. A percent sign written beside the number, which isn't scaled
+ * for it, is a unit: 4.2 under `0.0"%"` and 0.067 under `0.0%` count differently.
  */
 export function lookKind(fieldOptions: FieldOptions | undefined): string {
 	if (fieldOptions?.format === 'percent') return '%';
 	if (fieldOptions?.format === 'money') return fieldOptions.currency ?? '';
-	return fieldOptions?.look?.times === undefined
-		? (fieldOptions?.look?.after?.trim() ?? '')
-		: '';
+	const unit =
+		fieldOptions?.look?.times === undefined
+			? fieldOptions?.look?.after?.replace(FOR_SIGN, '').trim()
+			: undefined;
+	return unit ? `"${unit}"` : '';
 }

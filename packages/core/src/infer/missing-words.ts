@@ -2,7 +2,7 @@
 
 /**
  * Lists the words exporters write for a missing value: `NULL` (SQL Server Management Studio), `\N`
- * (MySQL, PostgreSQL's text format), `NA` (R), `#N/A` and `N/A` (Excel, people), `#NULL!` (SPSS, into Excel), `NaN`, `None` and
+ * (MySQL, PostgreSQL's text format), `NA` (R), `#N/A` and `N/A` (Excel, people), `NaN`, `None` and
  * `<NA>` (pandas, Python). A subset of what pandas reads as missing by default.
  */
 export const MISSING_WORDS: readonly string[] = [
@@ -13,7 +13,6 @@ export const MISSING_WORDS: readonly string[] = [
 	'N/A',
 	'n/a',
 	'#N/A',
-	'#NULL!',
 	'NaN',
 	'nan',
 	'None',
@@ -28,5 +27,5 @@ export const isFilled = (cell: string | undefined) => {
 	if (!t) return false;
 	// Looked up only when short and not a number: hashing every cell cost more than the rest.
 	const first = t.charCodeAt(0);
-	return t.length > 6 || (first >= 48 && first <= 57) || !MISSING.has(t);
+	return t.length > 4 || (first >= 48 && first <= 57) || !MISSING.has(t);
 };

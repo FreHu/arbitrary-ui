@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { placeCellLooks } from '@arbitrary-ui/core/infer/place-cell-looks';
+	import {
+		placeCellLooks,
+		rowsFound
+	} from '@arbitrary-ui/core/infer/place-cell-looks';
 	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import type { TablePart } from '@arbitrary-ui/core/infer/table-parts';
 	import { untrack, type Snippet } from 'svelte';
@@ -371,7 +374,7 @@
 	$effect(() => () => querySelect.stop());
 
 	/** Holds what the select option leaves to show, masked, and where it sits in the document. */
-	const shown = $derived(
+	const picked = $derived(
 		selectShown(
 			// Before anything formats a cell, the ones the file formats on their own know it.
 			placeCellLooks(value, path, schemaOptions, auiOptions),
@@ -391,17 +394,6 @@
 			undefined
 		)
 	);
-	const shownPath = $derived('value' in shown ? (shown.path ?? []) : []);
-	/** Tells whether there are several matches: their list has no place in the document to point back to. */
-	const listed = $derived('value' in shown && shown.path === undefined);
-	/**
-	 * Holds the place the select option names, where it names one (`$.data.search.nodes`): the trail
-	 * above shows it, each step widening the view. A query that searches (`..`, a filter) has none.
-	 */
-	const trailPath = $derived(
-		query && !listed && 'value' in shown ? patternPath(query) : undefined
-	);
-
 	/**
 	 * Lists what the select option found, as read, each by its path in the document; undefined where
 	 * the whole document shows (no query, or one that failed and leaves it).
@@ -415,6 +407,37 @@
 			path: [...path, ...m.path]
 		}));
 	});
+	/** Holds the rows a query took out of their sheets, showing as they do there, with what says so (rowsFound). */
+	const rowsPicked = $derived(
+		'value' in picked
+			&& picked.path === undefined
+			&& Array.isArray(picked.value)
+			&& selected
+			? rowsFound(
+					picked.value,
+					selected.map((m) => m.path),
+					schemaOptions
+				)
+			: undefined
+	);
+	const shown = $derived(
+		rowsPicked ? { ...picked, value: rowsPicked.rows as unknown } : picked
+	);
+	/** Holds what the document and its schema say, with what rows taken out of their sheets keep of it. */
+	const underOptions = $derived(
+		rowsPicked ? { ...schemaOptions, ...rowsPicked.options } : schemaOptions
+	);
+	const shownPath = $derived('value' in shown ? (shown.path ?? []) : []);
+	/** Tells whether there are several matches: their list has no place in the document to point back to. */
+	const listed = $derived('value' in shown && shown.path === undefined);
+	/**
+	 * Holds the place the select option names, where it names one (`$.data.search.nodes`): the trail
+	 * above shows it, each step widening the view. A query that searches (`..`, a filter) has none.
+	 */
+	const trailPath = $derived(
+		query && !listed && 'value' in shown ? patternPath(query) : undefined
+	);
+
 	/**
 	 * Holds, where several matches show as a list, each one's path in the document, as JSON: a value's
 	 * path in the list starts with its place in it, which listedPath reads back (an Alt+click).
@@ -606,7 +629,7 @@
 		hiding,
 		embedded,
 		get schemaOptions() {
-			return schemaOptions;
+			return underOptions;
 		},
 		get schemaErrors() {
 			return listed ? undefined : check.result;

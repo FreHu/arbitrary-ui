@@ -99,8 +99,10 @@ import {
 import {
 	cellLook,
 	clockText,
+	numberLook,
 	withLook,
-	type NumberLook
+	type NumberLook,
+	type SignLook
 } from './values/cell-looks';
 import { unitOf } from './values/units';
 import { formulaClock } from './formula/compile';
@@ -568,6 +570,8 @@ export function formatValue(
 	// A format of numbers says nothing of a text in the same column.
 	const look =
 		typeof value === 'number' ? numberLook(fieldOptions?.look) : undefined;
+	/** Says how the format has a number of this sign, where it isn't as a positive one with a minus. */
+	const signed = look && signLook(look, value as number);
 	const words = key ? keyWords(key) : [];
 	// A price or amount keeps the data's digits; a change is signed and colored; -0 is 0.
 	const zeroed = value === 0 ? 0 : value;
@@ -577,13 +581,16 @@ export function formatValue(
 	// 1,234.5 is no year.
 	if (shown?.look?.ungrouped === 'short' && !Number.isInteger(value))
 		shown = { ...shown, look: undefined };
+	if (signed?.decimals !== undefined)
+		shown = { ...shown, decimals: signed.decimals };
 	// A column written in thousands or 万元: scale it before it is read as a number.
 	const multiplier = multiplierOf(shown);
 	const times = look?.times;
-	const scaled =
+	const stored =
 		multiplier === undefined && times === undefined
 			? zeroed
 			: scaledBy(zeroed, (multiplier ?? 1) * (times ?? 1));
+	const scaled = signed ? Math.abs(stored as number) : stored;
 	// The digits written in the file, where a double holds fewer, unless a multiplier changed the value.
 	const written =
 		heldAs !== undefined && scaled === value
@@ -592,15 +599,19 @@ export function formatValue(
 	// Nothing to format: an empty string reads `""` whatever its option (an OpenAPI description's markdown).
 	// A list or object has no format to take: as text it would read "[object Object]".
 	const plain =
-		(shown?.format
+		(fieldOptions?.look?.quiet && typeof value === 'string'
+			? { kind: 'null' as const, text: value }
+			: undefined)
+		?? (shown?.format
 		&& isPrimitive(scaled)
 		&& scaled !== null
 		&& scaled !== undefined
 		&& scaled !== ''
 			? formatAs(shown.format, scaled, words, parent, o, shown, written)
-			: undefined) ?? guess(words, scaled, parent, o, shown, written);
+			: undefined)
+		?? guess(words, scaled, parent, o, shown, written);
 	const f = look
-		? asLook(plain, look, scaled as number)
+		? asLook(plain, look, signed)
 		: onClock(plain, value, fieldOptions?.look);
 	const raw =
 		typeof zeroed === 'string'
@@ -636,7 +647,9 @@ export function formatValue(
 		named === undefined
 		&& numeric !== undefined
 		&& words.some((w) => CHANGE_WORDS.has(w));
-	if (change && numeric > 0 && !/^[+-]/.test(text)) text = `+${text}`;
+	// A format that says how a sign shows has said it.
+	if (change && numeric > 0 && !/^[+-]/.test(text) && !writesSign(look))
+		text = `+${text}`;
 	let direction: Tone | undefined;
 	if (change) {
 		if (numeric > 0) direction = 'good';
@@ -660,44 +673,55 @@ export function formatValue(
 	if (multiplier !== undefined && scaled !== zeroed)
 		title = `${raw} × ${multiplier}`;
 	// What the format shows in millions is a value of its own.
-	else if (look && scaled !== zeroed) title = raw;
+	else if (look && named === undefined) title = raw;
 	// A link's tooltip says where it goes, instead.
 	let tooltip = link ? link.title : title;
 	if (!link && title === text) tooltip = undefined;
+	const hidden = fieldOptions?.look?.hidden ?? signed?.hidden;
 	// A masked value (`mask` option, bulleted in mask.ts) links nowhere: `mailto:j•••@example.com` or
 	// a link template filled with bullets would only lead to a wrong address.
 	const masked = raw?.includes('•') && f.kind !== 'image';
 	return {
 		...f,
 		text,
-		...(fieldOptions?.look?.hidden && { hidden: true as const }),
+		...(hidden && { hidden: true as const }),
 		title: masked ? undefined : tooltip,
 		href: masked ? undefined : (link?.href ?? f.href),
 		tone:
 			tone && (f.kind === 'chip' || f.kind === 'boolean')
 				? tone
-				: (direction ?? f.tone)
+				: (direction ?? (signed?.red ? 'bad' : f.tone))
 	};
 }
 
-/** Gives what a look says of a number; undefined where it only marks the cell as hidden. */
-const numberLook = (look: NumberLook | undefined) =>
-	look && (look.digits ?? look.times ?? look.before ?? look.after) !== undefined
-		? look
-		: undefined;
+/** Gives the format's own section for the sign of a number, the positive one's for a zero without its own. */
+const signLook = (look: NumberLook, n: number): SignLook | undefined => {
+	if (n < 0) return look.negative;
+	return n === 0 ? look.zero : undefined;
+};
 
-/** Writes a formatted number as its file's number format has it: filled with zeros, its unit after it. */
-function asLook(f: Formatted, look: NumberLook, n: number): Formatted {
-	if (look.digits !== undefined && Number.isInteger(n))
-		return {
-			kind: 'plain',
-			text: `${n < 0 ? '-' : ''}${String(Math.abs(n)).padStart(look.digits, '0')}`,
-			align: 'right'
-		};
-	const { before = '', after = '' } = look;
+/** Tells whether a format writes something for a number's sign: `(12)`, `▲6.7%`. */
+const writesSign = (look: NumberLook | undefined) =>
+	!!look && [look.before, look.negative].some((x) => x !== undefined);
+
+/**
+ * Writes a formatted number as its file's number format has it: its unit after it, what the section for its sign
+ * writes around it. `signed` holds that section, where it has one.
+ */
+function asLook(
+	f: Formatted,
+	look: NumberLook,
+	signed: SignLook | undefined
+): Formatted {
+	if (signed?.text !== undefined)
+		return { ...f, text: signed.text, stated: true };
+	const { before = '', after = '' } = signed ?? look;
 	const minus = /^[-−]/.exec(f.text)?.[0] ?? '';
 	return {
 		...f,
+		// Codes in a font whose digits line up, as they are written.
+		...(look.digits !== undefined
+			&& f.kind === 'number' && { kind: 'plain' as const }),
 		text: `${minus}${before}${f.text.slice(minus.length)}${after}`,
 		stated: true
 	};
@@ -855,6 +879,8 @@ function percentOf(
 export interface Sample {
 	value: unknown;
 	parent: unknown;
+	/** Holds the options a figure over the column's numbers shows by, where cells have looks of their own (figureOptions). */
+	options?: FieldOptions;
 	/** Finds the column's number with the most decimals, for a figure that adds them up. */
 	precise?: () => Omit<Sample, 'precise'> | undefined;
 }
@@ -902,8 +928,9 @@ export function formatDerived(
 	ofColumn?: FieldOptions
 ): Formatted {
 	// A figure over cells that each show their own way shows as the ones it counts do.
-	const own = sample && cellLook(sample.parent, key, ofColumn);
-	const given = own ? withLook(ofColumn, own) : ofColumn;
+	const own =
+		sample && !sample.options && cellLook(sample.parent, key, ofColumn);
+	const given = own ? withLook(ofColumn, own) : (sample?.options ?? ofColumn);
 	const n = shownNumber(figure, given);
 	/** Holds the options without the multiplier, which `n` has in it. */
 	const fieldOptions = given && { ...given, multiplier: undefined };
@@ -936,6 +963,9 @@ export function formatDerived(
 			digitsFor(given, words, precise.parent, precise.value) ?? 0
 		);
 	const decimals = fieldOptions?.decimals ?? digits;
+	// What a file's format writes around its numbers, it writes around their total.
+	if (settled && numberLook(given?.look))
+		return formatValue(key, n, parent, o, fieldOptions);
 	switch (settled?.kind) {
 		case 'number':
 			if (settled.stated) return formatValue(key, n, parent, o, fieldOptions);
@@ -967,7 +997,10 @@ export function formatDerived(
 						n,
 						given?.sourceUnit === 'fraction' ? 'fraction' : settled.scale,
 						raw,
-						o
+						o,
+						fieldOptions?.decimals === undefined
+							? undefined
+							: decimalsOf(fieldOptions, 2)
 					)
 				: formatValue(key, n, parent, o, fieldOptions);
 		default:
@@ -1201,9 +1234,6 @@ function guess(
 	if (value === undefined) return { kind: 'null', text: '—' };
 
 	if (typeof value === 'boolean') return boolText(value);
-	// What a spreadsheet writes for no answer: said, but quieter than a value.
-	if (value === '#N/A' || value === '#NULL!')
-		return { kind: 'null', text: value };
 
 	// A record's version as HTTP gives it: as written, never summed, charted or read as a chip or a hash.
 	if (
