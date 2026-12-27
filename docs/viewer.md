@@ -63,7 +63,7 @@ Open a column's filter from its menu, or click a part of the small chart under i
 
 - **A filter applies when you close it**, by clicking outside or pressing Enter. Esc leaves the table as it was.
 - **only** beside a value unticks all the others.
-- **For numbers and dates**, drag across the bars or type the limits. Type a date in your own date format's order.
+- **For numbers and dates**, drag across the bars or type the limits. Type a date in your own date format's order. With dots, the day comes first: `7.2.2024` is February 7. Where your format puts the year first, as in Swedish or Japanese, `3.5` is still March 5.
 
 ### Totals
 
@@ -130,7 +130,7 @@ Only the value you change is rewritten. Comments and layout in the file stay as 
 
 ### Cells
 
-- **Type dates and numbers the way you write them**, with a unit or a percent sign where the page shows one. They are written in the file's own spelling. A time typed with a date counts on the clock the page shows. F2 shows the value as written in the file.
+- **Type dates and numbers the way you write them**, with a unit or a percent sign where the page shows one. They are written in the file's own spelling. A date with dots, such as `7.2.2024`, [is read day first](#filters). A time typed with a date counts on the clock the page shows. F2 shows the value as written in the file.
 - **Anything else over a number in JSON becomes text**, and a message says so.
 - **Alt+Enter** starts a new line in a long text.
 

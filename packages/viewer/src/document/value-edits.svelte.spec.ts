@@ -719,6 +719,19 @@ describe('a date, a number and a yes or no', () => {
 			.toBe(ORDERS.replace('2026-07-12T08', '2026-07-20T08'));
 	});
 
+	it('takes a day typed with dots day first, as a German file writes it, on an American page', async () => {
+		const GERMAN = 'id;Datum\n1;05.01.2024\n2;06.02.2024\n3;17.03.2024\n';
+		const { host } = editing(GERMAN, 'orders.csv');
+		await expect.poll(() => cell(1, 'Datum')).toBeTruthy();
+		cell(1, 'Datum').click();
+		await expect.element(field('Datum')).toHaveValue('2/6/2024');
+		await userEvent.fill(field('Datum'), '07.02.2024');
+		await userEvent.keyboard('{Enter}');
+		await expect
+			.poll(() => host.text)
+			.toBe(GERMAN.replace('06.02.2024', '07.02.2024'));
+	});
+
 	it('writes what isn’t a day as typed, and F2 changes the cell as written in the file', async () => {
 		const { host } = editing(ORDERS, 'orders.csv');
 		await expect.poll(() => cell(1, 'placed')).toBeTruthy();

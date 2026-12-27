@@ -30,6 +30,67 @@ describe('typed dates', () => {
 		expect(readTypedDay('11/25/2026', 'sk-SK', 2026)).toBeUndefined();
 	});
 
+	/** Reads each text in each locale, for a table of what it should be. */
+	const reads = (locales: string[], days: [string, string | undefined][]) => {
+		for (const locale of locales)
+			for (const [text, day] of days)
+				expect([locale, text, readTypedDay(text, locale, 2026)]).toEqual([
+					locale,
+					text,
+					day
+				]);
+	};
+	const YEAR_FIRST = [
+		'sv-SE',
+		'ja-JP',
+		'zh-CN',
+		'en-CA',
+		'fr-CA',
+		'lt-LT',
+		'ko-KR',
+		'hu-HU'
+	];
+
+	it('reads the day first where dots part it, in a locale that writes no dots too', () => {
+		reads(
+			['en-US', 'en-GB', 'de-DE', 'sk-SK'],
+			[
+				['7.2.24', '2024-02-07'],
+				['7.2.', '2026-02-07'],
+				['7.2', '2026-02-07']
+			]
+		);
+		expect(readTypedDay('07/02/2024', 'en-US', 2026)).toBe('2024-07-02');
+		expect(readTypedDay('07-02-2024', 'en-US', 2026)).toBe('2024-07-02');
+	});
+
+	it('reads the day first before a whole year, whatever the locale', () => {
+		reads(
+			['en-US', 'de-DE', ...YEAR_FIRST],
+			[
+				['07.02.2024', '2024-02-07'],
+				['7. 2. 2024', '2024-02-07'],
+				['07.02.2024 10:30', '2024-02-07'],
+				['10:30 07.02.2024', '2024-02-07'],
+				['2024.02.07', '2024-02-07'],
+				// 27 is no month, as it isn't between slashes.
+				['02.27.2024', undefined]
+			]
+		);
+	});
+
+	it('keeps month before day where a locale puts the year first', () => {
+		reads(YEAR_FIRST, [
+			['3. 5.', '2026-03-05'],
+			['3.5', '2026-03-05'],
+			['12.31', '2026-12-31'],
+			['24. 3. 5.', '2024-03-05'],
+			['24.2.7', '2024-02-07'],
+			['2024. 3. 5.', '2024-03-05'],
+			['3. 5. 10:30', '2026-03-05']
+		]);
+	});
+
 	it('takes this year when none is typed, and two digits as this century', () => {
 		expect(readTypedDay('3.4.', 'sk-SK', 2026)).toBe('2026-04-03');
 		expect(readTypedDay('3.4.27', 'sk-SK', 2026)).toBe('2027-04-03');

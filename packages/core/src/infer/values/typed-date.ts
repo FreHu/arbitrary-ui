@@ -1,6 +1,7 @@
-// Reads a day the reader typed, in the order their locale writes dates: `25.11.2026` in Slovak,
-// `11/25/2026` in American English. The browser's own date field follows the browser's language
-// instead, which a page can't change.
+// Reads a day the reader typed, in the order their locale writes dates: `25/11/2026` in British English,
+// `11/25/2026` in American. Between dots the day is first (`25.11.2026`), but where a locale that puts the year
+// first may mean its own order: `3. 5.` is March 5 in Korean. The browser's own date field follows the browser's
+// language instead, which a page can't change.
 import { dateFormat } from '../../i18n/intl';
 import { isoOfParts } from './numeric-dates';
 import { asciiDigits } from './numerals';
@@ -33,6 +34,10 @@ const ISO_DAY =
 	/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ]\d{1,2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?(?:Z|[+-]\d{2}(?::?\d{2})?)?)?$/i;
 /** Matches a time of day, which a date copied from a cell may carry: `10:00`, `10:00:05.5`. */
 const TIME = /\d{1,2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?/g;
+/** Matches two numbers with a dot between them at the start: a day and its month (`7. 2. 2024`). */
+const DOTTED = /^\d{1,2}\s*\.\s*\d/;
+/** Lists the order of a date with dots. */
+const DAY_FIRST: Part[] = ['day', 'month', 'year'];
 /** Matches a run of digits, or of letters with their marks (`मार्च`); the rest separates. */
 const TOKEN = /\d+|[\p{L}\p{M}]+/gu;
 
@@ -119,7 +124,9 @@ function monthOf(word: string, w: DateWords): number | undefined {
 
 /**
  * Reads `text` as a day, `yyyy-mm-dd`, or undefined when it isn't one.
- * - Numbers alone take the locale's order, with any punctuation or spaces between them.
+ * - Numbers alone take the locale's order, with any punctuation or spaces between them. With dots, the day is
+ *   first where a whole year is last (`7.2.2024`), and otherwise in a locale that doesn't put the year first:
+ *   `3.5` is March 5 in Korean and Swedish, as they write month before day.
  * - A month as a word, in the locale's language or English (`3 Mar 2026`, `3. března 2026`,
  *   `2026年3月3日`), leaves the day and the year apart by their length or the locale's order.
  * - Without a year, `thisYear`; two digits for a year are this century.
@@ -157,7 +164,12 @@ export function readTypedDay(
 			Number(numbers[2])
 		);
 	if (numbers.length !== 2 && numbers.length !== 3) return undefined;
-	const order = dateOrder(locale);
+	const ownOrder = dateOrder(locale);
+	const order =
+		(ownOrder[0] !== 'year' || numbers[2]?.length === 4)
+		&& DOTTED.test(t.replace(TIME, ' ').trim())
+			? DAY_FIRST
+			: ownOrder;
 	const parts =
 		numbers.length === 3 ? order : order.filter((p) => p !== 'year');
 	const at = (p: Part) => numbers[parts.indexOf(p)];
