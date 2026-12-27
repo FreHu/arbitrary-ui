@@ -5,6 +5,7 @@
 	// the name it had. The arrows walk the list.
 	import { untrack } from 'svelte';
 	import Listbox from '../Listbox.svelte';
+	import { fold } from '@arbitrary-ui/core/infer/fold';
 	import { composing } from '../typing';
 
 	let {
@@ -32,11 +33,11 @@
 
 	/** Lists the languages that start with what is typed, then those that hold it; all while it is the name it had. */
 	const shown = $derived.by(() => {
-		const q = text.trim().toLowerCase();
+		const q = fold(text.trim());
 		if (!q || q === lang) return languages;
 		return [
-			...languages.filter((l) => l.startsWith(q)),
-			...languages.filter((l) => !l.startsWith(q) && l.includes(q))
+			...languages.filter((l) => fold(l).startsWith(q)),
+			...languages.filter((l) => !fold(l).startsWith(q) && fold(l).includes(q))
 		];
 	});
 

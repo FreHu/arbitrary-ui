@@ -1,6 +1,7 @@
 <!-- Picks where the data diagram starts: any object something refers to, found by its name. -->
 <script lang="ts">
 	import { floating } from '../floating';
+	import { fold } from '@arbitrary-ui/core/infer/fold';
 	import { menuKey } from '../menu';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { pathPattern } from '@arbitrary-ui/core/infer/aui';
@@ -33,12 +34,10 @@
 	const SHOWN = 100;
 	let search = $state('');
 	const matching = $derived.by(() => {
-		const q = search.trim().toLowerCase();
+		const q = fold(search.trim());
 		if (!q) return targets;
 		return targets.filter(
-			(x) =>
-				x.name.toLowerCase().includes(q)
-				|| placeLabel(x.place).toLowerCase().includes(q)
+			(x) => fold(x.name).includes(q) || fold(placeLabel(x.place)).includes(q)
 		);
 	});
 

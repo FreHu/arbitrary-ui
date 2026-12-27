@@ -11,6 +11,7 @@ import {
 import { page, userEvent } from 'vitest/browser';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import DocumentStructure from './DocumentStructure.svelte';
+import GoToMenu from './GoToMenu.svelte';
 import { orders, ordersSchema as schema } from './diagram-schema-testing';
 import '../layout.css';
 
@@ -629,5 +630,31 @@ describe('DocumentStructure', () => {
 				.element(page.getByText(t('find.matchAt', { at: '1', n: '1' })))
 				.toBeInTheDocument();
 		});
+	});
+});
+
+describe('Go to…', () => {
+	it('finds a name typed without its accents', async () => {
+		await render(GoToMenu, {
+			x: 0,
+			y: 0,
+			targets: ['Order', 'Zákazník'].map((name) => ({
+				name,
+				place: [name],
+				count: 1
+			})),
+			atTop: true,
+			format: String,
+			onpick: () => {},
+			onclose: () => {}
+		});
+		await userEvent.fill(page.getByRole('searchbox'), 'zakaznik');
+		await expect
+			.poll(() =>
+				[...document.querySelectorAll('.target .name')].map(
+					(x) => x.textContent
+				)
+			)
+			.toEqual(['Zákazník']);
 	});
 });

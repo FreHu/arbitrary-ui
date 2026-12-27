@@ -21,6 +21,7 @@ import {
 	type ColumnName,
 	type Written
 } from './block-templates';
+import { fold } from '@arbitrary-ui/core/infer/fold';
 
 /** Holds the words the lists show: a callout's kind as the page titles it, and each block's name. */
 export interface InsertNames {
@@ -103,10 +104,10 @@ function blocks(names: InsertNames) {
 		const line = ctx.state.doc.lineAt(ctx.pos);
 		const m = SLASH.exec(ctx.state.sliceDoc(line.from, ctx.pos));
 		if (!m) return null;
-		const typed = m[1].toLowerCase();
+		const typed = fold(m[1]);
 		const options = BLOCKS.flatMap((keyword, i): Completion[] => {
 			const label = named(keyword);
-			if (!keyword.startsWith(typed) && !label.toLowerCase().startsWith(typed))
+			if (!keyword.startsWith(typed) && !fold(label).startsWith(typed))
 				return [];
 			const block = blockMarkdown(keyword, m[2], names.column);
 			if (!block) return [];
@@ -140,9 +141,9 @@ function embedFiles(names: InsertNames, files: FilesBeside) {
 		const m = SLASH.exec(ctx.state.sliceDoc(line.from, ctx.pos));
 		if (!m || m[1].toLowerCase() !== 'embed' || m[2] === undefined) return null;
 		listed ??= files().catch(() => []);
-		const typed = m[2].trim().toLowerCase();
+		const typed = fold(m[2].trim());
 		const paths = (await listed)
-			.filter((p) => p.toLowerCase().includes(typed))
+			.filter((p) => fold(p).includes(typed))
 			.slice(0, MAX_LISTED);
 		if (!paths.length) return null;
 		return {

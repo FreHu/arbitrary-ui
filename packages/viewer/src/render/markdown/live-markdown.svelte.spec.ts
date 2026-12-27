@@ -11,7 +11,9 @@ import { liveMarkdown } from './live-markdown';
 function open(
 	text: string,
 	onclose = () => {},
-	files?: () => Promise<string[]>
+	files?: () => Promise<string[]>,
+	/** Gives names other than the English ones, as a translation does. */
+	own: { taskList?: string } = {}
 ) {
 	const parent = document.createElement('div');
 	document.body.append(parent);
@@ -31,7 +33,8 @@ function open(
 			table: 'Table',
 			taskList: 'Task list',
 			embed: 'File shown in place',
-			column: (n) => `Column ${n}`
+			column: (n) => `Column ${n}`,
+			...own
 		},
 		onchange: () => {},
 		onsave: () => {},
@@ -372,6 +375,18 @@ describe('the field a markdown block opens in', () => {
 			expect(after(view)).toBe('[timings](timings.csv "embed")|');
 			// The folder was read once for the field, however much was typed.
 			expect(listed).toBe(1);
+		});
+
+		it('finds a block and a file by their names typed without accents', async () => {
+			const files = () => Promise.resolve(['ceny/Žluté.csv', 'other.csv']);
+			const view = open('', () => {}, files, { taskList: 'Úkolový seznam' });
+			view.focus();
+			await userEvent.keyboard('/ukol');
+			await expect.poll(options).toEqual(['Úkolový seznam']);
+			view.dispatch({ changes: { from: 0, to: view.state.doc.length } });
+			await userEvent.keyboard('/embed zlute');
+			await expect.poll(options).toContain('ceny/Žluté.csv');
+			expect(options()).not.toContain('other.csv');
 		});
 
 		it('Esc closes the list, not the field; a slash inside a line lists nothing', async () => {
