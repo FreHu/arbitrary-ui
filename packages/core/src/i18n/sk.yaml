@@ -2387,6 +2387,8 @@ settings:
   exportSystemFontsTitle: 'Exportované stránky použijú písmo toho, kto ich otvorí, takže sú menšie. Po vypnutí bude v každej stránke Inter a JetBrains Mono.'
   # Section of the settings: the app’s language, how numbers and dates are written, time zone.
   sectionLanguage: 'Jazyk a formáty'
+  # Section of the settings: saving view changes, and what an exported page is drawn in.
+  sectionSaving: 'Ukladanie a export'
   # Section of the settings: whether media loads from the web.
   sectionPrivacy: 'Súkromie'
   # Label above the dropdown that chooses the locale for formatting numbers

@@ -153,6 +153,35 @@ describe('display settings kept by the host', () => {
 		expect(settings.exportFonts).toBe('system');
 	});
 
+	it.each([
+		{ savesView: true, exportsPages: true },
+		{ savesView: true, exportsPages: false },
+		{ savesView: false, exportsPages: true },
+		{ savesView: false, exportsPages: false }
+	])(
+		'put under Saving and exporting what the host has: %o',
+		async ({ savesView, exportsPages }) => {
+			await render(DisplaySettingsFields, {
+				settings: new DisplaySettings(hostStore().store),
+				savesView,
+				exportsPages
+			});
+			const section = page.getByRole('group', {
+				name: t('settings.sectionSaving')
+			});
+			expect(section.elements()).toHaveLength(
+				savesView || exportsPages ? 1 : 0
+			);
+			const inSection = (name: string) =>
+				section.getByRole('checkbox', { name }).elements().length;
+			if (savesView || exportsPages)
+				expect([
+					inSection(t('app.saveViewSetting')),
+					inSection(t('settings.exportSystemFonts'))
+				]).toEqual([Number(savesView), Number(exportsPages)]);
+		}
+	);
+
 	it('leave out of the menu what the host sets in its own place', async () => {
 		await render(DisplaySettingsMenu, {
 			settings: new DisplaySettings(hostStore().store),

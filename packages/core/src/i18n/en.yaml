@@ -2372,13 +2372,15 @@ settings:
   browserLanguage: 'Browser language'
   # Section of the settings: light or dark, theme, fonts, text size.
   sectionAppearance: 'Appearance'
-  # Checkbox under the fonts dropdown, on by default. An exported page is the standalone HTML page the
+  # Checkbox in the settings, on by default. An exported page is the standalone HTML page the
   # Export button saves.
   exportSystemFonts: 'Export with system fonts'
   # Tooltip on that checkbox. The names are the fonts the app brings along.
   exportSystemFontsTitle: 'Exported pages use the fonts of whoever opens them, so they are smaller. When off, each page carries Inter and JetBrains Mono.'
   # Section of the settings: the app’s language, how numbers and dates are written, time zone.
   sectionLanguage: 'Language and formats'
+  # Section of the settings: saving view changes, and what an exported page is drawn in.
+  sectionSaving: 'Saving and exporting'
   # Section of the settings: whether media loads from the web.
   sectionPrivacy: 'Privacy'
   # Label above the dropdown that chooses the locale for formatting numbers
@@ -2978,7 +2980,7 @@ value:
   percentScaleUnclear: 'No scale given: is 0.5 half, or half a percent? Pick the “Unit” in the column settings, or set “sourceUnit” to fraction or percent in the aui file.'
   # Tooltip on a date and time written without a time zone, and on the mark on its column's heading.
   # "sourceZone" is the option's name and stays as is.
-  zoneUnclear: "No time zone stated: shown as written. To name the zone it was written in, pick the “Time zone” in the column settings or set “sourceZone” in the aui file."
+  zoneUnclear: 'No time zone stated: shown as written. To name the zone it was written in, pick the “Time zone” in the column settings or set “sourceZone” in the aui file.'
   # Tooltip on a number that shows only as written, and on the mark on its column's heading: `1.420` in a CSV
   # of semicolons could be 1420 or 1.42, or the file's locale writes its numbers another way.
   numberUnclear: "The decimal separator isn't clear, so this shows as written and isn't counted as a number. Set “Decimal separator” in the column settings."

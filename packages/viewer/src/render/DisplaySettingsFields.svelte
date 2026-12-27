@@ -20,14 +20,16 @@
 	import { tooltip } from './tooltip.svelte.ts';
 	import IconLanguages from '~icons/lucide/languages';
 	import IconPalette from '~icons/lucide/palette';
+	import IconSave from '~icons/lucide/save';
 	import IconShield from '~icons/lucide/shield';
 	import IconTable from '~icons/lucide/table';
 	import IconX from '~icons/lucide/x';
 
 	/**
 	 * Shows the reader's display settings as fields, in sections: appearance, language and formats,
-	 * tables, privacy, then the host's own. A popup (DisplaySettingsMenu) or a page of the host's holds
-	 * them; they lay themselves out in one column, as wide as that gives them.
+	 * tables, saving and exporting, privacy, then the host's own. A popup (DisplaySettingsMenu) or a
+	 * page of the host's holds them; they lay themselves out in one column, as wide as that gives
+	 * them.
 	 */
 	let {
 		settings,
@@ -54,6 +56,8 @@
 	} = $props();
 
 	const offered = (setting: HostSetting) => !omit.includes(setting);
+	/** Offers what fonts an export carries. With the system's fonts picked, every page has those. */
+	const exportsFonts = $derived(exportsPages && settings.fonts !== 'system');
 
 	/** Names a locale in its own language: Čeština, Deutsch (Österreich). */
 	const endonym = (tag: string) => {
@@ -153,38 +157,21 @@
 				</label>
 			{/if}
 		</div>
-		<!-- The fonts, then whether an export carries them, on one line; under it the text's size and the page's width. -->
-		<div class="pair wide">
-			{#if offered('fonts')}
-				<label
-					class="field small-label"
-					{@attach tooltip(() => t('app.fontsTitle'))}
+		{#if offered('fonts')}
+			<label
+				class="field small-label"
+				{@attach tooltip(() => t('app.fontsTitle'))}
+			>
+				{t('app.fonts')}
+				<select
+					bind:value={settings.fonts}
+					class="form-control"
 				>
-					{t('app.fonts')}
-					<select
-						bind:value={settings.fonts}
-						class="form-control"
-					>
-						<option value="app">{t('app.fontsApp')}</option>
-						<option value="system">{t('app.fontsSystem')}</option>
-					</select>
-				</label>
-			{/if}
-			<!-- With the system's fonts picked above, every page is exported with them. -->
-			{#if exportsPages && settings.fonts !== 'system'}
-				<label
-					class="check-label check beside-field"
-					{@attach tooltip(() => t('settings.exportSystemFontsTitle'))}
-				>
-					<input
-						type="checkbox"
-						bind:checked={settings.exportSystemFonts}
-						class="checkbox"
-					/>
-					{t('settings.exportSystemFonts')}
-				</label>
-			{/if}
-		</div>
+					<option value="app">{t('app.fontsApp')}</option>
+					<option value="system">{t('app.fontsSystem')}</option>
+				</select>
+			</label>
+		{/if}
 		<div class="pair wide">
 			<label
 				class="field small-label"
@@ -362,20 +349,45 @@
 					</option>{/each}
 			</select>
 		</label>
-		{#if savesView}
-			<label
-				class="check-label check"
-				{@attach tooltip(() => t('app.saveViewSettingTitle'))}
-			>
-				<input
-					type="checkbox"
-					bind:checked={settings.savesView}
-					class="checkbox"
-				/>
-				{t('app.saveViewSetting')}
-			</label>
-		{/if}
 	</fieldset>
+
+	{#if savesView || exportsFonts}
+		<fieldset class="section">
+			<legend class="settings-title">
+				<IconSave
+					class="line-icon"
+					aria-hidden="true"
+				/>
+				{t('settings.sectionSaving')}
+			</legend>
+			{#if savesView}
+				<label
+					class="check-label check"
+					{@attach tooltip(() => t('app.saveViewSettingTitle'))}
+				>
+					<input
+						type="checkbox"
+						bind:checked={settings.savesView}
+						class="checkbox"
+					/>
+					{t('app.saveViewSetting')}
+				</label>
+			{/if}
+			{#if exportsFonts}
+				<label
+					class="check-label check"
+					{@attach tooltip(() => t('settings.exportSystemFontsTitle'))}
+				>
+					<input
+						type="checkbox"
+						bind:checked={settings.exportSystemFonts}
+						class="checkbox"
+					/>
+					{t('settings.exportSystemFonts')}
+				</label>
+			{/if}
+		</fieldset>
+	{/if}
 
 	{#if offered('webMedia')}
 		<fieldset class="section">
@@ -480,13 +492,6 @@
 		/* Picks with long words, a font's names: on a phone, one above the other. */
 		.pair.wide {
 			grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-		}
-		/* Side by side (two columns of 12rem and their gap), its first line is level with the text of the field
-		   beside it: under that field's label. */
-		@container (width >= 24.75rem) {
-			.beside-field {
-				padding-top: calc(1lh + 0.5625rem);
-			}
 		}
 		.check {
 			font-size: var(--text-xs);

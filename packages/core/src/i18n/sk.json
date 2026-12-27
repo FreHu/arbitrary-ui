@@ -973,6 +973,7 @@
 	"settings.exportSystemFonts": "Exportovať so systémovým písmom",
 	"settings.exportSystemFontsTitle": "Exportované stránky použijú písmo toho, kto ich otvorí, takže sú menšie. Po vypnutí bude v každej stránke Inter a JetBrains Mono.",
 	"settings.sectionLanguage": "Jazyk a formáty",
+	"settings.sectionSaving": "Ukladanie a export",
 	"settings.sectionPrivacy": "Súkromie",
 	"settings.dataFormat": "Formát čísel a dátumov",
 	"settings.formatsAsLanguage": "Podľa jazyka",

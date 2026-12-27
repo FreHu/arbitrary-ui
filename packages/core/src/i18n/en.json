@@ -973,6 +973,7 @@
 	"settings.exportSystemFonts": "Export with system fonts",
 	"settings.exportSystemFontsTitle": "Exported pages use the fonts of whoever opens them, so they are smaller. When off, each page carries Inter and JetBrains Mono.",
 	"settings.sectionLanguage": "Language and formats",
+	"settings.sectionSaving": "Saving and exporting",
 	"settings.sectionPrivacy": "Privacy",
 	"settings.dataFormat": "Number and date format",
 	"settings.formatsAsLanguage": "Same as the language",

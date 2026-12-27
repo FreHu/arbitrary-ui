@@ -1249,6 +1249,7 @@ export interface MessageArgs {
 	'settings.sectionAppearance': never;
 	'settings.sectionLanguage': never;
 	'settings.sectionPrivacy': never;
+	'settings.sectionSaving': never;
 	'settings.startOver': never;
 	'settings.startOverConfirm': never;
 	'settings.startOverHint': never;

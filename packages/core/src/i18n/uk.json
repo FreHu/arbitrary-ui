@@ -973,6 +973,7 @@
 	"settings.exportSystemFonts": "Експортувати із системним шрифтом",
 	"settings.exportSystemFontsTitle": "Експортовані сторінки беруть шрифт того, хто їх відкриває, тому вони менші. Якщо вимкнути, кожна сторінка міститиме Inter і JetBrains Mono.",
 	"settings.sectionLanguage": "Мова та формати",
+	"settings.sectionSaving": "Збереження та експорт",
 	"settings.sectionPrivacy": "Конфіденційність",
 	"settings.dataFormat": "Формат чисел і дат",
 	"settings.formatsAsLanguage": "Як у мові інтерфейсу",

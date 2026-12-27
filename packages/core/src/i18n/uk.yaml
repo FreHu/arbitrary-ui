@@ -2395,6 +2395,8 @@ settings:
   exportSystemFontsTitle: 'Експортовані сторінки беруть шрифт того, хто їх відкриває, тому вони менші. Якщо вимкнути, кожна сторінка міститиме Inter і JetBrains Mono.'
   # Section of the settings: the app’s language, how numbers and dates are written, time zone.
   sectionLanguage: 'Мова та формати'
+  # Section of the settings: saving view changes, and what an exported page is drawn in.
+  sectionSaving: 'Збереження та експорт'
   # Section of the settings: whether media loads from the web.
   sectionPrivacy: 'Конфіденційність'
   # Label above the dropdown that chooses the locale for formatting numbers
