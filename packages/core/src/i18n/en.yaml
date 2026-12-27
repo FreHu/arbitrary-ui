@@ -3770,7 +3770,7 @@ formula:
   # Screen-reader name of the list of names and functions offered while a formula is typed.
   suggestions: 'Suggestions'
   # What a field in that list holds, shown beside its name. "record" is a field with fields of its own.
-  kind: '{kind, select, number {number} text {text} boolean {true or false} day {day} moment {date and time} duration {duration} money {money} list {list} record {record} other {any}}'
+  kind: '{kind, select, number {number} text {text} boolean {true or false} day {day} moment {date and time} duration {duration} money {money} list {list} record {object} other {any}}'
   # Mistakes in a formula. {found} is what was written, {write} what to write instead (code: ==, !=, +, ||, &&, !).
   unexpected: "Can't read “{found}” here"
   expected: 'Missing “{write}”'
@@ -3880,22 +3880,22 @@ formula:
   tooLarge: 'A number is too large to calculate with exactly'
   divideByZero: 'Division by zero'
   # {found} is what the value was instead.
-  notAList: 'A list is needed here, not {found, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} record {a record} empty {an empty value} other {something else}}'
+  notAList: 'A list is needed here, not {found, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} record {an object} empty {an empty value} other {something else}}'
   # As notAList, naming the part of the formula that gave the value, as written: {field} is a name such as
   # notice or lines[0].tags.
-  notAListIn: '“{field}” needs to be a list here, not {found, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {a record} empty {an empty value} other {something else}}'
+  notAListIn: '“{field}” needs to be a list here, not {found, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {an object} empty {an empty value} other {something else}}'
   # {op} is a function or operator, as written in the formula: startsWith, sum, -. {needs} is what it
   # takes, {found} what the value was instead: "startsWith needs text, not a list".
-  needsKind: '{op} needs {needs, select, text {text} number {a number} whole {a whole number} day {a date} money {an amount with a currency} other {another value}}, not {found, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {a record} empty {an empty value} other {something else}}'
+  needsKind: '{op} needs {needs, select, text {text} number {a number} whole {a whole number} day {a date} money {an amount with a currency} other {another value}}, not {found, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {an object} empty {an empty value} other {something else}}'
   # As needsKind, naming the part of the formula that gave the value, as written: "startsWith needs
   # text, but “notice” is a list".
-  needsKindIn: '{op} needs {needs, select, text {text} number {a number} whole {a whole number} day {a date} money {an amount with a currency} other {another value}}, but “{field}” is {found, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {a record} empty {an empty value} other {something else}}'
+  needsKindIn: '{op} needs {needs, select, text {text} number {a number} whole {a whole number} day {a date} money {an amount with a currency} other {another value}}, but “{field}” is {found, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {an object} empty {an empty value} other {something else}}'
   # {op} is an operator, as written in the formula: +, *, <. {left} and {right} are what the values on
   # its two sides were: "Can’t use * on text and a number".
-  wrongKinds: "Can't use {op} on {left, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {a record} empty {an empty value} other {something else}} and {right, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {a record} empty {an empty value} other {something else}}"
+  wrongKinds: "Can't use {op} on {left, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {an object} empty {an empty value} other {something else}} and {right, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {an object} empty {an empty value} other {something else}}"
   # As wrongKinds, naming the two parts of the formula as written: "Can’t use * on “price” (text) and
   # “qty” (a number)".
-  wrongKindsOf: "Can't use {op} on “{leftField}” ({left, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {a record} empty {an empty value} other {something else}}) and “{rightField}” ({right, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {a record} empty {an empty value} other {something else}})"
+  wrongKindsOf: "Can't use {op} on “{leftField}” ({left, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {an object} empty {an empty value} other {something else}}) and “{rightField}” ({right, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {an object} empty {an empty value} other {something else}})"
   # Item in a column's right-click menu where the table has no toolbar: adds a column whose formula is
   # written in the row under the column names.
   addColumn: 'Add a column with a formula…'
