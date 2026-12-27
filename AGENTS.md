@@ -39,7 +39,7 @@ Every other command: `package.json`, and [docs/development.md](docs/development.
 
 ```sh
 npm run dev                        # http://localhost:5317, the app at /app (scripts/lib/app.ts expects this port); Svelte DevTools at /.svelte-devtools/
-# opens a file in the running app without the file picker, which automation can't operate: docs/testing.md#performance
+# a screenshot of the app, or a file opened in it without the file picker: docs/testing.md#open-a-file-in-the-running-app
 npx vitest run --project core      # one package's node specs, project named after its folder (repo: checks on the repo's files)
 npx vitest run --project browser packages/viewer   # rendering specs, all packages in one Chromium; a path narrows them
 npm run check                      # svelte-check over everything, and the packages again without Node's types (tsconfig.browser.json)
