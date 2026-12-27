@@ -59,4 +59,6 @@ Every page gets a heading and a few sentences for its reader. Don't write HTML b
 
 3. `arbitrary-ui export <name>.md -o <name>.html`. Run `report <name>.md` first if you want to check the numbers the page will show.
 
+4. Once you have exported a page, end your answer with a link to it, as what a command prints may be folded out of sight: `[Open invoices](file:///D:/my%20data/invoices.html)`, the full path with forward slashes and each space as `%20`.
+
 Filters, aggregates, formulas, comparison rules and the rest: [reference.md](reference.md), beside this file.
