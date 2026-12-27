@@ -1,5 +1,4 @@
 <script lang="ts">
-	/* eslint-disable svelte/no-navigation-without-resolve -- a link the document's text holds, to a file beside it, never an app route */
 	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { t, uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
@@ -239,6 +238,7 @@
 		class="au-markdown-embed text"
 		data-path={captionPath}
 	>
+		<!-- eslint-disable svelte/no-navigation-without-resolve -- a link the document's text holds, to a file beside it, never an app route -->
 		<a href={block.href}>{block.caption}</a>
 	</p>
 {:else if problem}

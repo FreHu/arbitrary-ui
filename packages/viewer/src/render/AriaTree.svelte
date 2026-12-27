@@ -1,6 +1,5 @@
 <script lang="ts">
 	// Links here point at URLs from the user's data, never at app routes.
-	/* eslint-disable svelte/no-navigation-without-resolve */
 	import type { AriaNode } from '@arbitrary-ui/core/infer/formats/aria';
 	import { HTTP_URL } from '@arbitrary-ui/core/infer/guards';
 
@@ -37,6 +36,7 @@
 					<div class="prop">
 						{k}:
 						{#if HTTP_URL.test(v)}
+							<!-- eslint-disable svelte/no-navigation-without-resolve -- an address on the web that the data holds, never an app route -->
 							<a
 								class="link"
 								href={v}

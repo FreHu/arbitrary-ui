@@ -1,5 +1,4 @@
 <script lang="ts">
-	/* eslint-disable svelte/no-navigation-without-resolve -- a schema's address on the web, never an app route */
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import {
 		schemaAction,
@@ -24,6 +23,7 @@
 	const action = $derived(onload && schemaAction(left));
 </script>
 
+<!-- eslint-disable svelte/no-navigation-without-resolve -- a schema's address on the web, never an app route -->
 {#each schemaNoteParts(left, { locale }) as part, i (i)}{#if part.href}<a
 			href={part.href}
 			target="_blank"

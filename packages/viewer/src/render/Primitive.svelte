@@ -2,7 +2,6 @@
 	import { tooltip, whenCut } from './tooltip.svelte.ts';
 	import { LONG_TEXT } from './table/table-view';
 	// Links here point at URLs from the user's data, never at app routes.
-	/* eslint-disable svelte/no-navigation-without-resolve */
 	import { formatCode } from '@arbitrary-ui/core/infer/values/code';
 	import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 	import { stringify } from '@arbitrary-ui/core/infer/json';
@@ -415,6 +414,7 @@
 		<!-- In a cell, an address takes the room the column gets, and only too narrow is it cut:
 		     "services.odata.org/V2/…/Orders(10248)", as the plain values below are; one with no end
 		     to keep is cut at the end. -->
+		<!-- eslint-disable svelte/no-navigation-without-resolve -- an address the data holds, never an app route -->
 		<a
 			class={[
 				'au-link',

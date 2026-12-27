@@ -1,7 +1,6 @@
 <script lang="ts">
 	// Sits under the document, small: who made what shows it. The host's setting (ViewerSettings.brand),
 	// linking off the page, never to an app route.
-	/* eslint-disable svelte/no-navigation-without-resolve */
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { shownBrand } from '../brand';
 	import type { Brand } from '../types';
@@ -29,6 +28,7 @@
 		class="au-brand brand screen-only"
 	>
 		{#if shown.href}
+			<!-- eslint-disable svelte/no-navigation-without-resolve -- the brand's address on the web, never an app route -->
 			<a
 				href={shown.href}
 				target="_blank"

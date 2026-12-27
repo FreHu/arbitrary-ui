@@ -1,5 +1,4 @@
 <script lang="ts">
-	/* eslint-disable svelte/no-navigation-without-resolve -- a blob: address of the opened file, never an app route */
 	import type { ValueProps } from '@arbitrary-ui/viewer/plugins';
 	import { settings } from '@arbitrary-ui/viewer/render/context';
 	import { FileBeside } from '@arbitrary-ui/viewer/render/file-beside.svelte.ts';
@@ -54,6 +53,7 @@
 			<p class="note">{t('pdf.missing', { path: data.src })}</p>
 		{:else if file.url}
 			<p class="open">
+				<!-- eslint-disable svelte/no-navigation-without-resolve -- a blob: address of the opened file, never an app route -->
 				<a
 					class="link"
 					href={file.url}

@@ -1,7 +1,6 @@
 <script lang="ts">
 	// Prints, above the document on paper: which file, and what it was exported from. Always rendered and
 	// shown by print CSS alone: `window.print()` pauses the page, where no new block can render.
-	/* eslint-disable svelte/no-navigation-without-resolve */
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { shownBrand } from '../brand';
 	import type { Brand } from '../types';
@@ -16,6 +15,7 @@
 	{#if shown}
 		{const from = $derived(t('document.exportedFrom', { brand: shown.text }))}
 		{#if shown.href}
+			<!-- eslint-disable svelte/no-navigation-without-resolve -- the brand's address on the web, never an app route -->
 			<a
 				href={shown.href}
 				target="_blank"
