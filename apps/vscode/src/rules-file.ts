@@ -3,7 +3,7 @@
 import * as vscode from 'vscode';
 import { rulesFileNames } from '@arbitrary-ui/core/input/rules-files';
 import { asAuiName, auiOwner } from '@arbitrary-ui/core/input/sidecar';
-import { fileName } from './files';
+import { fileName, fileText } from './files';
 
 /** Names the workspace state that maps a set of compared files to its rules file. */
 const REMEMBERED = 'arbitraryUi.comparisonRules';
@@ -29,14 +29,6 @@ export function rememberRules(
 	});
 }
 
-const textAt = async (uri: vscode.Uri) => {
-	try {
-		return new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
-	} catch {
-		return undefined;
-	}
-};
-
 /** Lists the files in the folders of `files` that can keep a comparison's rules. */
 async function candidates(files: vscode.Uri[]): Promise<vscode.Uri[]> {
 	const dirs = [
@@ -56,7 +48,7 @@ async function candidates(files: vscode.Uri[]): Promise<vscode.Uri[]> {
 				.filter(([, type]) => type === vscode.FileType.File)
 				.map(([name]) => name);
 			const rules = await rulesFileNames(names, (n) =>
-				textAt(vscode.Uri.joinPath(dir, n))
+				fileText(vscode.Uri.joinPath(dir, n)).catch(() => undefined)
 			);
 			return rules.map((n) => vscode.Uri.joinPath(dir, n));
 		})

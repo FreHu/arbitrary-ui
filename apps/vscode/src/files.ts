@@ -1,5 +1,6 @@
-// Answers what the host asks of a file by its address: its name, whether it is there.
+// Answers what the host asks of a file by its address: its name, its text, whether it is there.
 import * as vscode from 'vscode';
+import { decodeBytes } from '@arbitrary-ui/core/input/decode';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 
 /** Gives the file's name, its address's last part. */
@@ -12,6 +13,10 @@ export function unsavedText(uri: vscode.Uri): string | undefined {
 	);
 	return open?.isDirty ? open.getText() : undefined;
 }
+
+/** Reads the text of the file on disk, in the encoding it is in. Throws where it can't be read. */
+export const fileText = async (uri: vscode.Uri): Promise<string> =>
+	decodeBytes(await vscode.workspace.fs.readFile(uri)).text;
 
 /** Tells whether something is at `uri`. */
 export const exists = (uri: vscode.Uri): Promise<boolean> =>

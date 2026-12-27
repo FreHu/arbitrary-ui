@@ -18,7 +18,7 @@ import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import { unreadDocument } from '@arbitrary-ui/core/input/unread-document';
 import { Refusal } from '@arbitrary-ui/core/input/unreadable';
 import * as vscode from 'vscode';
-import { exists, fileName, unsavedText } from './files';
+import { exists, fileName, fileText, unsavedText } from './files';
 
 /** Sets how many values that break the new schema are named in the message. */
 export const NAMED = 3;
@@ -38,9 +38,7 @@ async function readData(
 	});
 	const beside = async (name: string) => {
 		const at = vscode.Uri.joinPath(uri, '..', name);
-		return (await exists(at))
-			? new TextDecoder().decode(await vscode.workspace.fs.readFile(at))
-			: undefined;
+		return (await exists(at)) ? fileText(at) : undefined;
 	};
 	// A schema made from part of a file would miss what the rest holds.
 	const read = await readWithCompanion(file, beside, vscode.env.language, {

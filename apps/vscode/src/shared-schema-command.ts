@@ -23,7 +23,7 @@ import {
 } from '@arbitrary-ui/core/input/sidecar';
 import { spaced } from '@arbitrary-ui/core/infer/aui-edit';
 import * as vscode from 'vscode';
-import { exists, fileName, replaceText, same } from './files';
+import { exists, fileName, fileText, replaceText, same } from './files';
 import {
 	NAMED,
 	readForSchema,
@@ -215,10 +215,7 @@ async function withOwnSchema(
 	schema: string
 ): Promise<string[]> {
 	const read = (path: string) =>
-		vscode.workspace.fs.readFile(vscode.Uri.joinPath(folder, path)).then(
-			(bytes) => new TextDecoder().decode(bytes),
-			() => undefined
-		) as Promise<string | undefined>;
+		fileText(vscode.Uri.joinPath(folder, path)).catch(() => undefined);
 	const own = await Promise.all(
 		files.map(async ({ uri, text }) => {
 			const name = fileName(uri);
