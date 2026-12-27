@@ -84,7 +84,7 @@ music:
   value:
     # Fallback label of a playable sound in a cell, shown when its format and size are unknown. A
     # noun.
-    audio: 'Аудіо'
+    audio: 'Звук'
     # Caption of synchronized lyrics where there is no room for them (a table cell). {n} is the
     # number of sung lines, already formatted.
     lyrics: '{count, plural, one {Текст · {n} рядок} few {Текст · {n} рядки} many {Текст · {n} рядків} other {Текст · {n} рядка}}'

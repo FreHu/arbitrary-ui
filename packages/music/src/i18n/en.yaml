@@ -44,9 +44,9 @@ music:
   couldNotPlayTitle: "The browser couldn't play {src}: the link may be gone, or it can't read the sound's format."
   # Tooltip on that caption, and on the status bar's song, for a sound whose bytes are at hand
   # (in the data, or a file in the opened folder) in a format the browser doesn't decode.
-  cantDecodeTitle: "The browser can't play this audio format: open it in a music player."
+  cantDecodeTitle: "The browser can't play this sound format: open it in a music player."
   # The same, when the browser knows the format but the data in it is broken.
-  damagedTitle: "Couldn't play to the end: the audio file is damaged or cut short."
+  damagedTitle: "Couldn't play to the end: the sound file is damaged or cut short."
   # The same, when reading its file failed while it played: it was moved, changed or its folder closed.
   fileLostTitle: 'Playback stopped: the file was moved or changed. Open its folder again.'
   # The same for a sound on the web, when the link stopped answering while it played.
@@ -57,7 +57,7 @@ music:
   blockedTitle: "The browser didn't let it start on its own: play it again."
   # Tooltip on the caption of an audio link, once played: links play from their source, so no
   # waveform (the graph of loudness over time) is drawn.
-  linkTitle: 'Audio links play directly, without downloading to draw a waveform.'
+  linkTitle: 'Linked sounds play directly, without downloading to draw a waveform.'
   # Name of the play button while audio plays. A verb.
   formatAudio: 'Sound'
   pause: 'Pause'
@@ -84,7 +84,7 @@ music:
   value:
     # Fallback label of a playable sound in a cell, shown when its format and size are unknown. A
     # noun.
-    audio: 'Audio'
+    audio: 'Sound'
     # Caption of synchronized lyrics where there is no room for them (a table cell). {n} is the
     # number of sung lines, already formatted.
     lyrics: '{count, plural, one {Lyrics · {n} line} other {Lyrics · {n} lines}}'
@@ -165,7 +165,7 @@ music:
     # browser's, in English.
     readFailed: "Couldn't read it, so it can't be checked: {reason}."
     # A song in a playlist that is a link on the web: the page fetches nothing, so it isn't checked.
-    link: "Web audio links aren't checked; only embedded or local files are."
+    link: "Sounds linked from the web aren't checked; only embedded or local files are."
     # The verdict, as a badge before the findings.
     good: 'As claimed'
     doubtful: 'Doubtful'

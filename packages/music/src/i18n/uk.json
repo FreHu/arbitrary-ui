@@ -35,7 +35,7 @@
 	"music.stop": "Зупинити",
 	"music.synthSpectrumTitle": "Спектр синтезатора",
 	"music.track": "Доріжка {n}",
-	"music.value.audio": "Аудіо",
+	"music.value.audio": "Звук",
 	"music.value.lyrics": "{count, plural, one {Текст · {n} рядок} few {Текст · {n} рядки} many {Текст · {n} рядків} other {Текст · {n} рядка}}",
 	"music.value.midiNote": "MIDI {number}",
 	"music.value.waveform": "Форма хвилі · {count, plural, one {{n} стовпець} few {{n} стовпці} many {{n} стовпців} other {{n} стовпця}}",

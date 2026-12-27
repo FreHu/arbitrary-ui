@@ -7,7 +7,7 @@ Sound and music:
 - Note data draws as a piano roll.
 - Folders of songs play as playlists.
 
-Its examples are under **Audio** in the example library.
+Its examples are under **Images and sound** in the example library.
 
 ## Sound
 
