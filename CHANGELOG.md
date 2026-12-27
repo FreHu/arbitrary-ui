@@ -2,49 +2,66 @@
 
 ## [Unreleased]
 
-### Everywhere
+### Excel workbooks
 
-- **CSS rules that pick a chip by its value, such as `.au-chip[data-value='cancelled']`, no longer apply.** A look that depends on a value is set in the aui file: give the value a color with `tones`, as in `"tones": { "cancelled": "neutral" }`.
-- Columns of durations, percentages and grouped numbers written as text, such as `PT45M`, `9%` and `1,234.50`, now have sums, averages, medians, range filters, color scales and charts. Their menus offered **Sum** and a range before, but the sum was empty and the range hid every row. A range on durations is set in milliseconds. A column that mixes two kinds, such as `5.00` and `10%`, totals the one most cells have and says how many it leaves out. A group and a filtered table choose by their own rows.
-- Columns of percentages and grouped numbers written as text now sort by their value: `9.25%` before `9.5%`, and `950.00` before `1,234.50`.
-- **Fixed:** prices written as text in several currencies added up to one total, so $10.00 and €20.00 gave 30.00. They now get a total for each currency, as prices written as numbers do.
-- **Fixed:** a chart drew 0 for a group whose cells hold no amount the chart counts, such as percentages among prices. Such a group now has no bar or slice, a line breaks there, and the heading names it.
-- **IP addresses are a type now**: IPv4, IPv6 and ranges such as `10.0.0.0/8`, found by themselves or set with `"format": "ip"` or **Format** › **IP address**. They sort by address, so `2001:db8::9` comes before `2001:db8::10` and IPv4 before IPv6, and formulas take `2001:0DB8::2` and `2001:db8::2` as equal.
-- A column of versions now has a lowest and a highest: `1.10.0` is above `1.9.0`.
-- Totals and averages now show up to six decimals where they end within them, as the cells do: 3.6725 read 3.673, and 0.0000003 read 0.
-- **Fixed:** `multiplier` scaled the total of numbers written as text, but not their cells.
-- **Fixed:** totals and chart scales now show the unit and scale of their column's cells. A `total_cents` column showing 19.99 and 5 totaled 2,499 when no currency stood beside it, and bitrates, weights, distances, temperatures and basis points lost their unit.
-- **Fixed:** with **Edit** on, the braces around a record written as text, and the arrow before it, stood higher than the text.
-- The arrows that fold a block in the text editor are the same chevron as in tables, level with their line whether the block is open or closed.
-- **Fixed:** a CSV that goes on with another separator, such as `;` where its headings have `,`, now says so and names the line. Those rows stay in the first column and totals leave them out, which nothing said before.
-- **Fixed:** a CSV with a title line, with several tables or in sections now shows the same warnings as any other CSV, each with its line in the file. A broker's statement also shows a row's extra fields, which it left out.
+Values show as in the sheet, so `6.7%` no longer reads `0.067`.
 
-### Reading files
+- Cells keep their formatting, with minus signs on negatives and `0` for zeros. Workbooks from web apps (like SheetJS) keep theirs too.
+- Errors show codes like `#DIV/0!`, hours past a day read `37:30`, and impossible dates show as numbers.
+- Hidden sheets, columns, and rows are marked and faded; comparisons keep each side's formatting.
+- Charts, pictures, text boxes, and comments that are not shown are listed above the document. A workbook with a chart sheet now opens, without that sheet.
+- Password-protected workbooks are reported as protected, not old `.xls` files.
 
-You can say which locale a file is written in, so `1.420,50` and `15.03.2024` read the same in every column.
+### File locale
 
-- Pick it under **Numbers and dates in the file** in the menu beside **Save view**, or set `sourceLocale` inside `"$"`. It covers CSV, markdown tables, XML and text in JSON, YAML and TOML, with month names and words such as `ja` and `nein`. How values show stays up to the reader.
-- **Decimal separator** in a column's settings, or `sourceDecimalSeparator`, sets it for one column.
-- A copy of a CSV writes the columns it adds the same way, `2,841` and `16.03.2024`, so it reads right with the same aui file.
-- A value written another way stays as written and counts in no total. A note above the document and the command line name its column.
-- Filters, value names and colors set for `ja` or `1.420,50` go on working, and a copy with added columns keeps such text as the file writes it.
-- **In a CSV of semicolons, a column of numbers such as `1.420` now stays text until you set either, also where whole numbers such as `950` stand among them.** It was read as 1.42, though such files often mean 1420. A column of `6,420` gets the same note.
-- **Fixed:** an IP address such as `255.255.255.128` could be read as a number.
+You can now pick one country's style for every column.
 
-### Formulas
+- Pick **Numbers and dates in the file** beside **Save view**, or set `sourceLocale` inside `"$"`. Override one column with **Decimal separator** or `sourceDecimalSeparator`:
 
-A formula now reads a value as the type its cell shows, found automatically or forced with `format`.
+```json
+{
+	"$": { "sourceLocale": "de-DE" },
+	"weight": { "sourceDecimalSeparator": "." }
+}
+```
 
-- Durations, percentages and amounts written as text add and compare as what they are. With a `planned` of `PT45M` and an `actual` of `PT2H`, `actual > planned` was false and is now true. One written as text also moves a date: `start + took`.
-- Times or divided by a percentage written as text still fails, as `20%` would count as 20. The message now gives the formula that works, `price * (tax / 100)`, and `price * tax / 100` runs.
-- `"format": "version"` now reaches `<`, `>`, `min` and `max`: `1.10` is higher than `1.9`.
-- `"format": "number"` on a column of text digits makes `+` add them, and `"format": "text"` on numbers makes it join them. Without either, text joins, so an area code and a ZIP code stay whole.
-- `==` compares values, so `PT60M` equals `PT1H` and a moment equals itself in another time zone.
-- `kindOf` gives the type of the cell. **Digits in a text column are now `text`, not `number`**: `kindOf(level) == 'number' ? level * 2 : 0` gives 0 for a `10` in a column that also holds `about 20`. Set `"format": "number"` on the column, or write `level * 2` without the test.
-- **Fixed:** `+`, `<` and `>` joined or compared text such as `6,420` letter by letter. They now fail as `-` does, and the message gives the formula for 6420 and for 6.420.
-- **Fixed:** `check` marked cells that were right: an amount with its currency in another field, and a moment or a duration written another way. In a column of versions, it took `1.10` for `1.1`.
-- **Fixed:** a column of decimals written as text sorted `0.5` before `0.25`. A column whose name doesn't say it holds versions, such as `build`, now sorts `1.10` before `1.9` for the same reason. Set `"format": "version"` on it to sort `1.9` first.
-- A column whose name ends in `release` counts as versions, as `version` does: `1.10` stays `1.10` in a CSV and sorts after `1.9`.
+- Covers CSV, Markdown, XML, and text in JSON, YAML, and TOML, identically in browsers and the command line.
+- Mismatches stay as written and skip totals, listed by column above the document. Filters, labels, colors, and copies keep the original text.
+
+### Totals and formulas
+
+A `total_cents` column of `19.99` and `5` totaled `2,499`; it totals `24.99` now, keeping units like bitrates or weights.
+
+- Text durations, percentages, and grouped numbers (`PT45M`, `9%`, `1,234.50`) total, filter, chart, and sort by value.
+- Text prices in several currencies total separately; empty chart groups leave a gap, not `0`.
+- Totals and averages show up to six exact decimals; `multiplier` scales cells and totals alike.
+- Formulas compare and add text durations, percentages, and amounts (`actual > planned`, `start + planned`), suggesting `price * (tax / 100)` when multiplying by percentages.
+- `check` compares values by meaning, not spelling.
+
+### CSV warnings
+
+- Rows switching from commas to semicolons mid-file warn with the line number, including under a title line.
+- Numbers like `6,420` that could be thousands or decimals show the same warning as `1.420`.
+
+### IP addresses
+
+- IPv4, IPv6, and ranges like `10.0.0.0/8` are detected automatically, or set with **Format** › **IP address** (`"format": "ip"`).
+- They sort by address, match across spellings, and are no longer read as numbers.
+
+### Smaller changes
+
+- Editor fold arrows match the table chevron.
+- In the web app, **Back** returns to the landing page in one click.
+
+### Breaking changes
+
+- **Exported JSON Schemas:** Removed more overengineering on masked values - masks cover data only, so exports keep the schema as written (`examples` and `default` included). Remove sensitive values from the schema first.
+- **Chip CSS:** `.au-chip[data-value='cancelled']` no longer matches; use `tones` or `scale` in the aui file.
+- **`kindOf` on digits in text columns:** Returns `"text"`, not `"number"`. Set `"format": "number"`, or drop the check.
+- **`+` on text durations or percentages:** Adds instead of joining; set `"format": "text"` to join.
+- **Versions:** Columns ending in `release` put `1.10` after `1.9` (`"format": "text"` or `"number"` overrides). Other text decimals sort by value (`"format": "version"` or `"text"` overrides).
+- **Semicolon CSVs with `1.420`:** Read as `1.42` before and now stay text (even beside `950`). Set `sourceLocale` or `sourceDecimalSeparator`.
+- **Ambiguous text in formulas:** `+`, `<`, and `>` on `6,420` acted letter by letter before and now fail. Use `replace()` as suggested, or set `sourceLocale` or `sourceDecimalSeparator`.
 
 ## [0.20.0] - 2026-12-27
 
