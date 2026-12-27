@@ -19,7 +19,7 @@ import { editAui } from '../infer/aui-edit';
 import { clefOptions } from '../infer/formats/clef';
 import { isMarkdownName, parseMarkdown } from '../infer/markdown';
 import type { Combined, InputFile, Source } from './combine';
-import { baseName } from './file-name';
+import { nameInFolder } from './file-name';
 import { parseFile, readPart } from './read-part';
 import { sharedColumns, type ComparedTable } from './shared-columns';
 import { auiOwner, isAuiFile, isFolderAui, optionsAmong } from './sidecar';
@@ -242,7 +242,7 @@ function partsAui(files: InputFile[], sources: readonly Source[]): PartsAui {
 	if (folder) {
 		const read = readAui(folder.text);
 		const names = files.flatMap((f) =>
-			isAuiFile(f.name) ? [] : [baseName(f.name)]
+			isAuiFile(f.name) ? [] : [nameInFolder(f)]
 		);
 		const file = intoComparison(auiFor(read, names), placesOf(sources));
 		layers.unshift(file);

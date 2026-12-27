@@ -3,6 +3,13 @@
 /** Returns the last part of a `/`-separated path: `orders.json` for `data/orders.json`. */
 export const baseName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 
+/**
+ * Returns the name a file has in its folder: a comparison may show it by another, `north/orders.csv` or
+ * `orders (Last commit).csv`. An aui file's `match` goes by this one.
+ */
+export const nameInFolder = (f: { name: string; path?: string }) =>
+	baseName((f.path ?? f.name).replaceAll('\\', '/'));
+
 /** Returns a file name without its last extension: `orders` for `orders.json`, `a.b` for `a.b.c`. */
 export const fileStem = (name: string) => name.replace(/\.[^.]+$/, '');
 

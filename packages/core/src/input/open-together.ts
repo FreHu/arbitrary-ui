@@ -20,7 +20,7 @@ import {
 import { compareRulesOf, placesOf, type RuleSource } from './compared-aui';
 import { documentPath, sourceAt, type SourceHit } from './combined-source';
 import type { FolderAui } from './read-beside';
-import { baseName } from './file-name';
+import { baseName, nameInFolder } from './file-name';
 import { fileTypeOf } from '../plugins';
 import {
 	auiOwner,
@@ -179,7 +179,7 @@ export function openTogether(
 	const sources = c.sources.map((s) => ({ ...s, index: kept[s.index].index }));
 	const own = readAui(c.auiText ?? '');
 	const dataNames = files.flatMap((f, i) =>
-		isOption(names[i]) ? [] : [f.name]
+		isOption(names[i]) ? [] : [nameInFolder(f)]
 	);
 	const [dataName = 'data.json'] = dataNames;
 	const layers = {

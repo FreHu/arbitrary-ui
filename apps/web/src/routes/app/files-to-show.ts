@@ -19,6 +19,7 @@ import {
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import type { Loaded } from '#web/workspace/workspace.svelte.ts';
 import type { Compared } from './exporting.svelte.ts';
+import { namedByFolder } from './named-by-folder.ts';
 
 /**
  * Names files opened together in a line: two by both names ("a + b"), more by the first and how many
@@ -74,12 +75,13 @@ export type FilesShown = {
  * are a folder's (its songs, played together); `folderAui` holds the `aui.json` in their folders. `inOrder` compares them in the order given, not by their names. Where none reads, what shows stays.
  */
 export function filesToShow(
-	read: ReadFile[],
+	opened: ReadFile[],
 	unreadable: SkippedFile[] = [],
 	folder?: string,
 	folderAui: FolderAui[] = [],
 	{ inOrder }: Pick<TogetherOptions, 'inOrder'> = {}
 ): FilesShown {
+	const read = namedByFolder(opened);
 	const misnamed = read.filter((f) => f.misnamed).map((f) => f.name);
 	if (read.length === 0) return { misnamed, skipped: unreadable };
 	// Each file's text is read only when asked for: one read from its bytes writes it as JSON then.

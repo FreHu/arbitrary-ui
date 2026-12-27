@@ -42,7 +42,7 @@ The extension also colors each column of a CSV or TSV file's text in VS Code's e
 
 **A changed image** shows with a handle to drag between the old and the new one.
 
-**Several files**: select them in the Explorer, right-click, and pick **Compare in Arbitrary UI**. On a folder, **Open Folder in Arbitrary UI** does the same with the files in it, without its subfolders.
+**Several files**: select them in the Explorer, right-click, and pick **Compare in Arbitrary UI**. On a folder, **Open Folder in Arbitrary UI** does the same with the files in it, without its subfolders. Files of one name are named by their folders: `staging/config.json` and `prod/config.json`.
 
 ![Three appsettings files side by side, one column per file, with the keys a file doesn't set marked](media/compare-folder.png)
 

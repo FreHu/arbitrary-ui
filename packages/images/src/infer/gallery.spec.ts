@@ -4,7 +4,7 @@ import { install, togetherIn, uninstall } from '@arbitrary-ui/core/plugins';
 import { viewsOf } from '@arbitrary-ui/core/infer/views';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import { imagesCore } from '../core';
-import { detailRows, galleryOrder, imageColumn } from './gallery';
+import { detailRows, galleryOrder, imageColumn, imageNames } from './gallery';
 import { t } from '../i18n/index';
 
 install(imagesCore);
@@ -72,6 +72,20 @@ describe('the gallery view', () => {
 		});
 		expect(view.kind === 'plugin' && view.view.name).toBe('gallery');
 		expect(view.kind === 'plugin' && view.model).toBe('image');
+	});
+
+	it('names pictures of one name by their folders', () => {
+		const paths = ['new/logo.png', 'old/logo.png', 'icon.png'];
+		const rows = paths.map((image) => ({ image }));
+		expect(imageNames(rows, 'image')).toEqual(paths);
+		expect(detailRows(rows, 'image', {}).map((r) => r.cells.name)).toEqual(
+			paths
+		);
+		// One file twice has nothing to tell it from itself.
+		expect(imageNames([rows[0], rows[0]], 'image')).toEqual([
+			'logo.png',
+			'logo.png'
+		]);
 	});
 
 	it('orders by name, numbers as numbers, or by when taken, the undated last', () => {

@@ -17,7 +17,7 @@ import { isUnreadNumber } from '../infer/values/numerals';
 import { t } from '../i18n/language.svelte';
 import { isLogName } from '../infer/formats/logs';
 import { readsAsText } from '../infer/wire';
-import { baseName, extensionOf } from './file-name';
+import { extensionOf, nameInFolder } from './file-name';
 import { languageParts, type LanguagePart } from './language-files';
 import { isDataName, readerKindOf } from '../infer/file-names';
 import { isMarkdownName } from '../infer/markdown';
@@ -62,6 +62,8 @@ import { isTextType, parseFile, type ParsedFile } from './read-part';
 
 export interface InputFile {
 	name: string;
+	/** Holds its path, where the host knows it (TogetherFile). */
+	path?: string;
 	text: string;
 	/** Holds what a file read from its bytes states about how it shows (ReadFile.auiOptions). */
 	auiOptions?: AuiOptions;
@@ -279,7 +281,7 @@ export function combineFiles(
 		...(header === undefined ? {} : { header })
 	};
 	/** Gives how one file is read: how it writes numbers and dates is its own to state, else its folder's or the comparison's. */
-	const readingOf = (name: string): ReadOptions => {
+	const readingOf = ({ name, path }: InputFile): ReadOptions => {
 		const auiFiles = files.filter((f) => isOption(f.name));
 		const own = auiFiles.find((f) => auiOwner(f.name, [name]));
 		const shared = auiFiles.filter((f) =>
@@ -291,7 +293,7 @@ export function combineFiles(
 		const folder = [
 			...folderAui,
 			...auiFiles.filter((f) => isFolderAui(f.name)).map((f) => f.text)
-		].map((text) => auiFor(readAui(text), [baseName(name)]));
+		].map((text) => auiFor(readAui(text), [nameInFolder({ name, path })]));
 		const said = [
 			...shared.map((f) => readAui(f.text).file),
 			...folder,
@@ -498,7 +500,7 @@ function combineData(
 	files: (InputFile & { index: number })[],
 	inOrder: boolean,
 	keyed: boolean,
-	readingOf: (name: string) => ReadOptions
+	readingOf: (f: InputFile) => ReadOptions
 ): Omit<Combined, 'parts' | 'problems'> & {
 	/** Lists the files compared as read; none where they aren't compared as data. */
 	read: ReadPart[];
@@ -539,7 +541,7 @@ function combineData(
 			ok.push({
 				...f,
 				// Its numbers keep their spelling in the combined text: `16.90`, not `16.9`.
-				...keepingSpellings(() => parseFile(f, readingOf(f.name)))
+				...keepingSpellings(() => parseFile(f, readingOf(f)))
 			});
 		} catch (e) {
 			skipped.push({ name: f.name, error: messageOf(e) });

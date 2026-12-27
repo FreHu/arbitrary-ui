@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { madeUpToken } from '@arbitrary-ui/core/infer/token-testing';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { unusedMaskNotes } from '@arbitrary-ui/core/input/sidecar-options';
 import '../install-core';
 import type { FilesMessage } from '../protocol';
 import { filesShown } from './files-shown';
@@ -52,6 +54,58 @@ describe('filesShown', () => {
 			})
 		);
 		expect(doc.tokens?.map((n) => n.name)).toEqual(['old', 'new']);
+	});
+
+	it('names two workbooks of one name by their folders, each with its own aui file', () => {
+		const book = (total: number) =>
+			JSON.stringify({ Sheet1: [{ total }, { total: 2 }] });
+		const s = shownOf(
+			filesMessage({
+				files: [
+					{ name: 'staging/report.xlsx', text: book(1), fromBytes: true },
+					{ name: 'prod/report.xlsx', text: book(3), fromBytes: true },
+					{
+						name: 'staging/report.aui.json',
+						text: '{ "total": { "label": "Sum" } }'
+					},
+					{
+						name: 'rules.aui.json',
+						text: '{ "$.prod.Sheet1": { "label": "Live" } }'
+					}
+				]
+			})
+		);
+		expect(Object.keys(JSON.parse(s.doc.text) as object)).toEqual([
+			'staging',
+			'prod'
+		]);
+		expect(s.doc.auiOptions).toMatchObject({
+			'$.staging.Sheet1[].total': { label: 'Sum' },
+			'$.prod.Sheet1': { label: 'Live' }
+		});
+		expect(s.problems).toEqual([]);
+	});
+
+	it('hands the page a mask whose file has another name now, for it to say that it hides nothing', () => {
+		const book = (email: string) => JSON.stringify({ Sheet1: [{ email }] });
+		// The key the second workbook had while files of one name were numbered.
+		const old = "$['(2)'].Sheet1[].email";
+		const { doc } = shownOf(
+			filesMessage({
+				files: [
+					{ name: 'north/may.xlsx', text: book('ann@x.com'), fromBytes: true },
+					{ name: 'south/may.xlsx', text: book('bob@x.com'), fromBytes: true },
+					{
+						name: 'rules.aui.json',
+						text: JSON.stringify({ [old]: { mask: 'redact' } })
+					}
+				]
+			})
+		);
+		expect(doc.ownMasks).toEqual([old]);
+		expect(
+			unusedMaskNotes(doc.ownMasks!, JSON.parse(doc.text), doc.auiOptions)
+		).toEqual([t('aui.maskUnused', { pattern: old })]);
 	});
 
 	it('names what may go on a change, for the viewer to drop: it keeps what is left out', () => {

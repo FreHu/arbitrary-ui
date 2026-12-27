@@ -46,6 +46,7 @@ import {
 } from '@arbitrary-ui/core/input/folder-path';
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import { decodeBytes, readFile } from '@arbitrary-ui/core/input/decode';
+import { distinctNames } from '@arbitrary-ui/core/infer/distinct-names';
 import { namesApart } from '@arbitrary-ui/core/input/open-together';
 import {
 	encodeForSave,
@@ -57,7 +58,6 @@ import { writeInPlace } from '@arbitrary-ui/node/write-in-place';
 import { filesBelow } from '@arbitrary-ui/core/input/files-below';
 import { MAX_EXPORTED } from '@arbitrary-ui/core/input/walk-below';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
-import { extensionStart } from '@arbitrary-ui/core/input/file-name';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import {
 	readBeside,
@@ -242,9 +242,14 @@ export function activate(context: vscode.ExtensionContext) {
 							{ files: leftOut.join(', ') }
 						)
 					);
+				const apart = namesOf(files);
 				const data = dataFilesAmong(
-					files.map((u) => ({ name: fileName(u), path: u.path }))
-				);
+					files.map((u, i) => ({
+						name: fileName(u),
+						apart: apart[i],
+						path: u.path
+					}))
+				).map((f) => ({ name: f.apart, path: f.path }));
 				compare(context, files, namesApart(data).map(dataStem).join(' + '));
 			}
 		),
@@ -1740,7 +1745,7 @@ class Comparison extends Panel {
 	private readonly key: string;
 	/** Keeps the files in the order given instead of by name: a diff's old side, then its new one. */
 	private readonly inOrder: boolean;
-	/** Names each file as the comparison does, `files` in order: two of one name told apart (distinctNames). */
+	/** Names each file as the comparison does, `files` in order: those of one name told apart (namesOf). */
 	private readonly names: string[];
 
 	constructor(
@@ -1756,7 +1761,7 @@ class Comparison extends Panel {
 		this.title = title;
 		this.key = key;
 		this.inOrder = inOrder;
-		this.names = distinctNames(files);
+		this.names = namesOf(files);
 		// A side shown from Git (a changed file's old version) has its files beside it on disk.
 		this.places = files.map(onDisk);
 		this.ownAui = ownAuiOf(this.places).filter(
@@ -1822,6 +1827,15 @@ class Comparison extends Panel {
 		return pathIn(this.folderAui.root, uri) ?? uri.path;
 	}
 
+	/** Names a compared file's own aui file as the file is named, by which it is found; `name` where two versions share it. */
+	private auiNameOf(uri: vscode.Uri, name: string) {
+		const of = this.places.flatMap((p, i) => {
+			const own = vscode.Uri.joinPath(p, '..', sidecarNames(fileName(p)).aui);
+			return same(own, uri) ? [i] : [];
+		});
+		return of.length === 1 ? sidecarNames(this.names[of[0]]).aui : name;
+	}
+
 	protected fileAt(index: number | undefined) {
 		return index === undefined ? undefined : this.sent[index];
 	}
@@ -1880,9 +1894,9 @@ class Comparison extends Panel {
 					]
 				: [];
 		});
-		const unreadable = this.files.flatMap((uri, i) => {
+		const unreadable = this.files.flatMap((_, i) => {
 			const r = reads[i];
-			return 'error' in r ? [`${fileName(uri)} (${r.error})`] : [];
+			return 'error' in r ? [`${this.names[i]} (${r.error})`] : [];
 		});
 		if (unreadable.join() !== this.unreadable) {
 			this.unreadable = unreadable.join();
@@ -1899,7 +1913,11 @@ class Comparison extends Panel {
 			files: [
 				...read.map((r) => r.file),
 				...rules.map(({ name, text }) => ({ name, text })),
-				...ownAui.map(({ uri, ...f }) => ({ ...f, path: this.pathOf(uri) }))
+				...ownAui.map(({ uri, name, text }) => ({
+					name: this.auiNameOf(uri, name),
+					text,
+					path: this.pathOf(uri)
+				}))
 			],
 			...(this.inOrder && { inOrder: true }),
 			folderAui,
@@ -2336,26 +2354,14 @@ function versionOf(uri: vscode.Uri): string | undefined {
 	return /^[0-9a-f]{40}$/.test(ref) ? ref.slice(0, 7) : ref;
 }
 
-/**
- * Names compared files by their names, two of one name told apart: a changed file's diff in Source
- * Control compares a file with its own old version, so each is named by its version
- * (`logo (Last commit).png`, `logo (Working tree).png`). Where the versions don't tell them apart
- * (two files of one name in two folders), they are numbered in order (`logo (1).png`).
- */
-function distinctNames(uris: vscode.Uri[]): string[] {
-	const names = uris.map(fileName);
-	return names.map((n, i) => {
-		const same = names.flatMap((m, j) => (m === n ? [j] : []));
-		if (same.length < 2) return n;
-		const versions = same.map((j) => versionOf(uris[j]));
-		const told =
-			versions.every((v) => v !== undefined)
-			&& new Set(versions).size === versions.length;
-		const mark = told ? versions[same.indexOf(i)] : same.indexOf(i) + 1;
-		const dot = extensionStart(n);
-		return `${n.slice(0, dot)} (${mark})${n.slice(dot)}`;
-	});
-}
+/** Names compared files so that each is one of a kind (core's distinct-names.ts), by where they are on disk. */
+const namesOf = (uris: readonly vscode.Uri[]) =>
+	distinctNames(
+		uris.map((u) => {
+			const { path, authority } = onDisk(u);
+			return { path, authority, version: versionOf(u) };
+		})
+	);
 
 /** Reads those of `uris` that exist, each with its name and where it is, in order. */
 async function readNamed(

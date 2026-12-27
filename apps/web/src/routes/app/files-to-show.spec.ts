@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Decoded, ReadFile } from '@arbitrary-ui/core/input/decode';
+import '@arbitrary-ui/shipped/install-core';
 import { filesToShow, namesTogether } from './files-to-show';
 
 /** Reads `text` as the file `name`, its encoding known unless `by` says otherwise. */
@@ -70,6 +71,35 @@ describe('filesToShow', () => {
 		expect(s).toMatchObject({
 			openedName: 'en/app + cs/app',
 			content: { compared: [{ key: 'en' }, { key: 'cs' }] }
+		});
+	});
+
+	it('names pictures and workbooks of one name by their folders, their aui files with them', () => {
+		const opened = (name: string, value: Record<string, unknown>) =>
+			['north', 'south'].map((dir) =>
+				file(name, JSON.stringify(value), { value, path: `${dir}/${name}` })
+			);
+		const pictures = filesToShow(opened('logo.png', { image: 'logo.png' }));
+		if (!('content' in pictures)) throw new Error('nothing shown');
+		// The page asks for each picture by the name in its document.
+		const names = ['north/logo.png', 'south/logo.png'];
+		expect(JSON.parse(pictures.content.text)).toEqual(
+			names.map((image) => ({ image }))
+		);
+		expect(pictures.opened.map((f) => f.name)).toEqual(names);
+
+		const books = filesToShow([
+			...opened('may.xlsx', { Sheet1: [{ total: 1 }] }),
+			file('may.aui.json', '{"total": {"label": "Sum"}}', {
+				path: 'south/may.aui.json'
+			})
+		]);
+		expect(books).toMatchObject({
+			openedName: 'north/may + south/may',
+			content: {
+				compared: [{ key: 'north' }, { key: 'south' }],
+				parts: { '$.south.Sheet1[].total': { label: 'Sum' } }
+			}
 		});
 	});
 

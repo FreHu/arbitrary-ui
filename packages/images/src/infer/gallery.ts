@@ -6,6 +6,7 @@ import {
 	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
 import { formatCount, numberFormat } from '@arbitrary-ui/core/i18n/intl';
+import { distinctNames } from '@arbitrary-ui/core/infer/distinct-names';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
 import { t } from '../i18n/index';
@@ -41,7 +42,7 @@ export const imageColumn = (rows: unknown): string | undefined =>
  * Returns what an image is called: its file's name without the folders before it, else (one in the
  * data) the row's name or title, else its number.
  */
-export function imageName(row: Image, key: string, i: number): string {
+function imageName(row: Image, key: string, i: number): string {
 	const source = imageSource(row, key);
 	if (source && 'local' in source) return baseName(source.local);
 	for (const k of ['name', 'title'])
@@ -49,9 +50,22 @@ export function imageName(row: Image, key: string, i: number): string {
 	return String(i + 1);
 }
 
-/** Names each row's image, as `imageName` does one. */
-export const imageNames = (rows: Image[], key: string) =>
-	rows.map((row, i) => imageName(row, key, i));
+/**
+ * Names each row's image, as `imageName` does one; files of one name in several folders by the folders too
+ * (`new/logo.png`).
+ */
+export function imageNames(rows: Image[], key: string): string[] {
+	const names = rows.map((row, i) => imageName(row, key, i));
+	const files = rows.flatMap((row, i) => {
+		const source = imageSource(row, key);
+		return source && 'local' in source ? [{ path: source.local, i }] : [];
+	});
+	const paths = new Set(files.map((f) => f.path));
+	// One path in several rows is one image: nothing tells it from itself.
+	if (paths.size === files.length)
+		distinctNames(files).forEach((name, k) => (names[files[k].i] = name));
+	return names;
+}
 
 /** Finds each row's image, as `imageSource` does one. */
 export const imageSources = (rows: Image[], key: string) =>
@@ -77,7 +91,7 @@ export function galleryOrder(
 	key: string,
 	order: GalleryOrder
 ): number[] {
-	const names = rows.map((r, i) => imageName(r, key, i));
+	const names = imageNames(rows, key);
 	const name = (i: number) => names[i];
 	const byName = (a: number, b: number) =>
 		name(a).localeCompare(name(b), undefined, { numeric: true });
@@ -118,6 +132,7 @@ export function detailRows(
 	const num = (v: unknown) => (typeof v === 'number' ? v : undefined);
 	const degrees = (n: number) =>
 		numberFormat(o.locale, { maximumFractionDigits: 5 }).format(n);
+	const names = imageNames(rows, key);
 	return rows.map((row, i) => {
 		const width = num(row.width);
 		const height = num(row.height);
@@ -125,7 +140,7 @@ export function detailRows(
 		const latitude = num(at?.latitude);
 		const longitude = num(at?.longitude);
 		const cells: Record<string, unknown> = {
-			name: imageName(row, key, i)
+			name: names[i]
 		};
 		const set = (k: string, v: unknown) => {
 			if (v !== undefined) cells[k] = v;
@@ -158,7 +173,7 @@ export function detailRows(
 
 /**
  * Builds what two images compare by: everything each row holds but the image itself, under its
- * name. Two of one name (a file against its earlier version) are told apart by their number.
+ * name. Two of one name (one file twice) are told apart by their number.
  */
 export function comparedDetails(
 	rows: Image[],

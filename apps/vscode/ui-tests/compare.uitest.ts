@@ -95,6 +95,8 @@ describe('comparing files, and files saved as UTF-16', () => {
 			'workbooks/june.xlsx': workbook,
 			'shots/icon.png': image('../icon.png'),
 			'shots/compare-folder.png': image('../media/compare-folder.png'),
+			'brand/old/logo.png': image('../icon.png'),
+			'brand/new/logo.png': image('../media/compare-folder.png'),
 			'album/icon.png': image('../icon.png'),
 			'album/compare-folder.png': image('../media/compare-folder.png'),
 			'album/follow-cursor.gif': image('../media/follow-cursor.gif')
@@ -168,6 +170,35 @@ describe('comparing files, and files saved as UTF-16', () => {
 				'compare-folder.png',
 				'icon.png'
 			]);
+		}));
+
+	test('two pictures of one name are named by their folders, each its own picture', () =>
+		vs.run('compare-one-name', async ({ page, step }) => {
+			await step('pick both logos, right-click → Compare in Arbitrary UI');
+			await explorerRow(page, 'brand').click();
+			await explorerRow(page, 'new').click();
+			await explorerRow(page, 'old').click();
+			const logos = explorerRow(page, 'logo.png');
+			await logos.nth(1).waitFor();
+			await logos.first().click();
+			await logos.nth(1).click({ modifiers: ['Control'] });
+			await logos.nth(1).click({ button: 'right' });
+			await pickContextMenu(page, 'Compare in Arbitrary UI');
+
+			await step('the folders name them, and two different pictures show');
+			const view = preview(page);
+			await drawn(view, '.au-image-compare img', 2);
+			assert.deepEqual(await headings(view), [
+				'Key',
+				'new/logo.png',
+				'old/logo.png'
+			]);
+			const widths = await view
+				.locator('.au-image-compare img')
+				.evaluateAll((all) =>
+					all.map((p) => (p as HTMLImageElement).naturalWidth)
+				);
+			assert.equal(new Set(widths).size, 2);
 		}));
 
 	test("Alt+click on an animated GIF's frame row focuses the frame; nothing tries to open the GIF as text", () =>

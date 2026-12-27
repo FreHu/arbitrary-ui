@@ -1,7 +1,9 @@
 import { t as say } from '../i18n/language.svelte';
 import { describe, expect, it } from 'vitest';
+import { masked, queried } from '../infer/as-shown';
 import { parseJson } from '../infer/json';
 import { madeUpToken, TOKEN_SIGNATURE } from '../infer/token-testing';
+import { parseResponse } from '../infer/wire';
 import { openTogether, type TogetherFile } from './open-together';
 
 const json = (v: unknown) => JSON.stringify(v);
@@ -267,6 +269,57 @@ describe('openTogether', () => {
 		expect(options['$.first.requestId']).toEqual({ label: 'Request' });
 		const opened = openTogether([...pair, { name: 'aui.json', text: folder }]);
 		expect(opened.rules).toMatchObject({ names: ['aui.json'], count: 1 });
+	});
+
+	it('matches a folder’s entries by the file’s own name, whatever name the comparison shows', () => {
+		const aui = (match: string) =>
+			JSON.stringify({
+				$: { files: [{ $: { match }, email: { mask: 'redact' } }] }
+			});
+		const books = (email: string) => JSON.stringify({ Sheet1: [{ email }] });
+		const cases: [string, string, (email: string) => string][] = [
+			['may.csv', 'may*.csv', (email) => `id,email\n1,${email}\n`],
+			['may.csv', 'may.csv', (email) => `id,email\n1,${email}\n`],
+			['may.xlsx', 'may*', books],
+			['may.xlsx', 'may.xlsx', books]
+		];
+		for (const [file, match, text] of cases)
+			for (const shown of [
+				[`north/${file}`, `south/${file}`],
+				[
+					file.replace('.', ' (Last commit).'),
+					file.replace('.', ' (Working tree).')
+				],
+				[file, file]
+			])
+				for (const sep of ['/', '\\']) {
+					const dirs = shown[0].includes('commit')
+						? ['north', 'north']
+						: ['north', 'south'];
+					const folders = [...new Set(dirs)].map((dir) => ({
+						path: `${dir}/aui.json`,
+						text: aui(match)
+					}));
+					const files = ['ann@x.com', 'bob@x.com'].map((email, i) => ({
+						name: shown[i],
+						path: [dirs[i], file].join(sep),
+						text: text(email),
+						...(file.endsWith('xlsx') && { fromBytes: true })
+					}));
+					const said = `${match} for ${shown.join(' and ')}`;
+					for (const t of [
+						openTogether(files, { folders }),
+						// The same aui.json opened among them.
+						openTogether([...files, { name: 'aui.json', text: aui(match) }])
+					]) {
+						const options = t.optionsIn('en');
+						expect(options.email, said).toMatchObject({ mask: 'redact' });
+						expect(
+							json(queried(masked(parseResponse(t.text).value, options))),
+							said
+						).not.toContain('@x.com');
+					}
+				}
 	});
 
 	it('applies the entries of a folder’s aui.json opened with one data file that match it', () => {
