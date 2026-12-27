@@ -20,7 +20,7 @@ import { isPlainObject } from './guards';
 import { cellReading, type AuiOptions, type Path } from './aui';
 import type { TextFormat } from './locate';
 import type { LogFormat } from './formats/logs';
-import { asSpelledJson, parseJson, stringify } from './json';
+import { asInFile, parseJson, stringify } from './json';
 import { logItems } from './formats/logs';
 import { isMarkdownName } from './markdown';
 import { readAsShown } from './shown-table';
@@ -269,10 +269,10 @@ function sameHeading(text: string): (name: string) => readonly string[] {
 	return (name) => by.get(name) ?? [name];
 }
 
-/** Writes JSON with each number as its file spells it; too deeply nested for that, as JavaScript does. */
+/** Writes JSON with each value as its file writes it; too deeply nested for that, as JavaScript does. */
 function spelledJson(value: unknown, space?: number | string): string {
 	try {
-		return stringify(value, space, asSpelledJson);
+		return stringify(value, space, asInFile);
 	} catch (e) {
 		if (!(e instanceof RangeError)) throw e;
 		return stringify(value, space);

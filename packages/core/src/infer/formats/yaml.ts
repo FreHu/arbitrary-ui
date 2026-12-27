@@ -24,11 +24,13 @@ import { unaliased, yamlKeyName, yamlPairs } from './yaml-keys';
 import { valueAt } from '../guards';
 import { hasLongNumber } from '../json';
 import {
+	anySources,
 	anyWritten,
 	keepsSpellings,
 	losesDigits,
 	rememberSpelling,
 	rememberWritten,
+	sourceAt,
 	spellingAt,
 	writtenAt
 } from '../values/written-digits';
@@ -232,6 +234,12 @@ const WRITTEN_TAG: ScalarTag = {
 	stringify: (item) => (item.value as WrittenNumber).text
 };
 
+/** Swaps each value for its text in the file, where the file's locale read it, as asWritten does the others. */
+function asInFile(this: unknown, key: unknown, value: unknown) {
+	const from = sourceAt(this, key as string | number);
+	return from ? from.text : asWritten.call(this, key, value);
+}
+
 /** Swaps each number whose spelling or written digits are remembered for them (spellingAt, writtenAt). */
 function asWritten(this: unknown, key: unknown, value: unknown) {
 	const spelled = spellingAt(this, key as string | number);
@@ -247,8 +255,8 @@ function asWritten(this: unknown, key: unknown, value: unknown) {
  */
 export function stringifyYaml(value: unknown, documents = false): string {
 	const one = (v: unknown) =>
-		anyWritten() || keepsSpellings()
-			? stringify(v, asWritten, { lineWidth: 0, customTags: [WRITTEN_TAG] })
+		anyWritten() || keepsSpellings() || anySources()
+			? stringify(v, asInFile, { lineWidth: 0, customTags: [WRITTEN_TAG] })
 			: stringify(v, { lineWidth: 0 });
 	return documents && Array.isArray(value)
 		? value.map(one).join('---\n')

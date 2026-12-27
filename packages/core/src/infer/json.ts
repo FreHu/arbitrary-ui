@@ -5,6 +5,7 @@ import {
 	losesDigits,
 	rememberSpelling,
 	rememberWritten,
+	sourceAt,
 	spellingAt,
 	writtenAt
 } from './values/written-digits';
@@ -227,6 +228,18 @@ export function asSpelledJson(this: unknown, key: string, v: unknown): unknown {
 	if (decimals) return rawJSON!(decimals);
 	// TOML's and YAML's infinity: JSON has none, and would write null.
 	return typeof v === 'number' && !Number.isFinite(v) ? spelled : v;
+}
+
+/**
+ * Writes a copy of a file, for `stringify`: what the file's locale read is written as the text it is there, and a number
+ * as asSpelledJson does. A plain number of a format that has none (XML, CSV) is a number.
+ */
+export function asInFile(this: unknown, key: string, v: unknown): unknown {
+	const from = sourceAt(this, key);
+	if (!from) return asSpelledJson.call(this, key, v);
+	const { text, typed } = from;
+	if (typed || typeof v !== 'number' || !JSON_NUMBER.test(text)) return text;
+	return Number(text) === v && rawJSON ? rawJSON(text) : text;
 }
 
 /**

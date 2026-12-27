@@ -709,3 +709,62 @@ describe('the copy of a file that is text and no columns', () => {
 		});
 	});
 });
+
+describe('a copy of a file whose locale is stated', () => {
+	const german: AuiOptions = { $: { sourceLocale: 'de-DE' } };
+	const plus: AuiOptions = {
+		$: { ...german.$, compute: { twice: 'a * 2' } }
+	};
+	const files: [string, string][] = [
+		[
+			'o.json',
+			'[\n  {\n    "a": "1.420,50",\n    "ok": "ja",\n    "d": "15.03.2024",\n    "n": 1.50\n  },\n  {\n    "a": "950",\n    "ok": "nein",\n    "d": "16.03.2024",\n    "n": 2\n  }\n]\n'
+		],
+		[
+			'o.yaml',
+			'- a: 1.420,50\n  ok: ja\n  d: 15.03.2024\n- a: 9,5\n  ok: nein\n  d: 16.03.2024\n'
+		],
+		['o.csv', 'a;ok;d\n1.420,50;ja;15.03.2024\n950;nein;16.03.2024\n'],
+		['o.jsonl', '{"a":"1.420,50","ok":"ja"}\n{"a":"950","ok":"nein"}\n']
+	];
+	it.each(files)('is the file with nothing added: %s', (name, text) => {
+		expect(copyWithAddedFields(text, name, german)!.text).toBe(text);
+	});
+
+	it.each(files)('gains a number beside the texts: %s', (name, text) => {
+		const copy = copyWithAddedFields(text, name, plus)!.text;
+		expect(copy).toContain('1.420,50');
+		expect(copy).toContain('ja');
+		expect(copy).toMatch(/2841(?!\d|")/);
+	});
+
+	it('keeps the texts of TOML and XML as texts, a plain number of XML a number', () => {
+		expect(
+			JSON.parse(
+				copyWithAddedFields('a = "1.420"\nb = 2\n', 'o.toml', german)!.text
+			)
+		).toEqual({ a: '1.420', b: 2 });
+		const xml =
+			'<r><i><a>1.420,50</a><ok>ja</ok></i><i><a>12</a><ok>nein</ok></i></r>';
+		const copy = copyWithAddedFields(xml, 'o.xml', german)!.text;
+		expect(JSON.parse(copy)).toMatchObject({
+			r: {
+				i: [
+					{ a: '1.420,50', ok: 'ja' },
+					{ a: 12, ok: 'nein' }
+				]
+			}
+		});
+	});
+
+	it('shows no value the options hide', () => {
+		for (const [name, text] of files) {
+			const copy = copyWithAddedFields(text, name, {
+				...plus,
+				a: { mask: 'redact' },
+				d: { mask: 'redact' }
+			})!.text;
+			expect(copy).not.toMatch(/420|03\.2024/);
+		}
+	});
+});
