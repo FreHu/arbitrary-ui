@@ -148,7 +148,7 @@ Export options:
   --theme <name|file>    slate (default), color-blind-safe, paper, nord, raw, terminal, or a .theme.css
   --data-only            Read the data file alone: no aui file, CSS or schema beside it
   --lang <tag>           The page's language: en, cs, sk, uk (default: the system's)
-  --locale <tag>         Numbers and dates in this locale (default: --lang, else the reader's)
+  --locale <tag>         Numbers and dates in this regional format (default: --lang, else the reader's)
   --tz <zone>            Times in this zone (default: the reader's)
   --dates <absolute|relative>
   --keys <labels|names>  Headings from the keys' labels or as written

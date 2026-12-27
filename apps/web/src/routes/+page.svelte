@@ -359,7 +359,7 @@
 			<!-- Under the slogan above it, as its own next line: the story ends where the demo starts. -->
 			<p class="demo-note">
 				This is an embed, not a screenshot. Click around. The full version has
-				more examples, a full text editor and can be tried on your own files.
+				more examples and a full text editor, and opens your own files.
 			</p>
 
 			<!-- Its room kept while it loads, so nothing under it moves. -->

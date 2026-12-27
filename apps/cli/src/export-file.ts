@@ -274,7 +274,8 @@ function noDotsText({
 	y,
 	no
 }: ReturnType<typeof scattersWithoutDots>[number]): string {
-	const needs = 'It needs numbers or dates across (x) and numbers up (y).';
+	const needs =
+		'It needs numbers or dates on the horizontal axis (x), and numbers on the vertical axis (y).';
 	switch (no.why) {
 		case 'missing':
 			return `draws no dot: the table has no column ${stringify(no.column)}.`;

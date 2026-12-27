@@ -19,14 +19,13 @@
 <div class="file-bar">
 	<IconFile class="file-icon" />
 	<span class="file-name">{name}</span>
-	<!-- Beside the name it acts on: one word, its full meaning in the name and tooltip. -->
+	<!-- Beside the name it acts on: names what a click shows, the tooltip says it in full. -->
 	<button
 		class="switch"
 		title={showText ? 'Show the page made of it' : 'Show the file as written'}
-		aria-label={showText ? 'Show the page' : 'Show the file'}
 		onclick={() => (showText = !showText)}
 	>
-		{showText ? 'Hide' : 'Show'}
+		{showText ? 'Show page' : 'Show text'}
 	</button>
 	{#if example}
 		<a

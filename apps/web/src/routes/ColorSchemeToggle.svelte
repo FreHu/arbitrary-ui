@@ -15,7 +15,7 @@
 <button
 	type="button"
 	class="site-icon-button"
-	aria-label="Dark theme"
+	aria-label="Dark mode"
 	aria-pressed={dark}
 	onclick={() => {
 		toggleSiteColorScheme();

@@ -82,7 +82,7 @@ export async function diffFiles(
 	compared.leftOut = [...(compared.leftOut ?? []), ...(c.rules?.leftOut ?? [])];
 	for (const { key, hint } of compared.unmatched ?? [])
 		warnings.push(
-			`"${key}": its compare rule matches nothing in the files compared, so it leaves nothing out.${hint ? ` A path starts at the comparison: "${hint}".` : ''}`
+			`"${key}": its compare rule matches nothing in the files compared, so it leaves nothing out.${hint ? ` Write it as "${hint}": paths here start at the comparison, not at a file.` : ''}`
 		);
 	warnings.push(...(compared.keyNotes ?? []));
 	const translations = translationsFound(

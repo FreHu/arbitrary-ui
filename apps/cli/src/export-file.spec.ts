@@ -505,7 +505,8 @@ describe('exportFile', () => {
 				)
 			).warnings;
 		expect(await warned('at', 'ms')).toEqual([]);
-		const needs = 'It needs numbers or dates across (x) and numbers up (y).';
+		const needs =
+			'It needs numbers or dates on the horizontal axis (x), and numbers on the vertical axis (y).';
 		const lead = '--options: the scatter of "$" draws no dot:';
 		expect(await warned('who', 'ms')).toEqual([
 			`${lead} "who" holds no numbers or dates. ${needs}`
@@ -627,7 +628,7 @@ describe('exportFile', () => {
 describe('an export of a file that doesn’t read', () => {
 	const BROKEN = '[\n {"a": 1},\n {"a": \n]\n';
 	const SAID =
-		/^data\.json doesn't read \(line 4\), so nothing was exported\. Fix it, then export\.\n[\s\S]*JSON/;
+		/^data\.json can't be read \(line 4\), so nothing was exported\. Fix the error there, then export again\.\n[\s\S]*JSON/;
 
 	it.each<[string, (input: string) => Promise<unknown>]>([
 		['export', (input) => exportFile(input, options({ forExport: true }))],

@@ -30,7 +30,7 @@ const ROWS: [id: number, fact: Fact][] = [
 			at: '2026-11-10T07:02:00Z',
 			by: 'courier',
 			type: 'delivery',
-			fact: 'The parcel was left with a neighbour at number 12.',
+			fact: 'The parcel was left with a neighbor at number 12.',
 			quote: 'Left with neighbour, no. 12.'
 		}
 	],
@@ -178,7 +178,7 @@ export const CIRCLES: Circle[] = [
 	...FOUR,
 	{
 		title: 'And now it is your problem.',
-		text: 'Dana has a chatbot doing her e-mails now. So you get it as a markdown file.',
+		text: 'Dana has a chatbot doing her emails now. So you get it as a markdown file.',
 		file: NOTE,
 		long: true,
 		email: {

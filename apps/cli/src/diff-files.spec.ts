@@ -196,7 +196,7 @@ describe('diffFiles', () => {
 		});
 		expect(patchPaths(text)).toEqual(['/requestId']);
 		expect(warnings).toEqual([
-			'"$.requestId": its compare rule matches nothing in the files compared, so it leaves nothing out. A path starts at the comparison: "$.*.requestId".',
+			'"$.requestId": its compare rule matches nothing in the files compared, so it leaves nothing out. Write it as "$.*.requestId": paths here start at the comparison, not at a file.',
 			'"$.*.gone": its compare rule matches nothing in the files compared, so it leaves nothing out.'
 		]);
 	});
