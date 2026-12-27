@@ -30,10 +30,13 @@ export const maskable = async (): Promise<Record<string, Maskable>> => ({
 		data: `name\temail\n${OPEN}\t${SECRET}\nBob\tbob@example.com\n`,
 		carried: true
 	},
-	// Several lines above the table: the rows can't be written back alone.
 	'details.csv': {
 		data: `Report:;People\nMade by:;${OPEN}\n\nname;email;age;city\n${OPEN};${SECRET};5;Brno\nBob;b@example.com;6;Brno\nCid;c@example.com;7;Brno\n`,
-		carried: false
+		carried: true
+	},
+	'tables.csv': {
+		data: `People\nname,email\n${OPEN},${SECRET}\nBob,b@example.com\n\nOrders\nid,email,n\n1,${SECRET},2\n2,b@example.com,3\n`,
+		carried: true
 	},
 	'people.json': {
 		data: `[{ "name": "${OPEN}", "email": "${SECRET}" }]`,

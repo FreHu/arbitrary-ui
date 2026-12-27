@@ -156,11 +156,21 @@ export function valueRange(
 	let r: TextRange | undefined;
 	if (format === 'json') r = exactJson(text, path);
 	else if (format === 'yaml') r = exactYaml(text, path);
-	else if (format === 'csv') {
-		const place = csvPlace(text, path, reading.header);
-		r = place?.exact ? place.range : place?.value;
-	}
+	else if (format === 'csv') return csvValueRanges(text, reading)(path);
 	return r && unquoted(text, r);
+}
+
+/** Gives what finds valueRange's place of each of many values in one CSV, which decides once how the text reads. */
+export function csvValueRanges(
+	text: string,
+	reading: TextReading = {}
+): (path: Path) => TextRange | undefined {
+	const placeOf = csvPlaces(text, reading.header);
+	return (path) => {
+		const place = placeOf(path);
+		const r = place?.exact ? place.range : place?.value;
+		return r && unquoted(text, r);
+	};
 }
 
 /** Returns the range inside a quoted string's quotes, the range itself for any other value. */
@@ -296,21 +306,30 @@ function delimitedRows(text: string, rows: number, header?: boolean) {
  * statement keyed by section, a row of one of its tables (sectionsOf).
  */
 const locateDelimited = (text: string, path: Path, header?: boolean) =>
-	csvPlace(text, path, header)?.range;
+	csvPlaces(text, header)(path)?.range;
 
 /**
- * Finds what delimitedPlace finds in a file named as CSV, or a cell of its grid when it is no table
- * (readsAsGrid), as the reading reads it. Only the whole file: a table's text inside it reads as a
+ * Gives what finds the places delimitedPlace finds in a file named as CSV, or the cells of its grid when it is no
+ * table (readsAsGrid), as the reading reads it. Only the whole file: a table's text inside it reads as a
  * table whatever it holds.
  */
-const csvPlace = (
+const csvPlaces = (
 	text: string,
-	path: Path,
 	header?: boolean
-): CsvPlace | undefined =>
-	readsAsGrid(text)
-		? gridPlace(gridOf(text), path)
-		: delimitedPlace(text, path, header);
+): ((path: Path) => CsvPlace | undefined) => {
+	const grid = readsAsGrid(text) ? gridOf(text) : undefined;
+	return (path) =>
+		grid ? gridPlace(grid, path) : delimitedPlace(text, path, header);
+};
+
+/** Remembers the text of each part of a CSV: cut anew for every place, a long one is read through each time. */
+const partTexts = new WeakMap<TextRange, string>();
+function partText(text: string, part: TextRange): string {
+	let own = partTexts.get(part);
+	if (own === undefined)
+		partTexts.set(part, (own = text.slice(part.start, part.end)));
+	return own;
+}
 
 /**
  * Says where a path leads in a CSV, and whether that is the value alone (`exact`): a row asked for, or
@@ -347,11 +366,7 @@ function delimitedPlace(
 		if (!at || 'range' in at) return at;
 		// A table section's text read as a CSV of its own, its places moved to the file's.
 		const { section, inner } = at;
-		const found = delimitedPlace(
-			text.slice(section.start, section.end),
-			inner,
-			header
-		);
+		const found = delimitedPlace(partText(text, section), inner, header);
 		return placeShifted(found, section.start);
 	}
 	const blocks = blocksOf(text);
@@ -361,11 +376,7 @@ function delimitedPlace(
 		if (!at) return undefined;
 		if ('title' in at) return { range: at.title, exact: true };
 		const { block, inner } = at;
-		const found = delimitedPlace(
-			text.slice(block.start, block.end),
-			inner,
-			header
-		);
+		const found = delimitedPlace(partText(text, block), inner, header);
 		return placeShifted(found, block.start);
 	}
 	const { details, table, notes, notesKey, totals, totalsKey, ...first } =

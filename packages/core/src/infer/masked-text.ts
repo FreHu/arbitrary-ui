@@ -1,9 +1,17 @@
-// Writes a markdown file's masked parts over the text as written, for what prints or shows the text
-// itself (a comparison of two texts): front matter, table cells and data blocks each written over
-// their own place, the rest kept byte for byte. as-shown.ts's maskedPair decides what is masked.
+// Writes masked values over their own places in the text as written, the rest kept byte for byte: a markdown
+// file's front matter, table cells and data blocks, for what prints or shows the text itself (a comparison of
+// two texts), and a CSV's cells. as-shown.ts decides what is masked.
 import type { Path } from './aui';
 import { isPlainObject } from './guards';
-import { locate, valueRange, type TextRange } from './locate';
+import { delimiterOf, tableText } from './formats/csv';
+import { delimitedField } from './formats/csv-field';
+import {
+	csvValueRanges,
+	locate,
+	valueRange,
+	type TextRange,
+	type TextReading
+} from './locate';
 import type { MarkdownDoc } from './markdown';
 import { REDACTED } from './values/mask';
 
@@ -24,33 +32,72 @@ interface Change {
 	value: unknown;
 }
 
+/** Adds to `out` each value masking changed between `a` and `b`, which sit at `path`. */
+function walk(a: unknown, b: unknown, path: Path, out: Change[]) {
+	if (a === b) return;
+	const both =
+		(Array.isArray(a) && Array.isArray(b))
+		|| (isPlainObject(a) && isPlainObject(b));
+	if (!both) {
+		out.push({ path, value: b });
+		return;
+	}
+	for (const k of Object.keys(a as object))
+		walk(
+			(a as Record<string, unknown>)[k],
+			(b as Record<string, unknown>)[k],
+			[...path, Array.isArray(a) ? Number(k) : k],
+			out
+		);
+}
+
+/**
+ * Writes over `text`, a CSV that reads as `value`, each cell masking changed in `shown`, in quotes where the cell
+ * has them. Undefined where a changed value has no cell of its own: an item of a list in one.
+ */
+export function maskedCells(
+	text: string,
+	value: unknown,
+	shown: unknown,
+	reading: TextReading
+): string | undefined {
+	const found: Change[] = [];
+	walk(value, shown, [], found);
+	const rangeOf = csvValueRanges(text, reading);
+	const lead = tableText(text);
+	const delimiter = lead.sep ?? delimiterOf(lead.input);
+	const edits: (TextRange & { by: string })[] = [];
+	for (const { path, value: mask } of found) {
+		const r = rangeOf(path);
+		if (!r || typeof mask !== 'string') return undefined;
+		const quoted = text[r.start - 1] === '"' && text[r.end] === '"';
+		edits.push({
+			...r,
+			by: quoted ? mask.replaceAll('"', '""') : delimitedField(mask, delimiter)
+		});
+	}
+	edits.sort((a, b) => a.start - b.start);
+	const out: string[] = [];
+	let at = 0;
+	for (const { start, end, by } of edits) {
+		if (start < at) return undefined;
+		out.push(text.slice(at, start), by);
+		at = end;
+	}
+	return out.join('') + text.slice(at);
+}
+
 /** Lists the values masking changed in a markdown file, by their paths in it. */
 function changes(doc: MarkdownDoc, shown: MarkdownDoc): Change[] {
 	const out: Change[] = [];
-	const walk = (a: unknown, b: unknown, path: Path) => {
-		if (a === b) return;
-		const both =
-			(Array.isArray(a) && Array.isArray(b))
-			|| (isPlainObject(a) && isPlainObject(b));
-		if (!both) {
-			out.push({ path, value: b });
-			return;
-		}
-		for (const k of Object.keys(a as object))
-			walk(
-				(a as Record<string, unknown>)[k],
-				(b as Record<string, unknown>)[k],
-				[...path, Array.isArray(a) ? Number(k) : k]
-			);
-	};
-	walk(doc.frontMatter, shown.frontMatter, ['frontMatter']);
+	walk(doc.frontMatter, shown.frontMatter, ['frontMatter'], out);
 	doc.blocks.forEach((block, i) => {
 		const masked = shown.blocks[i];
 		if (block === masked) return;
 		if (block.kind === 'data' && masked.kind === 'data')
-			walk(block.value, masked.value, ['blocks', i, 'value']);
+			walk(block.value, masked.value, ['blocks', i, 'value'], out);
 		else if (block.kind === 'table' && masked.kind === 'table')
-			walk(block.rows, masked.rows, ['blocks', i, 'rows']);
+			walk(block.rows, masked.rows, ['blocks', i, 'rows'], out);
 		else out.push({ path: ['blocks', i], value: REDACTED });
 	});
 	return out;

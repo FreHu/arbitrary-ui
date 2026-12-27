@@ -296,10 +296,20 @@ export const blockAt = (blocks: Block[], offset: number) =>
 		(b) => offset >= (b.titleRange?.start ?? b.start) && offset <= b.end
 	);
 
+/** Remembers which blocks read as a record: asked for every cell masked in one. */
+const records = new WeakMap<Block, boolean>();
+
 /** Tells whether a block's text reads as a record (its rows under `rows`, beside totals or notes). */
-const readsAsRecord = (text: string, block: Block) =>
-	delimitedLayout(text.slice(block.start, block.end), { rows: 1 }).table
-	!== undefined;
+function readsAsRecord(text: string, block: Block): boolean {
+	let record = records.get(block);
+	if (record === undefined) {
+		const { table } = delimitedLayout(text.slice(block.start, block.end), {
+			rows: 1
+		});
+		records.set(block, (record = table !== undefined));
+	}
+	return record;
+}
 
 /** Moves a row laid out in a block's text to its place in the file's text. */
 export const shiftedRow = (row: LaidRow, by: number): LaidRow => ({

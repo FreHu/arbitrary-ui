@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
+import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { REDACTED } from '@arbitrary-ui/core/infer/values/mask';
 import { exported, zipped } from '@arbitrary-ui/viewer/export/download-testing';
 import { asked } from './ask.svelte';
@@ -228,10 +229,17 @@ describe('Exporting', () => {
 		expect(over({ format: 'log', log: 'plain' }).choices.hints.fields).toBe(
 			t('app.exportFieldsAsLines')
 		);
-		const csv = work({ name: 'a.csv', auiOptions: masks });
-		expect(over({ format: 'csv', work: csv }).choices.hints.files).toBe(
-			t('app.exportZipAsJson')
-		);
+		const masked = (name: string, auiOptions: AuiOptions = masks) =>
+			work({ name, auiOptions });
+		expect(
+			over({ format: 'csv', work: masked('a.csv') }).choices.hints
+		).toEqual({});
+		for (const d of [
+			{ format: 'xml', work: masked('a.xml') },
+			{ format: 'log', log: 'plain', work: masked('a.log') },
+			{ format: 'csv', work: masked('a.csv', { $: { mask: 'redact' } }) }
+		] satisfies Partial<DocumentToExport>[])
+			expect(over(d).choices.hints.files).toBe(t('app.exportZipAsJson'));
 		expect(
 			over({ comparison: { files: [], text: 'x', auiText: '' } }).choices.hints
 				.files

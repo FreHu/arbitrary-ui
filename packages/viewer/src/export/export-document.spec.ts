@@ -78,24 +78,30 @@ describe('an exported token', () => {
 	});
 });
 
+/** Zips a CSV whose bytes are `read` in windows-1250, as `doc` shows it, and gives the file in the zip and the notes. */
+async function zippedFrom1250(
+	read: string,
+	doc: Partial<NonNullable<DocShown['doc']>>
+) {
+	const saved = await exported({
+		text: read,
+		textFile: {
+			bytes: new Uint8Array(
+				[...read].map((c) => (c === 'ň' ? 0xf2 : c.charCodeAt(0)))
+			),
+			decoded: { text: read, encoding: 'windows-1250', by: 'chosen' }
+		},
+		...doc
+	});
+	const { data, notes } = saved.find((s) => s.as === 'files')!;
+	const [file] = await filesIn(new Uint8Array(await data.arrayBuffer()));
+	return { file, notes: notes.join() };
+}
+
 describe('a file that isn’t in UTF-8', () => {
-	/** Zips cities.csv, read from windows-1250, its text `now`, and gives the file in the zip and the notes. */
-	const zipped = async (now: string) => {
-		const text = 'id,city\n1,Plzeň\n';
-		const saved = await exported({
-			name: 'cities.csv',
-			text: now,
-			textFile: {
-				bytes: new Uint8Array(
-					[...text].map((c) => (c === 'ň' ? 0xf2 : c.charCodeAt(0)))
-				),
-				decoded: { text, encoding: 'windows-1250', by: 'chosen' }
-			}
-		});
-		const { data, notes } = saved.find((s) => s.as === 'files')!;
-		const [file] = await filesIn(new Uint8Array(await data.arrayBuffer()));
-		return { file, notes: notes.join() };
-	};
+	/** Zips cities.csv, its text `now`. */
+	const zipped = (now: string) =>
+		zippedFrom1250('id,city\n1,Plzeň\n', { name: 'cities.csv', text: now });
 
 	it('stays in its encoding in the zip, edits too', async () => {
 		const { file, notes } = await zipped('id,city\n1,Plzeň\n2,Brno\n');
@@ -245,5 +251,31 @@ describe('what an exported page says of its schema', () => {
 		const html = await copy({ text, ...masked });
 		expect(html).toContain('JSON Schema');
 		expect(html).not.toMatch(/breaks? the schema/);
+	});
+});
+
+describe('a CSV with masks', () => {
+	const zipped = (text: string) =>
+		zippedFrom1250(text, {
+			name: 'people.csv',
+			auiOptions: { email: { mask: 'redact' } }
+		});
+
+	it('stays in its encoding in the zip', async () => {
+		const { file, notes } = await zipped(
+			'city;email\r\nPlzeň;ann@example.com\r\nBrno;bob@example.com\r\n'
+		);
+		expect(new TextDecoder('windows-1250').decode(file)).toBe(
+			'city;email\r\nPlzeň;••••••••\r\nBrno;••••••••\r\n'
+		);
+		expect(notes).toBe('');
+	});
+
+	it('goes as JSON where its quotes are out of place, and the export says so', async () => {
+		const { file, notes } = await zipped(
+			'name,email\n"Ann" x,ann@example.com\nBob,bob@example.com\nCid,cid@example.com\n'
+		);
+		expect(JSON.parse(new TextDecoder().decode(file))).toHaveLength(3);
+		expect(notes).toBe(t('app.exportZipAsJson'));
 	});
 });

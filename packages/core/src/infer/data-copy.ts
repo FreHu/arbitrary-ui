@@ -39,7 +39,8 @@ import {
 	keepWritten,
 	spellingAt
 } from './values/written-digits';
-import { parseResponse, type Parsed } from './wire';
+import { maskedCells } from './masked-text';
+import { parseResponse, readingOf, type Parsed } from './wire';
 import { stringifyYaml, yamlDocumentCount } from './formats/yaml';
 
 export type CopyFormat = 'json' | 'yaml' | 'csv' | 'ndjson';
@@ -204,17 +205,24 @@ function copyOf(
 
 /**
  * Writes `value` in the format of `text`, which read as `parsed`: `value` is that with some values replaced,
- * masked ones. What the format holds beside its values (comments, a CSV's notes) is left out. Undefined where
- * the format can't be written back: XML, TOML, a log of plain lines.
+ * masked ones. A CSV keeps all but those cells as written (maskedCells); one with quotes or rows out of place is
+ * written anew from its cells, undefined with `asWritten`. Comments of JSONC and YAML are left out. Undefined
+ * where the format can't be written back: XML, TOML, a log of plain lines.
  */
 export function textWithValue(
 	text: string,
 	parsed: Parsed,
-	value: unknown
+	value: unknown,
+	{ asWritten = false } = {}
 ): string | undefined {
 	const eol = text.endsWith('\n') ? '\n' : '';
-	if (parsed.csv !== undefined)
-		return delimitedCopy(text, parsed, value, [], []);
+	if (parsed.csv !== undefined) {
+		const { strayQuotes, unclosedQuote, longRows, otherSeparators } =
+			parsed.csvProblems ?? {};
+		if (strayQuotes || unclosedQuote || longRows || otherSeparators)
+			return asWritten ? undefined : delimitedCopy(text, parsed, value, [], []);
+		return maskedCells(text, parsed.value, value, readingOf(parsed));
+	}
 	if (parsed.log)
 		return parsed.log === 'json'
 			? jsonLines(text, parsed, value, [], []) + eol
@@ -290,11 +298,15 @@ function spelledJson(value: unknown, space?: number | string): string {
 	}
 }
 
+/** Matches what JSONC may write before its first bracket. */
+const BEFORE_JSON = /^(?:\s|\/\/[^\n]*|\/\*[\s\S]*?\*\/)*/;
+
 /** Finds the indent the text's first nested line uses; none for JSON on one line. */
 function jsonIndent(text: string): string | undefined {
-	const m = /^\s*[[{][ \t]*\r?\n([ \t]+)\S/.exec(text);
+	const json = text.slice(BEFORE_JSON.exec(text)?.[0].length);
+	const m = /^[[{][ \t]*\r?\n([ \t]+)\S/.exec(json);
 	if (m) return m[1];
-	return /^\s*[[{][ \t]*\r?\n/.test(text) ? '' : undefined;
+	return /^[[{][ \t]*\r?\n/.test(json) ? '' : undefined;
 }
 
 /** Decides whether the text must be read as JSONC: plain JSON.parse refuses its comments or trailing commas. */

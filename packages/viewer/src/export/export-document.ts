@@ -13,7 +13,8 @@ import { t, uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import {
 	exportedPart,
 	holdsMasked,
-	masked
+	masked,
+	wholeMasked
 } from '@arbitrary-ui/core/infer/as-shown';
 import {
 	auiReads,
@@ -327,6 +328,10 @@ async function zipExport(
 	return {
 		saved,
 		notes: [
+			// Found only by writing it: a CSV with quotes out of place.
+			...(files[0].name !== work.name && !filesHint(d)
+				? [t('app.exportZipAsJson')]
+				: []),
 			...encoded.notes,
 			...(await maskNotesOf(d, folder, host.locale)),
 			...notes
@@ -489,13 +494,18 @@ function filesHint(d: DocumentToExport) {
 	if (comparison)
 		return asOpened(comparison, work) ? undefined : t('app.exportZipCombined');
 	if (d.editedFrom) return t('app.exportZipEdited');
-	// A markdown file is masked as itself, everything else as JSON.
 	return !/\.json$/i.test(work.name)
 		&& !(work.value instanceof MarkdownDoc)
+		&& (NOT_WRITTEN.has(d.format)
+			|| (d.format === 'log' && d.log !== 'json')
+			|| wholeMasked(work.auiOptions))
 		&& holdsMasked(work.value, work.auiOptions)
 		? t('app.exportZipAsJson')
 		: undefined;
 }
+
+/** Lists the formats data can't be written back in with its masks: it goes into the zip as JSON. */
+const NOT_WRITTEN: ReadonlySet<TextFormat> = new Set(['xml', 'toml', 'jwt']);
 
 /** Says why the copy with added columns is off, or which other format it is written in. */
 function fieldsHint(d: DocumentToExport) {

@@ -123,6 +123,12 @@ export interface DataRead {
 	parse: (text: string) => Parsed;
 }
 
+/** Gives what reads the text of the data file `name` as `options` say, how its numbers are spelled remembered. */
+const reader =
+	(name: string, options: AuiOptions) =>
+	(text: string): Parsed =>
+		keepingSpellings(() => parseResponse(text, name, cellReading(options)));
+
 /** Reads a data file's bytes under the options that say how its cells read; undefined where it doesn't read. */
 export async function readData(
 	path: string,
@@ -134,8 +140,7 @@ export async function readData(
 	const file = new File([bytes as Uint8Array<ArrayBuffer>], baseName(path), {
 		lastModified: 0
 	});
-	const parse = (t: string): Parsed =>
-		keepingSpellings(() => parseResponse(t, path, cellReading(reading)));
+	const parse = reader(path, reading);
 	const read = await readFile(file, undefined, locale, o);
 	if (read.error !== undefined) return undefined;
 	if (read.value) return { value: read.value, parse };
@@ -228,19 +233,73 @@ export async function maskedFile(
 	// Of a key written twice, the value read is the last: the first could be one to hide.
 	if (shown === value && !parsed.duplicates?.length) return asCarried(bytes);
 	try {
-		const written =
-			value instanceof MarkdownDoc && shown instanceof MarkdownDoc
-				? writtenMasked(text, value, shown)
-				: textWithValue(text, parsed, shown);
-		if (written === undefined) return 'format';
-		const again =
-			value instanceof MarkdownDoc
-				? parseMarkdown(written)
-				: parse(written).value;
-		if (stringify(again) !== stringify(shown) || under(again, masks) !== again)
-			return 'format';
-		return asCarried(new TextEncoder().encode(written));
+		let written: string | undefined;
+		if (value instanceof MarkdownDoc && shown instanceof MarkdownDoc) {
+			written = writtenMasked(text, value, shown);
+			if (!readsAs(shown, parseMarkdown(written), masks)) return 'format';
+		} else written = writtenBack(text, parsed, shown, masks, parse);
+		return written === undefined
+			? 'format'
+			: asCarried(new TextEncoder().encode(written));
 	} catch {
 		return 'format';
+	}
+}
+
+/** Tells whether `again`, what a masked text reads as, is `shown`, with nothing left in it that `masks` would hide. */
+const readsAs = (
+	shown: unknown,
+	again: unknown,
+	masks: readonly AuiOptions[]
+): boolean =>
+	stringify(again) === stringify(shown) && under(again, masks) === again;
+
+/**
+ * Writes `shown`, what `masks` leave of the text that read as `parsed`, in its own format, and reads it again
+ * (`parse`) to prove it. Undefined where the format can't be written or the text would read otherwise.
+ * Throws where that doesn't read.
+ */
+function writtenBack(
+	text: string,
+	parsed: Parsed,
+	shown: unknown,
+	masks: readonly AuiOptions[],
+	parse: (text: string) => Parsed,
+	o?: { asWritten?: boolean }
+): string | undefined {
+	const written = keepingSpellings(() => textWithValue(text, parsed, shown, o));
+	return written !== undefined && readsAs(shown, parse(written).value, masks)
+		? written
+		: undefined;
+}
+
+/**
+ * Masks the text of the data file `name`, shown as `value` under `auiOptions`, in its own format, with the value it
+ * then reads as. Undefined where it is another document written anew: its format can't be written back, a CSV has
+ * quotes or rows out of place, or the text would read otherwise.
+ */
+export function maskedText(
+	name: string,
+	text: string,
+	value: unknown,
+	auiOptions: AuiOptions
+): { text: string; read: unknown; shown: unknown } | undefined {
+	const parse = reader(name, auiOptions);
+	try {
+		const parsed = parse(text);
+		const read = parsed.value;
+		if (
+			parsed.token
+			|| typeof read !== 'object'
+			|| stringify(read) !== stringify(value)
+		)
+			return undefined;
+		const shown = masked(read, auiOptions);
+		const written = writtenBack(text, parsed, shown, [auiOptions], parse, {
+			asWritten: true
+		});
+		return written === undefined ? undefined : { text: written, read, shown };
+	} catch {
+		return undefined;
 	}
 }

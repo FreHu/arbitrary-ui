@@ -103,7 +103,7 @@ To write options yourself, open the editor's tabs for the aui file, CSS and sche
 > [!WARNING]
 > A page or a zip also carries the files your document names: embeds, images, and data files it links to. Masked values stay out of them, but hidden fields don't. Check those files before you send it ([what a page holds](security.md#exported-pages)).
 
-A Parquet file, a workbook, a photo or a song goes into the zip as it is. The last two choices can be switched off, or write JSON where your file is in another format. The menu says which before you click.
+A Parquet file, a workbook, a photo or a song goes into the zip as it is. The last two choices can be switched off, or write JSON where your file's format can't be written back. The menu says which before you click. A YAML or JSONC file with masks goes into the zip without its comments.
 
 A big file that opened with its first items exports only those, so click **Read all** first to export every item. Without it, **Export** asks before it saves a page or a PDF.
 

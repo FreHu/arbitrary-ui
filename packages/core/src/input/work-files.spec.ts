@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { parseDelimited } from '../infer/formats/csv';
+import { cellReading, type AuiOptions } from '../infer/aui';
 import { parseJson } from '../infer/json';
+import { parseResponse } from '../infer/wire';
 import { combineFiles } from './combine';
 import {
 	comparisonFiles,
@@ -89,22 +91,164 @@ describe('workFiles', () => {
 			names(doc({ folderAui: [{ path: 'tables/aui.json', text: '{}' }] }))
 		).toEqual(['orders.csv', 'aui.json']);
 	});
+});
 
-	it('masked data goes masked, as JSON, the options beside it renamed to match', () => {
-		const auiText = '{ "card": { "mask": "ends" } }';
-		const files = workFiles(
-			doc({ auiOptions: { card: { mask: 'ends' } }, auiText })
+describe('data with masks', () => {
+	const SECRET = 'ann.secret@example.com';
+	const MASK = 'a•••@example.com';
+	const email = { email: { mask: 'email' as const } };
+	/** Hands over the data file `name` that holds `text`, read and masked as `auiOptions` say. */
+	const handed = (
+		name: string,
+		text: string,
+		auiOptions: AuiOptions = email
+	) => {
+		const { value } = parseResponse(text, name, cellReading(auiOptions));
+		const [file] = workFiles(doc({ name, text, value, auiOptions }));
+		return { name: file.name, text: String(file.data) };
+	};
+
+	it.each([
+		[
+			'its separator, quotes, line ends and byte order mark',
+			`\uFEFFname;email;note\r\n"Ann";"${SECRET}";"a ""b"""\r\n Bob ;${SECRET};\r\n`
+		],
+		[
+			'its tabs, and no line end',
+			`name\temail\nAnn\t${SECRET}\nBob\t${SECRET}`
+		],
+		['its sep= line', `sep=;\nname;email\nAnn;${SECRET}\nBob;${SECRET}\n`],
+		[
+			'blank lines and a header written again',
+			`name,email\nAnn,${SECRET}\n\nname,email\nBob,${SECRET}\n`
+		],
+		[
+			'details above the table',
+			`Report:;People\nMade by:;Ann\n\nname;email;age;city\nAnn;${SECRET};5;Brno\nBob;${SECRET};6;Brno\nCid;;7;Brno\n`
+		],
+		[
+			'a totals row',
+			`name,email,n\nAnn,${SECRET},1\nBob,${SECRET},2\nCid,${SECRET},4\nTotal,,7\n`
+		],
+		[
+			'several tables, each under its title',
+			`People\nname,email\nAnn,${SECRET}\nBob,${SECRET}\n\nOrders\nid,email,n\n1,${SECRET},2\n2,${SECRET},3\n`
+		],
+		[
+			'[Name] sections',
+			`[Header]\nemail,${SECRET}\nRun,5\n\n[Data]\nid,email,n\n1,${SECRET},2\n2,${SECRET},3\n`
+		],
+		[
+			'a statement keyed by section',
+			`Trades,Header,id,email\nTrades,Data,1,${SECRET}\nTrades,Data,2,${SECRET}\nFees,Header,email,fee\nFees,Data,${SECRET},3\n`
+		]
+	])('a CSV stays a CSV, masked in its cells alone: %s', (_, text) => {
+		expect(handed('people.csv', text)).toEqual({
+			name: 'people.csv',
+			text: text.replaceAll(SECRET, MASK)
+		});
+	});
+
+	it('a CSV’s title and notes go as written, as a mask covers a field', () => {
+		const text = `People of ${SECRET}\nname,email,n\nAnn,x@example.com,1\nBob,y@example.com,2\n\nMade by ${SECRET} today\n`;
+		expect(handed('people.csv', text).text).toBe(
+			text.replace('x@', 'x•••@').replace('y@', 'y•••@')
 		);
-		expect(files.map((f) => f.name)).toEqual([
-			'orders.json',
-			'orders.aui.json'
-		]);
-		const data = files[0].data as string;
-		expect(data).not.toContain('4111111111111111');
-		expect(JSON.parse(data)).toEqual([
-			{ name: 'Ann', card: expect.stringMatching(/^•+1111$/) },
-			{ name: 'Bob', card: expect.stringMatching(/^•+5559$/) }
-		]);
+	});
+
+	it('a CSV in the file’s own regional format, or without a header, by its aui file', () => {
+		expect(
+			handed(
+				'a.csv',
+				'id;amount;card\n1;1.234,50;4111 1111\n2;2,5;5500 2222\n',
+				{
+					$: { sourceLocale: 'de' },
+					card: { mask: 'redact' }
+				}
+			).text
+		).toBe('id;amount;card\n1;1.234,50;••••••••\n2;2,5;••••••••\n');
+		expect(
+			handed('a.csv', `Ann,${SECRET}\nBob,${SECRET}\n`, {
+				$: { header: false },
+				'column 2': { mask: 'email' }
+			}).text
+		).toBe(`Ann,${MASK}\nBob,${MASK}\n`);
+	});
+
+	it('a grid’s cell, by its column’s letter', () => {
+		const text = `People\n\n,,${SECRET}\n1,2,3,4\nx\n5,6\n`;
+		const { value } = parseResponse(text, 'g.csv');
+		expect(value).toContainEqual({ Row: 3, C: SECRET });
+		expect(handed('g.csv', text, { C: { mask: 'redact' } }).text).toBe(
+			'People\n\n,,••••••••\n1,2,••••••••,4\nx\n5,6\n'
+		);
+	});
+
+	it('numbers among empty cells', () => {
+		expect(
+			handed('a.csv', 'id,card\n1,4111111111111111\n2,\n3,5500005555555559\n', {
+				card: { mask: 'redact' }
+			})
+		).toEqual({
+			name: 'a.csv',
+			text: 'id,card\n1,••••••••\n2,\n3,••••••••\n'
+		});
+	});
+
+	it.each([
+		[
+			'stray quotes',
+			`name,email\n"Ann" x,${SECRET}\nBob,b@example.com\nCid,c@example.com\n`
+		],
+		[
+			'a quote never closed',
+			`name,email\nBob,b@example.com\nAnn,"${SECRET}\nCid,c@example.com\n`
+		],
+		[
+			'a row with more fields than the header',
+			`name,email\nBob,b@example.com\nCid,c@example.com\nDan,d@example.com\nEve,e@example.com\nAnn,${SECRET},x\n`
+		]
+	])('a CSV with %s goes as JSON', (_, text) => {
+		const file = handed('people.csv', text);
+		expect(file.name).toBe('people.json');
+		expect(file.text).not.toContain('ann.secret');
+		expect(parseJson(file.text)).toBeTypeOf('object');
+	});
+
+	it('a CSV whose totals would be told from its items no more goes as JSON', () => {
+		const file = handed('a.csv', 'name,n\nAnn,1\nBob,2\nCid,4\n,7\n', {
+			n: { mask: 'redact' }
+		});
+		expect(file.name).toBe('a.json');
+	});
+
+	it('YAML, JSON lines and JSONC keep their format, numbers as written', () => {
+		expect(
+			handed('a.yaml', `# of ${SECRET}\n- email: ${SECRET}\n  n: 1.50\n`)
+		).toEqual({ name: 'a.yaml', text: `- email: ${MASK}\n  n: 1.50\n` });
+		expect(
+			handed(
+				'a.ndjson',
+				`{"email":"${SECRET}","n":1.50}\n{"email":"b@example.com","n":2}\n`
+			)
+		).toEqual({
+			name: 'a.ndjson',
+			text: `{"email":"${MASK}","n":1.50}\n{"email":"b•••@example.com","n":2}\n`
+		});
+		expect(
+			handed('a.jsonc', `// ${SECRET}\n{\n\t"email": "${SECRET}"\n}\n`)
+		).toEqual({ name: 'a.jsonc', text: `{\n\t"email": "${MASK}"\n}\n` });
+	});
+
+	it.each([
+		['a.toml', `email = "${SECRET}"\n`],
+		['a.xml', `<a><email>${SECRET}</email></a>`],
+		['a.log', `level=info email=${SECRET}\nlevel=warn email=${SECRET}\n`]
+	])('%s goes as JSON', (name, text) => {
+		const file = handed(name, text);
+		expect(file.name).toBe('a.json');
+		expect(file.text).toContain(MASK);
+		expect(file.text).not.toContain(SECRET);
 	});
 });
 

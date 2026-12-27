@@ -7,7 +7,7 @@ import { writtenMasked } from '../infer/masked-text';
 import { webAddress } from '../infer/schema/schema-refs';
 import { carriedFiles, carriedNotes } from './carried-files';
 import { HiddenValues } from './hidden-values';
-import type { ReadBytes } from './masked-file';
+import { maskedText, type ReadBytes } from './masked-file';
 import type { FolderAui } from './read-beside';
 import { companionName, dataStem, FOLDER_AUI, sidecarNames } from './sidecar';
 import { extensionStart } from './file-name';
@@ -37,8 +37,8 @@ export interface WorkDoc {
 /**
  * Builds the files to hand over for someone to keep working on: the data and its aui file, CSS and
  * schema, under the names the app finds them by, and its folder's `aui.json` beside them, each as
- * written, so no wording is lost to merging them. Data a `mask` option covers goes masked, as JSON, a markdown
- * file as itself; otherwise as written, a file read from its bytes as those. Its options go
+ * written, so no wording is lost to merging them. Data a `mask` option covers goes masked in its own format,
+ * or as JSON where that can't be written back (maskedText); otherwise as written, a file read from its bytes as those. Its options go
  * without the values the masks hide, those in `hidden` among them.
  */
 export function workFiles(
@@ -90,13 +90,21 @@ function maskedWork(
 	hidden.addFields(auiOptions);
 	if (shown === value) return { name, data: original ?? text, value };
 	hidden.add(value, shown);
-	return value instanceof MarkdownDoc && shown instanceof MarkdownDoc
-		? { name, data: writtenMasked(text, value, shown), value: shown }
-		: {
-				name: `${dataStem(name)}.json`,
-				data: `${stringify(shown, 2)}\n`,
-				value: shown
-			};
+	if (value instanceof MarkdownDoc && shown instanceof MarkdownDoc)
+		return { name, data: writtenMasked(text, value, shown), value: shown };
+	const own =
+		original || wholeMasked(auiOptions)
+			? undefined
+			: maskedText(name, text, value, auiOptions);
+	if (own) {
+		hidden.add(own.read, own.shown);
+		return { name, data: own.text, value: own.shown };
+	}
+	return {
+		name: `${dataStem(name)}.json`,
+		data: `${stringify(shown, 2)}\n`,
+		value: shown
+	};
 }
 
 /**
