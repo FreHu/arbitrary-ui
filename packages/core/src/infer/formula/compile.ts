@@ -11,7 +11,8 @@ import {
 	currencyIn,
 	MICROS_LAST,
 	namesAmount,
-	rowCurrency
+	rowCurrency,
+	unitsPerWhole
 } from '../values/money';
 import { isPlainObject } from '../guards';
 import { oneLine, shorten } from '../shorten';
@@ -42,6 +43,7 @@ import {
 	Duration,
 	FormulaFault,
 	meetTwoWays,
+	pickedFrom,
 	Reading,
 	readsTwoWays,
 	textIn,
@@ -249,7 +251,9 @@ function nestedField(
 	if (typeof x !== 'number' || !namesAnAmount(name)) return x;
 	const currency =
 		currencyIn(name, v as Record<string, unknown>) ?? rowCurrency(row);
-	return currency ? new Money(x, currency) : x;
+	return currency
+		? new Money(x, currency, unitsPerWhole(keyWords(name), v, currency))
+		: x;
 }
 
 /**
@@ -411,8 +415,16 @@ class Compiler {
 							condition(test(env)) === true
 								? joined(then(env), 0, join)
 								: joined(otherwise(env), 1, join)
-					: (env) =>
-							condition(test(env)) === true ? then(env) : otherwise(env);
+					: (env) => {
+							const [picked, other] =
+								condition(test(env)) === true
+									? [then, otherwise]
+									: [otherwise, then];
+							const v = picked(env);
+							return v instanceof DateReading
+								? pickedFrom(v, [unlessFault(other, env)])
+								: v;
+						};
 			}
 		}
 	}
@@ -860,6 +872,16 @@ function joinedPair(
 	return [a, b];
 }
 
+/** Works a part out that isn't asked for, only to see what it is: nothing where it fails. */
+function unlessFault(run: Run, env: Env): unknown {
+	try {
+		return run(env);
+	} catch (e) {
+		if (e instanceof FormulaFault) return undefined;
+		throw e;
+	}
+}
+
 const isSpan = (v: unknown) =>
 	v instanceof Duration
 	|| (v instanceof Reading && v.value instanceof Duration);
@@ -887,7 +909,7 @@ function negate(v: unknown): unknown {
 	const t = typed(v);
 	if (typeof t === 'number') return -t;
 	if (t instanceof Duration) return new Duration(-t.ms);
-	if (t instanceof Money) return new Money(-t.amount, t.currency);
+	if (t instanceof Money) return new Money(-t.amount, t.currency, t.per);
 	throw wrongKinds({ op: '-', needs: 'number', left: kindOf(v) }, v);
 }
 
@@ -1004,6 +1026,10 @@ function money(op: BinaryOp, x: unknown, y: unknown): unknown {
 		if (op === '/') return numbers('/', x.amount, y.amount);
 		return undefined;
 	}
+	// Cents over a written 100, or times 0.01, were made whole by hand.
+	if (x instanceof Money && x.per !== 1)
+		if ((op === '/' && y === x.per) || (op === '*' && y === 1 / x.per))
+			return x.whole;
 	if (x instanceof Money && typeof y === 'number' && op !== '+' && op !== '-')
 		return workedOut(numbers(op, x.amount, y), x.currency, x);
 	if (y instanceof Money && typeof x === 'number' && op === '*')

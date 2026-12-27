@@ -56,6 +56,8 @@ export function computeColumn(
 	/** Counts the cells handed on as they are: text to the table, an amount to whatever counts. */
 	let handed = 0;
 	let filled = 0;
+	/** Holds the ways the dates handed on are written; a date the formula made, or in ISO 8601, is one of them. */
+	const ways = new Set<string>();
 	const run = overRows(rows, formula, budgetMs, (i, v) => {
 		values[i] = asData(v);
 		given[i] = v ?? null;
@@ -63,6 +65,9 @@ export function computeColumn(
 		filled++;
 		// A cell that shows a date goes on as the data has it.
 		if (v instanceof Reading && !(v instanceof DateReading)) handed++;
+		if (v instanceof DateReading) {
+			ways.add(v.way ?? 'text');
+		} else if (asDate(v)) ways.add('date');
 		const k = resultKind(v);
 		kind = kind === undefined || kind === k ? k : 'any';
 		const c = kindOf(typed(v)) as ResultKind;
@@ -74,6 +79,16 @@ export function computeColumn(
 		given.forEach((v, i) => {
 			if (v instanceof Reading) values[i] = asData((given[i] = typed(v)));
 		});
+	}
+	// `max(order_date, paid_on)` gives `20240212` or a date: a column of dates stays one, whichever cell each is from.
+	if (ways.size > 1) {
+		const kinds = new Set<string>();
+		given.forEach((v, i) => {
+			if (v instanceof DateReading && v.counts)
+				values[i] = asData((given[i] = v.date));
+			if (!isBlank(given[i])) kinds.add(kindOf(asDate(given[i]) ?? given[i]));
+		});
+		kind = counts = kinds.size === 1 ? ([...kinds][0] as ResultKind) : 'any';
 	}
 	return {
 		values,

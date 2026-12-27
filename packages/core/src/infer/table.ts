@@ -1029,7 +1029,10 @@ export function sampleOf(
 	const texts = () =>
 		rows.find((x) => text(x) && !isDigits(x.cells[column] as string))
 		?? rows.find(text);
-	const r = rows.find(counted('number')) ?? (amounts && texts());
+	const r =
+		rows.find(counted('number'))
+		?? (amounts && texts())
+		?? rows.find((x) => moneyOf(x.cells[column]));
 	const options =
 		reads.looks
 		&& typeof r?.cells[column] === 'number'
@@ -1083,6 +1086,17 @@ export function totalSampleOf(
 					if (d > most) [best, most] = [r, d];
 				}
 				return best && { value: best.cells[column], parent: best.cells };
+			},
+			share: (is) => {
+				let having = 0;
+				let all = 0;
+				for (const { cells } of rows) {
+					const n = amountIn(cells[column]);
+					if (n === undefined) continue;
+					all++;
+					if (is(n, cells)) having++;
+				}
+				return all && having / all;
 			}
 		}
 	);

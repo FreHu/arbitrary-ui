@@ -9,6 +9,7 @@ import { bothReadings } from '../values/numerals';
 import { stringify } from '../json';
 import { isoMoment } from '../values/dates';
 import { minorDigits, moneyOf } from '../values/money';
+import { certain } from '../values/multiplier';
 import { ownDecimals } from '../values/number-format';
 
 export const DAY_MS = 86_400_000;
@@ -69,15 +70,34 @@ export class Duration {
 	}
 }
 
-/** Holds an amount of money in one currency. */
+/**
+ * Holds an amount of money in one currency, as the file counts it: `per` says how many of its units make one of the
+ * currency's, 100 for an amount in cents. A formula counts with the file's number; what it gives back is whole.
+ */
 export class Money {
 	readonly amount: number;
 	readonly currency: string;
-	constructor(amount: number, currency: string) {
+	readonly #per: number;
+	constructor(amount: number, currency: string, per = 1) {
 		this.amount = amount;
 		this.currency = currency;
+		this.#per = per;
+	}
+	// A getter, not a field: data has no such part of an amount.
+	get per() {
+		return this.#per;
+	}
+	/** Gives the same amount in the currency's own unit. */
+	get whole(): Money {
+		return this.#per === 1
+			? this
+			: new Money(certain(this.amount / this.#per), this.currency);
 	}
 }
+
+/** Gives two amounts counted alike: both in their currency's own unit where one of them is. */
+export const countedAlike = (a: Money, b: Money): [Money, Money] =>
+	a.per === b.per ? [a, b] : [a.whole, b.whole];
 
 /** Names what a cell written as something else is for whatever counts. */
 type Amount = number | Duration | Money | Day | Moment;
@@ -147,6 +167,21 @@ export class DateReading extends Reading {
 			? new DateReading(Number(this.#given), this.#date)
 			: this;
 	}
+	/**
+	 * Names the way a number writes its date: `20240105`, or how many of it make a millisecond. Two written
+	 * different ways compare as dates only. Undefined for a text, which shows as a date whatever its column.
+	 */
+	get way(): string | undefined {
+		if (!this.counts) return undefined;
+		const n = Number(this.#given);
+		const ms =
+			this.#date instanceof Moment ? this.#date.ms : this.#date.n * DAY_MS;
+		// Close, not equal: a double rounds nanoseconds.
+		const unit = [1e-3, 1, 1e3, 1e6].find(
+			(u) => Math.abs(n / u - ms) <= Math.abs(ms) * 1e-9
+		);
+		return unit === undefined ? 'digits' : String(unit);
+	}
 	/** Tells whether the cell counts as a number. */
 	get counts() {
 		return typeof this.value === 'number';
@@ -163,14 +198,19 @@ export function workedOut(
 	currency: string,
 	...from: readonly Money[]
 ): Money {
+	const per = from[0]?.per ?? 1;
 	const places = Math.min(
 		100,
-		Math.max(minorDigits(currency), ...from.map((m) => ownDecimals(m.amount)))
+		Math.max(
+			0,
+			minorDigits(currency) - Math.round(Math.log10(per)),
+			...from.map((m) => ownDecimals(m.amount))
+		)
 	);
-	if (!Number.isFinite(amount)) return new Money(amount, currency);
+	if (!Number.isFinite(amount)) return new Money(amount, currency, per);
 	const sign = amount < 0 ? -1 : 1;
 	const scaled = Math.round(Number(`${Math.abs(amount)}e${places}`));
-	return new Money(sign * Number(`${scaled}e-${places}`), currency);
+	return new Money(sign * Number(`${scaled}e-${places}`), currency, per);
 }
 
 /** Names why a formula failed for an item, and what it was looking at. */
@@ -288,6 +328,17 @@ function asDates(a: unknown, b: unknown): [unknown, unknown] | undefined {
 	return x && y && [x, y];
 }
 
+/** Reads two values as dates to hold them against each other: as asDates, and two numbers that write their dates differently. */
+function comparedDates(a: unknown, b: unknown): [unknown, unknown] | undefined {
+	return a instanceof DateReading
+		&& b instanceof DateReading
+		&& a.counts
+		&& b.counts
+		&& a.way !== b.way
+		? [a.date, b.date]
+		: asDates(a, b);
+}
+
 /** Reads a value as money where it is: Money, or an amount with its currency as one object. */
 export function asMoney(v: unknown): Money | undefined {
 	if (v instanceof Money) return v;
@@ -346,7 +397,8 @@ export function asPair(a: unknown, b: unknown): [unknown, unknown] {
 		const y = asMoney(b);
 		if (x && y) return [x, y];
 	}
-	return [typed(a), typed(b)];
+	const [x, y] = [typed(a), typed(b)];
+	return x instanceof Money && y instanceof Money ? countedAlike(x, y) : [x, y];
 }
 
 /** Gives a value back for a function that hands it on or writes it: a length written as text stays that text, a date as written. */
@@ -356,6 +408,18 @@ export const handedOn = (v: unknown): unknown => {
 		? v.text
 		: typed(v);
 };
+
+/**
+ * Gives a value picked from `all`: a number that shows as a date as that date, where another of them writes one
+ * another way. Handed on as it is, `20240212` among days would be a number no later day compares with.
+ */
+export function pickedFrom(v: unknown, all: readonly unknown[]): unknown {
+	if (!(v instanceof DateReading) || !v.counts) return v;
+	const others = all.some((o) =>
+		o instanceof DateReading ? o.way !== v.way : asDate(o) !== undefined
+	);
+	return others ? v.date : v;
+}
 
 /** Gives the text a value is for whatever takes text; undefined for any other. */
 export const textIn = (v: unknown): string | undefined => {
@@ -419,7 +483,7 @@ export function same(a: unknown, b: unknown): boolean {
 function sameDates(a: unknown, b: unknown): boolean {
 	const plain = (v: unknown) => (v instanceof DateReading ? v.given : v);
 	if (same(plain(a), plain(b))) return true;
-	const [x, y] = asDates(a, b) ?? [];
+	const [x, y] = comparedDates(a, b) ?? [];
 	return x !== undefined && same(x, y);
 }
 
@@ -505,6 +569,8 @@ export function compare(
 ): number {
 	if (!asWritten && meetTwoWays(a, b))
 		throw wrongKinds({ op, left: kindOf(a), right: kindOf(b) }, a, b);
+	const dates = comparedDates(a, b);
+	if (dates) [a, b] = dates;
 	const texts = textOrder(a, b, asWritten);
 	if (texts !== undefined) return texts;
 	const [x, y] = asPair(a, b);
@@ -555,7 +621,7 @@ export function textOf(v: unknown): string {
 	if (isBlank(v)) return '';
 	if (v instanceof Day || v instanceof Moment) return v.iso;
 	if (v instanceof Duration) return `${v.ms / 1000}s`;
-	if (v instanceof Money) return `${v.amount} ${v.currency}`;
+	if (v instanceof Money) return `${v.whole.amount} ${v.currency}`;
 	if (Array.isArray(v)) return v.map(textOf).join(', ');
 	if (v instanceof Reading) return v.text;
 	if (typeof v === 'object') return stringify(v);
@@ -572,7 +638,8 @@ export function asData(v: unknown): unknown {
 	if (v === undefined) return null;
 	if (v instanceof Day || v instanceof Moment) return v.iso;
 	if (v instanceof Duration) return v.ms;
-	if (v instanceof Money) return { amount: v.amount, currency: v.currency };
+	if (v instanceof Money)
+		return { amount: v.whole.amount, currency: v.currency };
 	if (v instanceof DateReading) return v.given;
 	// As the data has it: the text, or the number an option shows as text.
 	if (v instanceof Reading) return v.adds ? v.text : v.value;

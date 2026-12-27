@@ -240,4 +240,63 @@ describe('random columns of dates', () => {
 			}
 		}
 	);
+
+	it('written two ways, a formula that picks one gives a column of dates', () => {
+		const NAMED: Partial<Record<DateWritten, string>> = {
+			digits: 'order_date',
+			digitsText: 'due_date',
+			epoch: 'updated',
+			epochMs: 'expires',
+			epochMicros: 'startMicros',
+			epochText: 'created_at',
+			iso: 'paid',
+			isoTime: 'seen',
+			chinese: 'signed'
+		};
+		const kinds = Object.keys(NAMED) as DateWritten[];
+		// The same digits as a number and as a text are one way.
+		const wayOf = (k: DateWritten) => k.replace('Text', '');
+		const r = random(29);
+		const isDay = (k: DateWritten) =>
+			/^(digits|digitsText|iso|chinese)$/.test(k);
+		for (const a of kinds)
+			for (const b of kinds.filter(
+				(k) => wayOf(k) !== wayOf(a) && isDay(k) === isDay(a)
+			)) {
+				const [x, y] = [NAMED[a]!, NAMED[b]!];
+				const items = Array.from({ length: 12 }, () => ({
+					[x]: DATES_WRITTEN[a](r),
+					// Left out of some, so the other is picked alone.
+					[y]: r() < 0.2 ? null : DATES_WRITTEN[b](r)
+				}));
+				/** Reads the moment a cell shows, to the millisecond an ISO date holds. */
+				const msOf = (name: string, v: unknown) => {
+					const ms = formatValue(name, v, {}, EN_UTC, undefined).moment?.ms;
+					return ms === undefined ? undefined : Math.floor(ms);
+				};
+				for (const [f, of] of [
+					[`max(${x}, ${y})`, Math.max],
+					[`min(${x}, ${y})`, Math.min],
+					[`${x} > ${y} ? ${x} : firstOf(${y}, ${x})`, Math.max],
+					[`first([${x}])`, (...[n]: [number, number]) => n]
+				] as const) {
+					const out = given(items, f);
+					const said = `${f} of ${a} and ${b}`;
+					const picked = items.map((item) => {
+						const both = [msOf(x, item[x]), msOf(y, item[y])];
+						return of(
+							...(both.filter((n) => n !== undefined) as [number, number])
+						);
+					});
+					// One way of writing is handed on as it is, under the name it shows by.
+					const name = f.startsWith('first(') ? x : 'x';
+					expect(
+						out.map((v) => msOf(name, v)),
+						said
+					).toEqual(
+						f.startsWith('first(') ? items.map((i) => msOf(x, i[x])) : picked
+					);
+				}
+			}
+	});
 });

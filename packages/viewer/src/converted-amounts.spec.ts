@@ -1,6 +1,7 @@
 // Holds an amount converted to another currency to one figure everywhere it shows: the cell, the footer, a group,
 // its chart, a formula, `report`, and a copy of the file opened anew.
 import { describe, expect, it } from 'vitest';
+import { random, whole } from '@arbitrary-ui/core/infer/columns-testing';
 import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
 import { parseAui } from '@arbitrary-ui/core/infer/aui';
 import { copyWithAddedFields } from '@arbitrary-ui/core/infer/data-copy';
@@ -136,5 +137,76 @@ describe('an amount converted to euros', () => {
 			text: '€9.00',
 			leftOut: { count: 2, of: 3, values: ['5', 'on request'] }
 		});
+	});
+
+	it('and formulas over it and over its source total what their cells show', () => {
+		const r = random(41);
+		for (const [way, name, a, , more] of WAYS)
+			for (const formula of [
+				'X * 2',
+				'X_EUR * 0.1',
+				'X_EUR + X_EUR',
+				'round(X * 1.5)',
+				'-X'
+			]) {
+				const by = typeof a === 'number' ? a / 12.5 : 1;
+				const items = Array.from({ length: 8 }, (_, id) => {
+					const amount = whole(r, 100, 99_999) / 100;
+					let v: unknown = Math.round(amount * by * 100) / 100;
+					if (typeof a === 'string')
+						v =
+							name === 'total'
+								? amount.toFixed(2)
+								: String(Math.round(amount * 100));
+					if (typeof a === 'object') v = { amount, currency: 'USD' };
+					return { id, [name]: v, currency: 'USD', ...more };
+				});
+				const options = {
+					$: { compute: { worked: formula.replaceAll('X', name) } },
+					[name]: { convert: { to: 'EUR', rates: { USD: 0.5 } } },
+					worked: { aggregate: 'sum' }
+				};
+				const cm = stateOf(items, options).columns;
+				const c = columnKey('worked');
+				const figure = (text: string) => Number(text.replace(/[^\d.-]/g, ''));
+				const cells = cm.rows.map((x) =>
+					figure(cm.formatted(c, x.cells[c], x.cells).text)
+				);
+				const total = report(items, options).totals.find(
+					(t) => t.column === 'worked'
+				)!;
+				// Each cell is rounded to its cents.
+				const apart = Math.abs(
+					figure(total.text) - cells.reduce((s, n) => s + n, 0)
+				);
+				expect(apart, `${way}, ${formula}: ${total.text}`).toBeLessThan(0.05);
+				if (formula !== 'X * 2' || way.startsWith('cents') || way === 'micros')
+					continue;
+				const shown = cm.rows.map((x) =>
+					figure(cm.formatted(columnKey(name), x.cells[name], x.cells).text)
+				);
+				cells.forEach((n, i) =>
+					expect(n, `${way}: twice ${shown[i]}`).toBeCloseTo(shown[i] * 2, 6)
+				);
+			}
+	});
+
+	it('totals ordinary prices to the cent, where one has more digits', () => {
+		const total = (prices: number[]) =>
+			report(
+				prices.map((price, id) => ({ id, price, currency: 'USD' })),
+				{
+					price: {
+						convert: { to: 'EUR', rates: { USD: 0.9213 } },
+						aggregate: 'sum'
+					}
+				}
+			).totals[0];
+		expect(total([19.99, 1.23456789])).toMatchObject({
+			value: 19.5574074,
+			text: '€19.56'
+		});
+		// Amounts that are all finer than a cent keep their digits.
+		expect(total([0.000135, 0.00027]).text).toBe('€0.000373');
 	});
 });

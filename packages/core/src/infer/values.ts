@@ -76,12 +76,16 @@ import {
 import { httpStatusOf } from './values/http-status';
 import { multiplierOf, shownNumber } from './values/multiplier';
 import {
+	currencyFor,
 	formatMoney,
+	isCurrency,
+	minorDigits,
 	MONEY_ANY,
 	moneyOf,
 	namesAmount,
 	namesRate,
-	tokenAmount
+	tokenAmount,
+	wholeAmount
 } from './values/money';
 import {
 	CHANGE_WORDS,
@@ -892,6 +896,8 @@ export interface Sample {
 	options?: FieldOptions;
 	/** Finds the column's number with the most decimals, for a figure that adds them up. */
 	precise?: () => Omit<Sample, 'precise'> | undefined;
+	/** Gives the share, 0 to 1, of the column's numbers `is` holds for, each given with its row. */
+	share?: (is: (n: number, parent: unknown) => boolean) => number;
 }
 
 /** Tells whether a number fills all the digits a double holds for certain, as a third of a large one does: it was cut. */
@@ -947,7 +953,9 @@ export function formatDerived(
 	const words = keyWords(key);
 	const settled =
 		sample
-		&& (typeof sample.value === 'number' || typeof sample.value === 'string')
+		&& (typeof sample.value === 'number'
+			|| typeof sample.value === 'string'
+			|| moneyOf(sample.value))
 			? formatValue(key, sample.value, sample.parent, o, given)
 			: undefined;
 	// A length written as text says its own unit: a figure over such cells counts in milliseconds, unless the
@@ -1013,12 +1021,73 @@ export function formatDerived(
 					)
 				: formatValue(key, n, parent, o, fieldOptions);
 		default:
+			if (settled?.kind !== 'money')
+				return formatValue(key, n, parent, o, fieldOptions);
 			// A total of a money column stays money when the rows share no currency to name:
 			// formatMoney takes the column's kind, which the marker already told the reader.
-			return settled?.kind === 'money'
-				? formatMoney(n, keyWords(key), parent, o, raw, fieldOptions, true)
-				: formatValue(key, n, parent, o, fieldOptions);
+			return moneyFigure(
+				n,
+				words,
+				parent,
+				o,
+				raw,
+				fieldOptions,
+				sample!,
+				ofColumn
+			);
 	}
+}
+
+/**
+ * Writes a figure over a column of money. Cells that hold their amount with its currency count in that currency's own
+ * unit, whatever the item around them says of its amounts, and so does a figure over them. Digits past the
+ * currency's that its cells bring in show where most of them have some: one price of $1.23456789 among
+ * ordinary ones doesn't make a long total.
+ */
+function moneyFigure(
+	n: number,
+	words: readonly string[],
+	parent: unknown,
+	o: FormatOptions,
+	raw: string,
+	fieldOptions: FieldOptions | undefined,
+	sample: Sample,
+	ofColumn: FieldOptions | undefined
+): Formatted {
+	const inOwn = !!moneyOf(sample.value);
+	const [names, around] = inOwn
+		? [['amount'], { currency: currencyFor(words, parent) }]
+		: [words, parent];
+	const { amount, currency } = wholeAmount(n, names, around, fieldOptions);
+	const usual = minorDigits(currency);
+	/** Tells whether a cell's amount has digits past its currency's. */
+	const isFine = (v: number, cells: unknown) => {
+		const own = shownNumber(v, sample.options ?? ofColumn);
+		return (
+			ownDecimals(
+				inOwn ? own : wholeAmount(own, names, cells, fieldOptions).amount
+			) > usual
+		);
+	};
+	let cut = false;
+	if (
+		fieldOptions?.decimals === undefined
+		&& (!currency || isCurrency(currency))
+		&& Math.abs(amount) >= 10 ** -usual
+		&& ownDecimals(amount) > usual
+	) {
+		const fine = sample.share?.(isFine) ?? 0;
+		cut = fine > 0 && fine <= 0.5;
+	}
+	return formatMoney(
+		n,
+		names,
+		around,
+		o,
+		raw,
+		cut ? { ...fieldOptions, decimals: usual } : fieldOptions,
+		true
+	);
 }
 
 /** Shows `ann@example.com` or `mailto:ann@example.com` as the address. */

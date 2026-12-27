@@ -22,6 +22,7 @@ import {
 	kindOf,
 	Moment,
 	Money,
+	pickedFrom,
 	Reading,
 	workedOut,
 	sameCurrency,
@@ -76,7 +77,8 @@ const onNumber =
 	([v, ...rest]) => {
 		if (isBlank(v)) return null;
 		const t = typed(v);
-		if (t instanceof Money) return new Money(f(t.amount, rest), t.currency);
+		if (t instanceof Money)
+			return new Money(f(t.amount, rest), t.currency, t.per);
 		if (typeof t === 'number') return f(t, rest);
 		throw wrong(name, 'number', v);
 	};
@@ -111,9 +113,12 @@ function total(items: unknown[]): unknown {
 	}
 	if (values.every((v) => v instanceof Money)) {
 		for (const m of values) sameCurrency(values[0], m);
+		const { currency, per } = values[0];
+		const alike = values.every((m) => m.per === per);
 		return new Money(
-			Number(exactSum(values.map((m) => m.amount))),
-			values[0].currency
+			Number(exactSum(values.map((m) => (alike ? m : m.whole).amount))),
+			currency,
+			alike ? per : 1
 		);
 	}
 	if (values.every((v) => v instanceof Duration)) {
@@ -137,7 +142,8 @@ function average(items: unknown[]): unknown {
 		return workedOut(
 			sum.amount / n,
 			sum.currency,
-			...(filled.map(typed) as Money[])
+			sum,
+			...(filled.map(typed) as Money[]).filter((m) => m.per === sum.per)
 		);
 	if (sum instanceof Duration) return new Duration(sum.ms / n);
 	return (sum as number) / n;
@@ -156,6 +162,7 @@ function extreme(
 		if (best === null || sign * compare(v, best, op, asWritten) < 0) best = v;
 	}
 	if (best === null) return null;
+	best = pickedFrom(best, values);
 	if (best instanceof DateReading) return best.handedOn();
 	return asWritten ? (textIn(best) ?? typed(best)) : typed(best);
 }
@@ -287,8 +294,12 @@ export const LIBRARY: Record<string, Impl> = {
 	avg: onList((items) => average(items)),
 	min: minMax(1, 'min'),
 	max: minMax(-1, 'max'),
-	first: onList((items) => (items.length ? handedOn(items[0]) : null)),
-	last: onList((items) => (items.length ? handedOn(items.at(-1)) : null)),
+	first: onList((items) =>
+		items.length ? handedOn(pickedFrom(items[0], items)) : null
+	),
+	last: onList((items) =>
+		items.length ? handedOn(pickedFrom(items.at(-1), items)) : null
+	),
 	join: onList((items, [separator]) =>
 		items
 			.filter((v) => !isBlank(v))
@@ -318,7 +329,9 @@ export const LIBRARY: Record<string, Impl> = {
 
 	weekday: onDay('weekday', isoWeekday),
 	firstOf: (args) =>
-		handedOn(args.find((v) => !isBlank(v)) ?? args.at(-1) ?? null),
+		handedOn(
+			pickedFrom(args.find((v) => !isBlank(v)) ?? args.at(-1) ?? null, args)
+		),
 	// Names the kind, so a field that holds text on some items and a list on others can be branched on.
 	kindOf: ([v]) => kindOf(typeOf(v)),
 	// Tells a field written empty from one the record lacks, which kindOf calls both `empty`: an XML

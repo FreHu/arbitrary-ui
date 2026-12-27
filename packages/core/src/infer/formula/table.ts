@@ -25,7 +25,8 @@ import {
 	CENTS_LAST,
 	currencyIn,
 	MICROS_LAST,
-	namesAmount
+	namesAmount,
+	unitsPerWhole
 } from '../values/money';
 import {
 	compileFormula,
@@ -564,7 +565,10 @@ function formulaCells(
 		const amount = cells[column];
 		const currency =
 			isFiniteNumber(amount) && currencyIn(column, cells, options);
-		if (currency) out[column] = { amount, currency };
+		if (!currency) continue;
+		const per = unitsPerWhole(keyWords(column), cells, currency);
+		out[column] =
+			per === 1 ? { amount, currency } : new Money(amount, currency, per);
 	}
 	for (const { column, read } of texts) {
 		const v = cells[column];

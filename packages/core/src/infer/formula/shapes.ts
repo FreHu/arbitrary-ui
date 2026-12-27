@@ -12,7 +12,7 @@ import {
 	type ScalarKind
 } from './functions';
 import type { Node } from './syntax';
-import { DateReading, kindOf, Reading, textIn } from './values';
+import { DateReading, kindOf, Money, Reading, textIn } from './values';
 
 export type Shape =
 	/** `written`: cells that show an amount and hold it as text, for functions of text to read too. */
@@ -42,7 +42,8 @@ function scalarKind(v: unknown): ScalarKind | 'list' | 'record' {
 		return DAY.test(v) ? 'day' : 'moment';
 	}
 	if (Array.isArray(v)) return 'list';
-	if (v instanceof Reading) return kindOf(v) as ScalarKind;
+	if (v instanceof Reading || v instanceof Money)
+		return kindOf(v) as ScalarKind;
 	if (isPlainObject(v)) return moneyOf(v) ? 'money' : 'record';
 	return 'any';
 }

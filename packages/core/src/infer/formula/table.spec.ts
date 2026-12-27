@@ -27,6 +27,50 @@ describe('a time with no zone', () => {
 	});
 });
 
+describe('an amount in cents', () => {
+	// Stripe's amounts: 2000 is $20.00.
+	const charges = rows(
+		{ object: 'charge', amount: 2000, fee: 90, currency: 'usd' },
+		{ object: 'charge', amount: 1000, fee: 0, currency: 'usd' }
+	);
+	const given = (formula: string) =>
+		tryFormula(
+			charges,
+			Object.keys(charges[0].cells),
+			formula,
+			none
+		).values.map(
+			({ value }) => (value as { amount?: number } | null)?.amount ?? value
+		);
+
+	it('counts as the file writes it, and is given as the money it is', () => {
+		expect(given('amount')).toEqual([20, 10]);
+		expect(given('amount * 2')).toEqual([40, 20]);
+		expect(given('amount - fee')).toEqual([19.1, 10]);
+		expect(given('amount / 3')).toEqual([6.67, 3.33]);
+		expect(given('fee / amount')).toEqual([0.045, 0]);
+		expect(given('amount > 1500')).toEqual([true, false]);
+		expect(given('string(amount)')).toEqual(['20 USD', '10 USD']);
+	});
+
+	it('is made whole once: by a formula that divides by 100 itself', () => {
+		expect(given('amount / 100')).toEqual([20, 10]);
+		expect(given('amount * 0.01')).toEqual([20, 10]);
+		expect(given('(amount - fee) / 100')).toEqual([19.1, 10]);
+	});
+
+	it('meets an amount in whole units in those', () => {
+		const items = rows({ amount_minor: 1250, total: 20, currency: 'EUR' });
+		const [{ value }] = tryFormula(
+			items,
+			Object.keys(items[0].cells),
+			'total - amount_minor',
+			none
+		).values;
+		expect(value).toEqual({ amount: 7.5, currency: 'EUR' });
+	});
+});
+
 describe('checkColumns', () => {
 	const orders = rows(
 		{ qty: 2, price: 10, total: 999 },

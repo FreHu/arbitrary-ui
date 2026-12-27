@@ -254,6 +254,13 @@ function amountScale(
 	return undefined;
 }
 
+/** Says how many of the units an amount counts in make one of its currency's: 100 for one in cents. */
+export const unitsPerWhole = (
+	words: readonly string[],
+	parent: unknown,
+	currency: string
+): number => amountScale(words, parent, currency)?.by ?? 1;
+
 /** Holds an amount in its currency's own unit: 12.5 for the 1250 of `total_cents`. */
 export interface WholeAmount {
 	amount: number;
