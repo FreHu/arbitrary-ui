@@ -51,7 +51,9 @@ import { amountIn, moneyOf } from './values/money';
 import { MISSING_WORDS } from './missing-words';
 import {
 	textAmounts,
+	textsOf,
 	withoutIdleMultiplier,
+	type ColumnTexts,
 	type TextAmounts
 } from './shown-amounts';
 import {
@@ -315,7 +317,7 @@ export function sortRows(
 	const times = moments(values, filled);
 	const { asWritten } = reads;
 	// A few amounts among texts don't make a column of amounts.
-	const amounts = reads.amounts?.most ? reads.amounts : undefined;
+	const amounts = !asWritten && reads.amounts?.most ? reads.amounts : undefined;
 	const numbers = times || asWritten ? undefined : byDigits(values, filled);
 	let keys: SortKey[] | undefined;
 	let by: (i: number, j: number) => number;
@@ -573,12 +575,11 @@ function writtenAmount(v: unknown): unknown {
  */
 function rankKey(
 	v: unknown,
-	{ amounts, asWritten }: ColumnReads
+	{ amounts, asWritten }: ColumnReads,
+	ranksVersions: () => boolean
 ): SortKey | undefined {
-	if (amounts) {
-		const n = amounts.read(v);
-		return n === undefined ? undefined : sortKey(n);
-	}
+	const n = amounts?.read(v);
+	if (amounts && !asWritten) return n === undefined ? undefined : sortKey(n);
 	if (typeof v === 'object' && moneyOf(v) === undefined) return undefined;
 	const text = typeof v === 'string';
 	const key = sortKey(text && !asWritten ? (amountIn(v) ?? v) : v);
@@ -586,9 +587,20 @@ function rankKey(
 		key.numeric
 		|| key.money !== undefined
 		|| key.ms !== undefined
-		|| key.version !== undefined
+		|| (key.version !== undefined && ranksVersions())
+		|| n !== undefined
 		|| (text && (isDateText(v) || isDigits(v)));
 	return ranked ? key : undefined;
+}
+
+/** Tells, once asked, whether min and max rank versions over `rows`: beside dates, a version comes neither before nor after. */
+function versionsRank(rows: readonly Row[], column: string): () => boolean {
+	let ranks: boolean | undefined;
+	return () =>
+		(ranks ??= !rows.some((r) => {
+			const v = r.cells[column];
+			return typeof v === 'string' && isDateText(v);
+		}));
 }
 
 /** Holds what reads a column's cells as they show, for the figures over it, where a plain look at the value isn't enough. */
@@ -597,18 +609,25 @@ export interface ColumnReads {
 	dates?: DateReader;
 	/** Reads a column whose cells state their amounts as text (textAmounts). */
 	amounts?: TextAmounts;
+	/** Reads the amounts beside the dates, for a figure over rows that hold more of them. */
+	beside?: TextAmounts;
 	/** Says the column orders as its text is written: versions, and text an option forces. */
 	asWritten?: true;
 }
 
-/** Tells whether a column orders as its text is written, `1.9` before `1.10`: versions, and text an option forces. */
+/**
+ * Tells whether a column orders as its text is written, `1.9` before `1.10`: versions, and text an option forces.
+ * `texts` says what its cells are: `rev` over amounts of money is revenue, and orders by them.
+ */
 export const ordersAsWritten = (
 	column: string,
-	fieldOptions: FieldOptions | undefined
+	fieldOptions: FieldOptions | undefined,
+	texts: () => ColumnTexts
 ): boolean =>
 	fieldOptions?.format === 'version'
 	|| fieldOptions?.format === 'text'
-	|| namesWrittenAsIs(column);
+	|| (namesWrittenAsIs(column)
+		&& !(keyWords(column).at(-1) === 'rev' && texts().money));
 
 /** Gives what reads a column's cells as they show, from all the table's `rows`; `dates` says they show dates. */
 export function columnReads(
@@ -617,15 +636,39 @@ export function columnReads(
 	fieldOptions: FieldOptions | undefined,
 	dates = false
 ): ColumnReads {
-	if (dates) return { dates: dateReader(keyWords(column), fieldOptions) };
-	if (ordersAsWritten(column, fieldOptions)) return { asWritten: true };
 	const amounts = textAmounts(rows, column, fieldOptions);
-	return amounts ? { amounts } : {};
+	if (dates)
+		return {
+			dates: dateReader(keyWords(column), fieldOptions),
+			...(amounts && { beside: amounts })
+		};
+	const texts = () => textsOf(rows, column, fieldOptions);
+	return {
+		...(amounts && { amounts }),
+		...(ordersAsWritten(column, fieldOptions, texts) && { asWritten: true })
+	};
 }
+
+/** Gives what reads a column's cells for a figure over `rows`, some of the table's: it counts the kind most of them have. */
+export const readsOver = (
+	reads: ColumnReads,
+	rows: readonly Row[]
+): ColumnReads => {
+	const { dates, beside, amounts } = reads;
+	if (dates && beside)
+		return beside.outnumber(rows, dates)
+			? { amounts: beside.over(rows) }
+			: reads;
+	return amounts ? { ...reads, amounts: amounts.over(rows) } : reads;
+};
 
 /** Gives what reads a cell's amount, of a column read by `reads`. */
 export const amountReader = ({ amounts }: ColumnReads): ReadNumber =>
 	amounts?.read ?? amountIn;
+
+/** Gives what reads the number a range filter goes by, of a column read by `reads`. */
+export const rangeReader = ({ amounts }: ColumnReads): ReadNumber =>
+	amounts?.within ?? amountIn;
 
 /**
  * Aggregates one column. Sum/avg use amounts only (numbers, and digits in a string), added as the
@@ -637,8 +680,9 @@ export function aggregate(
 	rows: Row[],
 	column: string,
 	fn: Aggregate,
-	reads: ColumnReads
+	ofColumn: ColumnReads
 ): unknown {
+	const reads = readsOver(ofColumn, rows);
 	const texts = reads.amounts;
 	const values = rows.map((r) => r.cells[column]).filter((v) => !isEmpty(v));
 	switch (fn) {
@@ -658,7 +702,8 @@ export function aggregate(
 			const nums = values
 				.map((v) =>
 					texts
-					&& (texts.kind !== 'number' || (strict && typeof v === 'string'))
+					&& (texts.kind !== 'number'
+						|| (strict && typeof v !== 'number' && typeof v !== 'bigint'))
 						? texts.read(v)
 						: (exactAmountOf(writtenAmount(v)) ?? texts?.read(v))
 				)
@@ -676,8 +721,9 @@ export function aggregate(
 				for (const v of values) if (fn === 'min' ? v < m : v > m) m = v;
 				return m;
 			}
+			const versions = versionsRank(rows, column);
 			const ranked = values.flatMap((v) => {
-				const key = rankKey(v, reads);
+				const key = rankKey(v, reads, versions);
 				return key ? [{ v, key }] : [];
 			});
 			if (ranked.length === 0) return undefined;
@@ -765,8 +811,10 @@ function counterOf(
 		const date = reads.dates ?? readDateAlone;
 		return (v) => date(v) !== undefined;
 	}
-	if (fn === 'min' || fn === 'max')
-		return (v) => rankKey(v, reads) !== undefined;
+	if (fn === 'min' || fn === 'max') {
+		const versions = versionsRank(rows, column);
+		return (v) => rankKey(v, reads, versions) !== undefined;
+	}
 	return undefined;
 }
 
@@ -781,7 +829,7 @@ export function leftOutOf(
 	fn: Aggregate,
 	reads: ColumnReads
 ): LeftOut | undefined {
-	const counts = counterOf(rows, column, fn, reads);
+	const counts = counterOf(rows, column, fn, readsOver(reads, rows));
 	if (!counts) return undefined;
 	let of = 0;
 	let count = 0;
@@ -803,20 +851,24 @@ export function leftOutOf(
 
 /**
  * Finds a column's first number, in its row: what its totals and ticks are formatted like (formatDerived). A
- * column without one gives the first text its figures count, `PT45M` or `9.50`.
+ * column whose texts state amounts and that has none gives the first text its figures count, `PT45M`.
  */
 export function sampleOf(
 	rows: Row[],
 	column: ColumnKey,
-	{ amounts }: ColumnReads
+	reads: ColumnReads
 ): Sample | undefined {
+	const { amounts } = readsOver(reads, rows);
 	const counted = (type: 'number' | 'string') => (x: Row) => {
 		const v = x.cells[column];
-		if (typeof v !== type) return false;
-		if (amounts) return amounts.read(v) !== undefined;
-		return type === 'number' || isDigits(v as string);
+		return typeof v === type && (!amounts || amounts.read(v) !== undefined);
 	};
-	const r = rows.find(counted('number')) ?? rows.find(counted('string'));
+	const text = counted('string');
+	// Plain digits may show as text beside grouped numbers: they say nothing of how a figure shows.
+	const texts = () =>
+		rows.find((x) => text(x) && !isDigits(x.cells[column] as string))
+		?? rows.find(text);
+	const r = rows.find(counted('number')) ?? (amounts && texts());
 	return (
 		r && {
 			value: r.cells[column],
@@ -1080,7 +1132,7 @@ export function groupRows(
 				key === c
 					? asCell(
 							inCurrencyOf(members, c, aggregate(members, c, fn, reads)),
-							reads
+							readsOver(reads, members)
 						)
 					: (aggregate(members, c, fn, reads) ?? null)
 			);

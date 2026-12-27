@@ -18,6 +18,7 @@ import {
 	type ColumnFilter
 } from '@arbitrary-ui/core/infer/filters';
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
+import type { TextAmounts } from '@arbitrary-ui/core/infer/shown-amounts';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { extent, isEmpty, type Extent } from '@arbitrary-ui/core/infer/guards';
@@ -30,7 +31,7 @@ import {
 	itemCount,
 	numericRange,
 	type ColumnKind,
-	amountReader,
+	rangeReader,
 	sampleOf,
 	type ColumnReads
 } from '@arbitrary-ui/core/infer/table';
@@ -72,6 +73,10 @@ export interface CellFilterLine {
 	filtered: string | undefined;
 	clear: () => void;
 }
+
+/** Tells whether a limit on a column's amounts reads as they do: not where plain numbers stand beside another kind. */
+export const labelsUnit = ({ kind, mixed }: TextAmounts) =>
+	!mixed || kind === 'number';
 
 /** Builds the filters `keep` accepts, as a new map: derived each time, never changed in place. */
 function only(
@@ -178,7 +183,7 @@ export class ColumnFilters {
 			range = numericRange(
 				pool,
 				c,
-				counted ? itemCount : amountReader(this.#host.readsOf(c))
+				counted ? itemCount : rangeReader(this.#host.readsOf(c))
 			);
 		if (kind === 'date') {
 			const timeOf = shownTimes(
@@ -283,7 +288,7 @@ export class ColumnFilters {
 			};
 		// A bigint is matched as the exact value it is below: a range of doubles would take its neighbours too.
 		if (kind === 'measure' && typeof cell !== 'bigint') {
-			const n = amountReader(this.#host.readsOf(column))(cell);
+			const n = rangeReader(this.#host.readsOf(column))(cell);
 			if (n === undefined) return line;
 			return {
 				...line,
@@ -350,9 +355,10 @@ export class ColumnFilters {
 		const rows = this.#host.rows();
 		const options = this.#host.optionsOf(c);
 		// Of a column of lengths written as text, the file has no number a limit could be: it reads as they do.
+		// Beside plain numbers, which the filter keeps too, a limit is a plain number.
 		const reads = this.#host.readsOf(c);
 		const sample =
-			f.kind === 'range' && reads.amounts
+			f.kind === 'range' && reads.amounts && labelsUnit(reads.amounts)
 				? sampleOf(rows, c, reads)
 				: undefined;
 		return describeFilter(

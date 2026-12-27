@@ -1519,6 +1519,7 @@
 	"formula.differentUnits": "“{leftField}” is in {left} and “{rightField}” in {right}",
 	"formula.wholeDays": "Only whole days can be added to a day",
 	"formula.timesPercent": "“{field}” is a percentage, so it counts 20 for 20%. Write {write}",
+	"formula.timesPercentMixed": "“{field}” counts a percentage as 20 for 20%. Divide the percentage by 100 where you read it",
 	"formula.calendarLength": "A month or a year has no fixed length, so it can't be used with other durations",
 	"formula.tooLarge": "A number is too large to calculate with exactly",
 	"formula.divideByZero": "Division by zero",

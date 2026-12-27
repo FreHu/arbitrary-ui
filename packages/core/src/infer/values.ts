@@ -791,14 +791,22 @@ export interface Sample {
 	precise?: () => Omit<Sample, 'precise'> | undefined;
 }
 
+/** Tells whether a number fills all the digits a double holds for certain, as a third of a large one does: it was cut. */
+const isEndless = (n: number) =>
+	!Number.isInteger(n) && !/0(?:e|$)/.test(Math.abs(n).toPrecision(15));
+
 /**
  * Writes a figure of plain numbers with the digits its cells would show, six at most. One that doesn't end
  * there, as an average seldom does, gets three, or as many as `like`, one of the numbers, has.
  */
-function figureText(n: number, like: number, o: FormatOptions): string {
+function figureText(n: number, like: () => number, o: FormatOptions): string {
 	if (n !== 0 && Math.abs(n) < 1e-6) return formatNumber(n, o, undefined);
-	const digits =
-		ownDecimals(n) <= 6 ? 6 : Math.min(6, Math.max(3, ownDecimals(like)));
+	let digits = 6;
+	if (ownDecimals(n) > 6 || isEndless(n)) {
+		const own = ownDecimals(like());
+		// A number that doesn't end itself, such as a ratio, says nothing of how many mean something.
+		digits = own > 6 ? 3 : Math.max(3, own);
+	}
 	return numberFormat(o.locale, { maximumFractionDigits: digits }).format(n);
 }
 
@@ -831,7 +839,6 @@ export function formatDerived(
 	// column's numbers count in another (textAmounts).
 	if (
 		typeof sample?.value === 'string'
-		&& !NUMERIC_STRING.test(sample.value)
 		&& settled?.kind === 'duration'
 		&& columnUnit(key, given) === undefined
 	)
@@ -855,7 +862,11 @@ export function formatDerived(
 				kind: 'number',
 				text:
 					decimals === undefined
-						? figureText(n, numericOf(sample!.value) ?? 0, o)
+						? figureText(
+								n,
+								() => numericOf((sample!.precise?.() ?? sample!).value) ?? 0,
+								o
+							)
 						: numberFormat(
 								o.locale,
 								decimalsOf({ ...fieldOptions, decimals }, 6)

@@ -852,6 +852,7 @@ export interface MessageArgs {
 	'formula.suggestions': never;
 	'formula.textArithmetic': { op: string | number };
 	'formula.timesPercent': { field: string | number; write: string | number };
+	'formula.timesPercentMixed': { field: string | number };
 	'formula.tooDeep': never;
 	'formula.tooLarge': never;
 	'formula.tooLong': never;

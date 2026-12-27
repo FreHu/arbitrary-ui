@@ -328,7 +328,7 @@ export function applyFilters<C extends string>(
 					? shownTimes(c, { timeZone }, optionsOf?.(c))
 					: undefined,
 				f.kind === 'range'
-					? textAmounts(rows, c, optionsOf?.(c))?.read
+					? textAmounts(rows, c, optionsOf?.(c))?.within
 					: undefined
 			] as const
 	);

@@ -162,6 +162,8 @@ export interface ShownTable {
 	kept: Map<string, FieldOptions>;
 	/** Says what each computed column's numbers count in, where that is known. */
 	units: ComputedColumns['units'];
+	/** Says which computed columns count the hundredths of percentages written as text. */
+	percents: ComputedColumns['percents'];
 	/** Holds what the `check` option's formulas found, by the column each checks. */
 	checks: Map<string, ColumnCheck>;
 	/** Lists what went wrong with the `compute` and `check` options' formulas. */
@@ -228,7 +230,8 @@ export function shownTable(
 					...clock,
 					computed: computed?.kinds,
 					kept: computed?.kept,
-					units: computed?.units
+					units: computed?.units,
+					percents: computed?.percents
 				}
 			)
 		: undefined;
@@ -243,6 +246,7 @@ export function shownTable(
 		computed: computed?.kinds ?? new Map(),
 		kept: computed?.kept ?? new Map(),
 		units: computed?.units ?? new Map(),
+		percents: computed?.percents ?? new Map(),
 		checks: checked?.checks ?? new Map(),
 		formulaProblems: [
 			...(computed?.problems ?? []),

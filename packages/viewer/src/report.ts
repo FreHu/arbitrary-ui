@@ -57,6 +57,7 @@ import {
 import {
 	aggregate,
 	amountReader,
+	readsOver,
 	commonFields,
 	GROUP_COUNT,
 	GROUP_ROWS,
@@ -552,6 +553,7 @@ export function formulaTrialOf(
 					computed: drawn.computed,
 					kept: drawn.kept,
 					units: drawn.units,
+					percents: drawn.percents,
 					every: o.every
 				}
 			);
@@ -644,7 +646,7 @@ export function scattersWithoutDots(
 				? timesIn(x, format, options)
 				: undefined;
 			const amountsOf = (c: ColumnKey) =>
-				amountReader(state.columns.readsOf(c));
+				amountReader(readsOver(state.columns.readsOf(c), state.rows.filtered));
 			const { points } = scatterPoints(state.rows.filtered, x, y, {
 				labelOf: () => '',
 				timeOf,
@@ -696,7 +698,7 @@ function tableReport(
 			return {
 				column,
 				formula: c.formula,
-				...countsIn(column),
+				...countsIn(column, cm.rows),
 				...(c.condition && { condition: true as const }),
 				differ: c.differ.size,
 				filled: c.filled.size,
@@ -759,9 +761,9 @@ function figuresOf(
 	const columnOptions = cm.columnOptions;
 	const optionsOf = (c: string) => columnOptions.get(c);
 	const labelOf = (c: string) => keyLabel(c, format, optionsOf(c)?.label);
-	/** Says what a column's plain numbers count in: its multiplier and its unit. */
-	const countsIn = (c: string) => {
-		const { dates, amounts } = readsOf(columnKey(c));
+	/** Says what the figures of a column over `rows` count in: its multiplier and its unit. */
+	const countsIn = (c: string, rows: Row[]) => {
+		const { dates, amounts } = readsOver(readsOf(columnKey(c)), rows);
 		const unit = dates
 			? undefined
 			: (unitOfColumn(c, optionsOf(c), units) ?? amounts?.unit);
@@ -798,7 +800,7 @@ function figuresOf(
 					// Over several currencies, each currency's total by its code: they don't add up.
 					value: mixed ?? v,
 					text,
-					...(!COUNTS.has(fn) && countsIn(c)),
+					...(!COUNTS.has(fn) && countsIn(c, of)),
 					...leftOutBy(of, c, fn, readsOf(c))
 				}
 			];
@@ -913,7 +915,7 @@ function groupsOf(
 									format,
 									columnOptions
 								).text,
-							...o.countsIn(column),
+							...o.countsIn(column, summed),
 							...leftOutBy(summed, column, 'sum', o.readsOf(column))
 						},
 				totals: o.totalsOver(members)

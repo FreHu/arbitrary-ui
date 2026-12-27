@@ -31,6 +31,7 @@ import {
 	type ColumnKind,
 	type ColumnReads
 } from '@arbitrary-ui/core/infer/table';
+import { textsOf } from '@arbitrary-ui/core/infer/shown-amounts';
 import { odataColumns } from '@arbitrary-ui/core/infer/formats/odata';
 
 /** Sets how many of the first rows a column's look is judged by. */
@@ -55,7 +56,7 @@ export function kindFromFirst(
 
 /**
  * Works out what a column's totals can be, and what reads its cells for them: a column whose texts are amounts
- * is told by all of its cells, any other by its first filled one.
+ * is told by all of its cells, and so is one of dates beside them; any other by its first filled one.
  */
 export function kindAndReads(
 	rows: Row[],
@@ -64,10 +65,33 @@ export function kindAndReads(
 	fieldOptions: FieldOptions | undefined
 ): { kind: ColumnKind; reads: ColumnReads } {
 	const first = kindFromFirst(rows, c, format, fieldOptions);
-	const reads = columnReads(rows, c, fieldOptions, first === 'date');
-	const { amounts } = reads;
-	if (!amounts || fieldOptions?.format) return { kind: first, reads };
-	return { kind: amounts.most ? 'measure' : 'other', reads };
+	if (fieldOptions?.format)
+		return {
+			kind: first,
+			reads: columnReads(rows, c, fieldOptions, first === 'date')
+		};
+	const { counts } = textsOf(rows, c, fieldOptions);
+	// Numbers under a name such as `createdAt` are moments.
+	const number =
+		counts.dates && counts.numbers
+			? rows.find((r) => typeof r.cells[c] === 'number')
+			: undefined;
+	const moments =
+		number
+		&& formatValue(c, number.cells[c], number.cells, format, fieldOptions).kind
+			=== 'date'
+			? counts.numbers
+			: 0;
+	const { numbers, objects, digits, grouped, percent, span } = counts;
+	const others =
+		numbers - moments + objects + digits + grouped + percent + span;
+	const dates = counts.dates
+		? counts.dates + moments > others
+		: first === 'date';
+	const reads = columnReads(rows, c, fieldOptions, dates);
+	if (dates) return { kind: 'date', reads };
+	if (reads.amounts?.amounts) return { kind: 'measure', reads };
+	return { kind: first === 'date' ? 'other' : first, reads };
 }
 
 /** Tells whether a column's first values format as dates. */

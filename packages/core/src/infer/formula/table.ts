@@ -33,6 +33,7 @@ import { childrenOf, parseFormula, type Node } from './syntax';
 import { computeColumn, type ResultKind } from './run';
 import { keptOptions, quotientKind } from './kept';
 import { planUnits, type Counted, type FormulaInputs } from './units';
+import type { Percents } from './paths';
 import { shapeOf, tableShape, type RecordShape } from './shapes';
 import {
 	columnTexts,
@@ -106,6 +107,8 @@ export interface ComputedColumns {
 	kept: Map<string, FieldOptions>;
 	/** Says what each computed column's numbers count in, where that is known. */
 	units: Map<string, Counted>;
+	/** Says which count the hundredths of percentages written as text, 20 for `20%`, and how. */
+	percents: Map<string, Percents['form']>;
 	/** Says what `today()` or `now()` stood for, where a formula reads the clock. */
 	asOf?: AsOf;
 	problems: FormulaProblem[];
@@ -123,13 +126,14 @@ export interface WorkedOut {
 	computed?: ReadonlyMap<string, ResultKind>;
 	kept?: ReadonlyMap<string, FieldOptions>;
 	units?: ReadonlyMap<string, Counted>;
+	percents?: ReadonlyMap<string, Percents['form']>;
 }
 
 /** Gives what a formula's units and options are worked out from: a computed column's options with what it keeps itself. */
 function inputsFrom(
 	rows: readonly Row[],
 	optionsFor: OptionsFor,
-	{ computed, kept, units }: WorkedOut,
+	{ computed, kept, units, percents }: WorkedOut,
 	/** Gives the rows as a formula reads them (formulaCells). */
 	read: () => readonly Row[]
 ): FormulaInputs {
@@ -137,6 +141,24 @@ function inputsFrom(
 		writtenUnit(rows, column, optionsFor(column))
 		?? (computed?.has(column) ? handedUnit(read(), column) : undefined)
 		?? (optionsFor(column)?.sourceUnit ? undefined : units?.get(column));
+	/** Says what the texts of a column are, or of a field below it, told once. */
+	const told = new Map<string, ColumnTexts>();
+	const textsIn = (column: string, below: string[]): ColumnTexts => {
+		const options = optionsFor(column, ...below);
+		if (!below.length) return textsOf(rows, column, options);
+		const key = [column, ...below].join('\u0000');
+		let texts = told.get(key);
+		if (!texts)
+			told.set(
+				key,
+				(texts = columnTexts(
+					fieldName(column, below),
+					options,
+					itemsBelow(rows, column, below)
+				))
+			);
+		return texts;
+	};
 	return {
 		unit,
 		gives: (node) => {
@@ -164,27 +186,28 @@ function inputsFrom(
 		},
 		kind: (column) => columnKinds(rows, [column], optionsFor, computed)[0].kind,
 		percentText: (column, ...below) => {
-			if (!below.length) return !!unit(column)?.spelled;
+			const known = below.length ? undefined : percents?.get(column);
+			if (known) return known;
 			const name = fieldName(column, below);
 			const options = optionsFor(column, ...below);
-			const { counts } = columnTexts(
-				name,
-				options,
-				itemsBelow(rows, column, below)
-			);
-			return (
-				counts.percent > counts.numbers + counts.digits
-				&& countsHundredths(name, options)
-			);
+			const { counts, filled } = textsIn(column, below);
+			const most =
+				counts.percent > filled / 2
+				|| (!below.length
+					&& computed?.has(column)
+					&& handsPercents(read(), column));
+			return most && countsHundredths(name, options) ? 'whole' : undefined;
 		},
 		asWritten: (column, ...below) =>
-			ordersAsWritten(fieldName(column, below), optionsFor(column, ...below)),
+			ordersAsWritten(
+				fieldName(column, below),
+				optionsFor(column, ...below),
+				() => textsIn(column, below)
+			),
 		reader: (column, ...below) => {
 			const name = fieldName(column, below);
 			const options = optionsFor(column, ...below);
-			return cellReader(name, options, () =>
-				columnTexts(name, options, itemsBelow(rows, column, below))
-			);
+			return cellReader(name, options, () => textsIn(column, below));
 		}
 	};
 }
@@ -233,12 +256,16 @@ function writtenUnit(
 	column: string,
 	options: FieldOptions | undefined
 ): Counted | undefined {
-	const kind = textAmounts(rows, column, options)?.kind;
+	const amounts = textAmounts(rows, column, options);
+	// One duration among dates says nothing of the others.
+	const kind = amounts?.most ? amounts.kind : undefined;
 	if (kind === 'span') return { unit: 'ms', sure: true, span: true };
-	return kind === 'percent'
-		? { unit: 'percent', sure: true, spelled: true }
-		: undefined;
+	return kind === 'percent' ? { unit: 'percent', sure: true } : undefined;
 }
+
+/** Tells whether a computed column hands on percentages written as text. */
+const handsPercents = (rows: readonly Row[], column: string) =>
+	handedUnit(rows, column)?.unit === 'percent';
 
 /** Finds the unit of a computed column that hands on the texts of another, from its first. */
 function handedUnit(rows: readonly Row[], column: string): Counted | undefined {
@@ -246,7 +273,7 @@ function handedUnit(rows: readonly Row[], column: string): Counted | undefined {
 	if (!(v instanceof Reading)) return undefined;
 	if (v.value instanceof Duration)
 		return { unit: 'ms', sure: true, span: true };
-	return v.percent ? { unit: 'percent', sure: true, spelled: true } : undefined;
+	return v.percent ? { unit: 'percent', sure: true } : undefined;
 }
 
 /** Tells whether a percentage written as text in column `name` counts as its hundredths, not in another unit it states. */
@@ -286,7 +313,9 @@ function cellReader(
 			);
 		if (percent)
 			return new Reading(v, stated.percent?.(n) ?? n, { percent: hundredths });
-		return new Reading(v, currency ? new Money(n, currency) : n);
+		return new Reading(v, currency ? new Money(n, currency) : n, {
+			adds: !amount.joins
+		});
 	};
 }
 
@@ -301,14 +330,20 @@ function compileCounted(
 	text: string,
 	o: CompileOptions,
 	inputs: FormulaInputs
-): { formula: ReturnType<typeof compileFormula>; counted?: Counted } {
+): {
+	formula: ReturnType<typeof compileFormula>;
+	counted?: Counted;
+	form?: Percents['form'];
+} {
 	let counted: Counted | undefined;
+	let form: Percents['form'] | undefined;
 	const formula = compileFormula(text, {
 		...o,
 		planUnits: (node) => {
 			const plan = planUnits(node, inputs);
 			const { result, fields } = plan;
 			counted = result;
+			form = plan.percents?.form;
 			return {
 				...plan,
 				readers: new Map(
@@ -320,7 +355,7 @@ function compileCounted(
 			};
 		}
 	});
-	return { formula, ...(counted && { counted }) };
+	return { formula, ...(counted && { counted }), ...(form && { form }) };
 }
 
 /** Holds how many filled values decide whether a number column is money with its currency beside it. */
@@ -627,6 +662,7 @@ export function computeColumns(
 	const reads = new Map<string, string[]>();
 	const kept = new Map<string, FieldOptions>();
 	const units = new Map<string, Counted>();
+	const percents = new Map<string, Percents['form']>();
 	const problems: FormulaProblem[] = [];
 	const known = new Set(columns);
 	// What the formulas read, set once one can run.
@@ -634,7 +670,7 @@ export function computeColumns(
 	const inputsOf = inputsFrom(
 		rows,
 		optionsFor,
-		{ computed: kinds, kept, units },
+		{ computed: kinds, kept, units, percents },
 		() => inputs
 	);
 	const compiled = entries.map(([name, text]) =>
@@ -644,7 +680,16 @@ export function computeColumns(
 		entries.forEach(([name, text], i) =>
 			problems.push(compileProblem(name, text, compiled[i]))
 		);
-		return { rows, columns: added, kinds, reads, kept, units, problems };
+		return {
+			rows,
+			columns: added,
+			kinds,
+			reads,
+			kept,
+			units,
+			percents,
+			problems
+		};
 	}
 	const out = rows.map((r) => ({
 		key: r.key,
@@ -674,7 +719,7 @@ export function computeColumns(
 			continue;
 		}
 		// Again, now that the columns before it say what their numbers count in.
-		const { formula, counted } = compileCounted(text, o, inputsOf);
+		const { formula, counted, form } = compileCounted(text, o, inputsOf);
 		const f = 'error' in formula ? first : formula;
 		asOf ??= f.asOf;
 		const run = computeColumn(inputs, f, o.budgetMs);
@@ -701,6 +746,9 @@ export function computeColumns(
 			...(gives === 'duration' && kind === 'number' && { format: 'duration' })
 		});
 		if (!mask && inOwn.counted) units.set(name, inOwn.counted);
+		// What was added to a percentage is out of sight where the column is read.
+		if (!mask && !inOwn.convert && form)
+			percents.set(name, form === 'whole' ? form : 'unsure');
 		kinds.set(name, kind);
 		reads.set(name, f.reads);
 		const problem = runProblem(name, text, rows, run, f.reads, known);
@@ -714,6 +762,7 @@ export function computeColumns(
 		reads,
 		kept,
 		units,
+		percents,
 		problems,
 		...(asOf && { asOf })
 	};
@@ -934,6 +983,11 @@ const near = (a: number, b: number) =>
 		? a === b
 		: Math.abs(a - b) <= NOISE * Math.max(1, Math.abs(a), Math.abs(b));
 
+/** Tells whether two texts write one number in digits, `9.50` and `9.5`; a zero before them makes a code of its own. */
+const sameDigits = (a: string, b: string) =>
+	[a, b].every((s) => isDigits(s) && !/^-?0\d/.test(s))
+	&& compareDigits(a, b) === 0;
+
 /**
  * Tells whether a cell, as formulas read it, is the value its formula gives: one amount, length or moment,
  * however each is written. `counted` says the formula's numbers are known to count the cell's unit, so a
@@ -947,7 +1001,7 @@ function agrees(
 ): boolean {
 	// Two texts that are no amounts, and two amounts written in digits, are the same as `==` says.
 	if (typeof read === 'string' && typeof given === 'string')
-		return same(read, given);
+		return same(read, given) || sameDigits(read, given);
 	const [x, y] = asPair(read, given);
 	if (x instanceof Money && y instanceof Money && x.currency !== y.currency)
 		return false;

@@ -163,7 +163,7 @@ Set these on the table: on `$` when the data is a list, or on the list's path (`
   - `"lineItems[].sku"` joins that field of every item in one cell.
 - **`sort`**: `[{ "by": "amount", "dir": "desc" }]`. Each next entry orders the items the ones before leave tied. Without `dir`, it sorts ascending.
 - **`compute`**: columns worked out by a formula. See [Formulas](#formulas).
-- **`check`**: what a column should hold, as a formula: `{ "total": "price * qty" }`. A cell that differs is marked, and an empty one shows what the formula gives. The two are compared as `==` does, by their value: `PT60M` against `PT1H` is no difference.
+- **`check`**: what a column should hold, as a formula: `{ "total": "price * qty" }`. A cell that differs is marked, and an empty one shows what the formula gives. The two are compared as `==` does, by their value: `PT60M` against `PT1H` is no difference. Unlike `==`, it also takes `9.50` and `9.5` in a column of text for the same number.
   - A formula that gives true or false is a condition: `{ "end": "end >= start" }` marks `end` where it is false.
 - **`unnest`**: one item for each object in a nested list. `["departments", "projects"]` on a list of companies gives an item per project, with its company and department beside it.
 - **`cards`**: `true` shows each item as a card. A column with `"detail": false` stays a column.
@@ -228,8 +228,8 @@ Computed, nested and converted columns aren't in the data file. `arbitrary-ui ad
 A formula reads a value as the type its cell shows, found by itself or forced with `format`:
 
 - **Durations, amounts and percentages written as text count as what they are.** `PT45M`, `1:05:00`, `9%`, `1,234.50` and a `price` of `"9.50"` add, subtract and compare. Functions of text still read them as written: `split(runtime, ':')`.
-- **A column has one type.** `950.00` counts as an amount where another row of the column holds `1,234.50`.
-- **A percentage written as text counts 20 for `20%`.** `price * tax` fails, and the message gives `price * (tax / 100)`.
+- **A column has one type, told by most of its cells.** `950.00` counts as an amount where most of the column's texts are like `1,234.50`. One such value among codes changes nothing, and digits with a zero before them, such as `020`, are never amounts.
+- **A percentage written as text counts 20 for `20%`.** `price * tax` fails, and the message gives `price * (tax / 100)`. A formula that divides by 100 runs: `price * (100 - tax) / 100`.
 - **Text joins with `+`, digits too.** `area + zip` gives `02001100`. For digits that are numbers, set `"format": "number"` on both columns: `"9.50" + "10.50"` is then 20. `"format": "text"` does the opposite, for numbers.
 - **`<`, `>`, `min` and `max`** go by the order the column sorts in.
 - **`==` goes by the value**: `PT60M` equals `PT1H`, and a moment equals itself in another time zone. Text that is no amount has to match as written, so `0012345` isn't `12345`. IDs of any length compare by every digit.

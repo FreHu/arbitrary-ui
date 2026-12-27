@@ -157,6 +157,12 @@ export function totalText(
 	// Money objects carry their currency, so a figure over them in one currency is in it; as their
 	// cells, it takes only the decimals and the multiplier from the options.
 	const objects = moneyCurrencies(rows, c);
+	// Prices of plain digits as text show no currency in their figure, which reads as a number.
+	const digits =
+		typeof v !== 'object'
+		&& !totalSampleOf(rows, c, reads)
+		&& rows.some((r) => typeof r.cells[c] === 'string')
+		&& mixesCurrencies(c, rows, format, fieldOptions);
 	const options =
 		objects.size === 1
 			? {
@@ -194,7 +200,7 @@ export function totalText(
 		alone.kind !== 'money'
 		|| formatValue(c, amount ?? v, rows[0]?.cells, format, options).text
 			=== alone.text;
-	if (objects.size < 2 && alike()) return { text: f.text };
+	if (!digits && objects.size < 2 && alike()) return { text: f.text };
 	const parts = byCurrency(rows, c, fieldOptions);
 	if (parts.length < 2) return { text: f.text };
 	const value: Record<string, unknown> = {};

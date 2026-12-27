@@ -133,7 +133,7 @@ export function valueDistribution(
 		const dates = kind === 'date';
 		const read = dates
 			? shownTimes(c, { timeZone }, options)
-			: (textAmounts(all, c, options)?.read ?? amountIn);
+			: (textAmounts(all, c, options)?.within ?? amountIn);
 		const values = pool.flatMap((r) => {
 			const n = read(r.cells[c]);
 			return n === undefined || !Number.isFinite(n)

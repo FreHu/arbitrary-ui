@@ -318,3 +318,50 @@ describe('a table sorts texts by what they show', () => {
 		]);
 	});
 });
+
+describe('key figures of several kinds in one column', () => {
+	const items = [
+		{ unit: '%', value: '4%' },
+		{ unit: '%', value: '31%' },
+		{ unit: '%', value: '12%' },
+		{ unit: 'count', value: 1200 },
+		{ unit: 'count', value: 34 }
+	];
+	const value = { aggregate: 'sum' };
+	it('total what the rows on show are', () => {
+		const total = (options: object) => report(items, options).totals[0];
+		expect(total({ value })).toMatchObject({ text: '47%', leftOut: 2 });
+		const counts = total({ value, unit: { filter: ['count'] } });
+		expect(counts).toMatchObject({ text: '1,234' });
+		expect(counts.leftOut).toBeUndefined();
+		expect(counts.unit).toBeUndefined();
+	});
+	it('give each group its own figure, and a range its plain numbers', () => {
+		const { groups } = report(items, { $: { groupBy: 'unit' }, value });
+		expect(groups!.list.map((g) => [g.label, g.totals[0].text])).toEqual([
+			['%', '47%'],
+			['count', '1,234']
+		]);
+		expect(report(items, { value: { filter: { min: 100 } } }).shown).toBe(1);
+	});
+});
+
+it('a multiplier scales the numbers beside a text, not the text', () => {
+	const items = [
+		{ id: 1, sales: 3 },
+		{ id: 2, sales: '1,234.50' }
+	];
+	const sales = { multiplier: 1000, aggregate: 'sum' };
+	expect(report(items, { sales }).totals[0].text).toBe('4,234.5');
+});
+
+it('rev over grouped amounts is revenue, and over versions a revision', () => {
+	const sum = (values: string[], aggregate: string) =>
+		report(
+			values.map((rev, id) => ({ id, rev })),
+			{ rev: { aggregate } }
+		).totals[0].text;
+	expect(sum(['950.00', '1,234.50'], 'sum')).toBe('2,184.50');
+	expect(sum(['950.00', '1,234.50'], 'max')).toBe('1,234.5');
+	expect(sum(['1.9', '1.10'], 'max')).toBe('1.10');
+});

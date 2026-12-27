@@ -522,6 +522,79 @@ describe('operators beside what a cell writes', () => {
 		expect(given('tax / extra', cells)).toBe(4);
 	});
 
+	describe('a product with a percentage as text', () => {
+		const cells = { price: 100, qty: 4, tax: '20%', extra: '5%' };
+		/** Works `formula` out for one item, after the columns `compute` adds: its value, or why it failed. */
+		const due = (formula: string, compute: Record<string, string> = {}) => {
+			const run = computeColumns(
+				rowsOf([cells]),
+				Object.keys(cells),
+				{ ...compute, due: formula },
+				() => undefined
+			);
+			const fault = run.problems.find((p) => p.name === 'due')?.example?.fault;
+			return fault ? faultText(fault) : run.rows[0].cells.due;
+		};
+
+		it.each([
+			['price * (100 - tax) / 100', 80],
+			['price * tax / 100', 20],
+			['0.01 * price * tax', 20],
+			['price * qty * tax / 100', 80],
+			['price * (tax / 12) / 100', 100 / 60],
+			['price * tax / 1200', 100 / 60],
+			['price / (100 + tax) * 100', 100 / 1.2],
+			['price * tax / extra', 400],
+			['price * (tax / 100) * qty', 80],
+			['tax / qty', 5]
+		])('runs where it is divided by 100: %s', (formula, value) => {
+			expect(due(formula)).toBeCloseTo(value, 9);
+		});
+
+		it.each([
+			['price * (100 - tax)', {}, 80],
+			['price * (100 + tax)', {}, 120],
+			['price * (1 - tax)', {}, 80],
+			['price * (1 + tax + extra)', {}, 125],
+			['price * round(tax + extra, 1)', {}, 25],
+			['price * max(tax, extra)', {}, 20],
+			['price * (tax * 2)', {}, 40],
+			['price * (tax / qty)', {}, 5],
+			['tax / qty * price', {}, 5],
+			['price / (100 - tax)', {}, 125],
+			['price * rate', { rate: 'tax + extra' }, 25],
+			['price * rate', { rate: '100 - tax' }, 80],
+			['price * rate', { rate: 'round(tax - extra)' }, 15],
+			['price * rate', { rate: 'tax' }, 20],
+			['price * rate', { sum: 'tax + extra', rate: 'sum * 2' }, 50]
+		] as [string, Record<string, string>, number][])(
+			'suggests what gives the right figure: %s with %o',
+			(formula, compute, value) => {
+				const [, write] = String(due(formula, compute)).split('Write ');
+				expect(write).toBeDefined();
+				expect(due(write, compute)).toBeCloseTo(value, 9);
+			}
+		);
+
+		it.each([
+			['price * (tax + qty)', {}],
+			['price * round(1 + tax)', {}],
+			['price * tax * extra', {}],
+			['price * rate', { rate: '1 + tax' }],
+			['price * rate', { rate: 'tax + qty' }]
+		] as [string, Record<string, string>][])(
+			'suggests nothing where the figure meant is unsure: %s with %o',
+			(formula, compute) => {
+				expect(due(formula, compute)).toContain('Divide the percentage by 100');
+			}
+		);
+
+		it('reads a share worked out in a column as one', () => {
+			expect(due('price * rate', { rate: 'tax / 100' })).toBe(20);
+			expect(due('price * rate', { rate: '1 + tax / 100' })).toBe(120);
+		});
+	});
+
 	it('add a duration as text to a day or a moment, on either side', () => {
 		const cells = {
 			start: '2026-01-01T10:00:00Z',

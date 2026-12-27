@@ -23,6 +23,7 @@ import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import {
 	amountReader,
 	columnReads,
+	readsOver,
 	commonFields,
 	GROUP_COUNT,
 	GROUP_ROWS,
@@ -108,11 +109,15 @@ function currencySplits(i: GroupChartInputs): Splits {
 	return s;
 }
 
-/** Gives what reads column `c`'s cells as they show, told from every row. */
+/** Gives what reads column `c`'s cells as they show, for a chart over the rows on show: its bars share one kind. */
 function readsOf(i: GroupChartInputs, c: ColumnKey): ColumnReads {
 	const { reads } = currencySplits(i);
 	let found = reads.get(c);
-	if (!found) reads.set(c, (found = columnReads(i.rows, c, i.optionsOf(c))));
+	if (!found)
+		reads.set(
+			c,
+			(found = readsOver(columnReads(i.rows, c, i.optionsOf(c)), i.filtered))
+		);
 	return found;
 }
 
@@ -301,8 +306,9 @@ export function measureText(
 	n: number,
 	cells: unknown
 ): string {
-	return m.column === GROUP_COUNT
-		? i.count(n)
+	if (m.column === GROUP_COUNT) return i.count(n);
+	return Number.isNaN(n)
+		? '—'
 		: formatDerived(
 				m.column,
 				n,

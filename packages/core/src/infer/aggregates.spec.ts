@@ -142,3 +142,17 @@ describe('clipboard rows', () => {
 		).toBe('Name\tNote\tN\nAnn Novak\ttwo lines\t3\n');
 	});
 });
+
+describe('the lowest and highest version', () => {
+	const highest = (values: string[]) => {
+		const rows = values.map((v, key) => ({ key, cells: { v } }));
+		return [aggregate(rows, 'v', 'max', {}), aggregate(rows, 'v', 'min', {})];
+	};
+	it('goes by semver, and versions stay out beside dates', () => {
+		expect(highest(['1.9.0', '1.10.0', '1.2.0'])).toEqual(['1.10.0', '1.2.0']);
+		expect(highest(['0.0.3', '2026-11-28', '2026-01-05'])).toEqual([
+			'2026-11-28',
+			'2026-01-05'
+		]);
+	});
+});

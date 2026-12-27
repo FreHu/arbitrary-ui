@@ -6,7 +6,7 @@ import type { FieldOptions } from './aui';
 import { isEmpty, NUMERIC_STRING } from './guards';
 import { stringify } from './json';
 import type { Row } from './shape';
-import { certain, multiplierOf } from './values/multiplier';
+import { certain, multiplierOf, writtenNumber } from './values/multiplier';
 import { unitConverter, unitKind, type Converter } from './values/unit-table';
 import {
 	formatValue,
@@ -18,6 +18,8 @@ import { parseDuration } from './values/durations';
 import { columnUnit } from './values/column-unit';
 import { amountIn, currencyIn, statesScale } from './values/money';
 import { isUnreadNumber, localNumbers } from './values/numerals';
+import { isDateText } from './values/date-text';
+import { MISSING_WORDS } from './missing-words';
 import { keyWords } from './keys';
 
 /** Holds the amount a cell's text shows. */
@@ -32,6 +34,8 @@ export interface ShownAmount {
 	percent?: true;
 	/** Names the currency of an amount of money, as the cell shows it. */
 	currency?: string;
+	/** Says `+` joins the text: a grouped number in a column of plain digits, whose cells join. */
+	joins?: true;
 }
 
 /** Reads a cell's text as the amount the cell shows; undefined where it shows none. `cells` is its row. */
@@ -87,6 +91,11 @@ function written(
 	);
 }
 
+/** Tells digits with a zero before them, which name something: an area code, never an amount. */
+const ZERO_FIRST = /^-?0\d/;
+
+const MISSING: ReadonlySet<string> = new Set(MISSING_WORDS);
+
 /** Holds how many cells written one way are asked what they show as. */
 const ASKED = 64;
 
@@ -110,9 +119,11 @@ class Spread {
  */
 export interface ColumnTexts {
 	/** Counts the numbers, the money objects, the texts of digits, and the texts of each other writing that the cells show as amounts. */
-	counts: Record<'numbers' | 'objects' | Writing, number>;
+	counts: Record<'numbers' | 'objects' | 'dates' | Writing, number>;
 	/** Counts the filled cells. */
 	filled: number;
+	/** Says most of its texts are grouped numbers, or amounts beside a currency: revenue under `rev`, no revision. */
+	money: boolean;
 	/** Reads a cell's text as the amount the column's cells show; undefined where they show none. */
 	read: AmountReader;
 }
@@ -142,6 +153,8 @@ export function columnTexts(
 		!!fieldOptions?.values && Object.hasOwn(fieldOptions.values, s);
 	let numbers = 0;
 	let objects = 0;
+	let dates = 0;
+	let texts = 0;
 	let filled = 0;
 	eachCell((v, parent) => {
 		if (isEmpty(v)) return;
@@ -150,34 +163,39 @@ export function columnTexts(
 		else if (typeof v === 'string') {
 			const way = ISO_SPAN.test(v) ? 'span' : written(v, fieldOptions)?.[0];
 			if (way && !named(v)) spread[way].add(v, parent);
+			else if (isDateText(v)) dates++;
+			if (way || !MISSING.has(v)) texts++;
 		} else if (amountIn(v) !== undefined) objects++;
 	});
 	const kinds = (way: Writing) =>
-		new Set(
-			spread[way].cells.map(
-				([s, parent]) => formatValue(key, s, parent, {}, fieldOptions).kind
-			)
-		);
-	const shows = (way: Writing) =>
-		[...kinds(way)].some((k) =>
-			way === 'span' ? k === 'duration' : AMOUNTS.has(k)
-		);
+		spread[way].cells
+			.filter(([s]) => way !== 'digits' || !ZERO_FIRST.test(s))
+			.map(([s, parent]) => formatValue(key, s, parent, {}, fieldOptions).kind);
+	/** Tells whether half of the cells written one way, or more, show as `is` says: one odd cell decides nothing. */
+	const half = (of: Kind[], is: (k: Kind) => boolean) =>
+		of.length > 0 && of.filter(is).length * 2 >= of.length;
+	const isAmount = (k: Kind) => AMOUNTS.has(k);
+	const [digits, grouped] = [kinds('digits'), kinds('grouped')];
 	const shown: Record<Writing, boolean> = {
-		digits: shows('digits'),
-		grouped: shows('grouped'),
-		percent: shows('percent'),
-		span: shows('span')
+		digits: half(digits, isAmount),
+		grouped: half(grouped, isAmount),
+		percent: half(kinds('percent'), isAmount),
+		span: half(kinds('span'), (k) => k === 'duration')
 	};
-	// Exporters leave a separator out of amounts under a thousand: `950.00` among `1,234.50` is one too.
-	shown.digits ||= shown.grouped;
 	const count = (way: Writing) => (shown[way] ? spread[way].count : 0);
-	const money =
-		!statesScale(keyWords(key))
-		&& (kinds('digits').has('money') || kinds('grouped').has('money'));
+	// Exporters leave a separator out of amounts under a thousand: `950.00` among `1,234.50` is one too, where
+	// most texts are grouped. One `1,234.50` among codes says nothing of them, and joins as they do.
+	const mostGrouped = count('grouped') > 0 && count('grouped') * 2 >= texts;
+	const joins =
+		!shown.digits && !mostGrouped && spread.digits.count > count('grouped');
+	shown.digits ||= mostGrouped;
+	const inMoney = [...digits, ...grouped].includes('money');
+	const money = !statesScale(keyWords(key)) && inMoney;
 	return {
 		counts: {
 			numbers,
 			objects,
+			dates,
 			// A total counts them whatever the cells show (amountIn).
 			digits: spread.digits.count,
 			grouped: count('grouped'),
@@ -185,14 +203,17 @@ export function columnTexts(
 			span: count('span')
 		},
 		filled,
+		money: mostGrouped || half([...digits, ...grouped], (k) => k === 'money'),
 		read(s, parent) {
 			const found = written(s, fieldOptions);
 			if (!found || !shown[found[0]] || named(s)) return undefined;
 			const [way, amount] = found;
+			if (way === 'digits' && ZERO_FIRST.test(s)) return undefined;
 			const currency =
 				money && (way === 'digits' || way === 'grouped')
 					? currencyIn(key, parent, fieldOptions)
 					: undefined;
+			if (way === 'grouped' && joins) amount.joins = true;
 			return currency ? { ...amount, currency } : amount;
 		}
 	};
@@ -233,10 +254,23 @@ export interface TextAmounts {
 	kind: 'number' | 'span' | 'percent';
 	/** Names the unit the figures count in where only the texts say it: a duration counts in milliseconds. */
 	unit?: 'ms' | 'percent';
-	/** Says some text of digits in the column is no number (FieldOptions.unread): only `read` tells which. */
+	/**
+	 * Says only `read` tells what a text counts: one that is no number (FieldOptions.unread), or one beside
+	 * numbers a `multiplier` scales.
+	 */
 	strict?: true;
 	/** Says most of the column's cells are amounts of its kind. */
 	most: boolean;
+	/** Says most of the column's cells are amounts, of whatever kind. */
+	amounts: boolean;
+	/** Says the column has amounts of another kind than `kind` too. */
+	mixed: boolean;
+	/** Reads the amounts as a figure over these rows counts them: of the kind most of their cells have. */
+	over(rows: readonly Row[]): TextAmounts;
+	/** Tells whether these rows hold more amounts than dates, which `dates` reads. */
+	outnumber(rows: readonly Row[], dates: (v: unknown) => unknown): boolean;
+	/** Gives the number a range filter goes by: the cell's amount, or a plain number of another kind as it is. */
+	within(v: unknown): number | undefined;
 }
 
 /**
@@ -283,7 +317,8 @@ export function withoutIdleMultiplier(
  * as for nearly every one: digits as text and money objects are amountIn's.
  *
  * A figure counts one kind: durations beside numbers of no stated unit don't add up, nor percentages and
- * amounts. It is the kind most cells have, numbers where as many do; a total says how many cells it leaves out.
+ * amounts. It is the kind most cells it is over have (`over`), numbers where as many do; a total says how many
+ * cells it leaves out. What is given here is of the kind most cells of the table have.
  */
 export function textAmounts(
 	rows: readonly Row[],
@@ -292,42 +327,101 @@ export function textAmounts(
 ): TextAmounts | undefined {
 	const { counts, filled, read } = textsOf(rows, column, fieldOptions);
 	const { span, percent, grouped } = counts;
-	const strict = !!fieldOptions?.unread;
-	if (!span && !percent && !grouped && !strict) return undefined;
+	const unread = !!fieldOptions?.unread;
+	// A multiplier scales numbers, and leaves a cell of text as written: its amount is taken unscaled.
+	const unscaled =
+		multiplierOf(fieldOptions) !== undefined
+		&& counts.numbers > 0
+		&& counts.objects + counts.digits + grouped + span + percent > 0;
+	if (!span && !percent && !grouped && !unread && !unscaled) return undefined;
+	const strict = unread || unscaled;
 	const stated = toStated(column, fieldOptions);
-	const plain = counts.numbers + counts.objects + counts.digits + grouped;
-	const numbers =
-		plain + (stated.span ? span : 0) + (stated.percent ? percent : 0);
-	const spans = stated.span ? 0 : span;
-	const percents = stated.percent ? 0 : percent;
-	const count = Math.max(numbers, spans, percents);
-	let kind: TextAmounts['kind'] = 'percent';
-	if (count === numbers) kind = 'number';
-	else if (count === spans) kind = 'span';
 	const none = {};
-	return {
-		kind,
-		...(strict && { strict: true as const }),
-		most: count > filled / 2,
-		read(v) {
-			if (strict && typeof v === 'string' && isUnreadNumber(v))
-				return undefined;
-			const n = kind === 'number' ? amountIn(v) : undefined;
-			if (n !== undefined || typeof v !== 'string') return n;
-			const amount = read(v, none);
-			if (!amount) return undefined;
-			if (amount.span)
-				return kind === 'span' ? amount.n : stated.span?.(amount.n);
-			if (amount.percent)
-				return kind === 'percent' ? amount.n : stated.percent?.(amount.n);
-			return kind === 'number' ? amount.n : undefined;
-		},
-		write(n) {
-			if (kind === 'span')
-				return `${n < 0 ? '-' : ''}PT${certain(Math.abs(n) / 1000)}S`;
-			return kind === 'percent' ? `${certain(n)}%` : n;
-		},
-		...(kind === 'span' && { unit: 'ms' as const }),
-		...(kind === 'percent' && { unit: 'percent' as const })
+	type Kinds = Record<TextAmounts['kind'], number>;
+	/** Gives a cell's amount, and what it counts: numbers, or what a text states where the column has no unit for it. */
+	const amountOf = (v: unknown): [TextAmounts['kind'], number] | undefined => {
+		const text = typeof v === 'string';
+		if (unread && text && isUnreadNumber(v)) return undefined;
+		const n = amountIn(v);
+		if (n !== undefined) return ['number', n];
+		const amount = text ? read(v, none) : undefined;
+		if (!amount) return undefined;
+		if (amount.span)
+			return stated.span
+				? ['number', stated.span(amount.n)]
+				: ['span', amount.n];
+		if (amount.percent)
+			return stated.percent
+				? ['number', stated.percent(amount.n)]
+				: ['percent', amount.n];
+		return ['number', amount.n];
 	};
+	const most = ({ number, span, percent }: Kinds): TextAmounts['kind'] => {
+		if (number >= span && number >= percent) return 'number';
+		return span >= percent ? 'span' : 'percent';
+	};
+	const all: Kinds = {
+		number:
+			counts.numbers
+			+ counts.objects
+			+ counts.digits
+			+ grouped
+			+ (stated.span ? span : 0)
+			+ (stated.percent ? percent : 0),
+		span: stated.span ? 0 : span,
+		percent: stated.percent ? 0 : percent
+	};
+	const mixed = Object.values(all).filter(Boolean).length > 1;
+	const made: Partial<Record<TextAmounts['kind'], TextAmounts>> = {};
+	const of = (kind: TextAmounts['kind']): TextAmounts => {
+		const known = made[kind];
+		if (known) return known;
+		const amounts: TextAmounts = {
+			kind,
+			...(strict && { strict: true as const }),
+			most: all[kind] > filled / 2,
+			amounts: all.number + all.span + all.percent > filled / 2,
+			mixed,
+			over(some) {
+				if (!mixed) return amounts;
+				const counted: Kinds = { number: 0, span: 0, percent: 0 };
+				for (const r of some) {
+					const amount = amountOf(r.cells[column]);
+					if (amount) counted[amount[0]]++;
+				}
+				return of(most(counted));
+			},
+			outnumber(some, dates) {
+				let more = 0;
+				for (const r of some) {
+					const v = r.cells[column];
+					if (dates(v) !== undefined) more--;
+					else if (amountOf(v)) more++;
+				}
+				return more > 0;
+			},
+			read(v) {
+				const amount = amountOf(v);
+				if (amount?.[0] !== kind) return undefined;
+				return unscaled && typeof v !== 'number' && typeof v !== 'bigint'
+					? writtenNumber(amount[1], fieldOptions)
+					: amount[1];
+			},
+			within(v) {
+				const n = amounts.read(v);
+				return n === undefined && amountOf(v)?.[0] === 'number'
+					? amountIn(v)
+					: n;
+			},
+			write(n) {
+				if (kind === 'span')
+					return `${n < 0 ? '-' : ''}PT${certain(Math.abs(n) / 1000)}S`;
+				return kind === 'percent' ? `${certain(n)}%` : n;
+			},
+			...(kind === 'span' && { unit: 'ms' as const }),
+			...(kind === 'percent' && { unit: 'percent' as const })
+		};
+		return (made[kind] = amounts);
+	};
+	return of(most(all));
 }

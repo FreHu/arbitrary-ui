@@ -10,6 +10,7 @@ import {
 	valueText,
 	type ColumnKind,
 	amountReader,
+	readsOver,
 	type ColumnReads
 } from '@arbitrary-ui/core/infer/table';
 
@@ -95,7 +96,7 @@ function summaryRow(
 		empty: values.length - filled.length,
 		distinct: new Set(filled.map(valueText)).size
 	};
-	const reads = o.readsOf(c);
+	const reads = readsOver(o.readsOf(c), rows);
 	const { dates } = reads;
 	const s = summaryOf(values, o.kindOf(c), reads);
 	if (s) {

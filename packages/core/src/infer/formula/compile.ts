@@ -3,7 +3,7 @@
 // host's policy forbids `eval`). What can be refused before any item is refused here: a mistake in
 // the text, an unknown function, a call with the wrong number of values, a pattern that could
 // freeze the page. What fails for one item fails for that item only (`FormulaFault`).
-import { writtenNumber } from './paths';
+import { chainOf, writtenNumber, type Chain, type Percents } from './paths';
 import { own } from '../record';
 import { keyWords } from '../keys';
 import {
@@ -22,7 +22,6 @@ import { dayIn, LIBRARY, type Clock } from './library';
 import { riskyPattern } from './patterns';
 import { marksMany } from './shapes';
 import {
-	childrenOf,
 	parseFormula,
 	type BinaryOp,
 	type Node,
@@ -115,8 +114,8 @@ export interface CompileOptions {
 		readers?: ReadonlyMap<Node, CellReader>;
 		/** Holds the comparisons of a field that orders as it is written (UnitPlan). */
 		asWritten?: ReadonlySet<Node>;
-		/** Lists the fields that make a part's number count the hundredths of a percentage written as text. */
-		percentsIn?: (node: Node) => Node[];
+		/** Says how a part's number counts the hundredths of percentages written as text (UnitPlan). */
+		percentsIn?: (node: Node) => Percents | undefined;
 	};
 	/** Told as a formula that reads the clock is compiled; `moment` when it reads `now()`, not `today()` alone. */
 	onclock?: (moment: boolean) => void;
@@ -279,6 +278,8 @@ class Compiler {
 	readonly #text: string;
 	readonly #meetings: ReadonlyMap<Node, Meeting> | undefined;
 	readonly #readers: ReadonlyMap<Node, CellReader> | undefined;
+	/** Holds, for each part of a product, the whole product, and whether the part is above its line. */
+	readonly #chains = new Map<Node, { chain: Chain; above: boolean }>();
 	readonly #plan:
 		| ReturnType<NonNullable<CompileOptions['planUnits']>>
 		| undefined;
@@ -624,49 +625,81 @@ class Compiler {
 				: e;
 	}
 
+	/** Notes the product each of its parts belongs to, before they compile. */
+	#noteChain(node: NodeOf<'binary'>) {
+		if (this.#chains.has(node)) return;
+		const chain = chainOf(node, (n) => this.#plan?.percentsIn?.(n));
+		const note = (n: Node, above: boolean) => {
+			if (n.type !== 'binary' || (n.op !== '*' && n.op !== '/')) return;
+			this.#chains.set(n, { chain, above });
+			note(n.left, above);
+			note(n.right, n.op === '*' ? above : !above);
+		};
+		note(node, true);
+	}
+
 	/**
 	 * Refuses a product with a percentage written as text, or a quotient by one: `20%` counts 20 here, and the
-	 * product would be a hundred times too much. A written number may scale it (`tax * 2`), or make it a share
-	 * (`tax / 100`), and two percentages have a ratio.
+	 * product would be a hundred times too much. Not where the product is divided by 100 somewhere
+	 * (`price * (100 - tax) / 100`), a written number scales the percentage (`tax * 2`), or two percentages have
+	 * a ratio. The fault says what to write where that gives the right figure.
 	 */
 	#timesPercent(node: NodeOf<'binary'>) {
 		const { op, left, right } = node;
 		const literal = [left, right].map((n) => writtenNumber(n) !== undefined);
 		if (literal[1] || (op === '*' && literal[0])) return undefined;
-		const parts = [left, right].map((n) => this.#plan?.percentsIn?.(n) ?? []);
+		const { chain, above } = this.#chains.get(node)!;
+		const { net, up, down } = chain;
+		if (
+			chain.percents.length
+			&& (net === 0 || (net > 0 ? down >= net : up >= -net))
+		)
+			return undefined;
+		const parts = [left, right].map((n) => this.#plan?.percentsIn?.(n));
 		const isPercent = (v: unknown, i: number) =>
-			parts[i].length > 0 || (v instanceof Reading && v.percent);
+			!!parts[i] || (v instanceof Reading && v.percent);
 		const code = (n: Node) => oneLine(this.#text.slice(n.start, n.end));
 		const inBrackets = (n: Node) =>
 			n.type === 'binary' || n.type === 'ternary' ? `(${code(n)})` : code(n);
-		const share = (n: Node, percents: Node[]) => {
+		const share = (n: Node, percents: Percents | undefined) => {
+			if (percents?.form !== 'parts') return `(${inBrackets(n)} / 100)`;
 			// `1 + tax`: only the percentage in it is divided.
-			const last = hasNumber(n) ? percents.toReversed() : [];
-			return last.length
-				? `(${last.reduce(
-						(text, { end }) =>
-							`${text.slice(0, end - n.start)} / 100${text.slice(end - n.start)}`,
-						code(n)
-					)})`
-				: `(${inBrackets(n)} / 100)`;
+			return `(${percents.fields
+				.toReversed()
+				.reduce(
+					(text, { end }) =>
+						`${text.slice(0, end - n.start)} / 100${text.slice(end - n.start)}`,
+					code(n)
+				)})`;
 		};
-		const refuse = (first: boolean) =>
-			new FormulaFault('times_percent', {
-				field: this.#written(first ? left : right),
-				write: first
-					? `${share(left, parts[0])} ${op} ${inBrackets(right)}`
-					: `${inBrackets(left)} ${op} ${share(right, parts[1])}`
+		const refuse = (i: 0 | 1) => {
+			const field = this.#written([left, right][i]);
+			// Another percentage, or a written hundred, in the product: dividing this one alone may not be right.
+			if (parts[i]?.form === 'unsure' || Math.abs(net) > 1 || up || down)
+				return new FormulaFault('times_percent', { field });
+			const sides = [left, right].map((n, k) =>
+				k === i ? share(n, parts[i]) : inBrackets(n)
+			);
+			return new FormulaFault('times_percent', {
+				field,
+				write: `${sides[0]} ${op} ${sides[1]}`
 			});
+		};
+		// A percentage only a cell tells, in a column of other numbers: divided by 100 in the product, it is one.
+		const paid = (over: boolean) =>
+			!chain.percents.length && (over ? down : up) > 0;
 		return (a: unknown, b: unknown): FormulaFault | undefined => {
 			if (isBlank(a) || isBlank(b)) return undefined;
 			const [p, q] = [isPercent(a, 0), isPercent(b, 1)];
-			if (op === '/') return q && !p ? refuse(false) : undefined;
-			if (q) return refuse(false);
-			return p ? refuse(true) : undefined;
+			if (op === '/') return q && !p && !paid(!above) ? refuse(1) : undefined;
+			if (paid(above)) return undefined;
+			if (q) return refuse(1);
+			return p ? refuse(0) : undefined;
 		};
 	}
 
 	#binary(node: NodeOf<'binary'>, top: boolean): Run {
+		if (node.op === '*' || node.op === '/') this.#noteChain(node);
 		let left = this.part(node.left, top);
 		let right = this.part(node.right, top);
 		const op = node.op;
@@ -818,10 +851,6 @@ function joinedPair(
 		return [a, spanOf(y, 1)];
 	return [a, b];
 }
-
-/** Tells whether a number is written in a part of a formula. */
-const hasNumber = (node: Node): boolean =>
-	node.type === 'number' || childrenOf(node).some(hasNumber);
 
 const isSpan = (v: unknown) =>
 	v instanceof Duration

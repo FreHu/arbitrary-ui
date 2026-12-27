@@ -92,3 +92,67 @@ export function writtenNumber(node: Node): number | undefined {
 	if (node.op === '+') return a + b;
 	return node.op === '-' ? a - b : undefined;
 }
+
+/** Says how a number counts the hundredths of percentages written as text. */
+export interface Percents {
+	/** Lists the parts of the formula that read the percentages. */
+	fields: Node[];
+	/**
+	 * Says what makes the number a share: divided by 100 as a `whole` (`100 - tax`), or each percentage in its
+	 * `parts` (`1 - tax`). `unsure` where nothing says what else was added.
+	 */
+	form: 'whole' | 'parts' | 'unsure';
+}
+
+/** Describes a product: the factors multiplied and divided by, however they are bracketed. */
+export interface Chain {
+	percents: Percents[];
+	/** Counts its percentages, those divided by taken off. */
+	net: number;
+	/** Counts the factors above the line that are no percentage and no written number. */
+	others: number;
+	/** Counts how often it is divided by 100, or multiplied by it, in written numbers. */
+	down: number;
+	up: number;
+}
+
+/** Counts how many times 100 goes into a written number whole: once into 1200. */
+function hundredsIn(n: number): number {
+	let count = 0;
+	for (let rest = Math.abs(n); rest >= 100 && rest % 100 === 0; rest /= 100)
+		count++;
+	return count;
+}
+
+/** Sorts out the factors of a product. */
+export function chainOf(
+	node: Node,
+	percentsIn: (n: Node) => Percents | undefined
+): Chain {
+	const chain: Chain = { percents: [], net: 0, others: 0, down: 0, up: 0 };
+	const walk = (n: Node, above: boolean) => {
+		if (n.type === 'binary' && (n.op === '*' || n.op === '/')) {
+			walk(n.left, above);
+			walk(n.right, n.op === '*' ? above : !above);
+			return;
+		}
+		const written = writtenNumber(n);
+		if (written !== undefined) {
+			const small =
+				written && Math.abs(written) < 1
+					? hundredsIn(Math.round(1 / written))
+					: 0;
+			const large = hundredsIn(written);
+			chain.down += above ? small : large;
+			chain.up += above ? large : small;
+			return;
+		}
+		const percents = percentsIn(n);
+		if (percents) {
+			chain.percents.push(percents);
+			chain.net += above ? 1 : -1;
+		} else if (above) chain.others++;
+	};
+	walk(node, true);
+	return chain;
+}

@@ -16,6 +16,7 @@ import {
 import {
 	aggregate,
 	amountReader,
+	readsOver,
 	compareValues,
 	GROUP_ROWS,
 	leftOutOf,
@@ -613,7 +614,7 @@ export class RowView {
 			const fromItems = items?.some((r) => c in r.cells);
 			const over = fromItems ? items! : (sides?.after ?? filtered);
 			const shared = fromItems ? itemsShared! : shownShared;
-			const reads = cm.readsOf(c);
+			const reads = readsOver(cm.readsOf(c), over);
 			const v = aggregate(over, c, fn, reads);
 			if (v === undefined) {
 				// A percentile over too few values says how many it needs.
@@ -647,8 +648,14 @@ export class RowView {
 					text,
 					delta: cm.signed('count', old, v)
 				};
+			// Two sums of unlike kinds have no difference.
+			const unlike =
+				sides
+				&& reads.amounts?.kind !== readsOver(reads, sides.before).amounts?.kind;
 			const delta =
-				mixed || reads.dates ? undefined : cm.signed(c, old, v, shared);
+				mixed || reads.dates || unlike
+					? undefined
+					: cm.signed(c, old, v, shared, over);
 			const leftOut = leftOutOf(over, c, fn, reads);
 			return {
 				fn,

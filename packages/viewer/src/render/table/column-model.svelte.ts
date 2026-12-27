@@ -588,7 +588,8 @@ export class ColumnModel {
 				...formulaClock(this.#host.settings.format),
 				computed: computed?.kinds,
 				kept: computed?.kept,
-				units: computed?.units
+				units: computed?.units,
+				percents: computed?.percents
 			}
 		);
 	});
@@ -1400,7 +1401,8 @@ export class ColumnModel {
 		c: ColumnKey | 'count',
 		old: unknown,
 		now: unknown,
-		cells?: Record<string, unknown>
+		cells?: Record<string, unknown>,
+		of = this.rows
 	): Delta | undefined => {
 		const { format } = this.#host.settings;
 		if (c === 'count')
@@ -1420,7 +1422,7 @@ export class ColumnModel {
 				formatDerived(
 					c,
 					size,
-					sampleOf(this.rows, c, this.readsOf(c)),
+					sampleOf(of, c, this.readsOf(c)),
 					cells,
 					format,
 					options

@@ -132,7 +132,9 @@ export function faultText(f: FormulaFault): string {
 		case 'not_whole_days':
 			return t('formula.wholeDays');
 		case 'times_percent':
-			return t('formula.timesPercent', { field: d.field, write: d.write });
+			return d.write
+				? t('formula.timesPercent', { field: d.field, write: d.write })
+				: t('formula.timesPercentMixed', { field: d.field });
 		case 'calendar_length':
 			return t('formula.calendarLength');
 		case 'too_large':

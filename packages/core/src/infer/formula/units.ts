@@ -19,7 +19,14 @@ import {
 	type UnitKind
 } from '../values/unit-table';
 import type { CellReader } from './compile';
-import { fieldsIn, itemScope, pathOf, writtenNumber } from './paths';
+import {
+	fieldsIn,
+	itemScope,
+	pathOf,
+	writtenNumber,
+	chainOf,
+	type Percents
+} from './paths';
 import { childrenOf, type Node, type NodeOf } from './syntax';
 
 /** Holds what a walk over a formula asks about its inputs. */
@@ -33,8 +40,11 @@ export interface FormulaInputs {
 	 * states it (`PT45M`, `9%`); undefined for any other column.
 	 */
 	unit(column: string): Counted | undefined;
-	/** Tells whether a field's numbers count the hundredths of percentages written as text: 20 for `20%`. */
-	percentText(column: string, ...below: string[]): boolean;
+	/**
+	 * Says how a field's numbers count the hundredths of percentages written as text, 20 for `20%`: `unsure`
+	 * where a formula added something else to them. Undefined for any other field.
+	 */
+	percentText(column: string, ...below: string[]): Percents['form'] | undefined;
 	/** Tells whether a field orders as it is written: versions, and text an option forces. */
 	asWritten(column: string, ...below: string[]): boolean;
 	/** Gives what reads a field's texts as its cells show them. */
@@ -148,8 +158,6 @@ export interface Counted {
 	named?: true;
 	/** Says the values are spans of time, which hold their milliseconds. */
 	span?: true;
-	/** Says the numbers come from percentages written as text, and count their hundredths: 20 for `20%`. */
-	spelled?: true;
 	/** Says the numbers are moments, so none reads as a span: all of them, or those that fall in recent decades. */
 	dated?: 'all' | 'recent';
 	/** Says a `multiplier` scales what the cells show: it converts into no other unit. */
@@ -195,8 +203,10 @@ export interface UnitPlan {
 	result?: Counted;
 	/** Holds the comparisons, and the calls of `min` and `max`, of a field that orders as it is written. */
 	asWritten: ReadonlySet<Node>;
-	/** Lists the fields that make a part's number count the hundredths of a percentage written as text. */
-	percentsIn: (node: Node) => Node[];
+	/** Says how a part's number counts the hundredths of percentages written as text; undefined where it doesn't. */
+	percentsIn: (node: Node) => Percents | undefined;
+	/** Says how the formula's own number does. */
+	percents?: Percents;
 	/** Holds where each part that names a field of a list's items reads it: `steps`, EACH, `took`. */
 	fields: ReadonlyMap<Node, readonly string[]>;
 }
@@ -238,11 +248,13 @@ const isCounted = (p: Part): p is Counted => typeof p === 'object';
 export function planUnits(node: Node, inputs: FormulaInputs): UnitPlan {
 	const walk = new UnitWalk(inputs);
 	const result = walk.at(node, []);
+	const percents = walk.percentsIn(node);
 	return {
 		meetings: walk.meetings,
 		fields: walk.fields,
 		asWritten: walk.asWritten,
 		percentsIn: (part) => walk.percentsIn(part),
+		...(percents && { percents }),
 		...(isCounted(result) && { result })
 	};
 }
@@ -253,6 +265,8 @@ class UnitWalk {
 	readonly asWritten = new Set<Node>();
 	/** Holds the scope each part was met in. */
 	readonly #scopes = new Map<Node, readonly string[]>();
+	/** Holds what each part counts in. */
+	readonly #parts = new Map<Node, Part>();
 	readonly #inputs: FormulaInputs;
 
 	constructor(inputs: FormulaInputs) {
@@ -272,51 +286,114 @@ class UnitWalk {
 	}
 
 	/**
-	 * Lists the fields that make a part's number count the hundredths of a percentage written as text, 20 for
-	 * `20%`: until it is divided by 100, a product with it is a hundred times too much.
+	 * Says how a part's number counts the hundredths of percentages written as text, 20 for `20%`: until it is
+	 * divided by 100, a product with it is a hundred times too much. Undefined where it doesn't.
 	 */
-	percentsIn(node: Node, scope = this.#scopes.get(node) ?? []): Node[] {
+	percentsIn(node: Node): Percents | undefined {
+		const scope = this.#scopes.get(node) ?? [];
 		const path = pathOf(node, scope);
 		if (path) {
 			const [column, ...below] = path;
-			return column !== undefined && this.#inputs.percentText(column, ...below)
-				? [node]
-				: [];
+			const form =
+				column === undefined
+					? undefined
+					: this.#inputs.percentText(column, ...below);
+			return form && { fields: [node], form };
 		}
-		const all = (...nodes: Node[]) =>
-			nodes.flatMap((n) => this.percentsIn(n, scope));
 		switch (node.type) {
 			case 'binary': {
 				const { op, left, right } = node;
-				if (op === '+' || op === '-') return all(left, right);
-				if (op !== '*' && op !== '/') return [];
-				const by =
-					writtenNumber(right)
-					?? (op === '*' ? writtenNumber(left) : undefined);
-				// `tax / 100` is a share; `tax * 2` still counts hundredths.
-				return by === undefined
-					|| STEPS.percent.some((step) => isStep(by, step))
-					? []
-					: all(left, right);
+				if (op === '+' || op === '-') return this.#percentsOf([left, right]);
+				if (op === '%') return this.percentsIn(left);
+				if (op !== '*' && op !== '/') return undefined;
+				const chain = chainOf(node, (n) => this.percentsIn(n));
+				const [only] = chain.percents;
+				// `tax / 100` is a share; `tax * 2` and `tax / months` still count hundredths.
+				return chain.net === 1 && !chain.others && !chain.down
+					? only
+					: undefined;
 			}
-			case 'call':
-				return KEEPS_UNIT.has(node.name) ? all(...node.args) : [];
+			case 'call': {
+				const { name, args } = node;
+				if (!KEEPS_UNIT.has(name)) return undefined;
+				if (VARIADIC.has(name) && args.length > 1)
+					return this.#percentsOf(args);
+				const first = args[0] && this.percentsIn(args[0]);
+				// Rounded, `1 + tax` isn't what `1 + tax / 100` is.
+				return first?.form === 'parts' && ROUNDS.includes(name)
+					? { ...first, form: 'unsure' }
+					: first;
+			}
 			case 'ternary':
-				return all(node.then, node.otherwise);
+				return this.#percentsOf([node.then, node.otherwise]);
 			case 'list':
-				return all(...node.items);
+				return this.#percentsOf(node.items);
 			case 'unary':
-				return all(node.operand);
+				return this.percentsIn(node.operand);
+			case 'every':
+			case 'where':
+			case 'index':
+				return this.percentsIn(node.object);
 			case 'each':
-				return this.percentsIn(node.body, itemScope(node, scope));
+				return this.percentsIn(node.body);
 			default:
-				return [];
+				return undefined;
 		}
+	}
+
+	/** Says how parts that add up, or of which one is picked, count hundredths together. */
+	#percentsOf(nodes: readonly Node[]): Percents | undefined {
+		const found = nodes.map((n) => this.percentsIn(n));
+		const fields = found.flatMap((p) => p?.fields ?? []);
+		if (!fields.length) return undefined;
+		const forms = new Set(
+			nodes.map((n, i): Percents['form'] | undefined => {
+				if (found[i]) return found[i].form;
+				const written = writtenNumber(n);
+				if (written === 0 || n.type === 'null') return undefined;
+				// `1 + tax` means the whole and a share of it, `100 - tax` the same in hundredths.
+				if (written !== undefined)
+					return Math.abs(written) === 1 ? 'parts' : 'whole';
+				// Converted to percent where its unit is known; else nothing says what it counts.
+				const part = this.#parts.get(n);
+				return part
+					&& isCounted(part)
+					&& part.sure
+					&& this.#meetsIn(nodes) === 'percent'
+					? 'whole'
+					: 'unsure';
+			})
+		);
+		forms.delete(undefined);
+		// `1 + tax`: the percentage beside the 1 is a whole of its own.
+		const one =
+			forms.has('parts')
+			&& nodes.every(
+				(n, i) => found[i] || Math.abs(writtenNumber(n) ?? 1) === 1
+			);
+		if (forms.has('unsure')) return { fields, form: 'unsure' };
+		if (one) return { fields, form: 'parts' };
+		return { fields, form: forms.has('parts') ? 'unsure' : 'whole' };
+	}
+
+	/** Names the one unit parts meet in; undefined where they don't. */
+	#meetsIn(nodes: readonly Node[]): string | undefined {
+		const units = nodes.flatMap((n) => {
+			const part = this.#parts.get(n);
+			return part && isCounted(part) ? [part.unit] : [];
+		});
+		return units.length ? finest([...new Set(units)]) : undefined;
 	}
 
 	/** Works out what a part counts in, `scope` the list item its names are fields of. */
 	at(node: Node, scope: readonly string[]): Part {
 		this.#scopes.set(node, scope);
+		const part = this.#at(node, scope);
+		this.#parts.set(node, part);
+		return part;
+	}
+
+	#at(node: Node, scope: readonly string[]): Part {
 		const path = pathOf(node, scope);
 		if (path) {
 			this.#conditions(node, scope);

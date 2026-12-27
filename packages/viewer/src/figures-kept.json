@@ -1,0 +1,535 @@
+[
+	{
+		"what": "whole numbers",
+		"name": "qty",
+		"values": [3, 14, 159, 26],
+		"figures": {
+			"sum": "202",
+			"avg": "50.5",
+			"min": "3",
+			"max": "159",
+			"median": "20"
+		}
+	},
+	{
+		"what": "decimals",
+		"name": "x",
+		"values": [1.5, 2.25, 3],
+		"figures": {
+			"sum": "6.75",
+			"avg": "2.25",
+			"min": "1.5",
+			"max": "3",
+			"median": "2.25"
+		}
+	},
+	{
+		"what": "prices as numbers",
+		"name": "price",
+		"values": [19.99, 5, 120.5],
+		"beside": { "currency": "USD" },
+		"figures": {
+			"sum": "$145.49",
+			"avg": "$48.496666666667",
+			"min": "$5.00",
+			"max": "$120.50",
+			"median": "$19.99"
+		}
+	},
+	{
+		"what": "prices as text",
+		"name": "price",
+		"values": ["19.99", "5.00", "120.50"],
+		"beside": { "currency": "USD" },
+		"figures": {
+			"sum": "$145.49",
+			"avg": "$48.50",
+			"min": "$5.00",
+			"max": "$120.50",
+			"median": "$19.99"
+		}
+	},
+	{
+		"what": "text of digits",
+		"name": "net",
+		"values": ["950.00", "20.00", "7.50"],
+		"figures": {
+			"sum": "977.50",
+			"avg": "325.83",
+			"min": "7.50",
+			"max": "950.00",
+			"median": "20.00"
+		}
+	},
+	{
+		"what": "text of whole digits",
+		"name": "qty",
+		"values": ["9", "10", "11"],
+		"figures": {
+			"sum": "30",
+			"avg": "10",
+			"min": "9",
+			"max": "11",
+			"median": "10"
+		}
+	},
+	{
+		"what": "area codes",
+		"name": "area",
+		"values": ["020", "021", "0117"],
+		"figures": {
+			"sum": "158",
+			"avg": "52.666667",
+			"min": "020",
+			"max": "0117",
+			"median": "21"
+		}
+	},
+	{
+		"what": "line numbers with one zero first",
+		"name": "x",
+		"values": ["100", "205", "007"],
+		"figures": {
+			"sum": "312",
+			"avg": "104",
+			"min": "007",
+			"max": "205",
+			"median": "100"
+		}
+	},
+	{
+		"what": "volumes as text",
+		"name": "volume",
+		"values": ["1250.0000", "2000.0000", "812.5000"],
+		"figures": {
+			"sum": "4.06K",
+			"avg": "1.35K",
+			"min": "812.5",
+			"max": "2K",
+			"median": "1.25K"
+		}
+	},
+	{
+		"what": "big volumes as text",
+		"name": "volume",
+		"values": ["1204948418.32", "2204948418.25"],
+		"figures": {
+			"sum": "3.41B",
+			"avg": "1.7B",
+			"min": "1.2B",
+			"max": "2.2B",
+			"median": "1.7B"
+		}
+	},
+	{
+		"what": "people",
+		"name": "people",
+		"values": [148721776, 148721777, 148721779],
+		"figures": {
+			"sum": "446,165,332",
+			"avg": "148,721,777.333",
+			"min": "148,721,776",
+			"max": "148,721,779",
+			"median": "148,721,777"
+		}
+	},
+	{
+		"what": "small counts",
+		"name": "x",
+		"values": [1, 1, 2],
+		"figures": {
+			"sum": "4",
+			"avg": "1.333",
+			"min": "1",
+			"max": "2",
+			"median": "1"
+		}
+	},
+	{
+		"what": "thirds",
+		"name": "x",
+		"values": [1, 2, 2],
+		"figures": {
+			"sum": "5",
+			"avg": "1.667",
+			"min": "1",
+			"max": "2",
+			"median": "2"
+		}
+	},
+	{
+		"what": "negative numbers",
+		"name": "delta",
+		"values": [-5, 12.5, -0.25],
+		"figures": {
+			"sum": "7.25",
+			"avg": "2.417",
+			"min": "-5",
+			"max": "12.5",
+			"median": "-0.25"
+		}
+	},
+	{
+		"what": "zero and small",
+		"name": "x",
+		"values": [0, 0.001, 0.0125],
+		"figures": {
+			"sum": "0.014",
+			"avg": "0.005",
+			"min": "0",
+			"max": "0.013",
+			"median": "0.001"
+		},
+		"changed": "decimals",
+		"now": { "sum": "0.0135", "avg": "0.0045", "max": "0.0125" }
+	},
+	{
+		"what": "very small",
+		"name": "x",
+		"values": [1e-7, 2e-7],
+		"figures": {
+			"sum": "0",
+			"avg": "0",
+			"min": "0",
+			"max": "0",
+			"median": "0"
+		},
+		"changed": "decimals",
+		"now": {
+			"sum": "3E-7",
+			"avg": "1.5E-7",
+			"min": "1E-7",
+			"max": "2E-7",
+			"median": "1.5E-7"
+		}
+	},
+	{
+		"what": "cents beside a currency",
+		"name": "total_cents",
+		"values": [1999, 500, 120],
+		"beside": { "currency": "USD" },
+		"figures": {
+			"sum": "$26.19",
+			"avg": "$8.73",
+			"min": "$1.20",
+			"max": "$19.99",
+			"median": "$5.00"
+		}
+	},
+	{
+		"what": "bytes",
+		"name": "size_bytes",
+		"values": [500, 700, 2048],
+		"figures": {
+			"sum": "3.2 KB",
+			"avg": "1.1 KB",
+			"min": "500 B",
+			"max": "2 KB",
+			"median": "700 B"
+		}
+	},
+	{
+		"what": "milliseconds",
+		"name": "durationMs",
+		"values": [4000, 90000, 1500],
+		"figures": {
+			"sum": "1.6 min",
+			"avg": "31.8 s",
+			"min": "1.5 s",
+			"max": "1.5 min",
+			"median": "4 s"
+		}
+	},
+	{
+		"what": "seconds by option",
+		"name": "wait",
+		"values": [4, 90, 15],
+		"options": { "sourceUnit": "s", "format": "duration" },
+		"figures": {
+			"sum": "1.8 min",
+			"avg": "36.3 s",
+			"min": "4 s",
+			"max": "1.5 min",
+			"median": "15 s"
+		}
+	},
+	{
+		"what": "percent by option",
+		"name": "share",
+		"values": [12, 30.5, 47],
+		"options": { "format": "percent", "sourceUnit": "percent" },
+		"figures": {
+			"sum": "89.5%",
+			"avg": "29.83%",
+			"min": "12%",
+			"max": "47%",
+			"median": "30.5%"
+		}
+	},
+	{
+		"what": "fractions by option",
+		"name": "share",
+		"values": [0.12, 0.305, 0.47],
+		"options": { "format": "percent", "sourceUnit": "fraction" },
+		"figures": {
+			"sum": "89.5%",
+			"avg": "29.83%",
+			"min": "12%",
+			"max": "47%",
+			"median": "30.5%"
+		}
+	},
+	{
+		"what": "cpu percent",
+		"name": "cpu_percent",
+		"values": [0.4, 3, 71.25],
+		"figures": {
+			"sum": "74.65%",
+			"avg": "24.88%",
+			"min": "0.4%",
+			"max": "71.25%",
+			"median": "3%"
+		}
+	},
+	{
+		"what": "money by option",
+		"name": "amount",
+		"values": [10, 20.5, 5.25],
+		"options": { "currency": "EUR" },
+		"figures": {
+			"sum": "€35.75",
+			"avg": "€11.916666666667",
+			"min": "€5.25",
+			"max": "€20.50",
+			"median": "€10.00"
+		}
+	},
+	{
+		"what": "yen",
+		"name": "amount",
+		"values": [1000, 250],
+		"options": { "currency": "JPY" },
+		"figures": {
+			"sum": "¥1,250",
+			"avg": "¥625",
+			"min": "¥250",
+			"max": "¥1,000",
+			"median": "¥625"
+		}
+	},
+	{
+		"what": "number format on text",
+		"name": "x",
+		"values": ["1.50", "2.25"],
+		"options": { "format": "number" },
+		"figures": {
+			"sum": "3.75",
+			"avg": "1.88",
+			"min": "1.5",
+			"max": "2.25",
+			"median": "1.88"
+		}
+	},
+	{
+		"what": "decimals by option",
+		"name": "x",
+		"values": [1.234, 2.345],
+		"options": { "decimals": 1 },
+		"figures": {
+			"sum": "3.6",
+			"avg": "1.8",
+			"min": "1.2",
+			"max": "2.3",
+			"median": "1.8"
+		}
+	},
+	{
+		"what": "thousands by multiplier",
+		"name": "sales",
+		"values": [3, 4.5, 12],
+		"options": { "multiplier": 1000 },
+		"figures": {
+			"sum": "19,500",
+			"avg": "6,500",
+			"min": "3,000",
+			"max": "12,000",
+			"median": "4,500"
+		}
+	},
+	{
+		"what": "money objects",
+		"name": "price",
+		"values": [
+			{ "amount": "24.90", "currency": "EUR" },
+			{ "amount": "100.00", "currency": "EUR" }
+		],
+		"figures": {
+			"sum": "€124.90",
+			"avg": "€62.45",
+			"min": "€24.90",
+			"max": "€100.00",
+			"median": "€62.45"
+		}
+	},
+	{
+		"what": "days",
+		"name": "created",
+		"values": ["2026-01-05", "2026-03-01", "2026-02-10"],
+		"figures": {
+			"min": "Jan 5, 2026",
+			"max": "Mar 1, 2026",
+			"median": "Feb 10, 2026"
+		}
+	},
+	{
+		"what": "moments",
+		"name": "at",
+		"values": [
+			"2026-01-05T10:00:00Z",
+			"2026-01-06T12:30:00Z",
+			"2026-01-07T09:00:00Z"
+		],
+		"figures": {
+			"min": "Jan 5, 2026, 10:00 AM",
+			"max": "Jan 7, 2026, 9:00 AM",
+			"median": "Jan 6, 2026, 12:30 PM"
+		}
+	},
+	{
+		"what": "ratings",
+		"name": "rating",
+		"values": [4, 5, 3, 4],
+		"figures": {
+			"sum": "16",
+			"avg": "4",
+			"min": "3",
+			"max": "5",
+			"median": "4"
+		}
+	},
+	{
+		"what": "temperatures",
+		"name": "temperatureC",
+		"values": [21.5, 19, 23.25],
+		"figures": {
+			"sum": "63.75",
+			"avg": "21.25",
+			"min": "19",
+			"max": "23.25",
+			"median": "21.5"
+		},
+		"changed": "unit",
+		"now": {
+			"sum": "63.75°C",
+			"avg": "21.25°C",
+			"min": "19°C",
+			"max": "23.25°C",
+			"median": "21.5°C"
+		}
+	},
+	{
+		"what": "coordinates",
+		"name": "lat",
+		"values": [50.0755, 49.1951, 48.1486],
+		"figures": {
+			"sum": "147.4192",
+			"avg": "49.13973333333333",
+			"min": "48.1486",
+			"max": "50.0755",
+			"median": "49.1951"
+		}
+	},
+	{
+		"what": "exchange rates",
+		"name": "rate",
+		"values": [1.0823, 24.915, 0.8571],
+		"figures": {
+			"sum": "26.854",
+			"avg": "8.951",
+			"min": "0.857",
+			"max": "24.915",
+			"median": "1.082"
+		},
+		"changed": "decimals",
+		"now": {
+			"sum": "26.8544",
+			"avg": "8.9515",
+			"min": "0.8571",
+			"median": "1.0823"
+		}
+	},
+	{
+		"what": "four decimals",
+		"name": "items",
+		"values": [3.6725, 3.6725],
+		"figures": {
+			"sum": "7.345",
+			"avg": "3.673",
+			"min": "3.673",
+			"max": "3.673",
+			"median": "3.673"
+		},
+		"changed": "decimals",
+		"now": {
+			"avg": "3.6725",
+			"min": "3.6725",
+			"max": "3.6725",
+			"median": "3.6725"
+		}
+	},
+	{
+		"what": "long decimals",
+		"name": "x",
+		"values": [1.123456, 2.2],
+		"figures": {
+			"sum": "3.323",
+			"avg": "1.662",
+			"min": "1.123",
+			"max": "2.2",
+			"median": "1.662"
+		},
+		"changed": "decimals",
+		"now": {
+			"sum": "3.323456",
+			"avg": "1.661728",
+			"min": "1.123456",
+			"median": "1.661728"
+		}
+	},
+	{
+		"what": "ratios",
+		"name": "ratio",
+		"values": [0.3333333333, 0.5],
+		"figures": {
+			"sum": "0.833",
+			"avg": "0.417",
+			"min": "0.333",
+			"max": "0.5",
+			"median": "0.417"
+		}
+	},
+	{
+		"what": "with empty cells",
+		"name": "x",
+		"values": [5, null, "", 7],
+		"figures": {
+			"sum": "12",
+			"avg": "6",
+			"min": "5",
+			"max": "7",
+			"median": "6"
+		}
+	},
+	{
+		"what": "years",
+		"name": "year",
+		"values": [2019, 2021, 2024],
+		"figures": {
+			"sum": "6064",
+			"avg": "2021.3333333333333",
+			"min": "2019",
+			"max": "2024",
+			"median": "2021"
+		}
+	}
+]

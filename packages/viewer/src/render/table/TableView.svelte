@@ -48,6 +48,7 @@
 		GROUP_ROWS,
 		toCsv,
 		amountReader,
+		readsOver,
 		sampleOf
 	} from '@arbitrary-ui/core/infer/table';
 	import {
@@ -160,6 +161,7 @@
 	import type { HiddenBy } from '../find/hidden-matches.svelte';
 
 	import Value from '../Value.svelte';
+	import { labelsUnit } from './filters.svelte';
 
 	let {
 		columns: columnsProp,
@@ -432,7 +434,7 @@
 		const sample = sampleOf(cm.rows, c, cm.readsOf(c));
 		return treeCells(rv.tree, c, {
 			keyColumn: treeSource?.column,
-			amountOf: amountReader(cm.readsOf(c)),
+			amountOf: amountReader(readsOver(cm.readsOf(c), cm.rows)),
 			text: (n, cells) => formatDerived(c, n, sample, cells, s.format, own).text
 		});
 	});
@@ -1194,11 +1196,15 @@
 		step: DateStep = 'day',
 		to?: number
 	): string {
+		const { amounts } = cm.readsOf(c);
 		if (!dates)
 			return formatDerived(
 				c,
 				n,
-				sampleOf(cm.rows, c, cm.readsOf(c)),
+				// It holds the plain numbers beside another kind too, as the range filter does.
+				amounts && !labelsUnit(amounts)
+					? undefined
+					: sampleOf(cm.rows, c, cm.readsOf(c)),
 				undefined,
 				s.format,
 				cm.columnOptions.get(c)
