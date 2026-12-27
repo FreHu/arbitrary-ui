@@ -518,11 +518,11 @@ app:
   # Heading over an empty aui file tab: the options that decide how the open data file shows.
   auiIntroTitle: 'Možnosti zobrazenia tohto súboru'
   # Under it. 'Save view' and 'Reference' are the buttons of those names; Ctrl+Space opens the editor's suggestions.
-  auiIntro: 'Zmeňte zobrazenie v náhľade, napríklad zoradenie, šírku alebo súčet stĺpca, a Uložiť zobrazenie ho zapíše sem. Alebo možnosti napíšte sami: Ctrl+Medzerník ponúkne polia tohto súboru a Príručka vysvetlí každú možnosť.'
+  auiIntro: 'Zmeňte zobrazenie v náhľade, napríklad zoradenie, šírku alebo súčet stĺpca, a Uložiť zobrazenie ho zapíše sem. Alebo možnosti napíšte sami: polia tohto súboru sa ponúkajú pri písaní (Ctrl+Medzerník) a Príručka vysvetlí každú možnosť.'
   # Heading over an empty CSS tab: CSS that styles the open data file in the preview.
   cssIntroTitle: 'CSS pre náhľad tohto súboru'
   # Under it. [data-key="…"], .au-, .au-label and .au-td are code and stay as written; Ctrl+Space opens the editor's suggestions.
-  cssIntro: 'Mení vzhľad iba náhľadu tohto súboru. Každé pole nesie svoj kľúč ako [data-key="…"], ktorý Ctrl+Medzerník doplní. Vlastné triedy náhľadu začínajú .au-, napríklad .au-label a .au-td.'
+  cssIntro: 'Mení vzhľad iba náhľadu tohto súboru. Každé pole nesie svoj kľúč ako [data-key="…"], ktorý sa ponúka pri písaní (Ctrl+Medzerník). Vlastné triedy náhľadu začínajú .au-, napríklad .au-label a .au-td.'
   # Over the buttons that put a first option or CSS rule, naming the file's own fields, into the tab.
   startersIntro: 'Začnite od polí tohto súboru:'
   # One of those buttons: the option lists a table's first columns, in the order shown.
@@ -2564,7 +2564,7 @@ table:
   editRaw: 'Ako je zapísané v súbore. Píšte rovnako.'
   # Under a field for a date, where a time typed with it isn't written: the date in the file has none, or less of one.
   # F2 swaps the field to the value as written in the file.
-  editTime: 'Dátum v súbore nemá pre tento čas miesto. Čas vynechajte alebo stlačte F2 a napíšte dátum tak, ako je zapísaný v súbore.'
+  editTime: 'Dátum v súbore nemá pre tento čas miesto. Čas vynechajte alebo napíšte dátum tak, ako je zapísaný v súbore (F2).'
   # The same for an empty value: the other dates of its column have no time.
   editTimeColumn: 'Dátumy v tomto stĺpci nemajú pre tento čas miesto. Čas vynechajte.'
   # Brief message at the bottom of the window, once what was typed over a number of a JSON file is written as text:
@@ -2606,7 +2606,7 @@ table:
   editLostCopy: 'Skopírovať napísaný text'
   editRefused: 'Editor zmenu neprijal: súbor je tu iba na čítanie alebo je príliš veľký.'
   # Said beside a value when a key or a click asks to change it while the Edit button (document.edit) is off.
-  editOff: 'Úpravy sú vypnuté. Zapnete ich klávesou E.'
+  editOff: 'Úpravy sú vypnuté. Zapnete ich ceruzkou (E).'
   # The same after a tap, where there may be no keyboard: the Edit button shows a pencil.
   editOffTouch: 'Úpravy sú vypnuté. Zapnete ich ťuknutím na ceruzku.'
   # Screen-reader name of a small icon in a column heading: the column is computed by the viewer (a
@@ -3165,7 +3165,7 @@ value:
   markdownEditField: 'Markdown tejto časti'
   # Read to a screen reader after the name of that field, never shown: Tab nests a list item there, so it
   # says how to leave.
-  markdownEditLeave: 'Esc zapíše zmenu a zatvorí pole.'
+  markdownEditLeave: 'Zatvorením poľa sa zmena zapíše (Esc).'
   # Button under a Markdown list with ticked checkboxes while Edit is on, beside "Add item" (table.addItem).
   markdownDeleteDone: 'Odstrániť dokončené položky'
   # Its tooltip.
@@ -3181,17 +3181,17 @@ value:
   markdownListDone: 'Hotovo'
   # Said above that field when the file changed while the reader typed in it, and the part it edits
   # with it. What they typed is kept.
-  markdownEditChanged: 'Zmenené v súbore, kým ste písali, takže vaša úprava sa tu nedá uložiť. Esc pole zatvorí a ponúkne skopírovanie toho, čo ste napísali.'
+  markdownEditChanged: 'Zmenené v súbore, kým ste písali, takže vaša úprava sa tu nedá uložiť. Po zatvorení poľa sa ponúkne skopírovanie toho, čo ste napísali (Esc).'
   # Brief message at the bottom of the window once such a field, whose text the file refused, is closed with
   # Esc. The button beside it is table.editLostCopy, "Copy what I typed".
   markdownEditDropped: 'To, čo ste napísali, sa do súboru nezapísalo.'
   # Said under that field, opened on a code block the page draws (a diagram, a formula, music), while
   # what is typed doesn't draw: the drawing shown, dimmed, is the last one that did.
   markdownDrawingStale: 'Toto sa zatiaľ nedá vykresliť. Zobrazuje sa posledná verzia, ktorá sa vykreslila.'
-  frontMatterEditBroke: 'Toto sa nedá prečítať ako úvodné polia (front matter), takže súbor by to zobrazil ako text. Opravte to alebo klávesou Esc zatvorte pole bez zápisu.'
+  frontMatterEditBroke: 'Toto sa nedá prečítať ako úvodné polia (front matter), takže súbor by to zobrazil ako text. Opravte to alebo úpravu zrušte (Esc).'
   # Screen-reader name of the front matter's fields while Edit is on: a click or Enter opens
   # them as written in the file.
-  frontMatterEdit: 'Úvodné polia (front matter): Enter ich otvorí tak, ako sú zapísané v súbore'
+  frontMatterEdit: 'Úvodné polia (front matter): upraviť ich tak, ako sú zapísané v súbore (Enter)'
   markdownCalloutKind: 'Druh upozornenia'
   markdownInsertCodeBlock: 'Blok kódu'
   markdownInsertTaskList: 'Zoznam úloh'
@@ -3207,9 +3207,9 @@ value:
   markdownEmpty: 'Tento súbor je prázdny. Zapnite úpravy (E) a môžete doň písať.'
   markdownInsertPlaceholder: 'Píšte, alebo / pre blok'
   markdownBlockNameHint: 'Možnosti v súbore aui dosiahnu tento blok podľa názvu, ako $.blocks.názov. Premenovanie premenuje aj ich.'
-  markdownEditBroke: 'S týmto textom by sa zvyšok súboru čítal inak. Upravte ho alebo klávesou Esc zatvorte pole bez zápisu.'
+  markdownEditBroke: 'S týmto textom by sa zvyšok súboru čítal inak. Zmeňte ho alebo úpravu zrušte (Esc).'
   # The same where the text opens a code block (```) and doesn't end it.
-  markdownEditFence: 'Blok kódu ostal neuzavretý, takže zvyšok súboru by sa čítal ako kód. Uzavrite ho alebo klávesou Esc zatvorte pole bez zápisu.'
+  markdownEditFence: 'Blok kódu ostal neuzavretý, takže zvyšok súboru by sa čítal ako kód. Uzavrite ho alebo úpravu zrušte (Esc).'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
   # row count.
   markdownTable: |-

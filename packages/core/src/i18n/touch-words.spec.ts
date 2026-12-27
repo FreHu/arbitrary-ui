@@ -40,6 +40,26 @@ describe('the words under a finger', () => {
 			expect(withoutKeys(message)).toBe(message);
 	});
 
+	it('leave no key named in a message a finger’s screen shows', () => {
+		const key =
+			/(?:Ctrl|Alt|Shift)\+|\b(?:Esc|Enter|Backspace|F\d{1,2})\b|\b[Pp]ress [A-Z?/]/;
+		const named = Object.entries(catalogs['./en.json'])
+			.filter(([, message]) => key.test(withoutKeys(message)))
+			.map(([id]) => id);
+		expect(named).toEqual([
+			// Hidden under a finger, where it shows.
+			'app.homeTipPaste',
+			// The Chrome extension's, which no phone runs.
+			'extension.picking',
+			// A phone's keyboard has Enter.
+			'filter.appliesOnClose',
+			// Hidden under a finger, where they show.
+			'table.editAsWritten',
+			'table.editYourWay',
+			'table.selectionKeys'
+		]);
+	});
+
 	it('lose the chord in every language, and every message still reads', () => {
 		for (const [path, catalog] of Object.entries(catalogs))
 			for (const [key, message] of Object.entries(catalog)) {

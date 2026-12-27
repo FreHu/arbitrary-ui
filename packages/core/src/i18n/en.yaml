@@ -519,11 +519,11 @@ app:
   # Heading over an empty aui file tab: the options that decide how the open data file shows.
   auiIntroTitle: 'Options for how this file shows'
   # Under it. 'Save view' and 'Reference' are the buttons of those names; Ctrl+Space opens the editor's suggestions.
-  auiIntro: "Change the view in the preview, such as a column's sort, width or total, and Save view writes it here. Or write options yourself: Ctrl+Space offers this file's fields, and Reference explains each option."
+  auiIntro: "Change the view in the preview, such as a column's sort, width or total, and Save view writes it here. Or write options yourself: this file's fields are offered as you type (Ctrl+Space), and Reference explains each option."
   # Heading over an empty CSS tab: CSS that styles the open data file in the preview.
   cssIntroTitle: "CSS for this file's preview"
   # Under it. [data-key="…"], .au-, .au-label and .au-td are code and stay as written; Ctrl+Space opens the editor's suggestions.
-  cssIntro: 'It styles this file''s preview and nothing else. Each field carries its key as [data-key="…"], which Ctrl+Space completes. The preview''s own classes start with .au-, such as .au-label and .au-td.'
+  cssIntro: 'It styles this file''s preview and nothing else. Each field carries its key as [data-key="…"], which is offered as you type (Ctrl+Space). The preview''s own classes start with .au-, such as .au-label and .au-td.'
   # Over the buttons that put a first option or CSS rule, naming the file's own fields, into the tab.
   startersIntro: "Start from this file's fields:"
   # One of those buttons: the option lists a table's first columns, in the order shown.
@@ -2556,7 +2556,7 @@ table:
   editRaw: 'As written in the file. Type it the same way.'
   # Under a field for a date, where a time typed with it isn't written: the date in the file has none, or less of one.
   # F2 swaps the field to the value as written in the file.
-  editTime: 'The date in the file has no room for this time. Leave the time out, or press F2 and type the date as written in the file.'
+  editTime: 'The date in the file has no room for this time. Leave the time out, or type the date as written in the file (F2).'
   # The same for an empty value: the other dates of its column have no time.
   editTimeColumn: 'The dates in this column have no room for this time. Leave the time out.'
   # Brief message at the bottom of the window, once what was typed over a number of a JSON file is written as text:
@@ -2600,7 +2600,7 @@ table:
   # it to take. Nothing was written.
   editRefused: "The editor didn't take the change: the file is read-only or too large here."
   # Said beside a value when a key or a click asks to change it while the Edit button (document.edit) is off.
-  editOff: 'Edit is off. Press E to turn it on.'
+  editOff: 'Edit is off. Turn it on with the pencil (E).'
   # The same after a tap, where there may be no keyboard: the Edit button shows a pencil.
   editOffTouch: 'Edit is off. Tap the pencil to turn it on.'
   # Screen-reader name of a small icon in a column heading: the column is computed by the viewer (a
@@ -3145,7 +3145,7 @@ value:
   markdownEditField: 'Markdown of this part'
   # Read to a screen reader after the name of that field, never shown: Tab nests a list item there, so it
   # says how to leave.
-  markdownEditLeave: 'Esc writes the change and closes the field.'
+  markdownEditLeave: 'Closing the field writes the change (Esc).'
   # Button under a Markdown list with ticked checkboxes while Edit is on, beside "Add item" (table.addItem).
   markdownDeleteDone: 'Delete done items'
   # Its tooltip.
@@ -3161,7 +3161,7 @@ value:
   markdownListDone: 'Done'
   # Said above that field when the file changed while the reader typed in it, and the part it edits
   # with it. What they typed is kept.
-  markdownEditChanged: "Changed in the file while you typed, so your edit can't be saved here. Esc closes the field and offers to copy what you typed."
+  markdownEditChanged: "Changed in the file while you typed, so your edit can't be saved here. Closing the field offers to copy what you typed (Esc)."
   # Brief message at the bottom of the window once such a field, whose text the file refused, is closed with
   # Esc. The button beside it is table.editLostCopy, "Copy what I typed".
   markdownEditDropped: "What you typed wasn't written into the file."
@@ -3170,10 +3170,10 @@ value:
   markdownDrawingStale: "This doesn't draw yet. The drawing is from the last version that did."
   # Said under that field, opened on a Markdown file's front matter (its fields above the text),
   # when what was typed doesn't read as YAML (or TOML, where the file wrote it so).
-  frontMatterEditBroke: "This doesn't read as front matter, so the file would show it as text. Fix it, or press Esc to close the field without writing it."
+  frontMatterEditBroke: "This doesn't read as front matter, so the file would show it as text. Fix it, or cancel (Esc)."
   # Screen-reader name of the front matter's fields while Edit is on: a click or Enter opens
   # them as written in the file.
-  frontMatterEdit: 'Front matter: Enter edits it as written in the file'
+  frontMatterEdit: 'Front matter: edit it as written in the file (Enter)'
   # Screen-reader name of the list over a callout (`> [!WARNING]`), in that Markdown field, that
   # changes its kind: Note, Tip, Important, Warning, Caution.
   markdownCalloutKind: 'Callout kind'
@@ -3203,9 +3203,9 @@ value:
   # Tooltip on that field: `$.blocks.` stays as written, it is how the aui file names a block.
   markdownBlockNameHint: 'Options in the aui file reach this block by its name, as $.blocks.name. Renaming it renames them too.'
   # Said under that field when the text typed would change how the rest of the file reads.
-  markdownEditBroke: 'With this text the rest of the file would read differently. Change it, or press Esc to close the field without writing it.'
+  markdownEditBroke: 'With this text the rest of the file would read differently. Change it, or cancel (Esc).'
   # The same where the text opens a code block (```) and doesn't end it.
-  markdownEditFence: 'A code fence is left open, so the rest of the file would read as code. Close it, or press Esc to close the field without writing it.'
+  markdownEditFence: 'A code fence is left open, so the rest of the file would read as code. Close it, or cancel (Esc).'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
   # row count.
   markdownTable: |-

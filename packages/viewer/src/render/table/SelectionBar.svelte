@@ -88,7 +88,7 @@
 		{sel}
 		{commands}
 	/>
-	<span class="keys">
+	<span class="keys keys-only">
 		{t('table.selectionKeys')}
 	</span>
 </div>

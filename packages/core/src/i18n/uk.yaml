@@ -515,11 +515,11 @@ app:
   # Heading over an empty aui file tab: the options that decide how the open data file shows.
   auiIntroTitle: 'Параметри показу цього файлу'
   # Under it. 'Save view' and 'Reference' are the buttons of those names; Ctrl+Space opens the editor's suggestions.
-  auiIntro: 'Змініть вигляд у попередньому перегляді, наприклад сортування, ширину чи підсумок стовпця, і «Зберегти вигляд» запише його сюди. Або напишіть параметри самі: Ctrl+Пробіл запропонує поля цього файлу, а «Довідник» пояснить кожен параметр.'
+  auiIntro: 'Змініть вигляд у попередньому перегляді, наприклад сортування, ширину чи підсумок стовпця, і «Зберегти вигляд» запише його сюди. Або напишіть параметри самі: поля цього файлу пропонуються під час введення (Ctrl+Пробіл), а «Довідник» пояснить кожен параметр.'
   # Heading over an empty CSS tab: CSS that styles the open data file in the preview.
   cssIntroTitle: 'CSS для попереднього перегляду цього файлу'
   # Under it. [data-key="…"], .au-, .au-label and .au-td are code and stay as written; Ctrl+Space opens the editor's suggestions.
-  cssIntro: 'Він змінює вигляд лише попереднього перегляду цього файлу. Кожне поле має свій ключ як [data-key="…"], який доповнює Ctrl+Пробіл. Власні класи перегляду починаються з .au-, наприклад .au-label і .au-td.'
+  cssIntro: 'Він змінює вигляд лише попереднього перегляду цього файлу. Кожне поле має свій ключ як [data-key="…"], який пропонується під час введення (Ctrl+Пробіл). Власні класи перегляду починаються з .au-, наприклад .au-label і .au-td.'
   # Over the buttons that put a first option or CSS rule, naming the file's own fields, into the tab.
   startersIntro: 'Почніть із полів цього файлу:'
   # One of those buttons: the option lists a table's first columns, in the order shown.
@@ -2573,7 +2573,7 @@ table:
   editRaw: 'Як записано у файлі. Вводьте так само.'
   # Under a field for a date, where a time typed with it isn't written: the date in the file has none, or less of one.
   # F2 swaps the field to the value as written in the file.
-  editTime: 'У даті у файлі немає місця для цього часу. Пропустіть час або натисніть F2 і введіть дату так, як вона записана у файлі.'
+  editTime: 'У даті у файлі немає місця для цього часу. Пропустіть час або введіть дату так, як вона записана у файлі (F2).'
   # The same for an empty value: the other dates of its column have no time.
   editTimeColumn: 'У датах цього стовпця немає місця для цього часу. Пропустіть час.'
   # Brief message at the bottom of the window, once what was typed over a number of a JSON file is written as text:
@@ -2615,7 +2615,7 @@ table:
   editLostCopy: 'Копіювати введене'
   editRefused: 'Редактор не прийняв зміну: файл тут лише для читання або завеликий.'
   # Said beside a value when a key or a click asks to change it while the Edit button (document.edit) is off.
-  editOff: 'Редагування вимкнено. Увімкніть його клавішею E.'
+  editOff: 'Редагування вимкнено. Увімкніть його олівцем (E).'
   # The same after a tap, where there may be no keyboard: the Edit button shows a pencil.
   editOffTouch: 'Редагування вимкнено. Увімкніть його, торкнувшись олівця.'
   # Screen-reader name of a small icon in a column heading: the column is computed by the viewer (a
@@ -3175,7 +3175,7 @@ value:
   markdownEditField: 'Markdown цієї частини'
   # Read to a screen reader after the name of that field, never shown: Tab nests a list item there, so it
   # says how to leave.
-  markdownEditLeave: 'Esc записує зміну й закриває поле.'
+  markdownEditLeave: 'Закриття поля записує зміну (Esc).'
   # Button under a Markdown list with ticked checkboxes while Edit is on, beside "Add item" (table.addItem).
   markdownDeleteDone: 'Видалити виконані елементи'
   # Its tooltip.
@@ -3191,17 +3191,17 @@ value:
   markdownListDone: 'Готово'
   # Said above that field when the file changed while the reader typed in it, and the part it edits
   # with it. What they typed is kept.
-  markdownEditChanged: 'Змінено у файлі, поки ви писали, тож вашу правку тут не можна зберегти. Esc закриває поле й пропонує скопіювати те, що ви написали.'
+  markdownEditChanged: 'Змінено у файлі, поки ви писали, тож вашу правку тут не можна зберегти. Після закриття поля буде запропоновано скопіювати те, що ви написали (Esc).'
   # Brief message at the bottom of the window once such a field, whose text the file refused, is closed with
   # Esc. The button beside it is table.editLostCopy, "Copy what I typed".
   markdownEditDropped: 'Те, що ви написали, не записано у файл.'
   # Said under that field, opened on a code block the page draws (a diagram, a formula, music), while
   # what is typed doesn't draw: the drawing shown, dimmed, is the last one that did.
   markdownDrawingStale: 'Це поки не вдається намалювати. Показано останню версію, яка намалювалася.'
-  frontMatterEditBroke: 'Це не читається як поля на початку файлу (front matter), тож файл показав би це як текст. Виправте це або натисніть Esc, щоб закрити поле без запису.'
+  frontMatterEditBroke: 'Це не читається як поля на початку файлу (front matter), тож файл показав би це як текст. Виправте це або скасуйте (Esc).'
   # Screen-reader name of the front matter's fields while Edit is on: a click or Enter opens
   # them as written in the file.
-  frontMatterEdit: 'Поля на початку файлу (front matter): Enter відкриває їх так, як вони записані у файлі'
+  frontMatterEdit: 'Поля на початку файлу (front matter): відкрити їх так, як вони записані у файлі (Enter)'
   markdownCalloutKind: 'Вид попередження'
   markdownInsertCodeBlock: 'Блок коду'
   markdownInsertTaskList: 'Список завдань'
@@ -3217,9 +3217,9 @@ value:
   markdownEmpty: 'Цей файл порожній. Увімкніть редагування (E), щоб писати в нього.'
   markdownInsertPlaceholder: 'Пишіть або введіть / для блоку'
   markdownBlockNameHint: 'Можливості у файлі aui звертаються до цього блоку за назвою, як $.blocks.назва. Перейменування перейменовує і їх.'
-  markdownEditBroke: 'З цим текстом решта файлу читалася б інакше. Змініть його або натисніть Esc, щоб закрити поле без запису.'
+  markdownEditBroke: 'З цим текстом решта файлу читалася б інакше. Змініть його або скасуйте (Esc).'
   # The same where the text opens a code block (```) and doesn't end it.
-  markdownEditFence: 'Блок коду не закрито, тож решта файлу читалася б як код. Закрийте його або натисніть Esc, щоб закрити поле без запису.'
+  markdownEditFence: 'Блок коду не закрито, тож решта файлу читалася б як код. Закрийте його або скасуйте (Esc).'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
   # row count.
   markdownTable: |-

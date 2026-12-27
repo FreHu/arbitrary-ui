@@ -377,7 +377,7 @@
 		</span>
 	{/if}
 	{#if ed.asWritten && !problem}
-		<span class="hint">
+		<span class="hint keys-only">
 			{plain ? t('table.editYourWay') : t('table.editAsWritten')}
 		</span>
 	{/if}

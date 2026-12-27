@@ -31,7 +31,7 @@ it('keeps what was selected before the editor loaded, for typing to replace', as
 		document.getElementById(el.getAttribute('aria-describedby')!)?.textContent,
 		el.getAttribute('title')
 	];
-	const leave = ['Esc writes the change and closes the field.', null];
+	const leave = ['Closing the field writes the change (Esc).', null];
 	expect(described(plain()!)).toEqual(leave);
 	// From its end back to "words", as Shift+Ctrl+← selects it.
 	await userEvent.keyboard('{Control>}{End}{/Control}');
