@@ -17,7 +17,14 @@ export interface FormulaStart {
 	name: string;
 }
 
-const TEXT_KINDS = new Set<FieldKind>(['text', 'email', 'link', 'id', 'chip']);
+const TEXT_KINDS = new Set<FieldKind>([
+	'text',
+	'email',
+	'ip',
+	'link',
+	'id',
+	'chip'
+]);
 
 /**
  * Lists the formulas to start from for a column of `kind`, its name `column` and heading `label`,

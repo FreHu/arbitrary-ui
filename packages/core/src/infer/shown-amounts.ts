@@ -17,6 +17,7 @@ import {
 import { parseDuration } from './values/durations';
 import { columnUnit } from './values/column-unit';
 import { amountIn, currencyIn, statesScale } from './values/money';
+import { isAddress, isDottedVersion, namesNoAddress } from './values/ip';
 import { isUnreadNumber, localNumbers } from './values/numerals';
 import { isDateText } from './values/date-text';
 import { MISSING_WORDS } from './missing-words';
@@ -124,6 +125,10 @@ export interface ColumnTexts {
 	filled: number;
 	/** Says most of its texts are grouped numbers, or amounts beside a currency: revenue under `rev`, no revision. */
 	money: boolean;
+	/** Says its texts are IP addresses: an option says so, or one of them is, and its name and the others say nothing else. */
+	addresses: boolean;
+	/** Says some of its texts could be IP addresses and are something else: versions, as its name, an option or the others say. */
+	versions: boolean;
 	/** Reads a cell's text as the amount the column's cells show; undefined where they show none. */
 	read: AmountReader;
 }
@@ -156,6 +161,8 @@ export function columnTexts(
 	let dates = 0;
 	let texts = 0;
 	let filled = 0;
+	let addresses = 0;
+	let dotted = 0;
 	eachCell((v, parent) => {
 		if (isEmpty(v)) return;
 		filled++;
@@ -163,10 +170,16 @@ export function columnTexts(
 		else if (typeof v === 'string') {
 			const way = ISO_SPAN.test(v) ? 'span' : written(v, fieldOptions)?.[0];
 			if (way && !named(v)) spread[way].add(v, parent);
+			else if (isAddress(v)) addresses++;
 			else if (isDateText(v)) dates++;
+			else if (isDottedVersion(v)) dotted++;
 			if (way || !MISSING.has(v)) texts++;
 		} else if (amountIn(v) !== undefined) objects++;
 	});
+	const format = fieldOptions?.format;
+	const ofAddresses = format
+		? format === 'ip'
+		: addresses > dotted && !namesNoAddress(keyWords(key));
 	const kinds = (way: Writing) =>
 		spread[way].cells
 			.filter(([s]) => way !== 'digits' || !ZERO_FIRST.test(s))
@@ -204,6 +217,14 @@ export function columnTexts(
 		},
 		filled,
 		money: mostGrouped || half([...digits, ...grouped], (k) => k === 'money'),
+		addresses: ofAddresses,
+		// Beside amounts, such as revenue under `rev`, they say nothing of the column.
+		versions:
+			addresses > 0
+			&& !ofAddresses
+			&& !count('grouped')
+			&& !count('percent')
+			&& !count('span'),
 		read(s, parent) {
 			const found = written(s, fieldOptions);
 			if (!found || !shown[found[0]] || named(s)) return undefined;

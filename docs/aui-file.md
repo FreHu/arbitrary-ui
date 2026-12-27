@@ -91,6 +91,7 @@ A markdown file's tables, data blocks and embedded files are under `$.blocks`:
 
 - **`format`**: how the value shows, when the guess is wrong. A value that can't show that way ignores it.
   - **Text**: `text` (as written, wrapped), `plain` (as written, in the code font), `markdown`, `json`, `code`, `version` (keeps `1.10` as it is, and puts it after `1.9` in a sort and a formula)
+  - **IP addresses**: `ip`, for IPv4, IPv6 and ranges such as `10.0.0.0/8`. See [IP addresses](#ip-addresses).
   - **Numbers**: `number`, `money`, `percent`, `bytes`, `duration`
   - **Others**: `date`, `chip`, `boolean`, `link`, `email`, `image`, `audio`, `color`
 
@@ -132,6 +133,18 @@ In `values`, `tones`, `icons` and `filter`, a number counts by its value: write 
 | Basis points  | `bp`                          | `30` reads 30 bp, with 0.30% on hover |
 
 A key that says its unit, such as `durationMs`, `bitrateKbps` or `basisPoints`, needs none. Neither does a rate that says what it is of, such as `errorRate`: it is read as a fraction.
+
+#### IP addresses
+
+A column with an IP address in it holds IP addresses. They show as written and sort by address: `10.0.0.9` before `10.0.0.10`, IPv4 before IPv6, any other text last. Formulas, `check`, `min` and `max` compare them the same way.
+
+- **One type for IPv4 and IPv6.** `::ffff:192.0.2.1` is an IPv6 address and doesn't equal `192.0.2.1`.
+- **A range** such as `10.0.0.0/8` comes before the addresses in it. `10.0.0.1/32` equals `10.0.0.1`.
+- **`1.2.3.4` is an address**, unless the column's name says otherwise (`version`, `release`, `firmware`, `build`, `phone`), or at least as many of its texts are versions such as `1.2.3` or `120.0.6099.109`.
+- **Not addresses**: one with a port (`10.0.0.1:8080`), numbers with a zero before them (`010.001.002.003`), a MAC address, and `dead::beef`, whose letters alone may be a name.
+- **Groups, distinct counts, duplicates and comparisons** go by what is written.
+
+`"format": "ip"` sets the type where the name says otherwise. `"version"`, `"text"` or any other format takes it away.
 
 #### The file's locale (`sourceLocale`)
 
@@ -223,7 +236,7 @@ Computed, nested and converted columns aren't in the data file. `arbitrary-ui ad
 - **`today()` and `now()`** are when you open the file. An exported page keeps the day of the export, and says so.
 - **An empty cell gives an empty result.** `firstOf(discount, 0)` takes 0 instead.
 - **Text from a template**: `fill('{name}, {city}', row)`.
-- **A field of mixed kinds**: `kindOf(content) == 'list' ? join(content[].text) : content`. The kinds are `text`, `number`, `boolean`, `day`, `moment`, `duration`, `money`, `list`, `record` and `empty`. It gives the type the cell has, so digits in a text column are `text` ([below](#types-in-a-formula)).
+- **A field of mixed kinds**: `kindOf(content) == 'list' ? join(content[].text) : content`. The kinds are `text`, `number`, `boolean`, `day`, `moment`, `duration`, `money`, `list`, `record` and `empty`. It gives the type the cell has, so digits in a text column are `text`, and so are versions and IP addresses ([below](#types-in-a-formula)).
 - **A field that is `null` or absent** is `empty` in both cases. `has(row, 'skipped')` is true only when the item has the field.
 
 `arbitrary-ui expr` tries a formula on a file and lists the items it fails for.
@@ -237,7 +250,7 @@ A formula reads a value as the type its cell shows, found by itself or forced wi
 - **A percentage written as text counts 20 for `20%`.** `price * tax` fails, and the message gives `price * (tax / 100)`. A formula that divides by 100 runs: `price * (100 - tax) / 100`.
 - **Text joins with `+`, digits too.** `area + zip` gives `02001100`. For digits that are numbers, set `"format": "number"` on both columns: `"9.50" + "10.50"` is then 20. `"format": "text"` does the opposite, for numbers.
 - **`<`, `>`, `min` and `max`** go by the order the column sorts in.
-- **`==` goes by the value**: `PT60M` equals `PT1H`, and a moment equals itself in another time zone. Text that is no amount has to match as written, so `0012345` isn't `12345`. IDs of any length compare by every digit.
+- **`==` goes by the value**: `PT60M` equals `PT1H`, and a moment equals itself in another time zone. `2001:0DB8::2` equals `2001:db8::2`. Text that is no amount has to match as written, so `0012345` isn't `12345`. IDs of any length compare by every digit.
 - **Text such as `6,420` fails**, as it could be 6420 or 6.420, and `format` doesn't say which. The message gives the `replace()` for either.
 - **A duration in months or years**, such as `P1M`, compares only with another: a month has no fixed length.
 

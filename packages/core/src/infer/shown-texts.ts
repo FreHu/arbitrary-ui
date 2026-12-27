@@ -50,7 +50,7 @@ const LONGEST = 1000;
 /** Limits how deep values are formatted: deeper, they match as written. A path per level would cost the square of the depth. */
 const DEEPEST = 100;
 /** Lists the kinds of text that show the same whatever object they sit in. */
-const ALONE = new Set(['text', 'chip', 'plain', 'multiline']);
+const ALONE = new Set(['text', 'chip', 'plain', 'ip', 'multiline']);
 
 export class ShownTexts {
 	readonly #by: ShownBy;

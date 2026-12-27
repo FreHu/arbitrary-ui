@@ -52,7 +52,8 @@ const FORMATS = [
 	'json',
 	'markdown',
 	'code',
-	'version'
+	'version',
+	'ip'
 ] as const satisfies readonly FormatKind[];
 export type BuiltInFormat = (typeof FORMATS)[number];
 /** Tells whether a format is one of the built-in ones, not a plugin's. */

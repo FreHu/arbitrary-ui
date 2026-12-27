@@ -4,6 +4,7 @@
 import { isPlainObject, NUMERIC_STRING } from '../guards';
 import { compareDigits, compareTexts, isDigits } from '../text-order';
 import { parseDuration } from '../values/durations';
+import { compareAddresses } from '../values/ip';
 import { bothReadings } from '../values/numerals';
 import { stringify } from '../json';
 import { isoMoment } from '../values/dates';
@@ -316,14 +317,15 @@ export function kindOf(v: unknown): string {
 	return typeof v === 'string' ? 'text' : typeof v;
 }
 
-/** Decides whether two values are the same: numbers by value, dates by the day or moment, money by both parts. */
+/** Decides whether two values are the same: numbers by value, dates by the day or moment, IP addresses however they are written, money by both parts. */
 export function same(a: unknown, b: unknown): boolean {
 	if (isBlank(a) || isBlank(b)) return isBlank(a) && isBlank(b);
 	const s = textIn(a);
 	const t = textIn(b);
 	if (s !== undefined && t !== undefined) {
 		if (s === t) return true;
-		if (typeof a === 'string' && typeof b === 'string') return sameMoment(a, b);
+		if (typeof a === 'string' && typeof b === 'string')
+			return sameMoment(a, b) || compareAddresses(a, b) === 0;
 		return sameAmount(a, b);
 	}
 	const [x, y] = asPair(a, b);

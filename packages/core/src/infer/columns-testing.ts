@@ -33,6 +33,10 @@ export const WRITES = {
 		`${whole(r, 1, 9)}:${pad(whole(r, 0, 59), 2)}:${pad(whole(r, 0, 59), 2)}`,
 	date: (r) => `2026-${pad(whole(r, 1, 12), 2)}-${pad(whole(r, 1, 28), 2)}`,
 	version: (r) => `${whole(r, 1, 9)}.${whole(r, 0, 20)}.${whole(r, 0, 20)}`,
+	address: (r) =>
+		r() < 0.7
+			? Array.from({ length: 4 }, () => whole(r, 0, 255)).join('.')
+			: `2001:db8::${whole(r, 1, 9999)}`,
 	text: (r) => pick(r, ['open', 'closed', 'about 20', 'n/a', 'north'])
 } satisfies Record<string, (r: () => number) => unknown>;
 

@@ -1727,6 +1727,7 @@ menu:
       markdown {Markdown}
       code {Code}
       version {Version}
+      ip {IP address}
       other {{format}}}
   languageGuess: 'Guess'
   number: 'Number'
@@ -3113,6 +3114,7 @@ value:
       boolean {Yes or no}
       chip {Category}
       email {Email address}
+      ip {IP address}
       link {Link}
       id {Identifier}
       code {Code}

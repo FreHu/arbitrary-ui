@@ -19,11 +19,35 @@
 		"format": "percent",
 		"scale": "diverge"
 	},
+	"$.blocks.clients": {
+		"sort": [{ "by": "client" }]
+	},
 	"Holder": {
 		"label": {
 			"cs": "Akcionář",
 			"sk": "Akcionár",
 			"uk": "Акціонер"
+		}
+	},
+	"client": {
+		"label": {
+			"cs": "Klient",
+			"sk": "Klient",
+			"uk": "Клієнт"
+		}
+	},
+	"requests": {
+		"label": {
+			"cs": "Požadavky",
+			"sk": "Požiadavky",
+			"uk": "Запити"
+		}
+	},
+	"blocked": {
+		"label": {
+			"cs": "Blokováno",
+			"sk": "Blokované",
+			"uk": "Заблоковано"
 		}
 	},
 	"Notes": {

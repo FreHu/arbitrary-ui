@@ -73,5 +73,9 @@ step(
 step('sort by a text column (customer)', () =>
 	sortRows(rows, 'customer', 'asc', {})
 );
-step('sort by a number column (amount)', () => sortRows(rows, 'amount', 'asc', {}));
-step('total of a number column (sum)', () => aggregate(rows, 'amount', 'sum', {}));
+step('sort by a number column (amount)', () =>
+	sortRows(rows, 'amount', 'asc', {})
+);
+step('total of a number column (sum)', () =>
+	aggregate(rows, 'amount', 'sum', {})
+);

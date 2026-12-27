@@ -254,7 +254,8 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 			markdown: 'Renders a string as markdown',
 			code: 'Shows the value in the code font. CSS, HTML, XML, SQL and other known languages show as a laid-out block.',
 			version:
-				'Shows a version as written: in a CSV file or a markdown table, `1.10` stays `1.10`, not `1.1`, and compares that way. A column whose header ends in version, ver, revision, rev, release or code reads so without it; any other column of numbers reads as numbers. On a path, it applies to every column of that name.'
+				'Shows a version as written: in a CSV file or a markdown table, `1.10` stays `1.10`, not `1.1`, and compares that way. A column whose header ends in version, ver, revision, rev, release or code reads so without it; any other column of numbers reads as numbers. On a path, it applies to every column of that name.',
+			ip: 'Shows an IP address, IPv4 or IPv6, or a range such as `10.0.0.0/8`, as written. The column sorts and compares by address, IPv4 before IPv6, so `10.0.0.9` comes before `10.0.0.10`. Addresses are found without it, except under a name such as firmware or phone. Anything else shows as it would without the format.'
 		}
 	},
 	link: {

@@ -62,6 +62,15 @@ const PAIRS: [string, string, unknown, unknown, unknown, FieldOptions?][] = [
 	['text of digits', 'x', '9.5', '10.5', '9.510.5'],
 	['decimals of unlike length', 'x', '0.25', '0.5', '0.250.5'],
 	['versions', 'x', '1.9.0', '1.10.0', '1.9.01.10.0'],
+	['IPv4 addresses', 'host', '10.0.0.9', '10.0.0.10', '10.0.0.910.0.0.10'],
+	[
+		'IPv6 addresses',
+		'x',
+		'2001:db8::9',
+		'2001:db8::a',
+		'2001:db8::92001:db8::a'
+	],
+	['IPv4 and IPv6', 'x', '203.0.113.7', '::1', '203.0.113.7::1'],
 	['numbers forced to text', 'x', 9, 10, '910', { format: 'text' }]
 ];
 
@@ -91,7 +100,8 @@ describe('a formula reads the type its cells have', () => {
 		['took', 'PT60M', 'PT1H'],
 		['at', '2024-03-10T01:00:00Z', '2024-03-09T20:00:00-05:00'],
 		['price', '10.0', '10'],
-		['runtime', '1:00:00', '01:00:00']
+		['runtime', '1:00:00', '01:00:00'],
+		['host', '2001:0DB8::2', '2001:db8::2']
 	])('== goes by the value: %s', (name, a, b) => {
 		const cells = { [name]: a, [`other ${name}`]: b };
 		expect(given(`${name} == \`other ${name}\``, cells)).toBe(true);
@@ -366,7 +376,8 @@ describe('values that differ stay apart, in ==, in < and in a check', () => {
 		['grouped numbers', 'net', '1,234.50', '1,234.51'],
 		['moments', 'at', '2024-03-10T01:00:00Z', '2024-03-10T01:00:00+01:00'],
 		['text', 'note', 'a', 'b'],
-		['versions', 'version', '1.9', '1.10']
+		['versions', 'version', '1.9', '1.10'],
+		['IP addresses', 'host', '192.0.2.1', '::ffff:192.0.2.1']
 	])('%s', (_, name, a, b) => {
 		const cells = { [name]: a, [`other ${name}`]: b };
 		const other = `\`other ${name}\``;
@@ -411,6 +422,16 @@ describe('values that differ stay apart, in ==, in < and in a check', () => {
 			expect(given('a == b', { a, b: other }, options)).toBe(false);
 		}
 	);
+});
+
+it('an IP address is text to a function, and a check takes it in any spelling', () => {
+	expect(given('kindOf(host)', { host: '10.0.0.1' })).toBe('text');
+	expect(given("split(host, '.')[0]", { host: '10.0.0.1' })).toBe('10');
+	const same = { host: '2001:0DB8::2', other: '2001:db8::2' };
+	expect(marked(same)).toBe(false);
+	expect(marked({ ...same, other: '2001:db8::3' })).toBe(true);
+	// Any other text comes after the addresses, as in a sorted column.
+	expect(given("host < '-'", { host: '10.0.0.1' })).toBe(true);
 });
 
 describe('a check of versions', () => {

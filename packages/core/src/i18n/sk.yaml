@@ -1723,6 +1723,7 @@ menu:
       markdown {Markdown}
       code {Kód}
       version {Verzia}
+      ip {IP adresa}
       other {{format}}}
   languageGuess: 'Odhadnúť'
   number: 'Číslo'
@@ -3116,6 +3117,7 @@ value:
       boolean {Áno alebo nie}
       chip {Kategória}
       email {E-mailová adresa}
+      ip {IP adresa}
       link {Odkaz}
       id {Identifikátor}
       code {Kód}

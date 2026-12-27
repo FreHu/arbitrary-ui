@@ -47,6 +47,7 @@ import {
 	type DateReader
 } from './values/dates';
 import { isDateText, msDateMoment } from './values/date-text';
+import { addressKey, isAddress } from './values/ip';
 import { amountIn, moneyOf } from './values/money';
 import { MISSING_WORDS } from './missing-words';
 import {
@@ -115,6 +116,8 @@ interface SortKey extends TextKey {
 	/** Holds the text's place among the column's distinct texts (rankTexts), when a sort set it. */
 	textRank?: number;
 	money?: number;
+	/** Holds what an IP address orders by, in a column of them (addressKey). */
+	address?: string;
 	/** Holds a list of objects' length: its cell reads "3 items", so it sorts by how many. */
 	count?: number;
 	/** Holds the text the value sorts by: as written, or for an object or a list of values the text its cell shows. */
@@ -169,6 +172,8 @@ function sortKey(value: unknown, title?: string, locale?: string): SortKey {
 function compareKeys(a: SortKey, b: SortKey): number {
 	if (a.rank !== b.rank) return a.rank - b.rank;
 	if (a.rank === 3) return 0;
+	if (a.address !== undefined && b.address !== undefined)
+		return order(a.address, b.address);
 	const x = a.value;
 	const y = b.value;
 	if (a.numeric && b.numeric) {
@@ -288,6 +293,31 @@ function byAmounts(
 	return (i, j) => none(i) - none(j) || (none(i) ? others(i, j) : n[i] - n[j]);
 }
 
+/** Orders the places of a column's values by the IP addresses they are, any other value after them as it sorts elsewhere. */
+function byAddresses(
+	values: unknown[],
+	filled: number[],
+	locale: string | undefined,
+	title: string | undefined
+): (i: number, j: number) => number {
+	const keys = values.map((v) =>
+		typeof v === 'string' ? addressKey(v) : undefined
+	);
+	const rest = filled.filter((i) => keys[i] === undefined);
+	const others = new Map(
+		rest.map((i) => [i, sortKey(values[i], title, locale)])
+	);
+	rankTexts([...others.values()], compareTextIn(locale));
+	return (i, j) => {
+		const x = keys[i];
+		const y = keys[j];
+		if (x !== undefined && y !== undefined) return order(x, y);
+		if (x === undefined && y === undefined)
+			return compareKeys(others.get(i)!, others.get(j)!);
+		return x === undefined ? 1 : -1;
+	};
+}
+
 /**
  * Sorts stably; empty values stay last in both directions. Each row's value is read once and
  * the row numbers sorted: a million rows make ~20M comparisons, and looking the cells up in
@@ -317,7 +347,10 @@ export function sortRows(
 	const times = moments(values, filled);
 	const { asWritten } = reads;
 	// A few amounts among texts don't make a column of amounts.
-	const amounts = !asWritten && reads.amounts?.most ? reads.amounts : undefined;
+	const amounts =
+		!asWritten && !reads.addresses && reads.amounts?.most
+			? reads.amounts
+			: undefined;
 	const numbers = times || asWritten ? undefined : byDigits(values, filled);
 	let keys: SortKey[] | undefined;
 	let by: (i: number, j: number) => number;
@@ -332,6 +365,8 @@ export function sortRows(
 		by = (i, j) => times[i] - times[j];
 	} else if (numbers) {
 		by = numbers;
+	} else if (reads.addresses) {
+		by = byAddresses(values, filled, locale, title);
 	} else {
 		const k = (keys = values.map((v) => sortKey(v, title, locale)));
 		rankTexts(k, compareTextIn(locale));
@@ -571,13 +606,17 @@ function writtenAmount(v: unknown): unknown {
 
 /**
  * Gives what min and max rank a cell by, as the column sorts; undefined for one they leave out. They rank amounts,
- * lengths, dates and versions only, as the alphabetically first text answers nothing anyone asks.
+ * lengths, dates, versions and IP addresses only, as the alphabetically first text answers nothing anyone asks.
  */
 function rankKey(
 	v: unknown,
-	{ amounts, asWritten }: ColumnReads,
+	{ amounts, asWritten, addresses }: ColumnReads,
 	ranksVersions: () => boolean
 ): SortKey | undefined {
+	if (addresses) {
+		const address = typeof v === 'string' ? addressKey(v) : undefined;
+		return address === undefined ? undefined : { ...sortKey(v), address };
+	}
 	const n = amounts?.read(v);
 	if (amounts && !asWritten) return n === undefined ? undefined : sortKey(n);
 	if (typeof v === 'object' && moneyOf(v) === undefined) return undefined;
@@ -613,6 +652,8 @@ export interface ColumnReads {
 	beside?: TextAmounts;
 	/** Says the column orders as its text is written: versions, and text an option forces. */
 	asWritten?: true;
+	/** Says the column holds IP addresses: they order by their value, before any other text. */
+	addresses?: true;
 }
 
 /**
@@ -626,8 +667,10 @@ export const ordersAsWritten = (
 ): boolean =>
 	fieldOptions?.format === 'version'
 	|| fieldOptions?.format === 'text'
-	|| (namesWrittenAsIs(column)
-		&& !(keyWords(column).at(-1) === 'rev' && texts().money));
+	|| (fieldOptions?.format !== 'ip'
+		&& ((namesWrittenAsIs(column)
+			&& !(keyWords(column).at(-1) === 'rev' && texts().money))
+			|| texts().versions));
 
 /** Gives what reads a column's cells as they show, from all the table's `rows`; `dates` says they show dates. */
 export function columnReads(
@@ -645,7 +688,8 @@ export function columnReads(
 	const texts = () => textsOf(rows, column, fieldOptions);
 	return {
 		...(amounts && { amounts }),
-		...(ordersAsWritten(column, fieldOptions, texts) && { asWritten: true })
+		...(ordersAsWritten(column, fieldOptions, texts) && { asWritten: true }),
+		...(texts().addresses && { addresses: true })
 	};
 }
 
@@ -986,9 +1030,27 @@ export function percentScaleOf(
 		: fieldOptions;
 }
 
+/** Settles a column of versions some of which could be IP addresses, `1.2.3.4` beside `1.2.3`, as versions. */
+function versionsOf(
+	rows: Row[],
+	column: ColumnKey,
+	all: Row[],
+	fieldOptions?: FieldOptions
+): FieldOptions | undefined {
+	if (fieldOptions?.format) return fieldOptions;
+	const mayBe = rows.some((r) => {
+		const v = r.cells[column];
+		return typeof v === 'string' && isAddress(v);
+	});
+	return mayBe && textsOf(all, column, fieldOptions).versions
+		? { ...fieldOptions, format: 'version' }
+		: fieldOptions;
+}
+
 /**
  * Gives the options a column shows with, once its values settle how it reads as a whole: the scale of its
- * percentages (percentScaleOf), whether its clocks count minutes (clockReadingOf). A multiplier goes where `all`
+ * percentages (percentScaleOf), whether its clocks count minutes (clockReadingOf), whether its `1.2.3.4` is a
+ * version (versionsOf). A multiplier goes where `all`
  * the table's rows, of which `rows` may be the first, hold no number for it to scale.
  */
 export const settledOptions = (
@@ -1001,7 +1063,16 @@ export const settledOptions = (
 	withoutIdleMultiplier(
 		all,
 		column,
-		clockReadingOf(rows, column, percentScaleOf(rows, column, o, fieldOptions))
+		versionsOf(
+			rows,
+			column,
+			all,
+			clockReadingOf(
+				rows,
+				column,
+				percentScaleOf(rows, column, o, fieldOptions)
+			)
+		)
 	);
 
 /**

@@ -5,13 +5,8 @@
 import { escapeRegExp } from '../guards';
 import { keyWords } from '../keys';
 import { isDateText } from './date-text';
-import {
-	asciiDigits,
-	CODE,
-	isAddress,
-	looksLikeAmount,
-	READ_PERCENT
-} from './numerals';
+import { isAddress } from './ip';
+import { asciiDigits, CODE, looksLikeAmount, READ_PERCENT } from './numerals';
 import { isoOfParts } from './numeric-dates';
 import { SOURCE_LOCALE_FACTS, type LocaleFacts } from './source-locales';
 
@@ -465,7 +460,7 @@ export interface ColumnAsked {
  * Reads a column's cells as its file writes them; undefined for a column of text. It is a column of figures where
  * more than half of its filled cells are numbers, dates or percentages, whether they fit the locale or are plainly
  * written another way; those are left as written and told (`unread`), the rest read. So is a code such as `007`
- * among amounts; a column of them, or of codes and plain digits, is text, and so is one with an IPv4 address in
+ * among amounts; a column of them, or of codes and plain digits, is text, and so is one with an IP address in
  * it. The words in `missing` stand for no value.
  */
 export function readSourceColumn(

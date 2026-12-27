@@ -1,0 +1,9 @@
+client,requests,blocked
+203.0.113.10,1284,false
+2001:db8::a,310,false
+198.51.100.0/24,9120,true
+203.0.113.9,87,false
+::ffff:192.0.2.1,12,false
+2001:db8::9,45,false
+192.0.2.144,2051,false
+2001:db8:bad::/48,770,true

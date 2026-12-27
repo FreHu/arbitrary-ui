@@ -9,6 +9,7 @@
 - Columns of percentages and grouped numbers written as text now sort by their value: `9.25%` before `9.5%`, and `950.00` before `1,234.50`.
 - **Fixed:** prices written as text in several currencies added up to one total, so $10.00 and €20.00 gave 30.00. They now get a total for each currency, as prices written as numbers do.
 - **Fixed:** a chart drew 0 for a group whose cells hold no amount the chart counts, such as percentages among prices. Such a group now has no bar or slice, a line breaks there, and the heading names it.
+- **IP addresses are a type now**: IPv4, IPv6 and ranges such as `10.0.0.0/8`, found by themselves or set with `"format": "ip"` or **Format** › **IP address**. They sort by address, so `2001:db8::9` comes before `2001:db8::10` and IPv4 before IPv6, and formulas take `2001:0DB8::2` and `2001:db8::2` as equal.
 - A column of versions now has a lowest and a highest: `1.10.0` is above `1.9.0`.
 - Totals and averages now show up to six decimals where they end within them, as the cells do: 3.6725 read 3.673, and 0.0000003 read 0.
 - **Fixed:** `multiplier` scaled the total of numbers written as text, but not their cells.

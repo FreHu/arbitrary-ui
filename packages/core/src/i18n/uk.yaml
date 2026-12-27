@@ -1729,6 +1729,7 @@ menu:
       markdown {Markdown}
       code {Код}
       version {Версія}
+      ip {IP-адреса}
       other {{format}}}
   languageGuess: 'Вгадати'
   number: 'Число'
@@ -3118,6 +3119,7 @@ value:
       boolean {Так або ні}
       chip {Категорія}
       email {Адреса електронної пошти}
+      ip {IP-адреса}
       link {Посилання}
       id {Ідентифікатор}
       code {Код}

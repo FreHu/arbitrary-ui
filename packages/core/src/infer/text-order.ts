@@ -1,7 +1,8 @@
-// Orders texts as a sorted column does: durations by their length, versions by semver, numbers by their value,
+// Orders texts as a sorted column does: durations by their length, versions by semver, IP addresses and numbers by their value,
 // anything else in the data locale's order. Sorting (table.ts) and a formula's `<` both go by it.
 import { NUMERIC_STRING, order } from './guards';
 import { parseDuration } from './values/durations';
+import { compareAddresses } from './values/ip';
 import { compareSemver, parseSemver, type Semver } from './values/semver';
 
 const collators = new Map<string, Intl.Collator>();
@@ -65,6 +66,8 @@ export function compareDigits(a: string, b: string): number {
  */
 export function compareTexts(a: string, b: string, asWritten = false): number {
 	if (a === b) return 0;
+	const addresses = asWritten ? undefined : compareAddresses(a, b);
+	if (addresses !== undefined) return addresses;
 	if (mayHaveKey(a) && mayHaveKey(b)) {
 		if (!asWritten && isDigits(a) && isDigits(b)) return compareDigits(a, b);
 		const keyed = compareTextKeys(textKey(a), textKey(b));

@@ -349,6 +349,22 @@ _Paid to the registered address._",155817.48,USD,"{""holderEmail"":""ann.novak@e
 2e26c72,Hugo Silva,"**A shares**, held directly.",192445.87,USD,"{""holderEmail"":""hugo.silva@example.com"",""class"":""A"",""restricted"":false,""transfers"":[{""date"":""2022-11-02"",""from"":""Filip Svoboda"",""to"":""Hugo Silva"",""shares"":2900,""legs"":[{""class"":""B"",""price"":5,""currency"":""USD""},{""class"":""B"",""price"":70.67,""currency"":""USD""}]},{""date"":""2023-03-17"",""from"":""Ann Silva"",""to"":""Hugo Silva"",""shares"":9075,""legs"":[{""class"":""A"",""price"":148.99,""currency"":""USD""}]},{""date"":""2024-12-22"",""from"":""Jan Novak"",""to"":""Hugo Silva"",""shares"":1650,""legs"":[{""class"":""B"",""price"":15.96,""currency"":""USD""}]},{""date"":""2025-10-09"",""from"":""Ann Novak"",""to"":""Hugo Silva"",""shares"":3175,""legs"":[{""class"":""A"",""price"":23.93,""currency"":""USD""},{""class"":""A"",""price"":15.5,""currency"":""USD""}]}]}"
 ```
 
+## IP addresses
+
+The clients of a server, IPv4 and IPv6 in one column, with a range blocked as a whole. The table opens sorted by address: `203.0.113.9` before `203.0.113.10`, and IPv6 after IPv4. An IPv4 address written inside an IPv6 one, `::ffff:192.0.2.1`, is an IPv6 address.
+
+```csv #clients
+client,requests,blocked
+203.0.113.10,1284,false
+2001:db8::a,310,false
+198.51.100.0/24,9120,true
+203.0.113.9,87,false
+::ffff:192.0.2.1,12,false
+2001:db8::9,45,false
+192.0.2.144,2051,false
+2001:db8:bad::/48,770,true
+```
+
 ## Empty is three things
 
 A CRM's customers, whose phone is empty in three ways: never asked (no field), cleared by support (`null`), left blank on a form (`""`). Each shows differently, and the Phone column's filter offers **Empty only** for each kind.

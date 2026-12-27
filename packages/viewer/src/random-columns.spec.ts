@@ -65,7 +65,7 @@ function mixed(seed: number): {
 	return { items, c, kinds };
 }
 
-const SEEDS = Array.from({ length: 40 }, (_, i) => i * 7919 + 1);
+const SEEDS = Array.from({ length: 60 }, (_, i) => i * 7919 + 1);
 const sum = (c: string) => ({ [c]: { aggregate: 'sum' } });
 
 describe('a sum over a random column', () => {

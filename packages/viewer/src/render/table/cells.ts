@@ -129,7 +129,9 @@ export function cellTail(
 	open: boolean
 ): number | undefined {
 	const cuts =
-		f.kind === 'link' || (!f.href && (f.kind === 'plain' || f.kind === 'text'));
+		f.kind === 'link'
+		|| (!f.href
+			&& (f.kind === 'plain' || f.kind === 'ip' || f.kind === 'text'));
 	if (!clamp || open || !cuts) return undefined;
 	if (ellipsis === 'none') return undefined;
 	if (ellipsis === 'end') return 0;

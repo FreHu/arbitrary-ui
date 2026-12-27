@@ -21,6 +21,7 @@ export const FIELD_KINDS = [
 	'boolean',
 	'chip',
 	'email',
+	'ip',
 	'link',
 	'id',
 	'code',
@@ -44,6 +45,7 @@ export const FIELD_ICON: Record<FieldKind, SpriteName> = {
 	boolean: 'kind-boolean',
 	chip: 'kind-chip',
 	email: 'kind-email',
+	ip: 'kind-id',
 	link: 'kind-link',
 	id: 'kind-id',
 	code: 'kind-code',
@@ -107,6 +109,8 @@ function primitiveKind(
 			return 'chip';
 		case 'email':
 			return 'email';
+		case 'ip':
+			return 'ip';
 		case 'link':
 			return 'link';
 		case 'code':

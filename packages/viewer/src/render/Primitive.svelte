@@ -726,11 +726,14 @@
 			this={textTag}
 			{...linkTo}
 			class={[
-				`au-${f.kind}`,
+				// An IP address looks as an ID does.
+				`au-${f.kind === 'ip' ? 'plain' : f.kind}`,
 				f.href && 'url-link',
 				f.align && 'au-aligned',
 				// IDs stay on one line; a long one (a key path, a $ref) wraps anywhere instead of spilling.
-				f.kind === 'plain' && f.text.length > 32 && 'long-id',
+				(f.kind === 'plain' || f.kind === 'ip')
+					&& f.text.length > 32
+					&& 'long-id',
 				f.tone === 'bad' && 'bad-value',
 				f.tone === 'good' && 'good-value',
 				// Code the options asked for, in no language it knows: as written, in the code font.

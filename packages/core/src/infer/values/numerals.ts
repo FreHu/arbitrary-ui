@@ -5,6 +5,7 @@
  * reads back what every locale it knows writes.
  */
 import { escapeRegExp, NUMBER } from '../guards';
+import { isAddress } from './ip';
 
 /** Holds the digits of every numbering system the browser formats, as their values. */
 const DIGITS = (() => {
@@ -54,13 +55,6 @@ const CONVENTIONS: Convention[] = DECIMALS.flatMap((decimal) =>
 		};
 	})
 );
-
-/** Matches four numbers up to 255 apart by dots: an IPv4 address, though each could be a group of digits. */
-const ADDRESS =
-	/^(?:(?:25[0-5]|2[0-4]\d|1\d\d|\d{1,2})\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|\d{1,2})$/;
-
-/** Tells whether a text is an IPv4 address (`192.168.100.101`), which is never a number. */
-export const isAddress = (text: string): boolean => ADDRESS.test(text);
 
 /** Tells whether some locale writes a number so, whichever it is. */
 export function readsAsNumberSomehow(cell: string): boolean {

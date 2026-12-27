@@ -648,6 +648,18 @@ A GraphQL response wraps every list in a connection, \`edges\` of \`node\`s, and
 	};
 }
 
+/** Lists a server's clients, by addresses kept for documentation (RFC 5737, RFC 3849). */
+const CLIENTS_CSV = `client,requests,blocked
+203.0.113.10,1284,false
+2001:db8::a,310,false
+198.51.100.0/24,9120,true
+203.0.113.9,87,false
+::ffff:192.0.2.1,12,false
+2001:db8::9,45,false
+192.0.2.144,2051,false
+2001:db8:bad::/48,770,true
+`;
+
 /**
  * Generates the page on values: what the page reads out of plain strings and numbers (dates,
  * sizes, links, tokens, embedded JSON, series), and what it marks (empty values, hidden characters).
@@ -698,6 +710,15 @@ Each stock's last thirty closing prices, as a list in one field. With \`"view": 
 
 A shareholder register as a spreadsheet exports it: short hashes, notes written in Markdown over several lines, an amount whose currency changes from row to row, yen without decimals, and a column of JSON.`,
 		{ fence: 'csv', text: shareholderRegistryCsv(12), name: 'register' },
+		`## IP addresses
+
+The clients of a server, IPv4 and IPv6 in one column, with a range blocked as a whole. The table opens sorted by address: \`203.0.113.9\` before \`203.0.113.10\`, and IPv6 after IPv4. An IPv4 address written inside an IPv6 one, \`::ffff:192.0.2.1\`, is an IPv6 address.`,
+		{
+			fence: 'csv',
+			text: CLIENTS_CSV,
+			name: 'clients',
+			auiOptions: { sort: [{ by: 'client' }] }
+		},
 		`## Empty is three things
 
 A CRM's customers, whose phone is empty in three ways: never asked (no field), cleared by support (\`null\`), left blank on a form (\`""\`). Each shows differently, and the Phone column's filter offers **Empty only** for each kind.`,
@@ -716,6 +737,9 @@ Two rows that look the same. In the second, the login ends in a character of no 
 		auiOptions: page.auiOptions,
 		labels: {
 			Holder: { cs: 'Akcionář', sk: 'Akcionár', uk: 'Акціонер' },
+			client: { cs: 'Klient', sk: 'Klient', uk: 'Клієнт' },
+			requests: { cs: 'Požadavky', sk: 'Požiadavky', uk: 'Запити' },
+			blocked: { cs: 'Blokováno', sk: 'Blokované', uk: 'Заблоковано' },
 			Notes: { cs: 'Poznámky', sk: 'Poznámky', uk: 'Примітки' },
 			Amount: { cs: 'Částka', sk: 'Suma', uk: 'Сума' },
 			Currency: { cs: 'Měna', sk: 'Mena', uk: 'Валюта' },

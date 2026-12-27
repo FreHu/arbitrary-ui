@@ -87,6 +87,7 @@ import {
 	marketNumber,
 	PRICE_WORDS
 } from './values/markets';
+import { addressKey, isAddress, namesNoAddress } from './values/ip';
 import { isUnreadNumber, localNumbers } from './values/numerals';
 import {
 	decimalPlacesIn,
@@ -111,6 +112,7 @@ type BuiltinKind =
 	| 'link'
 	| 'image'
 	| 'email'
+	| 'ip'
 	| 'color'
 	| 'chip'
 	| 'json'
@@ -1001,6 +1003,10 @@ function formatAs(
 		case 'email':
 			// Only an address: anything else would become a mailto link nobody can write to.
 			return EMAIL_RE.test(raw.trim()) ? emailText(raw.trim()) : undefined;
+		case 'ip':
+			return addressKey(raw) === undefined
+				? undefined
+				: { kind: 'ip', text: raw };
 		case 'color': {
 			// A color CSS reads: anything else would show an empty swatch.
 			const c = raw.trim();
@@ -1264,6 +1270,7 @@ function guess(
 				unclear: t('value.numberUnclear'),
 				unclearFix: { option: 'sourceDecimalSeparator' }
 			};
+		if (isAddress(s) && !namesNoAddress(words)) return { kind: 'ip', text: s };
 		// Binance writes prices, volumes, leverages and changes as numeric strings.
 		if (NUMERIC_STRING.test(s)) {
 			const n = Number(s);

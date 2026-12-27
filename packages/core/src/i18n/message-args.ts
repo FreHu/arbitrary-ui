@@ -1047,7 +1047,7 @@ export interface MessageArgs {
 	'menu.formatAuto': never;
 	'menu.formatAutoKind': { kind: string | number };
 	'menu.formatKindInUnit': { kind: string | number; unit: string | number };
-	'menu.formatName': { format: 'boolean' | 'bytes' | 'chip' | 'code' | 'color' | 'date' | 'duration' | 'email' | 'image' | 'json' | 'link' | 'markdown' | 'money' | 'number' | 'percent' | 'plain' | 'text' | 'version' };
+	'menu.formatName': { format: 'boolean' | 'bytes' | 'chip' | 'code' | 'color' | 'date' | 'duration' | 'email' | 'image' | 'ip' | 'json' | 'link' | 'markdown' | 'money' | 'number' | 'percent' | 'plain' | 'text' | 'version' };
 	'menu.graphTitle': never;
 	'menu.group': never;
 	'menu.groupBy': never;
@@ -1512,7 +1512,7 @@ export interface MessageArgs {
 	'value.emptyObject': never;
 	'value.encodedBase64Json': never;
 	'value.encodedJwt': never;
-	'value.fieldKind': { kind: 'boolean' | 'chip' | 'code' | 'color' | 'cut' | 'date' | 'duration' | 'email' | 'id' | 'image' | 'json' | 'link' | 'list' | 'markdown' | 'money' | 'number' | 'object' | 'text' };
+	'value.fieldKind': { kind: 'boolean' | 'chip' | 'code' | 'color' | 'cut' | 'date' | 'duration' | 'email' | 'id' | 'image' | 'ip' | 'json' | 'link' | 'list' | 'markdown' | 'money' | 'number' | 'object' | 'text' };
 	'value.frontMatterEdit': never;
 	'value.frontMatterEditBroke': never;
 	'value.hiddenControl': { code: string | number; name: string | number };
