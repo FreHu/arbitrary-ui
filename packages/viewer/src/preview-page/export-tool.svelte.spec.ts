@@ -70,6 +70,8 @@ async function shown(
 		await at.viewer?.destroy();
 		await toolbar.destroy();
 		box.remove();
+		// Said where no viewer shows yet, a message goes on the page and outlives the box.
+		for (const el of document.querySelectorAll('.au-toast')) el.remove();
 		unsave();
 	});
 	return { viewer: at.viewer, saved, root, kept };
