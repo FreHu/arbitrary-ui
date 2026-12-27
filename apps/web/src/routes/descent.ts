@@ -113,7 +113,7 @@ const FOUR: Circle[] = [
 		long: true
 	},
 	{
-		title: 'Gets truncated at some point',
+		title: 'Gets cut short at some point',
 		text: 'Maybe it went through a VARCHAR column.',
 		file: cut,
 		lang: 'text',

@@ -3153,7 +3153,7 @@ value:
       object {Objekt}
       list {Zoznam}
       json {JSON zapísaný ako text}
-      cut {Skrátený JSON (označený tam, kde končí)}
+      cut {JSON, odseknutý (označený tam, kde končí)}
       other {Iné}}
   # Caption over a fenced block in Markdown text that another tool would draw, shown as its code
   # unless a plugin draws it. {lang} is the fence's language; names in brackets are the formats'.

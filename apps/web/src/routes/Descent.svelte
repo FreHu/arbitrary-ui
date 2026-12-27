@@ -143,7 +143,7 @@
 					{/await}
 				</div>
 				<figcaption>
-					Arbitrary UI decodes the base64, reads the CSV with truncated JSON in
+					Arbitrary UI decodes the base64, reads the CSV with JSON cut short in
 					its cells, and shows the records down to where the export stops.
 				</figcaption>
 			</figure>

@@ -3024,7 +3024,7 @@ value:
   cutValue: 'The JSON was cut here: this value may be incomplete.'
   # Tooltip on the warning mark beside the decoded start of base64 JSON that arrived cut short
   # (it ended in …). base64 and JSON stay as is.
-  base64CutShort: 'This base64 JSON is cut off.'
+  base64CutShort: 'This base64 JSON is cut short.'
   # Tooltip on a "base64 JSON" badge, in code or over a value shown decoded; a click shows the base64. base64 stays as is.
   decodedInCode: 'Decoded so you can read it: the file has it as base64. Click to show it as written.'
   # Name of an encoding in a column description. JWT (JSON Web Token) stays as is.
@@ -3123,7 +3123,7 @@ value:
       object {Object}
       list {List}
       json {JSON written as text}
-      cut {Truncated JSON (marked where it stops)}
+      cut {JSON, cut short (marked where it stops)}
       other {Other}}
   # Caption over a fenced block in Markdown text that another tool would draw, shown as its code
   # unless a plugin draws it. {lang} is the fence's language; names in brackets are the formats'.

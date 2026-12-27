@@ -3155,7 +3155,7 @@ value:
       object {Об’єкт}
       list {Список}
       json {JSON, записаний як текст}
-      cut {Обрізаний JSON (позначений там, де обривається)}
+      cut {JSON, обрізаний (позначений там, де обривається)}
       other {Інше}}
   # Caption over a fenced block in Markdown text that another tool would draw, shown as its code
   # unless a plugin draws it. {lang} is the fence's language; names in brackets are the formats'.
