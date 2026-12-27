@@ -1,5 +1,110 @@
 # Changelog
 
+## [Unreleased]
+
+### Comparing
+
+You no longer need two saved files to compare data in the web app.
+
+- Click **Compare with…** to compare the open document with the next text you paste or file you open.
+- Paste a second text of the same kind, and **Compare** above it puts both side by side.
+- Click a side's name under **Comparing** to **Rename…** a pasted text or **Open alone**.
+
+### JSON Schema
+
+One schema can now cover many files, and VS Code can load schemas from the web. The command line makes no network requests.
+
+- Set `schema` inside `"$"` in an aui file or `aui.json` to share one schema across many files. See the **One schema for every month** example.
+- Give `arbitrary-ui infer-schema` several files to write one schema that fits them all, along with the `aui.json` entry to paste.
+- In VS Code, **Make JSON Schema from the Data with Arbitrary UI** runs from the Explorer for several files and offers to update `aui.json`.
+- In the VS Code preview, web schemas load from sites in `json.schemaDownload.trustedDomains` when `json.schemaDownload.enable` is on and the workspace is trusted. Other sites offer **Load schema** and ask first.
+- Improvements to schema inference.
+
+### Access tokens
+
+Paste a JSON Web Token to read its header and claims. The signature is not checked.
+
+- A token opened alone shows its header and payload, whether pasted bare, wrapped over lines, behind `Bearer` or cut short. An encrypted one shows its header.
+- Two tokens compare claim by claim.
+- Standard RFC 7519 and OpenID Connect fields are named and checked by a built-in JSON Schema.
+- Exported pages leave out the signature, though claims and unsigned tokens still go in.
+- In the web app, a pasted token alone or a comparison containing one is not kept for the next visit.
+
+### Phones
+
+- **Paste** on Home opens clipboard text with a tap, or opens a field for long-press paste if the browser refuses.
+- On a slow network, the web app opens its cached copy instead of waiting for the server.
+- Touch targets for buttons, menus and filters are larger, while table columns stay narrow and keyboard shortcuts stay hidden.
+- Column and field menus show the field's description at the top, since hover tooltips don't work on touch.
+- Narrow comparisons place the new value under the old when two columns won't fit.
+
+### Editing
+
+- **Ctrl+S** saves text you are still typing in an open field, in the web app and in VS Code's **Open With…** tab. DeepSeek Harness writes an open field when its tab closes, and Orca writes one before it saves.
+- In the web app, leaving a file with unsaved edits asks **Save**, **Don't save** or **Cancel**, including text still in an open field.
+- With **Edit** on, a list of objects in JSON has **Add item** and **Delete item**, and new items stay visible even under a filter.
+- Typed dates follow their column's day and month order, and typed numbers respect your language's grouping and units.
+- Clicking a read-only value says why it can't be edited, and the pencil turns off when nothing can change.
+
+### Exported and printed pages
+
+- Exported pages include a plain HTML copy of your data. Viewers without scripts, such as the iPhone's **Files** app and Android's **HTML Viewer**, show that instead.
+- Damaged exported pages and pages that fail to start show that plain copy under the error message.
+- Exported pages also check embedded files against their own schemas, and the plain copy reports how many values break the schema.
+
+### Charts over dates
+
+- Column charts over dates leave empty space for missing days, weeks, months, quarters or years. When columns would get too narrow, they sit side by side with a note.
+- Line charts over dates place points on the calendar with dots on both sides of gaps. Items without a date appear in a note under the chart instead of as the last point.
+
+### Breaking: every aui file setting goes inside `"$"`
+
+`files` and each entry's `match` are now read only inside `"$"`, in an aui file and in a folder's `aui.json`. Every other key names a field, whatever it is called or holds.
+
+Before:
+
+```json
+{
+	"files": [
+		{
+			"match": "statement-*.csv",
+			"$": { "sort": [{ "by": "date" }] },
+			"iban": { "mask": "ends" }
+		}
+	]
+}
+```
+
+Now:
+
+```json
+{
+	"$": {
+		"files": [
+			{
+				"$": { "match": "statement-*.csv", "sort": [{ "by": "date" }] },
+				"iban": { "mask": "ends" }
+			}
+		]
+	}
+}
+```
+
+### Fixed
+
+- **Fixed:** a broken `aui.json` or compared file's aui file let command-line commands put out masked values; `export`, `report`, `select`, `search`, `add-fields` and `diff` now stop.
+- **Fixed:** from 0.17.0 to 0.19.0, the web app did not check plain JSON files against their schema.
+- **Fixed:** printed tables lost their column names and small charts after the first page in 0.19.0.
+- **Fixed:** whole numbers of about 16 digits or more, such as IDs, were rounded when edited; they now keep every digit.
+- **Fixed:** a value that broke two schema rules was counted twice across exports, the command line and **Structure**.
+- **Fixed:** long decimals lost digits in comparisons, and tables reordered columns when cells in the first row were empty.
+- **Fixed:** compared `aui.json` files were applied as options instead of shown as data, including in VS Code.
+- **Fixed:** files named `#2024` and `2024`, or repeated names, could drop a side or swap headings in a comparison.
+- **Fixed:** `.txt` files and lone aui files were skipped when picked, and one unreadable file stopped the rest from opening.
+- **Fixed:** remembered files shown together were copied into web app storage; they now stay out and close when forgotten.
+- **Fixed:** **Files** could open blank or under Home on a refresh, and a slow start replaced files you had just opened.
+- **Fixed:** on phones, popups closed when the keyboard opened or the phone rotated, search scrolled off screen, and buttons spilled past edges.
+
 ## [0.19.0] - 2026-12-24
 
 ### Export in VS Code and DeepSeek Harness
