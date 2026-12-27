@@ -9,6 +9,7 @@ import {
 import type { AuiOptions } from '../infer/aui';
 import type { SkippedFile } from './combine';
 import { bomEncoding } from './bom';
+import { isPasswordProtected } from './compound-file';
 import { settleAll } from './settle';
 import { onlyLeftOut } from './sheets-left-out';
 import { companionName } from './sidecar';
@@ -261,6 +262,16 @@ export async function readFile(
 ): Promise<ReadFile> {
 	const head = await bytesOf(file.slice(0, SNIFF_BYTES));
 	const { type, misnamed } = fileTypeOfBytes(file.name, head);
+	const container = containerOf(head);
+	// Whatever its name: its kind's reader would only find bytes it can't tell.
+	if (container === 'ole' && (await isPasswordProtected(file)))
+		return notRead(
+			file,
+			container,
+			t('files.passwordProtected', {
+				kind: extensionOf(file.name).startsWith('xls') ? 'workbook' : 'file'
+			})
+		);
 	if (type?.document) {
 		const reads = type.reads;
 		const partly = reads && file.size > reads.head + reads.tail;
@@ -305,15 +316,7 @@ export async function readFile(
 		};
 	}
 	// A container no reader here takes would read as its bytes turned to text: say what it is instead.
-	const container = containerOf(head);
-	if (container) {
-		const doc = notReadDocument(file, container);
-		return {
-			...documentRead(file, doc),
-			auiOptions: UNPARSED_OPTIONS,
-			error: String(doc.error)
-		};
-	}
+	if (container) return notRead(file, container);
 	const bytes = await bytesOf(file);
 	return {
 		name: file.name,
@@ -327,8 +330,7 @@ const SHEETS = new Set(['xls', 'xlsb', 'ods', 'fods', 'numbers']);
 
 /**
  * Names the container a file's first bytes state, as its signature has it: OLE's compound file
- * (Office 97–2003: `.xls`, `.doc`, `.msg`) or a ZIP archive (`.ods`, `.xlsb`, `.docx`). Only types
- * that don't claim the file reach here.
+ * (Office 97–2003: `.xls`, `.doc`, `.msg`; a newer one under a password) or a ZIP archive (`.ods`, `.xlsb`, `.docx`).
  */
 function containerOf(head: Uint8Array): 'ole' | 'zip' | undefined {
 	const starts = (sig: number[]) => sig.every((b, i) => head[i] === b);
@@ -337,20 +339,31 @@ function containerOf(head: Uint8Array): 'ole' | 'zip' | undefined {
 	return undefined;
 }
 
-/** Builds the document of a file whose container no reader here takes: its name, size and type, and what to do. */
-function notReadDocument(
+/**
+ * Opens a file in a container no reader here takes as its name, size and type, and why: `error`, or that its
+ * format isn't read, with what to do.
+ */
+function notRead(
 	file: File,
-	container: 'ole' | 'zip'
-): Record<string, unknown> {
+	container: 'ole' | 'zip',
+	error?: string
+): ReadFile {
 	const extension = extensionOf(file.name);
 	const format = (extension || container).toUpperCase();
-	return {
-		file: file.name,
-		fileSize: file.size,
-		format,
-		error: SHEETS.has(extension)
+	const why =
+		error
+		?? (SHEETS.has(extension)
 			? t('files.notReadSheet', { format })
-			: t('files.notRead', { format })
+			: t('files.notRead', { format }));
+	return {
+		...documentRead(file, {
+			file: file.name,
+			fileSize: file.size,
+			format,
+			error: why
+		}),
+		auiOptions: UNPARSED_OPTIONS,
+		error: why
 	};
 }
 

@@ -640,6 +640,7 @@ export interface MessageArgs {
 	'files.noTables': { sheets: string | number };
 	'files.notRead': { format: string | number };
 	'files.notReadSheet': { format: string | number };
+	'files.passwordProtected': { kind: 'file' | 'workbook' };
 	'files.pickerData': never;
 	'files.writeBlocked': { name: string | number };
 	'filter.allBut': { count: number };

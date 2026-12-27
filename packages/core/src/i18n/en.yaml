@@ -1320,6 +1320,9 @@ files:
   notRead: "{format} files aren't read here."
   # The same for a spreadsheet saved in a format no reader here takes, with what to do instead.
   notReadSheet: "{format} files aren't read here. Save it as XLSX or CSV to open it."
+  # What an Office file encrypted with a password opens as. {kind}: workbook for an Excel file by its name,
+  # file for any other (a Word document, a presentation).
+  passwordProtected: "{kind, select, workbook {This workbook is password-protected and can't be opened here.} file {This file is password-protected and can't be opened here.} other {This file is password-protected and can't be opened here.}}"
   # What a workbook opens as when none of its sheets is a table. {sheets} lists them, each worded as
   # document.sheetLeftOut: “Sales by month” (a chart).
   noTables: 'This workbook has no table to show, only {sheets}.'

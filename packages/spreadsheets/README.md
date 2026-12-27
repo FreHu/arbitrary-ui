@@ -4,7 +4,7 @@ An Excel workbook opens as a table for each sheet. A markdown file can show one 
 
 ## Excel workbooks
 
-It opens `.xlsx` and `.xlsm` files (macros aren't read). An `.xls`, `.xlsb` or `.ods` file opens as its name and size and says to save it as XLSX or CSV. Each sheet shows under its name, in the workbook's order, as a table or as its grid:
+It opens `.xlsx` and `.xlsm` files (macros aren't read). An `.xls`, `.xlsb` or `.ods` file opens as its name and size and says to save it as XLSX or CSV. A workbook that needs a password to open says so, and isn't read; one with protected sheets opens. Each sheet shows under its name, in the workbook's order, as a table or as its grid:
 
 - **A sheet laid out like a CSV becomes a table.** Its first row with a value is the header, starting in column A with no empty heading in it, no row is wider than the header, and no empty row sits inside. The headings show as written; a repeated one gets a number (`Amount 2`).
 - **Any other sheet shows as its grid**, as Excel lays it out: a row per sheet row, numbered as in Excel, its cells under their column letters. A title above a table, tables side by side or stacked, a form and a report with notes under it show this way. Nothing is guessed about where a table starts or which row is a total.
