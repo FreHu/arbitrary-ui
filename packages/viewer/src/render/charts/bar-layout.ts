@@ -158,7 +158,7 @@ export function widen(range: Range, values: readonly number[]): Range {
 /** Finds every position a bar chart draws at, from its values and its room. */
 export function barLayout(input: BarLayoutInput) {
 	const {
-		bars,
+		bars: given,
 		places,
 		lines,
 		vertical,
@@ -173,17 +173,25 @@ export function barLayout(input: BarLayoutInput) {
 		format
 	} = input;
 
+	/** Holds the bars with nothing drawn for a value that isn't there. */
+	const bars = given.map((b) => ({
+		...b,
+		values: b.values.map((v) => (Number.isNaN(v) ? 0 : v))
+	}));
+
 	// A stack's ends; its end below zero only where it has one, so a set range above zero still fits.
 	const ends = (values: number[]) => {
 		const [up, down] = reach(values);
 		return down < 0 ? [up, down] : [up];
 	};
 	const drawn: Outside[] = [
-		...bars.flatMap((b, group) =>
-			of > 1
-				? b.values.map((value, series) => ({ value, group, series }))
-				: ends(b.values).map((value) => ({ value, group }))
-		),
+		...[
+			...bars.flatMap((b, group) =>
+				of > 1
+					? b.values.map((value, series) => ({ value, group, series }))
+					: ends(b.values).map((value) => ({ value, group }))
+			)
+		].filter((d) => !given[d.group].values.every(Number.isNaN)),
 		...lines.flatMap((l, line) =>
 			l.values
 				.slice(0, bars.length)

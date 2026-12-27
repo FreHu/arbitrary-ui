@@ -997,11 +997,13 @@ function agrees(
 	read: unknown,
 	given: unknown,
 	counted: boolean,
-	toMs: Converter | undefined
+	toMs: Converter | undefined,
+	/** Says the column holds versions, or text an option forces: `1.10` isn't `1.1`. */
+	asWritten: boolean
 ): boolean {
 	// Two texts that are no amounts, and two amounts written in digits, are the same as `==` says.
 	if (typeof read === 'string' && typeof given === 'string')
-		return same(read, given) || sameDigits(read, given);
+		return same(read, given) || (!asWritten && sameDigits(read, given));
 	const [x, y] = asPair(read, given);
 	if (x instanceof Money && y instanceof Money && x.currency !== y.currency)
 		return false;
@@ -1119,6 +1121,7 @@ export function checkColumns(
 		const held = inputsOf.unit(name) ?? statedBy(name, inputsOf);
 		const gives = resultUnit(quotientKind(text, run.counts, inputsOf), counted);
 		const joins = checkUnits(name, text, held, gives);
+		const asWritten = inputsOf.asWritten(name);
 		const inWords = writtenUnit(rows, name, optionsFor(name));
 		const hasUnit = gives !== undefined;
 		const toMs =
@@ -1148,7 +1151,8 @@ export function checkColumns(
 					read()[i].cells[name],
 					joins?.convert ? given : run.given[i],
 					hasUnit,
-					toMs
+					toMs,
+					asWritten
 				)
 			)
 				differ.set(rows[i].key, asWrittenIn(inWords, given, hasUnit));

@@ -891,6 +891,8 @@ export interface MessageArgs {
 	'group.stackByTitle': never;
 	'group.stackedBy': { column: string | number };
 	'group.ungroup': never;
+	'group.withoutValue': { groups: string | number };
+	'group.withoutValueCount': { count: number; n: string | number };
 	'keys.app': never;
 	'keys.back': never;
 	'keys.chart': never;

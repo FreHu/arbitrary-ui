@@ -25,7 +25,7 @@ export interface Bar {
 	key?: string;
 	/** Holds the period it is over, in a chart over time; unset for the group without a date. */
 	span?: PeriodSpan;
-	/** Holds one per series, in series order. */
+	/** Holds one per series, in series order; NaN throughout for a group with nothing the chart counts, which is no 0. */
 	values: number[];
 	total: number;
 }
@@ -108,18 +108,19 @@ export function stackBars(
 		});
 	const keptKeys = new Set(kept.map(([k]) => k));
 	const bars = groups.map((g, i) => {
-		const values = kept.map(([k]) => per[i].get(k) ?? 0);
+		const none = g.members.length > 0 && !per[i].size;
+		const values = kept.map(([k]) => (none ? NaN : (per[i].get(k) ?? 0)));
 		if (fold) {
 			const rest: number[] = [];
 			for (const [k, n] of per[i]) if (!keptKeys.has(k)) rest.push(n);
-			values.push(Number(exactSum(rest)));
+			values.push(none ? NaN : Number(exactSum(rest)));
 		}
 		return {
 			label: g.label,
 			...(g.key !== undefined ? { key: g.key } : {}),
 			...(g.span && { span: g.span }),
 			values,
-			total: Number(exactSum(values))
+			total: none ? NaN : Number(exactSum(values))
 		};
 	});
 	return {

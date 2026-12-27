@@ -590,6 +590,8 @@
 	"group.bucketedColumn": "{column} ({bucket})",
 	"group.byBucket": "{bucket, select,\n  day {By day}\n  week {By week}\n  month {By month}\n  quarter {By quarter}\n  year {By year}\n  other {By year}}",
 	"group.chartMeasure": "Chart measure",
+	"group.withoutValue": "no value for {groups}",
+	"group.withoutValueCount": "{count, plural, one {no value for {n} group} other {no value for {n} groups}}",
 	"group.chartTitleSplit": "{measure} by {group} and {split}",
 	"group.column": "Column",
 	"group.exactTime": "Exact time",

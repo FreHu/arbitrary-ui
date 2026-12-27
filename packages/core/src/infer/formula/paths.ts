@@ -117,12 +117,16 @@ export interface Chain {
 }
 
 /** Counts how many times 100 goes into a written number whole: once into 1200. */
-function hundredsIn(n: number): number {
+export function hundredsIn(n: number): number {
 	let count = 0;
 	for (let rest = Math.abs(n); rest >= 100 && rest % 100 === 0; rest /= 100)
 		count++;
 	return count;
 }
+
+/** Counts how many times a written number divides by 100: once for 0.01. */
+export const hundredsUnder = (n: number): number =>
+	n && Math.abs(n) < 1 ? hundredsIn(Math.round(1 / n)) : 0;
 
 /** Sorts out the factors of a product. */
 export function chainOf(
@@ -138,11 +142,8 @@ export function chainOf(
 		}
 		const written = writtenNumber(n);
 		if (written !== undefined) {
-			const small =
-				written && Math.abs(written) < 1
-					? hundredsIn(Math.round(1 / written))
-					: 0;
 			const large = hundredsIn(written);
+			const small = hundredsUnder(written);
 			chain.down += above ? small : large;
 			chain.up += above ? large : small;
 			return;

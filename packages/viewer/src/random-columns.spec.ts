@@ -13,7 +13,18 @@ import {
 import { parseAui } from '@arbitrary-ui/core/infer/aui';
 import { AGGREGATES } from '@arbitrary-ui/core/infer/table';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
+import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
 import { reportOf } from './report';
+import {
+	barsOf,
+	measuresOf,
+	numberColumnsOf,
+	pickedMeasure,
+	sharesOf,
+	type GroupChartInputs
+} from './render/table/group-charts';
+import { aggregatedColumns, groupedRows } from './render/table/table-figures';
+import { settingsApart, TableState } from './render/table/table-state.svelte';
 
 const FORMAT: FormatOptions = { locale: 'en-US', timeZone: 'UTC' };
 type Item = Record<string, unknown>;
@@ -151,5 +162,135 @@ describe('the order of the rows changes no figure', () => {
 			const shuffled = items.toSorted((a, b) => order.get(a)! - order.get(b)!);
 			expect(figure(shuffled), `seed ${seed}, ${c}`).toEqual(figure(items));
 		}
+	});
+});
+
+/** Reads what a cell counts by itself, by the way it is written: a percentage 20 for `20%`, a length its milliseconds. */
+function ownNumber(kind: Written, v: unknown): number | undefined {
+	const s = String(v);
+	switch (COUNTED[kind]) {
+		case 'percent':
+			return parseInt(s, 10);
+		case 'span': {
+			if (kind === 'duration') return parseInt(s.slice(2), 10) * 60_000;
+			const [h, m, sec] = s.split(':').map(Number);
+			return ((h * 60 + m) * 60 + sec) * 1000;
+		}
+		case 'number':
+			return Number(s.replace(',', ''));
+		default:
+			return undefined;
+	}
+}
+
+describe('a range filter on a random column', () => {
+	it('keeps each cell by its own number, whatever stands beside it', () => {
+		for (const seed of SEEDS) {
+			const { items, c, kinds } = mixed(seed);
+			const numbers = items.map((x) =>
+				ownNumber(kinds.get(x.id as number)!, x[c])
+			);
+			const filled = numbers.filter((n) => n !== undefined);
+			if (!filled.length) continue;
+			const r = random(seed + 3);
+			const [min, max] = [pick(r, filled), pick(r, filled)].sort(
+				(a, b) => a - b
+			);
+			const { shown } = report(items, { [c]: { filter: { min, max } } });
+			const said = `seed ${seed}, ${c} from ${min} to ${max}`;
+			expect(shown, said).toBe(
+				filled.filter((n) => n >= min && n <= max).length
+			);
+		}
+	});
+});
+
+describe('a chart of groups over a random column', () => {
+	/** Builds what the page draws a chart from: `c` summed, by `part`. */
+	function chartInputs(items: Item[], c: string, summed: boolean) {
+		const rows: Row[] = items.map((cells, key) => ({ key, cells }));
+		const { auiOptions } = parseAui(JSON.stringify(summed ? sum(c) : {}));
+		const cm = new TableState({
+			rows: () => rows,
+			columns: () => Object.keys(items[0]).map(columnKey),
+			options: () => undefined,
+			path: () => [],
+			settings: settingsApart({ auiOptions, format: FORMAT, ids: new Map() })
+		}).columns;
+		const group = columnKey('part');
+		const i: GroupChartInputs = {
+			group,
+			rows,
+			filtered: rows,
+			columns: cm.columns,
+			groups: groupedRows(
+				rows,
+				group,
+				aggregatedColumns(cm.columns, cm.aggregateOf),
+				undefined,
+				FORMAT,
+				undefined,
+				cm.readsOf
+			).rows,
+			bucket: undefined,
+			aggregateOf: cm.aggregateOf,
+			labelOf: (x) => x,
+			optionsOf: (x) => cm.columnOptions.get(x),
+			mixedMoney: () => false,
+			format: FORMAT,
+			count: String
+		};
+		return i;
+	}
+
+	it('draws the sum of the cells it counts, and no value for a group with none', () => {
+		let without = 0;
+		for (const seed of SEEDS) {
+			const { items, c, kinds } = mixed(seed);
+			const i = chartInputs(items, c, true);
+			const m = pickedMeasure(measuresOf(i, numberColumnsOf(i)), columnKey(c))!;
+			const { stack, title } = barsOf(i, m, undefined, 'bar');
+			const counts = { number: 0, span: 0, percent: 0 };
+			for (const x of items) {
+				const k = COUNTED[kinds.get(x.id as number)!];
+				if (k) counts[k as keyof typeof counts]++;
+			}
+			const most = Math.max(...Object.values(counts));
+			// The chart has one scale: the kind most cells have, numbers first where as many do.
+			const kind = Object.keys(counts).find(
+				(k) => counts[k as keyof typeof counts] === most
+			);
+			const dates = items.filter(
+				(x) => kinds.get(x.id as number) === 'date'
+			).length;
+			if (!most || dates >= most) continue;
+			const { groups } = report(items, {
+				$: { groupBy: 'part', chart: 'bar', measure: c }
+			});
+			for (const bar of stack.bars) {
+				const own = items
+					.filter((x) => x.part === bar.label)
+					.flatMap((x) => {
+						const k = kinds.get(x.id as number)!;
+						return COUNTED[k] === kind ? [ownNumber(k, x[c])!] : [];
+					});
+				const said = `seed ${seed}, ${c}, ${bar.label}: ${title}`;
+				const { measure } = groups!.list.find((g) => g.label === bar.label)!;
+				const slice = sharesOf(i, m).slices.find((s) => s.label === bar.label);
+				if (own.length) {
+					const total = own.reduce((a, b) => a + b, 0);
+					expect(bar.total, said).toBeCloseTo(total, 6);
+					expect(slice?.value, said).toBe(bar.total);
+					expect(Number(measure.value), said).toBeCloseTo(total, 6);
+				} else {
+					without++;
+					expect(bar.total, said).toBeNaN();
+					expect(slice, said).toBeUndefined();
+					expect(measure, said).toMatchObject({ value: null, text: '—' });
+					expect(title, said).toContain(bar.label);
+				}
+			}
+		}
+		expect(without).toBeGreaterThan(5);
 	});
 });

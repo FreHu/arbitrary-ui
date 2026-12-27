@@ -15,6 +15,8 @@ export function stackRows(
 	lines: readonly { label: string; values: readonly number[] }[] = [],
 	total = stack.series.length > 1
 ): (string | number)[][] {
+	/** Leaves the field of a value that isn't there empty. */
+	const field = (n: number) => (Number.isNaN(n) ? '' : n);
 	return [
 		[
 			t('chart.csvGroup'),
@@ -24,9 +26,9 @@ export function stackRows(
 		],
 		...stack.bars.map((b, i) => [
 			b.label,
-			...b.values,
+			...b.values.map(field),
 			...lines.map((l) => l.values[i] ?? ''),
-			...(total ? [b.total] : [])
+			...(total ? [field(b.total)] : [])
 		])
 	];
 }

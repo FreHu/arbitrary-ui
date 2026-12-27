@@ -168,7 +168,7 @@ Set these on the table: on `$` when the data is a list, or on the list's path (`
   - `"lineItems[].sku"` joins that field of every item in one cell.
 - **`sort`**: `[{ "by": "amount", "dir": "desc" }]`. Each next entry orders the items the ones before leave tied. Without `dir`, it sorts ascending.
 - **`compute`**: columns worked out by a formula. See [Formulas](#formulas).
-- **`check`**: what a column should hold, as a formula: `{ "total": "price * qty" }`. A cell that differs is marked, and an empty one shows what the formula gives. The two are compared as `==` does, by their value: `PT60M` against `PT1H` is no difference. Unlike `==`, it also takes `9.50` and `9.5` in a column of text for the same number.
+- **`check`**: what a column should hold, as a formula: `{ "total": "price * qty" }`. A cell that differs is marked, and an empty one shows what the formula gives. The two are compared as `==` does, by their value: `PT60M` against `PT1H` is no difference. Unlike `==`, it also takes `9.50` and `9.5` in a column of text for the same number, but not `1.10` and `1.1` in a column of versions.
   - A formula that gives true or false is a condition: `{ "end": "end >= start" }` marks `end` where it is false.
 - **`unnest`**: one item for each object in a nested list. `["departments", "projects"]` on a list of companies gives an item per project, with its company and department beside it.
 - **`cards`**: `true` shows each item as a card. A column with `"detail": false` stays a column.

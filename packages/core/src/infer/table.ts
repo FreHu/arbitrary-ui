@@ -662,6 +662,15 @@ export const readsOver = (
 	return amounts ? { ...reads, amounts: amounts.over(rows) } : reads;
 };
 
+/** Gives what reads a column's cells for a chart over `rows`: each of its groups counts the kind most of all of them have. */
+export function readsForChart(
+	reads: ColumnReads,
+	rows: readonly Row[]
+): ColumnReads {
+	const over = readsOver(reads, rows);
+	return over.amounts ? { ...over, amounts: over.amounts.held() } : over;
+}
+
 /** Gives what reads a cell's amount, of a column read by `reads`. */
 export const amountReader = ({ amounts }: ColumnReads): ReadNumber =>
 	amounts?.read ?? amountIn;

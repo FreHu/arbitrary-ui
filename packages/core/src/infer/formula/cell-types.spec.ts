@@ -32,6 +32,17 @@ function given(
 		: trial.values[0]?.value;
 }
 
+/** Checks `a` against `b` in one item, each under its own name: whether the check marks it. */
+const marked = (cells: Record<string, unknown>, options: Options = {}) =>
+	checkColumns(
+		rowsOf([cells]),
+		Object.keys(cells),
+		{ [Object.keys(cells)[0]]: `\`${Object.keys(cells)[1]}\`` },
+		(c) => options[c]
+	)
+		.checks.get(Object.keys(cells)[0])!
+		.differ.has(0);
+
 const MIN = 60_000;
 /** Holds a pair per kind of value, the lower first, with what they add up to and any options. */
 const PAIRS: [string, string, unknown, unknown, unknown, FieldOptions?][] = [
@@ -335,17 +346,6 @@ describe('a check reads the type its cells have', () => {
 });
 
 describe('values that differ stay apart, in ==, in < and in a check', () => {
-	/** Checks `a` against `b` in one item, each under its own name: whether the check marks it. */
-	const marked = (cells: Record<string, unknown>, options: Options = {}) =>
-		checkColumns(
-			rowsOf([cells]),
-			Object.keys(cells),
-			{ [Object.keys(cells)[0]]: `\`${Object.keys(cells)[1]}\`` },
-			(c) => options[c]
-		)
-			.checks.get(Object.keys(cells)[0])!
-			.differ.has(0);
-
 	it.each([
 		['a leading zero in a text column', 'account', '0012345', '12345'],
 		['IDs past 2^53', 'orderId', '1000000000000000001', '1000000000000000002'],
@@ -411,6 +411,17 @@ describe('values that differ stay apart, in ==, in < and in a check', () => {
 			expect(given('a == b', { a, b: other }, options)).toBe(false);
 		}
 	);
+});
+
+describe('a check of versions', () => {
+	it('tells 1.10 from 1.1, where amounts as text may be written another way', () => {
+		const asCheck = (name: string, options?: Options) =>
+			marked({ [name]: '1.10', [`other ${name}`]: '1.1' }, options);
+		expect(asCheck('release')).toBe(true);
+		expect(asCheck('version')).toBe(true);
+		expect(asCheck('build', { build: { format: 'version' } })).toBe(true);
+		expect(asCheck('net')).toBe(false);
+	});
 });
 
 describe('a column has one type, whichever rows show it', () => {
@@ -588,6 +599,28 @@ describe('operators beside what a cell writes', () => {
 				expect(due(formula, compute)).toContain('Divide the percentage by 100');
 			}
 		);
+
+		it.each([
+			['price * tax / 1200', undefined],
+			['price * (tax / 1200)', undefined],
+			['price * tax / 200', undefined],
+			['price * (tax * 0.01)', undefined],
+			['tax / 100', undefined],
+			['tax / 1200', undefined],
+			['tax / 2', 'percent'],
+			['tax * 3', 'percent'],
+			['tax + extra', 'percent'],
+			['100 - tax', undefined]
+		])('says what %s counts in: %s', (formula, unit) => {
+			const trial = tryFormula(
+				rowsOf([cells]),
+				Object.keys(cells),
+				formula,
+				() => undefined
+			);
+			expect(trial.failed).toBe(0);
+			expect(trial.unit).toBe(unit);
+		});
 
 		it('reads a share worked out in a column as one', () => {
 			expect(due('price * rate', { rate: 'tax / 100' })).toBe(20);

@@ -57,6 +57,7 @@ import {
 import {
 	aggregate,
 	amountReader,
+	readsForChart,
 	readsOver,
 	commonFields,
 	GROUP_COUNT,
@@ -855,6 +856,12 @@ function groupsOf(
 	const byCount = measure === GROUP_COUNT;
 	const { column, currency } = measureParts(measure);
 	const columnOptions = o.optionsOf(column);
+	// A chart has one scale, so each group's figure is of its kind; without one, of the group's own.
+	const measured =
+		fieldOptions.chart && !byCount
+			? readsForChart(o.readsOf(column), shown)
+			: undefined;
+	const reads = measured ?? o.readsOf(column);
 	return {
 		by: group,
 		label: o.labelOf(group),
@@ -879,9 +886,7 @@ function groupsOf(
 				? periodLabel
 				: formatValue(group, v, r.cells, format, groupOptions).text;
 			const count = r.cells[GROUP_COUNT] as number;
-			const sum = byCount
-				? undefined
-				: aggregate(summed, column, 'sum', o.readsOf(column));
+			const sum = byCount ? undefined : aggregate(summed, column, 'sum', reads);
 			// An amount in several currencies is one sum per currency, as shown on the page.
 			const total =
 				sum === undefined
@@ -891,7 +896,7 @@ function groupsOf(
 							'sum',
 							sum,
 							summed,
-							o.readsOf(column),
+							reads,
 							commonFields(summed),
 							format,
 							columnOptions
@@ -906,17 +911,9 @@ function groupsOf(
 						}
 					: {
 							value: total?.mixed ?? sum ?? null,
-							text:
-								total?.text
-								?? formatValue(
-									column,
-									sum,
-									commonFields(summed),
-									format,
-									columnOptions
-								).text,
-							...o.countsIn(column, summed),
-							...leftOutBy(summed, column, 'sum', o.readsOf(column))
+							text: total?.text ?? '—',
+							...o.countsIn(column, measured ? shown : summed),
+							...leftOutBy(summed, column, 'sum', reads)
 						},
 				totals: o.totalsOver(members)
 			};

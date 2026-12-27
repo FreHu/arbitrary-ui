@@ -267,9 +267,11 @@ export interface TextAmounts {
 	mixed: boolean;
 	/** Reads the amounts as a figure over these rows counts them: of the kind most of their cells have. */
 	over(rows: readonly Row[]): TextAmounts;
+	/** Gives the same reader, which keeps its kind whatever rows it is over: a chart has one scale for all its groups. */
+	held(): TextAmounts;
 	/** Tells whether these rows hold more amounts than dates, which `dates` reads. */
 	outnumber(rows: readonly Row[], dates: (v: unknown) => unknown): boolean;
-	/** Gives the number a range filter goes by: the cell's amount, or a plain number of another kind as it is. */
+	/** Gives the number a range filter goes by: the cell's own amount, of whatever kind, 20 for `20%`. */
 	within(v: unknown): number | undefined;
 }
 
@@ -356,6 +358,15 @@ export function textAmounts(
 				: ['percent', amount.n];
 		return ['number', amount.n];
 	};
+	const within = (v: unknown): number | undefined => {
+		const n = amountOf(v)?.[1];
+		return n !== undefined
+			&& unscaled
+			&& typeof v !== 'number'
+			&& typeof v !== 'bigint'
+			? writtenNumber(n, fieldOptions)
+			: n;
+	};
 	const most = ({ number, span, percent }: Kinds): TextAmounts['kind'] => {
 		if (number >= span && number >= percent) return 'number';
 		return span >= percent ? 'span' : 'percent';
@@ -400,19 +411,9 @@ export function textAmounts(
 				}
 				return more > 0;
 			},
-			read(v) {
-				const amount = amountOf(v);
-				if (amount?.[0] !== kind) return undefined;
-				return unscaled && typeof v !== 'number' && typeof v !== 'bigint'
-					? writtenNumber(amount[1], fieldOptions)
-					: amount[1];
-			},
-			within(v) {
-				const n = amounts.read(v);
-				return n === undefined && amountOf(v)?.[0] === 'number'
-					? amountIn(v)
-					: n;
-			},
+			held: () => ({ ...amounts, mixed: false, over: () => amounts.held() }),
+			read: (v) => (amountOf(v)?.[0] === kind ? within(v) : undefined),
+			within,
 			write(n) {
 				if (kind === 'span')
 					return `${n < 0 ? '-' : ''}PT${certain(Math.abs(n) / 1000)}S`;

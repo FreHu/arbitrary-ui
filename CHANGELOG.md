@@ -7,6 +7,7 @@
 - Columns of durations, percentages and grouped numbers written as text, such as `PT45M`, `9%` and `1,234.50`, now have sums, averages, medians, range filters, color scales and charts. Their menus offered **Sum** and a range before, but the sum was empty and the range hid every row. A range on durations is set in milliseconds. A column that mixes two kinds, such as `5.00` and `10%`, totals the one most cells have and says how many it leaves out. A group and a filtered table choose by their own rows.
 - Columns of percentages and grouped numbers written as text now sort by their value: `9.25%` before `9.5%`, and `950.00` before `1,234.50`.
 - **Fixed:** prices written as text in several currencies added up to one total, so $10.00 and €20.00 gave 30.00. They now get a total for each currency, as prices written as numbers do.
+- **Fixed:** a chart drew 0 for a group whose cells hold no amount the chart counts, such as percentages among prices. Such a group now has no bar or slice, a line breaks there, and the heading names it.
 - A column of versions now has a lowest and a highest: `1.10.0` is above `1.9.0`.
 - Totals and averages now show up to six decimals where they end within them, as the cells do: 3.6725 read 3.673, and 0.0000003 read 0.
 - **Fixed:** `multiplier` scaled the total of numbers written as text, but not their cells.
@@ -38,7 +39,7 @@ A formula now reads a value as the type its cell shows, found automatically or f
 - `==` compares values, so `PT60M` equals `PT1H` and a moment equals itself in another time zone.
 - `kindOf` gives the type of the cell. **Digits in a text column are now `text`, not `number`**: `kindOf(level) == 'number' ? level * 2 : 0` gives 0 for a `10` in a column that also holds `about 20`. Set `"format": "number"` on the column, or write `level * 2` without the test.
 - **Fixed:** `+`, `<` and `>` joined or compared text such as `6,420` letter by letter. They now fail as `-` does, and the message gives the formula for 6420 and for 6.420.
-- **Fixed:** `check` marked cells that were right: an amount with its currency in another field, and a moment or a duration written another way.
+- **Fixed:** `check` marked cells that were right: an amount with its currency in another field, and a moment or a duration written another way. In a column of versions, it took `1.10` for `1.1`.
 - **Fixed:** a column of decimals written as text sorted `0.5` before `0.25`. A column whose name doesn't say it holds versions, such as `build`, now sorts `1.10` before `1.9` for the same reason. Set `"format": "version"` on it to sort `1.9` first.
 - A column whose name ends in `release` counts as versions, as `version` does: `1.10` stays `1.10` in a CSV and sorts after `1.9`.
 

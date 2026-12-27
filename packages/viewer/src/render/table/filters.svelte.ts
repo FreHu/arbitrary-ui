@@ -74,9 +74,8 @@ export interface CellFilterLine {
 	clear: () => void;
 }
 
-/** Tells whether a limit on a column's amounts reads as they do: not where plain numbers stand beside another kind. */
-export const labelsUnit = ({ kind, mixed }: TextAmounts) =>
-	!mixed || kind === 'number';
+/** Tells whether a limit on a column's amounts reads as they do: not where the column holds two kinds. */
+export const labelsUnit = ({ mixed }: TextAmounts) => !mixed;
 
 /** Builds the filters `keep` accepts, as a new map: derived each time, never changed in place. */
 function only(
@@ -360,7 +359,7 @@ export class ColumnFilters {
 		const rows = this.#host.rows();
 		const options = this.#host.optionsOf(c);
 		// Of a column of lengths written as text, the file has no number a limit could be: it reads as they do.
-		// Beside plain numbers, which the filter keeps too, a limit is a plain number.
+		// Over two kinds, which the filter keeps each by its own number, a limit is a plain number.
 		const reads = this.#host.readsOf(c);
 		const sample =
 			f.kind === 'range' && reads.amounts && labelsUnit(reads.amounts)

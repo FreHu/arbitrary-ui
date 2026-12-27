@@ -25,6 +25,8 @@ import {
 	pathOf,
 	writtenNumber,
 	chainOf,
+	hundredsIn,
+	hundredsUnder,
 	type Percents
 } from './paths';
 import { childrenOf, type Node, type NodeOf } from './syntax';
@@ -552,6 +554,15 @@ class UnitWalk {
 		// A name says less than an option: hours times a rate is pay.
 		if (!isCounted(one) || one.named) return undefined;
 		const written = after ?? before;
+		// A percentage of an amount is no percentage once a number scales it, nor is one made a share: a yearly
+		// rate over 1200, a monthly one.
+		if (
+			one.unit === 'percent'
+			&& (written === undefined
+				? one.by !== undefined
+				: !one.sure || (op === '/' ? hundredsIn : hundredsUnder)(written))
+		)
+			return undefined;
 		if (written === undefined) return { ...one, sure: false };
 		const by = (one.by ?? 1) * (op === '/' ? 1 / written : written);
 		const kind = unitKind(one.unit);

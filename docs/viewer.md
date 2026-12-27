@@ -185,6 +185,7 @@ If items are matched wrongly, pick another field beside **Items matched by**. **
 - **Click a bar, slice or other group** to see the items in it.
 - **A scatter plot of many items draws a sample**, and says so. It always includes the lowest, the highest and the outliers.
 - **A line over dates keeps a pause as wide as it was long**, with a dot on each side of it. Columns leave an empty place for each period without items. When those don't all fit, a note says that they are left out.
+- **A group with nothing the chart counts has no value**, such as percentages in a chart of amounts: no bar, no slice and a gap in the line. The heading names such groups.
 - **Horizontal bars, box plots and candlesticks** always leave such periods out, so read their dates.
 - **From the keyboard**, Tab reaches a chart and the arrows step through its figures.
 

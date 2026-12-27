@@ -49,7 +49,12 @@
 	);
 	/** Holds the items without a date, which have no place on the line. */
 	const undated = $derived(stack.bars.findIndex((b) => !b.span));
-	const all = $derived(points.flatMap((p) => p.values));
+	const all = $derived(
+		points.flatMap((p) => p.values).filter((v) => !Number.isNaN(v))
+	);
+	/** Tells whether series `j` has a value at point `i`: a period may hold nothing the chart counts. */
+	const has = (i: number, j: number) =>
+		i in points && !Number.isNaN(points[i].values[j] ?? 0);
 	const { lo, hi, at } = $derived(
 		percentScale(Math.min(0, ...all), Math.max(0, ...all))
 	);
@@ -71,8 +76,15 @@
 	const xs = $derived(points.map((p) => across(p.from)));
 	const x = (i: number) => xs[i];
 	const y = (v: number) => 100 - at(v);
-	const line = (j: number) =>
-		points.map((p, i) => `${x(i)},${y(p.values[j] ?? 0)}`).join(' ');
+	/** Gives each run of points a line goes through, broken where a period has no value. */
+	const runs = (j: number) => {
+		const out: string[][] = [[]];
+		points.forEach((p, i) => {
+			if (has(i, j)) out.at(-1)!.push(`${x(i)},${y(p.values[j] ?? 0)}`);
+			else if (out.at(-1)!.length) out.push([]);
+		});
+		return out.filter((run) => run.length).map((run) => run.join(' '));
+	};
 	/**
 	 * Marks the points a stretch without items lies between, and a point alone: a line drawn straight
 	 * across missing periods would read as a value for each of them.
@@ -86,8 +98,15 @@
 			return pause || points.length === 1 ? [i] : [];
 		})
 	);
-	const dots = (j: number) =>
-		marks.map((i) => `M${x(i)} ${y(points[i].values[j] ?? 0)}h0`).join('');
+	const dots = (j: number) => {
+		const beside = points.flatMap((_, i) =>
+			[i - 1, i + 1].some((k) => k in points && !has(k, j)) ? [i] : []
+		);
+		return [...new Set([...marks, ...beside])]
+			.filter((i) => has(i, j))
+			.map((i) => `M${x(i)} ${y(points[i].values[j] ?? 0)}h0`)
+			.join('');
+	};
 	const color = (j: number) => seriesFill(j, stack.series.length, stack.other);
 	const several = $derived(stack.series.length > 1);
 
@@ -176,16 +195,18 @@
 					/>
 				{/if}
 				{#each stack.series as s, j (s.key)}
-					<polyline
-						points={line(j)}
-						fill="none"
-						stroke={color(j)}
-						stroke-width="2"
-						stroke-linejoin="round"
-						stroke-linecap="round"
-						vector-effect="non-scaling-stroke"
-						class={{ dim: active !== undefined && several }}
-					/>
+					{#each runs(j) as run, k (k)}
+						<polyline
+							points={run}
+							fill="none"
+							stroke={color(j)}
+							stroke-width="2"
+							stroke-linejoin="round"
+							stroke-linecap="round"
+							vector-effect="non-scaling-stroke"
+							class={{ dim: active !== undefined && several }}
+						/>
+					{/each}
 					<path
 						class="mark"
 						d={dots(j)}
@@ -201,12 +222,14 @@
 					style:left="{x(active)}%"
 				></span>
 				{#each p.values as v, j (j)}
-					<span
-						class="point"
-						style:left="{x(active)}%"
-						style:top="{y(v)}%"
-						style:background={color(j)}
-					></span>
+					{#if !Number.isNaN(v)}
+						<span
+							class="point"
+							style:left="{x(active)}%"
+							style:top="{y(v)}%"
+							style:background={color(j)}
+						></span>
+					{/if}
 				{/each}
 			{/if}
 		</div>

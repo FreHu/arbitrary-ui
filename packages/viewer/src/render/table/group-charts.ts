@@ -1,6 +1,7 @@
 import {
 	splitCandidates,
 	stackBars,
+	type Bar,
 	type Stack
 } from '@arbitrary-ui/core/infer/shapes/bars';
 import {
@@ -16,14 +17,14 @@ import {
 	type ChartKind,
 	type FieldOptions
 } from '@arbitrary-ui/core/infer/aui';
-import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { inSentence } from '@arbitrary-ui/core/infer/keys';
 import { currencyIn, moneyOf } from '@arbitrary-ui/core/infer/values/money';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import {
 	amountReader,
 	columnReads,
-	readsOver,
+	readsForChart,
 	commonFields,
 	GROUP_COUNT,
 	GROUP_ROWS,
@@ -116,7 +117,10 @@ function readsOf(i: GroupChartInputs, c: ColumnKey): ColumnReads {
 	if (!found)
 		reads.set(
 			c,
-			(found = readsOver(columnReads(i.rows, c, i.optionsOf(c)), i.filtered))
+			(found = readsForChart(
+				columnReads(i.rows, c, i.optionsOf(c)),
+				i.filtered
+			))
 		);
 	return found;
 }
@@ -277,23 +281,22 @@ export function membersOf(
 
 /**
  * Gives a group's count, or its sum of a column: the table's total if it shows one, else added up
- * here, as is one currency's.
+ * here, as is one currency's. NaN for one with nothing the chart counts, such as a percentage among amounts.
  */
 export function measureOf(i: GroupChartInputs, r: Row, m: Measured): number {
 	const key = m.column;
-	if (
-		key === GROUP_COUNT
-		|| (m.currency === undefined && i.aggregateOf(key) === 'sum')
-	)
-		return amountOf(i, key, r.cells[key]) ?? NaN;
+	if (key === GROUP_COUNT) return Number(r.cells[key]);
 	const { amounts } = readsOf(i, key);
-	return Number(
-		sumOfAmounts(
-			membersOf(i, r, m).map((x) =>
-				amounts ? amounts.read(x[key]) : (moneyOf(x[key])?.amount ?? x[key])
-			)
-		) ?? 0
+	// The table's figure is of the kind most of the group's own cells have; the chart has one for all.
+	if (!amounts && m.currency === undefined && i.aggregateOf(key) === 'sum')
+		return amountOf(i, key, r.cells[key]) ?? NaN;
+	const members = membersOf(i, r, m);
+	const sum = sumOfAmounts(
+		members.map((x) =>
+			amounts ? amounts.read(x[key]) : (moneyOf(x[key])?.amount ?? x[key])
+		)
 	);
+	return Number(sum ?? (members.length ? NaN : 0));
 }
 
 /**
@@ -371,7 +374,13 @@ function groupFilterKey(i: GroupChartInputs, r: Row): string {
 	return String(r.key);
 }
 
-/** Adds to a chart's title how many of the cells it measures it counts, where it leaves some out. */
+/** Caps how many groups without a value a caption names. */
+const NAMED = 3;
+
+/**
+ * Adds to a chart's title how many of the cells it measures it counts, where it leaves some out, and the groups that
+ * have no value for it.
+ */
 function counted(i: GroupChartInputs, m: Measured, title: string): string {
 	if (m.column === GROUP_COUNT) return title;
 	const rows =
@@ -381,11 +390,24 @@ function counted(i: GroupChartInputs, m: Measured, title: string): string {
 					(r) =>
 						currencyIn(m.column, r.cells, i.optionsOf(m.column)) === m.currency
 				);
-	return captionCounted(
+	const caption = captionCounted(
 		title,
 		leftOutOf(rows, m.column, 'sum', readsOf(i, m.column)),
 		i.count
 	);
+	const without = i.groups.filter((r) => Number.isNaN(measureOf(i, r, m)));
+	if (!without.length) return caption;
+	const n = without.length;
+	const said =
+		n > NAMED
+			? t('group.withoutValueCount', { count: n, n: i.count(n) })
+			: t('group.withoutValue', {
+					groups: listOf(
+						without.map((r) => groupLabel(i, r)),
+						'conjunction'
+					)
+				});
+	return `${caption} · ${said}`;
 }
 
 /** Draws each group's spread of one number column: periods in time order, categories by median. */
@@ -420,14 +442,17 @@ export function sharesOf(
 	m: Measured
 ): { slices: Slice[]; title: string } {
 	return {
-		slices: i.groups.map((r) => {
+		slices: i.groups.flatMap((r) => {
 			const n = measureOf(i, r, m);
-			return {
-				label: groupLabel(i, r),
-				key: groupFilterKey(i, r),
-				value: n,
-				display: measureText(i, m, n, r.cells)
-			};
+			if (Number.isNaN(n)) return [];
+			return [
+				{
+					label: groupLabel(i, r),
+					key: groupFilterKey(i, r),
+					value: n,
+					display: measureText(i, m, n, r.cells)
+				}
+			];
 		}),
 		title: counted(
 			i,
@@ -490,18 +515,17 @@ export function barsOf(
 				series: [{ key: m.key, label: m.label }],
 				bars: i.groups.map((r) => {
 					const n = measureOf(i, r, m);
-					const v = Number.isFinite(n) ? n : 0;
-					return {
-						...groupMark(i, r),
-						values: [v],
-						total: v
-					};
+					return { ...groupMark(i, r), values: [n], total: n };
 				}),
 				other: false,
 				notAmounts: false
 			};
 	// Periods stay in time order; categories rank by what's measured, not by row count.
-	if (!i.bucket) stack.bars.sort((a, b) => b.total - a.total);
+	const rank = (b: Bar) => (Number.isNaN(b.total) ? -Infinity : b.total);
+	if (!i.bucket)
+		stack.bars.sort(
+			(a, b) => Number(rank(b) > rank(a)) - Number(rank(b) < rank(a))
+		);
 	const names = { measure: m.label, group: inSentence(i.labelOf(i.group)) };
 	return {
 		stack,

@@ -64,6 +64,28 @@ describe('line chart', () => {
 		await expect.poll(tipText).toBe('Jul 2026 100');
 	});
 
+	it('breaks where a period has no value, a point beside the gap marked, and a 0 drawn', async () => {
+		const figure = await line(
+			['2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04', '2026-10-05'],
+			'day',
+			{ Web: [4, 0, NaN, 3, 2] }
+		);
+		const runs = [...figure.querySelectorAll('polyline')].map((p) =>
+			p
+				.getAttribute('points')!
+				.split(' ')
+				.map((q) => q.split(',').map(Number))
+		);
+		expect(runs.map((r) => r.map(([x]) => x))).toEqual([
+			[0, 25],
+			[75, 100]
+		]);
+		expect(runs[0][1][1]).toBe(100);
+		expect(
+			figure.querySelector('.mark')!.getAttribute('d')!.match(/M/g)
+		).toHaveLength(2);
+	});
+
 	it('gives a pause its width, and marks the points it lies between', async () => {
 		const figure = await line(
 			['2026-10-01', '2026-10-02', '2026-10-03', '2026-10-11'],

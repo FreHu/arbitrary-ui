@@ -1475,6 +1475,10 @@ group:
       other {By year}}
   # Screen-reader name of a drop-down that picks which number a grouped chart shows.
   chartMeasure: 'Chart measure'
+  # End of a chart's heading, after a dot: the groups it has no value for, as their cells hold another kind of
+  # amount, such as percentages among prices. {groups} lists their names.
+  withoutValue: 'no value for {groups}'
+  withoutValueCount: '{count, plural, one {no value for {n} group} other {no value for {n} groups}}'
   # Heading of a stacked chart of a grouped table. {measure} is what is shown, {group} the column it
   # is grouped by and {split} the column each bar is stacked by, e.g. Count by country and status.
   chartTitleSplit: '{measure} by {group} and {split}'
