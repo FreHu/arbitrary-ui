@@ -158,6 +158,14 @@ app:
   homeTipDrop: 'Перетягніть на сторінку файли або теку, щоб відкрити їх.'
   homeTipPaste: 'Вставте дані через Ctrl+V, щоб їх переглянути.'
   homeTipInstall: 'Установіть застосунок з адресного рядка браузера, щоб відкривати файли й теки просто зі свого комп’ютера.'
+  # The same place, on an Android phone or tablet: the browser's menu (⋮) installs the app.
+  homeTipInstallMenu: 'Установіть застосунок з меню браузера, щоб він був на головному екрані.'
+  # The same place, on an iPhone or iPad. Share and Add to Home Screen are the system's own names:
+  # write them as the device shows them in this language.
+  homeTipInstallShare: 'Щоб мати застосунок на Початковому екрані, торкніться «Поширити», а потім «На Початковий екран».'
+  # The same place, in Safari on a Mac. File, Add to Dock and Dock are Apple's own names: write them
+  # as a Mac shows them in this language.
+  homeTipInstallDock: 'Щоб мати застосунок у Dock, відкрийте в Safari меню «Файл» і виберіть «Додати в Dock».'
   # Button over a folder in the preview: shows it as small icons. One letter, for Small.
   iconsSmall: 'S'
   # Tooltip of the S button over a folder.
@@ -196,6 +204,52 @@ app:
   builtInThemes: 'Вбудовані'
   # Warning banner. Followed by the buttons "Load from disk" and "Keep mine".
   conflict: 'Файл на диску змінився, поки у вас були незбережені зміни.'
+  # Names a text that was pasted and has no file, beside a file's name: as the heading of its column where the
+  # two are compared.
+  pasted: 'Вставлений текст'
+  # The same where several texts were pasted. {n} is 1, 2, … in the order they were.
+  pastedNumber: 'Вставлений текст {n}'
+  # Strip above a text just pasted, where another was pasted before it. Followed by the button Compare
+  # (folders.compare), which shows the two side by side, and by Dismiss.
+  pastedBefore: 'Перед цим ви вставили інший текст.'
+  # The same strip, where the text took the place of a comparison. Followed by the button backToComparison.
+  pastedOverComparison: 'Вставлений текст замінив порівняння.'
+  # Button on that strip: shows the comparison again.
+  backToComparison: 'Повернутися до нього'
+  # Strip above a comparison where a side has no file, such as pasted text. {sides} lists the sides by their
+  # names, e.g. "Pasted 1 and Pasted 2": each is a button with a menu, Rename… and openAlone.
+  comparingSides: 'Порівняння: {sides}'
+  # Item in that menu: shows that side by itself.
+  openAlone: 'Відкрити окремо'
+  # Under the field for a side's new name, where the name is taken as a number.
+  sideNameNumber: 'Назва не може складатися лише з цифр: додайте слово.'
+  # Under the same field, where a file of that name would be another file's aui file, CSS or schema,
+  # such as orders.aui.json.
+  sideNameOptions: 'Файл із такою назвою визначає, як показано інший файл. Виберіть іншу назву.'
+  # Brief message on Ctrl+S while files or texts are compared.
+  comparisonNotSaved: 'Порівняння — це не один файл. Експортуйте його або відкрийте один із його файлів окремо, щоб зберегти.'
+  # Button in the header, an icon on a wide screen, an item of the view menu on a phone: waits for what to
+  # compare the open document with (compareWithWhat).
+  compareWith: 'Порівняти з…'
+  # Tooltip of that button.
+  compareWithTitle: 'Порівняти з текстом, який ви вставите, або з файлом, який відкриєте'
+  # The same tooltip where files or texts are compared already, so the button does nothing.
+  compareWithBusy: 'Ви вже порівнюєте. Спершу відкрийте щось одне з порівнюваного окремо.'
+  # Strip above the document while it waits for the other side. Followed by the buttons Paste, Open files… and
+  # Cancel.
+  compareWithWhat: 'З чим порівняти? Вставте текст або відкрийте файл.'
+  # Overlay shown over the page while the user drags files onto it, and the open document waits for the other side.
+  dropToCompare: 'Перетягніть файл сюди, щоб порівняти його з відкритим.'
+  # Brief message where Ctrl+V is pressed on a cell or a text of the document while Edit is on: nothing is pasted.
+  # 'Paste' is the tile on Home of that name (paste), which opens the text on the clipboard.
+  pasteWhileEditing: 'Щоб вставити у значення чи текст, спершу клацніть його. Щоб натомість відкрити скопійоване, скористайтеся кнопкою «Вставити» на головній сторінці.'
+  # Heading of a dialog as the open file is about to go (something else opens, Forget, Start over, another
+  # encoding) while it has changes that aren't saved. {file} is its name, e.g. orders.json. Its buttons: Cancel, saveFirstNot, Save.
+  saveFirstTitle: 'Спершу зберегти {file}?'
+  # Under that heading.
+  saveFirst: 'У ньому є незбережені зміни. Якщо продовжити без збереження, їх буде втрачено.'
+  # Button in that dialog: goes on without saving. Beside it is Save.
+  saveFirstNot: 'Не зберігати'
   # Warning banner: a file beside the open one changed on disk while its tab held other text. {name}
   # is that file's name, e.g. orders.aui.json. Its buttons are loadFromDisk and keepMine.
   conflictBeside: 'Файл {name} змінився на диску, а у вас є незбережені зміни в ньому.'
@@ -505,6 +559,15 @@ app:
   moreErrors: '{count, plural, other {…і ще #}}'
   # Tile on the home page. A verb: opens the file picker.
   openFiles: 'Відкрити файли…'
+  # Tile on the home page, beside "Open files…". A verb: opens the text on the clipboard, as Ctrl+V does.
+  paste: 'Вставити'
+  # Heading of the dialog shown when the browser refuses the page the clipboard, and its field's
+  # screen-reader name: what is pasted into the field opens.
+  pasteHere: 'Вставте сюди'
+  # That dialog's text, over the field.
+  pasteRefused: 'Браузер не дозволив сторінці прочитати буфер обміну. Натомість вставте в це поле.'
+  # Toast after Paste where the clipboard is empty, or holds only an image.
+  pasteEmpty: 'У буфері обміну немає тексту.'
   # A panel beside the page, and its toggle on the rail: the editors for the data, its aui file, CSS and schema.
   paneEditor: 'Редактор'
   # Name of the status bar's button (an icon) that fills the window with one pane, hiding the top bar and the other pane.
@@ -586,6 +649,9 @@ app:
   # Brief message when files opened are another kind than their names say (a song.mp3 that is a
   # image): they open as what their bytes are. {names} is the file names, listed.
   misnamed: '{names}: це не те, що каже назва. Відкрито за справжнім вмістом файлу; перейменування виправить назву.'
+  # Brief message at the bottom of the window after "Compare with…", when the file picked next is the
+  # style sheet (CSS) or the schema of the data shown, so there's nothing to compare.
+  notCompared: 'Цей файл лише визначає, як показано ці дані, тож порівнювати нічого. Щоб прочитати його, відкрийте його окремо.'
   # Editor tab label. CSS is the name of the style sheet language; keep it.
   tabCss: 'CSS'
   # Label above the dropdown in the display settings that chooses light or dark colors (not the
@@ -620,6 +686,9 @@ chart:
   # Note under a bar chart or box plot that shows only the biggest groups. {shown} and {total} are
   # numbers of groups, e.g. 12 of 40. The table below lists every group.
   barsFirst: '{count, plural, one {Перша група з {total}; усі групи є в таблиці.} other {Перші {shown} із {total}; усі групи є в таблиці.}}'
+  # Note under columns over dates, when the days (weeks, months…) without items are too many to leave an
+  # empty place for each: the columns then stand next to each other whatever lies between their dates.
+  periodsLeftOut: 'Дати без елементів пропущено: сусідні стовпці можуть бути далеко один від одного в часі.'
   # Range of one histogram bar in its tooltip, where {to} itself is not included. {from} and {to}
   # are formatted numbers, e.g. 100 – 200 (excl.).
   binRange: '{from} – {to} (не включно)'
@@ -675,6 +744,10 @@ chart:
   # the first and last points on the horizontal axis, e.g. Revenue by month: from Jan 2025 to Dec
   # 2025.
   lineLabel: '{title}: від {from} до {to}'
+  # Note under a line chart over time: what the items without a date come to, which have no place on it.
+  # {value} is a formatted number, e.g. No date, so not on the line: 1,250. With a mouse or a finger it is
+  # a button that filters the table to those items.
+  undated: 'Без дати, тому не на лінії: {value}'
   # Note under a stacked bar chart: values of the measure that aren't numbers ("n/a", empty) are not drawn.
   notAmountsLeftOut: 'Значення, що не є числами, пропущено.'
   # Note under a chart whose author stated the value axis' range (a Mermaid XY chart's y-axis
@@ -1483,6 +1556,9 @@ aui:
   errorEntryMatch: '"{entry}".match: назвіть файли, до яких він застосовується, наприклад "statement-*.csv", або список таких назв. Назва не містить теки.'
   # An entry of the "files" list that holds a "files" list of its own. {entry} as above.
   errorEntryNested: '"{entry}": запис не може мати власного списку "files", тож цей список пропущено.'
+  # The "schema" setting is in an aui file that belongs to no one data file, so nothing is checked by it: a
+  # comparison's, or options given to a command. {pattern} is the "$" it is in: $ or files[0] $.
+  errorSchemaHere: '"{pattern}".schema: схему називають у власному файлі aui файлу даних або в aui.json теки. Тут це нічого не робить.'
   # The whole file must be a JSON object whose keys are field names or paths.
   errorNotObject: "Файл aui має бути об'єктом, ключі якого — назви полів або шляхи."
   # An option that applies to the whole document, set on a field. {pattern} is the field name or path
@@ -1552,6 +1628,9 @@ notes:
   done: 'Готово'
   # Button in that box: takes the note away.
   remove: 'Прибрати'
+  # Brief message at the bottom of the window: another document or view took the page while a note was
+  # being written, so the box went. The button beside it is table.editLostCopy, "Copy what I typed".
+  lost: 'Примітка закрилася, перш ніж ви її завершили.'
 
 # Context menu of a table's column headings and cells (right-click or heading click): submenus,
 # items and section headings.
@@ -1840,6 +1919,58 @@ schemaUnchecked:
   reason: 'Не перевірено за схемою: {message}. Значення, що її порушують, не позначено.'
   # The check couldn't run where the viewer is shown (no worker allowed there, or it stopped).
   lost: 'Не перевірено за схемою: перевірка тут не змогла виконатися. Значення, що її порушують, не позначено.'
+
+# Above the document, in an exported page and on the command line: the data, or an aui file beside it,
+# names a JSON Schema (the rules it should follow) that isn't used here, so mistakes in the data go unseen.
+schemaNote:
+  # {schema} is a web address, shown as a link.
+  web: 'Не перевірено: схема — за адресою {schema}, а тут вона не завантажується.'
+  # The same where the app can load it: a button follows (load), or why it wasn't loaded.
+  at: 'Не перевірено: схема — за адресою {schema}.'
+  # Button after `at` or `partlyAt`: loads the schema from its site, after asking.
+  load: 'Завантажити схему'
+  # Button after a schema that didn't load.
+  again: 'Спробувати ще раз'
+  # Follows `at` or `partlyAt`. json.schemaDownload.enable is the name of a VS Code setting: keep it.
+  turnedOff: 'Завантаження схем вимкнено в налаштуваннях (json.schemaDownload.enable).'
+  # The same: VS Code asks whether to trust the folder opened.
+  untrusted: 'Доки ви не довіряєте цьому робочому простору, з вебу нічого не завантажується.'
+  # The same: why it didn't load. {site} is a website such as example.com, {status} a number such as 404.
+  failed: |-
+    {reason, select,
+      time {Сайт {site} не відповів вчасно.}
+      network {Не вдалося з’єднатися з {site}.}
+      status {Сайт {site} відповів помилкою {status}.}
+      size {Вона більша за 2 МБ — завелика для завантаження.}
+      total {Усі її файли разом більші за 8 МБ — завеликі для завантаження.}
+      json {Те, що надіслав {site}, не є JSON.}
+      moved {Вона переїхала на {site}.}
+      redirects {Сайт {site} переспрямовує забагато разів.}
+      address {Схеми завантажуються лише з публічних адрес https.}
+      other {Вона не завантажилася.}
+    }
+  # A copy of the schema made on {date} is in use. `failed` follows, and the button `again`.
+  old: 'Перевірено за копією схеми від {date}.'
+  # Follows `web` where a schema saved in the data's folder would be found. {file} is a file name.
+  saveBeside: 'Збережіть її поруч із даними як {file}.'
+  # The schema is a file that isn't there, or that the app can't open from here. {schema} is its path.
+  unread: 'Не перевірено: не вдалося прочитати схему {schema}.'
+  # {file} is the schema in use, although the data or an aui file beside it names another, {schema}.
+  instead: 'Перевірено за файлом {file}, а не за схемою, названою для цих даних: {schema}.'
+  # The schema in use points to other files for some of its rules. {files} lists them: names or web addresses.
+  partly: 'Перевірено лише частково. Тут не вдалося прочитати інші частини схеми: {files}.'
+  # The same where the app can load them: a button follows, or why they weren't loaded.
+  partlyAt: 'Перевірено лише частково. Інші частини схеми ще не завантажено: {files}.'
+
+# On the command line and in a VS Code message, when one JSON Schema is made for several files. A {name} is a
+# file's name, or its path where two files share a name.
+sharedSchema:
+  # An aui file, a schema or another file that holds no data was picked among the data files.
+  notData: '{name}: це не дані, тож схема його не описує.'
+  # No schema is made: the aui file holds settings, masks among them, which hide values.
+  masksUnknown: '{name}: файл aui поруч із ним не є JSON, тож його маски невідомі. Схема могла б виказати, що вони приховують.'
+  # No schema is made. {first} and {other} are file names; what each holds at its top follows.
+  kindsDiffer: 'У файлі {first} — {firstKind, select, list {список} object {об’єкт} nothing {нічого} value {одне значення} other {щось інше}}, а у файлі {other} — {otherKind, select, list {список} object {об’єкт} nothing {нічого} value {одне значення} other {щось інше}}, тож одна схема не може описати обидва. Виберіть файли одного виду.'
 
 # Tooltips on a value that breaks the data's JSON Schema (a file beside the data that says what
 # it may hold). Each says what the schema expects there. {limit} and {step} are numbers.
@@ -2408,6 +2539,10 @@ table:
   newItemValue: '{column} нового елемента'
   # Items of a row's and a column's right-click menu while values are edited in place. Each changes the file.
   deleteItem: 'Видалити елемент'
+  # Why deleteItem is off, said under it: in a JSON file, the item is a field of an object, not in a list.
+  deleteKeyed: 'Елемент зберігається під ключем, а не в списку, тож тут його не можна видалити. Видаліть його в тексті файлу.'
+  # The same for a row that shows values from several places: of a list split into its nested items, of translations side by side.
+  deleteGathered: 'Елемент складено з кількох місць у файлі, тож тут його не можна видалити. Змініть їх у тексті файлу.'
   addColumnAfter: 'Додати стовпець після цього…'
   renameColumn: 'Перейменувати стовпець у файлі…'
   deleteColumn: 'Видалити стовпець'
@@ -2427,6 +2562,18 @@ table:
   # Hint under such a field when it holds a date or a number the way the reader writes one, not as
   # written in the file: the F2 key swaps the field to the text as written there.
   editAsWritten: 'F2 покаже, як це записано у файлі'
+  # Hint under a field that holds a date or a number only as written in the file: its spelling there has no other.
+  editRaw: 'Як записано у файлі. Вводьте так само.'
+  # Under a field for a date, where a time typed with it isn't written: the date in the file has none, or less of one.
+  # F2 swaps the field to the value as written in the file.
+  editTime: 'У даті у файлі немає місця для цього часу. Пропустіть час або натисніть F2 і введіть дату так, як вона записана у файлі.'
+  # The same for an empty value: the other dates of its column have no time.
+  editTimeColumn: 'У датах цього стовпця немає місця для цього часу. Пропустіть час.'
+  # Brief message at the bottom of the window, once what was typed over a number of a JSON file is written as text:
+  # {value} is what was typed.
+  editTextNow: '«{value}» тепер у файлі — текст, а не число.'
+  # The same where the number was emptied.
+  editEmptyNow: 'Тепер значення у файлі — порожній текст, а не число.'
   # The same hint once F2 has swapped it: F2 again swaps back to the way the reader writes one.
   editYourWay: 'F2 покаже так, як пишете ви'
   # Hint under the field that holds a long text, where Enter writes the text and goes to the next item.
@@ -2436,6 +2583,20 @@ table:
   editFormat: 'Значення у файлі такого формату тут поки що не можна змінити.'
   editPlace: 'Це значення не зберігається у файлі окремо, тож його тут не можна змінити.'
   editBroke: 'З цим значенням файл читався б інакше: рядки чи поля зникли б або з’явилися б.'
+  # The same where the last row of a CSV adds up the column, with nothing else to tell it is a total.
+  editTotals: 'Останній рядок підсумовує цей стовпець, і ніщо інше не відрізняє його від елементів: із цим значенням він читався б як один із них. Змініть обидва в тексті.'
+  # Why a value of JSON that is itself written inside a text can't be changed.
+  editNested: 'Це значення — частина тексту з JSON, тож тут його не можна змінити. Змініть його в тексті файлу.'
+  # Why a value of a file shown inside a markdown document can't be changed there. {file} is its path.
+  editEmbedded: 'Це міститься у файлі {file}. Відкрийте той файл, щоб змінити.'
+  # Why the key of an item can't be changed: the name an object of objects gives it.
+  editKey: 'Ключі тут поки що не можна змінювати. Змініть ключ у тексті файлу.'
+  # Why what a grouped table shows for a group can't be changed.
+  editGroup: 'Це позначає цілу групу. Відкрийте групу, щоб змінити її елементи.'
+  # Why nothing of a document can be changed that shows without what its format wraps values in (a Firestore export).
+  editUnwrapped: 'Цей документ показано не так, як він записаний у файлі, тому тут його не можна змінити. Змініть його в тексті файлу.'
+  # Why nothing can be changed while only a part of the document shows (Show only this, the select option).
+  editPart: 'Показано лише частину документа. Щоб змінити його, покажіть його повністю.'
   # The text was changed in the editor since the preview last read it, so the value's place there
   # may have moved: nothing was written.
   editStale: 'Текст змінився відтоді, як попередній перегляд його прочитав. Змініть значення ще раз.'
@@ -3378,6 +3539,27 @@ document:
   # Warning above a markdown file shown as its plain text: reading its formatting took too long, and
   # doing it in the page would have frozen the page.
   markdownAsText: 'Показано як текст: верстка цього markdown триває надто довго, і сторінка зависла б.'
+  # Note above a decoded JSON Web Token (JWT), such as an access token: what the file is. JSON Web Token
+  # stays as is. One of tokenExpires, tokenExpired, tokenStarts or tokenNoExpiry follows, then
+  # tokenUnchecked or tokenUnsigned.
+  token: 'JSON Web Token.'
+  # When the token stops counting. {when} is relative, e.g. "in 5 minutes".
+  tokenExpires: 'Термін дії спливає {when}.'
+  # {when} is relative, e.g. "3 years ago".
+  tokenExpired: 'Термін дії сплив {when}.'
+  # The token doesn't count before {date}, a date with its time.
+  tokenStarts: 'Дійсний лише з {date}.'
+  tokenNoExpiry: 'Кінець терміну дії не вказано.'
+  # What a decoded token's contents are worth. Never say it is valid or verified: nothing was checked.
+  tokenUnchecked: 'Це те, що каже токен, а не доказ його справжності: підпис не перевіряється.'
+  # The same above several tokens compared side by side.
+  tokensUnchecked: 'Це те, що кажуть токени, а не доказ їхньої справжності: підписи не перевіряються.'
+  # The same of a token that says it has no signature. alg: none is how it is written in the token.
+  tokenUnsigned: 'Цей токен не підписано (alg: none): його міг написати будь-хто.'
+  # The same of a token whose contents are encrypted: only the header shows.
+  tokenEncrypted: 'Цей токен зашифровано: без ключа можна прочитати лише його заголовок.'
+  # Before tokenUnchecked or tokenUnsigned, where the text of the token stops partway.
+  tokenCut: 'Токен обрізано: частини вмісту бракує, а останнє значення може бути неповним.'
   # Warning above a file shown as its plain text: the parser gave up on it, as an alias bomb or
   # nesting thousands of levels deep makes it do.
   tooComplex: 'Показано як текст: цей файл надто складний, щоб показати його як дані.'
@@ -3394,6 +3576,65 @@ document:
   # Warning at the top of an exported page whose file is damaged, or was cut off on its way, as in a mail:
   # its data then doesn't show, or a part of it is missing.
   exportDamaged: 'Цей файл пошкоджений або неповний, тому даних у ньому немає або вони не всі. Завантажте його ще раз або попросіть нову копію.'
+  # Warning in the same place, where the page's code fails to start, as in a browser too old for it. The data
+  # shows under it as text and tables (exportPlainCopy).
+  exportFailed: 'Повна версія сторінки не запускається в цьому браузері. Оновіть браузер або відкрийте сторінку в іншому.'
+  # At the top of an exported page's data as text and tables, which shows where scripts don't run, as in
+  # Android's HTML Viewer or a file preview on an iPhone, whose Files app offers no way into a browser. It
+  # shows too where the file is damaged (exportDamaged) or its code fails (exportFailed), so it names no cause.
+  exportPlainCopy: 'Це спрощена копія. Повній версії сторінки, де можна сортувати, шукати й бачити все, потрібен увесь файл і браузер, який виконує JavaScript, наприклад на комп’ютері.'
+  # All an exported page shows in the same places, where its data couldn't be written as text.
+  exportNeedsScript: 'Цій сторінці потрібен JavaScript. Відкрийте її в браузері або на комп’ютері.'
+
+# What an exported page says where scripts don't run, as in Android's HTML Viewer: it then shows the data as
+# text and tables, and names what they leave out. "The full page" is the same file open in a browser.
+plain:
+  # Under a table or a value: some texts are cut, each ending in ….
+  goesOn: 'Текст, що закінчується на …, продовжується в повній версії сторінки.'
+  # Under a table: its cells hold lists or objects, written as "2 items" or by their name.
+  inside: 'Списки й об’єкти всередині елементів показано стисло.'
+  # Under a table or a value with pictures in it.
+  pictures: 'Замість зображень показано лише назви.'
+  # In place of a chart, a diagram or a player; the data it is drawn from follows.
+  drawn: 'У повній версії сторінки це намальовано. Дані:'
+  # Above a table the full page draws a chart of.
+  charted: 'У повній версії сторінки є графік цих даних.'
+  # Above a table that filters narrow. {filters} names them as the page's chips do, e.g. City: Oslo.
+  # {n} of its {total} items aren't in the table or its totals; {count} is {n} as a number.
+  filtered: '{count, plural, one {Фільтр: {filters}. Пропущено {n} елемент із {total}.} few {Фільтр: {filters}. Пропущено {n} елементи із {total}.} many {Фільтр: {filters}. Пропущено {n} елементів із {total}.} other {Фільтр: {filters}. Пропущено {n} елемента із {total}.}}'
+  # Above a table with columns that don't show. {n} is how many, formatted.
+  hiddenColumns: '{count, plural, one {{n} стовпець приховано.} few {{n} стовпці приховано.} many {{n} стовпців приховано.} other {{n} стовпця приховано.}}'
+  # Above a document of which only what a query found is in the page.
+  selected: 'На цій сторінці лише вибрана частина даних.'
+  # Above a table with cells a formula filled in. {what} is the column's heading, {n} how many cells.
+  filled: '{count, plural, one {{what}: {n} значення обчислено за формулою. У даних його там немає.} few {{what}: {n} значення обчислено за формулою. У даних їх там немає.} many {{what}: {n} значень обчислено за формулою. У даних їх там немає.} other {{what}: {n} значення обчислено за формулою. У даних їх там немає.}}'
+  # Above a table. {columns} lists the headings of its columns the app calculates, such as a formula's
+  # or a converted amount's.
+  calculated: 'Обчислено, у даних цього не записано: {columns}.'
+  # Above a table of translations: {n} items whose {name} placeholders differ from the source's.
+  wrongPlaceholders: '{count, plural, one {{n} елемент має інші заповнювачі, ніж мова оригіналу. Повна версія сторінки його позначає.} few {{n} елементи мають інші заповнювачі, ніж мова оригіналу. Повна версія сторінки їх позначає.} many {{n} елементів мають інші заповнювачі, ніж мова оригіналу. Повна версія сторінки їх позначає.} other {{n} елемента мають інші заповнювачі, ніж мова оригіналу. Повна версія сторінки їх позначає.}}'
+  # Above a table with notes on items or values that show in the full page.
+  notes: 'Деякі з цих елементів чи значень мають примітки, які видно в повній версії сторінки.'
+  # Above a document. {keys} lists the names written more than once in one object, such as id, sku.
+  repeatedKeys: 'Записано в одному об’єкті більше ніж раз, а показано лише останнє значення: {keys}.'
+  # Above a document with a JSON Schema whose breaks weren't counted as the page was made: the full page
+  # marks each value that breaks it, and this copy marks none.
+  schema: 'Значення, що порушують JSON Schema, у цій копії не позначено.'
+  # Above a comparison: {n} differences the rules in force let pass, such as a tolerance.
+  passed: '{count, plural, one {Правила пропускають {n} відмінність. Тут її не позначено.} few {Правила пропускають {n} відмінності. Тут їх не позначено.} many {Правила пропускають {n} відмінностей. Тут їх не позначено.} other {Правила пропускають {n} відмінності. Тут їх не позначено.}}'
+  # Above the text of a diagram or another drawing in a Markdown file: {kind} says what it is, e.g.
+  # Mermaid diagram (value.markdownFence).
+  drawnFence: '{kind} · намальовано в повній версії сторінки'
+  # In place of a picture in a Markdown file: {name} is its description and its file, or one of them.
+  picture: 'Зображення: {name}'
+  # At the end, where the document is too long for the copy.
+  rest: 'Решта документа — лише в повній версії сторінки.'
+  # At the end: the time zone the times above are in, by its name, e.g. Europe/Prague.
+  timeZone: 'Час вказано в часовому поясі {zone}.'
+  # Above a decoded token (document.token): the date it starts to count, past or to come.
+  tokenStart: 'Дійсний з {date}.'
+  # After that: the date it stops counting, past or to come.
+  tokenExpiry: 'Кінець терміну дії: {date}.'
 
 link:
   # Under a link in a document to a file the reader clicked, when it isn't in the folder the reader

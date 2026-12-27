@@ -160,6 +160,14 @@ app:
   homeTipDrop: 'Přetáhněte na stránku soubory nebo složku a otevřou se.'
   homeTipPaste: 'Vložte data pomocí Ctrl+V a zobrazí se.'
   homeTipInstall: 'Nainstalujte si aplikaci z adresního řádku prohlížeče a otevírejte soubory a složky přímo ze svého počítače.'
+  # The same place, on an Android phone or tablet: the browser's menu (⋮) installs the app.
+  homeTipInstallMenu: 'Nainstalujte si aplikaci z menu prohlížeče a budete ji mít na ploše.'
+  # The same place, on an iPhone or iPad. Share and Add to Home Screen are the system's own names:
+  # write them as the device shows them in this language.
+  homeTipInstallShare: 'Pokud chcete mít aplikaci na ploše, klepněte na Sdílet a potom na Přidat na plochu.'
+  # The same place, in Safari on a Mac. File, Add to Dock and Dock are Apple's own names: write them
+  # as a Mac shows them in this language.
+  homeTipInstallDock: 'Pokud chcete mít aplikaci v Docku, otevřete v Safari menu Soubor a zvolte Přidat do Docku.'
   # Button over a folder in the preview: shows it as small icons. One letter, for Small.
   iconsSmall: 'M'
   # Tooltip of the S button over a folder.
@@ -198,6 +206,52 @@ app:
   builtInThemes: 'Vestavěné'
   # Warning banner. Followed by the buttons "Load from disk" and "Keep mine".
   conflict: 'Soubor se na disku změnil, zatímco jste měli neuložené úpravy.'
+  # Names a text that was pasted and has no file, beside a file's name: as the heading of its column where the
+  # two are compared.
+  pasted: 'Vložený text'
+  # The same where several texts were pasted. {n} is 1, 2, … in the order they were.
+  pastedNumber: 'Vložený text {n}'
+  # Strip above a text just pasted, where another was pasted before it. Followed by the button Compare
+  # (folders.compare), which shows the two side by side, and by Dismiss.
+  pastedBefore: 'Před tímto textem jste vložili jiný.'
+  # The same strip, where the text took the place of a comparison. Followed by the button backToComparison.
+  pastedOverComparison: 'Vložený text nahradil porovnání.'
+  # Button on that strip: shows the comparison again.
+  backToComparison: 'Zpět k němu'
+  # Strip above a comparison where a side has no file, such as pasted text. {sides} lists the sides by their
+  # names, e.g. "Pasted 1 and Pasted 2": each is a button with a menu, Rename… and openAlone.
+  comparingSides: 'Porovnání: {sides}'
+  # Item in that menu: shows that side by itself.
+  openAlone: 'Otevřít samostatně'
+  # Under the field for a side's new name, where the name is taken as a number.
+  sideNameNumber: 'Název nemůže být jen z číslic: přidejte slovo.'
+  # Under the same field, where a file of that name would be another file's aui file, CSS or schema,
+  # such as orders.aui.json.
+  sideNameOptions: 'Soubor s tímto názvem určuje, jak se zobrazí jiný soubor. Vyberte jiný název.'
+  # Brief message on Ctrl+S while files or texts are compared.
+  comparisonNotSaved: 'Porovnání není jeden soubor. Exportujte ho, nebo jeden z jeho souborů otevřete samostatně a uložte.'
+  # Button in the header, an icon on a wide screen, an item of the view menu on a phone: waits for what to
+  # compare the open document with (compareWithWhat).
+  compareWith: 'Porovnat s…'
+  # Tooltip of that button.
+  compareWithTitle: 'Porovnat s textem, který vložíte, nebo se souborem, který otevřete'
+  # The same tooltip where files or texts are compared already, so the button does nothing.
+  compareWithBusy: 'Už porovnáváte. Nejdřív otevřete jeden z nich samostatně.'
+  # Strip above the document while it waits for the other side. Followed by the buttons Paste, Open files… and
+  # Cancel.
+  compareWithWhat: 'S čím porovnat? Vložte text nebo otevřete soubor.'
+  # Overlay shown over the page while the user drags files onto it, and the open document waits for the other side.
+  dropToCompare: 'Přetáhněte sem soubor a porovná se s otevřeným.'
+  # Brief message where Ctrl+V is pressed on a cell or a text of the document while Edit is on: nothing is pasted.
+  # 'Paste' is the tile on Home of that name (paste), which opens the text on the clipboard.
+  pasteWhileEditing: 'Pokud chcete vložit do hodnoty nebo textu, nejdřív do nich klikněte. Zkopírovaný obsah otevřete tlačítkem Vložit na domovské stránce.'
+  # Heading of a dialog as the open file is about to go (something else opens, Forget, Start over, another
+  # encoding) while it has changes that aren't saved. {file} is its name, e.g. orders.json. Its buttons: Cancel, saveFirstNot, Save.
+  saveFirstTitle: 'Nejdřív uložit {file}?'
+  # Under that heading.
+  saveFirst: 'Jsou v něm neuložené změny. Pokud budete pokračovat bez uložení, ztratí se.'
+  # Button in that dialog: goes on without saving. Beside it is Save.
+  saveFirstNot: 'Neukládat'
   # Warning banner: a file beside the open one changed on disk while its tab held other text. {name}
   # is that file's name, e.g. orders.aui.json. Its buttons are loadFromDisk and keepMine.
   conflictBeside: 'Soubor {name} se na disku změnil a máte v něm neuložené úpravy.'
@@ -512,6 +566,15 @@ app:
       other {…a # dalších}}
   # Tile on the home page. A verb: opens the file picker.
   openFiles: 'Otevřít soubory…'
+  # Tile on the home page, beside "Open files…". A verb: opens the text on the clipboard, as Ctrl+V does.
+  paste: 'Vložit'
+  # Heading of the dialog shown when the browser refuses the page the clipboard, and its field's
+  # screen-reader name: what is pasted into the field opens.
+  pasteHere: 'Vložte sem'
+  # That dialog's text, over the field.
+  pasteRefused: 'Prohlížeč stránce nedovolil přečíst schránku. Vložte text do tohoto pole.'
+  # Toast after Paste where the clipboard is empty, or holds only an image.
+  pasteEmpty: 'Ve schránce není žádný text.'
   # A panel beside the page, and its toggle on the rail: the editors for the data, its aui file, CSS and schema.
   paneEditor: 'Editor'
   # Name of the status bar's button (an icon) that fills the window with one pane, hiding the top bar and the other pane.
@@ -593,6 +656,9 @@ app:
   # Brief message when files opened are another kind than their names say (a song.mp3 that is a
   # image): they open as what their bytes are. {names} is the file names, listed.
   misnamed: '{names}: název souboru říká jeden typ, obsah jiný. Otevřeno podle obsahu.'
+  # Brief message at the bottom of the window after "Compare with…", when the file picked next is the
+  # style sheet (CSS) or the schema of the data shown, so there's nothing to compare.
+  notCompared: 'Ten soubor jen určuje, jak se tato data zobrazují, takže není co porovnávat. Pokud si ho chcete přečíst, otevřete ho samostatně.'
   # Editor tab label. CSS is the name of the style sheet language; keep it.
   tabCss: 'CSS'
   # Label above the dropdown in the display settings that chooses light or dark colors (not the
@@ -625,6 +691,9 @@ chart:
   # Note under a bar chart or box plot that shows only the biggest groups. {shown} and {total} are
   # numbers of groups, e.g. 12 of 40. The table below lists every group.
   barsFirst: '{count, plural, one {První skupina z {total}; všechny skupiny jsou v tabulce.} few {První {shown} z {total}; všechny skupiny jsou v tabulce.} other {Prvních {shown} z {total}; všechny skupiny jsou v tabulce.}}'
+  # Note under columns over dates, when the days (weeks, months…) without items are too many to leave an
+  # empty place for each: the columns then stand next to each other whatever lies between their dates.
+  periodsLeftOut: 'Datumy bez položek jsou vynechané: sousední sloupce mohou být v čase daleko od sebe.'
   # Range of one histogram bar in its tooltip, where {to} itself is not included. {from} and {to}
   # are formatted numbers, e.g. 100 – 200 (excl.).
   binRange: '{from} – {to} (bez horní meze)'
@@ -679,6 +748,10 @@ chart:
   # the first and last points on the horizontal axis, e.g. Revenue by month: from Jan 2025 to Dec
   # 2025.
   lineLabel: '{title}: od {from} do {to}'
+  # Note under a line chart over time: what the items without a date come to, which have no place on it.
+  # {value} is a formatted number, e.g. No date, so not on the line: 1,250. With a mouse or a finger it is
+  # a button that filters the table to those items.
+  undated: 'Bez datumu, proto není na čáře: {value}'
   # Note under a stacked bar chart: values of the measure that aren't numbers ("n/a", empty) are not drawn.
   notAmountsLeftOut: 'Hodnoty, které nejsou čísla, jsou vynechány.'
   # Note under a chart whose author stated the value axis' range (a Mermaid XY chart's y-axis
@@ -1477,6 +1550,9 @@ aui:
   errorEntryMatch: '"{entry}".match: uveďte názvy souborů, pro které platí, třeba "statement-*.csv", nebo seznam takových názvů. Název neobsahuje složku.'
   # An entry of the "files" list that holds a "files" list of its own. {entry} as above.
   errorEntryNested: '"{entry}": položka nemůže mít vlastní seznam "files", a tak byl vynechán.'
+  # The "schema" setting is in an aui file that belongs to no one data file, so nothing is checked by it: a
+  # comparison's, or options given to a command. {pattern} is the "$" it is in: $ or files[0] $.
+  errorSchemaHere: '"{pattern}".schema: schéma se uvádí ve vlastním aui souboru datového souboru nebo v aui.json složky. Tady nemá žádný účinek.'
   # The whole file must be a JSON object whose keys are field names or paths.
   errorNotObject: 'Celý aui soubor musí být objekt s klíči podle názvu nebo cesty pole.'
   # An option that applies to the whole document, set on a field. {pattern} is the field name or path
@@ -1546,6 +1622,9 @@ notes:
   done: 'Hotovo'
   # Button in that box: takes the note away.
   remove: 'Odstranit'
+  # Brief message at the bottom of the window: another document or view took the page while a note was
+  # being written, so the box went. The button beside it is table.editLostCopy, "Copy what I typed".
+  lost: 'Poznámka se zavřela dřív, než jste ji dokončili.'
 
 # Context menu of a table's column headings and cells (right-click or heading click): submenus,
 # items and section headings.
@@ -1834,6 +1913,58 @@ schemaUnchecked:
   reason: 'Neověřeno podle schématu: {message}. Hodnoty, které ho porušují, nejsou označené.'
   # The check couldn't run where the viewer is shown (no worker allowed there, or it stopped).
   lost: 'Neověřeno podle schématu: kontrola tu nemohla proběhnout. Hodnoty, které ho porušují, nejsou označené.'
+
+# Above the document, in an exported page and on the command line: the data, or an aui file beside it,
+# names a JSON Schema (the rules it should follow) that isn't used here, so mistakes in the data go unseen.
+schemaNote:
+  # {schema} is a web address, shown as a link.
+  web: 'Neověřeno: schéma je na {schema} a tady se nenačítá.'
+  # The same where the app can load it: a button follows (load), or why it wasn't loaded.
+  at: 'Neověřeno: schéma je na {schema}.'
+  # Button after `at` or `partlyAt`: loads the schema from its site, after asking.
+  load: 'Načíst schéma'
+  # Button after a schema that didn't load.
+  again: 'Zkusit znovu'
+  # Follows `at` or `partlyAt`. json.schemaDownload.enable is the name of a VS Code setting: keep it.
+  turnedOff: 'Stahování schémat je v nastavení vypnuté (json.schemaDownload.enable).'
+  # The same: VS Code asks whether to trust the folder opened.
+  untrusted: 'Dokud tomuto pracovnímu prostoru nebudete důvěřovat, z webu se nic nenačte.'
+  # The same: why it didn't load. {site} is a website such as example.com, {status} a number such as 404.
+  failed: |-
+    {reason, select,
+      time {Web {site} neodpověděl včas.}
+      network {K webu {site} se nepodařilo připojit.}
+      status {Web {site} odpověděl chybou {status}.}
+      size {Má víc než 2 MB, na načtení je příliš velké.}
+      total {Všechny jeho soubory dohromady mají víc než 8 MB, na načtení jsou příliš velké.}
+      json {To, co poslal web {site}, není JSON.}
+      moved {Přesunulo se na {site}.}
+      redirects {Web {site} přesměrovává příliš mnohokrát.}
+      address {Schémata se načítají jen z veřejných adres https.}
+      other {Nenačetlo se.}
+    }
+  # A copy of the schema made on {date} is in use. `failed` follows, and the button `again`.
+  old: 'Ověřeno podle kopie schématu z {date}.'
+  # Follows `web` where a schema saved in the data's folder would be found. {file} is a file name.
+  saveBeside: 'Uložte ho vedle dat jako {file}.'
+  # The schema is a file that isn't there, or that the app can't open from here. {schema} is its path.
+  unread: 'Neověřeno: schéma {schema} se nepodařilo přečíst.'
+  # {file} is the schema in use, although the data or an aui file beside it names another, {schema}.
+  instead: 'Ověřeno podle souboru {file}, ne podle schématu uvedeného pro tato data: {schema}.'
+  # The schema in use points to other files for some of its rules. {files} lists them: names or web addresses.
+  partly: 'Ověřeno jen částečně. Tady se nepodařilo přečíst další části schématu: {files}.'
+  # The same where the app can load them: a button follows, or why they weren't loaded.
+  partlyAt: 'Ověřeno jen částečně. Další části schématu ještě nejsou načtené: {files}.'
+
+# On the command line and in a VS Code message, when one JSON Schema is made for several files. A {name} is a
+# file's name, or its path where two files share a name.
+sharedSchema:
+  # An aui file, a schema or another file that holds no data was picked among the data files.
+  notData: '{name}: nejsou to data, takže ho schéma nepopisuje.'
+  # No schema is made: the aui file holds settings, masks among them, which hide values.
+  masksUnknown: '{name}: aui soubor vedle něj není JSON, takže jeho masky nejsou známé. Schéma by mohlo prozradit, co skrývají.'
+  # No schema is made. {first} and {other} are file names; what each holds at its top follows.
+  kindsDiffer: 'V souboru {first} je {firstKind, select, list {seznam} object {objekt} nothing {prázdno} value {jedna hodnota} other {něco jiného}} a v souboru {other} {otherKind, select, list {seznam} object {objekt} nothing {prázdno} value {jedna hodnota} other {něco jiného}}, takže jedno schéma nemůže popsat oba. Vyberte soubory stejného druhu.'
 
 # Tooltips on a value that breaks the data's JSON Schema (a file beside the data that says what
 # it may hold). Each says what the schema expects there. {limit} and {step} are numbers.
@@ -2403,6 +2534,10 @@ table:
   newItemValue: '{column} nové položky'
   # Items of a row's and a column's right-click menu while values are edited in place. Each changes the file.
   deleteItem: 'Odstranit položku'
+  # Why deleteItem is off, said under it: in a JSON file, the item is a field of an object, not in a list.
+  deleteKeyed: 'Položka je uložená pod klíčem, ne v seznamu, takže ji tu nejde odstranit. Odstraňte ji v textu souboru.'
+  # The same for a row that shows values from several places: of a list split into its nested items, of translations side by side.
+  deleteGathered: 'Položka je poskládaná z několika míst v souboru, takže ji tu nejde odstranit. Upravte je v textu souboru.'
   addColumnAfter: 'Přidat sloupec za tento…'
   renameColumn: 'Přejmenovat sloupec v souboru…'
   deleteColumn: 'Odstranit sloupec'
@@ -2422,6 +2557,18 @@ table:
   # Hint under such a field when it holds a date or a number the way the reader writes one, not as
   # written in the file: the F2 key swaps the field to the text as written there.
   editAsWritten: 'F2 ukáže, jak je to zapsáno v souboru'
+  # Hint under a field that holds a date or a number only as written in the file: its spelling there has no other.
+  editRaw: 'Jak je zapsané v souboru. Pište stejně.'
+  # Under a field for a date, where a time typed with it isn't written: the date in the file has none, or less of one.
+  # F2 swaps the field to the value as written in the file.
+  editTime: 'Datum v souboru nemá pro tento čas místo. Čas vynechte, nebo stiskněte F2 a napište datum tak, jak je zapsané v souboru.'
+  # The same for an empty value: the other dates of its column have no time.
+  editTimeColumn: 'Datumy v tomto sloupci nemají pro tento čas místo. Čas vynechte.'
+  # Brief message at the bottom of the window, once what was typed over a number of a JSON file is written as text:
+  # {value} is what was typed.
+  editTextNow: '„{value}“ je teď v souboru text, ne číslo.'
+  # The same where the number was emptied.
+  editEmptyNow: 'Hodnota je teď v souboru prázdný text, ne číslo.'
   # The same hint once F2 has swapped it: F2 again swaps back to the way the reader writes one.
   editYourWay: 'F2 ukáže, jak to píšete vy'
   # Hint under the field that holds a long text, where Enter writes the text and goes to the next item.
@@ -2431,6 +2578,20 @@ table:
   editFormat: 'Hodnoty v souboru tohoto formátu tu zatím upravit nejdou.'
   editPlace: 'Tato hodnota není v souboru uložená samostatně, takže ji tu nejde změnit.'
   editBroke: 'S touto hodnotou by se soubor četl jinak: řádky nebo pole by zmizely nebo přibyly.'
+  # The same where the last row of a CSV adds up the column, with nothing else to tell it is a total.
+  editTotals: 'Poslední řádek sčítá tento sloupec a nic jiného ho od položek neodlišuje: s touto hodnotou by se četl jako jedna z nich. Změňte obojí v textu.'
+  # Why a value of JSON that is itself written inside a text can't be changed.
+  editNested: 'Hodnota je součástí textu, který obsahuje JSON, takže ji tu nejde změnit. Změňte ji v textu souboru.'
+  # Why a value of a file shown inside a markdown document can't be changed there. {file} is its path.
+  editEmbedded: 'Je to v souboru {file}. Pokud to chcete změnit, otevřete ho.'
+  # Why the key of an item can't be changed: the name an object of objects gives it.
+  editKey: 'Klíče tu zatím měnit nejdou. Změňte ho v textu souboru.'
+  # Why what a grouped table shows for a group can't be changed.
+  editGroup: 'Tohle zastupuje celou skupinu. Pokud chcete změnit její položky, otevřete ji.'
+  # Why nothing of a document can be changed that shows without what its format wraps values in (a Firestore export).
+  editUnwrapped: 'Tento dokument se nezobrazuje tak, jak je zapsaný v souboru, takže se tu měnit nedá. Změňte ho v textu souboru.'
+  # Why nothing can be changed while only a part of the document shows (Show only this, the select option).
+  editPart: 'Zobrazuje se jen část dokumentu. Pokud ho chcete změnit, zobrazte ho celý.'
   # The text was changed in the editor since the preview last read it, so the value's place there
   # may have moved: nothing was written.
   editStale: 'Text se změnil od chvíle, kdy ho náhled přečetl. Změňte hodnotu znovu.'
@@ -3373,6 +3534,27 @@ document:
   # Warning above a markdown file shown as its plain text: reading its formatting took too long, and
   # doing it in the page would have frozen the page.
   markdownAsText: 'Zobrazeno jako text: rozvržení tohoto Markdownu trvá příliš dlouho a stránka by zamrzla.'
+  # Note above a decoded JSON Web Token (JWT), such as an access token: what the file is. JSON Web Token
+  # stays as is. One of tokenExpires, tokenExpired, tokenStarts or tokenNoExpiry follows, then
+  # tokenUnchecked or tokenUnsigned.
+  token: 'JSON Web Token.'
+  # When the token stops counting. {when} is relative, e.g. "in 5 minutes".
+  tokenExpires: 'Platnost vyprší {when}.'
+  # {when} is relative, e.g. "3 years ago".
+  tokenExpired: 'Platnost vypršela {when}.'
+  # The token doesn't count before {date}, a date with its time.
+  tokenStarts: 'Platí až od {date}.'
+  tokenNoExpiry: 'Konec platnosti neuvádí.'
+  # What a decoded token's contents are worth. Never say it is valid or verified: nothing was checked.
+  tokenUnchecked: 'Tohle je obsah tokenu, ne důkaz, že je pravý: jeho podpis se neověřuje.'
+  # The same above several tokens compared side by side.
+  tokensUnchecked: 'Tohle je obsah tokenů, ne důkaz, že jsou pravé: jejich podpisy se neověřují.'
+  # The same of a token that says it has no signature. alg: none is how it is written in the token.
+  tokenUnsigned: 'Tento token není podepsaný (alg: none): mohl ho napsat kdokoli.'
+  # The same of a token whose contents are encrypted: only the header shows.
+  tokenEncrypted: 'Tento token je zašifrovaný: bez klíče se dá přečíst jen jeho hlavička.'
+  # Before tokenUnchecked or tokenUnsigned, where the text of the token stops partway.
+  tokenCut: 'Token je neúplný: část jeho obsahu chybí a poslední hodnota nemusí být celá.'
   # Warning above a file shown as its plain text: the parser gave up on it, as an alias bomb or
   # nesting thousands of levels deep makes it do.
   tooComplex: 'Zobrazeno jako text: tento soubor je příliš složitý na zobrazení jako data.'
@@ -3389,6 +3571,65 @@ document:
   # Warning at the top of an exported page whose file is damaged, or was cut off on its way, as in a mail:
   # its data then doesn't show, or a part of it is missing.
   exportDamaged: 'Tento soubor je poškozený nebo neúplný, takže v něm data chybí nebo nejsou všechna. Stáhněte ho znovu nebo požádejte o novou kopii.'
+  # Warning in the same place, where the page's code fails to start, as in a browser too old for it. The data
+  # shows under it as text and tables (exportPlainCopy).
+  exportFailed: 'Plná verze stránky se v tomto prohlížeči nespustí. Aktualizujte prohlížeč, nebo stránku otevřete v jiném.'
+  # At the top of an exported page's data as text and tables, which shows where scripts don't run, as in
+  # Android's HTML Viewer or a file preview on an iPhone, whose Files app offers no way into a browser. It
+  # shows too where the file is damaged (exportDamaged) or its code fails (exportFailed), so it names no cause.
+  exportPlainCopy: 'Tohle je zjednodušená kopie. Plná verze stránky, kde můžete řadit, hledat a vidět všechno, potřebuje celý soubor a prohlížeč, který spouští JavaScript, například v počítači.'
+  # All an exported page shows in the same places, where its data couldn't be written as text.
+  exportNeedsScript: 'Tato stránka potřebuje JavaScript. Otevřete ji v prohlížeči nebo na počítači.'
+
+# What an exported page says where scripts don't run, as in Android's HTML Viewer: it then shows the data as
+# text and tables, and names what they leave out. "The full page" is the same file open in a browser.
+plain:
+  # Under a table or a value: some texts are cut, each ending in ….
+  goesOn: 'Text, který končí na …, pokračuje v plné verzi stránky.'
+  # Under a table: its cells hold lists or objects, written as "2 items" or by their name.
+  inside: 'Seznamy a objekty uvnitř položek se zobrazují jen jako souhrn.'
+  # Under a table or a value with pictures in it.
+  pictures: 'Z obrázků se zobrazuje jen název.'
+  # In place of a chart, a diagram or a player; the data it is drawn from follows.
+  drawn: 'Plná verze stránky tohle vykreslí. Data:'
+  # Above a table the full page draws a chart of.
+  charted: 'Plná verze stránky z toho kreslí graf.'
+  # Above a table that filters narrow. {filters} names them as the page's chips do, e.g. City: Oslo.
+  # {n} of its {total} items aren't in the table or its totals; {count} is {n} as a number.
+  filtered: '{count, plural, one {Filtr: {filters}. Vynechána je {n} položka z {total}.} few {Filtr: {filters}. Vynechány jsou {n} položky z {total}.} other {Filtr: {filters}. Vynecháno je {n} položek z {total}.}}'
+  # Above a table with columns that don't show. {n} is how many, formatted.
+  hiddenColumns: '{count, plural, one {{n} sloupec je skrytý.} few {{n} sloupce jsou skryté.} other {{n} sloupců je skrytých.}}'
+  # Above a document of which only what a query found is in the page.
+  selected: 'Tato stránka obsahuje jen vybranou část dat.'
+  # Above a table with cells a formula filled in. {what} is the column's heading, {n} how many cells.
+  filled: '{count, plural, one {{what}: {n} hodnotu dopočítal vzorec. V datech tam žádná není.} few {{what}: {n} hodnoty dopočítal vzorec. V datech tam žádné nejsou.} other {{what}: {n} hodnot dopočítal vzorec. V datech tam žádné nejsou.}}'
+  # Above a table. {columns} lists the headings of its columns the app calculates, such as a formula's
+  # or a converted amount's.
+  calculated: 'Vypočteno, v datech to zapsané není: {columns}.'
+  # Above a table of translations: {n} items whose {name} placeholders differ from the source's.
+  wrongPlaceholders: '{count, plural, one {{n} položka má jiné parametry než zdrojový jazyk. Plná verze stránky ji označí.} few {{n} položky mají jiné parametry než zdrojový jazyk. Plná verze stránky je označí.} other {{n} položek má jiné parametry než zdrojový jazyk. Plná verze stránky je označí.}}'
+  # Above a table with notes on items or values that show in the full page.
+  notes: 'Některé z těchto položek nebo hodnot mají poznámky, které ukazuje plná verze stránky.'
+  # Above a document. {keys} lists the names written more than once in one object, such as id, sku.
+  repeatedKeys: 'V jednom objektu zapsáno víc než jednou a zobrazuje se jen poslední hodnota: {keys}.'
+  # Above a document with a JSON Schema whose breaks weren't counted as the page was made: the full page
+  # marks each value that breaks it, and this copy marks none.
+  schema: 'Hodnoty, které porušují JSON Schema, v této kopii nejsou označené.'
+  # Above a comparison: {n} differences the rules in force let pass, such as a tolerance.
+  passed: '{count, plural, one {Pravidla propouštějí {n} rozdíl. Tady není označený.} few {Pravidla propouštějí {n} rozdíly. Tady nejsou označené.} other {Pravidla propouštějí {n} rozdílů. Tady nejsou označené.}}'
+  # Above the text of a diagram or another drawing in a Markdown file: {kind} says what it is, e.g.
+  # Mermaid diagram (value.markdownFence).
+  drawnFence: '{kind} · vykreslí se v plné verzi stránky'
+  # In place of a picture in a Markdown file: {name} is its description and its file, or one of them.
+  picture: 'Obrázek: {name}'
+  # At the end, where the document is too long for the copy.
+  rest: 'Zbytek dokumentu je jen v plné verzi stránky.'
+  # At the end: the time zone the times above are in, by its name, e.g. Europe/Prague.
+  timeZone: 'Časy jsou v časovém pásmu {zone}.'
+  # Above a decoded token (document.token): the date it starts to count, past or to come.
+  tokenStart: 'Platí od {date}.'
+  # After that: the date it stops counting, past or to come.
+  tokenExpiry: 'Konec platnosti: {date}.'
 
 link:
   # Under a link in a document to a file the reader clicked, when it isn't in the folder the reader
