@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { copyWithAddedFields } from './data-copy';
-import { EACH, type AuiOptions } from './aui';
+import { cellReading, EACH, type AuiOptions } from './aui';
 import type { DropOptions } from './drop-fields';
 import { parseJson, stringify } from './json';
-import { cols } from './infer-testing';
+import { cols, rowsOf } from './infer-testing';
+import { computeColumns } from './formula/table';
+import { knownLocales, sourceText } from './values/source-locale';
+import { parseResponse } from './wire';
 
 const add: AuiOptions = { $: { columns: cols('...', 'customer.name') } };
 
@@ -766,5 +769,118 @@ describe('a copy of a file whose locale is stated', () => {
 			})!.text;
 			expect(copy).not.toMatch(/420|03\.2024/);
 		}
+	});
+});
+
+describe('what a copy of a CSV adds, read by the same aui file', () => {
+	/** Lists formulas for each kind of value a column can add. */
+	const compute = {
+		kilo: 'n / 1000',
+		small: 'n / 1000000000000',
+		negative: '0 - n / 8',
+		next: 'day + 1d',
+		moment: 'at + 1d',
+		yes: 'n > 2000',
+		share: 'rate',
+		text: "'a, b; c'"
+	};
+	/** Reads the added columns of a copy as the page does, beside what the page shows before it. */
+	function both(csv: string, options: AuiOptions) {
+		const parsedOf = (text: string) =>
+			parseResponse(text, 'o.csv', cellReading(options)).value as Record<
+				string,
+				unknown
+			>[];
+		const table = computeColumns(
+			rowsOf(parsedOf(csv)),
+			Object.keys(parsedOf(csv)[0]),
+			compute,
+			() => undefined
+		);
+		const copy = copyWithAddedFields(csv, 'o.csv', {
+			...options,
+			$: { ...options.$, compute }
+		})!;
+		const pick = (row: Record<string, unknown>) =>
+			Object.keys(compute).map((c) => row[c]);
+		return {
+			text: copy.text,
+			shown: table.rows.map((r) => pick(r.cells)),
+			reopened: parsedOf(copy.text).map(pick)
+		};
+	}
+	/** Writes a file as a locale does, its days as the locale's first shape has them. */
+	const csvIn = (locale: string, delimiter: string) => {
+		const own = (v: unknown) => sourceText(v, { locale })!;
+		const field = (s: string) => (s.includes(delimiter) ? `"${s}"` : s);
+		const line = (n: number, d: string) =>
+			[String(n), own(d), own(`${d}T14:30`), `${own(n / 100)}%`]
+				.map(field)
+				.join(delimiter);
+		return [
+			['n', 'day', 'at', 'rate'].join(delimiter),
+			line(2841, '2024-03-15'),
+			line(1900, '2024-11-02'),
+			line(125, '2025-01-31')
+		].join('\n');
+	};
+
+	it.each(knownLocales())('is the value shown: %s', (locale) => {
+		for (const delimiter of [',', ';', '\t']) {
+			const options: AuiOptions = { $: { sourceLocale: locale } };
+			const { text, shown, reopened } = both(csvIn(locale, delimiter), options);
+			expect(shown[0].slice(0, 4)).toEqual([
+				2.841,
+				2841 / 1e12,
+				-355.125,
+				'2024-03-16'
+			]);
+			expect(reopened, text).toEqual(shown);
+		}
+	});
+
+	it('is the value shown under a decimal separator alone, a column’s or the added one’s own', () => {
+		const marks: AuiOptions[] = [
+			{ rate: { sourceDecimalSeparator: ',' } },
+			{ kilo: { sourceDecimalSeparator: ',' } },
+			{
+				rate: { sourceDecimalSeparator: ',' },
+				kilo: { sourceDecimalSeparator: '.' }
+			}
+		];
+		for (const options of marks)
+			for (const delimiter of [',', ';']) {
+				const csv = csvIn('en-CA', delimiter);
+				const { text, shown, reopened } = both(csv, options);
+				expect(
+					reopened.map((r) => r.slice(0, 3)),
+					text
+				).toEqual(shown.map((r) => r.slice(0, 3)));
+			}
+	});
+
+	it('is written as the file writes: its decimal separator, its padding of days, quotes where needed', () => {
+		const german: AuiOptions = {
+			$: { sourceLocale: 'de-DE', compute: { t: 'n / 1000', d: 'day + 1d' } }
+		};
+		const copy = (text: string) =>
+			copyWithAddedFields(text, 'o.csv', german)!.text;
+		expect(copy('n;day\n2.841;5.3.2024')).toBe(
+			'n;t;day;d\n2.841;2,841;5.3.2024;6.3.2024'
+		);
+		expect(copy('n,day\n2841,05.03.2024')).toBe(
+			'n,t,day,d\n2841,"2,841",05.03.2024,06.03.2024'
+		);
+		expect(copy('n;day\n2841;2024-03-05')).toContain(';2024-03-06');
+	});
+
+	it('is a number in JSON and YAML', () => {
+		const options: AuiOptions = {
+			$: { sourceLocale: 'de-DE', compute: { t: 'n / 1000' } }
+		};
+		const json = copyWithAddedFields('[{"n":"2.841"}]', 'o.json', options)!;
+		expect(JSON.parse(json.text)).toEqual([{ n: '2.841', t: 2.841 }]);
+		const yaml = copyWithAddedFields('- n: "2.841"\n', 'o.yaml', options)!;
+		expect(yaml.text).toMatch(/t: 2\.841$/m);
 	});
 });

@@ -17,7 +17,15 @@ import {
 import { delimitedCells, headerNames, widenedHead } from './formats/csv';
 import { delimitedField } from './formats/csv-field';
 import { isPlainObject } from './guards';
-import { cellReading, type AuiOptions, type Path } from './aui';
+import { cellReading, EACH, type AuiOptions, type Path } from './aui';
+import { namesWrittenAsIs } from './keys';
+import {
+	namesSomething,
+	writingOf,
+	type SourceOptions
+} from './source-strings';
+import { dayOrderIn, sourceReader, sourceText } from './values/source-locale';
+import { dayWrittenAs } from './values/written-as';
 import type { TextFormat } from './locate';
 import type { LogFormat } from './formats/logs';
 import { asInFile, parseJson, stringify } from './json';
@@ -110,12 +118,15 @@ function copyOf(
 	dropOpts?: DropOptions
 ): DataCopy {
 	const cells = [under ?? {}, auiOptions].map(cellReading);
-	const parsed = parseResponse(text, name, {
-		versions: cells.flatMap((c) => c.versions),
-		lists: Object.assign({}, ...cells.map((c) => c.lists)),
+	const source: SourceOptions = {
 		sourceLocale: cells.findLast((c) => c.sourceLocale !== undefined)
 			?.sourceLocale,
 		decimalMarks: Object.assign({}, ...cells.map((c) => c.decimalMarks))
+	};
+	const parsed = parseResponse(text, name, {
+		versions: cells.flatMap((c) => c.versions),
+		lists: Object.assign({}, ...cells.map((c) => c.lists)),
+		...source
 	});
 	const items = logItems(name, parsed.value);
 	const read =
@@ -151,7 +162,7 @@ function copyOf(
 	const eol = text.endsWith('\n') ? '\n' : '';
 
 	if (parsed.csv) {
-		const out = delimitedCopy(text, parsed, value, added, dropped);
+		const out = delimitedCopy(text, parsed, value, added, dropped, source);
 		if (out !== undefined) return copy('csv', out);
 	}
 	if (parsed.log) {
@@ -305,13 +316,77 @@ function rowValues(rows: unknown[], i: number, fields: readonly string[]) {
 	return out;
 }
 
+/** Gives what writes a day as the file's own first day is written: `06.03.2024` beside `05.03.2024`. */
+function dayWriter(
+	read: readonly Record<string, unknown>[],
+	body: readonly (readonly string[])[],
+	names: readonly string[],
+	locale: string | undefined
+): (iso: string) => string | undefined {
+	let like: { was: string; day: string } | undefined | null;
+	const find = () => {
+		for (const [r, row] of read.entries())
+			for (const [i, n] of names.entries()) {
+				const day = row[n];
+				const was = body[r][i]?.trim();
+				if (typeof day === 'string' && was && /^\d{4}-\d{2}-\d{2}$/.test(day))
+					return { was, day };
+			}
+		return null;
+	};
+	return (iso) => {
+		if (locale === undefined) return undefined;
+		like ??= find();
+		return like
+			? dayWrittenAs(like.was, like.day, iso, dayOrderIn(locale))
+			: undefined;
+	};
+}
+
+/**
+ * Gives what writes an added CSV column's values as the file writes its own, so the copy reads as the page shows it.
+ * `spelled` is how a number is spelled where it was taken from.
+ */
+function addedWriter(
+	name: string,
+	source: SourceOptions,
+	delimiter: string,
+	dayAs: (iso: string) => string | undefined
+): (v: unknown, spelled: string | undefined) => string | undefined {
+	const own = writingOf([EACH, name], source);
+	// A name such as `id` or `version` is read as text: nothing says how to write a number under it.
+	const asText =
+		namesWrittenAsIs(name) || (!own?.decimal && namesSomething(name));
+	const marks = new Set(Object.values(source.decimalMarks ?? {}));
+	// Only other columns say how the file writes decimals: this one is read by its cells alone.
+	const guessed = !own && marks.size > 0;
+	// Between commas a dot is read as one; elsewhere the file's own separator is.
+	const mark = delimiter === ',' || marks.size > 1 ? '.' : [...marks][0];
+	const writing = guessed ? { decimal: mark } : own;
+	if (!writing || asText) return (_, spelled) => spelled;
+	const digits = sourceReader(writing).number;
+	return (v, spelled) => {
+		if (spelled !== undefined && Number(digits(spelled)) === v) return spelled;
+		const text = sourceText(v, writing, dayAs);
+		// `2,841` alone could be 2841: a zero more says it isn't.
+		return guessed
+			&& delimiter !== ','
+			&& text
+			&& /^-?\d{1,3}[.,]\d{3}$/.test(text)
+			? `${text}0`
+			: text;
+	};
+}
+
 /** Writes a CSV or TSV with its cells as written, masked ones replaced, new columns beside their source. */
 function delimitedCopy(
 	text: string,
 	parsed: Parsed,
 	value: unknown,
 	added: AddedFields[],
-	dropped: DroppedFields[]
+	dropped: DroppedFields[],
+	/** Says how the file writes numbers and dates: what is added is written so too. */
+	source: SourceOptions = {}
 ): string | undefined {
 	const read = parsed.value as Record<string, unknown>[];
 	if (!Array.isArray(value) || value.length !== read.length) return undefined;
@@ -330,6 +405,17 @@ function delimitedCopy(
 	const valueField = (v: unknown, written?: string) =>
 		v === '' ? '""' : field(written ?? valueText(moneyOf(v)?.amount ?? v));
 	const line = (cells: string[]) => cells.join(delimiter);
+	const dayAs = dayWriter(read, body, names, source.sourceLocale);
+	const writers = new Map<string, ReturnType<typeof addedWriter>>(
+		fields.map((f) => [f, addedWriter(f, source, delimiter, dayAs)])
+	);
+	const addedField = (f: string, extra: Record<string, unknown>) => {
+		const v = extra[f];
+		return valueField(
+			v,
+			writers.get(f)!(moneyOf(v)?.amount ?? v, spellingAt(extra, f))
+		);
+	};
 	const header = names.flatMap((n, i) => [
 		...(dropSet?.has(n) ? [] : [head[i]]),
 		...addedAfter(n)
@@ -345,7 +431,7 @@ function delimitedCopy(
 				v === read[r][n] && v !== '' ? field(cells[i] ?? '') : valueField(v);
 			return [
 				...(dropSet?.has(n) ? [] : [cell]),
-				...addedAfter(n).map((f) => valueField(extra[f], spellingAt(extra, f)))
+				...addedAfter(n).map((f) => addedField(f, extra))
 			];
 		});
 		lines.push(line(out));

@@ -277,6 +277,55 @@ export function decimalOf({
 	return DECIMAL_MARKS.find((d) => d === factsOf(locale).marks[0]);
 }
 
+/** Matches ISO text for a day, or a time on a clock without a zone: what a locale's date is read as. */
+const LOCAL_ISO = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}:\d{2}(?::\d{2})?))?$/;
+
+/** Writes a number's digits without an exponent: `0.0000001` for 1e-7. */
+function plainDigits(n: number | bigint): string {
+	const s = String(n);
+	const small = /^(-?)(\d)(?:\.(\d+))?e-(\d+)$/.exec(s);
+	if (!small) return s;
+	const [, sign, first, rest = '', by] = small;
+	return `${sign}0.${'0'.repeat(Number(by) - 1)}${first}${rest}`;
+}
+
+/**
+ * Writes a value as text its file would write, which sourceReader reads back as the value: a number with the file's
+ * decimal separator and nothing between its thousands, a day in the locale's order. `dayAs` writes a day as the file's
+ * own days are written, where it can. Undefined for what has no way of its own to be written, such as a text.
+ */
+export function sourceText(
+	v: unknown,
+	writing: SourceWriting,
+	dayAs: (iso: string) => string | undefined = () => undefined
+): string | undefined {
+	const mark = decimalOf(writing) ?? '.';
+	if (typeof v === 'bigint' || (typeof v === 'number' && Number.isFinite(v)))
+		return plainDigits(v).replace('.', mark);
+	if (typeof v !== 'string') return undefined;
+	const share = /^(-?\d+)(?:\.(\d+))?(\s?%)$/.exec(v);
+	if (share)
+		return `${share[1]}${share[2] ? mark + share[2] : ''}${share[3].replace(READ_PERCENT, '%')}`;
+	const iso = LOCAL_ISO.exec(v);
+	if (!iso || writing.locale === undefined) return undefined;
+	const [, y, m, d, time] = iso;
+	const [shape] = factsOf(writing.locale).dates;
+	// `5. 3. 2024` is written without the zeros `05.03.2024` has.
+	const pad = (s: string) => (shape.includes(' ') ? String(Number(s)) : s);
+	const day =
+		dayAs(v.slice(0, 10))
+		?? shape.replace('{y}', y).replace('{m}', pad(m)).replace('{d}', pad(d));
+	// ISO text is read in every locale, with its time as it is.
+	if (day === v.slice(0, 10)) return v;
+	return time ? `${day} ${time}` : day;
+}
+
+/** Says which of the day and the month a locale writes first in digits. */
+export const dayOrderIn = (locale: string): 'dmy' | 'mdy' => {
+	const [shape] = factsOf(locale).dates;
+	return shape.indexOf('{d}') < shape.indexOf('{m}') ? 'dmy' : 'mdy';
+};
+
 const readers = new Map<string, SourceReader>();
 
 /** Gives the reader of what a file writes so, made once for each way of writing. */
