@@ -151,6 +151,12 @@ const logfmt: LineReader = (line) => {
 	return pairs >= 2 && pairs * 2 >= Object.keys(out).length ? out : undefined;
 };
 
+/** Tells whether a logfmt line writes a key twice: it reads as its last value alone. */
+export function repeatsLogfmtKey(line: string): boolean {
+	const keys = [...line.matchAll(LOGFMT_PAIR)].map(([, key]) => key);
+	return new Set(keys).size < keys.length;
+}
+
 /** Turns a plain number or boolean into one; the rest stays text (IDs with leading zeros too). */
 function scalar(s: string): unknown {
 	if (NUMBER.test(s)) return Number(s);

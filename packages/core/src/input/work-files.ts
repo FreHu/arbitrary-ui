@@ -7,7 +7,7 @@ import { writtenMasked } from '../infer/masked-text';
 import { webAddress } from '../infer/schema/schema-refs';
 import { carriedFiles, carriedNotes } from './carried-files';
 import { HiddenValues } from './hidden-values';
-import { maskedText, type ReadBytes } from './masked-file';
+import { maskedText, masksOf, type ReadBytes } from './masked-file';
 import type { FolderAui } from './read-beside';
 import { companionName, dataStem, FOLDER_AUI, sidecarNames } from './sidecar';
 import { extensionStart } from './file-name';
@@ -88,12 +88,16 @@ function maskedWork(
 ): { name: string; data: string | Uint8Array; value: unknown } {
 	const shown = masked(value, auiOptions);
 	hidden.addFields(auiOptions);
-	if (shown === value) return { name, data: original ?? text, value };
+	const asWritten = { name, data: original ?? text, value };
+	if (!masksOf(auiOptions)) return asWritten;
+	if (shown === value && (original || value instanceof MarkdownDoc))
+		return asWritten;
 	hidden.add(value, shown);
 	if (value instanceof MarkdownDoc && shown instanceof MarkdownDoc)
 		return { name, data: writtenMasked(text, value, shown), value: shown };
+	// Masked whole, the data is one text: no format of its own holds it.
 	const own =
-		original || wholeMasked(auiOptions)
+		original || (shown !== value && wholeMasked(auiOptions))
 			? undefined
 			: maskedText(name, text, value, auiOptions);
 	if (own) {

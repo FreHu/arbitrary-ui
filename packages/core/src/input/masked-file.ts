@@ -12,13 +12,16 @@ import {
 	type AuiOptions
 } from '../infer/aui';
 import { textWithValue } from '../infer/data-copy';
-import { stringify } from '../infer/json';
+import { jsonDuplicates } from '../infer/duplicates';
+import { everyPiecePlaced } from '../infer/formats/csv-placed';
+import { repeatsLogfmtKey } from '../infer/formats/logs';
+import { parseJson, stringify } from '../infer/json';
 import { MarkdownDoc, parseMarkdown } from '../infer/markdown';
 import { placeBlockOptions } from '../infer/markdown/markdown-options';
 import { writtenMasked } from '../infer/masked-text';
 import { unusedMasks } from '../infer/unused-masks';
 import { keepingSpellings } from '../infer/values/written-digits';
-import { parseResponse, type Parsed } from '../infer/wire';
+import { parseResponse, readingOf, type Parsed } from '../infer/wire';
 import { readFile } from './decode';
 import { baseName, fileStem } from './file-name';
 import { folderOf, joinPath } from './folder-path';
@@ -119,8 +122,6 @@ export interface DataRead {
 	value: unknown;
 	text?: string;
 	parsed?: Parsed;
-	/** Reads another text as this one was read. */
-	parse: (text: string) => Parsed;
 }
 
 /** Gives what reads the text of the data file `name` as `options` say, how its numbers are spelled remembered. */
@@ -143,11 +144,11 @@ export async function readData(
 	const parse = reader(path, reading);
 	const read = await readFile(file, undefined, locale, o);
 	if (read.error !== undefined) return undefined;
-	if (read.value) return { value: read.value, parse };
+	if (read.value) return { value: read.value };
 	const { text } = read.decoded;
 	try {
 		const parsed = parse(text);
-		return { value: parsed.value, text, parsed, parse };
+		return { value: parsed.value, text, parsed };
 	} catch {
 		return undefined;
 	}
@@ -224,25 +225,58 @@ export async function maskedFile(
 	for (const m of masks) hidden.addFields(m);
 	const read = await readData(path, bytes, reading, locale, { whole: true });
 	if (!read) return 'unreadable';
-	const { value, text, parsed, parse } = read;
+	const { value, text, parsed } = read;
 	onread?.(value);
 	const shown = under(value, masks);
 	hidden.add(value, shown);
 	if (text === undefined || !parsed)
 		return shown === value ? asCarried(bytes) : 'format';
-	// Of a key written twice, the value read is the last: the first could be one to hide.
-	if (shown === value && !parsed.duplicates?.length) return asCarried(bytes);
 	try {
+		if (shown === value && allPlaced(text, parsed, reading))
+			return asCarried(bytes);
 		let written: string | undefined;
 		if (value instanceof MarkdownDoc && shown instanceof MarkdownDoc) {
 			written = writtenMasked(text, value, shown);
 			if (!readsAs(shown, parseMarkdown(written), masks)) return 'format';
-		} else written = writtenBack(text, parsed, shown, masks, parse);
+		} else written = writtenBack(path, text, parsed, shown, masks, reading);
 		return written === undefined
 			? 'format'
 			: asCarried(new TextEncoder().encode(written));
 	} catch {
 		return 'format';
+	}
+}
+
+/** Matches a YAML merge that writes its map in place: a key of it written over is in no value. */
+const MERGED_IN_PLACE = /<<["']?\s*:(?!\s*\*)/;
+
+/**
+ * Tells whether the value a text reads as holds every piece of it but comments, titles and the like, which go as
+ * written: only then do the masks, which look at the value, cover the text. A key written twice is read by its last
+ * value alone, and a CSV's reader may leave out a row (everyPiecePlaced).
+ */
+function allPlaced(text: string, parsed: Parsed, reading: AuiOptions): boolean {
+	if (parsed.csv !== undefined)
+		return everyPiecePlaced(
+			text,
+			parsed.value,
+			readingOf(parsed, cellReading(reading)).header
+		);
+	if (parsed.token) return true;
+	if (parsed.duplicates?.length) return false;
+	if (parsed.log === 'json') return !text.split(/\r?\n/).some(repeatsKey);
+	if (parsed.log === 'logfmt')
+		return !text.split(/\r?\n/).some(repeatsLogfmtKey);
+	return !parsed.unwrapped && !(parsed.yaml && MERGED_IN_PLACE.test(text));
+}
+
+/** Tells whether a line of JSON writes a key twice; a line that doesn't read shows whole. */
+function repeatsKey(line: string): boolean {
+	if (!line.trim()) return false;
+	try {
+		return jsonDuplicates(line, parseJson(line)).length > 0;
+	} catch {
+		return false;
 	}
 }
 
@@ -256,27 +290,37 @@ const readsAs = (
 
 /**
  * Writes `shown`, what `masks` leave of the text that read as `parsed`, in its own format, and reads it again
- * (`parse`) to prove it. Undefined where the format can't be written or the text would read otherwise.
+ * as `reading` says, to prove it. Undefined where the format can't be written, the text would read otherwise, or
+ * a CSV has a piece the value lacks.
  * Throws where that doesn't read.
  */
 function writtenBack(
+	name: string,
 	text: string,
 	parsed: Parsed,
 	shown: unknown,
 	masks: readonly AuiOptions[],
-	parse: (text: string) => Parsed,
-	o?: { asWritten?: boolean }
+	reading: AuiOptions,
+	asWritten = false
 ): string | undefined {
-	const written = keepingSpellings(() => textWithValue(text, parsed, shown, o));
-	return written !== undefined && readsAs(shown, parse(written).value, masks)
+	const written = keepingSpellings(() =>
+		textWithValue(text, parsed, shown, {
+			asWritten,
+			placed: parsed.csv === undefined || allPlaced(text, parsed, reading),
+			reading: readingOf(parsed, cellReading(reading))
+		})
+	);
+	return written !== undefined
+		&& readsAs(shown, reader(name, reading)(written).value, masks)
 		? written
 		: undefined;
 }
 
 /**
  * Masks the text of the data file `name`, shown as `value` under `auiOptions`, in its own format, with the value it
- * then reads as. Undefined where it is another document written anew: its format can't be written back, a CSV has
- * quotes or rows out of place, or the text would read otherwise.
+ * then reads as: the text itself where they hide nothing in it. Undefined where only the value can go: the text is
+ * another than it was read from, its format can't be written back, a CSV has quotes or rows out of place or a
+ * piece the value lacks, or the text would read otherwise.
  */
 export function maskedText(
 	name: string,
@@ -284,20 +328,24 @@ export function maskedText(
 	value: unknown,
 	auiOptions: AuiOptions
 ): { text: string; read: unknown; shown: unknown } | undefined {
-	const parse = reader(name, auiOptions);
 	try {
-		const parsed = parse(text);
+		const parsed = reader(name, auiOptions)(text);
 		const read = parsed.value;
-		if (
-			parsed.token
-			|| typeof read !== 'object'
-			|| stringify(read) !== stringify(value)
-		)
-			return undefined;
+		if (stringify(read) !== stringify(value)) return undefined;
 		const shown = masked(read, auiOptions);
-		const written = writtenBack(text, parsed, shown, [auiOptions], parse, {
-			asWritten: true
-		});
+		const masks = [auiOptions];
+		if (shown === read && allPlaced(text, parsed, auiOptions))
+			return { text, read, shown };
+		if (parsed.token || typeof read !== 'object') return undefined;
+		const written = writtenBack(
+			name,
+			text,
+			parsed,
+			shown,
+			masks,
+			auiOptions,
+			true
+		);
 		return written === undefined ? undefined : { text: written, read, shown };
 	} catch {
 		return undefined;

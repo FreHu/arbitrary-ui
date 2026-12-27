@@ -53,6 +53,8 @@ export interface SectionTable {
 	cells: Record<Part, string[][]>;
 	/** Says where each row of each part is in the text, its fields past the two key fields. */
 	laid: Record<Part, LaidRow[]>;
+	/** Says where the header's line is, its two key fields included. */
+	header: { start: number; end: number };
 	/** Counts the header's fields as written: `head` is widened to the widest row (widenedHead). */
 	width: number;
 	/** Lists the rows read past a quote out of place, the quote's place counted in the whole text. */
@@ -118,6 +120,7 @@ export const sectionsOf = memoLong((text: string): Sections | undefined => {
 						head,
 						cells: { rows: [], subtotals: [], totals: [] },
 						laid: { rows: [], subtotals: [], totals: [] },
+						header: { start: laid.start, end: laid.end },
 						width: head.length,
 						marked: []
 					};
@@ -363,7 +366,7 @@ const FIELD_VALUE = 'Field Value';
  * and `Account Information` (a header of `Field Name`, `Field Value`): the names numbered where one
  * is written twice. Undefined for any other section, and for one with totals.
  */
-function fieldNames(table: SectionTable): string[] | undefined {
+export function fieldNames(table: SectionTable): string[] | undefined {
 	const [name, value, ...more] = table.head.map((h) => h.trim());
 	if (name !== 'Field Name' || value !== FIELD_VALUE || more.length)
 		return undefined;

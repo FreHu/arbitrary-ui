@@ -112,7 +112,7 @@ What the file holds matters when you send it:
 
 **A token opened alone, or compared, goes into a page decoded, without its signature**, so the page's copy isn't accepted where a signature is checked. Its contents all go in: mask a credential among them, such as an `access_token`. An unsigned token (`alg: none`) can be made again from the page. A token inside other data goes in whole, unless you mask it.
 
-**Data and settings, zipped** follows the same rules, but holds a token as it is in the file. Data with masks goes in its own format, or as JSON where that can't be written back, such as XML. A file the app only reads, such as Parquet or a workbook, goes into the zip as it is, so the choice is off once a mask hides something in it.
+**Data and settings, zipped** follows the same rules, but holds a token as it is in the file. Data with masks goes in its own format, or as JSON where that can't be written back, such as XML, or where its text holds something the app doesn't show, such as a key written twice. A file the app only reads, such as Parquet or a workbook, goes into the zip as it is, so the choice is off once a mask hides something in it.
 
 An exported page has no CSP of its own. What keeps it local is that its code makes no requests. Web images in it stay links, and web sounds ask first.
 

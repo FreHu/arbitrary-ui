@@ -2511,6 +2511,8 @@ export function delimitedLayout(
 	summaryKey?: string;
 	/** Says where the header's line is, without its line break; unset for a text with no line read. */
 	header?: LaidRow;
+	/** Holds each line that writes the header again: no row. */
+	repeated?: LaidRow[];
 } {
 	const lead = tableText(text);
 	const preamble = preambleIn(lead);
@@ -2518,6 +2520,7 @@ export function delimitedLayout(
 	/** Holds each row as read: where it starts and ends past its line break, and its fields' places. */
 	type Read = { start: number; end: number; ranges?: number[] };
 	const ends: Read[] = [];
+	const repeated: Read[] = [];
 	let head: string[] | undefined;
 	let header: Read | undefined;
 	let previous = from;
@@ -2559,17 +2562,21 @@ export function delimitedLayout(
 					head = cells;
 					header = { start: previous, end: at, ranges };
 				} else if (labels) labels = false;
-				else if (noHeader || !repeatsHeader(cells, head))
-					ends.push({ start: previous, end: at, ranges });
+				else
+					(noHeader || !repeatsHeader(cells, head) ? ends : repeated).push({
+						start: previous,
+						end: at,
+						ranges
+					});
 				previous = at;
 				return enough(at);
 			}
 		}
 	);
 	const { trimmed, started } = rowBounds(text);
-	const laid = ends.map(({ start, end, ranges }) =>
-		laidRow(started(start), trimmed(end), ranges, from)
-	);
+	const laidOf = ({ start, end, ranges }: Read) =>
+		laidRow(started(start), trimmed(end), ranges, from);
+	const laid = ends.map(laidOf);
 	const totals = counted ? laid.splice(-counted) : undefined;
 	const summary = split?.summary ? laid.shift() : undefined;
 	const keys = recordKeys(preamble);
@@ -2580,6 +2587,7 @@ export function delimitedLayout(
 		...(header && {
 			header: laidRow(header.start, trimmed(header.end), header.ranges, from)
 		}),
+		...(repeated.length && { repeated: repeated.map(laidOf) }),
 		...(preamble && {
 			details: preamble.details.map(({ name, start, end, at }) => ({
 				name,

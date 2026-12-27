@@ -26,7 +26,7 @@ import {
 } from './source-strings';
 import { dayOrderIn, sourceReader, sourceText } from './values/source-locale';
 import { dayWrittenAs } from './values/written-as';
-import type { TextFormat } from './locate';
+import type { TextFormat, TextReading } from './locate';
 import type { LogFormat } from './formats/logs';
 import { asInFile, parseJson, stringify } from './json';
 import { logItems } from './formats/logs';
@@ -205,23 +205,30 @@ function copyOf(
 
 /**
  * Writes `value` in the format of `text`, which read as `parsed`: `value` is that with some values replaced,
- * masked ones. A CSV keeps all but those cells as written (maskedCells); one with quotes or rows out of place is
- * written anew from its cells, undefined with `asWritten`. Comments of JSONC and YAML are left out. Undefined
+ * masked ones. A CSV keeps all but those cells as written (maskedCells); one with quotes or rows out of place, or
+ * with a piece the value lacks (`placed` false), is written anew from its cells, undefined with `asWritten`. Comments of JSONC and YAML are left out. Undefined
  * where the format can't be written back: XML, TOML, a log of plain lines.
  */
 export function textWithValue(
 	text: string,
 	parsed: Parsed,
 	value: unknown,
-	{ asWritten = false } = {}
+	{
+		asWritten = false,
+		placed = true,
+		reading = readingOf(parsed)
+	}: { asWritten?: boolean; placed?: boolean; reading?: TextReading } = {}
 ): string | undefined {
 	const eol = text.endsWith('\n') ? '\n' : '';
 	if (parsed.csv !== undefined) {
 		const { strayQuotes, unclosedQuote, longRows, otherSeparators } =
 			parsed.csvProblems ?? {};
-		if (strayQuotes || unclosedQuote || longRows || otherSeparators)
-			return asWritten ? undefined : delimitedCopy(text, parsed, value, [], []);
-		return maskedCells(text, parsed.value, value, readingOf(parsed));
+		if (!placed || strayQuotes || unclosedQuote || longRows || otherSeparators)
+			// Without rows, a header may be one.
+			return asWritten || (Array.isArray(value) && !value.length)
+				? undefined
+				: delimitedCopy(text, parsed, value, [], []);
+		return maskedCells(text, parsed.value, value, reading);
 	}
 	if (parsed.log)
 		return parsed.log === 'json'
