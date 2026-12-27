@@ -327,6 +327,11 @@ app:
   # Item in the same menu: opens a field for the heading shown in big letters above the document, which
   # is also an exported page's title. The same whether the document has one yet or not.
   documentHeading: 'Nadpis dokumentu…'
+  # Group in the same menu that opens in place: which country's way of writing numbers and dates the file
+  # uses. Its items are languages with an example each: German (Germany), 1.420,50 · 15.3.2024.
+  fileLocale: 'Čísla a datumy v souboru'
+  # The first of them, ticked until one is picked: each column is worked out from its own values.
+  fileLocaleGuessed: 'Odvozeno ze souboru'
   # Heading in that menu, above the aui files the options come from.
   optionsFrom: 'Možnosti pocházejí z'
   # Note beside an aui file in that menu. {n} is the formatted number, e.g. 68 options.
@@ -1170,6 +1175,9 @@ editor:
   # Problem marked on a CSV row with more fields than the header row. {count} is how many fields it
   # has, {n} the same number formatted.
   longRow: 'Tento řádek má {count, plural, one {{n} pole} few {{n} pole} many {{n} pole} other {{n} polí}}, víc než záhlaví. Pole navíc jsou v nových sloupcích a dřívější hodnoty mohou být posunuté.'
+  # Marked on the first row of a CSV file written with another separator than the header (`;` where the
+  # header has `,`): it stays one cell in the first column.
+  otherSeparator: 'Tento řádek používá jiný oddělovač než záhlaví. Jeho hodnoty zůstávají pohromadě v prvním sloupci a do součtů se nepočítají.'
   # Marked on the first row after the header row written again, as when two exports are joined.
   repeatedHeader: 'Před tímto řádkem je záhlaví zapsané znovu, jako když se spojí dva soubory; řádky odsud patří do stejné tabulky.'
   # Shown on hover over a value in the editor: what the preview reads it as, then how it shows there.
@@ -1323,6 +1331,12 @@ files:
   pickerData: 'Datové soubory'
   notRead: 'Soubory {format} se tu nečtou.'
   notReadSheet: 'Soubory {format} se tu nečtou. Uložte ho jako XLSX nebo CSV a otevře se.'
+  # What an Office file encrypted with a password opens as. {kind}: workbook for an Excel file by its name,
+  # file for any other (a Word document, a presentation).
+  passwordProtected: '{kind, select, workbook {Tento sešit je chráněný heslem a nejde tu otevřít.} file {Tento soubor je chráněný heslem a nejde tu otevřít.} other {Tento soubor je chráněný heslem a nejde tu otevřít.}}'
+  # What a workbook opens as when none of its sheets is a table. {sheets} lists them, each worded as
+  # document.sheetLeftOut: “Sales by month” (a chart).
+  noTables: 'V tomto sešitu není žádná tabulka k zobrazení, jen {sheets}.'
   # Warning toast when Edit is turned on for a file the browser won't let web pages write,
   # as it keeps them out of some folders: changes can be made but not saved. {name} is the file's name.
   editBlocked: 'Změny v „{name}“ nejde uložit: prohlížeč blokuje úpravy skrytých domovských složek (jako .claude) a složek s programy nebo nastavením. Upravte ho v jiném editoru.'
@@ -1480,6 +1494,10 @@ group:
       other {Po letech}}
   # Screen-reader name of a drop-down that picks which number a grouped chart shows.
   chartMeasure: 'Hodnota v grafu'
+  # End of a chart's heading, after a dot: the groups it has no value for, as their cells hold another kind of
+  # amount, such as percentages among prices. {groups} lists their names.
+  withoutValue: 'bez hodnoty: {groups}'
+  withoutValueCount: '{count, plural, one {{n} skupina bez hodnoty} few {{n} skupiny bez hodnoty} other {{n} skupin bez hodnoty}}'
   # Heading of a stacked chart of a grouped table. {measure} is what is shown, {group} the column it
   # is grouped by and {split} the column each bar is stacked by, e.g. Count by country and status.
   chartTitleSplit: '{measure} podle {group} a {split}'
@@ -1738,6 +1756,12 @@ menu:
   currencyFromData: 'Z dat'
   writtenInZone: 'Časové pásmo'
   writtenInZoneNote: 'pásmo, ve kterém byly časy zapsány'
+  # Label of a line of two choices in a column's menu, a comma and a dot: which of them stands before the
+  # decimals in the file.
+  decimalSeparator: 'Desetinný oddělovač'
+  # Tooltips of the two. The numbers are examples and stay as they are.
+  decimalComma: '1,42 má desetinná místa a 1.420 je přes tisíc'
+  decimalDot: '1.42 má desetinná místa a 1,420 je přes tisíc'
   clock: 'Čas'
   clockHours: 'Hodiny a minuty'
   clockMinutes: 'Minuty a sekundy'
@@ -3004,6 +3028,9 @@ value:
   # Tooltip on a date and time written without a time zone, and on the mark on its column's heading.
   # "sourceZone" is the option's name and stays as is.
   zoneUnclear: 'Časové pásmo chybí: zobrazeno, jak je zapsáno. Možnost „sourceZone“ určí pásmo, ve kterém byl čas zapsán.'
+  # Tooltip on a number that shows only as written, and on the mark on its column's heading: `1.420` in a CSV
+  # of semicolons could be 1420 or 1.42, or the file's locale writes its numbers another way.
+  numberUnclear: 'Není jisté, který znak odděluje desetinná místa, proto je hodnota zobrazená, jak je zapsaná, a nepočítá se jako číslo. Rozhodnete to položkou „Desetinný oddělovač“ v menu sloupce.'
   # Tooltip on a duration written as two numbers with a colon (2:15), and on the mark on its column's
   # heading: it could be hours and minutes or minutes and seconds.
   clockUnclear: 'Hodiny a minuty, nebo minuty a sekundy? Zobrazeno, jak je zapsáno.'
@@ -3487,6 +3514,34 @@ document:
       other {{n} neuzavřených uvozovek v buňkách; každý řádek se zobrazuje tak, jak je zapsaný:}}
   # A row named in a warning about quotes, by the line of the file its quote is on. {line} is the line number, e.g. 502.
   quoteLine: 'řádek {line}'
+  # Notice above a workbook: what it holds that isn't on the page. A list follows it: sheets by name
+  # (sheetLeftOut), then counts (charts, pictures, textBoxes, comments).
+  notShown: 'Z tohoto sešitu se nezobrazuje:'
+  # A sheet that holds no table. {name} is its name as in Excel; {kind} what is on it instead.
+  sheetLeftOut: |-
+    {kind, select,
+      chart {„{name}“ (graf)}
+      charts {„{name}“ (grafy)}
+      pictures {„{name}“ (obrázky)}
+      text {„{name}“ (textová pole)}
+      pivot {„{name}“ (kontingenční tabulka, kterou dopočítá Excel)}
+      noTable {„{name}“ (není to tabulka)}
+      other {„{name}“ (není to tabulka)}}
+  # What lies on the sheets that are shown. {count} is how many, {n} the same number formatted.
+  charts: '{count, plural, one {{n} graf} few {{n} grafy} other {{n} grafů}}'
+  pictures: '{count, plural, one {{n} obrázek} few {{n} obrázky} other {{n} obrázků}}'
+  textBoxes: '{count, plural, one {{n} textové pole} few {{n} textová pole} other {{n} textových polí}}'
+  comments: '{count, plural, one {{n} komentář} few {{n} komentáře} other {{n} komentářů}}'
+  # The end of that notice, or all of it: what the workbook's sender hid in Excel, which the page shows, faded.
+  # {parts} lists hiddenSheets, hiddenColumns and hiddenRows: 1 column and 2 rows.
+  hiddenShown: 'V Excelu skryté, tady zobrazené: {parts}.'
+  hiddenSheets: '{count, plural, one {{n} list} few {{n} listy} other {{n} listů}}'
+  hiddenColumns: '{count, plural, one {{n} sloupec} few {{n} sloupce} other {{n} sloupců}}'
+  hiddenRows: '{count, plural, one {{n} řádek} few {{n} řádky} other {{n} řádků}}'
+  # Heading of such a sheet or column, and the number of such a row. {name} is its name: Salary (hidden).
+  hiddenName: '{name} (skryto)'
+  # Tooltip on a faded value of such a row or column.
+  hiddenValue: 'Skryto v Excelu'
   # Tooltip on such a line where the editor can show it.
   quoteLineTitle: 'Ukázat tento řádek v editoru'
   # After the lines listed, when there are more. {count} is how many more, {n} the same number formatted.
@@ -3507,6 +3562,39 @@ document:
   # One of those rows. {line} is the line it starts on, e.g. 502; {count} how many fields it has, {n}
   # the same number formatted.
   longRow: 'řádek {line} ({count, plural, one {{n} pole} few {{n} pole} many {{n} pole} other {{n} polí}})'
+  # Warning above a CSV table: rows written with another separator than the header, as when two exports are
+  # joined into one file. Each stays one cell in the first column. Where they start follows it. {count} is how
+  # many such rows, {n} the same number formatted.
+  otherSeparators: |-
+    {count, plural,
+      one {Jeden řádek používá jiný oddělovač než záhlaví. Jeho hodnoty zůstávají pohromadě v prvním sloupci, takže se do součtů nepočítají:}
+      few {{n} řádky používají jiný oddělovač než záhlaví. Jejich hodnoty zůstávají pohromadě v prvním sloupci, takže se do součtů nepočítají. Začínají zde:}
+      other {{n} řádků používá jiný oddělovač než záhlaví. Jejich hodnoty zůstávají pohromadě v prvním sloupci, takže se do součtů nepočítají. Začínají zde:}}
+  # Where those rows start. {line} is the line, e.g. 502; {separator} what separates their values.
+  otherSeparator: |-
+    {separator, select,
+      semicolon {řádek {line} (středníky)}
+      comma {řádek {line} (čárky)}
+      tab {řádek {line} (tabulátory)}
+      bar {řádek {line} (svislé čáry)}
+      other {řádek {line}}}
+  # Warning above a document whose locale was stated ("sourceLocale"): some values aren't written as that locale
+  # writes numbers and dates. {locale} is its name, e.g. German (Germany). The columns follow it, each with the
+  # first such value (unreadCell).
+  unread: 'Některé hodnoty nejsou zapsané tak, jak čísla a datumy píše {locale}. Zobrazují se, jak jsou zapsané, a nepočítají se do žádného součtu. Vyberte pro soubor jiný formát čísel a datumů, nebo nastavte sloupci desetinný oddělovač:'
+  # The same on an exported page, whose reader can set neither.
+  unreadStated: 'Některé hodnoty nejsou zapsané tak, jak čísla a datumy píše {locale}. Zobrazují se, jak jsou zapsané, a nepočítají se do žádného součtu:'
+  # The same for columns whose decimal separator was set.
+  unreadSeparator: 'Některá čísla neodpovídají desetinnému oddělovači nastavenému pro jejich sloupec. Zobrazují se, jak jsou zapsaná, a nepočítají se do žádného součtu. Zvolte druhý oddělovač, nebo žádný:'
+  unreadSeparatorStated: 'Některá čísla neodpovídají desetinnému oddělovači nastavenému pro jejich sloupec. Zobrazují se, jak jsou zapsaná, a nepočítají se do žádného součtu:'
+  # The same for columns of numbers such as 1.420 in a CSV whose columns are separated by semicolons: a dot between
+  # thousands, or before decimals.
+  unreadTwoWays: 'U některých čísel může jít o tisíce i o desetinná místa a v souboru nic neurčuje, co z toho platí. Zobrazují se, jak jsou zapsaná, a nepočítají se do žádného součtu. Vyberte formát čísel a datumů v souboru, nebo nastavte sloupci desetinný oddělovač:'
+  unreadTwoWaysStated: 'U některých čísel může jít o tisíce i o desetinná místa a v souboru nic neurčuje, co z toho platí. Zobrazují se, jak jsou zapsaná, a nepočítají se do žádného součtu:'
+  # One such column: its name, the first such value as written, and how many it has. {n} is {count} formatted.
+  unreadCell: '{count, plural, one {{column}: {value}} few {{column}: {value} ({n} hodnoty)} other {{column}: {value} ({n} hodnot)}}'
+  # The same for a column whose values are masked.
+  unreadMasked: '{column} ({count, plural, one {{n} hodnota} few {{n} hodnoty} other {{n} hodnot}})'
   # Warning above a CSV table: the header row appears again further down, as when two exports are
   # joined into one file. Those rows are left out, and the rows after each are read into the same
   # table. The lines where those rows start follow it. {count} is how many times, {n} the same
@@ -3741,6 +3829,11 @@ formula:
   twoWays: '{value} může být {whole} i {decimal}. Pro {whole} napište {writeWhole}, pro {decimal} {writeDecimal}'
   # As twoWays, where the value is inside a list or a long part of the formula. replace() is a function.
   twoWaysInside: '{value} může být {whole} i {decimal}. Pro {whole} odstraňte čárku funkcí replace(), pro {decimal} ji nahraďte tečkou'
+  # A formula met text that looks like a number and isn't written as the file's locale writes one. {value} is it.
+  numberUnread: '{value} není zapsáno tak, jak se v tomto souboru píšou čísla'
+  # A formula met a number written with a dot and three digits, 1.420, which the file doesn't settle. {value} is it,
+  # {whole} and {decimal} the two numbers (1420, 1.42).
+  dotTwoWays: '{value} může být {whole} i {decimal}. Nastavte desetinný oddělovač v menu jeho sloupce'
   # {written} is the text in the formula, {value} the value items have, which differs only in case or accents.
   caseOnly: 'Žádná položka nemá „{written}“. „{value}“ {count, plural, one {má {n} položka} few {mají {n} položky} other {má {n} položek}}'
   # {name} is a function.
@@ -3796,6 +3889,13 @@ formula:
   # percent) or as a symbol (kg): “wait” is in ms and “size” in bytes.
   differentUnits: '„{leftField}“ má jednotku {left}, ale „{rightField}“ má jednotku {right}'
   wholeDays: 'Ke dni lze přičíst jen celé dny'
+  # A formula multiplied or divided by a percentage written as text (20%). {field} is that part of the formula,
+  # {write} formula code to write instead: price * (tax / 100).
+  timesPercent: '„{field}“ je procento, takže za 20 % se počítá 20. Napište {write}'
+  # The same, where no one formula is certain to be what was meant: a percentage beside other numbers.
+  timesPercentMixed: 'U „{field}“ se za 20 % počítá 20. Vydělte procento 100 tam, kde ho ve vzorci používáte'
+  # A duration written in months or years (P1M) was compared with, or added to, one of a fixed length.
+  calendarLength: 'Měsíc ani rok nemají pevnou délku, proto je nejde porovnávat ani sčítat s jinými dobami trvání'
   tooLarge: 'Číslo je příliš velké pro přesný výpočet'
   divideByZero: 'Dělení nulou'
   # {found} is what the value was instead.
