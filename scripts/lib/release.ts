@@ -77,7 +77,7 @@ export function shipProblem(
 	const next = 'run npm run release -- <version> first';
 	if (!tagged) return `${name} isn't tagged: ${next}`;
 	if (tagged !== head)
-		return `${name} is tagged on ${tagged.slice(0, 8)}, and main has moved on since (HEAD is ${head.slice(0, 8)}): ${next}`;
+		return `${name} is tagged on ${tagged.slice(0, 8)}, and commits came after it (HEAD is ${head.slice(0, 8)}): ${next}`;
 }
 
 /** Describes a commit: its hash, its subject and the files it changed. */

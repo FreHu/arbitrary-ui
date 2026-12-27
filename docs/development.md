@@ -41,12 +41,14 @@ After you change `file_handlers` in `apps/web/static/manifest.webmanifest`, unin
 
 ## Deploying
 
-Cloudflare Pages serves the site at https://ui.arbitrary.one/. It goes live with a release, not with a push to `main`.
+Cloudflare Pages serves the site at https://ui.arbitrary.one/. It goes live with a release.
 
+- **`next`** is where work is committed.
+- **`main`** on `origin` holds the last release. It moves only when `npm run ship` pushes it, which also builds a preview at `main.arbitrary-ui.pages.dev`. The preview doesn't wait for CI.
+- **[CI](../.github/workflows/ci.yml)** runs on a push to a remote's `main`. Between releases, start it on the remote `private`: `git push private next:main`.
 - **`production`** is the branch Pages serves. The release workflow moves it to the release's tag. Don't push to it by hand.
-- **A push to `main`** builds a preview at `main.arbitrary-ui.pages.dev` and runs [CI](../.github/workflows/ci.yml). The preview doesn't wait for CI.
 - **Don't upload a build from your machine.** It would carry whatever sits in the examples folder, gitignored or not.
-- **To roll back**, promote an earlier deployment in the Pages project's Deployments list. Then fix on `main` and release again.
+- **To roll back**, promote an earlier deployment in the Pages project's Deployments list. Then fix on `next` and release again.
 
 Two rules are set in Cloudflare, not in this repository:
 
@@ -59,7 +61,7 @@ Every part ships together, with one version, from a `v*` tag.
 
 ```sh
 npm run release -- 0.2.0   # version, commits, checks, tag. Nothing leaves the machine
-npm run ship               # pushes main and the tag, waits for the checks, publishes
+npm run ship               # moves main to the tag, pushes both, waits for the checks, publishes
 ```
 
 Before you start:
@@ -95,7 +97,7 @@ git commit -m "Release 0.2.0"
 node scripts/release.ts orca-catalog    # after the commit: the catalog names it
 git commit -m "Orca catalog lists 0.2.0" -- orca-catalog.json
 npm run tag                             # what CI leaves out, then the tag
-git push origin main v0.2.0
+git push origin HEAD:refs/heads/main v0.2.0
 gh workflow run release.yml --ref v0.2.0    # once the tag's checks have passed
 ```
 

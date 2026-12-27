@@ -65,9 +65,9 @@ describe('shipProblem', () => {
 		expect(shipProblem('v1.2.3', tagged, tagged)).toBeUndefined();
 	});
 
-	it('refuses once main has moved on from the tag', () => {
+	it('refuses once commits came after the tag', () => {
 		expect(shipProblem('v1.2.3', tagged, later)).toBe(
-			'v1.2.3 is tagged on 11111111, and main has moved on since (HEAD is 22222222): run npm run release -- <version> first'
+			'v1.2.3 is tagged on 11111111, and commits came after it (HEAD is 22222222): run npm run release -- <version> first'
 		);
 	});
 

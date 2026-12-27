@@ -547,9 +547,10 @@ function findRun(workflow: string, filter: string[]): string {
 }
 
 /**
- * Publishes the release tagged on HEAD, as `npm run ship`: pushes main and the tag, waits for the tag's checks,
- * then runs the release workflow from the tag and follows it. `extra` goes to `gh workflow run`, such
- * as `-f ovsx-registration-code=<code>`.
+ * Publishes the release tagged on HEAD, as `npm run ship`: moves origin's main to it, whatever
+ * branch is checked out, and pushes the tag, waits for the tag's checks, then runs the release
+ * workflow from the tag and follows it. `extra` goes to `gh workflow run`, such as
+ * `-f ovsx-registration-code=<code>`.
  */
 function ship(extra: string[]) {
 	const name = `v${readVersions(root)['package.json']}`;
@@ -561,7 +562,7 @@ function ship(extra: string[]) {
 		git('rev-parse', 'HEAD').out
 	);
 	if (problem) fail([problem]);
-	run('git', ['push', 'origin', 'main', name]);
+	run('git', ['push', 'origin', 'HEAD:refs/heads/main', name]);
 	console.log(`Waiting for ${name}'s checks…`);
 	// By the tag's name too: main's push of the same commit has a run that checks nothing.
 	const checks = findRun('ci.yml', [

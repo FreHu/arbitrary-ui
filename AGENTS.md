@@ -229,7 +229,7 @@ Copy, the words themselves (also applies to `CHANGELOG.md`, not commit subjects)
 
 ## Commits
 
-One commit per piece of work, on main; tweaks to the same screen are one. Body says why + what was measured.
+One commit per piece of work, on `next`; tweaks to the same screen are one. `main` moves only with a release. Body says why + what was measured.
 
 Subject: what changed, in plain words, at most 60 characters.
 
