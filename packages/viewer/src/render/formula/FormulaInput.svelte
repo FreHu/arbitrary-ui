@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Formula editor with field/function autocomplete, syntax coloring, and inline error fixes.
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import {
 		completeFormula,
@@ -26,6 +26,7 @@
 		noteText,
 		syntaxText
 	} from '@arbitrary-ui/core/infer/formula/words';
+	import { followField } from '../floating';
 	import { composing } from '../typing';
 
 	let {
@@ -50,7 +51,6 @@
 
 	const id = $props.id();
 	let box = $state<HTMLTextAreaElement>();
-	let list = $state<HTMLElement>();
 	let copy = $state<HTMLElement>();
 	let offered = $state<Completions>();
 	let active = $state(0);
@@ -294,36 +294,38 @@
 		return undefined;
 	}
 
-	// Under the word it completes, and under what's wrong when that shows, so the list doesn't cover
-	// it; in the top layer, so a panel's scroll box doesn't cut the list off; kept inside the window.
-	$effect(() => {
-		if (!list || !box || !offered) return;
-		// What's wrong coming or going moves the list.
-		void problem;
-		const r = box.getBoundingClientRect();
-		const at = placeBox(offered.from);
-		const width = Math.max(list.offsetWidth, 200);
-		const left = Math.max(
-			0,
-			Math.min(at?.left ?? r.left, innerWidth - width - 8)
-		);
-		const said = box.closest('.formula-input')?.querySelector('.problem');
+	/** Finds what the list opens at: the box, and what's wrong under it, from the word it completes. */
+	function listAnchor() {
+		const r = box!.getBoundingClientRect();
+		const left = placeBox(offered?.from ?? 0)?.left ?? r.left;
+		const said = box!.closest('.formula-input')?.querySelector('.problem');
 		const bottom = Math.max(
-			at?.bottom ?? r.bottom,
+			r.bottom,
 			said?.getBoundingClientRect().bottom ?? 0
 		);
-		Object.assign(list.style, {
-			left: `${left}px`,
-			top: `${bottom + 2}px`
-		});
-		if (!list.matches(':popover-open')) list.showPopover();
-	});
+		return { left, right: left, top: r.top, bottom };
+	}
 
-	$effect(() => {
-		list
-			?.querySelector(`[aria-selected="true"]`)
-			?.scrollIntoView({ block: 'nearest' });
-	});
+	/** Keeps the list at the box, its chosen suggestion in its view. */
+	function listAtBox(list: HTMLElement) {
+		const follow = untrack(() =>
+			followField(list, box!, { anchor: listAnchor, onleave: close })
+		);
+		$effect(() => {
+			// What's wrong coming or going moves the list, as other suggestions change its height.
+			void offered;
+			void problem;
+			untrack(follow.place);
+		});
+		$effect(() => {
+			void offered;
+			void active;
+			list
+				.querySelector('[aria-selected="true"]')
+				?.scrollIntoView({ block: 'nearest' });
+		});
+		return follow.destroy;
+	}
 
 	/** Says what a suggestion is: a function's values, what a field holds, how many items have a value. */
 	function detailOf(item: Completion): string {
@@ -376,13 +378,13 @@
 	{#if offered}
 		<!-- The arrows and Enter in the box choose; a pointer picks here, without taking the focus away. -->
 		<ul
-			bind:this={list}
 			id="{id}-list"
 			class="suggestions listbox"
 			role="listbox"
 			aria-label={t('formula.suggestions')}
 			popover="manual"
 			onpointerdown={(e) => e.preventDefault()}
+			{@attach listAtBox}
 		>
 			{#each offered.items as item, i (`${item.kind} ${item.label}`)}
 				<!-- svelte-ignore a11y_click_events_have_key_events -->

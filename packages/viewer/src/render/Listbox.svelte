@@ -1,7 +1,11 @@
 <script lang="ts">
-	// Lists a combobox's options under its field, in the top layer (popover), so no scroll box cuts it
-	// off: the arrows and Enter in the field choose (it says which with `active`), a pointer picks
-	// here without taking the focus away. Its looks are the shared `.listbox` (blocks.css).
+	// Lists a combobox's options at its field, in the top layer (popover), so no scroll box cuts it
+	// off: under it, or above where there is more room, following it as the page scrolls. The arrows
+	// and Enter in the field choose (it says which with `active`), a pointer picks here without taking
+	// the focus away. Its looks are the shared `.listbox` (blocks.css).
+	import { untrack } from 'svelte';
+	import { followField } from './floating';
+
 	let {
 		id,
 		field,
@@ -9,11 +13,12 @@
 		options,
 		active,
 		end = false,
-		onpick
+		onpick,
+		onclose
 	}: {
 		/** Starts its options' ids, `${id}-${i}`, for the field's aria-activedescendant; it is `${id}-list`. */
 		id: string;
-		/** Holds the field it lists for, to sit under. */
+		/** Holds the field it lists for, to sit at. */
 		field: HTMLElement | undefined;
 		label: string;
 		options: readonly { text: string; current: boolean }[];
@@ -21,32 +26,38 @@
 		/** Lines it up with the field's end rather than its start. */
 		end?: boolean;
 		onpick: (i: number) => void;
+		/** Closes the list: the field has left the view. */
+		onclose: () => void;
 	} = $props();
 
-	let list = $state<HTMLElement>();
-
-	$effect(() => {
-		if (!list || !field) return;
-		const r = field.getBoundingClientRect();
-		Object.assign(
-			list.style,
-			end
-				? { left: `${r.right}px`, translate: '-100% 0' }
-				: { left: `${r.left}px`, minWidth: `${r.width}px` },
-			{ top: `${r.bottom + 2}px` }
+	/** Keeps the list at its field. */
+	function atField(list: HTMLElement) {
+		const at = field;
+		if (!at) return;
+		if (!end) list.style.minWidth = `${at.getBoundingClientRect().width}px`;
+		const follow = untrack(() =>
+			followField(list, at, {
+				anchor: () => at.getBoundingClientRect(),
+				end,
+				onleave: onclose
+			})
 		);
-		if (!list.matches(':popover-open')) list.showPopover();
-	});
+		$effect(() => {
+			void options;
+			untrack(follow.place);
+		});
+		return follow.destroy;
+	}
 </script>
 
 <ul
-	bind:this={list}
 	id="{id}-list"
 	class="listbox"
 	role="listbox"
 	aria-label={label}
 	popover="manual"
 	onpointerdown={(e) => e.preventDefault()}
+	{@attach atField}
 >
 	{#each options as o, i (i)}
 		<!-- svelte-ignore a11y_click_events_have_key_events -->

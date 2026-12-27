@@ -1,5 +1,5 @@
 // The formula box offers fields and functions as you type, and says what's wrong under it.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -203,5 +203,48 @@ describe('FormulaInput’s list, at the word it completes', () => {
 		expect(document.querySelector('.problem')).toBeNull();
 		await userEvent.keyboard('re{Enter}');
 		await expect.element(box()).toHaveValue("status == 'refunded'");
+	});
+});
+
+describe('the list of suggestions near the window’s foot', () => {
+	const many = shapeOfValues([
+		Object.fromEntries(
+			Array.from({ length: 12 }, (_, i) => [`field${i + 1}`, i])
+		)
+	]) as RecordShape;
+	const rect = (selector: string) =>
+		document.querySelector(selector)!.getBoundingClientRect();
+	const list = () => document.querySelector<HTMLElement>('[role="listbox"]');
+	/** Measures the space between the box and the list: under it, or over it. */
+	const under = () => rect('[role="listbox"]').top - rect('textarea').bottom;
+	const over = () => rect('textarea').top - rect('[role="listbox"]').bottom;
+
+	it('shows whole above the box, stays at it through a scroll, and closes once the box is gone', async () => {
+		await page.viewport(1000, 640);
+		// A page that scrolls, the box near the foot of the first screen.
+		document.body.style.padding = '560px 0 900px';
+		onTestFinished(() => {
+			document.body.style.padding = '';
+			scrollTo(0, 0);
+		});
+		await render(FormulaInput, { value: '', row: many });
+		await userEvent.click(box());
+		await userEvent.keyboard('{Control>} {/Control}');
+		await expect.poll(list).toBeTruthy();
+		await expect.poll(() => Math.round(over())).toBe(2);
+		expect(rect('[role="listbox"]').top).toBeGreaterThanOrEqual(0);
+		// At its full height (16rem), none of it past an edge.
+		expect(list()!.offsetHeight).toBe(256);
+
+		// Still room above: it moves with the box.
+		scrollBy(0, 150);
+		await expect.poll(() => Math.round(over())).toBe(2);
+		// The box near the top: only below does it fit.
+		scrollBy(0, 370);
+		await expect.poll(() => Math.round(under())).toBe(2);
+		expect(rect('[role="listbox"]').bottom).toBeLessThanOrEqual(innerHeight);
+
+		scrollBy(0, 400);
+		await expect.poll(list).toBeNull();
 	});
 });

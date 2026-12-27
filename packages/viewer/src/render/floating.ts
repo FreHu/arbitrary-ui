@@ -2,6 +2,7 @@ import { tick, untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import { touchPointer } from '@arbitrary-ui/core/i18n/touch-words';
 import { inBackground } from './in-background';
+import { popupPlace, type Anchor, type Spot } from './popup-place';
 import { focusLost, keyboardAt } from './shadow';
 import { focusQuietly } from './quiet-focus';
 import { composing, takesTyping } from './typing';
@@ -121,7 +122,6 @@ export function openFloating(node: HTMLElement, o: FloatingOptions) {
 		const { left: start, top, width, height } = visiblePart();
 		const end = start + width;
 		const sheet = width < SHEET_BELOW;
-		const { x, y } = at();
 		// A sheet runs to the edges of what is on screen, rounded only where it meets the page above it.
 		Object.assign(node.style, {
 			left: sheet ? `${start}px` : '',
@@ -138,22 +138,29 @@ export function openFloating(node: HTMLElement, o: FloatingOptions) {
 			maxHeight: '',
 			overflowY: ''
 		});
-		let r = node.getBoundingClientRect();
-		if (!sheet) {
-			const flipped = x + r.width > end - 8 ? x - r.width : x;
-			const left = o.centered ? x - r.width / 2 : flipped;
-			node.style.left = `${Math.max(start + 8, Math.min(left, end - r.width - 8))}px`;
+		if (sheet) {
+			// The room it has: 8px off the window's edge above it.
+			const room = height - 8;
+			if (node.getBoundingClientRect().height > room) {
+				node.style.maxHeight = `${room}px`;
+				node.style.overflowY = 'auto';
+			}
+			node.style.bottom = `${coveredAtFoot()}px`;
+			return;
 		}
-		// The room it has: 8px off the window's edges, a sheet's only above it.
-		const room = height - (sheet ? 8 : 16);
-		if (r.height > room) {
-			node.style.maxHeight = `${room}px`;
-			node.style.overflowY = 'auto';
-		}
-		r = node.getBoundingClientRect();
-		if (sheet) node.style.bottom = `${coveredAtFoot()}px`;
-		else
-			node.style.top = `${y + r.height > top + height - 8 ? Math.max(top + 8, top + height - r.height - 8) : Math.max(top, y)}px`;
+		const { x, y } = at();
+		const spot = popupPlace(
+			node.getBoundingClientRect(),
+			{ left: x, top: y, right: x, bottom: y },
+			{ left: start, top, width, height },
+			{ over: true, align: o.centered ? 'center' : 'start' }
+		);
+		Object.assign(node.style, {
+			left: `${spot.left}px`,
+			top: `${spot.top}px`,
+			maxHeight: spot.maxHeight === undefined ? '' : `${spot.maxHeight}px`,
+			overflowY: spot.maxHeight === undefined ? '' : 'auto'
+		});
 	};
 	place();
 	// Whether the reader types in it with a finger: the keyboard is then up, or coming.
@@ -201,6 +208,86 @@ export function openFloating(node: HTMLElement, o: FloatingOptions) {
 			// Only when focus was in the popup or lost with it: a click elsewhere keeps its own.
 			if (opener?.isConnected && focusLost(opener, node))
 				focusQuietly(opener, { preventScroll: true });
+		}
+	};
+}
+
+/** Says what a field's list is placed by. */
+export interface FollowOptions {
+	/** Finds what it goes below or above, as the page is now. */
+	anchor: () => Anchor;
+	/** Lines it up with the anchor's end rather than its start. */
+	end?: boolean;
+	/** Closes the list: its field has left the view, scrolled out of the window or of a pane. */
+	onleave: () => void;
+}
+
+/**
+ * Shows `list` in the top layer at `field`: below it, or above where there is more room, never over
+ * it (popupPlace), within what shows above a phone's keyboard. It stays at the field however the
+ * page, a pane or a table scrolls; call `place` as what it lists changes, which keeps its side.
+ */
+export function followField(
+	list: HTMLElement,
+	field: HTMLElement,
+	o: FollowOptions
+) {
+	let side: Spot['side'] | undefined;
+	list.popover = 'manual';
+	const place = (moved = false) => {
+		if (!list.matches(':popover-open')) list.showPopover();
+		// Measured at its own height, up to what its style allows; where it is scrolled to stays.
+		const scrolled = list.scrollTop;
+		list.style.maxHeight = '';
+		const spot = popupPlace(
+			list.getBoundingClientRect(),
+			o.anchor(),
+			visiblePart(),
+			{ align: o.end ? 'end' : 'start', gap: 2, side, moved }
+		);
+		side = spot.side;
+		Object.assign(list.style, {
+			left: `${spot.left}px`,
+			top: `${spot.top}px`,
+			maxHeight: spot.maxHeight === undefined ? '' : `${spot.maxHeight}px`
+		});
+		list.scrollTop = scrolled;
+	};
+	place();
+
+	// Looked at each frame: that sees every scroll, inside a shadow root too, a keyboard coming up and
+	// a layout changing around the field.
+	const look = () => {
+		const box = field.getBoundingClientRect();
+		const seen = visiblePart();
+		return {
+			// Where the field and the window's part on screen are: changed, the page scrolled.
+			moved: `${box.top} ${seen.left} ${seen.top} ${seen.width} ${seen.height}`,
+			// And how it lies: changed, only the list's own place does.
+			shaped: `${box.left} ${box.width} ${box.height}`
+		};
+	};
+	let last = look();
+	let frame = requestAnimationFrame(function watch() {
+		frame = requestAnimationFrame(watch);
+		const now = look();
+		const moved = now.moved !== last.moved;
+		if (moved || now.shaped !== last.shaped) {
+			last = now;
+			place(moved);
+		}
+	});
+	// Sees it through every box that scrolls around it.
+	const leaving = new IntersectionObserver((seen) => {
+		if (!seen.at(-1)!.isIntersecting) o.onleave();
+	});
+	leaving.observe(field);
+
+	return {
+		place: () => place(),
+		destroy() {
+			cancelAnimationFrame(frame);
+			leaving.disconnect();
 		}
 	};
 }

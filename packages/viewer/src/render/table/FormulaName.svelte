@@ -165,6 +165,7 @@
 			options={names.map((c) => ({ text: labelOf(c), current: c === name }))}
 			{active}
 			onpick={(i) => inBackground(pick(names[i]))}
+			onclose={() => (open = false)}
 		/>
 	{/if}
 	{#if problem}

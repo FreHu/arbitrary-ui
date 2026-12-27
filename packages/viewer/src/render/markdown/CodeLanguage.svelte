@@ -109,6 +109,7 @@
 				write(shown[i]);
 				ondone();
 			}}
+			onclose={() => (open = false)}
 		/>
 	</div>
 {/if}
