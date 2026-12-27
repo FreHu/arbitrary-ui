@@ -58,14 +58,13 @@ async function renderShowingSource(text: string, name?: string) {
  * the test ends, passed or failed: a viewer left behind is what the next test's queries find.
  */
 /** Checks the warning of `kind` says `message` and names line 5, then clicks that line. */
-async function goesToLine5(kind: string, message: string) {
-	expect(warningLines(kind)).toEqual([
-		message,
-		t('document.quoteLine', { line: '5' })
-	]);
-	await userEvent.click(
-		page.getByRole('button', { name: t('document.quoteLine', { line: '5' }) })
-	);
+async function goesToLine5(
+	kind: string,
+	message: string,
+	place = t('document.quoteLine', { line: '5' })
+) {
+	expect(warningLines(kind)).toEqual([message, place]);
+	await userEvent.click(page.getByRole('button', { name: place }));
 }
 
 function mounted(d: ViewerDoc) {
@@ -631,6 +630,18 @@ describe('a viewer', () => {
 			t('document.repeatedHeaders', { count: 1, n: '1' })
 		);
 		expect(shown()).toEqual(['3,30']);
+	});
+
+	it('names where a CSV goes on with another separator, and shows that line', async () => {
+		const text = 'id,name,amount\n1,a,1\n2,b,2\n3,c,3\n4;d;4\n5;e;5\n';
+		const shown = await renderShowingSource(text, 'orders.csv');
+		await expect.poll(rows).toBe(5);
+		await goesToLine5(
+			'other-separators',
+			t('document.otherSeparators', { count: 2, n: '2' }),
+			t('document.otherSeparator', { line: '5', separator: 'semicolon' })
+		);
+		expect(shown()).toEqual(['4;d;4']);
 	});
 
 	it('says which line of a JSON-lines file is cut short, and shows it', async () => {

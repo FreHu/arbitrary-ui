@@ -18,3 +18,14 @@ export const MISSING_WORDS: readonly string[] = [
 	'None',
 	'<NA>'
 ];
+
+const MISSING = new Set(MISSING_WORDS);
+
+/** Tells whether a cell holds a value: not blank, nor a word for none (MISSING_WORDS). */
+export const isFilled = (cell: string | undefined) => {
+	const t = cell?.trim();
+	if (!t) return false;
+	// Looked up only when short and not a number: hashing every cell cost more than the rest.
+	const first = t.charCodeAt(0);
+	return t.length > 4 || (first >= 48 && first <= 57) || !MISSING.has(t);
+};

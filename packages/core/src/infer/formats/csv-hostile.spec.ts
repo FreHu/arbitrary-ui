@@ -361,21 +361,20 @@ describe('rarely hostile CSV: every row there, or the file turned down', () => {
 		});
 	});
 
-	// `;` is a list separator, so each row after the switch reads as one cell holding a list.
-	it.fails('a separator that changes at row 500 doesn’t pack rows into lists', () => {
+	it('a separator that changes at row 500 is named, its rows left as written', () => {
 		const at = Object.fromEntries(
 			Array.from({ length: 500 }, (_, i) => [
 				500 + i,
 				line(500 + i).replaceAll(',', ';')
 			])
 		);
-		const rows = opened(file(1000, at));
-		expect(rows?.[0]).toEqual({
-			id: 0,
-			name: 'row 0',
-			amount: 0.5
+		const text = file(1000, at);
+		expect(opened(text)?.[600]).toEqual({ id: '600;row 600;600.5' });
+		expect(parseResponse(text, 'data.csv').csvProblems).toEqual({
+			otherSeparators: [
+				{ separator: 'semicolon', row: 500, line: 502, rows: 500 }
+			]
 		});
-		expect(Array.isArray(rows?.[600]?.id)).toBe(false);
 	});
 
 	// Two exports joined: the second header would be read as a row, and every column become text.

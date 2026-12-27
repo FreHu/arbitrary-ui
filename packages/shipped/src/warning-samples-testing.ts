@@ -25,6 +25,10 @@ export const WARNING_SAMPLES: Record<
 		'long.csv',
 		'order,customer,total\n1001,Ann,250\n1002,Bob,90\n1003,Cid,120,refunded\n1004,Dee,310\n'
 	],
+	'other-separators': [
+		'switched.csv',
+		'id,name,amount\n1,Ann,250\n2,Bob,90\n3;Cid;120\n'
+	],
 	'no-header': ['bare.csv', '1,2,3\n4,5,6\n7,8,9\n'],
 	'repeated-headers': [
 		'joined.csv',

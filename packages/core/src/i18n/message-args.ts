@@ -533,6 +533,8 @@ export interface MessageArgs {
 	'document.noHeadingMatches': never;
 	'document.noHeadings': never;
 	'document.onThisPage': never;
+	'document.otherSeparator': { line: string | number; separator: 'bar' | 'comma' | 'semicolon' | 'tab' };
+	'document.otherSeparators': { count: number; n: string | number };
 	'document.outline': never;
 	'document.outlineHide': never;
 	'document.outlineShow': never;
@@ -558,6 +560,7 @@ export interface MessageArgs {
 	'document.useFirstLine': never;
 	'editor.duplicateKey': { count: number; key: string | number; n: string | number };
 	'editor.longRow': { count: number; n: string | number };
+	'editor.otherSeparator': never;
 	'editor.readAs': { kind: string | number; value: string | number };
 	'editor.repeatedHeader': never;
 	'editor.strayQuote': never;

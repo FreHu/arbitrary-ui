@@ -12,7 +12,7 @@ import {
 } from '../aui';
 import { humanizeKey, namesWrittenAsIs } from '../keys';
 import { numericDates } from '../values/numeric-dates';
-import { MISSING_WORDS } from '../missing-words';
+import { isFilled, MISSING_WORDS } from '../missing-words';
 import {
 	localNumbers,
 	separatorsIn,
@@ -20,6 +20,7 @@ import {
 } from '../values/numerals';
 import { recordOf } from '../record';
 import { rememberHeader } from '../header-columns';
+import { otherSeparators, type OtherSeparator } from './csv-separator';
 import {
 	keepsSpellings,
 	losesDigits,
@@ -75,6 +76,12 @@ export interface CsvProblems {
 	 * fields aren't listed: exporters leave off empty fields at a row's end.
 	 */
 	longRows?: LongRow[];
+	/**
+	 * Names, for each other separator than the header's that rows are written with (otherSeparators), the
+	 * first of them, its line and how many there are. They stay as read, their values together in the
+	 * first column, and are in none of the lists above.
+	 */
+	otherSeparators?: (OtherSeparator & QuoteLine)[];
 	/**
 	 * Lists where the header is written again, as two exports joined into one file write it: each by
 	 * the row after it, read into the same table. A header written at the very end names no row.
@@ -924,17 +931,6 @@ export function totalsAtEnd(body: string[][], delimiter: string): number {
 	return 0;
 }
 
-const MISSING = new Set(MISSING_WORDS);
-
-/** Tells whether a cell holds a value: not blank, nor a word for none (MISSING_WORDS). */
-const isFilled = (cell: string | undefined) => {
-	const t = cell?.trim();
-	if (!t) return false;
-	// Looked up only when short and not a number: hashing every cell cost more than the rest.
-	const first = t.charCodeAt(0);
-	return t.length > 4 || (first >= 48 && first <= 57) || !MISSING.has(t);
-};
-
 /** Counts the cells of a row that hold a value (isFilled). */
 function filledIn(row: string[]): number {
 	let n = 0;
@@ -1395,10 +1391,23 @@ export function parseDelimited(
 	text: string,
 	options: ReadOptions = {}
 ): Delimited {
-	const { head, body, delimiter, strayQuotes, unclosedQuote, ...cells } =
-		delimitedCells(text, options.header);
+	const { head, body, delimiter, unclosedQuote, ...cells } = delimitedCells(
+		text,
+		options.header
+	);
 	const { preamble } = cells;
-	const longRows = longRowsOf(text, head, body, options.header);
+	const others = otherSeparators(head, body, delimiter);
+	const strayQuotes = cells.strayQuotes.filter((q) => !others.rows.has(q.row));
+	const longRows = longRowsOf(text, head, body, others.rows, options.header);
+	const separators = others.found.flatMap((o) => {
+		const at = delimitedLayout(text, { rows: o.row + 1 }, options.header).rows[
+			o.row
+		];
+		if (!at) return [];
+		const lines = lineCounter(text);
+		lines.count(at.start);
+		return [{ ...o, line: lines.line }];
+	});
 	const repeatedHeaders = linesOfRows(
 		text,
 		cells.repeatedHeaders,
@@ -1408,6 +1417,7 @@ export function parseDelimited(
 		...(strayQuotes.length ? { strayQuotes } : {}),
 		...(unclosedQuote ? { unclosedQuote } : {}),
 		...(longRows.length ? { longRows } : {}),
+		...(separators.length ? { otherSeparators: separators } : {}),
 		...(repeatedHeaders.length ? { repeatedHeaders } : {}),
 		...(cells.noHeader ? { noHeader: true as const } : {})
 	};
@@ -1503,16 +1513,17 @@ function detailsOf(
 	).rows[0];
 }
 
-/** Finds the rows with more fields than the header, with the lines they start on. */
+/** Finds the rows with more fields than the header, with the lines they start on, those of `known` left out. */
 function longRowsOf(
 	text: string,
 	head: string[],
 	body: string[][],
+	known: ReadonlySet<number>,
 	header?: boolean
 ): LongRow[] {
 	const long: number[] = [];
 	body.forEach((cells, row) => {
-		if (cells.length > head.length) long.push(row);
+		if (cells.length > head.length && !known.has(row)) long.push(row);
 	});
 	return linesOfRows(text, long, header).map((r) => ({
 		...r,

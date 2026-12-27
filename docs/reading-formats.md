@@ -32,6 +32,7 @@ What is read as what:
 - **An empty cell is a missing value.** Words such as `NULL` and `N/A` are too, in columns of numbers, dates or true and false.
 - **A row of labels under the headings**, as in census exports, becomes the columns' descriptions, shown on hover.
 - **A row with too many fields** puts the extra ones in a column of its own, and a warning names the line. Check that line: a stray delimiter moves its values under the wrong headings.
+- **Rows written with another separator than the headings**, such as `;` after a file joined from two exports, stay unsplit in the first column, and totals leave their values out. A warning says how many there are and at which line they start. Give the whole file one separator.
 
 > [!WARNING]
 > In a column with AM and PM, `9/12/2022` is read as September 12 when no date in the column shows otherwise. If the file has the day first, the dates are wrong and nothing marks them.

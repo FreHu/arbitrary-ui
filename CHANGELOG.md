@@ -6,6 +6,7 @@
 
 - Columns of durations, percentages and grouped numbers written as text, such as `PT45M`, `9%` and `1,234.50`, now have sums, averages, medians, range filters, color scales and charts. Their menus offered **Sum** and a range before, but the sum was empty and the range hid every row. A range on durations is set in milliseconds.
 - **Fixed:** totals and chart scales now show the unit and scale of their column's cells. A `total_cents` column showing 19.99 and 5 totaled 2,499 when no currency stood beside it, and bitrates, weights, distances, temperatures and basis points lost their unit.
+- **Fixed:** a CSV that goes on with another separator, such as `;` where its headings have `,`, now says so and names the line. Those rows stay in the first column and totals leave them out, which nothing said before.
 
 ### Formulas
 

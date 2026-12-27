@@ -170,6 +170,8 @@ export function problemMarks(
 			r.line,
 			t('editor.longRow', { count: r.fields, n: count(r.fields) })
 		);
+	for (const o of csv?.otherSeparators ?? [])
+		onLine(o.line, t('editor.otherSeparator'));
 	for (const q of csv?.repeatedHeaders ?? [])
 		onLine(q.line, t('editor.repeatedHeader'));
 	for (const errors of found.schema?.at.values() ?? [])

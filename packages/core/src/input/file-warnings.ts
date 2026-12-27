@@ -30,6 +30,7 @@ export interface FileWarning {
 		| 'unclosed-quote'
 		| 'csv-as-cells'
 		| 'long-rows'
+		| 'other-separators'
 		| 'no-header'
 		| 'repeated-headers'
 		| 'repeated-key'
@@ -90,7 +91,12 @@ export function csvWarnings(
 		text: translate('document.quoteLine', { line: String(q.line) })
 	});
 	const out: FileWarning[] = [];
-	const { strayQuotes = [], longRows = [], repeatedHeaders = [] } = problems;
+	const {
+		strayQuotes = [],
+		longRows = [],
+		otherSeparators = [],
+		repeatedHeaders = []
+	} = problems;
 	if (strayQuotes.length)
 		out.push({
 			kind: 'stray-quotes',
@@ -140,6 +146,23 @@ export function csvWarnings(
 			})),
 			more: more(longRows, words)
 		});
+	if (otherSeparators.length) {
+		const rows = otherSeparators.reduce((n, o) => n + o.rows, 0);
+		out.push({
+			kind: 'other-separators',
+			intro: translate('document.otherSeparators', {
+				count: rows,
+				n: count(rows)
+			}),
+			places: otherSeparators.map((o) => ({
+				path: rowPath(o.row),
+				text: translate('document.otherSeparator', {
+					line: String(o.line),
+					separator: o.separator
+				})
+			}))
+		});
+	}
 	if (problems.noHeader && !stated)
 		out.push({
 			kind: 'no-header',
