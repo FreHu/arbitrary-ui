@@ -27,6 +27,28 @@ describe('valueDistribution', () => {
 		});
 	});
 
+	it('shares objects by the field "title" names, as their cells show', () => {
+		const customers = ['C-17', 'C-52', 'C-17'].map((id, i) => ({
+			name: `Ann ${i}`,
+			id
+		}));
+		const shares = (title?: string) => {
+			const s = valueDistribution(rows(customers), 'c', 'other', {
+				keeps: (r) => (r.cells.c as { id: string }).id === 'C-17',
+				options: { title }
+			});
+			return s?.kind === 'shares'
+				? s.shares.map((v) => [v.key, v.count, v.kept])
+				: s;
+		};
+		expect(shares('id')).toEqual([
+			['C-17', 2, 2],
+			['C-52', 1, 0]
+		]);
+		// By their names, each is its own.
+		expect(shares()).toBeUndefined();
+	});
+
 	it('has no value distribution for lists of objects, whose cells read only how many', () => {
 		const list = (n: number) => Array.from({ length: n }, (_, i) => ({ i }));
 		expect(

@@ -350,7 +350,11 @@
 	function undatedFilter(): ColumnFilter {
 		const undated = grouped.rows.find((r) => isEmpty(r.cells[group]));
 		const members = (undated?.cells[GROUP_ROWS] ?? []) as Row['cells'][];
-		const keep = new Set(members.map((m) => valueKey(m[group])));
+		const keep = new Set(
+			members.map((m) =>
+				valueKey(m[group], optionsOf(group)?.title, s.format.locale)
+			)
+		);
 		return [...keep].some(Boolean)
 			? { kind: 'values', keep }
 			: { kind: 'empty' };

@@ -124,7 +124,21 @@ export class ColumnFilters {
 			rows,
 			filters,
 			this.#host.format().timeZone,
-			this.#host.optionsOf
+			this.#host.optionsOf,
+			this.#host.format().locale
+		);
+
+	/** Keys a cell of column `c` as its checklist does. */
+	#keyOf = (c: ColumnKey, cell: unknown) =>
+		valueKey(cell, this.#host.optionsOf(c)?.title, this.#host.format().locale);
+
+	/** Lists every value key column `c` holds. */
+	#keysOf = (c: ColumnKey) =>
+		columnValueKeys(
+			this.#host.rows(),
+			c,
+			this.#host.optionsOf(c)?.title,
+			this.#host.format().locale
 		);
 
 	/** Names the day a cell of column `c` shows, `yyyy-mm-dd`; undefined for one that shows no date. */
@@ -175,7 +189,10 @@ export class ColumnFilters {
 		// A list of objects reads "3 items": it filters by how many, from–to, as numbers do.
 		const counted = pool.some((r) => itemCount(r.cells[c]) !== undefined);
 		const kind = counted ? 'measure' : this.#host.kindOf(c);
-		const values = kind === 'other' ? valueCounts(pool, c, locale) : [];
+		const values =
+			kind === 'other'
+				? valueCounts(pool, c, this.#host.optionsOf(c)?.title, locale)
+				: [];
 		let range: Extent | undefined;
 		let days: { min: string; max: string } | undefined;
 		if (kind === 'measure')
@@ -239,7 +256,7 @@ export class ColumnFilters {
 			f
 			&& optionFromFilter(
 				f,
-				columnValueKeys(this.#host.rows(), column),
+				this.#keysOf(column),
 				this.#host.optionsOf(column)?.reading
 			);
 		this.#host.choose(column, option ?? null);
@@ -326,8 +343,8 @@ export class ColumnFilters {
 				}
 			};
 		}
-		const key = valueKey(cell);
-		const all = columnValueKeys(this.#host.rows(), column);
+		const key = this.#keyOf(column, cell);
+		const all = this.#keysOf(column);
 		let value: string = key;
 		if (key === '') value = t('common.empty');
 		else if (isPrimitive(cell)) value = this.#host.shown(column, cell, cells);
@@ -374,12 +391,12 @@ export class ColumnFilters {
 					: formatCount(shownNumber(n, options), format.locale),
 			(bound) => momentLabel(bound, format.locale),
 			(key) => {
-				const r = rows.find((r) => valueKey(r.cells[c]) === key);
+				const r = rows.find((r) => this.#keyOf(c, r.cells[c]) === key);
 				return r && isPrimitive(r.cells[c])
 					? this.#host.shown(c, r.cells[c], r.cells)
 					: key;
 			},
-			f.kind === 'values' ? columnValueKeys(rows, c) : undefined
+			f.kind === 'values' ? this.#keysOf(c) : undefined
 		);
 	}
 }

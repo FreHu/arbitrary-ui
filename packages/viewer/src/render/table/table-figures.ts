@@ -48,13 +48,17 @@ export function filtersFromOptions(
 	columns: readonly ColumnKey[],
 	rows: Row[],
 	optionsOf: (c: ColumnKey) => FieldOptions | undefined,
-	kindOf: (c: ColumnKey) => ColumnKind
+	kindOf: (c: ColumnKey) => ColumnKind,
+	locale?: string
 ): Map<ColumnKey, ColumnFilter> {
 	const out = new Map<ColumnKey, ColumnFilter>();
 	for (const c of columns) {
-		const h = optionsOf(c)?.filter;
+		const o = optionsOf(c);
 		const f =
-			h && filterFromOption(h, kindOf(c), () => columnValueKeys(rows, c));
+			o?.filter
+			&& filterFromOption(o.filter, kindOf(c), () =>
+				columnValueKeys(rows, c, o.title, locale)
+			);
 		if (f) out.set(c, f);
 	}
 	return out;

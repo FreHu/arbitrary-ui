@@ -948,10 +948,20 @@ export class TableMenus {
 		if (h.pivot() || !h.groupable()) return [];
 		return cm.columns
 			.filter(
-				(c) =>
-					columnOffers(this.#factsOf(c, uniqueAmong(cm.rows, c)), true).group
+				(c) => columnOffers(this.#factsOf(c, this.#uniqueIn(c)), true).group
 			)
 			.map((c) => ({ key: c, label: cm.labelOf(c) }));
+	}
+
+	/** Tells whether no two rows of a column show the same (uniqueAmong). */
+	#uniqueIn(column: ColumnKey) {
+		const { columns: cm, settings } = this.#host;
+		return uniqueAmong(
+			cm.rows,
+			column,
+			cm.columnOptions.get(column)?.title,
+			settings.format.locale
+		);
 	}
 
 	/** Reads what the column's menus go by from its rows (ColumnFacts). */
@@ -1049,7 +1059,7 @@ export class TableMenus {
 		const cm = h.columns;
 		// Read up to sampleSize() rows as the menu opens, never more: all of a smaller table,
 		// certain; a bigger table's first rows, only an option.
-		const found = uniqueAmong(cm.rows, column);
+		const found = this.#uniqueIn(column);
 		const facts = this.#factsOf(column, found);
 		const openLine: DetailLine | undefined = cm.isDetail(column)
 			? 'open'
@@ -1181,7 +1191,7 @@ export class TableMenus {
 		const h = this.#host;
 		const cm = h.columns;
 		return filterFooter({
-			facts: this.#factsOf(column, uniqueAmong(cm.rows, column)),
+			facts: this.#factsOf(column, this.#uniqueIn(column)),
 			groupable: h.groupable(),
 			group: () => h.groupOn(column),
 			charts: () => h.charts.choices(column, !!h.pivot()),

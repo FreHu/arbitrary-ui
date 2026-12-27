@@ -50,7 +50,7 @@ import {
 } from '@arbitrary-ui/core/infer/aui';
 import { valueKinds } from '@arbitrary-ui/core/plugins';
 import { maskOne } from '@arbitrary-ui/core/infer/values/mask';
-import { valueKey } from '@arbitrary-ui/core/infer/filters';
+import { keyedBy, valueKey } from '@arbitrary-ui/core/infer/filters';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import type { ValueText } from '@arbitrary-ui/core/infer/table';
 import {
@@ -956,7 +956,7 @@ export function convertItems(o: {
 /** Says what reading a column's first rows found: `all` read and none repeated, `first` the rows read, there being more. */
 export type Uniqueness = 'all' | 'first' | false;
 
-const uniqueness = new WeakMap<Row[], Map<ColumnKey, Uniqueness>>();
+const uniqueness = new WeakMap<Row[], Map<string, Uniqueness>>();
 
 /**
  * Tells whether the column's rows, up to sampleSize() of them, each hold a value and no two the
@@ -964,24 +964,30 @@ const uniqueness = new WeakMap<Row[], Map<ColumnKey, Uniqueness>>();
  * where there are more, unread: an option, nothing hidden for it. It stops at the first empty or
  * repeated value.
  */
-export function uniqueAmong(rows: Row[], column: ColumnKey): Uniqueness {
+export function uniqueAmong(
+	rows: Row[],
+	column: ColumnKey,
+	title?: string,
+	locale?: string
+): Uniqueness {
 	if (rows.length < 2) return false;
 	let byColumn = uniqueness.get(rows);
-	const known = byColumn?.get(column);
+	const by = keyedBy(column, title, locale);
+	const known = byColumn?.get(by);
 	if (known !== undefined) return known;
 	if (!byColumn) uniqueness.set(rows, (byColumn = new Map()));
 	const read = Math.min(rows.length, sampleSize());
 	const seen = new Set<ValueText>();
 	let found: Uniqueness = read === rows.length ? 'all' : 'first';
 	for (let i = 0; i < read; i++) {
-		const key = valueKey(rows[i].cells[column]);
+		const key = valueKey(rows[i].cells[column], title, locale);
 		if (key === '' || seen.has(key)) {
 			found = false;
 			break;
 		}
 		seen.add(key);
 	}
-	byColumn.set(column, found);
+	byColumn.set(by, found);
 	return found;
 }
 

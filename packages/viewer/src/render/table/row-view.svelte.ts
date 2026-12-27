@@ -443,7 +443,8 @@ export class RowView {
 				cm.available,
 				cm.rows,
 				(c) => cm.columnOptions.get(c),
-				(c) => cm.kindOf(c)
+				(c) => cm.kindOf(c),
+				this.#host.settings.format.locale
 			);
 		});
 

@@ -371,6 +371,45 @@ describe('column filters', () => {
 		]);
 		expect(keys(applyFilters(orders, f))).toEqual([0, 1]);
 	});
+	it('objects have one entry per text their cells show, by the field "title" names', () => {
+		const orders = rowsOf(
+			['C-17', 'C-52', 'C-17'].map((id) => ({ customer: { name: 'Ann', id } }))
+		);
+		const list = (title?: string) =>
+			valueCounts(orders, 'customer', title).map((v) => [v.key, v.count]);
+		expect(list('id')).toEqual([
+			['C-17', 2],
+			['C-52', 1]
+		]);
+		expect(list()).toEqual([['Ann', 3]]);
+		expect(columnValueKeys(orders, 'customer', 'id')).toEqual(['C-17', 'C-52']);
+		expect(columnValueKeys(orders, 'customer')).toEqual(['Ann']);
+		const kept = (key: string) =>
+			keys(
+				applyFilters(
+					orders,
+					new Map([
+						['customer', { kind: 'values' as const, keep: new Set(raws(key)) }]
+					]),
+					undefined,
+					() => ({ title: 'id' })
+				)
+			);
+		expect(kept('C-17')).toEqual([0, 2]);
+		expect(kept('Ann')).toEqual([]);
+	});
+	it('a list’s count in the regional format its cell shows it in', () => {
+		const lists = rowsOf([{ of: Array.from({ length: 1234 }, () => ({})) }]);
+		const [key] = columnValueKeys(lists, 'of', undefined, 'de');
+		expect(key).toBe('1.234 items');
+		expect(valueCounts(lists, 'of', undefined, 'en')[0].key).toBe(
+			'1,234 items'
+		);
+		const f = new Map([
+			['of', { kind: 'values' as const, keep: new Set([key]) }]
+		]);
+		expect(applyFilters(lists, f, undefined, undefined, 'de')).toHaveLength(1);
+	});
 	it('equally common values list in the table’s order, numbers by value', () => {
 		const sizes = rowsOf([10, 9, 100].map((size) => ({ size })));
 		expect(valueCounts(sizes, 'size').map((v) => v.key)).toEqual([

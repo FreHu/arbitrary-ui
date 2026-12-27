@@ -215,20 +215,22 @@ export function isMostlyUnique(distinct: number, rows: number): boolean {
 
 /**
  * Tells whether a filter keeps a cell. `timeOf` reads the column's dates as its cells show them: a
- * filter of days goes by those. `amountOf` reads its amounts, where they are stated as text.
+ * filter of days goes by those. `amountOf` reads its amounts, where they are stated as text, and `keyOf` keys its
+ * values for a checklist (valueKey).
  */
 export function matchesFilter(
 	v: unknown,
 	f: ColumnFilter,
 	timeZone?: string,
 	timeOf?: TimeReader,
-	amountOf: (v: unknown) => number | undefined = scaledAmount
+	amountOf: (v: unknown) => number | undefined = scaledAmount,
+	keyOf: (v: unknown) => ValueText = valueKey
 ): boolean {
 	switch (f.kind) {
 		case 'values':
 			// Nothing ticked is a step on the way ("clear all, then tick one"), not a wish to
 			// see no rows: it filters nothing.
-			return !f.keep.size || f.keep.has(valueKey(v));
+			return !f.keep.size || f.keep.has(keyOf(v));
 		case 'range': {
 			// A list of objects goes by how many it holds, as its cell reads.
 			const n = amountOf(v);
@@ -317,13 +319,14 @@ export function sameFilter(
 
 /**
  * Keeps the rows every filter keeps. `optionsOf` gives a column's options, which can say how its dates
- * are written.
+ * are written and which field names its objects.
  */
 export function applyFilters<C extends string>(
 	rows: Row[],
 	filters: ReadonlyMap<C, ColumnFilter>,
 	timeZone?: string,
-	optionsOf?: (c: C) => FieldOptions | undefined
+	optionsOf?: (c: C) => FieldOptions | undefined,
+	locale?: string
 ): Row[] {
 	if (!filters.size) return rows;
 	const list = [...filters].map(
@@ -336,7 +339,8 @@ export function applyFilters<C extends string>(
 					: undefined,
 				f.kind === 'range'
 					? textAmounts(rows, c, optionsOf?.(c))?.within
-					: undefined
+					: undefined,
+				keyIn(optionsOf?.(c)?.title, locale)
 			] as const
 	);
 	// Duplicates are counted over the rows coming in, before any filter narrows them.
@@ -346,11 +350,11 @@ export function applyFilters<C extends string>(
 			.map(([c]) => [c, duplicateKeys(rows, c)])
 	);
 	return rows.filter((r) =>
-		list.every(([c, f, timeOf, amountOf]) => {
+		list.every(([c, f, timeOf, amountOf, keyOf]) => {
 			const v = r.cells[c];
 			if (f.kind === 'duplicates')
 				return !isEmpty(v) && dupes.get(c)!.has(valueText(v));
-			if (matchesFilter(v, f, timeZone, timeOf, amountOf)) return true;
+			if (matchesFilter(v, f, timeZone, timeOf, amountOf, keyOf)) return true;
 			// Text is looked for as the file writes it too.
 			const written = f.kind === 'match' && sourceAt(r.cells, c)?.text;
 			return !!written && matchesFilter(written, f);
@@ -394,11 +398,26 @@ export function selectShown(
 /**
  * Returns what a values filter groups a cell by: its raw text, or for a list or object what its cell
  * shows ("3 items", "Cleo Müller"). No two lists of line items are alike, so their JSON would
- * make a checklist of one entry per row.
+ * make a checklist of one entry per row. `title` is the column's option and `locale` the page's, as the cell
+ * takes them.
  */
-export function valueKey(v: unknown): ValueText {
-	return isPrimitive(v) ? valueText(v) : (summarize(v) as ValueText);
+export function valueKey(
+	v: unknown,
+	title?: string,
+	locale?: string
+): ValueText {
+	return isPrimitive(v)
+		? valueText(v)
+		: (summarize(v, title, locale) as ValueText);
 }
+
+/** Gives what keys the cells of one column (valueKey). */
+const keyIn = (title?: string, locale?: string) => (v: unknown) =>
+	valueKey(v, title, locale);
+
+/** Keys what is remembered of a column's value keys: by all they are worked out from. */
+export const keyedBy = (column: string, title?: string, locale?: string) =>
+	stringify([column, title, locale, uiLanguage()]);
 
 export interface ValueCount {
 	/** Holds {@link valueKey}, the filter's key; `''` for empty cells. */
@@ -411,13 +430,21 @@ export interface ValueCount {
 const distinct = new WeakMap<Row[], Map<string, ValueText[]>>();
 
 /** Lists every value key a column holds (see valueKey), counted once per rows array. */
-export function columnValueKeys(rows: Row[], column: string): ValueText[] {
+export function columnValueKeys(
+	rows: Row[],
+	column: string,
+	title?: string,
+	locale?: string
+): ValueText[] {
 	let byColumn = distinct.get(rows);
 	if (!byColumn) distinct.set(rows, (byColumn = new Map()));
-	let keys = byColumn.get(column);
+	const by = keyedBy(column, title, locale);
+	let keys = byColumn.get(by);
 	if (!keys) {
-		keys = [...new Set(rows.map((r) => valueKey(r.cells[column])))];
-		byColumn.set(column, keys);
+		keys = [
+			...new Set(rows.map((r) => valueKey(r.cells[column], title, locale)))
+		];
+		byColumn.set(by, keys);
 	}
 	return keys;
 }
@@ -426,12 +453,13 @@ export function columnValueKeys(rows: Row[], column: string): ValueText[] {
 export function valueCounts(
 	rows: Row[],
 	column: string,
+	title?: string,
 	locale?: string
 ): ValueCount[] {
 	const counts = new Map<ValueText, ValueCount>();
 	for (const r of rows) {
 		const v = r.cells[column];
-		const key = valueKey(v);
+		const key = valueKey(v, title, locale);
 		const c = counts.get(key);
 		if (c) c.count++;
 		else

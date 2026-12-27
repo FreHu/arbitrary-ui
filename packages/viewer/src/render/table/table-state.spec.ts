@@ -475,6 +475,27 @@ describe('the rows a table shows', () => {
 		expect(t.rows.totals?.[1]).toMatchObject({ fn: 'max', text: '4' });
 	});
 
+	it('are filtered by the text a cell of objects shows, with its options', () => {
+		const customer = columnKey('customer');
+		const orders = ['C-17', 'C-52', 'C-17'].map((id) => ({
+			customer: { name: 'Ann Novak', id, city: 'Brno' }
+		}));
+		const under = (filter?: string[]) =>
+			tableOf(orders, {
+				customer: { title: 'id', ...(filter && { filter }) }
+			}).rows;
+		expect(under(['C-17']).filtered).toHaveLength(2);
+		expect(under(['Ann Novak']).filtered).toHaveLength(0);
+		const { filters } = under();
+		filters.open(customer, 0, 0);
+		expect(filters.choices?.values.map((v) => [v.key, v.count])).toEqual([
+			['C-17', 2],
+			['C-52', 1]
+		]);
+		const line = filters.menuLine(customer, orders[1].customer, orders[1]);
+		expect(line?.cell?.value).toBe('C-52');
+	});
+
 	it('are found by what a nested value shows with its options, which a sort leaves as they are', () => {
 		const choices = new ViewChoices();
 		const t = tableOf(

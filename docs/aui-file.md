@@ -197,7 +197,7 @@ Set these on a column:
 - **`pinned`**: `"start"` or `"end"` keeps the column at that edge while the table scrolls sideways.
 - **`detail`**: `true` shows the column on a line below each row, for long text. `"closed"` shows that line closed, for text you read only now and then, such as a stack trace.
 - **`filter`**: what the column opens filtered to. The reader can change it.
-  - **Values**: `["paid", "shipped"]`, or all but these: `{ "except": ["Vienna"] }`. `null` stands for empty cells.
+  - **Values**: `["paid", "shipped"]`, or all but these: `{ "except": ["Vienna"] }`. `null` stands for empty cells. A column of objects goes by the text its cells show, so by the field its `title` names.
   - **Numbers**: `{ "min": 100, "max": 500 }`, or either alone. Durations written as text, such as `PT45M`, count in milliseconds, or in the column's `sourceUnit`.
   - **Dates**: `{ "from": "2026-03-01", "to": "2026-03-31" }`, or either alone. A bound may have a time: `"2026-03-01T08:00"`.
   - **Time of the week**: `{ "weekday": 1, "hour": 3 }`, or either alone. 1 is Monday.

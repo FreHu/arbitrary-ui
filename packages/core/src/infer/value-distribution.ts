@@ -8,6 +8,7 @@ import { DAY_MS, HOUR_MS, MINUTE_MS } from './values/time-units';
 import { extent } from './guards';
 import {
 	isMostlyUnique,
+	keyedBy,
 	valueCounts,
 	valueKey,
 	type ValueCount
@@ -171,17 +172,18 @@ export function valueDistribution(
 			summary
 		};
 	}
-	if (identifiers(all, c)) return undefined;
+	const title = options?.title;
+	if (identifiers(all, c, title, locale)) return undefined;
 	// Lists of objects read "3 items": shares of those texts say only which sizes repeat.
 	if (pool.some((r) => itemCount(r.cells[c]) !== undefined)) return undefined;
-	const counts = valueCounts(pool, c, locale);
+	const counts = valueCounts(pool, c, title, locale);
 	// The rows left, each its own value: a value distribution of equal parts says no more than the rows.
 	if (pool.length > 1 && counts.length === pool.length) return undefined;
 	const keptOf = new Map<ValueText, number>();
 	if (keeps)
 		for (const r of pool) {
 			if (!keeps(r)) continue;
-			const k = valueKey(r.cells[c]);
+			const k = valueKey(r.cells[c], title, locale);
 			keptOf.set(k, (keptOf.get(k) ?? 0) + 1);
 		}
 	const shares = counts.map((v) => ({
@@ -223,14 +225,20 @@ const distinct = new WeakMap<Row[], Map<string, number>>();
  * table is judged by its first rows (`firstSample`), as the column's menu judges it: unique there
  * is probably unique.
  */
-function identifiers(rows: Row[], c: string): boolean {
+function identifiers(
+	rows: Row[],
+	c: string,
+	title?: string,
+	locale?: string
+): boolean {
 	let byColumn = distinct.get(rows);
 	if (!byColumn) distinct.set(rows, (byColumn = new Map()));
 	const sample = firstSample(rows);
-	let n = byColumn.get(c);
+	const by = keyedBy(c, title, locale);
+	let n = byColumn.get(by);
 	if (n === undefined) {
-		n = new Set(sample.map((r) => valueKey(r.cells[c]))).size;
-		byColumn.set(c, n);
+		n = new Set(sample.map((r) => valueKey(r.cells[c], title, locale))).size;
+		byColumn.set(by, n);
 	}
 	return (
 		(sample.length > 1 && n === sample.length)
