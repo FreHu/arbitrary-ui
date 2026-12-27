@@ -493,10 +493,9 @@ describe('formatValue numbers', () => {
 		).toBe('0.8');
 		// All within 0-1: each reads as a share.
 		expect(percentScaleOf(rows.slice(0, 1), odds, EN_UTC)).toBeUndefined();
-		// Stated to be percentages, they are on one scale.
+		// A stated format stands, and says nothing of the scale: 0.8 may be 80%.
 		expect(percentScaleOf(rows, odds, EN_UTC, { format: 'percent' })).toEqual({
-			format: 'percent',
-			sourceUnit: 'percent'
+			format: 'percent'
 		});
 	});
 	it('money: the key names its own currency, and a stated scale (cents, micros, Stripe) is applied', () => {

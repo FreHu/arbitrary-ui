@@ -80,6 +80,32 @@ describe('a column of dates', () => {
 	});
 });
 
+describe('a year among dates', () => {
+	const films = ['1998', '2001-04-25', '2006-03-23', '1999', '2019-05-30'];
+	const least = (values: unknown[]) =>
+		table(rows('released', values), {
+			$: { groupBy: 'released' },
+			released: { aggregate: 'min' }
+		});
+	it.each([films, films.map((f) => (f.length === 4 ? Number(f) : f))])(
+		'counts as its first day, and shows as written: %s',
+		(...values) => {
+			const { totals, groups, columns } = least(values);
+			expect(totals[0]).toMatchObject({ text: '1998' });
+			expect(totals[0]).not.toHaveProperty('leftOut');
+			expect(groups?.list.map((g) => g.label)).toEqual(
+				expect.arrayContaining(['1998', '1999', '2019'])
+			);
+			expect(columns.find((c) => c.name === 'released')?.kind).toBe('day');
+		}
+	);
+	it('is a number where one date stands among counts', () => {
+		const visits = [1998, 1500, 2100, '2001-04-25'];
+		const { columns } = least(visits);
+		expect(columns.find((c) => c.name === 'released')?.kind).toBe('number');
+	});
+});
+
 describe('a stated format', () => {
 	it('leaves out of every figure the cells that contradict it', () => {
 		const latest = (values: unknown[], aggregate: string, o = {}) =>
@@ -102,7 +128,19 @@ describe('a stated format', () => {
 		});
 		expect(total(items, o, 'delivered')).not.toHaveProperty('leftOut');
 	});
-	it('still finds the scale of percentages', () => {
+	it('says nothing of the scale of percentages, where the name says nothing', () => {
+		const options = { growth: { format: 'percent', aggregate: 'max' } };
+		const [low, high] = [
+			rows('growth', [0.05, 0.12]),
+			rows('growth', [0.05, 0.12, 1.3])
+		].map((items) =>
+			table(items, { ...options, $: { groupBy: 'growth' } }).groups?.list.map(
+				(g) => g.label
+			)
+		);
+		expect(high?.slice(0, 2)).toEqual(low);
+	});
+	it('still finds the scale of percentages by the name', () => {
 		for (const o of [{}, { format: 'percent' }])
 			expect(
 				total(
@@ -176,7 +214,14 @@ describe('a formula reads a column by its type', () => {
 			table(items, {}).columns.find((c) => c.name === 'amount')?.kind;
 		expect(kinds(rows('amount', [1, 2], { currency: 'EUR' }))).toBe('money');
 		expect(
-			kinds(rows('amount', [...Array<number>(300).fill(1), 'none yet']))
-		).toBe('any');
+			kinds(rows('amount', ['none yet', ...Array<number>(300).fill(1)]))
+		).toBe('number');
+		expect(kinds(rows('amount', [1, 2, 'open', 'late']))).toBe('any');
+		expect(kinds(rows('amount', ['2024-01-05', 'open', 'late']))).toBe('text');
+		expect(
+			table(rows('amount', [1, 2], { currency: 'EUR' }), {
+				amount: { format: 'number' }
+			}).columns.find((c) => c.name === 'amount')?.kind
+		).toBe('number');
 	});
 });

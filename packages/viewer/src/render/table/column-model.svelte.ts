@@ -69,7 +69,6 @@ import {
 	type RowKey
 } from '@arbitrary-ui/core/infer/shape';
 import {
-	MEASURE_KINDS,
 	numericRange,
 	itemCount,
 	scaledAmount,
@@ -86,7 +85,6 @@ import {
 	type DateFormat,
 	formatDerived
 } from '@arbitrary-ui/core/infer/values';
-import { moneyOf } from '@arbitrary-ui/core/infer/values/money';
 import { own } from '@arbitrary-ui/core/infer/record';
 import {
 	checkColumns,
@@ -107,7 +105,6 @@ import {
 	addablePaths,
 	computedColumnOptions,
 	shownColumnOptions,
-	firstFilled,
 	orderFromOptions,
 	mixedChipColumns,
 	pinnedToEdges,
@@ -348,7 +345,7 @@ export class ColumnModel {
 	);
 
 	/** Tells whether a column holds dates, but for a few cells: it groups by period. */
-	isDateColumn = (c: ColumnKey): boolean => this.#reads(c)?.dated ?? false;
+	isDateColumn = (c: ColumnKey): boolean => this.#types(c)?.dated ?? false;
 
 	conversionOf = (c: ColumnKey) => this.baseOptions.get(c)?.convert;
 
@@ -931,30 +928,14 @@ export class ColumnModel {
 		this.columns.length > 0 && this.details.length === this.columns.length
 	);
 
-	/** Holds, per detail column, the kind its icon shows: its first filled value's, the same in every row. */
+	/** Holds, per detail column, the kind its icon shows, the same in every row. */
 	readonly detailKinds = $derived.by(
-		() =>
-			new Map(
-				this.details.map((c) => {
-					const r = firstFilled(this.rows, c);
-					return [
-						c,
-						r
-							&& fieldKind(
-								c,
-								r.cells[c],
-								r.cells,
-								this.#host.settings.format,
-								this.columnOptions.get(c)
-							)
-					];
-				})
-			)
+		() => new Map(this.details.map((c) => [c, this.fieldKindOf(c)]))
 	);
 
-	/** Finds the kind of value a column holds, as shown by its icon: its first filled value's. */
+	/** Finds the kind of value a column holds, as shown by its icon: what most of its cells are. */
 	fieldKindOf(c: ColumnKey): FieldKind | undefined {
-		const r = firstFilled(this.rows, c);
+		const r = this.#types(c)?.typical;
 		return (
 			r
 			&& fieldKind(
@@ -1286,83 +1267,56 @@ export class ColumnModel {
 				)
 	);
 
-	/** Gives what a column's totals can be (see aggregatesFor) and what reads its cells for them: worked out once asked, as it reads every row. */
-	readonly #reads = $derived.by(() => {
+	/** Gives the type of a column (columnType): worked out once asked, as it reads every row. */
+	readonly #types = $derived.by(() => {
 		// Each read once: outside a render, a derived value is worked out again on every read.
-		const { format } = this.#host.settings;
 		const optionsOf = this.columnOptions;
 		const rows = this.rows;
 		const available = new Set(this.available);
-		const sources = this.convertedFrom;
 		// A cache, not state: what it holds follows from the values read above.
 		const known = new Map<ColumnKey, ColumnType>();
 		return (c: ColumnKey) => {
 			let found = known.get(c);
 			if (!found && available.has(c)) {
-				found = columnType(rows, c, format, optionsOf.get(c));
-				const source = sources.get(c);
-				if (source !== undefined) found.reads = { ...found.reads, source };
-				known.set(c, found);
+				known.set(c, (found = columnType(rows, c, optionsOf.get(c))));
 			}
 			return found;
 		};
 	});
 
-	kindOf = (c: ColumnKey): ColumnKind => this.#reads(c)?.kind ?? 'other';
+	kindOf = (c: ColumnKey): ColumnKind => this.#types(c)?.kind ?? 'other';
 
 	/** Gives what reads a column's cells as they show, for the figures over it. */
-	readsOf = (c: ColumnKey): ColumnReads => this.#reads(c)?.reads ?? {};
+	readsOf = (c: ColumnKey): ColumnReads => {
+		const source = this.convertedFrom.get(c);
+		return {
+			...this.#types(c)?.reads,
+			...(source !== undefined && { source })
+		};
+	};
 
 	/** Decides, per shown column, whether it holds amounts: right-aligned, colored, charted. */
 	readonly numeric = $derived.by(() => {
-		const reads = this.#reads;
-		return this.columns.map((c) => {
-			const f = this.columnOptions.get(c)?.format;
-			if (f) return MEASURE_KINDS.has(f);
-			const texts = reads(c)?.reads.amounts;
-			let nums = 0;
-			let filled = 0;
-			let money = 0;
-			let first: Row | undefined;
-			for (const r of this.rows.slice(0, SAMPLE_ROWS)) {
-				const v = r.cells[c];
-				if (v === null || v === undefined) continue;
-				filled++;
-				if (moneyOf(v)) money++;
-				else if (
-					typeof v === 'number'
-					|| typeof v === 'bigint'
-					|| texts?.read(v) !== undefined
-				) {
-					nums++;
-					first ??= r;
-				}
-			}
-			// Money objects (`{ amount, currencyCode }`) line up like amounts.
-			if (filled && money / filled > 0.8) return true;
-			if (!first || nums / filled <= 0.8) return false;
-			// Epoch timestamps are numbers but read as dates, left-aligned like other dates.
-			return this.formatted(c, first.cells[c], first.cells).kind !== 'date';
-		});
+		const types = this.#types;
+		return this.columns.map((c) => types(c)?.numeric ?? false);
 	});
 
-	/** Formats each shown column's first filled value, or its first that isn't read, for unclear and unclearFix. */
+	/** Formats a value of each shown column that is as most are, or its first that isn't read, for unclear and unclearFix. */
 	readonly #firstFormatted = $derived(
 		this.columns.map((c) => {
 			const unread = this.columnOptions.get(c)?.unread;
-			const r = this.rows.find((x) => {
-				const v = x.cells[c];
-				return unread
-					? typeof v === 'string' && isUnreadNumber(v)
-					: v !== null && v !== undefined;
-			});
+			const r = unread
+				? this.rows.find(({ cells: { [c]: v } }) => {
+						return typeof v === 'string' && isUnreadNumber(v);
+					})
+				: this.#types(c)?.typical;
 			return r ? this.formatted(c, r.cells[c], r.cells) : undefined;
 		})
 	);
 
 	/**
 	 * Explains, per shown column, why its values show only as written, when they may mean more (a duration
-	 * without a unit): its heading says so once, rather than every cell. Judged on the first value.
+	 * without a unit): its heading says so once, rather than every cell. Judged on a value as most are.
 	 */
 	readonly unclear = $derived(this.#firstFormatted.map((f) => f?.unclear));
 	/** Names, per shown column, the option that would settle its unclear values: what its menu offers. */

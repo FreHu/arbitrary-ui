@@ -69,6 +69,7 @@ import {
 } from './values/links';
 import {
 	dateFromOptions,
+	isYear,
 	numberAsMoment,
 	stringAsDate,
 	zoneNow
@@ -1341,6 +1342,8 @@ function guess(
 			};
 		const code = codeChip(words, n, raw);
 		if (code) return code;
+		// A year among dates, as it is written.
+		if (fieldOptions?.years && isYear(n)) return { kind: 'plain', text: raw };
 		if (PLAIN_LAST.has(last) || namesRecord(words, n))
 			return {
 				kind: 'plain',

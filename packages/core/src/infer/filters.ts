@@ -20,7 +20,7 @@ import {
 	type ColumnKind,
 	type ValueText
 } from './table';
-import { textAmounts } from './shown-amounts';
+import { columnType } from './column-type';
 import { shownTimes, type TimeReader } from './values/shown-time';
 import { sourceAt } from './values/written-digits';
 
@@ -338,7 +338,7 @@ export function applyFilters<C extends string>(
 					? shownTimes(c, { timeZone }, optionsOf?.(c))
 					: undefined,
 				f.kind === 'range'
-					? textAmounts(rows, c, optionsOf?.(c))?.within
+					? columnType(rows, c, optionsOf?.(c)).reads.amounts?.within
 					: undefined,
 				keyIn(optionsOf?.(c)?.title, locale)
 			] as const

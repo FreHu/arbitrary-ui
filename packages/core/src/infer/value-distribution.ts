@@ -13,12 +13,17 @@ import {
 	valueKey,
 	type ValueCount
 } from './filters';
-import { textAmounts } from './shown-amounts';
-import { amountIn } from './values/money';
+import { columnType } from './column-type';
 import { summarize, type Summary } from './summary';
 import { firstSample } from './sample.svelte';
 import type { Row } from './shape';
-import { histogram, itemCount, type ColumnKind, type ValueText } from './table';
+import {
+	histogram,
+	itemCount,
+	rangeReader,
+	type ColumnKind,
+	type ValueText
+} from './table';
 
 /** Names the unit a column of dates is counted in: a bar holds whole ones. */
 export type DateStep = 'day' | 'hour' | 'minute' | 'second';
@@ -134,7 +139,7 @@ export function valueDistribution(
 		const dates = kind === 'date';
 		const read = dates
 			? shownTimes(c, { timeZone }, options)
-			: (textAmounts(all, c, options)?.within ?? amountIn);
+			: rangeReader(columnType(all, c, options).reads);
 		const values = pool.flatMap((r) => {
 			const n = read(r.cells[c]);
 			return n === undefined || !Number.isFinite(n)

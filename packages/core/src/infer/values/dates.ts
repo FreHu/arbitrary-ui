@@ -526,7 +526,7 @@ function readerOf(
 			? optionNumberReader(words, fieldOptions)
 			: namedNumberReader(words, fieldOptions);
 	const readNumber = named ?? other;
-	return (v) => {
+	const read: DateReader = (v) => {
 		if (typeof v === 'string') {
 			const date = readDateString(v, fieldOptions);
 			if (date) return date;
@@ -540,7 +540,26 @@ function readerOf(
 		const n = Number(v);
 		return readNumber(n, mayBeDigitDate(n) ? String(v) : undefined);
 	};
+	if (!fieldOptions?.years) return read;
+	return (v) =>
+		read(v)
+		?? (isYear(v)
+			? { ms: Date.UTC(Number(v), 0, 1), time: false, zoned: false }
+			: undefined);
 }
+
+/** Tells whether a text may write a date, by its length and first character: a digit, or the slash of `/Date(`. */
+export function mayWriteDate(s: string): boolean {
+	if (s.length < 7) return false;
+	const c = s.charCodeAt(0);
+	return (c >= 48 && c <= 57) || c === 47;
+}
+
+/** Tells whether a value can be a year: a whole number of four digits, or its text. */
+export const isYear = (v: unknown): boolean =>
+	typeof v === 'string'
+		? /^[12]\d{3}$/.test(v)
+		: Number.isInteger(v) && (v as number) >= 1000 && (v as number) < 3000;
 
 /** Matches a moment written as digits in a string, as protobuf JSON writes its int64 fields. */
 const DIGITS = /^\d{8,20}(?:\.\d+)?$/;

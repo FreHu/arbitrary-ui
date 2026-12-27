@@ -6,8 +6,8 @@ import type { CsvProblems } from '@arbitrary-ui/core/infer/formats/csv';
 import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
 import { isPlainObject, valueAt } from '@arbitrary-ui/core/infer/guards';
 import { firstSample } from '@arbitrary-ui/core/infer/sample.svelte';
-import { columnKey, isPrimitive } from '@arbitrary-ui/core/infer/shape';
-import { settledOptions } from '@arbitrary-ui/core/infer/table';
+import { isPrimitive } from '@arbitrary-ui/core/infer/shape';
+import { columnType } from '@arbitrary-ui/core/infer/column-type';
 import {
 	layered,
 	resolveOptions,
@@ -218,14 +218,13 @@ export function explainAt(
 	const list = valueAt(value, path.slice(0, -2));
 	const fieldOptions =
 		Array.isArray(list) && typeof path.at(-1) === 'string'
-			? settledOptions(
+			? columnType(
 					firstSample(list as unknown[]).flatMap((cells, i) =>
 						isPlainObject(cells) ? [{ key: i, cells }] : []
 					),
-					columnKey(path.at(-1) as string),
-					options,
+					path.at(-1) as string,
 					own
-				)
+				).options
 			: own;
 	const kind = fieldKind(key, v, parent, options, fieldOptions);
 	if (!kind || kind === 'text' || kind === 'other') return null;

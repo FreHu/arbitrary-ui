@@ -89,7 +89,7 @@ A markdown file's tables, data blocks and embedded files are under `$.blocks`:
 
 ### How a value shows
 
-- **`format`**: how the value shows, when the guess is wrong. A value that can't show that way is shown as written, and a total leaves it out. Under `"date"`, digits such as `20260305` are a day.
+- **`format`**: how the value shows, when the guess is wrong. A value that can't show that way is shown as written, and a total leaves it out. Under `"date"`, digits such as `20260305` are a day. `"percent"` doesn't say whether 0.05 is 5% or 0.05%: where one value is above 1 and the name doesn't tell, set `sourceUnit`.
   - **Text**: `text` (as written, wrapped), `plain` (as written, in the code font), `markdown`, `json`, `code`, `version` (keeps `1.10` as it is, and puts it after `1.9` in a sort and a formula)
   - **IP addresses**: `ip`, for IPv4, IPv6 and ranges such as `10.0.0.0/8`. See [IP addresses](#ip-addresses).
   - **Numbers**: `number`, `money`, `percent`, `bytes`, `duration`

@@ -1368,6 +1368,8 @@ export type FieldOptions = Omit<WrittenOptions, 'label' | 'values'> & {
 	 * its values as written finds them (withWordsRead). Set as `unread` is.
 	 */
 	reading?: SourceWriting;
+	/** Says a year alone among the column's dates is one (1998), its first day. Told by the values (columnType), never written. */
+	years?: true;
 	/** Holds what the file's number format says that no option here does (NumberLook). Set as `unread` is. */
 	look?: NumberLook;
 	/** Holds how the cells of a sheet show, each its own way (CellLooks). Set as `unread` is, on the sheet. */

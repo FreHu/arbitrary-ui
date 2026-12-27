@@ -24,15 +24,11 @@ import {
 	languageLabel,
 	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
-import { settledOptions } from '@arbitrary-ui/core/infer/table';
+import { columnType } from '@arbitrary-ui/core/infer/column-type';
 import { odataColumns } from '@arbitrary-ui/core/infer/formats/odata';
 
 /** Sets how many of the first rows a column's look is judged by. */
 export const SAMPLE_ROWS = 200;
-
-/** Finds the first sampled row where the column has a value. */
-export const firstFilled = (rows: Row[], c: ColumnKey): Row | undefined =>
-	rows.slice(0, SAMPLE_ROWS).find((r) => !isEmpty(r.cells[c]));
 
 /**
  * Lists the fields a column can lend the table as columns of their own: an object's fields, and a
@@ -157,7 +153,7 @@ export function shownColumnOptions(
 	return new Map(
 		columns.map((c) => [
 			c as string,
-			settledOptions(rows, c, o.format, optionsForColumn(c, o))
+			columnType(rows, c, optionsForColumn(c, o)).options
 		])
 	);
 }

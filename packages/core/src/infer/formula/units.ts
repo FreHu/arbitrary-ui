@@ -49,8 +49,8 @@ export interface FormulaInputs {
 	percentText(column: string, ...below: string[]): Percents['form'] | undefined;
 	/** Tells whether a field orders as it is written: versions, and text an option forces. */
 	asWritten(column: string, ...below: string[]): boolean;
-	/** Gives what reads a field's texts as its cells show them. */
-	reader(column: string, ...below: string[]): CellReader;
+	/** Gives what reads a field's texts as its cells show them; undefined for a column a formula gave. */
+	reader(column: string, ...below: string[]): CellReader | undefined;
 	/** Says what a part of the formula gives, by the table's items: `duration` for a day less a day. */
 	gives(node: Node): string;
 }

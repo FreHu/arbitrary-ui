@@ -35,7 +35,7 @@ import { PRICE_WORDS } from './values/markets';
 import { cellLook, withLook } from './values/cell-looks';
 import { isAddress, isDottedVersion, namesNoAddress } from './values/ip';
 import { isUnreadNumber, localNumbers } from './values/numerals';
-import { isDateText } from './values/date-text';
+import { dateReader, mayWriteDate } from './values/dates';
 import { MISSING_WORDS } from './missing-words';
 import { keyWords } from './keys';
 
@@ -118,10 +118,10 @@ const ASKED = 64;
 
 /** Keeps cells spread evenly over all it is given, whatever their number and order: `ASKED` of them, up to twice that. */
 class Spread {
-	cells: [string, Record<string, unknown>][] = [];
+	cells: [unknown, Record<string, unknown>][] = [];
 	count = 0;
 	#step = 1;
-	add(s: string, parent: Record<string, unknown>) {
+	add(s: unknown, parent: Record<string, unknown>) {
 		if (this.count++ % this.#step) return;
 		this.cells.push([s, parent]);
 		if (this.cells.length < 2 * ASKED) return;
@@ -135,8 +135,18 @@ class Spread {
  * shows it.
  */
 export interface ColumnTexts {
-	/** Counts the numbers, the money objects, the texts of digits, and the texts of each other writing that the cells show as amounts. */
-	counts: Record<'numbers' | 'objects' | 'dates' | Writing, number>;
+	/**
+	 * Counts the cells by what they are: numbers, money objects, dates written as text (`days` those with no time),
+	 * other texts, the texts of digits, and those of each other writing that the cells show as amounts.
+	 */
+	counts: Record<CellClass | 'days', number>;
+	/** Says which cell is counted as what. */
+	classOf: (v: unknown) => CellClass;
+	/** Says what most of its numbers show as, and its texts of digits. */
+	numbersShow: Kind | undefined;
+	digitsShow: Kind | undefined;
+	/** Says which ways of writing an amount its cells show as one. */
+	shows: Record<Writing, boolean>;
 	/** Counts the filled cells. */
 	filled: number;
 	/** Says most of its texts are grouped numbers, or amounts beside a currency: revenue under `rev`, no revision. */
@@ -148,6 +158,17 @@ export interface ColumnTexts {
 	/** Reads a cell's text as the amount the column's cells show; undefined where they show none. */
 	read: AmountReader;
 }
+
+/** Names what a cell is, by how it is written. */
+export type CellClass =
+	| 'numbers'
+	| 'objects'
+	| 'dates'
+	| 'texts'
+	| 'booleans'
+	| 'lists'
+	| 'records'
+	| Writing;
 
 /** Hands a column's cells to `visit` one by one, each with the record it is in. */
 export type CellWalk = (
@@ -163,7 +184,8 @@ export function columnTexts(
 	fieldOptions: FieldOptions | undefined,
 	eachCell: CellWalk
 ): ColumnTexts {
-	const spread: Record<Writing, Spread> = {
+	const spread: Record<Writing | 'numbers', Spread> = {
+		numbers: new Spread(),
 		digits: new Spread(),
 		grouped: new Spread(),
 		percent: new Spread(),
@@ -172,9 +194,22 @@ export function columnTexts(
 	// A value the options name (`{ "1": "Paid" }`) is a code.
 	const named = (s: string) =>
 		!!fieldOptions?.values && Object.hasOwn(fieldOptions.values, s);
-	let numbers = 0;
-	let objects = 0;
-	let dates = 0;
+	const readDate = dateReader([], fieldOptions);
+	const classOf = (v: unknown): CellClass => {
+		if (typeof v === 'number' || typeof v === 'bigint') return 'numbers';
+		if (typeof v === 'string') {
+			const way = ISO_SPAN.test(v) ? 'span' : written(v, fieldOptions)?.[0];
+			if (way && !named(v)) return way;
+			return mayWriteDate(v) && readDate(v) ? 'dates' : 'texts';
+		}
+		if (typeof v === 'boolean') return 'booleans';
+		if (Array.isArray(v)) return 'lists';
+		return amountIn(v) === undefined ? 'records' : 'objects';
+	};
+	const counts = {
+		...{ objects: 0, dates: 0, days: 0, texts: 0 },
+		...{ booleans: 0, lists: 0, records: 0 }
+	};
 	let texts = 0;
 	let filled = 0;
 	let addresses = 0;
@@ -182,24 +217,30 @@ export function columnTexts(
 	eachCell((v, parent) => {
 		if (isEmpty(v)) return;
 		filled++;
-		if (typeof v === 'number' || typeof v === 'bigint') numbers++;
-		else if (typeof v === 'string') {
-			const way = ISO_SPAN.test(v) ? 'span' : written(v, fieldOptions)?.[0];
-			if (way && !named(v)) spread[way].add(v, parent);
-			else if (isAddress(v)) addresses++;
-			else if (isDateText(v)) dates++;
+		const kind = classOf(v);
+		if (kind in spread) spread[kind as Writing].add(v, parent);
+		else counts[kind as 'texts']++;
+		if (typeof v !== 'string') return;
+		if (kind === 'dates') {
+			// Written with a time, one is longer, but for `/Date(ms)/`.
+			if (v.startsWith('/') ? !readDate(v)?.time : v.length < 12) counts.days++;
+		} else if (kind === 'texts') {
+			if (isAddress(v)) addresses++;
 			else if (isDottedVersion(v)) dotted++;
-			if (way || !MISSING.has(v)) texts++;
-		} else if (amountIn(v) !== undefined) objects++;
+			if (MISSING.has(v)) return;
+		}
+		texts++;
 	});
 	const format = fieldOptions?.format;
 	const ofAddresses = format
 		? format === 'ip'
 		: addresses > dotted && !namesNoAddress(keyWords(key));
-	const kinds = (way: Writing) =>
+	const kinds = (way: Writing | 'numbers') =>
 		spread[way].cells
-			.filter(([s]) => way !== 'digits' || !ZERO_FIRST.test(s))
+			.filter(([s]) => way !== 'digits' || !ZERO_FIRST.test(s as string))
 			.map(([s, parent]) => formatValue(key, s, parent, {}, fieldOptions).kind);
+	const mostOf = (of: Kind[]) =>
+		of.find((k) => of.filter((x) => x === k).length * 2 >= of.length);
 	/** Tells whether half of the cells written one way, or more, show as `is` says: one odd cell decides nothing. */
 	const half = (of: Kind[], is: (k: Kind) => boolean) =>
 		of.length > 0 && of.filter(is).length * 2 >= of.length;
@@ -221,10 +262,13 @@ export function columnTexts(
 	const inMoney = [...digits, ...grouped].includes('money');
 	const money = !statesScale(keyWords(key)) && inMoney;
 	return {
+		classOf,
+		numbersShow: mostOf(kinds('numbers')),
+		digitsShow: mostOf(digits),
+		shows: shown,
 		counts: {
-			numbers,
-			objects,
-			dates,
+			numbers: spread.numbers.count,
+			...counts,
 			// A total counts them whatever the cells show (amountIn).
 			digits: spread.digits.count,
 			grouped: count('grouped'),

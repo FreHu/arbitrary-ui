@@ -101,7 +101,7 @@ const NAMED = new Set([
 	...['area codes', 'line numbers with one zero first', 'years'],
 	...['volumes as text', 'big volumes as text', 'four decimals'],
 	...['negative numbers', 'number format on text', 'prices as text'],
-	...['temperatures', 'text of digits', 'thousands of euros']
+	...['temperatures', 'text of digits']
 ]);
 
 describe.each(ALL)('%s', (what, name, values, own = {}, beside = []) => {

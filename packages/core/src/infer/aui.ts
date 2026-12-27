@@ -469,6 +469,7 @@ const VALUE_OPTIONS = [
 	'sourceClock',
 	'sourceZone',
 	'unread',
+	'years',
 	'reading',
 	'dateFormat',
 	'look',

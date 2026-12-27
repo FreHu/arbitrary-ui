@@ -7,7 +7,7 @@ import { isBranch, leafText } from './find';
 import { isPlainObject } from './guards';
 import { sampleSize } from './sample.svelte';
 import { columnKey, type Row } from './shape';
-import { settledOptions } from './table';
+import { columnType } from './column-type';
 import { isTwoPartClock } from './values/durations';
 import { formatValue, type FormatOptions } from './values';
 import { fillTemplate } from './values/message-template';
@@ -58,7 +58,7 @@ export class ShownTexts {
 	/** Holds, per walked entry, the branch it is; a value has none. */
 	readonly #branches: (ShownBranch | undefined)[] = [];
 	readonly #root: ShownPlace;
-	/** Holds what a list's items settle for a field of theirs (settledOptions), once asked. */
+	/** Holds what a list's items settle for a field of theirs (columnType), once asked. */
 	readonly #settled = new WeakMap<
 		readonly unknown[],
 		{ rows: Row[]; options: Map<ShownPlace, FieldOptions | undefined> }
@@ -209,10 +209,7 @@ export class ShownTexts {
 		}
 		if (!of.options.has(place)) {
 			const c = columnKey(place.key ?? '');
-			of.options.set(
-				place,
-				settledOptions(of.rows, c, this.#by.format, place.options)
-			);
+			of.options.set(place, columnType(of.rows, c, place.options).options);
 		}
 		return of.options.get(place);
 	}

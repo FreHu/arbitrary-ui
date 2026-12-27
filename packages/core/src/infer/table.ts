@@ -252,14 +252,17 @@ export const compareValues = (a: unknown, b: unknown): number =>
  */
 function moments(
 	values: unknown[],
-	filled: number[]
+	filled: number[],
+	/** Reads a column of dates, whose numbers are dates too. */
+	dates: DateReader | undefined
 ): Float64Array | undefined {
 	if (!filled.length) return undefined;
 	const out = new Float64Array(values.length);
 	for (const i of filled) {
 		const v = values[i];
 		const t =
-			typeof v === 'string' ? (isoMoment(v) ?? msDateMoment(v)) : undefined;
+			(typeof v === 'string' ? (isoMoment(v) ?? msDateMoment(v)) : undefined)
+			?? dates?.(v)?.ms;
 		if (t === undefined) return undefined;
 		out[i] = t;
 	}
@@ -353,7 +356,7 @@ export function sortRows(
 	const filled: number[] = [];
 	const empty: number[] = [];
 	values.forEach((v, i) => (isEmpty(v) ? empty : filled).push(i));
-	const times = moments(values, filled);
+	const times = moments(values, filled, reads.dates);
 	const { asWritten } = reads;
 	// A few amounts among texts don't make a column of amounts.
 	const amounts =
@@ -363,7 +366,7 @@ export function sortRows(
 	const numbers = times || asWritten ? undefined : byDigits(values, filled);
 	let keys: SortKey[] | undefined;
 	let by: (i: number, j: number) => number;
-	if (filled.every((i) => typeof values[i] === 'number')) {
+	if (!times && filled.every((i) => typeof values[i] === 'number')) {
 		const n = Float64Array.from(values, (v) => (v as number) ?? 0);
 		// A difference that is NaN has a NaN in it (or two infinities): NaN goes after every number.
 		by = (i, j) => {
@@ -1029,10 +1032,14 @@ export function sampleOf(
 ): Sample | undefined {
 	const kind = reads.looks && countedKind(all, column, reads.looks);
 	const rows = kind ? all.filter(kind) : all;
-	const { amounts } = readsOver(reads, rows);
+	const { amounts, dates } = readsOver(reads, rows);
 	const counted = (type: 'number' | 'string') => (x: Row) => {
 		const v = x.cells[column];
-		return typeof v === type && (!amounts || amounts.read(v) !== undefined);
+		return (
+			typeof v === type
+			&& (!amounts || amounts.read(v) !== undefined)
+			&& (!dates || dates(v) !== undefined)
+		);
 	};
 	const text = counted('string');
 	// Plain digits may show as text beside grouped numbers: they say nothing of how a figure shows.
@@ -1153,8 +1160,16 @@ export function percentScaleOf(
 		return fieldOptions;
 	/** Gives the scale the key alone reads such a number on. */
 	const byName = (n: number) =>
-		formatValue(String(column), n, undefined, o, fieldOptions).scale;
-	if (byName(2) !== 'percent' && byName(0.5) !== 'fraction')
+		formatValue(String(column), n, undefined, o, {
+			...fieldOptions,
+			format: undefined
+		}).scale;
+	// Under a stated format a value above 1 settles the others only where the name says percent too: growth of 1.3
+	// beside 0.05 is 130%, and 0.05% would be wrong without a word.
+	if (
+		byName(2) !== 'percent'
+		&& (format === 'percent' || byName(0.5) !== 'fraction')
+	)
 		return fieldOptions;
 	const numberWhere = (test: (n: number) => boolean) =>
 		rows.find((x) => {

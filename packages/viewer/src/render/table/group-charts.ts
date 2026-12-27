@@ -1,3 +1,4 @@
+import { columnType } from '@arbitrary-ui/core/infer/column-type';
 import {
 	splitCandidates,
 	stackBars,
@@ -23,7 +24,6 @@ import { currencyIn, moneyOf } from '@arbitrary-ui/core/infer/values/money';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import {
 	amountReader,
-	columnReads,
 	readsForChart,
 	commonFields,
 	GROUP_COUNT,
@@ -120,7 +120,11 @@ function readsOf(i: GroupChartInputs, c: ColumnKey): ColumnReads {
 		reads.set(
 			c,
 			(found = {
-				...readsForChart(columnReads(i.rows, c, i.optionsOf(c)), i.filtered, c),
+				...readsForChart(
+					columnType(i.rows, c, i.optionsOf(c)).reads,
+					i.filtered,
+					c
+				),
 				source: i.sourceOf?.(c)
 			})
 		);
