@@ -131,6 +131,34 @@ describe('a formula reads a column by its type', () => {
 			formula(rows('cpu_percent', many), 'cpu_percent + cpu_percent')
 		).toMatchObject({ unit: 'percent' });
 	});
+	it('takes a 0 among Unix times for no time, and keeps the others', () => {
+		const start = 1_700_000_000;
+		const items = Array.from({ length: 5 }, (_, i) => ({
+			id: i,
+			started_at: i === 4 ? 0 : start + i,
+			finished_at: start + i + 1800
+		}));
+		const o = {
+			$: { compute: { x: 'finished_at - started_at' } },
+			x: { aggregate: 'max' },
+			started_at: { aggregate: 'min' }
+		};
+		expect(total(items, o, 'x')).toMatchObject({ text: '30 min' });
+		expect(table(items, o).formulaProblems?.[0].failed).toBe(1);
+		expect(total(items, o, 'started_at')).toMatchObject({
+			value: start,
+			leftOut: 1
+		});
+	});
+	it('scales an amount once where its multiplier is stated', () => {
+		const items = rows('amount', [1999, 500], {
+			object: 'charge',
+			currency: 'usd'
+		});
+		expect(
+			formula(items, 'amount * 2', { amount: { multiplier: 0.01 } })?.text
+		).toBe('$49.98');
+	});
 	it('keeps the currencies apart where one row states none, wherever it stands', () => {
 		const items = [
 			{ id: 1, amount: 20, currency: 'EUR' },

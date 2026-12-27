@@ -876,7 +876,11 @@ export function aggregate(
 		case 'min':
 		case 'max': {
 			if (values.length === 0) return undefined;
-			if (!texts && values.every((v) => typeof v === 'number')) {
+			if (
+				!texts
+				&& !reads.dates
+				&& values.every((v) => typeof v === 'number')
+			) {
 				let m = values[0];
 				for (const v of values) if (fn === 'min' ? v < m : v > m) m = v;
 				return m;

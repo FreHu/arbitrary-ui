@@ -534,16 +534,17 @@ function holdsMoments(
 	// Forced to something else it still counts as a moment.
 	const shown = shownDateReader(words, options);
 	let seen = 0;
+	let others = 0;
 	for (const r of rows) {
 		const v = r.cells[column];
-		// Text in it (a typo, a note) stays text; every number must read as a date.
+		// Text in it (a typo, a note) stays text, and a 0 for a time never set is a number: most of them decide.
 		if (!isFiniteNumber(v)) continue;
-		if (!isEpoch(v)) return false;
+		if (!isEpoch(v)) others++;
 		// The unit its cells read is the column's: a few tell it.
-		if (seen++ < SAMPLE && shown && shown(v)?.ms !== toDate(v)?.getTime())
+		else if (seen++ < SAMPLE && shown && shown(v)?.ms !== toDate(v)?.getTime())
 			return false;
 	}
-	return seen > 0;
+	return seen > others;
 }
 
 /** Reads the cells of one column as formulas take them. */
@@ -592,7 +593,10 @@ function columnReader(
 				if (at) return at.toISOString();
 				const currency = money && currencyIn(column, cells, options);
 				if (currency) {
-					const per = unitsPerWhole(words, cells, currency);
+					const per =
+						options?.multiplier === undefined
+							? unitsPerWhole(words, cells, currency)
+							: 1;
 					return per === 1
 						? { amount: v, currency }
 						: new Money(v, currency, per);
