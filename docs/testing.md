@@ -41,6 +41,8 @@ Without `--wait`, a taken lock exits with code 75 and says who holds it. The loc
 
 Every run of the tests, the lint and the type check adds a line to `run-log/runs.ndjson`, which git ignores. Open it in Arbitrary UI: `run-log/runs.aui.json` beside it shows the runs as a table. To compare the runs of one command, filter by **Kind** and **Scope**. Watch mode and CI's runs aren't in it.
 
+**One spec file runs on one page or worker**, so the longest file is the least a run can take. A full run ends with a line for each phase that names its longest file. Where that line says to split it, split it by subject, with the shared helpers in a `…-testing.ts` (`page-testing.ts` in the web app is one). `scripts/repo/spec-size.spec.ts` fails on a browser spec that has grown too long.
+
 ## Helpers for specs
 
 Code that only specs use goes beside the code it serves, in `*-testing.ts`, `*-testing.svelte.ts` or a component named `…Testing.svelte`. Look for these before you write one:

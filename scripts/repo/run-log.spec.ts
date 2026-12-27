@@ -1,10 +1,21 @@
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseAui } from '../../packages/core/src/infer/aui.ts';
-import { scopeOf, testRunLine, type FileRun } from '../lib/run-log-reporter.ts';
-import { appendRun, RUN_LOG, runContext, watchSleep } from '../lib/run-log.ts';
+import {
+	longestFiles,
+	scopeOf,
+	testRunLine,
+	type FileRun
+} from '../lib/run-log-reporter.ts';
+import {
+	appendRun,
+	readRuns,
+	RUN_LOG,
+	runContext,
+	watchSleep
+} from '../lib/run-log.ts';
 
 const context = {
 	time: '2026-12-21T20:00:00.000Z',
@@ -79,6 +90,23 @@ describe('a test run’s line', () => {
 		expect(testRunLine([], 100, 'full', context, 1).ok).toBe(false);
 	});
 
+	it('names the file each phase waits for, how long it was before, and one to split', () => {
+		expect(
+			longestFiles(files, {
+				slowest: [
+					{ file: 'packages/core/src/b.spec.ts', project: 'core', ms: 400 }
+				]
+			})
+		).toEqual([
+			'Node specs: 0.6 s. The longest file: packages/core/src/b.spec.ts, 0.5 s, 0.4 s last time. The run waits for it alone: split it.',
+			'Browser specs: 0.9 s. The longest file: packages/viewer/src/d.svelte.spec.ts, 0.9 s. The run waits for it alone: split it.'
+		]);
+		const shared = [0, 500, 1000].map((start) => file({ start, ms: 500 }));
+		expect(longestFiles(shared)).toEqual([
+			'Node specs: 1.5 s. The longest file: packages/core/src/a.spec.ts, 0.5 s.'
+		]);
+	});
+
 	it('says what of the suite ran', () => {
 		expect(scopeOf(['--run'])).toBe('full');
 		expect(scopeOf(['run', '--project', 'browser', 'packages/viewer'])).toBe(
@@ -101,14 +129,15 @@ describe('the run log', () => {
 		const said = vi.spyOn(console, 'warn').mockReturnValue();
 		appendRun({ ...run, wallMs: 15_216_265 }, true, to);
 		expect(said).toHaveBeenCalledOnce();
-		const lines = readFileSync(to, 'utf8')
-			.trim()
-			.split('\n')
-			.map((l) => JSON.parse(l) as unknown);
-		expect(lines).toMatchObject([
+		// What a machine that went down in the middle of a line leaves.
+		appendFileSync(to, `${'\0'.repeat(9)}\n{"time":"2026\n`);
+		appendRun({ ...run, kind: 'check' }, false, to);
+		expect(readRuns(to)).toMatchObject([
 			{ kind: 'test', scope: 'full', machine: 'pc' },
-			{ kind: 'lint', scope: 'full', machine: 'pc' }
+			{ kind: 'lint', scope: 'full', machine: 'pc' },
+			{ kind: 'check', scope: 'full', machine: 'pc' }
 		]);
+		expect(readRuns(join(to, 'none'))).toEqual([]);
 	});
 
 	it('names the machine as the PC or CI', () => {

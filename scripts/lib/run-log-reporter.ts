@@ -1,8 +1,15 @@
 // Logs every test run's line in the run log (run-log.ts): wall time, the node and browser phases, each
-// project's time, Vitest's split of it, the counts and the slowest files. Wired into vitest.config.ts.
+// project's time, Vitest's split of it, the counts and the slowest files. A full run ends with the file each
+// phase waits for. Wired into vitest.config.ts.
 import { relative } from 'node:path';
 import type { Reporter, TestModule, Vitest } from 'vitest/node';
-import { appendRun, runContext, watchSleep, type RunLine } from './run-log.ts';
+import {
+	appendRun,
+	readRuns,
+	runContext,
+	watchSleep,
+	type RunLine
+} from './run-log.ts';
 
 /** Describes one spec file as it ran, what a run's line is made of. */
 export interface FileRun {
@@ -93,6 +100,36 @@ export function testRunLine(
 	};
 }
 
+const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
+
+/** Sets the share of a phase one file may take before the run asks to split it. */
+const TOO_LONG = 2 / 3;
+
+/**
+ * Says, a line per phase, which file it waits for, as one file runs on one worker: a file as long as its
+ * phase is the wait itself. `before` is the last full run that passed, to see a file grow.
+ */
+export function longestFiles(
+	files: readonly FileRun[],
+	before?: Pick<RunLine, 'slowest'>
+): string[] {
+	return [false, true].flatMap((browser) => {
+		const own = files.filter((f) => f.browser === browser);
+		const took = phase(own);
+		if (!took) return [];
+		const longest = own.reduce((a, b) => (b.ms > a.ms ? b : a));
+		const was = before?.slowest?.find((s) => s.file === longest.file)?.ms;
+		const last = was === undefined ? '' : `, ${seconds(was)} last time`;
+		const split =
+			longest.ms > took * TOO_LONG
+				? ' The run waits for it alone: split it.'
+				: '';
+		return [
+			`${browser ? 'Browser' : 'Node'} specs: ${seconds(took)}. The longest file: ${longest.file}, ${seconds(longest.ms)}${last}.${split}`
+		];
+	});
+}
+
 /**
  * Reads what a test module tells of its run; `end` is when the reporter saw it end. Its time is
  * Vitest's own parts of it added up, its environment and import included, so it started that long
@@ -152,11 +189,23 @@ export default class RunLogReporter implements Reporter {
 		const v = this.#vitest;
 		if (!v || v.config.watch) return;
 		const root = v.config.root;
+		const files = modules.map((m) =>
+			fileRun(m, root, this.#ends.get(m.moduleId))
+		);
+		const scope = scopeOf(process.argv.slice(2));
+		if (scope === 'full')
+			for (const said of longestFiles(
+				files,
+				readRuns().findLast(
+					(r) => r.kind === 'test' && r.scope === 'full' && r.ok
+				)
+			))
+				console.log(said);
 		appendRun(
 			testRunLine(
-				modules.map((m) => fileRun(m, root, this.#ends.get(m.moduleId))),
+				files,
 				performance.now() - this.#start,
-				scopeOf(process.argv.slice(2)),
+				scope,
 				runContext(),
 				errors.length
 			),

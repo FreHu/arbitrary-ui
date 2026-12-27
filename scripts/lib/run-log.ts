@@ -2,7 +2,7 @@
 // CI and on which commit, and where the time went. `run-log/runs.ndjson` at the repository's root,
 // ignored by git; `run-log/runs.aui.json` beside it says how Arbitrary UI shows it (docs/testing.md).
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, mkdirSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const RUN_LOG = join(
@@ -40,6 +40,26 @@ export interface RunLine {
 	counts?: { passed: number; failed: number; skipped: number };
 	/** Lists the slowest files, the slowest first. */
 	slowest?: { file: string; project: string; ms: number }[];
+}
+
+/**
+ * Reads the log's lines, the oldest first; none where there is no log. A line that isn't JSON is left out: a
+ * machine that went down in the middle of one leaves zeros in its place.
+ */
+export function readRuns(file = RUN_LOG): RunLine[] {
+	let text: string;
+	try {
+		text = readFileSync(file, 'utf8');
+	} catch {
+		return [];
+	}
+	return text.split('\n').flatMap((line) => {
+		try {
+			return [JSON.parse(line.replaceAll('\0', '')) as RunLine];
+		} catch {
+			return [];
+		}
+	});
 }
 
 /** Runs git in the repository, or answers '' where it can't (no git, not a checkout). */
