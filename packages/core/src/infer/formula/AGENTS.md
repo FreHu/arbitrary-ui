@@ -20,4 +20,5 @@ Cut-down JS expressions with paths into nested data (`lines[qty > 5].total`).
   - `paths.ts`: the field a part names, and the numbers written in the formula. `kept.ts`: the options a formula's column keeps.
   - `table.ts` turns the results into the formula column's own `sourceUnit`, and a check's into the unit of the column it checks.
 - `added-formulas.ts`: menu-offered formulas (list total/count/span, time since previous row or between dates). `columns` keeps only nested fields and joined lists (`added-columns.ts`).
+- `pairs.ts`: what typing a bracket or a quote writes, and Backspace in an empty pair (rows in `pairs.spec.ts`). The box applies it (`viewer/src/render/formula/FormulaInput.svelte`).
 - `check.ts`: pre-run diagnostics from `shapes.ts` (unknown field, Excel function name, `lines.sku` without `[]`, non-boolean condition, case-only text match) with fixes where clear. Notes warn only; `compile.ts` is what rejects.

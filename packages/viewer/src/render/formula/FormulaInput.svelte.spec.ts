@@ -107,7 +107,10 @@ describe('FormulaInput', () => {
 		const value = () => (box().element() as HTMLTextAreaElement).value;
 		await userEvent.keyboard("status == 'paid");
 		expect(value()).toBe("status == 'paid'");
-		await userEvent.keyboard("' && count(lines[[qty > 1]) ");
+		await userEvent.keyboard("' && count(lines[[");
+		// Brackets open before the call's closing one too.
+		expect(value()).toBe("status == 'paid' && count(lines[])");
+		await userEvent.keyboard('qty > 1]) ');
 		expect(value()).toBe("status == 'paid' && count(lines[qty > 1]) ");
 		// Inside a text a quote is text; Backspace in an empty pair takes both halves.
 		await userEvent.keyboard('{Escape}(');

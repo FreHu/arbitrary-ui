@@ -7,6 +7,10 @@
 		type Completion,
 		type Completions
 	} from '@arbitrary-ui/core/infer/formula/complete';
+	import {
+		pairErased,
+		pairTyped
+	} from '@arbitrary-ui/core/infer/formula/pairs';
 	import type { RecordShape } from '@arbitrary-ui/core/infer/formula/shapes';
 	import {
 		colorTokens,
@@ -150,68 +154,20 @@
 		if (item.insert.endsWith('(')) suggest();
 	}
 
-	/** Gives the closing character of each pair the box completes as it's opened. */
-	const CLOSER: Record<string, string> = {
-		'(': ')',
-		'[': ']',
-		"'": "'",
-		'"': '"',
-		'`': '`'
-	};
-
-	/** Tells whether `at` is inside a text in quotes, where a quote typed is text, not a new pair. */
-	const inText = (at: number) =>
-		colorTokens(value).some(
-			(p) =>
-				p.color === 'text'
-				&& p.start < at
-				&& (at < p.end
-					|| p.end - p.start < 2
-					|| value[p.end - 1] !== value[p.start])
-		);
-
-	/**
-	 * Types a pair as an editor does: an opening quote or bracket brings its closing one, the cursor
-	 * between; typing the closing one where it already is steps over it; a selection is wrapped.
-	 * Gives whether it took the key.
-	 */
+	/** Writes what a bracket, a quote or Backspace does to a pair (core's pairs.ts); tells whether it took the key. */
 	function pair(key: string): boolean {
 		if (!box) return false;
-		const start = box.selectionStart;
-		const end = box.selectionEnd;
-		const next = value[end] ?? '';
-		const closes = Object.values(CLOSER).includes(key);
-		if (closes && start === end && next === key) {
-			inBackground(change({ start, end, insert: '' }, start + 1));
-			return true;
-		}
-		const close = CLOSER[key];
-		if (!close) return false;
-		const quote = close === key;
-		if (quote && inText(start)) return false;
-		if (start !== end) {
-			const inner = value.slice(start, end);
-			inBackground(
-				change({ start, end, insert: key + inner + close }, end + 1)
-			);
-			return true;
-		}
-		if (next && !/[s)],]/.test(next)) return false;
-		if (quote && /[p{L}p{N}_]/u.test(value[start - 1] ?? '')) return false;
+		const { selectionStart: start, selectionEnd: end } = box;
+		const edit =
+			key === 'Backspace'
+				? pairErased(value, start, end)
+				: pairTyped(value, start, end, key);
+		if (!edit) return false;
 		inBackground(
-			change({ start, end, insert: key + close }, start + 1).then(() => {
-				if (key === '(' || key === '[' || quote) typed();
+			change(edit.change, edit.caret).then(() => {
+				if (edit.opened) typed();
 			})
 		);
-		return true;
-	}
-
-	/** Deletes an empty pair whole when Backspace is pressed between its two halves. */
-	function unpair(): boolean {
-		if (!box || box.selectionStart !== box.selectionEnd) return false;
-		const at = box.selectionStart;
-		if (!at || CLOSER[value[at - 1]] !== value[at]) return false;
-		inBackground(change({ start: at - 1, end: at + 1, insert: '' }, at - 1));
 		return true;
 	}
 
@@ -230,11 +186,7 @@
 	function onkeydown(e: KeyboardEvent) {
 		if (composing(e)) return;
 		const plain = !e.ctrlKey && !e.metaKey && !e.altKey;
-		if (plain && e.key.length === 1 && pair(e.key)) {
-			e.preventDefault();
-			return;
-		}
-		if (plain && e.key === 'Backspace' && unpair()) {
+		if (plain && (e.key.length === 1 || e.key === 'Backspace') && pair(e.key)) {
 			e.preventDefault();
 			return;
 		}
