@@ -282,6 +282,24 @@ describe('applyConversions', () => {
 	});
 });
 
+describe('a column of amounts finer than a cent', () => {
+	it('is rounded alike in every row: a file drops the last zero of 0.000270', () => {
+		const amounts = [0.000135, 0.00027, 19.99, 5];
+		const { rows: out } = addConvertedColumns(
+			amounts.map((amount, key) => ({
+				key,
+				cells: { amount, currency: 'USD' }
+			})),
+			new Map([['amount', { to: 'EUR', rates: { USD: 0.9213 } }]]),
+			() => undefined
+		);
+		// Prices in whole cents stay in cents beside them.
+		expect(out.map((r) => r.cells.amount_EUR)).toEqual([
+			0.000124, 0.000249, 18.42, 4.61
+		]);
+	});
+});
+
 describe('detection', () => {
 	it('finds rate-named numeric fields and the base currency', () => {
 		expect(detectRateField(rows)).toBe('exchangeRate');

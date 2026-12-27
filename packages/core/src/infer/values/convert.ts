@@ -34,14 +34,18 @@ function placesIn(n: number): number {
 
 /**
  * Returns an amount in the target currency, or undefined when the row lacks what the conversion needs. It is rounded
- * to that currency's minor units like any converted price, or to the decimals the amount has where they go past its
- * own currency's: $0.000135 isn't €0.00. Rounding also drops float noise (1595.92 × 0.9213 = 1470.3210960000001)
- * that raw exports would otherwise show. `source`: the amount as its cell shows it (cellAmounts).
+ * to that currency's minor units like any converted price, or to the decimals the column's amounts have where this
+ * one's go past its own currency's: $0.000135 isn't €0.00. Rounding also drops float noise (1595.92 × 0.9213 = 1470.3210960000001)
+ * that raw exports would otherwise show. `source`: the amount as its cell shows it (cellAmounts). `finest`: the most
+ * decimals an amount of its column has. A file drops the last zero of 0.000270, which is no coarser than the 0.000135
+ * beside it.
  */
 export function convertValue(
 	source: Pick<WholeAmount, 'amount' | 'currency'> | undefined,
 	cells: Record<string, unknown>,
-	c: Conversion
+	c: Conversion,
+	own = source ? placesIn(source.amount) : 0,
+	finest = own
 ): number | undefined {
 	if (!source) return undefined;
 	const { amount, currency: from } = source;
@@ -57,10 +61,9 @@ export function convertValue(
 		out = isFiniteNumber(r) ? amount * r : undefined;
 	}
 	if (out === undefined) return undefined;
-	const own = placesIn(amount);
 	const places = Math.max(
 		to && !isCurrency(to) ? COIN_PLACES : minorDigits(to, 4),
-		own > minorDigits(from) ? own : 0
+		own > minorDigits(from) ? finest : 0
 	);
 	const f = 10 ** places;
 	const scaled = Math.round(out * f);
@@ -90,16 +93,20 @@ export function addConvertedColumns(
 		([src]) => !rows.some((r) => columns.get(src)! in r.cells)
 	);
 	if (missing.length === 0) return { rows, columns };
-	const amounts = new Map(
-		missing.map(([src]) => [src, cellAmounts(rows, src, optionsOf(src))])
-	);
+	const sources = missing.map(([src, c]) => {
+		const read = cellAmounts(rows, src, optionsOf(src));
+		const amounts = rows.map((r) => read(r.cells));
+		const places = amounts.map((a) => (a ? placesIn(a.amount) : 0));
+		const finest = places.reduce((most, n) => Math.max(most, n), 0);
+		return { to: columns.get(src)!, c, amounts, places, finest };
+	});
 	return {
 		columns,
-		rows: rows.map((r) => {
+		rows: rows.map((r, i) => {
 			const cells = copyKeepingWritten(r.cells);
-			for (const [src, c] of missing) {
-				const to = columns.get(src)!;
-				const v = convertValue(amounts.get(src)!(r.cells), r.cells, c) ?? null;
+			for (const { to, c, amounts, places, finest } of sources) {
+				const v =
+					convertValue(amounts[i], r.cells, c, places[i], finest) ?? null;
 				const mask = optionsOf(to)?.mask;
 				cells[to] = mask && v !== null ? maskOne(v, mask) : v;
 			}
