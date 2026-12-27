@@ -830,6 +830,7 @@ export function formatDerived(
 	// column's numbers count in another (textAmounts).
 	if (
 		typeof sample?.value === 'string'
+		&& !NUMERIC_STRING.test(sample.value)
 		&& settled?.kind === 'duration'
 		&& columnUnit(key, given) === undefined
 	)

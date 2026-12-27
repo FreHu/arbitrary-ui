@@ -200,15 +200,12 @@
 			leftOut: groupFiguresLeftOut(
 				g.rows,
 				aggs.filter(([c]) => c !== group),
-				s.format,
-				optionsOf,
-				readsOf
+				{ format: s.format, optionsOf, readsOf }
 			),
 			perCurrency: groupFiguresPerCurrency(
 				g.rows,
 				aggs.filter(([c]) => c !== group && mixedMoney(c)),
-				s.format,
-				optionsOf
+				{ format: s.format, optionsOf, readsOf }
 			)
 		};
 	});

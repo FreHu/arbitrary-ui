@@ -169,7 +169,7 @@ describe('integers past 2^53', () => {
 		const ids = [ID + 1n, ID - 1n, ID, 5n];
 		const rows = ids.map((id, key) => ({ key, cells: { id } }));
 		const sorted = (dir: 'asc' | 'desc') =>
-			sortRows(rows, 'id', dir).map((r) => r.cells.id);
+			sortRows(rows, 'id', dir, {}).map((r) => r.cells.id);
 		expect(sorted('asc')).toEqual([5n, ID - 1n, ID, ID + 1n]);
 		expect(sorted('desc')).toEqual([ID + 1n, ID, ID - 1n, 5n]);
 	});

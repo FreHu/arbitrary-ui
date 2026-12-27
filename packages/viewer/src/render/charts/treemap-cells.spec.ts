@@ -1,3 +1,4 @@
+import { amountIn } from '@arbitrary-ui/core/infer/values/money';
 import { describe, expect, it } from 'vitest';
 import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
 import { buildTree } from '@arbitrary-ui/core/infer/shapes/tree';
@@ -90,6 +91,7 @@ describe('treeCells', () => {
 		() => false
 	);
 	const cells = treeCells(tree, size, {
+		amountOf: amountIn,
 		keyColumn: path,
 		text: (n, cells) => (cells ? `${n} B` : `${n} B in all`)
 	});
@@ -114,7 +116,7 @@ describe('treeCells', () => {
 		const [own] = treeCells(
 			[{ kind: 'leaf', row: rows[2], label: [], depth: 0 }],
 			size,
-			{ keyColumn: path, text: String }
+			{ amountOf: amountIn, keyColumn: path, text: String }
 		);
 		expect(own.label).toBe('README.md');
 	});

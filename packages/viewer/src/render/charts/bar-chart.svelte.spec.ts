@@ -1,3 +1,4 @@
+import { amountIn } from '@arbitrary-ui/core/infer/values/money';
 import { watchCopies } from '../clipboard-testing';
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -215,7 +216,8 @@ describe('bar chart', () => {
 			[{ label: 'Jul', members }],
 			'channel',
 			undefined,
-			String
+			String,
+			amountIn
 		);
 		const figure = await drawn({ stack });
 		const holds = t('group.otherHolds', {

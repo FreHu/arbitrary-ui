@@ -138,7 +138,7 @@ describe("Microsoft's /Date(ms)/", () => {
 			{ at: '/Date(-86400000)/' },
 			{ at: '/Date(999)/' }
 		]);
-		expect(keysOf(sortRows(rows, 'at', 'asc'))).toEqual([1, 2, 0]);
+		expect(keysOf(sortRows(rows, 'at', 'asc', {}))).toEqual([1, 2, 0]);
 		expect(toDate('/Date(1700000000000+0100)/')?.getTime()).toBe(
 			1_700_000_000_000
 		);

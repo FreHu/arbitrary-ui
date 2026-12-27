@@ -4,9 +4,10 @@
 // an area code, a ZIP, `6,420`, which reads two ways, and anything forced to text.
 import type { FieldOptions } from './aui';
 import { isEmpty, NUMERIC_STRING } from './guards';
+import { stringify } from './json';
 import type { Row } from './shape';
-import { certain } from './values/multiplier';
-import { unitConverter, unitKind } from './values/unit-table';
+import { certain, multiplierOf } from './values/multiplier';
+import { unitConverter, unitKind, type Converter } from './values/unit-table';
 import {
 	formatValue,
 	GROUPED_NUMBER,
@@ -51,16 +52,19 @@ const AMOUNTS: ReadonlySet<Kind> = new Set<Kind>([
 /** Names the ways text writes an amount. */
 type Writing = 'digits' | 'grouped' | 'percent' | 'span';
 
+/** Tells whether a text may write an amount, by how it starts: a digit, a minus, or the P of an ISO duration. */
+export function mayWriteAmount(s: string): boolean {
+	const c = s.charCodeAt(0);
+	return (c >= 48 && c <= 57) || c === 45 || c === 80 || c === 112;
+}
+
 /** Reads a text that may write an amount, whatever the column is called; undefined for any other, most at their first character. */
 function written(
 	s: string,
 	fieldOptions: FieldOptions | undefined
 ): [Writing, ShownAmount] | undefined {
-	const c = s.charCodeAt(0);
-	// A digit, a minus, or the P of an ISO duration.
-	if (!((c >= 48 && c <= 57) || c === 45 || c === 80 || c === 112))
-		return undefined;
-	if (c < 80) {
+	if (!mayWriteAmount(s)) return undefined;
+	if (s.charCodeAt(0) < 80) {
 		if (NUMERIC_STRING.test(s)) return ['digits', { n: Number(s) }];
 		const percent = PERCENT_STRING.exec(s);
 		if (percent) return ['percent', { n: Number(percent[1]), percent: true }];
@@ -82,122 +86,241 @@ function written(
 	);
 }
 
-/** Holds how many cells written one way must show as one kind before the column's others are taken to. */
-const SAMPLE = 50;
+/** Holds how many cells written one way are asked what they show as. */
+const ASKED = 64;
 
-/** Builds the reader of column `key`'s amounts written as text. */
-export function shownAmounts(
+/** Keeps cells spread evenly over all it is given, whatever their number and order: `ASKED` of them, up to twice that. */
+class Spread {
+	cells: [string, Record<string, unknown>][] = [];
+	count = 0;
+	#step = 1;
+	add(s: string, parent: Record<string, unknown>) {
+		if (this.count++ % this.#step) return;
+		this.cells.push([s, parent]);
+		if (this.cells.length < 2 * ASKED) return;
+		this.cells = this.cells.filter((_, i) => i % 2 === 0);
+		this.#step *= 2;
+	}
+}
+
+/**
+ * Says what a column's texts are, told from every one of its cells: a column has one type, whichever row
+ * shows it.
+ */
+export interface ColumnTexts {
+	/** Counts the numbers, the money objects, the texts of digits, and the texts of each other writing that the cells show as amounts. */
+	counts: Record<'numbers' | 'objects' | Writing, number>;
+	/** Counts the filled cells. */
+	filled: number;
+	/** Reads a cell's text as the amount the column's cells show; undefined where they show none. */
+	read: AmountReader;
+}
+
+/** Hands a column's cells to `visit` one by one, each with the record it is in. */
+export type CellWalk = (
+	visit: (v: unknown, parent: Record<string, unknown>) => void
+) => void;
+
+/** Tells an ISO duration by its start, without working it out: a million of them take a third of a second. */
+const ISO_SPAN = /^-?PT\d/;
+
+/** Works out what a column's texts are, from its cells. */
+export function columnTexts(
 	key: string,
-	fieldOptions?: FieldOptions
-): AmountReader {
-	const seen: Partial<Record<Writing, { kind: Kind; count: number }>> = {};
-	/** Gives the kind the cell shows as: asked of the cell itself, until enough written so agree. */
-	const kindShown = (
-		way: Writing,
-		s: string,
-		cells: Record<string, unknown>
-	): Kind => {
-		const alike = seen[way];
-		if (alike && alike.count >= SAMPLE) return alike.kind;
-		const { kind } = formatValue(key, s, cells, {}, fieldOptions);
-		// Two kinds in one column: every cell is asked.
-		if (!alike) seen[way] = { kind, count: 1 };
-		else alike.count = alike.kind === kind ? alike.count + 1 : -Infinity;
-		return kind;
+	fieldOptions: FieldOptions | undefined,
+	eachCell: CellWalk
+): ColumnTexts {
+	const spread: Record<Writing, Spread> = {
+		digits: new Spread(),
+		grouped: new Spread(),
+		percent: new Spread(),
+		span: new Spread()
 	};
-	const scaled = statesScale(keyWords(key));
-	return (s, cells) => {
-		const read = written(s, fieldOptions);
-		// A value the options name (`{ "1": "Paid" }`) is a code.
-		if (
-			!read
-			|| (fieldOptions?.values && Object.hasOwn(fieldOptions.values, s))
-		)
-			return undefined;
-		const [way, amount] = read;
-		const kind = kindShown(way, s, cells);
-		if (way === 'span' ? kind !== 'duration' : !AMOUNTS.has(kind))
-			return undefined;
-		const currency =
-			kind === 'money' && !scaled
-				? currencyIn(key, cells, fieldOptions)
-				: undefined;
-		return currency ? { ...amount, currency } : amount;
+	// A value the options name (`{ "1": "Paid" }`) is a code.
+	const named = (s: string) =>
+		!!fieldOptions?.values && Object.hasOwn(fieldOptions.values, s);
+	let numbers = 0;
+	let objects = 0;
+	let filled = 0;
+	eachCell((v, parent) => {
+		if (isEmpty(v)) return;
+		filled++;
+		if (typeof v === 'number' || typeof v === 'bigint') numbers++;
+		else if (typeof v === 'string') {
+			const way = ISO_SPAN.test(v) ? 'span' : written(v, fieldOptions)?.[0];
+			if (way && !named(v)) spread[way].add(v, parent);
+		} else if (amountIn(v) !== undefined) objects++;
+	});
+	const kinds = (way: Writing) =>
+		new Set(
+			spread[way].cells.map(
+				([s, parent]) => formatValue(key, s, parent, {}, fieldOptions).kind
+			)
+		);
+	const shows = (way: Writing) =>
+		[...kinds(way)].some((k) =>
+			way === 'span' ? k === 'duration' : AMOUNTS.has(k)
+		);
+	const shown: Record<Writing, boolean> = {
+		digits: shows('digits'),
+		grouped: shows('grouped'),
+		percent: shows('percent'),
+		span: shows('span')
+	};
+	// Exporters leave a separator out of amounts under a thousand: `950.00` among `1,234.50` is one too.
+	shown.digits ||= shown.grouped;
+	const count = (way: Writing) => (shown[way] ? spread[way].count : 0);
+	const money =
+		!statesScale(keyWords(key))
+		&& (kinds('digits').has('money') || kinds('grouped').has('money'));
+	return {
+		counts: {
+			numbers,
+			objects,
+			// A total counts them whatever the cells show (amountIn).
+			digits: spread.digits.count,
+			grouped: count('grouped'),
+			percent: count('percent'),
+			span: count('span')
+		},
+		filled,
+		read(s, parent) {
+			const found = written(s, fieldOptions);
+			if (!found || !shown[found[0]] || named(s)) return undefined;
+			const [way, amount] = found;
+			const currency =
+				money && (way === 'digits' || way === 'grouped')
+					? currencyIn(key, parent, fieldOptions)
+					: undefined;
+			return currency ? { ...amount, currency } : amount;
+		}
 	};
 }
 
-/** Tells whether a text states an amount beyond its digits: `PT45M`, `9%`, `1,234.50`. */
-export function statesAmount(s: string): boolean {
-	const way = written(s, undefined)?.[0];
-	return way !== undefined && way !== 'digits';
+/** Remembers what a table's columns are, by its rows, which never change in place, then by column and options. */
+const told = new WeakMap<readonly Row[], Map<string, ColumnTexts>>();
+
+/** Says what column `column` of a table's texts are (columnTexts), worked out once for the same rows and options. */
+export function textsOf(
+	rows: readonly Row[],
+	column: string,
+	fieldOptions: FieldOptions | undefined
+): ColumnTexts {
+	let byColumn = told.get(rows);
+	if (!byColumn) told.set(rows, (byColumn = new Map()));
+	const key = `${column}\u0000${stringify(fieldOptions ?? null)}`;
+	let texts = byColumn.get(key);
+	if (!texts) {
+		texts = columnTexts(column, fieldOptions, (visit) => {
+			for (const r of rows) visit(r.cells[column], r.cells);
+		});
+		byColumn.set(key, texts);
+	}
+	return texts;
 }
 
-/** Reads and writes the amounts of a column whose cells state them as text. */
+/** Reads and writes the amounts of a column whose cells state some of them as text. */
 export interface TextAmounts {
-	/** Gives a cell's amount in the unit the column's figures count in, a plain number's too; undefined for none. */
+	/**
+	 * Gives a cell's amount in the unit the column's figures count in; undefined for none, and for one of another
+	 * kind than the column's: beside durations, a bare number doesn't say what it counts.
+	 */
 	read(v: unknown): number | undefined;
 	/** Writes a figure as such a cell: `PT8100S`, `54%`; a number where the texts are only grouped ones. */
 	write(n: number): string | number;
+	/** Says what the figures count: numbers, or what the texts state. */
+	kind: 'number' | 'span' | 'percent';
 	/** Names the unit the figures count in where only the texts say it: a duration counts in milliseconds. */
 	unit?: 'ms' | 'percent';
+	/** Says most of the column's cells are amounts of its kind. */
+	most: boolean;
 }
 
-/** Holds how many filled cells are looked at for texts that state an amount. */
-const LOOKED_AT = 200;
+/**
+ * Gives how to turn what a column's texts state, a duration's milliseconds or a percentage, into the unit its
+ * options or its name state; undefined where they state none.
+ */
+export function toStated(
+	column: string,
+	fieldOptions: FieldOptions | undefined
+): { span?: Converter; percent?: Converter } {
+	const stated = columnUnit(column, fieldOptions)?.unit;
+	const kind = stated === undefined ? undefined : unitKind(stated);
+	return {
+		...(kind === 'time' && { span: unitConverter('ms', stated!) }),
+		...(kind === 'percent' && { percent: unitConverter('percent', stated!) })
+	};
+}
+
+/**
+ * Gives a column's options without a `multiplier` where its amounts are all written as text: it scales numbers,
+ * and such a cell shows what is written, so what is worked out from the cells isn't scaled either.
+ */
+export function withoutIdleMultiplier(
+	rows: readonly Row[],
+	column: string,
+	fieldOptions: FieldOptions | undefined
+): FieldOptions | undefined {
+	if (multiplierOf(fieldOptions) === undefined) return fieldOptions;
+	const { counts } = textsOf(rows, column, fieldOptions);
+	const written =
+		counts.objects
+		+ counts.digits
+		+ counts.grouped
+		+ counts.percent
+		+ counts.span;
+	return written && !counts.numbers
+		? { ...fieldOptions, multiplier: undefined }
+		: fieldOptions;
+}
 
 /**
  * Finds the amounts of a column whose cells show them and hold text amountIn doesn't read (`PT45M`, `9%`,
- * `1,234.50`): what a total, a filter or a chart counts such a cell by. Undefined for any other column, as
- * for nearly every one: digits as text and money objects are amountIn's.
+ * `1,234.50`): what a total, a filter, a sort or a chart counts such a cell by. Undefined for any other column,
+ * as for nearly every one: digits as text and money objects are amountIn's.
+ *
+ * A figure counts one kind: durations beside numbers of no stated unit don't add up, nor percentages and
+ * amounts. It is the kind most cells have, numbers where as many do; a total says how many cells it leaves out.
  */
 export function textAmounts(
 	rows: readonly Row[],
 	column: string,
 	fieldOptions: FieldOptions | undefined
 ): TextAmounts | undefined {
-	const shown = shownAmounts(column, fieldOptions);
-	const found = { span: false, percent: false, grouped: false };
-	let filled = 0;
-	for (const r of rows) {
-		const v = r.cells[column];
-		if (isEmpty(v)) continue;
-		if (typeof v === 'string' && amountIn(v) === undefined) {
-			const amount = shown(v, r.cells);
-			if (amount?.span) found.span = true;
-			else if (amount?.percent) found.percent = true;
-			else if (amount) found.grouped = true;
-		}
-		if (++filled >= LOOKED_AT) break;
-	}
-	if (!found.span && !found.percent && !found.grouped) return undefined;
-	const stated = columnUnit(column, fieldOptions)?.unit;
-	// Beside numbers that count in a unit, a length counts in it too.
-	const fromMs =
-		found.span && stated !== undefined && unitKind(stated) === 'time'
-			? unitConverter('ms', stated)
-			: undefined;
-	const fromPercent =
-		found.percent && stated !== undefined && unitKind(stated) === 'percent'
-			? unitConverter('percent', stated)
-			: undefined;
+	const { counts, filled, read } = textsOf(rows, column, fieldOptions);
+	const { span, percent, grouped } = counts;
+	if (!span && !percent && !grouped) return undefined;
+	const stated = toStated(column, fieldOptions);
+	const plain = counts.numbers + counts.objects + counts.digits + grouped;
+	const numbers =
+		plain + (stated.span ? span : 0) + (stated.percent ? percent : 0);
+	const spans = stated.span ? 0 : span;
+	const percents = stated.percent ? 0 : percent;
+	const count = Math.max(numbers, spans, percents);
+	let kind: TextAmounts['kind'] = 'percent';
+	if (count === numbers) kind = 'number';
+	else if (count === spans) kind = 'span';
 	const none = {};
 	return {
+		kind,
+		most: count > filled / 2,
 		read(v) {
-			const n = amountIn(v);
+			const n = kind === 'number' ? amountIn(v) : undefined;
 			if (n !== undefined || typeof v !== 'string') return n;
-			const amount = shown(v, none);
+			const amount = read(v, none);
 			if (!amount) return undefined;
-			if (amount.span) return fromMs ? fromMs(amount.n) : amount.n;
-			return amount.percent && fromPercent ? fromPercent(amount.n) : amount.n;
+			if (amount.span)
+				return kind === 'span' ? amount.n : stated.span?.(amount.n);
+			if (amount.percent)
+				return kind === 'percent' ? amount.n : stated.percent?.(amount.n);
+			return kind === 'number' ? amount.n : undefined;
 		},
 		write(n) {
-			if (found.span && !fromMs)
+			if (kind === 'span')
 				return `${n < 0 ? '-' : ''}PT${certain(Math.abs(n) / 1000)}S`;
-			return found.percent && !fromPercent ? `${certain(n)}%` : n;
+			return kind === 'percent' ? `${certain(n)}%` : n;
 		},
-		...(found.span && !fromMs && { unit: 'ms' as const }),
-		...(found.percent
-			&& !fromPercent
-			&& !found.span && { unit: 'percent' as const })
+		...(kind === 'span' && { unit: 'ms' as const }),
+		...(kind === 'percent' && { unit: 'percent' as const })
 	};
 }

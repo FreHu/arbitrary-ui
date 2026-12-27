@@ -1,4 +1,3 @@
-import { textAmounts } from '@arbitrary-ui/core/infer/shown-amounts';
 import {
 	bucketLabel,
 	momentLabel,
@@ -19,7 +18,6 @@ import {
 	type ColumnFilter
 } from '@arbitrary-ui/core/infer/filters';
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
-import { amountIn } from '@arbitrary-ui/core/infer/values/money';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { extent, isEmpty, type Extent } from '@arbitrary-ui/core/infer/guards';
@@ -32,7 +30,9 @@ import {
 	itemCount,
 	numericRange,
 	type ColumnKind,
-	sampleOf
+	amountReader,
+	sampleOf,
+	type ColumnReads
 } from '@arbitrary-ui/core/infer/table';
 import { shownNumber } from '@arbitrary-ui/core/infer/values/multiplier';
 import {
@@ -53,6 +53,8 @@ export interface FiltersHost {
 	rows: () => Row[];
 	kindOf: (c: ColumnKey) => ColumnKind;
 	optionsOf: (c: ColumnKey) => FieldOptions | undefined;
+	/** Gives what reads a column's cells as they show. */
+	readsOf: (c: ColumnKey) => ColumnReads;
 	format: () => FormatOptions;
 	/** Formats a value as shown in its column: `true` as "Yes", a status as its chip's text. */
 	shown: (c: ColumnKey, value: unknown, cells: Row['cells']) => string;
@@ -176,9 +178,7 @@ export class ColumnFilters {
 			range = numericRange(
 				pool,
 				c,
-				counted
-					? itemCount
-					: textAmounts(pool, c, this.#host.optionsOf(c))?.read
+				counted ? itemCount : amountReader(this.#host.readsOf(c))
 			);
 		if (kind === 'date') {
 			const timeOf = shownTimes(
@@ -283,12 +283,7 @@ export class ColumnFilters {
 			};
 		// A bigint is matched as the exact value it is below: a range of doubles would take its neighbours too.
 		if (kind === 'measure' && typeof cell !== 'bigint') {
-			const texts = textAmounts(
-				[{ key: 0, cells }],
-				column,
-				this.#host.optionsOf(column)
-			);
-			const n = (texts?.read ?? amountIn)(cell);
+			const n = amountReader(this.#host.readsOf(column))(cell);
 			if (n === undefined) return line;
 			return {
 				...line,
@@ -355,9 +350,10 @@ export class ColumnFilters {
 		const rows = this.#host.rows();
 		const options = this.#host.optionsOf(c);
 		// Of a column of lengths written as text, the file has no number a limit could be: it reads as they do.
+		const reads = this.#host.readsOf(c);
 		const sample =
-			f.kind === 'range' && textAmounts(rows, c, options)
-				? sampleOf(rows, c)
+			f.kind === 'range' && reads.amounts
+				? sampleOf(rows, c, reads)
 				: undefined;
 		return describeFilter(
 			f,

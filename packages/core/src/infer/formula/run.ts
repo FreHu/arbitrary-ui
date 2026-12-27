@@ -40,18 +40,45 @@ export function computeColumn(
 	rows: readonly Row[],
 	formula: Formula,
 	budgetMs = FORMULA_BUDGET_MS
-): FormulaRun & { values: unknown[]; given: unknown[]; kind: ResultKind } {
+): FormulaRun & {
+	values: unknown[];
+	given: unknown[];
+	kind: ResultKind;
+	/** Says what the values count as: `kind`, but for cells handed on as text, what they show (`duration`). */
+	counts: ResultKind;
+} {
 	const values: unknown[] = new Array<unknown>(rows.length).fill(null);
 	const given: unknown[] = new Array<unknown>(rows.length).fill(null);
 	let kind: ResultKind | undefined;
+	let counts: ResultKind | undefined;
+	/** Counts the cells handed on as they are: text to the table, an amount to whatever counts. */
+	let handed = 0;
+	let filled = 0;
 	const run = overRows(rows, formula, budgetMs, (i, v) => {
 		values[i] = asData(v);
 		given[i] = v ?? null;
 		if (isBlank(v)) return;
+		filled++;
+		if (v instanceof Reading) handed++;
 		const k = resultKind(v);
 		kind = kind === undefined || kind === k ? k : 'any';
+		const c = kindOf(typed(v)) as ResultKind;
+		counts = counts === undefined || counts === c ? c : 'any';
 	});
-	return { values, given, kind: kind ?? 'any', ...run };
+	// `took > 1h ? took : 1h` gives a cell or a length: a column has one kind, so the cells give theirs too.
+	if (handed && handed < filled && counts !== 'any') {
+		kind = counts;
+		given.forEach((v, i) => {
+			if (v instanceof Reading) values[i] = asData((given[i] = typed(v)));
+		});
+	}
+	return {
+		values,
+		given,
+		kind: kind ?? 'any',
+		counts: counts ?? 'any',
+		...run
+	};
 }
 
 /** Names what a formula gives, for formatting its column. */

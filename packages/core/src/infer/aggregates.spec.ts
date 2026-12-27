@@ -41,7 +41,7 @@ describe('how values spread', () => {
 		...Array.from({ length: 20 }, (_, i) => ({ ms: i + 1 })),
 		{ ms: 'failed' }
 	]);
-	const of = (fn: Aggregate) => aggregate(rows, 'ms', fn);
+	const of = (fn: Aggregate) => aggregate(rows, 'ms', fn, {});
 
 	it('gives the median, the sample standard deviation, the range and the percentiles of the amounts', () => {
 		// Each to one decimal more than the whole numbers have.
@@ -53,7 +53,7 @@ describe('how values spread', () => {
 		expect(of('p90')).toBe(18.1);
 		// 19.05, to one decimal.
 		expect(of('p95')).toBe(19.1);
-		expect(leftOutOf(rows, 'ms', 'stdev')?.count).toBe(1);
+		expect(leftOutOf(rows, 'ms', 'stdev', {})?.count).toBe(1);
 	});
 
 	it('gives no percentile with too few values for it, and says how many it needs', () => {
@@ -66,26 +66,28 @@ describe('how values spread', () => {
 		const days = rowsOf(
 			['2026-01-01', '2026-01-03', '2026-01-10'].map((d) => ({ d }))
 		);
-		expect(aggregate(days, 'd', 'median')).toBe('2026-01-03');
+		expect(aggregate(days, 'd', 'median', {})).toBe('2026-01-03');
 		const moments = rowsOf(
 			['2026-01-01T10:00:00Z', '2026-01-02T10:00:00Z'].map((d) => ({ d }))
 		);
-		expect(aggregate(moments, 'd', 'median')).toBe('2026-01-01T22:00:00.000Z');
+		expect(aggregate(moments, 'd', 'median', {})).toBe(
+			'2026-01-01T22:00:00.000Z'
+		);
 	});
 
 	it('reads money objects by their amount', () => {
 		const money = rowsOf(
 			[10, 20, 60].map((amount) => ({ price: { amount, currency: 'EUR' } }))
 		);
-		expect(aggregate(money, 'price', 'median')).toBe(20);
-		expect(aggregate(money, 'price', 'range')).toBe(50);
-		expect(aggregate(money, 'price', 'sum')).toBe(90);
-		expect(aggregate(money, 'price', 'avg')).toBe(30);
-		expect(aggregate(money, 'price', 'min')).toEqual({
+		expect(aggregate(money, 'price', 'median', {})).toBe(20);
+		expect(aggregate(money, 'price', 'range', {})).toBe(50);
+		expect(aggregate(money, 'price', 'sum', {})).toBe(90);
+		expect(aggregate(money, 'price', 'avg', {})).toBe(30);
+		expect(aggregate(money, 'price', 'min', {})).toEqual({
 			amount: 10,
 			currency: 'EUR'
 		});
-		expect(aggregate(money, 'price', 'max')).toEqual({
+		expect(aggregate(money, 'price', 'max', {})).toEqual({
 			amount: 60,
 			currency: 'EUR'
 		});
@@ -97,14 +99,16 @@ describe('how values spread', () => {
 				price: { amount, currencyCode: 'EUR', __typename: 'MoneyV2' }
 			}))
 		);
-		expect(aggregate(money, 'price', 'sum')).toBe(0.3);
+		expect(aggregate(money, 'price', 'sum', {})).toBe(0.3);
 	});
 
 	it('totals integers past 2^53 and decimals together exactly', () => {
 		const rows = rowsOf(
 			[12345678901234567890n, 0.25, 0.5].map((amount) => ({ amount }))
 		);
-		expect(aggregate(rows, 'amount', 'sum')).toBe('12345678901234567890.75');
+		expect(aggregate(rows, 'amount', 'sum', {})).toBe(
+			'12345678901234567890.75'
+		);
 	});
 });
 

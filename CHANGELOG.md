@@ -4,7 +4,10 @@
 
 ### Everywhere
 
-- Columns of durations, percentages and grouped numbers written as text, such as `PT45M`, `9%` and `1,234.50`, now have sums, averages, medians, range filters, color scales and charts. Their menus offered **Sum** and a range before, but the sum was empty and the range hid every row. A range on durations is set in milliseconds.
+- Columns of durations, percentages and grouped numbers written as text, such as `PT45M`, `9%` and `1,234.50`, now have sums, averages, medians, range filters, color scales and charts. Their menus offered **Sum** and a range before, but the sum was empty and the range hid every row. A range on durations is set in milliseconds. A column that mixes two kinds, such as `5.00` and `10%`, totals the one most cells have and says how many it leaves out.
+- Columns of percentages and grouped numbers written as text now sort by their value: `9.25%` before `9.5%`, and `950.00` before `1,234.50`.
+- **Fixed:** prices written as text in several currencies added up to one total, so $10.00 and €20.00 gave 30.00. They now get a total for each currency, as prices written as numbers do.
+- **Fixed:** `multiplier` scaled the total of numbers written as text, but not their cells.
 - **Fixed:** totals and chart scales now show the unit and scale of their column's cells. A `total_cents` column showing 19.99 and 5 totaled 2,499 when no currency stood beside it, and bitrates, weights, distances, temperatures and basis points lost their unit.
 - **Fixed:** a CSV that goes on with another separator, such as `;` where its headings have `,`, now says so and names the line. Those rows stay in the first column and totals leave them out, which nothing said before.
 
@@ -12,7 +15,9 @@
 
 A formula now reads a value as the type its cell shows, found automatically or forced with `format`.
 
-- Durations, percentages and amounts written as text add and compare as what they are. With a `planned` of `PT45M` and an `actual` of `PT2H`, `actual > planned` was false and is now true.
+- Durations, percentages and amounts written as text add and compare as what they are. With a `planned` of `PT45M` and an `actual` of `PT2H`, `actual > planned` was false and is now true. One written as text also moves a date: `start + took`.
+- Times or divided by a percentage written as text still fails, as `20%` would count as 20. The message now gives the formula that works: `price * (tax / 100)`.
+- `"format": "version"` now reaches `<`, `>`, `min` and `max`: `1.10` is higher than `1.9`.
 - `"format": "number"` on a column of text digits makes `+` add them, and `"format": "text"` on numbers makes it join them. Without either, text joins, so an area code and a ZIP code stay whole.
 - `==` compares values, so `PT60M` equals `PT1H` and a moment equals itself in another time zone.
 - `kindOf` gives the type of the cell. **Digits in a text column are now `text`, not `number`**: `kindOf(level) == 'number' ? level * 2 : 0` gives 0 for a `10` in a column that also holds `about 20`. Set `"format": "number"` on the column, or write `level * 2` without the test.

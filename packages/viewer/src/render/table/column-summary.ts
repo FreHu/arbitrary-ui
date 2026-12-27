@@ -1,5 +1,4 @@
 import { isEmpty } from '@arbitrary-ui/core/infer/guards';
-import { amountIn } from '@arbitrary-ui/core/infer/values/money';
 import { momentWriter } from '@arbitrary-ui/core/infer/values/dates';
 import {
 	columnKey,
@@ -10,6 +9,7 @@ import { summarize } from '@arbitrary-ui/core/infer/summary';
 import {
 	valueText,
 	type ColumnKind,
+	amountReader,
 	type ColumnReads
 } from '@arbitrary-ui/core/infer/table';
 
@@ -32,13 +32,10 @@ export const SUMMARY_COLUMNS = [
 ].map(columnKey);
 
 /** Sums up a column's values by their kind: amounts, or dates by their moment; other kinds give none. */
-function summaryOf(
-	values: unknown[],
-	kind: ColumnKind,
-	{ dates, amounts }: ColumnReads
-) {
+function summaryOf(values: unknown[], kind: ColumnKind, reads: ColumnReads) {
+	const { dates } = reads;
 	if (dates) return summarize(values, (v) => dates(v)?.ms);
-	if (kind === 'measure') return summarize(values, amounts?.read ?? amountIn);
+	if (kind === 'measure') return summarize(values, amountReader(reads));
 	return undefined;
 }
 

@@ -1,5 +1,4 @@
 import { exactSum } from '@arbitrary-ui/core/infer/exact-sum';
-import { amountIn } from '@arbitrary-ui/core/infer/values/money';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import type { TreeNode } from '@arbitrary-ui/core/infer/shapes/tree';
 import type { Slice } from './pie-slices';
@@ -49,8 +48,8 @@ export function treeCells(
 	column: ColumnKey,
 	o: {
 		keyColumn?: ColumnKey;
-		/** Reads the column's amounts, where its cells state them as text. */
-		amountOf?: (v: unknown) => number | undefined;
+		/** Reads the column's amounts, as its cells show them. */
+		amountOf: (v: unknown) => number | undefined;
 		/** Writes an amount as the column shows it, with its row's cells where it has a row. */
 		text: (n: number, cells?: Row['cells']) => string;
 	}
@@ -63,7 +62,7 @@ export function treeCells(
 	};
 	const node = (n: TreeNode): TreemapNode => {
 		if (n.kind === 'leaf') {
-			const v = (o.amountOf ?? amountIn)(n.row.cells[column]) ?? 0;
+			const v = o.amountOf(n.row.cells[column]) ?? 0;
 			return { label: named(n), value: v, display: o.text(v, n.row.cells) };
 		}
 		const children = n.children.map(node);

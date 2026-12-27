@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { detectShape, type Row } from './shape';
-import { compareValues, sortRows } from './table';
+import { compareValues, columnReads, sortRows } from './table';
 
 /** Sorts one comparison at a time, the order sortRows' ranked keys must match. */
 function reference(rows: Row[], column: string, sign: 1 | -1): Row[] {
@@ -44,10 +44,9 @@ describe('sortRows', () => {
 				values.map((v, key) => ({ key, cells: { [column]: v } })),
 				column,
 				'asc',
-				undefined,
-				undefined,
-				undefined,
-				format
+				format || column === 'version'
+					? columnReads([], column, { format })
+					: {}
 			).map((r) => r.cells[column]);
 		expect(sorted('high', ['0.5', '0.25', '10.0'])).toEqual([
 			'0.25',
@@ -142,14 +141,16 @@ describe('sortRows', () => {
 			'2026-02-28T23:30:00-02:00' // 01:30 UTC on the 1st
 		]);
 		const asc = (r: Row[]) => r.map((x) => x.cells.v);
-		expect(asc(sortRows(rows, 'v', 'asc'))).toEqual([
+		expect(asc(sortRows(rows, 'v', 'asc', {}))).toEqual([
 			'2026-03-01',
 			'2026-02-28T23:30:00-02:00',
 			'2026-03-01T08:59:59.999-00:00',
 			'2026-03-01T10:00:00+01:00',
 			'2026-03-01T09:30:00Z'
 		]);
-		expect(asc(sortRows(rows, 'v', 'desc'))[0]).toBe('2026-03-01T09:30:00Z');
+		expect(asc(sortRows(rows, 'v', 'desc', {}))[0]).toBe(
+			'2026-03-01T09:30:00Z'
+		);
 	});
 
 	it('one value that isn’t a timestamp keeps the column in text order', () => {
@@ -158,7 +159,7 @@ describe('sortRows', () => {
 			'2026-03-01T09:30:00Z',
 			'soon'
 		]);
-		expect(sortRows(rows, 'v', 'asc').map((x) => x.cells.v)).toEqual([
+		expect(sortRows(rows, 'v', 'asc', {}).map((x) => x.cells.v)).toEqual([
 			'2026-03-01T09:30:00Z',
 			'2026-03-01T10:00:00+01:00',
 			'soon'
@@ -177,13 +178,13 @@ describe('sortRows', () => {
 		if (shape.kind !== 'table') throw new Error(shape.kind);
 		const of = (r: Row) => r.cells.currency as string | undefined;
 		const keys = (dir: 'asc' | 'desc') =>
-			sortRows(shape.rows, 'amount', dir, of).map((r) => r.key);
+			sortRows(shape.rows, 'amount', dir, {}, of).map((r) => r.key);
 		expect(keys('asc')).toEqual([3, 0, 1, 5, 2, 4]);
 		expect(keys('desc')).toEqual([0, 3, 5, 1, 2, 4]);
 		// Without the reader, the plain numbers as before.
-		expect(sortRows(shape.rows, 'amount', 'asc').map((r) => r.key)).toEqual([
-			2, 1, 4, 5, 3, 0
-		]);
+		expect(sortRows(shape.rows, 'amount', 'asc', {}).map((r) => r.key)).toEqual(
+			[2, 1, 4, 5, 3, 0]
+		);
 	});
 
 	it('money objects sort by currency, then by amount', () => {
@@ -192,7 +193,9 @@ describe('sortRows', () => {
 			{ amount: '100.00', currencyCode: 'CZK' },
 			{ amount: '3.00', currencyCode: 'EUR' }
 		]);
-		expect(sortRows(rows, 'v', 'desc').map((x) => x.key)).toEqual([1, 0, 2]);
+		expect(sortRows(rows, 'v', 'desc', {}).map((x) => x.key)).toEqual([
+			1, 0, 2
+		]);
 	});
 
 	for (const [label, value] of columns)
@@ -202,7 +205,7 @@ describe('sortRows', () => {
 				['asc', 1],
 				['desc', -1]
 			] as const)
-				expect(sortRows(rows, 'v', dir).map((x) => x.key)).toEqual(
+				expect(sortRows(rows, 'v', dir, {}).map((x) => x.key)).toEqual(
 					reference(rows, 'v', sign).map((x) => x.key)
 				);
 		});
@@ -210,7 +213,7 @@ describe('sortRows', () => {
 	it('orders Chinese names by pinyin when the data locale is Chinese', () => {
 		const rows = rowsOf(['张三', '李四', '王五', '赵六', '陈七']);
 		const names = (locale?: string) =>
-			sortRows(rows, 'v', 'asc', undefined, locale).map((r) => r.cells.v);
+			sortRows(rows, 'v', 'asc', {}, undefined, locale).map((r) => r.cells.v);
 		expect(names('zh')).toEqual(['陈七', '李四', '王五', '张三', '赵六']);
 		expect(names('en')).not.toEqual(names('zh'));
 	});

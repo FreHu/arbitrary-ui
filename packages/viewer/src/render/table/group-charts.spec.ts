@@ -397,6 +397,7 @@ describe('a chart writes its figures as the footer does', () => {
 				'sum',
 				n,
 				i.rows,
+				{},
 				commonFields(i.rows),
 				FORMAT,
 				undefined

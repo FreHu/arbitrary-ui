@@ -1,6 +1,5 @@
 import { t } from '../../i18n/language.svelte';
 import { internalKey } from '../guards';
-import { amountIn } from '../values/money';
 import { exactSum } from '../exact-sum';
 import { valueText } from '../table';
 import { isPrimitive } from '../shape';
@@ -68,8 +67,8 @@ export function stackBars(
 	split: string,
 	measure: string | undefined,
 	label: (raw: unknown) => string,
-	/** Reads the measure's amounts, where its cells state them as text. */
-	read: (v: unknown) => number | undefined = amountIn
+	/** Reads the measure's amounts, as its column's cells show them. */
+	read: (v: unknown) => number | undefined
 ): Stack {
 	/** Holds each value's first raw form, for its label, and its size once the segments are summed. */
 	const totals = new Map<string, { raw: unknown; total: number }>();

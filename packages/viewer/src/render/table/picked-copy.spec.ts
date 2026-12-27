@@ -38,6 +38,7 @@ const figures = (columns: typeof COLUMNS, rows = ROWS) =>
 	pickFigures(rows, columns, {
 		kindOf: (c) => kinds[c],
 		optionsOf: () => undefined,
+		readsOf: () => ({}),
 		label: (fn) => fn,
 		format: EN_UTC
 	});

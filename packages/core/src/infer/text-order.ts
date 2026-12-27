@@ -1,6 +1,6 @@
 // Orders texts as a sorted column does: durations by their length, versions by semver, numbers by their value,
 // anything else in the data locale's order. Sorting (table.ts) and a formula's `<` both go by it.
-import { NUMERIC_STRING, numberOfText, order } from './guards';
+import { NUMERIC_STRING, order } from './guards';
 import { parseDuration } from './values/durations';
 import { compareSemver, parseSemver, type Semver } from './values/semver';
 
@@ -43,17 +43,30 @@ export function compareTextKeys(a: TextKey, b: TextKey): number | undefined {
 /** Tells whether a text may be a duration or a version: a digit, a minus, a P or a v starts one. */
 const mayHaveKey = (s: string) => /^[-\dPpv]/.test(s);
 
-/** Reads a text of digits as the number it is, exact past 2^53; undefined for any other text. */
-export const digitsOf = (s: string): number | bigint | undefined =>
-	NUMERIC_STRING.test(s) ? numberOfText(s) : undefined;
+/** Tells whether a text is a number written in digits: `-12.50`. */
+export const isDigits = (s: string) => NUMERIC_STRING.test(s);
 
-/** Compares two texts as a sorted column would order them. */
-export function compareTexts(a: string, b: string): number {
+/** Holds how many characters of digits a double keeps for certain. */
+const CERTAIN = 15;
+
+/** Compares two numbers written in digits by their value, exact however many digits they have. */
+export function compareDigits(a: string, b: string): number {
+	if (a.length <= CERTAIN && b.length <= CERTAIN) return Number(a) - Number(b);
+	const [x, y] = [a, b].map((s) => s.split('.'));
+	const places = Math.max(x[1]?.length ?? 0, y[1]?.length ?? 0);
+	const whole = ([int, fraction = '']: string[]) =>
+		BigInt(int + fraction.padEnd(places, '0'));
+	return order<bigint>(whole(x), whole(y));
+}
+
+/**
+ * Compares two texts as a sorted column would order them. `asWritten`: in a column of versions or one forced to
+ * text, whose `1.9` comes before `1.10`.
+ */
+export function compareTexts(a: string, b: string, asWritten = false): number {
 	if (a === b) return 0;
 	if (mayHaveKey(a) && mayHaveKey(b)) {
-		const x = digitsOf(a);
-		const y = digitsOf(b);
-		if (x !== undefined && y !== undefined) return order<number | bigint>(x, y);
+		if (!asWritten && isDigits(a) && isDigits(b)) return compareDigits(a, b);
 		const keyed = compareTextKeys(textKey(a), textKey(b));
 		if (keyed !== undefined) return keyed;
 	}

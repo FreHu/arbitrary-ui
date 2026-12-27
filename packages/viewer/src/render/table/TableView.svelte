@@ -47,6 +47,7 @@
 		GROUP_COUNT,
 		GROUP_ROWS,
 		toCsv,
+		amountReader,
 		sampleOf
 	} from '@arbitrary-ui/core/infer/table';
 	import {
@@ -428,10 +429,10 @@
 		const c = treeMeasure;
 		if (!treemapOn || !rv.tree || !c) return undefined;
 		const own = cm.columnOptions.get(c);
-		const sample = sampleOf(cm.rows, c);
+		const sample = sampleOf(cm.rows, c, cm.readsOf(c));
 		return treeCells(rv.tree, c, {
 			keyColumn: treeSource?.column,
-			amountOf: cm.readsOf(c).amounts?.read,
+			amountOf: amountReader(cm.readsOf(c)),
 			text: (n, cells) => formatDerived(c, n, sample, cells, s.format, own).text
 		});
 	});
@@ -679,6 +680,7 @@
 			? picking.pickFigures(pickedRows, pickedColumns.columns, {
 					kindOf,
 					optionsOf: (c) => cm.columnOptions.get(c),
+					readsOf: cm.readsOf,
 					label: aggLabel,
 					format: s.format
 				})
@@ -1196,7 +1198,7 @@
 			return formatDerived(
 				c,
 				n,
-				sampleOf(cm.rows, c),
+				sampleOf(cm.rows, c, cm.readsOf(c)),
 				undefined,
 				s.format,
 				cm.columnOptions.get(c)

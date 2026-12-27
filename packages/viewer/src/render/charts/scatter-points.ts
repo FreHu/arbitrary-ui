@@ -1,6 +1,5 @@
 // Turns a table's rows into a scatter's dots: what TableView hands ScatterChart.
 import { MAX_SERIES } from '@arbitrary-ui/core/infer/shapes/bars';
-import { amountIn } from '@arbitrary-ui/core/infer/values/money';
 import { holdsValue } from '@arbitrary-ui/core/infer/table';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
@@ -13,7 +12,6 @@ export const SCATTER_SERIES = MAX_SERIES - 1;
 
 /** Gives what reads a column's amounts: asked once a column, not once a cell. */
 export type AmountsOf = (c: ColumnKey) => (v: unknown) => number | undefined;
-const cellAmounts: AmountsOf = () => amountIn;
 
 export interface ScatterPoint {
 	x: number;
@@ -38,12 +36,12 @@ export function scatterPoints(
 		labelOf: (r: Row) => string;
 		colorOf?: (r: Row) => string;
 		timeOf?: (r: Row) => number | undefined;
-		/** Reads a column's amounts, where its cells state them as text. */
-		amountsOf?: AmountsOf;
+		/** Reads a column's amounts, as its cells show them. */
+		amountsOf: AmountsOf;
 		other: string;
 	}
 ): { points: ScatterPoint[]; series: string[] } {
-	const { colorOf, timeOf, amountsOf = cellAmounts } = opts;
+	const { colorOf, timeOf, amountsOf } = opts;
 	const [xOf, yOf] = [amountsOf(x), amountsOf(y)];
 	const counts = new Map<string, number>();
 	if (colorOf)
@@ -103,8 +101,8 @@ export function whyNoDots(
 	x: ColumnKey,
 	y: ColumnKey,
 	has: (c: ColumnKey) => boolean,
-	timeOf?: (r: Row) => number | undefined,
-	amountsOf: AmountsOf = cellAmounts
+	amountsOf: AmountsOf,
+	timeOf?: (r: Row) => number | undefined
 ): NoDots {
 	const missing = [x, y].find((c) => !has(c));
 	if (missing !== undefined) return { why: 'missing', column: missing };

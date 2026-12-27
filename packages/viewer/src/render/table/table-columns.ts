@@ -26,8 +26,10 @@ import {
 } from '@arbitrary-ui/core/infer/values';
 import {
 	columnKind,
+	columnReads,
 	settledOptions,
-	type ColumnKind
+	type ColumnKind,
+	type ColumnReads
 } from '@arbitrary-ui/core/infer/table';
 import { odataColumns } from '@arbitrary-ui/core/infer/formats/odata';
 
@@ -49,6 +51,23 @@ export function kindFromFirst(
 	return columnKind(
 		r && formatValue(c, r.cells[c], r.cells, format, fieldOptions).kind
 	);
+}
+
+/**
+ * Works out what a column's totals can be, and what reads its cells for them: a column whose texts are amounts
+ * is told by all of its cells, any other by its first filled one.
+ */
+export function kindAndReads(
+	rows: Row[],
+	c: ColumnKey,
+	format: FormatOptions,
+	fieldOptions: FieldOptions | undefined
+): { kind: ColumnKind; reads: ColumnReads } {
+	const first = kindFromFirst(rows, c, format, fieldOptions);
+	const reads = columnReads(rows, c, fieldOptions, first === 'date');
+	const { amounts } = reads;
+	if (!amounts || fieldOptions?.format) return { kind: first, reads };
+	return { kind: amounts.most ? 'measure' : 'other', reads };
 }
 
 /** Tells whether a column's first values format as dates. */
@@ -182,17 +201,18 @@ export const computedColumnOptions = (
 
 /**
  * Works out the options each of `columns` shows with: its own (optionsForColumn), with the scale of a
- * percent column and the reading of a column of clocks settled by the values in `sample`.
+ * percent column and the reading of a column of clocks settled by the values in `sample`, the first of `rows`.
  */
 export function shownColumnOptions(
 	columns: readonly ColumnKey[],
 	sample: Row[],
+	rows: Row[],
 	o: OptionsContext
 ): Map<string, FieldOptions | undefined> {
 	return new Map(
 		columns.map((c) => [
 			c as string,
-			settledOptions(sample, c, o.format, optionsForColumn(c, o))
+			settledOptions(sample, c, o.format, optionsForColumn(c, o), rows)
 		])
 	);
 }

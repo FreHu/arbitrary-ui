@@ -90,7 +90,7 @@ A markdown file's tables, data blocks and embedded files are under `$.blocks`:
 ### How a value shows
 
 - **`format`**: how the value shows, when the guess is wrong. A value that can't show that way ignores it.
-  - **Text**: `text` (as written, wrapped), `plain` (as written, in the code font), `markdown`, `json`, `code`, `version` (keeps `1.10` as it is, and sorts it after `1.9`)
+  - **Text**: `text` (as written, wrapped), `plain` (as written, in the code font), `markdown`, `json`, `code`, `version` (keeps `1.10` as it is, and puts it after `1.9` in a sort and a formula)
   - **Numbers**: `number`, `money`, `percent`, `bytes`, `duration`
   - **Others**: `date`, `chip`, `boolean`, `link`, `email`, `image`, `audio`, `color`
 
@@ -107,7 +107,7 @@ A markdown file's tables, data blocks and embedded files are under `$.blocks`:
 - **`decimals`**: digits after the decimal point, 0 to 100.
 - **`sourceDecimals`**: how many decimals the numbers are written with, 2 for `1004.40`. The numbers and their totals keep that many. A CSV or markdown column sets it by itself. JSON needs it to show `1004.4` as 1,004.40. `decimals` wins over it.
 - **`sourceUnit`**: the unit the number is in. See [Units](#units-sourceunit).
-- **`multiplier`**: multiplies each number before showing it, for a column written in thousands: with `1000`, 1,234 reads 1,234,000. Totals and charts scale with it. Formulas, `check`, `filter`, `range` and `split` take the number as written, and a formula's column [keeps the multiplier](#what-a-formulas-column-keeps) where the arithmetic does.
+- **`multiplier`**: multiplies each number before showing it, for a column written in thousands: with `1000`, 1,234 reads 1,234,000. Totals and charts scale with it. Amounts written as text, such as `PT45M`, stay as written, and so do their totals. Formulas, `check`, `filter`, `range` and `split` take the number as written, and a formula's column [keeps the multiplier](#what-a-formulas-column-keeps) where the arithmetic does.
 - **`separator`**: reads each cell of a CSV or markdown column as a list. With `";"`, `gift;priority` is two items.
 - **`header`**, on `$`: whether a CSV file's first line names its columns (`true`) or is data (`false`). Without it, the first line is data when it holds a number in every column of numbers.
 - **`dateFormat`**: `auto`, `date`, `datetime`, `time`, `month` ("Jan 2026"), `iso`, or `relative` ("3 days ago").
@@ -205,9 +205,11 @@ Computed, nested and converted columns aren't in the data file. `arbitrary-ui ad
 A formula reads a value as the type its cell shows, found by itself or forced with `format`:
 
 - **Durations, amounts and percentages written as text count as what they are.** `PT45M`, `1:05:00`, `9%`, `1,234.50` and a `price` of `"9.50"` add, subtract and compare. Functions of text still read them as written: `split(runtime, ':')`.
+- **A column has one type.** `950.00` counts as an amount where another row of the column holds `1,234.50`.
+- **A percentage written as text counts 20 for `20%`.** `price * tax` fails, and the message gives `price * (tax / 100)`.
 - **Text joins with `+`, digits too.** `area + zip` gives `02001100`. For digits that are numbers, set `"format": "number"` on both columns: `"9.50" + "10.50"` is then 20. `"format": "text"` does the opposite, for numbers.
 - **`<`, `>`, `min` and `max`** go by the order the column sorts in.
-- **`==` goes by the value**: `PT60M` equals `PT1H`, and a moment equals itself in another time zone.
+- **`==` goes by the value**: `PT60M` equals `PT1H`, and a moment equals itself in another time zone. Text that is no amount has to match as written, so `0012345` isn't `12345`. IDs of any length compare by every digit.
 - **Text such as `6,420` fails**, as it could be 6420 or 6.420, and `format` doesn't say which. The message gives the `replace()` for either.
 - **A duration in months or years**, such as `P1M`, compares only with another: a month has no fixed length.
 

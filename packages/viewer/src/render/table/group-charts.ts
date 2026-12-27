@@ -1,8 +1,4 @@
 import {
-	textAmounts,
-	type TextAmounts
-} from '@arbitrary-ui/core/infer/shown-amounts';
-import {
 	splitCandidates,
 	stackBars,
 	type Stack
@@ -22,19 +18,18 @@ import {
 } from '@arbitrary-ui/core/infer/aui';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { inSentence } from '@arbitrary-ui/core/infer/keys';
-import {
-	amountIn,
-	currencyIn,
-	moneyOf
-} from '@arbitrary-ui/core/infer/values/money';
+import { currencyIn, moneyOf } from '@arbitrary-ui/core/infer/values/money';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import {
+	amountReader,
+	columnReads,
 	commonFields,
 	GROUP_COUNT,
 	GROUP_ROWS,
 	leftOutOf,
 	totalSampleOf,
-	type Aggregate
+	type Aggregate,
+	type ColumnReads
 } from '@arbitrary-ui/core/infer/table';
 import {
 	formatDerived,
@@ -83,8 +78,8 @@ export interface Measured {
 /** Holds what the rows on show share, and each column's split by currency, once per inputs. */
 interface Splits {
 	shared: Record<string, unknown>;
-	/** Holds what reads each measured column's amounts, where its cells state them as text. */
-	texts: Map<ColumnKey, TextAmounts | undefined>;
+	/** Holds what reads each measured column's cells as they show. */
+	reads: Map<ColumnKey, ColumnReads>;
 	/** Holds one of each measured column's numbers, which its figures are written like (formatDerived). */
 	samples: Map<ColumnKey, Sample | undefined>;
 	byColumn: Map<
@@ -104,7 +99,7 @@ function currencySplits(i: GroupChartInputs): Splits {
 	if (!s) {
 		s = {
 			shared: commonFields(i.filtered),
-			texts: new Map(),
+			reads: new Map(),
 			samples: new Map(),
 			byColumn: new Map()
 		};
@@ -113,16 +108,17 @@ function currencySplits(i: GroupChartInputs): Splits {
 	return s;
 }
 
-/** Gives what reads column `c`'s amounts, where its cells state them as text (`PT45M`). */
-function textsOf(i: GroupChartInputs, c: ColumnKey): TextAmounts | undefined {
-	const { texts } = currencySplits(i);
-	if (!texts.has(c)) texts.set(c, textAmounts(i.rows, c, i.optionsOf(c)));
-	return texts.get(c);
+/** Gives what reads column `c`'s cells as they show, told from every row. */
+function readsOf(i: GroupChartInputs, c: ColumnKey): ColumnReads {
+	const { reads } = currencySplits(i);
+	let found = reads.get(c);
+	if (!found) reads.set(c, (found = columnReads(i.rows, c, i.optionsOf(c))));
+	return found;
 }
 
 /** Reads an amount of column `c` as its cell shows it. */
 const amountOf = (i: GroupChartInputs, c: ColumnKey, v: unknown) =>
-	(textsOf(i, c)?.read ?? amountIn)(v);
+	amountReader(readsOf(i, c))(v);
 
 /** Tells whether column `c` holds numbers alone, or texts that state amounts alone: what a chart can measure. */
 function holdsAmounts(i: GroupChartInputs, c: ColumnKey): boolean {
@@ -130,15 +126,15 @@ function holdsAmounts(i: GroupChartInputs, c: ColumnKey): boolean {
 		i.rows.some((r) => is(r.cells[c]))
 		&& i.rows.every((r) => r.cells[c] == null || is(r.cells[c]));
 	if (some((v) => typeof v === 'number')) return true;
-	const texts = textsOf(i, c);
-	return !!texts && some((v) => texts.read(v) !== undefined);
+	const { amounts } = readsOf(i, c);
+	return !!amounts && some((v) => amounts.read(v) !== undefined);
 }
 
 /** Finds what column `c`'s figures are written like, as the footer does (totalSampleOf). */
 function sampleFor(i: GroupChartInputs, c: ColumnKey): Sample | undefined {
 	const { samples } = currencySplits(i);
 	if (!samples.has(c)) {
-		const found = totalSampleOf(i.filtered, c);
+		const found = totalSampleOf(i.filtered, c, readsOf(i, c));
 		let precise: ReturnType<NonNullable<Sample['precise']>> | null = null;
 		samples.set(
 			c,
@@ -285,11 +281,11 @@ export function measureOf(i: GroupChartInputs, r: Row, m: Measured): number {
 		|| (m.currency === undefined && i.aggregateOf(key) === 'sum')
 	)
 		return amountOf(i, key, r.cells[key]) ?? NaN;
+	const { amounts } = readsOf(i, key);
 	return Number(
 		sumOfAmounts(
-			membersOf(i, r, m).map(
-				(x) =>
-					moneyOf(x[key])?.amount ?? textsOf(i, key)?.read(x[key]) ?? x[key]
+			membersOf(i, r, m).map((x) =>
+				amounts ? amounts.read(x[key]) : (moneyOf(x[key])?.amount ?? x[key])
 			)
 		) ?? 0
 	);
@@ -381,7 +377,7 @@ function counted(i: GroupChartInputs, m: Measured, title: string): string {
 				);
 	return captionCounted(
 		title,
-		leftOutOf(rows, m.column, 'sum', { amounts: textsOf(i, m.column) }),
+		leftOutOf(rows, m.column, 'sum', readsOf(i, m.column)),
 		i.count
 	);
 }
@@ -456,7 +452,7 @@ export function splitsOf(i: GroupChartInputs, measure: Measured): ColumnKey[] {
 	if (
 		m !== GROUP_COUNT
 		&& !i.rows.some((r) => typeof r.cells[m] === 'number')
-		&& !textsOf(i, m)
+		&& !readsOf(i, m).amounts
 	)
 		return [];
 	return splitCandidates(
@@ -482,7 +478,7 @@ export function barsOf(
 				m.column === GROUP_COUNT ? undefined : m.column,
 				(raw) =>
 					formatValue(sp, raw, undefined, i.format, i.optionsOf(sp)).text,
-				m.column === GROUP_COUNT ? undefined : textsOf(i, m.column)?.read
+				amountReader(readsOf(i, m.column))
 			)
 		: {
 				series: [{ key: m.key, label: m.label }],

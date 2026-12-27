@@ -23,7 +23,8 @@ import { oneLine, shorten } from './shorten';
 import {
 	collatorFor,
 	compareTextKeys,
-	digitsOf,
+	compareDigits,
+	isDigits,
 	textKey,
 	type TextKey
 } from './text-order';
@@ -36,7 +37,7 @@ import {
 	type Row
 } from './shape';
 import type { FieldOptions } from './aui';
-import { namesWrittenAsIs, type Label } from './keys';
+import { keyWords, namesWrittenAsIs, type Label } from './keys';
 import { formatValue, type FormatOptions, type Sample } from './values';
 import { ownDecimals } from './values/number-format';
 import {
@@ -48,7 +49,11 @@ import {
 import { isDateText, msDateMoment } from './values/date-text';
 import { amountIn, moneyOf } from './values/money';
 import { MISSING_WORDS } from './missing-words';
-import { statesAmount, type TextAmounts } from './shown-amounts';
+import {
+	textAmounts,
+	withoutIdleMultiplier,
+	type TextAmounts
+} from './shown-amounts';
 import {
 	summarize as summarizeNumbers,
 	valuesFor,
@@ -246,24 +251,39 @@ function moments(
 }
 
 /**
- * Reads each value's number, when every filled one is a text of digits: `"0.5"` after `"0.25"`, as amounts
- * sort. Decided for the whole column, as moments are. A column named as versions keeps their order, `1.9`
- * before `1.10`.
+ * Orders the places of a column's values by their number, when every filled one is a text of digits: `"0.5"`
+ * after `"0.25"`, as amounts sort. Decided for the whole column, as moments are.
  */
-function digits(
+function byDigits(
 	values: unknown[],
-	filled: number[],
-	column: string
-): (number | bigint)[] | undefined {
-	if (!filled.length || namesWrittenAsIs(column)) return undefined;
-	const out: (number | bigint)[] = [];
+	filled: number[]
+): ((i: number, j: number) => number) | undefined {
+	if (!filled.length) return undefined;
+	const n = new Float64Array(values.length);
 	for (const i of filled) {
 		const v = values[i];
-		const n = typeof v === 'string' ? digitsOf(v) : undefined;
-		if (n === undefined) return undefined;
-		out[i] = n;
+		if (typeof v !== 'string' || !isDigits(v)) return undefined;
+		n[i] = Number(v);
 	}
-	return out;
+	// Two texts a double can't tell apart compare digit by digit.
+	return (i, j) =>
+		n[i] - n[j] || compareDigits(values[i] as string, values[j] as string);
+}
+
+/**
+ * Orders the places of a column's values by the amounts its cells show (`9.5%` after `9.25%`), those that show
+ * none after the rest, as `others` orders them.
+ */
+function byAmounts(
+	values: unknown[],
+	filled: number[],
+	{ read }: TextAmounts,
+	others: (i: number, j: number) => number
+): (i: number, j: number) => number {
+	const n = new Float64Array(values.length).fill(NaN);
+	for (const i of filled) n[i] = read(values[i]) ?? NaN;
+	const none = (i: number) => Number(Number.isNaN(n[i]));
+	return (i, j) => none(i) - none(j) || (none(i) ? others(i, j) : n[i] - n[j]);
 }
 
 /**
@@ -275,17 +295,17 @@ function digits(
  * Amounts in different currencies don't compare: money objects, and a column whose currency
  * `currencyOf` reads from each row, sort by currency code (in both directions), then by amount
  * within it. Rows of no currency come after the rest. `locale` orders text (the data locale);
- * objects sort by the text their cells show, read with the column's `title` option. Under a `format` of text
- * or versions, digits in text keep the order of what is written: `1.9` before `1.10`.
+ * objects sort by the text their cells show, read with the column's `title` option. `reads` reads the
+ * column: one whose texts are amounts sorts by them, one shown as written by its text, `1.9` before `1.10`.
  */
 export function sortRows(
 	rows: Row[],
 	column: string,
 	dir: SortDir,
+	reads: ColumnReads,
 	currencyOf?: (row: Row) => string | undefined,
 	locale?: string,
-	title?: string,
-	format?: FieldOptions['format']
+	title?: string
 ): Row[] {
 	const sign = dir === 'asc' ? 1 : -1;
 	const values = rows.map((r) => r.cells[column]);
@@ -293,10 +313,10 @@ export function sortRows(
 	const empty: number[] = [];
 	values.forEach((v, i) => (isEmpty(v) ? empty : filled).push(i));
 	const times = moments(values, filled);
-	const numbers =
-		times || format === 'version' || format === 'text'
-			? undefined
-			: digits(values, filled, column);
+	const { asWritten } = reads;
+	// A few amounts among texts don't make a column of amounts.
+	const amounts = reads.amounts?.most ? reads.amounts : undefined;
+	const numbers = times || asWritten ? undefined : byDigits(values, filled);
 	let keys: SortKey[] | undefined;
 	let by: (i: number, j: number) => number;
 	if (filled.every((i) => typeof values[i] === 'number')) {
@@ -309,11 +329,12 @@ export function sortRows(
 	} else if (times) {
 		by = (i, j) => times[i] - times[j];
 	} else if (numbers) {
-		by = (i, j) => order(numbers[i], numbers[j]);
+		by = numbers;
 	} else {
 		const k = (keys = values.map((v) => sortKey(v, title, locale)));
 		rankTexts(k, compareTextIn(locale));
-		by = (i, j) => compareKeys(k[i], k[j]);
+		const others = (i: number, j: number) => compareKeys(k[i], k[j]);
+		by = amounts ? byAmounts(values, filled, amounts, others) : others;
 	}
 	const blocks =
 		currencyOf || keys
@@ -374,13 +395,13 @@ const ranges = new WeakMap<
 
 /**
  * Finds the min and max of a column's numbers across all rows, or undefined when it has none.
- * `read` takes the number from a cell: its amount, unless the caller counts lists too. Rows are
+ * `read` takes the number from a cell: the column's reader (amountReader), or itemCount for lists. Rows are
  * never changed in place, so a range is read once per rows, column and `read`.
  */
 export function numericRange(
 	rows: readonly Row[],
 	column: string,
-	read: ReadNumber = amountIn
+	read: ReadNumber
 ): Extent | undefined {
 	let byRead = ranges.get(rows);
 	if (!byRead) ranges.set(rows, (byRead = new Map()));
@@ -404,7 +425,7 @@ export function numericRange(
 export function rangePosition(
 	v: unknown,
 	range: Extent | undefined,
-	read: ReadNumber = scaledAmount
+	read: ReadNumber
 ): number | undefined {
 	const n = read(v);
 	if (!range || n === undefined) return undefined;
@@ -546,16 +567,29 @@ function writtenAmount(v: unknown): unknown {
 	return o.amount ?? o.value;
 }
 
-/** Gives what min and max rank a cell by: a text that is an amount as the amount, as a sum reads it. */
-const rankKey = (v: unknown, read: ReadNumber = amountIn) =>
-	sortKey(typeof v === 'string' ? (read(v) ?? v) : v);
-
-/** Decides whether min and max rank a value: amounts, durations and dates only, as the alphabetically first text answers nothing anyone asks. */
-const ranks = (v: unknown, key: SortKey) =>
-	key.numeric
-	|| key.money !== undefined
-	|| key.ms !== undefined
-	|| (typeof v === 'string' && isDateText(v));
+/**
+ * Gives what min and max rank a cell by, as the column sorts; undefined for one they leave out. They rank amounts,
+ * lengths, dates and versions only, as the alphabetically first text answers nothing anyone asks.
+ */
+function rankKey(
+	v: unknown,
+	{ amounts, asWritten }: ColumnReads
+): SortKey | undefined {
+	if (amounts) {
+		const n = amounts.read(v);
+		return n === undefined ? undefined : sortKey(n);
+	}
+	if (typeof v === 'object' && moneyOf(v) === undefined) return undefined;
+	const text = typeof v === 'string';
+	const key = sortKey(text && !asWritten ? (amountIn(v) ?? v) : v);
+	const ranked =
+		key.numeric
+		|| key.money !== undefined
+		|| key.ms !== undefined
+		|| key.version !== undefined
+		|| (text && (isDateText(v) || isDigits(v)));
+	return ranked ? key : undefined;
+}
 
 /** Holds what reads a column's cells as they show, for the figures over it, where a plain look at the value isn't enough. */
 export interface ColumnReads {
@@ -563,7 +597,35 @@ export interface ColumnReads {
 	dates?: DateReader;
 	/** Reads a column whose cells state their amounts as text (textAmounts). */
 	amounts?: TextAmounts;
+	/** Says the column orders as its text is written: versions, and text an option forces. */
+	asWritten?: true;
 }
+
+/** Tells whether a column orders as its text is written, `1.9` before `1.10`: versions, and text an option forces. */
+export const ordersAsWritten = (
+	column: string,
+	fieldOptions: FieldOptions | undefined
+): boolean =>
+	fieldOptions?.format === 'version'
+	|| fieldOptions?.format === 'text'
+	|| namesWrittenAsIs(column);
+
+/** Gives what reads a column's cells as they show, from all the table's `rows`; `dates` says they show dates. */
+export function columnReads(
+	rows: readonly Row[],
+	column: string,
+	fieldOptions: FieldOptions | undefined,
+	dates = false
+): ColumnReads {
+	if (dates) return { dates: dateReader(keyWords(column), fieldOptions) };
+	if (ordersAsWritten(column, fieldOptions)) return { asWritten: true };
+	const amounts = textAmounts(rows, column, fieldOptions);
+	return amounts ? { amounts } : {};
+}
+
+/** Gives what reads a cell's amount, of a column read by `reads`. */
+export const amountReader = ({ amounts }: ColumnReads): ReadNumber =>
+	amounts?.read ?? amountIn;
 
 /**
  * Aggregates one column. Sum/avg use amounts only (numbers, and digits in a string), added as the
@@ -575,7 +637,7 @@ export function aggregate(
 	rows: Row[],
 	column: string,
 	fn: Aggregate,
-	reads: ColumnReads = {}
+	reads: ColumnReads
 ): unknown {
 	const texts = reads.amounts;
 	const values = rows.map((r) => r.cells[column]).filter((v) => !isEmpty(v));
@@ -592,7 +654,11 @@ export function aggregate(
 				return fn === 'sum' ? sum : Number(sum) / decimals.length;
 			}
 			const nums = values
-				.map((v) => exactAmountOf(writtenAmount(v)) ?? texts?.read(v))
+				.map((v) =>
+					texts && texts.kind !== 'number'
+						? texts.read(v)
+						: (exactAmountOf(writtenAmount(v)) ?? texts?.read(v))
+				)
 				.filter((n) => n !== undefined);
 			if (nums.length === 0) return undefined;
 			// The decimals as written, integers past 2^53 exact, the two mixed too (exactTotal).
@@ -601,18 +667,16 @@ export function aggregate(
 		}
 		case 'min':
 		case 'max': {
-			const comparable = values.filter(
-				(v) => typeof v !== 'object' || moneyOf(v) !== undefined
-			);
-			if (comparable.length === 0) return undefined;
-			if (comparable.every((v) => typeof v === 'number')) {
-				let m = comparable[0];
-				for (const v of comparable) if (fn === 'min' ? v < m : v > m) m = v;
+			if (values.length === 0) return undefined;
+			if (!texts && values.every((v) => typeof v === 'number')) {
+				let m = values[0];
+				for (const v of values) if (fn === 'min' ? v < m : v > m) m = v;
 				return m;
 			}
-			const ranked = comparable
-				.map((v) => ({ v, key: rankKey(v, texts?.read) }))
-				.filter(({ v, key }) => ranks(v, key));
+			const ranked = values.flatMap((v) => {
+				const key = rankKey(v, reads);
+				return key ? [{ v, key }] : [];
+			});
 			if (ranked.length === 0) return undefined;
 			let best = ranked[0];
 			for (const r of ranked) {
@@ -687,20 +751,19 @@ function counterOf(
 	rows: Row[],
 	column: string,
 	fn: Aggregate,
-	{ dates, amounts }: ColumnReads
+	reads: ColumnReads
 ): ((v: unknown) => boolean) | undefined {
-	const read = amounts?.read ?? amountIn;
+	const read = amountReader(reads);
 	const isAmount = (v: unknown) => read(v) !== undefined;
 	if (AMOUNT_TOTALS.has(fn)) return isAmount;
 	if (fn === 'median') {
-		if (!dates && rows.some((r) => isAmount(r.cells[column]))) return isAmount;
-		const date = dates ?? readDateAlone;
+		if (!reads.dates && rows.some((r) => isAmount(r.cells[column])))
+			return isAmount;
+		const date = reads.dates ?? readDateAlone;
 		return (v) => date(v) !== undefined;
 	}
 	if (fn === 'min' || fn === 'max')
-		return (v) =>
-			(typeof v !== 'object' || moneyOf(v) !== undefined)
-			&& ranks(v, rankKey(v, read));
+		return (v) => rankKey(v, reads) !== undefined;
 	return undefined;
 }
 
@@ -713,7 +776,7 @@ export function leftOutOf(
 	rows: Row[],
 	column: string,
 	fn: Aggregate,
-	reads: ColumnReads = {}
+	reads: ColumnReads
 ): LeftOut | undefined {
 	const counts = counterOf(rows, column, fn, reads);
 	if (!counts) return undefined;
@@ -737,15 +800,20 @@ export function leftOutOf(
 
 /**
  * Finds a column's first number, in its row: what its totals and ticks are formatted like (formatDerived). A
- * column without one gives its first text that states an amount, `PT45M`.
+ * column without one gives the first text its figures count, `PT45M` or `9.50`.
  */
-export function sampleOf(rows: Row[], column: ColumnKey): Sample | undefined {
-	const r =
-		rows.find((x) => typeof x.cells[column] === 'number')
-		?? rows.find((x) => {
-			const v = x.cells[column];
-			return typeof v === 'string' && statesAmount(v);
-		});
+export function sampleOf(
+	rows: Row[],
+	column: ColumnKey,
+	{ amounts }: ColumnReads
+): Sample | undefined {
+	const counted = (type: 'number' | 'string') => (x: Row) => {
+		const v = x.cells[column];
+		if (typeof v !== type) return false;
+		if (amounts) return amounts.read(v) !== undefined;
+		return type === 'number' || isDigits(v as string);
+	};
+	const r = rows.find(counted('number')) ?? rows.find(counted('string'));
 	return (
 		r && {
 			value: r.cells[column],
@@ -775,9 +843,10 @@ export function textDecimalsOf(
 /** Finds a column's first number as sampleOf does, and its most precise one for a total's digits. */
 export function totalSampleOf(
 	rows: Row[],
-	column: ColumnKey
+	column: ColumnKey,
+	reads: ColumnReads
 ): Sample | undefined {
-	const first = sampleOf(rows, column);
+	const first = sampleOf(rows, column, reads);
 	return (
 		first && {
 			...first,
@@ -855,15 +924,21 @@ export function percentScaleOf(
 
 /**
  * Gives the options a column shows with, once its values settle how it reads as a whole: the scale of its
- * percentages (percentScaleOf), whether its clocks count minutes (clockReadingOf).
+ * percentages (percentScaleOf), whether its clocks count minutes (clockReadingOf). A multiplier goes where `all`
+ * the table's rows, of which `rows` may be the first, hold no number for it to scale.
  */
 export const settledOptions = (
 	rows: Row[],
 	column: ColumnKey,
 	o: FormatOptions,
-	fieldOptions?: FieldOptions
+	fieldOptions?: FieldOptions,
+	all = rows
 ): FieldOptions | undefined =>
-	clockReadingOf(rows, column, percentScaleOf(rows, column, o, fieldOptions));
+	withoutIdleMultiplier(
+		all,
+		column,
+		clockReadingOf(rows, column, percentScaleOf(rows, column, o, fieldOptions))
+	);
 
 /**
  * Lists the primitive fields whose value is the same in every row, e.g. a shared `currency`.
@@ -953,13 +1028,13 @@ export function groupRows(
 	rows: Row[],
 	column: string,
 	aggregates: [string, Aggregate][],
+	/** Gives what reads a column's cells, for the figures over it. */
+	readsOf: (c: string) => ColumnReads,
 	/** Groups by period instead of value (see buckets.ts): in key order, shown by label. */
 	by?: {
 		key: (v: unknown) => string | undefined;
 		label: (key: string) => string;
-	},
-	/** Gives what reads a column's cells, for the figures over it. */
-	readsOf: (c: string) => ColumnReads = () => ({})
+	}
 ): { columns: ColumnKey[]; rows: Row[] } {
 	const groups = new Map<string, Row[]>();
 	for (const r of rows) {
@@ -975,7 +1050,8 @@ export function groupRows(
 				[
 					c,
 					fn,
-					fn === 'count' || fn === 'distinct' ? groupAggKey(fn, c) : c
+					fn === 'count' || fn === 'distinct' ? groupAggKey(fn, c) : c,
+					readsOf(c)
 				] as const
 		);
 	// Periods read in time order, with no date last; values largest group first.
@@ -994,16 +1070,16 @@ export function groupRows(
 			[column]: valueOf(k, members),
 			[GROUP_COUNT]: members.length
 		};
-		for (const [c, fn, key] of aggColumns)
+		for (const [c, fn, key, reads] of aggColumns)
 			setOwn(
 				cells,
 				key,
 				key === c
 					? asCell(
-							inCurrencyOf(members, c, aggregate(members, c, fn, readsOf(c))),
-							readsOf(c)
+							inCurrencyOf(members, c, aggregate(members, c, fn, reads)),
+							reads
 						)
-					: (aggregate(members, c, fn) ?? null)
+					: (aggregate(members, c, fn, reads) ?? null)
 			);
 		cells[GROUP_ROWS] = members.map((m) => m.cells);
 		// A period's label names it in headings; it's as unique as its key.

@@ -109,7 +109,7 @@ describe('applyConversions', () => {
 		expect(rows[0].cells).not.toHaveProperty('amount_EUR');
 	});
 	it('totals the converted column in one currency', () => {
-		const sum = aggregate(out.rows, 'amount_EUR', 'sum') as number;
+		const sum = aggregate(out.rows, 'amount_EUR', 'sum', {}) as number;
 		expect(sum).toBeCloseTo(4 + 9 + 5);
 		expect(
 			formatValue('amount_EUR', sum, commonFields(out.rows), {
@@ -122,7 +122,12 @@ describe('applyConversions', () => {
 		expect(again.rows).toBe(out.rows);
 	});
 	it('groups by currency and sums the converted column', () => {
-		const g = groupRows(out.rows, 'currency', [['amount_EUR', 'sum']]);
+		const g = groupRows(
+			out.rows,
+			'currency',
+			[['amount_EUR', 'sum']],
+			() => ({})
+		);
 		expect(g.rows.map((r) => r.cells.currency)).toEqual([
 			'CZK',
 			'USD',

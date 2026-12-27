@@ -59,7 +59,7 @@ test(`${N} rows`, { timeout: 600_000 }, async ({ bench }) => {
 			filterRows(rows, columns, 'paid 12');
 		}),
 		bench('sortRows by amount', () => {
-			sortRows(rows, 'amount', 'desc');
+			sortRows(rows, 'amount', 'desc', {});
 		}),
 		bench('formatValue x 10k money cells', () => {
 			for (let i = 0; i < 10_000; i++) formatValue('amount', i / 3, data[i]);

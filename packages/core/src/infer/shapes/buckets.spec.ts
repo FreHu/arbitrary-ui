@@ -64,7 +64,7 @@ describe('date buckets', () => {
 				createdAt
 			}))
 		);
-		const g = groupRows(rows, 'createdAt', [], {
+		const g = groupRows(rows, 'createdAt', [], () => ({}), {
 			key: (v) => {
 				const d = toDate(v);
 				return d && bucketKey(d, 'month', 'UTC');

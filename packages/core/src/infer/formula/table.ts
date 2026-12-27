@@ -5,7 +5,7 @@
 // holds a formula per column the table has: what that column should hold (checkColumns).
 import { copyKeepingWritten } from '../values/written-digits';
 import type { FieldOptions } from '../aui';
-import { isFiniteNumber, NUMBER } from '../guards';
+import { EACH, isFiniteNumber, isPlainObject, NUMBER } from '../guards';
 import { stringify } from '../json';
 import { keyWords } from '../keys';
 import { columnKey, type ColumnKey, type Row, type RowKey } from '../shape';
@@ -34,16 +34,29 @@ import { computeColumn, type ResultKind } from './run';
 import { keptOptions, quotientKind } from './kept';
 import { planUnits, type Counted, type FormulaInputs } from './units';
 import { shapeOf, tableShape, type RecordShape } from './shapes';
-import { shownAmounts, type ShownAmount } from '../shown-amounts';
+import {
+	columnTexts,
+	textAmounts,
+	textsOf,
+	mayWriteAmount,
+	toStated,
+	withoutIdleMultiplier,
+	type CellWalk,
+	type ColumnTexts
+} from '../shown-amounts';
+import { ordersAsWritten } from '../table';
+import { compareDigits, isDigits } from '../text-order';
 import {
 	asPair,
 	countOf,
+	digitOrder,
 	Duration,
 	FormulaFault,
 	Money,
 	Reading,
 	rememberGiven,
-	same
+	same,
+	typed
 } from './values';
 import { oneLine, shorten } from '../shorten';
 import { unknownNames, type UnknownName } from '../closest-name';
@@ -119,10 +132,15 @@ function inputsFrom(
 	/** Gives the rows as a formula reads them (formulaCells). */
 	read: () => readonly Row[]
 ): FormulaInputs {
+	const unit = (column: string) =>
+		writtenUnit(rows, column, optionsFor(column))
+		?? (computed?.has(column) ? handedUnit(read(), column) : undefined)
+		?? (optionsFor(column)?.sourceUnit ? undefined : units?.get(column));
 	return {
+		unit,
 		gives: (node) => {
 			const names = [...namesIn(node)];
-			const raw = tableShape(read().slice(0, 200), names);
+			const raw = tableShape(telling(read(), names), names);
 			const item: RecordShape = {
 				kind: 'record',
 				fields: new Map(
@@ -136,56 +154,135 @@ function inputsFrom(
 			};
 			return shapeOf(node, { item, row: item }).kind;
 		},
-		options: (column, ...below) =>
-			below.length || !kept?.has(column)
-				? optionsFor(column, ...below)
-				: { ...kept.get(column), ...optionsFor(column) },
+		options: (column, ...below) => {
+			const own = optionsFor(column, ...below);
+			if (below.length) return own;
+			return kept?.has(column)
+				? { ...kept.get(column), ...own }
+				: withoutIdleMultiplier(rows, column, own);
+		},
 		kind: (column) => columnKinds(rows, [column], optionsFor, computed)[0].kind,
-		unit: (column) =>
-			writtenUnit(read(), column)
-			?? (optionsFor(column)?.sourceUnit ? undefined : units?.get(column)),
-		reader: (column, ...below) =>
-			cellReader(below.at(-1) ?? column, optionsFor(column, ...below))
+		percentText: (column, ...below) => {
+			if (!below.length) return !!unit(column)?.spelled;
+			const name = fieldName(column, below);
+			const options = optionsFor(column, ...below);
+			const { counts } = columnTexts(
+				name,
+				options,
+				itemsBelow(rows, column, below)
+			);
+			return (
+				counts.percent > counts.numbers + counts.digits
+				&& countsHundredths(name, options)
+			);
+		},
+		asWritten: (column, ...below) =>
+			ordersAsWritten(fieldName(column, below), optionsFor(column, ...below)),
+		reader: (column, ...below) => {
+			const name = fieldName(column, below);
+			const options = optionsFor(column, ...below);
+			return cellReader(name, options, () =>
+				columnTexts(name, options, itemsBelow(rows, column, below))
+			);
+		}
 	};
 }
 
-/** Finds the unit a column's texts state, from its first amount written so: `PT45M` is a length, `9%` a percentage. */
+/** Names the field a path ends at: `total` for `lines[].total`. */
+const fieldName = (column: string, below: readonly string[]) =>
+	below.findLast((s) => s !== EACH) ?? column;
+
+/** Walks the values at `below` in every cell of `column`. */
+const itemsBelow =
+	(rows: readonly Row[], column: string, below: readonly string[]): CellWalk =>
+	(visit) => {
+		const walk = (v: unknown, parent: Record<string, unknown>, at: number) => {
+			if (at === below.length) visit(v, parent);
+			else if (Array.isArray(v))
+				for (const item of v)
+					walk(item, parent, below[at] === EACH ? at + 1 : at);
+			else if (isPlainObject(v)) walk(v[below[at]], v, at + 1);
+		};
+		for (const r of rows) walk(r.cells[column], r.cells, 0);
+	};
+
+/** Holds how many rows say what kind of value a column holds. */
+const TOLD_BY = 200;
+
+/** Gives the first rows, and for a column empty in all of them the first ones that fill it. */
+function telling(rows: readonly Row[], columns: readonly string[]): Row[] {
+	const first = rows.slice(0, TOLD_BY);
+	if (rows.length <= TOLD_BY) return first;
+	const out = new Set(first);
+	for (const c of columns) {
+		if (first.some((r) => !isEmpty(r.cells[c]))) continue;
+		let found = 0;
+		for (let i = TOLD_BY; i < rows.length && found < SAMPLE; i++)
+			if (!isEmpty(rows[i].cells[c])) {
+				out.add(rows[i]);
+				found++;
+			}
+	}
+	return [...out];
+}
+
+/** Finds the unit a column's texts state, where most of its amounts are written so: `PT45M` is a length, `9%` a percentage. */
 function writtenUnit(
 	rows: readonly Row[],
-	column: string
+	column: string,
+	options: FieldOptions | undefined
 ): Counted | undefined {
-	for (const r of rows.slice(0, 200)) {
-		const v = r.cells[column];
-		if (!(v instanceof Reading)) continue;
-		if (v.value instanceof Duration)
-			return { unit: 'ms', sure: true, span: true };
-		return v.text.endsWith('%') || v.text.endsWith('％')
-			? { unit: 'percent', sure: true }
-			: undefined;
-	}
-	return undefined;
+	const kind = textAmounts(rows, column, options)?.kind;
+	if (kind === 'span') return { unit: 'ms', sure: true, span: true };
+	return kind === 'percent'
+		? { unit: 'percent', sure: true, spelled: true }
+		: undefined;
 }
 
-/** Turns an amount a cell's text shows into what a formula works with. */
-function amountValue({ n, span, calendar, currency }: ShownAmount) {
-	if (span) return new Duration(n, calendar);
-	return currency ? new Money(n, currency) : n;
+/** Finds the unit of a computed column that hands on the texts of another, from its first. */
+function handedUnit(rows: readonly Row[], column: string): Counted | undefined {
+	const v = rows.find((r) => !isEmpty(r.cells[column]))?.cells[column];
+	if (!(v instanceof Reading)) return undefined;
+	if (v.value instanceof Duration)
+		return { unit: 'ms', sure: true, span: true };
+	return v.percent ? { unit: 'percent', sure: true, spelled: true } : undefined;
 }
 
-/** Builds what reads column `name`'s cells by the type they have: found by the cell, or forced with `format`. */
+/** Tells whether a percentage written as text in column `name` counts as its hundredths, not in another unit it states. */
+const countsHundredths = (name: string, options: FieldOptions | undefined) =>
+	(toStated(name, options).percent?.(1) ?? 1) === 1;
+
+/**
+ * Builds what reads column `name`'s cells by the type they have: found by the column's cells, or forced
+ * with `format`. A text in a column that states its unit counts in that unit, as its numbers do.
+ */
 function cellReader(
 	name: string,
-	options: FieldOptions | undefined
+	options: FieldOptions | undefined,
+	/** Says what the column's texts are, from all of them: asked once a text that may be an amount is met. */
+	textsIn: () => ColumnTexts
 ): CellReader {
+	let texts: ColumnTexts | undefined;
 	// Forced to text, a number joins as one; it still counts wherever a number is asked for.
 	const asText = options?.format === 'text';
-	const read = shownAmounts(name, options);
+	const stated = toStated(name, options);
+	const hundredths = countsHundredths(name, options);
 	return (v, cells) => {
 		if (typeof v === 'number')
-			return asText ? new Reading(String(v), v, false) : v;
-		if (typeof v !== 'string') return v;
-		const amount = read(v, cells);
-		return amount ? new Reading(v, amountValue(amount)) : v;
+			return asText ? new Reading(String(v), v, { adds: false }) : v;
+		if (typeof v !== 'string' || !mayWriteAmount(v)) return v;
+		texts ??= textsIn();
+		const amount = texts.read(v, cells);
+		if (!amount) return v;
+		const { n, span, calendar, percent, currency } = amount;
+		if (span)
+			return new Reading(
+				v,
+				stated.span && !calendar ? stated.span(n) : new Duration(n, calendar)
+			);
+		if (percent)
+			return new Reading(v, stated.percent?.(n) ?? n, { percent: hundredths });
+		return new Reading(v, currency ? new Money(n, currency) : n);
 	};
 }
 
@@ -205,10 +302,11 @@ function compileCounted(
 	const formula = compileFormula(text, {
 		...o,
 		planUnits: (node) => {
-			const { result, meetings, fields } = planUnits(node, inputs);
+			const plan = planUnits(node, inputs);
+			const { result, fields } = plan;
 			counted = result;
 			return {
-				meetings,
+				...plan,
 				readers: new Map(
 					[...fields].map(([n, [column, ...below]]) => [
 						n,
@@ -309,21 +407,23 @@ const readersOf = (
 		)
 		.map((column) => ({
 			column,
-			read: cellReader(column, optionsFor(column))
+			read: cellReader(column, optionsFor(column), () =>
+				textsOf(rows, column, optionsFor(column))
+			)
 		}));
 
 /** Lists the names formulas read, those of a list's items among them. */
 const readBy = (formulas: Iterable<string>): ReadonlySet<string> =>
 	new Set([...formulas].flatMap((f) => [...namesIn(parseFormula(f).node)]));
 
-/** Gives the first rows with their texts as a formula reads them, for what each column holds. */
+/** Gives the rows that tell what each column holds (telling), with their texts as a formula reads them. */
 export function readSample(
 	rows: readonly Row[],
 	columns: readonly string[],
 	optionsFor: OptionsFor
 ): Row[] {
-	const first = rows.slice(0, 200);
-	const texts = readersOf(first, columns, new Set(columns), optionsFor);
+	const first = telling(rows, columns);
+	const texts = readersOf(rows, columns, new Set(columns), optionsFor);
 	return first.map((r) => ({
 		key: r.key,
 		cells: formulaCells(r.cells, [], [], [], [], texts)
@@ -686,7 +786,7 @@ export interface FormulaTrial {
 
 /**
  * Says what each column holds as a formula reads it (`number`, `day`, `money`, `text`…), from the
- * first 200 rows: a computed column by what its formula gives. `optionsFor`: the columns' options, which
+ * first rows that fill it: a computed column by what its formula gives. `optionsFor`: the columns' options, which
  * may force a type.
  */
 export function columnKinds(
@@ -803,18 +903,32 @@ const numberOf = (v: unknown): number | undefined => {
 	return typeof v === 'string' && NUMBER.test(v.trim()) ? Number(v) : undefined;
 };
 
-/** Tells whether a cell holds what its formula gives: numbers by their value, anything else as written. */
+/** Gives the digits of an integer past 2^53, or of a text of digits: what a double may not hold. */
+const digitsIn = (v: unknown): string | undefined => {
+	if (typeof v === 'bigint') return String(v);
+	return typeof v === 'string' && isDigits(v) ? v : undefined;
+};
+
+/**
+ * Tells whether a cell holds what its formula gives: numbers by their value, digits a double can't hold by the
+ * digits, anything else as written. Two texts are the same as written only: `0012345` isn't `12345`.
+ */
 function holds(written: unknown, given: unknown): boolean {
 	if (written === given) return true;
+	if (typeof written === 'string' && typeof given === 'string') return false;
+	const [s, t] = [digitsIn(written), digitsIn(given)];
+	if (s !== undefined && t !== undefined) return compareDigits(s, t) === 0;
 	const a = numberOf(written);
 	const b = numberOf(given);
 	if (a !== undefined && b !== undefined) return near(a, b);
 	return stringify(written) === stringify(given);
 }
 
-/** Tells whether two numbers are the same but for what binary fractions lose. */
+/** Tells whether two numbers are the same but for what binary fractions lose; whole numbers lose nothing. */
 const near = (a: number, b: number) =>
-	Math.abs(a - b) <= NOISE * Math.max(1, Math.abs(a), Math.abs(b));
+	Number.isSafeInteger(a) && Number.isSafeInteger(b)
+		? a === b
+		: Math.abs(a - b) <= NOISE * Math.max(1, Math.abs(a), Math.abs(b));
 
 /**
  * Tells whether a cell, as formulas read it, is the value its formula gives: one amount, length or moment,
@@ -827,9 +941,15 @@ function agrees(
 	counted: boolean,
 	toMs: Converter | undefined
 ): boolean {
+	// Two texts that are no amounts, and two amounts written in digits, are the same as `==` says.
+	if (typeof read === 'string' && typeof given === 'string')
+		return same(read, given);
 	const [x, y] = asPair(read, given);
-	if (x instanceof Money && y instanceof Money)
-		return x.currency === y.currency && near(x.amount, y.amount);
+	if (x instanceof Money && y instanceof Money && x.currency !== y.currency)
+		return false;
+	const digits = digitOrder(read, given);
+	if (digits !== undefined) return digits === 0;
+	if (x instanceof Money && y instanceof Money) return near(x.amount, y.amount);
 	if (x instanceof Duration && y instanceof Duration)
 		return x.calendar === y.calendar && near(x.ms, y.ms);
 	if (x instanceof Duration && typeof y === 'number')
@@ -939,16 +1059,18 @@ export function checkColumns(
 			run.kind === 'boolean'
 			&& !rows.some((r) => typeof r.cells[name] === 'boolean');
 		const held = inputsOf.unit(name) ?? statedBy(name, inputsOf);
-		const gives = resultUnit(quotientKind(text, run.kind, inputsOf), counted);
+		const gives = resultUnit(quotientKind(text, run.counts, inputsOf), counted);
 		const joins = checkUnits(name, text, held, gives);
-		const inWords = writtenUnit(read(), name);
+		const inWords = writtenUnit(rows, name, optionsFor(name));
 		const hasUnit = gives !== undefined;
 		const toMs =
 			held && !held.scaled ? unitConverter(held.unit, 'ms') : undefined;
 		run.values.forEach((worked, i) => {
-			if (joins?.fault && countOf(worked) !== undefined)
+			const counts =
+				run.given[i] instanceof Reading ? typed(run.given[i]) : worked;
+			if (joins?.fault && countOf(counts) !== undefined)
 				run.errors.set(i, joins.fault);
-			const given = joins?.convert ? converted(worked, joins.convert) : worked;
+			const given = joins?.convert ? converted(counts, joins.convert) : worked;
 			if (given === null || run.errors.has(i)) return;
 			if (condition) {
 				if (given === false) differ.set(rows[i].key, false);

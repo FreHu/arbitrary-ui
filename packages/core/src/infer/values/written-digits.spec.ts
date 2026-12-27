@@ -82,7 +82,7 @@ describe('what shows, totals and writes them uses the digits written', () => {
 
 	it('the column’s total, digit for digit', () => {
 		const rows: Row[] = doc.map((cells, key) => ({ key, cells }));
-		expect(aggregate(rows, 'amount', 'sum')).toBe('1.12345678901234568');
+		expect(aggregate(rows, 'amount', 'sum', {})).toBe('1.12345678901234568');
 	});
 
 	it('writing the document out', () => {

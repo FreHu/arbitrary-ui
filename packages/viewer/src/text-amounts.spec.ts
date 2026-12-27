@@ -4,7 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { parseAui } from '@arbitrary-ui/core/infer/aui';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { aggregatesFor } from '@arbitrary-ui/core/infer/table';
+import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
 import { scattersWithoutDots, reportOf } from './report';
+import { settingsApart, TableState } from './render/table/table-state.svelte';
 
 const FORMAT: FormatOptions = { locale: 'en-US', timeZone: 'UTC' };
 const auiOf = (options: object) => {
@@ -160,5 +162,159 @@ describe('texts beside numbers', () => {
 			{ id: 2, x: '3,100' }
 		];
 		expect(report(items, { x: { aggregate: 'sum' } }).totals).toEqual([]);
+	});
+});
+
+describe('amounts as text in several currencies', () => {
+	const PRICES = [1234.5, 10, 5.25, 2000.75, 950, 30];
+	/** Gives an amount per currency, some grouped and some not, as text or as the numbers they are. */
+	const priced = (asText: boolean) =>
+		PRICES.map((n, i) => ({
+			team: i < 4 ? 'A' : 'B',
+			currency: i % 2 ? 'EUR' : 'USD',
+			price: asText
+				? n.toLocaleString('en-US', { minimumFractionDigits: 2 })
+				: n
+		}));
+	it.each(['sum', 'min', 'max', 'median', 'range'] as const)(
+		'%s: one per currency, no amount left out',
+		(aggregate) => {
+			const [asText, asNumber] = [true, false].map(
+				(x) => report(priced(x), { price: { aggregate } }).totals[0]
+			);
+			expect(asText.text).toBe(asNumber.text);
+			expect(asText.text).toContain(' · ');
+			expect(asText.leftOut).toBeUndefined();
+		}
+	);
+
+	it('none of them grouped', () => {
+		const items = [
+			{ id: 1, price: '10.00', currency: 'USD' },
+			{ id: 2, price: '20.00', currency: 'EUR' }
+		];
+		const total = (aggregate: string) =>
+			report(items, { price: { aggregate } }).totals[0].text;
+		expect(total('sum')).toBe('€20.00 · $10.00');
+		expect(total('max')).toBe('€20.00 · $10.00');
+	});
+
+	it('groups give one per currency too', () => {
+		const [asText, asNumber] = [true, false].map((x) =>
+			report(priced(x), {
+				$: { groupBy: 'team', measure: 'price' },
+				price: { aggregate: 'sum' }
+			}).groups!.list.map((g) => [g.measure.text, g.totals[0].text])
+		);
+		expect(asText).toEqual(asNumber);
+	});
+});
+
+describe('a column of two kinds with no unit', () => {
+	it.each([
+		['amounts and a percentage', ['5.00', '7.00', '10%'], 12],
+		['percentages and an amount', ['10%', '5.00', '20%'], 30],
+		['durations and a number', [30, 'PT45M', 'PT2H'], 9_900_000],
+		['numbers and a duration', [30, 40, 'PT2H'], 70],
+		['as many of each', ['10%', 5], 5]
+	] as [string, unknown[], number][])(
+		'%s: the total counts one and says how many it leaves out',
+		(_, values, value) => {
+			for (const list of [values, values.toReversed()]) {
+				const items = list.map((x, id) => ({ id, x }));
+				expect(
+					report(items, { x: { aggregate: 'sum' } }).totals[0]
+				).toMatchObject({ value, leftOut: 1 });
+			}
+		}
+	);
+});
+
+describe('a column is read alike whichever row tells its type', () => {
+	const rest = Array.from({ length: 250 }, () => ({ net: '950.00' }));
+	it.each([
+		['first', [{ net: '1,234.50' }, ...rest]],
+		['last', [...rest, { net: '1,234.50' }]]
+	])('the only grouped number comes %s', (_, items) => {
+		const r = report(items, {
+			net: { aggregate: 'sum', filter: { min: 1000 } }
+		});
+		expect(r.shown).toBe(1);
+		expect(r.totals[0].value).toBe(1234.5);
+		const all = report(items, { net: { aggregate: 'sum' } });
+		expect(all.totals[0].value).toBe(950 * 250 + 1234.5);
+	});
+});
+
+describe('a multiplier', () => {
+	it.each([
+		['PT45M', 'PT2H', 9_900_000, '2.8 h'],
+		['9%', '10%', 19, '19%'],
+		['1,234.50', '1,000.50', 2235, '2,235'],
+		['12.50', '10.00', 22.5, '22.50']
+	])(
+		'scales no total of cells it leaves as written: %s',
+		(a, b, value, text) => {
+			const [total] = report(
+				[
+					{ id: 1, x: a },
+					{ id: 2, x: b }
+				],
+				{
+					x: { multiplier: 2, aggregate: 'sum' }
+				}
+			).totals;
+			expect(total).toMatchObject({ value, text });
+			expect(total.multiplier).toBeUndefined();
+		}
+	);
+});
+
+describe('a table sorts texts by what they show', () => {
+	const sorted = (column: string, values: string[], own: object = {}) => {
+		const rows: Row[] = values.map((v, key) => ({
+			key,
+			cells: { [column]: v }
+		}));
+		const auiOptions = auiOf({ [column]: own });
+		const by = columnKey(column);
+		const state = new TableState({
+			rows: () => rows,
+			columns: () => [by],
+			options: () => ({ sort: [{ by, dir: 'asc' }] }),
+			path: () => [],
+			settings: settingsApart({ auiOptions, format: FORMAT, ids: new Map() })
+		});
+		return state.rows.sorted.map((r) => r.cells[column]);
+	};
+	it.each([
+		[
+			'percentages',
+			'share',
+			['9.5%', '10%', '9.25%'],
+			['9.25%', '9.5%', '10%']
+		],
+		[
+			'durations',
+			'took',
+			['PT2H', 'PT45M', 'PT90M'],
+			['PT45M', 'PT90M', 'PT2H']
+		],
+		[
+			'grouped numbers',
+			'net',
+			['1,234.5', '950.00', 'n/a', '1,234.25'],
+			['950.00', '1,234.25', '1,234.5', 'n/a']
+		]
+	])('%s', (_, c, given, want) => {
+		expect(sorted(c, given)).toEqual(want);
+	});
+	it('but versions as versions', () => {
+		const format = { format: 'version' };
+		expect(sorted('release', ['1.10', '1.9', '1.2'], format)).toEqual([
+			'1.2',
+			'1.9',
+			'1.10'
+		]);
 	});
 });

@@ -1,3 +1,4 @@
+import { amountIn } from '@arbitrary-ui/core/infer/values/money';
 import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
 import { describe, expect, it } from 'vitest';
 import { SCATTER_SERIES, samplePoints, scatterPoints } from './scatter-points';
@@ -18,6 +19,7 @@ describe('scatterPoints', () => {
 			row(3, { x: 5, y: 6 })
 		];
 		const { points, series } = scatterPoints(rows, X, Y, {
+			amountsOf: () => amountIn,
 			labelOf: label,
 			other: 'Other'
 		});
@@ -38,6 +40,7 @@ describe('scatterPoints', () => {
 			})
 		);
 		const { points, series } = scatterPoints(rows, X, Y, {
+			amountsOf: () => amountIn,
 			labelOf: label,
 			colorOf: (r) => String(r.cells[C]),
 			other: 'Other'

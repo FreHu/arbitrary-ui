@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { FieldOptions } from '../aui';
 import { parseDelimited } from '../formats/csv';
 import { type Row } from '../shape';
-import { aggregate, sortRows } from '../table';
+import { aggregate, columnReads, sortRows } from '../table';
 import { checkColumns, computeColumns, tryFormula } from './table';
 import { faultText } from './words';
 import { FormulaFault, type FaultCode } from './values';
@@ -65,16 +65,14 @@ describe('a formula reads the type its cells have', () => {
 		expect(given(`${name} >= ${b}`, columns, options)).toBe(false);
 		expect(given(`${name} == ${b}`, columns, options)).toBe(false);
 		// Sorting the two, and the footer's highest.
-		const sorted = sortRows(
-			rowsOf([{ [name]: high }, { [name]: low }]),
-			name,
-			'asc'
-		);
+		const rows = rowsOf([{ [name]: high }, { [name]: low }]);
+		const reads = columnReads(rows, name, option);
+		const sorted = sortRows(rows, name, 'asc', reads);
 		expect(sorted.map((r) => r.cells[name])).toEqual([low, high]);
 		const most = `max(${name}, ${b})`;
 		expect(given(`${most} > ${name}`, columns, options)).toBe(true);
 		expect(given(`${most} < ${b}`, columns, options)).toBe(false);
-		const footer = aggregate(sorted, name, 'max');
+		const footer = aggregate(sorted, name, 'max', reads);
 		if (footer !== undefined) expect(footer).toBe(high);
 	});
 
@@ -333,5 +331,226 @@ describe('a check reads the type its cells have', () => {
 		expect(checked({ share: '9%', rest: '10%' }, 'share', 'rest + rest')).toBe(
 			'20%'
 		);
+	});
+});
+
+describe('values that differ stay apart, in ==, in < and in a check', () => {
+	/** Checks `a` against `b` in one item, each under its own name: whether the check marks it. */
+	const marked = (cells: Record<string, unknown>, options: Options = {}) =>
+		checkColumns(
+			rowsOf([cells]),
+			Object.keys(cells),
+			{ [Object.keys(cells)[0]]: `\`${Object.keys(cells)[1]}\`` },
+			(c) => options[c]
+		)
+			.checks.get(Object.keys(cells)[0])!
+			.differ.has(0);
+
+	it.each([
+		['a leading zero in a text column', 'account', '0012345', '12345'],
+		['IDs past 2^53', 'orderId', '1000000000000000001', '1000000000000000002'],
+		[
+			'amounts past 2^53',
+			'balance',
+			'1000000000000000001',
+			'1000000000000000002'
+		],
+		[
+			'amounts of 18 decimals',
+			'amount',
+			'1.000000000000000001',
+			'1.000000000000000002'
+		],
+		['durations', 'took', 'PT59M', 'PT1H'],
+		['percentages', 'share', '9.25%', '9.5%'],
+		['grouped numbers', 'net', '1,234.50', '1,234.51'],
+		['moments', 'at', '2024-03-10T01:00:00Z', '2024-03-10T01:00:00+01:00'],
+		['text', 'note', 'a', 'b'],
+		['versions', 'version', '1.9', '1.10']
+	])('%s', (_, name, a, b) => {
+		const cells = { [name]: a, [`other ${name}`]: b };
+		const other = `\`other ${name}\``;
+		expect(given(`${name} == ${other}`, cells)).toBe(false);
+		expect(marked(cells)).toBe(true);
+		const order = [`${name} < ${other}`, `${other} < ${name}`].map((x) =>
+			given(x, cells)
+		);
+		// One before the other, but the text of a number with a zero before it: they sort as one.
+		expect(order.filter(Boolean)).toHaveLength(name === 'account' ? 0 : 1);
+	});
+
+	/** Holds another value of the same kind for each right side below. */
+	const UNLIKE: Record<string, unknown> = {
+		'60': 61,
+		'0.2': 0.3,
+		'20%': '21%',
+		PT1M: 'PT2M'
+	};
+	it.each([
+		[
+			'a fraction and a percentage',
+			0.2,
+			'20%',
+			{ a: { sourceUnit: 'fraction' } }
+		],
+		[
+			'a percentage and a fraction',
+			'20%',
+			0.2,
+			{ b: { sourceUnit: 'fraction' } }
+		],
+		['basis points and a percentage', 2000, '20%', { a: { sourceUnit: 'bp' } }],
+		['seconds and a duration', 60, 'PT1M', { a: { sourceUnit: 's' } }],
+		['a duration and seconds', 'PT1M', 60, { b: { sourceUnit: 's' } }]
+	] as [string, unknown, unknown, Options][])(
+		'%s of one size are the same to == and to a check',
+		(_, a, b, options) => {
+			expect(given('a == b', { a, b }, options)).toBe(true);
+			expect(marked({ a, b }, options)).toBe(false);
+			const other = UNLIKE[String(b)];
+			expect(given('a == b', { a, b: other }, options)).toBe(false);
+		}
+	);
+});
+
+describe('a column has one type, whichever rows show it', () => {
+	const filler = (v: unknown) => Array.from({ length: 300 }, () => v);
+	/** Works a formula out with the telling value in the first row and in the last, for that row. */
+	const eitherEnd = (
+		telling: Record<string, unknown>,
+		others: Record<string, unknown>,
+		formula: string,
+		options: Options = {}
+	) => {
+		const rest = filler(others) as Record<string, unknown>[];
+		const at = (list: Record<string, unknown>[], i: number) => {
+			const run = computeColumns(
+				rowsOf(list),
+				Object.keys(telling),
+				{ out: formula },
+				(c) => options[c]
+			);
+			return [run.rows[i].cells.out, run.kinds.get('out')];
+		};
+		const first = at([telling, ...rest], 0);
+		expect(at([...rest, telling], 300)).toEqual(first);
+		return first;
+	};
+
+	it('percentages beside fractions', () => {
+		const options: Options = { extra: { sourceUnit: 'fraction' } };
+		expect(
+			eitherEnd(
+				{ tax: '20%', extra: 0.5 },
+				{ tax: null, extra: 0.5 },
+				'tax + extra',
+				options
+			)[0]
+		).toBe(70);
+	});
+
+	it('durations beside seconds', () => {
+		const options: Options = { pause: { sourceUnit: 's' } };
+		expect(
+			eitherEnd(
+				{ took: 'PT1M', pause: 5 },
+				{ took: null, pause: 5 },
+				'took + pause',
+				options
+			)[0]
+		).toBe(65_000);
+	});
+
+	it('plain digits among grouped numbers add in every row', () => {
+		const run = (list: Record<string, unknown>[]) =>
+			computeColumns(
+				rowsOf(list),
+				['north', 'south'],
+				{ both: 'north + south' },
+				() => undefined
+			).rows.map((r) => r.cells.both);
+		const grouped = { north: '1,234.50', south: '1,000.50' };
+		const plain = { north: '950.00', south: '20.00' };
+		expect(run([grouped, plain])).toEqual([2235, 970]);
+		expect(run([plain, grouped])).toEqual([970, 2235]);
+		// None of them grouped: the cells show text, which joins.
+		expect(run([plain])).toEqual(['950.0020.00']);
+	});
+
+	it('a pick between a cell and a value written in the formula gives one kind', () => {
+		const run = (list: Record<string, unknown>[], formula: string) => {
+			const out = computeColumns(
+				rowsOf(list),
+				Object.keys(list[0]),
+				{ out: formula },
+				() => undefined
+			);
+			return [out.kinds.get('out'), ...out.rows.map((r) => r.cells.out)];
+		};
+		const jobs = [{ took: 'PT45M' }, { took: 'PT2H' }];
+		expect(run(jobs, 'took > 1h ? took : 1h')).toEqual([
+			'duration',
+			3_600_000,
+			7_200_000
+		]);
+		const prices = [{ price: '4.50' }, { price: '9.50' }];
+		expect(run(prices, 'price > 5 ? price : 5')).toEqual(['number', 5, 9.5]);
+	});
+});
+
+describe('operators beside what a cell writes', () => {
+	it('refuse to multiply or divide by a percentage as text, and say how to', () => {
+		const cells = {
+			price: 100,
+			tax: '20%',
+			extra: '5%',
+			lines: [{ price: 100, tax: '20%' }]
+		};
+		const said = (write: string) =>
+			`“tax” is a percentage, so it counts 20 for 20%. Write ${write}`;
+		expect(given('price * tax', cells)).toBe(said('price * (tax / 100)'));
+		expect(given('tax * price', cells)).toBe(said('(tax / 100) * price'));
+		expect(given('price / tax', cells)).toBe(said('price / (tax / 100)'));
+		expect(given('price * (tax + extra)', cells)).toContain(
+			'((tax + extra) / 100)'
+		);
+		expect(given('lines[].(price * tax)', cells)).toContain('(tax / 100)');
+		expect(given('price * (tax / 100)', cells)).toBe(20);
+		expect(given('price * (1 + tax / 100)', cells)).toBe(120);
+		expect(given('sum(lines[].(price * (tax / 100)))', cells)).toBe(20);
+		expect(given('tax * 2', cells)).toBe(40);
+		expect(given('tax / extra', cells)).toBe(4);
+	});
+
+	it('add a duration as text to a day or a moment, on either side', () => {
+		const cells = {
+			start: '2026-01-01T10:00:00Z',
+			day: '2026-01-01',
+			took: 'PT45M',
+			runtime: '24:00:00'
+		};
+		expect(given('start + took', cells)).toBe('2026-01-01T10:45:00.000Z');
+		expect(given('took + start', cells)).toBe('2026-01-01T10:45:00.000Z');
+		expect(given('start - took', cells)).toBe('2026-01-01T09:15:00.000Z');
+		expect(given('day + runtime', cells)).toBe('2026-01-02');
+	});
+
+	it('compare versions as versions where the name or the format says so', () => {
+		const cells = {
+			release: '1.10',
+			other: '1.9',
+			version: '1.10',
+			all: ['1.9', '1.10']
+		};
+		const options: Options = {
+			release: { format: 'version' },
+			other: { format: 'version' },
+			all: { format: 'version' }
+		};
+		expect(given('release > other', cells, options)).toBe(true);
+		expect(given("release > '1.9'", cells, options)).toBe(true);
+		expect(given('max(all)', cells, options)).toBe('1.10');
+		expect(given('version > other', cells)).toBe(true);
+		expect(given('release > other', cells)).toBe(false);
 	});
 });

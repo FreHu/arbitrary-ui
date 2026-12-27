@@ -3,6 +3,7 @@
 // host's policy forbids `eval`). What can be refused before any item is refused here: a mistake in
 // the text, an unknown function, a call with the wrong number of values, a pattern that could
 // freeze the page. What fails for one item fails for that item only (`FormulaFault`).
+import { writtenNumber } from './paths';
 import { own } from '../record';
 import { keyWords } from '../keys';
 import {
@@ -21,6 +22,7 @@ import { dayIn, LIBRARY, type Clock } from './library';
 import { riskyPattern } from './patterns';
 import { marksMany } from './shapes';
 import {
+	childrenOf,
 	parseFormula,
 	type BinaryOp,
 	type Node,
@@ -111,6 +113,10 @@ export interface CompileOptions {
 		meetings: ReadonlyMap<Node, Meeting>;
 		/** Gives what reads the texts a part takes from a list's items as their cells show them. */
 		readers?: ReadonlyMap<Node, CellReader>;
+		/** Holds the comparisons of a field that orders as it is written (UnitPlan). */
+		asWritten?: ReadonlySet<Node>;
+		/** Lists the fields that make a part's number count the hundredths of a percentage written as text. */
+		percentsIn?: (node: Node) => Node[];
 	};
 	/** Told as a formula that reads the clock is compiled; `moment` when it reads `now()`, not `today()` alone. */
 	onclock?: (moment: boolean) => void;
@@ -273,6 +279,9 @@ class Compiler {
 	readonly #text: string;
 	readonly #meetings: ReadonlyMap<Node, Meeting> | undefined;
 	readonly #readers: ReadonlyMap<Node, CellReader> | undefined;
+	readonly #plan:
+		| ReturnType<NonNullable<CompileOptions['planUnits']>>
+		| undefined;
 
 	constructor(
 		clock: Clock,
@@ -283,6 +292,7 @@ class Compiler {
 		this.#text = text;
 		this.#meetings = plan?.meetings;
 		this.#readers = plan?.readers;
+		this.#plan = plan;
 	}
 
 	/** Gives what brings the values that meet at `node` to one unit, where their units differ. */
@@ -482,6 +492,7 @@ class Compiler {
 		// fault of theirs keeps its own name.
 		const join = this.#join(node);
 		const ofList = node.args[0]?.type === 'list';
+		const asWritten = this.#plan?.asWritten?.has(node);
 		const impl = (given: unknown[]) => {
 			let values = given;
 			if (join) {
@@ -489,7 +500,7 @@ class Compiler {
 				values = ofList ? [all(given[0] as unknown[])] : all(given);
 			}
 			try {
-				return library(values, clock);
+				return library(values, clock, asWritten);
 			} catch (e) {
 				return this.#named(e, node.args, values);
 			}
@@ -613,6 +624,48 @@ class Compiler {
 				: e;
 	}
 
+	/**
+	 * Refuses a product with a percentage written as text, or a quotient by one: `20%` counts 20 here, and the
+	 * product would be a hundred times too much. A written number may scale it (`tax * 2`), or make it a share
+	 * (`tax / 100`), and two percentages have a ratio.
+	 */
+	#timesPercent(node: NodeOf<'binary'>) {
+		const { op, left, right } = node;
+		const literal = [left, right].map((n) => writtenNumber(n) !== undefined);
+		if (literal[1] || (op === '*' && literal[0])) return undefined;
+		const parts = [left, right].map((n) => this.#plan?.percentsIn?.(n) ?? []);
+		const isPercent = (v: unknown, i: number) =>
+			parts[i].length > 0 || (v instanceof Reading && v.percent);
+		const code = (n: Node) => oneLine(this.#text.slice(n.start, n.end));
+		const inBrackets = (n: Node) =>
+			n.type === 'binary' || n.type === 'ternary' ? `(${code(n)})` : code(n);
+		const share = (n: Node, percents: Node[]) => {
+			// `1 + tax`: only the percentage in it is divided.
+			const last = hasNumber(n) ? percents.toReversed() : [];
+			return last.length
+				? `(${last.reduce(
+						(text, { end }) =>
+							`${text.slice(0, end - n.start)} / 100${text.slice(end - n.start)}`,
+						code(n)
+					)})`
+				: `(${inBrackets(n)} / 100)`;
+		};
+		const refuse = (first: boolean) =>
+			new FormulaFault('times_percent', {
+				field: this.#written(first ? left : right),
+				write: first
+					? `${share(left, parts[0])} ${op} ${inBrackets(right)}`
+					: `${inBrackets(left)} ${op} ${share(right, parts[1])}`
+			});
+		return (a: unknown, b: unknown): FormulaFault | undefined => {
+			if (isBlank(a) || isBlank(b)) return undefined;
+			const [p, q] = [isPercent(a, 0), isPercent(b, 1)];
+			if (op === '/') return q && !p ? refuse(false) : undefined;
+			if (q) return refuse(false);
+			return p ? refuse(true) : undefined;
+		};
+	}
+
 	#binary(node: NodeOf<'binary'>, top: boolean): Run {
 		let left = this.part(node.left, top);
 		let right = this.part(node.right, top);
@@ -679,6 +732,7 @@ class Compiler {
 			case '>':
 			case '>=': {
 				const order = ORDER[op];
+				const asWritten = this.#plan?.asWritten?.has(node);
 				const sides = this.#sides(node);
 				return (env) => {
 					const a = left(env);
@@ -688,7 +742,7 @@ class Compiler {
 						return order(a - b);
 					if (isBlank(a) || isBlank(b)) return null;
 					try {
-						return order(compare(a, b, op));
+						return order(compare(a, b, op, asWritten));
 					} catch (e) {
 						throw sides(e);
 					}
@@ -696,9 +750,13 @@ class Compiler {
 			}
 			default: {
 				const sides = this.#sides(node);
+				const refusal =
+					op === '*' || op === '/' ? this.#timesPercent(node) : undefined;
 				return (env) => {
 					const a = left(env);
 					const b = right(env);
+					const fault = refusal?.(a, b);
+					if (fault) throw fault;
 					try {
 						return arithmetic(op, a, b);
 					} catch (e) {
@@ -760,6 +818,10 @@ function joinedPair(
 		return [a, spanOf(y, 1)];
 	return [a, b];
 }
+
+/** Tells whether a number is written in a part of a formula. */
+const hasNumber = (node: Node): boolean =>
+	node.type === 'number' || childrenOf(node).some(hasNumber);
 
 const isSpan = (v: unknown) =>
 	v instanceof Duration
@@ -825,6 +887,8 @@ function joinedText(a: unknown, b: unknown): string | undefined {
 	const s = textIn(a);
 	const t = textIn(b);
 	if (s === undefined || t === undefined || meetTwoWays(a, b)) return undefined;
+	// A length added to a day or a moment moves it.
+	if ((isSpan(a) && isDate(t)) || (isSpan(b) && isDate(s))) return undefined;
 	const adds = (v: unknown) => v instanceof Reading && v.adds;
 	if (adds(a) && adds(b)) return undefined;
 	const beside = adds(a) ? b : a;

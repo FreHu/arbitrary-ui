@@ -37,7 +37,7 @@ import {
 	translationsFound,
 	type TranslationsFound
 } from '@arbitrary-ui/core/infer/placeholders';
-import { currencyIn, amountIn } from '@arbitrary-ui/core/infer/values/money';
+import { currencyIn } from '@arbitrary-ui/core/infer/values/money';
 import {
 	columnKey,
 	type ColumnKey,
@@ -56,6 +56,7 @@ import {
 } from '@arbitrary-ui/core/infer/shown-table';
 import {
 	aggregate,
+	amountReader,
 	commonFields,
 	GROUP_COUNT,
 	GROUP_ROWS,
@@ -579,7 +580,7 @@ function leftOutBy(
 	rows: Row[],
 	column: string,
 	fn: Aggregate,
-	reads?: ColumnReads
+	reads: ColumnReads
 ) {
 	const out = leftOutOf(rows, column, fn, reads);
 	return out && { leftOut: out.count };
@@ -643,7 +644,7 @@ export function scattersWithoutDots(
 				? timesIn(x, format, options)
 				: undefined;
 			const amountsOf = (c: ColumnKey) =>
-				state.columns.readsOf(c).amounts?.read ?? amountIn;
+				amountReader(state.columns.readsOf(c));
 			const { points } = scatterPoints(state.rows.filtered, x, y, {
 				labelOf: () => '',
 				timeOf,
@@ -657,7 +658,7 @@ export function scattersWithoutDots(
 				path: patternOf(place.path),
 				x,
 				y,
-				no: whyNoDots(rows, x, y, has, timeOf, amountsOf)
+				no: whyNoDots(rows, x, y, has, amountsOf, timeOf)
 			};
 		}
 	);
@@ -784,6 +785,7 @@ function figuresOf(
 				fn,
 				v,
 				of,
+				readsOf(c),
 				shared,
 				format,
 				optionsOf(c)
@@ -887,6 +889,7 @@ function groupsOf(
 							'sum',
 							sum,
 							summed,
+							o.readsOf(column),
 							commonFields(summed),
 							format,
 							columnOptions

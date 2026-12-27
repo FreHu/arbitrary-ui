@@ -33,7 +33,7 @@ describe('big integers', () => {
 			{ n: 5 },
 			{ n: { nested: 1n } }
 		]);
-		expect(keysOf(sortRows(rows.slice(0, 2), 'n', 'asc'))).toEqual([1, 0]);
+		expect(keysOf(sortRows(rows.slice(0, 2), 'n', 'asc', {}))).toEqual([1, 0]);
 		// Found whole, as an amount is: its last digits are part of another number.
 		expect(keysOf(filterRows(rows, ['n'], '9007199254740993'))).toEqual([0]);
 		expect(keysOf(filterRows(rows, ['n'], '740993'))).toEqual([]);

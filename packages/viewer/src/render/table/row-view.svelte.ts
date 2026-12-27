@@ -15,6 +15,7 @@ import {
 } from '@arbitrary-ui/core/infer/shape';
 import {
 	aggregate,
+	amountReader,
 	compareValues,
 	GROUP_ROWS,
 	leftOutOf,
@@ -33,7 +34,6 @@ import {
 	type TreeNode
 } from '@arbitrary-ui/core/infer/shapes/tree';
 import { currencyOf } from '@arbitrary-ui/core/infer/values/money';
-import { amountIn } from '@arbitrary-ui/core/infer/values/money';
 import type { ColumnModel } from './column-model.svelte';
 import { sameWhileEqual } from '../../document/view-choices.svelte';
 import { flaggedCount, pivotDiffs, type Comparison } from './comparison';
@@ -96,6 +96,9 @@ function sortByTotals(
 	sign: 1 | -1,
 	reads: ColumnReads
 ): TreeNode[] {
+	/** Gives a row's amount as its cell shows it, to rank beside a group's figure. */
+	const amount = (v: unknown) =>
+		typeof v === 'string' ? (reads.amounts?.read(v) ?? v) : v;
 	const valued = nodes.map((n) => ({
 		n:
 			n.kind === 'group'
@@ -111,10 +114,18 @@ function sortByTotals(
 		.sort((a, b) =>
 			empty(a.v) || empty(b.v)
 				? Number(empty(a.v)) - Number(empty(b.v))
-				: sign * compareValues(a.v, b.v)
+				: sign * compareValues(amount(a.v), amount(b.v))
 		)
 		.map((x) => x.n);
 }
+
+/** Picks the options a column's order goes by. */
+const sortedBy = (o: FieldOptions | undefined) => ({
+	title: o?.title,
+	format: o?.format,
+	sourceUnit: o?.sourceUnit,
+	sourceClock: o?.sourceClock
+});
 
 /** Describes what a table hands its rows: its columns, its options, and what a comparison or diff adds. */
 export interface RowViewHost {
@@ -253,6 +264,7 @@ export class RowView {
 			rows: () => cm.rows,
 			kindOf: (c) => cm.kindOf(c),
 			optionsOf: (c) => cm.columnOptions.get(c),
+			readsOf: cm.readsOf,
 			format: () => host.settings.format,
 			shown: (c, v, cells) => cm.formatted(c, v, cells).text,
 			fromOptions: () => this.#filtersFromOptions,
@@ -607,7 +619,7 @@ export class RowView {
 				// A percentile over too few values says how many it needs.
 				const needed = valuesNeeded(fn);
 				const count = over.filter(
-					(r) => (reads.amounts?.read ?? amountIn)(r.cells[c]) !== undefined
+					(r) => amountReader(reads)(r.cells[c]) !== undefined
 				).length;
 				const none = leftOutOf(over, c, fn, reads);
 				return {
@@ -624,6 +636,7 @@ export class RowView {
 				fn,
 				v,
 				over,
+				reads,
 				shared,
 				format,
 				cm.columnOptions.get(c)
@@ -666,12 +679,13 @@ export class RowView {
 					const v = line[c];
 					if (v === undefined || v === null || v === '') return undefined;
 					const options = cm.columnOptions.get(c);
+					const reads = cm.readsOf(c);
 					const shown = (n: unknown) =>
-						totalText(c, 'sum', n, all, shared, format, options).text;
+						totalText(c, 'sum', n, all, reads, shared, format, options).text;
 					if (typeof v !== 'number') return { text: shown(v) };
 					const sum =
 						cm.aggregateOf(c) === 'sum'
-							? aggregate(all, c, 'sum', cm.readsOf(c))
+							? aggregate(all, c, 'sum', reads)
 							: undefined;
 					const differs =
 						typeof sum === 'number'
@@ -714,6 +728,7 @@ export class RowView {
 				fn,
 				v,
 				rows,
+				reads,
 				shared,
 				this.#host.settings.format,
 				cm.columnOptions.get(c)
@@ -764,26 +779,28 @@ export class RowView {
 				column,
 				dir,
 				mixed: this.mixedMoney(column),
-				title: this.#host.columns.columnOptions.get(column)?.title,
-				format: this.#host.columns.columnOptions.get(column)?.format
+				...sortedBy(this.#host.columns.columnOptions.get(column))
 			}))
 		)
 	);
 
 	readonly sorted = $derived.by(() => {
 		const keys = this.#sortPlan;
+		// Untracked: the plan holds the options they come from, and the rows are what is sorted.
+		const reads = (c: ColumnKey) =>
+			untrack(() => this.#host.columns.readsOf(c));
 		// The sort is stable: sorting by the last column first leaves each earlier one's ties in its order.
 		if (keys.length)
 			return keys.reduceRight(
-				(rows, { column, dir, mixed, title, format }) =>
+				(rows, { column, dir, mixed, title }) =>
 					sortRows(
 						rows,
 						column,
 						dir,
+						reads(column),
 						mixed ? (r) => currencyOf(r.cells) : undefined,
 						this.#host.settings.format.locale,
-						title,
-						format
+						title
 					),
 				this.filtered
 			);
@@ -793,10 +810,9 @@ export class RowView {
 				this.filtered,
 				this.#dupColumn,
 				'asc',
+				reads(this.#dupColumn),
 				undefined,
-				this.#host.settings.format.locale,
-				undefined,
-				this.#host.columns.columnOptions.get(this.#dupColumn)?.format
+				this.#host.settings.format.locale
 			);
 		return this.filtered;
 	});

@@ -3794,6 +3794,9 @@ formula:
   # percent) or as a symbol (kg): “wait” is in ms and “size” in bytes.
   differentUnits: '“{leftField}” is in {left} and “{rightField}” in {right}'
   wholeDays: 'Only whole days can be added to a day'
+  # A formula multiplied or divided by a percentage written as text (20%). {field} is that part of the formula,
+  # {write} formula code to write instead: price * (tax / 100).
+  timesPercent: '“{field}” is a percentage, so it counts 20 for 20%. Write {write}'
   # A duration written in months or years (P1M) was compared with, or added to, one of a fixed length.
   calendarLength: "A month or a year has no fixed length, so it can't be used with other durations"
   tooLarge: 'A number is too large to calculate with exactly'

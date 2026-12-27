@@ -7,7 +7,6 @@ import {
 	edgeTable,
 	pairedColumns
 } from '@arbitrary-ui/core/infer/shapes/graph';
-import { amountIn } from '@arbitrary-ui/core/infer/values/money';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { inSentence, type Label } from '@arbitrary-ui/core/infer/keys';
 import {
@@ -21,6 +20,7 @@ import {
 	holdsValue,
 	leftOutOf,
 	type ColumnKind,
+	amountReader,
 	sampleOf,
 	type ColumnReads
 } from '@arbitrary-ui/core/infer/table';
@@ -388,7 +388,8 @@ export class TableChartState {
 		const parts = h.mixedMoney(c)
 			? byCurrency(filtered, c, fieldOptions)
 			: [{ currency: '', rows: filtered }];
-		const read = this.#amountsOf(c);
+		const reads = h.readsOf(c);
+		const read = amountReader(reads);
 		return parts.flatMap(({ currency, rows }) => {
 			const data = histogram(rows.flatMap((r) => read(r.cells[c]) ?? []));
 			if (!data) return [];
@@ -403,14 +404,14 @@ export class TableChartState {
 								? t('table.inCurrency', { measure: column, currency })
 								: column
 						}),
-						leftOutOf(rows, c, 'sum', this.#host.readsOf(c)),
+						leftOutOf(rows, c, 'sum', reads),
 						h.count
 					),
 					format: (n: number) =>
 						formatDerived(
 							c,
 							n,
-							sampleOf(rows, c),
+							sampleOf(rows, c, reads),
 							shared,
 							h.format(),
 							fieldOptions
@@ -458,8 +459,7 @@ export class TableChartState {
 	});
 
 	/** Gives what reads column `c`'s amounts as its cells show them. */
-	#amountsOf = (c: ColumnKey) =>
-		this.#host.readsOf(c).amounts?.read ?? amountIn;
+	#amountsOf = (c: ColumnKey) => amountReader(this.#host.readsOf(c));
 
 	/** Builds what reads `c`'s cells as the times they show; undefined for a column that isn't dates. */
 	#timeOf(c: ColumnKey) {
@@ -476,8 +476,8 @@ export class TableChartState {
 			sc.x,
 			sc.y,
 			this.has,
-			timeOf,
-			this.#amountsOf
+			this.#amountsOf,
+			timeOf
 		);
 		switch (no.why) {
 			case 'missing':
@@ -534,7 +534,7 @@ export class TableChartState {
 			formatDerived(
 				c,
 				n,
-				sampleOf(rows, c),
+				sampleOf(rows, c, h.readsOf(c)),
 				shared,
 				h.format(),
 				h.optionsForColumn(c)

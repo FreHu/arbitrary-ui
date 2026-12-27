@@ -1,3 +1,4 @@
+import { amountIn } from './values/money';
 import { differingCells } from './compare';
 import { describe, expect, it } from 'vitest';
 import {
@@ -1291,21 +1292,21 @@ describe('table ops', () => {
 	] as const)(
 		'sorts by %s %s: numerically, naturally, empties last',
 		(col, dir, expected) => {
-			expect(keysOf(sortRows(rows, col, dir))).toEqual(expected);
+			expect(keysOf(sortRows(rows, col, dir, {}))).toEqual(expected);
 		}
 	);
 	it('sorts NaN after every number, wherever it starts', () => {
 		const nan = rowsOf([{ n: 3 }, { n: NaN }, { n: 1 }, { n: 2 }]);
-		expect(keysOf(sortRows(nan, 'n', 'asc'))).toEqual([2, 3, 0, 1]);
+		expect(keysOf(sortRows(nan, 'n', 'asc', {}))).toEqual([2, 3, 0, 1]);
 		const first = rowsOf([{ n: NaN }, { n: 3 }, { n: 1 }, { n: 2 }]);
-		expect(keysOf(sortRows(first, 'n', 'asc'))).toEqual([2, 3, 1, 0]);
+		expect(keysOf(sortRows(first, 'n', 'asc', {}))).toEqual([2, 3, 1, 0]);
 	});
 	it('keeps equal values in their order both ways; a column of numbers and text sorts as before', () => {
 		const ties = rowsOf([{ n: 2 }, { n: 1 }, { n: 2 }, { n: null }, { n: 1 }]);
-		expect(keysOf(sortRows(ties, 'n', 'asc'))).toEqual([1, 4, 0, 2, 3]);
-		expect(keysOf(sortRows(ties, 'n', 'desc'))).toEqual([0, 2, 1, 4, 3]);
+		expect(keysOf(sortRows(ties, 'n', 'asc', {}))).toEqual([1, 4, 0, 2, 3]);
+		expect(keysOf(sortRows(ties, 'n', 'desc', {}))).toEqual([0, 2, 1, 4, 3]);
 		const mixed = rowsOf([{ v: 'b' }, { v: 10 }, { v: 'a' }, { v: 9 }]);
-		expect(keysOf(sortRows(mixed, 'v', 'asc'))).toEqual([3, 1, 2, 0]);
+		expect(keysOf(sortRows(mixed, 'v', 'asc', {}))).toEqual([3, 1, 2, 0]);
 	});
 	it('sorts objects and lists by what their cells show', () => {
 		// An object by its name, whichever field the data lists first.
@@ -1314,14 +1315,14 @@ describe('table ops', () => {
 			{ who: { name: 'Ann', id: 2 } },
 			{ who: { id: 3, name: 'Bea' } }
 		]);
-		expect(keysOf(sortRows(people, 'who', 'asc'))).toEqual([1, 2, 0]);
+		expect(keysOf(sortRows(people, 'who', 'asc', {}))).toEqual([1, 2, 0]);
 		// The title option picks the field the cell shows.
 		const titled = rowsOf([
 			{ who: { name: 'Ann', city: 'Praha' } },
 			{ who: { name: 'Bea', city: 'Brno' } }
 		]);
 		expect(
-			keysOf(sortRows(titled, 'who', 'asc', undefined, undefined, 'city'))
+			keysOf(sortRows(titled, 'who', 'asc', {}, undefined, undefined, 'city'))
 		).toEqual([1, 0]);
 		// Chips by their values; a list of objects by how many.
 		const tags = rowsOf([
@@ -1329,9 +1330,9 @@ describe('table ops', () => {
 			{ t: ['gift', 'express'] },
 			{ t: ['gift'] }
 		]);
-		expect(keysOf(sortRows(tags, 't', 'asc'))).toEqual([2, 1, 0]);
+		expect(keysOf(sortRows(tags, 't', 'asc', {}))).toEqual([2, 1, 0]);
 		const lines = rowsOf([{ l: [{ a: 1 }, { a: 2 }] }, { l: [{ a: 3 }] }]);
-		expect(keysOf(sortRows(lines, 'l', 'asc'))).toEqual([1, 0]);
+		expect(keysOf(sortRows(lines, 'l', 'asc', {}))).toEqual([1, 0]);
 	});
 	it('filters by raw and formatted text, tokens ANDed', () => {
 		expect(keysOf(filterRows(rows, ['name', 'n', 's'], 'alpha paid'))).toEqual([
@@ -1353,13 +1354,13 @@ describe('table ops', () => {
 		expect(keysOf(filterRows(people, ['name'], 'jurgen strasse'))).toEqual([2]);
 	});
 	it('numeric range and position for color scales', () => {
-		const range = numericRange(rows, 'n');
+		const range = numericRange(rows, 'n', amountIn);
 		expect(range).toEqual({ min: 2, max: 1000 });
-		expect(rangePosition(2, range)).toBe(0);
-		expect(rangePosition(1000, range)).toBe(1);
-		expect(rangePosition(null, range)).toBeUndefined();
-		expect(numericRange(rows, 'name')).toBeUndefined();
-		expect(rangePosition(7, { min: 7, max: 7 })).toBe(0.5);
+		expect(rangePosition(2, range, amountIn)).toBe(0);
+		expect(rangePosition(1000, range, amountIn)).toBe(1);
+		expect(rangePosition(null, range, amountIn)).toBeUndefined();
+		expect(numericRange(rows, 'name', amountIn)).toBeUndefined();
+		expect(rangePosition(7, { min: 7, max: 7 }, amountIn)).toBe(0.5);
 	});
 	it.each([
 		['n', 'count', 3],
@@ -1372,7 +1373,7 @@ describe('table ops', () => {
 	] as const)(
 		'aggregates %s by %s, ignoring empties; text has no min or max',
 		(col, op, expected) => {
-			expect(aggregate(rows, col, op)).toBe(expected);
+			expect(aggregate(rows, col, op, {})).toBe(expected);
 		}
 	);
 	it('sums and averages count prices written as digits in a string, and say what they leave out', () => {
@@ -1383,19 +1384,19 @@ describe('table ops', () => {
 			{ price: 'n/a' },
 			{ price: null }
 		]);
-		expect(aggregate(prices, 'price', 'sum')).toBe(24.99);
-		expect(aggregate(prices, 'price', 'avg')).toBeCloseTo(12.495, 3);
+		expect(aggregate(prices, 'price', 'sum', {})).toBe(24.99);
+		expect(aggregate(prices, 'price', 'avg', {})).toBeCloseTo(12.495, 3);
 		// "n/a" is a word for no value, as an empty cell is.
 		for (const fn of ['sum', 'avg', 'min', 'max', 'median', 'p95'] as const)
-			expect(leftOutOf(prices, 'price', fn), fn).toEqual({
+			expect(leftOutOf(prices, 'price', fn, {}), fn).toEqual({
 				count: 1,
 				of: 3,
 				values: ['about 20'],
 				more: 0
 			});
-		expect(leftOutOf(prices, 'price', 'count')).toBeUndefined();
-		expect(aggregate(prices, 'price', 'max')).toBe('19.99');
-		expect(aggregate(prices, 'price', 'min')).toBe(5);
+		expect(leftOutOf(prices, 'price', 'count', {})).toBeUndefined();
+		expect(aggregate(prices, 'price', 'max', {})).toBe('19.99');
+		expect(aggregate(prices, 'price', 'min', {})).toBe(5);
 	});
 	it('names the first few distinct values a total leaves out, in row order, and counts the rest', () => {
 		const prices = rowsOf(
@@ -1403,7 +1404,7 @@ describe('table ops', () => {
 				price
 			}))
 		);
-		expect(leftOutOf(prices, 'price', 'avg')).toEqual({
+		expect(leftOutOf(prices, 'price', 'avg', {})).toEqual({
 			count: 7,
 			of: 8,
 			values: ['~4', 'TBD', '-'],
@@ -1415,7 +1416,7 @@ describe('table ops', () => {
 			{ p: 'pending review by the regional offices\nand the board' },
 			{ p: 4 }
 		]);
-		expect(leftOutOf(notes, 'p', 'sum')).toEqual({
+		expect(leftOutOf(notes, 'p', 'sum', {})).toEqual({
 			count: 1,
 			of: 2,
 			values: ['pending review by the regional offices…'],
@@ -1428,28 +1429,38 @@ describe('table ops', () => {
 			{ modified: '2026-11-22T09:30:00Z' },
 			{ modified: null }
 		]);
-		expect(aggregate(files, 'modified', 'max')).toBe('2026-11-22T09:30:00Z');
+		expect(aggregate(files, 'modified', 'max', {})).toBe(
+			'2026-11-22T09:30:00Z'
+		);
 		for (const fn of ['min', 'max', 'count', 'distinct'] as const)
-			expect(leftOutOf(files, 'modified', fn)).toBeUndefined();
+			expect(leftOutOf(files, 'modified', fn, {})).toBeUndefined();
 		const some = rowsOf([{ d: '2026-11-21' }, { d: 'soon' }, { d: '' }]);
 		for (const fn of ['min', 'max', 'median'] as const)
-			expect(leftOutOf(some, 'd', fn), fn).toMatchObject({ count: 1, of: 2 });
+			expect(leftOutOf(some, 'd', fn, {}), fn).toMatchObject({
+				count: 1,
+				of: 2
+			});
 	});
 	it('sums drop float noise, as a summed list does', () => {
 		const prices = rowsOf([{ p: 0.1 }, { p: 0.2 }]);
-		expect(aggregate(prices, 'p', 'sum')).toBe(0.3);
+		expect(aggregate(prices, 'p', 'sum', {})).toBe(0.3);
 	});
 	it('aggregates: averages, no rows, dates', () => {
-		expect(aggregate(rows, 'n', 'avg')).toBeCloseTo(337.33, 2);
-		expect(aggregate([], 'n', 'max')).toBeUndefined();
+		expect(aggregate(rows, 'n', 'avg', {})).toBeCloseTo(337.33, 2);
+		expect(aggregate([], 'n', 'max', {})).toBeUndefined();
 		const dates = rowsOf([{ d: '2026-03-01' }, { d: '2025-12-24' }]);
-		expect(aggregate(dates, 'd', 'min')).toBe('2025-12-24');
+		expect(aggregate(dates, 'd', 'min', {})).toBe('2025-12-24');
 	});
 	it('groups rows by value, largest first, with aggregates', () => {
-		const g = groupRows(rows, 's', [
-			['n', 'sum'],
-			['name', 'count']
-		]);
+		const g = groupRows(
+			rows,
+			's',
+			[
+				['n', 'sum'],
+				['name', 'count']
+			],
+			() => ({})
+		);
 		expect(g.columns).toEqual([
 			's',
 			'n',

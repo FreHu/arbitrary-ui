@@ -24,7 +24,7 @@ const mixed = rowsOf(mixedCurrencyOrders);
 
 /** Writes the sum `v` of `amount` over `rows` as the footer does. */
 const sumText = (rows: Row[], v: number) =>
-	totalText(amount, 'sum', v, rows, commonFields(rows), FORMAT, undefined);
+	totalText(amount, 'sum', v, rows, {}, commonFields(rows), FORMAT, undefined);
 
 describe('totalText', () => {
 	it('writes a sum over amounts in several currencies once per currency, each by its code', () => {
@@ -45,6 +45,7 @@ describe('totalText', () => {
 				'count',
 				1234,
 				mixed,
+				{},
 				commonFields(mixed),
 				FORMAT,
 				undefined
@@ -64,6 +65,7 @@ describe('totalText', () => {
 			'sum',
 			30,
 			rows,
+			{},
 			commonFields(rows),
 			FORMAT,
 			{ format: 'money', currency: 'EUR' }
@@ -79,7 +81,7 @@ describe('totalText', () => {
 			v: number,
 			options: FieldOptions = {}
 		) =>
-			totalText(columnKey('load'), fn, v, rows, {}, FORMAT, {
+			totalText(columnKey('load'), fn, v, rows, {}, {}, FORMAT, {
 				multiplier: 10_000,
 				...options
 			}).text;
@@ -107,6 +109,7 @@ describe('totalText', () => {
 				'median',
 				20,
 				rows,
+				{},
 				commonFields(rows),
 				FORMAT,
 				undefined
@@ -179,20 +182,20 @@ describe('groupFiguresPerCurrency', () => {
 			})
 		);
 
+	const look = {
+		format: FORMAT,
+		optionsOf: () => undefined,
+		readsOf: () => ({})
+	};
+
 	it("writes a group's sum per currency where its rows mix them, and nothing for a group in one", () => {
-		const out = groupFiguresPerCurrency(
-			groups,
-			[[amount, 'sum']],
-			FORMAT,
-			() => ({})
-		);
+		const out = groupFiguresPerCurrency(groups, [[amount, 'sum']], look);
 		expect(byCity(out)).toEqual({ Prague: 'CZK 930.00 · €70.00' });
 	});
 
 	it('writes nothing for counts, which add up across currencies', () => {
 		expect(
-			groupFiguresPerCurrency(groups, [[amount, 'count']], FORMAT, () => ({}))
-				.size
+			groupFiguresPerCurrency(groups, [[amount, 'count']], look).size
 		).toBe(0);
 	});
 });

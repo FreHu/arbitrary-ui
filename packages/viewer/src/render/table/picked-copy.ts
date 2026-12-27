@@ -1,6 +1,5 @@
 // Decides what picking cells in a table takes (its rows and columns), what the picked block sums up
 // to, and what a copy of it holds in each format.
-import { textAmounts } from '@arbitrary-ui/core/infer/shown-amounts';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import {
@@ -16,6 +15,7 @@ import { moneyOf } from '@arbitrary-ui/core/infer/values/money';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import {
 	aggregate,
+	type ColumnReads,
 	commonFields,
 	exportText,
 	toCsv,
@@ -74,6 +74,7 @@ export function pickFigures(
 	o: {
 		kindOf: (c: ColumnKey) => ColumnKind;
 		optionsOf: (c: ColumnKey) => FieldOptions | undefined;
+		readsOf: (c: ColumnKey) => ColumnReads;
 		label: (fn: Aggregate, c: ColumnKey) => string;
 		format: FormatOptions;
 	}
@@ -89,13 +90,21 @@ export function pickFigures(
 	if (measures.length !== 1 || !cells) return { cells, figures: [] };
 	const [c] = measures;
 	const shared = commonFields(rows);
+	const reads = o.readsOf(c);
 	let mixed = false;
 	const figures = (['sum', 'avg', 'min', 'max'] as const).flatMap((fn) => {
-		const v = aggregate(rows, c, fn, {
-			amounts: textAmounts(rows, c, o.optionsOf(c))
-		});
+		const v = aggregate(rows, c, fn, reads);
 		if (v === undefined) return [];
-		const total = totalText(c, fn, v, rows, shared, o.format, o.optionsOf(c));
+		const total = totalText(
+			c,
+			fn,
+			v,
+			rows,
+			reads,
+			shared,
+			o.format,
+			o.optionsOf(c)
+		);
 		mixed ||= !!total.mixed;
 		return [{ label: o.label(fn, c), text: total.text }];
 	});

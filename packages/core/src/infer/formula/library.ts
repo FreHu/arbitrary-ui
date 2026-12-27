@@ -44,7 +44,8 @@ function typeOf(v: unknown): unknown {
 	return v instanceof Reading && !v.adds ? v.text : typed(v);
 }
 
-type Impl = (args: unknown[], clock: Clock) => unknown;
+/** Works a function out; `asWritten` as `compare` takes it. */
+type Impl = (args: unknown[], clock: Clock, asWritten?: boolean) => unknown;
 
 const wrong = (op: string, needs: Needs, v: unknown) =>
 	needs === 'number'
@@ -141,21 +142,30 @@ function average(items: unknown[]): unknown {
 }
 
 /** Picks the lowest or highest of the filled values, of one kind. */
-function extreme(values: unknown[], sign: 1 | -1, op: string): unknown {
+function extreme(
+	values: unknown[],
+	sign: 1 | -1,
+	op: string,
+	asWritten?: boolean
+): unknown {
 	let best: unknown = null;
 	for (const v of values) {
 		if (isBlank(v)) continue;
-		if (best === null || sign * compare(v, best, op) < 0) best = v;
+		if (best === null || sign * compare(v, best, op, asWritten) < 0) best = v;
 	}
-	return best === null ? null : typed(best);
+	if (best === null) return null;
+	return asWritten ? (textIn(best) ?? typed(best)) : typed(best);
 }
 
 const minMax =
 	(sign: 1 | -1, op: string): Impl =>
-	(args) =>
-		args.length === 1 && Array.isArray(args[0])
-			? extreme(args[0], sign, op)
-			: extreme(args, sign, op);
+	(args, _, asWritten) =>
+		extreme(
+			args.length === 1 && Array.isArray(args[0]) ? args[0] : args,
+			sign,
+			op,
+			asWritten
+		);
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
 

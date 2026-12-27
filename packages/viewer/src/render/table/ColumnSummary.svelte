@@ -62,7 +62,16 @@
 			readsOf,
 			// Written as the column writes its totals: a price with its currency, a duration in its unit.
 			text: (c, v, of) =>
-				totalText(c, 'avg', v, of, sharedOf(of), s.format, optionsOf(c)).text,
+				totalText(
+					c,
+					'avg',
+					v,
+					of,
+					readsOf(c),
+					sharedOf(of),
+					s.format,
+					optionsOf(c)
+				).text,
 			currencies: (c) =>
 				kindOf(c) === 'measure'
 					? currencySplit(c, rows, s.format, optionsOf(c))

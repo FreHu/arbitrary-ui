@@ -25,6 +25,7 @@ import {
 } from '@arbitrary-ui/core/infer/shape';
 import {
 	aggregate,
+	amountReader,
 	commonFields,
 	groupRows,
 	GROUP_ROWS,
@@ -137,7 +138,7 @@ export function byCurrency(
 
 /**
  * Writes a total `v` of column `c` for the footer. `rows` are the rows it is over, `shared`
- * their commonFields. A money total over rows in several currencies is worked out and written once
+ * their commonFields, `reads` what reads the column's cells. A money total over rows in several currencies is worked out and written once
  * per currency, `mixed` holding each currency's by its code: amounts in different currencies don't
  * add up.
  */
@@ -146,6 +147,7 @@ export function totalText(
 	fn: Aggregate,
 	v: unknown,
 	rows: Row[],
+	reads: ColumnReads,
 	shared: Record<string, unknown>,
 	format: FormatOptions,
 	fieldOptions: FieldOptions | undefined
@@ -164,10 +166,17 @@ export function totalText(
 				}
 			: fieldOptions;
 	// In the kind and scale its cells settled on, not guessed again from the total's size.
-	const shown = (o: FieldOptions | undefined) =>
-		typeof v === 'number'
-			? formatDerived(c, v, totalSampleOf(rows, c), shared, format, o)
-			: formatValue(c, v, shared, format, o);
+	const shown = (o: FieldOptions | undefined, figure = v) =>
+		typeof figure === 'number'
+			? formatDerived(
+					c,
+					figure,
+					totalSampleOf(rows, c, reads),
+					shared,
+					format,
+					o
+				)
+			: formatValue(c, figure, shared, format, o);
 	let f = shown(options);
 	// Amounts in a column that stays text, as one cell isn't a number: the decimals they are written with.
 	const decimals =
@@ -177,17 +186,21 @@ export function totalText(
 			? textDecimalsOf(rows, c)
 			: undefined;
 	if (decimals !== undefined) f = shown({ ...options, decimals });
-	// A money total formats differently with the first row's currency than with the shared
-	// fields only when rows disagree on currency.
-	const first = rows[0] && formatValue(c, v, rows[0].cells, format, options);
-	if (objects.size < 2 && (f.kind !== 'money' || first?.text === f.text))
-		return { text: f.text };
+	// A money total formats differently with the first row's currency than with the shared fields only when
+	// rows disagree on currency. A lowest or highest cell written as text goes by its amount.
+	const amount = typeof v === 'string' ? amountReader(reads)(v) : undefined;
+	const alone = amount === undefined ? f : shown(options, amount);
+	const alike = () =>
+		alone.kind !== 'money'
+		|| formatValue(c, amount ?? v, rows[0]?.cells, format, options).text
+			=== alone.text;
+	if (objects.size < 2 && alike()) return { text: f.text };
 	const parts = byCurrency(rows, c, fieldOptions);
 	if (parts.length < 2) return { text: f.text };
 	const value: Record<string, unknown> = {};
 	const texts: string[] = [];
 	for (const part of parts) {
-		const each = aggregate(part.rows, c, fn);
+		const each = aggregate(part.rows, c, fn, reads);
 		if (each === undefined) continue;
 		value[part.currency] = each;
 		texts.push(
@@ -196,6 +209,7 @@ export function totalText(
 				fn,
 				each,
 				part.rows,
+				reads,
 				commonFields(part.rows),
 				format,
 				fieldOptions
@@ -241,15 +255,22 @@ export function groupedRows(
 		rows,
 		group,
 		aggs,
+		(c) => readsOf(columnKey(c)),
 		bucket && {
 			key: (v) => {
 				const time = timeOf(v);
 				return time === undefined ? undefined : periodKey(time, bucket);
 			},
 			label: (k) => bucketLabel(k, bucket, format.locale)
-		},
-		(c) => readsOf(columnKey(c))
+		}
 	);
+}
+
+/** Says how a table's columns show: their options, and what reads their cells. */
+interface ColumnLook {
+	format: FormatOptions;
+	optionsOf: (c: ColumnKey) => FieldOptions | undefined;
+	readsOf: (c: ColumnKey) => ColumnReads;
 }
 
 /** Gives the items of a group (one of groupedRows' rows) as rows. */
@@ -266,9 +287,7 @@ const itemsOfGroup = (group: Row): Row[] =>
 export function groupFiguresLeftOut(
 	groups: Row[],
 	aggs: [ColumnKey, Aggregate][],
-	format: FormatOptions,
-	optionsOf: (c: ColumnKey) => FieldOptions | undefined,
-	readsOf: (c: ColumnKey) => ColumnReads
+	{ format, optionsOf, readsOf }: ColumnLook
 ): Map<
 	Row['key'],
 	Map<ColumnKey, { fn: Aggregate; text: string; leftOut: LeftOut }>
@@ -277,12 +296,13 @@ export function groupFiguresLeftOut(
 		Row['key'],
 		Map<ColumnKey, { fn: Aggregate; text: string; leftOut: LeftOut }>
 	>();
+	const read = aggs.map(([c, fn]) => [c, fn, readsOf(c)] as const);
 	for (const r of groups) {
 		const members = itemsOfGroup(r);
-		for (const [c, fn] of aggs) {
-			const leftOut = leftOutOf(members, c, fn, readsOf(c));
+		for (const [c, fn, reads] of read) {
+			const leftOut = leftOutOf(members, c, fn, reads);
 			if (!leftOut) continue;
-			const v = aggregate(members, c, fn, readsOf(c));
+			const v = aggregate(members, c, fn, reads);
 			const text =
 				v === undefined
 					? '—'
@@ -291,6 +311,7 @@ export function groupFiguresLeftOut(
 							fn,
 							v,
 							members,
+							reads,
 							commonFields(members),
 							format,
 							optionsOf(c)
@@ -311,19 +332,29 @@ export function groupFiguresLeftOut(
 export function groupFiguresPerCurrency(
 	groups: Row[],
 	aggs: [ColumnKey, Aggregate][],
-	format: FormatOptions,
-	optionsOf: (c: ColumnKey) => FieldOptions | undefined
+	{ format, optionsOf, readsOf }: ColumnLook
 ): Map<Row['key'], Map<ColumnKey, string>> {
 	const out = new Map<Row['key'], Map<ColumnKey, string>>();
-	const amounts = aggs.filter(([, fn]) => fn !== 'count' && fn !== 'distinct');
+	const amounts = aggs
+		.filter(([, fn]) => fn !== 'count' && fn !== 'distinct')
+		.map(([c, fn]) => [c, fn, readsOf(c)] as const);
 	if (!amounts.length) return out;
 	for (const r of groups) {
 		const members = itemsOfGroup(r);
 		const shared = commonFields(members);
-		for (const [c, fn] of amounts) {
+		for (const [c, fn, reads] of amounts) {
 			const v = r.cells[c];
-			if (typeof v !== 'number') continue;
-			const total = totalText(c, fn, v, members, shared, format, optionsOf(c));
+			if (typeof v !== 'number' && typeof v !== 'string') continue;
+			const total = totalText(
+				c,
+				fn,
+				v,
+				members,
+				reads,
+				shared,
+				format,
+				optionsOf(c)
+			);
 			if (!total.mixed) continue;
 			let texts = out.get(r.key);
 			if (!texts) out.set(r.key, (texts = new Map()));

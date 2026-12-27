@@ -1,3 +1,4 @@
+import { amountIn } from '../values/money';
 import { describe, expect, it } from 'vitest';
 import { MAX_SERIES, splitCandidates, stackBars } from './bars';
 
@@ -18,7 +19,8 @@ const signed = stackBars(
 	],
 	'k',
 	'n',
-	label
+	label,
+	amountIn
 );
 
 describe('stackBars', () => {
@@ -33,9 +35,9 @@ describe('stackBars', () => {
 		},
 		{ label: 'Brno', members: [{ product: 'tea', revenue: 7 }] }
 	];
-	const summed = stackBars(groups, 'product', 'revenue', label);
+	const summed = stackBars(groups, 'product', 'revenue', label, amountIn);
 	it('counts or sums per split value, largest series first', () => {
-		const counted = stackBars(groups, 'product', undefined, label);
+		const counted = stackBars(groups, 'product', undefined, label, amountIn);
 		expect(counted.series.map((s) => s.label)).toEqual(['tea', 'coffee']);
 		expect(counted.bars.map((b) => b.values)).toEqual([
 			[1, 2],
@@ -62,7 +64,8 @@ describe('stackBars', () => {
 			],
 			'product',
 			'revenue',
-			label
+			label,
+			amountIn
 		);
 		expect(s.bars[0].total).toBe(14);
 		expect(s.notAmounts).toBe(true);
@@ -72,7 +75,13 @@ describe('stackBars', () => {
 		const members = Array.from({ length: 12 }, (_, i) =>
 			Array.from({ length: 12 - i }, () => ({ k: `v${i}` }))
 		).flat();
-		const s = stackBars([{ label: 'all', members }], 'k', undefined, label);
+		const s = stackBars(
+			[{ label: 'all', members }],
+			'k',
+			undefined,
+			label,
+			amountIn
+		);
 		expect(s.series).toHaveLength(MAX_SERIES);
 		expect(s.series.at(-1)!.label).toBe('Other (5)');
 		expect(s.series.at(-1)!.folded).toEqual(['v7', 'v8', 'v9', 'v10', 'v11']);

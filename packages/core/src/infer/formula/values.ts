@@ -2,7 +2,7 @@
 // duration and an amount of money. Data writes them as text and objects, so a value is read as one
 // where an operation needs it: `'2026-03-04'` is a day for `-` and `<`, and text for `upper()`.
 import { isPlainObject, NUMERIC_STRING } from '../guards';
-import { compareTexts } from '../text-order';
+import { compareDigits, compareTexts, isDigits } from '../text-order';
 import { parseDuration } from '../values/durations';
 import { bothReadings } from '../values/numerals';
 import { stringify } from '../json';
@@ -87,10 +87,16 @@ export class Reading {
 	readonly #text: string;
 	readonly #value: number | Duration | Money;
 	readonly #adds: boolean;
-	constructor(text: string, value: number | Duration | Money, adds = true) {
+	readonly #percent: boolean;
+	constructor(
+		text: string,
+		value: number | Duration | Money,
+		{ adds = true, percent = false } = {}
+	) {
 		this.#text = text;
 		this.#value = value;
 		this.#adds = adds;
+		this.#percent = percent;
 	}
 	// Getters, not fields: a formula reading `took.text` finds none.
 	get text() {
@@ -101,6 +107,10 @@ export class Reading {
 	}
 	get adds() {
 		return this.#adds;
+	}
+	/** Says the text is a percentage whose number counts hundredths: 20 for `20%`. */
+	get percent() {
+		return this.#percent;
 	}
 }
 
@@ -138,6 +148,7 @@ export type FaultCode =
 	| 'not_whole_days'
 	| 'moment_and_day'
 	| 'calendar_length'
+	| 'times_percent'
 	| 'bad_date';
 
 /** Names what an operation of one value needed, for a `wrong_kinds` fault's `needs`. */
@@ -309,9 +320,10 @@ export function same(a: unknown, b: unknown): boolean {
 	const [x, y] = asPair(a, b);
 	if (x instanceof Day && y instanceof Day) return x.n === y.n;
 	if (x instanceof Moment && y instanceof Moment) return x.ms === y.ms;
-	if (x instanceof Duration && y instanceof Duration) return x.ms === y.ms;
+	if (x instanceof Duration && y instanceof Duration)
+		return x.calendar === y.calendar && x.ms === y.ms;
 	if (x instanceof Money && y instanceof Money)
-		return x.amount === y.amount && x.currency === y.currency;
+		return x.currency === y.currency && x.amount === y.amount;
 	if (x instanceof Money && typeof y === 'number') return x.amount === y;
 	if (typeof x === 'number' && y instanceof Money) return x === y.amount;
 	if (Array.isArray(x) && Array.isArray(y))
@@ -336,12 +348,28 @@ const lengthOf = (v: unknown): Duration | undefined => {
 	return span && new Duration(span.ms, span.calendar !== undefined);
 };
 
+/**
+ * Orders two amounts written in digits by those digits, as a double may hold neither; undefined for any other
+ * pair, and for two texts that are no amounts.
+ */
+export function digitOrder(a: unknown, b: unknown): number | undefined {
+	if (!(a instanceof Reading) && !(b instanceof Reading)) return undefined;
+	const s = textIn(a);
+	const t = textIn(b);
+	return s !== undefined && t !== undefined && isDigits(s) && isDigits(t)
+		? compareDigits(s, t)
+		: undefined;
+}
+
 /** Tells whether two cells, or a cell and a text of the formula, hold one amount. */
 function sameAmount(a: unknown, b: unknown): boolean {
 	const [x, y] = asPair(a, b);
+	if (x instanceof Money && y instanceof Money && x.currency !== y.currency)
+		return false;
+	const digits = digitOrder(a, b);
+	if (digits !== undefined) return digits === 0;
 	if (typeof x === 'number' && typeof y === 'number') return x === y;
-	if (x instanceof Money && y instanceof Money)
-		return x.amount === y.amount && x.currency === y.currency;
+	if (x instanceof Money && y instanceof Money) return x.amount === y.amount;
 	if (!(x instanceof Duration) && !(y instanceof Duration)) return false;
 	const [p, q] = [lengthOf(a), lengthOf(b)];
 	return !!p && !!q && p.calendar === q.calendar && p.ms === q.ms;
@@ -354,12 +382,16 @@ export function compareLengths(a: Duration, b: Duration): number {
 }
 
 /** Orders two texts as a sorted column does; undefined where a value isn't text, or is an amount beside another. */
-function textOrder(a: unknown, b: unknown): number | undefined {
+function textOrder(
+	a: unknown,
+	b: unknown,
+	asWritten: boolean
+): number | undefined {
 	const s = textIn(a);
 	const t = textIn(b);
 	if (s === undefined || t === undefined) return undefined;
-	if (typeof a === 'string' && typeof b === 'string')
-		return asDay(a) || asMoment(a) ? undefined : compareTexts(s, t);
+	if (asWritten || (typeof a === 'string' && typeof b === 'string'))
+		return asDay(s) || asMoment(s) ? undefined : compareTexts(s, t, asWritten);
 	const [x, y] = asPair(a, b);
 	// One of them is a cell's amount: a text it can't be held against orders as text.
 	if (x instanceof Duration || y instanceof Duration) {
@@ -371,13 +403,24 @@ function textOrder(a: unknown, b: unknown): number | undefined {
 		: undefined;
 }
 
-/** Orders two values of one kind: negative, zero or positive. Refuses kinds that have no common order. */
-export function compare(a: unknown, b: unknown, op: string): number {
-	if (meetTwoWays(a, b))
+/**
+ * Orders two values of one kind: negative, zero or positive. Refuses kinds that have no common order.
+ * `asWritten`: a column of versions, or one forced to text, orders digits as they are written.
+ */
+export function compare(
+	a: unknown,
+	b: unknown,
+	op: string,
+	asWritten = false
+): number {
+	if (!asWritten && meetTwoWays(a, b))
 		throw wrongKinds({ op, left: kindOf(a), right: kindOf(b) }, a, b);
-	const texts = textOrder(a, b);
+	const texts = textOrder(a, b, asWritten);
 	if (texts !== undefined) return texts;
 	const [x, y] = asPair(a, b);
+	if (x instanceof Money && y instanceof Money) sameCurrency(x, y);
+	const digits = digitOrder(a, b);
+	if (digits !== undefined) return digits;
 	if (typeof x === 'number' && typeof y === 'number') return x - y;
 	if (x instanceof Day && y instanceof Day) return x.n - y.n;
 	if (x instanceof Moment && y instanceof Moment) return x.ms - y.ms;
@@ -388,10 +431,7 @@ export function compare(a: unknown, b: unknown, op: string): number {
 		throw new FormulaFault('moment_and_day');
 	if (x instanceof Duration && y instanceof Duration)
 		return compareLengths(x, y);
-	if (x instanceof Money && y instanceof Money) {
-		sameCurrency(x, y);
-		return x.amount - y.amount;
-	}
+	if (x instanceof Money && y instanceof Money) return x.amount - y.amount;
 	// An amount against a plain number compares the amounts: `price > 5`.
 	if (x instanceof Money && typeof y === 'number') return x.amount - y;
 	if (typeof x === 'number' && y instanceof Money) return x - y.amount;
