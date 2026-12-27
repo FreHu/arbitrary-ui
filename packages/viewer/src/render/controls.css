@@ -133,6 +133,8 @@
 	@supports (appearance: base-select) {
 		select:is(.tool-select, .form-control) {
 			appearance: base-select;
+			/* The text and the arrow sit in the middle of the box, whatever its height. */
+			align-items: center;
 			/* The arrow is the chevron the page's other menus open with (Export's), not the browser's
 			   triangle; it turns while the list is open. */
 			&::picker-icon {

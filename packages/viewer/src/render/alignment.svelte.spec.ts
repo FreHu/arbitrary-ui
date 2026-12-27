@@ -298,3 +298,63 @@ describe('the line under the document lines up', () => {
 		});
 	}
 });
+
+/**
+ * Returns how far the middle of a select's arrow is from the middle of its box, read from a
+ * picture: the arrow is a pseudo-element, which has no box to ask for. The text must end before
+ * the last 1.5rem.
+ */
+async function arrowOff(select: HTMLSelectElement): Promise<number> {
+	const png = await page.elementLocator(select).screenshot({ save: false });
+	const bitmap = await createImageBitmap(
+		await (await fetch(`data:image/png;base64,${png}`)).blob()
+	);
+	const scale = bitmap.width / select.getBoundingClientRect().width;
+	const surface = new OffscreenCanvas(bitmap.width, bitmap.height).getContext(
+		'2d'
+	)!;
+	surface.drawImage(bitmap, 0, 0);
+	// Inside the border, at the end the arrow is at.
+	const inset = Math.ceil(3 * scale);
+	const left = bitmap.width - Math.round(24 * scale);
+	const width = bitmap.width - inset - left;
+	const { data } = surface.getImageData(
+		left,
+		inset,
+		width,
+		bitmap.height - 2 * inset
+	);
+	const inked: number[] = [];
+	for (let i = 0; i < data.length; i += 4)
+		if (Math.abs(data[i] - data[0]) > 24)
+			inked.push(inset + Math.floor(i / 4 / width));
+	expect(inked.length).toBeGreaterThan(0);
+	const arrow = (inked[0] + inked.at(-1)! + 1) / 2;
+	return (arrow - bitmap.height / 2) / scale;
+}
+
+describe('a select’s arrow sits in the middle of its box', () => {
+	for (const c of CASES.filter((c) => !c.theme)) {
+		it(`in ${c.name}: in small text and large, and in a box taller than its line`, async () => {
+			applyCase(c);
+			const root = document.createElement('div');
+			root.className = 'au-root';
+			const select = (classes: string, style = '') =>
+				`<select class="${classes}" style="width: 12rem; ${style}"><option>25</option></select>`;
+			root.innerHTML = [
+				select('form-control'),
+				select('form-control', 'font-size: 0.875rem; line-height: 1.25rem'),
+				select('tool-button compact tool-select'),
+				select('tool-button tool-select'),
+				select('form-control', 'height: 2.75rem')
+			].join('');
+			document.body.append(root);
+			await document.fonts.ready;
+			const off: number[] = [];
+			for (const s of root.querySelectorAll('select'))
+				off.push(await arrowOff(s));
+			root.remove();
+			expect(off.filter((o) => Math.abs(o) > 0.6)).toEqual([]);
+		});
+	}
+});
