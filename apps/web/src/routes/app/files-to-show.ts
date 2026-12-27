@@ -88,6 +88,7 @@ export function filesToShow(
 		path: f.path,
 		key: f.key,
 		auiOptions: f.auiOptions,
+		...(f.leftOut && { notShown: f.leftOut }),
 		fromBytes: !!f.value,
 		get text() {
 			return f.decoded.text;

@@ -1,7 +1,16 @@
 // Gives how a comparison of two lists shows as a table of items: the column that says what became of each,
 // the headings of columns one side lacks, the options. DiffView draws it, export/plain-comparison.ts writes it.
-import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
-import type { RowStatus, TableDiff } from '@arbitrary-ui/core/infer/diff';
+import type {
+	AuiOptions,
+	FieldOptions,
+	Path
+} from '@arbitrary-ui/core/infer/aui';
+import type {
+	rowLists,
+	RowStatus,
+	TableDiff
+} from '@arbitrary-ui/core/infer/diff';
+import { rowsFound } from '@arbitrary-ui/core/infer/place-cell-looks';
 import { internalKey } from '@arbitrary-ui/core/infer/guards';
 import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 import {
@@ -10,7 +19,29 @@ import {
 	type Row
 } from '@arbitrary-ui/core/infer/shape';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
+import { keepWritten } from '@arbitrary-ui/core/infer/values/written-digits';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+
+/** Holds two lists by name, before first. */
+type Lists = NonNullable<ReturnType<typeof rowLists>>;
+
+/**
+ * Gives the two lists compared with each cell showing as in its sheet, where they are a workbook's: the table of
+ * changes is of neither sheet, so none of their options reach it. `under` holds what the document states.
+ */
+export function listsAsShown(
+	[a, before, b, after]: Lists,
+	path: Path,
+	under: AuiOptions | undefined
+): Lists {
+	const shown = (name: string, list: Lists[1]) =>
+		(rowsFound(
+			list,
+			list.map((_, i) => [...path, name, i]),
+			under
+		)?.rows as Lists[1] | undefined) ?? list;
+	return [a, shown(a, before), b, shown(b, after)];
+}
 
 /** Names the column that says what became of an item. */
 export const STATUS = columnKey(internalKey('change'));
@@ -64,10 +95,12 @@ export const diffColumns = (diff: TableDiff): ColumnKey[] => [
 export const diffTableRows = (diff: TableDiff, same: boolean): Row[] =>
 	diff.rows
 		.filter((r) => same || r.status !== 'same')
-		.map((r) => ({
-			key: r.key,
-			cells: { [STATUS]: r.status, ...(r.after ?? r.before) }
-		}));
+		.map((r) => {
+			const item = r.after ?? r.before ?? {};
+			const cells = { [STATUS]: r.status, ...item };
+			keepWritten(item, cells);
+			return { key: r.key, cells };
+		});
 
 /**
  * Gives the options of the table of items: the comparison's own, where the reader's choices on the table

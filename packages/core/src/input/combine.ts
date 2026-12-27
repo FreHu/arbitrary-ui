@@ -56,6 +56,8 @@ import {
 	type RuleSource
 } from './compared-aui';
 import type { NamedToken } from './token-note';
+import { fileWarnings } from './file-warnings';
+import type { NotShown } from '../plugins';
 import { isTextType, parseFile, type ParsedFile } from './read-part';
 
 export interface InputFile {
@@ -63,6 +65,8 @@ export interface InputFile {
 	text: string;
 	/** Holds what a file read from its bytes states about how it shows (ReadFile.auiOptions). */
 	auiOptions?: AuiOptions;
+	/** Says what of it isn't shown, and what its sender hid (ReadFile.leftOut). */
+	notShown?: NotShown;
 	/** Marks a file read from its bytes: `text` is its document as JSON, whatever its name says. */
 	fromBytes?: boolean;
 	/**
@@ -669,7 +673,12 @@ function combineData(
 	let view: 'pivot' | 'diff' | undefined;
 	if (allObjects) view = 'pivot';
 	else if (twoTables) view = 'diff';
-	const leftOut = leftOutNotes(parts, repeated);
+	const leftOut = [
+		...leftOutNotes(parts, repeated),
+		...ok.flatMap((f) =>
+			f.notShown ? fileWarnings(f.name, { leftOut: f.notShown }) : []
+		)
+	];
 	const tokens = parts.flatMap(({ place, token }) =>
 		token ? [{ name: place.key, token }] : []
 	);

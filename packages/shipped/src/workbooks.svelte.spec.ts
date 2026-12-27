@@ -1,0 +1,144 @@
+// Draws what the viewer shows of workbooks beyond one sheet's table: two compared, and the rows a query finds.
+import { parseJson } from '@arbitrary-ui/core/infer/json';
+import { readFile } from '@arbitrary-ui/core/input/decode';
+import { openTogether } from '@arbitrary-ui/core/input/open-together';
+import {
+	book,
+	type Cell
+} from '@arbitrary-ui/spreadsheets/infer/shown-testing';
+import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
+import { describe, expect, it } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import './install';
+import './layout.css';
+
+const FORMAT = { locale: 'en-US', timeZone: 'UTC' };
+const read = (cells: Cell[][], name: string, hidden?: number[]) =>
+	readFile(new File([book({ S: cells }, { S: { hiddenRows: hidden } })], name));
+
+/** Lists the texts of the table's rows with a cell that differs. */
+const differing = () =>
+	[...document.querySelectorAll('.au-table tr.au-row')]
+		.filter((r) => r.querySelector('td.au-diff'))
+		.map((r) =>
+			[...r.querySelectorAll('td')].map((c) =>
+				c.textContent.replace(/\s+/g, ' ').trim()
+			)
+		);
+
+describe('two workbooks compared', () => {
+	it('show each cell in its own format, tell apart two that look alike, and mark what was hidden', async () => {
+		const sheet = (
+			sales: number,
+			margin: number,
+			costs: number,
+			hours: number
+		) =>
+			[
+				['Contoso results'],
+				[''],
+				['Sales', [sales, '#,##0,']],
+				['Margin', [margin, '0.0%']],
+				['Costs', [costs, '(#,##0);(#,##0)']],
+				['Hours', [hours, '[h]:mm']],
+				['Bonus', [1, '0.0%']]
+			] satisfies Cell[][];
+		const reads = await Promise.all([
+			read(sheet(12345, 0.041, 30, 2), 'a.xlsx', [7]),
+			read(sheet(12346, 0.067, 40, 2.0001), 'b.xlsx', [7])
+		]);
+		const c = openTogether(
+			reads.map((r) => ({
+				name: r.name,
+				text: r.decoded.text,
+				auiOptions: r.auiOptions,
+				fromBytes: true,
+				notShown: r.leftOut
+			}))
+		);
+		await render(Preview, {
+			value: parseJson(c.text),
+			auiOptions: c.optionsIn('en'),
+			schemaOptions: c.statedIn('en'),
+			rulesFrom: c.rules,
+			format: FORMAT
+		});
+		await expect
+			.poll(() => differing().map((r) => r.slice(-2)))
+			.toEqual([
+				['12 · 12,345', '12 · 12,346'],
+				['4.1%', '6.7%'],
+				['(30)', '(40)'],
+				['48:00 · PT48H', '48:00 · PT48H8.64S']
+			]);
+		const notices = [...document.querySelectorAll('.au-left-out')].map((n) =>
+			n.textContent.trim()
+		);
+		expect(notices).toEqual([
+			'a.xlsx: Hidden in Excel, shown here: 1 row.',
+			'b.xlsx: Hidden in Excel, shown here: 1 row.'
+		]);
+	});
+});
+
+describe('two sheets of a workbook compared as tables', () => {
+	it('show what a cell held before in its own format', async () => {
+		const table = (rate: number, sales: number): Cell[][] => [
+			['Item', 'Value'],
+			['Sales', [sales, '#,##0,']],
+			['Costs', [2000, '#,##0,']],
+			['Rate', [rate, '0%']]
+		];
+		const r = await readFile(
+			new File(
+				[book({ May: table(0.1, 12345), June: table(0.4, 12346) })],
+				'c.xlsx'
+			)
+		);
+		await render(Preview, {
+			value: r.value,
+			schemaOptions: r.auiOptions,
+			auiOptions: { $: { view: 'diff' } },
+			format: FORMAT
+		});
+		await expect
+			.poll(() => differing().map((x) => x.at(-1)))
+			.toEqual(['12 · 12,345 12 · 12,346 +1', '10% 40% +30%']);
+	});
+});
+
+describe('rows a query takes out of a sheet', () => {
+	it('keep the look of their columns, and leave the sheet as it was', async () => {
+		const r = await read(
+			[
+				['Dept', 'Sales', 'Post'],
+				...['Ops', 'HR', 'Ops'].map((d, i): Cell[] => [
+					d,
+					[(i + 1) * 1e6, '#,##0,,'],
+					[2108 + i, '00000']
+				])
+			],
+			'd.xlsx'
+		);
+		const props = {
+			value: r.value,
+			schemaOptions: r.auiOptions,
+			format: FORMAT
+		};
+		const texts = () =>
+			[...document.querySelectorAll('.au-table tbody tr.au-row')].map((x) =>
+				[...x.querySelectorAll('td[data-key]')].map((c) => c.textContent.trim())
+			);
+		const page = await render(Preview, {
+			...props,
+			auiOptions: { $: { select: '$.S[?@.Dept=="Ops"]' } }
+		});
+		await expect.poll(texts).toEqual([
+			['Ops', '1', '02108'],
+			['Ops', '3', '02110']
+		]);
+		await page.rerender({ ...props, auiOptions: {} });
+		await expect.poll(() => texts().length).toBe(3);
+		expect(texts()[1]).toEqual(['HR', '2', '02109']);
+	});
+});

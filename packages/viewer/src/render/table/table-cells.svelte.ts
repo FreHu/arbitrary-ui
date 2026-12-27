@@ -1,5 +1,5 @@
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import type { Path } from '@arbitrary-ui/core/infer/aui';
+import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import { moneyOf } from '@arbitrary-ui/core/infer/values/money';
 import { refOf } from '@arbitrary-ui/core/infer/schema/refs';
 import {
@@ -18,11 +18,15 @@ import {
 } from '@arbitrary-ui/core/infer/shape';
 import { firstSample } from '@arbitrary-ui/core/infer/sample.svelte';
 import type { TreeNode } from '@arbitrary-ui/core/infer/shapes/tree';
-import { nestedJson, opensBelow } from '@arbitrary-ui/core/infer/values';
+import {
+	formatValue,
+	nestedJson,
+	opensBelow
+} from '@arbitrary-ui/core/infer/values';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { cellPath as cellPathIn, cellRef, cellTail, formatKey } from './cells';
 import type { ColumnModel } from './column-model.svelte';
-import type { Comparison } from './comparison';
+import { toldApart, type Comparison } from './comparison';
 import {
 	objectInvalidTitle,
 	keyMarkAt,
@@ -151,7 +155,61 @@ export class TableCells {
 	/** Writes the value from before, as the column shows values; a missing one as a dash. */
 	wasText(row: Row, c: ColumnKey): string {
 		const before = this.#host.comparison()?.before(row.key) ?? {};
-		return this.#otherText(c, before[c], before);
+		const was = before[c];
+		const text = this.#otherText(c, was, before);
+		if (!isPrimitive(was)) return text;
+		const { kind } = this.#host.columns.formatted(c, was, before);
+		const now = row.cells[c];
+		return toldApart(
+			was,
+			{ text, kind },
+			[{ value: now, text: this.#otherText(c, now, row.cells) }],
+			this.#host.settings.format.locale
+		);
+	}
+
+	/** Gives the options a cell shows by: in a pivot, whose column is a file and its line a field, that file's field's. */
+	#optionsOf(row: Row, c: ColumnKey): FieldOptions | undefined {
+		const h = this.#host;
+		const placed = h.pivot() ? h.placeOf()?.(row.key, c) : undefined;
+		return (
+			(placed && optionsAt(h.settings, placed))
+			|| h.columns.columnOptions.get(c)
+		);
+	}
+
+	/** Writes a cell that differs from one it is set against and would look the same; undefined where it doesn't. */
+	#apartText(row: Row, c: ColumnKey) {
+		const h = this.#host;
+		const { format } = h.settings;
+		const show = (at: ColumnKey) =>
+			formatValue(
+				this.primitiveKey(row, at),
+				row.cells[at],
+				h.columns.parentOf(row, at),
+				format,
+				this.#optionsOf(row, at),
+				at
+			);
+		const value = row.cells[c];
+		if (typeof value !== 'number' && typeof value !== 'string')
+			return undefined;
+		const own = show(c);
+		const before = h.comparison()?.before(row.key);
+		const others = h.pivot()
+			? h.columns.columns
+					.filter(
+						(o) => o !== c && isComparedColumn(o) && isPrimitive(row.cells[o])
+					)
+					.map((o) => ({ value: row.cells[o], text: show(o).text }))
+			: [
+					{
+						value: before?.[c],
+						text: this.#otherText(c, before?.[c], before ?? {})
+					}
+				];
+		const text = toldApart(value, own, others, format.locale);
+		return text === own.text ? undefined : { text, title: own.title };
 	}
 
 	/**
@@ -509,7 +567,8 @@ export class TableCells {
 			shown:
 				c === rv.treeColumn
 					? { text: line.label.join(' › '), title: undefined }
-					: h.cellText()?.(row, c),
+					: (h.cellText()?.(row, c)
+						?? (diff ? this.#apartText(row, c) : undefined)),
 			diff,
 			was,
 			// In a comparison's items, where the table is wider than its box: a changed value goes under what
@@ -525,9 +584,7 @@ export class TableCells {
 			key: this.primitiveKey(row, c),
 			parent: cm.parentOf(row, c),
 			path: [...h.path(), row.key, c],
-			// A pivot's column is a file, its line a field: the cell shows by the options of that file's field.
-			fieldOptions:
-				(pivot && placed && optionsAt(s, placed)) || cm.columnOptions.get(c),
+			fieldOptions: this.#optionsOf(row, c),
 			delta: cm.signed(
 				c,
 				comparison?.before(row.key)?.[c],

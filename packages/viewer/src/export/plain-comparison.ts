@@ -10,6 +10,8 @@ import { diffKeyNotes, pivotKeyNotes } from '@arbitrary-ui/core/infer/patch';
 import {
 	comparesLanguages,
 	isComparedColumn,
+	isPrimitive,
+	type ColumnKey,
 	KEY_COLUMN,
 	pivotShape,
 	type Shape
@@ -23,6 +25,7 @@ import {
 	diffComparison,
 	pivotComparison,
 	segmentsOf,
+	toldApart,
 	type Comparison
 } from '../render/table/comparison';
 import {
@@ -30,6 +33,7 @@ import {
 	diffLabels,
 	diffOptions,
 	diffTableRows,
+	listsAsShown,
 	STATUS,
 	statusCounts,
 	statusOptions
@@ -98,7 +102,11 @@ export function plainDiff(
 	}
 ): string {
 	const { path, options } = o;
-	const [beforeName, before, afterName, after] = o.lists;
+	const [beforeName, before, afterName, after] = listsAsShown(
+		o.lists,
+		path,
+		s.schemaOptions
+	);
 	const rules = compareRules(s.auiOptions, path, options, 2);
 	const diff = diffRows(
 		before,
@@ -228,21 +236,44 @@ export function plainPivot(
 							columns
 								.map((c) => {
 									const { key, cells } = lines[i];
+									const show = (of: ColumnKey, x: unknown) => {
+										const at = placeOf(key, of);
+										return formatValue(
+											isComparedColumn(of)
+												? formatKey(kind, key, of)
+												: undefined,
+											x,
+											cells,
+											s.format,
+											(at && optionsAt(s, at)) || columnOptions.get(of),
+											of
+										);
+									};
 									const v: unknown =
 										c === KEY_COLUMN && shape.segments
 											? segmentsOf(shape.segments, key).join(' › ')
 											: cells[c];
 									if (v === undefined && isComparedColumn(c))
 										return missingCell();
-									const at = placeOf(key, c);
-									const own = (at && optionsAt(s, at)) || columnOptions.get(c);
 									const named = isComparedColumn(c)
 										? formatKey(kind, key, c)
 										: undefined;
 									return cellHtml(w, s, {
 										value: v,
-										formatted: (x) =>
-											formatValue(named, x, cells, s.format, own, c),
+										formatted: (x) => {
+											const f = show(c, x);
+											if (!diffs?.get(key)?.has(c)) return f;
+											const others = sides
+												.filter((o) => o !== c && isPrimitive(cells[o]))
+												.map((o) => ({
+													value: cells[o],
+													text: show(o, cells[o]).text
+												}));
+											return {
+												...f,
+												text: toldApart(x, f, others, s.format.locale)
+											};
+										},
 										key: named ?? c,
 										numeric: false,
 										out

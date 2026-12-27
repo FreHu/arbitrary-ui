@@ -1,15 +1,21 @@
 // Writes a table of an exported page's plain copy (plain-page.ts) from the state the page draws it from
 // (TableState): its rows as filtered and sorted, its columns, its values and totals as shown.
 import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
-import type { ColumnKey, PivotKind, Row } from '@arbitrary-ui/core/infer/shape';
+import {
+	isPrimitive,
+	type ColumnKey,
+	type PivotKind,
+	type Row
+} from '@arbitrary-ui/core/infer/shape';
+import { keepWritten } from '@arbitrary-ui/core/infer/values/written-digits';
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
-import { formatValue } from '@arbitrary-ui/core/infer/values';
+import { formatValue, type Formatted } from '@arbitrary-ui/core/infer/values';
 import { listPathOf } from '@arbitrary-ui/core/infer/added-columns';
 import { itemKeyField, noteShown } from '@arbitrary-ui/core/infer/notes';
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 import { listOf, t, uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { RenderSettings } from '../render/context';
-import type { Comparison } from '../render/table/comparison';
+import { toldApart, type Comparison } from '../render/table/comparison';
 import { shownGroups } from '../report';
 import { TableState } from '../render/table/table-state.svelte';
 import {
@@ -276,18 +282,40 @@ export function plainTable(
 			row: (r) => {
 				const { key, cells } = sorted[r];
 				// Its changed cells as they were, over those that stayed.
-				const before = { ...cells, ...p.comparison?.before(key) };
+				const was = p.comparison?.before(key);
+				const before = { ...cells, ...was };
+				if (was) keepWritten(was, before);
 				/** Formats column `c` as an item says that holds `of`. */
 				const as = (c: string, of: unknown) => (v: unknown) =>
 					formatValue(c, v, of, s.format, columnOptions.get(c));
+				/** Formats a changed cell as `as` does, told apart from its `other` side where the two look alike. */
+				const apart =
+					(c: string, of: Row['cells'], other: Row['cells']) =>
+					(v: unknown): Formatted => {
+						const f = as(c, of)(v);
+						const o = other[c];
+						return isPrimitive(o)
+							? {
+									...f,
+									text: toldApart(
+										v,
+										f,
+										[{ value: o, text: as(c, other)(o).text }],
+										s.format.locale
+									)
+								}
+							: f;
+					};
 				return columns
 					.map((c, i) =>
 						cellHtml(w, s, {
 							value: cells[c],
-							formatted: as(c, cells),
+							formatted: p.comparison?.changed(key, c)
+								? apart(c, cells, before)
+								: as(c, cells),
 							key: c,
 							was: p.comparison?.changed(key, c)
-								? { value: before[c], formatted: as(c, before) }
+								? { value: before[c], formatted: apart(c, before, cells) }
 								: undefined,
 							numeric: !!numeric[i],
 							compared: !!p.comparison && !p.pivot,

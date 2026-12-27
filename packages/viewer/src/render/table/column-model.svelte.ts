@@ -1,4 +1,9 @@
 /* eslint-disable svelte/prefer-svelte-reactivity -- the Maps and Sets here are derived values, built whole and never changed in place */
+import {
+	cellLook,
+	changeOptions,
+	withLook
+} from '@arbitrary-ui/core/infer/values/cell-looks';
 import { keepWritten } from '@arbitrary-ui/core/infer/values/written-digits';
 import { untrack } from 'svelte';
 import {
@@ -1415,6 +1420,18 @@ export class ColumnModel {
 		// From `warn` (40) to `error` (50) isn't 10 more of anything.
 		if ([old, now].some((v) => valueName(v, options) !== undefined))
 			return undefined;
+		// A cell with a look of its own moves in it: from 10% to 40% by 30%, among amounts.
+		const own = cellLook(cells, c, options);
+		if (own?.format) {
+			const by = changeOptions(withLook(options, own));
+			return signedChange(old, now, (size) => {
+				const { text } = formatValue(c, size, undefined, format, by);
+				// In thousands a change by one is no change to see.
+				return /[1-9]/.test(text)
+					? text
+					: formatValue(undefined, size, undefined, format).text;
+			});
+		}
 		return signedChange(
 			old,
 			now,

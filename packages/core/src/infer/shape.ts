@@ -5,6 +5,7 @@ import {
 	rememberWritten,
 	writtenAt
 } from './values/written-digits';
+import { anyCellLooks, carryCellLook } from './values/cell-looks';
 import {
 	cutShortBase64Json,
 	parseBase64Json,
@@ -705,11 +706,14 @@ export function pivotShape(
 			columns.forEach((c, i) => {
 				if (e.values[i] === ABSENT) return;
 				cells[c] = e.values[i];
-				// Keeps the digits a number was written with, found on the object holding it in its side.
-				const place = anyWritten() ? e.places[i] : undefined;
-				const written =
-					place && writtenAt(valueAt(o, place.slice(0, -1)), place.at(-1)!);
+				// Keeps the digits a number was written with, and how its file shows it, found on the object
+				// holding it in its side.
+				const place = anyWritten() || anyCellLooks() ? e.places[i] : undefined;
+				if (!place) return;
+				const holder = valueAt(o, place.slice(0, -1));
+				const written = writtenAt(holder, place.at(-1)!);
 				if (written) rememberWritten(cells, c, written);
+				carryCellLook(holder, place.at(-1)!, cells, c);
 			});
 			return { key: p, cells };
 		})

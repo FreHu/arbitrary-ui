@@ -7,7 +7,10 @@ import type {
 	RowKey
 } from '@arbitrary-ui/core/infer/shape';
 import { missingTexts } from '@arbitrary-ui/core/infer/plural-forms';
-import { writtenPair } from '@arbitrary-ui/core/infer/values/written-digits';
+import {
+	keepWritten,
+	writtenPair
+} from '@arbitrary-ui/core/infer/values/written-digits';
 import {
 	differingCells,
 	sameUnder,
@@ -26,6 +29,8 @@ import {
 	alwaysDiffering,
 	type ComparedPlace
 } from '@arbitrary-ui/core/infer/compare-suggest';
+import { withValue, type Formatted } from '@arbitrary-ui/core/infer/values';
+import { numberFormat } from '@arbitrary-ui/core/i18n/intl';
 import type { Delta } from './table-view';
 
 type Cells = Record<string, unknown>;
@@ -115,16 +120,23 @@ function comparisonOf(p: Parts): Comparison {
 		withBefore(extra) {
 			if (!extra.size) return this;
 			const before = new Map(p.before);
-			for (const [key, cells] of extra)
-				before.set(key, { ...before.get(key), ...cells });
+			for (const [key, cells] of extra) {
+				const own = before.get(key);
+				const all = { ...own, ...cells };
+				if (own) keepWritten(own, all);
+				before.set(key, all);
+			}
 			return comparisonOf({ ...p, before });
 		}
 	};
 }
 
 /** Picks each of `cells` from `from`, keyed by name. */
-const pick = (from: Cells | undefined, cells: readonly string[]): Cells =>
-	Object.fromEntries(cells.map((c) => [c, from?.[c]]));
+function pick(from: Cells | undefined, cells: readonly string[]): Cells {
+	const out = Object.fromEntries(cells.map((c) => [c, from?.[c]]));
+	if (from) keepWritten(from, out);
+	return out;
+}
 
 /**
  * Builds what a diff of two lists says of each item: what changed from what, what a rule let pass,
@@ -355,6 +367,26 @@ export const fieldsAlwaysDiffering = (
 	rules: { fieldRule(name: string): unknown }
 ) =>
 	alwaysDiffering(places).filter((f) => rules.fieldRule(f.field) === undefined);
+
+/**
+ * Writes a value that differs from one it is set against and shows alike, as 12,345 and 12,346 do in thousands, with
+ * the value itself: `12 · 12,345`. The text as it is where none of `others` shows so.
+ */
+export function toldApart(
+	value: unknown,
+	shown: Pick<Formatted, 'text' | 'kind'>,
+	others: readonly { value: unknown; text: string }[],
+	locale: string | undefined
+): string {
+	const { text, kind } = shown;
+	if (typeof value !== 'number' && kind !== 'duration') return text;
+	if (!others.some((o) => o.value !== value && o.text === text)) return text;
+	const whole =
+		typeof value === 'number'
+			? numberFormat(locale, { maximumFractionDigits: 20 }).format(value)
+			: String(value);
+	return whole === text ? text : withValue(text, whole);
+}
 
 /** Counts the rows with at least one flagged cell. */
 export const flaggedCount = (diffs: Map<RowKey, Set<string>>) =>

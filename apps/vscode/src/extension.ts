@@ -2302,6 +2302,7 @@ const readDataOrWhy = (uri: vscode.Uri, name: string) =>
 		return {
 			text: read.decoded.text,
 			auiOptions: read.auiOptions,
+			...(read.leftOut && { notShown: read.leftOut }),
 			fromBytes: !!read.value,
 			modified
 		};

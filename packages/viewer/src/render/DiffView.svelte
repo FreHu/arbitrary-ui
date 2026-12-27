@@ -40,6 +40,7 @@
 		diffLabels,
 		diffOptions,
 		diffTableRows,
+		listsAsShown,
 		STATUS,
 		statusCounts,
 		statusOptions
@@ -56,7 +57,7 @@
 	 * table, so they sort, filter, group and page like any other.
 	 */
 	let {
-		lists,
+		lists: given,
 		path = [],
 		fieldOptions,
 		depth = 0
@@ -75,6 +76,7 @@
 	} = $props();
 
 	const s = settings();
+	const lists = $derived(listsAsShown(given, path, s.schemaOptions));
 	const count = countFormatter();
 	/** The reader turned it round: the second list is before, the first after. */
 	let reversed = $state(false);
