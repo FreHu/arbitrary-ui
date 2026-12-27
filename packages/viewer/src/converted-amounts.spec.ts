@@ -147,6 +147,10 @@ describe('an amount converted to euros', () => {
 				'X_EUR * 0.1',
 				'X_EUR + X_EUR',
 				'round(X * 1.5)',
+				'X > 50000 ? X : 0',
+				'max(X, 1000)',
+				'id > 3 ? X_EUR : 0',
+				'min(X_EUR, 200)',
 				'-X'
 			]) {
 				const by = typeof a === 'number' ? a / 12.5 : 1;
@@ -189,6 +193,34 @@ describe('an amount converted to euros', () => {
 					expect(n, `${way}: twice ${shown[i]}`).toBeCloseTo(shown[i] * 2, 6)
 				);
 			}
+	});
+
+	it('totals a missing amount in the currency it would have had, and scales no amount by a number beside it', () => {
+		const charges = [
+			{ object: 'charge', amount: 2000, currency: 'usd' },
+			{ object: 'charge', amount: 1000, currency: 'eur' },
+			{ object: 'charge', amount: 5000, currency: 'pln' }
+		];
+		const [euros] = report(charges, {
+			$: { compute: { euros: 'firstOf(amount_EUR, 0)' } },
+			amount: { convert: { to: 'EUR', rates: { USD: 0.9, EUR: 1 } } },
+			euros: { aggregate: 'sum' }
+		}).totals.filter((t) => t.column === 'euros');
+		expect(euros).toMatchObject({ value: 28, text: '€28.00' });
+
+		const coupons = [
+			{ object: 'coupon', percent_off: 25, amount_off: null, currency: null },
+			{ object: 'coupon', percent_off: null, amount_off: 500, currency: 'usd' }
+		];
+		const options = {
+			$: { compute: { discount: 'firstOf(percent_off, amount_off)' } },
+			discount: { aggregate: 'max' }
+		};
+		const cm = stateOf(coupons, options).columns;
+		const c = columnKey('discount');
+		expect(
+			cm.rows.map((r) => cm.formatted(c, r.cells[c], r.cells).text)
+		).toEqual(['25', '$5.00']);
 	});
 
 	it('totals ordinary prices to the cent, where one has more digits', () => {

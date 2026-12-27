@@ -38,10 +38,10 @@ import {
 } from './compile';
 import { compileLink } from './link';
 import { childrenOf, parseFormula, type Node } from './syntax';
-import { computeColumn, type ResultKind } from './run';
+import { computeColumn, type AmountIn, type ResultKind } from './run';
 import { keptOptions, quotientKind } from './kept';
 import { planUnits, type Counted, type FormulaInputs } from './units';
-import type { Percents } from './paths';
+import { alternatives, fieldsIn, givesWritten, type Percents } from './paths';
 import { shapeOf, tableShape, type RecordShape } from './shapes';
 import {
 	columnTexts,
@@ -363,6 +363,33 @@ function* namesIn(node: Node): Generator<string> {
 	for (const n of childrenOf(node)) yield* namesIn(n);
 }
 
+/**
+ * Says what a formula that picks between an amount and numbers written in it gives where the item has no amount: the
+ * currency and scale the amount would have had. Undefined where it may give another number of the data, a percentage.
+ */
+function amountOf(node: Node, inputs: FormulaInputs): AmountIn | undefined {
+	const parts = alternatives(node);
+	const own = parts.filter((n) => !givesWritten(n));
+	if (own.length === parts.length) return undefined;
+	const holds = own.map((n) => inputs.gives(n));
+	if (!holds.includes('money') || holds.some((k) => k === 'number'))
+		return undefined;
+	const [path] = own
+		.flatMap((n) => fieldsIn(n, []))
+		.filter((p) =>
+			namesAmount(keyWords(p.at(-1)!), inputs.options(p[0], ...p.slice(1)))
+		);
+	if (path?.length !== 1) return undefined;
+	const [name] = path;
+	const options = inputs.options(name);
+	return (cells) => {
+		const currency = currencyIn(name, cells, options);
+		return currency
+			? { currency, per: unitsPerWhole(keyWords(name), cells, currency) }
+			: undefined;
+	};
+}
+
 /** Compiles a formula for a table, with what its columns' units make of it, and what its numbers count in. */
 function compileCounted(
 	text: string,
@@ -372,9 +399,11 @@ function compileCounted(
 	formula: ReturnType<typeof compileFormula>;
 	counted?: Counted;
 	form?: Percents['form'];
+	amountIn?: AmountIn;
 } {
 	let counted: Counted | undefined;
 	let form: Percents['form'] | undefined;
+	let amountIn: AmountIn | undefined;
 	const formula = compileFormula(text, {
 		...o,
 		planUnits: (node) => {
@@ -382,6 +411,7 @@ function compileCounted(
 			const { result, fields } = plan;
 			counted = result;
 			form = plan.percents?.form;
+			amountIn = amountOf(node, inputs);
 			return {
 				...plan,
 				readers: new Map(
@@ -393,7 +423,12 @@ function compileCounted(
 			};
 		}
 	});
-	return { formula, ...(counted && { counted }), ...(form && { form }) };
+	return {
+		formula,
+		...(counted && { counted }),
+		...(form && { form }),
+		...(amountIn && { amountIn })
+	};
 }
 
 /** Holds how many filled values decide whether a number column is money with its currency beside it. */
@@ -769,10 +804,14 @@ export function computeColumns(
 			continue;
 		}
 		// Again, now that the columns before it say what their numbers count in.
-		const { formula, counted, form } = compileCounted(text, o, inputsOf);
+		const { formula, counted, form, amountIn } = compileCounted(
+			text,
+			o,
+			inputsOf
+		);
 		const f = 'error' in formula ? first : formula;
 		asOf ??= f.asOf;
-		const run = computeColumn(inputs, f, o.budgetMs);
+		const run = computeColumn(inputs, f, o.budgetMs, amountIn);
 		const own = optionsFor(name);
 		const mask = own?.mask;
 		const gives = quotientKind(text, run.kind, inputsOf);
@@ -932,7 +971,7 @@ export function tryFormula(
 			readBy([text])
 		));
 	const inputsOf = inputsFrom(rows, optionsFor, o, read);
-	const { formula: f, counted } = compileCounted(text, o, inputsOf);
+	const { formula: f, counted, amountIn } = compileCounted(text, o, inputsOf);
 	if ('error' in f)
 		return {
 			columns: listed,
@@ -944,7 +983,7 @@ export function tryFormula(
 			stopped: false
 		};
 	const first = o.first ?? 10;
-	const run = computeColumn(read(), f, o.budgetMs);
+	const run = computeColumn(read(), f, o.budgetMs, amountIn);
 	const values: FormulaTrial['values'] = [];
 	for (let i = 0; i < rows.length && (o.every || values.length < first); i++)
 		if (o.every || !run.errors.has(i))
@@ -1154,14 +1193,16 @@ export function checkColumns(
 		));
 	const inputsOf = inputsFrom(rows, optionsFor, o, read);
 	for (const [name, text] of Object.entries(check)) {
-		const { formula: f, counted } = known.has(name)
-			? compileCounted(text, o, inputsOf)
-			: {};
+		const {
+			formula: f,
+			counted,
+			amountIn
+		} = known.has(name) ? compileCounted(text, o, inputsOf) : {};
 		if (!f || 'error' in f) {
 			problems.push(compileProblem(name, text, f, 'no_column'));
 			continue;
 		}
-		const run = computeColumn(read(), f, o.budgetMs);
+		const run = computeColumn(read(), f, o.budgetMs, amountIn);
 		const differ = new Map<RowKey, unknown>();
 		const filled = new Set<RowKey>();
 		// On a column of true and false, true or false is what the cell should hold.

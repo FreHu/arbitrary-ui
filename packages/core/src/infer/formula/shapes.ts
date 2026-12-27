@@ -11,6 +11,7 @@ import {
 	takesList,
 	type ScalarKind
 } from './functions';
+import { givesWritten } from './paths';
 import type { Node } from './syntax';
 import { DateReading, kindOf, Money, Reading, textIn } from './values';
 
@@ -194,8 +195,15 @@ export function shapeOf(node: Node, scope: Scope): Shape {
 				: shapeOf(node.operand, scope);
 		case 'binary':
 			return binaryShape(node.op, node.left, node.right, scope);
-		case 'ternary':
-			return shapeOf(node.then, scope);
+		case 'ternary': {
+			const [then, otherwise] = [node.then, node.otherwise].map((n) =>
+				shapeOf(n, scope)
+			);
+			// A number written beside an amount is one (besideAmount).
+			return givesWritten(node.then) && otherwise.kind === 'money'
+				? otherwise
+				: then;
+		}
 		default:
 			return ANY;
 	}

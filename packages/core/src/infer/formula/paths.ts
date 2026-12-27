@@ -93,6 +93,29 @@ export function writtenNumber(node: Node): number | undefined {
 	return node.op === '-' ? a - b : undefined;
 }
 
+/** Lists the functions that give one of their values as it is. */
+const PICKING = new Set(['min', 'max', 'firstOf', 'first', 'last']);
+
+/** Lists the values written out that a call picks from: its list's items, or its own; undefined for any other part. */
+export function pickedParts(node: Node): Node[] | undefined {
+	if (node.type === 'ternary') return [node.then, node.otherwise];
+	if (node.type !== 'call' || !PICKING.has(node.name)) return undefined;
+	const [first] = node.args;
+	if (node.args.length !== 1) return node.args;
+	return first.type === 'list' ? first.items : undefined;
+}
+
+/** Tells whether a part gives a number written in the formula, whichever it picks: `big ? 1000 : 500`. */
+export function givesWritten(node: Node): boolean {
+	if (writtenNumber(node) !== undefined) return true;
+	const parts = pickedParts(node);
+	return !!parts?.length && parts.every(givesWritten);
+}
+
+/** Lists what a part may give, whichever it picks: the `amount` and the 0 of `paid ? amount : 0`. */
+export const alternatives = (node: Node): Node[] =>
+	pickedParts(node)?.flatMap(alternatives) ?? [node];
+
 /** Says how a number counts the hundredths of percentages written as text. */
 export interface Percents {
 	/** Lists the parts of the formula that read the percentages. */

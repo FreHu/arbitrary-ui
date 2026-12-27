@@ -7,6 +7,7 @@ import type { Formula, SinceWindow } from './compile';
 import {
 	asData,
 	asDate,
+	asMoney,
 	compare,
 	DateReading,
 	Day,
@@ -16,12 +17,18 @@ import {
 	isBlank,
 	kindOf,
 	Moment,
+	Money,
 	Reading,
 	typed
 } from './values';
 
 /** Holds how long a formula may run over a whole table, in ms, before it stops. */
 export const FORMULA_BUDGET_MS = 2000;
+
+/** Says what an amount counts in, by its item: a currency, and how many of its units make one of the currency's. */
+export type AmountIn = (
+	cells: Record<string, unknown>
+) => Pick<Money, 'currency' | 'per'> | undefined;
 
 /** Checks the clock every this many items. */
 const CLOCK_EVERY = 1024;
@@ -41,7 +48,9 @@ export interface FormulaRun {
 export function computeColumn(
 	rows: readonly Row[],
 	formula: Formula,
-	budgetMs = FORMULA_BUDGET_MS
+	budgetMs = FORMULA_BUDGET_MS,
+	/** Gives what a bare number of the result counts in, for an item: the amount the formula would have given. */
+	amountIn?: AmountIn
 ): FormulaRun & {
 	values: unknown[];
 	given: unknown[];
@@ -58,6 +67,9 @@ export function computeColumn(
 	let filled = 0;
 	/** Holds the ways the dates handed on are written; a date the formula made, or in ISO 8601, is one of them. */
 	const ways = new Set<string>();
+	/** Counts the amounts given, and the plain numbers beside them. */
+	let money = 0;
+	let bare = 0;
 	const run = overRows(rows, formula, budgetMs, (i, v) => {
 		values[i] = asData(v);
 		given[i] = v ?? null;
@@ -65,6 +77,8 @@ export function computeColumn(
 		filled++;
 		// A cell that shows a date goes on as the data has it.
 		if (v instanceof Reading && !(v instanceof DateReading)) handed++;
+		if (typeof v === 'number') bare++;
+		if (typeof v === 'object' && asMoney(v)) money++;
 		if (v instanceof DateReading) {
 			ways.add(v.way ?? 'text');
 		} else if (asDate(v)) ways.add('date');
@@ -89,6 +103,18 @@ export function computeColumn(
 			if (!isBlank(given[i])) kinds.add(kindOf(asDate(given[i]) ?? given[i]));
 		});
 		kind = counts = kinds.size === 1 ? ([...kinds][0] as ResultKind) : 'any';
+	}
+	// `paid ? amount : 0` where the item has no amount: nothing beside the 0 says it is one, but the formula does.
+	if (amountIn && bare) {
+		let left = 0;
+		given.forEach((v, i) => {
+			if (typeof v !== 'number') return;
+			const like = amountIn(rows[i].cells);
+			if (like)
+				values[i] = asData((given[i] = new Money(v, like.currency, like.per)));
+			else left++;
+		});
+		if (!left && money + bare === filled) kind = counts = 'money';
 	}
 	return {
 		values,

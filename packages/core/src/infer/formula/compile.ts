@@ -3,7 +3,14 @@
 // host's policy forbids `eval`). What can be refused before any item is refused here: a mistake in
 // the text, an unknown function, a call with the wrong number of values, a pattern that could
 // freeze the page. What fails for one item fails for that item only (`FormulaFault`).
-import { chainOf, writtenNumber, type Chain, type Percents } from './paths';
+import {
+	chainOf,
+	givesWritten,
+	pickedParts,
+	writtenNumber,
+	type Chain,
+	type Percents
+} from './paths';
 import { own } from '../record';
 import { keyWords } from '../keys';
 import {
@@ -43,6 +50,7 @@ import {
 	Duration,
 	FormulaFault,
 	meetTwoWays,
+	besideAmount,
 	pickedFrom,
 	Reading,
 	readsTwoWays,
@@ -410,21 +418,25 @@ class Compiler {
 				const then = this.part(node.then, top);
 				const otherwise = this.part(node.otherwise, top);
 				const join = this.#join(node);
-				return join
-					? (env) =>
-							condition(test(env)) === true
-								? joined(then(env), 0, join)
-								: joined(otherwise(env), 1, join)
-					: (env) => {
-							const [picked, other] =
-								condition(test(env)) === true
-									? [then, otherwise]
-									: [otherwise, then];
-							const v = picked(env);
-							return v instanceof DateReading
-								? pickedFrom(v, [unlessFault(other, env)])
-								: v;
-						};
+				const branches: Run[] = join
+					? [
+							(env) => joined(then(env), 0, join),
+							(env) => joined(otherwise(env), 1, join)
+						]
+					: [then, otherwise];
+				const isWritten = [node.then, node.otherwise].map(givesWritten);
+				return (env) => {
+					const i = condition(test(env)) === true ? 0 : 1;
+					const v = branches[i](env);
+					// Only a number written here, or one that shows as a date, takes after the other branch.
+					const takes = isWritten[i] || v instanceof DateReading;
+					if (!takes || isWritten[1 - i]) return v;
+					const other = unlessFault(branches[1 - i], env);
+					return pickedFrom(
+						besideAmount([v, other], [isWritten[i], false])[0],
+						[other]
+					);
+				};
 			}
 		}
 	}
@@ -510,6 +522,8 @@ class Compiler {
 		// fault of theirs keeps its own name.
 		const join = this.#join(node);
 		const ofList = node.args[0]?.type === 'list';
+		const written = pickedParts(node)?.map(givesWritten);
+		const picksWritten = written?.includes(true) && written.includes(false);
 		const asWritten = this.#plan?.asWritten?.has(node);
 		const impl = (given: unknown[]) => {
 			let values = given;
@@ -517,6 +531,11 @@ class Compiler {
 				const all = (vs: unknown[]) => vs.map((v, i) => joined(v, i, join));
 				values = ofList ? [all(given[0] as unknown[])] : all(given);
 			}
+			if (picksWritten)
+				values =
+					ofList && node.args.length === 1
+						? [besideAmount(values[0] as unknown[], written!)]
+						: besideAmount(values, written!);
 			try {
 				return library(values, clock, asWritten);
 			} catch (e) {
@@ -1026,10 +1045,12 @@ function money(op: BinaryOp, x: unknown, y: unknown): unknown {
 		if (op === '/') return numbers('/', x.amount, y.amount);
 		return undefined;
 	}
-	// Cents over a written 100, or times 0.01, were made whole by hand.
+	// Cents over a written 100, or times 0.01 on either side, were made whole by hand.
 	if (x instanceof Money && x.per !== 1)
 		if ((op === '/' && y === x.per) || (op === '*' && y === 1 / x.per))
 			return x.whole;
+	if (y instanceof Money && y.per !== 1 && op === '*' && x === 1 / y.per)
+		return y.whole;
 	if (x instanceof Money && typeof y === 'number' && op !== '+' && op !== '-')
 		return workedOut(numbers(op, x.amount, y), x.currency, x);
 	if (y instanceof Money && typeof x === 'number' && op === '*')

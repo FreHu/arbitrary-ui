@@ -410,6 +410,26 @@ export const handedOn = (v: unknown): unknown => {
 };
 
 /**
+ * Gives values to pick from, where one of them is an amount: a number written in the formula counts as that amount does,
+ * the 1000 of `max(amount, 1000)` as $10.00 beside one in cents. `isWritten` says which are; a number of the data may be a
+ * percentage or a count, and stays what it is.
+ */
+export function besideAmount(
+	values: readonly unknown[],
+	isWritten: readonly boolean[]
+): unknown[] {
+	const money = values.reduce<Money | undefined>(
+		(m, v) => m ?? asMoney(v),
+		undefined
+	);
+	return values.map((v, i) =>
+		money && isWritten[i] && typeof v === 'number'
+			? new Money(v, money.currency, money.per)
+			: v
+	);
+}
+
+/**
  * Gives a value picked from `all`: a number that shows as a date as that date, where another of them writes one
  * another way. Handed on as it is, `20240212` among days would be a number no later day compares with.
  */

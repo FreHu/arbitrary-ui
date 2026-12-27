@@ -1029,10 +1029,11 @@ export function sampleOf(
 	const texts = () =>
 		rows.find((x) => text(x) && !isDigits(x.cells[column] as string))
 		?? rows.find(text);
+	// An amount with its currency says how a figure shows, over a plain number a formula gave beside it.
 	const r =
-		rows.find(counted('number'))
-		?? (amounts && texts())
-		?? rows.find((x) => moneyOf(x.cells[column]));
+		rows.find((x) => moneyOf(x.cells[column]))
+		?? rows.find(counted('number'))
+		?? (amounts && texts());
 	const options =
 		reads.looks
 		&& typeof r?.cells[column] === 'number'
