@@ -45,6 +45,8 @@ import {
 	lineNumbers
 } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
+import { mount } from 'svelte';
+import IconChevronRight from '~icons/lucide/chevron-right';
 import type { EditorLanguage } from './languages';
 import { COLUMN_TAGS, csvLanguage } from './csv-language';
 import { toml as tomlMode } from '@codemirror/legacy-modes/mode/toml';
@@ -187,6 +189,8 @@ const look = EditorView.theme({
 		color: 'var(--color-muted)',
 		border: 'none'
 	},
+	'.cm-foldGutter .cm-gutterElement > span': { cursor: 'pointer' },
+	'.cm-foldGutter [data-open] > svg': { rotate: '90deg' },
 	'.cm-activeLineGutter': {
 		color: 'var(--color-ink)',
 		backgroundColor: 'transparent'
@@ -248,6 +252,23 @@ const look = EditorView.theme({
 	'.cm-diagnostic-warning': { borderLeftColor: 'var(--color-warn)' }
 });
 
+let chevron: Element | undefined;
+
+/** Draws the arrow beside a line that folds: the chevron tables and the outline open with, turned down while open. */
+function foldMarker(open: boolean): HTMLElement {
+	if (!chevron) {
+		const target = document.createElement('div');
+		mount(IconChevronRight, { target, props: { class: 'line-icon' } });
+		chevron = target.firstElementChild!;
+	}
+	const marker = document.createElement('span');
+	marker.toggleAttribute('data-open', open);
+	// CodeMirror's own words, which its arrows have.
+	marker.title = open ? 'Fold line' : 'Unfold line';
+	marker.append(chevron.cloneNode(true));
+	return marker;
+}
+
 /**
  * Lists what every editor has: line numbers, folding, undo, find, bracket help, multiple cursors
  * (Ctrl/Cmd+click), 2-space indents, the page's look.
@@ -258,7 +279,7 @@ export function basics(): Extension {
 		highlightActiveLineGutter(),
 		highlightSpecialChars(),
 		history(),
-		foldGutter(),
+		foldGutter({ markerDOM: foldMarker }),
 		drawSelection(),
 		dropCursor(),
 		EditorState.allowMultipleSelections.of(true),

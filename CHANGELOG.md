@@ -12,6 +12,7 @@
 - **Fixed:** `multiplier` scaled the total of numbers written as text, but not their cells.
 - **Fixed:** totals and chart scales now show the unit and scale of their column's cells. A `total_cents` column showing 19.99 and 5 totaled 2,499 when no currency stood beside it, and bitrates, weights, distances, temperatures and basis points lost their unit.
 - **Fixed:** with **Edit** on, the braces around a record written as text, and the arrow before it, stood higher than the text.
+- The arrows that fold a block in the text editor are the same chevron as in tables, level with their line whether the block is open or closed.
 - **Fixed:** a CSV that goes on with another separator, such as `;` where its headings have `,`, now says so and names the line. Those rows stay in the first column and totals leave them out, which nothing said before.
 - **Fixed:** a CSV with a title line, with several tables or in sections now shows the same warnings as any other CSV, each with its line in the file. A broker's statement also shows a row's extra fields, which it left out.
 
