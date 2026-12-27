@@ -414,6 +414,7 @@ export function formatMoney(
 	if (!currency && !stated)
 		return {
 			kind: 'number',
+			...(scale && { stated: true as const }),
 			text: formatNumber(exact, o, fieldOptions),
 			title: raw,
 			align: 'right'

@@ -29,11 +29,14 @@ import {
 	GROUP_COUNT,
 	GROUP_ROWS,
 	leftOutOf,
+	totalSampleOf,
 	type Aggregate
 } from '@arbitrary-ui/core/infer/table';
 import {
+	formatDerived,
 	formatValue,
-	type FormatOptions
+	type FormatOptions,
+	type Sample
 } from '@arbitrary-ui/core/infer/values';
 import { spread } from '@arbitrary-ui/core/infer/shapes/spread';
 import { foldSlices, type Slice } from '../charts/pie-slices';
@@ -76,6 +79,8 @@ export interface Measured {
 /** Holds what the rows on show share, and each column's split by currency, once per inputs. */
 interface Splits {
 	shared: Record<string, unknown>;
+	/** Holds one of each measured column's numbers, which its figures are written like (formatDerived). */
+	samples: Map<ColumnKey, Sample | undefined>;
 	byColumn: Map<
 		ColumnKey,
 		{ currency: string; shared: Record<string, unknown> }[] | undefined
@@ -91,10 +96,33 @@ const splitsMade = new WeakMap<GroupChartInputs, Splits>();
 function currencySplits(i: GroupChartInputs): Splits {
 	let s = splitsMade.get(i);
 	if (!s) {
-		s = { shared: commonFields(i.filtered), byColumn: new Map() };
+		s = {
+			shared: commonFields(i.filtered),
+			samples: new Map(),
+			byColumn: new Map()
+		};
 		splitsMade.set(i, s);
 	}
 	return s;
+}
+
+/** Finds what column `c`'s figures are written like, as the footer does (totalSampleOf). */
+function sampleFor(i: GroupChartInputs, c: ColumnKey): Sample | undefined {
+	const { samples } = currencySplits(i);
+	if (!samples.has(c)) {
+		const found = totalSampleOf(i.filtered, c);
+		let precise: ReturnType<NonNullable<Sample['precise']>> | null = null;
+		samples.set(
+			c,
+			found && {
+				...found,
+				// Every row is read for it, and a chart writes many figures.
+				precise: () =>
+					precise === null ? (precise = found.precise?.()) : precise
+			}
+		);
+	}
+	return samples.get(c);
 }
 
 /** Splits column `c`'s rows on show by currency where it holds several, each part with its shared fields. */
@@ -255,9 +283,10 @@ export function measureText(
 ): string {
 	return m.column === GROUP_COUNT
 		? i.count(n)
-		: formatValue(
+		: formatDerived(
 				m.column,
 				n,
+				sampleFor(i, m.column),
 				m.currency === undefined ? cells : m.shared,
 				i.format,
 				statedIn(i, m)
@@ -351,8 +380,7 @@ export function spreadChartOf(i: GroupChartInputs, column: Measured) {
 				group: inSentence(i.labelOf(i.group))
 			})
 		),
-		format: (n: number) =>
-			formatValue(c, n, column.shared, i.format, statedIn(i, column)).text
+		format: (n: number) => measureText(i, column, n, column.shared)
 	};
 }
 

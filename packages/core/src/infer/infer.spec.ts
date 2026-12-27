@@ -657,6 +657,42 @@ describe('formatValue numbers', () => {
 		expect(derived('sizeBytes', 2000, 3000)).toBe('3 KB');
 		expect(derived('durationMs', 1500, 4500)).toBe('4.5 s');
 	});
+	it.each<[string, number, string, FieldOptions?]>([
+		['upKbps', 1500, '1.5 Mb/s'],
+		['up', 1500, '1.5 Mb/s', { sourceUnit: 'kbps' }],
+		['bitsPerSecond', 5_000_000, '5 Mb/s'],
+		['basisPoints', 45, '45 bp'],
+		['spread', 45, '45 bp', { sourceUnit: 'bp' }],
+		['weightKg', 45.5, '45.5 kg'],
+		['distanceKm', 12, '12 km'],
+		['speedKmh', 80, '80 km/h'],
+		['tempC', 21.5, '21.5°C'],
+		['volumeGal', 3, '3 gal'],
+		['leverage', 10, '10×'],
+		['total_cents', 1999, '19.99'],
+		['cost_micros', 1_230_000, '1.23'],
+		['fundingRate', 0.0001, '0.0001'],
+		['durationMs', 90_000, '1.5 min'],
+		['fileSize', 1_500_000, '1.5 MB'],
+		['errorRate', 0.45, '45%'],
+		['priceUsd', 19.99, '$19.99'],
+		['score', 4.5, '4.5'],
+		['tiny', 1.5e-7, '1.5E-7']
+	])('a total of one item reads as its cell: %s', (key, n, text, options) => {
+		const parent = { [key]: n };
+		expect(formatValue(key, n, parent, EN_UTC, options).text).toBe(text);
+		expect(
+			formatDerived(key, n, { value: n, parent }, parent, EN_UTC, options).text
+		).toBe(text);
+	});
+	it('a figure keeps the digits a cell would show, and an average three', () => {
+		const derived = (n: number, sample: number) =>
+			formatDerived('x', n, { value: sample, parent: {} }, {}, EN_UTC).text;
+		expect(derived(0.0003, 0.0001)).toBe('0.0003');
+		expect(derived(38.666666666666664, 9)).toBe('38.667');
+		// Thirds of a small number: as fine as the numbers it is an average of.
+		expect(derived(0.00016666666666666666, 0.0001)).toBe('0.0002');
+	});
 	it("a file's stated media type wins over its name, for a file name only", () => {
 		const doc = {
 			picture: 'holiday.mp3',

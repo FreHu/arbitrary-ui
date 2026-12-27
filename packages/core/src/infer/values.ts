@@ -169,6 +169,11 @@ export interface Formatted {
 	 * it is read in (UTC for a day alone). A copy for a spreadsheet writes it as the cell's date.
 	 */
 	moment?: { ms: number; time: boolean; zone?: string };
+	/**
+	 * Says the key or an option states what the number counts in (kb/s, kg, cents), whatever its size: a figure
+	 * worked out from such numbers is written as they are (formatDerived).
+	 */
+	stated?: true;
 	/** Marks text or title that goes stale as time passes ("3 days ago"): format it again now and then. */
 	live?: true;
 	/**
@@ -784,6 +789,17 @@ export interface Sample {
 }
 
 /**
+ * Writes a figure of plain numbers with the digits its cells would show, six at most. One that doesn't end
+ * there, as an average seldom does, gets three, or as many as `like`, one of the numbers, has.
+ */
+function figureText(n: number, like: number, o: FormatOptions): string {
+	if (n !== 0 && Math.abs(n) < 1e-6) return formatNumber(n, o, undefined);
+	const digits =
+		ownDecimals(n) <= 6 ? 6 : Math.min(6, Math.max(3, ownDecimals(like)));
+	return numberFormat(o.locale, { maximumFractionDigits: digits }).format(n);
+}
+
+/**
  * Formats `figure`, a number computed from a column (its total, an average, a chart's tick), in the kind and scale
  * the column's values settled on: `sample`, one of them in its row. Guessed afresh from its own
  * size it crossed the cutoffs a guess goes by: sizes of 500 and 700 totalled "1.2 KB", percents
@@ -821,11 +837,12 @@ export function formatDerived(
 	const decimals = fieldOptions?.decimals ?? digits;
 	switch (settled?.kind) {
 		case 'number':
+			if (settled.stated) return formatValue(key, n, parent, o, fieldOptions);
 			return {
 				kind: 'number',
 				text:
 					decimals === undefined
-						? numberFormat(o.locale, {}).format(n)
+						? figureText(n, sample!.value as number, o)
 						: numberFormat(
 								o.locale,
 								decimalsOf({ ...fieldOptions, decimals }, 6)
@@ -1036,6 +1053,7 @@ function inUnit(
 	return (
 		unit && {
 			kind: 'number',
+			stated: true,
 			text:
 				'intl' in unit
 					? numberFormat(o.locale, {

@@ -137,6 +137,7 @@ export function marketNumber(
 	if (words.includes('leverage')) {
 		return {
 			kind: 'number',
+			stated: true,
 			text: `${numberFormat(o.locale, decimalsOf(fieldOptions, 2)).format(n)}×`,
 			title: raw,
 			align: 'right'

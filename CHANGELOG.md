@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Everywhere
+
+- **Fixed:** totals and chart scales now show the unit and scale of their column's cells. A `total_cents` column showing 19.99 and 5 totaled 2,499 when no currency stood beside it, and bitrates, weights, distances, temperatures and basis points lost their unit.
+
 ## [0.20.0] - 2026-12-27
 
 ### Comparing

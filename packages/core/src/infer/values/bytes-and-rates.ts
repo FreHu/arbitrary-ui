@@ -149,6 +149,7 @@ function basisPointText(
 ): Formatted {
 	return {
 		kind: 'number',
+		stated: true,
 		text: `${numberFormat(o.locale, decimalsOf(fieldOptions, 6)).format(n)} bp`,
 		title: convert
 			? percentText(n / 100, 'percent', raw, o, {
@@ -175,6 +176,7 @@ export function bitrateOf(
 	if (bitUnit)
 		return {
 			kind: 'number',
+			stated: true,
 			text: formatBitrate(n * unitRatio(bitUnit, 'bps')!, o.locale),
 			title: raw,
 			align: 'right'

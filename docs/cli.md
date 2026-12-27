@@ -241,7 +241,7 @@ arbitrary-ui report sales.json --options '{"$": {"groupBy": "channel"}, "revenue
 It takes the options of `export` that change what is counted or how it reads: `--options`, `--compute`, `--schema`, `--select`, `--data-only`, `--lang`, `--locale`, `--tz`, `--keys` and `--stdin-name`.
 
 - **`shown`** is how many items the filters keep. Totals and groups count only those.
-- **`value`** is the plain number, before any `multiplier`, and **`text`** the figure as shown. Money in several currencies has a total for each: `{ "CZK": 900, "EUR": 50 }`.
+- **`value`** is the plain number, before any `multiplier`, and **`text`** the figure as its column's cells show it, with their unit or scale: a `total_cents` of 1999 and 500 has the value 2499 and the text "24.99". Money in several currencies has a total for each: `{ "CZK": 900, "EUR": 50 }`.
 - **`multiplier`** stands beside a `value` of a column that has one: multiply by it before you quote the number.
 - **`unit`** names what a `value` counts in, where the column states it: `ms`, `percent`, `bytes`, `kilogram`.
 - **`leftOut`** is how many filled cells a figure couldn't count, such as `about 20` among numbers. Say so when you quote the figure.

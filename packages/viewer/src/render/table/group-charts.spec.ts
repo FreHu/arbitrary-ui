@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { currencyMeasure } from '@arbitrary-ui/core/infer/aui';
 import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
-import { GROUP_COUNT, type Aggregate } from '@arbitrary-ui/core/infer/table';
+import {
+	commonFields,
+	GROUP_COUNT,
+	type Aggregate
+} from '@arbitrary-ui/core/infer/table';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import {
 	barsOf,
@@ -23,7 +27,8 @@ import { salesWithRefunds } from './row-testing';
 import {
 	aggregatedColumns,
 	groupedRows,
-	mixesCurrencies
+	mixesCurrencies,
+	totalText
 } from './table-figures';
 
 const FORMAT: FormatOptions = { locale: 'en-US', timeZone: 'UTC' };
@@ -368,5 +373,34 @@ describe('drawnChart', () => {
 		expect(drawnChart('line', 'month')).toBe('line');
 		expect(drawnChart('pie', undefined)).toBe('pie');
 		expect(drawnChart(undefined, undefined)).toBeUndefined();
+	});
+});
+
+describe('a chart writes its figures as the footer does', () => {
+	it.each([
+		['upKbps', [1000, 500], '1.5 Mb/s'],
+		['total_cents', [1999, 500], '24.99'],
+		['completionPercent', [0.5, 0.7], '1.2'],
+		['price', [1.5, 2.375], '3.875']
+	])('%s', (column, values, text) => {
+		const list = values.map((v) => ({ team: 'a', [column]: v }));
+		const i = inputsOf(list, 'team', []);
+		const m = pickedMeasure(
+			measuresOf(i, numberColumnsOf(i)),
+			columnKey(column)
+		)!;
+		const n = measureOf(i, i.groups[0], m);
+		expect(measureText(i, m, n, i.groups[0].cells)).toBe(text);
+		expect(
+			totalText(
+				columnKey(column),
+				'sum',
+				n,
+				i.rows,
+				commonFields(i.rows),
+				FORMAT,
+				undefined
+			).text
+		).toBe(text);
 	});
 });

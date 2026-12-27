@@ -43,6 +43,7 @@
   - The HTML is the same under 4.0.2 as under 4.0.3.
   - Lift it once micromark releases the fix for #246 ([micromark#249](https://github.com/micromark/micromark/pull/249) or one like it): upgrade, drop its entry in `held-versions.spec.ts`, then open the slow files of the markdown hostile-input set to check block quotes and lists stay fast.
 - **A day, month or hour taken from a cell's date goes through `shownTimes`** (`infer/values/shown-time.ts`), then `periodKey`: it reads the date as its cell shows it. `toDate` gives the moment, whose day in the reader's zone is another one for a time written without a zone. Exception: the weekday × hour heatmap and its filter count a time on the clock it is written in (`shapes/week-hours.ts`).
+- **A figure worked out from a column (a total, a bar, a tick) is written by `formatDerived`**, never by `formatValue`, which would guess its kind again from its size. A format that writes a unit or a scale marks what it returns `stated`, so the figure gets the same. `infer.spec.ts` ("a total of one item reads as its cell") lists them: add a new one there.
 - **Formulas** (`infer/formula/`): see [infer/formula/AGENTS.md](src/infer/formula/AGENTS.md).
 - `infer/unicode/` is third-party reference data for specs only — nothing ships, and its notice stays beside it.
 - **Syntax highlighting (twinkleplop)** (`infer/values/syntax.ts`, `twinkle.ts`):
