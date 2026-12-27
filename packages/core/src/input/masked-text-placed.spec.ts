@@ -113,6 +113,10 @@ describe('text the masks hide nothing in', () => {
 			'a.ndjson',
 			`{"contact":{"email":"${BOB}"},"contact":null}\n{"n":1}\n{"n":2}\n{"n":3}\n{"n":\n`
 		],
+		[
+			'a.ndjson',
+			`\uFEFF{"contact":{"email":"${BOB}"},"contact":null}\n{"n":1}\n{"n":2}\n{"n":3}\n{"n":\n`
+		],
 		['a.yaml', `contact:\n  email: ${BOB}\ncontact: 1\n`],
 		['a.yaml', `contact:\n  <<: { email: ${BOB} }\n  email: null\n`],
 		[
@@ -154,8 +158,8 @@ describe('text the masks hide nothing in', () => {
 	});
 });
 
-/** Makes CSVs of many shapes from a seed, each cell under a heading with a text found nowhere else. */
-class Csvs {
+/** Picks from a seed, and makes texts found nowhere else. */
+class Made {
 	#seed: number;
 	#made = 0;
 
@@ -163,18 +167,23 @@ class Csvs {
 		this.#seed = seed;
 	}
 
-	#int(n: number) {
+	int(n: number) {
 		this.#seed = (Math.imul(this.#seed, 1103515245) + 12345) >>> 0;
 		return (this.#seed >>> 8) % n;
 	}
 
-	#pick<T>(of: readonly T[]): T {
-		return of[this.#int(of.length)];
+	pick<T>(of: readonly T[]): T {
+		return of[this.int(of.length)];
 	}
 
+	own = () => `Q${(++this.#made).toString().padStart(6, '0')}Q`;
+}
+
+/** Makes CSVs of many shapes, each cell under a heading with a text of its own. */
+class Csvs extends Made {
 	#cell(): string {
-		const own = `Q${(++this.#made).toString().padStart(6, '0')}Q`;
-		return this.#pick([
+		const own = this.own();
+		return this.pick([
 			own,
 			`a${own}@example.com`,
 			`"say ""${own}"" now"`,
@@ -186,40 +195,40 @@ class Csvs {
 
 	/** Makes the lines of a table; `section` starts each line of a statement keyed by section. */
 	#table(section?: string): string[] {
-		const width = 2 + this.#int(3);
+		const width = 2 + this.int(3);
 		const names = Array.from({ length: width }, (_, i) =>
-			i === 1 ? 'email' : this.#pick(['name', 'city', 'note', 'email', '2025'])
+			i === 1 ? 'email' : this.pick(['name', 'city', 'note', 'email', '2025'])
 		);
 		const line = (kind: string, cells: string[]) =>
 			[...(section ? [section, kind] : []), ...cells].join(',');
 		const lines = [line('Header', names)];
-		for (let n = this.#int(5); n > 0; n--) {
+		for (let n = this.int(5); n > 0; n--) {
 			// A blank line, and fewer cells than the header has: what may read as a table of its own.
-			if (!section && !this.#int(5)) lines.push('');
-			const filled = this.#int(4) ? width : 1 + this.#int(width);
+			if (!section && !this.int(5)) lines.push('');
+			const filled = this.int(4) ? width : 1 + this.int(width);
 			lines.push(
 				line(
 					'Data',
 					Array.from({ length: filled }, () => this.#cell())
 				)
 			);
-			if (!this.#int(12)) lines.push(line('Header', names));
+			if (!this.int(12)) lines.push(line('Header', names));
 		}
 		return lines;
 	}
 
 	next(): string {
-		const titles = Array.from({ length: 1 + this.#int(3) }, () =>
-			this.#pick(['People', 'People', 'People 2'])
+		const titles = Array.from({ length: 1 + this.int(3) }, () =>
+			this.pick(['People', 'People', 'People 2'])
 		);
-		const shape = this.#int(4);
+		const shape = this.int(4);
 		const lines = titles.flatMap((title) => {
 			if (shape === 0) return [...this.#table(), ''];
 			if (shape === 1) return [title, ...this.#table(), ''];
 			if (shape === 2) return [`[${title}]`, ...this.#table()];
 			return this.#table(title);
 		});
-		return lines.join(this.#pick(['\n', '\r\n']));
+		return lines.join(this.pick(['\n', '\r\n']));
 	}
 }
 
@@ -245,3 +254,162 @@ it.each([1, 2, 3])(
 		expect(Math.min(kept.zipped, kept.carried)).toBeGreaterThan(40);
 	}
 );
+
+const NAMES = ['email', 'email', 'name', 'note', 'contact', 'n'];
+
+/** Makes JSONC: comments, odd spacing, trailing commas, a key written twice now and then. */
+class Jsons extends Made {
+	readonly name = 'a.jsonc';
+
+	#gap = () =>
+		this.pick(['', '', ' ', '\t', '\n  ', '\r\n', ' // c\n', ' /* c */ ']);
+
+	#value(depth: number): string {
+		const kind = this.int(depth ? 9 : 6);
+		if (kind < 3) return `"a${this.own()}@example.com"`;
+		if (kind === 3) return `"\\"${this.own()}\\u0041\\n"`;
+		if (kind === 4) return this.pick(['null', 'true', '1.50', '""']);
+		if (kind === 5)
+			return JSON.stringify(`{"email":"${this.own()}@x.com","n":1}`);
+		const items = Array.from({ length: this.int(4) }, () => {
+			const value = this.#value(depth - 1);
+			return kind === 6
+				? `${this.#gap()}${value}`
+				: `${this.#gap()}"${this.pick(NAMES)}${this.int(5) ? this.int(99) : ''}"${this.#gap()}:${this.#gap()}${value}`;
+		});
+		const last = items.length && !this.int(4) ? ',' : '';
+		const [open, close] = kind === 6 ? '[]' : '{}';
+		return `${open}${items.join(`${this.#gap()},`)}${last}${this.#gap()}${close}`;
+	}
+
+	next = () =>
+		`${this.#gap()}{"email": ${this.#value(1)},${this.#gap()} "a": ${this.#value(3)}, "b": ${this.#value(3)}}`;
+}
+
+/** Makes YAML: anchors, aliases and merges, every kind of quotes, block texts, several documents. */
+class Yamls extends Made {
+	readonly name = 'a.yaml';
+	#scalars: string[] = [];
+	#maps: string[] = [];
+
+	#note = () => this.pick(['', '', '', ' # c', '\t# c']);
+
+	#scalar(indent: string, inFlow = false): string {
+		const own = this.own();
+		if (this.#scalars.length && !this.int(5))
+			return `*${this.pick(this.#scalars)}`;
+		const anchor = `s${own}`.toLowerCase().replaceAll('q', '');
+		const kind = this.int(inFlow ? 5 : 8);
+		const text = [
+			`a${own}@example.com`,
+			`"a \\"${own}\\" b"`,
+			`'it''s ${own}'`,
+			`81${own}`,
+			this.pick(['null', '1.50', 'true', '0x1F']),
+			`|${this.pick(['', '-', '+'])}\n${indent}  one\n${indent}  ${own}\n`,
+			`>\n${indent}  ${own}\n\n${indent}  two`,
+			`one\n${indent}  ${own}`
+		][kind];
+		if (this.int(5)) return text;
+		this.#scalars.push(anchor);
+		return `&${anchor} ${text}`;
+	}
+
+	#map(indent: string, depth: number): string {
+		const lines: string[] = [];
+		const names = new Set<string>();
+		for (let n = 1 + this.int(4); n > 0; n--) names.add(this.pick(NAMES));
+		for (const name of names) {
+			if (!this.int(12)) lines.push(`${indent}# c`);
+			lines.push(`${indent}${name}:${this.#child(indent, depth)}`);
+			if (!this.int(25))
+				lines.push(`${indent}${name}: ${this.#scalar(indent)}`);
+		}
+		if (this.#maps.length && !this.int(3))
+			lines.splice(
+				this.int(lines.length + 1),
+				0,
+				`${indent}<<: *${this.pick(this.#maps)}`
+			);
+		return lines.join('\n');
+	}
+
+	/** Makes what follows a key's colon. */
+	#child(indent: string, depth: number): string {
+		const kind = this.int(depth ? 8 : 4);
+		if (kind < 4) {
+			const text = this.#scalar(indent);
+			return ` ${text}${text.includes('\n') ? '' : this.#note()}`;
+		}
+		if (kind === 4)
+			return ` { email: ${this.#scalar('', true)}, n: [${this.#scalar('', true)}, ${this.#scalar('', true)}] }${this.#note()}`;
+		if (kind === 5) {
+			const under = this.pick([indent, `${indent}  `]);
+			return Array.from(
+				{ length: 1 + this.int(3) },
+				() => `\n${under}- ${this.#map(`${under}  `, 0).trimStart()}`
+			).join('');
+		}
+		const anchor = `m${this.own()}`.toLowerCase().replaceAll('q', '');
+		const map = this.#map(`${indent}  `, depth - 1);
+		if (this.int(3)) return `${this.#note()}\n${map}`;
+		this.#maps.push(anchor);
+		return ` &${anchor}\n${map}`;
+	}
+
+	next = () => {
+		const docs = Array.from({ length: this.int(5) ? 1 : 2 }, () => {
+			this.#scalars = [];
+			this.#maps = [];
+			return Array.from(
+				{ length: 2 + this.int(3) },
+				(_, i) => `k${i}:${this.#child('', 2)}`
+			).join('\n');
+		});
+		return `# c\n${docs.join('\n---\n')}\n`.replaceAll(
+			'\n',
+			this.pick(['\n', '\n', '\r\n'])
+		);
+	};
+}
+
+describe.each([
+	['JSONC', Jsons],
+	['YAML', Yamls]
+] as const)('generated %s', (_, Texts) => {
+	it.each([1, 2, 3])(
+		'gives out nothing the masked data lacks, seed %i',
+		async (seed) => {
+			const texts = new Texts(seed);
+			const { name } = texts;
+			let kept = 0;
+			let read = 0;
+			for (let i = 0; i < 100; i++) {
+				const text = texts.next();
+				let value: unknown;
+				try {
+					value = parseResponse(text, name).value;
+				} catch {
+					continue;
+				}
+				read++;
+				const shown = masked(value, EMAIL);
+				const lacks = (out: string) =>
+					(out.match(/Q\d{6}Q/g) ?? []).filter(
+						(own) => !stringify(shown).includes(own)
+					);
+				const file = zipped(name, text, EMAIL, value);
+				expect(file.name).toBe(name);
+				expect({ text, leaks: lacks(file.text) }).toEqual({ text, leaks: [] });
+				expect(stringify(parseResponse(file.text, name).value)).toBe(
+					stringify(shown)
+				);
+				expect(await carried(name, text)).toBe(file.text);
+				const comments = (of: string) => of.match(/ c\b/g)?.length ?? 0;
+				if (shown !== value && comments(file.text) === comments(text)) kept++;
+			}
+			expect(read).toBeGreaterThan(80);
+			expect(kept).toBeGreaterThan(20);
+		}
+	);
+});

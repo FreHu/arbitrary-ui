@@ -1,6 +1,6 @@
 // Writes masked values over their own places in the text as written, the rest kept byte for byte: a markdown
 // file's front matter, table cells and data blocks, for what prints or shows the text itself (a comparison of
-// two texts), and a CSV's cells. as-shown.ts decides what is masked.
+// two texts), and a CSV's cells; masked-values.ts does so for JSON and YAML. as-shown.ts decides what is masked.
 import type { Path } from './aui';
 import { isPlainObject } from './guards';
 import { delimiterOf, tableText } from './formats/csv';
@@ -66,7 +66,7 @@ export function maskedCells(
 	const rangeOf = csvValueRanges(text, reading);
 	const lead = tableText(text);
 	const delimiter = lead.sep ?? delimiterOf(lead.input);
-	const edits: (TextRange & { by: string })[] = [];
+	const edits: Written[] = [];
 	for (const { path, value: mask } of found) {
 		const r = rangeOf(path);
 		if (!r || typeof mask !== 'string') return undefined;
@@ -76,6 +76,19 @@ export function maskedCells(
 			by: quoted ? mask.replaceAll('"', '""') : delimitedField(mask, delimiter)
 		});
 	}
+	return withWritten(text, edits);
+}
+
+/** Holds what to write over a range of a text. */
+export interface Written extends TextRange {
+	by: string;
+}
+
+/** Writes each of `edits` over its place in `text`; undefined where two overlap. */
+export function withWritten(
+	text: string,
+	edits: Written[]
+): string | undefined {
 	edits.sort((a, b) => a.start - b.start);
 	const out: string[] = [];
 	let at = 0;

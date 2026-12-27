@@ -15,13 +15,20 @@ import { textWithValue } from '../infer/data-copy';
 import { jsonDuplicates } from '../infer/duplicates';
 import { everyPiecePlaced } from '../infer/formats/csv-placed';
 import { repeatsLogfmtKey } from '../infer/formats/logs';
+import { parseYaml } from '../infer/formats/yaml';
 import { parseJson, stringify } from '../infer/json';
 import { MarkdownDoc, parseMarkdown } from '../infer/markdown';
 import { placeBlockOptions } from '../infer/markdown/markdown-options';
 import { writtenMasked } from '../infer/masked-text';
+import { maskedValues } from '../infer/masked-values';
 import { unusedMasks } from '../infer/unused-masks';
 import { keepingSpellings } from '../infer/values/written-digits';
-import { parseResponse, readingOf, type Parsed } from '../infer/wire';
+import {
+	parseResponse,
+	readingOf,
+	withTextsRead,
+	type Parsed
+} from '../infer/wire';
 import { bomEncoding } from './bom';
 import { decodeBytes, readFile } from './decode';
 import { baseName, fileStem } from './file-name';
@@ -266,7 +273,11 @@ function allPlaced(text: string, parsed: Parsed, reading: AuiOptions): boolean {
 		);
 	if (parsed.token) return true;
 	if (parsed.duplicates?.length) return false;
-	if (parsed.log === 'json') return !text.split(/\r?\n/).some(repeatsKey);
+	if (parsed.log === 'json')
+		return !text
+			.replace(/^\uFEFF/, '')
+			.split(/\r?\n/)
+			.some(repeatsKey);
 	if (parsed.log === 'logfmt')
 		return !text.split(/\r?\n/).some(repeatsLogfmtKey);
 	return !parsed.unwrapped && !(parsed.yaml && MERGED_IN_PLACE.test(text));
@@ -291,8 +302,8 @@ const readsAs = (
 	stringify(again) === stringify(shown) && under(again, masks) === again;
 
 /**
- * Writes `shown`, what `masks` leave of the text that read as `parsed`, in its own format, and reads it again
- * as `reading` says, to prove it. Undefined where the format can't be written, the text would read otherwise, or
+ * Writes `shown`, what `masks` leave of the text that read as `parsed`, in its own format: over the values' own
+ * places where each has one, else anew (textWithValue). Reads it again as `reading` says, to prove it. Undefined where the format can't be written, the text would read otherwise, or
  * a CSV has a piece the value lacks.
  * Throws where that doesn't read.
  */
@@ -305,18 +316,44 @@ function writtenBack(
 	reading: AuiOptions,
 	asWritten = false
 ): string | undefined {
+	const read = reader(name, reading);
+	const placed = allPlaced(text, parsed, reading);
+	const format = placed && inPlace(parsed);
+	if (format)
+		try {
+			const over = maskedValues(text, parsed.value, shown, format);
+			// Its comments, which are part of no value, take a second parse of a YAML text: not read here.
+			const again = (t: string) =>
+				format === 'yaml'
+					? withTextsRead(
+							{ value: parseYaml(t), yaml: true },
+							cellReading(reading)
+						)
+					: read(t);
+			if (over !== undefined && readsAs(shown, again(over).value, masks))
+				return over;
+		} catch {
+			// A mask over an anchor that others use, a place no text can stand in: written anew.
+		}
 	const written = keepingSpellings(() =>
 		textWithValue(text, parsed, shown, {
 			asWritten,
-			placed: parsed.csv === undefined || allPlaced(text, parsed, reading),
+			placed,
 			reading: readingOf(parsed, cellReading(reading))
 		})
 	);
-	return written !== undefined
-		&& readsAs(shown, reader(name, reading)(written).value, masks)
+	return written !== undefined && readsAs(shown, read(written).value, masks)
 		? written
 		: undefined;
 }
+
+/** Says which format a text is in whose values are masked over their places (maskedValues); undefined for any other. */
+const inPlace = (p: Parsed): 'json' | 'yaml' | undefined => {
+	if (p.yaml) return 'yaml';
+	const other =
+		p.csv !== undefined || p.log || p.markdown || p.toml || p.xml || p.token;
+	return other || p.unwrapped ? undefined : 'json';
+};
 
 /**
  * Masks the text of the data file `name`, shown as `value` under `auiOptions`, in its own format, with the value it

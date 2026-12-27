@@ -27,7 +27,8 @@ export function unaliased(
 	return isAlias(node) ? node.resolve(doc) : (node as Node | null | undefined);
 }
 
-const isMergeKey = (key: unknown) => yamlKeyName(key) === '<<';
+/** Tells whether a map's key merges another map into it: `<<`. */
+export const isMergeKey = (key: unknown) => yamlKeyName(key) === '<<';
 
 /**
  * Lists the entries a YAML map gives, by key, in the order reading the file puts them: its own, the last

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseDelimited } from '../infer/formats/csv';
 import { cellReading, type AuiOptions } from '../infer/aui';
 import { parseJson } from '../infer/json';
+import { masked } from '../infer/as-shown';
 import { parseResponse } from '../infer/wire';
 import { combineFiles } from './combine';
 import {
@@ -96,6 +97,8 @@ describe('workFiles', () => {
 describe('data with masks', () => {
 	const SECRET = 'ann.secret@example.com';
 	const MASK = 'a•••@example.com';
+	/** Stands in comments, which go as written. */
+	const OTHER = 'bob@example.com';
 	const email = { email: { mask: 'email' as const } };
 	/** Hands over the data file `name` that holds `text`, read and masked as `auiOptions` say. */
 	const handed = (
@@ -222,10 +225,7 @@ describe('data with masks', () => {
 		expect(file.name).toBe('a.json');
 	});
 
-	it('YAML, JSON lines and JSONC keep their format, numbers as written', () => {
-		expect(
-			handed('a.yaml', `# of ${SECRET}\n- email: ${SECRET}\n  n: 1.50\n`)
-		).toEqual({ name: 'a.yaml', text: `- email: ${MASK}\n  n: 1.50\n` });
+	it('JSON lines keep their format, numbers as written', () => {
 		expect(
 			handed(
 				'a.ndjson',
@@ -235,10 +235,100 @@ describe('data with masks', () => {
 			name: 'a.ndjson',
 			text: `{"email":"${MASK}","n":1.50}\n{"email":"b•••@example.com","n":2}\n`
 		});
-		expect(
-			handed('a.jsonc', `// ${SECRET}\n{\n\t"email": "${SECRET}"\n}\n`)
-		).toEqual({ name: 'a.jsonc', text: `{\n\t"email": "${MASK}"\n}\n` });
 	});
+
+	it.each([
+		[
+			'a.jsonc',
+			'comments, spacing and a trailing comma',
+			`// Of ${OTHER}\n{\n\t"email" : "${SECRET}", // ${OTHER}\r\n\t"n": [1.50,  2],\n}\n`
+		],
+		['a.json', 'one line', `{"n":1.50,"a":{"email":"${SECRET}"}}`],
+		[
+			'a.yaml',
+			'comments, quotes and spacing',
+			`# Of ${OTHER}\nn:   1.50 # one\nlist: [ "a", 'b' ]\npeople:\n- email: ${SECRET}   # ${OTHER}\n  name: 'Ann'\n- {name: "Bob", email: ${SECRET}}\n`
+		],
+		[
+			'a.yaml',
+			'the quotes a value has',
+			`- email: "${SECRET}"\n- email: '${SECRET}'\r\n- email: !!str ${SECRET}\n`
+		],
+		[
+			'a.yaml',
+			'several documents',
+			`%YAML 1.2\n---\nemail: ${SECRET}\n...\n---\n# two\nemail: ${SECRET}\n`
+		],
+		[
+			'a.yaml',
+			'an anchored value, masked wherever it is used',
+			`base: &b\n  email: &e ${SECRET}\nown:\n  <<: *b\n  n: 1\nmore:\n  email: *e\n`
+		]
+	])('%s keeps all but the masked values as written: %s', (name, _, text) => {
+		expect(handed(name, text)).toEqual({
+			name,
+			text: text.replaceAll(SECRET, MASK)
+		});
+	});
+
+	it('a number masked in JSON becomes a text, and a list or an object one mask', () => {
+		const redact = {
+			card: { mask: 'redact' as const },
+			all: { mask: 'redact' as const }
+		};
+		expect(
+			handed(
+				'a.jsonc',
+				'{ "card": 4111, /* a */ "all": [1, { "card": 2 }], "n": 1 }',
+				redact
+			).text
+		).toBe('{ "card": "••••••••", /* a */ "all": "••••••••", "n": 1 }');
+		expect(
+			handed(
+				'a.yaml',
+				'card: 4111 # a\nall:\n- 1\n- card: 2\nn:\n  all:\n    x: 1\n  b: [ {all: [1, 2]} ]\n',
+				redact
+			).text
+		).toBe(
+			'card: •••••••• # a\nall:\n  ••••••••\nn:\n  all:\n      ••••••••\n  b: [ {all: ••••••••} ]\n'
+		);
+	});
+
+	it('a block or folded text in YAML, whatever follows it', () => {
+		expect(
+			handed(
+				'a.yaml',
+				`a:\n  email: |\n    ${SECRET}\n    two\n\n  n: 1 # one\nb:\n  email: >-\n    ${SECRET}\n`,
+				{ email: { mask: 'redact' } }
+			).text
+		).toBe('a:\n  email: ••••••••\n\n  n: 1 # one\nb:\n  email: ••••••••\n');
+	});
+
+	it.each([
+		['the anchor’s field has no mask', `x: &d ${SECRET}\nemail: *d\n`],
+		['the alias’s field has none', `email: &d ${SECRET}\nx: *d\n`],
+		[
+			'a merge brings it in under a place with a mask alone',
+			`base: &b\n  mail: ${SECRET}\nown:\n  <<: *b\n`,
+			{ '$.own.mail': { mask: 'email' as const } }
+		],
+		[
+			'the masked value holds an anchor used elsewhere',
+			`email:\n  a: &d ${SECRET}\nx: *d\n`
+		],
+		['a key is written twice', `email: ${SECRET}\nn: 1\nn: 2\n`]
+	])(
+		'YAML is written anew where %s',
+		(_, text, auiOptions: AuiOptions = email) => {
+			const file = handed('a.yaml', `# one\n${text}`, auiOptions);
+			expect(file.name).toBe('a.yaml');
+			expect(file.text).not.toMatch(/# one|[&*]/);
+			const { value } = parseResponse(text, 'a.yaml');
+			expect(parseResponse(file.text, 'a.yaml').value).toEqual(
+				masked(value, auiOptions)
+			);
+		}
+	);
 
 	it.each([
 		['a.toml', `email = "${SECRET}"\n`],
