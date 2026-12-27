@@ -24,6 +24,7 @@ import {
 	statesWriting,
 	writingOf,
 	type SourceOptions,
+	type UnreadByName,
 	type UnreadColumn
 } from '../source-strings';
 import {
@@ -1527,7 +1528,8 @@ export function parseDelimited(
 		...options,
 		quoted,
 		emptyText:
-			quoted && writesBothEmpties(all, head.length) ? quoted : undefined
+			quoted && writesBothEmpties(all, head.length) ? quoted : undefined,
+		at: table === undefined ? options.at : [...(options.at ?? []), table]
 	});
 	const summary = cells.summary && typed.rows.shift();
 	const totals = cells.totals && typed.rows.splice(body.length);
@@ -1594,7 +1596,12 @@ function detailsOf(
 		delimiter,
 		// A detail is one value under its name: no column to pack lists in. A name with no value (a
 		// heading, a flag) keeps its line as an empty text, not a value missing.
-		{ ...options, lists: undefined, emptyText: () => true }
+		{
+			...options,
+			lists: undefined,
+			emptyText: () => true,
+			pathOf: (name) => [name]
+		}
 	).rows[0];
 }
 
@@ -1646,13 +1653,11 @@ export interface TypedRows {
 	 * `1004.40` and `148.00` are 2. What parsing them as numbers loses.
 	 */
 	decimals: Record<string, number>;
-	/** Holds the columns with cells that aren't read, by name: not written as the file is stated to, or `twoWays`; none, no field. */
-	unread?: Record<string, UnreadCells>;
 	/**
-	 * Lists the columns of numbers that read two ways, nothing in the table saying which: `1.420` and `2.305` in a
-	 * file of semicolons. They stay text, and are in `unread` too; none, no field.
+	 * Holds the columns with cells that aren't read, by name: not written as the file is stated to (`writing`), or, with
+	 * nothing stated, numbers that read two ways (`1.420` and `2.305` in a file of semicolons). None, no field.
 	 */
-	twoWays?: string[];
+	unread?: UnreadByName;
 }
 
 /** Says how a table's text cells are read; each unset as for a CSV nobody configured. */
@@ -1708,6 +1713,8 @@ export interface TypingOptions extends ReadOptions {
 	emptyText?: (row: number, column: number) => boolean;
 	/** Tells whether a cell was written in quotes; unset where none was, or nothing says (a markdown table). */
 	quoted?: (row: number, column: number) => boolean;
+	/** Gives the path of a column from where the table is (`at`), a field of each row unless it says otherwise. */
+	pathOf?: (name: string) => Path;
 }
 
 /**
@@ -1786,6 +1793,7 @@ export function typedRows(
 		missing = MISSING_WORDS,
 		versions = [],
 		lists = {},
+		pathOf = (name) => [EACH, name],
 		...source
 	}: TypingOptions = {}
 ): TypedRows {
@@ -1808,13 +1816,12 @@ export function typedRows(
 			words,
 			{ people: delimiter === '|' }
 		));
-	const unread: Record<string, UnreadCells> = {};
-	const twoWays: string[] = [];
+	const unread: NonNullable<TypedRows['unread']> = {};
 	const stated = statesWriting(source);
 	const columns = cells.map((c, i) => {
 		const writing =
 			stated && !text?.has(i) && !versions.includes(names[i])
-				? writingOf(names[i], source)
+				? writingOf(pathOf(names[i]), source)
 				: undefined;
 		const { values, filled, ...odd } = convert(
 			c,
@@ -1835,8 +1842,8 @@ export function typedRows(
 				dates: writing.locale !== undefined
 			}
 		);
-		if (odd.unread) unread[names[i]] = odd.unread;
-		if (odd.twoWays) twoWays.push(names[i]);
+		if (odd.unread)
+			unread[names[i]] = { ...odd.unread, writing: writing ?? {} };
 		const d = writtenDecimals(filled, values);
 		if (d !== undefined) decimals[names[i]] = d;
 		return values;
@@ -1860,8 +1867,7 @@ export function typedRows(
 		rows,
 		names,
 		decimals,
-		...(Object.keys(unread).length && { unread }),
-		...(twoWays.length && { twoWays })
+		...(Object.keys(unread).length && { unread })
 	};
 }
 
@@ -1940,13 +1946,11 @@ export function tableOptions(
 /** Lists a table's columns with cells the file wouldn't write so, its rows at `rows` of the document. */
 export const unreadColumns = (
 	rows: Path,
-	{ unread = {}, twoWays }: Pick<TypedRows, 'unread' | 'twoWays'>,
-	options: SourceOptions
+	{ unread = {} }: Pick<TypedRows, 'unread'>
 ): UnreadColumn[] =>
 	Object.entries(unread).map(([name, { index, ...first }]) => ({
 		...first,
-		path: [...rows, index, name],
-		writing: (!twoWays?.includes(name) && writingOf(name, options)) || {}
+		path: [...rows, index, name]
 	}));
 
 /** Holds a column's cells trimmed, a blank as undefined (a missing value); the filled ones apart. */
@@ -2165,7 +2169,7 @@ function typedColumn(
  * cells missing; one with nothing else stays text (`NA` is Namibia too). A column given a
  * `separator` is lists of text, whatever its cells look like. Returns the values, and the filled
  * cells they were read from. `source` reads the cells as the file is stated to write them; without it, numbers
- * that read two ways (`1.420`) in a file of semicolons stay text (`twoWays`): programs write semicolons where the
+ * that read two ways (`1.420`) in a file of semicolons stay text (`unread`): programs write semicolons where the
  * comma is their decimal separator.
  */
 function convert(
@@ -2184,7 +2188,6 @@ function convert(
 	values: unknown[];
 	filled: string[];
 	unread?: UnreadCells;
-	twoWays?: true;
 } {
 	if (separator)
 		return {
@@ -2225,7 +2228,6 @@ function convert(
 		return {
 			values: trimmed,
 			filled,
-			twoWays: true,
 			unread: {
 				index: trimmed.indexOf(filled.find((c) => !missing.has(c))),
 				text: filled.find((c) => !missing.has(c))!,

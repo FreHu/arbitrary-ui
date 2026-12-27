@@ -1,7 +1,13 @@
 // Reads the texts of a parsed document as the `sourceLocale` option says its file writes numbers and dates: a JSON
 // file's strings, an XML file's elements. A CSV's and a markdown table's cells are read so by typedRows. What the
 // format itself types stays: a number of a JSON or a YAML file is no text.
-import { EACH, pathPattern, type AuiOptions, type Path } from './aui';
+import {
+	EACH,
+	pathPattern,
+	resolveOptions,
+	type AuiOptions,
+	type Path
+} from './aui';
 import { keyWords, namesWrittenAsIs } from './keys';
 import { MISSING_WORDS } from './missing-words';
 import { setOwn } from './record';
@@ -17,8 +23,10 @@ import { copyKeepingWritten } from './values/written-digits';
 /** Says how the texts of a file write numbers and dates (ReadOptions). */
 export interface SourceOptions {
 	sourceLocale?: string;
-	/** Gives a column's own decimal separator, by its name. */
+	/** Gives the decimal separator of its own a column states, by its key in the aui file: a name or a path. */
 	decimalMarks?: Readonly<Record<string, DecimalMark>>;
+	/** Says where what is read sits in the document the keys start at: a table of several, a markdown file's block. */
+	at?: Path;
 	/** Lists the words that stand for no value. */
 	missing?: readonly string[];
 }
@@ -31,18 +39,41 @@ export interface UnreadColumn extends Omit<UnreadCells, 'index'> {
 	writing: { locale?: string; decimal?: DecimalMark };
 }
 
+/** Holds what of a table's columns isn't read, by their names. */
+export type UnreadByName = Record<
+	string,
+	UnreadCells & Pick<UnreadColumn, 'writing'>
+>;
+
 /** Tells whether the options say anything of how a file's texts are written. */
 export const statesWriting = (o: SourceOptions): boolean =>
 	o.sourceLocale !== undefined || Object.keys(o.decimalMarks ?? {}).length > 0;
 
-/** Gives how column `name` is written: the file's locale, and its own decimal separator; undefined for neither. */
+/** Remembers the marks of a reading as options, which resolveOptions looks a path up in. */
+const MARKS = new WeakMap<object, AuiOptions>();
+
+/**
+ * Gives how the column at `path` of what is read (`at`) is written, EACH for the items of a list: the file's locale,
+ * and the column's own decimal separator; undefined for neither.
+ */
 export function writingOf(
-	name: string,
-	{ sourceLocale, decimalMarks = {} }: SourceOptions
+	path: Path,
+	{ sourceLocale, decimalMarks, at = [] }: SourceOptions
 ): UnreadColumn['writing'] | undefined {
-	const decimal = Object.hasOwn(decimalMarks, name)
-		? decimalMarks[name]
-		: undefined;
+	let decimal: DecimalMark | undefined;
+	if (decimalMarks) {
+		let marks = MARKS.get(decimalMarks);
+		if (!marks) {
+			marks = Object.fromEntries(
+				Object.entries(decimalMarks).map(([key, sourceDecimalSeparator]) => [
+					key,
+					{ sourceDecimalSeparator }
+				])
+			);
+			MARKS.set(decimalMarks, marks);
+		}
+		decimal = resolveOptions(marks, [...at, ...path])?.sourceDecimalSeparator;
+	}
 	if (sourceLocale === undefined && decimal === undefined) return undefined;
 	return {
 		...(sourceLocale !== undefined && { locale: sourceLocale }),
@@ -60,6 +91,8 @@ const NAMES_SOMETHING = new Set(
 /** Holds an object or list on the way to a text: under which key it is, and what it is in. */
 interface Place {
 	holder: object;
+	/** Holds the same object or list of the document as its format types it, which a read value goes into. */
+	typed: object;
 	key?: string | number;
 	in?: Place;
 }
@@ -84,7 +117,7 @@ function pathOf(place: Place, key: string | number): Path {
 }
 
 /** Sorts the texts of a document into columns. */
-function columnsOf(value: unknown): Column[] {
+function columnsOf(value: unknown, typed: unknown): Column[] {
 	const found: Column[] = [];
 	const column = (path: Path, name: string): Column => ({
 		path,
@@ -103,13 +136,18 @@ function columnsOf(value: unknown): Column[] {
 		}
 		return own;
 	};
+	const inTyped = ({ typed }: Place, key: string | number) =>
+		(typed as Record<string | number, unknown>)[key];
 	const take = (v: unknown, place: Place, key: string | number, c: Column) => {
 		if (typeof v === 'string') {
 			if (!c.places.length) found.push(c);
 			c.places.push(place);
 			c.keys.push(key);
 		} else if (typeof v === 'object' && v !== null)
-			walk({ holder: v, key, in: place }, c);
+			walk(
+				{ holder: v, typed: inTyped(place, key) as object, key, in: place },
+				c
+			);
 	};
 	const walk = (place: Place, c: Column) => {
 		const { holder } = place;
@@ -124,7 +162,7 @@ function columnsOf(value: unknown): Column[] {
 			}
 	};
 	if (typeof value === 'object' && value !== null)
-		walk({ holder: value }, column([], ''));
+		walk({ holder: value, typed: typed as object }, column([], ''));
 	return found;
 }
 
@@ -138,24 +176,25 @@ export interface ReadStrings {
 
 /**
  * Reads the texts of `value` as `o` says they are written, a field's in every item of a list together, as a
- * column; undefined where nothing reads otherwise. `value` itself stays as it is. `untyped`: the format types
- * nothing (XML), so a text of plain digits is a number too; elsewhere it stays the text the file chose to write.
+ * column; undefined where nothing reads otherwise. `value` itself stays as it is. `texts` is the same document with
+ * every value the text it is written as, for a format that types nothing (XML): `value` then holds what is guessed
+ * of a column nothing is stated of. A format that has numbers wrote plain digits as text on purpose: they stay so.
  */
 export function readStrings(
 	value: unknown,
 	o: SourceOptions,
-	{ untyped = false } = {}
+	texts: unknown = value
 ): ReadStrings | undefined {
+	const untyped = texts !== value;
 	const missing = new Set(o.missing ?? MISSING_WORDS);
 	const changes = new Map<object, Map<string | number, unknown>>();
 	const options: AuiOptions = {};
 	const unread: UnreadColumn[] = [];
-	for (const { path, name, places, keys } of columnsOf(value)) {
-		const writing = writingOf(name, o);
+	for (const { path, name, places, keys } of columnsOf(texts, value)) {
+		const writing = writingOf(path, o);
 		if (!writing || namesWrittenAsIs(name)) continue;
 		if (
-			!untyped
-			&& writing.decimal === undefined
+			writing.decimal === undefined
 			&& NAMES_SOMETHING.has(keyWords(name).at(-1) ?? '')
 		)
 			continue;
@@ -175,10 +214,16 @@ export function readStrings(
 		}
 		if (!read.changed && !untyped) continue;
 		read.values.forEach((v, i) => {
-			if (v === undefined || v === cells[i]) return;
-			const { holder } = places[i];
-			let own = changes.get(holder);
-			if (!own) changes.set(holder, (own = new Map()));
+			const { typed } = places[i];
+			const held = (typed as Record<string | number, unknown>)[keys[i]];
+			if (
+				v === undefined
+				|| v === held
+				|| (v === cells[i] && typeof held === 'string')
+			)
+				return;
+			let own = changes.get(typed);
+			if (!own) changes.set(typed, (own = new Map()));
 			own.set(keys[i], v);
 		});
 	}

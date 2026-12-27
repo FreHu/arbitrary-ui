@@ -235,16 +235,25 @@ export function readSections(
 				names,
 				[t.cells.rows.map((r) => r[1] ?? '')],
 				delimiter,
-				{ ...options, lists: undefined, emptyText: () => true }
+				{
+					...options,
+					lists: undefined,
+					emptyText: () => true,
+					at: [...(options.at ?? []), 'tables', t.key],
+					pathOf: (name) => [name]
+				}
 			).rows[0];
 			parts.push({ at: ['tables', t.key], size: names.length });
 			continue;
 		}
 		const all = PARTS.flatMap((p) => t.cells[p]);
-		const typed = typedRows(t.head, all, delimiter, options);
+		const typed = typedRows(t.head, all, delimiter, {
+			...options,
+			at: [...(options.at ?? []), 'tables', t.key, 'rows']
+		});
 		const read: Partial<Record<Part, unknown[]>> = {};
 		// All its parts read together: a row counted among them all is placed in its own.
-		for (const u of unreadColumns([], typed, options)) {
+		for (const u of unreadColumns([], typed)) {
 			let index = Number(u.path[0]);
 			const part = PARTS.find((p) => {
 				const n = t.cells[p].length;

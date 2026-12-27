@@ -7,8 +7,7 @@ import {
 import { gfmStrikethroughHtml } from 'micromark-extension-gfm-strikethrough';
 import { gfmTableHtml } from 'micromark-extension-gfm-table';
 import { gfmTaskListItemHtml } from 'micromark-extension-gfm-task-list-item';
-import type { UnreadColumn } from './source-strings';
-import type { UnreadCells } from './values/source-locale';
+import type { UnreadByName, UnreadColumn } from './source-strings';
 import { decodeNamedCharacterReference } from 'decode-named-character-reference';
 import { decodeNumericCharacterReference } from 'micromark-util-decode-numeric-character-reference';
 import {
@@ -87,8 +86,7 @@ export type MarkdownBlock =
 			/** Holds columns of numbers all written with the same digits after the point (see TypedRows). */
 			decimals: Record<string, number>;
 			/** Holds what of its cells isn't read (see TypedRows), until the reading of the file takes it over. */
-			unread?: Record<string, UnreadCells>;
-			twoWays?: string[];
+			unread?: UnreadByName;
 	  }
 	| {
 			/**
@@ -1226,7 +1224,12 @@ function blocks(
 		if (dataEnd !== undefined && start < dataEnd) continue;
 		// A fenced block of data at the top is lifted out as the data it holds, as a table is.
 		if (atTop && !table && htmlOpen === 0 && token.type === 'codeFenced') {
-			const data = dataFence(text.slice(start, end), options);
+			// Its place counts the text before it, which becomes a block as this one is lifted out.
+			const place = out.length + (text.slice(from, start).trim() ? 1 : 0);
+			const data = dataFence(text.slice(start, end), {
+				...options,
+				at: ['blocks', place, 'value']
+			});
 			if (data) {
 				lift(data, start, end);
 				continue;
@@ -1369,7 +1372,7 @@ function blocks(
 				head.map(shown),
 				body.map((r) => r.map(shown)),
 				'|',
-				options
+				{ ...options, at: ['blocks', out.length, 'rows'] }
 			),
 			markup
 		});

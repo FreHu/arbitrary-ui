@@ -257,3 +257,71 @@ it('names no value a mask hides', () => {
 	]);
 	expect(shown({ $: { mask: 'redact' } })).toEqual([]);
 });
+
+describe('a decimal separator set by a path', () => {
+	const dot = { sourceDecimalSeparator: '.' as const };
+	const under = (key: string): AuiOptions => ({ ...DE, [key]: dot });
+
+	it('is of the column there, not of every column so named', () => {
+		const text = '{"de":[{"price":"1.420"}],"us":[{"price":"1.420"}]}';
+		expect(read(text, 'a.json', under('$.us[].price')).value).toEqual({
+			de: [{ price: 1420 }],
+			us: [{ price: '1.420' }]
+		});
+		expect(read(text, 'a.json', under('price')).value).toEqual(
+			JSON.parse(text)
+		);
+	});
+
+	it('reaches a table of several in a CSV, by title and by section', () => {
+		const two =
+			'Home\nk;price;a\nx;1.420;q\ny;2.305;w\n\nAway\nk;price\nx;1.420\ny;2.305\n';
+		expect(
+			read(two, 'a.csv', under('$.tables.Away.rows[].price')).value
+		).toMatchObject({
+			tables: {
+				Home: { rows: [{ price: 1420 }, {}] },
+				Away: { rows: [{ price: 1.42 }, {}] }
+			}
+		});
+		const sections = '[A]\nk;price;a\nx;1.420;q\n[B]\nprice;1.420\nn;2.305\n';
+		expect(read(sections, 'a.csv', under('$.B.price')).value).toEqual({
+			A: [{ k: 'x', price: 1420, a: 'q' }],
+			B: { price: 1.42, n: 2305 }
+		});
+		const statement = 'T;Header;p\nT;Data;1.420\nU;Header;p\nU;Data;1.420\n';
+		expect(
+			read(statement, 'a.csv', under('$.tables.U.rows[].p')).value
+		).toEqual({
+			tables: { T: { rows: [{ p: 1420 }] }, U: { rows: [{ p: 1.42 }] } }
+		});
+	});
+
+	it('reaches a markdown file’s block, by its place and by its name', () => {
+		const text =
+			'Text\n\n| p |\n| --- |\n| 1.420 |\n\nMore\n\n```csv #sales\nk;p\nx;1.420\ny;2.305\n```\n';
+		const values = (key: string) => {
+			const { blocks } = read(text, 'a.md', under(key)).value as {
+				blocks: { rows?: { p: number }[]; value?: { p: number }[] }[];
+			};
+			return [blocks[1].rows![0].p, blocks[3].value![0].p];
+		};
+		expect(values('$.blocks[1].rows[].p')).toEqual([1.42, 1420]);
+		expect(values('$.blocks[3].value[].p')).toEqual([1420, 1.42]);
+		expect(values('$.blocks.sales[].p')).toEqual([1420, 1.42]);
+	});
+});
+
+it('a separator on one column of an XML file leaves the others as they read without it', () => {
+	const xml =
+		'<r><i><p>1.420,50</p><n>12</n><s>1.5</s><b>true</b></i><i><p>9,5</p><n>9</n><s>12.5</s><b>false</b></i></r>';
+	const comma = { p: { sourceDecimalSeparator: ',' as const } };
+	expect(read(xml, 'a.xml', comma).value).toEqual({
+		r: {
+			i: [
+				{ p: 1420.5, n: 12, s: 1.5, b: true },
+				{ p: 9.5, n: 9, s: 12.5, b: false }
+			]
+		}
+	});
+});

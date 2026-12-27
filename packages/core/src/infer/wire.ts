@@ -36,6 +36,7 @@ import {
 import { parseYaml, readYaml, yamlComments } from './formats/yaml';
 import { jsonDuplicates, type DuplicateKey } from './duplicates';
 import {
+	EACH,
 	layered,
 	pathPattern,
 	rootPattern,
@@ -50,7 +51,8 @@ import {
 	type SourceOptions,
 	type UnreadColumn
 } from './source-strings';
-import { isMarkdownName, parseMarkdown } from './markdown';
+import { isMarkdownName, parseMarkdown, type MarkdownDoc } from './markdown';
+import { placeBlockOptions } from './markdown/markdown-options';
 import { fileTypeOf } from '../plugins';
 import { extensionOf } from '../input/file-name';
 import { isDataName, isXmlOrCsvName, readerKindOf } from './file-names';
@@ -108,6 +110,8 @@ export interface Parsed {
 	csvProblems?: CsvProblems;
 	/** Lists the columns with cells that don't read as the file is stated to write them (ReadOptions.sourceLocale). */
 	unread?: UnreadColumn[];
+	/** Holds an XML file's document with its numbers as the text they are, where its options say how they are written. */
+	texts?: unknown;
 	/** Lists the records of a JSON-lines log that stop partway (ParsedLog.cut). */
 	cutLines?: CutLine[];
 	/**
@@ -266,11 +270,12 @@ export function withTextsRead(r: Parsed, options: SourceOptions): Parsed {
 		|| typeof r.value !== 'object'
 	)
 		return r;
-	const read = readStrings(r.value, options, { untyped: r.xml });
-	if (!read) return r;
+	const { texts, ...typed } = r;
+	const read = readStrings(r.value, options, texts);
+	if (!read) return typed;
 	return withOptions(
 		{
-			...r,
+			...typed,
 			value: read.value,
 			...(read.unread.length && { unread: read.unread })
 		},
@@ -368,16 +373,18 @@ function readYamlFile(text: string): Parsed {
  * fenced block keeps its headings as a CSV file does.
  */
 function readMarkdown(text: string, options: ReadOptions): Parsed {
-	const doc = parseMarkdown(text, options);
+	let doc = parseMarkdown(text, options);
+	// A key may name a block (`$.blocks.sales`): its place is known once the file is read.
+	const marks = placedMarks(options.decimalMarks, doc);
+	if (marks) doc = parseMarkdown(text, { ...options, decimalMarks: marks });
 	const unread: UnreadColumn[] = [];
 	const auiOptions = doc.blocks.map((b, i) => {
 		if (b.kind === 'table') {
 			const rows = ['blocks', i, 'rows'];
-			unread.push(...unreadColumns(rows, b, options));
+			unread.push(...unreadColumns(rows, b));
 			const stated = tableOptions(rows, b, () => true);
 			// The document's value goes into exported pages, masked: no cell of it stays beside.
 			delete b.unread;
-			delete b.twoWays;
 			return stated;
 		}
 		if (b.kind === 'data' && b.unread) {
@@ -399,6 +406,28 @@ function readMarkdown(text: string, options: ReadOptions): Parsed {
 		{ value: doc, markdown: true, ...(unread.length && { unread }) },
 		Object.assign({}, ...auiOptions)
 	);
+}
+
+/** Moves the keys that name a markdown file's block to its place; undefined where none does. */
+function placedMarks(
+	marks: ReadOptions['decimalMarks'] = {},
+	doc: MarkdownDoc
+): ReadOptions['decimalMarks'] {
+	const own: AuiOptions = Object.fromEntries(
+		Object.entries(marks).map(([key, sourceDecimalSeparator]) => [
+			key,
+			{ sourceDecimalSeparator }
+		])
+	);
+	const placed = placeBlockOptions(own, doc);
+	return placed === own
+		? undefined
+		: Object.fromEntries(
+				Object.entries(placed).map(([key, o]) => [
+					key,
+					o.sourceDecimalSeparator!
+				])
+			);
 }
 
 /** Reads a log as its rows, with the options it states (jsonLogOptions). */
@@ -426,12 +455,13 @@ function underOptions(under: AuiOptions, over: AuiOptions): AuiOptions {
 
 /** Reads XML, with what its comments say over what its format states (a test report's table). */
 export function readXml(text: string, options: SourceOptions = {}): Parsed {
-	// XML types nothing: where the file states how it writes numbers, they are read as its other texts.
-	const { value, comments } = parseXml(text, {
-		numbers: !statesWriting(options)
-	});
+	const { value, comments } = parseXml(text);
+	// XML types nothing: where the file states how it writes numbers, they are read from their texts.
+	const texts = statesWriting(options)
+		? parseXml(text, { numbers: false }).value
+		: undefined;
 	return withOptions(
-		{ value, xml: true },
+		{ value, xml: true, ...(texts !== undefined && { texts }) },
 		underOptions(testReportOptions(value), comments)
 	);
 }
@@ -571,7 +601,7 @@ function readDelimited(text: string, options: ReadOptions): Parsed {
 		// The totals' columns show as the rows' do.
 		...(totals && totalsKey && tableOptions([totalsKey], read, readsAsProse))
 	};
-	const unread = unreadColumns(rows, read, options);
+	const unread = unreadColumns(rows, read);
 	// The header's order, where records alone wouldn't keep it: no rows, or a heading such as `2025`.
 	if ((!read.rows.length && read.names.length) || reordersAsKeys(read.names))
 		stated[pathPattern(rows)] = {
@@ -694,13 +724,17 @@ function readBracketed(
 	const lines = lineCounter(text);
 	const { delimiter } = sections[0];
 	const single = { ...options, lists: undefined, emptyText: () => true };
+	const under = (key: string): Path => [...(options.at ?? []), key];
 	const value: Record<string, unknown> = {};
 	const tables: TablePart[] = [];
 	const unread: UnreadColumn[] = [];
 	for (const s of sections) {
 		if (s.kind !== 'table') problems.push(lineProblems(text, s));
 		if (s.kind === 'table') {
-			const read = readDelimited(text.slice(s.start, s.end), options);
+			const read = readDelimited(text.slice(s.start, s.end), {
+				...options,
+				at: under(s.key)
+			});
 			const at = pathPattern([s.key]);
 			for (const [pattern, fieldOptions] of Object.entries(read.comments ?? {}))
 				stated[at + pattern.slice(1)] = fieldOptions;
@@ -713,7 +747,7 @@ function readBracketed(
 				['value'],
 				s.lines.map((l) => l.cells),
 				delimiter,
-				single
+				{ ...single, at: under(s.key), pathOf: () => [EACH] }
 			).rows.map((r) => r.value);
 		} else {
 			value[s.key] =
@@ -721,7 +755,7 @@ function readBracketed(
 					recordNames(s),
 					[s.lines.map((l) => l.cells[1] ?? '')],
 					delimiter,
-					single
+					{ ...single, at: under(s.key), pathOf: (name) => [name] }
 				).rows[0] ?? {};
 		}
 	}
@@ -753,7 +787,12 @@ function readBlocks(
 	const unread: UnreadColumn[] = [];
 	const lines = lineCounter(text);
 	const tableOf = (block: Block, under: Path) => {
-		const read = readDelimited(text.slice(block.start, block.end), options);
+		const place = [...(options.at ?? []), ...under];
+		const written = text.slice(block.start, block.end);
+		// Its rows go under `rows`, unless it reads as more than rows and names them itself.
+		let read = readDelimited(written, { ...options, at: [...place, 'rows'] });
+		if (!Array.isArray(read.value) && statesWriting(options))
+			read = readDelimited(written, { ...options, at: place });
 		const rows = Array.isArray(read.value);
 		const at = pathPattern(rows ? [...under, 'rows'] : under);
 		for (const [pattern, fieldOptions] of Object.entries(read.comments ?? {}))

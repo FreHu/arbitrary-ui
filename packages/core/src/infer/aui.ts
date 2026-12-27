@@ -544,19 +544,15 @@ export function listColumns(auiOptions: AuiOptions): Record<string, string> {
 	return Object.fromEntries([...found].sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
-/** Gives the columns that state their own `sourceDecimalSeparator`, by name as listColumns gives them. */
-function decimalMarks(auiOptions: AuiOptions): Record<string, DecimalMark> {
-	const found: [string, DecimalMark][] = [];
-	for (const [pattern, o] of Object.entries(auiOptions)) {
-		if (!o.sourceDecimalSeparator) continue;
-		const segments = parsePattern(pattern);
-		const last = segments
-			? segments.findLast((s) => s !== '*')
-			: pattern.trim();
-		if (last) found.push([last, o.sourceDecimalSeparator]);
-	}
-	return Object.fromEntries(found.sort(([a], [b]) => (a < b ? -1 : 1)));
-}
+/** Gives the keys that state a `sourceDecimalSeparator`, as written: a path is of its own column, not of every one so named. */
+const decimalMarks = (auiOptions: AuiOptions): Record<string, DecimalMark> =>
+	Object.fromEntries(
+		Object.entries(auiOptions)
+			.flatMap(([pattern, { sourceDecimalSeparator: mark }]) =>
+				mark ? [[pattern, mark] as const] : []
+			)
+			.sort(([a], [b]) => (a < b ? -1 : 1))
+	);
 
 /**
  * Gives what the options say about how a document's texts read: its columns of versions and of
