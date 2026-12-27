@@ -25,4 +25,4 @@ It read 1,200 orders. Each restriction carries a `$comment` that says what it re
 
 A few of those orders, the schema beside them. Their three mistakes stay outside it, each flagged: a status no other order has, a customer without an email, an amount left empty. Pointing at a flag says which rule it breaks.
 
-[Orders](a-schema-written-from-the-data/orders.json 'embed')
+[Orders](a-schema-written-from-the-data/orders.json "embed")

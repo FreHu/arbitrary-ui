@@ -384,7 +384,6 @@ One price went up, and a product was added at the top. The items are matched by 
 					{ name: '14 December.csv', text: first },
 					{ name: '21 December.csv', text: next }
 				]).text,
-				asBuilt: true,
 				auiOptions: {
 					$: { view: 'diff', compare: { by: 'SKU' } },
 					Price: { decimals: 2 }

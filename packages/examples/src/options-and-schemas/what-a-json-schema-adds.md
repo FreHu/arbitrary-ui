@@ -6,7 +6,7 @@ A JSON Schema says what each field of the data may hold. Put it beside the data 
 
 The export writes `ord_no` and `st: "P"`. The schema's `title` and `oneOf` name them, so the table reads Order number and Paid. Hover a heading or a value for what the file holds.
 
-[Orders](what-a-json-schema-adds/orders.json 'embed')
+[Orders](what-a-json-schema-adds/orders.json "embed")
 
 The part of the schema that names the status and the channel:
 
@@ -47,7 +47,7 @@ The part of the schema that names the status and the channel:
 
 Generated schemas split common types into a file of their own. A `$ref` to `common.schema.json#/$defs/party` brings that type's titles along, and so does every other export that refers to it.
 
-[Invoices](what-a-json-schema-adds/invoices.json 'embed')
+[Invoices](what-a-json-schema-adds/invoices.json "embed")
 
 ```json #shared-types
 {
@@ -63,7 +63,7 @@ Generated schemas split common types into a file of their own. A `$ref` to `comm
 
 OpenAPI keeps its types under `components`. A response's schema can be one `$ref` into the API's own document:
 
-[Shipments](what-a-json-schema-adds/shipments.json 'embed')
+[Shipments](what-a-json-schema-adds/shipments.json "embed")
 
 ```json #openapi
 {
@@ -75,7 +75,7 @@ OpenAPI keeps its types under `components`. A response's schema can be one `$ref
 
 Each payment is paid by card, bank transfer or PayPal, and the schema allows those three. One was taken in cash, PAY-5018: its value is marked, and the mark says which rule it breaks.
 
-[Payments](what-a-json-schema-adds/payments.json 'embed')
+[Payments](what-a-json-schema-adds/payments.json "embed")
 
 ```json #refused
 {

@@ -8,27 +8,11 @@
 	"emptyString": "",
 	"whitespace": "   ",
 	"longText": "All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy. All work and no play makes Jack a dull boy.",
-	"unicode": {
-		"名前": "テスト",
-		"emoji 🎉": "✓ done",
-		"rtl": "مرحبا بالعالم",
-		"zalgo": "Z̷̢a̶l̸g̵o"
-	},
-	"numbers": {
-		"negativeZero": -0,
-		"tiny": 1e-12,
-		"huge": 1.7976931348623157e308,
-		"amount": -42.5
-	},
+	"unicode": { "名前": "テスト", "emoji 🎉": "✓ done", "rtl": "مرحبا بالعالم", "zalgo": "Z̷̢a̶l̸g̵o" },
+	"numbers": { "negativeZero": -0, "tiny": 1e-12, "huge": 1.7976931348623157e308, "amount": -42.5 },
 	"notReallyJson": "{this is not json}",
 	"jsonString": "[{\"a\":1},{\"a\":2}]",
-	"mixedTable": [
-		{ "a": 1 },
-		{ "a": "one" },
-		{ "a": null },
-		{ "a": [1, 2] },
-		{ "b": true }
-	],
+	"mixedTable": [{ "a": 1 }, { "a": "one" }, { "a": null }, { "a": [1, 2] }, { "b": true }],
 	"deep": {
 		"level": 60,
 		"next": {

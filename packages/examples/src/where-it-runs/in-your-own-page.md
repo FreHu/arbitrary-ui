@@ -13,16 +13,8 @@ Under an agreement for building Arbitrary UI into a product, a company can put i
 Ask for an agreement on [the business page](https://ui.arbitrary.one/business#licensing). Then this is the whole setup:
 
 ```html
-<script
-	type="module"
-	src="arbitrary-ui.js"
-></script>
-<arbitrary-ui
-	id="view"
-	theme="paper"
-	lang="en"
-	brand="Acme Inspector"
-></arbitrary-ui>
+<script type="module" src="arbitrary-ui.js"></script>
+<arbitrary-ui id="view" theme="paper" lang="en" brand="Acme Inspector"></arbitrary-ui>
 <script>
 	const view = document.getElementById('view');
 	view.options = { carrier: { format: 'chip' }, hours: { sourceUnit: 'h' } };

@@ -20,16 +20,16 @@ LICENSE.md
 packages/*/src/i18n/message-args.ts
 # Written by npx jscpd --update-baseline
 .jscpd-baseline.json
-# Damaged on purpose: formatting would refuse them or repair what they show
-packages/examples/src/messy-data/
-packages/examples/src/fixtures/
-# Each syntax as its tools write it: formatting would rewrite the variants they show
-packages/examples/src/markdown/
+# Written by npm run examples, laid out as they are read in the editor. The same folders hold
+# messy-data/, damaged on purpose, and markdown/, each syntax as its tools write it
+packages/examples/src/*/**
+!packages/examples/src/tables/orders.aui.json
+packages/music/src/examples/images-and-sound/midi-song.json
+packages/music/src/examples/images-and-sound/songs-and-notes.md
+packages/music/src/examples/images-and-sound/sound-inside-json.json
 # A markdown folder as projects write it, for the VS Code UI tests: formatting would rewrite what it shows
 apps/vscode/ui-tests/fixtures/
 # The built Orca plugin a release commits (scripts/release.ts), minified as built
 apps/orca/plugin/
 # PapaParse as the product used it, the oracle papaparse-oracle.spec.ts compares with
 packages/core/src/vendor/papaparse/oracle-5.7.2.js
-# Its prices keep their zeros (19.50), which Prettier takes off.
-packages/examples/src/tables/a-shopify-product-export/two-exports.json

@@ -1,7 +1,6 @@
 import { generateKeyPairSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { format, resolveConfig } from 'prettier';
 import { describe, expect, it } from 'vitest';
 import { checkLicenseKey } from '../../packages/core/src/license/key.ts';
 import { signKey, withPublicKey } from '../license-key.ts';
@@ -38,21 +37,23 @@ describe('scripts/license-key.ts', () => {
 		);
 		const SPARE = 'B'.repeat(43);
 		const LATER = 'C'.repeat(43);
+		/** Finds the lines between the list's brackets. */
 		const listed = (module: string) =>
-			[...module.matchAll(/^\t'([\w-]{43})'/gm)].map(([, key]) => key);
+			/LICENSE_PUBLIC_KEYS: [^=]*= \[\n([^\]]*)\n\];/
+				.exec(module)![1]
+				.split('\n');
 
-		it('adds keys to key.ts’s list after the ones there, as prettier writes them', async () => {
+		it('adds keys to key.ts’s list after the ones there, one to a line', () => {
 			const module = readFileSync(keyModule, 'utf8');
 			const before = listed(module);
 			const once = withPublicKey(module, SPARE, new Date('2026-12-05'));
 			const twice = withPublicKey(once!, LATER, new Date('2027-02-01'));
-			expect(listed(twice!)).toEqual([...before, SPARE, LATER]);
-			expect(twice).toContain(`'${SPARE}', // made 2026-12\n`);
-			expect(twice).toContain(`'${LATER}' // made 2027-02\n];`);
-			const options = await resolveConfig(keyModule);
-			expect(await format(twice!, { ...options, filepath: keyModule })).toBe(
-				twice
-			);
+			expect(listed(twice!)).toEqual([
+				...before.slice(0, -1),
+				before[before.length - 1].replace("' //", "', //"),
+				`\t'${SPARE}', // made 2026-12`,
+				`\t'${LATER}' // made 2027-02`
+			]);
 		});
 
 		it('gives nothing for a module without the list', () => {

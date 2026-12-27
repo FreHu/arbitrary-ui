@@ -1,13 +1,6 @@
 {
 	"$": {
-		"columns": [
-			"orderNumber",
-			"customer",
-			"status",
-			"items",
-			"amount",
-			"createdAt"
-		],
+		"columns": ["orderNumber", "customer", "status", "items", "amount", "createdAt"],
 		"pageSize": 15
 	},
 	"$[].orderNumber": {

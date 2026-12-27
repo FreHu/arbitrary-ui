@@ -36,6 +36,7 @@ import {
 	dshVersions,
 	readDshIndex
 } from './lib/dsh-index.ts';
+import { layOutJson } from './lib/json-layout.ts';
 import {
 	readVersions,
 	releaseNotes,
@@ -511,8 +512,7 @@ function writeOrcaCatalog() {
 			}
 		]
 	};
-	writeFileSync(file, `${JSON.stringify(catalog, null, '\t')}\n`);
-	run('npm', ['exec', '--', 'prettier', '--write', ORCA_CATALOG]);
+	writeFileSync(file, `${layOutJson(catalog, true)}\n`);
 	run('orca', ['plugin', 'validate', ORCA_CATALOG]);
 }
 

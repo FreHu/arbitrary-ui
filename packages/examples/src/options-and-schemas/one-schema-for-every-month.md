@@ -23,10 +23,10 @@ July's file is checked the day it arrives, with nothing to add.
 
 Every order fits the schema.
 
-[May](one-schema-for-every-month/orders-2026-05.csv 'embed')
+[May](one-schema-for-every-month/orders-2026-05.csv "embed")
 
 ## June
 
 One order has no email, and one status is misspelled. Hover a mark for what the schema expects.
 
-[June](one-schema-for-every-month/orders-2026-06.csv 'embed')
+[June](one-schema-for-every-month/orders-2026-06.csv "embed")

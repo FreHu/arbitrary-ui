@@ -22,6 +22,7 @@ import {
 } from '../lib/text-formats.ts';
 import { formatAui } from './core.ts';
 import { auiFile } from './aui-file.ts';
+import { layOutJson } from '../lib/json-layout.ts';
 
 export type AuiOptions = Parameters<typeof formatAui>[0];
 
@@ -1917,6 +1918,7 @@ export function nestedOrders(count: number) {
 export const deep = (n: number): unknown =>
 	n === 0 ? { bottom: true } : { level: n, next: deep(n - 1) };
 
+/** Writes what a JS value can't hold by hand; the last two properties are long, so laid out from values. */
 export const problemText = `{
 	"tweetId": 1849263751093846017,
 	"balanceCents": 92233720368547758070,
@@ -1932,8 +1934,12 @@ export const problemText = `{
 	"notReallyJson": "{this is not json}",
 	"jsonString": "[{\\"a\\":1},{\\"a\\":2}]",
 	"mixedTable": [{ "a": 1 }, { "a": "one" }, { "a": null }, { "a": [1, 2] }, { "b": true }],
-	"deep": ${JSON.stringify(deep(60))},
-	"wide": ${JSON.stringify(Object.fromEntries(Array.from({ length: 1000 }, (_, i) => [`field${i}`, i * 3])))}
+${layOutJson({
+	deep: deep(60),
+	wide: Object.fromEntries(
+		Array.from({ length: 1000 }, (_, i) => [`field${i}`, i * 3])
+	)
+}).slice(2, -2)}
 }
 `;
 

@@ -4,7 +4,7 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { format, resolveConfig } from 'prettier';
+import { layOutJson } from '../../../scripts/lib/json-layout.ts';
 import { random, round } from '../../../scripts/lib/random-data.ts';
 import { pluck, SOUND_RATE, wav, wavFile } from './sound.ts';
 
@@ -277,31 +277,25 @@ The song is a WAV file beside your document, made by Windows' speech engine, wit
 Four chords, as a MIDI file reads into JSON (Tone.js's format): each note a time, a length and a MIDI number, a track for each instrument. You don't configure anything, just open the right file. A MIDI song as data has a recognizable structure and the app knows it. So it draws as a piano roll, one row per pitch, and play on a small synth; 60 is middle C, C4. The individual notes are still data you can filter or make pie charts from, if that's your thing. Though I don't think the term "sheet music" originates from "spreadsheet".
 
 ${fence}json
-${JSON.stringify(midiSong(), null, 2)}
+${layOutJson(midiSong(), true)}
 ${fence}
 
 ## Bringing your own
 
-- A sound file (MP3, FLAC, WAV, Ogg, Opus, M4A) opens as a player with its tags, its cover and its lyrics. 
+- A sound file (MP3, FLAC, WAV, Ogg, Opus, M4A) opens as a player with its tags, its cover and its lyrics.
 - A folder of songs plays as a playlist.
 - A \`.lrc\` beside a song gives it lyrics, over the ones in its tags.
 - A \`.frag\` in a music block is a visualizer of your own: the **CLAUDE.md with a soundtrack** example has one.
 - A **Check quality** button that tries to determine if the file has the quality it claims to have. It's not audiophile grade but it can certainly point out accurately that the song you got from a free youtube downloader site has bad quality.
 - There is also a video player. It will serve you if you need to quickly watch a screen recording from a bug report without opening another program. I'd still recomend VLC for your TV shows, because the app will only play what your browser can decode, which can differ by browser and OS.
 `;
-	const path = join(OUT, 'images-and-sound', 'songs-and-notes.md');
-	const options = await resolveConfig(path);
-	writeFileSync(path, await format(page, { ...options, filepath: path }));
+	writeFileSync(join(OUT, 'images-and-sound', 'songs-and-notes.md'), page);
 	console.log('wrote music: images-and-sound/songs-and-notes');
 }
 
 for (const e of examples) {
 	const path = join(OUT, `${e.file}.json`);
 	mkdirSync(join(path, '..'), { recursive: true });
-	const options = await resolveConfig(path);
-	writeFileSync(
-		path,
-		await format(JSON.stringify(e.data), { ...options, filepath: path })
-	);
+	writeFileSync(path, `${layOutJson(e.data)}\n`);
 	console.log(`wrote music: ${e.file}`);
 }

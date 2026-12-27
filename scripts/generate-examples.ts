@@ -18,7 +18,6 @@ import {
 	writeFileSync
 } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { format, resolveConfig } from 'prettier';
 import { auiFile } from './examples/aui-file.ts';
 import {
 	FOLDER_AUI,
@@ -66,6 +65,7 @@ import {
 	accessToken,
 	wideExport
 } from './examples/data.ts';
+import { layOutJson } from './lib/json-layout.ts';
 import { type Example } from './examples/example.ts';
 import { type BlockFile } from './examples/markdown-page.ts';
 import {
@@ -901,77 +901,63 @@ const examples: Example[] = [
 	...messyData()
 ];
 
-/** Writes a file formatted by the repo's Prettier config, so regenerating doesn't fight `npm run format`. */
-async function write(path: string, text: string) {
-	const options = await resolveConfig(path);
-	writeFileSync(path, await format(text, { ...options, filepath: path }));
-}
+/** Writes a value as JSON laid out to be read (layOutJson). */
+const writeJson = (path: string, value: unknown) =>
+	writeFileSync(path, `${layOutJson(value)}\n`);
 
 /** Holds the files markdown pages' blocks are made from; written whole each run, so a removed block leaves none behind. */
 const BLOCKS = join(OUT, 'blocks');
 
 rmSync(BLOCKS, { recursive: true, force: true });
 
-/** Writes a page's blocks to `blocks/<page>/`: JSON and YAML formatted, other formats as built. */
-async function writeBlocks(page: string, blocks: Record<string, BlockFile>) {
-	const dir = join(BLOCKS, page);
+/** Writes a markdown page's blocks or the files it embeds into `dir`, a block's aui file beside it. */
+function writeFiles(dir: string, files: Record<string, BlockFile>) {
 	mkdirSync(dir, { recursive: true });
-	for (const [name, block] of Object.entries(blocks)) {
-		const path = join(dir, name);
-		if (/\.(json|ya?ml)$/.test(name)) await write(path, block.text);
-		else writeFileSync(path, block.text);
-		if (block.auiOptions)
-			await write(
-				join(dir, sidecarNames(name).aui),
-				formatAui(block.auiOptions)
-			);
-	}
-}
-
-/** Writes the files a page embeds to the folder named as it, JSON and YAML formatted, other formats as built. */
-async function writeBeside(dir: string, files: Record<string, BlockFile>) {
-	mkdirSync(dir, { recursive: true });
-	for (const [name, file] of Object.entries(files)) {
-		const path = join(dir, name);
-		if (/\.(json|ya?ml)$/.test(name) && !file.asBuilt)
-			await write(path, file.text);
-		else writeFileSync(path, file.text);
-	}
+	for (const [name, file] of Object.entries(files))
+		writeFileSync(join(dir, name), file.text);
 }
 
 for (const e of examples) {
 	const base = join(OUT, e.file);
-	if (e.blocks) await writeBlocks(basename(e.file), e.blocks);
-	if (e.beside) await writeBeside(base, e.beside);
+	if (e.blocks) {
+		const dir = join(BLOCKS, basename(e.file));
+		writeFiles(dir, e.blocks);
+		for (const [name, block] of Object.entries(e.blocks))
+			if (block.auiOptions)
+				writeFileSync(
+					join(dir, sidecarNames(name).aui),
+					formatAui(block.auiOptions)
+				);
+	}
+	if (e.beside) writeFiles(base, e.beside);
 	if (e.files) {
 		mkdirSync(base, { recursive: true });
 		for (const [name, data] of Object.entries(e.files))
-			// Text (a CSV) as built; Prettier has no formatter for it.
+			// Text (a CSV) as built.
 			if (typeof data === 'string') writeFileSync(join(base, name), data);
 			else if (isAuiFile(name))
-				await write(join(base, name), formatAui(data as AuiOptions));
-			else await write(join(base, name), JSON.stringify(data));
+				writeFileSync(join(base, name), formatAui(data as AuiOptions));
+			else writeJson(join(base, name), data);
 		console.log(`wrote ${e.file}/`);
 		continue;
 	}
 	mkdirSync(dirname(base), { recursive: true });
-	// Huge files skip formatting: indentation would add megabytes for nothing.
+	// Huge files go on one line: indentation would add megabytes for nothing.
 	if (HUGE.includes(`${e.file}.json`))
 		writeFileSync(`${base}.json`, JSON.stringify(e.data));
-	// Markdown formatted as `npm run format` would; Prettier has no CSV formatter: written as built.
-	else if (e.raw?.ext === 'md') await write(`${base}.md`, e.raw.text);
 	else if (e.raw) writeFileSync(`${base}.${e.raw.ext}`, e.raw.text);
-	else await write(`${base}.json`, e.text ?? JSON.stringify(e.data));
+	else if (e.text !== undefined) writeFileSync(`${base}.json`, e.text);
+	else writeJson(`${base}.json`, e.data);
 	const side = sidecarNames(`${base}.${e.raw?.ext ?? 'json'}`);
 	if (e.auiOptions || e.labels)
-		await write(
+		writeFileSync(
 			side.aui,
 			formatAui(auiFile(e.auiOptions as AuiOptions, e.labels))
 		);
-	if (e.css) await write(side.css, e.css);
-	if (e.schema) await write(side.schema, JSON.stringify(e.schema));
+	if (e.css) writeFileSync(side.css, e.css);
+	if (e.schema) writeJson(side.schema, e.schema);
 	for (const [name, s] of Object.entries(e.schemaFiles ?? {}))
-		await write(join(dirname(base), name), JSON.stringify(s));
+		writeJson(join(dirname(base), name), s);
 	console.log(`wrote ${e.file}`);
 }
 
@@ -1035,7 +1021,7 @@ for (const category of readdirSync(OUT, { withFileTypes: true })) {
 		rmSync(path, { force: true });
 		continue;
 	}
-	await write(path, formatAui(words));
+	writeFileSync(path, formatAui(words));
 	console.log(`wrote ${category.name}/${FOLDER_AUI}`);
 }
 
@@ -1050,7 +1036,7 @@ for (const e of examples)
 			Object.entries(SHARED_LABELS).filter(([field]) => fields.has(field))
 		);
 		if (!file.auiOptions && !Object.keys(words).length) continue;
-		await write(
+		writeFileSync(
 			sidecarNames(path).aui,
 			formatAui(
 				Object.fromEntries(

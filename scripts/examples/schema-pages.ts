@@ -15,11 +15,12 @@ import {
 	shipmentPage,
 	SHIPPING_API_SCHEMA
 } from './data.ts';
+import { layOutJson } from '../lib/json-layout.ts';
 import { json, markdownPage } from './markdown-page.ts';
 
 /** Writes a value as a file beside a page writes it: JSON, tab-indented. */
 const file = (value: unknown) => ({
-	text: `${JSON.stringify(value, null, '\t')}\n`
+	text: `${layOutJson(value, true)}\n`
 });
 
 /** Shows a part of a schema as the schema file writes it, not as data laid out. */

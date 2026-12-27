@@ -1,12 +1,6 @@
 {
 	"$": {
-		"columns": [
-			"orderNumber",
-			"customer.name",
-			"First name",
-			"Ships to",
-			"Tier"
-		],
+		"columns": ["orderNumber", "customer.name", "First name", "Ships to", "Tier"],
 		"compute": {
 			"First name": "customer.name.split(\" \").first()",
 			"Ships to": "customer.address.city + \", \" + customer.address.country",

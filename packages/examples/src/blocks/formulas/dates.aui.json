@@ -1,14 +1,6 @@
 {
 	"$": {
-		"columns": [
-			"orderNumber",
-			"placedAt",
-			"status",
-			"Since previous order",
-			"Last update after",
-			"Slow",
-			"Month"
-		],
+		"columns": ["orderNumber", "placedAt", "status", "Since previous order", "Last update after", "Slow", "Month"],
 		"compute": {
 			"Since previous order": "since(placedAt)",
 			"Last update after": "max(history[].at) - placedAt",

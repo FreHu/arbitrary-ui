@@ -4,13 +4,13 @@ A made-up shop's products, in the format Shopify documents for its product expor
 
 Excel 16 opened a CSV file with some of this export's codes and saved it again, with nothing typed in between:
 
-| In the file     | After Excel |
-| --------------- | ----------- |
-| `2000000101309` | `2E+12`     |
-| `00412`         | `412`       |
-| `1E3`           | `1.00E+03`  |
-| `MAR-2`         | `2-Mar`     |
-| `3-4`           | `4-Mar`     |
+| In the file | After Excel |
+| --- | --- |
+| `2000000101309` | `2E+12` |
+| `00412` | `412` |
+| `1E3` | `1.00E+03` |
+| `MAR-2` | `2-Mar` |
+| `3-4` | `4-Mar` |
 
 Here they show as written, and stay so when you change a price.
 
@@ -49,6 +49,6 @@ USB-C Cable,usb-c-cable,"Up to 100 W, braided",Plain Paper Co.,Electronics > Ele
 
 One price went up, and a product was added at the top. The items are matched by their SKU. The photo rows have none, so they are matched by what they hold.
 
-[Two exports compared](a-shopify-product-export/two-exports.json 'embed')
+[Two exports compared](a-shopify-product-export/two-exports.json "embed")
 
 To compare two exports of your own, open both files together.

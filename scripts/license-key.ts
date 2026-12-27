@@ -69,8 +69,8 @@ export function withPublicKey(
 	const list = PUBLIC_KEYS_LIST.exec(module);
 	if (!list) return undefined;
 	const [whole, open, entries, close] = list;
-	// Each entry is a quoted key and its comment; written again as prettier keeps them, a comma after
-	// every key but the last.
+	// Each entry is a quoted key and its comment; written again one to a line, a comma after every key
+	// but the last.
 	const keys = [...entries.matchAll(/'([\w-]+)',?\s*(\/\/.*)?/g)].map(
 		([, key, comment]) => ({ key, comment: comment?.trim() })
 	);

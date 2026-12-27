@@ -1,4 +1,5 @@
 // Builds a markdown page from text and blocks of data, each block also a file of its own.
+import { layOutJson } from '../lib/json-layout.ts';
 
 /** Holds one fenced block of a generated markdown page (`json`, `csv`), with the options for it. */
 export interface MarkdownBlock {
@@ -17,8 +18,6 @@ export interface MarkdownBlock {
 export interface BlockFile {
 	text: string;
 	auiOptions?: Record<string, unknown>;
-	/** Writes the text as it is: Prettier takes the zeros off a number (`19.50`). List the file in .prettierignore too. */
-	asBuilt?: true;
 }
 
 /**
@@ -66,6 +65,6 @@ export function markdownPage(parts: (string | MarkdownBlock)[]) {
 
 export const json = (value: unknown, name?: string): MarkdownBlock => ({
 	fence: 'json',
-	text: JSON.stringify(value, null, 2),
+	text: layOutJson(value, true),
 	...(name && { name })
 });

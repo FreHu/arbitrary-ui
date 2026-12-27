@@ -1,13 +1,6 @@
 {
 	"$.blocks.money": {
-		"columns": [
-			"orderNumber",
-			"customer.name",
-			"payment.amount",
-			"Subtotal",
-			"VAT",
-			"Above 500"
-		],
+		"columns": ["orderNumber", "customer.name", "payment.amount", "Subtotal", "VAT", "Above 500"],
 		"compute": {
 			"Subtotal": "sum(lineItems[].total)",
 			"VAT": "round(Subtotal * 0.21, 2)",
@@ -15,13 +8,7 @@
 		}
 	},
 	"$.blocks.lists": {
-		"columns": [
-			"orderNumber",
-			"lineItems",
-			"Lines",
-			"Lines of several",
-			"SKUs"
-		],
+		"columns": ["orderNumber", "lineItems", "Lines", "Lines of several", "SKUs"],
 		"compute": {
 			"Lines": "count(lineItems[])",
 			"Lines of several": "count(lineItems[quantity > 1])",
@@ -29,15 +16,7 @@
 		}
 	},
 	"$.blocks.dates": {
-		"columns": [
-			"orderNumber",
-			"placedAt",
-			"status",
-			"Since previous order",
-			"Last update after",
-			"Slow",
-			"Month"
-		],
+		"columns": ["orderNumber", "placedAt", "status", "Since previous order", "Last update after", "Slow", "Month"],
 		"compute": {
 			"Since previous order": "since(placedAt)",
 			"Last update after": "max(history[].at) - placedAt",
@@ -46,13 +25,7 @@
 		}
 	},
 	"$.blocks.text": {
-		"columns": [
-			"orderNumber",
-			"customer.name",
-			"First name",
-			"Ships to",
-			"Tier"
-		],
+		"columns": ["orderNumber", "customer.name", "First name", "Ships to", "Tier"],
 		"compute": {
 			"First name": "customer.name.split(\" \").first()",
 			"Ships to": "customer.address.city + \", \" + customer.address.country",
