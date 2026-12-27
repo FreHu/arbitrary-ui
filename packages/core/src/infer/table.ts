@@ -619,9 +619,14 @@ function writtenAmount(v: unknown): unknown {
  */
 function rankKey(
 	v: unknown,
-	{ amounts, asWritten, addresses }: ColumnReads,
+	{ dates, amounts, asWritten, addresses }: ColumnReads,
 	ranksVersions: () => boolean
 ): SortKey | undefined {
+	// In a column of dates another number is none of them, and no lowest or highest.
+	if (dates) {
+		const date = dates(v);
+		return date && sortKey(date.ms);
+	}
 	if (addresses) {
 		const address = typeof v === 'string' ? addressKey(v) : undefined;
 		return address === undefined ? undefined : { ...sortKey(v), address };
@@ -702,7 +707,8 @@ export function columnReads(
 	if (dates)
 		return {
 			dates: dateReader(keyWords(column), fieldOptions),
-			...(amounts && { beside: amounts })
+			// Stated to be dates, its other cells decide no figure.
+			...(amounts && fieldOptions?.format !== 'date' && { beside: amounts })
 		};
 	const texts = () => textsOf(rows, column, fieldOptions);
 	return {
@@ -1130,7 +1136,7 @@ export function clockReadingOf(
  * Settles a percentage column's scale by one value above 1, an option for the whole column. A percent
  * key goes on 0-100, so a CPU percent of 0.4 beside 3 reads 0.4%, not 40%. A key read as a fraction of
  * one (`probability`, `conversionRate`) isn't one, so the column shows as written: 0.8 beside 3.5 never
- * reads 80% beside 3.5. Returns the options as given when they state a scale or format, or no value tells.
+ * reads 80% beside 3.5. Returns the options as given when they state a scale or another format, or no value tells.
  */
 export function percentScaleOf(
 	rows: Row[],
@@ -1138,7 +1144,14 @@ export function percentScaleOf(
 	o: FormatOptions,
 	fieldOptions?: FieldOptions
 ): FieldOptions | undefined {
-	if (fieldOptions?.sourceUnit || fieldOptions?.format) return fieldOptions;
+	const format = fieldOptions?.format;
+	if (fieldOptions?.sourceUnit || (format && format !== 'percent'))
+		return fieldOptions;
+	/** Gives the scale the key alone reads such a number on. */
+	const byName = (n: number) =>
+		formatValue(String(column), n, undefined, o, fieldOptions).scale;
+	if (byName(2) !== 'percent' && byName(0.5) !== 'fraction')
+		return fieldOptions;
 	const numberWhere = (test: (n: number) => boolean) =>
 		rows.find((x) => {
 			const v = x.cells[column];
@@ -1163,7 +1176,6 @@ export function percentScaleOf(
 function versionsOf(
 	rows: Row[],
 	column: ColumnKey,
-	all: Row[],
 	fieldOptions?: FieldOptions
 ): FieldOptions | undefined {
 	if (fieldOptions?.format) return fieldOptions;
@@ -1171,7 +1183,7 @@ function versionsOf(
 		const v = r.cells[column];
 		return typeof v === 'string' && isAddress(v);
 	});
-	return mayBe && textsOf(all, column, fieldOptions).versions
+	return mayBe && textsOf(rows, column, fieldOptions).versions
 		? { ...fieldOptions, format: 'version' }
 		: fieldOptions;
 }
@@ -1179,16 +1191,15 @@ function versionsOf(
 /**
  * Gives the options a column shows with, once its values settle how it reads as a whole: the scale of its
  * percentages (percentScaleOf), whether its clocks count minutes (clockReadingOf), whether its `1.2.3.4` is a
- * version (versionsOf). A multiplier goes where `all`
- * the table's rows, of which `rows` may be the first, hold no number for it to scale. Cells that each show their
- * own way settle nothing: 79,195 beside 6% says nothing of how the percentages count.
+ * version (versionsOf). A multiplier goes where the rows hold no number for it to scale. Cells that each show their
+ * own way settle nothing: 79,195 beside 6% says nothing of how the percentages count. `rows` are all of the
+ * table's, so the same column reads one way whatever its first rows hold.
  */
 export const settledOptions = (
 	rows: Row[],
 	column: ColumnKey,
 	o: FormatOptions,
-	fieldOptions?: FieldOptions,
-	all = rows
+	fieldOptions?: FieldOptions
 ): FieldOptions | undefined => {
 	if (
 		anyCellLooks()
@@ -1196,12 +1207,11 @@ export const settledOptions = (
 	)
 		return fieldOptions;
 	return withoutIdleMultiplier(
-		all,
+		rows,
 		column,
 		versionsOf(
 			rows,
 			column,
-			all,
 			clockReadingOf(
 				rows,
 				column,

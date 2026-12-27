@@ -89,7 +89,7 @@ A markdown file's tables, data blocks and embedded files are under `$.blocks`:
 
 ### How a value shows
 
-- **`format`**: how the value shows, when the guess is wrong. A value that can't show that way ignores it.
+- **`format`**: how the value shows, when the guess is wrong. A value that can't show that way is shown as written, and a total leaves it out. Under `"date"`, digits such as `20260305` are a day.
   - **Text**: `text` (as written, wrapped), `plain` (as written, in the code font), `markdown`, `json`, `code`, `version` (keeps `1.10` as it is, and puts it after `1.9` in a sort and a formula)
   - **IP addresses**: `ip`, for IPv4, IPv6 and ranges such as `10.0.0.0/8`. See [IP addresses](#ip-addresses).
   - **Numbers**: `number`, `money`, `percent`, `bytes`, `duration`
@@ -108,7 +108,7 @@ A markdown file's tables, data blocks and embedded files are under `$.blocks`:
 - **`decimals`**: digits after the decimal point, 0 to 100.
 - **`sourceDecimals`**: how many decimals the numbers are written with, 2 for `1004.40`. The numbers and their totals keep that many. A CSV or markdown column sets it by itself. JSON needs it to show `1004.4` as 1,004.40. `decimals` wins over it.
 - **`sourceUnit`**: the unit the number is in. See [Units](#units-sourceunit).
-- **`multiplier`**: multiplies each number before showing it, for a column written in thousands: with `1000`, 1,234 reads 1,234,000. Totals and charts scale with it. Amounts written as text, such as `PT45M`, stay as written, and so do their totals. Formulas, `check`, `filter`, `range` and `split` take the number as written, and a formula's column [keeps the multiplier](#what-a-formulas-column-keeps) where the arithmetic does.
+- **`multiplier`**: how much one written number stands for. With `1000`, for a column written in thousands, 1,234 reads 1,234,000. Totals and charts scale with it. A name such as `total_cents` or `cost_micros` says it by itself, and so do Stripe's objects. The option replaces what the name says: with `1`, a `total_cents` of 1999 reads 1,999. Amounts written as text, such as `PT45M`, stay as written, and so do their totals. Formulas, `check`, `filter`, `range` and `split` take the number as written, and a formula's column [keeps the multiplier](#what-a-formulas-column-keeps) where the arithmetic does.
 - **`separator`**: reads each cell of a CSV or markdown column as a list. With `";"`, `gift;priority` is two items.
 - **`header`**, on `$`: whether a CSV file's first line names its columns (`true`) or is data (`false`). Without it, the first line is data when it holds a number in every column of numbers.
 - **`dateFormat`**: `auto`, `date`, `datetime`, `time`, `month` ("Jan 2026"), `iso`, or `relative` ("3 days ago").

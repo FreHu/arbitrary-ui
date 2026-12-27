@@ -26,6 +26,7 @@ import {
 	currencyIn,
 	moneyOf,
 	namesAmount,
+	scaleIn,
 	statesScale,
 	wholeAmount,
 	type WholeAmount
@@ -324,6 +325,41 @@ export function cellAmounts(
 		const currency = currencyIn(column, cells, options);
 		return { amount: n, ...(currency && { currency }) };
 	};
+}
+
+/**
+ * Says how much one written number of a column stands for over `rows`: 0.01 for amounts in cents, a stated
+ * `multiplier`; by currency where they differ, as yen have no cents. Undefined where each stands for itself.
+ */
+export function columnScale(
+	rows: readonly Row[],
+	column: string,
+	fieldOptions: FieldOptions | undefined
+): number | Record<string, number> | undefined {
+	if (fieldOptions?.multiplier !== undefined) return multiplierOf(fieldOptions);
+	const words = keyWords(column);
+	const format = fieldOptions?.format;
+	if ((format && format !== 'money') || !namesAmount(words, fieldOptions))
+		return undefined;
+	const own = statesScale(words) ? scaleIn(words, undefined) : undefined;
+	if (own !== undefined) return own;
+	// Minor units, by the key or as Stripe sends them, are the currency's.
+	if (
+		words.at(-1) !== 'minor'
+		&& !rows.some((r) => typeof r.cells.object === 'string')
+	)
+		return undefined;
+	const by: Record<string, number> = {};
+	for (const { cells } of rows)
+		if (amountIn(cells[column]) !== undefined && !moneyOf(cells[column]))
+			by[currencyIn(column, cells, fieldOptions) ?? ''] = scaleIn(
+				words,
+				cells,
+				fieldOptions
+			);
+	const [first = 1, ...others] = Object.values(by);
+	if (others.some((s) => s !== first)) return by;
+	return first === 1 ? undefined : first;
 }
 
 /** Reads and writes the amounts of a column whose cells state some of them as text. */

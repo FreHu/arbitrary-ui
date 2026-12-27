@@ -35,11 +35,14 @@ const ANY: Shape = { kind: 'any' };
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Guesses what one value holds, without looking inside records and lists. */
-function scalarKind(v: unknown): ScalarKind | 'list' | 'record' {
+export function scalarKind(v: unknown): ScalarKind | 'list' | 'record' {
 	if (typeof v === 'boolean') return 'boolean';
 	if (typeof v === 'number' || typeof v === 'bigint') return 'number';
 	if (typeof v === 'string') {
-		if (isoMoment(v) === undefined) return 'text';
+		// A day has ten characters, a digit first: most texts are told by that.
+		const first = v.charCodeAt(0);
+		if (v.length < 10 || first < 43 || first > 57 || isoMoment(v) === undefined)
+			return 'text';
 		return DAY.test(v) ? 'day' : 'moment';
 	}
 	if (Array.isArray(v)) return 'list';

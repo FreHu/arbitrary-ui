@@ -137,7 +137,9 @@ describe('converts the amount the cell shows', () => {
 		['amount', 1250, { object: 'charge' }],
 		['unit_amount', 1250, { object: 'price', currency: 'usd' }],
 		['total', 0.0125, {}, { multiplier: 1000 }],
-		['total_cents', 1.25, {}, { multiplier: 1000 }],
+		// A stated multiplier replaces what the name says.
+		['total_cents', 0.0125, {}, { multiplier: 1000 }],
+		['total_cents', 12.5, {}, { multiplier: 1 }],
 		['total_usd', 12.5, { currency: 'EUR' }],
 		['total', 12.5, { currency: undefined }, { currency: 'USD' }],
 		['total', 12.5, { currency: 'EUR', total_currency: 'USD' }]

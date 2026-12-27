@@ -16,6 +16,10 @@ import {
 } from '../../document/view-choices.svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { firstSample } from '@arbitrary-ui/core/infer/sample.svelte';
+import {
+	columnType,
+	type ColumnType
+} from '@arbitrary-ui/core/infer/column-type';
 import { isIdColumn } from '@arbitrary-ui/core/infer/shown-table';
 import {
 	addConvertedColumns,
@@ -105,8 +109,6 @@ import {
 	shownColumnOptions,
 	firstFilled,
 	orderFromOptions,
-	isDateColumn,
-	kindAndReads,
 	mixedChipColumns,
 	pinnedToEdges,
 	hiddenAtStart,
@@ -345,9 +347,8 @@ export class ColumnModel {
 		)
 	);
 
-	/** Tells whether a column's first values format as dates. */
-	isDateColumn = (c: ColumnKey): boolean =>
-		isDateColumn(this.rows, c, this.#host.settings.format, this.#ownOptions(c));
+	/** Tells whether a column holds dates. */
+	isDateColumn = (c: ColumnKey): boolean => this.kindOf(c) === 'date';
 
 	conversionOf = (c: ColumnKey) => this.baseOptions.get(c)?.convert;
 
@@ -681,12 +682,7 @@ export class ColumnModel {
 			convertedFrom: this.convertedFrom,
 			conversions: this.conversions
 		};
-		return shownColumnOptions(
-			this.allColumns,
-			firstSample(this.#host.rows()),
-			this.#host.rows(),
-			o
-		);
+		return shownColumnOptions(this.allColumns, this.#host.rows(), o);
 	});
 
 	/**
@@ -1299,11 +1295,11 @@ export class ColumnModel {
 		const available = new Set(this.available);
 		const sources = this.convertedFrom;
 		// A cache, not state: what it holds follows from the values read above.
-		const known = new Map<ColumnKey, ReturnType<typeof kindAndReads>>();
+		const known = new Map<ColumnKey, ColumnType>();
 		return (c: ColumnKey) => {
 			let found = known.get(c);
 			if (!found && available.has(c)) {
-				found = kindAndReads(rows, c, format, optionsOf.get(c));
+				found = columnType(rows, c, format, optionsOf.get(c));
 				const source = sources.get(c);
 				if (source !== undefined) found.reads = { ...found.reads, source };
 				known.set(c, found);

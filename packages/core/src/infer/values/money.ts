@@ -221,14 +221,16 @@ export function minorDigits(
 }
 
 /**
- * Finds what a stated scale divides an amount by, and the words saying so; none when the amount is
- * in whole units, or nothing states otherwise.
+ * Guesses what an amount is divided by from its key or its object, and gives the words saying so; none when the
+ * amount is in whole units, nothing says otherwise, or the `multiplier` option states what its number stands for.
  */
 function amountScale(
 	words: readonly string[],
 	parent: unknown,
-	currency: string | undefined
+	currency: string | undefined,
+	fieldOptions?: FieldOptions
 ): { by: number; as: string } | undefined {
+	if (fieldOptions?.multiplier !== undefined) return undefined;
 	const last = words.at(-1) ?? '';
 	if (MICROS_LAST.has(last)) return { by: 1e6, as: 'micros' };
 	// Cents are hundredths by the word itself; "minor" needs the currency's own digits.
@@ -261,6 +263,23 @@ export const unitsPerWhole = (
 	currency: string
 ): number => amountScale(words, parent, currency)?.by ?? 1;
 
+/**
+ * Says how much one number of an amount's column stands for in the item `parent`: the `multiplier` its options state,
+ * else what its key or its object says, 0.01 for one in cents. 1 where nothing does.
+ */
+export function scaleIn(
+	words: readonly string[],
+	parent: unknown,
+	fieldOptions?: FieldOptions
+): number {
+	const currency =
+		fieldOptions?.currency?.toUpperCase() ?? currencyFor(words, parent);
+	return (
+		fieldOptions?.multiplier
+		?? 1 / (amountScale(words, parent, currency)?.by ?? 1)
+	);
+}
+
 /** Holds an amount in its currency's own unit: 12.5 for the 1250 of `total_cents`. */
 export interface WholeAmount {
 	amount: number;
@@ -271,7 +290,7 @@ export interface WholeAmount {
 
 /**
  * Reads the number `n` of an amount's cell, a `multiplier` in it, as the whole units the cell shows: divided by
- * the scale its key or its object states. Whether a cell shows an amount at all, cellAmounts tells.
+ * the scale its key or its object states, where no `multiplier` does. Whether a cell shows an amount at all, cellAmounts tells.
  */
 export function wholeAmount(
 	n: number,
@@ -281,7 +300,7 @@ export function wholeAmount(
 ): WholeAmount {
 	const currency =
 		fieldOptions?.currency?.toUpperCase() ?? currencyFor(words, parent);
-	const scale = amountScale(words, parent, currency);
+	const scale = amountScale(words, parent, currency, fieldOptions);
 	return {
 		amount: scale ? n / scale.by : n,
 		...(currency && { currency }),

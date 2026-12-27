@@ -17,11 +17,14 @@ const PAIRS = /^(?:[\da-f]{2}:){7}[\da-f]{2}$/i;
 /** Holds the length of the longest address written, with its interface and prefix. */
 const LONGEST = 82;
 
-/** Tells by the first character and the length whether a text can be an address: most text ends here. */
+/** Tells by the first character, the length and a dot or colon whether a text can be an address: most text ends here. */
 function mayBe(s: string): boolean {
 	if (s.length < 2 || s.length > LONGEST) return false;
 	const c = s.charCodeAt(0);
-	return (c >= 48 && c <= 58) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70);
+	return (
+		((c >= 48 && c <= 58) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70))
+		&& (s.includes('.') || s.includes(':'))
+	);
 }
 
 /** Gives the groups of 16 bits written between colons, an IPv4 address in the last place as two; undefined for no such list. */

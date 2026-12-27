@@ -24,14 +24,7 @@ import {
 	languageLabel,
 	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
-import {
-	columnKind,
-	columnReads,
-	settledOptions,
-	type ColumnKind,
-	type ColumnReads
-} from '@arbitrary-ui/core/infer/table';
-import { textsOf } from '@arbitrary-ui/core/infer/shown-amounts';
+import { settledOptions } from '@arbitrary-ui/core/infer/table';
 import { odataColumns } from '@arbitrary-ui/core/infer/formats/odata';
 
 /** Sets how many of the first rows a column's look is judged by. */
@@ -40,77 +33,6 @@ export const SAMPLE_ROWS = 200;
 /** Finds the first sampled row where the column has a value. */
 export const firstFilled = (rows: Row[], c: ColumnKey): Row | undefined =>
 	rows.slice(0, SAMPLE_ROWS).find((r) => !isEmpty(r.cells[c]));
-
-/** Works out what a column's totals can be (see aggregatesFor), from its first filled value. */
-export function kindFromFirst(
-	rows: Row[],
-	c: ColumnKey,
-	format: FormatOptions,
-	fieldOptions: FieldOptions | undefined
-): ColumnKind {
-	const r = firstFilled(rows, c);
-	return columnKind(
-		r && formatValue(c, r.cells[c], r.cells, format, fieldOptions).kind
-	);
-}
-
-/**
- * Works out what a column's totals can be, and what reads its cells for them: a column whose texts are amounts
- * is told by all of its cells, and so is one of dates beside them; any other by its first filled one.
- */
-export function kindAndReads(
-	rows: Row[],
-	c: ColumnKey,
-	format: FormatOptions,
-	fieldOptions: FieldOptions | undefined
-): { kind: ColumnKind; reads: ColumnReads } {
-	const first = kindFromFirst(rows, c, format, fieldOptions);
-	if (fieldOptions?.format)
-		return {
-			kind: first,
-			reads: columnReads(rows, c, fieldOptions, first === 'date')
-		};
-	const { counts } = textsOf(rows, c, fieldOptions);
-	// Numbers under a name such as `createdAt` are moments.
-	const number =
-		counts.dates && counts.numbers
-			? rows.find((r) => typeof r.cells[c] === 'number')
-			: undefined;
-	const moments =
-		number
-		&& formatValue(c, number.cells[c], number.cells, format, fieldOptions).kind
-			=== 'date'
-			? counts.numbers
-			: 0;
-	const { numbers, objects, digits, grouped, percent, span } = counts;
-	const others =
-		numbers - moments + objects + digits + grouped + percent + span;
-	const dates = counts.dates
-		? counts.dates + moments > others
-		: first === 'date';
-	const reads = columnReads(rows, c, fieldOptions, dates);
-	if (dates) return { kind: 'date', reads };
-	if (reads.amounts?.amounts) return { kind: 'measure', reads };
-	return { kind: first === 'date' ? 'other' : first, reads };
-}
-
-/** Tells whether a column's first values format as dates. */
-export function isDateColumn(
-	rows: Row[],
-	c: ColumnKey,
-	format: FormatOptions,
-	fieldOptions: FieldOptions | undefined
-): boolean {
-	let seen = 0;
-	for (const r of rows) {
-		const v = r.cells[c];
-		if (isEmpty(v)) continue;
-		if (formatValue(c, v, r.cells, format, fieldOptions).kind !== 'date')
-			return false;
-		if (++seen >= 5) break;
-	}
-	return seen > 0;
-}
 
 /**
  * Lists the fields a column can lend the table as columns of their own: an object's fields, and a
@@ -225,18 +147,17 @@ export const computedColumnOptions = (
 
 /**
  * Works out the options each of `columns` shows with: its own (optionsForColumn), with the scale of a
- * percent column and the reading of a column of clocks settled by the values in `sample`, the first of `rows`.
+ * percent column and the reading of a column of clocks settled by the values in all its `rows`.
  */
 export function shownColumnOptions(
 	columns: readonly ColumnKey[],
-	sample: Row[],
 	rows: Row[],
 	o: OptionsContext
 ): Map<string, FieldOptions | undefined> {
 	return new Map(
 		columns.map((c) => [
 			c as string,
-			settledOptions(sample, c, o.format, optionsForColumn(c, o), rows)
+			settledOptions(rows, c, o.format, optionsForColumn(c, o))
 		])
 	);
 }

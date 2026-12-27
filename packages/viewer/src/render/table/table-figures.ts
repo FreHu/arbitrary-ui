@@ -96,16 +96,20 @@ export function mixesCurrencies(
 
 /**
  * Collects the currencies of column `c`'s money objects (`{ amount, currency }`), stopping at the
- * second: the cells carry their currency, which no field beside them states.
+ * second: the cells carry their currency, which no field beside them states. A number beside them in an item that
+ * names no currency is in none (`''`): it isn't theirs.
  */
 function moneyCurrencies(rows: Row[], c: ColumnKey): Set<string> {
 	const out = new Set<string>();
+	let bare = false;
 	for (const r of rows) {
-		const m = moneyOf(r.cells[c]);
+		const v = r.cells[c];
+		const m = moneyOf(v);
 		if (m) out.add(m.currency);
+		else bare ||= typeof v === 'number' && !currencyIn(c, r.cells);
 		if (out.size > 1) break;
 	}
-	return out;
+	return bare && out.size ? out.add('') : out;
 }
 
 /** Splits rows by currency where column `c` holds money in several; else gives none. */

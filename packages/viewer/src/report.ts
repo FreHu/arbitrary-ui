@@ -70,6 +70,7 @@ import {
 	formatValue,
 	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
+import { columnScale } from '@arbitrary-ui/core/infer/shown-amounts';
 import { multiplierOf } from '@arbitrary-ui/core/infer/values/multiplier';
 import type { RenderSettings } from './render/context';
 import {
@@ -78,7 +79,6 @@ import {
 	whyNoDots,
 	type NoDots
 } from './render/charts/scatter-points';
-import { isDateColumn } from './render/table/table-columns';
 import {
 	aggregatedColumns,
 	groupBucket,
@@ -91,8 +91,11 @@ import { everyRowPattern } from './render/view-edits';
 export interface Figure {
 	value: unknown;
 	text: string;
-	/** Holds the column's `multiplier`, where `value` is in its numbers as written and `text` shows it scaled. */
-	multiplier?: number;
+	/**
+	 * Says how much one number of `value` stands for, where `text` shows it scaled: the column's `multiplier`, or 0.01
+	 * for amounts in cents; by currency where they differ.
+	 */
+	multiplier?: number | Record<string, number>;
 	/** Names the unit `value` counts in, where the column states one: `ms`, `percent`, `bytes`, `kilogram`. */
 	unit?: string;
 	/** Counts the filled cells the figure leaves out, as they hold no amount: unset where it counts every one. */
@@ -121,8 +124,8 @@ export interface ReportCheck {
 	condition?: true;
 	/** Counts the items whose cell holds something else than the formula gives; for a condition, those that don't meet it. */
 	differ: number;
-	/** Holds the column's `multiplier`, where `first` gives its numbers as written. */
-	multiplier?: number;
+	/** Says how much one number of `first` stands for, as a total's does. */
+	multiplier?: number | Record<string, number>;
 	/** Names the unit `first` gives its numbers in, where the column states one. */
 	unit?: string;
 	/** Counts the items whose empty cell shows what the formula gives. */
@@ -640,12 +643,10 @@ export function scattersWithoutDots(
 				place,
 				settingsApart({ ...shown, schemaOptions, format })
 			);
-			const { rows, columnOptions } = state.columns;
+			const { rows, columnOptions, isDateColumn } = state.columns;
 			const { x, y } = sc;
 			const options = columnOptions.get(x);
-			const timeOf = isDateColumn(rows, x, format, options)
-				? timesIn(x, format, options)
-				: undefined;
+			const timeOf = isDateColumn(x) ? timesIn(x, format, options) : undefined;
 			const amountsOf = (c: ColumnKey) =>
 				amountReader(readsOver(state.columns.readsOf(c), state.rows.filtered));
 			const { points } = scatterPoints(state.rows.filtered, x, y, {
@@ -762,13 +763,17 @@ function figuresOf(
 	const columnOptions = cm.columnOptions;
 	const optionsOf = (c: string) => columnOptions.get(c);
 	const labelOf = (c: string) => keyLabel(c, format, optionsOf(c)?.label);
-	/** Says what the figures of a column over `rows` count in: its multiplier and its unit. */
+	/** Says what the figures of a column over `rows` count in: its scale and its unit. */
 	const countsIn = (c: string, rows: Row[]) => {
 		const { dates, amounts } = readsOver(readsOf(columnKey(c)), rows);
 		const unit = dates
 			? undefined
 			: (unitOfColumn(c, optionsOf(c), units) ?? amounts?.unit);
-		return { ...scaleOf(optionsOf(c)), ...(unit && { unit }) };
+		const multiplier = columnScale(rows, c, optionsOf(c));
+		return {
+			...(multiplier !== undefined && { multiplier }),
+			...(unit && { unit })
+		};
 	};
 	const aggs = aggregatedColumns(cm.columns, cm.aggregateOf);
 	// Once a column, as the options above.
@@ -807,7 +812,16 @@ function figuresOf(
 			];
 		});
 	};
-	return { aggs, optionsOf, labelOf, countsIn, readsOf, totalsOver, format };
+	return {
+		aggs,
+		optionsOf,
+		labelOf,
+		countsIn,
+		readsOf,
+		totalsOver,
+		format,
+		isDateColumn: cm.isDateColumn
+	};
 }
 
 /**
@@ -839,7 +853,7 @@ function groupsOf(
 		shown,
 		group,
 		fieldOptions.period,
-		isDateColumn(shown, group, format, groupOptions),
+		o.isDateColumn(group),
 		format,
 		groupOptions
 	);

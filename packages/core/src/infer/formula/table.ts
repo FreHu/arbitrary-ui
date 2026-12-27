@@ -11,6 +11,7 @@ import { keyWords } from '../keys';
 import { columnKey, type ColumnKey, type Row, type RowKey } from '../shape';
 import {
 	inSourceZone,
+	isEpoch,
 	namesMoment,
 	shownDateReader,
 	toDate,
@@ -22,10 +23,9 @@ import { unitConverter, unitKind, type Converter } from '../values/unit-table';
 import { certain, multiplierOf } from '../values/multiplier';
 import { isEmpty, maskOne } from '../values/mask-one';
 import {
-	CENTS_LAST,
 	currencyIn,
-	MICROS_LAST,
 	namesAmount,
+	statesScale,
 	unitsPerWhole
 } from '../values/money';
 import {
@@ -42,7 +42,7 @@ import { computeColumn, type AmountIn, type ResultKind } from './run';
 import { keptOptions, quotientKind } from './kept';
 import { planUnits, type Counted, type FormulaInputs } from './units';
 import { alternatives, fieldsIn, givesWritten, type Percents } from './paths';
-import { shapeOf, tableShape, type RecordShape } from './shapes';
+import { scalarKind, shapeOf, tableShape, type RecordShape } from './shapes';
 import {
 	columnTexts,
 	textAmounts,
@@ -53,7 +53,7 @@ import {
 	type CellWalk,
 	type ColumnTexts
 } from '../shown-amounts';
-import { ordersAsWritten } from '../table';
+import { ordersAsWritten, settledOptions } from '../table';
 import { compareDigits, isDigits } from '../text-order';
 import { isUnreadNumber } from '../values/numerals';
 import {
@@ -132,6 +132,42 @@ type OptionsFor = (
 	...below: string[]
 ) => FieldOptions | undefined;
 
+/**
+ * Gives each column's options with what its values settle (settledOptions), told once from all of its cells, as its
+ * cells show with them: a formula reads `45:00` as 45 minutes where `1:30:00` stands in the column. `computed`: the
+ * columns a formula gave, whose type isn't told from their values.
+ */
+function settled(
+	rows: readonly Row[],
+	given: OptionsFor,
+	computed?: ReadonlyMap<string, unknown>
+): OptionsFor {
+	const known = new Map<string, FieldOptions | undefined>();
+	return (column, ...below) => {
+		if (computed?.has(column)) return given(column, ...below);
+		const key = [column, ...below].join('\u0000');
+		if (!known.has(key)) {
+			const name = fieldName(column, below);
+			let of = rows as Row[];
+			if (below.length) {
+				of = [];
+				itemsBelow(
+					rows,
+					column,
+					below
+				)((v, cells) => {
+					if (cells[name] === v) of.push({ key: of.length, cells });
+				});
+			}
+			known.set(
+				key,
+				settledOptions(of, columnKey(name), {}, given(column, ...below))
+			);
+		}
+		return known.get(key);
+	};
+}
+
 /** Holds what the computed columns of a table gave, as computeColumns says, for a formula that reads them. */
 export interface WorkedOut {
 	/** Holds what each holds: a duration's cells hold ms. */
@@ -196,7 +232,10 @@ function inputsFrom(
 				? { ...kept.get(column), ...own }
 				: withoutIdleMultiplier(rows, column, own);
 		},
-		kind: (column) => columnKinds(rows, [column], optionsFor, computed)[0].kind,
+		kind: (column) =>
+			computed?.get(column)
+			?? tableShape(telling(read(), [column]), [column]).fields.get(column)!
+				.kind,
 		percentText: (column, ...below) => {
 			const known = below.length ? undefined : percents?.get(column);
 			if (known) return known;
@@ -477,84 +516,95 @@ function compileCounted(
 	};
 }
 
-/** Holds how many filled values decide whether a number column is money with its currency beside it. */
+/** Holds how many filled values are looked at at a time. */
 const SAMPLE = 50;
 
 /**
- * Finds the number columns that are amounts whose currency sits in another field (`total` beside
- * `currency`), as formatting reads them: a formula reads those as money.
+ * Tells whether a column's numbers are moments from epoch seconds or milliseconds (`time`, `createdAt`): a formula
+ * reads those as moments, one less another a length of time. A number that shows as a date in any other column is
+ * read by cellReader.
  */
-function moneyColumns(
+function holdsMoments(
 	rows: readonly Row[],
-	columns: readonly string[],
-	optionsFor: OptionsFor
-): { column: string; options?: FieldOptions }[] {
-	const out: { column: string; options?: FieldOptions }[] = [];
-	for (const column of columns) {
-		const options = optionsFor(column);
-		const words = keyWords(column);
-		const last = words.at(-1) ?? '';
-		if (
-			!namesAmount(words, options)
-			|| CENTS_LAST.has(last)
-			|| MICROS_LAST.has(last)
-		)
-			continue;
-		let seen = 0;
-		let money = true;
-		for (const r of rows) {
-			const v = r.cells[column];
-			if (v === null || v === undefined) continue;
-			if (!isFiniteNumber(v) || !currencyIn(column, r.cells, options)) {
-				money = false;
-				break;
-			}
-			if (++seen >= SAMPLE) break;
-		}
-		if (money && seen) out.push({ column, options });
+	column: string,
+	options: FieldOptions | undefined
+): boolean {
+	const words = keyWords(column);
+	if (!namesMoment(words)) return false;
+	// Forced to something else it still counts as a moment.
+	const shown = shownDateReader(words, options);
+	let seen = 0;
+	for (const r of rows) {
+		const v = r.cells[column];
+		// Text in it (a typo, a note) stays text; every number must read as a date.
+		if (!isFiniteNumber(v)) continue;
+		if (!isEpoch(v)) return false;
+		// The unit its cells read is the column's: a few tell it.
+		if (seen++ < SAMPLE && shown && shown(v)?.ms !== toDate(v)?.getTime())
+			return false;
 	}
-	return out;
+	return seen > 0;
+}
+
+/** Reads the cells of one column as formulas take them. */
+interface ColumnReader {
+	column: string;
+	read: CellReader;
+	/** Says its numbers are moments: told without making one of each. */
+	moments: boolean;
+	/** Says some cells become something else than their text or number: the item as given is remembered. */
+	remade: boolean;
 }
 
 /**
- * Finds the number columns the table shows as dates from epoch seconds or milliseconds (`time`,
- * `createdAt`): a formula reads those as moments, one less another a length of time. A number that shows as a
- * date in any other column is read by cellReader.
+ * Builds what reads column `column` for formulas, from all its rows; undefined where every cell is taken as it is.
+ * Its numbers are moments, or amounts of money where a currency stands beside them, row by row.
  */
-function momentColumns(
+function columnReader(
 	rows: readonly Row[],
-	columns: readonly string[],
-	optionsFor: OptionsFor
-): string[] {
-	return columns.filter((column) => {
-		const words = keyWords(column);
-		if (!namesMoment(words)) return false;
-		const options = optionsFor(column);
-		// Forced to something else it still counts as a moment.
-		const shown = shownDateReader(words, options);
-		let seen = 0;
-		for (const r of rows) {
-			const v = r.cells[column];
-			if (v === null || v === undefined) continue;
-			// Text in it (a typo, a note) stays text; every number must read as a date.
-			if (!isFiniteNumber(v)) continue;
-			const at = toDate(v);
-			if (!at || (shown && shown(v)?.ms !== at.getTime())) return false;
-			if (++seen >= SAMPLE) break;
+	column: string,
+	options: FieldOptions | undefined
+): ColumnReader | undefined {
+	const words = keyWords(column);
+	const moments = holdsMoments(rows, column, options);
+	const money = !moments && namesAmount(words, options) && !statesScale(words);
+	const zoned = options?.sourceZone !== undefined;
+	const format = options?.format;
+	const asCells =
+		format === 'text'
+		|| format === 'date'
+		|| namesMoment(words)
+		|| rows.some((r) => typeof r.cells[column] === 'string');
+	if (!moments && !money && !zoned && !asCells) return undefined;
+	const shown = cellReader(
+		column,
+		options,
+		() => textsOf(rows, column, options),
+		itemsBelow(rows, column, [])
+	);
+	return {
+		column,
+		moments,
+		remade: moments || money || zoned,
+		read(v, cells) {
+			if (isFiniteNumber(v)) {
+				const at = moments ? toDate(v) : undefined;
+				if (at) return at.toISOString();
+				const currency = money && currencyIn(column, cells, options);
+				if (currency) {
+					const per = unitsPerWhole(words, cells, currency);
+					return per === 1
+						? { amount: v, currency }
+						: new Money(v, currency, per);
+				}
+			} else if (zoned && typeof v === 'string') {
+				const at = inSourceZone(v, options);
+				if (at) return at;
+			}
+			return asCells ? shown(v, cells) : v;
 		}
-		return seen > 0;
-	});
+	};
 }
-
-/** Finds the columns whose `sourceZone` option names the zone their times were written in. */
-const sourceZoneColumns = (
-	columns: readonly string[],
-	optionsFor: OptionsFor
-): { column: string; options: FieldOptions }[] =>
-	columns.flatMap((column) => {
-		const options = optionsFor(column);
-		return options?.sourceZone ? [{ column, options }] : [];
-	});
 
 /** Builds the readers of the columns formulas read, `reads`: the others are never looked at. */
 const readersOf = (
@@ -562,41 +612,30 @@ const readersOf = (
 	columns: readonly string[],
 	reads: ReadonlySet<string>,
 	optionsFor: OptionsFor
-) =>
-	columns
-		.filter(
-			(c) =>
-				reads.has(c)
-				&& (optionsFor(c)?.format === 'text'
-					|| optionsFor(c)?.format === 'date'
-					|| namesMoment(keyWords(c))
-					|| rows.some((r) => typeof r.cells[c] === 'string'))
-		)
-		.map((column) => ({
-			column,
-			read: cellReader(
-				column,
-				optionsFor(column),
-				() => textsOf(rows, column, optionsFor(column)),
-				itemsBelow(rows, column, [])
-			)
-		}));
+): ColumnReader[] =>
+	columns.flatMap((c) =>
+		reads.has(c) ? (columnReader(rows, c, optionsFor(c)) ?? []) : []
+	);
 
 /** Lists the names formulas read, those of a list's items among them. */
 const readBy = (formulas: Iterable<string>): ReadonlySet<string> =>
 	new Set([...formulas].flatMap((f) => [...namesIn(parseFormula(f).node)]));
 
-/** Gives the rows that tell what each column holds (telling), with their texts as a formula reads them. */
+/** Gives the rows that tell what each column holds (telling), as a formula reads them. */
 export function readSample(
 	rows: readonly Row[],
 	columns: readonly string[],
 	optionsFor: OptionsFor
 ): Row[] {
-	const first = telling(rows, columns);
-	const texts = readersOf(rows, columns, new Set(columns), optionsFor);
-	return first.map((r) => ({
+	const readers = readersOf(
+		rows,
+		columns,
+		new Set(columns),
+		settled(rows, optionsFor)
+	);
+	return telling(rows, columns).map((r) => ({
 		key: r.key,
-		cells: formulaCells(r.cells, [], [], [], [], texts)
+		cells: formulaCells(r.cells, readers)
 	}));
 }
 
@@ -615,55 +654,32 @@ function countAlike(
 	return n;
 }
 
-/**
- * Gives the cells a formula reads: an amount whose currency sits beside it as money, a moment named
- * so as an ISO moment, a time with no zone as the moment it is in the zone `sourceZone` names, a
- * computed duration's ms as a duration.
- */
+/** Gives the cells a formula reads: each as its column's reader takes it, a computed duration's ms as a duration. */
 function formulaCells(
 	cells: Record<string, unknown>,
-	money: readonly { column: string; options?: FieldOptions }[],
-	moments: readonly string[],
-	sourceZones: readonly { column: string; options: FieldOptions }[],
-	durations: readonly string[] = [],
-	texts: readonly { column: string; read: CellReader }[] = []
+	readers: readonly ColumnReader[],
+	durations: readonly string[] = []
 ): Record<string, unknown> {
+	// Copied only where a cell reads as something else.
 	let out = cells;
-	if (money.length || moments.length || sourceZones.length || durations.length)
-		out = { ...cells };
-	if (out !== cells) rememberGiven(out, cells);
+	let remade = false;
 	for (const column of durations) {
 		const ms = cells[column];
-		if (isFiniteNumber(ms)) out[column] = new Duration(ms);
-	}
-	for (const column of moments) {
-		const d = isFiniteNumber(cells[column]) ? toDate(cells[column]) : undefined;
-		if (d) out[column] = d.toISOString();
-	}
-	for (const { column, options } of sourceZones) {
-		const v = cells[column];
-		const at = typeof v === 'string' ? inSourceZone(v, options) : undefined;
-		if (at) out[column] = at;
-	}
-	for (const { column, options } of money) {
-		const amount = cells[column];
-		const currency =
-			isFiniteNumber(amount) && currencyIn(column, cells, options);
-		if (!currency) continue;
-		const per = unitsPerWhole(keyWords(column), cells, currency);
-		out[column] =
-			per === 1 ? { amount, currency } : new Money(amount, currency, per);
-	}
-	for (const { column, read } of texts) {
-		const v = cells[column];
-		// What was read above stays: a moment, an amount beside its currency.
-		if (out[column] !== v) continue;
-		const reading = read(v, cells);
-		if (reading === v) continue;
-		// Copied only where a cell reads as something else, and not remembered: a Reading holds its text.
+		if (!isFiniteNumber(ms)) continue;
 		if (out === cells) out = { ...cells };
-		out[column] = reading;
+		out[column] = new Duration(ms);
+		remade = true;
 	}
+	for (const { column, read, remade: remakes } of readers) {
+		const v = cells[column];
+		const taken = read(v, cells);
+		if (taken === v) continue;
+		if (out === cells) out = { ...cells };
+		out[column] = taken;
+		remade ||= remakes;
+	}
+	// A Reading holds its text, so nothing is remembered for it.
+	if (remade) rememberGiven(out, cells);
 	return out;
 }
 
@@ -726,16 +742,13 @@ function formulaInputs(
 	reads: ReadonlySet<string>
 ): Row[] {
 	const plain = columns.filter((c) => !computed.has(c));
-	const money = moneyColumns(rows, plain, optionsFor);
-	const moments = momentColumns(rows, plain, optionsFor);
-	const sourceZones = sourceZoneColumns(plain, optionsFor);
 	const durations = [...computed].flatMap(([c, k]) =>
 		k === 'duration' ? [c] : []
 	);
-	const texts = readersOf(rows, plain, reads, optionsFor);
+	const readers = readersOf(rows, plain, reads, optionsFor);
 	return rows.map((r) => ({
 		key: r.key,
-		cells: formulaCells(r.cells, money, moments, sourceZones, durations, texts)
+		cells: formulaCells(r.cells, readers, durations)
 	}));
 }
 
@@ -787,7 +800,7 @@ export function computeColumns(
 	rows: Row[],
 	columns: readonly string[],
 	compute: Readonly<Record<string, string>>,
-	optionsFor: OptionsFor,
+	given: OptionsFor,
 	o: FormulaOptions = {}
 ): ComputedColumns {
 	const entries = Object.entries(compute);
@@ -799,6 +812,7 @@ export function computeColumns(
 	const percents = new Map<string, Percents['form']>();
 	const problems: FormulaProblem[] = [];
 	const known = new Set(columns);
+	const optionsFor = settled(rows, given, kinds);
 	// What the formulas read, set once one can run.
 	let inputs: readonly Row[] = rows;
 	const inputsOf = inputsFrom(
@@ -829,19 +843,16 @@ export function computeColumns(
 		key: r.key,
 		cells: copyKeepingWritten(r.cells)
 	}));
-	const money = moneyColumns(rows, columns, optionsFor);
-	const moments = momentColumns(rows, columns, optionsFor);
-	const sourceZones = sourceZoneColumns(columns, optionsFor);
-	const texts = readersOf(
+	const readers = readersOf(
 		rows,
 		columns,
 		readBy(Object.values(compute)),
 		optionsFor
 	);
-	// What the formulas read: the money columns as money, moments as moments, the computed columns as
-	// their formulas gave them, so a duration held in ms still reads as a duration.
+	// What the formulas read: the file's columns by their readers, the computed ones as their formulas gave them,
+	// so a duration held in ms still reads as a duration.
 	inputs = out.map((r) => {
-		const cells = formulaCells(r.cells, money, moments, sourceZones, [], texts);
+		const cells = formulaCells(r.cells, readers);
 		// A copy of its own: it holds the computed values as given, `out` as data holds them.
 		return { key: r.key, cells: cells === r.cells ? { ...cells } : cells };
 	});
@@ -976,9 +987,9 @@ export interface FormulaTrial {
 }
 
 /**
- * Says what each column holds as a formula reads it (`number`, `day`, `money`, `text`…), from the
- * first rows that fill it: a computed column by what its formula gives. `optionsFor`: the columns' options, which
- * may force a type.
+ * Says what each column holds as a formula reads it (`number`, `day`, `money`, `text`…), from all its rows; `any`
+ * where they hold several kinds. A computed column holds what its formula gives. `optionsFor`: the columns' options,
+ * which may force a type.
  */
 export function columnKinds(
 	rows: readonly Row[],
@@ -986,11 +997,24 @@ export function columnKinds(
 	optionsFor: OptionsFor,
 	computed: ReadonlyMap<string, ResultKind> = new Map()
 ): { name: string; kind: string }[] {
-	const shape = tableShape(readSample(rows, columns, optionsFor), columns);
-	return columns.map((name) => ({
-		name,
-		kind: computed.get(name) ?? shape.fields.get(name)?.kind ?? 'any'
-	}));
+	const own = settled(rows, optionsFor, computed);
+	return columns.map((name) => {
+		const known = computed.get(name);
+		if (known) return { name, kind: known };
+		const { read, moments } = columnReader(rows, name, own(name)) ?? {};
+		let kind: string | undefined;
+		for (const { cells } of rows) {
+			const v = cells[name];
+			if (isEmpty(v)) continue;
+			const k =
+				moments && typeof v === 'number'
+					? 'moment'
+					: scalarKind(read ? read(v, cells) : v);
+			if (kind !== undefined && k !== kind) return { name, kind: 'any' };
+			kind = k;
+		}
+		return { name, kind: kind ?? 'any' };
+	});
 }
 
 /**
@@ -1001,7 +1025,7 @@ export function tryFormula(
 	rows: readonly Row[],
 	columns: readonly string[],
 	text: string,
-	optionsFor: OptionsFor,
+	given: OptionsFor,
 	o: FormulaOptions & {
 		first?: number;
 		/** Asks for every item's value, in order. */
@@ -1009,6 +1033,7 @@ export function tryFormula(
 	} & WorkedOut = {}
 ): FormulaTrial {
 	const computed = o.computed ?? new Map<string, ResultKind>();
+	const optionsFor = settled(rows, given, computed);
 	const listed = columnKinds(rows, columns, optionsFor, computed);
 	let inputs: Row[] | undefined;
 	const read = () =>
@@ -1223,12 +1248,13 @@ export function checkColumns(
 	rows: Row[],
 	columns: readonly string[],
 	check: Readonly<Record<string, string>>,
-	optionsFor: OptionsFor,
+	given: OptionsFor,
 	o: FormulaOptions & WorkedOut = {}
 ): CheckedColumns {
 	const checks = new Map<string, ColumnCheck>();
 	const problems: FormulaProblem[] = [];
 	const known = new Set(columns);
+	const optionsFor = settled(rows, given, o.computed);
 	let inputs: Row[] | undefined;
 	let out: Row[] | undefined;
 	const read = () =>

@@ -455,12 +455,12 @@ describe('formatValue numbers', () => {
 		// The US market's release date, in seconds; not microseconds.
 		expect(date('releaseUS', 1709719200).text).toBe('2024-03-06T10:00:00.000Z');
 		expect(date('day', 19788, { sourceUnit: 'h' }).text).not.toMatch(/^1970/);
-		// A yyyymmdd number isn't 1970, a microsecond epoch without the word isn't the year 55,800.
-		for (const n of [20231114, 1709719200123456]) {
-			const f = date('at', n);
-			expect(f.kind, String(n)).toBe('number');
-			expect(f.unclear, String(n)).toBeTruthy();
-		}
+		// A yyyymmdd number is that day, not one in 1970.
+		expect(date('at', 20231114).text).toBe('2023-11-14');
+		// A microsecond epoch without the word isn't the year 55,800.
+		const f = date('at', 1709719200123456);
+		expect(f.kind).toBe('number');
+		expect(f.unclear).toBeTruthy();
 		// "05/03/2024" is May 3 to the browser, March 5 in the UK: the option doesn't apply.
 		expect(date('at', '05/03/2024').kind).not.toBe('date');
 	});
@@ -493,9 +493,10 @@ describe('formatValue numbers', () => {
 		).toBe('0.8');
 		// All within 0-1: each reads as a share.
 		expect(percentScaleOf(rows.slice(0, 1), odds, EN_UTC)).toBeUndefined();
-		// A stated format stands.
+		// Stated to be percentages, they are on one scale.
 		expect(percentScaleOf(rows, odds, EN_UTC, { format: 'percent' })).toEqual({
-			format: 'percent'
+			format: 'percent',
+			sourceUnit: 'percent'
 		});
 	});
 	it('money: the key names its own currency, and a stated scale (cents, micros, Stripe) is applied', () => {

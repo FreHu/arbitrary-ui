@@ -947,8 +947,11 @@ export function formatDerived(
 		sample && !sample.options && cellLook(sample.parent, key, ofColumn);
 	const given = own ? withLook(ofColumn, own) : (sample?.options ?? ofColumn);
 	const n = shownNumber(figure, given);
-	/** Holds the options without the multiplier, which `n` has in it. */
-	const fieldOptions = given && { ...given, multiplier: undefined };
+	/** Holds the options for `n`, which has the multiplier in it: 1 where one is stated, so the key's scale isn't asked. */
+	const fieldOptions = given && {
+		...given,
+		multiplier: given.multiplier === undefined ? undefined : 1
+	};
 	const raw = String(n);
 	const words = keyWords(key);
 	const settled =

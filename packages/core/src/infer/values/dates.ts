@@ -178,8 +178,8 @@ type NumberReader = (n: number, raw?: string) => ReadDate | undefined;
 
 /**
  * Builds the reader of numbers under a date option: in the unit sourceUnit or the key states
- * (`startMicros`, `time_ns`), else seconds or milliseconds in the epoch window. It reads nothing
- * else: `20231114` isn't 1970, nor a microsecond epoch the year 55,800.
+ * (`startMicros`, `time_ns`), else a calendar date as digits (`20231114`), or seconds or milliseconds in the
+ * epoch window. It reads nothing else: a microsecond epoch isn't the year 55,800.
  */
 function optionNumberReader(
 	words: readonly string[],
@@ -187,9 +187,14 @@ function optionNumberReader(
 ): NumberReader {
 	const unit = fieldOptions.sourceUnit;
 	const scale = epochScale(words);
-	return (n) => {
+	return (n, raw) => {
 		if (isDurationUnit(unit)) return momentAt(n * UNIT_MS[unit]);
-		return scale ? momentAt(n / scale) : epochMoment(n);
+		if (scale) return momentAt(n / scale);
+		return (
+			(raw === undefined
+				? undefined
+				: readDateLike(raw, DIGIT_DATE, fieldOptions)) ?? epochMoment(n)
+		);
 	};
 }
 
@@ -388,12 +393,13 @@ function epochToDate(n: number): Date | undefined {
 	return at && new Date(at.ms);
 }
 
+/** Tells whether a number is epoch seconds or milliseconds of those years. */
+export const isEpoch = (n: number) =>
+	(n >= 1e8 && n < 4e9) || (n >= 1e11 && n < 4e12);
+
 /** Reads a number as epochToDate does. */
-function epochMoment(n: number): ReadDate | undefined {
-	if (n >= 1e8 && n < 4e9) return momentAt(n * 1000);
-	if (n >= 1e11 && n < 4e12) return momentAt(n);
-	return undefined;
-}
+const epochMoment = (n: number): ReadDate | undefined =>
+	isEpoch(n) ? momentAt(n < 4e9 ? n * 1000 : n) : undefined;
 
 /**
  * Turns an ISO 8601 date or date-time into a Date. A date alone is its start, and a date-time without an
@@ -685,7 +691,10 @@ export function dateFromOptions(
 	}
 	// "05/03/2024" is May 3 to Date and March 5 in the UK: not read.
 	if (n === undefined || !Number.isFinite(n)) return undefined;
-	const date = optionNumberReader(words, fieldOptions)(n);
+	const date = optionNumberReader(words, fieldOptions)(
+		n,
+		mayBeDigitDate(n) ? raw : undefined
+	);
 	return date
 		? dateText(date, raw, o, fieldOptions.dateFormat)
 		: asWritten(n, t('value.dateUnitUnclear'), o, {
