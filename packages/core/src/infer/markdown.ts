@@ -7,6 +7,8 @@ import {
 import { gfmStrikethroughHtml } from 'micromark-extension-gfm-strikethrough';
 import { gfmTableHtml } from 'micromark-extension-gfm-table';
 import { gfmTaskListItemHtml } from 'micromark-extension-gfm-task-list-item';
+import type { UnreadColumn } from './source-strings';
+import type { UnreadCells } from './values/source-locale';
 import { decodeNamedCharacterReference } from 'decode-named-character-reference';
 import { decodeNumericCharacterReference } from 'micromark-util-decode-numeric-character-reference';
 import {
@@ -84,6 +86,9 @@ export type MarkdownBlock =
 			names: string[];
 			/** Holds columns of numbers all written with the same digits after the point (see TypedRows). */
 			decimals: Record<string, number>;
+			/** Holds what of its cells isn't read (see TypedRows), until the reading of the file takes it over. */
+			unread?: Record<string, UnreadCells>;
+			twoWays?: string[];
 	  }
 	| {
 			/**
@@ -105,6 +110,8 @@ export type MarkdownBlock =
 			 * heading as written), rooted at the block itself: `$[].Price`.
 			 */
 			comments?: AuiOptions;
+			/** Lists its columns with cells that aren't read, until the reading of the file takes them over. */
+			unread?: UnreadColumn[];
 			/**
 			 * Holds the JSON Schema of the file read into the block's place, which the page checks its values
 			 * against: its text, and the files its `$ref`s reach, by path from its folder.
@@ -207,7 +214,7 @@ function readData(
 ):
 	| Pick<
 			Extract<MarkdownBlock, { kind: 'data' }>,
-			'value' | 'table' | 'comments'
+			'value' | 'table' | 'comments' | 'unread'
 	  >
 	| undefined {
 	let read;
@@ -218,12 +225,13 @@ function readData(
 	}
 	// A token in a block stays the code it is: nothing there would say its signature isn't checked.
 	if (read.token) return undefined;
-	const { value, csv, comments } = read;
+	const { value, csv, comments, unread } = read;
 	if (value === null || typeof value !== 'object') return undefined;
 	return {
 		value,
 		...(csv !== undefined && Array.isArray(value) && { table: true as const }),
-		...(comments && { comments })
+		...(comments && { comments }),
+		...(unread && { unread })
 	};
 }
 

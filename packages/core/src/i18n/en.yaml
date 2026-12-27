@@ -329,6 +329,11 @@ app:
   # Item in the same menu: opens a field for the heading shown in big letters above the document, which
   # is also an exported page's title. The same whether the document has one yet or not.
   documentHeading: 'Document heading…'
+  # Group in the same menu that opens in place: which country's way of writing numbers and dates the file
+  # uses. Its items are languages with an example each: German (Germany), 1.420,50 · 15.3.2024.
+  fileLocale: 'Numbers and dates in the file'
+  # The first of them, ticked until one is picked: each column is worked out from its own values.
+  fileLocaleGuessed: 'Worked out from the file'
   # Heading in that menu, above the aui files the options come from.
   optionsFrom: 'Options from'
   # Note beside an aui file in that menu. {n} is the formatted number, e.g. 68 options.
@@ -1726,6 +1731,12 @@ menu:
   currencyFromData: 'From the data'
   writtenInZone: 'Time zone'
   writtenInZoneNote: 'the zone these times were written in'
+  # Label of a line of two choices in a column's menu, a comma and a dot: which of them stands before the
+  # decimals in the file.
+  decimalSeparator: 'Decimal separator'
+  # Tooltips of the two. The numbers are examples and stay as they are.
+  decimalComma: '1,42 has decimals, and 1.420 is a thousand and more'
+  decimalDot: '1.42 has decimals, and 1,420 is a thousand and more'
   clock: 'Clock'
   clockHours: 'Hours and minutes'
   clockMinutes: 'Minutes and seconds'
@@ -2976,6 +2987,9 @@ value:
   # Tooltip on a date and time written without a time zone, and on the mark on its column's heading.
   # "sourceZone" is the option's name and stays as is.
   zoneUnclear: 'No time zone stated: shown as written. A "sourceZone" option names the zone it was written in.'
+  # Tooltip on a number that shows only as written, and on the mark on its column's heading: `1.420` in a CSV
+  # of semicolons could be 1420 or 1.42, or the file's locale writes its numbers another way.
+  numberUnclear: "The decimal separator isn't certain, so this shows as written and counts as no number. Decimal separator, in the column's menu, settles it."
   # Tooltip on a duration written as two numbers with a colon (2:15), and on the mark on its column's
   # heading: it could be hours and minutes or minutes and seconds.
   clockUnclear: 'Hours and minutes, or minutes and seconds? Shown as written.'
@@ -3505,6 +3519,23 @@ document:
       tab {line {line} (tabs)}
       bar {line {line} (vertical bars)}
       other {line {line}}}
+  # Warning above a document whose locale was stated ("sourceLocale"): some values aren't written as that locale
+  # writes numbers and dates. {locale} is its name, e.g. German (Germany). The columns follow it, each with the
+  # first such value (unreadCell).
+  unread: "Some values aren't written the way {locale} writes numbers and dates. They show as written and count in no total. Choose another locale for the file, or set the column's decimal separator:"
+  # The same on an exported page, whose reader can set neither.
+  unreadStated: "Some values aren't written the way {locale} writes numbers and dates. They show as written and count in no total:"
+  # The same for columns whose decimal separator was set.
+  unreadSeparator: "Some numbers don't fit the decimal separator set for their column. They show as written and count in no total. Choose the other one, or none:"
+  unreadSeparatorStated: "Some numbers don't fit the decimal separator set for their column. They show as written and count in no total:"
+  # The same for columns of numbers such as 1.420 in a CSV whose columns are separated by semicolons: a dot between
+  # thousands, or before decimals.
+  unreadTwoWays: "Some numbers could be thousands or decimals, and nothing in the file says which. They show as written and count in no total. Choose the file's locale, or set the column's decimal separator:"
+  unreadTwoWaysStated: 'Some numbers could be thousands or decimals, and nothing in the file says which. They show as written and count in no total:'
+  # One such column: its name, the first such value as written, and how many it has. {n} is {count} formatted.
+  unreadCell: '{count, plural, one {{column}: {value}} other {{column}: {value} ({n} values)}}'
+  # The same for a column whose values are masked.
+  unreadMasked: '{column} ({count, plural, one {{n} value} other {{n} values}})'
   # Warning above a CSV table: the header row appears again further down, as when two exports are
   # joined into one file. Those rows are left out, and the rows after each are read into the same
   # table. The lines where those rows start follow it. {count} is how many times, {n} the same
@@ -3737,6 +3768,11 @@ formula:
   twoWays: '{value} could be {whole} or {decimal}. Write {writeWhole} for {whole}, or {writeDecimal} for {decimal}'
   # As twoWays, where the value is inside a list or a long part of the formula. replace() is a function.
   twoWaysInside: '{value} could be {whole} or {decimal}. Use replace() to take the comma out for {whole}, or to turn it into a dot for {decimal}'
+  # A formula met text that looks like a number and isn't written as the file's locale writes one. {value} is it.
+  numberUnread: "{value} isn't written the way this file writes numbers"
+  # A formula met a number written with a dot and three digits, 1.420, which the file doesn't settle. {value} is it,
+  # {whole} and {decimal} the two numbers (1420, 1.42).
+  dotTwoWays: '{value} could be {whole} or {decimal}. Set the decimal separator in the menu of its column'
   # {written} is the text in the formula, {value} the value items have, which differs only in case or accents.
   caseOnly: 'No item has “{written}”. {count, plural, one {{n} has} other {{n} have}} “{value}”'
   # {name} is a function.

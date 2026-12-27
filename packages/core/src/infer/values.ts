@@ -87,7 +87,7 @@ import {
 	marketNumber,
 	PRICE_WORDS
 } from './values/markets';
-import { localNumbers } from './values/numerals';
+import { isUnreadNumber, localNumbers } from './values/numerals';
 import {
 	decimalPlacesIn,
 	writtenAt,
@@ -130,6 +130,7 @@ export type Tone = (typeof NAMED_TONES)[number] | number;
 export type UnclearFix =
 	| { option: 'sourceZone' }
 	| { option: 'sourceClock'; values: readonly ClockReading[] }
+	| { option: 'sourceDecimalSeparator' }
 	| { option: 'sourceUnit'; values: readonly SourceUnit[] };
 
 export interface Formatted {
@@ -1243,6 +1244,15 @@ function guess(
 			fieldOptions
 		});
 		if (claimed) return claimed;
+		// A number written otherwise than its file is stated to write them, or one that could be two: as written.
+		if (fieldOptions?.unread && isUnreadNumber(s))
+			return {
+				kind: 'plain',
+				text: s,
+				title: t('value.numberUnclear'),
+				unclear: t('value.numberUnclear'),
+				unclearFix: { option: 'sourceDecimalSeparator' }
+			};
 		// Binance writes prices, volumes, leverages and changes as numeric strings.
 		if (NUMERIC_STRING.test(s)) {
 			const n = Number(s);

@@ -194,10 +194,10 @@ export async function loadEmbed(
 	}
 	const markdown = embedsMarkdown(embed);
 	if (markdown && own !== undefined && text === own) return { kind: 'self' };
-	const { versions, lists, header } = cellReading(beside ?? {});
+	const cells = cellReading(beside ?? {});
 	let parsed: Parsed;
 	try {
-		parsed = parseResponse(text, embed.path, { versions, lists, header });
+		parsed = parseResponse(text, embed.path, cells);
 		// A token stays the text it is: nothing in the document says that its signature isn't checked.
 		// Bare in a file named `.json`, it is no JSON string to read.
 		if (parsed.token)
@@ -212,8 +212,8 @@ export async function loadEmbed(
 		schema: schemaLeftOut({ name: embed.path, text, ...found }, found),
 		decoded: read.decoded,
 		misnamed: read.misnamed,
-		...toldBy(parsed),
-		headerStated: header !== undefined
+		...toldBy(parsed, beside ?? {}),
+		headerStated: cells.header !== undefined
 	};
 	if (markdown && parsed.value instanceof MarkdownDoc) {
 		const doc = parsed.value;

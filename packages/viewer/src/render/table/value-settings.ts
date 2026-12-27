@@ -49,6 +49,8 @@ export interface ValueField {
 	/** Names what would settle an unclear value; unset, read from the sample. */
 	unclearFix?: UnclearFix;
 	set: OptionSetter;
+	/** Says its numbers are read from text, so the decimal separator they are written with can be stated. */
+	fromText?: boolean;
 	/** Undoes what the reader set of an option: the file's own value again (see ViewChoices.putBack). */
 	putBack: (option: keyof FieldOptions) => void;
 }
@@ -98,11 +100,17 @@ export function valueSettings(f: ValueField): MenuItem[] {
 				set
 			})
 		);
-	const fix = settleOf(
+	const marked = f.fromText && (f.numbers || own?.sourceDecimalSeparator);
+	const unsettled = settleOf(
 		f.unclearFix ?? (sample && formatted(own ?? {}).unclearFix),
 		own
 	);
-	if (fix)
+	for (const fix of [
+		...(unsettled && !(marked && unsettled.option === SEPARATOR.option)
+			? [unsettled]
+			: []),
+		...(marked ? [SEPARATOR] : [])
+	])
 		items.push(
 			settleItem({
 				fix,
@@ -146,8 +154,12 @@ function settleOf(
 		return { option: 'sourceClock', values: CLOCK_READINGS };
 	if (own?.sourceUnit)
 		return { option: 'sourceUnit', values: unitsLike(own.sourceUnit) };
+	if (own?.sourceDecimalSeparator) return SEPARATOR;
 	return undefined;
 }
+
+/** Settles which mark stands before a number's decimals. */
+const SEPARATOR: UnclearFix = { option: 'sourceDecimalSeparator' };
 
 /** Names the kind a field's value is read as without a format option, as its icon names it: "Date and time". */
 function detectedName(f: ValueField): string | undefined {

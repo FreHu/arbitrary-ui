@@ -1,12 +1,13 @@
 // Lists what is wrong with a data file as it was read, in the words the page shows above the document and
 // beside a key. The page's CSV strips and key marks take theirs from here, and so do the command line and
 // an exported page.
-import { formatCount } from '../i18n/intl';
-import { t } from '../i18n/language.svelte';
+import { displayName, formatCount } from '../i18n/intl';
+import { t, uiLanguage } from '../i18n/language.svelte';
 import type { Translate } from '../i18n/index';
 import {
 	cellReading,
 	pathPattern,
+	resolveOptions,
 	type AuiOptions,
 	type Path
 } from '../infer/aui';
@@ -14,6 +15,7 @@ import type { DuplicateKey } from '../infer/duplicates';
 import type { CsvProblems, QuoteLine } from '../infer/formats/csv';
 import type { CutLine } from '../infer/formats/logs';
 import type { Token } from '../infer/formats/token';
+import type { UnreadColumn } from '../infer/source-strings';
 import { parseResponse } from '../infer/wire';
 import { schemaNote, type SchemaLeftOut } from './schema-note';
 import { tokenWorth } from './token-note';
@@ -35,6 +37,7 @@ export interface FileWarning {
 		| 'repeated-headers'
 		| 'repeated-key'
 		| 'cut-lines'
+		| 'unread'
 		| 'token'
 		| 'guessed-encoding'
 		| 'misnamed'
@@ -52,6 +55,8 @@ export interface WarningWords {
 	locale?: string;
 	/** Gives the words of another language than the UI's: an exported page's. */
 	translate?: Translate;
+	/** Names that language. */
+	language?: string;
 }
 
 /** Says how many of `all` go unlisted after the first SHOWN. */
@@ -217,6 +222,103 @@ export const repeatedKeys = (
 		})
 	}));
 
+/** Names a column with cells that don't read as the file writes them, as a warning may name it: no value a mask hides. */
+export interface UnreadShown extends Omit<UnreadColumn, 'text'> {
+	text?: string;
+}
+
+/**
+ * Gives the columns with cells that aren't read as a warning may tell them under the masks of `auiOptions`: one
+ * masked without its value, one inside something masked not at all. `at` is where the document sits in the one
+ * the options are for.
+ */
+export function unreadUnderMasks(
+	unread: readonly UnreadShown[] | undefined,
+	auiOptions: AuiOptions,
+	at: Path = []
+): UnreadShown[] | undefined {
+	const masked = (path: Path) =>
+		!!(path.length ? resolveOptions(auiOptions, path) : auiOptions.$)?.mask;
+	return unread?.flatMap((u) => {
+		const path = [...at, ...u.path];
+		if (path.some((_, i) => masked(path.slice(0, i)))) return [];
+		return masked(path) ? [{ ...u, text: undefined }] : [u];
+	});
+}
+
+/** Names the column a cell is in: its field's name, or the list's for an item of one. */
+const columnOf = (path: Path) =>
+	String(path.findLast((k) => typeof k === 'string') ?? '$');
+
+/** Says which columns have cells that don't read as the file is stated to write numbers and dates, with the first of each. */
+export function unreadWarnings(
+	unread: readonly UnreadShown[] = [],
+	words: WarningWords & { advised?: boolean } = {}
+): FileWarning[] {
+	if (!unread.length) return [];
+	const { locale, translate = t, advised = true } = words;
+	const { language = uiLanguage() } = words;
+	const warning = (
+		intro: string,
+		columns: readonly UnreadShown[]
+	): FileWarning[] =>
+		columns.length
+			? [
+					{
+						kind: 'unread',
+						intro,
+						places: columns.slice(0, SHOWN).map((u) => {
+							const column = columnOf(u.path);
+							const said = { count: u.count, n: formatCount(u.count, locale) };
+							return {
+								path: u.path,
+								text:
+									u.text === undefined
+										? translate('document.unreadMasked', { column, ...said })
+										: translate('document.unreadCell', {
+												column,
+												value: u.text,
+												...said
+											})
+							};
+						}),
+						more: more(columns, words)
+					}
+				]
+			: [];
+	const [separated, located] = [
+		unread.filter((u) => u.writing.decimal !== undefined),
+		unread.filter(
+			(u) => u.writing.decimal === undefined && u.writing.locale !== undefined
+		)
+	];
+	const undecided = unread.filter(
+		(u) => u.writing.decimal === undefined && u.writing.locale === undefined
+	);
+	const tag = located[0]?.writing.locale ?? '';
+	const name = displayName(language, 'language', tag) ?? tag;
+	return [
+		...warning(
+			translate(advised ? 'document.unread' : 'document.unreadStated', {
+				locale: name
+			}),
+			located
+		),
+		...warning(
+			translate(
+				advised ? 'document.unreadSeparator' : 'document.unreadSeparatorStated'
+			),
+			separated
+		),
+		...warning(
+			translate(
+				advised ? 'document.unreadTwoWays' : 'document.unreadTwoWaysStated'
+			),
+			undecided
+		)
+	];
+}
+
 /** Holds what reading a file told of it. */
 export interface FileRead {
 	/** Holds how its bytes were read as text; unset for a file read from its bytes. */
@@ -226,6 +328,8 @@ export interface FileRead {
 	csvProblems?: CsvProblems;
 	duplicates?: readonly DuplicateKey[];
 	cutLines?: readonly CutLine[];
+	/** Lists the columns with cells that don't read as the file writes numbers and dates (unreadUnderMasks). */
+	unread?: readonly UnreadShown[];
 	/** Says what a JSON Web Token's contents are worth. */
 	token?: Token;
 	/** Says an option states whether a CSV's first line is its header. */
@@ -234,17 +338,28 @@ export interface FileRead {
 	schema?: SchemaLeftOut;
 }
 
-/** Gives of a parsed text what it told is wrong with it: every host takes it from here. */
-export const toldBy = ({
+/**
+ * Gives of a parsed text what it told is wrong with it: every host takes it from here. `auiOptions` are the
+ * document's, whose masks hide a value it would name.
+ */
+export const toldBy = (
+	{
+		csvProblems,
+		duplicates,
+		cutLines,
+		token,
+		unread
+	}: Pick<
+		FileRead,
+		'csvProblems' | 'duplicates' | 'cutLines' | 'token' | 'unread'
+	>,
+	auiOptions: AuiOptions
+) => ({
 	csvProblems,
 	duplicates,
 	cutLines,
-	token
-}: Pick<FileRead, 'csvProblems' | 'duplicates' | 'cutLines' | 'token'>) => ({
-	csvProblems,
-	duplicates,
-	cutLines,
-	token
+	token,
+	unread: unreadUnderMasks(unread, auiOptions)
 });
 
 /**
@@ -257,12 +372,17 @@ export function readAlone(
 	auiOptions: AuiOptions
 ): Pick<
 	FileRead,
-	'csvProblems' | 'duplicates' | 'cutLines' | 'token' | 'headerStated'
+	| 'csvProblems'
+	| 'duplicates'
+	| 'cutLines'
+	| 'token'
+	| 'unread'
+	| 'headerStated'
 > {
 	try {
 		const parsed = parseResponse(text, name, cellReading(auiOptions));
 		return {
-			...toldBy(parsed),
+			...toldBy(parsed, auiOptions),
 			headerStated: auiOptions.$?.header !== undefined
 		};
 	} catch {
@@ -283,6 +403,7 @@ export function fileWarningList(
 		duplicates = [],
 		cutLines = [],
 		token,
+		unread,
 		headerStated,
 		schema
 	}: FileRead,
@@ -311,6 +432,12 @@ export function fileWarningList(
 		);
 	out.push(
 		...cutLineWarnings(cutLines, words).map((w) => ({ ...w, file: name }))
+	);
+	out.push(
+		...unreadWarnings(unread, { ...words, advised }).map((w) => ({
+			...w,
+			file: name
+		}))
 	);
 	if (token)
 		out.push({

@@ -36,7 +36,7 @@ function scalarKind(v: unknown): ScalarKind | 'list' | 'record' {
 		return DAY.test(v) ? 'day' : 'moment';
 	}
 	if (Array.isArray(v)) return 'list';
-	if (v instanceof Reading) return kindOf(v.value) as ScalarKind;
+	if (v instanceof Reading) return kindOf(v) as ScalarKind;
 	if (isPlainObject(v)) return moneyOf(v) ? 'money' : 'record';
 	return 'any';
 }

@@ -3,6 +3,7 @@
 	import IconSave from '~icons/lucide/save';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
+	import { fileLocaleItem } from '../document/file-locale';
 	import type { ViewStatus } from '../document/view-status.svelte';
 	import ContextMenu from './ContextMenu.svelte';
 	import { below } from './floating';
@@ -13,7 +14,7 @@
 	 * Offers the view's button, for a host with a line of its own above the viewer: Save view, its
 	 * icon amber and filled while what the reader changed in the view isn't saved; beside it, a menu
 	 * with Save view, Always save and Discard, the document's heading, which a document without one has
-	 * nowhere else to get, and the aui files the options come from. In place of the strips that would
+	 * nowhere else to get, the locale the file is written in, and the aui files the options come from. In place of the strips that would
 	 * show above the document.
 	 */
 	let {
@@ -89,6 +90,7 @@
 			disabled: !status.editHeading,
 			onclick: () => status.editHeading?.()
 		},
+		...(status.fileLocale ? [fileLocaleItem(status.fileLocale)] : []),
 		...(status.auiFiles.length
 			? [
 					{ separator: true } as const,

@@ -683,6 +683,14 @@ export function settleItem(o: {
 				choice('m:ss', 'm:ss', t('menu.clockMinutes'))
 			]
 		};
+	if (o.fix.option === 'sourceDecimalSeparator')
+		return {
+			label: t('menu.decimalSeparator'),
+			options: [
+				choice(',', ',', t('menu.decimalComma')),
+				choice('.', '.', t('menu.decimalDot'))
+			]
+		};
 	const words: Partial<Record<SourceUnit, string>> = {
 		us: 'µs',
 		fraction: t('menu.unitFraction'),

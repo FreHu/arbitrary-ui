@@ -458,6 +458,18 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 		description:
 			'Names the IANA time zone that date-times without an offset were written in. For example, "UTC" for Python\'s utcnow(), or "Europe/Prague" for a local MySQL DATETIME. With it, such a time shows in the reader\'s time zone and can read "3 hours ago". Without it, the time shows as written, because its moment is unknown.'
 	},
+	sourceLocale: {
+		description:
+			'Names the locale the file is written in, such as "de-DE", where `1.234,50` is a number and `15.03.2024` a date. It says how numbers, dates, month names, a 12-hour clock and words such as `ja` and `nein` are read, in every text of the file: a CSV cell, a markdown table, a string in JSON. Numbers JSON writes as numbers stay as they are. Reading is strict: a value written another way stays as written, and a note above the document names it. Dates in ISO 8601 read in every locale. It never changes how values show, which is up to the reader. Without it, each column is worked out from its own values. Set it on "$".'
+	},
+	sourceDecimalSeparator: {
+		intro:
+			"Says which character stands before a column's decimals in the file. It wins over sourceLocale, and works without it. Set it on a column.",
+		each: {
+			',': '`1.420` is 1,420 and `1,42` is 1.42',
+			'.': '`1.420` is 1.42 and `1,420` is 1,420'
+		}
+	},
 	aggregate: {
 		intro: 'Shows a total in the footer row. Set it on a column.',
 		each: {

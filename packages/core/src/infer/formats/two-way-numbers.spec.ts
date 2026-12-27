@@ -35,7 +35,7 @@ const beside = (other: string[], name = 'Other', own = visits) => [
 	...own.map((v, i) => [v, other[i % other.length]])
 ];
 
-describe.each(Object.entries(FORMATS))('%s', (_, read) => {
+describe.each(Object.entries(FORMATS))('%s', (name, read) => {
 	it('keeps what could be thousands or decimals as text', () => {
 		expect(read(beside(['North', 'South']))).toEqual(visits);
 		// One comma could be a measurement among whole numbers.
@@ -94,8 +94,10 @@ describe.each(Object.entries(FORMATS))('%s', (_, read) => {
 	it('reads 1.234 as thousands only where another column groups with a dot', () => {
 		const own = ['1.234', '5.678'];
 		expect(read(beside(['1.234,50'], 'Sum', own))).toEqual([1234, 5678]);
-		expect(read(beside(['12,5'], 'Sum', own))).toEqual([1.234, 5.678]);
-		expect(read(beside(['x'], 'Zone', own))).toEqual([1.234, 5.678]);
+		// Programs write semicolons where the comma is their decimal separator.
+		const alone = name === 'a semicolon file' ? own : [1.234, 5.678];
+		expect(read(beside(['12,5'], 'Sum', own))).toEqual(alone);
+		expect(read(beside(['x'], 'Zone', own))).toEqual(alone);
 	});
 });
 

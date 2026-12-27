@@ -11,6 +11,7 @@ import {
 	readsAsProse,
 	tableOptions,
 	typedRows,
+	unreadColumns,
 	type CsvProblems,
 	type ReadOptions
 } from './formats/csv';
@@ -42,6 +43,13 @@ import {
 	type Path
 } from './aui';
 import { columnKey } from './shape';
+import { textsAsWritten } from './texts-as-written';
+import {
+	readStrings,
+	statesWriting,
+	type SourceOptions,
+	type UnreadColumn
+} from './source-strings';
 import { isMarkdownName, parseMarkdown } from './markdown';
 import { fileTypeOf } from '../plugins';
 import { extensionOf } from '../input/file-name';
@@ -98,6 +106,8 @@ export interface Parsed {
 	duplicates?: DuplicateKey[];
 	/** Holds what in a CSV's text a reader should be told about: stray quotes, rows wider than the header. */
 	csvProblems?: CsvProblems;
+	/** Lists the columns with cells that don't read as the file is stated to write them (ReadOptions.sourceLocale). */
+	unread?: UnreadColumn[];
 	/** Lists the records of a JSON-lines log that stop partway (ParsedLog.cut). */
 	cutLines?: CutLine[];
 	/**
@@ -133,6 +143,7 @@ export function readingOf(
  */
 export const isPlainJson = (r: Parsed) =>
 	!r.unwrapped
+	&& textsAsWritten(r.value) === r.value
 	&& !r.yaml
 	&& !r.toml
 	&& !r.csv
@@ -185,7 +196,7 @@ function readText(text: string, options: ReadOptions): Parsed {
 	// XML before the log guess, as parseAny tries them.
 	if (looksXml(text))
 		try {
-			return readXml(text);
+			return readXml(text, options);
 		} catch {
 			// Not well-formed: a log or text.
 		}
@@ -235,11 +246,36 @@ export function parseResponse(
 	options: ReadOptions = {}
 ): Parsed {
 	try {
-		return parseAny(text, name, options);
+		return withTextsRead(parseAny(text, name, options), options);
 	} catch (e) {
 		const complexity = complexityOf(e);
 		throw complexity ? new TooComplexError(complexity, e) : e;
 	}
+}
+
+/**
+ * Reads the texts of a parsed document as its file is stated to write numbers and dates (readStrings). Not those of
+ * a table's cells, read so already, nor a markdown file's, nor of a text shown as it is.
+ */
+export function withTextsRead(r: Parsed, options: SourceOptions): Parsed {
+	if (
+		!statesWriting(options)
+		|| r.csv
+		|| r.markdown
+		|| r.token
+		|| typeof r.value !== 'object'
+	)
+		return r;
+	const read = readStrings(r.value, options, { untyped: r.xml });
+	if (!read) return r;
+	return withOptions(
+		{
+			...r,
+			value: read.value,
+			...(read.unread.length && { unread: read.unread })
+		},
+		underOptions(read.options, r.comments ?? {})
+	);
 }
 
 /** Reads `text` as parseResponse says, with each parser's own errors. */
@@ -252,7 +288,7 @@ function parseAny(
 	if (kind === 'xml' && name && isXmlOrCsvName(name) && !looksXml(text))
 		kind = 'delimited';
 	if (kind === 'markdown') return readMarkdown(text, options);
-	if (kind === 'xml') return readXml(text);
+	if (kind === 'xml') return readXml(text, options);
 	// TOML by its file's name: its errors are TOML's own. Without the name, only text that looks it
 	// (looksToml) reads as TOML: `a = 1` stays text.
 	if (kind === 'toml') return readTomlText(text);
@@ -275,7 +311,7 @@ function parseAny(
 				}
 			}
 		};
-	if (hasXmlDeclaration(text)) return readXml(text);
+	if (hasXmlDeclaration(text)) return readXml(text, options);
 	if (kind === 'yaml' || YAML_DIRECTIVE.test(text)) return readYamlFile(text);
 	if (name && isTextName(name)) return readText(text, options);
 	const token = kind === 'log' ? undefined : asToken(text);
@@ -285,7 +321,7 @@ function parseAny(
 	} catch (e) {
 		// Before the log guess: logfmt reads `<Item Name="a" Value="b" />` lines as key=value pairs,
 		// and no log format opens with a tag (syslog's `<34>` is a number).
-		if (looksXml(text) && kind !== 'json') return readXml(text);
+		if (looksXml(text) && kind !== 'json') return readXml(text, options);
 		// Before the JSON guard: JSON-lines logs open with `{`, and a half-typed document never
 		// has most of its lines whole JSON objects.
 		const log = parseLog(text);
@@ -333,9 +369,21 @@ function readYamlFile(text: string): Parsed {
  */
 function readMarkdown(text: string, options: ReadOptions): Parsed {
 	const doc = parseMarkdown(text, options);
+	const unread: UnreadColumn[] = [];
 	const auiOptions = doc.blocks.map((b, i) => {
-		if (b.kind === 'table')
-			return tableOptions(['blocks', i, 'rows'], b, () => true);
+		if (b.kind === 'table') {
+			const rows = ['blocks', i, 'rows'];
+			unread.push(...unreadColumns(rows, b, options));
+			const stated = tableOptions(rows, b, () => true);
+			// The document's value goes into exported pages, masked: no cell of it stays beside.
+			delete b.unread;
+			delete b.twoWays;
+			return stated;
+		}
+		if (b.kind === 'data' && b.unread) {
+			unread.push(...unreadUnder(b, ['blocks', i, 'value']));
+			delete b.unread;
+		}
 		// A block of data states its options as its file would; they move under the block.
 		if (b.kind === 'data' && b.comments) {
 			const under = ['blocks', i, 'value'];
@@ -348,7 +396,7 @@ function readMarkdown(text: string, options: ReadOptions): Parsed {
 		return {};
 	});
 	return withOptions(
-		{ value: doc, markdown: true },
+		{ value: doc, markdown: true, ...(unread.length && { unread }) },
 		Object.assign({}, ...auiOptions)
 	);
 }
@@ -377,8 +425,11 @@ function underOptions(under: AuiOptions, over: AuiOptions): AuiOptions {
 }
 
 /** Reads XML, with what its comments say over what its format states (a test report's table). */
-export function readXml(text: string): Parsed {
-	const { value, comments } = parseXml(text);
+export function readXml(text: string, options: SourceOptions = {}): Parsed {
+	// XML types nothing: where the file states how it writes numbers, they are read as its other texts.
+	const { value, comments } = parseXml(text, {
+		numbers: !statesWriting(options)
+	});
 	return withOptions(
 		{ value, xml: true },
 		underOptions(testReportOptions(value), comments)
@@ -494,6 +545,7 @@ function readDelimited(text: string, options: ReadOptions): Parsed {
 				value: sections.value,
 				csv: sections.delimiter,
 				tables: sections.tables,
+				...(sections.unread.length && { unread: sections.unread }),
 				...(sections.problems && { csvProblems: sections.problems })
 			},
 			sections.options
@@ -519,6 +571,7 @@ function readDelimited(text: string, options: ReadOptions): Parsed {
 		// The totals' columns show as the rows' do.
 		...(totals && totalsKey && tableOptions([totalsKey], read, readsAsProse))
 	};
+	const unread = unreadColumns(rows, read, options);
 	// The header's order, where records alone wouldn't keep it: no rows, or a heading such as `2025`.
 	if ((!read.rows.length && read.names.length) || reordersAsKeys(read.names))
 		stated[pathPattern(rows)] = {
@@ -537,6 +590,7 @@ function readDelimited(text: string, options: ReadOptions): Parsed {
 					}
 				: read.rows,
 			csv: read.delimiter,
+			...(unread.length && { unread }),
 			...(read.problems ? { csvProblems: read.problems } : {}),
 			// The file's totals show as the table's footer.
 			...(table
@@ -611,6 +665,12 @@ function lineProblems(text: string, section: Bracketed): CsvProblems {
 	);
 }
 
+/** Lists the unread columns of a table read from its own text, by their paths in the whole document. */
+const unreadUnder = (
+	{ unread = [] }: Pick<Parsed, 'unread'>,
+	under: Path
+): UnreadColumn[] => unread.map((u) => ({ ...u, path: [...under, ...u.path] }));
+
 /** Gives the problems of a CSV's tables as its field of Parsed; none, no field. */
 function told(
 	tables: readonly (CsvProblems | undefined)[]
@@ -636,6 +696,7 @@ function readBracketed(
 	const single = { ...options, lists: undefined, emptyText: () => true };
 	const value: Record<string, unknown> = {};
 	const tables: TablePart[] = [];
+	const unread: UnreadColumn[] = [];
 	for (const s of sections) {
 		if (s.kind !== 'table') problems.push(lineProblems(text, s));
 		if (s.kind === 'table') {
@@ -645,6 +706,7 @@ function readBracketed(
 				stated[at + pattern.slice(1)] = fieldOptions;
 			tables.push(...rebasedParts(read.tables, [s.key]));
 			problems.push(partProblems(lines, s.start, read, [s.key]));
+			unread.push(...unreadUnder(read, [s.key]));
 			value[s.key] = read.value;
 		} else if (s.kind === 'list') {
 			value[s.key] = typedRows(
@@ -668,6 +730,7 @@ function readBracketed(
 			value,
 			csv: delimiter,
 			...(tables.length && { tables }),
+			...(unread.length && { unread }),
 			...told(problems)
 		},
 		stated
@@ -687,6 +750,7 @@ function readBlocks(
 	const stated: AuiOptions = {};
 	const tables: TablePart[] = [];
 	const problems: (CsvProblems | undefined)[] = [];
+	const unread: UnreadColumn[] = [];
 	const lines = lineCounter(text);
 	const tableOf = (block: Block, under: Path) => {
 		const read = readDelimited(text.slice(block.start, block.end), options);
@@ -697,6 +761,7 @@ function readBlocks(
 		problems.push(
 			partProblems(lines, block.start, read, rows ? [...under, 'rows'] : under)
 		);
+		unread.push(...unreadUnder(read, rows ? [...under, 'rows'] : under));
 		const own = rebasedParts(read.tables, under);
 		tables.push(
 			...(own.length
@@ -721,6 +786,7 @@ function readBlocks(
 				value: { title: block.title, ...(value as object) },
 				csv,
 				tables,
+				...(unread.length && { unread }),
 				...told(problems)
 			},
 			stated
@@ -735,6 +801,7 @@ function readBlocks(
 			},
 			csv: read[0].csv,
 			tables,
+			...(unread.length && { unread }),
 			...told(problems)
 		},
 		stated

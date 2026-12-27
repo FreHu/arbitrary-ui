@@ -648,6 +648,8 @@ export function aggregate(
 			return new Set(values.map(valueText)).size;
 		case 'sum':
 		case 'avg': {
+			// What isn't read stays out of the sum, digits or not.
+			const strict = texts?.strict ? texts : undefined;
 			const decimals = texts ? undefined : writtenTexts(rows, column);
 			if (decimals) {
 				const sum = sumOfDecimalTexts(decimals);
@@ -655,7 +657,8 @@ export function aggregate(
 			}
 			const nums = values
 				.map((v) =>
-					texts && texts.kind !== 'number'
+					texts
+					&& (texts.kind !== 'number' || (strict && typeof v === 'string'))
 						? texts.read(v)
 						: (exactAmountOf(writtenAmount(v)) ?? texts?.read(v))
 				)

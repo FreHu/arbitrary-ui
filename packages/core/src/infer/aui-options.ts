@@ -14,6 +14,7 @@ import { columnKey, REST, type ColumnKey } from './shape';
 import { AGGREGATES, type SortDir } from './table';
 import { DATE_FORMATS, NAMED_TONES, type Kind, type Tone } from './values';
 import { isTimeZone } from './values/dates';
+import { DECIMAL_MARKS, isLocale } from './values/source-locale';
 import {
 	column,
 	custom,
@@ -960,6 +961,22 @@ export const OPTIONS = {
 			readerOnly: ['Mars/Olympus', '']
 		}
 	),
+	/**
+	 * Names the locale the file writes its numbers, dates and words in: "de-DE" for 1.234,50 and 15.03.2024. On
+	 * the document (`$`). Never how they show: that is the reader's.
+	 */
+	sourceLocale: custom(
+		(v) => (isLocale(v) ? v : undefined),
+		() => ({ type: 'string' }),
+		{
+			valid: ['de-DE', 'cs'],
+			invalid: [5],
+			readerOnly: ['german', '']
+		},
+		{ root: true }
+	),
+	/** Says which character a column writes before its decimals, over the file's locale: `1.420` is 1.42 with ".". */
+	sourceDecimalSeparator: oneOf(DECIMAL_MARKS),
 	/** Shows a total of a table column in the footer row. */
 	aggregate: oneOf(AGGREGATES),
 	/** Masks the value itself: shown, searched, copied and exported only as its mask. */
@@ -1334,6 +1351,11 @@ export type WrittenOptions = {
 
 /** Holds rendering options for one field, keyed in AuiOptions by field name or path pattern: its words in one language. */
 export type FieldOptions = Omit<WrittenOptions, 'label' | 'values'> & {
+	/**
+	 * Says the column's texts that look like numbers don't read as the file writes them: they count as no
+	 * number. Set by the reading of the text (typedRows, readStrings), never written in an aui file.
+	 */
+	unread?: true;
 	/** Shows this name for the field or column instead of its key. */
 	label?: string;
 	/** Gives what a value reads as, e.g. { "P": "Paid" }; the value itself shows on hover. */

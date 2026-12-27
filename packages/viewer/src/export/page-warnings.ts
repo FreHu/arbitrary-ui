@@ -9,6 +9,7 @@ import { valueAt } from '@arbitrary-ui/core/infer/guards';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import {
 	fileWarningList,
+	unreadUnderMasks,
 	type FileRead,
 	type FileWarning
 } from '@arbitrary-ui/core/input/file-warnings';
@@ -177,6 +178,7 @@ export async function pageWarnings(
 	const words = {
 		locale,
 		translate: translator(language, catalogs),
+		language,
 		// The page's reader can set no option.
 		advised: false
 	};
@@ -191,6 +193,7 @@ export async function pageWarnings(
 		{
 			...read,
 			duplicates: unmarked,
+			unread: unreadUnderMasks(read.unread, source.auiOptions),
 			token: undefined,
 			schema: leftOutUnderMasks(read.schema, source.auiOptions)
 		},
@@ -210,6 +213,7 @@ export async function pageWarnings(
 				e.name,
 				{
 					...e.read,
+					unread: unreadUnderMasks(e.read.unread, source.auiOptions, e.at),
 					schema: leftOutUnderMasks(e.read.schema, source.auiOptions, e.at),
 					duplicates:
 						duplicates
@@ -223,7 +227,16 @@ export async function pageWarnings(
 		);
 	}
 	for (const e of carried)
-		warnings.push(...fileWarningList(e.name, e.read, words));
+		warnings.push(
+			...fileWarningList(
+				e.name,
+				{
+					...e.read,
+					unread: unreadUnderMasks(e.read.unread, source.auiOptions, e.at)
+				},
+				words
+			)
+		);
 	const checks = new Map(
 		[...embedded, ...carried].flatMap(({ at, checked }) =>
 			at && checked && !holdsMasked(valueAt(value, at), source.auiOptions, at)

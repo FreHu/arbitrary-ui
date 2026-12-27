@@ -16,14 +16,17 @@ import {
 import { t } from '../i18n/language.svelte';
 import { isLogName } from '../infer/formats/logs';
 import { readsAsText } from '../infer/wire';
-import { extensionOf } from './file-name';
+import { baseName, extensionOf } from './file-name';
 import { languageParts, type LanguagePart } from './language-files';
 import { isDataName, readerKindOf } from '../infer/file-names';
 import { isMarkdownName } from '../infer/markdown';
 import { UNNAMED_SOURCE } from '../infer/shape';
 import { fileTypeOf } from '../plugins';
 import {
+	auiOwner,
+	canBeComparisonAui,
 	comparisonAuiName,
+	isFolderAui,
 	optionsAmong,
 	companionName,
 	dataStem as stem
@@ -32,7 +35,10 @@ import {
 	cellReading,
 	mergeAui,
 	placePath,
+	auiFor,
+	inLanguage,
 	parseAui,
+	readAui,
 	type AuiFile,
 	type AuiOptions,
 	type PartPlace
@@ -265,11 +271,39 @@ export function combineFiles(
 		lists: Object.assign({}, ...readings.map((r) => r.lists)),
 		...(header === undefined ? {} : { header })
 	};
+	/** Gives how one file is read: how it writes numbers and dates is its own to state, else its folder's or the comparison's. */
+	const readingOf = (name: string): ReadOptions => {
+		const auiFiles = files.filter((f) => isOption(f.name));
+		const own = auiFiles.find((f) => auiOwner(f.name, [name]));
+		const shared = auiFiles.filter((f) =>
+			canBeComparisonAui(
+				f.name,
+				data.map((d) => d.name)
+			)
+		);
+		const folder = [
+			...folderAui,
+			...auiFiles.filter((f) => isFolderAui(f.name)).map((f) => f.text)
+		].map((text) => auiFor(readAui(text), [baseName(name)]));
+		const said = [
+			...shared.map((f) => readAui(f.text).file),
+			...folder,
+			...(own ? [readAui(own.text).file] : [])
+		].map((file) => cellReading(inLanguage(file, 'en')));
+		const sourceLocale = said.findLast(
+			(r) => r.sourceLocale !== undefined
+		)?.sourceLocale;
+		return {
+			...reading,
+			...(sourceLocale !== undefined && { sourceLocale }),
+			decimalMarks: Object.assign({}, ...said.map((r) => r.decimalMarks))
+		};
+	};
 	const { read, tables, ...c } = combineData(
 		data,
 		inOrder || areNamed(data),
 		keyed,
-		reading
+		readingOf
 	);
 	const lone = c.sources.length === 1 && c.sources[0].key === undefined;
 	const ownName = comparisonAuiName(files.map((f) => f.name));
@@ -451,7 +485,7 @@ function combineData(
 	files: (InputFile & { index: number })[],
 	inOrder: boolean,
 	keyed: boolean,
-	reading: ReadOptions
+	readingOf: (name: string) => ReadOptions
 ): Omit<Combined, 'parts' | 'problems'> & {
 	/** Lists the files compared as read; none where they aren't compared as data. */
 	read: ReadPart[];
@@ -492,7 +526,7 @@ function combineData(
 			ok.push({
 				...f,
 				// Its numbers keep their spelling in the combined text: `16.90`, not `16.9`.
-				...keepingSpellings(() => parseFile(f, reading))
+				...keepingSpellings(() => parseFile(f, readingOf(f.name)))
 			});
 		} catch (e) {
 			skipped.push({ name: f.name, error: messageOf(e) });

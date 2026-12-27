@@ -110,6 +110,7 @@ import {
 	type PinSide
 } from './table-columns';
 import { signedChange, type Comparison } from './comparison';
+import { isUnreadNumber } from '@arbitrary-ui/core/infer/values/numerals';
 import { fieldKind, type FieldKind } from '../field-kinds';
 import { aggregateLabel, type Delta } from './table-view';
 import { mixesCurrencies } from './table-figures';
@@ -1338,12 +1339,16 @@ export class ColumnModel {
 		});
 	});
 
-	/** Formats each shown column's first filled value, for unclear and unclearFix. */
+	/** Formats each shown column's first filled value, or its first that isn't read, for unclear and unclearFix. */
 	readonly #firstFormatted = $derived(
 		this.columns.map((c) => {
-			const r = this.rows.find(
-				(x) => x.cells[c] !== null && x.cells[c] !== undefined
-			);
+			const unread = this.columnOptions.get(c)?.unread;
+			const r = this.rows.find((x) => {
+				const v = x.cells[c];
+				return unread
+					? typeof v === 'string' && isUnreadNumber(v)
+					: v !== null && v !== undefined;
+			});
 			return r ? this.formatted(c, r.cells[c], r.cells) : undefined;
 		})
 	);

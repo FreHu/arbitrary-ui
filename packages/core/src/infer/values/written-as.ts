@@ -4,6 +4,8 @@
 // goes by the one cell: where its spelling isn't one of these, or could be read two ways, it gives
 // nothing, and the edit is made on the text as written instead.
 
+import type { DecimalMark } from './source-locale';
+
 const pad = (n: number, like: string) => String(n).padStart(like.length, '0');
 
 /** Reads `yyyy-mm-dd`; undefined for anything else. */
@@ -112,23 +114,30 @@ const UNGROUPED = /^([-+]?)(\d+)(?:([.,])(\d+))?$/;
 /**
  * Writes the number `to` as `was` is written: its decimal separator, at least as many digits after
  * it, and what groups its thousands. A number a double doesn't hold comes as its digits (`-1300.50`). Undefined where `was` isn't a number written so, or its one
- * separator could group digits or be the decimal separator (`1,234`, `1.234`).
+ * separator could group digits or be the decimal separator (`1,234`, `1.234`). `decimal` is the decimal separator the
+ * file is stated to write, which settles that.
  */
 export function numberWrittenAs(
 	was: string,
-	to: number | string
+	to: number | string,
+	decimal?: DecimalMark
 ): string | undefined {
 	if (typeof to === 'number' && !Number.isFinite(to)) return undefined;
 	const text = was.trim();
-	const plain = UNGROUPED.exec(text);
+	let plain = UNGROUPED.exec(text);
+	// `1.234` where a comma stands before decimals: its dot groups.
+	if (decimal && plain?.[3] && plain[3] !== decimal) plain = null;
 	const grouped = plain ? undefined : GROUPED.exec(text);
 	if (!plain && !grouped) return undefined;
 	const group = grouped?.[3] ?? '';
 	const mark = (plain ? plain[3] : grouped![4]) ?? '';
 	const written = ((plain ? plain[4] : grouped![5]) ?? '').length;
 	// `1,234` or `1.234` alone: a thousand and something, or one and a fraction.
-	if (plain && mark && written === 3 && plain[2].length <= 3) return undefined;
-	if (grouped && !mark && (group === ',' || group === '.')) return undefined;
+	if (!decimal) {
+		if (plain && mark && written === 3 && plain[2].length <= 3)
+			return undefined;
+		if (grouped && !mark && (group === ',' || group === '.')) return undefined;
+	} else if (group === decimal || (mark && mark !== decimal)) return undefined;
 	if (group && group === mark) return undefined;
 	// Never fewer digits than the number has: what was typed isn't rounded away.
 	const own = String(to).replace(/^[-+]/, '');
@@ -137,7 +146,7 @@ export function numberWrittenAs(
 	const fraction = given.padEnd(written, '0');
 	const digits = group ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole;
 	const sign = Number(to) < 0 ? '-' : '';
-	return `${sign}${digits}${fraction ? (mark || '.') + fraction : ''}`;
+	return `${sign}${digits}${fraction ? (mark || decimal || '.') + fraction : ''}`;
 }
 
 /** Gives the number `digits` (`-1300.50`) are, or the digits themselves where a double doesn't give them back. */
@@ -163,12 +172,16 @@ const PAIRS: readonly (readonly [string, string])[] = [
 
 /**
  * Writes true or false as `was` is written: the other word of its pair, in its capitals (`Yes` gives
- * `No`, `Y` gives `N`). Undefined where `was` is no such word.
+ * `No`, `Y` gives `N`). Undefined where `was` is no such word. `words` are the pairs of the file's own language.
  */
-export function booleanWrittenAs(was: string, to: boolean): string | undefined {
+export function booleanWrittenAs(
+	was: string,
+	to: boolean,
+	words: readonly (readonly [string, string])[] = []
+): string | undefined {
 	const text = was.trim();
 	const small = text.toLowerCase();
-	const pair = PAIRS.find((p) => p.includes(small));
+	const pair = [...words, ...PAIRS].find((p) => p.includes(small));
 	if (!pair) return undefined;
 	const word = pair[to ? 0 : 1];
 	if (text === small) return word;

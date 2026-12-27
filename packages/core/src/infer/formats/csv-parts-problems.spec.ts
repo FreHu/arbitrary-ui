@@ -24,7 +24,7 @@ function told(text: string) {
 	return {
 		kinds: Object.keys(p).sort(),
 		at,
-		lines: fileWarnings('f.csv', toldBy(read))
+		lines: fileWarnings('f.csv', toldBy(read, {}))
 	};
 }
 

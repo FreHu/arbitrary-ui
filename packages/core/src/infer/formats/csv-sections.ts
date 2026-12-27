@@ -2,6 +2,7 @@ import Papa from '../../vendor/papaparse/papaparse';
 import type { AuiOptions, Path } from '../aui';
 import type { TablePart } from '../table-parts';
 import { memoLong } from '../memo';
+import type { UnreadColumn } from '../source-strings';
 import {
 	headerNames,
 	lineCounter,
@@ -16,6 +17,7 @@ import {
 	tableOptions,
 	tableText,
 	typedRows,
+	unreadColumns,
 	walkRows,
 	type LaidRow,
 	type ReadOptions
@@ -212,6 +214,8 @@ export function readSections(
 			delimiter: string;
 			options: AuiOptions;
 			tables: TablePart[];
+			/** Lists the columns with cells that don't read as the file is stated to write them. */
+			unread: UnreadColumn[];
 			/** Holds what in the lines is out of place; none, no field. */
 			problems?: CsvProblems;
 	  }
@@ -221,6 +225,7 @@ export function readSections(
 	const { delimiter } = sections;
 	const tables: Record<string, unknown> = {};
 	const parts: TablePart[] = [];
+	const unread: UnreadColumn[] = [];
 	let stated: AuiOptions = {};
 	for (const t of sections.tables) {
 		const names = fieldNames(t);
@@ -238,6 +243,21 @@ export function readSections(
 		const all = PARTS.flatMap((p) => t.cells[p]);
 		const typed = typedRows(t.head, all, delimiter, options);
 		const read: Partial<Record<Part, unknown[]>> = {};
+		// All its parts read together: a row counted among them all is placed in its own.
+		for (const u of unreadColumns([], typed, options)) {
+			let index = Number(u.path[0]);
+			const part = PARTS.find((p) => {
+				const n = t.cells[p].length;
+				if (index < n) return true;
+				index -= n;
+				return false;
+			});
+			if (part)
+				unread.push({
+					...u,
+					path: ['tables', t.key, part, index, ...u.path.slice(1)]
+				});
+		}
 		let from = 0;
 		for (const p of PARTS) {
 			const n = t.cells[p].length;
@@ -263,6 +283,7 @@ export function readSections(
 		delimiter,
 		options: stated,
 		tables: parts,
+		unread,
 		...(Object.keys(problems).length && { problems })
 	};
 }

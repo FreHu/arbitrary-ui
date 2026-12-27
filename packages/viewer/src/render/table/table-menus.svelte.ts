@@ -710,6 +710,9 @@ export class TableMenus {
 			format: this.#host.settings.format,
 			numbers: !!this.#chartsNumbers(column),
 			money: cm.fieldKindOf(column) === 'money',
+			fromText:
+				!!this.#host.settings.cells?.splits(this.#host.path())
+				&& this.#isOwn(column),
 			// What the heading's mark says, judged on the column's first value, not the sample's.
 			unclearFix: cm.unclearFix[cm.columns.indexOf(column)],
 			set,

@@ -5,6 +5,7 @@
 // from it, where the viewer would otherwise show strips above the document.
 import type { AuiFileUsed } from '@arbitrary-ui/core/input/sidecar-options';
 import type { DocumentToExport } from '../export/export-document';
+import type { FileLocale } from './file-locale';
 import type { SaveView, ViewEdits } from './view-edits.svelte';
 
 export class ViewStatus {
@@ -24,6 +25,8 @@ export class ViewStatus {
 	discard = $state<() => void>();
 	/** Opens the field for the document's heading; unset where no preview shows the document. */
 	editHeading = $state<() => void>();
+	/** Holds the locale the file writes numbers and dates in, and states another; unset where that says nothing. */
+	fileLocale = $state.raw<FileLocale>();
 	/** Opens one of `auiFiles`; unset, they're only named. */
 	openAui = $state<(file: AuiFileUsed) => void>();
 	/** Holds the document as it shows now, for Export; unset while nothing shows. */
@@ -41,6 +44,7 @@ export function fillViewStatus(
 		edits: ViewEdits;
 		auiFiles?: readonly AuiFileUsed[];
 		openAui?: (file: AuiFileUsed) => void;
+		fileLocale?: FileLocale;
 	}
 ) {
 	const { saveView: view, edits } = from;
@@ -53,5 +57,6 @@ export function fillViewStatus(
 	status.always = view && (() => view.save(edits.edits, { always: true }));
 	status.discard = () => edits.discard();
 	status.editHeading = edits.choices.editHeading;
+	status.fileLocale = from.fileLocale;
 	status.openAui = from.openAui;
 }

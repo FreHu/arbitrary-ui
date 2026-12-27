@@ -112,7 +112,10 @@ function copyOf(
 	const cells = [under ?? {}, auiOptions].map(cellReading);
 	const parsed = parseResponse(text, name, {
 		versions: cells.flatMap((c) => c.versions),
-		lists: Object.assign({}, ...cells.map((c) => c.lists))
+		lists: Object.assign({}, ...cells.map((c) => c.lists)),
+		sourceLocale: cells.findLast((c) => c.sourceLocale !== undefined)
+			?.sourceLocale,
+		decimalMarks: Object.assign({}, ...cells.map((c) => c.decimalMarks))
 	});
 	const items = logItems(name, parsed.value);
 	const read =

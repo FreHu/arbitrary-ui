@@ -30,7 +30,13 @@ export interface CellChoices {
 }
 
 /** Lists the options cellReading reads a text by. */
-const READING = new Set(['header', 'separator', 'format']);
+const READING = new Set([
+	'header',
+	'separator',
+	'format',
+	'sourceLocale',
+	'sourceDecimalSeparator'
+]);
 
 /** Gives the options a host reads the document's text by: the files', under what the reader chose of them. */
 export function readingOptions(

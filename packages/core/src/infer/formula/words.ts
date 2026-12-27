@@ -97,7 +97,16 @@ export function noteText(n: FormulaNote, locale?: string): string {
  * that gave it. One cut short, or a list whose items hold it, can't be written out.
  */
 function twoWaysText(value: string, field?: string): string {
-	const both = { value, ...bothReadings(value)! };
+	const readings = bothReadings(value);
+	if (!readings)
+		return /^-?[1-9]\d{0,2}\.\d{3}$/.test(value)
+			? t('formula.dotTwoWays', {
+					value,
+					whole: value.replace('.', ''),
+					decimal: String(Number(value))
+				})
+			: t('formula.numberUnread', { value });
+	const both = { value, ...readings };
 	if (!field || field.includes('…') || field.includes('['))
 		return t('formula.twoWaysInside', both);
 	return t('formula.twoWays', {

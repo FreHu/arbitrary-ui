@@ -20,6 +20,18 @@ import {
 } from '../values/numerals';
 import { recordOf } from '../record';
 import { rememberHeader } from '../header-columns';
+import {
+	statesWriting,
+	writingOf,
+	type SourceOptions,
+	type UnreadColumn
+} from '../source-strings';
+import {
+	readSourceColumn,
+	sourceReader,
+	type SourceReader,
+	type UnreadCells
+} from '../values/source-locale';
 import { otherSeparators, type OtherSeparator } from './csv-separator';
 import {
 	keepsSpellings,
@@ -1634,15 +1646,27 @@ export interface TypedRows {
 	 * `1004.40` and `148.00` are 2. What parsing them as numbers loses.
 	 */
 	decimals: Record<string, number>;
+	/** Holds the columns with cells that aren't read, by name: not written as the file is stated to, or `twoWays`; none, no field. */
+	unread?: Record<string, UnreadCells>;
+	/**
+	 * Lists the columns of numbers that read two ways, nothing in the table saying which: `1.420` and `2.305` in a
+	 * file of semicolons. They stay text, and are in `unread` too; none, no field.
+	 */
+	twoWays?: string[];
 }
 
 /** Says how a table's text cells are read; each unset as for a CSV nobody configured. */
-export interface ReadOptions {
+export interface ReadOptions extends SourceOptions {
 	/**
 	 * Lists the cells that mean a missing value in a column of numbers, dates or true and false, beside
 	 * an empty one (MISSING_WORDS). A column of text keeps them as written.
 	 */
 	missing?: readonly string[];
+	/**
+	 * Names the locale the file writes numbers and dates in (the aui file's `"sourceLocale"` on `$`), or gives
+	 * nothing: then each column is worked out from its cells.
+	 */
+	sourceLocale?: string;
 	/**
 	 * Names the columns read as versions, beside those a header names (namesWrittenAsIs): kept as
 	 * written, so `1.10` is not `1.1`. The aui file's `"format": "version"` (versionColumns).
@@ -1670,7 +1694,9 @@ export const readingKey = (o: ReadOptions = {}): string =>
 		o.missing ?? MISSING_WORDS,
 		o.versions ?? [],
 		o.lists ?? {},
-		o.header ?? null
+		o.header ?? null,
+		o.sourceLocale ?? null,
+		o.decimalMarks ?? {}
 	]);
 
 /**
@@ -1759,7 +1785,8 @@ export function typedRows(
 		quoted,
 		missing = MISSING_WORDS,
 		versions = [],
-		lists = {}
+		lists = {},
+		...source
 	}: TypingOptions = {}
 ): TypedRows {
 	const names = headerNames(head);
@@ -1781,8 +1808,15 @@ export function typedRows(
 			words,
 			{ people: delimiter === '|' }
 		));
+	const unread: Record<string, UnreadCells> = {};
+	const twoWays: string[] = [];
+	const stated = statesWriting(source);
 	const columns = cells.map((c, i) => {
-		const { values, filled } = convert(
+		const writing =
+			stated && !text?.has(i) && !versions.includes(names[i])
+				? writingOf(names[i], source)
+				: undefined;
+		const { values, filled, ...odd } = convert(
 			c,
 			body,
 			i,
@@ -1795,8 +1829,14 @@ export function typedRows(
 					&& !text?.has(i)),
 			separators,
 			words,
-			quoted && ((r) => quoted(r, i))
+			quoted && ((r) => quoted(r, i)),
+			writing && {
+				reader: sourceReader(writing),
+				dates: writing.locale !== undefined
+			}
 		);
+		if (odd.unread) unread[names[i]] = odd.unread;
+		if (odd.twoWays) twoWays.push(names[i]);
 		const d = writtenDecimals(filled, values);
 		if (d !== undefined) decimals[names[i]] = d;
 		return values;
@@ -1819,7 +1859,9 @@ export function typedRows(
 	return {
 		rows,
 		names,
-		decimals
+		decimals,
+		...(Object.keys(unread).length && { unread }),
+		...(twoWays.length && { twoWays })
 	};
 }
 
@@ -1874,8 +1916,10 @@ export function tableOptions(
 	{
 		names,
 		decimals,
-		descriptions
-	}: Pick<TypedRows, 'names' | 'decimals'> & Pick<Delimited, 'descriptions'>,
+		descriptions,
+		unread
+	}: Pick<TypedRows, 'names' | 'decimals' | 'unread'>
+		& Pick<Delimited, 'descriptions'>,
 	asWritten: (name: string) => boolean
 ): AuiOptions {
 	const out: AuiOptions = {};
@@ -1886,11 +1930,24 @@ export function tableOptions(
 		if (decimals[name] !== undefined)
 			fieldOptions.sourceDecimals = decimals[name];
 		if (descriptions?.[name]) fieldOptions.description = descriptions[name];
+		if (unread && Object.hasOwn(unread, name)) fieldOptions.unread = true;
 		if (Object.keys(fieldOptions).length)
 			out[pathPattern([...rows, EACH, name])] = fieldOptions;
 	}
 	return out;
 }
+
+/** Lists a table's columns with cells the file wouldn't write so, its rows at `rows` of the document. */
+export const unreadColumns = (
+	rows: Path,
+	{ unread = {}, twoWays }: Pick<TypedRows, 'unread' | 'twoWays'>,
+	options: SourceOptions
+): UnreadColumn[] =>
+	Object.entries(unread).map(([name, { index, ...first }]) => ({
+		...first,
+		path: [...rows, index, name],
+		writing: (!twoWays?.includes(name) && writingOf(name, options)) || {}
+	}));
 
 /** Holds a column's cells trimmed, a blank as undefined (a missing value); the filled ones apart. */
 interface Cells {
@@ -2107,7 +2164,9 @@ function typedColumn(
  * reads as numbers, dates or true and false once the cells in `missing` are left out reads so, those
  * cells missing; one with nothing else stays text (`NA` is Namibia too). A column given a
  * `separator` is lists of text, whatever its cells look like. Returns the values, and the filled
- * cells they were read from.
+ * cells they were read from. `source` reads the cells as the file is stated to write them; without it, numbers
+ * that read two ways (`1.420`) in a file of semicolons stay text (`twoWays`): programs write semicolons where the
+ * comma is their decimal separator.
  */
 function convert(
 	{ trimmed, filled, padded }: Cells,
@@ -2119,8 +2178,14 @@ function convert(
 	dated: boolean,
 	separators: () => Separators,
 	missing: ReadonlySet<string>,
-	quotedAt?: (row: number) => boolean
-): { values: unknown[]; filled: string[] } {
+	quotedAt?: (row: number) => boolean,
+	source?: { reader: SourceReader; dates: boolean }
+): {
+	values: unknown[];
+	filled: string[];
+	unread?: UnreadCells;
+	twoWays?: true;
+} {
 	if (separator)
 		return {
 			values: eachFilled(trimmed, (c) =>
@@ -2130,6 +2195,42 @@ function convert(
 					.filter(Boolean)
 			),
 			filled
+		};
+	if (source && (!asWritten || dated)) {
+		const read = readSourceColumn(
+			trimmed as (string | undefined)[],
+			source.reader,
+			missing,
+			{ numbers: !asWritten }
+		);
+		if (read)
+			return {
+				// An empty text (`""`) is a value of its own.
+				values: read.values.map((v, r) => (trimmed[r] === '' ? '' : v)),
+				filled: filled.filter((c) => c && !missing.has(c)),
+				...(read.unread && { unread: read.unread })
+			};
+		// Nothing is guessed that the locale states.
+		asWritten = true;
+		dated &&= !source.dates;
+	}
+	if (
+		!asWritten
+		&& delimiter === ';'
+		&& filled.length
+		&& filled.every((c) => TWO_WAYS['.'].test(c) || missing.has(c))
+		&& filled.some((c) => !missing.has(c))
+		&& separators().dot === undefined
+	)
+		return {
+			values: trimmed,
+			filled,
+			twoWays: true,
+			unread: {
+				index: trimmed.indexOf(filled.find((c) => !missing.has(c))),
+				text: filled.find((c) => !missing.has(c))!,
+				count: filled.filter((c) => !missing.has(c)).length
+			}
 		};
 	// Written over only where a reading succeeds: a failed one leaves `trimmed` for the next.
 	const typed = typedColumn(

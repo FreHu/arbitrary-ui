@@ -10,6 +10,11 @@ import {
 	typedNumber,
 	type TypedEdit
 } from '@arbitrary-ui/core/infer/values/typed-edit';
+import {
+	decimalOf,
+	sourceReader,
+	type SourceWriting
+} from '@arbitrary-ui/core/infer/values/source-locale';
 import { readTypedQuantity } from '@arbitrary-ui/core/infer/values/typed-quantity';
 import {
 	booleanWrittenAs,
@@ -83,7 +88,9 @@ export function changeOf(s: RenderSettings, v: ShownValue): Change {
 	if (!edit || written === undefined)
 		return { refused: refused ?? t('table.editPlace') };
 	const other =
-		typeof value === 'boolean' ? booleanWrittenAs(written, !value) : undefined;
+		typeof value === 'boolean'
+			? booleanWrittenAs(written, !value, sourceReader(writingIn(s, v)).words)
+			: undefined;
 	// Of the text as it is now, whatever it is by the time it is written.
 	const editing = edit.started();
 	if (other !== undefined) return { flip: () => editing.write(path, other) };
@@ -118,6 +125,25 @@ export function changeOf(s: RenderSettings, v: ShownValue): Change {
 			)
 		})
 	};
+}
+
+/** Gives how the file is stated to write a value's numbers and dates: its locale, and the field's own decimal separator. */
+const writingIn = (
+	{ auiOptions }: RenderSettings,
+	{ options }: Pick<ShownValue, 'options'>
+): SourceWriting => ({
+	locale: auiOptions?.$?.sourceLocale,
+	decimal: options?.sourceDecimalSeparator
+});
+
+/** Gives the decimal separator the text of a value is stated to have; undefined for a number a JSON file writes as one. */
+function statedMark(
+	s: RenderSettings,
+	path: Path,
+	options: FieldOptions | undefined
+) {
+	const mark = decimalOf(writingIn(s, { options }));
+	return mark && s.edit?.started().turnsToText(path, 'x') ? undefined : mark;
 }
 
 /**
@@ -189,22 +215,28 @@ export function likeColumn(
  * a number and its spelling in the file has a writer. None for any other, which is changed as written.
  */
 function typedValue(
-	{ format, edit }: RenderSettings,
+	s: RenderSettings,
 	{ path, key, value, parent, options }: ShownValue,
 	written: string
 ): TypedEdit | undefined {
+	const { format, edit } = s;
 	const number = typeof value === 'number' ? value : undefined;
 	if (formatValue(key, value, parent, format, options).kind !== 'date')
 		return number === undefined
 			? undefined
-			: typedNumber(written, number, format.locale, (typed) =>
-					readTypedQuantity(typed, {
-						key,
-						value: number,
-						parent,
-						format,
-						options
-					})
+			: typedNumber(
+					written,
+					number,
+					format.locale,
+					(typed) =>
+						readTypedQuantity(typed, {
+							key,
+							value: number,
+							parent,
+							format,
+							options
+						}),
+					statedMark(s, path, options)
 				);
 	const time = shownTimes(key ?? '', format, options)(value);
 	if (time === undefined) return undefined;

@@ -16,7 +16,11 @@
 	import type { AuiFileUsed } from '@arbitrary-ui/core/input/sidecar-options';
 	import CsvWarnings from '../render/CsvWarnings.svelte';
 	import FileWarnings from '../render/FileWarnings.svelte';
-	import { cutLineWarnings } from '@arbitrary-ui/core/input/file-warnings';
+	import {
+		cutLineWarnings,
+		unreadUnderMasks,
+		unreadWarnings
+	} from '@arbitrary-ui/core/input/file-warnings';
 	import MarkdownAsText from '../render/markdown/MarkdownAsText.svelte';
 	import TooComplex from '../render/TooComplex.svelte';
 	import type { SchemaLeftOut } from '@arbitrary-ui/core/input/schema-note';
@@ -39,6 +43,7 @@
 		format,
 		auiOptions,
 		onrevealrow,
+		onrevealpath,
 		hideError = false,
 		tokens = [],
 		schemaLeft,
@@ -60,6 +65,8 @@
 		auiOptions?: AuiOptions;
 		/** Shows a CSV row a warning names in the host's text; unset, the warning only names it. */
 		onrevealrow?: (path: Path, from: Element) => void;
+		/** Shows the value at a path of the document in the host's text; unset, a warning only names it. */
+		onrevealpath?: (path: Path, from: Element) => void;
 		/** Holds the error back while the host can't tell yet what it reads (a last visit's file coming back). */
 		hideError?: boolean;
 		/** Lists the files compared that are tokens, whose signatures nobody checked. */
@@ -97,6 +104,17 @@
 				read.token,
 				masked(read.value, withAuiEdits(auiOptions ?? {}, edits?.edits ?? []))
 			)
+	);
+
+	/** Words which columns have cells that aren't read, no value a mask hides among them. */
+	const unread = $derived(
+		unreadWarnings(
+			unreadUnderMasks(
+				read.unread,
+				withAuiEdits(auiOptions ?? {}, edits?.edits ?? [])
+			),
+			{ locale }
+		)
 	);
 
 	/** Marks where a file's name sits in the note, so the name can be a button inside a translated sentence. */
@@ -162,6 +180,12 @@
 	<MarkdownAsText />
 {:else if read.tooComplex}
 	<TooComplex complexity={read.tooComplex} />
+{/if}
+{#if unread.length && !read.error}
+	<FileWarnings
+		warnings={unread}
+		onreveal={onrevealpath}
+	/>
 {/if}
 {#if token && !read.error}
 	<TokenNote

@@ -7,6 +7,7 @@ import {
 	type SchemaErrors,
 	type SchemaVariants
 } from './schema-index';
+import { textsAsWritten } from '@arbitrary-ui/core/infer/texts-as-written';
 import CheckWorker from './validate.worker?worker&inline';
 import type { DocSource } from './doc-source';
 import type { CheckRequest, CheckResult } from './validate.worker';
@@ -108,6 +109,7 @@ export class SchemaCheck {
 			this.#clear();
 			return;
 		}
+		value = textsAsWritten(value);
 		// A check of an older value is wasted work: start over rather than queue behind it.
 		if (this.#running) this.stop();
 		const id = ++this.#id;

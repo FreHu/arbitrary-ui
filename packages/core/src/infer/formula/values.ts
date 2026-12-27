@@ -85,12 +85,13 @@ export class Money {
  */
 export class Reading {
 	readonly #text: string;
-	readonly #value: number | Duration | Money;
+	readonly #value: number | Duration | Money | undefined;
 	readonly #adds: boolean;
 	readonly #percent: boolean;
 	constructor(
 		text: string,
-		value: number | Duration | Money,
+		/** Unset for digits that don't read as their file writes numbers: a text, refused where a number is needed. */
+		value: number | Duration | Money | undefined,
 		{ adds = true, percent = false } = {}
 	) {
 		this.#text = text;
@@ -186,16 +187,23 @@ export function wrongKinds(
 	left: unknown,
 	right?: unknown
 ): FormulaFault {
-	const twoWays = [left, right].find(readsTwoWays);
+	const unsure = [left, right].find((v) => unsureText(v) !== undefined);
+	const twoWays = unsureText(unsure);
 	if (twoWays === undefined)
 		return new FormulaFault('wrong_kinds', detail, left);
-	const side = twoWays === left ? 'left' : 'right';
+	const side = unsure === left ? 'left' : 'right';
 	return new FormulaFault('wrong_kinds', { ...detail, twoWays, side }, left);
 }
 
 /** Tells whether a value is text that could be two numbers: `28,893`. */
 export const readsTwoWays = (v: unknown): v is string =>
 	typeof v === 'string' && bothReadings(v) !== undefined;
+
+/** Gives the text of a value whose number isn't known: one that could be two, or not written as its file writes them. */
+export const unsureText = (v: unknown): string | undefined => {
+	if (readsTwoWays(v)) return v;
+	return v instanceof Reading && v.value === undefined ? v.text : undefined;
+};
 
 /** Tells whether a value counts as empty: nothing, null, or empty text. */
 export const isBlank = (v: unknown) =>
@@ -262,7 +270,8 @@ export function typed(v: unknown): unknown {
 	if (typeof v === 'string') return asDay(v) ?? asMoment(v) ?? asNumber(v) ?? v;
 	if (typeof v === 'bigint') return asNumber(v);
 	// An amount of money written as text is its number, but beside another amount (asPair).
-	if (v instanceof Reading) return asNumber(v) ?? v.value;
+	// Digits that aren't read stay a Reading: as text, the next look would take them for a number.
+	if (v instanceof Reading) return asNumber(v) ?? v.value ?? v;
 	if (isPlainObject(v)) return asMoney(v) ?? v;
 	return v;
 }
@@ -289,9 +298,9 @@ export const textIn = (v: unknown): string | undefined => {
 
 /** Tells whether two texts that read two ways, or one and a number, meet: which number is meant isn't known. */
 export const meetTwoWays = (a: unknown, b: unknown): boolean =>
-	readsTwoWays(a)
-		? readsTwoWays(b) || asNumber(b) !== undefined
-		: readsTwoWays(b) && asNumber(a) !== undefined;
+	unsureText(a) !== undefined
+		? unsureText(b) !== undefined || asNumber(b) !== undefined
+		: unsureText(b) !== undefined && asNumber(a) !== undefined;
 
 /** Names what a value is, for a message. */
 export function kindOf(v: unknown): string {
@@ -301,7 +310,7 @@ export function kindOf(v: unknown): string {
 	if (v instanceof Duration) return 'duration';
 	if (v instanceof Money) return 'money';
 	if (Array.isArray(v)) return 'list';
-	if (v instanceof Reading) return kindOf(v.value);
+	if (v instanceof Reading) return kindOf(v.value ?? v.text);
 	if (isPlainObject(v)) return 'record';
 	if (typeof v === 'bigint') return 'number';
 	return typeof v === 'string' ? 'text' : typeof v;

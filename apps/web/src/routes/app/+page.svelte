@@ -61,6 +61,7 @@
 		readingOptions
 	} from '@arbitrary-ui/viewer/document/cell-choices';
 	import DocumentBars from '@arbitrary-ui/viewer/document/DocumentBars.svelte';
+	import { fileLocaleOf } from '@arbitrary-ui/viewer/document/file-locale';
 	import DocumentBody from '@arbitrary-ui/viewer/document/DocumentBody.svelte';
 	import { sourceAt } from '@arbitrary-ui/core/input/combined-source';
 	import { ownSchema } from '@arbitrary-ui/core/infer/schema/schema';
@@ -923,9 +924,7 @@
 				fromBytes: shown.fromBytes,
 				options: {
 					missing: display.missing,
-					versions: readCells.versions,
-					lists: readCells.lists,
-					header: readCells.header
+					...readCells
 				}
 			},
 			() => parse(shown.text)
@@ -1483,7 +1482,8 @@
 			saveView,
 			edits: viewEdits,
 			auiFiles: auiFilesShown,
-			openAui: (f) => inBackground(openAui(f))
+			openAui: (f) => inBackground(openAui(f)),
+			fileLocale: fileLocaleOf(parsed.read, choicesBase, viewEdits.choices)
 		})
 	);
 
@@ -1725,7 +1725,7 @@
 				// Not of a document typed over one read from bytes.
 				...(!parsed.read.fromBytes && { decoded: textRead()?.decoded }),
 				misnamed: textRead()?.misnamed,
-				...toldBy(parsed),
+				...toldBy(parsed, exportOptions),
 				headerStated: exportOptions.$?.header !== undefined,
 				schema: schemaLeft
 			},
@@ -2079,6 +2079,8 @@
 				hideError={restoring}
 				onrevealrow={(path, from) =>
 					selectPathInEditor(path, from, parsed.log ? 'log' : 'csv')}
+				onrevealpath={(path, from) =>
+					selectPathInEditor(path, from, parsed.format)}
 				tokens={shown.tokens}
 				{schemaLeft}
 				part={shown.partOf?.part}

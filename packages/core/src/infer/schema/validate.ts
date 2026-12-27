@@ -1,6 +1,7 @@
 // Finds where data breaks its JSON Schema: each value that fails, by path, with what the schema says
 // there. @cfworker/json-schema does the validating; it interprets the schema rather than
 // compiling it to code, which the pages' CSP (no eval) needs.
+import { textsAsWritten } from '../texts-as-written';
 import {
 	dereference,
 	validate as check,
@@ -246,7 +247,7 @@ export function validate(
 	let units: OutputUnit[];
 	try {
 		checker = checkerFor(schema, files);
-		units = checker.check(value).errors;
+		units = checker.check(textsAsWritten(value)).errors;
 	} catch (e) {
 		return {
 			errors: [],

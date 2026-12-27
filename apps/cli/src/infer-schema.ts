@@ -79,7 +79,7 @@ async function readForSchema(
 	sayFileWarnings(name, {
 		decoded,
 		misnamed,
-		...toldBy(parsed),
+		...toldBy(parsed, auiOptions),
 		headerStated: auiOptions.$?.header !== undefined
 	});
 	const aui = join(dirname(name), sidecarNames(nameOf(input)).aui);

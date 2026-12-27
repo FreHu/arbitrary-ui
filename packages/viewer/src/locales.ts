@@ -37,3 +37,27 @@ export const DATA_LOCALES = [
 	'zh-TW',
 	'zh-HK'
 ] as const;
+
+/** Lists the locales offered for how a file writes its numbers and dates. An aui file names any other. */
+export const SOURCE_LOCALES = [
+	'en-US',
+	'en-GB',
+	'de-DE',
+	'de-CH',
+	'fr-FR',
+	'es-ES',
+	'it-IT',
+	'nl-NL',
+	'pt-BR',
+	'pl-PL',
+	'cs-CZ',
+	'sk-SK',
+	'hu-HU',
+	'uk-UA',
+	'sv-SE',
+	'da-DK',
+	'nb-NO',
+	'fi-FI',
+	'tr-TR',
+	'ja-JP'
+] as const;

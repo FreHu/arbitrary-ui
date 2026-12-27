@@ -108,7 +108,7 @@ export function documentToExport({
 		read: {
 			decoded: doc.textFile?.decoded,
 			misnamed: doc.misnamed,
-			...toldBy(read),
+			...toldBy(read, auiOptions),
 			headerStated: auiOptions.$?.header !== undefined,
 			schema: schemaLeftOf(doc)
 		},

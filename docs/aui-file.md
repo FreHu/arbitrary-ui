@@ -113,6 +113,8 @@ A markdown file's tables, data blocks and embedded files are under `$.blocks`:
 - **`dateFormat`**: `auto`, `date`, `datetime`, `time`, `month` ("Jan 2026"), `iso`, or `relative` ("3 days ago").
 - **`sourceClock`**: what `2:15` counts under a duration, `h:mm` or `m:ss`. Without it, it shows as written.
 - **`sourceZone`**: the time zone that times without an offset were written in, such as `"UTC"` or `"Europe/Prague"`. Without it, they show as written, whatever the reader's time zone.
+- **`sourceLocale`**, on `$`: the locale the file writes its numbers and dates in, such as `"de-DE"`. See [The file's locale](#the-files-locale-sourcelocale).
+- **`sourceDecimalSeparator`**, on a column: `","` or `"."`, what stands before its decimals. It wins over the file's locale.
 - **`values`**: what a value reads as: `{ "P": "Paid" }`. `tones`, `filter` and CSS still match the value as written.
 - **`tones`**: a color per value: `{ "on hold": "warn" }`. The colors are `good`, `bad`, `warn` and `neutral`. It works on chips and yes/no marks, so add `"format": "chip"` where the values aren't chips.
 
@@ -130,6 +132,27 @@ In `values`, `tones`, `icons` and `filter`, a number counts by its value: write 
 | Basis points  | `bp`                          | `30` reads 30 bp, with 0.30% on hover |
 
 A key that says its unit, such as `durationMs`, `bitrateKbps` or `basisPoints`, needs none. Neither does a rate that says what it is of, such as `errorRate`: it is read as a fraction.
+
+#### The file's locale (`sourceLocale`)
+
+Without it, each column is worked out from its own values, and one that could be read two ways stays text. Set it when you know how the file was written:
+
+```json
+{
+	"$": { "sourceLocale": "de-DE" },
+	"weight": { "sourceDecimalSeparator": "." }
+}
+```
+
+- **It covers** numbers (`1.420,50`), dates (`15.03.2024`, `15. März 2024`), a 12-hour clock where the locale has one, and words for yes and no (`ja`, `nein`) where a column holds both.
+- **It applies to text**: a CSV or markdown cell, XML, and a string in JSON, YAML or TOML. A number that JSON, YAML or TOML writes as a number stays as it is. Fields of a JSON file named as an ID, a ZIP code or a phone number stay text.
+- **It is strict.** A value written another way stays as written and counts in no total, and formulas refuse it. A note above the document and a warning of the command line name each such column. ISO dates read in every locale.
+- **It never changes how values show.** That is the reader's choice.
+- **To pick it by clicking**, open **Numbers and dates in the file** in the menu beside **Save view**. **Decimal separator** is in the column's settings.
+- **Files compared** are each read by their own aui file.
+
+> [!WARNING]
+> A number from another system can fit by accident: an English `1.420` in a German file reads as 1,420. Set `sourceDecimalSeparator` on that column.
 
 ### Tables
 

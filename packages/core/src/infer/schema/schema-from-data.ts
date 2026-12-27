@@ -2,6 +2,7 @@
 // fields, each with a `$comment` saying what it rests on. A rare exception doesn't bend the
 // schema: it is taken for a mistake in the data, left outside the schema and counted in the
 // comment, so validating the data against its own schema flags exactly those values.
+import { textsAsWritten } from '../texts-as-written';
 import { format as formats } from '@cfworker/json-schema';
 import { resolveOptions, type AuiOptions } from '../aui';
 import { setOwn } from '../record';
@@ -646,7 +647,7 @@ export interface SchemaSource {
 export function schemaFromFiles(files: readonly SchemaSource[]): DataSchema {
 	const root = node();
 	const options = files.map(({ auiOptions = {} }) => auiOptions);
-	for (const { value } of files) readInto(root, value, options);
+	for (const { value } of files) readInto(root, textsAsWritten(value), options);
 	const several = files.length > 1;
 	const e = emit(root, undefined, several ? 'files' : 'items');
 	const about = [

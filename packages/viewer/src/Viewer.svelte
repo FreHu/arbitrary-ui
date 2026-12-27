@@ -19,6 +19,7 @@
 	import { ViewEdits, type SaveView } from './document/view-edits.svelte';
 	import { documentToExport, schemaLeftOf } from './document/to-export';
 	import { cellChoices, readingOptions } from './document/cell-choices';
+	import { fileLocaleOf } from './document/file-locale';
 	import { fillViewStatus } from './document/view-status.svelte';
 	import { ValueEdits } from './document/value-edits.svelte';
 	import DocumentBars from './document/DocumentBars.svelte';
@@ -120,9 +121,7 @@
 					: { text: doc.text, value: doc.value },
 			options: {
 				missing: doc.missing,
-				versions: reading.versions,
-				lists: reading.lists,
-				header: reading.header
+				...reading
 			}
 		})
 	);
@@ -209,7 +208,8 @@
 				saveView,
 				edits,
 				auiFiles: doc.auiFiles,
-				openAui: doc.openAui
+				openAui: doc.openAui,
+				fileLocale: fileLocaleOf(read, base, edits.choices)
 			});
 	});
 
@@ -265,6 +265,7 @@
 	format={doc.format}
 	auiOptions={settings.auiOptions}
 	onrevealrow={revealRow}
+	onrevealpath={revealPath}
 	tokens={doc.tokens}
 	{schemaLeft}
 	onloadschema={doc.schemaFrom?.load}

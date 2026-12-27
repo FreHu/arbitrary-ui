@@ -96,6 +96,8 @@ export interface MessageArgs {
 	'app.exportZipEdited': never;
 	'app.exportZipMasked': never;
 	'app.exportZipUtf8': { char: string | number; encoding: string | number; file: string | number };
+	'app.fileLocale': never;
+	'app.fileLocaleGuessed': never;
 	'app.fileProblem': { error: string | number; file: string | number };
 	'app.filesHere': never;
 	'app.fillPane': never;
@@ -557,6 +559,14 @@ export interface MessageArgs {
 	'document.tooComplexNests': never;
 	'document.tooComplexRepeats': never;
 	'document.unclosedQuote': never;
+	'document.unread': { locale: string | number };
+	'document.unreadCell': { column: string | number; count: number; n: string | number; value: string | number };
+	'document.unreadMasked': { column: string | number; count: number; n: string | number };
+	'document.unreadSeparator': never;
+	'document.unreadSeparatorStated': never;
+	'document.unreadStated': { locale: string | number };
+	'document.unreadTwoWays': never;
+	'document.unreadTwoWaysStated': never;
 	'document.useFirstLine': never;
 	'editor.duplicateKey': { count: number; key: string | number; n: string | number };
 	'editor.longRow': { count: number; n: string | number };
@@ -773,6 +783,7 @@ export interface MessageArgs {
 	'formula.differentCurrencies': { left: string | number; right: string | number };
 	'formula.differentUnits': { left: string | number; leftField: string | number; right: string | number; rightField: string | number };
 	'formula.divideByZero': never;
+	'formula.dotTwoWays': { decimal: string | number; value: string | number; whole: string | number };
 	'formula.editColumn': never;
 	'formula.editTitle': { name: string | number };
 	'formula.emptyName': never;
@@ -815,6 +826,7 @@ export interface MessageArgs {
 	'formula.notAListIn': { field: string | number; found: 'boolean' | 'day' | 'duration' | 'empty' | 'list' | 'moment' | 'money' | 'number' | 'record' | 'text' };
 	'formula.notCondition': { kind: 'number' | 'text' };
 	'formula.notEquals': never;
+	'formula.numberUnread': { value: string | number };
 	'formula.patternNotWritten': never;
 	'formula.problem': { message: string | number; what: string | number };
 	'formula.problemItems': { count: number; message: string | number; n: string | number; what: string | number };
@@ -1002,6 +1014,9 @@ export interface MessageArgs {
 	'menu.dateRelativeTitle': never;
 	'menu.dateTime': never;
 	'menu.dates': never;
+	'menu.decimalComma': never;
+	'menu.decimalDot': never;
+	'menu.decimalSeparator': never;
 	'menu.decimals': never;
 	'menu.decimalsAuto': never;
 	'menu.detail': never;
@@ -1559,6 +1574,7 @@ export interface MessageArgs {
 	'value.nestedDeep': { depth: string | number };
 	'value.no': never;
 	'value.nodesAndLinks': never;
+	'value.numberUnclear': never;
 	'value.openLink': { host: string | number };
 	'value.openOnMap': { lat: string | number; lng: string | number };
 	'value.percentScaleUnclear': never;

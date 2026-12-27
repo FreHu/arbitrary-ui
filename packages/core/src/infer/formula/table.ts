@@ -46,6 +46,7 @@ import {
 } from '../shown-amounts';
 import { ordersAsWritten } from '../table';
 import { compareDigits, isDigits } from '../text-order';
+import { isUnreadNumber } from '../values/numerals';
 import {
 	asPair,
 	countOf,
@@ -273,7 +274,10 @@ function cellReader(
 		if (typeof v !== 'string' || !mayWriteAmount(v)) return v;
 		texts ??= textsIn();
 		const amount = texts.read(v, cells);
-		if (!amount) return v;
+		if (!amount)
+			return options?.unread && isUnreadNumber(v)
+				? new Reading(v, undefined, { adds: false })
+				: v;
 		const { n, span, calendar, percent, currency } = amount;
 		if (span)
 			return new Reading(

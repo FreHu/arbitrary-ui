@@ -6,6 +6,7 @@ import { jsonErrorAt } from './aui-edit';
 import { t, uiLanguage } from '../i18n/language.svelte';
 import { fallbackChain, SOURCE } from '../i18n/index';
 import { Refusal, type Option } from './aui-option';
+import type { DecimalMark } from './values/source-locale';
 import { matchesName } from '../input/file-pattern';
 import {
 	entriesOf,
@@ -466,6 +467,7 @@ const VALUE_OPTIONS = [
 	'sourceUnit',
 	'sourceClock',
 	'sourceZone',
+	'unread',
 	'dateFormat',
 	'values',
 	'mask',
@@ -542,25 +544,52 @@ export function listColumns(auiOptions: AuiOptions): Record<string, string> {
 	return Object.fromEntries([...found].sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
+/** Gives the columns that state their own `sourceDecimalSeparator`, by name as listColumns gives them. */
+function decimalMarks(auiOptions: AuiOptions): Record<string, DecimalMark> {
+	const found: [string, DecimalMark][] = [];
+	for (const [pattern, o] of Object.entries(auiOptions)) {
+		if (!o.sourceDecimalSeparator) continue;
+		const segments = parsePattern(pattern);
+		const last = segments
+			? segments.findLast((s) => s !== '*')
+			: pattern.trim();
+		if (last) found.push([last, o.sourceDecimalSeparator]);
+	}
+	return Object.fromEntries(found.sort(([a], [b]) => (a < b ? -1 : 1)));
+}
+
 /**
- * Gives what the options say about how a table's text cells read: its columns of versions and of
- * lists, and whether a CSV's first line is its header (`"header"` on `$`). `key` is the same text
+ * Gives what the options say about how a document's texts read: its columns of versions and of
+ * lists, whether a CSV's first line is its header (`"header"` on `$`), and how the file writes numbers and
+ * dates (`"sourceLocale"`, a column's `"sourceDecimalSeparator"`). `key` is the same text
  * for the same reading, so a host reads the text again only when it changes.
  */
 export function cellReading(auiOptions: AuiOptions): {
 	versions: string[];
 	lists: Record<string, string>;
 	header?: boolean;
+	sourceLocale?: string;
+	decimalMarks: Record<string, DecimalMark>;
 	key: string;
 } {
 	const versions = versionColumns(auiOptions);
 	const lists = listColumns(auiOptions);
 	const header = auiOptions.$?.header;
+	const sourceLocale = auiOptions.$?.sourceLocale;
+	const marks = decimalMarks(auiOptions);
 	return {
 		versions,
 		lists,
 		...(header === undefined ? {} : { header }),
-		key: stringify([versions, lists, header ?? null])
+		...(sourceLocale === undefined ? {} : { sourceLocale }),
+		decimalMarks: marks,
+		key: stringify([
+			versions,
+			lists,
+			header ?? null,
+			sourceLocale ?? null,
+			marks
+		])
 	};
 }
 

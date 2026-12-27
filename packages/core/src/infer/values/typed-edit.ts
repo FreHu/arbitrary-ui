@@ -4,6 +4,7 @@
 // written-as.ts. Offered only for a cell whose spelling has a writer; any other is changed as written.
 import { dateFormat } from '../../i18n/intl';
 import { readTypedDay, readTypedTime } from './typed-date';
+import type { DecimalMark } from './source-locale';
 import { timeWrittenAs, type Clock } from './typed-time';
 import {
 	dayAfter,
@@ -143,15 +144,16 @@ export const numberText = (value: number, locale: string | undefined) =>
  * Lets a number be changed: `was` is the cell as written, `value` the number it holds. The field
  * holds it with the reader's decimal separator and as many digits after it as the cell has,
  * ungrouped. `read` reads what is no number by itself, such as one with its unit, as a number or its digits.
- * Undefined where the cell's spelling has no writer.
+ * Undefined where the cell's spelling has no writer. `decimal`: the decimal separator the file is stated to write.
  */
 export function typedNumber(
 	was: string,
 	value: number,
 	locale: string | undefined,
-	read?: (typed: string) => number | string | undefined
+	read?: (typed: string) => number | string | undefined,
+	decimal?: DecimalMark
 ): TypedEdit | undefined {
-	const same = numberWrittenAs(was, value);
+	const same = numberWrittenAs(was, value, decimal);
 	if (same === undefined || same !== was.trim()) return undefined;
 	const digits = /[.,](\d+)$/.exec(same)?.[1].length ?? 0;
 	const text = new Intl.NumberFormat(locale, {
@@ -165,7 +167,7 @@ export function typedNumber(
 		written: (typed) => {
 			const digits = readTypedDigits(typed, locale);
 			const to = digits === undefined ? read?.(typed) : keptWhole(digits);
-			return to === undefined ? undefined : numberWrittenAs(was, to);
+			return to === undefined ? undefined : numberWrittenAs(was, to, decimal);
 		}
 	};
 }

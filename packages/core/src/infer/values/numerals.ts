@@ -55,6 +55,25 @@ const CONVENTIONS: Convention[] = DECIMALS.flatMap((decimal) =>
 	})
 );
 
+/** Tells whether some locale writes a number so, whichever it is. */
+export function readsAsNumberSomehow(cell: string): boolean {
+	if (!STARTS_AS_NUMBER.test(cell)) return false;
+	const text = asciiDigits(cell);
+	return CONVENTIONS.some((c) => c.re.test(text));
+}
+
+/** Matches a whole number in digits alone, which reads the same in every locale. */
+const WHOLE = /^-?\d+$/;
+
+/**
+ * Tells whether a text left in a column whose texts were read as its file writes them (FieldOptions.unread) is a number
+ * written another way, or one that could be two.
+ */
+export const isUnreadNumber = (text: string): boolean => {
+	const bare = text.trim().replace(PERCENT, '');
+	return !WHOLE.test(bare) && readsAsNumberSomehow(bare);
+};
+
 const read = (cell: string, c: Convention) =>
 	Number(cell.split(c.group).join('').replace(c.decimal, '.'));
 

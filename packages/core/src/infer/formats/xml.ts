@@ -124,18 +124,21 @@ interface Shape {
 	objects: Set<string>;
 	/** Holds each attribute's and each text's path: whether every value read as a number, a boolean. */
 	reads: Map<string, { number: boolean; boolean: boolean }>;
+	/** Says numbers are read; else they stay text, for a file that states how it writes them (readStrings). */
+	numbers: boolean;
 }
 
 /**
  * Finds what the document's elements share, path by path (see the file's head). In a known format
  * (xml-formats.ts) the elements it always holds as lists are lists, written once or not.
  */
-function shapeOf(root: Element): Shape {
+function shapeOf(root: Element, numbers: boolean): Shape {
 	const known = knownLists(root);
 	const shape: Shape = {
 		lists: new Set(),
 		objects: new Set(),
-		reads: new Map()
+		reads: new Map(),
+		numbers
 	};
 	const read = (key: string, name: string, value: string) => {
 		const r = shape.reads.get(key) ?? { number: true, boolean: true };
@@ -227,7 +230,7 @@ function spell(holder: object, key: string | number, text?: string) {
 function valueOf(el: Element, key: string, shape: Shape): unknown {
 	const typed = (k: string, value: string) => {
 		const r = shape.reads.get(k);
-		if (r?.number) return Number(value);
+		if (r?.number && shape.numbers) return Number(value);
 		return r?.boolean ? value.toLowerCase() === 'true' : value;
 	};
 	const text = textOf(el);
@@ -274,10 +277,16 @@ export interface XmlRead {
 	comments: AuiOptions;
 }
 
-/** Reads XML text as the document model (see the file's head). Throws on text that isn't well-formed. */
-export function parseXml(text: string): XmlRead {
+/**
+ * Reads XML text as the document model (see the file's head). Throws on text that isn't well-formed. `numbers: false`
+ * leaves numbers the text they are, for a file that states how it writes them (readStrings).
+ */
+export function parseXml(
+	text: string,
+	{ numbers = true }: { numbers?: boolean } = {}
+): XmlRead {
 	const root = parseTree(text);
-	const shape = shapeOf(root);
+	const shape = shapeOf(root, numbers);
 	const value: Record<string, unknown> = {};
 	setOwn(value, root.name, valueOf(root, root.name, shape));
 	const comments = xmlComments(root, shape);
@@ -344,7 +353,7 @@ function read(text: string) {
 		last = {
 			text,
 			root,
-			shape: shapeOf(root)
+			shape: shapeOf(root, true)
 		};
 	}
 	return last;

@@ -17,7 +17,7 @@ import {
 import { parseDuration } from './values/durations';
 import { columnUnit } from './values/column-unit';
 import { amountIn, currencyIn, statesScale } from './values/money';
-import { localNumbers } from './values/numerals';
+import { isUnreadNumber, localNumbers } from './values/numerals';
 import { keyWords } from './keys';
 
 /** Holds the amount a cell's text shows. */
@@ -64,7 +64,8 @@ function written(
 	fieldOptions: FieldOptions | undefined
 ): [Writing, ShownAmount] | undefined {
 	if (!mayWriteAmount(s)) return undefined;
-	if (s.charCodeAt(0) < 80) {
+	// A length written in ISO 8601 reads in any locale; digits that don't read as the file writes them are text.
+	if (s.charCodeAt(0) < 80 && !(fieldOptions?.unread && isUnreadNumber(s))) {
 		if (NUMERIC_STRING.test(s)) return ['digits', { n: Number(s) }];
 		const percent = PERCENT_STRING.exec(s);
 		if (percent) return ['percent', { n: Number(percent[1]), percent: true }];
@@ -232,6 +233,8 @@ export interface TextAmounts {
 	kind: 'number' | 'span' | 'percent';
 	/** Names the unit the figures count in where only the texts say it: a duration counts in milliseconds. */
 	unit?: 'ms' | 'percent';
+	/** Says some text of digits in the column is no number (FieldOptions.unread): only `read` tells which. */
+	strict?: true;
 	/** Says most of the column's cells are amounts of its kind. */
 	most: boolean;
 }
@@ -289,7 +292,8 @@ export function textAmounts(
 ): TextAmounts | undefined {
 	const { counts, filled, read } = textsOf(rows, column, fieldOptions);
 	const { span, percent, grouped } = counts;
-	if (!span && !percent && !grouped) return undefined;
+	const strict = !!fieldOptions?.unread;
+	if (!span && !percent && !grouped && !strict) return undefined;
 	const stated = toStated(column, fieldOptions);
 	const plain = counts.numbers + counts.objects + counts.digits + grouped;
 	const numbers =
@@ -303,8 +307,11 @@ export function textAmounts(
 	const none = {};
 	return {
 		kind,
+		...(strict && { strict: true as const }),
 		most: count > filled / 2,
 		read(v) {
+			if (strict && typeof v === 'string' && isUnreadNumber(v))
+				return undefined;
 			const n = kind === 'number' ? amountIn(v) : undefined;
 			if (n !== undefined || typeof v !== 'string') return n;
 			const amount = read(v, none);

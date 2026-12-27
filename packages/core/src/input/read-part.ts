@@ -16,6 +16,7 @@ import {
 	parseResponse,
 	readTomlText,
 	readXml,
+	withTextsRead,
 	type Parsed
 } from '../infer/wire';
 import { t } from '../i18n/language.svelte';
@@ -70,8 +71,26 @@ function readAsPage(f: InputFile, reading: ReadOptions): ParsedFile {
 	return { ...pickRead(read), converted: true, token: read.token };
 }
 
-/** Parses a file into a value, with what its text states about how it shows. */
+/** Parses a file into a value, with what its text states about how it shows, its texts read as it is stated to write them. */
 export function parseFile(f: InputFile, reading: ReadOptions = {}): ParsedFile {
+	const read = parseTyped(f, reading);
+	// A file read from its bytes holds what its format types; a table's cells are read already.
+	if (f.fromBytes || readerKindOf(f.name) === 'delimited' || read.token)
+		return read;
+	const xml = readerKindOf(f.name) === 'xml';
+	const texts = withTextsRead({ ...read, xml }, reading);
+	return texts.value === read.value && texts.comments === read.comments
+		? read
+		: {
+				...read,
+				value: texts.value,
+				comments: texts.comments,
+				converted: true
+			};
+}
+
+/** Parses a file by its format alone. */
+function parseTyped(f: InputFile, reading: ReadOptions): ParsedFile {
 	const kind = f.fromBytes ? undefined : readerKindOf(f.name);
 	if (kind === 'markdown') throw new Error(t('wire.markdownAlone'));
 	if (!f.fromBytes && isTextType(f.name))
@@ -92,7 +111,7 @@ export function parseFile(f: InputFile, reading: ReadOptions = {}): ParsedFile {
 			};
 		}
 		case 'xml':
-			return { ...pickRead(readXml(f.text)), converted: true };
+			return { ...pickRead(readXml(f.text, reading)), converted: true };
 		case 'log':
 			return { ...pickRead(parseResponse(f.text)), converted: true };
 		case 'toml':

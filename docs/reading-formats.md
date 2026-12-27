@@ -15,14 +15,16 @@ A comment above a key, or after its value, shows on hover over the key's name, i
 
 What to do when a CSV is read wrong:
 
-| What you see                                             | What to do                                                                                                                                         |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The first row became the headings, or the headings a row | **The first line is data** in the table's **…** menu, or [`header`](aui-file.md#how-a-value-shows)                                                 |
-| `1.10` became `1.1` in a column of versions              | **Format** › **Version** in the column's settings                                                                                                  |
-| `a;b;c` in one cell should be a list                     | **Split into a list by ;** in the column's menu, or `separator`                                                                                    |
-| `03/04/2024` stayed text                                 | The column doesn't say whether the day or the month comes first. Write the dates as `2024-04-03`                                                   |
-| `6,420` stayed text                                      | It could be thousands or a decimal, and nothing in the table says which. Write it as `6420` or `6.42`, or in a formula, `replace(visits, ',', '')` |
-| A word such as `NA` counts as a missing value, or should | **Words for no value** in the display settings                                                                                                     |
+| What you see                                             | What to do                                                                                                                                                                   |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The first row became the headings, or the headings a row | **The first line is data** in the table's **…** menu, or [`header`](aui-file.md#how-a-value-shows)                                                                           |
+| `1.10` became `1.1` in a column of versions              | **Format** › **Version** in the column's settings                                                                                                                            |
+| `a;b;c` in one cell should be a list                     | **Split into a list by ;** in the column's menu, or `separator`                                                                                                              |
+| `03/04/2024` stayed text                                 | The column doesn't say whether the day or the month comes first. Pick the file's locale, as below, or write the dates as `2024-04-03`                                        |
+| `6,420` stayed text                                      | It could be thousands or a decimal, and nothing in the table says which. Pick **Decimal separator** in the column's settings, or the file's locale                           |
+| `1.420` stayed text in a file of semicolons              | It could be 1420 or 1.42. Pick the file's locale under **Numbers and dates in the file** in the menu beside **Save view**, or **Decimal separator** in the column's settings |
+| Numbers or dates of the whole file are read wrong        | The same menu, or [`sourceLocale`](aui-file.md#the-files-locale-sourcelocale)                                                                                                |
+| A word such as `NA` counts as a missing value, or should | **Words for no value** in the display settings                                                                                                                               |
 
 What is read as what:
 

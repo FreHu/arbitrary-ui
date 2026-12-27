@@ -654,9 +654,9 @@ export async function readDocument(
 	);
 	// Columns the aui files read as versions or as lists change what a CSV's cells read as: read it
 	// again with them.
-	const { versions, lists, header } = cellReading(auiOptions);
-	if (versions.length || Object.keys(lists).length || header !== undefined)
-		parsed = parseResponse(text, readBy, { versions, lists, header });
+	const cells = cellReading(auiOptions);
+	if (cells.key !== cellReading({}).key)
+		parsed = parseResponse(text, readBy, cells);
 	const own = [
 		{ from: sidecarNames(name).aui, text: auiText },
 		{ from: '--options', text: flagText, written: o.auiText }
@@ -669,7 +669,7 @@ export async function readDocument(
 	const fileRead: FileRead = {
 		decoded,
 		misnamed,
-		...toldBy(parsed),
+		...toldBy(parsed, auiOptions),
 		headerStated: auiOptions.$?.header !== undefined,
 		schema: schemaLeftOut(
 			// A schema given, or the data asked for alone: the one named for it isn't wanted.
@@ -694,7 +694,7 @@ export async function readDocument(
 		dir,
 		text,
 		parsed,
-		reading: readingOf(parsed, { header }),
+		reading: readingOf(parsed, cells),
 		auiOptions,
 		sources: fromSidecars.sources,
 		...(beside.schemaBy

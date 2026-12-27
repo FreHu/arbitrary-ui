@@ -45,6 +45,9 @@ const MEANING = new Set<OptionName>([
 	'sourceZone',
 	'sourceClock'
 ]);
+
+/** Lists the options that say how a file's text reads: read already, they say nothing of the values compared. */
+const READ = new Set<OptionName>(['sourceLocale', 'sourceDecimalSeparator']);
 /** Lists the options that apply when one file sets them, and not when two set them differently. */
 const AGREED = new Set<OptionName>(['format', 'separator']);
 
@@ -73,6 +76,7 @@ function onColumns(file: AuiFile, rows: readonly unknown[]): AuiFile {
 		const options = { ...written };
 		// A rule applies to the whole comparison already (partsAui).
 		delete options.compare;
+		for (const o of READ) delete options[o];
 		// So does a mask (settledMasks).
 		delete options.mask;
 		const named = parsePattern(pattern) === undefined;

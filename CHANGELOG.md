@@ -12,6 +12,15 @@
 - **Fixed:** a CSV that goes on with another separator, such as `;` where its headings have `,`, now says so and names the line. Those rows stay in the first column and totals leave them out, which nothing said before.
 - **Fixed:** a CSV with a title line, with several tables or in sections now shows the same warnings as any other CSV, each with its line in the file. A broker's statement also shows a row's extra fields, which it left out.
 
+### Reading files
+
+You can say which locale a file is written in, so `1.420,50` and `15.03.2024` read the same in every column.
+
+- Pick it under **Numbers and dates in the file** in the menu beside **Save view**, or set `sourceLocale` inside `"$"`. It covers CSV, markdown tables, XML and text in JSON, YAML and TOML, with month names and words such as `ja` and `nein`. How values show stays up to the reader.
+- **Decimal separator** in a column's settings, or `sourceDecimalSeparator`, sets it for one column.
+- A value written another way stays as written and counts in no total. A note above the document and the command line name its column.
+- **In a CSV of semicolons, a column where every number has a dot and three digits, such as `1.420`, now stays text until you set either.** It was read as 1.42, though such files often mean 1420.
+
 ### Formulas
 
 A formula now reads a value as the type its cell shows, found automatically or forced with `format`.

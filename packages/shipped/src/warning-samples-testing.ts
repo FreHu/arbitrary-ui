@@ -39,6 +39,7 @@ export const WARNING_SAMPLES: Record<
 		'cut.ndjson',
 		'{"id":1,"pay":100}\n{"id":2,"pay":\n{"id":3,"pay":300}\n{"id":4,"pay":400}\n'
 	],
+	unread: ['weights.csv', 'name;weight\nA;1.420\nB;2.305\n'],
 	token: ['access.jwt', madeUpToken({ sub: 'ann', exp: 1_700_003_600 })],
 	// Windows-1250: no UTF-8.
 	'guessed-encoding': [

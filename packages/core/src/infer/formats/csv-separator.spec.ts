@@ -61,7 +61,7 @@ describe('rows written with another separator', () => {
 		expect((read.value as { id: unknown }[])[600]).toEqual({
 			id: '600;row 600;600.5'
 		});
-		expect(fileWarnings('data.csv', toldBy(read))).toEqual([
+		expect(fileWarnings('data.csv', toldBy(read, {}))).toEqual([
 			'data.csv: 500 rows are written with another separator than the header. Their values stay together in the first column, so totals leave them out. They start at: line 502 (semicolons)'
 		]);
 	});

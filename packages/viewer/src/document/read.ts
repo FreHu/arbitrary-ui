@@ -59,6 +59,8 @@ export interface DocumentRead {
 	duplicates?: DuplicateKey[];
 	csvProblems?: CsvProblems;
 	cutLines?: Parsed['cutLines'];
+	/** Lists the columns with cells that don't read as the file writes numbers and dates (Parsed.unread). */
+	unread?: Parsed['unread'];
 	/** Holds the JSON Schema the text's format comes with (Parsed.schema). */
 	schema?: string;
 	/** Says what a JSON Web Token's contents are worth (TokenNote). */
@@ -121,6 +123,7 @@ export function readShown(
 		duplicates: r.duplicates,
 		csvProblems: r.csvProblems,
 		cutLines: r.cutLines,
+		unread: r.parsed.unread,
 		schema: r.parsed.schema,
 		token: r.parsed.token,
 		tables: r.parsed.tables,
