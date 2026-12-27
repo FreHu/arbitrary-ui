@@ -659,6 +659,8 @@ export interface ColumnReads {
 	amounts?: TextAmounts;
 	/** Reads the amounts beside the dates, for a figure over rows that hold more of them. */
 	beside?: TextAmounts;
+	/** Names the column these were converted from: a cell empty beside an amount there was left out. */
+	source?: string;
 	/** Says the column orders as its text is written: versions, and text an option forces. */
 	asWritten?: true;
 	/**
@@ -988,10 +990,14 @@ export function leftOutOf(
 	let count = 0;
 	const distinct = new Set<ValueText>();
 	for (const r of rows) {
-		const v = r.cells[column];
+		const own = r.cells[column];
+		const v =
+			holdsValue(own) || reads.source === undefined
+				? own
+				: r.cells[reads.source];
 		if (!holdsValue(v)) continue;
 		of++;
-		if (counts(v) && (!kind || kind(r))) continue;
+		if (counts(own) && (!kind || kind(r))) continue;
 		count++;
 		distinct.add(valueText(v));
 	}

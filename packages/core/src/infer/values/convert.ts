@@ -4,8 +4,9 @@ import { keyWords } from '../keys';
 import { columnKey, type ColumnKey, type Row } from '../shape';
 import type { FieldOptions } from '../aui';
 import { maskOne } from './mask-one';
-import { currencyOf, minorDigits } from './money';
-import { shownNumber } from './multiplier';
+import { currencyOf, isCurrency, minorDigits, type WholeAmount } from './money';
+import { certain } from './multiplier';
+import { cellAmounts } from '../shown-amounts';
 
 /**
  * Describes how to turn a money column into one currency. Either a per-row rate field or a fixed table.
@@ -20,36 +21,51 @@ export interface Conversion {
 	divide?: boolean;
 }
 
+/** Holds the decimals of a currency no standard gives a minor unit, such as BTC: a coin's hundred-millionth. */
+const COIN_PLACES = 8;
+
+/** Counts the decimals an amount has, however small it is: 18 for one of 18 decimals. */
+function placesIn(n: number): number {
+	const m = /^-?\d+(?:\.(\d+))?(?:e-(\d+))?$/.exec(
+		String(Number(n.toPrecision(15)))
+	);
+	return m ? (m[1]?.length ?? 0) + Number(m[2] ?? 0) : 0;
+}
+
 /**
- * Returns the value in the target currency, rounded to its minor units like any converted price, or
- * undefined when the row lacks what the conversion needs. Rounding also drops float noise
- * (1595.92 × 0.9213 = 1470.3210960000001) that raw exports would otherwise show. `fieldOptions`: the money
- * column's, whose `multiplier` makes its amounts what they show.
+ * Returns an amount in the target currency, or undefined when the row lacks what the conversion needs. It is rounded
+ * to that currency's minor units like any converted price, or to the decimals the amount has where they go past its
+ * own currency's: $0.000135 isn't €0.00. Rounding also drops float noise (1595.92 × 0.9213 = 1470.3210960000001)
+ * that raw exports would otherwise show. `source`: the amount as its cell shows it (cellAmounts).
  */
 export function convertValue(
-	value: unknown,
+	source: Pick<WholeAmount, 'amount' | 'currency'> | undefined,
 	cells: Record<string, unknown>,
-	c: Conversion,
-	fieldOptions?: FieldOptions
+	c: Conversion
 ): number | undefined {
-	const written = amountOf(value);
-	if (written === undefined) return undefined;
-	const n = shownNumber(written, fieldOptions);
-	const from = currencyOf(cells);
+	if (!source) return undefined;
+	const { amount, currency: from } = source;
 	const to = c.to?.toUpperCase();
-	if (from && to && from === to) return n;
+	if (from && to && from === to) return amount;
 	let out: number | undefined;
 	if (c.rate) {
 		const r = amountOf(cells[c.rate]);
 		if (r === undefined || (c.divide && r === 0)) return undefined;
-		out = c.divide ? n / r : n * r;
+		out = c.divide ? amount / r : amount * r;
 	} else if (c.rates && from) {
 		const r = c.rates[from] ?? c.rates[from.toLowerCase()];
-		out = isFiniteNumber(r) ? n * r : undefined;
+		out = isFiniteNumber(r) ? amount * r : undefined;
 	}
 	if (out === undefined) return undefined;
-	const f = 10 ** minorDigits(to, 4);
-	return Math.round(out * f) / f;
+	const own = placesIn(amount);
+	const places = Math.max(
+		to && !isCurrency(to) ? COIN_PLACES : minorDigits(to, 4),
+		own > minorDigits(from) ? own : 0
+	);
+	const f = 10 ** places;
+	const scaled = Math.round(out * f);
+	// Past the digits a double holds there is nothing left to round.
+	return Number.isSafeInteger(scaled) ? scaled / f : certain(out);
 }
 
 /** Returns the key of the column holding `source` converted, e.g. `amount_EUR`. */
@@ -74,14 +90,16 @@ export function addConvertedColumns(
 		([src]) => !rows.some((r) => columns.get(src)! in r.cells)
 	);
 	if (missing.length === 0) return { rows, columns };
+	const amounts = new Map(
+		missing.map(([src]) => [src, cellAmounts(rows, src, optionsOf(src))])
+	);
 	return {
 		columns,
 		rows: rows.map((r) => {
 			const cells = copyKeepingWritten(r.cells);
 			for (const [src, c] of missing) {
 				const to = columns.get(src)!;
-				const v =
-					convertValue(r.cells[src], r.cells, c, optionsOf(src)) ?? null;
+				const v = convertValue(amounts.get(src)!(r.cells), r.cells, c) ?? null;
 				const mask = optionsOf(to)?.mask;
 				cells[to] = mask && v !== null ? maskOne(v, mask) : v;
 			}

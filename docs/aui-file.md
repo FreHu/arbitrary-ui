@@ -403,7 +403,8 @@ A total of amounts in different currencies means nothing. `convert` adds a colum
 
 - **`rates`**: how many units of `to` one unit of each currency is. The item's currency field picks the rate.
 - **`rate`**: the field on each item that holds its rate. The amount is multiplied by it. Set `"divide": true` when the rate says how many units make one `to`: the data doesn't say which it is, and the wrong choice gives wrong amounts.
-- **An item without a rate** is left out of the total.
+- **What is converted is the amount the cell shows.** The 1250 of `total_cents` is $12.50, so `total_cents_EUR` holds euros: 11.25.
+- **An item without a rate** is left out of the total, which says how many are.
 
 ## Options for a whole folder
 

@@ -282,6 +282,7 @@
 		aggregateOf,
 		labelOf,
 		optionsOf,
+		sourceOf: (c) => readsOf(c).source,
 		mixedMoney,
 		format: s.format,
 		count

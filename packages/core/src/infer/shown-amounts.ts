@@ -3,10 +3,15 @@
 // shownTimes does for dates, so it counts what the cell shows. Text the cell shows as text has no amount:
 // an area code, a ZIP, `6,420`, which reads two ways, and anything forced to text.
 import type { FieldOptions } from './aui';
-import { isEmpty, NUMERIC_STRING } from './guards';
+import { finiteNumber, isEmpty, NUMERIC_STRING } from './guards';
 import { stringify } from './json';
 import type { Row } from './shape';
-import { certain, multiplierOf, writtenNumber } from './values/multiplier';
+import {
+	certain,
+	multiplierOf,
+	shownNumber,
+	writtenNumber
+} from './values/multiplier';
 import { unitConverter, unitKind, type Converter } from './values/unit-table';
 import {
 	formatValue,
@@ -16,7 +21,17 @@ import {
 } from './values';
 import { parseDuration } from './values/durations';
 import { columnUnit } from './values/column-unit';
-import { amountIn, currencyIn, statesScale } from './values/money';
+import {
+	amountIn,
+	currencyIn,
+	moneyOf,
+	namesAmount,
+	statesScale,
+	wholeAmount,
+	type WholeAmount
+} from './values/money';
+import { PRICE_WORDS } from './values/markets';
+import { cellLook, withLook } from './values/cell-looks';
 import { isAddress, isDottedVersion, namesNoAddress } from './values/ip';
 import { isUnreadNumber, localNumbers } from './values/numerals';
 import { isDateText } from './values/date-text';
@@ -260,6 +275,55 @@ export function textsOf(
 		byColumn.set(key, texts);
 	}
 	return texts;
+}
+
+/** Lists the formats under which a number is no amount of money. */
+const NO_AMOUNT: ReadonlySet<FieldOptions['format']> = new Set<
+	FieldOptions['format']
+>(['percent', 'duration', 'date', 'bytes', 'boolean']);
+
+/**
+ * Gives what reads the amount of money a cell of a column shows, from the cells of its row: in its currency's own
+ * unit, 12.5 for the 1250 of `total_cents`, with its currency where one is stated. Undefined for a cell that shows
+ * no such number. What converts, compares or labels amounts in the units the reader sees takes them here; the
+ * figures over a column count in the file's numbers (textAmounts).
+ */
+export function cellAmounts(
+	rows: readonly Row[],
+	column: string,
+	given: FieldOptions | undefined
+): (cells: Record<string, unknown>) => WholeAmount | undefined {
+	const ofColumn = withoutIdleMultiplier(rows, column, given);
+	const words = keyWords(column);
+	const priced = words.some((w) => PRICE_WORDS.has(w));
+	/** Reads a text as the amount it writes, whatever scale its key states. */
+	const written = (text: string, cells: Record<string, unknown>) => {
+		if (ofColumn?.unread && isUnreadNumber(text)) return undefined;
+		const n = amountIn(text);
+		if (n !== undefined || !mayWriteAmount(text)) return n;
+		const amount = textsOf(rows, column, ofColumn).read(text, cells);
+		return amount?.span || amount?.percent ? undefined : amount?.n;
+	};
+	return (cells) => {
+		const v = cells[column];
+		const own = cellLook(cells, column, ofColumn);
+		const options = own ? withLook(ofColumn, own) : ofColumn;
+		const format = options?.format;
+		if (NO_AMOUNT.has(format)) return undefined;
+		const money = moneyOf(v);
+		if (money) return { ...money, amount: shownNumber(money.amount, options) };
+		const text = typeof v === 'string';
+		const number = text ? written(v, cells) : finiteNumber(v);
+		if (number === undefined) return undefined;
+		const n = text ? number : shownNumber(number, options);
+		// Shown as a number by an option, or under a name that says no amount, the cell has the number as it is.
+		const scales = format
+			? format === 'money'
+			: namesAmount(words, options) || (text && priced);
+		if (scales) return wholeAmount(n, words, cells, options);
+		const currency = currencyIn(column, cells, options);
+		return { amount: n, ...(currency && { currency }) };
+	};
 }
 
 /** Reads and writes the amounts of a column whose cells state some of them as text. */

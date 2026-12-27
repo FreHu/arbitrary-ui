@@ -59,6 +59,8 @@ export interface GroupChartInputs {
 	aggregateOf: (c: ColumnKey) => Aggregate | null | undefined;
 	labelOf: (c: ColumnKey) => string;
 	optionsOf: (c: string) => FieldOptions | undefined;
+	/** Names the column a converted one's amounts come from. */
+	sourceOf?: (c: ColumnKey) => string | undefined;
 	mixedMoney: (c: ColumnKey) => boolean;
 	format: FormatOptions;
 	/** Writes a count the way the reader's locale does. */
@@ -117,11 +119,10 @@ function readsOf(i: GroupChartInputs, c: ColumnKey): ColumnReads {
 	if (!found)
 		reads.set(
 			c,
-			(found = readsForChart(
-				columnReads(i.rows, c, i.optionsOf(c)),
-				i.filtered,
-				c
-			))
+			(found = {
+				...readsForChart(columnReads(i.rows, c, i.optionsOf(c)), i.filtered, c),
+				source: i.sourceOf?.(c)
+			})
 		);
 	return found;
 }

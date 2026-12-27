@@ -235,17 +235,51 @@ function amountScale(
 	if (CENTS_LAST.has(last)) return { by: 100, as: last };
 	if (last === 'minor' && currency)
 		return { by: 10 ** minorDigits(currency), as: last };
+	// Stripe has no such field: `amount_EUR` in its object was converted, and holds whole euros.
+	const own =
+		words.length > 1
+		&& (last === 'converted'
+			|| (last.length === 3 && isCurrency(last.toUpperCase())));
 	if (
 		isPlainObject(parent)
 		&& typeof parent.object === 'string'
 		&& STRIPE_OBJECTS.has(parent.object)
 		&& currency
+		&& !own
 	)
 		return {
 			by: 10 ** minorDigits(currency),
 			as: 'minor units, as Stripe sends them'
 		};
 	return undefined;
+}
+
+/** Holds an amount in its currency's own unit: 12.5 for the 1250 of `total_cents`. */
+export interface WholeAmount {
+	amount: number;
+	currency?: string;
+	/** Names the scale the number in the file has: `cents`. */
+	scale?: string;
+}
+
+/**
+ * Reads the number `n` of an amount's cell, a `multiplier` in it, as the whole units the cell shows: divided by
+ * the scale its key or its object states. Whether a cell shows an amount at all, cellAmounts tells.
+ */
+export function wholeAmount(
+	n: number,
+	words: readonly string[],
+	parent: unknown,
+	fieldOptions?: FieldOptions
+): WholeAmount {
+	const currency =
+		fieldOptions?.currency?.toUpperCase() ?? currencyFor(words, parent);
+	const scale = amountScale(words, parent, currency);
+	return {
+		amount: scale ? n / scale.by : n,
+		...(currency && { currency }),
+		...(scale && { scale: scale.as })
+	};
 }
 
 /**
@@ -405,13 +439,14 @@ export function formatMoney(
 	/** Holds the digits the amount was written with, where its double holds fewer (written-digits.ts). */
 	written?: DecimalText
 ): Formatted {
-	const currency =
-		fieldOptions?.currency?.toUpperCase() ?? currencyFor(words, parent);
-	const scale = amountScale(words, parent, currency);
-	if (scale) {
-		n /= scale.by;
-		raw = `${raw} (${scale.as})`;
-	}
+	const { amount, currency, scale } = wholeAmount(
+		n,
+		words,
+		parent,
+		fieldOptions
+	);
+	n = amount;
+	if (scale) raw = `${raw} (${scale})`;
 	// Formatted from the digits written, unless a scale divided the amount.
 	const exact = !scale && written !== undefined ? written : n;
 	const own =

@@ -1297,12 +1297,17 @@ export class ColumnModel {
 		const optionsOf = this.columnOptions;
 		const rows = this.rows;
 		const available = new Set(this.available);
+		const sources = this.convertedFrom;
 		// A cache, not state: what it holds follows from the values read above.
 		const known = new Map<ColumnKey, ReturnType<typeof kindAndReads>>();
 		return (c: ColumnKey) => {
 			let found = known.get(c);
-			if (!found && available.has(c))
-				known.set(c, (found = kindAndReads(rows, c, format, optionsOf.get(c))));
+			if (!found && available.has(c)) {
+				found = kindAndReads(rows, c, format, optionsOf.get(c));
+				const source = sources.get(c);
+				if (source !== undefined) found.reads = { ...found.reads, source };
+				known.set(c, found);
+			}
 			return found;
 		};
 	});
