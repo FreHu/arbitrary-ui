@@ -2143,6 +2143,10 @@ export function numberRepeats(
 	});
 }
 
+/** Numbers the titles of a file's tables written again, past those another table has: `Trades`, `Trades 2`. */
+export const numberTitles = (titles: readonly string[]): string[] =>
+	numberRepeats(titles, (title, n) => `${title} ${n}`);
+
 const COMMA_DECIMAL = /^-?(0|[1-9]\d{0,14}),\d{1,300}$/;
 
 /** Reads each filled cell of `trimmed` with `f`, in place; blanks stay missing. */

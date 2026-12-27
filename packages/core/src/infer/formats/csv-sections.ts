@@ -6,6 +6,7 @@ import type { UnreadColumn } from '../source-strings';
 import {
 	headerNames,
 	lineCounter,
+	numberTitles,
 	quoteProblems,
 	widenedHead,
 	type CsvProblems,
@@ -82,7 +83,7 @@ export const sectionsOf = memoLong((text: string): Sections | undefined => {
 	if (!startsAsSections(input, sep)) return undefined;
 	const { trimmed, started } = rowBounds(text);
 	const tables: SectionTable[] = [];
-	const taken = new Map<string, number>();
+	const titles: string[] = [];
 	let table: SectionTable | undefined;
 	let title = '';
 	let previous = skipped;
@@ -109,11 +110,10 @@ export const sectionsOf = memoLong((text: string): Sections | undefined => {
 				if (!section?.trim() || !isKind(kind)) return misfit();
 				if (kind === 'Header') {
 					title = section;
-					const n = (taken.get(section) ?? 0) + 1;
-					taken.set(section, n);
+					titles.push(section);
 					const head = cells.slice(2);
 					table = {
-						key: n > 1 ? `${section} ${n}` : section,
+						key: section,
 						names: headerNames(head),
 						head,
 						cells: { rows: [], subtotals: [], totals: [] },
@@ -141,8 +141,10 @@ export const sectionsOf = memoLong((text: string): Sections | undefined => {
 			}
 		}
 	);
-	if (!fits || taken.size < 2) return undefined;
-	for (const t of tables) {
+	if (!fits || new Set(titles).size < 2) return undefined;
+	const keys = numberTitles(titles);
+	for (const [i, t] of tables.entries()) {
+		t.key = keys[i];
 		t.head = widenedHead(
 			t.head,
 			PARTS.flatMap((p) => t.cells[p])

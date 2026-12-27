@@ -51,6 +51,12 @@ describe('a CSV written in [Name] sections', () => {
 		});
 	});
 
+	it('keeps each section where a name written again would take another’s', () => {
+		expect(
+			parseResponse('[A]\nx,1\n[A]\nx,2\n[A 2]\nx,3\n', 'a.csv').value
+		).toEqual({ A: { x: 1 }, 'A 3': { x: 2 }, 'A 2': { x: 3 } });
+	});
+
 	it('finds a value, a list’s item and a table’s cell, and the way back', () => {
 		const at = (s: string) => SHEET.indexOf(s);
 		const name = locate(SHEET, ['Header', 'Investigator Name'], 'csv')!;

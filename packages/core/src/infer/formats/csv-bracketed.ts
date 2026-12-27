@@ -4,6 +4,7 @@ import {
 	delimiterOf,
 	headerNames,
 	laidRow,
+	numberTitles,
 	rowBounds,
 	tableText,
 	walkRows,
@@ -62,7 +63,7 @@ export const bracketedOf = memoLong((text: string): Bracketed[] | undefined => {
 	if (heads.length < 2) return undefined;
 	const delimiter = sep ?? delimiterOf(input);
 	const { trimmed, started } = rowBounds(text);
-	const seen = new Map<string, number>();
+	const keys = numberTitles(heads.map((h) => h.name));
 	return heads.map((h, i) => {
 		const start = h.next + skipped;
 		const end = (heads[i + 1]?.start ?? input.length) + skipped;
@@ -85,10 +86,8 @@ export const bracketedOf = memoLong((text: string): Bracketed[] | undefined => {
 				}
 			}
 		);
-		const n = (seen.get(h.name) ?? 0) + 1;
-		seen.set(h.name, n);
 		return {
-			key: n > 1 ? `${h.name} ${n}` : h.name,
+			key: keys[i],
 			head: { start: h.start + skipped, end: h.end + skipped },
 			start,
 			end,

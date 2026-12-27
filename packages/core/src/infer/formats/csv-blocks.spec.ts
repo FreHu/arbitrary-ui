@@ -90,6 +90,18 @@ describe('a CSV of several tables', () => {
 		expect(tables['table 2'].rows[1]).toMatchObject({ 'Net Amount': -1020 });
 	});
 
+	it('keeps each table where a title written again would take another’s name', () => {
+		const text =
+			'People\nname,n\nAnn,1\n\nPeople\nname,n\nBob,2\n\nPeople 2\nid,city\n1,Brno\n';
+		expect(parseResponse(text, 'a.csv').value).toEqual({
+			tables: {
+				People: { rows: [{ name: 'Ann', n: 1 }] },
+				'People 3': { rows: [{ name: 'Bob', n: 2 }] },
+				'People 2': { rows: [{ id: 1, city: 'Brno' }] }
+			}
+		});
+	});
+
 	it('finds a cell and the way back, and a title’s line', () => {
 		const at = TRACKER.indexOf('9,179');
 		expect(pathAt(TRACKER, at, 'csv')).toEqual([

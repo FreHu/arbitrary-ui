@@ -73,6 +73,19 @@ describe('a statement keyed by section', () => {
 		]);
 	});
 
+	it('keeps each section where a title written again would take another’s name', () => {
+		const section = (title: string, n: number) =>
+			`${title},Header,id\n${title},Data,${n}\n`;
+		const text = section('Fees', 1) + section('Fees', 2) + section('Fees 2', 3);
+		expect(parseResponse(text, 'a.csv').value).toEqual({
+			tables: {
+				Fees: { rows: [{ id: 1 }] },
+				'Fees 3': { rows: [{ id: 2 }] },
+				'Fees 2': { rows: [{ id: 3 }] }
+			}
+		});
+	});
+
 	it('keeps the totals apart from the rows, read as the rows are', () => {
 		expect(tables.Trades.subtotals).toEqual([{ Proceeds: 8410 }]);
 		expect(tables.Trades.totals).toEqual([{ Proceeds: 8410 }]);

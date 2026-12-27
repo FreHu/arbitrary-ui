@@ -7,6 +7,7 @@ import {
 	delimiterOf,
 	fitsUnder,
 	isCodedNote,
+	numberTitles,
 	preambleIn,
 	tableText,
 	type LaidRow
@@ -118,17 +119,12 @@ export const blocksOf = memoLong((text: string): Block[] | undefined => {
 	if (blocks.length < 2 && !blocks[0].title && !before.length) return undefined;
 	// Lines of a name and a value over a wider table are its details, as a bank writes its account: no table.
 	if (widths[0] === 2 && !blocks[0].title && widths[1] > 2) return undefined;
-	const seen = new Map<string, number>();
-	return blocks.map((b, i) => {
-		const base = b.title ?? `table ${i + 1}`;
-		const n = (seen.get(base) ?? 0) + 1;
-		seen.set(base, n);
-		return {
-			...b,
-			key: n > 1 ? `${base} ${n}` : base,
-			...(i === 0 && before.length && { lead: before })
-		};
-	});
+	const keys = numberTitles(blocks.map((b, i) => b.title ?? `table ${i + 1}`));
+	return blocks.map((b, i) => ({
+		...b,
+		key: keys[i],
+		...(i === 0 && before.length && { lead: before })
+	}));
 });
 
 /** Sets how many lines of one cell each may come before the first table as its notes. */
