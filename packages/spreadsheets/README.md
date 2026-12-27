@@ -9,8 +9,8 @@ It opens `.xlsx` and `.xlsm` files (macros aren't read). An `.xls`, `.xlsb` or `
 - **A sheet laid out like a CSV becomes a table.** Its first row with a value is the header, starting in column A with no empty heading in it, no row is wider than the header, and no empty row sits inside. The headings show as written; a repeated one gets a number (`Amount 2`).
 - **Any other sheet shows as its grid**, as Excel lays it out: a row per sheet row, numbered as in Excel, its cells under their column letters. A title above a table, tables side by side or stacked, a form and a report with notes under it show this way. Nothing is guessed about where a table starts or which row is a total.
 - **Sheets with nothing in them are left out.**
-- **What isn't shown is said** in one line above the sheets, as the command line says it: charts, text boxes, pictures, comments, and sheets that hold nothing else. A single picture is taken for a logo and not mentioned, nor is a text box too small to read.
-- **What the sender hid in Excel shows, faded.** Hidden sheets, columns and rows say so in their name or number, and the line above counts them.
+- **What isn't shown is said** above the sheets, as the command line says it: charts, text boxes, pictures, comments, and sheets that hold nothing else. The page lists five and the rest after a click; an exported page and the command line list all. A single picture is taken for a logo and not mentioned, nor is a text box too small to read.
+- **What the sender hid in Excel shows, faded.** Hidden sheets, columns and rows say so in their name or number, and the notice above counts them.
 - **Numbers show in their cells' formats**, dates as dates:
   - money in the currency its sign names, such as `€` or `[$€-407]`; a dollar or krone by the locale beside it
   - percentages, a number's decimals, and what the format writes around it (`35 bps`)

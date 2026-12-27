@@ -6,8 +6,18 @@ import {
 	book,
 	type Cell
 } from '@arbitrary-ui/spreadsheets/infer/shown-testing';
+import { buildXlsx } from '@arbitrary-ui/spreadsheets/infer/xlsx-build';
+import { loadLanguage } from '@arbitrary-ui/core/i18n/index';
+import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
+import {
+	notShownWarnings,
+	SHOWN
+} from '@arbitrary-ui/core/input/file-warnings';
+import FileWarnings from '@arbitrary-ui/viewer/render/FileWarnings.svelte';
 import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
+import { page } from 'vitest/browser';
+import { manyNotShown } from './warning-samples-testing';
 import { render } from 'vitest-browser-svelte';
 import './install';
 import './layout.css';
@@ -81,6 +91,49 @@ describe('two workbooks compared', () => {
 	});
 });
 
+describe('a workbook with parts that are not shown', () => {
+	it('lists the first of them, and the rest after a click', async () => {
+		const file = await readFile(new File([manyNotShown()], 'sales.xlsx'));
+		await render(FileWarnings, {
+			warnings: notShownWarnings(file.leftOut, { locale: 'en-US' }),
+			fold: SHOWN
+		});
+		const strip = () => document.querySelector('.au-not-shown')!;
+		const listed = () =>
+			[...strip().querySelectorAll('.place')].map((p) => p.textContent);
+		const charts = (n: number) =>
+			Array.from({ length: n }, (_, i) => `“Chart ${i + 1}” (a chart)`);
+		await expect.poll(listed).toEqual(charts(5));
+		expect(strip().textContent).toContain('Hidden in Excel');
+		await page.getByRole('button', { name: '…and 2 more' }).click();
+		await expect.poll(listed).toEqual([...charts(6), '2 comments']);
+		expect(strip().querySelector('button')).toBeNull();
+	});
+
+	it('has no hidden character in our words where nothing can be shown, only in a name of the file’s own', async () => {
+		onTestFinished(() => useLanguage('en'));
+		await loadLanguage('cs');
+		useLanguage('cs');
+		const chart = (name: string) => ({
+			name,
+			rows: '',
+			kind: 'chartsheet' as const
+		});
+		const file = await readFile(
+			new File(
+				[buildXlsx([chart('Tržby'), chart('Náklady\u00a02026')])],
+				'grafy.xlsx'
+			)
+		);
+		await render(Preview, { value: file.value, auiOptions: file.auiOptions });
+		await expect.poll(() => document.body.textContent).toContain('Tržby');
+		const marks = [...document.querySelectorAll('mark')];
+		expect(marks).toHaveLength(1);
+		marks[0].textContent = '[here]';
+		expect(document.body.textContent).toContain('Náklady[here]2026');
+	});
+});
+
 describe('two sheets of a workbook compared as tables', () => {
 	it('show what a cell held before in its own format', async () => {
 		const table = (rate: number, sales: number): Cell[][] => [
@@ -129,7 +182,7 @@ describe('rows a query takes out of a sheet', () => {
 			[...document.querySelectorAll('.au-table tbody tr.au-row')].map((x) =>
 				[...x.querySelectorAll('td[data-key]')].map((c) => c.textContent.trim())
 			);
-		const page = await render(Preview, {
+		const shown = await render(Preview, {
 			...props,
 			auiOptions: { $: { select: '$.S[?@.Dept=="Ops"]' } }
 		});
@@ -137,7 +190,7 @@ describe('rows a query takes out of a sheet', () => {
 			['Ops', '1', '02108'],
 			['Ops', '3', '02110']
 		]);
-		await page.rerender({ ...props, auiOptions: {} });
+		await shown.rerender({ ...props, auiOptions: {} });
 		await expect.poll(() => texts().length).toBe(3);
 		expect(texts()[1]).toEqual(['HR', '2', '02109']);
 	});

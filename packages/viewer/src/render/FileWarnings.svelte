@@ -10,9 +10,12 @@
 	 */
 	let {
 		warnings,
+		fold,
 		onreveal
 	}: {
 		warnings: readonly FileWarning[];
+		/** Counts the places a strip shows until a click on how many more there are; unset, it shows every one it is given. */
+		fold?: number;
 		/** Shows the row at `path` in the source, `from` the button clicked. */
 		onreveal?: (path: Path, from: Element) => void;
 	} = $props();
@@ -24,6 +27,8 @@
 		intro={w.file ? `${w.file}: ${w.intro}` : w.intro}
 		places={w.places}
 		more={w.more}
+		note={w.note}
+		{fold}
 		revealTitle={onreveal ? t('document.quoteLineTitle') : ''}
 		{onreveal}
 	/>

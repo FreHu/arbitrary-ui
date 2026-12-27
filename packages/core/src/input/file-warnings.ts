@@ -24,7 +24,7 @@ import { tokenWorth } from './token-note';
 import { uncertain, type Decoded } from './decode';
 
 /** Counts the places listed before "…and N more". */
-const SHOWN = 5;
+export const SHOWN = 5;
 
 /** Holds one thing wrong with a file: what it is, then the first places it is at. */
 export interface FileWarning {
@@ -51,6 +51,8 @@ export interface FileWarning {
 	places: { path: Path; text: string }[];
 	/** Says how many places go unlisted; unset when every one is listed. */
 	more?: string;
+	/** Says something else of the file after its places, a sentence. */
+	note?: string;
 }
 
 /** Says how to word warnings. */
@@ -212,7 +214,10 @@ export function cutLineWarnings(
 	];
 }
 
-/** Says in one notice what of a workbook isn't shown, and what its sender hid, which is. */
+/**
+ * Says in one notice what of a workbook isn't shown, and what its sender hid, which is. It lists every item: a strip
+ * over the document folds them (FileWarnings' `fold`).
+ */
 export function notShownWarnings(
 	what: NotShown | undefined,
 	words: WarningWords = {}
@@ -223,13 +228,12 @@ export function notShownWarnings(
 	const hidden = hiddenText(what, translate, language, locale);
 	if (!texts.length)
 		return hidden ? [{ kind: 'not-shown', intro: hidden, places: [] }] : [];
-	const rest = [more(texts, words), hidden].filter(Boolean).join(' ');
 	return [
 		{
 			kind: 'not-shown',
 			intro: translate('document.notShown'),
-			places: texts.slice(0, SHOWN).map((text) => ({ path: [], text })),
-			...(rest && { more: rest })
+			places: texts.map((text) => ({ path: [], text })),
+			...(hidden && { note: hidden })
 		}
 	];
 }
@@ -509,8 +513,21 @@ export function fileWarningList(
 }
 
 /** Words a warning as one line, for where there is no page to show it on. */
-export const warningLine = ({ file, intro, places, more }: FileWarning) =>
-	[file && `${file}:`, intro, places.map((p) => p.text).join(', '), more]
+export const warningLine = (w: FileWarning) => warningText(w, ', ');
+
+/** Words a warning as one text, `between` its places. */
+export const warningText = (
+	{ file, intro, places, more, note }: FileWarning,
+	between: string
+) =>
+	[
+		file && `${file}:`,
+		intro,
+		places.map((p) => p.text).join(between)
+			+ (note && places.length ? '.' : ''),
+		more,
+		note
+	]
 		.filter(Boolean)
 		.join(' ');
 

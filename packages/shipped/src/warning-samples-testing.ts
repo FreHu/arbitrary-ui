@@ -73,6 +73,22 @@ export const WARNING_SAMPLES: Record<
 	]
 };
 
+/** Holds a workbook that lists more of what isn't shown than its notice does at once: six charts of a sheet each, and what lies on one. */
+export const manyNotShown = () =>
+	buildXlsx([
+		{
+			name: 'Sales',
+			rows: `<row r="1">${textCell('A1', 'Region')}</row><row r="2" hidden="1">${textCell('A2', 'North')}</row>`,
+			hiddenRows: [2],
+			comments: 2
+		},
+		...Array.from({ length: 6 }, (_, i) => ({
+			name: `Chart ${i + 1}`,
+			rows: '',
+			kind: 'chartsheet' as const
+		}))
+	]);
+
 /** Reads the document an exported page carries. */
 export async function pageDoc(html: string): Promise<ExportedDoc> {
 	const open = new RegExp(`<script type="([^"]+)" id="${DOC_ID}">`).exec(html)!;

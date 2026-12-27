@@ -19,6 +19,7 @@
 	import {
 		cutLineWarnings,
 		notShownWarnings,
+		SHOWN,
 		unreadUnderMasks,
 		unreadWarnings
 	} from '@arbitrary-ui/core/input/file-warnings';
@@ -186,7 +187,10 @@
 	<TooComplex complexity={read.tooComplex} />
 {/if}
 {#if read.fromBytes}
-	<FileWarnings warnings={notShownWarnings(leftOut, { locale })} />
+	<FileWarnings
+		warnings={notShownWarnings(leftOut, { locale })}
+		fold={SHOWN}
+	/>
 {/if}
 {#if unread.length && !read.error}
 	<FileWarnings

@@ -9,7 +9,14 @@ import {
 } from '@arbitrary-ui/viewer/preview-page/export-testing';
 import { TOKEN_SIGNATURE } from '@arbitrary-ui/core/infer/token-testing';
 import './install-core';
-import { kindsSaid, pageDoc, WARNING_SAMPLES } from './warning-samples-testing';
+import { warningLine } from '@arbitrary-ui/core/input/file-warnings';
+import { plainPage } from '@arbitrary-ui/viewer/export/plain-page';
+import {
+	kindsSaid,
+	manyNotShown,
+	pageDoc,
+	WARNING_SAMPLES
+} from './warning-samples-testing';
 
 /** Exports the page of `name` as the preview page does once it showed it. */
 async function exported(
@@ -44,6 +51,28 @@ describe('a page exported from a preview', () => {
 			expect(kindsSaid(await exported(name, data))).toContain(kind);
 		}
 	);
+
+	it('lists all of a workbook that isn’t shown, in the page, its plain copy and as a line', async () => {
+		const page = await exported('sales.xlsx', manyNotShown());
+		const [warning] = page.warnings!;
+		expect(warning.places.map((p) => p.text)).toEqual([
+			...[1, 2, 3, 4, 5, 6].map((n) => `“Chart ${n}” (a chart)`),
+			'2 comments'
+		]);
+		const end =
+			'“Chart 6” (a chart)§2 comments. Hidden in Excel, shown here: 1 row.';
+		expect(warningLine(warning)).toContain(end.replace('§', ', '));
+		const plain = plainPage({
+			...page,
+			title: 'sales',
+			format: { locale: 'en' },
+			language: 'en',
+			theme: '',
+			css: ''
+		});
+		expect(plain).toContain(end.replace('§', ' · '));
+		expect(plain).not.toMatch(/and \d+ more/);
+	});
 
 	it('names the file in what it says of it', async () => {
 		const page = await exported(...WARNING_SAMPLES['guessed-encoding']);

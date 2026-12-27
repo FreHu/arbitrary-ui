@@ -12,7 +12,10 @@ import { formatDate } from '@arbitrary-ui/core/infer/values/dates';
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { tokenWorth } from '@arbitrary-ui/core/input/token-note';
-import type { FileWarning } from '@arbitrary-ui/core/input/file-warnings';
+import {
+	warningText,
+	type FileWarning
+} from '@arbitrary-ui/core/input/file-warnings';
 import type { RenderSettings } from '../render/context';
 import { settingsApart } from '../render/table/table-state.svelte';
 import type { ExportedDoc } from './page';
@@ -40,15 +43,7 @@ export type PlainDoc = Omit<ExportedDoc, 'nonFinite'>;
 
 /** Writes what is wrong with the files, as the strips above the document say it. */
 const warningHtml = (w: FileWarning) =>
-	`<p class="w">${escapeHtml(
-		[
-			w.file ? `${w.file}: ${w.intro}` : w.intro,
-			w.places.map((p) => p.text).join(' · '),
-			w.more
-		]
-			.filter(Boolean)
-			.join(' ')
-	)}</p>`;
+	`<p class="w">${escapeHtml(warningText(w, ' · '))}</p>`;
 
 /** Says what a token is worth: when it starts and ends as dates, as nothing here knows the reader's clock. */
 function tokenHtml(token: Token, format: FormatOptions): string {

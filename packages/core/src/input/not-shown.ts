@@ -1,6 +1,6 @@
 // Words what a workbook holds that isn't shown, or that its sender hid: one notice for the whole workbook, above
 // its sheets, and a reason in place of them where no sheet has a cell.
-import { formatCount, formatList } from '../i18n/intl';
+import { formatCount, formatList, formatListInData } from '../i18n/intl';
 import { t, uiLanguage } from '../i18n/language.svelte';
 import type { Translate } from '../i18n/index';
 import type { LeftOutSheet, NotShown } from '../plugins';
@@ -15,7 +15,7 @@ export const hiddenLabel = (name: string) => t('document.hiddenName', { name });
 /** Says why a workbook has nothing to show: every sheet with something on it is left out. */
 export const onlyLeftOut = (sheets: readonly LeftOutSheet[]) =>
 	t('files.noTables', {
-		sheets: formatList(
+		sheets: formatListInData(
 			uiLanguage(),
 			'conjunction',
 			sheets.map((s) => sheetText(s))

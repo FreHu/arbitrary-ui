@@ -87,6 +87,23 @@ export function formatList(
 	return f.format(items);
 }
 
+/**
+ * Joins items as formatList does, for a text that becomes a document's value: a no-break space some languages have after
+ * their "and" is an ordinary one here, or the page would mark it as a hidden character of the data. Those inside an item stay.
+ */
+export function formatListInData(
+	locale: string | undefined,
+	type: Intl.ListFormatType,
+	items: string[]
+): string {
+	return new Intl.ListFormat(locale, { type })
+		.formatToParts(items)
+		.map((p) =>
+			p.type === 'literal' ? p.value.replaceAll('\u00a0', ' ') : p.value
+		)
+		.join('');
+}
+
 const durationFormats = new Map<string, Intl.DurationFormat>();
 
 /**
