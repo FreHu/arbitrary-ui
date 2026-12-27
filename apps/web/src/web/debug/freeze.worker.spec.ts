@@ -40,3 +40,14 @@ it('records a page that falls silent after a beat', async () => {
 	await vi.advanceTimersByTimeAsync(4000);
 	expect(saved).toHaveLength(1);
 });
+
+it('records nothing while the browser asks the reader something, and a silence after their answer', async () => {
+	beat();
+	post({ type: 'asking' });
+	await vi.advanceTimersByTimeAsync(60_000);
+	expect(saved).toEqual([]);
+	beat();
+	expect(saved).toEqual([]);
+	await vi.advanceTimersByTimeAsync(4000);
+	expect(saved).toHaveLength(1);
+});

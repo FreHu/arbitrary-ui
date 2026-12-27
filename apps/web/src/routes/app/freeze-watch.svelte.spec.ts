@@ -1,65 +1,53 @@
 // A browser that stops the page to ask the reader something (Safari's Paste bubble, the print dialog,
-// "Leave site?") is no freeze. Stood in for by holding the main thread, which is what those do: no
-// automated browser shows the bubble or waits on the dialogs.
-import { beforeAll, expect, it, onTestFinished, vi } from 'vitest';
+// "Leave site?") is no freeze: the page tells the recorder's worker before each. What the worker does with
+// that is in freeze.worker.spec.ts, on a clock that takes no time.
+import { beforeAll, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { startFreezeRecorder } from '#web/debug/freeze.ts';
 import { takeReport } from '#web/debug/freeze-store.ts';
 import { readPasted } from './paste';
 
-const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
-
 /** Sets the silence that counts as a freeze here (ms): half the app's, yet more than a busy machine makes. */
 const STALL_MS = 1500;
 
-/** Holds the page's only thread for longer than the recorder takes to call it a freeze. */
-function stopPage() {
-	const until = Date.now() + STALL_MS + 800;
-	while (Date.now() < until);
-}
-
-/** Lets the page beat again, and the recorder save what it saw. */
-const reported = async () => {
-	await wait(1000);
-	return takeReport();
-};
+/** Sees what the page tells the worker, which still gets it. */
+const posted = vi.spyOn(Worker.prototype, 'postMessage');
+const told = (type: string) =>
+	posted.mock.calls.filter(([m]) => (m as { type: string }).type === type)
+		.length;
 
 beforeAll(async () => {
 	startFreezeRecorder(STALL_MS);
-	await wait(1000);
+	// The worker loads meanwhile.
+	await new Promise((done) => setTimeout(done, 1000));
 	await takeReport();
 });
+beforeEach(() => void posted.mockClear());
 
-/** Holds the page for the print dialog or "Leave site?", as the event before each says. */
-const dialog = (event: string) => () => {
-	dispatchEvent(new Event(event, { cancelable: true }));
-	stopPage();
-	return Promise.resolve();
-};
-
-/** Holds the page inside a Paste, as Safari's bubble does. */
-async function pasteBubble() {
-	vi.spyOn(navigator.clipboard, 'readText').mockImplementation(async () => {
-		stopPage();
-		return 'Ostrava';
-	});
-	onTestFinished(() => void vi.restoreAllMocks());
-	expect(await readPasted()).toBe('Ostrava');
-}
-
-it.each([
-	{ asks: 'the Paste bubble', wait: pasteBubble },
-	{ asks: 'the print dialog', wait: dialog('beforeprint') },
-	{ asks: '"Leave site?"', wait: dialog('beforeunload') }
-])(
-	'records no freeze while $asks waits for the reader',
-	async ({ wait: ask }) => {
-		await ask();
-		expect(await reported()).toBeUndefined();
-	},
-	10_000
+it.each(['beforeprint', 'beforeunload'])(
+	'tells the recorder that the browser asks the reader something on %s',
+	(event) => {
+		dispatchEvent(new Event(event, { cancelable: true }));
+		expect(told('asking')).toBe(1);
+	}
 );
 
+it('tells the recorder so before a Paste reads the clipboard', async () => {
+	let before = 0;
+	const read = vi
+		.spyOn(navigator.clipboard, 'readText')
+		.mockImplementation(() => {
+			before = told('asking');
+			return Promise.resolve('Ostrava');
+		});
+	onTestFinished(() => read.mockRestore());
+	expect(await readPasted()).toBe('Ostrava');
+	expect(before).toBe(1);
+});
+
 it('records a page that stops by itself, after a question too', async () => {
-	stopPage();
-	expect(await reported()).toBeDefined();
+	// The page answers again after the questions above.
+	await expect.poll(() => told('beat')).toBeGreaterThan(0);
+	const until = Date.now() + STALL_MS + 800;
+	while (Date.now() < until);
+	await expect.poll(takeReport).toBeDefined();
 }, 10_000);
