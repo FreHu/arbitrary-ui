@@ -53,7 +53,7 @@ export function renameEdit(ws: Workspace, id: string, path: string): RowEdit {
 	return {
 		column: 'path',
 		value: was,
-		label: t('folders.renameTo', { name: was }),
+		label: t('common.newNameFor', { name: was }),
 		select: [0, extensionStart(was)],
 		save: (name) => named(name, (n) => ws.rename(id, path, n))
 	};
@@ -66,7 +66,7 @@ export function renameEdit(ws: Workspace, id: string, path: string): RowEdit {
 export function askRename(ws: Workspace, id: string, path: string) {
 	const was = baseName(path);
 	return askName({
-		title: t('folders.renameTo', { name: was }),
+		title: t('common.newNameFor', { name: was }),
 		yes: t('folders.renameNow'),
 		typed: was,
 		picked: was.length,

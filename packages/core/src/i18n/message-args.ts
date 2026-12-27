@@ -222,7 +222,6 @@ export interface MessageArgs {
 	'app.savedTitle': never;
 	'app.schemaBreakTitle': never;
 	'app.schemaBreaks': { count: number; n: string | number };
-	'app.schemaBreaksMore': { count: number; n: string | number };
 	'app.schemaDownloaded': { name: string | number };
 	'app.schemaEmpty': never;
 	'app.schemaReplace': { name: string | number };
@@ -359,7 +358,6 @@ export interface MessageArgs {
 	'chart.weekHoursTitle': { column: string | number };
 	'chart.weekday': never;
 	'chart.widened': { end: 'both' | 'start' | 'top'; from: string | number; max: string | number; min: string | number; to: string | number; values: string | number };
-	'chart.widenedMore': { count: number; n: string | number };
 	'chart.widenedSeriesValue': { category: string | number; series: string | number; value: string | number };
 	'chart.widenedValue': { category: string | number; value: string | number };
 	'chart.workingWeek': { days: string | number; hours: string | number };
@@ -376,10 +374,12 @@ export interface MessageArgs {
 	'columnSettings.shows': never;
 	'columnSettings.title': { column: string | number };
 	'columnSettings.unchanged': never;
+	'common.andMore': { n: string | number };
 	'common.aui': never;
 	'common.automatic': never;
 	'common.cancel': never;
 	'common.chart': never;
+	'common.clear': never;
 	'common.clearSearch': never;
 	'common.close': never;
 	'common.collapseAll': never;
@@ -402,7 +402,9 @@ export interface MessageArgs {
 	'common.maximize': never;
 	'common.maximizeTitle': never;
 	'common.missing': never;
+	'common.nMore': { n: string | number };
 	'common.name': never;
+	'common.newNameFor': { name: string | number };
 	'common.object': never;
 	'common.open': never;
 	'common.openFile': { file: string | number };
@@ -445,7 +447,6 @@ export interface MessageArgs {
 	'compare.leftOutAll': never;
 	'compare.leftOutByRules': { count: number; n: string | number; names: string | number };
 	'compare.leftOutLone': { names: string | number };
-	'compare.leftOutMore': { count: number; n: string | number };
 	'compare.leftOutOthers': { names: string | number };
 	'compare.leftOutRepeated': { names: string | number };
 	'compare.leftOutTwice': { names: string | number };
@@ -470,8 +471,7 @@ export interface MessageArgs {
 	'compare.ruleUnordered': never;
 	'compare.ruleWithin': { n: string | number };
 	'compare.ruleWithinShare': { share: string | number };
-	'compare.rulesFrom': { count: number; file: string | number; n: string | number };
-	'compare.rulesFromFiles': { count: number; files: string | number; n: string | number };
+	'compare.rulesFrom': { count: number; files: string | number; n: string | number };
 	'compare.sameData': never;
 	'compare.sameText': { count: number; n: string | number };
 	'compare.textsSame': never;
@@ -509,7 +509,6 @@ export interface MessageArgs {
 	'diff.status': never;
 	'diff.swap': never;
 	'diff.swapTitle': never;
-	'document.andMore': { count: number; n: string | number };
 	'document.charts': { count: number; n: string | number };
 	'document.comments': { count: number; n: string | number };
 	'document.contents': never;
@@ -659,7 +658,6 @@ export interface MessageArgs {
 	'filter.atLeast': never;
 	'filter.atMost': never;
 	'filter.calendar': never;
-	'filter.clear': never;
 	'filter.clearAll': never;
 	'filter.clearShown': never;
 	'filter.contains': { term: string | number };
@@ -690,7 +688,6 @@ export interface MessageArgs {
 	'filter.only': never;
 	'filter.onlyValue': { value: string | number };
 	'filter.renameValue': { value: string | number };
-	'filter.renameValueLabel': { value: string | number };
 	'filter.searchValues': { count: number; n: string | number };
 	'filter.selectAll': never;
 	'filter.selectShown': never;
@@ -766,7 +763,6 @@ export interface MessageArgs {
 	'folders.openHere': never;
 	'folders.rename': never;
 	'folders.renameNow': never;
-	'folders.renameTo': { name: string | number };
 	'folders.sizeColumn': never;
 	'folders.tileState': { state: 'failed' | 'gone' | 'new' | 'reconnect' };
 	'folders.typeColumn': never;
@@ -1047,7 +1043,6 @@ export interface MessageArgs {
 	'menu.expand': never;
 	'menu.expandTitle': never;
 	'menu.filter': never;
-	'menu.filterClear': never;
 	'menu.filterOnly': never;
 	'menu.filterOnlyTitle': { value: string | number };
 	'menu.filterWithout': never;
@@ -1081,7 +1076,6 @@ export interface MessageArgs {
 	'menu.pinStart': never;
 	'menu.pinStartTitle': never;
 	'menu.remove': never;
-	'menu.renameLabel': { column: string | number };
 	'menu.scatter': never;
 	'menu.scatterTitle': never;
 	'menu.select': never;
@@ -1093,7 +1087,6 @@ export interface MessageArgs {
 	'menu.sort': never;
 	'menu.sortAscending': never;
 	'menu.sortAscendingTitle': never;
-	'menu.sortClear': never;
 	'menu.sortClearTitle': { column: string | number };
 	'menu.sortDescending': never;
 	'menu.sortDescendingTitle': never;
@@ -1290,7 +1283,6 @@ export interface MessageArgs {
 	'structure.goToSearch': never;
 	'structure.goToTitle': never;
 	'structure.goToTop': never;
-	'structure.items': { count: number; n: string | number };
 	'structure.kinds': { count: number; n: string | number; used: string | number };
 	'structure.kindsAllTitle': { used: string | number };
 	'structure.kindsTitle': { unused: string | number; used: string | number };
@@ -1343,7 +1335,6 @@ export interface MessageArgs {
 	'table.checkFilled': never;
 	'table.chooseColumns': never;
 	'table.chooseColumnsHidden': { columns: string | number };
-	'table.chooseColumnsMore': { count: number; n: string | number };
 	'table.chooseColumnsWithHidden': { count: number; n: string | number };
 	'table.clearFiltersButton': never;
 	'table.codeAsJson': never;

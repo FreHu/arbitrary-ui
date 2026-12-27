@@ -137,7 +137,7 @@ export function filterItem(o: {
 		);
 	}
 	options.push({
-		label: t('menu.filterClear'),
+		label: t('common.clear'),
 		icon: IconX,
 		title: o.filtered && t('table.filteredBy', { filter: o.filtered }),
 		disabled: o.filtered === undefined,
@@ -211,7 +211,7 @@ export function sortItem(o: {
 				onclick: () => o.sort('desc')
 			},
 			{
-				label: t('menu.sortClear'),
+				label: t('common.clear'),
 				icon: IconX,
 				iconOnly: true,
 				title: o.sortedBy

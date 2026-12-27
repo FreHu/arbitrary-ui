@@ -213,17 +213,31 @@ describe('the fields that always differ', () => {
 });
 
 describe('where a comparison’s rules come from', () => {
-	it('a rules file brought with the files says how many rules it holds, and where they are listed', async () => {
-		await show(
-			{ first: { a: 1 }, second: { a: 2 } },
-			auiOf('{ "$": { "view": "pivot" }, "a": { "compare": false } }'),
-			undefined,
-			{ rulesFrom: { names: ['api-rules.aui.json'], count: 1 } }
-		);
+	/** Shows a pivot under rules brought from `names`, and returns what says where they come from. */
+	async function saidFrom(
+		data: Record<string, object>,
+		rules: string,
+		names: string[],
+		count: number
+	): Promise<string> {
+		await show(data, auiOf(rules), undefined, {
+			rulesFrom: { names, count }
+		});
 		const note = () => document.querySelector('.au-rules-from');
 		await expect.poll(note).toBeTruthy();
-		expect(note()!.textContent.trim()).toBe(
-			t('compare.rulesFrom', { file: 'api-rules.aui.json', count: 1, n: '1' })
+		return note()!.textContent.trim();
+	}
+
+	it('a rules file brought with the files says how many rules it holds, and where they are listed', async () => {
+		expect(
+			await saidFrom(
+				{ first: { a: 1 }, second: { a: 2 } },
+				'{ "$": { "view": "pivot" }, "a": { "compare": false } }',
+				['api-rules.aui.json'],
+				1
+			)
+		).toBe(
+			t('compare.rulesFrom', { files: 'api-rules.aui.json', count: 1, n: '1' })
 		);
 	});
 
@@ -260,23 +274,15 @@ describe('where a comparison’s rules come from', () => {
 	});
 
 	it('rules from several aui files name every one of them', async () => {
-		await show(
-			{ first: { a: 1, b: 1 }, second: { a: 2, b: 2 } },
-			auiOf(
-				'{ "$": { "view": "pivot" }, "a": { "compare": false }, "b": { "compare": false } }'
-			),
-			undefined,
-			{
-				rulesFrom: {
-					names: ['api-rules.aui.json', 'first.aui.json'],
-					count: 2
-				}
-			}
-		);
-		const note = () => document.querySelector('.au-rules-from');
-		await expect.poll(note).toBeTruthy();
-		expect(note()!.textContent.trim()).toBe(
-			t('compare.rulesFromFiles', {
+		expect(
+			await saidFrom(
+				{ first: { a: 1, b: 1 }, second: { a: 2, b: 2 } },
+				'{ "$": { "view": "pivot" }, "a": { "compare": false }, "b": { "compare": false } }',
+				['api-rules.aui.json', 'first.aui.json'],
+				2
+			)
+		).toBe(
+			t('compare.rulesFrom', {
 				files: 'api-rules.aui.json and first.aui.json',
 				count: 2,
 				n: '2'

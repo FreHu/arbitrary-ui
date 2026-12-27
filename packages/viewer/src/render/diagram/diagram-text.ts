@@ -17,7 +17,7 @@ export type Counter = (x: number) => string;
 export function headline(box: Box, n: Counter): string {
 	const s = box.shape;
 	if (s.kind === 'list')
-		return t('structure.items', { count: s.items, n: n(s.items) });
+		return t('count.items', { count: s.items, n: n(s.items) });
 	if (s.kind === 'map')
 		return t('structure.mapKeys', { count: s.keys, n: n(s.keys) });
 	return s.count > 1
@@ -52,9 +52,7 @@ export function summary(
 			})
 		);
 	if (f.list)
-		parts.push(
-			t('structure.items', { count: f.list.items, n: n(f.list.items) })
-		);
+		parts.push(t('count.items', { count: f.list.items, n: n(f.list.items) }));
 	if (f.map)
 		parts.push(t('structure.mapKeys', { count: f.map.keys, n: n(f.map.keys) }));
 	// One value says itself; several are described, not listed: a list of names or titles doesn't

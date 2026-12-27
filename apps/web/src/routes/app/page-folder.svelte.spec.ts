@@ -210,7 +210,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 			);
 		await page.getByRole('menuitem', { name: t('folders.rename') }).click();
 		const field = page.getByRole('textbox', {
-			name: t('folders.renameTo', { name: 'plan.json' })
+			name: t('common.newNameFor', { name: 'plan.json' })
 		});
 		await expect.element(field).toHaveFocus();
 		// The name without its extension is picked: typing keeps .json.

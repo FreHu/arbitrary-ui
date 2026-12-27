@@ -341,7 +341,7 @@ export function hiddenColumnsTitle(
 		rest > 1
 			? [
 					...labels.slice(0, NAMED_HIDDEN),
-					t('table.chooseColumnsMore', { n: fmtCount(rest), count: rest })
+					t('common.nMore', { n: fmtCount(rest) })
 				]
 			: labels;
 	return t('table.chooseColumnsHidden', {

@@ -66,10 +66,7 @@
 			{/each}
 			{#if made.more}
 				<li>
-					{t('app.schemaBreaksMore', {
-						count: made.more,
-						n: formatCount(made.more, locale)
-					})}
+					{t('common.andMore', { n: formatCount(made.more, locale) })}
 				</li>
 			{/if}
 		</ul>

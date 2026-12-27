@@ -102,7 +102,7 @@ export async function renamingSide(name: string) {
 	await sideButton(name).click();
 	await page.getByRole('menuitem', { name: t('folders.rename') }).click();
 	return page.getByRole('textbox', {
-		name: t('folders.renameTo', { name })
+		name: t('common.newNameFor', { name })
 	});
 }
 

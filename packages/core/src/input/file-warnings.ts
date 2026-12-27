@@ -71,10 +71,7 @@ function more(
 ) {
 	const rest = all.length - SHOWN;
 	return rest > 0
-		? translate('document.andMore', {
-				count: rest,
-				n: formatCount(rest, locale)
-			})
+		? translate('common.andMore', { n: formatCount(rest, locale) })
 		: undefined;
 }
 

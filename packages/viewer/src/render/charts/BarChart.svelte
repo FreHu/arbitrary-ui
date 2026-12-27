@@ -193,8 +193,7 @@
 		if (!stated || !outside.length) return undefined;
 		const more = outside.length - NAMED;
 		const values = outside.slice(0, NAMED).map(outsideName);
-		if (more > 0)
-			values.push(t('chart.widenedMore', { count: more, n: format(more) }));
+		if (more > 0) values.push(t('common.nMore', { n: format(more) }));
 		const below = lo < stated.min;
 		const above = hi > stated.max;
 		let end: 'both' | 'start' | 'top' = below ? 'start' : 'top';

@@ -158,7 +158,7 @@ describe('the orders table', () => {
 				`${t('menu.filter')}:`,
 				`  ${t('menu.filterOnly')}`,
 				`  ${t('menu.filterWithout')}`,
-				`  ${t('menu.filterClear')} (off)`
+				`  ${t('common.clear')} (off)`
 			]);
 			// The value is named once, in the tooltips.
 			expect(titleOf(t('menu.filterOnly'))).toBe(
@@ -186,13 +186,11 @@ describe('the orders table', () => {
 				.poll(() => column('city').some((c) => c === next || c === 'Vienna'))
 				.toBe(false);
 
-			expect(await openCellMenu('city')).toContain(
-				`  ${t('menu.filterClear')}`
-			);
+			expect(await openCellMenu('city')).toContain(`  ${t('common.clear')}`);
 			// Sort has a Clear too: the Filter line's.
 			await page
 				.getByRole('group', { name: t('menu.filter') })
-				.getByRole('menuitemradio', { name: t('menu.filterClear') })
+				.getByRole('menuitemradio', { name: t('common.clear') })
 				.click();
 			await expect.poll(() => column('city')).toHaveLength(8);
 		});
@@ -203,7 +201,7 @@ describe('the orders table', () => {
 				`${t('menu.filter')}:`,
 				`  ${t('menu.filterOnly')}`,
 				`  ${t('menu.filterWithout')}`,
-				`  ${t('menu.filterClear')} (off)`
+				`  ${t('common.clear')} (off)`
 			]);
 			await closeMenu();
 			const first = column('createdAt')[0];
@@ -224,7 +222,7 @@ describe('the orders table', () => {
 			const lines = await openMenu('City');
 			expect(lines.slice(1, 3)).toEqual([
 				`${t('menu.filter')}:`,
-				`  ${t('menu.filterClear')}`
+				`  ${t('common.clear')}`
 			]);
 			await closeMenu();
 		});

@@ -49,6 +49,17 @@ common:
   chart: 'Діаграма'
   # Button: empties the table search box.
   clearSearch: 'Очистити пошук'
+  # Removes a column’s filter or the sorting: the button in the filter popup, and the options in a
+  # column’s menu. A verb.
+  clear: 'Скинути'
+  # Names the field a new name is typed into (a filter’s value, a column, a file or folder), and heads
+  # the dialog that asks for a folder’s. {name} is the current name.
+  newNameFor: 'Нова назва для «{name}»'
+  # Last item of a list that names only the first of them: {n} more, already formatted, e.g.
+  # Hidden: Fax, Error, and 3 more.
+  nMore: 'ще {n}'
+  # Ends a list that names only the first of them: {n} more, already formatted.
+  andMore: '…і ще {n}'
   # Button or tooltip: closes a dialog or expanded cell. A verb.
   close: 'Закрити'
   # Heading above the list of columns in a menu or side panel.
@@ -439,8 +450,6 @@ app:
   schemaEmpty: 'Схеми ще немає. Схема каже, що можуть містити дані, і сторінка перевіряє за нею кожне значення.'
   # Above the list of values the new schema refuses, each by its path in the data.
   schemaBreaks: '{count, plural, one {{n} значення схоже на помилку й лишилося поза схемою:} few {{n} значення схожі на помилки й лишилися поза схемою:} many {{n} значень схожі на помилки й лишилися поза схемою:} other {{n} значення схожі на помилки й лишилися поза схемою:}}'
-  # Ends that list when more values break the schema than it shows.
-  schemaBreaksMore: '{count, plural, one {…і ще {n}} few {…і ще {n}} many {…і ще {n}} other {…і ще {n}}}'
   # Tooltip on a value's path in that list.
   schemaBreakTitle: 'Показати в редакторі'
   # The Export button’s label once PDF is picked; it opens the print dialog.
@@ -765,9 +774,6 @@ chart:
   widenedValue: '{category} ({value})'
   # The same where the chart has several series. {series} is the series' name, e.g. Target in April (1,300).
   widenedSeriesValue: '{series} · {category} ({value})'
-  # Last in that list when there are many: how many values aren't named. {count} is the number, {n} the
-  # same formatted.
-  widenedMore: '{count, plural, other {ще {n}}}'
   # Option in the scatter chart's color drop-down: all dots get the same color.
   noColor: 'Один колір'
   # Part of a box plot tooltip: how many values lie far outside the typical range.
@@ -1000,9 +1006,9 @@ compare:
   # {n} is the count, formatted. Those values show with a faint wash.
   passedCount: '{count, plural, one {Правила пропускають {n} відмінність. Її показано блідо.} few {Правила пропускають {n} відмінності. Їх показано блідо.} many {Правила пропускають {n} відмінностей. Їх показано блідо.} other {Правила пропускають {n} відмінності. Їх показано блідо.}}'
   # Note above a comparison whose rules come from an aui file: they hide differences, so it says so.
-  # {file} is its name, e.g. api-rules.aui.json; {n} how many rules, formatted; Ignore… is the button
-  # that lists them.
-  rulesFrom: '{count, plural, one {До цих файлів застосовується {n} правило з {file}. «Не зважати на…» його покаже.} few {До цих файлів застосовуються {n} правила з {file}. «Не зважати на…» їх покаже.} many {До цих файлів застосовується {n} правил з {file}. «Не зважати на…» їх покаже.} other {До цих файлів застосовується {n} правила з {file}. «Не зважати на…» їх покаже.}}'
+  # {files} is its name, or a list of names where several aui files hold them ("api-rules.aui.json and
+  # call.first.aui.json"); {n} how many rules, formatted; Ignore… is the button that lists them.
+  rulesFrom: '{count, plural, one {До цих файлів застосовується {n} правило з {files}. «Не зважати на…» його покаже.} few {До цих файлів застосовуються {n} правила з {files}. «Не зважати на…» їх покаже.} many {До цих файлів застосовується {n} правил з {files}. «Не зважати на…» їх покаже.} other {До цих файлів застосовується {n} правила з {files}. «Не зважати на…» їх покаже.}}'
   # Notes above a comparison of translation files, and under the list the command line writes: what the files
   # hold that isn't compared. {names} is a list such as "bool.rtl, dimen.gap and 3 more".
   # Android resources of other kinds than texts: colors, sizes, switches.
@@ -1031,14 +1037,6 @@ compare:
       other {{n} значення виглядає так само, але це не те саме, як-от 1 і "1" або null і "". Це не вважається відмінністю.}}
   # Note above a comparison without a difference, whose files aren't the same letter by letter.
   sameData: 'Дані однакові, а файли — ні: коментарі, пробіли, порядок ключів і елементів та запис чисел не порівнюються.'
-  # The end of those lists.
-  leftOutMore: |-
-    {count, plural,
-      one {ще {n}}
-      few {ще {n}}
-      many {ще {n}}
-      other {ще {n}}}
-  rulesFromFiles: '{count, plural, one {До цих файлів застосовується {n} правило з {files}. «Не зважати на…» його покаже.} few {До цих файлів застосовуються {n} правила з {files}. «Не зважати на…» їх покаже.} many {До цих файлів застосовується {n} правил з {files}. «Не зважати на…» їх покаже.} other {До цих файлів застосовується {n} правила з {files}. «Не зважати на…» їх покаже.}}'
   # Note above a comparison: an aui file's compare rule whose path matches nothing compared, so it
   # leaves nothing out. {path} is the path as written in the aui file, e.g. $.requestId.
   unmatchedRule: 'Правило порівняння для {path} тут нічому не відповідає, тож нічого не пропускає.'
@@ -1081,7 +1079,7 @@ compare:
 # Short counts of things shown inside table cells.
 count:
   # A number of items, already formatted as {n}, e.g. 1,200 items: a list's entries in its cell,
-  # a table's in its toolbar, under a scatter chart, in a graph node's tooltip.
+  # a table's in its toolbar, under a scatter chart, in a graph node's tooltip, on a structure box.
   items: |-
     {count, plural,
       one {{n} елемент}
@@ -1352,7 +1350,6 @@ files:
 # Filter popup opened from a column heading, and the chips that summarize active filters.
 filter:
   renameValue: 'Перейменувати «{value}»'
-  renameValueLabel: 'Нова назва для «{value}»'
   toneOf: 'Колір «{value}»'
   toneNone: 'Без кольору'
   toneGood: 'Добре'
@@ -1383,8 +1380,6 @@ filter:
   # Button beside a date field in the filter popup, and its tooltip: opens a calendar to
   # pick the day from.
   calendar: 'Вибрати в календарі'
-  # Button in the filter popup: removes this column's filter. 'Clear' is a verb.
-  clear: 'Очистити'
   # Button in the filter popup: unticks every value in the list.
   clearAll: 'Зняти всі'
   # Button in the filter popup: unticks only the values that match the current search.
@@ -1793,7 +1788,6 @@ menu:
   namesItems: 'Називає елементи'
   # Switch in a column's settings, among cards or a row's details: shows the column's name beside its value. Off, the value takes the name's room.
   showLabel: 'Показувати підпис'
-  renameLabel: 'Нова назва для «{column}»'
   # Item in the Copy submenu: saves the matching rows as a CSV file. 'Download' is a verb.
   download: 'Завантажити'
   # Tooltip of the Download item in the Copy submenu.
@@ -1815,9 +1809,6 @@ menu:
   # Tooltip of filterWithout. {value} is the cell's value as shown, e.g. Leave out rows with
   # “Prague”.
   filterWithoutTitle: 'Пропустити елементи з «{value}»'
-  # Option in the Filter line of a column's right-click menu: removes this column's filter. 'Clear'
-  # is a verb.
-  filterClear: 'Скинути'
   # Tooltip of the graph item in a column's menu (the item's label is e.g. Graph: Origin →
   # Destination).
   graphTitle: "Кожен елемент як зв'язок між двома значеннями"
@@ -1892,8 +1883,6 @@ menu:
   sortAscending: 'Зрост.'
   # Tooltip of Ascending in the Sort submenu: what comes first.
   sortAscendingTitle: 'Від найменшого, від А або від найстарішого'
-  # Option in the Sort submenu: removes the sorting. 'Clear' is a verb. Shown as an icon; this is its name and tooltip.
-  sortClear: 'Скинути'
   # Tooltip of the Clear option in the Sort submenu. {column} is the heading the table is sorted by.
   sortClearTitle: 'Скинути сортування за «{column}»'
   # Option in the Sort submenu: largest or Z first. Short, an abbreviation where the word is long.
@@ -2243,8 +2232,6 @@ placeholders:
 structure:
   # Box heading: the box shows {n} objects of one kind, merged.
   objects: "{count, plural, one {{n} об'єкт} few {{n} об'єкти} many {{n} об'єктів} other {{n} об'єкта}}"
-  # A list: {n} items in it (over every such list, merged).
-  items: '{count, plural, one {{n} елемент} few {{n} елементи} many {{n} елементів} other {{n} елемента}}'
   # An object used as a dictionary, whose keys are names, not fields: {n} keys in it.
   mapKeys: '{count, plural, one {словник · {n} ключ} few {словник · {n} ключі} many {словник · {n} ключів} other {словник · {n} ключа}}'
   # A nested object with {n} fields.
@@ -2490,9 +2477,6 @@ folders:
   # Context menu item on a file or folder: its name turns into a field to type a new one.
   # Button in the dialog that asks for a folder's new name: renames it. A verb.
   renameNow: 'Перейменувати'
-  # Screen-reader name of the field a file or folder's new name is typed into, in place of its
-  # name, and the heading of the dialog that asks for a folder's. {name} is the current name.
-  renameTo: 'Нова назва для «{name}»'
   # Name of the home page's tile that shows the sample documents, and of that folder.
   examples: 'Приклади'
   # Context menu item on a home page tile. A verb: removes {name} from the home page; it stays on
@@ -2647,9 +2631,6 @@ table:
   # Tooltip of the choose-columns toolbar button while some columns are hidden. {columns} lists
   # their headings, e.g. Hidden: Fax and Error.
   chooseColumnsHidden: 'Приховано: {columns}'
-  # Last item of that list when it names only the first few hidden columns: {n} columns more,
-  # e.g. Hidden: Fax, Error, and 3 more.
-  chooseColumnsMore: '{count, plural, other {ще {n}}}'
   # Screen-reader name of the choose-columns button while some columns are hidden: the button
   # shows {n}, the count, beside its icon, and the name must contain what it shows.
   chooseColumnsWithHidden: |-
@@ -3549,8 +3530,6 @@ document:
   hiddenValue: 'Приховано в Excel'
   # Tooltip on such a line where the editor can show it.
   quoteLineTitle: 'Показати цей рядок у редакторі'
-  # After the lines listed, when there are more. {count} is how many more, {n} the same number formatted.
-  andMore: '{count, plural, one {…і ще {n}} few {…і ще {n}} many {…і ще {n}} other {…і ще {n}}}'
   # Warning above a CSV table: a cell opens a quote (") that the file never closes, and the rows after
   # it don't read as rows, so everything after the quote is in that one cell. Also a file cut off
   # inside a quoted field. The line of the quote follows it.

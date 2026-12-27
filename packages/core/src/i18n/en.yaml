@@ -53,6 +53,17 @@ common:
   chart: 'Chart'
   # Button: empties the table search box.
   clearSearch: 'Clear search'
+  # Removes a column’s filter or the sorting: the button in the filter popup, and the options in a
+  # column’s menu. A verb.
+  clear: 'Clear'
+  # Names the field a new name is typed into (a filter’s value, a column, a file or folder), and heads
+  # the dialog that asks for a folder’s. {name} is the current name.
+  newNameFor: 'New name for “{name}”'
+  # Last item of a list that names only the first of them: {n} more, already formatted, e.g.
+  # Hidden: Fax, Error, and 3 more.
+  nMore: '{n} more'
+  # Ends a list that names only the first of them: {n} more, already formatted.
+  andMore: '…and {n} more'
   # Button or tooltip: closes a dialog or expanded cell. A verb.
   close: 'Close'
   # Heading above the list of columns in a menu or side panel.
@@ -443,8 +454,6 @@ app:
   schemaEmpty: 'No schema yet. A schema says what the data may hold, and the page checks each value against it.'
   # Above the list of values the new schema refuses, each by its path in the data.
   schemaBreaks: '{count, plural, one {{n} value looks like a mistake and is left outside it:} other {{n} values look like mistakes and are left outside it:}}'
-  # Ends that list when more values break the schema than it shows.
-  schemaBreaksMore: '{count, plural, one {…and {n} more} other {…and {n} more}}'
   # Tooltip on a value's path in that list.
   schemaBreakTitle: 'Show it in the editor'
   # The Export button’s label once PDF is picked; it opens the print dialog.
@@ -624,7 +633,7 @@ app:
   saveBeside: 'Save beside the file…'
   # Tooltip on the Save beside the file button. {kind} chooses the word for what is saved: options
   # (the aui file), styles (CSS) or the schema.
-  saveBesideTitle: 'The browser asks where to save {kind, select, aui {these options} css {these styles} schema {this schema} other {these styles}}, offering the data file''s folder. After that, changes save as you type.'
+  saveBesideTitle: "The browser asks where to save {kind, select, aui {these options} css {these styles} schema {this schema} other {these styles}}, offering the data file's folder. After that, changes save as you type."
   # Tooltip on the Save beside the file button for a file in an opened folder, where the browser
   # only asks permission to change its files. {kind} chooses the word for what is saved.
   saveInFolderTitle: 'The browser asks for permission to change files in this folder. After that, {kind, select, aui {these options are} css {these styles are} schema {this schema is} other {these styles are}} saved beside the file as you type.'
@@ -767,9 +776,6 @@ chart:
   widenedValue: '{category} ({value})'
   # The same where the chart has several series. {series} is the series' name, e.g. Target in April (1,300).
   widenedSeriesValue: '{series} in {category} ({value})'
-  # Last in that list when there are many: how many values aren't named. {count} is the number, {n} the
-  # same formatted.
-  widenedMore: '{count, plural, other {{n} more}}'
   # Option in the scatter chart's color drop-down: all dots get the same color.
   noColor: 'One color'
   # Part of a box plot tooltip: how many values lie far outside the typical range.
@@ -1004,9 +1010,9 @@ compare:
   # {n} is the count, formatted. Those values show with a faint wash.
   passedCount: '{count, plural, one {The rules let {n} difference pass. It shows faintly.} other {The rules let {n} differences pass. They show faintly.}}'
   # Note above a comparison whose rules come from an aui file: they hide differences, so it says so.
-  # {file} is its name, e.g. api-rules.aui.json; {n} how many rules, formatted; Ignore… is the button
-  # that lists them.
-  rulesFrom: '{count, plural, one {{n} rule from {file} applies to these files. Ignore… lists it.} other {{n} rules from {file} apply to these files. Ignore… lists them.}}'
+  # {files} is its name, or a list of names where several aui files hold them ("api-rules.aui.json and
+  # call.first.aui.json"); {n} how many rules, formatted; Ignore… is the button that lists them.
+  rulesFrom: '{count, plural, one {{n} rule from {files} applies to these files. Ignore… lists it.} other {{n} rules from {files} apply to these files. Ignore… lists them.}}'
   # Notes above a comparison of translation files, and under the list the command line writes: what the files
   # hold that isn't compared. {names} is a list such as "bool.rtl, dimen.gap and 3 more".
   # Android resources of other kinds than texts: colors, sizes, switches.
@@ -1024,13 +1030,7 @@ compare:
   # Note above a comparison: values whose text is the same but whose kind isn't, which it doesn't count as different.
   sameText: '{count, plural, one {{n} value differs only in type, such as 1 and "1", or null and "". It isn''t counted as a difference.} other {{n} values differ only in type, such as 1 and "1", or null and "". They aren''t counted as differences.}}'
   # Note above a comparison without a difference, whose files aren't the same letter by letter.
-  sameData: 'The data is the same, but the files aren''t: comments, spacing, the order of keys and items, and how a number is written aren''t compared.'
-  # The end of those lists.
-  leftOutMore: '{count, plural, one {{n} more} other {{n} more}}'
-  # The same note when the rules come from several aui files: the comparison's own, the compared
-  # files' own, a folder's aui.json. {files} is a list of their names, e.g. "api-rules.aui.json and
-  # call.first.aui.json"; {n} how many rules, formatted.
-  rulesFromFiles: '{count, plural, one {{n} rule from {files} applies to these files. Ignore… lists it.} other {{n} rules from {files} apply to these files. Ignore… lists them.}}'
+  sameData: "The data is the same, but the files aren't: comments, spacing, the order of keys and items, and how a number is written aren't compared."
   # Note above a comparison: an aui file's compare rule whose path matches nothing compared, so it
   # leaves nothing out. {path} is the path as written in the aui file, e.g. $.requestId.
   unmatchedRule: 'The compare rule on {path} matches nothing here, so it leaves nothing out.'
@@ -1041,12 +1041,12 @@ compare:
   # ("by"), and it can't be used, as several items have one value of it. {field} is its name, e.g. SKU;
   # {list} the file it is wrong in; {n} how many items have {value}, formatted. One of the matchedBy…
   # sentences follows.
-  keyRepeated: 'Items can''t be matched by “{field}”: {count, plural, one {{n} item} other {{n} items}} in {list} have “{value}”.'
+  keyRepeated: "Items can't be matched by “{field}”: {count, plural, one {{n} item} other {{n} items}} in {list} have “{value}”."
   # The same for the lists at {path} inside the files compared, e.g. $.*.lines.
-  keyRepeatedIn: 'Items of {path} can''t be matched by “{field}”: {count, plural, one {{n} item} other {{n} items}} of a list in {list} have “{value}”.'
+  keyRepeatedIn: "Items of {path} can't be matched by “{field}”: {count, plural, one {{n} item} other {{n} items}} of a list in {list} have “{value}”."
   # The same, when no item in the file {list} has the field.
-  keyMissing: 'Items can''t be matched by “{field}”: none in {list} has it.'
-  keyMissingIn: 'Items of {path} can''t be matched by “{field}”: none in {list} has it.'
+  keyMissing: "Items can't be matched by “{field}”: none in {list} has it."
+  keyMissingIn: "Items of {path} can't be matched by “{field}”: none in {list} has it."
   # The same, when the files compared aren't lists. “by” is the option's name: don't translate it.
   keyNoList: 'Nothing is matched by “{field}”: the compared files are objects, not lists. Set “by” on the field that holds the list.'
   # Sentence after keyRepeated or keyMissing: what the items are matched by instead.
@@ -1073,7 +1073,7 @@ compare:
 # Short counts of things shown inside table cells.
 count:
   # A number of items, already formatted as {n}, e.g. 1,200 items: a list's entries in its cell,
-  # a table's in its toolbar, under a scatter chart, in a graph node's tooltip.
+  # a table's in its toolbar, under a scatter chart, in a graph node's tooltip, on a structure box.
   items: |-
     {count, plural,
       one {{n} item}
@@ -1337,7 +1337,6 @@ files:
 # Filter popup opened from a column heading, and the chips that summarize active filters.
 filter:
   renameValue: 'Rename “{value}”'
-  renameValueLabel: 'New name for “{value}”'
   toneOf: 'Color of “{value}”'
   toneNone: 'No color'
   toneGood: 'Good'
@@ -1366,8 +1365,6 @@ filter:
   # Button beside a date field in the filter popup, and its tooltip: opens a calendar to
   # pick the day from.
   calendar: 'Pick from a calendar'
-  # Button in the filter popup: removes this column's filter. 'Clear' is a verb.
-  clear: 'Clear'
   # Button in the filter popup: unticks every value in the list.
   clearAll: 'Clear all'
   # Button in the filter popup: unticks only the values that match the current search.
@@ -1773,7 +1770,6 @@ menu:
   namesItems: 'Names the items'
   # Switch in a column's settings, among cards or a row's details: shows the column's name beside its value. Off, the value takes the name's room.
   showLabel: 'Show label'
-  renameLabel: 'New name for “{column}”'
   # Item in the Copy submenu: saves the matching rows as a CSV file. 'Download' is a verb.
   download: 'Download'
   # Tooltip of the Download item in the Copy submenu.
@@ -1795,9 +1791,6 @@ menu:
   # Tooltip of filterWithout. {value} is the cell's value as shown, e.g. Leave out rows with
   # “Prague”.
   filterWithoutTitle: 'Leave out items with “{value}”'
-  # Option in the Filter line of a column's right-click menu: removes this column's filter. 'Clear'
-  # is a verb.
-  filterClear: 'Clear'
   # Tooltip of the graph item in a column's menu (the item's label is e.g. Graph: Origin →
   # Destination).
   graphTitle: 'Each item as a link between the two values'
@@ -1875,8 +1868,6 @@ menu:
   sortAscending: 'Asc'
   # Tooltip of Ascending in the Sort submenu: what comes first.
   sortAscendingTitle: 'Smallest, A or oldest first'
-  # Option in the Sort submenu: removes the sorting. 'Clear' is a verb. Shown as an icon; this is its name and tooltip.
-  sortClear: 'Clear'
   # Tooltip of the Clear option in the Sort submenu. {column} is the heading the table is sorted by.
   sortClearTitle: 'Clear the sort by “{column}”'
   # Option in the Sort submenu: largest or Z first. Short, an abbreviation where the word is long.
@@ -2213,8 +2204,6 @@ placeholders:
 structure:
   # Box heading: the box shows {n} objects of one kind, merged.
   objects: '{count, plural, one {{n} object} other {{n} objects}}'
-  # A list: {n} items in it (over every such list, merged).
-  items: '{count, plural, one {{n} item} other {{n} items}}'
   # An object used as a dictionary, whose keys are names, not fields: {n} keys in it.
   mapKeys: '{count, plural, one {map · {n} key} other {map · {n} keys}}'
   # A nested object with {n} fields.
@@ -2473,9 +2462,6 @@ folders:
   # Context menu item on a file or folder: its name turns into a field to type a new one.
   # Button in the dialog that asks for a folder's new name: renames it. A verb.
   renameNow: 'Rename'
-  # Screen-reader name of the field a file or folder's new name is typed into, in place of its
-  # name, and the heading of the dialog that asks for a folder's. {name} is the current name.
-  renameTo: 'New name for “{name}”'
   # Name of the home page's tile that shows the sample documents, and of that folder.
   examples: 'Examples'
   # Context menu item on a home page tile. A verb: removes {name} from the home page; it stays on
@@ -2630,9 +2616,6 @@ table:
   # Tooltip of the choose-columns toolbar button while some columns are hidden. {columns} lists
   # their headings, e.g. Hidden: Fax and Error.
   chooseColumnsHidden: 'Hidden: {columns}'
-  # Last item of that list when it names only the first few hidden columns: {n} columns more,
-  # e.g. Hidden: Fax, Error, and 3 more.
-  chooseColumnsMore: '{count, plural, other {{n} more}}'
   # Screen-reader name of the choose-columns button while some columns are hidden: the button
   # shows {n}, the count, beside its icon, and the name must contain what it shows.
   chooseColumnsWithHidden: '{count, plural, other {Choose columns, {n} hidden}}'
@@ -2997,7 +2980,7 @@ value:
   percentScaleUnclear: 'No scale given: is 0.5 half, or half a percent? Pick the “Unit” in the column settings, or set “sourceUnit” to fraction or percent in the aui file.'
   # Tooltip on a date and time written without a time zone, and on the mark on its column's heading.
   # "sourceZone" is the option's name and stays as is.
-  zoneUnclear: 'No time zone stated: shown as written. To name the zone it was written in, pick the “Time zone” in the column''s menu or set “sourceZone” in the aui file.'
+  zoneUnclear: "No time zone stated: shown as written. To name the zone it was written in, pick the “Time zone” in the column's menu or set “sourceZone” in the aui file."
   # Tooltip on a number that shows only as written, and on the mark on its column's heading: `1.420` in a CSV
   # of semicolons could be 1420 or 1.42, or the file's locale writes its numbers another way.
   numberUnclear: "The decimal separator isn't clear, so this shows as written and isn't counted as a number. Set “Decimal separator” in the column's menu."
@@ -3009,7 +2992,7 @@ value:
   bitrateUnitUnclear: 'No unit given: bits or kilobits per second? Pick the “Unit” in the column settings, or set “sourceUnit” to bps, kbps or Mbps in the aui file.'
   # Tooltip on a number a date option can't read as a moment, and on the mark on its column's heading.
   # "sourceUnit" is the option's name and stays as is.
-  dateUnitUnclear: 'Can''t read this as a date in seconds or milliseconds. Pick the “Unit” in the column settings, or set “sourceUnit” in the aui file.'
+  dateUnitUnclear: "Can't read this as a date in seconds or milliseconds. Pick the “Unit” in the column settings, or set “sourceUnit” in the aui file."
   # Tooltip on the marker for an array with no items.
   emptyList: 'Empty list'
   # Tooltip on the marker for an object with no fields.
@@ -3528,8 +3511,6 @@ document:
   hiddenValue: 'Hidden in Excel'
   # Tooltip on such a line where the editor can show it.
   quoteLineTitle: 'Show this line in the editor'
-  # After the lines listed, when there are more. {count} is how many more, {n} the same number formatted.
-  andMore: '{count, plural, one {…and {n} more} other {…and {n} more}}'
   # Warning above a CSV table: a cell opens a quote (") that the file never closes, and the rows after
   # it don't read as rows, so everything after the quote is in that one cell. Also a file cut off
   # inside a quoted field. The line of the quote follows it.
@@ -3571,7 +3552,7 @@ document:
   # The same for columns of numbers such as 1.420 in a CSV whose columns are separated by semicolons: a dot between
   # thousands, or before decimals.
   unreadTwoWays: "Some numbers could be thousands or decimals, and nothing in the file says which. They show as written and aren't counted in totals. Choose the file's regional format, or set the column's decimal separator:"
-  unreadTwoWaysStated: 'Some numbers could be thousands or decimals, and nothing in the file says which. They show as written and aren''t counted in totals:'
+  unreadTwoWaysStated: "Some numbers could be thousands or decimals, and nothing in the file says which. They show as written and aren't counted in totals:"
   # One such column: its name, the first such value as written, and how many it has. {n} is {count} formatted.
   unreadCell: '{count, plural, one {{column}: {value}} other {{column}: {value} ({n} values)}}'
   # The same for a column whose values are masked.

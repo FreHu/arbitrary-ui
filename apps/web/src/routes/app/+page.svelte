@@ -1172,7 +1172,7 @@
 	/** Asks for a new name for a side of the comparison shown. */
 	const renameSide = (side: Side) =>
 		askName({
-			title: t('folders.renameTo', { name: side.key }),
+			title: t('common.newNameFor', { name: side.key }),
 			yes: t('folders.renameNow'),
 			typed: side.key,
 			picked: side.key.length,

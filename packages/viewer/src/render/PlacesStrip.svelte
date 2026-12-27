@@ -69,10 +69,7 @@
 			class="link"
 			onclick={() => (all = true)}
 		>
-			{t('document.andMore', {
-				count: folded,
-				n: formatCount(folded, uiLanguage())
-			})}
+			{t('common.andMore', { n: formatCount(folded, uiLanguage()) })}
 		</button>
 	{/if}
 	{#if more}

@@ -12,11 +12,6 @@ export function namedLeftOut(all: readonly string[], named = NAMED): string {
 	const shown = names.slice(0, named);
 	const more = names.length - shown.length;
 	if (more)
-		shown.push(
-			t('compare.leftOutMore', {
-				n: formatCount(more, uiLanguage()),
-				count: more
-			})
-		);
+		shown.push(t('common.nMore', { n: formatCount(more, uiLanguage()) }));
 	return listOf(shown, 'conjunction');
 }

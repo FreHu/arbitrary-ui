@@ -43,7 +43,7 @@ describe('naming values in a column’s filter', () => {
 			})
 		);
 		const field = page.getByRole('textbox', {
-			name: t('filter.renameValueLabel', { value: 'paid' })
+			name: t('common.newNameFor', { name: 'paid' })
 		});
 		await userEvent.fill(field, 'Settled');
 		await userEvent.keyboard('{Enter}');

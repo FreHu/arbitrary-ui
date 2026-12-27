@@ -347,7 +347,7 @@
 				close();
 			}}
 		>
-			{t('filter.clear')}
+			{t('common.clear')}
 		</button>
 	</div>
 
@@ -494,7 +494,7 @@
 						<input
 							class="form-control field rename-value"
 							value={shown}
-							aria-label={t('filter.renameValueLabel', { value: v.key })}
+							aria-label={t('common.newNameFor', { name: v.key })}
 							{@attach (el) => {
 								el.focus();
 								el.select();

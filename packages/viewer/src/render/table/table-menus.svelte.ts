@@ -877,7 +877,7 @@ export class TableMenus {
 		return {
 			column: String(c),
 			value: label,
-			label: t('menu.renameLabel', { column: label }),
+			label: t('common.newNameFor', { name: label }),
 			save: (text) => {
 				set('label', text || undefined);
 				return Promise.resolve(undefined);
@@ -891,7 +891,7 @@ export class TableMenus {
 		return {
 			column: String(c),
 			value: String(c),
-			label: t('menu.renameLabel', { column: label }),
+			label: t('common.newNameFor', { name: label }),
 			save: (text) => Promise.resolve(this.formulas.rename(String(c), text))
 		};
 	}

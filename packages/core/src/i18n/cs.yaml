@@ -49,6 +49,17 @@ common:
   chart: 'Graf'
   # Button: empties the table search box.
   clearSearch: 'Vymazat hledání'
+  # Removes a column’s filter or the sorting: the button in the filter popup, and the options in a
+  # column’s menu. A verb.
+  clear: 'Zrušit'
+  # Names the field a new name is typed into (a filter’s value, a column, a file or folder), and heads
+  # the dialog that asks for a folder’s. {name} is the current name.
+  newNameFor: 'Nový název pro „{name}“'
+  # Last item of a list that names only the first of them: {n} more, already formatted, e.g.
+  # Hidden: Fax, Error, and 3 more.
+  nMore: 'ještě {n}'
+  # Ends a list that names only the first of them: {n} more, already formatted.
+  andMore: '…a ještě {n}'
   # Button or tooltip: closes a dialog or expanded cell. A verb.
   close: 'Zavřít'
   # Heading above the list of columns in a menu or side panel.
@@ -441,8 +452,6 @@ app:
   schemaEmpty: 'Zatím žádné schéma. Schéma říká, co smějí data obsahovat, a stránka podle něj kontroluje každou hodnotu.'
   # Above the list of values the new schema refuses, each by its path in the data.
   schemaBreaks: '{count, plural, one {{n} hodnota vypadá jako chyba a zůstala mimo schéma:} few {{n} hodnoty vypadají jako chyby a zůstaly mimo schéma:} many {{n} hodnoty vypadá jako chyby a zůstalo mimo schéma:} other {{n} hodnot vypadá jako chyby a zůstalo mimo schéma:}}'
-  # Ends that list when more values break the schema than it shows.
-  schemaBreaksMore: '{count, plural, one {…a {n} další} few {…a {n} další} many {…a {n} dalších} other {…a {n} dalších}}'
   # Tooltip on a value's path in that list.
   schemaBreakTitle: 'Ukázat v editoru'
   # The Export button’s label once PDF is picked; it opens the print dialog.
@@ -769,9 +778,6 @@ chart:
   widenedValue: '{category} ({value})'
   # The same where the chart has several series. {series} is the series' name, e.g. Target in April (1,300).
   widenedSeriesValue: '{series} · {category} ({value})'
-  # Last in that list when there are many: how many values aren't named. {count} is the number, {n} the
-  # same formatted.
-  widenedMore: '{count, plural, one {{n} další} few {{n} další} other {{n} dalších}}'
   # Option in the scatter chart's color drop-down: all dots get the same color.
   noColor: 'Jedna barva'
   # Part of a box plot tooltip: how many values lie far outside the typical range.
@@ -1001,9 +1007,9 @@ compare:
   # {n} is the count, formatted. Those values show with a faint wash.
   passedCount: '{count, plural, one {Pravidla propouštějí {n} rozdíl. Je zobrazený bledě.} few {Pravidla propouštějí {n} rozdíly. Jsou zobrazené bledě.} other {Pravidla propouštějí {n} rozdílů. Jsou zobrazené bledě.}}'
   # Note above a comparison whose rules come from an aui file: they hide differences, so it says so.
-  # {file} is its name, e.g. api-rules.aui.json; {n} how many rules, formatted; Ignore… is the button
-  # that lists them.
-  rulesFrom: '{count, plural, one {Na tyto soubory se uplatňuje {n} pravidlo ze souboru {file}. Ignorovat… ho ukáže.} few {Na tyto soubory se uplatňují {n} pravidla ze souboru {file}. Ignorovat… je ukáže.} other {Na tyto soubory se uplatňuje {n} pravidel ze souboru {file}. Ignorovat… je ukáže.}}'
+  # {files} is its name, or a list of names where several aui files hold them ("api-rules.aui.json and
+  # call.first.aui.json"); {n} how many rules, formatted; Ignore… is the button that lists them.
+  rulesFrom: '{count, plural, one {Na tyto soubory se uplatňuje {n} pravidlo z {files}. Ignorovat… ho ukáže.} few {Na tyto soubory se uplatňují {n} pravidla z {files}. Ignorovat… je ukáže.} other {Na tyto soubory se uplatňuje {n} pravidel z {files}. Ignorovat… je ukáže.}}'
   # Notes above a comparison of translation files, and under the list the command line writes: what the files
   # hold that isn't compared. {names} is a list such as "bool.rtl, dimen.gap and 3 more".
   # Android resources of other kinds than texts: colors, sizes, switches.
@@ -1032,14 +1038,6 @@ compare:
       other {{n} hodnot vypadá stejně, ale není to totéž, například 1 a "1" nebo null a "". Mezi rozdíly se nepočítá.}}
   # Note above a comparison without a difference, whose files aren't the same letter by letter.
   sameData: 'Data jsou stejná, ale soubory ne: komentáře, mezery, pořadí klíčů a položek a zápis čísel se neporovnávají.'
-  # The end of those lists.
-  leftOutMore: |-
-    {count, plural,
-      one {{n} další}
-      few {{n} další}
-      many {{n} dalšího}
-      other {{n} dalších}}
-  rulesFromFiles: '{count, plural, one {Na tyto soubory se uplatňuje {n} pravidlo ze souborů {files}. Ignorovat… ho ukáže.} few {Na tyto soubory se uplatňují {n} pravidla ze souborů {files}. Ignorovat… je ukáže.} other {Na tyto soubory se uplatňuje {n} pravidel ze souborů {files}. Ignorovat… je ukáže.}}'
   # Note above a comparison: an aui file's compare rule whose path matches nothing compared, so it
   # leaves nothing out. {path} is the path as written in the aui file, e.g. $.requestId.
   unmatchedRule: 'Pravidlo porovnání pro {path} tu ničemu neodpovídá, a tak nic nevynechá.'
@@ -1082,7 +1080,7 @@ compare:
 # Short counts of things shown inside table cells.
 count:
   # A number of items, already formatted as {n}, e.g. 1,200 items: a list's entries in its cell,
-  # a table's in its toolbar, under a scatter chart, in a graph node's tooltip.
+  # a table's in its toolbar, under a scatter chart, in a graph node's tooltip, on a structure box.
   items: |-
     {count, plural,
       one {{n} položka}
@@ -1348,7 +1346,6 @@ files:
 # Filter popup opened from a column heading, and the chips that summarize active filters.
 filter:
   renameValue: 'Přejmenovat „{value}“'
-  renameValueLabel: 'Nový název pro „{value}“'
   toneOf: 'Barva „{value}“'
   toneNone: 'Bez barvy'
   toneGood: 'Dobré'
@@ -1378,8 +1375,6 @@ filter:
   # Button beside a date field in the filter popup, and its tooltip: opens a calendar to
   # pick the day from.
   calendar: 'Vybrat v kalendáři'
-  # Button in the filter popup: removes this column's filter. 'Clear' is a verb.
-  clear: 'Zrušit'
   # Button in the filter popup: unticks every value in the list.
   clearAll: 'Zrušit vše'
   # Button in the filter popup: unticks only the values that match the current search.
@@ -1787,7 +1782,6 @@ menu:
   namesItems: 'Pojmenovává položky'
   # Switch in a column's settings, among cards or a row's details: shows the column's name beside its value. Off, the value takes the name's room.
   showLabel: 'Zobrazit popisek'
-  renameLabel: 'Nový název pro „{column}“'
   # Item in the Copy submenu: saves the matching rows as a CSV file. 'Download' is a verb.
   download: 'Stáhnout'
   # Tooltip of the Download item in the Copy submenu.
@@ -1809,9 +1803,6 @@ menu:
   # Tooltip of filterWithout. {value} is the cell's value as shown, e.g. Leave out rows with
   # “Prague”.
   filterWithoutTitle: 'Vynechat položky s „{value}“'
-  # Option in the Filter line of a column's right-click menu: removes this column's filter. 'Clear'
-  # is a verb.
-  filterClear: 'Zrušit'
   # Tooltip of the graph item in a column's menu (the item's label is e.g. Graph: Origin →
   # Destination).
   graphTitle: 'Každá položka jako spojení mezi oběma hodnotami'
@@ -1886,8 +1877,6 @@ menu:
   sortAscending: 'Vzest.'
   # Tooltip of Ascending in the Sort submenu: what comes first.
   sortAscendingTitle: 'Od nejmenšího, od A nebo od nejstaršího'
-  # Option in the Sort submenu: removes the sorting. 'Clear' is a verb. Shown as an icon; this is its name and tooltip.
-  sortClear: 'Zrušit'
   # Tooltip of the Clear option in the Sort submenu. {column} is the heading the table is sorted by.
   sortClearTitle: 'Zrušit řazení podle „{column}“'
   # Option in the Sort submenu: largest or Z first. Short, an abbreviation where the word is long.
@@ -2239,8 +2228,6 @@ placeholders:
 structure:
   # Box heading: the box shows {n} objects of one kind, merged.
   objects: '{count, plural, one {{n} objekt} few {{n} objekty} other {{n} objektů}}'
-  # A list: {n} items in it (over every such list, merged).
-  items: '{count, plural, one {{n} položka} few {{n} položky} other {{n} položek}}'
   # An object used as a dictionary, whose keys are names, not fields: {n} keys in it.
   mapKeys: '{count, plural, one {mapa · {n} klíč} few {mapa · {n} klíče} other {mapa · {n} klíčů}}'
   # A nested object with {n} fields.
@@ -2486,9 +2473,6 @@ folders:
   # Context menu item on a file or folder: its name turns into a field to type a new one.
   # Button in the dialog that asks for a folder's new name: renames it. A verb.
   renameNow: 'Přejmenovat'
-  # Screen-reader name of the field a file or folder's new name is typed into, in place of its
-  # name, and the heading of the dialog that asks for a folder's. {name} is the current name.
-  renameTo: 'Nový název pro „{name}“'
   # Name of the home page's tile that shows the sample documents, and of that folder.
   examples: 'Příklady'
   # Context menu item on a home page tile. A verb: removes {name} from the home page; it stays on
@@ -2642,13 +2626,6 @@ table:
   # Tooltip of the choose-columns toolbar button while some columns are hidden. {columns} lists
   # their headings, e.g. Hidden: Fax and Error.
   chooseColumnsHidden: 'Skryté: {columns}'
-  # Last item of that list when it names only the first few hidden columns: {n} columns more,
-  # e.g. Hidden: Fax, Error, and 3 more.
-  chooseColumnsMore: |-
-    {count, plural,
-      one {{n} další}
-      few {{n} další}
-      other {{n} dalších}}
   # Screen-reader name of the choose-columns button while some columns are hidden: the button
   # shows {n}, the count, beside its icon, and the name must contain what it shows.
   chooseColumnsWithHidden: |-
@@ -3544,8 +3521,6 @@ document:
   hiddenValue: 'Skryto v Excelu'
   # Tooltip on such a line where the editor can show it.
   quoteLineTitle: 'Ukázat tento řádek v editoru'
-  # After the lines listed, when there are more. {count} is how many more, {n} the same number formatted.
-  andMore: '{count, plural, one {…a {n} další} few {…a {n} další} many {…a {n} dalších} other {…a {n} dalších}}'
   # Warning above a CSV table: a cell opens a quote (") that the file never closes, and the rows after
   # it don't read as rows, so everything after the quote is in that one cell. Also a file cut off
   # inside a quoted field. The line of the quote follows it.

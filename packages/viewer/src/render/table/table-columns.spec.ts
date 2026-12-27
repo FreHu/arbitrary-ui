@@ -87,10 +87,7 @@ describe('the columns button’s tooltip', () => {
 
 	it('past that, names ten and counts the rest', () => {
 		expect(hiddenColumnsTitle(fields(14), (n) => `#${n}`)).toBe(
-			hidden([
-				...fields(10),
-				t('table.chooseColumnsMore', { n: '#4', count: 4 })
-			])
+			hidden([...fields(10), t('common.nMore', { n: '#4' })])
 		);
 	});
 
