@@ -863,7 +863,6 @@
 	"find.matchAtHidden": "{at} z {n}, skryté: {hidden}",
 	"find.hiddenByFilter": "Skryto filtrem",
 	"find.hiddenBySearch": "Skryto vyhledáváním v tabulce",
-	"find.clearFilter": "Zrušit filtr",
 	"find.invalid": "Tohle není regulární výraz: zkontrolujte závorky a zpětná lomítka.",
 	"find.slow": "Zastaveno: výraz trval u jedné hodnoty příliš dlouho. Zužte ho, třeba bez opakování uvnitř opakování jako (a+)+.",
 	"find.item": "#{n}",

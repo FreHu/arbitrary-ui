@@ -170,7 +170,11 @@
 						class="secondary-button offer"
 						onclick={() => inBackground(find.showOffered())}
 					>
-						{t(hidden === 'filter' ? 'find.clearFilter' : 'common.clearSearch')}
+						{t(
+							hidden === 'filter'
+								? 'table.clearFiltersButton'
+								: 'common.clearSearch'
+						)}
 					</button>
 				{/if}
 			</li>

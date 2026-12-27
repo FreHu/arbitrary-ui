@@ -706,7 +706,6 @@ export interface MessageArgs {
 	'filter.valueCount': { count: number };
 	'filter.weekdayAtHours': { day: string | number; hours: string | number };
 	'find.allHidden': { count: number; n: string | number };
-	'find.clearFilter': never;
 	'find.close': never;
 	'find.count': { count: number; n: string | number };
 	'find.countHidden': { count: number; hidden: string | number; n: string | number };

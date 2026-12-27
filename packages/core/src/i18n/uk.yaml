@@ -2157,9 +2157,6 @@ find:
   hiddenByFilter: 'Приховано фільтром'
   # In the list of matches, under a match whose row the table's own search box leaves out.
   hiddenBySearch: 'Приховано пошуком у таблиці'
-  # Button under a hidden match picked in the list: removes the filters that hide its row, then
-  # goes to it.
-  clearFilter: 'Зняти фільтр'
   # Below the search box when the regular expression doesn't parse.
   invalid: 'Це не регулярний вираз: перевірте дужки та зворотні скісні риски.'
   # Below the search box when the regular expression ran so long on one value that it was stopped.

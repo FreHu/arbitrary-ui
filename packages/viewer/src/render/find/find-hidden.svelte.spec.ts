@@ -171,7 +171,7 @@ describe('a find whose match a table’s filter or search hides', () => {
 
 		// Picked from the list, it is offered, and the filter stays until the reader agrees.
 		await userEvent.click(document.querySelectorAll('.au-find-hit')[1]);
-		const clear = page.getByRole('button', { name: t('find.clearFilter') });
+		const clear = page.getByRole('button', { name: t('table.clearFiltersButton') });
 		await expect.element(clear).toBeVisible();
 		expect(rowsShown()).toBe(3);
 		// Picked, it isn't in view: the count has no position.
@@ -192,7 +192,7 @@ describe('a find whose match a table’s filter or search hides', () => {
 		expect(listed()).toEqual([`Jan · 90 | ${t('find.hiddenByFilter')}`]);
 		await userEvent.click(document.querySelectorAll('.au-find-hit')[0]);
 		await userEvent.click(
-			page.getByRole('button', { name: t('find.clearFilter') })
+			page.getByRole('button', { name: t('table.clearFiltersButton') })
 		);
 		await expect.poll(marked).toBe(JSON.stringify([1, 'month']));
 		expect(status()).toBe(matchAt('1', '1'));
@@ -235,7 +235,7 @@ describe('a find whose match a table’s filter or search hides', () => {
 		// Picked from the list, it is offered, not in view: still no position.
 		await userEvent.click(document.querySelectorAll('.au-find-hit')[0]);
 		await expect
-			.element(page.getByRole('button', { name: t('find.clearFilter') }))
+			.element(page.getByRole('button', { name: t('table.clearFiltersButton') }))
 			.toBeVisible();
 		expect(status()).toBe(allHidden);
 	});

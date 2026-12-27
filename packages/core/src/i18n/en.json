@@ -863,7 +863,6 @@
 	"find.matchAtHidden": "{at} of {n}, {hidden} hidden",
 	"find.hiddenByFilter": "Hidden by a filter",
 	"find.hiddenBySearch": "Hidden by the table search",
-	"find.clearFilter": "Clear filter",
 	"find.invalid": "Not a regular expression: check its brackets and backslashes.",
 	"find.slow": "Stopped: the pattern took too long on one value. Make it narrower, e.g. without a repeat inside a repeat like (a+)+.",
 	"find.item": "#{n}",

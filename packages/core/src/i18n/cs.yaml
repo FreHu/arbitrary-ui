@@ -2153,9 +2153,6 @@ find:
   hiddenByFilter: 'Skryto filtrem'
   # In the list of matches, under a match whose row the table's own search box leaves out.
   hiddenBySearch: 'Skryto vyhledáváním v tabulce'
-  # Button under a hidden match picked in the list: removes the filters that hide its row, then
-  # goes to it.
-  clearFilter: 'Zrušit filtr'
   # Below the search box when the regular expression doesn't parse.
   invalid: 'Tohle není regulární výraz: zkontrolujte závorky a zpětná lomítka.'
   # Below the search box when the regular expression ran so long on one value that it was stopped.

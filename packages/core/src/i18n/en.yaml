@@ -2127,9 +2127,6 @@ find:
   hiddenByFilter: 'Hidden by a filter'
   # In the list of matches, under a match whose row the table's own search box leaves out.
   hiddenBySearch: 'Hidden by the table search'
-  # Button under a hidden match picked in the list: removes the filters that hide its row, then
-  # goes to it.
-  clearFilter: 'Clear filter'
   # Below the search box when the regular expression doesn't parse.
   invalid: 'Not a regular expression: check its brackets and backslashes.'
   # Below the search box when the regular expression ran so long on one value that it was stopped.
