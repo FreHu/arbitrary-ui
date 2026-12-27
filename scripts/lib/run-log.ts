@@ -31,7 +31,7 @@ export interface RunLine {
 	runner?: string;
 	wallMs: number;
 	ok: boolean;
-	/** Holds the parts' own times: a lint's prettier and eslint, a test run's node and browser phases. */
+	/** Holds the parts' own times: a lint's format and eslint, a test run's node and browser phases. */
 	parts: Record<string, number>;
 	/** Holds, for tests, each project's files' times added up. */
 	projects?: Record<string, number>;

@@ -391,8 +391,8 @@ const inline = (v: unknown) =>
 
 /**
  * Writes JSON as aui files do: an object a property per line, a list of plain values on one
- * (`["id", "city"]`), and so a list of small objects of plain values (a sort's columns), as
- * Prettier leaves them. `depth`: the indentation the value starts at.
+ * (`["id", "city"]`), and so a list of small objects of plain values (a sort's columns).
+ * `depth`: the indentation the value starts at.
  */
 function layOut(value: unknown, unit: string, depth: number): string {
 	const inner = unit.repeat(depth + 1);

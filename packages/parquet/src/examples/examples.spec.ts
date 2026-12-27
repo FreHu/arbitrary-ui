@@ -84,7 +84,7 @@ describe('the page of awkward types', () => {
 	it('embeds each file it names, every one read as data', async () => {
 		const text = await page().load!();
 		const named = [
-			// Either quote: Prettier writes the title in single ones.
+			// Either quote: the formatter writes the title in single ones.
 			...text.matchAll(/\]\(awkward-parquet-types\/([^ )]+) ["']embed["']\)/g)
 		].map((m) => m[1]);
 		expect(named).toHaveLength(6);

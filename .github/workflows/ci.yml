@@ -82,7 +82,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # ESLint's and prettier's caches, as above. A type-aware rule can keep an old verdict on a file
+      # ESLint's cache, as above. A type-aware rule can keep an old verdict on a file
       # whose types changed in another, which is why a tag starts from nothing.
       - name: Restore the lint caches
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}

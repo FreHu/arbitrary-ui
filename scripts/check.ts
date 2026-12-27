@@ -107,17 +107,9 @@ const STEPS: Record<string, Step[]> = {
 	],
 	lint: [
 		{
-			name: 'prettier',
-			args: [
-				bin('prettier/bin/prettier.cjs'),
-				'--check',
-				'--cache',
-				// Shared with `npm run format`. Prettier deletes the cache at its default place whenever it runs
-				// without --cache, as on one file by hand.
-				'--cache-location',
-				'node_modules/.cache/prettier-repo',
-				'.'
-			],
+			name: 'format',
+			args: [bin('@rsvelte/cli/bin/rsvelte.js'), 'format', '--check', '.'],
+			quietWhenPassing: true,
 			warnOnly: true,
 			hint: '`npm run format` fixes it.'
 		},
@@ -186,7 +178,6 @@ const quiet = (output: string) =>
 				!l.trim()
 				|| /^\d+ START /.test(l)
 				|| / COMPLETED .* 0 ERRORS 0 WARNINGS /.test(l)
-				|| /^Checking formatting\.\.\.|^All matched files use Prettier/.test(l)
 		);
 
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;

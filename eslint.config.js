@@ -86,8 +86,9 @@ export default defineConfig(
 	js.configs.recommended,
 	ts.configs.recommended,
 	svelte.configs.recommended,
+	// Turns off the rules a formatter decides: `no-unexpected-multiline` would fail on how ours breaks a
+	// line before `[`.
 	prettier,
-	svelte.configs.prettier,
 	{
 		languageOptions: {
 			globals: {

@@ -43,7 +43,7 @@ npm run dev                        # http://localhost:5317, the app at /app (scr
 npx vitest run --project core      # one package's node specs, project named after its folder (repo: checks on the repo's files)
 npx vitest run --project browser packages/viewer   # rendering specs, all packages in one Chromium; a path narrows them
 npm run check                      # svelte-check over everything, and the packages again without Node's types (tsconfig.browser.json)
-npm run lint                       # prettier, ESLint with type-aware rules, jscpd (copied code)
+npm run lint                       # formatting (rsvelte), ESLint with type-aware rules, jscpd (copied code)
 npm run test:vscode -- editing     # one file of the UI tests, in a real VS Code; without a name: what each file covers, and nothing runs
 npm run examples                   # rewrite generated examples, incl. the gitignored huge one
 npm run i18n                       # write the UI catalogs' JSON from their YAML

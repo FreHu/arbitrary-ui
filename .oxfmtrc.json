@@ -1,0 +1,43 @@
+{
+	"useTabs": true,
+	"singleQuote": true,
+	"endOfLine": "lf",
+	"trailingComma": "none",
+	"printWidth": 80,
+	"experimentalOperatorPosition": "start",
+	"singleAttributePerLine": true,
+	"bracketSameLine": false,
+	"svelte": true,
+	"sortPackageJson": false,
+	// What .gitignore lists is skipped too.
+	"ignorePatterns": [
+		// The license as published, word for word
+		"LICENSE.md",
+		// Working files, ignored by the global git ignore rather than this repo's
+		".scratch/",
+		// Screenshots and the visual check's report, written by scripts and UI tests
+		"/screenshots/",
+		".claude/settings.local.json",
+		// Vendored annotation library, kept as published
+		"scripts/screenshots/lib/",
+		// PapaParse as the product used it, the oracle papaparse-oracle.spec.ts compares with
+		"packages/core/src/vendor/papaparse/oracle-5.7.2.js",
+		// The built Orca plugin a release commits (scripts/release.ts), minified as built
+		"apps/orca/plugin/",
+		// Written by npm run i18n; i18n.spec.ts compares it with what the script writes
+		"packages/*/src/i18n/message-args.ts",
+		// Written by npx jscpd --update-baseline
+		".jscpd-baseline.json",
+		// A markdown folder as projects write it, for the VS Code UI tests: formatting would rewrite what it shows
+		"apps/vscode/ui-tests/fixtures/",
+		// Its arrays of tables are laid out as Python projects write them
+		"packages/examples/src/logs-and-formats/python-project.toml",
+		// Written by npm run examples, laid out as they are read in the editor. The same folders hold
+		// messy-data/, damaged on purpose, and markdown/, each syntax as its tools write it
+		"packages/examples/src/*/**",
+		"!packages/examples/src/tables/orders.aui.json",
+		"packages/music/src/examples/images-and-sound/midi-song.json",
+		"packages/music/src/examples/images-and-sound/songs-and-notes.md",
+		"packages/music/src/examples/images-and-sound/sound-inside-json.json"
+	]
+}
