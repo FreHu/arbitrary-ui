@@ -1,6 +1,6 @@
 # Testing
 
-How to write, run and measure specs, in every package and app. It is for whoever changes the code. [AGENTS.md](../AGENTS.md#commands) says which checks to run when. A package's own `AGENTS.md` adds what is particular to it.
+How to write, run and measure specs, in every package and app. It is for whoever changes the code. [AGENTS.md](../AGENTS.md#which-check-runs-when) says which checks to run when. A package's own `AGENTS.md` adds what is particular to it.
 
 Run the commands from the repo root.
 
@@ -25,7 +25,7 @@ Rendering specs, `npm test` and the VS Code UI tests share one Chromium and one 
 
 ```sh
 node scripts/browser-lock.ts -- npx vitest run --project browser packages/viewer
-node scripts/browser-lock.ts --wait 15 -- npm test   # waits up to 15 minutes for its turn
+node scripts/browser-lock.ts --wait 15 -- npm run test:vscode -- editing   # waits up to 15 minutes for its turn
 node scripts/browser-lock.ts status                  # who holds it
 ```
 
@@ -33,7 +33,7 @@ Without `--wait`, a taken lock exits with code 75 and says who holds it. The loc
 
 ### When the specs fail and the code is right
 
-- **"Vite unexpectedly reloaded a test"**, and whole spec files don't load: Vite found a dependency only mid-run. Find what imports it where the scan can't see, and widen `optimizeDeps.entries` in `vitest.config.ts`. Don't add it to `optimizeDeps.include`, or the next such import slips by. To check, delete `node_modules/.vite/` and run `npm test`.
+- **"Vite unexpectedly reloaded a test"**, and whole spec files don't load: Vite found a dependency only mid-run. Find what imports it where the scan can't see, and widen `optimizeDeps.entries` in `vitest.config.ts`. Don't add it to `optimizeDeps.include`, or the next such import slips by. To check, delete `node_modules/.vite/` and run one browser spec that failed to load.
 - **"Frame was detached"** on an early click: Vitest's Playwright provider took the previous file's frame. `patches/@vitest+browser-playwright+5.1.2.patch` prevents it. Drop the patch once Vitest ships the fix ([vitest#11876](https://github.com/vitest-dev/vitest/issues/11876), [vitest#11928](https://github.com/vitest-dev/vitest/issues/11928)).
 - **An example added, renamed or removed** isn't seen: delete `node_modules/.vitest-cache/`.
 
@@ -91,7 +91,7 @@ The second writes `screenshots/theme-contrast.txt`, and a picture of each failur
 
 State the effect you expect before you measure. A fast development machine is a best case, so measure with the CPU slowed down too, and say which number is which.
 
-- **Specs with a time limit** run in `npm test`. Write the limit with `expectWithin` (`packages/core/src/timing-testing.ts`). It holds everywhere but in CI, whose shared machines stall at random. `npm run release` runs the suite on your machine, so the limits hold there.
+- **Specs with a time limit** run with the others. Write the limit with `expectWithin` (`packages/core/src/timing-testing.ts`). It holds everywhere but in CI, whose shared machines stall at random. `npm run release` runs those specs on your machine, so the limits hold there.
 - **Benchmarks** (`*.bench.ts`) time core's functions on large data. They print timings and never fail: compare before and after a change. `npx vitest bench --run <path>` runs one file, `npm run bench` all of them, which takes many minutes. One of them runs in Chromium too.
 - **Scripts** in `scripts/` measure the running app, through Playwright and the dev server on port 5317. Each says at its top what it takes.
 

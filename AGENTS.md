@@ -93,13 +93,13 @@ npx vitest run --project core      # one package's node specs, project named aft
 npx vitest run --project browser packages/viewer   # rendering specs, all packages in one Chromium; a path narrows them
 npm run check                      # svelte-check over everything, and the packages again without Node's types (tsconfig.browser.json)
 npm run lint                       # prettier, ESLint with type-aware rules, jscpd (copied code)
-npm run check:export               # an exported page opens offline, shows the app's rows, sorts (also in the release + CI)
+npm run check:export               # an exported page opens offline, shows the app's rows, sorts (CI runs it)
 npm run audit                      # npm audit less the advisories audit-reviewed.json says don't apply here
 npm run format                     # prettier --write over everything, the examples included
 npm run build:extension            # apps/chrome/build/extension, loadable unpacked
 npm run build:vscode               # apps/vscode/build; F5 ("VS Code extension") opens the examples with it loaded
 npm run install:vscode             # packs the extension and installs it into this machine's VS Code (reload its windows after)
-npm run test:vscode                # the extension in a real VS Code, each test recorded to screenshots/vscode-ui-tests/
+npm run test:vscode -- editing     # one file of the UI tests, in a real VS Code; without a name: what each file covers, and nothing runs
 npm run dev:phone                  # dev server on 127.0.0.1, for scripts/phone.ts on a USB phone (skill: phone-testing)
 # open a file in the running app by its address, without the file picker (automation can't operate it):
 #   http://localhost:5317/app?devfile=../.scratch/claude/orders.json   (repeat devfile= for several; &layout=, &panes= pick the panes)
@@ -112,26 +112,34 @@ npm run i18n                       # write the UI catalogs' JSON from their YAML
 npm run aui-options                # write docs/aui-options.csv, every option of the aui file, from their definitions
 ```
 
+### Which check runs when
+
+These rules hold for everyone: worker, reviewer, whoever hands out the work (the coordinator), a session working alone. No brief or doc adds a list of its own.
+
 ```sh
-# while working: the specs of what you change. no check, no lint between edits, unless types are the work
+# while working: the specs of what you change, by file. no check, no lint between edits, unless types are the work
 npx vitest run --project core packages/core/src/infer/infer.spec.ts
 
 # before a commit, after the last edit: both once, side by side. one fails -> fix, run that one again, not both
 npm run check
 npm run lint
-
-# before handover: the suite, once for all the commits together
-npm test
 ```
 
-- no wide run (`--project core --project viewer`) just before the suite: it finds nothing the suite wouldn't.
+- **The suite, `check:export`, `check:element` and `audit` are CI's**, once per batch of work, started by the coordinator. nobody runs them locally. red -> coordinator hands it to one worker.
+- **A pass counts for everyone** until code it covers changes. version numbers, the changelog, docs, translations don't void it. after a change to specs alone: those specs.
+- **A test fails -> rerun its file once.**
+  - passes: name it in your report as flaky, go on.
+  - fails again: your change touches it -> fix it. else report it, stop.
+  - never loop a test, unless the maintainer asks for the cause.
+- **A fix's spec is written first and seen failing once.** no second run against the old code later.
+- **VS Code UI tests:** worker runs the files whose area changed, once, after the last edit. nobody runs all of them. `npm run test:vscode` says which file covers what.
+- **A reviewer** runs only what proves a finding.
+- **A release** needs CI's pass on the commit it starts from: `npm run release` asks for it, then runs only what CI leaves out. the tag's own CI run decides whether it's published.
 - never run again to see the output again: send it to a file the first time, read the file.
-- a run that passed counts until the code changes. a change to docs or the changelog alone needs only the specs that read those files.
-- `--project browser` + `npm test` share one Chromium: one at a time, through the browser lock when other agents may run them ([docs/testing.md](docs/testing.md#one-browser-run-at-a-time)).
-- VS Code UI tests + builds = for changes to what they cover, not routine checks.
+- everything in Chromium or VS Code: one at a time, through the browser lock when other agents may run them ([docs/testing.md](docs/testing.md#one-browser-run-at-a-time)).
 - fresh clone: run `npm run examples` once - `fixtures/huge-table.json` (~20 MB) isn't committed.
 - jscpd fails on a copied block: move the copy into one shared function, don't list it in the baseline ([docs/development.md](docs/development.md#two-checks-that-fail-on-more-than-your-change)).
-- ESLint's cache keeps old verdicts on files a changed type affects until they change too. `npm run check` has no cache. CI keeps the cache between pushes, but a tag push lints from scratch, and so does `npm run lint -- --fresh`, which the release runs.
+- ESLint's cache keeps old verdicts on files a changed type affects until they change too. `npm run check` has no cache. CI keeps the cache between pushes, but a tag push lints from scratch, and so does `npm run lint -- --fresh`.
 - prettier only warns in `npm run lint`: formatting changes nothing that ships. `npm run format` fixes it.
 - an example added, renamed or removed isn't seen by the specs: [docs/testing.md](docs/testing.md#when-the-specs-fail-and-the-code-is-right).
 - renderer change shows in exported pages after `npm run build:export`.

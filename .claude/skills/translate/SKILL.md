@@ -20,9 +20,9 @@ During normal development, new messages are written in English only (`en.yaml`, 
    git describe --tags --abbrev=0
    git diff <last-tag>..HEAD -- 'packages/*/src/i18n/en.yaml' 'apps/vscode/package.nls.json' 'apps/vscode/l10n/bundle.l10n.json' 'packages/examples/**/aui.json'
    ```
-   Or run the gated test suite directly to see every missing/mismatched key:
+   Or run the specs that compare the languages, to see every missing or mismatched key:
    ```sh
-   VITE_CHECK_TRANSLATIONS=1 npm run test:node
+   VITE_CHECK_TRANSLATIONS=1 npx vitest run --project '!browser' i18n.spec labels.spec manifest.spec
    ```
 2. **Translate catalogs (`cs.yaml`, `sk.yaml`, `uk.yaml`)** in `packages/core/src/i18n/` and each plugin's `src/i18n/`:
    - Follow [packages/core/src/i18n/README.md](../../../packages/core/src/i18n/README.md) for ICU MessageFormat, quoting, and CLDR plural rules.
@@ -37,6 +37,6 @@ During normal development, new messages are written in English only (`en.yaml`, 
    - Run `npm run examples`: it writes each category's `aui.json` from `shared-labels.json`.
 5. **Verify**:
    ```sh
-   VITE_CHECK_TRANSLATIONS=1 npm run test:node
+   VITE_CHECK_TRANSLATIONS=1 npx vitest run --project '!browser' i18n.spec labels.spec manifest.spec
    ```
-   (On Windows PowerShell: `$env:VITE_CHECK_TRANSLATIONS='1'; npm run test:node; Remove-Item Env:VITE_CHECK_TRANSLATIONS`.)
+   (On Windows PowerShell: `$env:VITE_CHECK_TRANSLATIONS='1'; npx vitest run --project '!browser' i18n.spec labels.spec manifest.spec; Remove-Item Env:VITE_CHECK_TRANSLATIONS`.)
