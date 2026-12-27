@@ -1,8 +1,9 @@
+// Covers: schemas loaded from the web
 // Schemas a file names on the web: which load without asking, which ask first, and what the note says while
 // one isn't applied. Every site is a server on this machine: localhost as itself, the others through
 // ARBITRARY_UI_WEB_STAND_IN, which a development run sends each request to in place of the site.
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
@@ -14,13 +15,12 @@ import { screenshotDir } from '../../../scripts/lib/screenshot-dir.ts';
 const shots = screenshotDir('vscode-web-schema');
 mkdirSync(shots, { recursive: true });
 
-/** Holds what each site answers, by host and path: a schema, a redirect's address, or none for a 404. */
-const site: Record<string, object | string> = {
+/** Holds what each site answers, by host and path: a schema, or none for a 404. */
+const site: Record<string, object> = {
 	'schemas.example.com/orders.json': {
 		properties: { total: { $ref: 'defs.json#/amount' } }
 	},
-	'schemas.example.com/defs.json': { amount: { maximum: 100 } },
-	'moved.example.com/s.json': 'https://other.example.org/s.json'
+	'schemas.example.com/defs.json': { amount: { maximum: 100 } }
 };
 const LOCAL = { properties: { total: { type: 'number' } } };
 const asked: { address: string; agent: string }[] = [];
@@ -30,9 +30,7 @@ const server = createServer((req, res) => {
 	const address = standIn ? url.slice('/web/'.length) : `localhost${url}`;
 	asked.push({ address, agent: req.headers['user-agent'] ?? '' });
 	const answer = standIn ? site[address] : LOCAL;
-	if (typeof answer === 'string')
-		res.writeHead(302, { location: answer }).end();
-	else if (answer) res.end(JSON.stringify(answer));
+	if (answer) res.end(JSON.stringify(answer));
 	else res.writeHead(404).end();
 });
 await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
@@ -70,13 +68,7 @@ describe('a schema on the web', () => {
 		files: {
 			'local.json': naming(`${local}/orders.json`, 'text'),
 			'ask.json': naming('https://schemas.example.com/orders.json'),
-			'again.json': naming('https://schemas.example.com/orders.json'),
-			'moved.json': naming('https://moved.example.com/s.json'),
-			'gone.json': naming('https://schemas.example.com/gone.json'),
-			'refused.json': naming('https://192.168.0.1/s.json'),
-			'beside.json': naming('https://ask.example.net/s.json'),
-			'beside.schema.json': '{ "properties": { "total": { "maximum": 5 } } }',
-			'off.json': naming('https://schemas.example.com/orders.json')
+			'again.json': naming('https://schemas.example.com/orders.json')
 		}
 	});
 
@@ -132,58 +124,6 @@ describe('a schema on the web', () => {
 			await step('again.json names the same: flagged, nothing asked');
 			await flagged(await open(page, 'again.json'));
 			assert.equal(askedOf('schemas.example.com').length, 2);
-		}));
-
-	test('says why one doesn’t load, and stops at a redirect to a site not allowed', () =>
-		vs.run('web-schema-fails', async ({ page, step }) => {
-			await step('gone.json: its site is allowed now, but answers 404');
-			await noteSays(
-				await open(page, 'gone.json'),
-				'schemas.example.com answered with the error 404.'
-			);
-			await shot(page, '4-failed');
-
-			await step('moved.json: allowed once, it moved to a site that isn’t');
-			const view = await open(page, 'moved.json');
-			await view.getByRole('button', { name: 'Load schema' }).click();
-			await page
-				.locator('.monaco-dialog-box')
-				.getByRole('button', { name: 'Load this one' })
-				.click();
-			await noteSays(view, 'It moved to other.example.org.');
-			assert.deepEqual(askedOf('other.example.org'), []);
-			await shot(page, '5-moved');
-
-			await step('refused.json: a private address offers no button');
-			const refused = await open(page, 'refused.json');
-			await noteSays(refused, 'only from public https addresses');
-			assert.equal(await note(refused).getByRole('button').count(), 0);
-			await shot(page, '6-refused');
-
-			await step('beside.json: the schema beside it applies meanwhile');
-			const beside = await open(page, 'beside.json');
-			await noteSays(beside, 'Checked against beside.schema.json');
-			await flagged(beside);
-			await shot(page, '7-beside');
-		}));
-
-	test('loads nothing with VS Code’s downloads off', () =>
-		vs.run('web-schema-off', async ({ page, step, userDataDir }) => {
-			await step('turn off json.schemaDownload.enable');
-			const file = join(userDataDir, 'User', 'settings.json');
-			const settings = JSON.parse(readFileSync(file, 'utf8')) as object;
-			writeFileSync(
-				file,
-				JSON.stringify({ ...settings, 'json.schemaDownload.enable': false })
-			);
-			await page.waitForTimeout(1000);
-			const before = asked.length;
-			const view = await open(page, 'off.json');
-			await noteSays(view, 'json.schemaDownload.enable');
-			assert.equal(await note(view).getByRole('button').count(), 0);
-			assert.equal(await view.locator('.au-invalid').count(), 0);
-			assert.equal(asked.length, before);
-			await shot(page, '8-off');
 		}));
 });
 

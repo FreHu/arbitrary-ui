@@ -1,3 +1,4 @@
+// Covers: how a change reaches the file: saving, undo, unsaved tabs, views saved to the aui file
 // Editing the data and its options: what the reader sets in the preview's tables saved into the options
 // file beside the data; the preview following saves, unsaved editors and the aui file's own
 // checking.
@@ -120,6 +121,12 @@ describe('editing the data and its options', () => {
 			);
 
 			await step('the list has the keyboard: Enter opens it at its end');
+			// Once the preview shows what was written: until then the list on show is the one before.
+			await view
+				.locator('.au-prose-editable:focus', {
+					hasText: /Right half[^]*Left half/
+				})
+				.waitFor();
 			await page.keyboard.press('Enter');
 			await field.waitFor();
 			await page.keyboard.press('Shift+Tab');
@@ -135,10 +142,15 @@ describe('editing the data and its options', () => {
 			);
 
 			await step('Delete done items, and Ctrl+Z brings them back');
+			// Shown first: a click on the list as it was before writes that one back.
+			await view
+				.locator('li:not(li li)', { hasText: /^\s*Left half\s*$/ })
+				.waitFor();
 			const cleared = held('- [ ] Shelf 1', '- [ ] Shelf 2', '- [ ] Left half');
 			await view.getByRole('button', { name: 'Delete done items' }).click();
 			await fileHolds(file, cleared);
-			await view.locator('li').first().waitFor();
+			const done = view.locator('li li', { hasText: 'Right half' });
+			await done.waitFor({ state: 'detached' });
 			await page.keyboard.press('Control+z');
 			await fileHolds(
 				file,
@@ -151,6 +163,7 @@ describe('editing the data and its options', () => {
 			);
 
 			await step('Ctrl+Shift+V pastes lines as they are, not as items');
+			await done.waitFor();
 			await view.getByRole('button', { name: 'Add item' }).click();
 			await field.waitFor();
 			await copy('Alpha\nBeta');

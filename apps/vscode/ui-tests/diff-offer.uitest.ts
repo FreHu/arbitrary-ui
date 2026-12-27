@@ -1,3 +1,4 @@
+// Covers: the offer on a text diff
 // VS Code shows a diff of two CSV files as text; the first one asks whether such changes should open
 // in Arbitrary UI from now on, and Always opens this one as a comparison. A CSV file's text starts the
 // extension, so the question comes in a window that hasn't used Arbitrary UI yet.

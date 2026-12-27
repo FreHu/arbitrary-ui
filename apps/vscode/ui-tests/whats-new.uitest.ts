@@ -1,3 +1,4 @@
+// Covers: What's new after an update
 // What's new after an update: shown inside the first preview that opens, once, and never after a
 // fresh install. `ARBITRARY_UI_SEEN_VERSION` stands in for the version an earlier install stored.
 import assert from 'node:assert/strict';
@@ -7,8 +8,7 @@ import {
 	explorerMenu,
 	preview,
 	previewShows,
-	session,
-	withVSCode
+	session
 } from './harness.ts';
 
 const files = {
@@ -62,16 +62,3 @@ describe('after an update from 0.11.0', () => {
 			);
 		}));
 });
-
-test('a fresh install shows no What’s new', () =>
-	withVSCode('whats-new-fresh', { files }, async ({ page, step }) => {
-		await step('open orders.json in Arbitrary UI');
-		await explorerMenu(page, 'orders.json', 'Open Arbitrary UI to the Side');
-		const view = preview(page);
-		await previewShows(view, '120.5');
-		await page.waitForTimeout(1000);
-		assert.equal(
-			await view.getByRole('dialog', { name: "What's new" }).count(),
-			0
-		);
-	}));

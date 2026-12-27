@@ -1,3 +1,4 @@
+// Covers: images and sound from the web
 // Images on the web in the preview: off until the reader agrees to a page's, or turns on the
 // extension's setting. Needs the network: the image comes from img.shields.io.
 import assert from 'node:assert/strict';

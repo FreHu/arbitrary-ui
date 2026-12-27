@@ -1,3 +1,4 @@
+// Covers: Parquet files and Read all
 // A file read from its bytes in the preview, on Parquet: it shows as its document, with no text
 // behind it; a big one opens as its first rows until Read all; a text file after it shows its own data.
 import { readFileSync } from 'node:fs';

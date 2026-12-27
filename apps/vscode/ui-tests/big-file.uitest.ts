@@ -1,3 +1,4 @@
+// Covers: files over 50 MB
 // A CSV file past VS Code's 50 MB limit, which hides a text document that big from extensions: the
 // text editor can't open it, so Open With… offers the editor that reads the file's bytes itself.
 import assert from 'node:assert/strict';

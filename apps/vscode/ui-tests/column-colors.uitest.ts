@@ -1,3 +1,4 @@
+// Covers: CSV columns in the text editor
 // A CSV file's text in VS Code's own editor, its columns colored as the web app's editor colors
 // them: each column in its own color, the delimiters muted. The language mode reads CSV.
 import assert from 'node:assert/strict';

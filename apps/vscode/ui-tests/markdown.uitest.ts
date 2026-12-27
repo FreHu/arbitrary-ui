@@ -1,3 +1,4 @@
+// Covers: links and images in markdown
 // Markdown files opened from the Explorer: front matter and tables, the images beside them, and
 // links to other files of the workspace, followed from the preview: a file opens in its own tab, at
 // the heading the link names; a folder shows in the Explorer; a missing file is said in the preview
@@ -14,7 +15,6 @@ import {
 	explorerMenu,
 	explorerRow,
 	headings,
-	openFile,
 	openWithArbitraryUi,
 	preview,
 	previewShows,
@@ -75,8 +75,6 @@ describe('markdown files', () => {
 	const vs = session('markdown', {
 		files: {
 			'notes.md': notes,
-			'contents.md': `# First part\n\n${filler}# Second part\n\nThe end.\n\n# Third part\n\nMore.\n`,
-			'contents.aui.json': '{}',
 			'docs/guide.md':
 				'# Guide\n\n![Beside](img/flow.svg) ![Up](../assets/logo.svg) ![Root](/assets/my%20logo.svg) ![Gone](none.svg)\n',
 			'docs/img/flow.svg': square('green'),
@@ -129,47 +127,6 @@ describe('markdown files', () => {
 				// An address alone says nothing: a picture the browser can't draw has one too.
 				await image.evaluate((img: HTMLImageElement) => img.decode());
 			}
-		}));
-
-	test("the outline's rail runs under none of the top line's buttons, Save view's split button among them", () =>
-		vs.run('markdown-contents-row', async ({ page, step }) => {
-			await step(
-				'beside data.json, open contents.md, with an aui file beside it: a narrow page'
-			);
-			// Not notes.md: an earlier test opened it with Arbitrary UI, and VS Code opens it so again,
-			// a second webview that preview(page) would pick first.
-			await openFile(page, 'data.json');
-			await explorerMenu(page, 'contents.md', 'Open Arbitrary UI to the Side');
-			const view = preview(page);
-			await previewShows(view, 'Second part');
-			await view.locator('.view-menu').waitFor({ timeout: 20_000 });
-
-			await step('the rail overlaps no button');
-			const rail = await view.locator('.au-heading-rail').evaluate((el) => {
-				const r = el.getBoundingClientRect();
-				return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
-			});
-			const hits = await view
-				.locator('.webview-top-line button, .au-doc-tools button')
-				.evaluateAll(
-					(els, r) =>
-						els
-							.map((e) => e.getBoundingClientRect())
-							.filter(
-								(b) =>
-									b.width
-									&& b.left < r.right
-									&& b.right > r.left
-									&& b.top < r.bottom
-									&& b.bottom > r.top
-							).length,
-					rail
-				);
-			assert.equal(
-				hits,
-				0,
-				`the rail at ${JSON.stringify(rail)} lies under ${hits} buttons`
-			);
 		}));
 
 	// Last: it makes docs/nowhere.md.

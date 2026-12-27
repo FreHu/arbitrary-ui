@@ -1,8 +1,8 @@
 // Runs UI tests in a real VS Code, pinned, with the built extension and a fresh profile, on a folder of
 // files each test writes. They check what VS Code and the preview render together: menus,
 // editors, the webview. A test has a VS Code of its own (`withVSCode`) or shares one with the
-// tests of its `describe` (`session`). Every session is recorded; the videos land in
-// screenshots/vscode-ui-tests/.
+// tests of its `describe` (`session`). With `UI_VIDEO=1` every session is recorded, at a pace to follow; the
+// videos land in screenshots/vscode-ui-tests/.
 import assert from 'node:assert/strict';
 import {
 	copyFileSync,
@@ -31,6 +31,9 @@ const repoRoot = join(extensionRoot, '..', '..');
 const VSCODE_VERSION = process.env.UI_VSCODE_VERSION || '1.145.0';
 
 const WINDOW = { width: 1280, height: 800 };
+
+/** Tells whether to record each session, with a pause at each step to read what it does. */
+const VIDEO = !!process.env.UI_VIDEO;
 
 /** Names the extension as a development run loads it (apps/vscode/AGENTS.md). */
 const EXTENSION_ID = 'frehu.arbitrary-ui-vscode';
@@ -106,7 +109,7 @@ export interface VSCode {
 	folder: string;
 	/** Holds VS Code's profile: `User/settings.json` changes the settings of the running window. */
 	userDataDir: string;
-	/** Shows what the test is doing in a bar over the window (and the video), and logs it. */
+	/** Shows what the test is doing in a bar over the window (and the video), and logs it. It waits for nothing. */
 	step(label: string): Promise<void>;
 	/**
 	 * Replaces the active editor's whole text, pasted: typed, Monaco would indent each line
@@ -159,7 +162,7 @@ interface Started {
 	failed(name: string, since: number, startedAt: number): Promise<void>;
 	/** Counts the errors the page has logged: `failed` prints those after it. */
 	errorCount(): number;
-	/** Closes VS Code; the video goes to `name`.webm, `.failed` in the name when `failed`. */
+	/** Closes VS Code; a video goes to `name`.webm, `.failed` in the name when `failed`. */
 	close(name: string, failed: boolean): Promise<void>;
 }
 
@@ -167,7 +170,7 @@ const outDir = screenshotDir('vscode-ui-tests');
 
 /**
  * Starts a fresh VS Code on a folder holding copies of `examples` (each by its own name, so a
- * test may change them) and `files` (path → text, or bytes for a binary file), recording it.
+ * test may change them) and `files` (path → text, or bytes for a binary file).
  */
 async function start(name: string, opts: Options): Promise<Started> {
 	const stateDir = join(
@@ -214,7 +217,9 @@ async function start(name: string, opts: Options): Promise<Started> {
 	const app = await electron.launch({
 		executablePath,
 		env: { ...cleanEnv(), ...opts.env },
-		recordVideo: { dir: join(stateDir, 'video'), size: WINDOW },
+		...(VIDEO && {
+			recordVideo: { dir: join(stateDir, 'video'), size: WINDOW }
+		}),
 		args: [
 			folder,
 			`--extensionDevelopmentPath=${extensionRoot}`,
@@ -288,7 +293,7 @@ async function start(name: string, opts: Options): Promise<Started> {
 				bar.textContent = text;
 			}, `${test}: ${label}`);
 			// Long enough to read on the video.
-			await page.waitForTimeout(700);
+			if (VIDEO) await page.waitForTimeout(700);
 		};
 		return {
 			page,
@@ -329,7 +334,7 @@ async function start(name: string, opts: Options): Promise<Started> {
 	};
 
 	const close = async (video: string, hasFailed: boolean) => {
-		await page.waitForTimeout(hasFailed ? 300 : 1000);
+		if (VIDEO) await page.waitForTimeout(hasFailed ? 300 : 1000);
 		const recording = page.video();
 		await app.close();
 		const path = await recording?.path();
@@ -350,7 +355,7 @@ async function start(name: string, opts: Options): Promise<Started> {
 }
 
 /**
- * Runs `body` against a VS Code of its own (see `start`). The video goes to
+ * Runs `body` against a VS Code of its own (see `start`). A video goes to
  * screenshots/vscode-ui-tests/<name>.webm; on failure a screenshot beside it.
  */
 export async function withVSCode(
@@ -376,7 +381,7 @@ export async function withVSCode(
  * before the first test and closes it after the last. Each test calls `run` with its own name
  * (its steps and its screenshot on failure); the window is reset between tests (see
  * `Started.reset`), but the files, the settings and what the extension keeps carry over, in the
- * order the tests are written. The video is the whole session's: <name>.webm.
+ * order the tests are written. A video is the whole session's: <name>.webm.
  */
 export function session(name: string, opts: Options) {
 	let vs: Started | undefined;

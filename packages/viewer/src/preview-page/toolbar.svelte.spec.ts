@@ -7,18 +7,9 @@ import { viewerDoc } from '../document/doc-testing';
 import { mountOwnViewer } from '../mount.svelte';
 import { preloadLive } from '../render/markdown/ProseField.svelte';
 import { mountToolbar } from './toolbar';
+import { storage } from './toolbar-testing';
 
 const TEXT = 'First here.\n\nSecond one.\n\n| A |\n| - |\n| 1 |\n';
-
-/** Gives a store for the toolbar's picks, which several pages may share. */
-function storage() {
-	const values = new Map<string, string>();
-	return {
-		values,
-		load: (key: string) => values.get(key) ?? null,
-		save: (key: string, value: string) => void values.set(key, value)
-	};
-}
 
 /** Shows TEXT in a shadow root, or in the page itself, under its toolbar; the host writes each change at once. */
 function shown(inShadow: boolean, store = storage()) {

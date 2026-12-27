@@ -1,3 +1,4 @@
+// Covers: VS Code's display language
 // VS Code's display language: the extension's menus, its panel titles and the preview follow it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

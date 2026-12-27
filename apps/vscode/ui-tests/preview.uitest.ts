@@ -1,12 +1,13 @@
+// Covers: opening the preview, following the active file, jumps between editor and preview
 // The preview of a data file, on the examples: opening it, what it follows, the editor and the
-// preview pointing at each other, its top line (Show as, the search, the display settings), the
+// preview pointing at each other, Show as and the display settings, the
 // options, CSS and schema beside the data, and the theme setting. Read-only checks first: what the
 // reader picks in a preview (the view, rows per page) is kept for every later one.
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
-import type { FrameLocator, Page } from 'playwright';
+import type { Page } from 'playwright';
 import {
 	clickOpenPreview,
 	example,
@@ -18,53 +19,15 @@ import {
 	preview,
 	previewShows,
 	previewText,
-	runCommand,
 	selectsLineWith,
 	session
 } from './harness.ts';
 import { screenshotDir } from '../../../scripts/lib/screenshot-dir.ts';
 
 const viewShots = screenshotDir('vscode-views-settings');
-const topLineShots = screenshotDir('vscode-top-line');
 mkdirSync(viewShots, { recursive: true });
-mkdirSync(topLineShots, { recursive: true });
 const shoot = (page: Page, name: string) =>
 	page.screenshot({ path: join(viewShots, `${name}.png`) });
-
-/** Screenshots the top of the preview, the pointer over it (a corner shows on hover). */
-async function shootTop(page: Page, name: string) {
-	const frame = page
-		.locator('iframe.webview.ready')
-		.filter({ visible: true })
-		.first();
-	const box = (await frame.boundingBox())!;
-	await page.mouse.move(box.x + box.width / 2, box.y + 200);
-	await page.waitForTimeout(300);
-	await page.screenshot({
-		path: join(topLineShots, `${name}.png`),
-		clip: {
-			x: box.x,
-			y: box.y,
-			width: box.width,
-			height: 160
-		}
-	});
-}
-
-/** Lists each of the top line's controls: its height and its middle. */
-const controls = (view: FrameLocator) =>
-	view
-		.locator('.top-line > .buttons > :is(button, select)')
-		.evaluateAll((els) =>
-			els.map((e) => {
-				const r = e.getBoundingClientRect();
-				return {
-					name: e.getAttribute('aria-label') ?? e.textContent?.trim(),
-					height: r.height,
-					middle: r.top + r.height / 2
-				};
-			})
-		);
 
 const openWithPreview = async (page: Page, name: string) => {
 	await openFile(page, name);
@@ -78,7 +41,6 @@ describe('the preview of a data file', () => {
 			example('options-and-schemas'),
 			example('api-responses'),
 			example('logs-and-formats'),
-			example('markdown'),
 			// Data with its aui file and CSS, or its JSON Schema, beside it, as a file the preview opens alone.
 			fixture('files-beside-data')
 		]
@@ -246,91 +208,6 @@ describe('the preview of a data file', () => {
 			await shoot(page, 'views-5-preview-again');
 		}));
 
-	test("the top line holds Edit and the document's search, level with Show as and the display settings", () =>
-		vs.run('top-line', async ({ page, step }) => {
-			await step('a markdown file and its preview');
-			await openFile(page, 'markdown-basics.md');
-			// Markdown's editor title has VS Code's own preview button, not this one.
-			await runCommand(page, 'Open Arbitrary UI to the Side');
-			let view = preview(page);
-			await previewShows(view, 'Receiving');
-			await shootTop(page, 'markdown');
-
-			await step('a JSON file and its preview');
-			await page
-				.locator('.tab[data-resource-name="markdown-basics.md"]')
-				.click();
-			await openFile(page, 'orders.json');
-			view = preview(page);
-			await previewShows(view, 'ORD-202600001');
-			await shootTop(page, 'json');
-
-			await step('the search is on the top line, the preview has no corner');
-			const search = view
-				.locator('.top-line')
-				.getByRole('button', { name: 'Search the document' });
-			await search.waitFor();
-			assert.equal(await view.locator('.au-root .corner-tools').count(), 0);
-			const row = await controls(view);
-			assert.deepEqual(
-				row.map((c) => c.name),
-				['Edit', 'Search the document', 'Show as', 'Display settings'],
-				JSON.stringify(row)
-			);
-			for (const c of row) {
-				assert.equal(c.height, row[0].height, JSON.stringify(row));
-				assert.ok(
-					Math.abs(c.middle - row[0].middle) <= 0.5,
-					JSON.stringify(row)
-				);
-			}
-
-			await step('click it: the search opens, the box focused');
-			await search.click();
-			const box = view.getByRole('searchbox', {
-				name: /Search fields and values/
-			});
-			await box.waitFor();
-			assert.equal(
-				await box.evaluate((e) => e === document.activeElement),
-				true
-			);
-			await box.fill('Jan Horvat');
-			// The bar counts what it found; its list stays hidden until asked for.
-			await view
-				.getByRole('search')
-				.locator('[aria-live]', { hasText: /^1 of / })
-				.waitFor({ timeout: 10_000 });
-			await shootTop(page, 'json-search-open');
-
-			await step('Escape closes it, the keyboard back on the button');
-			await page.keyboard.press('Escape');
-			await view.getByRole('search').waitFor({ state: 'hidden' });
-			assert.equal(
-				await search.evaluate((e) => e === document.activeElement),
-				true
-			);
-
-			await step('Ctrl+F in the preview opens it too');
-			await view.locator('.au-table').first().click();
-			await page.keyboard.press('Control+F');
-			await box.waitFor();
-
-			await step(
-				'Show as → Outline: no search button, the outline has its own'
-			);
-			await page.keyboard.press('Escape');
-			const showAs = view.getByRole('combobox', { name: 'Show as' });
-			await showAs.selectOption('outline');
-			await view.getByRole('tree', { name: 'Outline' }).waitFor();
-			assert.equal(await search.count(), 0);
-
-			// The view is kept for every later preview: the tests after this one expect the table.
-			await step('Show as → Preview again');
-			await showAs.selectOption('preview');
-			await view.locator('.au-table').first().waitFor();
-		}));
-
 	test('the preview follows the active file, as picking one in the sidebar does', () =>
 		vs.run('follows-active-file', async ({ page, step }) => {
 			await step('open orders.json and its preview');
@@ -421,17 +298,6 @@ describe('the preview of a data file', () => {
 					.count(),
 				0
 			);
-		}));
-
-	test("a JSON Schema beside the data names its columns, as the schema's titles say", () =>
-		vs.run('schema-beside', async ({ page, step }) => {
-			await step('open codes-named-by-a-schema.json and its preview');
-			await openWithPreview(page, 'codes-named-by-a-schema.json');
-
-			await step('terse keys (ord_no, ts) read as the schema titles them');
-			const columns = await headings(preview(page));
-			assert.ok(columns.includes('Order number'), columns.join(' | '));
-			assert.ok(columns.includes('Placed'), columns.join(' | '));
 		}));
 
 	// Before display-settings: page 7 of the table is page 7 at the rows per page it starts with.

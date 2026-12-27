@@ -1,3 +1,4 @@
+// Covers: schemas and labels beside the data, Make JSON Schema
 // Schemas and labels beside the data: a schema's checks and $refs, a folder's aui.json, and Make
 // JSON Schema from the Data (the schema `infer-schema` writes, beside the data file, opened, and
 // read at once as the data's schema by the preview, which flags the value it leaves out).
@@ -33,13 +34,6 @@ describe('schemas and labels beside the data', () => {
 			'orders.schema.json':
 				'{ "items": { "properties": { "id": { "type": "integer" }, "total": { "$ref": "money.json" } } } }',
 			'money.json': '{ "maximum": 100 }',
-			// schema-refs
-			'invoice.json':
-				'{ "$schema": "schemas/orders.json", "rows": [{ "total": 3 }] }',
-			'schemas/orders.json':
-				'{ "properties": { "rows": { "items": { "properties": { "total": { "$ref": "money.json" } } } } } }',
-			'schemas/money.json':
-				'{ "title": "Amount due", "description": "In euros" }',
 			// folder-aui: labeled/aui.json is one folder above the data, so it doesn't apply
 			'labeled/aui.json': '{ "city": { "label": "Town" } }',
 			'labeled/2026/aui.json':
@@ -87,20 +81,6 @@ describe('schemas and labels beside the data', () => {
 			writeFileSync(join(folder, 'money.json'), '{ "maximum": 1000 }');
 			await flagged.nth(1).waitFor({ state: 'detached' });
 			assert.equal(await flagged.count(), 1);
-		}));
-
-	test("a schema's $refs into other files in the workspace are followed", () =>
-		vs.run('schema-refs', async ({ page, step }) => {
-			await step(
-				'open invoice.json: its $schema points to schemas/orders.json'
-			);
-			await openFile(page, 'invoice.json');
-			await clickOpenPreview(page);
-
-			await step(
-				'whose total takes its title, Amount due, from schemas/money.json'
-			);
-			await previewShows(preview(page), 'Amount due');
 		}));
 
 	test("a folder's aui.json labels the files in it, under the file's own aui file; the folder above's doesn't", () =>

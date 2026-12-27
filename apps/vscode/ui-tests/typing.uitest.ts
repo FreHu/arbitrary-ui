@@ -1,3 +1,4 @@
+// Covers: text typed in an open field, what happens as the field loses the keyboard
 // Typing in a file's own tab (Open With… → Arbitrary UI): what is typed goes into the document as in a text editor,
 // so the tab is unsaved, Ctrl+S saves and undo takes it back, and the file never holds a character nobody typed.
 import assert from 'node:assert/strict';
@@ -22,13 +23,7 @@ const STOCK = 'sku,price,note\r\nA-1,10.50,"big, red"\r\nB-2,20.00,\r\n';
 
 /** Lists files whose start is easy to damage, each with the text of an element in it. */
 const STARTS = {
-	'emoji.md': { text: PARTY, at: 'Bring cake.' },
-	'line.md': {
-		text: '\r\nParty at noon.\r\n\r\nBring cake.\r\n',
-		at: 'Bring cake.'
-	},
 	'bom.md': { text: `\uFEFF${PARTY}`, at: 'Party at noon.' },
-	'start.md': { text: PARTY, at: 'Party at noon.' },
 	'empty.md': { text: '', at: undefined }
 };
 

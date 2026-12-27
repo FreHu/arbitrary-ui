@@ -1,3 +1,4 @@
+// Covers: sound and lyrics files
 // Sound and lyrics files opened from the Explorer: a lyrics file as a preview, a sound file in
 // Arbitrary UI's editor, a sound file beside the data.
 import assert from 'node:assert/strict';

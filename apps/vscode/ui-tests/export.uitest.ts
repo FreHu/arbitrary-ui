@@ -1,3 +1,4 @@
+// Covers: Export and its save dialog
 // What leaves the preview as a file: a chart's download, the page, the zip, each through VS Code's own save
 // dialog, beside the data. A page is then opened in a browser with the network cut off.
 import assert from 'node:assert/strict';

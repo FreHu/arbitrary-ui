@@ -1,3 +1,4 @@
+// Covers: comparing files or folders, VS Code's own diffs, workbooks and UTF-16 in a comparison
 // Several files as one document: picked in the Explorer, or a whole folder; and files saved as
 // UTF-16, compared or alone.
 import assert from 'node:assert/strict';
@@ -252,7 +253,7 @@ describe('comparing files, and files saved as UTF-16', () => {
 			await previewShows(view, 'appsettings.Development');
 		}));
 
-	test('a compared file saved as UTF-16 shows its text, its encoding found the same way in every host', () =>
+	test('a file saved as UTF-16 shows its text, compared or alone, its encoding found the same way in every host', () =>
 		vs.run('compare-utf16', async ({ page, step }) => {
 			await step('right-click cities → Open Folder in Arbitrary UI');
 			await explorerMenu(page, 'cities', 'Open Folder in Arbitrary UI');
@@ -261,6 +262,11 @@ describe('comparing files, and files saved as UTF-16', () => {
 			const view = preview(page);
 			await previewShows(view, 'Brno');
 			await previewShows(view, 'Plzeň');
+
+			await step('cities.json alone, saved as UTF-16, reads Plzeň too');
+			await openFile(page, 'cities.json');
+			await clickOpenPreview(page);
+			await previewShows(preview(page), '168,000');
 		}));
 
 	test('the aui.json of two folders is compared as data, no warning about options', () =>
@@ -394,17 +400,5 @@ describe('comparing files, and files saved as UTF-16', () => {
 			await previewShows(view, 'Order state');
 			await previewShows(view, 'State');
 			assert.ok(!(await previewText(view)).includes('Status'));
-		}));
-
-	test('a data file saved as UTF-16 shows its text, its encoding found the same way in every host', () =>
-		vs.run('preview-utf16', async ({ page, step }) => {
-			await step(
-				'open cities.json, saved as UTF-16 with a byte-order mark, and its preview'
-			);
-			await openFile(page, 'cities.json');
-			await clickOpenPreview(page);
-
-			await step('the preview reads it: Plzeň, not the bytes as UTF-8');
-			await previewShows(preview(page), 'Plzeň');
 		}));
 });

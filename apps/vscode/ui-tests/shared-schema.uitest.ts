@@ -1,3 +1,4 @@
+// Covers: one schema from several files
 // Make JSON Schema from the Data on several files picked in the Explorer: one schema for all of them, and the
 // entry that names it in their folder's aui.json, written only when the reader agrees.
 import assert from 'node:assert/strict';

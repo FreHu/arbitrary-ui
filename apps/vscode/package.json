@@ -372,7 +372,6 @@
 		"build": "npm run build:page && vite build && vite build -c vite.host.config.ts",
 		"dev": "npm run build:page && vite build -c vite.host.config.ts && vite build --watch",
 		"vscode:prepublish": "npm run build",
-		"test:ui": "npm run build && npm run test:ui:run -- \"ui-tests/*.uitest.ts\"",
 		"test:ui:run": "node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./ui-tests/timings.ts --test-reporter-destination=stdout",
 		"package": "node ../../scripts/package-vscode.ts"
 	},

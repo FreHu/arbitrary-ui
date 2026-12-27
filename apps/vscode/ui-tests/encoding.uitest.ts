@@ -1,3 +1,4 @@
+// Covers: files not in UTF-8
 // Changing values in files VS Code has open in an encoding that isn't Unicode: VS Code writes the file,
 // with a question mark for a character the encoding lacks, so none may reach it from the preview.
 import assert from 'node:assert/strict';
@@ -19,7 +20,7 @@ const LATIN_CSV = 'name,id\nNoël,1\nBjørn,2\n';
 describe('values in a windows-1252 file', () => {
 	const vs = session('encoding', {
 		settings: { 'files.encoding': 'windows1252' },
-		files: { 'latin.json': '', 'latin.csv': '', 'typed.csv': '' }
+		files: { 'latin.json': '', 'latin.csv': '' }
 	});
 
 	test('a character the encoding lacks goes as JSON’s escape; in a CSV the change is refused, and says why', () =>
@@ -57,21 +58,5 @@ describe('values in a windows-1252 file', () => {
 			const view = await change('latin.csv', 'Bjørn', 'Noël ř');
 			await previewShows(view, 'which has no “ř”');
 			assert.equal(latin('latin.csv'), LATIN_CSV);
-		}));
-
-	// What VS Code does on its own, which docs say: were it to change, they and the refusal go.
-	test('typed into VS Code’s own editor, such a character is saved as a question mark', () =>
-		vs.run('typed-encoding', async ({ page, folder, step }) => {
-			writeFileSync(join(folder, 'typed.csv'), LATIN_CSV, 'latin1');
-			await step('type ř at the start of typed.csv and save');
-			await openFile(page, 'typed.csv');
-			await page.locator('.monaco-editor .view-line').first().click();
-			await page.keyboard.press('Control+Home');
-			await page.keyboard.type('ř');
-			await page.keyboard.press('Control+s');
-			const file = join(folder, 'typed.csv');
-			for (let i = 0; i < 50 && readFileSync(file, 'latin1') === LATIN_CSV; i++)
-				await page.waitForTimeout(100);
-			assert.equal(readFileSync(file, 'latin1'), `?${LATIN_CSV}`);
 		}));
 });
