@@ -56,88 +56,102 @@ const formats: Record<string, (changed: string, same: string) => string> = {
 	'toml page.md': (changed) => `+++\nemail = "${changed}"\n+++\nText\n`
 };
 
-const MASKS = ['email', 'redact', 'ends', 'prefix'];
+/** Writes the two files of `format`, one address changed between them; gives their paths and extension. */
+function twoFiles(format: string) {
+	const write = formats[format];
+	const ext = format.slice(format.lastIndexOf('.'));
+	const paths = folder.writeAll({
+		[`first${ext}`]: write(SECRET, SAME),
+		[`second${ext}`]: write(NEW, SAME)
+	});
+	return { paths, ext };
+}
 
-describe.each(['first', 'second'])(
-	'a mask in the %s file’s aui file',
-	(side) => {
-		describe.each(Object.entries(formats))('on %s', (name, write) => {
-			const ext = name.slice(name.lastIndexOf('.'));
-			it.each(MASKS)('%s', async (mask) => {
-				const paths = folder.writeAll({
-					[`first${ext}`]: write(SECRET, SAME),
-					[`second${ext}`]: write(NEW, SAME)
-				});
-				const aui = folder.write({
-					[`${side}.aui.json`]: JSON.stringify({ email: { mask } })
-				});
-				const markdown = await diffFiles(paths, { ...o, format: 'markdown' });
-				const outputs = [markdown.text, ...markdown.warnings];
-				const isText = ext === '.md';
-				if (!isText) {
-					const patch = await diffFiles(paths, { ...o, format: 'patch' });
-					outputs.push(patch.text);
-					expect(JSON.parse(patch.text)).not.toEqual([]);
-					const { report } = await reportFiles(paths, o, { locale: 'en' });
-					outputs.push(JSON.stringify(report));
-				}
+/** Lists the cases: each format, each side and each kind of mask once. */
+const CASES: [name: string, side: string, mask: string][] = [
+	...Object.keys(formats).map((name): [string, string, string] => [
+		name,
+		'first',
+		'email'
+	]),
+	['a list.json', 'second', 'email'],
+	['a list.json', 'first', 'redact'],
+	['a list.json', 'first', 'ends'],
+	['a list.json', 'first', 'prefix']
+];
 
-				// As the app has the files open together: exported as a page, and zipped.
-				const files = [...paths, aui].map((path) => ({
-					name: basename(path),
-					text: readFileSync(path, 'utf8')
-				}));
-				const c = openTogether(files);
-				const value = parseResponse(c.text).value;
-				const auiOptions = c.optionsIn('en');
-				outputs.push(
-					...(await textsOfPage(
-						await exportHtml(
-							{ js: '', css: '' },
-							{
-								title: 'x',
-								read: {},
-								value,
-								auiOptions,
-								schemaOptions: c.statedIn('en'),
-								format: {},
-								css: '',
-								theme: '',
-								language: 'en'
-							}
-						)
-					)),
-					...(await textsOfFiles(
-						comparisonFiles(
-							{
-								files: files.map((f) => ({ name: f.name, data: f.text })),
-								text: c.text,
-								auiText: c.auiText ?? ''
-							},
-							{
-								name: 'both.json',
-								text: c.text,
-								value,
-								auiOptions,
-								auiText: c.auiText ?? '',
-								css: '',
-								schema: '',
-								schemaFiles: {}
-							}
-						)
-					))
-				);
-				expect(leaks(outputs)).toEqual([]);
-
-				// The one change shows, and no other: the unchanged address reads as the same.
-				const lines = markdown.text.split('\n');
-				const changes = lines.filter((l) =>
-					isText ? /^[-+][^-+]/.test(l) : l.startsWith('- ')
-				);
-				const itsKey = name.startsWith('keyed') || isText;
-				expect(changes).toHaveLength(itsKey ? 2 : 1);
-			});
+it.each(CASES)(
+	'on %s, a mask in the %s file’s aui file: %s',
+	async (name, side, mask) => {
+		const { paths, ext } = twoFiles(name);
+		const aui = folder.write({
+			[`${side}.aui.json`]: JSON.stringify({ email: { mask } })
 		});
+		const markdown = await diffFiles(paths, { ...o, format: 'markdown' });
+		const outputs = [markdown.text, ...markdown.warnings];
+		const isText = ext === '.md';
+		if (!isText) {
+			const patch = await diffFiles(paths, { ...o, format: 'patch' });
+			outputs.push(patch.text);
+			expect(JSON.parse(patch.text)).not.toEqual([]);
+			const { report } = await reportFiles(paths, o, { locale: 'en' });
+			outputs.push(JSON.stringify(report));
+		}
+
+		// As the app has the files open together: exported as a page, and zipped.
+		const files = [...paths, aui].map((path) => ({
+			name: basename(path),
+			text: readFileSync(path, 'utf8')
+		}));
+		const c = openTogether(files);
+		const value = parseResponse(c.text).value;
+		const auiOptions = c.optionsIn('en');
+		outputs.push(
+			...(await textsOfPage(
+				await exportHtml(
+					{ js: '', css: '' },
+					{
+						title: 'x',
+						read: {},
+						value,
+						auiOptions,
+						schemaOptions: c.statedIn('en'),
+						format: {},
+						css: '',
+						theme: '',
+						language: 'en'
+					}
+				)
+			)),
+			...(await textsOfFiles(
+				comparisonFiles(
+					{
+						files: files.map((f) => ({ name: f.name, data: f.text })),
+						text: c.text,
+						auiText: c.auiText ?? ''
+					},
+					{
+						name: 'both.json',
+						text: c.text,
+						value,
+						auiOptions,
+						auiText: c.auiText ?? '',
+						css: '',
+						schema: '',
+						schemaFiles: {}
+					}
+				)
+			))
+		);
+		expect(leaks(outputs)).toEqual([]);
+
+		// The one change shows, and no other: the unchanged address reads as the same.
+		const lines = markdown.text.split('\n');
+		const changes = lines.filter((l) =>
+			isText ? /^[-+][^-+]/.test(l) : l.startsWith('- ')
+		);
+		const itsKey = name.startsWith('keyed') || isText;
+		expect(changes).toHaveLength(itsKey ? 2 : 1);
 	}
 );
 
@@ -271,14 +285,10 @@ describe('masks of the files compared', () => {
 	);
 });
 
-it.each(Object.entries(formats))(
+it.each(Object.keys(formats))(
 	'a mask on the whole of one of two files, %s, leaves nothing to compare',
-	async (name, write) => {
-		const ext = name.slice(name.lastIndexOf('.'));
-		const paths = folder.writeAll({
-			[`first${ext}`]: write(SECRET, SAME),
-			[`second${ext}`]: write(NEW, SAME)
-		});
+	async (name) => {
+		const { paths, ext } = twoFiles(name);
 		folder.write({ 'first.aui.json': '{ "$": { "mask": "redact" } }' });
 		const diff = diffFiles(paths, { ...o, format: 'markdown' });
 		if (ext === '.md') expect(leaks([(await diff).text])).toEqual([]);

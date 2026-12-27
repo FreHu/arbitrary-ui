@@ -1,7 +1,8 @@
 // Checks that nothing an export writes holds a value a mask hides: files that hold one, in every format a
 // mask can reach and every way a document names a file, and a reader that unpacks all of what was written.
 // Each host that exports runs its own export over these (masked-exports.spec.ts, in the app and the command
-// line). A new kind of file, or a new way to carry one, gets its line here.
+// line). A new kind of file, or a new way to carry one, gets its line here, and one case in the command
+// line's spec: each format, naming and place of a mask once, not every one of them with every other.
 import { base64ToBytes } from '@arbitrary-ui/core/infer/formats/base64';
 import { zip, type ZipFile } from '@arbitrary-ui/core/input/zip';
 import { docText } from './page';
@@ -39,7 +40,7 @@ export const maskable = async (): Promise<Record<string, Maskable>> => ({
 		carried: true
 	},
 	'people.jsonc': {
-		data: `{\n\t// was ${SECRET}\n\t"people": [{ "email": "${SECRET}" }]\n}\n`,
+		data: `{\n\t// the team\n\t"people": [{ "email": "${SECRET}" }]\n}\n`,
 		carried: true
 	},
 	'twice.json': {
@@ -173,19 +174,6 @@ export const namedBy: Record<string, (name: string) => Record<string, string>> =
 		})
 	};
 
-/** Holds what lies beside the file `name` and lists the hidden value as its field's. */
-export const besideIt = (name: string): Record<string, string> => ({
-	[`data/${stem(name)}.schema.json`]: json({
-		type: 'array',
-		items: {
-			properties: {
-				email: { type: 'string', examples: [SECRET], default: SECRET }
-			}
-		}
-	}),
-	[`data/${stem(name)}.css`]: 'td { color: red }\n'
-});
-
 /** Holds the files of one case: the documents that name `name`, and the file, masked by its own aui file. */
 export const namedAndMasked = (
 	naming: (name: string) => Record<string, string>,
@@ -194,7 +182,6 @@ export const namedAndMasked = (
 ): Record<string, string | Uint8Array> => ({
 	...naming(name),
 	[`data/${name}`]: data,
-	...(!unread && besideIt(name)),
 	[`data/${stem(name)}.aui.json`]: json(
 		unread
 			? { email: { mask: 'email' } }

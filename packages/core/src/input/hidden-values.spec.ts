@@ -51,41 +51,18 @@ describe('HiddenValues', () => {
 			'{ "files": [{ "note": { "description": "Praha", "values": { "a": "Praha" } } }] }';
 		expect(h.inAuiText(text)).toBe(text);
 		expect(h.inAuiText('{ "a": ')).toBeUndefined();
-		const schema =
-			'{ "title": "Praha", "properties": { "id": { "enum": ["Praha"] } } }';
-		expect(h.inSchemaText(schema)).toBe(schema);
 	});
 
 	it('takes every field inside a structure masked whole for a masked one', () => {
-		const schema =
-			'{ "properties": { "people": { "items": { "properties": { "email": { "enum": ["a@b.cz"] } } } } } }';
-		const rows = [{ email: 'a@b.cz' }];
+		const people = [{ email: 'a@b.cz' }];
+		const options = { email: { values: { 'a@b.cz': 'Ann' }, label: 'Mail' } };
 		for (const [value, shown] of [
-			[{ people: rows }, { people: '••••••••' }],
-			[{ people: rows }, '••••••••']
+			[{ people }, { people: '••••••••' }],
+			[{ people }, '••••••••']
 		]) {
 			const h = new HiddenValues();
 			h.add(value, shown);
-			expect(h.inSchemaText(schema)).not.toContain('a@b.cz');
+			expect(h.inOptions(options)).toEqual({ email: { label: 'Mail' } });
 		}
-	});
-
-	it('leaves a masked field’s examples and codes out of a schema, where it points too', () => {
-		const schema = {
-			properties: {
-				city: { $ref: '#/$defs/City' },
-				code: { oneOf: [{ const: 12, title: 'Twelve' }], title: 'Code' },
-				id: { examples: [1] }
-			},
-			$defs: { City: { type: 'string', enum: ['Brno'], title: 'City' } }
-		};
-		expect(JSON.parse(hiding().inSchemaText(JSON.stringify(schema))!)).toEqual({
-			properties: {
-				city: { $ref: '#/$defs/City' },
-				code: { title: 'Code' },
-				id: { examples: [1] }
-			},
-			$defs: { City: { type: 'string', title: 'City' } }
-		});
 	});
 });

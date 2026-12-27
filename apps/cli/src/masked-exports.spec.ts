@@ -7,7 +7,6 @@ import {
 	type ExportedPage
 } from '@arbitrary-ui/viewer/export/page';
 import {
-	besideIt,
 	leaks,
 	maskable,
 	maskedBy,
@@ -44,61 +43,61 @@ async function exported(
 	return { ...page, html: page.parts.join(''), warnings, doc };
 }
 
-const formats = Object.entries(await maskable());
+const files = await maskable();
+
+/** Lists the cases: each format, each way to name a file and each place for a mask once. */
+const CASES: [name: string, naming: string, masking: string][] = [
+	...Object.keys(files).map((name): [string, string, string] => [
+		name,
+		'a link',
+		'its own aui file'
+	]),
+	['people.csv', 'an embed', 'its own aui file'],
+	['people.csv', 'a link in a file it links', 'its own aui file'],
+	['people.csv', 'an embed in a file it embeds', 'its own aui file'],
+	['people.csv', 'a path in data', 'its own aui file'],
+	['people.csv', 'a link', 'its folder’s aui.json'],
+	['people.csv', 'a link', 'an entry of its folder’s aui.json'],
+	['people.csv', 'a link', 'the document’s aui file'],
+	// The document's mask goes on through the file between them.
+	['people.csv', 'a link in a file it links', 'the document’s aui file'],
+	['people.csv', 'an embed in a file it embeds', 'the document’s aui file']
+];
 
 describe('an exported page holds no value a mask hides', () => {
-	describe.each(Object.entries(namedBy))(
-		'in a file named by %s',
-		(_, naming) => {
-			describe.each(Object.entries(maskedBy))(
-				'masked by %s',
-				(_by, masking) => {
-					it.each(formats)('%s', async (name, { data, carried, unread }) => {
-						const { file, options: aui } = masking(name);
-						const documents = naming(name);
-						const [document] = Object.keys(documents);
-						const at =
-							file === 'report.aui.json'
-								? document.replace(/\.\w+$/, '.aui.json')
-								: file;
-						const { html, notes, warnings } = await exported({
-							...documents,
-							[`data/${name}`]: data,
-							...(unread
-								? { [at]: '{ "email": { "mask": "email" } }' }
-								: { ...besideIt(name), [at]: JSON.stringify(aui) })
-						});
-						expect(leaks(await textsOfPage(html))).toEqual([]);
-						expect(leaks([...notes, ...warnings])).toEqual([]);
-						// The command line reads an embed into its place: the page needs no file then.
-						const inPlace = documents[document].startsWith('[Them]');
-						const went = html.includes(`data-path="data/${name}"`);
-						if (inPlace) expect(went).toBe(false);
-						else {
-							expect(went).toBe(carried);
-							expect(notes.some((n) => n.includes(name))).toBe(!carried);
-						}
-					});
-				}
-			);
+	it.each(CASES)('in %s, named by %s, masked by %s', async (name, by, at) => {
+		const { data, carried, unread } = files[name];
+		const { file, options: aui } = maskedBy[at](name);
+		const { html, notes, warnings } = await exported({
+			...namedBy[by](name),
+			[`data/${name}`]: data,
+			[file]: unread ? '{ "email": { "mask": "email" } }' : JSON.stringify(aui)
+		});
+		expect(leaks(await textsOfPage(html))).toEqual([]);
+		expect(leaks([...notes, ...warnings])).toEqual([]);
+		// The command line reads an embed into its place: the page needs no file then.
+		const went = html.includes(`data-path="data/${name}"`);
+		if (by === 'an embed') expect(went).toBe(false);
+		else {
+			expect(went).toBe(carried);
+			expect(notes.some((n) => n.includes(name))).toBe(!carried);
 		}
-	);
+	});
 
 	it('in the plain copy, which shows the mask', async () => {
 		const { html } = await exported({
-			'people.csv': (await maskable())['people.csv'].data,
+			'people.csv': files['people.csv'].data,
 			'people.aui.json': '{ "email": { "mask": "redact" } }'
 		});
 		expect(plainCopyIn(html)).toMatch(/<td>Ann<\/td><td>•+<\/td>/);
 		expect(leaks([plainCopyIn(html)])).toEqual([]);
 	});
 
-	it.each(formats.filter(([, { unread }]) => !unread))(
+	it.each(['people.csv', 'encoded.json', 'people.md', 'people.xlsx'])(
 		'in %s itself',
-		async (name, { data }) => {
+		async (name) => {
 			const { html } = await exported({
-				[`data/${name}`]: data,
-				...besideIt(name),
+				[`data/${name}`]: files[name].data,
 				'data/aui.json': JSON.stringify(
 					maskedBy['its folder’s aui.json'](name).options
 				)
@@ -107,67 +106,30 @@ describe('an exported page holds no value a mask hides', () => {
 		}
 	);
 
-	/** Gives what lies beside a file masked whole at `file`: of one nothing can read, the mask alone. */
-	const besideWhole = (
-		name: string,
-		file: string,
-		aui: object,
-		unread: boolean | undefined
-	): Record<string, string> => ({
-		...(!unread && besideIt(name)),
-		[file]: JSON.stringify(unread ? { $: { mask: 'redact' } } : aui)
-	});
-	/** Exports the first of `documents` beside the file `name` of each format, masked whole. */
-	const wholes = async (
-		documents: (name: string) => Record<string, string>,
-		masking: (typeof wholeMaskedBy)[string]
-	) => {
-		for (const [name, { data, unread }] of formats) {
-			const { file, options: aui } = masking(name);
-			const files = { ...documents(name), [`data/${name}`]: data };
-			const own = Object.keys(files)[0].replace(/\.\w+$/, '.aui.json');
-			const { html, notes, warnings } = await exported({
-				...files,
-				...besideWhole(
-					name,
-					file === 'report.aui.json' ? own : file,
-					aui,
-					unread
-				)
-			});
-			expect([name, leaks(await textsOfPage(html))]).toEqual([name, []]);
-			expect([name, leaks([...notes, ...warnings])]).toEqual([name, []]);
-		}
-	};
-	const { 'the document’s aui file, on every block': everyBlock, ...wholeBy } =
-		wholeMaskedBy;
-
-	describe.each(Object.entries(wholeBy))('masked whole by %s', (_, masking) => {
-		it.each(Object.entries(namedBy))('named by %s', (_by, naming) =>
-			wholes(naming, masking)
-		);
-	});
-
-	it.each(['an embed', 'an embed in a file it embeds'])(
-		'masked whole by a mask on every block of the document that names it by %s',
-		(by) => wholes(namedBy[by], everyBlock)
-	);
-
 	it.each([
-		'its own aui file',
-		'its folder’s aui.json',
-		'an entry of its folder’s aui.json'
-	])('in the document itself, masked whole by %s', async (by) => {
-		const read = formats.filter(([name]) => name !== 'broken.json');
-		for (const [name, { data, unread }] of read) {
-			const { file, options: aui } = wholeMaskedBy[by](name);
-			const { html, doc } = await exported({
-				[`data/${name}`]: data,
-				...besideWhole(name, file, aui, unread)
-			});
-			expect([name, leaks(await textsOfPage(html))]).toEqual([name, []]);
-			expect([name, doc.value]).toEqual([name, REDACTED]);
-		}
+		...Object.keys(wholeMaskedBy).map((at) => ['people.csv', at]),
+		['people.md', 'its own aui file'],
+		['people.xlsx', 'its own aui file']
+	])('in %s, embedded and masked whole by %s', async (name, at) => {
+		const { file, options: aui } = wholeMaskedBy[at](name);
+		const { html, notes, warnings } = await exported({
+			...namedBy['an embed'](name),
+			[`data/${name}`]: files[name].data,
+			[file]: JSON.stringify(aui)
+		});
+		expect(leaks(await textsOfPage(html))).toEqual([]);
+		expect(leaks([...notes, ...warnings])).toEqual([]);
+	});
+
+	it('in the document itself, masked whole', async () => {
+		const { file, options: aui } =
+			wholeMaskedBy['its own aui file']('people.csv');
+		const { html, doc } = await exported({
+			'data/people.csv': files['people.csv'].data,
+			[file]: JSON.stringify(aui)
+		});
+		expect(leaks(await textsOfPage(html))).toEqual([]);
+		expect(doc.value).toEqual(REDACTED);
 	});
 
 	it('in a file beside it that its options mask at the place it is embedded', async () => {

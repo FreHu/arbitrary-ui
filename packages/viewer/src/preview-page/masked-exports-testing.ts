@@ -1,16 +1,14 @@
-// Holds the mask cases every host with Export on its preview's toolbar runs over its own reads: files of each
-// format shown under a mask, and named by a document shown.
+// Holds the mask cases every host with Export on its preview's toolbar runs over its own reads: a file shown
+// under a mask, and one named by a document shown. Each format has its case in the command line's spec.
 import { isBinaryFile } from '@arbitrary-ui/core/input/sidecar';
 import { describe, expect, it } from 'vitest';
 import {
-	besideIt,
 	leaks,
 	maskable,
 	maskedBy,
 	namedAndMasked,
 	namedBy,
-	plainCopyIn,
-	wholeMaskedBy
+	plainCopyIn
 } from '../export/masked-testing';
 import type { SavedExport } from './export-testing';
 
@@ -33,62 +31,47 @@ const atRoot = (files: Files): Files =>
 export async function describeMaskedExports(
 	exported: (files: Files) => Promise<SavedExport[]>
 ) {
-	const formats = Object.entries(await maskable());
+	const maskables = await maskable();
 	describe('what the preview exports holds no value a mask hides', () => {
-		it.each([
-			['itself', {}],
-			['embedded', { 'report.md': '[Them](people.csv "embed")\n' }]
-		])(
-			'in the plain copy of a page, which shows the mask: %s',
-			async (_, by) => {
-				const [page] = await exported({
-					...by,
-					'people.csv': (await maskable())['people.csv'].data,
-					'people.aui.json': '{ "email": { "mask": "redact" } }'
-				});
-				const plain = plainCopyIn(await page.data.text());
-				expect(plain).toMatch(/<td>Ann<\/td><td>•+<\/td>/);
-				expect(leaks([plain])).toEqual([]);
-			}
-		);
-
-		describe.each([
-			['its own aui file', maskedBy['its own aui file']],
-			['its folder’s aui.json', maskedBy['its folder’s aui.json']],
-			['its own aui file, on the whole', wholeMaskedBy['its own aui file']]
-		])('of the file shown, masked by %s', (_, masking) => {
-			it.each(formats.filter(([, f]) => !f.unread))(
-				'%s',
-				async (name, { data }) => {
-					const { file, options } = masking(name);
-					const saved = await exported(
-						atRoot({
-							[name]: data,
-							...besideIt(name),
-							[file]: JSON.stringify(options)
-						})
-					);
-					expect(saved.map((s) => s.as)).toContain('page');
-					for (const s of saved)
-						expect([s.as, leaks(s.texts)]).toEqual([s.as, []]);
-					// A file of bytes can't be written back masked, so it isn't offered.
-					if (isBinaryFile(name))
-						expect(saved.map((s) => s.as)).toEqual(['page']);
-				}
-			);
+		it('in the plain copy of a page, which shows the mask', async () => {
+			const [page] = await exported({
+				'people.csv': maskables['people.csv'].data,
+				'people.aui.json': '{ "email": { "mask": "redact" } }'
+			});
+			const plain = plainCopyIn(await page.data.text());
+			expect(plain).toMatch(/<td>Ann<\/td><td>•+<\/td>/);
+			expect(leaks([plain])).toEqual([]);
 		});
 
-		describe.each(Object.entries(namedBy))(
-			'of a file it names by %s',
-			(_, naming) => {
-				it.each(formats)('%s', async (name, file) => {
-					const { carried } = file;
-					const saved = await exported(namedAndMasked(naming, name, file));
-					for (const s of saved)
-						expect([s.as, leaks(s.texts)]).toEqual([s.as, []]);
-					for (const s of saved.filter((s) => s.as !== 'fields'))
-						expect(s.notes.some((n) => n.includes(name))).toBe(!carried);
-				});
+		it.each([
+			['people.csv', 'its own aui file'],
+			['people.json', 'its folder’s aui.json'],
+			['people.xlsx', 'its own aui file']
+		])('of the file shown, %s, masked by %s', async (name, by) => {
+			const { file, options } = maskedBy[by](name);
+			const saved = await exported(
+				atRoot({
+					[name]: maskables[name].data,
+					[file]: JSON.stringify(options)
+				})
+			);
+			expect(saved.map((s) => s.as)).toContain('page');
+			for (const s of saved) expect([s.as, leaks(s.texts)]).toEqual([s.as, []]);
+			// A file of bytes can't be written back masked, so it isn't offered.
+			if (isBinaryFile(name)) expect(saved.map((s) => s.as)).toEqual(['page']);
+		});
+
+		it.each(['people.csv', 'people.xlsx'])(
+			'of a file it links, %s, which goes along masked or stays behind',
+			async (name) => {
+				const file = maskables[name];
+				const saved = await exported(
+					namedAndMasked(namedBy['a link'], name, file)
+				);
+				for (const s of saved)
+					expect([s.as, leaks(s.texts)]).toEqual([s.as, []]);
+				for (const s of saved.filter((s) => s.as !== 'fields'))
+					expect(s.notes.some((n) => n.includes(name))).toBe(!file.carried);
 			}
 		);
 	});

@@ -25,10 +25,7 @@ import {
 	stringsIn
 } from '@arbitrary-ui/core/input/carried-files';
 import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
-import {
-	asCarried,
-	type CarriedFile
-} from '@arbitrary-ui/core/input/masked-file';
+import { type CarriedFile } from '@arbitrary-ui/core/input/masked-file';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 import { fontFaces, withoutFonts, withUsedFonts } from './fonts';
 import type { SchemaChecked } from '@arbitrary-ui/core/infer/schema/schema-file';
@@ -435,7 +432,7 @@ export const exportHtml = async (
  * beside them, packed by column and gzipped too (documentScript), unless `readable`, which leaves it as JSON a text editor can read. The files it carries follow, one
  * part each: an album's worth is more text than one string holds, so a host writes the parts in turn.
  *
- * The document and each file go masked, and the options and the schemas without what lists a masked
+ * The document and each file go masked, and the options without what lists a masked
  * field's values (HiddenValues). What is wrong with the files goes along, for the page to say (pageWarnings).
  */
 export async function exportParts(
@@ -473,8 +470,6 @@ export async function exportParts(
 				left: [],
 				unused: []
 			};
-	for (const { path, schema } of carriedSaid.left)
-		if (schema) files.set(path, asCarried(new TextEncoder().encode(NO_SCHEMA)));
 	const whole = wholeMasked(doc.auiOptions);
 	const carried = {
 		...withoutHidden({ ...doc, value }, hidden),
@@ -506,16 +501,13 @@ export async function exportParts(
 				&& (files.get(b.path)?.bytes.length ?? 0) > embedMaxBytes(b.path)
 			)
 				files.delete(b.path);
-	const { checks: found, ...said } = await pageWarnings(
+	const { checks, ...said } = await pageWarnings(
 		source,
 		carried.value,
 		files,
 		folder
 	);
-	const checks: PlainChecks = hidden.any
-		? new Map([...found].map(([at, c]) => [at, 'broken' in c ? c : {}]))
-		: found;
-	carried.value = withEmbedSchemas(carried.value, source.embedded, hidden);
+	carried.value = withEmbedSchemas(carried.value, source.embedded);
 	const nonFinite = nonFiniteOf(carried.value);
 	const json = (readable ? scriptJson : stringify)({
 		...carried,
@@ -630,48 +622,20 @@ function plainCopy(
 	}
 }
 
-/**
- * Stands in for a schema that isn't JSON where the document has masked values: it can't be looked through for
- * them, so none of it goes. Not JSON either, so the page says that it checked nothing.
- */
-const NO_SCHEMA = '{';
-
-/** Gives a schema's text without what lists a masked field's values. */
-const schemaShown = (text: string, hidden: HiddenValues) =>
-	hidden.inSchemaText(text) ?? NO_SCHEMA;
-
-/**
- * Leaves of a check what may be said of data with masked values: that it wasn't checked, not how many values
- * break the schema, as a masked one may be among them, nor the reason, which may quote the schema.
- */
+/** Leaves out of a check how many values break the schema: a masked one may be among them. */
 const uncounted = (checked: SchemaChecked): SchemaChecked | undefined =>
-	'broken' in checked ? undefined : {};
+	'broken' in checked ? undefined : checked;
 
-/**
- * Gives each file read into its place in a markdown page the schema the page checks it against, without what
- * lists a masked field's values.
- */
+/** Gives each file read into its place in a markdown page the schema the page checks it against. */
 function withEmbedSchemas(
 	value: unknown,
-	embedded: readonly EmbeddedRead[] = [],
-	hidden: HiddenValues
+	embedded: readonly EmbeddedRead[] = []
 ): unknown {
 	if (!(value instanceof MarkdownDoc)) return value;
-	const shown = (text: string) => schemaShown(text, hidden);
 	const schemas = new Map(
 		embedded.flatMap(({ at, schema }) =>
 			at && schema
-				? [
-						[
-							at[1],
-							{
-								text: shown(schema.text),
-								files: Object.fromEntries(
-									Object.entries(schema.files).map(([p, f]) => [p, shown(f)])
-								)
-							}
-						] as const
-					]
+				? [[at[1], { text: schema.text, files: schema.files }] as const]
 				: []
 		)
 	);
@@ -684,21 +648,14 @@ function withEmbedSchemas(
 	);
 }
 
-/** Leaves what lists a masked field's values out of the options and schemas a page carries. */
+/** Leaves what lists a masked field's values out of the options a page carries. */
 function withoutHidden(doc: ExportedDoc, hidden: HiddenValues): ExportedDoc {
 	if (!hidden.any) return doc;
-	const schema = (text: string) => schemaShown(text, hidden);
 	return {
 		...doc,
 		auiOptions: hidden.inOptions(doc.auiOptions),
 		...(doc.schemaOptions && {
 			schemaOptions: hidden.inOptions(doc.schemaOptions)
-		}),
-		...(doc.schema !== undefined && { schema: schema(doc.schema) }),
-		...(doc.schemaFiles && {
-			schemaFiles: Object.fromEntries(
-				Object.entries(doc.schemaFiles).map(([p, text]) => [p, schema(text)])
-			)
 		})
 	};
 }

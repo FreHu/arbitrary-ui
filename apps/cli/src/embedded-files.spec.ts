@@ -226,20 +226,4 @@ describe('the schemas of the files a markdown page embeds', () => {
 			expect.stringContaining("Embedded odd.json: Schema: couldn't check")
 		]);
 	});
-
-	it('go into the page without what lists a masked field’s values', async () => {
-		const { doc, hidden } = await exportWithEmbeds(
-			folder.write({
-				'notes.md': '[Pay](pay.csv "embed")\n',
-				'pay.csv': 'id,pin\n1,sesame\n',
-				'pay.schema.json':
-					'{"items":{"properties":{"pin":{"enum":["sesame","kumquat"]},"id":{"minimum":5}}}}',
-				'pay.aui.json': '{"pin":{"mask":"redact"}}'
-			}),
-			options<ExportOptions>()
-		);
-		const html = await exportHtml(runtime, doc, { hidden, readable: true });
-		expect(html).toContain('minimum');
-		expect(html).not.toMatch(/sesame|kumquat/);
-	});
 });

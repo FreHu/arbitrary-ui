@@ -1,6 +1,7 @@
-// Keeps what names a masked field's values out of an aui file's options and a schema: the field's own
-// options and examples, and what is keyed by one of its values (an item's note). The data itself is
-// masked in place (values/mask.ts). A value written anywhere else stays: a mask belongs to a field.
+// Keeps what names a masked field's values out of an aui file's options: the field's own options, and what
+// is keyed by one of its values (an item's note, which the app keeps by the item's key). The data itself is
+// masked in place (values/mask.ts). A value written anywhere else stays, a schema's too: a mask belongs to
+// a field.
 import {
 	parsePattern,
 	type AuiFile,
@@ -20,8 +21,6 @@ const SHORTEST_DIGITS = 5;
 
 /** Lists the options that name a column's values: on a masked one they match nothing. */
 const NAMES_VALUES = ['values', 'tones', 'icons', 'filter', 'range'] as const;
-/** Lists the parts of a schema that hold a field's values. */
-const HOLDS_VALUES = ['examples', 'example', 'default', 'const', 'enum'];
 
 /** Holds the fields masks hide in the data an export writes, and their values, each with what shows for it. */
 export class HiddenValues {
@@ -29,7 +28,7 @@ export class HiddenValues {
 	readonly #values = new Map<string, string>();
 	/** Names the masked fields, those inside a list or object masked whole among them. */
 	readonly #fields = new Set<string>();
-	/** Marks a document masked whole: none of its options or schema may list a value. */
+	/** Marks a document masked whole: none of its options may list a value. */
 	#whole = false;
 
 	/** Adds what masking `value` into `shown` hid. */
@@ -137,66 +136,11 @@ export class HiddenValues {
 		return own;
 	}
 
-	/** Changes an aui file's text as inOptions does; undefined where it isn't JSON. */
+	/**
+	 * Changes an aui file's text as inOptions does, and keeps it as written where that changes nothing;
+	 * undefined where it isn't JSON.
+	 */
 	inAuiText(text: string): string | undefined {
-		return this.#inJson(text, (raw) => {
-			const { files } = fileSettings(raw);
-			const own = this.inOptions(raw as AuiOptions);
-			if (!Array.isArray(files)) return own;
-			return {
-				...own,
-				[ROOT_KEY]: {
-					...own[ROOT_KEY],
-					files: files.map((entry: unknown) =>
-						isPlainObject(entry) ? this.inOptions(entry as AuiOptions) : entry
-					)
-				}
-			};
-		});
-	}
-
-	/** Leaves what lists a masked field's values out of a schema's text; undefined where it isn't JSON. */
-	inSchemaText(text: string): string | undefined {
-		return this.#inJson(text, (schema) => {
-			const stripped = new Set<unknown>();
-			const strip = (v: unknown) => {
-				if (stripped.has(v)) return;
-				if (Array.isArray(v)) {
-					stripped.add(v);
-					v.forEach(strip);
-				}
-				if (!isPlainObject(v)) return;
-				stripped.add(v);
-				for (const k of HOLDS_VALUES) delete v[k];
-				for (const k of ['oneOf', 'anyOf'])
-					if (
-						Array.isArray(v[k])
-						&& v[k].some((x) => isPlainObject(x) && 'const' in x)
-					)
-						delete v[k];
-				if (typeof v.$ref === 'string' && v.$ref.startsWith('#'))
-					strip(atPointer(schema, v.$ref.slice(1)));
-				Object.values(v).forEach(strip);
-			};
-			const walk = (v: unknown) => {
-				if (Array.isArray(v)) return v.forEach(walk);
-				if (!isPlainObject(v)) return;
-				if (isPlainObject(v.properties))
-					for (const [k, x] of Object.entries(v.properties))
-						if (this.#fields.has(k)) strip(x);
-				Object.values(v).forEach(walk);
-			};
-			if (this.#whole) strip(schema);
-			else walk(schema);
-			return schema;
-		});
-	}
-
-	/** Changes a JSON text's object as `change` says, and keeps it as written where that changes nothing. */
-	#inJson(
-		text: string,
-		change: (value: Record<string, unknown>) => Record<string, unknown>
-	): string | undefined {
 		if (!this.any || !text.trim()) return text;
 		let value: unknown;
 		try {
@@ -206,8 +150,23 @@ export class HiddenValues {
 		}
 		if (!isPlainObject(value)) return text;
 		const before = stringify(value);
-		const after = change(value);
+		const after = this.#inFile(value);
 		return stringify(after) === before ? text : `${stringify(after, '\t')}\n`;
+	}
+
+	#inFile(raw: Record<string, unknown>): Record<string, unknown> {
+		const { files } = fileSettings(raw);
+		const own = this.inOptions(raw as AuiOptions);
+		if (!Array.isArray(files)) return own;
+		return {
+			...own,
+			[ROOT_KEY]: {
+				...own[ROOT_KEY],
+				files: files.map((entry: unknown) =>
+					isPlainObject(entry) ? this.inOptions(entry as AuiOptions) : entry
+				)
+			}
+		};
 	}
 }
 
@@ -222,13 +181,3 @@ const partsOf = (value: unknown): unknown =>
 				})
 			}
 		: value;
-
-/** Finds what a JSON pointer names. */
-function atPointer(root: unknown, pointer: string): unknown {
-	let v = root;
-	for (const step of pointer.split('/').slice(1)) {
-		const key = step.replaceAll('~1', '/').replaceAll('~0', '~');
-		v = isPlainObject(v) || Array.isArray(v) ? (v as never)[key] : undefined;
-	}
-	return v;
-}

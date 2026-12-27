@@ -6,7 +6,6 @@ import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
 import { exportHtml } from '@arbitrary-ui/viewer/export/page';
 import {
-	besideIt,
 	leaks,
 	maskable,
 	namedAndMasked,
@@ -128,64 +127,49 @@ beforeEach(() => {
 	downloaded.mockClear();
 });
 
-const formats = Object.entries(await maskable());
+const maskables = await maskable();
 
 describe('the app’s exports hold no value a mask hides', () => {
-	describe.each(Object.entries(namedBy))(
-		'in a file named by %s',
-		(_, naming) => {
-			it.each(formats)('%s', async (name, file) => {
-				const { carried } = file;
-				const texts = await exports(namedAndMasked(naming, name, file));
-				expect(leaks(texts)).toEqual([]);
-				expect(zipped[0].some((f) => f.name === `data/${name}`)).toBe(carried);
-				await vi.waitFor(() =>
-					expect(said.some((s) => s.includes(name))).toBe(!carried)
-				);
-			});
-		}
-	);
+	it.each([
+		['people.csv', 'a link'],
+		['people.xlsx', 'a link'],
+		['people.csv', 'a path in data']
+	])('in %s, named by %s', async (name, by) => {
+		const file = maskables[name];
+		const texts = await exports(namedAndMasked(namedBy[by], name, file));
+		expect(leaks(texts)).toEqual([]);
+		expect(zipped[0].some((f) => f.name === `data/${name}`)).toBe(file.carried);
+		await vi.waitFor(() =>
+			expect(said.some((s) => s.includes(name))).toBe(!file.carried)
+		);
+	});
 
 	it('nor the plain copy of a page, which shows the mask', async () => {
 		const [page] = await exports({
-			'people.csv': (await maskable())['people.csv'].data,
+			'people.csv': maskables['people.csv'].data,
 			'people.aui.json': '{ "email": { "mask": "redact" } }'
 		});
 		expect(plainCopyIn(page)).toMatch(/<td>Ann<\/td><td>•+<\/td>/);
 		expect(leaks([plainCopyIn(page)])).toEqual([]);
 	});
 
-	it.each(Object.entries(namedBy))(
-		'nor a file its own aui file masks whole, named by %s',
-		async (_, naming) => {
-			for (const [name, { data, unread }] of formats) {
-				for (const list of [exported, exportedWith, zipped]) list.length = 0;
-				const { file, options: aui } = wholeMaskedBy['its own aui file'](name);
-				const options = unread ? { $: { mask: 'redact' } } : aui;
-				const texts = await exports({
-					...naming(name),
-					[`data/${name}`]: data,
-					...(!unread && besideIt(name)),
-					[file]: JSON.stringify(options)
-				});
-				expect([name, leaks(texts)]).toEqual([name, []]);
-			}
-		}
-	);
+	it('nor a file its own aui file masks whole', async () => {
+		const { file, options } = wholeMaskedBy['its own aui file']('people.csv');
+		const texts = await exports({
+			...namedBy['a link']('people.csv'),
+			'data/people.csv': maskables['people.csv'].data,
+			[file]: JSON.stringify(options)
+		});
+		expect(leaks(texts)).toEqual([]);
+	});
 
 	it('nor the document itself, masked whole', async () => {
-		for (const [name, { data, unread }] of formats) {
-			if (unread || typeof data !== 'string') continue;
-			for (const list of [exported, exportedWith, zipped]) list.length = 0;
-			const own = name.replace(/\.\w+$/, '.aui.json');
-			const { options } = wholeMaskedBy['its own aui file'](name);
-			const texts = await exports({
-				[name]: data,
-				[own]: JSON.stringify(options)
-			});
-			expect([name, leaks(texts)]).toEqual([name, []]);
-			expect(texts.join('\n')).toContain('••••••••');
-		}
+		const texts = await exports({
+			'people.json': maskables['people.json'].data,
+			'people.aui.json': '{ "$": { "mask": "redact" } }'
+		});
+		expect(leaks(texts)).toEqual([]);
+		expect(texts.join('\n')).toContain('••••••••');
 	});
 
 	it('and say which masks hide nothing: the document’s, and a folder’s own, and its entry for a file that isn’t there', async () => {

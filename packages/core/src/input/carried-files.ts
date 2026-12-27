@@ -139,8 +139,8 @@ export interface CarryingDocument {
 /** Holds the files an export carries, and what it says of the others. */
 export interface Carried {
 	files: Map<string, CarriedFile>;
-	/** Lists the files the document names that stay behind, and why, and whether each is a schema. */
-	left: { path: string; why: LeftOutFor; schema?: true }[];
+	/** Lists the files the document names that stay behind, and why. */
+	left: { path: string; why: LeftOutFor }[];
 	/** Lists the masks the own aui files of the files carried set that hide nothing in them. */
 	unused: UnusedMask[];
 }
@@ -221,7 +221,7 @@ function notExported(unread: ReadonlyMap<string, unknown>): Refusal {
  * Reads the files among `files` (paths from the document's folder) that `texts` name, with the aui
  * file, schema and CSS beside each, and what each text file among them names from its own folder, to any depth.
  * Each goes with its masks applied (maskedFile): its own aui file's, its folder's, and those of what names
- * it. The aui files and schemas go without the values any mask hides. `read` gives undefined for
+ * it. The aui files go without the values any mask hides. `read` gives undefined for
  * a file that isn't there, which is left out.
  *
  * Throws a Refusal that names them where files are there and can't be read: `read` throws, or gives
@@ -346,15 +346,9 @@ export async function carriedFiles(
 		if (!f) continue;
 		const side = sideOf(path, schemas);
 		const result =
-			side === 'aui' || side === 'schema'
-				? withoutHidden(side, f.bytes, doc.hidden)
-				: f.result;
+			side === 'aui' ? withoutHidden(f.bytes, doc.hidden) : f.result;
 		if (typeof result === 'string') {
-			out.left.push({
-				path,
-				why: result,
-				...(side === 'schema' && { schema: true as const })
-			});
+			out.left.push({ path, why: result });
 			continue;
 		}
 		out.files.set(path, result);
@@ -364,16 +358,14 @@ export async function carriedFiles(
 	return out;
 }
 
-/** Leaves what lists a masked field's values out of an aui file or a schema beside the data. */
+/** Leaves what lists a masked field's values out of an aui file beside the data. */
 function withoutHidden(
-	side: 'aui' | 'schema',
 	bytes: Uint8Array,
 	hidden: HiddenValues
 ): CarriedFile | LeftOutFor {
 	if (!hidden.any) return asCarried(bytes);
 	const text = new TextDecoder().decode(bytes);
-	const left =
-		side === 'aui' ? hidden.inAuiText(text) : hidden.inSchemaText(text);
+	const left = hidden.inAuiText(text);
 	if (left === undefined) return 'unreadable';
 	return asCarried(left === text ? bytes : new TextEncoder().encode(left));
 }
