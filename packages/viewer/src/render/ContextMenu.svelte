@@ -179,6 +179,13 @@
 			<div class="group-heading heading">
 				{item.heading}
 			</div>
+		{:else if 'hint' in item}
+			<div
+				class="hint small-note"
+				style:--depth={depth}
+			>
+				{item.hint}
+			</div>
 		{:else if 'title' in item}
 			<div class="title">
 				<span class="title-words">
@@ -358,6 +365,10 @@
 		}
 		.heading {
 			padding: 0.375rem 0.75rem 0.25rem;
+		}
+		.hint {
+			padding: 0.25rem 0.75rem 0.375rem
+				calc(0.75rem + var(--depth, 0) * 0.875rem);
 		}
 		.title {
 			display: flex;

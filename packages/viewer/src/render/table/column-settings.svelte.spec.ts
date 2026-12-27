@@ -87,6 +87,7 @@ describe('the column settings panel', () => {
 		expect(panelChoices()).toContain(
 			`${t('menu.maskEnds')} •••• •••• •••• 4242`
 		);
+		expect(settingsPanel()?.textContent).toContain(t('menu.maskHint'));
 		await panelClick(t('menu.maskEnds'));
 		await expect
 			.poll(() => cells('card'))

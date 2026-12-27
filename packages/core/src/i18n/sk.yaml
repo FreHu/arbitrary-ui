@@ -396,28 +396,29 @@ app:
   # Export choice: the data and its aui file and CSS as separate files, zipped.
   exportAsFiles: 'Dáta a možnosti v ZIPe'
   # Under that choice, and the Export button’s tooltip once it is picked.
-  exportAsFilesHint: 'Dáta so súbormi, ktoré ich upravujú, v jednom ZIPe. Maskované hodnoty zostanú maskované.'
+  exportAsFilesHint: 'Dáta so súbormi, ktoré ich upravujú, v jednom ZIPe.'
   # Under the choice above, switched off: the data file is read from its bytes (Parquet, a workbook, a photo) and has masks.
   exportZipMasked: 'Kým má tento súbor masky, nedá sa to: samotný súbor obsahuje to, čo skrývajú, a nedá sa zapísať späť zamaskovaný.'
-  # Under the same choice where the data file (CSV, YAML, XML) goes into the zip as JSON, or not as opened.
-  exportZipAsJson: 'Dáta pôjdu do ZIPu kvôli maskám ako súbor JSON, so súbormi, ktoré ich upravujú. Maskované hodnoty zostanú maskované.'
-  exportZipCombined: 'Porovnávané dáta pôjdu do ZIPu ako jeden súbor JSON, nie ako samotné súbory, so súbormi, ktoré ich upravujú. Maskované hodnoty zostanú maskované.'
+  # Under the same choice where the data goes into the zip as JSON: its format can't be written back (XML, TOML), files are
+  # compared, or its text was edited. The first is also said once a zip is saved, where only writing it showed that.
+  exportZipAsJson: 'Dáta ako súbor JSON, so súbormi, ktoré ich upravujú.'
+  exportZipCombined: 'Porovnávané dáta ako jeden súbor JSON, so súbormi, ktoré ich upravujú.'
   # Said once the zip is saved. {char} is one character typed into the file, {encoding} is such as windows-1250.
   exportZipUtf8: 'Súbor „{file}“ je v ZIPe v kódovaní UTF-8, pretože jeho pôvodné kódovanie {encoding} nemá znak „{char}“.'
-  exportZipEdited: 'Dáta pôjdu do ZIPu ako súbor JSON s vašimi úpravami, nie ako otvorený súbor, so súbormi, ktoré ich upravujú.'
+  exportZipEdited: 'Dáta s vašimi zmenami ako súbor JSON, so súbormi, ktoré ich upravujú.'
   # The Export button’s label once the files are picked.
   exportFiles: 'ZIP'
   # Export choice: a copy of the data file with the columns the aui file adds written in as fields.
   exportAsFields: 'Dáta s pridanými stĺpcami'
   # Under that choice, and the Export button’s tooltip once it is picked.
-  exportAsFieldsHint: 'Kópia dát s pridanými stĺpcami zapísanými ako skutočné polia, pre tabuľkové procesory a iné programy. Maskované hodnoty zostanú maskované.'
+  exportAsFieldsHint: 'Kópia dát s pridanými stĺpcami zapísanými ako skutočné polia, pre tabuľkové procesory a iné programy.'
   # Under the choice above, switched off: a file that is only read (Parquet, a workbook), or text with no columns.
   exportFieldsNotWritten: 'Pre tento súbor to nejde: dá sa čítať, ale nie zapísať späť v jeho formáte.'
   exportFieldsText: 'Pre tento súbor to nejde: obsahuje text, nie stĺpce.'
   # Under the same choice where the copy is in another format than the file. {format} is XML, TOML or CSV.
-  exportFieldsAsJson: 'Kópia dát ako súbor JSON, nie {format}, s pridanými stĺpcami zapísanými ako skutočné polia. Maskované hodnoty zostanú maskované.'
-  exportFieldsAsLines: 'Kópia dát ako riadky JSON, nie ako pôvodné riadky logu, s pridanými stĺpcami zapísanými ako skutočné polia. Maskované hodnoty zostanú maskované.'
-  exportFieldsEdited: 'Kópia upravených dát ako súbor JSON, s pridanými stĺpcami zapísanými ako skutočné polia. Maskované hodnoty zostanú maskované.'
+  exportFieldsAsJson: 'Kópia dát ako súbor JSON, nie {format}, s pridanými stĺpcami zapísanými ako skutočné polia.'
+  exportFieldsAsLines: 'Kópia dát ako riadky JSON, nie ako pôvodné riadky logu, s pridanými stĺpcami zapísanými ako skutočné polia.'
+  exportFieldsEdited: 'Kópia upravených dát ako súbor JSON, s pridanými stĺpcami zapísanými ako skutočné polia.'
   # Export choice: a JSON Schema written from the data (types, allowed values, required fields).
   exportAsSchema: 'JSON Schema týchto dát'
   # Under that choice, and the Export button’s tooltip once it is picked.
@@ -1715,6 +1716,8 @@ menu:
   maskEnds: 'Ponechať koniec'
   maskPrefix: 'Ponechať začiatok'
   maskEmail: 'Ponechať doménu'
+  # A line under those masks. Exports are pages, zips and copies with added columns; copies go to the clipboard.
+  maskHint: 'V exportoch a kópiách bude maska, nie skutočná hodnota.'
   format: 'Formát'
   formatAuto: 'Automaticky'
   formatAutoKind: 'Automaticky: {kind}'

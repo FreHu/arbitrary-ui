@@ -78,6 +78,8 @@ export type MenuItem =
 	  }
 	| { separator: true }
 	| { heading: string }
+	/** Explains the lines above it, muted: what picking one of them does elsewhere. */
+	| { hint: string }
 	/**
 	 * Says what the menu is about, e.g. the column, named once at the top; `actions` as icons beside
 	 * it. `kind` draws the icon of the kind of value it holds before it, `subtitle` a line under it

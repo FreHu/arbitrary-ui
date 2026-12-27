@@ -1070,6 +1070,7 @@ export interface MessageArgs {
 	'menu.mask': never;
 	'menu.maskEmail': never;
 	'menu.maskEnds': never;
+	'menu.maskHint': never;
 	'menu.maskNone': never;
 	'menu.maskPrefix': never;
 	'menu.maskRedact': never;

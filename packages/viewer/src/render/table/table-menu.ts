@@ -774,6 +774,7 @@ export function textItem(o: {
 /**
  * Builds the Mask group: no mask, then each, the current one ticked. Each shows `sample` (a value as
  * written in the file) masked that way, so the reader picks by what they'll see; no sample, no preview.
+ * Under them, that exports keep the mask: said here alone, not at each export.
  */
 export function maskItem(o: {
 	current: Mask | undefined;
@@ -801,7 +802,8 @@ export function maskItem(o: {
 		key: 'mask',
 		items: [
 			line(undefined, t('menu.maskNone')),
-			...MASKS.map((m) => line(m, labels[m]))
+			...MASKS.map((m) => line(m, labels[m])),
+			{ hint: t('menu.maskHint') }
 		]
 	};
 }

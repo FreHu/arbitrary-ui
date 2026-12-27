@@ -99,8 +99,7 @@ select options:
   --values               Print the values only, without paths and lines
   --lines                One match a line (JSON Lines), for piping
   -o, --out <file>       Write it there and print its path (default: to stdout)
-  --options, --data-only, --stdin-name
-                         As for export: values the options mask stay masked
+  --options, --data-only, --stdin-name    As for export
 
 options options:
   -o, --out <file>       Write it there and print its path (default: to stdout)

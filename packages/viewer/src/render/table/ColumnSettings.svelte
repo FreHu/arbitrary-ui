@@ -210,6 +210,8 @@
 		<hr class="divider" />
 	{:else if 'heading' in item}
 		<div class="section">{item.heading}</div>
+	{:else if 'hint' in item}
+		<p class="note hint">{item.hint}</p>
 	{:else if 'options' in item}
 		<div class="row">
 			<span class="row-label">{item.label}</span>
@@ -430,6 +432,10 @@
 			flex-basis: 100%;
 			color: var(--color-muted);
 			font-size: var(--text-xs, 0.75rem);
+		}
+		.hint {
+			margin: 0;
+			padding: 0.25rem 0.375rem 0;
 		}
 		.text {
 			flex: 1;
