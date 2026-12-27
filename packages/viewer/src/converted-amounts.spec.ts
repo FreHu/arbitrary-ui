@@ -241,4 +241,28 @@ describe('an amount converted to euros', () => {
 		// Amounts that are all finer than a cent keep their digits.
 		expect(total([0.000135, 0.00027]).text).toBe('€0.000373');
 	});
+
+	it.each(['min', 'max', 'median'])(
+		'reads the %s as its own cell does',
+		(aggregate) => {
+			for (const prices of [
+				[0.0125, 1.5, 4.2],
+				[1.5, 3.499, 3.5],
+				[1.5, 4.2, 12.3456]
+			]) {
+				const items = prices.map((price, id) => ({
+					id,
+					price,
+					currency: 'USD'
+				}));
+				const cm = stateOf(items, {}).columns;
+				const c = columnKey('price');
+				const cells = cm.rows.map(
+					(r) => cm.formatted(c, r.cells[c], r.cells).text
+				);
+				const [total] = report(items, { price: { aggregate } }).totals;
+				expect(cells).toContain(total.text);
+			}
+		}
+	);
 });

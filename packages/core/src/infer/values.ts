@@ -1076,8 +1076,14 @@ function moneyFigure(
 		&& Math.abs(amount) >= 10 ** -usual
 		&& ownDecimals(amount) > usual
 	) {
-		const fine = sample.share?.(isFine) ?? 0;
-		cut = fine > 0 && fine <= 0.5;
+		// The lowest price, or a median, is one cell's: it reads as that cell does.
+		let isCell = false;
+		const fine =
+			sample.share?.((v, cells) => {
+				isCell ||= shownNumber(v, sample.options ?? ofColumn) === n;
+				return isFine(v, cells);
+			}) ?? 0;
+		cut = !isCell && fine > 0 && fine <= 0.5;
 	}
 	return formatMoney(
 		n,
