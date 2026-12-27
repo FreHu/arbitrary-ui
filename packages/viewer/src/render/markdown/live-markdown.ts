@@ -23,8 +23,6 @@ import {
 	EditorState,
 	Facet,
 	Prec,
-	type ChangeSpec,
-	type SelectionRange,
 	RangeSetBuilder,
 	StateField,
 	type Extension
@@ -60,6 +58,7 @@ import { intoText, drawLists } from './list-drawing';
 import { pasteItems } from './list-paste';
 import { ListText, type Selected } from './list-text';
 import { markdownInsert, type InsertNames } from './markdown-insert';
+import { emphasize, linkify } from './markdown-marks';
 import type { FilesBeside } from '../context';
 import { mount, unmount } from 'svelte';
 import { inBackground } from '../in-background';
@@ -749,140 +748,6 @@ const reads = EditorView.theme({
 			outline: 'none'
 		}
 });
-
-/** Counts the `*` right before `at` (`dir` -1) or right after it (1), up to three. */
-function stars(text: string, at: number, dir: -1 | 1) {
-	let n = 0;
-	while (n < 3 && text[dir < 0 ? at - 1 - n : at + n] === '*') n++;
-	return n;
-}
-
-/** Names what holds code: markup in it is written as it is, so nothing formats it. */
-const CODE = new Set(['FencedCode', 'CodeBlock', 'InlineCode']);
-
-/** Tells whether either end of `range` is in code. */
-function inCode(state: EditorState, range: SelectionRange) {
-	const tree = syntaxTree(state);
-	return [
-		tree.resolveInner(range.from, 1),
-		tree.resolveInner(range.to, -1)
-	].some((node) => {
-		for (let n: typeof node | null = node; n; n = n.parent)
-			if (CODE.has(n.name)) return true;
-		return false;
-	});
-}
-
-/**
- * Makes each selection bold (`n` 2, `**`) or italic (`n` 1, `*`), or takes it off where the stars
- * around it (or selected with it) say it is: one or three stars are italic, two or three bold. A
- * cursor takes the word it is in; outside a word, it puts the stars down with the cursor between
- * them, to type into.
- */
-export function emphasize(view: EditorView, n: 1 | 2): boolean {
-	const text = view.state.doc.toString();
-	const marks = '*'.repeat(n);
-	return format(view, (range, from, to) => {
-		if (from === to)
-			return {
-				changes: { from, insert: marks + marks },
-				range: EditorSelection.cursor(from + n)
-			};
-		const has = (count: number) => (n === 1 ? count % 2 === 1 : count >= 2);
-		// The stars selected along with the text: `**bold**` taken whole.
-		const inside = Math.min(stars(text, from, 1), stars(text, to, -1));
-		if (to - from > 2 * inside && has(inside))
-			return {
-				changes: [
-					{ from, to: from + n },
-					{ from: to - n, to }
-				],
-				range: EditorSelection.range(range.from, range.to - 2 * n)
-			};
-		const around = Math.min(stars(text, from, -1), stars(text, to, 1));
-		if (has(around))
-			return {
-				changes: [
-					{ from: from - n, to: from },
-					{ from: to, to: to + n }
-				],
-				range: EditorSelection.range(range.from - n, range.to - n)
-			};
-		return {
-			changes: [
-				{ from, insert: marks },
-				{ from: to, insert: marks }
-			],
-			range: EditorSelection.range(range.from + n, range.to + n)
-		};
-	});
-}
-
-/**
- * Changes each selection as `each` says, given what it covers: the word a cursor is in, or the cursor
- * where there is none. Code is left as it is: markup in it is written, not drawn. Each change is its
- * own step back on Ctrl+Z, however soon after the last one. Takes the key whatever it changed, so it
- * goes no further (VS Code's own keys).
- */
-function format(
-	view: EditorView,
-	each: (
-		range: SelectionRange,
-		from: number,
-		to: number
-	) => { changes: ChangeSpec; range: SelectionRange }
-): boolean {
-	const { state } = view;
-	const change = state.changeByRange((range) => {
-		if (inCode(state, range)) return { range };
-		let { from, to } = range;
-		if (from === to) {
-			const word = state.wordAt(from);
-			if (word) ({ from, to } = word);
-		}
-		return each(range, from, to);
-	});
-	view.dispatch({
-		...change,
-		annotations: isolateHistory.of('full'),
-		userEvent: 'input.format'
-	});
-	return true;
-}
-
-/** Matches a web address selected alone: it becomes the link's address, not its text. */
-const ADDRESS = /^(?:https?:\/\/|mailto:)\S+$/;
-/** Matches a link selected whole, `[text](address)`, to take back to its text. */
-const WHOLE_LINK = /^\[([^\]]*)\]\([^)]*\)$/;
-
-/**
- * Makes each selection a link (Ctrl+K): `[text]()`, the cursor where the address goes. A web
- * address selected becomes the address, the cursor where the text goes; a link selected whole goes
- * back to its text. A cursor takes the word it is in, else puts `[]()` down to type into.
- */
-export function linkify(view: EditorView): boolean {
-	return format(view, (_, from, to) => {
-		const selected = view.state.sliceDoc(from, to);
-		const whole = WHOLE_LINK.exec(selected);
-		if (whole)
-			return {
-				changes: { from, to, insert: whole[1] },
-				range: EditorSelection.range(from, from + whole[1].length)
-			};
-		if (ADDRESS.test(selected))
-			return {
-				changes: { from, to, insert: `[](${selected})` },
-				range: EditorSelection.cursor(from + 1)
-			};
-		const link = `[${selected}]()`;
-		return {
-			changes: { from, to, insert: link },
-			range: EditorSelection.cursor(
-				from === to ? from + 1 : from + link.length - 1
-			)
-		};
-	});
-}
 
 /** Goes on in a quote, and in an item's further paragraphs; an item's own line is `nextItem`'s. */
 const continueMarkup = insertNewlineContinueMarkupCommand({

@@ -1,11 +1,11 @@
-// Ctrl+B, Ctrl+I and Ctrl+K in the field a markdown block opens in: stars or a link's brackets put
-// around the selection or the word at the cursor, or taken off where they already say so.
+// The field a markdown block opens in: its keys, what it draws over the markdown and what it writes
+// from a list.
 import { undo } from '@codemirror/commands';
 import { EditorSelection } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { emphasize, linkify, liveMarkdown } from './live-markdown';
+import { liveMarkdown } from './live-markdown';
 
 /** Opens a field on `text`, taken away after the test; `onclose` hears Esc, `files` lists the files beside. */
 function open(
@@ -44,78 +44,34 @@ function open(
 	return view;
 }
 
-/** Opens a field on `text` with `selection` (`[from, to]`) and runs `n`'s emphasis; gives the text and the selection after. */
-function run(text: string, [from, to]: [number, number], n: 1 | 2) {
-	const view = open(text);
-	view.dispatch({ selection: EditorSelection.range(from, to) });
-	emphasize(view, n);
-	const r = view.state.selection.main;
-	return {
-		text: view.state.doc.toString(),
-		selected: view.state.sliceDoc(r.from, r.to)
-	};
-}
-
-describe('Ctrl+B and Ctrl+I', () => {
-	it('put stars around the selection, which stays on the text', () => {
-		expect(run('a big box', [2, 5], 2)).toEqual({
-			text: 'a **big** box',
-			selected: 'big'
-		});
-		expect(run('a big box', [2, 5], 1)).toEqual({
-			text: 'a *big* box',
-			selected: 'big'
-		});
-	});
-
-	it('take the word the cursor is in', () => {
-		expect(run('a big box', [3, 3], 2).text).toBe('a **big** box');
-	});
-
-	it('put the stars down to type into, outside a word', () => {
-		expect(run('a  box', [2, 2], 2).text).toBe('a **** box');
-	});
-
-	it('take them off again, around the selection or selected with it', () => {
-		expect(run('a **big** box', [4, 7], 2).text).toBe('a big box');
-		expect(run('a **big** box', [2, 9], 2)).toEqual({
-			text: 'a big box',
-			selected: 'big'
-		});
-		expect(run('a *big* box', [3, 6], 1).text).toBe('a big box');
-	});
-
-	it('are each one step back on undo, however soon one follows the other', () => {
+describe('the field a markdown block opens in', () => {
+	// What each key writes is markdown-marks.spec.ts's.
+	it('binds Ctrl+B, Ctrl+I and Ctrl+K, each one step back on undo', async () => {
 		const view = open('big');
+		view.focus();
 		view.dispatch({ selection: EditorSelection.cursor(1) });
-		emphasize(view, 1);
-		emphasize(view, 2);
+		await userEvent.keyboard('{Control>}i{/Control}');
+		await userEvent.keyboard('{Control>}b{/Control}');
 		expect(view.state.doc.toString()).toBe('***big***');
 		undo(view);
 		expect(view.state.doc.toString()).toBe('*big*');
+		await userEvent.keyboard('{Control>}k{/Control}');
+		expect(view.state.doc.toString()).toBe('*[big]()*');
 	});
 
-	it('Ctrl+K makes a link, the cursor where its address goes', () => {
-		const at = (text: string, [from, to]: [number, number]) => {
-			const view = open(text);
-			view.dispatch({ selection: EditorSelection.range(from, to) });
-			linkify(view);
-			const r = view.state.selection.main;
-			const doc = view.state.doc.toString();
-			// The cursor as `|`, a selection between « and ».
-			return r.empty
-				? `${doc.slice(0, r.from)}|${doc.slice(r.to)}`
-				: `${doc.slice(0, r.from)}«${doc.slice(r.from, r.to)}»${doc.slice(r.to)}`;
-		};
-		expect(at('see the docs', [8, 12])).toBe('see the [docs](|)');
-		expect(at('see the docs', [9, 9])).toBe('see the [docs](|)');
-		expect(at('see  now', [4, 4])).toBe('see [|]() now');
-		// An address selected is the address; the text is typed.
-		expect(at('at https://example.com', [3, 22])).toBe(
-			'at [|](https://example.com)'
-		);
-		// A link selected whole goes back to its text.
-		expect(at('[docs](https://x.org)', [0, 21])).toBe('«docs»');
+	it('Ctrl+K in a link selects its address, which shows', async () => {
+		const view = open('See [docs](https://a.b).\n\nAfter.');
+		const line = () => view.contentDOM.querySelector('.cm-line')!.textContent;
+		view.focus();
+		// Away from the link, its address is out of sight.
+		view.dispatch({ selection: EditorSelection.cursor(27) });
+		expect(line()).toBe('See docs.');
+		view.dispatch({ selection: EditorSelection.cursor(7) });
+		await userEvent.keyboard('{Control>}k{/Control}');
+		const { from, to } = view.state.selection.main;
+		expect(view.state.sliceDoc(from, to)).toBe('https://a.b');
+		expect(line()).toBe('See [docs](https://a.b).');
+		expect(window.getSelection()?.toString()).toBe('https://a.b');
 	});
 
 	it('draws a code block’s fences as its language, picked from a list narrowed by typing', async () => {
@@ -432,22 +388,5 @@ describe('Ctrl+B and Ctrl+I', () => {
 			await new Promise((r) => setTimeout(r, 300));
 			expect(options()).toEqual([]);
 		});
-	});
-
-	it('leave code as it is: markup in it is written, not drawn', () => {
-		const block = '```sql\nFROM shelf\n```';
-		expect(run(block, [7, 11], 2).text).toBe(block);
-		expect(run('use `zone` here', [5, 9], 1).text).toBe('use `zone` here');
-		const view = open(block);
-		view.dispatch({ selection: EditorSelection.range(7, 11) });
-		linkify(view);
-		expect(view.state.doc.toString()).toBe(block);
-	});
-
-	it('tell bold from italic among three stars', () => {
-		expect(run('**big**', [2, 5], 1).text).toBe('***big***');
-		expect(run('***big***', [3, 6], 1).text).toBe('**big**');
-		expect(run('***big***', [3, 6], 2).text).toBe('*big*');
-		expect(run('*big*', [1, 4], 2).text).toBe('***big***');
 	});
 });
