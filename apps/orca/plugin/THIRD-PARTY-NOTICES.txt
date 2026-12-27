@@ -1,4 +1,4 @@
-@cfworker/json-schema 4.1.9 (MIT)
+@cfworker/json-schema 4.2.0 (MIT)
 
 Licensed under MIT.
 
@@ -238,7 +238,7 @@ THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-@codemirror/view 6.44.3 (MIT)
+@codemirror/view 6.44.5 (MIT)
 
 MIT License
 
@@ -1467,7 +1467,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-diff 9.0.0 (BSD-3-Clause)
+diff 10.0.1 (BSD-3-Clause)
 
 BSD 3-Clause License
 
