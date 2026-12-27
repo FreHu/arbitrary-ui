@@ -129,6 +129,7 @@ async function openedOf(
 		value: undefined,
 		fileOptions: undefined,
 		part: undefined,
+		leftOut: undefined,
 		readError: undefined as string | undefined
 	});
 	if (typeof text === 'string') return asText(text);
@@ -146,6 +147,7 @@ async function openedOf(
 		value: read.value,
 		fileOptions: read.auiOptions,
 		part: read.part,
+		leftOut: read.leftOut,
 		readError: read.error,
 		misnamed: read.misnamed
 	};

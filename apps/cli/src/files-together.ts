@@ -30,7 +30,8 @@ async function sayFileRead(
 		name,
 		text,
 		decoded,
-		misnamed
+		misnamed,
+		leftOut
 	}: Awaited<ReturnType<typeof readDataFile>> & { name: string },
 	sidecars: boolean
 ): Promise<string[]> {
@@ -45,6 +46,7 @@ async function sayFileRead(
 	return sayFileWarnings(name, {
 		decoded,
 		misnamed,
+		leftOut,
 		...(decoded && readAlone(name, text, auiOptions))
 	});
 }

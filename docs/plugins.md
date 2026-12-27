@@ -102,6 +102,7 @@ What `document` may do besides returning the document:
 
 - **Return `withOptions(document, auiOptions)`** for options the file states, such as a workbook's number formats. The reader's options win over them.
 - **Return `inPart(document, { shown, total })`** when it read only the first items. The page then says so and offers **Read all**, which calls it again with `whole`. When `whole` is set, read everything: the command line has no page to say it on.
+- **Return `leavingOut(document, sheets)`** when a workbook has sheets it can't show. Every host then names them. With an empty document, the file opens as that message.
 - **Throw `UnreadableFile(why, detail)`** for a file it can't read. `why` is what the reader sees, and `detail` the library's own message.
 
 ### viewer

@@ -1205,6 +1205,25 @@ orders:
 		expect(readWhole).toHaveBeenCalledOnce();
 	});
 
+	it('names the sheets of a workbook that are not shown', async () => {
+		await render(Viewer, {
+			doc: doc('', {
+				value: SKUS,
+				leftOut: [
+					{ name: 'By month', kind: 'chart' },
+					{ name: 'Macro1', kind: 'noTable' }
+				]
+			})
+		});
+		await expect
+			.element(page.getByText("2 sheets of this workbook aren't shown:"))
+			.toBeVisible();
+		await expect.element(page.getByText('“By month” (a chart)')).toBeVisible();
+		await expect
+			.element(page.getByText('“Macro1” (not a table)'))
+			.toBeVisible();
+	});
+
 	it('says so without Read all where the host can’t read the rest', async () => {
 		await render(Viewer, {
 			doc: doc('', { value: SKUS, part: { shown: 5000, total: 3_000_000 } })

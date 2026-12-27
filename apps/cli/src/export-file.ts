@@ -1,6 +1,7 @@
 // Turns a data file on disk, with what lies beside it, into the page the web app's Export button saves:
 // the same parsing, the same sidecars, laid together the same way. An agent's own options and CSS
 // go over the sidecars'.
+import type { LeftOutSheet } from '@arbitrary-ui/core/plugins';
 import { readAsStated } from '@arbitrary-ui/core/input/read-as-stated';
 import { isPlainObject, messageOf } from '@arbitrary-ui/core/infer/guards';
 import { unreadDocument } from '@arbitrary-ui/core/input/unread-document';
@@ -385,6 +386,8 @@ export async function readDataFile(
 	/** Says how the bytes were read as text; unset for a file read from its bytes. */
 	decoded?: Decoded;
 	misnamed?: boolean;
+	/** Lists the sheets of a workbook its document leaves out. */
+	leftOut?: LeftOutSheet[];
 }> {
 	const file = new File([new Uint8Array(bytesOf(input))], nameOf(input), {
 		lastModified: modifiedAt(input)
@@ -403,7 +406,8 @@ export async function readDataFile(
 		text: read.decoded.text,
 		auiOptions: read.auiOptions,
 		...(!read.value && { decoded: read.decoded }),
-		misnamed: read.misnamed
+		misnamed: read.misnamed,
+		leftOut: read.leftOut
 	};
 }
 
@@ -576,7 +580,8 @@ export async function readDocument(
 		text,
 		auiOptions: fileOptions,
 		decoded,
-		misnamed
+		misnamed,
+		leftOut
 	} = await readDataFile(input, locale);
 	// A file read from its bytes (no `decoded`) is its document as JSON, whatever its name says.
 	const readBy = decoded && name;
@@ -674,6 +679,7 @@ export async function readDocument(
 	const fileRead: FileRead = {
 		decoded,
 		misnamed,
+		leftOut,
 		...toldBy(parsed, auiOptions),
 		headerStated: auiOptions.$?.header !== undefined,
 		schema: schemaLeftOut(

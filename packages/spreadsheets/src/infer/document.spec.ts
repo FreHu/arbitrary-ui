@@ -1,6 +1,6 @@
 import { install } from '@arbitrary-ui/core/plugins';
 import { readFile } from '@arbitrary-ui/core/input/decode';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { isWorkbook, spreadsheetsCore } from '../core';
 import {
 	columnLetter,
@@ -10,7 +10,7 @@ import {
 	jsonCell,
 	sheetTables
 } from './document';
-import { buildXlsx, numberCell, textCell } from './xlsx-build';
+import { buildXlsx, numberCell, textCell, type SheetXml } from './xlsx-build';
 
 describe('sheetTables', () => {
 	it('names columns from the first row with a value, and leaves out empty sheets', () => {
@@ -192,5 +192,32 @@ describe('a workbook file', () => {
 		expect(read.value).toEqual({
 			Payments: [{ 'Paid on': '2026-02-01', Amount: 1254.49 }]
 		});
+	});
+});
+
+describe('a workbook with a chart on a sheet of its own', () => {
+	beforeAll(() => install(spreadsheetsCore));
+	const chart = { name: 'By month', rows: '', kind: 'chartsheet' as const };
+	const opened = (sheets: SheetXml[]) =>
+		readFile(new File([buildXlsx(sheets)], 'sales.xlsx'));
+
+	it('opens with its tables and names the chart', async () => {
+		const read = await opened([
+			chart,
+			{ name: 'Sales', rows: `<row r="1">${textCell('A1', 'Region')}</row>` }
+		]);
+		expect(read.error).toBeUndefined();
+		expect(read.value).toHaveProperty('Sales');
+		expect(read.leftOut).toEqual([{ name: 'By month', kind: 'chart' }]);
+	});
+
+	it('says why it shows nothing where it has no table', async () => {
+		const read = await opened([
+			chart,
+			{ name: 'Ask', rows: '', kind: 'dialogsheet' }
+		]);
+		expect(read.error).toBe(
+			'This workbook has no table to show, only “By month” (a chart) and “Ask” (not a table).'
+		);
 	});
 });

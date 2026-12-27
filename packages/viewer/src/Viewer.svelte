@@ -270,6 +270,7 @@
 	{schemaLeft}
 	onloadschema={doc.schemaFrom?.load}
 	part={doc.part}
+	leftOut={doc.leftOut}
 	onreadall={doc.readWhole}
 	{cells}
 	{edits}

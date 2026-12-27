@@ -17,7 +17,9 @@ import type { CutLine } from '../infer/formats/logs';
 import type { Token } from '../infer/formats/token';
 import type { UnreadColumn } from '../infer/source-strings';
 import { parseResponse } from '../infer/wire';
+import type { LeftOutSheet } from '../plugins';
 import { schemaNote, type SchemaLeftOut } from './schema-note';
+import { leftOutSheet } from './sheets-left-out';
 import { tokenWorth } from './token-note';
 import { uncertain, type Decoded } from './decode';
 
@@ -41,6 +43,7 @@ export interface FileWarning {
 		| 'token'
 		| 'guessed-encoding'
 		| 'misnamed'
+		| 'sheets-left-out'
 		| 'schema';
 	/** Names the file, where the words don't. */
 	file?: string;
@@ -209,6 +212,28 @@ export function cutLineWarnings(
 	];
 }
 
+/** Names the sheets of a workbook that aren't shown, and what each is. */
+export function leftOutWarnings(
+	sheets: readonly LeftOutSheet[] = [],
+	words: WarningWords = {}
+): FileWarning[] {
+	const { locale, translate = t } = words;
+	if (!sheets.length) return [];
+	return [
+		{
+			kind: 'sheets-left-out',
+			intro: translate('document.sheetsLeftOut', {
+				count: sheets.length,
+				n: formatCount(sheets.length, locale)
+			}),
+			places: sheets
+				.slice(0, SHOWN)
+				.map((s) => ({ path: [], text: leftOutSheet(s, translate) })),
+			more: more(sheets, words)
+		}
+	];
+}
+
 /** Says of each key written more than once in one object that only its last value is read. */
 export const repeatedKeys = (
 	duplicates: readonly DuplicateKey[],
@@ -325,6 +350,8 @@ export interface FileRead {
 	decoded?: Pick<Decoded, 'by' | 'encoding'>;
 	/** Marks a file whose bytes are another kind than its name says. */
 	misnamed?: boolean;
+	/** Lists the sheets of a workbook that aren't shown. */
+	leftOut?: readonly LeftOutSheet[];
 	csvProblems?: CsvProblems;
 	duplicates?: readonly DuplicateKey[];
 	cutLines?: readonly CutLine[];
@@ -399,6 +426,7 @@ export function fileWarningList(
 	{
 		decoded,
 		misnamed,
+		leftOut,
 		csvProblems,
 		duplicates = [],
 		cutLines = [],
@@ -417,6 +445,9 @@ export function fileWarningList(
 			intro: translate('app.misnamed', { names: name }),
 			places: []
 		});
+	out.push(
+		...leftOutWarnings(leftOut, words).map((w) => ({ ...w, file: name }))
+	);
 	if (decoded && uncertain(decoded))
 		out.push({
 			kind: 'guessed-encoding',

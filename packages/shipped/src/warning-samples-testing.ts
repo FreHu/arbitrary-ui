@@ -3,6 +3,10 @@
 import { base64ToBytes } from '@arbitrary-ui/core/infer/formats/base64';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
 import { madeUpToken } from '@arbitrary-ui/core/infer/token-testing';
+import {
+	buildXlsx,
+	textCell
+} from '@arbitrary-ui/spreadsheets/infer/xlsx-build';
 import type { FileWarning } from '@arbitrary-ui/core/input/file-warnings';
 import {
 	DOC_ID,
@@ -49,6 +53,16 @@ export const WARNING_SAMPLES: Record<
 	schema: [
 		'named.json',
 		'{ "$schema": "https://example.com/orders.json", "total": 5 }'
+	],
+	'sheets-left-out': [
+		'sales.xlsx',
+		buildXlsx([
+			{
+				name: 'Sales',
+				rows: `<row r="1">${textCell('A1', 'Region')}</row><row r="2">${textCell('A2', 'North')}</row>`
+			},
+			{ name: 'By month', rows: '', kind: 'chartsheet' }
+		])
 	],
 	// A PNG named as a table.
 	misnamed: [

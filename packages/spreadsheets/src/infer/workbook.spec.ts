@@ -1,3 +1,4 @@
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import readXlsxFile from 'read-excel-file/universal';
 import { describe, expect, it } from 'vitest';
 import { readWorkbook } from './workbook';
@@ -34,12 +35,12 @@ const workbook = buildXlsx(
 
 describe('readWorkbook', () => {
 	it('reads each sheet by name, in order', async () => {
-		const sheets = await readWorkbook(workbook);
+		const { sheets } = await readWorkbook(workbook);
 		expect(sheets.map((s) => s.name)).toEqual(['Payments', 'Notes']);
 	});
 
 	it('reads values, with dates to the exact minute and gaps as empty cells', async () => {
-		const [payments] = await readWorkbook(workbook);
+		const [payments] = (await readWorkbook(workbook)).sheets;
 		expect(payments.rows).toEqual([
 			['Date', 'Amount', null, null],
 			[new Date('2026-01-15T09:30:00.000Z'), 1254.49, null, '02134'],
@@ -49,7 +50,7 @@ describe('readWorkbook', () => {
 	});
 
 	it("gives each cell's format code, custom and built in, lined up with its value", async () => {
-		const [payments, notes] = await readWorkbook(workbook);
+		const [payments, notes] = (await readWorkbook(workbook)).sheets;
 		expect(payments.formats).toEqual([
 			[null, null, null, null],
 			['yyyy-mm-dd hh:mm', '#,##0.00', null, '@'],
@@ -61,14 +62,85 @@ describe('readWorkbook', () => {
 	});
 });
 
+/** Holds one row on a worksheet. */
+const table = (name: string) => ({
+	name,
+	rows: `<row r="1">${textCell('A1', 'x')}</row>`
+});
+
+describe('readWorkbook: sheets that hold no table', () => {
+	it('names them with what they are, and reads the others in order', async () => {
+		const { sheets, leftOut } = await readWorkbook(
+			buildXlsx([
+				{ name: 'Chart1', rows: '', kind: 'chartsheet' },
+				table('Data'),
+				{ name: 'Ask', rows: '', kind: 'dialogsheet' },
+				{ name: 'Macro1', rows: '', kind: 'xlMacrosheet' },
+				table('More'),
+				{ name: 'Macro2', rows: '', kind: 'xlIntlMacrosheet' }
+			])
+		);
+		expect(sheets.map((s) => s.name)).toEqual(['Data', 'More']);
+		expect(sheets[0].rows).toEqual([['x']]);
+		expect(leftOut).toEqual([
+			{ name: 'Chart1', kind: 'chart' },
+			{ name: 'Ask', kind: 'noTable' },
+			{ name: 'Macro1', kind: 'noTable' },
+			{ name: 'Macro2', kind: 'noTable' }
+		]);
+	});
+
+	it('asks for the others by their name as decoded from the file', async () => {
+		const { sheets } = await readWorkbook(
+			buildXlsx([
+				{ name: 'Chart1', rows: '', kind: 'chartsheet' },
+				table('R&D "2026" <a>'),
+				table('tab_x0009_bed')
+			])
+		);
+		expect(sheets.map((s) => s.name)).toEqual(['R&D "2026" <a>', 'tab\tbed']);
+	});
+
+	it('reads none where there is no other', async () => {
+		expect(
+			await readWorkbook(
+				buildXlsx([{ name: 'Chart1', rows: '', kind: 'chartsheet' }])
+			)
+		).toEqual({ sheets: [], leftOut: [{ name: 'Chart1', kind: 'chart' }] });
+	});
+
+	it('leaves it to the reader to say what is wrong with a file that is no ZIP', async () => {
+		const xls = Uint8Array.of(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1);
+		await expect(readWorkbook(xls)).rejects.toThrow('legacy');
+	});
+
+	it('still tries a kind it does not know, so no sheet goes missing in silence', async () => {
+		const parts = unzipSync(buildXlsx([table('Data'), table('New')]));
+		const rels = 'xl/_rels/workbook.xml.rels';
+		parts[rels] = strToU8(
+			strFromU8(parts[rels]).replace(
+				/worksheet" Target="worksheets\/sheet2/,
+				'newsheet" Target="worksheets/sheet2'
+			)
+		);
+		await expect(readWorkbook(zipSync(parts))).rejects.toThrow('Sheet 2');
+	});
+});
+
 describe('read-excel-file', () => {
+	it('reads only the sheets named in its undocumented option', async () => {
+		const options = { detailed: true as const, sheets: ['Notes'] };
+		const sheets = await readXlsxFile(workbook, options);
+		expect(sheets.map((s) => s.sheet)).toEqual(['Notes']);
+	});
+
 	it('returns sheets as before when the detail is not asked for', async () => {
 		const sheets = await readXlsxFile(workbook);
 		expect(sheets[1]).toEqual({ sheet: 'Notes', data: [['Checked', 7]] });
 	});
 
 	it('reads a style without numFmtId as no format', async () => {
-		const [sheet] = await readWorkbook(
+		const { sheets } = await readWorkbook(
 			buildXlsx(
 				[
 					{
@@ -79,11 +151,15 @@ describe('read-excel-file', () => {
 				{ styles: [null] }
 			)
 		);
-		expect(sheet).toEqual({ name: 'S', rows: [[1234.5]], formats: [[null]] });
+		expect(sheets[0]).toEqual({
+			name: 'S',
+			rows: [[1234.5]],
+			formats: [[null]]
+		});
 	});
 
 	it('gives the code of a custom format numbered below 164', async () => {
-		const [sheet] = await readWorkbook(
+		const { sheets } = await readWorkbook(
 			buildXlsx(
 				[
 					{
@@ -94,6 +170,6 @@ describe('read-excel-file', () => {
 				{ formats: { 100: '#,##0.000' }, styles: [100] }
 			)
 		);
-		expect(sheet.formats).toEqual([['#,##0.000']]);
+		expect(sheets[0].formats).toEqual([['#,##0.000']]);
 	});
 });

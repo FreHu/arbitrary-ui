@@ -11,7 +11,7 @@ import type {
 import type { NamedToken } from '@arbitrary-ui/core/input/token-note';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
-import type { DocumentPart } from '@arbitrary-ui/core/plugins';
+import type { DocumentPart, LeftOutSheet } from '@arbitrary-ui/core/plugins';
 import type {
 	FilesBeside,
 	LocalFile,
@@ -161,6 +161,8 @@ export interface ViewerDoc extends ViewerSettings {
 	tokens?: readonly NamedToken[];
 	/** Marks a file whose bytes are another kind than its name says (ReadFile.misnamed). */
 	misnamed?: boolean;
+	/** Lists the sheets of a workbook `value` leaves out (ReadFile.leftOut), for a strip that names them. */
+	leftOut?: readonly LeftOutSheet[];
 	/** Holds what an export takes of the files the document was read from; unset, the toolbar's Export is off. */
 	files?: DocumentFiles;
 	/** Reads the whole file and shows it, for a host that can: the strip then offers Read all. */

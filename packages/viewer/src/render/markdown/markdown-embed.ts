@@ -189,7 +189,7 @@ export async function loadEmbed(
 			options: placed(stated, read.value),
 			...(read.part && { part: read.part }),
 			beside: besideFor(read.value),
-			read: { misnamed: read.misnamed }
+			read: { misnamed: read.misnamed, leftOut: read.leftOut }
 		};
 	}
 	const markdown = embedsMarkdown(embed);

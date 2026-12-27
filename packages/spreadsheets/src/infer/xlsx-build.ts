@@ -9,6 +9,8 @@ export interface SheetXml {
 	rows: string;
 	/** Lists the ranges merged into one cell: `A1:E1`. */
 	merged?: string[];
+	/** Makes it another kind of sheet than a worksheet, with nothing on it: a chart's, a dialog's or a macro's. */
+	kind?: keyof typeof OTHER_SHEETS;
 	/** Hides the sheet's tab, as Excel's Hide does. */
 	hidden?: boolean;
 	/** Gives each column's width in characters, from the first; Excel's default fits no date. */
@@ -21,6 +23,37 @@ const REL =
 const PACKAGE_REL =
 	'http://schemas.openxmlformats.org/package/2006/relationships';
 const OFFICE = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
+const MICROSOFT_REL = 'http://schemas.microsoft.com/office/2006/relationships';
+
+/** Lists the kinds of sheet beside a worksheet: the type of each one's relationship and content, and its root element. */
+const OTHER_SHEETS = {
+	chartsheet: {
+		rel: `${REL}/chartsheet`,
+		content: `${OFFICE}.chartsheet+xml`,
+		root: 'chartsheet'
+	},
+	dialogsheet: {
+		rel: `${REL}/dialogsheet`,
+		content: `${OFFICE}.dialogsheet+xml`,
+		root: 'dialogsheet'
+	},
+	xlMacrosheet: {
+		rel: `${MICROSOFT_REL}/xlMacrosheet`,
+		content: 'application/vnd.ms-excel.macrosheet+xml',
+		root: 'macrosheet'
+	},
+	xlIntlMacrosheet: {
+		rel: `${MICROSOFT_REL}/xlIntlMacrosheet`,
+		content: 'application/vnd.ms-excel.intlmacrosheet+xml',
+		root: 'macrosheet'
+	}
+} as const;
+const WORKSHEET = {
+	rel: `${REL}/worksheet`,
+	content: `${OFFICE}.worksheet+xml`,
+	root: 'worksheet'
+};
+const kindOf = (s: SheetXml) => (s.kind ? OTHER_SHEETS[s.kind] : WORKSHEET);
 
 /**
  * Builds an .xlsx file Excel opens, whose cell styles are `styles`, in order: each is a `numFmtId`
@@ -47,8 +80,8 @@ export function buildXlsx(
 		'[Content_Types].xml': xml(
 			`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${OFFICE}.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${OFFICE}.styles+xml"/>${sheets
 				.map(
-					(_, i) =>
-						`<Override PartName="/xl/${sheetPart(i)}" ContentType="${OFFICE}.worksheet+xml"/>`
+					(s, i) =>
+						`<Override PartName="/xl/${sheetPart(i)}" ContentType="${kindOf(s).content}"/>`
 				)
 				.join('')}</Types>`
 		),
@@ -66,8 +99,8 @@ export function buildXlsx(
 		'xl/_rels/workbook.xml.rels': xml(
 			`<Relationships xmlns="${PACKAGE_REL}">${sheets
 				.map(
-					(_, i) =>
-						`<Relationship Id="rId${i + 1}" Type="${REL}/worksheet" Target="${sheetPart(i)}"/>`
+					(s, i) =>
+						`<Relationship Id="rId${i + 1}" Type="${kindOf(s).rel}" Target="${sheetPart(i)}"/>`
 				)
 				.join(
 					''
@@ -85,7 +118,9 @@ export function buildXlsx(
 			? `<cols>${s.widths.map((w, c) => `<col min="${c + 1}" max="${c + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>`
 			: '';
 		files[`xl/${sheetPart(i)}`] = xml(
-			`<worksheet xmlns="${NS}">${cols}<sheetData>${s.rows}</sheetData>${merged}</worksheet>`
+			s.kind
+				? `<${kindOf(s).root} xmlns="${NS}"><sheetViews><sheetView workbookViewId="0"/></sheetViews></${kindOf(s).root}>`
+				: `<worksheet xmlns="${NS}">${cols}<sheetData>${s.rows}</sheetData>${merged}</worksheet>`
 		);
 	});
 	// A fixed time on every entry makes the same sheets the same bytes, so a generated example

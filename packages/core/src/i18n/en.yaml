@@ -1320,6 +1320,9 @@ files:
   notRead: "{format} files aren't read here."
   # The same for a spreadsheet saved in a format no reader here takes, with what to do instead.
   notReadSheet: "{format} files aren't read here. Save it as XLSX or CSV to open it."
+  # What a workbook opens as when none of its sheets is a table. {sheets} lists them, each worded as
+  # document.sheetLeftOut: “Sales by month” (a chart).
+  noTables: 'This workbook has no table to show, only {sheets}.'
   # Warning toast when Edit is turned on for a file the browser won't let web pages write,
   # as it keeps them out of some folders: changes can be made but not saved. {name} is the file's name.
   editBlocked: "Changes to “{name}” can't be saved: the browser blocks edits in hidden home folders (such as .claude) and program/settings folders. Edit it in another editor."
@@ -3490,6 +3493,16 @@ document:
       other {{n} unclosed quotes in cells; each row is shown as written:}}
   # A row named in a warning about quotes, by the line of the file its quote is on. {line} is the line number, e.g. 502.
   quoteLine: 'line {line}'
+  # Warning above a workbook: some of its sheets hold no table (a chart on a sheet of its own), so they
+  # aren't on the page. The sheets follow it, each as sheetLeftOut. {count} is how many, {n} the same
+  # number formatted.
+  sheetsLeftOut: |-
+    {count, plural,
+      one {A sheet of this workbook isn't shown:}
+      other {{n} sheets of this workbook aren't shown:}}
+  # Such a sheet. {name} is its name as in Excel; {kind} what it is: chart, or noTable for the rare kinds
+  # (a dialog, a sheet of macros).
+  sheetLeftOut: '“{name}” ({kind, select, chart {a chart} noTable {not a table} other {not a table}})'
   # Tooltip on such a line where the editor can show it.
   quoteLineTitle: 'Show this line in the editor'
   # After the lines listed, when there are more. {count} is how many more, {n} the same number formatted.

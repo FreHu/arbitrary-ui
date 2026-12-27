@@ -1725,6 +1725,7 @@
 				// Not of a document typed over one read from bytes.
 				...(!parsed.read.fromBytes && { decoded: textRead()?.decoded }),
 				misnamed: textRead()?.misnamed,
+				...(parsed.read.fromBytes && { leftOut: textRead()?.leftOut }),
 				...toldBy(parsed, exportOptions),
 				headerStated: exportOptions.$?.header !== undefined,
 				schema: schemaLeft
@@ -2084,6 +2085,7 @@
 				tokens={shown.tokens}
 				{schemaLeft}
 				part={shown.partOf?.part}
+				leftOut={textRead()?.leftOut}
 				onreadall={() => inBackground(od.readWhole())}
 				{cells}
 				edits={viewEdits}

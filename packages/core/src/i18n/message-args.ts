@@ -544,6 +544,8 @@ export interface MessageArgs {
 	'document.quoteLineTitle': never;
 	'document.railHint': never;
 	'document.repeatedHeaders': { count: number; n: string | number };
+	'document.sheetLeftOut': { kind: 'chart' | 'noTable'; name: string | number };
+	'document.sheetsLeftOut': { count: number; n: string | number };
 	'document.strayQuotes': { count: number; n: string | number };
 	'document.token': never;
 	'document.tokenCut': never;
@@ -635,6 +637,7 @@ export interface MessageArgs {
 	'fieldSettings.scope': { list: string | number };
 	'fieldSettings.scopeAny': never;
 	'files.editBlocked': { name: string | number };
+	'files.noTables': { sheets: string | number };
 	'files.notRead': { format: string | number };
 	'files.notReadSheet': { format: string | number };
 	'files.pickerData': never;

@@ -1,4 +1,8 @@
-import { withOptions, type Plugin } from '@arbitrary-ui/core/plugins';
+import {
+	leavingOut,
+	withOptions,
+	type Plugin
+} from '@arbitrary-ui/core/plugins';
 import { sheetTables, workbookDocument } from './infer/document';
 import { optionsFromFormats } from './infer/format-options';
 import { readWorkbook } from './infer/workbook';
@@ -38,10 +42,11 @@ export const spreadsheetsCore = {
 			embedMaxBytes: 3_000_000,
 			// The workbook's number formats come along as options, under the reader's own.
 			document: async (_name, bytes) => {
-				const tables = sheetTables(await readWorkbook(bytes));
-				return withOptions(
-					workbookDocument(tables),
-					optionsFromFormats(tables)
+				const { sheets, leftOut } = await readWorkbook(bytes);
+				const tables = sheetTables(sheets);
+				return leavingOut(
+					withOptions(workbookDocument(tables), optionsFromFormats(tables)),
+					leftOut
 				);
 			}
 		}

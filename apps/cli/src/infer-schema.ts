@@ -54,7 +54,7 @@ async function readForSchema(
 	input: DataInput,
 	name = nameOf(input)
 ): Promise<SchemaInput> {
-	const { text, decoded, misnamed } = await readDataFile(input);
+	const { text, decoded, misnamed, leftOut } = await readDataFile(input);
 	const dir = folderOfInput(input);
 	const { auiOptions, unknown, own } =
 		dir === undefined
@@ -79,6 +79,7 @@ async function readForSchema(
 	sayFileWarnings(name, {
 		decoded,
 		misnamed,
+		leftOut,
 		...toldBy(parsed, auiOptions),
 		headerStated: auiOptions.$?.header !== undefined
 	});

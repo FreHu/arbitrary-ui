@@ -10,6 +10,10 @@
 	import { messageOf } from '@arbitrary-ui/core/infer/guards';
 	import SchemaNote from '../SchemaNote.svelte';
 	import { extensionOf } from '@arbitrary-ui/core/input/file-name';
+	import {
+		leftOutWarnings,
+		warningLine
+	} from '@arbitrary-ui/core/input/file-warnings';
 	import { untrack } from 'svelte';
 	import {
 		pathAttr,
@@ -279,6 +283,11 @@
 					total: formatCount(read.part.total, uiLanguage())
 				})}
 			</p>
+		{/if}
+		{#if read.kind === 'data'}
+			{#each leftOutWarnings(read.read.leftOut, { locale: uiLanguage() }) as w (w.kind)}
+				<p class="au-{w.kind} part">{warningLine(w)}</p>
+			{/each}
 		{/if}
 		{#if read.kind === 'data' && read.read.schema}
 			<p class="au-schema-left part">
