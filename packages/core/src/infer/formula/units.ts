@@ -513,6 +513,7 @@ class UnitWalk {
 				// A day less a day. Inside a list, what a name holds isn't looked up.
 				return rest === undefined
 					&& !scope.length
+					&& this.#inputs.gives(node) === 'duration'
 					&& [left, right].every((n) => DATES.has(this.#inputs.gives(n)))
 					? SPAN
 					: rest;

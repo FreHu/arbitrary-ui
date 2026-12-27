@@ -6,7 +6,9 @@ import type { Row } from '../shape';
 import type { Formula, SinceWindow } from './compile';
 import {
 	asData,
+	asDate,
 	compare,
+	DateReading,
 	Day,
 	DAY_MS,
 	Duration,
@@ -59,7 +61,8 @@ export function computeColumn(
 		given[i] = v ?? null;
 		if (isBlank(v)) return;
 		filled++;
-		if (v instanceof Reading) handed++;
+		// A cell that shows a date goes on as the data has it.
+		if (v instanceof Reading && !(v instanceof DateReading)) handed++;
 		const k = resultKind(v);
 		kind = kind === undefined || kind === k ? k : 'any';
 		const c = kindOf(typed(v)) as ResultKind;
@@ -95,6 +98,8 @@ export type ResultKind =
 	| 'any';
 
 const resultKind = (v: unknown): ResultKind => {
+	if (v instanceof DateReading)
+		return typeof v.given === 'string' ? 'text' : 'number';
 	if (v instanceof Reading) return v.adds ? 'text' : 'number';
 	const k = kindOf(v);
 	return k === 'empty' ? 'any' : (k as ResultKind);
@@ -151,8 +156,9 @@ function fillWindow(
 ) {
 	const at: unknown[] = rows.map((r, i) => {
 		try {
-			const v = typed(w.at(r.cells));
-			if (isBlank(v)) return null;
+			const read = w.at(r.cells);
+			if (isBlank(read)) return null;
+			const v = asDate(read) ?? typed(read);
 			// Only a day or a moment has a time order: anything else fails this item, not the table.
 			if (!(v instanceof Day) && !(v instanceof Moment))
 				throw new FormulaFault('wrong_kinds', {

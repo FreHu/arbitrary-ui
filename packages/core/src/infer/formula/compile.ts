@@ -30,12 +30,13 @@ import {
 	UNIT_MS
 } from './syntax';
 import {
+	asDate,
 	asDay,
-	asMoment,
 	asNumber,
 	asPair,
 	compare,
 	countOf,
+	DateReading,
 	Day,
 	DAY_MS,
 	Duration,
@@ -241,6 +242,10 @@ function nestedField(
 	const x = field(v, name);
 	if (read && typeof x === 'string')
 		return read(x, v as Record<string, unknown>);
+	if (read && (typeof x === 'number' || typeof x === 'bigint')) {
+		const date = read(x, v as Record<string, unknown>);
+		if (date instanceof DateReading) return date;
+	}
 	if (typeof x !== 'number' || !namesAnAmount(name)) return x;
 	const currency =
 		currencyIn(name, v as Record<string, unknown>) ?? rowCurrency(row);
@@ -839,6 +844,9 @@ function joinedPair(
 	}
 	if (join.fault) return [a, b];
 	const spanOf = (n: number, i: number) => {
+		const v = i ? b : a;
+		// Beside a date or a length it is the date it shows as.
+		if (v instanceof DateReading) return v;
 		const ms = join.brings[i].ms?.(n);
 		return ms === undefined ? n : new Duration(ms);
 	};
@@ -856,8 +864,7 @@ const isSpan = (v: unknown) =>
 	v instanceof Duration
 	|| (v instanceof Reading && v.value instanceof Duration);
 
-const isDate = (v: unknown) =>
-	asDay(v) !== undefined || asMoment(v) !== undefined;
+const isDate = (v: unknown) => asDate(v) !== undefined;
 
 /** Lists the parts that are a value written out, the same for every item. */
 const PLAIN = new Set<Node['type']>([
@@ -900,11 +907,18 @@ function arithmetic(op: BinaryOp, a: unknown, b: unknown): unknown {
 				found: kindOf(typeof a === 'string' ? b : a)
 			});
 	}
-	const [x, y] = asPair(a, b);
+	const [x, y] = op === '+' || op === '-' ? moved(a, b) : asPair(a, b);
 	if (typeof x === 'number' && typeof y === 'number') return numbers(op, x, y);
 	const result = withUnits(op, x, y);
 	if (result !== undefined) return result;
 	throw wrongKinds({ op, left: kindOf(a), right: kindOf(b) }, a, b);
+}
+
+/** Reads two values to add or take away: a cell that shows a date is that date beside a length of time. */
+function moved(a: unknown, b: unknown): [unknown, unknown] {
+	if (a instanceof DateReading && isSpan(b)) return [a.date, typed(b)];
+	if (b instanceof DateReading && isSpan(a)) return [typed(a), b.date];
+	return asPair(a, b);
 }
 
 /**
@@ -917,7 +931,7 @@ function joinedText(a: unknown, b: unknown): string | undefined {
 	const t = textIn(b);
 	if (s === undefined || t === undefined || meetTwoWays(a, b)) return undefined;
 	// A length added to a day or a moment moves it.
-	if ((isSpan(a) && isDate(t)) || (isSpan(b) && isDate(s))) return undefined;
+	if ((isSpan(a) && isDate(b)) || (isSpan(b) && isDate(a))) return undefined;
 	const adds = (v: unknown) => v instanceof Reading && v.adds;
 	if (adds(a) && adds(b)) return undefined;
 	const beside = adds(a) ? b : a;

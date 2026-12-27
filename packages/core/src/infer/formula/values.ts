@@ -79,6 +79,9 @@ export class Money {
 	}
 }
 
+/** Names what a cell written as something else is for whatever counts. */
+type Amount = number | Duration | Money | Day | Moment;
+
 /**
  * Holds a cell whose text and whose amount differ in kind: a text the cell shows as an amount (`PT45M`,
  * `"9.50"` under `price`), or a number an option forces to text. It is the amount for whatever counts, and the
@@ -86,13 +89,13 @@ export class Money {
  */
 export class Reading {
 	readonly #text: string;
-	readonly #value: number | Duration | Money | undefined;
+	readonly #value: Amount | undefined;
 	readonly #adds: boolean;
 	readonly #percent: boolean;
 	constructor(
 		text: string,
 		/** Unset for digits that don't read as their file writes numbers: a text, refused where a number is needed. */
-		value: number | Duration | Money | undefined,
+		value: Amount | undefined,
 		{ adds = true, percent = false } = {}
 	) {
 		this.#text = text;
@@ -113,6 +116,40 @@ export class Reading {
 	/** Says the text is a percentage whose number counts hundredths: 20 for `20%`. */
 	get percent() {
 		return this.#percent;
+	}
+}
+
+/**
+ * Holds a cell that shows a date written another way than in ISO 8601: `20240105` or `1704412800` under a name
+ * that says so, `2024年1月5日`, a month (its first day). It is the date for whatever needs one. A number stays
+ * that number wherever one counts, so `(end - start) / 1000` gives what it does without the name; a text stays
+ * that text where text is taken.
+ */
+export class DateReading extends Reading {
+	readonly #given: string | number | bigint;
+	readonly #date: Day | Moment;
+	constructor(given: string | number | bigint, date: Day | Moment) {
+		const counts = typeof given !== 'string' || NUMERIC_STRING.test(given);
+		super(String(given), counts ? Number(given) : date, { adds: false });
+		this.#given = given;
+		this.#date = date;
+	}
+	/** Holds the cell as the data has it. */
+	get given() {
+		return this.#given;
+	}
+	get date() {
+		return this.#date;
+	}
+	/** Gives the cell as a function hands it on: digits in a text as their number, as it does any other. */
+	handedOn(): DateReading {
+		return typeof this.#given === 'string' && this.counts
+			? new DateReading(Number(this.#given), this.#date)
+			: this;
+	}
+	/** Tells whether the cell counts as a number. */
+	get counts() {
+		return typeof this.value === 'number';
 	}
 }
 
@@ -215,6 +252,8 @@ const DAY_TEXT = /^\d{4}-\d{2}-\d{2}$/;
 /** Reads a value as a day where it is one: a Day, or text `yyyy-mm-dd` naming a real day. */
 export function asDay(v: unknown): Day | undefined {
 	if (v instanceof Day) return v;
+	if (v instanceof DateReading)
+		return v.date instanceof Day ? v.date : undefined;
 	if (typeof v !== 'string' || !DAY_TEXT.test(v)) return undefined;
 	const [y, m, d] = v.split('-').map(Number);
 	const day = Day.of(y, m, d);
@@ -225,9 +264,28 @@ export function asDay(v: unknown): Day | undefined {
 /** Reads a value as a moment where it is one: a Moment, or ISO text with a time. */
 export function asMoment(v: unknown): Moment | undefined {
 	if (v instanceof Moment) return v;
+	if (v instanceof DateReading)
+		return v.date instanceof Moment ? v.date : undefined;
 	if (typeof v !== 'string' || DAY_TEXT.test(v)) return undefined;
 	const ms = isoMoment(v);
 	return ms === undefined ? undefined : new Moment(ms, !ZONED.test(v));
+}
+
+/** Reads a value as the day or the moment it is. */
+export const asDate = (v: unknown): Day | Moment | undefined =>
+	asDay(v) ?? asMoment(v);
+
+/** Tells whether a value is a date and no number: a number that shows as one is a date only beside such a value. */
+const isOnlyDate = (v: unknown) =>
+	!(v instanceof DateReading && v.counts) && asDate(v) !== undefined;
+
+/** Reads two values as dates where one of them can be nothing else, and the other shows as one. */
+function asDates(a: unknown, b: unknown): [unknown, unknown] | undefined {
+	if (!(a instanceof DateReading) && !(b instanceof DateReading))
+		return undefined;
+	if (!isOnlyDate(a) && !isOnlyDate(b)) return undefined;
+	const [x, y] = [asDate(a), asDate(b)];
+	return x && y && [x, y];
 }
 
 /** Reads a value as money where it is: Money, or an amount with its currency as one object. */
@@ -252,6 +310,8 @@ export function asNumber(v: unknown): number | undefined {
 		return Number(v);
 	}
 	if (typeof v === 'string' && NUMERIC_STRING.test(v.trim())) return Number(v);
+	if (v instanceof DateReading && typeof v.given === 'bigint')
+		return asNumber(v.given);
 	if (v instanceof Reading) {
 		if (v.value instanceof Money) return v.value.amount;
 		return typeof v.value === 'number' ? v.value : undefined;
@@ -279,6 +339,8 @@ export function typed(v: unknown): unknown {
 
 /** Reads two values as what an operation can work with, amounts of money written as text as money where both are. */
 export function asPair(a: unknown, b: unknown): [unknown, unknown] {
+	const dates = asDates(a, b);
+	if (dates) return dates;
 	if (a instanceof Reading || b instanceof Reading) {
 		const x = asMoney(a);
 		const y = asMoney(b);
@@ -287,13 +349,19 @@ export function asPair(a: unknown, b: unknown): [unknown, unknown] {
 	return [typed(a), typed(b)];
 }
 
-/** Gives a value back for a function that hands it on or writes it: a length written as text stays that text. */
-export const handedOn = (v: unknown): unknown =>
-	v instanceof Reading && v.value instanceof Duration ? v.text : typed(v);
+/** Gives a value back for a function that hands it on or writes it: a length written as text stays that text, a date as written. */
+export const handedOn = (v: unknown): unknown => {
+	if (v instanceof DateReading) return v.handedOn();
+	return v instanceof Reading && v.value instanceof Duration
+		? v.text
+		: typed(v);
+};
 
 /** Gives the text a value is for whatever takes text; undefined for any other. */
 export const textIn = (v: unknown): string | undefined => {
 	if (typeof v === 'string') return v;
+	if (v instanceof DateReading)
+		return typeof v.given === 'string' ? v.given : undefined;
 	return v instanceof Reading ? v.text : undefined;
 };
 
@@ -311,6 +379,7 @@ export function kindOf(v: unknown): string {
 	if (v instanceof Duration) return 'duration';
 	if (v instanceof Money) return 'money';
 	if (Array.isArray(v)) return 'list';
+	if (v instanceof DateReading) return kindOf(v.date);
 	if (v instanceof Reading) return kindOf(v.value ?? v.text);
 	if (isPlainObject(v)) return 'record';
 	if (typeof v === 'bigint') return 'number';
@@ -320,6 +389,8 @@ export function kindOf(v: unknown): string {
 /** Decides whether two values are the same: numbers by value, dates by the day or moment, IP addresses however they are written, money by both parts. */
 export function same(a: unknown, b: unknown): boolean {
 	if (isBlank(a) || isBlank(b)) return isBlank(a) && isBlank(b);
+	if (a instanceof DateReading || b instanceof DateReading)
+		return sameDates(a, b);
 	const s = textIn(a);
 	const t = textIn(b);
 	if (s !== undefined && t !== undefined) {
@@ -342,6 +413,14 @@ export function same(a: unknown, b: unknown): boolean {
 	// Text that reads as a number compares as text with text, as a number with a number.
 	if (typeof a === 'string' || typeof b === 'string') return a === b;
 	return x === y;
+}
+
+/** Tells whether a cell that shows a date and another value are the same: as the data has them, or one date. */
+function sameDates(a: unknown, b: unknown): boolean {
+	const plain = (v: unknown) => (v instanceof DateReading ? v.given : v);
+	if (same(plain(a), plain(b))) return true;
+	const [x, y] = asDates(a, b) ?? [];
+	return x !== undefined && same(x, y);
 }
 
 /** Tells whether two texts write one moment: `Z` and `+02:00` differ, the moment may not. */
@@ -494,6 +573,7 @@ export function asData(v: unknown): unknown {
 	if (v instanceof Day || v instanceof Moment) return v.iso;
 	if (v instanceof Duration) return v.ms;
 	if (v instanceof Money) return { amount: v.amount, currency: v.currency };
+	if (v instanceof DateReading) return v.given;
 	// As the data has it: the text, or the number an option shows as text.
 	if (v instanceof Reading) return v.adds ? v.text : v.value;
 	if (Array.isArray(v)) return v.map(asData);

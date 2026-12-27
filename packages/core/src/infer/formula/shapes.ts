@@ -5,13 +5,19 @@ import { isEmpty, isPlainObject } from '../guards';
 import type { Row } from '../shape';
 import { isoMoment } from '../values/dates';
 import { moneyOf } from '../values/money';
-import { formulaFunction, takesList, type ScalarKind } from './functions';
+import {
+	accepts,
+	formulaFunction,
+	takesList,
+	type ScalarKind
+} from './functions';
 import type { Node } from './syntax';
-import { kindOf, Reading } from './values';
+import { DateReading, kindOf, Reading, textIn } from './values';
 
 export type Shape =
 	/** `written`: cells that show an amount and hold it as text, for functions of text to read too. */
-	| { kind: ScalarKind; written?: true }
+	/** `counts`: cells that show a date and hold a number, which they are beside other numbers. */
+	| { kind: ScalarKind; written?: true; counts?: true }
 	| { kind: 'list'; of: Shape }
 	| { kind: 'record'; fields: ReadonlyMap<string, Shape> };
 
@@ -45,13 +51,15 @@ function scalarKind(v: unknown): ScalarKind | 'list' | 'record' {
 export function shapeOfValues(values: Iterable<unknown>, depth = DEPTH): Shape {
 	let kind: ReturnType<typeof scalarKind> | undefined;
 	let written = false;
+	let counts = false;
 	const items: unknown[] = [];
 	const fields = new Map<string, unknown[]>();
 	let seen = 0;
 	for (const v of values) {
 		if (isEmpty(v)) continue;
 		const k = scalarKind(v);
-		written ||= v instanceof Reading;
+		written ||= textIn(v) !== undefined && v instanceof Reading;
+		counts ||= v instanceof DateReading && v.counts;
 		if (kind === undefined) kind = k;
 		else if (k !== kind) return ANY;
 		if (k === 'list')
@@ -83,7 +91,7 @@ export function shapeOfValues(values: Iterable<unknown>, depth = DEPTH): Shape {
 					: []
 			)
 		};
-	return written ? { kind, written } : { kind };
+	return { kind, ...(written && { written }), ...(counts && { counts }) };
 }
 
 /** Guesses the shape of a table's items: a record of its columns. */
@@ -202,7 +210,10 @@ function callShape(node: Extract<Node, { type: 'call' }>, scope: Scope): Shape {
 	const first = node.args[0] ? shapeOf(node.args[0], scope) : ANY;
 	const list = takesList(f) && (first.kind === 'list' || f.takes.length === 1);
 	const gives = (given: Shape): Shape => {
-		if (f.gives === 'same') return given;
+		if (f.gives === 'same')
+			return holdsNumber(given) && accepts(f, 'number') && !accepts(f, 'day')
+				? { kind: 'number' }
+				: given;
 		if (f.gives === 'item') return itemOf(given);
 		if (f.gives === 'texts') return { kind: 'list', of: { kind: 'text' } };
 		return { kind: f.gives };
@@ -215,8 +226,7 @@ function callShape(node: Extract<Node, { type: 'call' }>, scope: Scope): Shape {
 function binaryShape(op: string, left: Node, right: Node, scope: Scope): Shape {
 	if (['==', '!=', '<', '<=', '>', '>=', 'in', '&&', '||'].includes(op))
 		return { kind: 'boolean' };
-	const l = shapeOf(left, scope);
-	const r = shapeOf(right, scope);
+	const [l, r] = besides(shapeOf(left, scope), shapeOf(right, scope), op);
 	if (op === '-' && isDate(l) && isDate(r)) return { kind: 'duration' };
 	if ((op === '+' || op === '-') && isDate(l)) return l;
 	if (l.kind === 'money' || r.kind === 'money') return { kind: 'money' };
@@ -224,6 +234,20 @@ function binaryShape(op: string, left: Node, right: Node, scope: Scope): Shape {
 	if (l.kind === 'duration' || r.kind === 'duration')
 		return { kind: 'duration' };
 	return l.kind === 'any' ? r : l;
+}
+
+/** Tells whether cells show a date and hold a number. */
+export const holdsNumber = (s: Shape) => 'counts' in s && !!s.counts;
+
+/** Gives what two parts are beside each other: a number that shows as a date is one only beside a date or a length. */
+function besides(l: Shape, r: Shape, op: string): [Shape, Shape] {
+	const asOne = (s: Shape, other: Shape): Shape => {
+		const dated =
+			(op === '+' || op === '-')
+			&& (other.kind === 'duration' || (isDate(other) && !holdsNumber(other)));
+		return holdsNumber(s) && !dated ? { kind: 'number' } : s;
+	};
+	return [asOne(l, r), asOne(r, l)];
 }
 
 const isDate = (s: Shape) => s.kind === 'day' || s.kind === 'moment';

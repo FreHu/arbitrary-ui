@@ -246,6 +246,9 @@ Computed, nested and converted columns aren't in the data file. `arbitrary-ui ad
 A formula reads a value as the type its cell shows, found by itself or forced with `format`:
 
 - **Durations, amounts and percentages written as text count as what they are.** `PT45M`, `1:05:00`, `9%`, `1,234.50` and a `price` of `"9.50"` add, subtract and compare. Functions of text still read them as written: `split(runtime, ':')`.
+- **A cell that shows a date is that date**, however the file writes it: `20240105` or `1704412800` under a name such as `order_date`, `2024年1月5日`, a time in its `sourceZone`, in a nested list too. `year(order_date)` and `today() - order_date` work, and `kindOf` gives `day` or `moment`.
+  - Beside other numbers, such a number stays the number it is: `floor(order_date / 10000)` gives 2024, and microseconds less microseconds are microseconds. Only a column of Unix seconds or milliseconds subtracts to a duration.
+  - A month or a week alone (`2024-03`) is its first day beside a day, as it sorts: `month >= '2024-03-01'` keeps March. Functions of text and `+` still read it as written.
 - **A column has one type, told by most of its cells.** `950.00` counts as an amount where most of the column's texts are like `1,234.50`. One such value among codes changes nothing, and digits with a zero before them, such as `020`, are never amounts.
 - **A percentage written as text counts 20 for `20%`.** `price * tax` fails, and the message gives `price * (tax / 100)`. A formula that divides by 100 runs: `price * (100 - tax) / 100`.
 - **Text joins with `+`, digits too.** `area + zip` gives `02001100`. For digits that are numbers, set `"format": "number"` on both columns: `"9.50" + "10.50"` is then 20. `"format": "text"` does the opposite, for numbers.

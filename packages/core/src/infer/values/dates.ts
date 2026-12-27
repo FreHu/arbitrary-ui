@@ -492,11 +492,34 @@ export function dateReader(
 	words: readonly string[],
 	fieldOptions: FieldOptions | undefined
 ): DateReader {
+	return readerOf(words, fieldOptions, epochMoment);
+}
+
+/**
+ * Builds what tells whether a cell shows a date, and reads it: as dateReader does, but a number only where the
+ * key or an option says it is one. Undefined for a column an option shows as something else.
+ */
+export function shownDateReader(
+	words: readonly string[],
+	fieldOptions: FieldOptions | undefined
+): DateReader | undefined {
+	const format = fieldOptions?.format;
+	return format && format !== 'date'
+		? undefined
+		: readerOf(words, fieldOptions, undefined);
+}
+
+/** Builds a reader of dates; `other` reads a number nothing says is one. */
+function readerOf(
+	words: readonly string[],
+	fieldOptions: FieldOptions | undefined,
+	other: NumberReader | undefined
+): DateReader {
 	const named =
 		fieldOptions?.format === 'date'
 			? optionNumberReader(words, fieldOptions)
 			: namedNumberReader(words, fieldOptions);
-	const readNumber = named ?? epochMoment;
+	const readNumber = named ?? other;
 	return (v) => {
 		if (typeof v === 'string') {
 			const date = readDateString(v, fieldOptions);
@@ -506,7 +529,8 @@ export function dateReader(
 				return { ms: period.start.getTime(), time: false, zoned: false };
 			return DIGITS.test(v) ? named?.(Number(v), v) : undefined;
 		}
-		if (typeof v !== 'number' && typeof v !== 'bigint') return undefined;
+		if (!readNumber || (typeof v !== 'number' && typeof v !== 'bigint'))
+			return undefined;
 		const n = Number(v);
 		return readNumber(n, mayBeDigitDate(n) ? String(v) : undefined);
 	};

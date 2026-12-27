@@ -9,7 +9,14 @@ import { EACH, isFiniteNumber, isPlainObject, NUMBER } from '../guards';
 import { stringify } from '../json';
 import { keyWords } from '../keys';
 import { columnKey, type ColumnKey, type Row, type RowKey } from '../shape';
-import { inSourceZone, namesMoment, toDate } from '../values/dates';
+import {
+	inSourceZone,
+	namesMoment,
+	shownDateReader,
+	toDate,
+	type ReadDate
+} from '../values/dates';
+import { ISO_DATE } from '../values/date-text';
 import { columnUnit } from '../values/column-unit';
 import { unitConverter, unitKind, type Converter } from '../values/unit-table';
 import { certain, multiplierOf } from '../values/multiplier';
@@ -51,9 +58,13 @@ import { isUnreadNumber } from '../values/numerals';
 import {
 	asPair,
 	countOf,
+	DateReading,
+	Day,
+	DAY_MS,
 	digitOrder,
 	Duration,
 	FormulaFault,
+	Moment,
 	Money,
 	Reading,
 	rememberGiven,
@@ -282,7 +293,8 @@ const countsHundredths = (name: string, options: FieldOptions | undefined) =>
 
 /**
  * Builds what reads column `name`'s cells by the type they have: found by the column's cells, or forced
- * with `format`. A text in a column that states its unit counts in that unit, as its numbers do.
+ * with `format`. A text in a column that states its unit counts in that unit, as its numbers do. A date not
+ * written in ISO 8601 is the day or the moment its cell shows (DateReading).
  */
 function cellReader(
 	name: string,
@@ -295,10 +307,24 @@ function cellReader(
 	const asText = options?.format === 'text';
 	const stated = toStated(name, options);
 	const hundredths = countsHundredths(name, options);
+	const dates = shownDateReader(keyWords(name), options);
 	return (v, cells) => {
-		if (typeof v === 'number')
-			return asText ? new Reading(String(v), v, { adds: false }) : v;
-		if (typeof v !== 'string' || !mayWriteAmount(v)) return v;
+		if (typeof v === 'number' || typeof v === 'bigint') {
+			if (asText)
+				return typeof v === 'number'
+					? new Reading(String(v), v, { adds: false })
+					: v;
+			const date = dates?.(v);
+			return date ? new DateReading(v, dateOf(date)) : v;
+		}
+		if (typeof v !== 'string') return v;
+		if (dates && mayWriteDate(v)) {
+			// Formulas read ISO 8601 as it is.
+			if (ISO_DATE.test(v)) return inSourceZone(v, options ?? {}) ?? v;
+			const date = dates(v);
+			if (date) return new DateReading(v, dateOf(date));
+		}
+		if (!mayWriteAmount(v)) return v;
 		texts ??= textsIn();
 		const amount = texts.read(v, cells);
 		if (!amount)
@@ -317,6 +343,17 @@ function cellReader(
 			adds: !amount.joins
 		});
 	};
+}
+
+/** Gives a cell's date as formulas hold one; a time with no zone is its wall clock. */
+const dateOf = ({ ms, time, zoned }: ReadDate) =>
+	time ? new Moment(ms, !zoned) : new Day(Math.floor(ms / DAY_MS));
+
+/** Tells whether a text may write a date, by its length and first character: a digit, or the slash of `/Date(`. */
+function mayWriteDate(s: string): boolean {
+	if (s.length < 7) return false;
+	const c = s.charCodeAt(0);
+	return (c >= 48 && c <= 57) || c === 47;
 }
 
 /** Lists the names a part of a formula reads. */
@@ -398,22 +435,29 @@ function moneyColumns(
 }
 
 /**
- * Finds the number columns named as a moment (`time`, `createdAt`), which the table shows as dates
- * from epoch seconds or milliseconds: a formula reads those as moments, `since(time)` among them.
+ * Finds the number columns the table shows as dates from epoch seconds or milliseconds (`time`,
+ * `createdAt`): a formula reads those as moments, one less another a length of time. A number that shows as a
+ * date in any other column is read by cellReader.
  */
 function momentColumns(
 	rows: readonly Row[],
-	columns: readonly string[]
+	columns: readonly string[],
+	optionsFor: OptionsFor
 ): string[] {
 	return columns.filter((column) => {
-		if (!namesMoment(keyWords(column))) return false;
+		const words = keyWords(column);
+		if (!namesMoment(words)) return false;
+		const options = optionsFor(column);
+		// Forced to something else it still counts as a moment.
+		const shown = shownDateReader(words, options);
 		let seen = 0;
 		for (const r of rows) {
 			const v = r.cells[column];
 			if (v === null || v === undefined) continue;
 			// Text in it (a typo, a note) stays text; every number must read as a date.
 			if (!isFiniteNumber(v)) continue;
-			if (!toDate(v)) return false;
+			const at = toDate(v);
+			if (!at || (shown && shown(v)?.ms !== at.getTime())) return false;
 			if (++seen >= SAMPLE) break;
 		}
 		return seen > 0;
@@ -442,6 +486,8 @@ const readersOf = (
 			(c) =>
 				reads.has(c)
 				&& (optionsFor(c)?.format === 'text'
+					|| optionsFor(c)?.format === 'date'
+					|| namesMoment(keyWords(c))
 					|| rows.some((r) => typeof r.cells[c] === 'string'))
 		)
 		.map((column) => ({
@@ -593,7 +639,7 @@ function formulaInputs(
 ): Row[] {
 	const plain = columns.filter((c) => !computed.has(c));
 	const money = moneyColumns(rows, plain, optionsFor);
-	const moments = momentColumns(rows, plain);
+	const moments = momentColumns(rows, plain, optionsFor);
 	const sourceZones = sourceZoneColumns(plain, optionsFor);
 	const durations = [...computed].flatMap(([c, k]) =>
 		k === 'duration' ? [c] : []
@@ -696,7 +742,7 @@ export function computeColumns(
 		cells: copyKeepingWritten(r.cells)
 	}));
 	const money = moneyColumns(rows, columns, optionsFor);
-	const moments = momentColumns(rows, columns);
+	const moments = momentColumns(rows, columns, optionsFor);
 	const sourceZones = sourceZoneColumns(columns, optionsFor);
 	const texts = readersOf(
 		rows,

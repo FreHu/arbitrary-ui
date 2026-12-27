@@ -5,6 +5,13 @@ import type { AuiOptions, FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { optionFromFilter } from '@arbitrary-ui/core/infer/filters';
 import { bucketDateRange } from '@arbitrary-ui/core/infer/shapes/buckets';
 import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
+import {
+	DATE_NAMES,
+	DATES_WRITTEN,
+	random,
+	type DateWritten
+} from '@arbitrary-ui/core/infer/columns-testing';
+import { formatValue } from '@arbitrary-ui/core/infer/values';
 import { reportOf } from '../../report';
 import { distributionFilter } from './distribution-filter';
 import { settingsApart, TableState } from './table-state.svelte';
@@ -245,4 +252,41 @@ describe.each(ZONES)('dates read in %s', (timeZone) => {
 			expect(total).toBe(values.length);
 		}
 	});
+
+	it.each(Object.keys(DATES_WRITTEN) as DateWritten[])(
+		'fall in the year a formula gives, written as %s',
+		(written) => {
+			const format = { locale: 'en-US', timeZone };
+			const r = random(17);
+			let looked = 0;
+			for (const name of DATE_NAMES) {
+				const items = Array.from({ length: 40 }, () => ({
+					[name]: DATES_WRITTEN[written](r)
+				}));
+				if (
+					!items.every(
+						(x) => formatValue(name, x[name], x, format).kind === 'date'
+					)
+				)
+					continue;
+				looked++;
+				const by = (options: AuiOptions) => {
+					const [table] = reportOf(items, options, format);
+					expect(['day', 'moment']).toContain(
+						table.columns.find((c) => c.name === name)!.kind
+					);
+					return Object.fromEntries(
+						table.groups!.list.map((g) => [g.label.replace(',', ''), g.items])
+					);
+				};
+				expect(
+					by({
+						$: { groupBy: columnKey('y'), compute: { y: `year(${name})` } }
+					}),
+					name
+				).toEqual(by({ $: { groupBy: columnKey(name), period: 'year' } }));
+			}
+			expect(looked).toBeGreaterThan(0);
+		}
+	);
 });

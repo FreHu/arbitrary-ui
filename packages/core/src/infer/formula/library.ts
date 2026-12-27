@@ -12,6 +12,7 @@ import {
 	asGiven,
 	asNumber,
 	compare,
+	DateReading,
 	Day,
 	DAY_MS,
 	Duration,
@@ -41,6 +42,7 @@ export interface Clock {
 /** Reads a value as what its cell's type is: digits in a text column are text, though `*` counts with them. */
 function typeOf(v: unknown): unknown {
 	if (typeof v === 'string') return asDay(v) ?? asMoment(v) ?? v;
+	if (v instanceof DateReading) return v;
 	return v instanceof Reading && !v.adds ? v.text : typed(v);
 }
 
@@ -154,6 +156,7 @@ function extreme(
 		if (best === null || sign * compare(v, best, op, asWritten) < 0) best = v;
 	}
 	if (best === null) return null;
+	if (best instanceof DateReading) return best.handedOn();
 	return asWritten ? (textIn(best) ?? typed(best)) : typed(best);
 }
 

@@ -9,6 +9,7 @@ import { compileFormula } from './compile';
 import { formulaFunction, FUNCTIONS } from './functions';
 import { nameInFormula } from './names';
 import {
+	holdsNumber,
 	itemsOf,
 	marksMany,
 	shapeOf,
@@ -296,7 +297,8 @@ class Checker {
 			});
 			return;
 		}
-		if (isDate(l) && isDate(r) && l.kind !== r.kind && op !== '+') {
+		const numbers = holdsNumber(l) && holdsNumber(r);
+		if (isDate(l) && isDate(r) && l.kind !== r.kind && op !== '+' && !numbers) {
 			const moment = l.kind === 'moment' ? left : right;
 			this.#note({
 				code: 'moment_and_day',

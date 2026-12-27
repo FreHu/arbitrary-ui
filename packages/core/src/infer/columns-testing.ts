@@ -56,3 +56,43 @@ export const NAMES = [
 	'area',
 	'rev'
 ];
+
+/** Draws a moment of 2000 to 2039, in seconds since 1970. */
+const seconds = (r: () => number) => whole(r, 946_684_800, 2_208_988_799);
+/** Draws a day, its parts apart. */
+const dayParts = (r: () => number) =>
+	[
+		pad(whole(r, 2000, 2039), 4),
+		pad(whole(r, 1, 12), 2),
+		pad(whole(r, 1, 28), 2)
+	] as const;
+
+/** Writes a date the ways files do. */
+export const DATES_WRITTEN = {
+	iso: (r) => dayParts(r).join('-'),
+	isoTime: (r) => new Date(seconds(r) * 1000).toISOString(),
+	month: (r) => dayParts(r).slice(0, 2).join('-'),
+	week: (r) => `${whole(r, 2000, 2039)}-W${pad(whole(r, 1, 52), 2)}`,
+	digits: (r) => Number(dayParts(r).join('')),
+	digitsText: (r) => dayParts(r).join(''),
+	chinese: (r) => {
+		const [y, m, d] = dayParts(r).map(Number);
+		return `${y}年${m}月${d}日`;
+	},
+	microsoft: (r) => `/Date(${seconds(r) * 1000})/`,
+	epoch: (r) => seconds(r),
+	epochMs: (r) => seconds(r) * 1000,
+	epochMicros: (r) => seconds(r) * 1e6 + whole(r, 0, 999_999),
+	epochText: (r) => String(seconds(r))
+} satisfies Record<string, (r: () => number) => unknown>;
+
+export type DateWritten = keyof typeof DATES_WRITTEN;
+
+/** Lists names that say a column holds dates, one of them in microseconds. */
+export const DATE_NAMES = [
+	'order_date',
+	'created_at',
+	'updated',
+	'expires',
+	'startMicros'
+];
