@@ -14,7 +14,7 @@ import { columnKey, REST, type ColumnKey } from './shape';
 import { AGGREGATES, type SortDir } from './table';
 import { DATE_FORMATS, NAMED_TONES, type Kind, type Tone } from './values';
 import { isTimeZone } from './values/dates';
-import { DECIMAL_MARKS, isLocale } from './values/source-locale';
+import { DECIMAL_MARKS, isLocale, knownLocales } from './values/source-locale';
 import {
 	column,
 	custom,
@@ -967,11 +967,11 @@ export const OPTIONS = {
 	 */
 	sourceLocale: custom(
 		(v) => (isLocale(v) ? v : undefined),
-		() => ({ type: 'string' }),
+		() => ({ type: 'string', examples: knownLocales() }),
 		{
 			valid: ['de-DE', 'cs'],
 			invalid: [5],
-			readerOnly: ['german', '']
+			readerOnly: ['german', '', 'bs-BA', 'de_DE']
 		},
 		{ root: true }
 	),

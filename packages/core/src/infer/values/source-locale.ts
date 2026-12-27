@@ -1,11 +1,12 @@
 // Reads numbers, dates and yes or no the way the file's locale writes them, as the `sourceLocale` and
 // `sourceDecimalSeparator` options state it. Strict: what the locale writes another way isn't read. What a
-// locale writes is CLDR's, as the browser's Intl formats it; its words for yes and no are listed here, as
-// Intl has none. The reader's own locale is no part of it.
+// locale writes is kept in source-locales.ts, not asked of Intl: browsers know different languages, and a file must
+// read the same everywhere. The reader's own locale is no part of it.
 import { escapeRegExp } from '../guards';
 import { isDateText } from './date-text';
 import { asciiDigits, readsAsNumberSomehow } from './numerals';
 import { isoOfParts } from './numeric-dates';
+import { SOURCE_LOCALE_FACTS, type LocaleFacts } from './source-locales';
 
 export const DECIMAL_MARKS = [',', '.'] as const;
 export type DecimalMark = (typeof DECIMAL_MARKS)[number];
@@ -26,14 +27,30 @@ export interface SourceReader {
 	words: readonly (readonly [yes: string, no: string])[];
 }
 
-/** Decides whether a value names a locale the browser can format by: `de-DE`, `cs`. */
-export function isLocale(v: unknown): v is string {
-	if (typeof v !== 'string' || !v) return false;
-	try {
-		return Intl.NumberFormat.supportedLocalesOf(v).length > 0;
-	} catch {
-		return false;
-	}
+/** Finds the entry of a tag in SOURCE_LOCALE_FACTS, however its letters are cased; undefined for one it lacks. */
+function knownTag(tag: string): string | undefined {
+	const [language, region, ...more] = tag.split('-');
+	if (more.length) return undefined;
+	const known = region
+		? `${language.toLowerCase()}-${region.toUpperCase()}`
+		: language.toLowerCase();
+	return Object.hasOwn(SOURCE_LOCALE_FACTS, known) ? known : undefined;
+}
+
+/** Decides whether a value names a locale a file can be stated in: `de-DE`, `cs`. */
+export const isLocale = (v: unknown): v is string =>
+	typeof v === 'string' && knownTag(v) !== undefined;
+
+/** Lists the locales a file can be stated in, languages alone among them. */
+export const knownLocales = (): string[] => Object.keys(SOURCE_LOCALE_FACTS);
+
+/** Gives what a locale writes: its language's, with what its region writes otherwise. */
+function factsOf(locale: string): LocaleFacts {
+	const tag = knownTag(locale) ?? 'en';
+	return {
+		...SOURCE_LOCALE_FACTS[tag.split('-')[0]],
+		...SOURCE_LOCALE_FACTS[tag]
+	} as LocaleFacts;
 }
 
 /**
@@ -117,33 +134,6 @@ function separatorPattern(s: string): string {
 	return s === "'" || s === '’' ? APOSTROPHE : escapeRegExp(s);
 }
 
-/** Finds the marks a locale writes in a number: before its decimals, and between its thousands (an amount of money's too). */
-function marksOf(locale: string): { decimal: string; groups: string[] } {
-	const partsOf = (o: Intl.NumberFormatOptions) =>
-		new Intl.NumberFormat(locale, {
-			...o,
-			numberingSystem: 'latn'
-		}).formatToParts(12345678.5);
-	const plain = partsOf({});
-	const money = partsOf({ style: 'currency', currency: 'EUR' });
-	const of = (parts: Intl.NumberFormatPart[], type: 'decimal' | 'group') =>
-		parts.find((p) => p.type === type)?.value;
-	const decimal = of(plain, 'decimal') ?? '.';
-	const groups = new Set(
-		[of(plain, 'group'), of(money, 'group')].filter(
-			(g): g is string => g !== undefined && g !== decimal
-		)
-	);
-	return { decimal, groups: [...groups] };
-}
-
-/** Tells whether a locale groups by twos past the last three digits, as India does. */
-const groupsByTwos = (locale: string) =>
-	new Intl.NumberFormat(locale, { numberingSystem: 'latn' })
-		.formatToParts(12345678)
-		.filter((p) => p.type === 'integer')
-		.some((p, i) => i === 1 && p.value.length === 2);
-
 /** Tells whether a text needs no asciiDigits: most don't, and it costs more than the rest of the reading. */
 const isAscii = (s: string) => {
 	for (let i = 0; i < s.length; i++) if (s.charCodeAt(i) > 127) return false;
@@ -154,15 +144,14 @@ function numberReader({
 	locale,
 	decimal
 }: SourceWriting): SourceReader['number'] {
-	const own = locale === undefined ? undefined : marksOf(locale);
-	let mark = own?.decimal ?? '.';
-	let groups = own?.groups ?? [];
+	const own = locale === undefined ? undefined : factsOf(locale);
+	let [mark = '.', ...groups] = own?.marks ?? '';
 	// A column's own separator: the other mark groups, or a space or an apostrophe.
-	if (decimal !== undefined && decimal !== own?.decimal) {
+	if (decimal !== undefined && decimal !== own?.marks[0]) {
 		mark = decimal;
 		groups = [decimal === ',' ? '.' : ',', ' ', "'"];
 	}
-	const twos = locale !== undefined && groupsByTwos(locale);
+	const twos = own?.twos;
 	const grouped = groups.map(separatorPattern).map(
 		(g) =>
 			// One kind of separator through a number: `1.234 567` is written by nobody.
@@ -182,106 +171,57 @@ function numberReader({
 	};
 }
 
-/** Puts a month's name in the form it is looked up by: small letters, without a dot after it. */
-const monthKey = (s: string) => s.toLowerCase().replace(/\.$/, '');
-
 /** Gives the pattern of what a locale writes between the parts of a date: its spaces and commas may be left out. */
 function literalPattern(s: string): string {
-	const text = s.replace(/[\u200e\u200f\u061c]/g, '');
-	if (/^\s+$/.test(text)) return `${SPACE}+`;
-	const inner = text.trim();
+	if (/^\s+$/.test(s)) return `${SPACE}+`;
+	const inner = s.trim();
 	if (/^[.,/-]+$/.test(inner))
 		return `${SPACE}*${escapeRegExp(inner)}${inner === ',' ? '?' : ''}${SPACE}*`;
 	const words = inner.split(/\s+/).map(escapeRegExp).join(`${SPACE}+`);
 	const side = (spaced: boolean) => (spaced ? `${SPACE}+` : '');
-	return `${side(/^\s/.test(text))}${words}${side(/\s$/.test(text))}`;
+	return `${side(/^\s/.test(s))}${words}${side(/\s$/.test(s))}`;
 }
 
+/** Matches a part of a date's shape in SOURCE_LOCALE_FACTS. */
+const PART = /\{([ymdM])\}/;
+const PARTS = { y: 'year', m: 'month', M: 'month', d: 'day' } as const;
+
 function dateReader(locale: string): NonNullable<SourceReader['date']> {
-	const format = (o: Intl.DateTimeFormatOptions) =>
-		new Intl.DateTimeFormat(locale, {
-			calendar: 'gregory',
-			numberingSystem: 'latn',
-			timeZone: 'UTC',
-			...o
-		});
-	const day = (month: number) => Date.UTC(2024, month, 25, 9, 5, 7);
-	const months = new Map<string, number>();
-	const STYLES: Intl.DateTimeFormatOptions[] = [
-		{ dateStyle: 'long' },
-		{ dateStyle: 'medium' },
-		{ year: 'numeric', month: 'long', day: 'numeric' },
-		{ year: 'numeric', month: 'short', day: 'numeric' }
-	];
-	for (const style of [
-		...STYLES,
-		{ month: 'long' } as const,
-		{ month: 'short' } as const
-	])
-		for (let m = 0; m < 12; m++) {
-			const name = format(style)
-				.formatToParts(day(m))
-				.find((p) => p.type === 'month')?.value;
-			if (name && /\p{L}/u.test(name)) months.set(monthKey(name), m + 1);
-		}
-	// The clock: the locale's separator or a colon, and its words for the halves of the day where it has them.
-	const clock = format({ hour: 'numeric', minute: '2-digit' });
+	const facts = factsOf(locale);
+	const months = new Map(
+		(facts.months ?? '')
+			.split(' ')
+			.flatMap((names, m) => names.split('/').map((n) => [n, m + 1] as const))
+	);
 	const halves = new Map<string, 0 | 12>();
-	if (clock.resolvedOptions().hour12) {
-		for (const [hour, add] of [
-			[9, 0],
-			[21, 12]
-		] as const) {
-			const name = clock
-				.formatToParts(Date.UTC(2024, 0, 1, hour))
-				.find((p) => p.type === 'dayPeriod')?.value;
-			if (name) halves.set(name.toLowerCase(), add);
-		}
-		for (const [name, add] of [
-			['am', 0],
-			['a.m.', 0],
-			['pm', 12],
-			['p.m.', 12]
-		] as const)
-			halves.set(name, add);
+	if (facts.halves) {
+		const [am, pm] = facts.halves.split('/');
+		for (const name of [am, 'am', 'a.m.']) halves.set(name, 0);
+		for (const name of [pm, 'pm', 'p.m.']) halves.set(name, 12);
 	}
-	const parted =
-		clock
-			.formatToParts(day(0))
-			.find((p, i) => i > 0 && p.type === 'literal' && p.value.trim())
-			?.value.trim() ?? ':';
-	const colon = parted === '.' ? '[:.]' : ':';
+	const colon = facts.dotted ? '[:.]' : ':';
 	const half = halves.size
-		? `(?:${SPACE}?(${[...halves.keys()].map(escapeRegExp).join('|')}))?`
+		? `(?:${SPACE}?(${[...halves.keys()].map((h) => escapeRegExp(h).replaceAll(' ', SPACE)).join('|')}))?`
 		: '()';
 	const TIME = `(?:(?:,?${SPACE}+|T)(\\d{1,2})${colon}(\\d{2})(?:${colon}(\\d{2}))?${half})?`;
 	/** Holds each way to write a date: its pattern, and which group is which part. */
-	const ways: { re: RegExp; order: ('year' | 'month' | 'day')[] }[] = [];
-	const known = new Set<string>();
-	for (const style of [
-		{ year: 'numeric', month: 'numeric', day: 'numeric' } as const,
-		...STYLES
-	]) {
-		const parts = format(style).formatToParts(day(2));
+	const ways = facts.dates.map((shape) => {
 		const order: ('year' | 'month' | 'day')[] = [];
-		let pattern = '';
-		parts.forEach((p, i) => {
-			if (p.type === 'literal') {
-				const literal = literalPattern(p.value);
+		// Split at its parts: what stands between them at the even places, a part's letter at the odd ones.
+		const pieces = shape.split(PART);
+		const pattern = pieces.map((piece, i) => {
+			if (i % 2 === 0) {
+				if (!piece) return '';
+				const literal = literalPattern(piece);
 				// What a locale writes after its date (`2024. 03. 15.`) is left out as often.
-				pattern += i === parts.length - 1 ? `(?:${literal})?` : literal;
-				return;
+				return i === pieces.length - 1 ? `(?:${literal})?` : literal;
 			}
-			if (p.type !== 'year' && p.type !== 'month' && p.type !== 'day') return;
-			order.push(p.type);
-			if (p.type === 'year') pattern += '(\\d{4})';
-			else if (/\d/.test(p.value)) pattern += '(\\d{1,2})';
-			else pattern += '([\\p{L}\\p{M}]+)\\.?';
+			order.push(PARTS[piece as keyof typeof PARTS]);
+			if (piece === 'y') return '(\\d{4})';
+			return piece === 'M' ? '([\\p{L}\\p{M}]+)\\.?' : '(\\d{1,2})';
 		});
-		if (order.length !== 3 || known.has(pattern)) continue;
-		known.add(pattern);
-		ways.push({ re: new RegExp(`^${pattern}${TIME}$`, 'iu'), order });
-	}
+		return { re: new RegExp(`^${pattern.join('')}${TIME}$`, 'iu'), order };
+	});
 	return (cell) => {
 		if (cell.length > 60) return undefined;
 		const text = isAscii(cell) ? cell : asciiDigits(cell);
@@ -293,7 +233,7 @@ function dateReader(locale: string): NonNullable<SourceReader['date']> {
 			const named = part('month');
 			const month = /^\d/.test(named)
 				? Number(named)
-				: months.get(monthKey(named));
+				: months.get(named.toLowerCase());
 			if (month === undefined) continue;
 			const time = timeOf(m.slice(4), halves);
 			if (time === null) return undefined;
@@ -313,7 +253,9 @@ function timeOf(
 	const h = Number(hour);
 	if (h < 1 || h > 12) return null;
 	return [
-		String((h % 12) + (halves.get(half.toLowerCase()) ?? 0)),
+		String(
+			(h % 12) + (halves.get(half.toLowerCase().replace(/\s/g, ' ')) ?? 0)
+		),
 		minute,
 		second
 	];
@@ -325,8 +267,7 @@ export function decimalOf({
 	decimal
 }: SourceWriting): DecimalMark | undefined {
 	if (decimal || locale === undefined) return decimal;
-	const mark = marksOf(locale).decimal;
-	return DECIMAL_MARKS.find((d) => d === mark);
+	return DECIMAL_MARKS.find((d) => d === factsOf(locale).marks[0]);
 }
 
 const readers = new Map<string, SourceReader>();
@@ -341,7 +282,8 @@ export function sourceReader(writing: SourceWriting): SourceReader {
 			number: numberReader(writing),
 			...(locale !== undefined && { date: dateReader(locale) }),
 			words:
-				(locale !== undefined && WORDS[new Intl.Locale(locale).language]) || []
+				(locale !== undefined && WORDS[locale.split('-')[0].toLowerCase()])
+				|| []
 		};
 		readers.set(key, reader);
 	}

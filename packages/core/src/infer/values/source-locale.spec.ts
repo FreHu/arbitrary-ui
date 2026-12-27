@@ -136,4 +136,6 @@ describe('a column', () => {
 it('knows a locale from any other text', () => {
 	expect(['de-DE', 'cs', 'pt-BR'].every(isLocale)).toBe(true);
 	expect(['german', '', 'de_DE', 5].some(isLocale)).toBe(false);
+	// Browsers have no data for these, or another locale's.
+	expect(['bs-BA', 'is-IS', 'kk-KZ', 'en-UA'].some(isLocale)).toBe(false);
 });

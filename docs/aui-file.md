@@ -147,6 +147,7 @@ Without it, each column is worked out from its own values, and one that could be
 - **It covers** numbers (`1.420,50`), dates (`15.03.2024`, `15. März 2024`), a 12-hour clock where the locale has one, and words for yes and no (`ja`, `nein`) where a column holds both.
 - **It applies to text**: a CSV or markdown cell, XML, and a string in JSON, YAML or TOML. A number that JSON, YAML or TOML writes as a number stays as it is. Fields of a JSON file named as an ID, a ZIP code or a phone number stay text.
 - **It is strict.** A value written another way stays as written and counts in no total, and formulas refuse it. A note above the document and a warning of the command line name each such column. ISO dates read in every locale.
+- **It takes** the larger languages of Europe, Chinese, Hebrew, Hindi, Indonesian, Japanese, Korean and Malay, alone (`"de"`) or with a region (`"de-CH"`). Any other is named in a warning and ignored. The editor lists them.
 - **It never changes how values show.** That is the reader's choice.
 - **To pick it by clicking**, open **Numbers and dates in the file** in the menu beside **Save view**. **Decimal separator** is in the column's settings.
 - **Files compared** are each read by their own aui file.
