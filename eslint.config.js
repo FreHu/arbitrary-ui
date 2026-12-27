@@ -1,4 +1,3 @@
-import prettier from 'eslint-config-prettier';
 import path from 'node:path';
 import js from '@eslint/js';
 import svelte from 'eslint-plugin-svelte';
@@ -86,9 +85,9 @@ export default defineConfig(
 	js.configs.recommended,
 	ts.configs.recommended,
 	svelte.configs.recommended,
-	// Turns off the rules a formatter decides: `no-unexpected-multiline` would fail on how ours breaks a
+	// Turns off the one recommended rule a formatter decides: it would fail on how ours breaks a
 	// line before `[`.
-	prettier,
+	{ rules: { 'no-unexpected-multiline': 'off' } },
 	{
 		languageOptions: {
 			globals: {
