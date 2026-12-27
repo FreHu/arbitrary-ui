@@ -6,37 +6,7 @@ import type { UnknownName } from './closest-name';
 import { isPlainObject } from './guards';
 import { MarkdownDoc } from './markdown';
 import { placeBlockOptions } from './markdown/markdown-options';
-import { addedNames, unmatchedKeys } from './unmatched-keys';
-import { openedText } from './values/mask';
-
-/** Gives every place of `value` a mask can name: as maskValue walks it, texts that hold JSON opened. */
-function* placesIn(value: unknown, path: Path, depth = 0): Generator<Path> {
-	if (depth > 500) return;
-	if (value instanceof MarkdownDoc) {
-		yield* placeAndIn(value.frontMatter, [...path, 'frontMatter'], depth);
-		for (const [i, b] of value.blocks.entries()) {
-			const at = [...path, 'blocks', i];
-			yield at;
-			if (b.kind === 'data')
-				yield* placeAndIn(b.value, [...at, 'value'], depth);
-			else if (b.kind === 'table')
-				yield* placeAndIn(b.rows, [...at, 'rows'], depth);
-			else if (b.kind === 'text') yield [...at, 'text'];
-		}
-	} else if (Array.isArray(value))
-		for (const [i, x] of value.entries())
-			yield* placeAndIn(x, [...path, i], depth);
-	else if (isPlainObject(value))
-		for (const [k, x] of Object.entries(value))
-			yield* placeAndIn(x, [...path, k], depth);
-}
-
-/** Gives a place and those inside what is there. */
-function* placeAndIn(v: unknown, path: Path, depth: number): Generator<Path> {
-	yield path;
-	const opened = typeof v === 'string' ? openedText(v)?.parts : undefined;
-	for (const x of opened ?? [v]) yield* placesIn(x, path, depth + 1);
-}
+import { addedNames, placesIn, unmatchedKeys } from './unmatched-keys';
 
 /** Lists the markdown files in a document, each with the path it is at: itself, or the sides of a comparison. */
 function markdownIn(value: unknown): [Path, MarkdownDoc][] {
@@ -116,9 +86,11 @@ export function unusedMasks(
 		...(unread ? [] : missing),
 		...new Set(left.map((p) => p.pattern))
 	];
-	return unused.map(
-		(name) => unmatchedKeys([name], plain(doc), auiOptions)[0] ?? { name }
+	if (!unused.length) return [];
+	const named = new Map(
+		unmatchedKeys(unused, plain(doc), auiOptions).map((k) => [k.name, k])
 	);
+	return unused.map((name) => named.get(name) ?? { name });
 }
 
 /** Writes a pattern at the place of the markdown block it names, for each file that has the block; else as it is. */

@@ -579,6 +579,18 @@ describe('exportFile', () => {
 		]);
 	});
 
+	it('says nothing of options that work on a field or a table inside a text of JSON', async () => {
+		const payload = (n: number) =>
+			JSON.stringify({ email: `${n}@x.com`, lines: [{ q: n }, { q: 2 }] });
+		const path = folder.write({
+			'hooks.json': JSON.stringify({ first: payload(1), last: payload(2) }),
+			'hooks.aui.json':
+				'{ "email": { "mask": "email" }, "q": { "label": "Quantity" }, "$.first.lines": { "groupBy": "q" } }'
+		});
+		const { warnings } = await exportFile(path, options<ExportOptions>());
+		expect(warnings).toEqual([]);
+	});
+
 	it('warns of a key in the options for this file that matches no field, with the closest one', async () => {
 		const path = write({
 			'statement.csv': 'Date;Amount\n01.07.2026;-59,21\n02.07.2026;10,00\n',

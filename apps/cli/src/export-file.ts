@@ -33,7 +33,10 @@ import { textOf } from './text-input';
 import { parseJson, stringify } from '@arbitrary-ui/core/infer/json';
 import { unknownNameText } from '@arbitrary-ui/core/infer/closest-name';
 import { logItems } from '@arbitrary-ui/core/infer/formats/logs';
-import { unmatchedKeys } from '@arbitrary-ui/core/infer/unmatched-keys';
+import {
+	textsOpened,
+	unmatchedKeys
+} from '@arbitrary-ui/core/infer/unmatched-keys';
 import {
 	exportedPart,
 	masked,
@@ -189,7 +192,7 @@ function overSchema(
  * Says which keys of the aui files written for this file alone match nothing in `value`, and which
  * options do nothing where they are, as warning lines: `--options: "amount" (did you mean "Amount"?) matches no field, so its options do nothing.`
  * A folder's aui.json is left out: its keys may be meant for the folder's other files. A markdown
- * file's keys name its blocks, which unmatchedKeys doesn't read: of those, only the masks are checked.
+ * file's keys name its blocks, which unmatchedKeys doesn't place: of those, only the masks are checked.
  */
 function unmatchedKeyWarnings(
 	value: unknown,
@@ -208,6 +211,7 @@ function unmatchedKeyWarnings(
 			maskWarnings(from, text, value, auiOptions)
 		);
 	let tables: TablePlace[] | undefined;
+	let opened: TablePlace[] | undefined;
 	let dotless: ReturnType<typeof scattersWithoutDots> | undefined;
 	return files.flatMap((file) => {
 		const { from, text } = file;
@@ -232,8 +236,16 @@ function unmatchedKeyWarnings(
 				(o) => isPlainObject(options) && o in options
 			);
 			if (!set.length || !key.startsWith('$') || /[*[\]]/.test(key)) return [];
+			const isTable = (t: TablePlace) => t.path === key;
 			tables ??= tablePaths(value, auiOptions, schemaOptions);
-			if (tables.some((t) => t.path === key)) {
+			// One inside a text of JSON is a table too, as the page opens it.
+			if (!tables.some(isTable) && !opened)
+				tables = opened = tablePaths(
+					textsOpened(value),
+					auiOptions,
+					schemaOptions
+				);
+			if (tables.some(isTable)) {
 				if (!set.includes('scatter')) return [];
 				dotless ??= scattersWithoutDots(
 					value,

@@ -1,40 +1,72 @@
 // Finds the keys of an aui file that match nothing in the data: a field name no field has, a path
 // that leads nowhere. Their options then do nothing, and nothing else says so.
-import { parsePattern, type AuiOptions } from './aui';
+import {
+	matches,
+	parsePattern,
+	type AuiOptions,
+	type FieldOptions,
+	type Path
+} from './aui';
+import { mapChildren } from './children';
 import { isPlainObject } from './guards';
+import { MarkdownDoc } from './markdown';
 import { convertedKey } from './values/convert';
+import { openedText } from './values/mask';
 import { unknownNames, type UnknownName } from './closest-name';
 
-/** Lists every field name in `value`, every item of every list read. */
-function fieldNames(value: unknown): Set<string> {
-	const names = new Set<string>();
-	const walk = (v: unknown) => {
-		if (Array.isArray(v)) for (const x of v) walk(x);
-		else if (isPlainObject(v))
-			for (const [k, x] of Object.entries(v)) {
-				names.add(k);
-				walk(x);
-			}
-	};
-	walk(value);
-	return names;
+/**
+ * Gives every place of `value` an option can name, as maskValue walks it: what a text of JSON holds is at the text's
+ * place, as the page opens it. `texts` false leaves those closed.
+ */
+export function* placesIn(
+	value: unknown,
+	path: Path,
+	texts = true,
+	depth = 0
+): Generator<Path> {
+	if (depth > 500) return;
+	if (value instanceof MarkdownDoc) {
+		yield* placeAndIn(
+			value.frontMatter,
+			[...path, 'frontMatter'],
+			texts,
+			depth
+		);
+		for (const [i, b] of value.blocks.entries()) {
+			const at = [...path, 'blocks', i];
+			yield at;
+			if (b.kind === 'data')
+				yield* placeAndIn(b.value, [...at, 'value'], texts, depth);
+			else if (b.kind === 'table')
+				yield* placeAndIn(b.rows, [...at, 'rows'], texts, depth);
+			else if (b.kind === 'text') yield [...at, 'text'];
+		}
+	} else if (Array.isArray(value))
+		for (const [i, x] of value.entries())
+			yield* placeAndIn(x, [...path, i], texts, depth);
+	else if (isPlainObject(value))
+		for (const [k, x] of Object.entries(value))
+			yield* placeAndIn(x, [...path, k], texts, depth);
 }
 
-/** Tells whether a path's segments (parsePattern's) lead to something in `value`; `*` is any item or entry. */
-function leadsSomewhere(segments: readonly string[], value: unknown): boolean {
-	if (!segments.length) return true;
-	const [s, ...rest] = segments;
-	if (Array.isArray(value)) {
-		if (s === '*') return value.some((x) => leadsSomewhere(rest, x));
-		return /^\d+$/.test(s) && Number(s) < value.length
-			? leadsSomewhere(rest, value[Number(s)])
-			: false;
-	}
-	if (!isPlainObject(value)) return false;
-	if (s === '*')
-		return Object.values(value).some((x) => leadsSomewhere(rest, x));
-	return Object.hasOwn(value, s) && leadsSomewhere(rest, value[s]);
+/** Gives a place and those inside what is there. */
+function* placeAndIn(
+	v: unknown,
+	path: Path,
+	texts: boolean,
+	depth: number
+): Generator<Path> {
+	yield path;
+	const opened =
+		texts && typeof v === 'string' ? openedText(v)?.parts : undefined;
+	for (const x of opened ?? [v]) yield* placesIn(x, path, texts, depth + 1);
 }
+
+/** Gives `value` with each text of JSON in it opened, as the page shows it: a token as its payload. */
+export const textsOpened = (value: unknown): unknown => {
+	const opened = typeof value === 'string' && openedText(value);
+	return mapChildren(opened ? opened.parts[0] : value, textsOpened);
+};
 
 /** Lists the columns the options add, which a key may name as it names a field: computed and converted ones. */
 export function addedNames(auiOptions: AuiOptions): Set<string> {
@@ -49,9 +81,22 @@ export function addedNames(auiOptions: AuiOptions): Set<string> {
 	return out;
 }
 
+/** Lists the options that say how the file's own texts read, before the page opens a text inside one. */
+const READ_FIRST: ReadonlySet<string> = new Set([
+	'separator',
+	'sourceDecimalSeparator'
+]);
+
+/** Tells whether what is set on a key acts inside a text of JSON too: any option but those of READ_FIRST. */
+const reachesTexts = (options: FieldOptions | undefined) => {
+	const set = Object.keys(options ?? {});
+	return !set.length || set.some((o) => !READ_FIRST.has(o));
+};
+
 /**
  * Lists the keys among `keys` that match nothing in `value`: a field name no field has, and a path
- * that leads nowhere, each with the closest field name. A column the options add (`auiOptions`, as
+ * that leads nowhere, each with the closest field name. A field inside a text of JSON counts, unless
+ * nothing set on the key acts there (READ_FIRST). A column the options add (`auiOptions`, as
  * they apply) counts as a field. `"$"` always matches.
  */
 export function unmatchedKeys(
@@ -59,25 +104,68 @@ export function unmatchedKeys(
 	value: unknown,
 	auiOptions: AuiOptions
 ): UnknownName[] {
-	const names = fieldNames(value);
+	const all = [...keys];
+	const inTexts = new Set(all.filter((k) => reachesTexts(auiOptions[k])));
+	const found = new Map(
+		[true, false].flatMap((texts) =>
+			unmatchedAmong(
+				all.filter((k) => inTexts.has(k) === texts),
+				value,
+				auiOptions,
+				texts
+			).map((u) => [u.name, u])
+		)
+	);
+	return all.flatMap((k) => {
+		const u = found.get(k) ?? found.get(k.trim());
+		return u ? [u] : [];
+	});
+}
+
+/** Lists the unmatched among keys that all reach into texts of JSON, or none (`texts`). */
+function unmatchedAmong(
+	keys: readonly string[],
+	value: unknown,
+	auiOptions: AuiOptions,
+	texts: boolean
+): UnknownName[] {
 	const added = addedNames(auiOptions);
-	const known = new Set([...names, ...added]);
-	const out: UnknownName[] = [];
+	const known = new Set(added);
+	const names = new Set<string>();
+	let paths: { key: string; segments: string[]; toParent: boolean }[] = [];
 	for (const key of keys) {
 		const segments = parsePattern(key);
-		if (segments === undefined) {
-			out.push(...unknownNames([key.trim()], known));
-			continue;
-		}
-		if (leadsSomewhere(segments, value)) continue;
-		const last = segments.at(-1);
-		const parent = segments.slice(0, -1);
-		const toParent = last !== undefined && leadsSomewhere(parent, value);
-		// A path to a column the options add: what leads to its table is in the data.
-		if (toParent && added.has(last)) continue;
-		out.push({ name: key, ...pathSuggestion(key, last, toParent, known) });
+		if (!segments) names.add(key.trim());
+		else if (segments.length)
+			paths.push({ key, segments, toParent: segments.length === 1 });
 	}
-	return out;
+	for (const name of added) names.delete(name);
+	for (const path of placesIn(value, [], texts)) {
+		if (!names.size && !paths.length) return [];
+		const last = path.at(-1);
+		if (typeof last === 'string' && !known.has(last)) {
+			known.add(last);
+			names.delete(last);
+		}
+		let matched = false;
+		for (const p of paths) {
+			const over = p.segments.length - path.length;
+			if (over === 0) matched ||= matches(p.segments, path);
+			else if (over === 1 && !p.toParent)
+				p.toParent = matches(p.segments.slice(0, -1), path);
+		}
+		if (matched) paths = paths.filter((p) => !matches(p.segments, path));
+	}
+	return [
+		...unknownNames([...names], known),
+		// A path to a column the options add: what leads to its table is in the data.
+		...paths
+			.filter((p) => !p.toParent || !added.has(p.segments.at(-1)!))
+			.map(({ key, segments, toParent }) => ({
+				name: key,
+				...pathSuggestion(key, segments.at(-1), toParent, known)
+			}))
+	];
 }
 
 /**
