@@ -269,7 +269,7 @@ app:
   # Warning banner: a link to the app names a file in a folder opened here before, and the browser
   # wants permission again before the page reads it. {file} is the path in the folder
   # (docs/setup.md), {folder} the folder's name. Followed by the button linkReconnectButton.
-  linkReconnect: 'Odkaz otvára {file} v priečinku „{folder}“: prehliadač sa opýta skôr, než stránka priečinok znova prečíta.'
+  linkReconnect: 'Odkaz otvára {file} v priečinku „{folder}“. Keď priečinok znova pripojíte, prehliadač požiada o povolenie.'
   # Button in the linkReconnect banner: asks the browser for permission to read the folder.
   linkReconnectButton: 'Znova pripojiť'
   # Warning banner: a link names a file in a folder this browser hasn't opened. Followed by the
@@ -281,7 +281,7 @@ app:
   linkMissing: 'Odkaz otvára {file} v priečinku „{folder}“, taký súbor v ňom však nie je.'
   # Strip on Home on a new visit: {name} is the remembered file shown when the reader left, which the
   # browser asks about before the page reads it again. Followed by the button reopenLastButton.
-  reopenLast: 'Naposledy ste tu mali otvorený súbor {name}. Skôr než ho stránka znova načíta, prehliadač sa opýta.'
+  reopenLast: 'Naposledy ste tu mali otvorený súbor {name}. Keď ho znova otvoríte, prehliadač požiada o povolenie.'
   # Button on that strip: asks the browser for access and opens the file.
   reopenLastButton: 'Znova otvoriť {name}'
   # Warning banner: a link names a file in a folder, in a browser that can't open folders.
@@ -289,11 +289,11 @@ app:
   # Brief message after folders were dropped in a browser that can only read them: their files
   # opened, but the folders aren't listed in the sidebar and nothing saves back. {names} is the
   # folders' names, listed.
-  droppedFolderOnce: '{names}: súbory sa otvorili, priečinok však v zozname nezostane a zmeny sa doň nedajú uložiť. Na to treba Chrome alebo Edge na počítači.'
+  droppedFolderOnce: '{names}: súbory sa otvorili, priečinok však na domovskej stránke nezostane a zmeny sa doň nedajú uložiť. Na to treba Chrome alebo Edge na počítači.'
   # Shown instead of droppedFolderOnce when the dropped folders were read only in part, as such a
   # browser reads at most {n} files and {depth} levels of folders. {cut}: files (more files than
   # that), deep (folders nested deeper), both.
-  droppedFolderCut: '{names}: {cut, select, files {otvorilo sa len prvých {n} súborov} deep {súbory hlbšie ako {depth} úrovne boli preskočené} both {otvorilo sa len prvých {n} súborov, nič hlbšie ako {depth} úrovne} other {otvorilo sa len prvých {n} súborov, nič hlbšie ako {depth} úrovne}}. Tento priečinok v zozname nezostane ani neuloží zmeny; celý ho otvoríte v Chrome alebo Edge na počítači.'
+  droppedFolderCut: '{names}: {cut, select, files {otvorilo sa len prvých {n} súborov} deep {súbory hlbšie ako {depth} úrovne boli preskočené} both {otvorilo sa len prvých {n} súborov, nič hlbšie ako {depth} úrovne} other {otvorilo sa len prvých {n} súborov, nič hlbšie ako {depth} úrovne}}. Na domovskej stránke to nezostane a zmeny sa tam nedajú uložiť; celé to otvoríte v Chrome alebo Edge na počítači.'
   # Button in the warning banner about a page freeze. Copies a technical report to the clipboard.
   copyReport: 'Kopírovať hlásenie'
   # Label above the dropdown that chooses between exact and relative dates.
@@ -2605,7 +2605,7 @@ table:
   # Why a value typed into such a field wasn't written, said under the field.
   editFormat: 'Hodnoty v súbore tohto formátu sa tu zatiaľ nedajú upraviť.'
   editPlace: 'Táto hodnota nie je v súbore uložená samostatne, takže sa tu nedá zmeniť.'
-  editBroke: 'S touto hodnotou by sa súbor čítal inak: riadky alebo polia by zmizli alebo pribudli.'
+  editBroke: 'S touto hodnotou by v súbore pribudli alebo zmizli riadky či polia. Zmeňte ju alebo úpravu zrušte (Esc).'
   # The same where the last row of a CSV adds up the column, with nothing else to tell it is a total.
   editTotals: 'Posledný riadok sčítava tento stĺpec a nič iné ho od položiek neodlišuje: s touto hodnotou by sa čítal ako jedna z nich. Zmeňte oboje v texte.'
   # Why a value of JSON that is itself written inside a text can't be changed.
@@ -3019,18 +3019,18 @@ value:
   # Placeholder where an image could not be shown. {format} is the image type, e.g. PNG.
   damagedImage: 'Obrázok {format}, poškodený pri exporte'
   # Tooltip on a damaged image. The export is the program that produced the data file.
-  damagedImageTitle: 'Export zapísal bajty obrázka ako text a stratil tie, ktoré nie sú platným textom: nedá sa zobraziť.'
+  damagedImageTitle: 'Program, ktorý súbor vytvoril, zapísal obrázok ako text a časť dát stratil, takže sa nedá zobraziť.'
   # Tooltip on a number under a key that only says "duration" (or elapsed, latency), and on the
   # mark on its column's heading: the data doesn't say whether it counts seconds or milliseconds.
   # "sourceUnit" is the option's name and stays as is.
-  durationUnitUnclear: 'Jednotka chýba: sekundy, milisekundy, minúty? S možnosťou „sourceUnit“ sa zobrazí ako čas trvania.'
+  durationUnitUnclear: 'Jednotka chýba: sekundy, milisekundy, minúty? Ako čas trvania sa číslo zobrazí, keď v nastaveniach stĺpca vyberiete „Jednotka“ alebo v aui súbore nastavíte „sourceUnit“.'
   # Tooltip on a number under a key that names a percentage, and on the mark on its column's heading:
   # the data doesn't say whether 0.5 means 50 % or 0.5 %. "sourceUnit" is the option's name, and fraction
   # and percent its values: they stay as is.
-  percentScaleUnclear: 'Mierka chýba: je 0,5 polovica, alebo pol percenta? Možnosť „sourceUnit“ s hodnotou fraction alebo percent to určí.'
+  percentScaleUnclear: 'Mierka chýba: je 0,5 polovica, alebo pol percenta? Vyberte „Jednotka“ v nastaveniach stĺpca alebo v aui súbore nastavte „sourceUnit“ na fraction alebo percent.'
   # Tooltip on a date and time written without a time zone, and on the mark on its column's heading.
   # "sourceZone" is the option's name and stays as is.
-  zoneUnclear: 'Časové pásmo chýba: zobrazené, ako je zapísané. Možnosť „sourceZone“ určí pásmo, v ktorom bol čas zapísaný.'
+  zoneUnclear: 'Časové pásmo chýba: zobrazené, ako je zapísané. Pásmo, v ktorom bol čas zapísaný, určíte v menu stĺpca položkou „Časové pásmo“ alebo v aui súbore možnosťou „sourceZone“.'
   # Tooltip on a number that shows only as written, and on the mark on its column's heading: `1.420` in a CSV
   # of semicolons could be 1420 or 1.42, or the file's locale writes its numbers another way.
   numberUnclear: 'Nie je isté, ktorý znak oddeľuje desatinné miesta, preto je hodnota zobrazená, ako je zapísaná, a nepočíta sa ako číslo. Rozhodnete o tom položkou „Desatinný oddeľovač“ v menu stĺpca.'
@@ -3039,10 +3039,10 @@ value:
   clockUnclear: 'Hodiny a minúty, alebo minúty a sekundy? Zobrazené, ako je zapísané.'
   # Tooltip on a number under a key that names a bitrate, and on the mark on its column's heading:
   # the data doesn't say its unit. "sourceUnit" is the option's name; bps, kbps and Mbps its values.
-  bitrateUnitUnclear: 'Jednotka chýba: bity, alebo kilobity za sekundu? Možnosť „sourceUnit“ s hodnotou bps, kbps alebo Mbps to určí.'
+  bitrateUnitUnclear: 'Jednotka chýba: bity, alebo kilobity za sekundu? Vyberte „Jednotka“ v nastaveniach stĺpca alebo v aui súbore nastavte „sourceUnit“ na bps, kbps alebo Mbps.'
   # Tooltip on a number a date option can't read as a moment, and on the mark on its column's heading.
   # "sourceUnit" is the option's name and stays as is.
-  dateUnitUnclear: 'Nedá sa prečítať ako dátum v sekundách ani milisekundách. Jednotku určí možnosť „sourceUnit“.'
+  dateUnitUnclear: 'Nedá sa prečítať ako dátum v sekundách ani milisekundách. Vyberte „Jednotka“ v nastaveniach stĺpca alebo v aui súbore nastavte „sourceUnit“.'
   # Tooltip on the marker for an array with no items.
   emptyList: 'Prázdny zoznam'
   # Tooltip on the marker for an object with no fields.
@@ -3652,9 +3652,9 @@ document:
   # nesting thousands of levels deep makes it do.
   tooComplex: 'Zobrazené ako text: tento súbor je príliš zložitý na zobrazenie ako dáta.'
   # Tooltip of tooComplex, for a file whose parts repeat other parts into billions of entries.
-  tooComplexRepeats: 'Časti súboru sa opakujú, až sa rozrastie príliš na bezpečné čítanie. Jeho vykreslenie by vám zabralo pamäť. Nič z neho sa nespustilo; opýtajte sa odosielateľa, ako vznikol.'
+  tooComplexRepeats: 'Časti súboru sa opakujú, až je na otvorenie priveľký: zaplnil by vám pamäť. Nič z neho sa nespustilo; opýtajte sa odosielateľa, ako vznikol.'
   # Tooltip of tooComplex, for a file nested deeper, or looping back into itself more often, than the parser follows.
-  tooComplexNests: 'Súbor je vnorený príliš hlboko alebo sa príliš často odkazuje sám na seba. Jeho vykreslenie by vám zabralo pamäť. Nič z neho sa nespustilo; opýtajte sa odosielateľa, ako vznikol.'
+  tooComplexNests: 'Súbor je vnorený príliš hlboko alebo sa príliš často odkazuje sám na seba, takže sa nedá otvoriť: zaplnil by vám pamäť. Nič z neho sa nespustilo; opýtajte sa odosielateľa, ako vznikol.'
   # On paper, at the top right of a printed or exported PDF, beside the file's name; a link to the
   # site when there is one. {brand} is the product's name, "Arbitrary UI", or the host's own.
   exportedFrom: 'Exportované z {brand}'
@@ -4037,7 +4037,7 @@ keys:
   editUndo: 'Vrátiť poslednú zmenu'
   editRedo: 'Urobiť ju znova'
   app: 'Panely'
-  paneNext: 'Ďalší alebo predchádzajúci panel, potom hľadanie dole'
+  paneNext: 'Ďalší alebo predchádzajúci panel, potom hľadanie'
   splitter: 'Deliaca čiara vedľa panela: šípky menia jeho veľkosť alebo ho presunú na stranu'
   search: 'Hľadať'
   back: 'Späť'

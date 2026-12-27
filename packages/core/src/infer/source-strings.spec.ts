@@ -67,7 +67,7 @@ describe.each(FILES)('the file’s locale in %s', (name, text) => {
 			}
 		]);
 		expect(fileWarnings(name, toldBy(parsed, DE))).toEqual([
-			`${name}: Some values aren't written the way German (Germany) writes numbers and dates. They show as written and count in no total. Choose another locale for the file, or set the column's decimal separator: amount: 9.50`
+			`${name}: Some values don't match the file's regional format: German (Germany). They show as written and aren't counted in totals. Choose another regional format for the file, or set the column's decimal separator: amount: 9.50`
 		]);
 	});
 
@@ -210,7 +210,7 @@ describe('thousands with a dot alone, with no locale stated', () => {
 		const text = file('1.420', '2.420');
 		expect(values(text)).toEqual(['1.420', '2.420']);
 		expect(fileWarnings('a.csv', readAlone('a.csv', text, {}))).toEqual([
-			"a.csv: Some numbers could be thousands or decimals, and nothing in the file says which. They show as written and count in no total. Choose the file's locale, or set the column's decimal separator: w: 1.420 (2 values)"
+			"a.csv: Some numbers could be thousands or decimals, and nothing in the file says which. They show as written and aren't counted in totals. Choose the file's regional format, or set the column's decimal separator: w: 1.420 (2 values)"
 		]);
 	});
 

@@ -42,9 +42,9 @@ images:
     position: '{at} з {total}'
     # Icon buttons beside the large image, and their tooltips: the arrow keys and Esc do the same.
     previous: 'Попереднє зображення'
-    previousTitle: 'Те саме робить стрілка ліворуч.'
     next: 'Наступне зображення'
-    nextTitle: 'Те саме робить стрілка праворуч.'
+    # Tooltip on the previous and next buttons. {action} is the button’s name, {key} the arrow key.
+    stepTitle: '{action} ({key})'
     close: 'Закрити'
     closeTitle: 'Закрити (Esc)'
     # The table of the images' details under the thumbnails: its column headings.

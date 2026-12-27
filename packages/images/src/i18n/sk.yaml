@@ -42,9 +42,9 @@ images:
     position: '{at} z {total}'
     # Icon buttons beside the large image, and their tooltips: the arrow keys and Esc do the same.
     previous: 'Predchádzajúci obrázok'
-    previousTitle: 'To isté urobí šípka doľava.'
     next: 'Ďalší obrázok'
-    nextTitle: 'To isté urobí šípka doprava.'
+    # Tooltip on the previous and next buttons. {action} is the button’s name, {key} the arrow key.
+    stepTitle: '{action} ({key})'
     close: 'Zavrieť'
     closeTitle: 'Zavrieť (Esc)'
     # The table of the images' details under the thumbnails: its column headings.

@@ -37,14 +37,13 @@ export interface MessageArgs {
 	'images.gallery.modified': never;
 	'images.gallery.name': never;
 	'images.gallery.next': never;
-	'images.gallery.nextTitle': never;
 	'images.gallery.pixels': { height: string | number; width: string | number };
 	'images.gallery.place': { latitude: string | number; longitude: string | number };
 	'images.gallery.position': { at: string | number; total: string | number };
 	'images.gallery.preview': { format: string | number };
 	'images.gallery.previous': never;
-	'images.gallery.previousTitle': never;
 	'images.gallery.readFailed': { reason: string | number };
 	'images.gallery.sortBy': never;
+	'images.gallery.stepTitle': { action: string | number; key: string | number };
 	'images.taken': never;
 }

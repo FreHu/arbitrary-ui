@@ -50,7 +50,7 @@ A list endpoint that pages its results: the paging details first, the files unde
 
 ## Records keyed by their ID
 
-Some APIs send an object instead of a list, each record under its own key: here a locale code. Records that share their fields are a table all the same, the key its first column.
+Some APIs send an object instead of a list, each record under its own key: here a language and country code. Records that share their fields are a table all the same, the key its first column.
 
 ```json #keyed
 {

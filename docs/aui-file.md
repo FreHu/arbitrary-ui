@@ -114,8 +114,8 @@ A markdown file's tables, data blocks and embedded files are under `$.blocks`:
 - **`dateFormat`**: `auto`, `date`, `datetime`, `time`, `month` ("Jan 2026"), `iso`, or `relative` ("3 days ago").
 - **`sourceClock`**: what `2:15` counts under a duration, `h:mm` or `m:ss`. Without it, it shows as written.
 - **`sourceZone`**: the time zone that times without an offset were written in, such as `"UTC"` or `"Europe/Prague"`. Without it, they show as written, whatever the reader's time zone.
-- **`sourceLocale`**, on `$`: the locale the file writes its numbers and dates in, such as `"de-DE"`. See [The file's locale](#the-files-locale-sourcelocale).
-- **`sourceDecimalSeparator`**, on a column: `","` or `"."`, what stands before its decimals. It wins over the file's locale.
+- **`sourceLocale`**, on `$`: the regional format of the file's numbers and dates, such as `"de-DE"`. See [The file's regional format](#the-files-regional-format-sourcelocale).
+- **`sourceDecimalSeparator`**, on a column: `","` or `"."`, what stands before its decimals. It wins over the file's regional format.
 - **`values`**: what a value reads as: `{ "P": "Paid" }`. `tones` and `filter` still match the value as written.
 - **`tones`**: a color per value: `{ "on hold": "warn" }`. The colors are `good`, `bad`, `warn` and `neutral`. It works on chips and yes/no marks, so add `"format": "chip"` where the values aren't chips.
 
@@ -146,7 +146,7 @@ A column with an IP address in it holds IP addresses. They show as written and s
 
 `"format": "ip"` sets the type where the name says otherwise. `"version"`, `"text"` or any other format takes it away.
 
-#### The file's locale (`sourceLocale`)
+#### The file's regional format (`sourceLocale`)
 
 Without it, each column is worked out from its own values, and one that could be read two ways stays text. Set it when you know how the file was written:
 
@@ -157,9 +157,9 @@ Without it, each column is worked out from its own values, and one that could be
 }
 ```
 
-- **It covers** numbers (`1.420,50`), dates (`15.03.2024`, `15. März 2024`), a 12-hour clock where the locale has one, and words for yes and no (`ja`, `nein`) where a column holds nothing else. Under a heading that says language or country, `ja` stays text.
+- **It covers** numbers (`1.420,50`), dates (`15.03.2024`, `15. März 2024`), a 12-hour clock where the regional format has one, and words for yes and no (`ja`, `nein`) where a column holds nothing else. Under a heading that says language or country, `ja` stays text.
 - **It applies to text**: a CSV or markdown cell, XML, and a string in JSON, YAML or TOML. A number that JSON, YAML or TOML writes as a number stays as it is. Columns and fields named as an ID, a ZIP code or a phone number stay text, and so do IP addresses.
-- **It is strict.** A value written another way, such as `1.000,00-`, `9,50 €` or the code `007`, stays as written and counts in no total, and formulas refuse it. A note above the document and a warning of the command line name each such column. ISO dates read in every locale.
+- **It is strict.** A value written another way, such as `1.000,00-`, `9,50 €` or the code `007`, stays as written and counts in no total, and formulas refuse it. A note above the document and a warning of the command line name each such column. ISO dates read in every regional format.
 - **It takes** the larger languages of Europe, Chinese, Hebrew, Hindi, Indonesian, Japanese, Korean and Malay, alone (`"de"`) or with a region (`"de-CH"`). Any other is named in a warning and ignored. The editor lists them.
 - **`values`, `tones`, `icons` and `filter`** take a value as the file writes it: `"filter": ["ja"]`. Formulas get what was read: `paid`, not `paid == 'ja'`.
 - **Copies of the file** keep the text as written. A column that `compute` adds is written as the file writes its own in a CSV, `2841,5` or `16.03.2024`, and is a plain number in every other format. So the copy reads the same with the same aui file.

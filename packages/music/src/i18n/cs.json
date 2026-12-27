@@ -57,7 +57,7 @@
 	"music.folder.playFolder": "Přehrát skladby ze složky „{name}“",
 	"music.folder.playFolderTitle": "Přehrát skladby z ní jednu po druhé, v pořadí podle názvů.",
 	"music.quality.check": "Zkontrolovat kvalitu",
-	"music.quality.checkTitle": "Zkontrolovat kvalitu zvuku",
+	"music.quality.checkTitle": "Zkontroluje, jestli zvuk nevznikl z méně kvalitní kopie a jestli se neořezává.",
 	"music.quality.checkAll": "Zkontrolovat kvalitu skladeb",
 	"music.quality.checkAllTitle": "Zkontroluje skladby jednu po druhé a u každé vypíše výsledek.",
 	"music.quality.checking": "Kontroluje se {n} z {total}…",

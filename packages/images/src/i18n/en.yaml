@@ -42,9 +42,9 @@ images:
     position: '{at} of {total}'
     # Icon buttons beside the large image, and their tooltips: the arrow keys and Esc do the same.
     previous: 'Previous image'
-    previousTitle: 'The left arrow key does the same.'
     next: 'Next image'
-    nextTitle: 'The right arrow key does the same.'
+    # Tooltip on the previous and next buttons. {action} is the button’s name, {key} the arrow key.
+    stepTitle: '{action} ({key})'
     close: 'Close'
     closeTitle: 'Close (Esc)'
     # The table of the images' details under the thumbnails: its column headings.

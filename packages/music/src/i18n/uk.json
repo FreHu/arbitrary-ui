@@ -57,7 +57,7 @@
 	"music.folder.playFolder": "Відтворити пісні з «{name}»",
 	"music.folder.playFolderTitle": "Відтворити пісні з неї одну за одною, за порядком назв.",
 	"music.quality.check": "Перевірити якість",
-	"music.quality.checkTitle": "Перевірити якість звуку",
+	"music.quality.checkTitle": "Перевіряє, чи звук не зроблено з копії гіршої якості та чи він не обрізається.",
 	"music.quality.checkAll": "Перевірити якість пісень",
 	"music.quality.checkAllTitle": "Перевіряє пісні одну за одною і показує результат для кожної.",
 	"music.quality.checking": "Перевірка {n} з {total}…",

@@ -11,7 +11,7 @@ common:
   copy: 'Copy'
   # A toast when something the reader did failed and nothing else said so. {reason} is the
   # browser's message, in English.
-  failed: "That didn't work: {reason}. The browser's console has the details."
+  failed: "That didn't work: {reason}. The browser's developer console has the details."
   # Brief message at the bottom of the window when the browser refused a copy to the clipboard:
   # usually because the page wasn't focused (another window or the developer tools were).
   copyFailed: "Couldn't copy: the browser blocked the clipboard. Click into the page and try again."
@@ -271,7 +271,7 @@ app:
   # Warning banner: a link to the app names a file in a folder opened here before, and the browser
   # wants permission again before the page reads it. {file} is the path in the folder
   # (docs/setup.md), {folder} the folder's name. Followed by the button linkReconnectButton.
-  linkReconnect: 'The link opens {file} in “{folder}”: the browser asks before the page reads that folder again.'
+  linkReconnect: 'This link opens {file} in “{folder}”. The browser asks for permission when you reconnect.'
   # Button in the linkReconnect banner: asks the browser for permission to read the folder.
   linkReconnectButton: 'Reconnect'
   # Warning banner: a link names a file in a folder this browser hasn't opened. Followed by the
@@ -283,7 +283,7 @@ app:
   linkMissing: 'The link opens {file} in “{folder}”, which has no such file.'
   # Strip on Home on a new visit: {name} is the remembered file shown when the reader left, which the
   # browser asks about before the page reads it again. Followed by the button reopenLastButton.
-  reopenLast: '{name} was open when you left. The browser asks before the page reads it again.'
+  reopenLast: '{name} was open when you left. The browser asks for permission when you reopen it.'
   # Button on that strip: asks the browser for access and opens the file.
   reopenLastButton: 'Reopen {name}'
   # Warning banner: a link names a file in a folder, in a browser that can't open folders.
@@ -291,11 +291,11 @@ app:
   # Brief message after folders were dropped in a browser that can only read them: their files
   # opened, but the folders aren't listed in the sidebar and nothing saves back. {names} is the
   # folders' names, listed.
-  droppedFolderOnce: "{names}: the files opened, but the folder won't stay in the list and changes can't be saved to it. That needs Chrome or Edge on a computer."
+  droppedFolderOnce: "{names}: the files opened, but the folder won't stay on Home and changes can't be saved to it. That needs Chrome or Edge on a computer."
   # Shown instead of droppedFolderOnce when the dropped folders were read only in part, as such a
   # browser reads at most {n} files and {depth} levels of folders. {cut}: files (more files than
   # that), deep (folders nested deeper), both.
-  droppedFolderCut: "{names}: {cut, select, files {only the first {n} files opened} deep {files deeper than {depth} folders were skipped} both {only the first {n} files opened, none deeper than {depth} folders} other {only the first {n} files opened, none deeper than {depth} folders}}. This folder won't stay in the list or save changes; use Chrome or Edge on a computer to open all of it."
+  droppedFolderCut: "{names}: {cut, select, files {only the first {n} files opened} deep {files deeper than {depth} folders were skipped} both {only the first {n} files opened, none deeper than {depth} folders} other {only the first {n} files opened, none deeper than {depth} folders}}. What you dropped won't stay on Home, and changes can't be saved to it; use Chrome or Edge on a computer to open all of it."
   # Button in the warning banner about a page freeze. Copies a technical report to the clipboard.
   copyReport: 'Copy report'
   # Label above the dropdown that chooses between exact and relative dates.
@@ -406,7 +406,7 @@ app:
   exportZipAsJson: 'The data as a JSON file, with the files that customize it.'
   exportZipCombined: 'The compared data as one JSON file, with the files that customize it.'
   # Said once the zip is saved. {char} is one character typed into the file, {encoding} is such as windows-1250.
-  exportZipUtf8: '“{file}” is in the zip as UTF-8, as {encoding}, which it was in, has no “{char}”.'
+  exportZipUtf8: '“{file}” is in the zip as UTF-8: its encoding, {encoding}, has no “{char}”.'
   exportZipEdited: 'The data with your edits as a JSON file, with the files that customize it.'
   # The Export button’s label once the files are picked.
   exportFiles: 'ZIP'
@@ -455,9 +455,9 @@ app:
   exportPartNow: 'Export these'
   # Said instead of exporting while the document's text doesn't read (broken JSON, YAML, XML…), or that of a
   # file compared. {file} is its name, {line} where reading stops, 0 where that isn't known.
-  exportInvalid: "{file} doesn't read{line, plural, =0 {} other { (line #)}}, so nothing was exported. Fix it, then export."
+  exportInvalid: "{file} can't be read{line, plural, =0 {} other { (line #)}}, so nothing was exported. Fix the error there, then export again."
   # Said instead of exporting while an aui file of the document doesn't read. {file} is its name.
-  exportAuiInvalid: "{file} doesn't read, so its masks aren't known. Fix it, then export."
+  exportAuiInvalid: "{file} can't be read, so its masks aren't known. Fix the error in it, then export again."
   # Said instead of zipping compared files, as the reason after "That didn't work: " (common.failed), without a
   # final period. {file} is the name of the one that changed or is gone.
   exportFileChanged: '{file} changed or is gone since the files were compared. Compare them again, then export'
@@ -624,10 +624,10 @@ app:
   saveBeside: 'Save beside the file…'
   # Tooltip on the Save beside the file button. {kind} chooses the word for what is saved: options
   # (the aui file), styles (CSS) or the schema.
-  saveBesideTitle: 'The browser asks where to save {kind, select, aui {these options} css {these styles} schema {this schema} other {these styles}}, starting beside the file. After that {kind, select, schema {it saves} other {they save}} as you type.'
+  saveBesideTitle: 'The browser asks where to save {kind, select, aui {these options} css {these styles} schema {this schema} other {these styles}}, offering the data file''s folder. After that, changes save as you type.'
   # Tooltip on the Save beside the file button for a file in an opened folder, where the browser
   # only asks permission to change its files. {kind} chooses the word for what is saved.
-  saveInFolderTitle: 'The browser asks to let the app change files in this folder, then {kind, select, aui {these options save} css {these styles save} schema {this schema saves} other {these styles save}} beside the file as you type.'
+  saveInFolderTitle: 'The browser asks for permission to change files in this folder. After that, {kind, select, aui {these options are} css {these styles are} schema {this schema is} other {these styles are}} saved beside the file as you type.'
   # Button label above the editor, disabled: there is nothing to save. An adjective, not an action.
   saved: 'Saved'
   # Tooltip on the disabled Saved button.
@@ -844,9 +844,9 @@ chart:
   scatterNoColumn: 'No dots to draw: this table has no column “{column}”.'
   # In place of a scatter chart with no dot to draw: the column on the horizontal axis holds only
   # text. {column} is its name.
-  scatterNoAcross: 'No dots to draw: “{column}” holds no numbers or dates. A scatter plot needs a column of numbers or dates across, and one of numbers up.'
+  scatterNoAcross: 'No dots to draw: “{column}” holds no numbers or dates. A scatter chart needs numbers or dates on the horizontal axis, and numbers on the vertical axis.'
   # The same for the column on the vertical axis, which takes numbers only.
-  scatterNoUp: 'No dots to draw: “{column}” holds no numbers. A scatter plot needs a column of numbers or dates across, and one of numbers up.'
+  scatterNoUp: 'No dots to draw: “{column}” holds no numbers. A scatter chart needs numbers or dates on the horizontal axis, and numbers on the vertical axis.'
   # In place of a scatter chart with no dot to draw: no item the filters leave has a value in both
   # columns. {x} is the column on the horizontal axis, {y} the one on the vertical axis.
   scatterNoPairs: 'No dots to draw: no item shown here has both “{x}” and “{y}”.'
@@ -1016,15 +1016,15 @@ compare:
   # One language's files hold a key twice, each with another text: the one in the later file shows.
   leftOutRepeated: 'Several files of a language hold these with different texts, and only the last one is compared: {names}.'
   # A compared file writes a key twice in one object; readers keep the last. {names} is where, each with its file's key first.
-  leftOutTwice: 'Written more than once in one object, and only the last one is compared: {names}.'
+  leftOutTwice: 'Written more than once in the same object (only the last value is compared): {names}.'
   # Under the differences copied or written by the command line: how many the rules leave out, and in which fields.
   leftOutByRules: '{count, plural, one {The rules leave out {n} difference, in {names}.} other {The rules leave out {n} differences, in {names}.}}'
   # The same where one rule leaves out everything.
   leftOutAll: 'A rule leaves out everything, so nothing was compared.'
   # Note above a comparison: values whose text is the same but whose kind isn't, which it doesn't count as different.
-  sameText: '{count, plural, one {{n} value reads the same but isn’t, as 1 and "1", or null and "". It isn’t counted as a difference.} other {{n} values read the same but aren’t, as 1 and "1", or null and "". They aren’t counted as differences.}}'
+  sameText: '{count, plural, one {{n} value differs only in type, such as 1 and "1", or null and "". It isn''t counted as a difference.} other {{n} values differ only in type, such as 1 and "1", or null and "". They aren''t counted as differences.}}'
   # Note above a comparison without a difference, whose files aren't the same letter by letter.
-  sameData: 'The data is the same, but the files aren’t: comments, spacing, the order of keys and items, and how a number is written aren’t compared.'
+  sameData: 'The data is the same, but the files aren''t: comments, spacing, the order of keys and items, and how a number is written aren''t compared.'
   # The end of those lists.
   leftOutMore: '{count, plural, one {{n} more} other {{n} more}}'
   # The same note when the rules come from several aui files: the comparison's own, the compared
@@ -1036,19 +1036,19 @@ compare:
   unmatchedRule: 'The compare rule on {path} matches nothing here, so it leaves nothing out.'
   # The same, when the path would match written from the comparison instead of from a file's top.
   # {hint} is that path, e.g. $.*.requestId.
-  unmatchedRuleHint: 'The compare rule on {path} matches nothing here, so it leaves nothing out. A path starts at the comparison: {hint}.'
+  unmatchedRuleHint: 'The compare rule on {path} matches nothing here, so it leaves nothing out. Write it as {hint}: paths here start at the comparison, not at a file.'
   # Note above a comparison of two lists: the aui file states the field their items are matched by
   # ("by"), and it can't be used, as several items have one value of it. {field} is its name, e.g. SKU;
   # {list} the file it is wrong in; {n} how many items have {value}, formatted. One of the matchedBy…
   # sentences follows.
-  keyRepeated: 'Items can’t be matched by “{field}”: {count, plural, one {{n} item} other {{n} items}} in {list} have “{value}”.'
+  keyRepeated: 'Items can''t be matched by “{field}”: {count, plural, one {{n} item} other {{n} items}} in {list} have “{value}”.'
   # The same for the lists at {path} inside the files compared, e.g. $.*.lines.
-  keyRepeatedIn: 'Items of {path} can’t be matched by “{field}”: {count, plural, one {{n} item} other {{n} items}} of a list in {list} have “{value}”.'
+  keyRepeatedIn: 'Items of {path} can''t be matched by “{field}”: {count, plural, one {{n} item} other {{n} items}} of a list in {list} have “{value}”.'
   # The same, when no item in the file {list} has the field.
-  keyMissing: 'Items can’t be matched by “{field}”: none in {list} has it.'
-  keyMissingIn: 'Items of {path} can’t be matched by “{field}”: none in {list} has it.'
+  keyMissing: 'Items can''t be matched by “{field}”: none in {list} has it.'
+  keyMissingIn: 'Items of {path} can''t be matched by “{field}”: none in {list} has it.'
   # The same, when the files compared aren't lists. “by” is the option's name: don't translate it.
-  keyNoList: 'Nothing is matched by “{field}”: the files compared are objects, not lists. Set “by” on the list’s field.'
+  keyNoList: 'Nothing is matched by “{field}”: the compared files are objects, not lists. Set “by” on the field that holds the list.'
   # Sentence after keyRepeated or keyMissing: what the items are matched by instead.
   matchedByField: 'They are matched by “{field}” instead.'
   matchedByValues: 'They are matched by the values they hold instead.'
@@ -2591,9 +2591,9 @@ table:
   # Why a value typed into such a field wasn't written, said under the field.
   editFormat: "Values in a file of this format can't be changed here yet."
   editPlace: "This value isn't stored on its own in the file, so it can't be changed here."
-  editBroke: 'With this value the file would read differently: rows or fields would be gone or added.'
+  editBroke: 'This value would add or remove rows or fields in the file. Change it, or cancel (Esc).'
   # The same where the last row of a CSV adds up the column, with nothing else to tell it is a total.
-  editTotals: 'The last row adds up this column, and nothing else tells it from the items: with this value it would read as one of them. Change both in the text.'
+  editTotals: 'The last row is a total only while it adds up this column: with this value it would read as one of the items. Change both in the text.'
   # Why a value of JSON that is itself written inside a text can't be changed.
   editNested: "It is part of a text that holds JSON, so it can't be changed here. Change it in the file's text."
   # Why a value of a file shown inside a markdown document can't be changed there. {file} is its path.
@@ -2619,9 +2619,9 @@ table:
   # it to take. Nothing was written.
   editRefused: "The editor didn't take the change: the file is read-only or too large here."
   # Said beside a value when a key or a click asks to change it while the Edit button (document.edit) is off.
-  editOff: 'Edit is off. Press E to change it.'
+  editOff: 'Edit is off. Press E to turn it on.'
   # The same after a tap, where there may be no keyboard: the Edit button shows a pencil.
-  editOffTouch: 'Edit is off. Tap the pencil to change it.'
+  editOffTouch: 'Edit is off. Tap the pencil to turn it on.'
   # Screen-reader name of a small icon in a column heading: the column is computed by the viewer (a
   # sum, a count), not part of the data.
   calculated: 'Calculated'
@@ -2989,30 +2989,30 @@ value:
   # Placeholder where an image could not be shown. {format} is the image type, e.g. PNG.
   damagedImage: '{format} image, damaged in export'
   # Tooltip on a damaged image. The export is the program that produced the data file.
-  damagedImageTitle: "The export wrote the image's bytes as text and lost those that aren't valid text: it can't be shown."
+  damagedImageTitle: "The program that made this file wrote the image as text and lost parts of it, so it can't be shown."
   # Tooltip on a number under a key that only says "duration" (or elapsed, latency), and on the
   # mark on its column's heading: the data doesn't say whether it counts seconds or milliseconds.
   # "sourceUnit" is the option's name and stays as is.
-  durationUnitUnclear: 'No unit given: seconds, milliseconds, minutes? A "sourceUnit" option shows it as a duration.'
+  durationUnitUnclear: 'No unit given: seconds, milliseconds or minutes? To show it as a duration, pick the “Unit” in the column settings or set “sourceUnit” in the aui file.'
   # Tooltip on a number under a key that names a percentage, and on the mark on its column's heading:
   # the data doesn't say whether 0.5 means 50 % or 0.5 %. "sourceUnit" is the option's name, and fraction
   # and percent its values: they stay as is.
-  percentScaleUnclear: 'No scale given: is 0.5 half, or half a percent? A "sourceUnit" option of fraction or percent says which.'
+  percentScaleUnclear: 'No scale given: is 0.5 half, or half a percent? Pick the “Unit” in the column settings, or set “sourceUnit” to fraction or percent in the aui file.'
   # Tooltip on a date and time written without a time zone, and on the mark on its column's heading.
   # "sourceZone" is the option's name and stays as is.
-  zoneUnclear: 'No time zone stated: shown as written. A "sourceZone" option names the zone it was written in.'
+  zoneUnclear: 'No time zone stated: shown as written. To name the zone it was written in, pick the “Time zone” in the column''s menu or set “sourceZone” in the aui file.'
   # Tooltip on a number that shows only as written, and on the mark on its column's heading: `1.420` in a CSV
   # of semicolons could be 1420 or 1.42, or the file's locale writes its numbers another way.
-  numberUnclear: "The decimal separator isn't certain, so this shows as written and counts as no number. Decimal separator, in the column's menu, settles it."
+  numberUnclear: "The decimal separator isn't clear, so this shows as written and isn't counted as a number. Set “Decimal separator” in the column's menu."
   # Tooltip on a duration written as two numbers with a colon (2:15), and on the mark on its column's
   # heading: it could be hours and minutes or minutes and seconds.
   clockUnclear: 'Hours and minutes, or minutes and seconds? Shown as written.'
   # Tooltip on a number under a key that names a bitrate, and on the mark on its column's heading:
   # the data doesn't say its unit. "sourceUnit" is the option's name; bps, kbps and Mbps its values.
-  bitrateUnitUnclear: 'No unit given: bits or kilobits per second? A "sourceUnit" option of bps, kbps or Mbps says which.'
+  bitrateUnitUnclear: 'No unit given: bits or kilobits per second? Pick the “Unit” in the column settings, or set “sourceUnit” to bps, kbps or Mbps in the aui file.'
   # Tooltip on a number a date option can't read as a moment, and on the mark on its column's heading.
   # "sourceUnit" is the option's name and stays as is.
-  dateUnitUnclear: 'Can''t read this as a date in seconds or milliseconds. A "sourceUnit" option sets the unit.'
+  dateUnitUnclear: 'Can''t read this as a date in seconds or milliseconds. Pick the “Unit” in the column settings, or set “sourceUnit” in the aui file.'
   # Tooltip on the marker for an array with no items.
   emptyList: 'Empty list'
   # Tooltip on the marker for an object with no fields.
@@ -3239,7 +3239,7 @@ value:
   # as is; {code} its code point (U+202E). The mark itself shows a short name such as RLO or ZWSP.
   # A character that turns the direction of the text after it, used to make "invoice_exe.pdf" out of
   # "invoice_fdp.exe".
-  hiddenDirection: '{name} ({code}): invisible, it reverses the text after it, so elsewhere what shows may not be what is written. Here the text shows as written.'
+  hiddenDirection: '{name} ({code}): invisible, it reverses the text after it. Other apps may show that text in a misleading order; here it shows as written.'
   # A character that takes no space, such as a zero-width space.
   hiddenInvisible: '{name} ({code}): an invisible character.'
   # A space other than the ordinary one, such as a no-break space.
@@ -3565,16 +3565,16 @@ document:
   # Warning above a document whose locale was stated ("sourceLocale"): some values aren't written as that locale
   # writes numbers and dates. {locale} is its name, e.g. German (Germany). The columns follow it, each with the
   # first such value (unreadCell).
-  unread: "Some values aren't written the way {locale} writes numbers and dates. They show as written and count in no total. Choose another locale for the file, or set the column's decimal separator:"
+  unread: "Some values don't match the file's regional format: {locale}. They show as written and aren't counted in totals. Choose another regional format for the file, or set the column's decimal separator:"
   # The same on an exported page, whose reader can set neither.
-  unreadStated: "Some values aren't written the way {locale} writes numbers and dates. They show as written and count in no total:"
+  unreadStated: "Some values don't match the file's regional format: {locale}. They show as written and aren't counted in totals:"
   # The same for columns whose decimal separator was set.
-  unreadSeparator: "Some numbers don't fit the decimal separator set for their column. They show as written and count in no total. Choose the other one, or none:"
-  unreadSeparatorStated: "Some numbers don't fit the decimal separator set for their column. They show as written and count in no total:"
+  unreadSeparator: "Some numbers don't fit the decimal separator set for their column. They show as written and aren't counted in totals. Choose the other one, or none:"
+  unreadSeparatorStated: "Some numbers don't fit the decimal separator set for their column. They show as written and aren't counted in totals:"
   # The same for columns of numbers such as 1.420 in a CSV whose columns are separated by semicolons: a dot between
   # thousands, or before decimals.
-  unreadTwoWays: "Some numbers could be thousands or decimals, and nothing in the file says which. They show as written and count in no total. Choose the file's locale, or set the column's decimal separator:"
-  unreadTwoWaysStated: 'Some numbers could be thousands or decimals, and nothing in the file says which. They show as written and count in no total:'
+  unreadTwoWays: "Some numbers could be thousands or decimals, and nothing in the file says which. They show as written and aren't counted in totals. Choose the file's regional format, or set the column's decimal separator:"
+  unreadTwoWaysStated: 'Some numbers could be thousands or decimals, and nothing in the file says which. They show as written and aren''t counted in totals:'
   # One such column: its name, the first such value as written, and how many it has. {n} is {count} formatted.
   unreadCell: '{count, plural, one {{column}: {value}} other {{column}: {value} ({n} values)}}'
   # The same for a column whose values are masked.
@@ -3600,7 +3600,7 @@ document:
   # as a table, because most of its rows have more
   # fields than its header row, or only one. The line of the first such row follows it. {count} is
   # how many fields the header has, {n} the same number formatted.
-  csvAsCells: 'Shown as cells, not as a table: the header has {count, plural, one {{n} field} other {{n} fields}}, and most rows have more, or only one. The first of them:'
+  csvAsCells: 'Shown as cells, not as a table: the header has {count, plural, one {{n} field} other {{n} fields}}, and most rows have either more than that or only one. The first such row:'
   # The same, for a file with no rows and a header of fewer than two fields.
   csvAsCellsNoRows: 'Shown as cells, not as a table: there are no rows, and the header has fewer than two fields.'
   # Warning above a markdown file shown as its plain text: reading its formatting took too long, and
@@ -3631,9 +3631,9 @@ document:
   # nesting thousands of levels deep makes it do.
   tooComplex: 'Shown as text: this file is too complex to show as data.'
   # Tooltip of tooComplex, for a file whose parts repeat other parts into billions of entries.
-  tooComplexRepeats: 'Parts repeat until the file expands too far to read safely. Rendering it would eat your memory. Nothing in it ran; ask the sender how it was made.'
+  tooComplexRepeats: 'Parts of this file repeat until it is too large to open: it would use up your memory. Nothing in it ran; ask the sender how it was made.'
   # Tooltip of tooComplex, for a file nested deeper, or looping back into itself more often, than the parser follows.
-  tooComplexNests: 'It nests too deeply or references itself too often to read safely. Rendering it would eat your memory. Nothing in it ran; ask the sender how it was made.'
+  tooComplexNests: 'This file nests too deeply or refers to itself too often to open: it would use up your memory. Nothing in it ran; ask the sender how it was made.'
   # On paper, at the top right of a printed or exported PDF, beside the file's name; a link to the
   # site when there is one. {brand} is the product's name, "Arbitrary UI", or the host's own.
   exportedFrom: 'Exported from {brand}'
@@ -4021,10 +4021,10 @@ keys:
   listMove: 'In a markdown list: move an item with its sub-items'
   # F2 a second time, inside the field of a date or a number that opened in your own spelling.
   editAsWritten: 'In a date or number: switch between the way you write it and as written in the file'
-  editUndo: 'Take the last change back'
-  editRedo: 'Make it again'
+  editUndo: 'Undo the last change'
+  editRedo: 'Redo the last undone change'
   app: 'Panes'
-  paneNext: 'Next or previous pane, then the search at the bottom'
+  paneNext: 'Next or previous pane, then the search bar'
   splitter: 'The line beside the panel: the arrows resize it or move it to a side'
   search: 'Search'
   back: 'Back'

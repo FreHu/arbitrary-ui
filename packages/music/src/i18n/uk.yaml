@@ -142,7 +142,7 @@ music:
     # Button under a song's player. A verb.
     check: 'Перевірити якість'
     # Its tooltip.
-    checkTitle: 'Перевірити якість звуку'
+    checkTitle: 'Перевіряє, чи звук не зроблено з копії гіршої якості та чи він не обрізається.'
     # Button over a list of songs.
     checkAll: 'Перевірити якість пісень'
     # Its tooltip.

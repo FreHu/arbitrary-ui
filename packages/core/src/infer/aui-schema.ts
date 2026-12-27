@@ -461,7 +461,7 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 	},
 	sourceLocale: {
 		description:
-			'Names the locale the file is written in, such as "de-DE", where `1.234,50` is a number and `15.03.2024` a date. It says how numbers, dates, month names, a 12-hour clock and words such as `ja` and `nein` are read, in every text of the file: a CSV cell, a markdown table, a string in JSON. Numbers that JSON writes as numbers stay as they are. Reading is strict: a value written another way stays as written, and a note above the document names it. Dates in ISO 8601 read in every locale. `values`, `tones` and `filter` still take a value as the file writes it. It never changes how values show, which is up to the reader. Without it, each column is worked out from its own values. Set it on "$".'
+			'Names the regional format the file is written in, such as "de-DE", where `1.234,50` is a number and `15.03.2024` a date. It says how numbers, dates, month names, a 12-hour clock and words such as `ja` and `nein` are read, in every text of the file: a CSV cell, a markdown table, a string in JSON. Numbers that JSON writes as numbers stay as they are. Reading is strict: a value written another way stays as written, and a note above the document names it. Dates in ISO 8601 read in every regional format. `values`, `tones` and `filter` still take a value as the file writes it. It never changes how values show, which is up to the reader. Without it, each column is worked out from its own values. Set it on "$".'
 	},
 	sourceDecimalSeparator: {
 		intro:

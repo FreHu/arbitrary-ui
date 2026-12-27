@@ -67,7 +67,9 @@
 			<button
 				class="tool-button tool-icon-button compact"
 				aria-label={previous}
-				{@attach tooltip(() => t('images.gallery.previousTitle'))}
+				{@attach tooltip(() =>
+					t('images.gallery.stepTitle', { action: previous, key: '←' })
+				)}
 				onclick={() => onstep(-1)}
 			>
 				<IconChevronLeft aria-hidden="true" />
@@ -75,7 +77,9 @@
 			<button
 				class="tool-button tool-icon-button compact"
 				aria-label={next}
-				{@attach tooltip(() => t('images.gallery.nextTitle'))}
+				{@attach tooltip(() =>
+					t('images.gallery.stepTitle', { action: next, key: '→' })
+				)}
 				onclick={() => onstep(1)}
 			>
 				<IconChevronRight aria-hidden="true" />

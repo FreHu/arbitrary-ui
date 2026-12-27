@@ -267,7 +267,7 @@ app:
   # Warning banner: a link to the app names a file in a folder opened here before, and the browser
   # wants permission again before the page reads it. {file} is the path in the folder
   # (docs/setup.md), {folder} the folder's name. Followed by the button linkReconnectButton.
-  linkReconnect: 'Посилання відкриває {file} у теці «{folder}»: браузер питає дозволу, перш ніж сторінка знову прочитає теку.'
+  linkReconnect: 'Посилання відкриває {file} у теці «{folder}». Коли ви підключите її знову, браузер запитає дозвіл.'
   # Button in the linkReconnect banner: asks the browser for permission to read the folder.
   linkReconnectButton: 'Підключити знову'
   # Warning banner: a link names a file in a folder this browser hasn't opened. Followed by the
@@ -279,7 +279,7 @@ app:
   linkMissing: 'Посилання відкриває {file} у теці «{folder}», але такого файлу в ній немає.'
   # Strip on Home on a new visit: {name} is the remembered file shown when the reader left, which the
   # browser asks about before the page reads it again. Followed by the button reopenLastButton.
-  reopenLast: 'Минулого разу тут був відкритий файл {name}. Перш ніж сторінка прочитає його знову, браузер запитає дозвіл.'
+  reopenLast: 'Минулого разу тут був відкритий файл {name}. Коли ви відкриєте його знову, браузер запитає дозвіл.'
   # Button on that strip: asks the browser for access and opens the file.
   reopenLastButton: 'Відкрити знову {name}'
   # Warning banner: a link names a file in a folder, in a browser that can't open folders.
@@ -287,11 +287,11 @@ app:
   # Brief message after folders were dropped in a browser that can only read them: their files
   # opened, but the folders aren't listed in the sidebar and nothing saves back. {names} is the
   # folders' names, listed.
-  droppedFolderOnce: '{names}: відкрито одноразово. Залишати теку в списку й зберігати в її файли можна в Chrome або Edge на комп’ютері.'
+  droppedFolderOnce: '{names}: відкрито одноразово. Залишати теку на головній сторінці й зберігати в її файли можна в Chrome або Edge на комп’ютері.'
   # Shown instead of droppedFolderOnce when the dropped folders were read only in part, as such a
   # browser reads at most {n} files and {depth} levels of folders. {cut}: files (more files than
   # that), deep (folders nested deeper), both.
-  droppedFolderCut: '{names}: {cut, select, files {відкрито лише перші {n} файлів} deep {файли глибше ніж {depth} рівні пропущено} both {відкрито лише перші {n} файлів, нічого глибше ніж {depth} рівні} other {відкрито лише перші {n} файлів, нічого глибше ніж {depth} рівні}}. Ця тека не залишиться в списку й не зберігатиме зміни; відкрити її повністю можна в Chrome або Edge на комп’ютері.'
+  droppedFolderCut: '{names}: {cut, select, files {відкрито лише перші {n} файлів} deep {файли глибше ніж {depth} рівні пропущено} both {відкрито лише перші {n} файлів, нічого глибше ніж {depth} рівні} other {відкрито лише перші {n} файлів, нічого глибше ніж {depth} рівні}}. Це не залишиться на головній сторінці й не зберігатиме зміни; відкрити все повністю можна в Chrome або Edge на комп’ютері.'
   # Button in the warning banner about a page freeze. Copies a technical report to the clipboard.
   copyReport: 'Копіювати звіт'
   # Label above the dropdown that chooses between exact and relative dates.
@@ -2610,7 +2610,7 @@ table:
   # Why a value typed into such a field wasn't written, said under the field.
   editFormat: 'Значення у файлі такого формату тут поки що не можна змінити.'
   editPlace: 'Це значення не зберігається у файлі окремо, тож його тут не можна змінити.'
-  editBroke: 'З цим значенням файл читався б інакше: рядки чи поля зникли б або з’явилися б.'
+  editBroke: 'З цим значенням у файлі з’явилися б чи зникли рядки або поля. Змініть його або скасуйте (Esc).'
   # The same where the last row of a CSV adds up the column, with nothing else to tell it is a total.
   editTotals: 'Останній рядок підсумовує цей стовпець, і ніщо інше не відрізняє його від елементів: із цим значенням він читався б як один із них. Змініть обидва в тексті.'
   # Why a value of JSON that is itself written inside a text can't be changed.
@@ -3021,18 +3021,18 @@ value:
   # Placeholder where an image could not be shown. {format} is the image type, e.g. PNG.
   damagedImage: 'Зображення {format}, пошкоджене під час експорту'
   # Tooltip on a damaged image. The export is the program that produced the data file.
-  damagedImageTitle: 'Експорт записав байти зображення як текст і втратив ті, що не є допустимим текстом: його не можна показати.'
+  damagedImageTitle: 'Програма, що створила файл, записала зображення як текст і втратила частину даних, тому його не можна показати.'
   # Tooltip on a number under a key that only says "duration" (or elapsed, latency), and on the
   # mark on its column's heading: the data doesn't say whether it counts seconds or milliseconds.
   # "sourceUnit" is the option's name and stays as is.
-  durationUnitUnclear: 'Одиницю не вказано: секунди, мілісекунди, хвилини? Параметр «sourceUnit» покаже це як тривалість.'
+  durationUnitUnclear: 'Одиницю не вказано: секунди, мілісекунди чи хвилини? Щоб показати це як тривалість, виберіть «Одиницю» в налаштуваннях стовпця або задайте «sourceUnit» у файлі aui.'
   # Tooltip on a number under a key that names a percentage, and on the mark on its column's heading:
   # the data doesn't say whether 0.5 means 50 % or 0.5 %. "sourceUnit" is the option's name, and fraction
   # and percent its values: they stay as is.
-  percentScaleUnclear: 'Шкалу не вказано: 0,5 — це половина чи пів відсотка? Параметр «sourceUnit» зі значенням fraction або percent це визначить.'
+  percentScaleUnclear: 'Шкалу не вказано: 0,5 — це половина чи пів відсотка? Виберіть «Одиницю» в налаштуваннях стовпця або задайте «sourceUnit» зі значенням fraction чи percent у файлі aui.'
   # Tooltip on a date and time written without a time zone, and on the mark on its column's heading.
   # "sourceZone" is the option's name and stays as is.
-  zoneUnclear: 'Часовий пояс не вказано: показано як записано. Параметр «sourceZone» визначить пояс, у якому час записано.'
+  zoneUnclear: 'Часовий пояс не вказано: показано як записано. Щоб задати пояс, у якому час записано, виберіть «Часовий пояс» у меню стовпця або задайте «sourceZone» у файлі aui.'
   # Tooltip on a number that shows only as written, and on the mark on its column's heading: `1.420` in a CSV
   # of semicolons could be 1420 or 1.42, or the file's locale writes its numbers another way.
   numberUnclear: 'Невідомо, який знак відділяє дробову частину, тому значення показано як записано й воно не вважається числом. Це вирішує «Десятковий роздільник» у меню стовпця.'
@@ -3041,10 +3041,10 @@ value:
   clockUnclear: 'Години й хвилини чи хвилини й секунди? Показано як записано.'
   # Tooltip on a number under a key that names a bitrate, and on the mark on its column's heading:
   # the data doesn't say its unit. "sourceUnit" is the option's name; bps, kbps and Mbps its values.
-  bitrateUnitUnclear: 'Одиницю не вказано: біти чи кілобіти за секунду? Параметр «sourceUnit» зі значенням bps, kbps або Mbps це визначить.'
+  bitrateUnitUnclear: 'Одиницю не вказано: біти чи кілобіти за секунду? Виберіть «Одиницю» в налаштуваннях стовпця або задайте «sourceUnit» зі значенням bps, kbps чи Mbps у файлі aui.'
   # Tooltip on a number a date option can't read as a moment, and on the mark on its column's heading.
   # "sourceUnit" is the option's name and stays as is.
-  dateUnitUnclear: 'Не читається як дата в секундах чи мілісекундах. Одиницю визначає параметр «sourceUnit».'
+  dateUnitUnclear: 'Не читається як дата в секундах чи мілісекундах. Виберіть «Одиницю» в налаштуваннях стовпця або задайте «sourceUnit» у файлі aui.'
   # Tooltip on the marker for an array with no items.
   emptyList: 'Порожній список'
   # Tooltip on the marker for an object with no fields.
@@ -3659,9 +3659,9 @@ document:
   # nesting thousands of levels deep makes it do.
   tooComplex: 'Показано як текст: цей файл надто складний, щоб показати його як дані.'
   # Tooltip of tooComplex, for a file whose parts repeat other parts into billions of entries.
-  tooComplexRepeats: 'Частини файлу повторюються, доки він не розростається занадто для безпечного читання. Його відображення вичерпало б пам’ять. Ніщо з нього не запускалося; запитайте відправника, як його створено.'
+  tooComplexRepeats: 'Частини файлу повторюються, доки він не стає завеликим, щоб його відкрити: він зайняв би всю пам’ять. Ніщо з нього не запускалося; запитайте відправника, як його створено.'
   # Tooltip of tooComplex, for a file nested deeper, or looping back into itself more often, than the parser follows.
-  tooComplexNests: 'Файл вкладено занадто глибоко або він занадто часто посилається сам на себе. Його відображення вичерпало б пам’ять. Ніщо з нього не запускалося; запитайте відправника, як його створено.'
+  tooComplexNests: 'Файл вкладено занадто глибоко або він занадто часто посилається сам на себе, щоб його відкрити: він зайняв би всю пам’ять. Ніщо з нього не запускалося; запитайте відправника, як його створено.'
   # On paper, at the top right of a printed or exported PDF, beside the file's name; a link to the
   # site when there is one. {brand} is the product's name, "Arbitrary UI", or the host's own.
   exportedFrom: 'Експортовано з {brand}'
@@ -4044,7 +4044,7 @@ keys:
   editUndo: 'Скасувати останню зміну'
   editRedo: 'Повторити її'
   app: 'Панелі'
-  paneNext: 'Наступна чи попередня панель, а потім пошук унизу'
+  paneNext: 'Наступна чи попередня панель, а потім пошук'
   splitter: 'Лінія біля панелі: стрілки змінюють її розмір або переміщують її вбік'
   search: 'Пошук'
   back: 'Назад'

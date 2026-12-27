@@ -305,7 +305,7 @@ describe('files saved from the preview', () => {
 			await previewShows(view, 'Ann');
 			await exportButton(view).click();
 			await view
-				.locator('.au-toast', { hasText: "people.aui.json doesn't read" })
+				.locator('.au-toast', { hasText: "people.aui.json can't be read" })
 				.waitFor();
 			assert.equal(
 				await page.locator('.quick-input-widget:visible').count(),

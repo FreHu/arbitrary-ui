@@ -205,7 +205,7 @@ describe('a stated key that can’t be used', () => {
 			{ $: { view: 'diff', compare: { by: 'color' } } }
 		)!;
 		expect(c.keyNotes).toEqual([
-			'Items can’t be matched by “color”: 2 items in old have “red”. They are matched by “id” instead.'
+			"Items can't be matched by “color”: 2 items in old have “red”. They are matched by “id” instead."
 		]);
 	});
 
@@ -217,10 +217,10 @@ describe('a stated key that can’t be used', () => {
 			comparisonOf({ a, b }, { lines: { compare: { by: field } } })!.keyNotes;
 		expect(said(order(['A', 'B']), order(['B', 'A']))).toEqual([]);
 		expect(said(order(['A', 'B']), order(['A', 'A']))).toEqual([
-			'Items of $.*.lines can’t be matched by “sku”: 2 items of a list in b have “A”.'
+			"Items of $.*.lines can't be matched by “sku”: 2 items of a list in b have “A”."
 		]);
 		expect(said(order(['A']), order(['A']), 'code')).toEqual([
-			'Items of $.*.lines can’t be matched by “code”: none in a has it.'
+			"Items of $.*.lines can't be matched by “code”: none in a has it."
 		]);
 	});
 
@@ -231,7 +231,7 @@ describe('a stated key that can’t be used', () => {
 				{ $: { compare: { by: 'sku' } } }
 			)!.keyNotes
 		).toEqual([
-			'Nothing is matched by “sku”: the files compared are objects, not lists. Set “by” on the list’s field.'
+			'Nothing is matched by “sku”: the compared files are objects, not lists. Set “by” on the field that holds the list.'
 		]);
 	});
 });

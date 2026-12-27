@@ -142,7 +142,7 @@ music:
     # Button under a song's player. A verb.
     check: 'Zkontrolovat kvalitu'
     # Its tooltip.
-    checkTitle: 'Zkontrolovat kvalitu zvuku'
+    checkTitle: 'Zkontroluje, jestli zvuk nevznikl z méně kvalitní kopie a jestli se neořezává.'
     # Button over a list of songs.
     checkAll: 'Zkontrolovat kvalitu skladeb'
     # Its tooltip.

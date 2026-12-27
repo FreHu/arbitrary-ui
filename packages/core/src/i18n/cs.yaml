@@ -269,7 +269,7 @@ app:
   # Warning banner: a link to the app names a file in a folder opened here before, and the browser
   # wants permission again before the page reads it. {file} is the path in the folder
   # (docs/setup.md), {folder} the folder's name. Followed by the button linkReconnectButton.
-  linkReconnect: 'Odkaz otevírá {file} ve složce „{folder}“: prohlížeč se ptá, než stránka složku znovu přečte.'
+  linkReconnect: 'Odkaz otevírá {file} ve složce „{folder}“. Až složku znovu připojíte, prohlížeč požádá o svolení.'
   # Button in the linkReconnect banner: asks the browser for permission to read the folder.
   linkReconnectButton: 'Znovu připojit'
   # Warning banner: a link names a file in a folder this browser hasn't opened. Followed by the
@@ -281,7 +281,7 @@ app:
   linkMissing: 'Odkaz otevírá {file} ve složce „{folder}“, takový soubor v ní ale není.'
   # Strip on Home on a new visit: {name} is the remembered file shown when the reader left, which the
   # browser asks about before the page reads it again. Followed by the button reopenLastButton.
-  reopenLast: 'Naposledy jste tu měli otevřený soubor {name}. Než ho stránka znovu načte, prohlížeč se zeptá.'
+  reopenLast: 'Naposledy jste tu měli otevřený soubor {name}. Až ho znovu otevřete, prohlížeč požádá o svolení.'
   # Button on that strip: asks the browser for access and opens the file.
   reopenLastButton: 'Znovu otevřít {name}'
   # Warning banner: a link names a file in a folder, in a browser that can't open folders.
@@ -289,11 +289,11 @@ app:
   # Brief message after folders were dropped in a browser that can only read them: their files
   # opened, but the folders aren't listed in the sidebar and nothing saves back. {names} is the
   # folders' names, listed.
-  droppedFolderOnce: '{names}: soubory se otevřely, ale složka v seznamu nezůstane a změny se do ní nedají uložit. To umí jen Chrome nebo Edge na počítači.'
+  droppedFolderOnce: '{names}: soubory se otevřely, ale složka na domovské stránce nezůstane a změny se do ní nedají uložit. To umí jen Chrome nebo Edge na počítači.'
   # Shown instead of droppedFolderOnce when the dropped folders were read only in part, as such a
   # browser reads at most {n} files and {depth} levels of folders. {cut}: files (more files than
   # that), deep (folders nested deeper), both.
-  droppedFolderCut: '{names}: {cut, select, files {otevřelo se jen prvních {n} souborů} deep {soubory hlouběji než {depth} úrovně byly přeskočeny} both {otevřelo se jen prvních {n} souborů, nic hlouběji než {depth} úrovně} other {otevřelo se jen prvních {n} souborů, nic hlouběji než {depth} úrovně}}. Tato složka v seznamu nezůstane ani neuloží změny; celou ji otevřete v Chrome nebo Edge na počítači.'
+  droppedFolderCut: '{names}: {cut, select, files {otevřelo se jen prvních {n} souborů} deep {soubory hlouběji než {depth} úrovně byly přeskočeny} both {otevřelo se jen prvních {n} souborů, nic hlouběji než {depth} úrovně} other {otevřelo se jen prvních {n} souborů, nic hlouběji než {depth} úrovně}}. Na domovské stránce to nezůstane a změny se tam nedají uložit; celé to otevřete v Chrome nebo Edge na počítači.'
   # Button in the warning banner about a page freeze. Copies a technical report to the clipboard.
   copyReport: 'Kopírovat hlášení'
   # Label above the dropdown that chooses between exact and relative dates.
@@ -2605,7 +2605,7 @@ table:
   # Why a value typed into such a field wasn't written, said under the field.
   editFormat: 'Hodnoty v souboru tohoto formátu tu zatím upravit nejdou.'
   editPlace: 'Tato hodnota není v souboru uložená samostatně, takže ji tu nejde změnit.'
-  editBroke: 'S touto hodnotou by se soubor četl jinak: řádky nebo pole by zmizely nebo přibyly.'
+  editBroke: 'S touto hodnotou by v souboru přibyly nebo zmizely řádky či pole. Změňte ji, nebo úpravu zrušte (Esc).'
   # The same where the last row of a CSV adds up the column, with nothing else to tell it is a total.
   editTotals: 'Poslední řádek sčítá tento sloupec a nic jiného ho od položek neodlišuje: s touto hodnotou by se četl jako jedna z nich. Změňte obojí v textu.'
   # Why a value of JSON that is itself written inside a text can't be changed.
@@ -3019,18 +3019,18 @@ value:
   # Placeholder where an image could not be shown. {format} is the image type, e.g. PNG.
   damagedImage: 'Obrázek {format}, poškozený při exportu'
   # Tooltip on a damaged image. The export is the program that produced the data file.
-  damagedImageTitle: 'Export zapsal bajty obrázku jako text a ztratil ty, které nejsou platným textem: nelze ho zobrazit.'
+  damagedImageTitle: 'Program, který soubor vytvořil, zapsal obrázek jako text a část dat ztratil, takže ho nelze zobrazit.'
   # Tooltip on a number under a key that only says "duration" (or elapsed, latency), and on the
   # mark on its column's heading: the data doesn't say whether it counts seconds or milliseconds.
   # "sourceUnit" is the option's name and stays as is.
-  durationUnitUnclear: 'Jednotka chybí: sekundy, milisekundy, minuty? Možnost „sourceUnit“ zobrazí číslo jako dobu trvání.'
+  durationUnitUnclear: 'Jednotka chybí: sekundy, milisekundy, minuty? Jako dobu trvání číslo zobrazíte, když v nastavení sloupce vyberete „Jednotka“ nebo v aui souboru nastavíte „sourceUnit“.'
   # Tooltip on a number under a key that names a percentage, and on the mark on its column's heading:
   # the data doesn't say whether 0.5 means 50 % or 0.5 %. "sourceUnit" is the option's name, and fraction
   # and percent its values: they stay as is.
-  percentScaleUnclear: 'Měřítko chybí: je 0,5 polovina, nebo půl procenta? Možnost „sourceUnit“ s hodnotou fraction nebo percent to určí.'
+  percentScaleUnclear: 'Měřítko chybí: je 0,5 polovina, nebo půl procenta? Vyberte „Jednotka“ v nastavení sloupce, nebo v aui souboru nastavte „sourceUnit“ na fraction nebo percent.'
   # Tooltip on a date and time written without a time zone, and on the mark on its column's heading.
   # "sourceZone" is the option's name and stays as is.
-  zoneUnclear: 'Časové pásmo chybí: zobrazeno, jak je zapsáno. Možnost „sourceZone“ určí pásmo, ve kterém byl čas zapsán.'
+  zoneUnclear: 'Časové pásmo chybí: zobrazeno, jak je zapsáno. Pásmo, ve kterém byl čas zapsán, určíte v menu sloupce položkou „Časové pásmo“ nebo v aui souboru možností „sourceZone“.'
   # Tooltip on a number that shows only as written, and on the mark on its column's heading: `1.420` in a CSV
   # of semicolons could be 1420 or 1.42, or the file's locale writes its numbers another way.
   numberUnclear: 'Není jisté, který znak odděluje desetinná místa, proto je hodnota zobrazená, jak je zapsaná, a nepočítá se jako číslo. Rozhodnete to položkou „Desetinný oddělovač“ v menu sloupce.'
@@ -3039,10 +3039,10 @@ value:
   clockUnclear: 'Hodiny a minuty, nebo minuty a sekundy? Zobrazeno, jak je zapsáno.'
   # Tooltip on a number under a key that names a bitrate, and on the mark on its column's heading:
   # the data doesn't say its unit. "sourceUnit" is the option's name; bps, kbps and Mbps its values.
-  bitrateUnitUnclear: 'Jednotka chybí: bity, nebo kilobity za sekundu? Možnost „sourceUnit“ s hodnotou bps, kbps nebo Mbps to určí.'
+  bitrateUnitUnclear: 'Jednotka chybí: bity, nebo kilobity za sekundu? Vyberte „Jednotka“ v nastavení sloupce, nebo v aui souboru nastavte „sourceUnit“ na bps, kbps nebo Mbps.'
   # Tooltip on a number a date option can't read as a moment, and on the mark on its column's heading.
   # "sourceUnit" is the option's name and stays as is.
-  dateUnitUnclear: 'Nedá se přečíst jako datum v sekundách ani milisekundách. Jednotku určí možnost „sourceUnit“.'
+  dateUnitUnclear: 'Nedá se přečíst jako datum v sekundách ani milisekundách. Vyberte „Jednotka“ v nastavení sloupce, nebo v aui souboru nastavte „sourceUnit“.'
   # Tooltip on the marker for an array with no items.
   emptyList: 'Prázdný seznam'
   # Tooltip on the marker for an object with no fields.
@@ -3652,9 +3652,9 @@ document:
   # nesting thousands of levels deep makes it do.
   tooComplex: 'Zobrazeno jako text: tento soubor je příliš složitý na zobrazení jako data.'
   # Tooltip of tooComplex, for a file whose parts repeat other parts into billions of entries.
-  tooComplexRepeats: 'Části souboru se opakují, až se rozroste příliš na bezpečné čtení. Jeho vykreslení by vám sebralo paměť. Nic z něj se nespustilo; zeptejte se odesílatele, jak vznikl.'
+  tooComplexRepeats: 'Části souboru se opakují, až je na otevření příliš velký: zaplnil by vám paměť. Nic z něj se nespustilo; zeptejte se odesílatele, jak vznikl.'
   # Tooltip of tooComplex, for a file nested deeper, or looping back into itself more often, than the parser follows.
-  tooComplexNests: 'Soubor je zanořený příliš hluboko nebo se příliš často odkazuje sám na sebe. Jeho vykreslení by vám sebralo paměť. Nic z něj se nespustilo; zeptejte se odesílatele, jak vznikl.'
+  tooComplexNests: 'Soubor je zanořený příliš hluboko nebo se příliš často odkazuje sám na sebe, takže se nedá otevřít: zaplnil by vám paměť. Nic z něj se nespustilo; zeptejte se odesílatele, jak vznikl.'
   # On paper, at the top right of a printed or exported PDF, beside the file's name; a link to the
   # site when there is one. {brand} is the product's name, "Arbitrary UI", or the host's own.
   exportedFrom: 'Exportováno z {brand}'
@@ -4037,7 +4037,7 @@ keys:
   editUndo: 'Vrátit poslední změnu'
   editRedo: 'Provést ji znovu'
   app: 'Panely'
-  paneNext: 'Další nebo předchozí panel, pak hledání dole'
+  paneNext: 'Další nebo předchozí panel, pak hledání'
   splitter: 'Čára vedle panelu: šipky mění jeho velikost nebo ho přesunou na stranu'
   search: 'Hledat'
   back: 'Zpět'

@@ -24,13 +24,13 @@ describe('unreadDocument', () => {
 		['f.xml', '<r>\n <a>\n </b>\n</r>\n', 3]
 	])('%s: says the file, the line and to fix it', (name, text, line) => {
 		expect(said(name, text)).toBe(
-			`${name} doesn't read (line ${line}), so nothing was exported. Fix it, then export.`
+			`${name} can't be read (line ${line}), so nothing was exported. Fix the error there, then export again.`
 		);
 	});
 
 	it('leaves the line out where the message names none', () => {
 		expect(unreadDocument('a.xlsx', 'Not a workbook')).toBe(
-			"a.xlsx doesn't read, so nothing was exported. Fix it, then export."
+			"a.xlsx can't be read, so nothing was exported. Fix the error there, then export again."
 		);
 	});
 });

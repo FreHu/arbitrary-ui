@@ -57,7 +57,7 @@
 	"music.folder.playFolder": "Prehrať skladby z priečinka „{name}“",
 	"music.folder.playFolderTitle": "Prehrať skladby z neho jednu po druhej, v poradí podľa názvov.",
 	"music.quality.check": "Skontrolovať kvalitu",
-	"music.quality.checkTitle": "Skontrolovať kvalitu zvuku",
+	"music.quality.checkTitle": "Skontroluje, či zvuk nevznikol z menej kvalitnej kópie a či sa neorezáva.",
 	"music.quality.checkAll": "Skontrolovať kvalitu skladieb",
 	"music.quality.checkAllTitle": "Skontroluje skladby jednu po druhej a pri každej vypíše výsledok.",
 	"music.quality.checking": "Kontroluje sa {n} z {total}…",

@@ -142,7 +142,7 @@ music:
     # Button under a song's player. A verb.
     check: 'Check quality'
     # Its tooltip.
-    checkTitle: 'Check audio quality'
+    checkTitle: 'Checks whether the sound was made from a lower-quality copy, and whether it clips.'
     # Button over a list of songs.
     checkAll: "Check the songs' quality"
     # Its tooltip.
