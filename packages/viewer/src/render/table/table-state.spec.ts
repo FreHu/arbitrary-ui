@@ -1,7 +1,12 @@
 // A table's state built without drawing it: its columns' options as shown, what the reader's choices
 // do to them, and the rows its filters keep. TableView.svelte.spec.ts draws the same.
-import { describe, expect, it } from 'vitest';
-import type { AuiOptions, FieldOptions } from '@arbitrary-ui/core/infer/aui';
+import { describe, expect, it, onTestFinished } from 'vitest';
+import {
+	resolveOptions,
+	type AuiOptions,
+	type FieldOptions,
+	type Path
+} from '@arbitrary-ui/core/infer/aui';
 import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
 import { valueKey } from '@arbitrary-ui/core/infer/filters';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
@@ -15,16 +20,22 @@ import { settingsApart, TableState } from './table-state.svelte';
 const FORMAT: FormatOptions = { locale: 'en-US', timeZone: 'UTC' };
 
 /**
- * Builds the state of a table of `data` at the document's root, under `auiOptions` with the reader's
+ * Builds the state of a table of `data` at `path` (the document's root by default), under `auiOptions` with the reader's
  * choices laid over them, as Preview lays them.
  */
 function tableOf(
 	data: Record<string, unknown>[],
 	auiOptions: AuiOptions = {},
-	o: { scope?: string; choices?: ViewChoices; format?: FormatOptions } = {}
+	o: {
+		scope?: string;
+		choices?: ViewChoices;
+		format?: FormatOptions;
+		path?: Path;
+	} = {}
 ) {
 	const rows: Row[] = data.map((cells, key) => ({ key, cells }));
 	const choices = o.choices ?? new ViewChoices();
+	const path = o.path ?? [];
 	const settings = {
 		...settingsApart({
 			auiOptions,
@@ -43,8 +54,11 @@ function tableOf(
 	return new TableState({
 		rows: () => rows,
 		columns: () => Object.keys(data[0]).map(columnKey),
-		options: (): FieldOptions | undefined => settings.auiOptions.$,
-		path: () => [],
+		options: (): FieldOptions | undefined =>
+			path.length
+				? resolveOptions(settings.auiOptions, path)
+				: settings.auiOptions.$,
+		path: () => path,
 		settings,
 		scope: o.scope
 	});
@@ -169,6 +183,129 @@ describe('the reader’s choices in a table', () => {
 		t.columns.setColumnOption(columnKey('status'), 'hidden', true);
 		expect(t.columns.columns).toEqual(['id', 'amount']);
 		expect(choices.list).toEqual([]);
+	});
+});
+
+describe('what Save view writes of a click on the table', () => {
+	const data = [
+		{ id: 1, city: 'Brno', items: 3, customer: { name: 'Ann', tier: 'gold' } },
+		{ id: 2, city: 'Vienna', items: 1, customer: { name: 'Ben', tier: 'new' } }
+	];
+	const [city, items, customer] = ['city', 'items', 'customer'].map(columnKey);
+	/** Builds a table of `rows`, with the edits Save view would write, read when asked. */
+	function clicked(
+		rows: Record<string, unknown>[] = data,
+		auiOptions: AuiOptions = {},
+		path: Path = []
+	) {
+		const choices = new ViewChoices();
+		const at = (path: Path) => tableOf(rows, auiOptions, { choices, path });
+		const t = at(path);
+		onTestFinished(() => t.rows.dispose());
+		return { t, at, edits: () => choiceEdits(choices.list, { auiOptions }) };
+	}
+
+	it('a sort by several columns, as their list, each with its direction', () => {
+		const { t, edits } = clicked();
+		t.rows.toggleSort(city);
+		for (const dir of ['asc', 'desc']) {
+			t.rows.addSort(items);
+			expect(edits()).toEqual([
+				{
+					pattern: '$',
+					option: 'sort',
+					value: [
+						{ by: 'city', dir: 'asc' },
+						{ by: 'items', dir }
+					]
+				}
+			]);
+		}
+	});
+
+	it('a column hidden or shown, as far as it differs from the rare-column rule', () => {
+		// 60 rows, one with a note: rare, so hidden without a word from the options.
+		const { t, edits } = clicked(
+			Array.from({ length: 60 }, (_, i) => ({
+				id: i,
+				city: 'Brno',
+				...(i === 0 && { note: 'fragile' })
+			}))
+		);
+		const note = columnKey('note');
+		const hidden = { pattern: '$[].city', option: 'hidden', value: true };
+		expect(t.columns.columns).toEqual(['id', 'city']);
+		t.columns.setHidden(city, true);
+		t.columns.setHidden(note, false);
+		expect(edits()).toEqual([
+			hidden,
+			{ pattern: '$[].note', option: 'hidden', value: false }
+		]);
+		// Hidden again, the note matches the rule: nothing to write.
+		t.columns.setHidden(note, true);
+		expect(edits()).toEqual([hidden]);
+	});
+
+	it('a pin, a field added as a column and a width, in the order they were made', () => {
+		const { t, edits } = clicked();
+		t.columns.setPin(customer, 'start');
+		t.columns
+			.addableFields(customer)
+			.find((f) => f.label === 'Tier')!
+			.toggle();
+		t.columns.setColumnOption(city, 'width', 180);
+		expect(edits()).toEqual([
+			{ pattern: '$[].customer', option: 'pinned', value: 'start' },
+			{ pattern: '$', option: 'columns', value: ['...', 'customer.tier'] },
+			{ pattern: '$[].city', option: 'width', value: 180 }
+		]);
+	});
+
+	it('a page size picked; the default is no option', () => {
+		const { t, edits } = clicked(
+			Array.from({ length: 200 }, (_, id) => ({ id }))
+		);
+		t.rows.pageSize = 100;
+		expect(edits()).toEqual([{ pattern: '$', option: 'pageSize', value: 100 }]);
+		t.rows.pageSize = 25;
+		expect(edits()).toEqual([]);
+	});
+
+	it('nothing the options already say; an option turned off is taken off its key', () => {
+		const { t, edits } = clicked(data, {
+			$: { sort: [{ by: items, dir: 'asc' }] },
+			city: { filter: ['Vienna'] }
+		});
+		expect(edits()).toEqual([]);
+		// Ascending, the sort the options set: one click makes it descending.
+		t.rows.toggleSort(items);
+		t.rows.filters.set(city, undefined);
+		expect(edits()).toEqual([
+			{
+				pattern: '$',
+				option: 'sort',
+				value: [{ by: 'items', dir: 'desc' }]
+			},
+			{ pattern: 'city', option: 'filter', value: undefined }
+		]);
+	});
+
+	it('a table opened in a row, for every row’s, as they share one layout', () => {
+		const { t, at, edits } = clicked(data, {}, [3, 'lines']);
+		t.rows.toggleSort(items);
+		t.columns.setHidden(city, true);
+		expect(edits()).toEqual([
+			{
+				pattern: '$[].lines',
+				option: 'sort',
+				value: [{ by: 'items', dir: 'asc' }]
+			},
+			{ pattern: '$[].lines[].city', option: 'hidden', value: true }
+		]);
+		const other = at([7, 'lines']);
+		expect(other.rows.sorted.map((r) => r.cells.items)).toEqual([1, 3]);
+		expect(other.columns.columns).not.toContain('city');
+		other.rows.dispose();
 	});
 });
 
