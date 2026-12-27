@@ -11,7 +11,7 @@
  * it waits that long, saying each minute who still holds it. A lock whose holder has died is taken
  * over. The command's own exit code is passed on.
  */
-import spawn from 'cross-spawn';
+import { spawn } from 'cross-spawn';
 import { existsSync } from 'node:fs';
 import { describe, lockDir, release, take } from './lib/browser-lock.ts';
 
