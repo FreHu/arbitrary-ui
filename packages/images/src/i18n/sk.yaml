@@ -86,7 +86,7 @@ images:
     # An animated image's table of frames: the heading over when each frame starts.
     start: 'Začína'
     # The heading over how long a frame shows, and beside how long the whole animation lasts.
-    duration: 'Trvanie'
+    duration: 'Čas trvania'
   frames:
     # Screen-reader name of a frame's thumbnail in the filmstrip. {n} is its number, e.g. 3; {time} when it starts, e.g. 1.2 s.
     frame: 'Snímka {n}, v čase {time}'

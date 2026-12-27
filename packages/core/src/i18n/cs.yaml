@@ -297,9 +297,9 @@ app:
   # Button in the warning banner about a page freeze. Copies a technical report to the clipboard.
   copyReport: 'Kopírovat hlášení'
   # Label above the dropdown that chooses between exact and relative dates.
-  dateStyle: 'Styl data'
+  dateStyle: 'Styl datumu'
   # Tooltip on the date style dropdown.
-  dateStyleTitle: 'Sloupce s vlastním stylem data si ho ponechají.'
+  dateStyleTitle: 'Sloupce s vlastním stylem datumu si ho ponechají.'
   # Button that closes the freeze warning banner.
   dismiss: 'Zavřít'
   # Strip above the preview when the reader sorted, filtered, added totals, hid columns, wrote a
@@ -2410,7 +2410,7 @@ settings:
   sectionPrivacy: 'Soukromí'
   # Label above the dropdown that chooses the locale for formatting numbers
   # and dates, e.g. 1,234.5 or 1 234,5.
-  dataFormat: 'Formát čísel a data'
+  dataFormat: 'Formát čísel a datumů'
   # Option in the number and date format dropdown: format like the chosen UI language does.
   formatsAsLanguage: 'Podle jazyka'
   # Tooltip on that dropdown: what it sets, and what overrides it.
@@ -2422,7 +2422,7 @@ settings:
   # Label above the text field listing the words, separated by spaces, that mean "no value" in a column of numbers or dates (NULL, NA, -).
   missingWords: 'Slova pro chybějící hodnotu'
   # Tooltip on that field: what the words do, and that a column of text keeps them. NULL and NA stay as written: they are what files contain.
-  missingWordsTitle: 'Slova oddělená mezerou považovaná za prázdná ve sloupcích čísel a dat (např. NULL, NA)'
+  missingWordsTitle: 'Slova oddělená mezerou považovaná za prázdná ve sloupcích čísel a datumů (např. NULL, NA)'
   # Label above the dropdown that chooses where a table puts its page buttons.
   pager: 'Ovládání stránek'
   # Option in that dropdown: the page buttons sit above the table.
@@ -3581,15 +3581,15 @@ document:
   # Warning above a document whose locale was stated ("sourceLocale"): some values aren't written as that locale
   # writes numbers and dates. {locale} is its name, e.g. German (Germany). The columns follow it, each with the
   # first such value (unreadCell).
-  unread: 'Některé hodnoty nejsou zapsané tak, jak čísla a datumy píše {locale}. Zobrazují se, jak jsou zapsané, a nepočítají se do žádného součtu. Vyberte pro soubor jiný formát čísel a datumů, nebo nastavte sloupci desetinný oddělovač:'
+  unread: 'Některé hodnoty neodpovídají regionálnímu formátu souboru: {locale}. Zobrazují se tak, jak jsou zapsané, a nepočítají se do žádného součtu. Vyberte jiný regionální formát, nebo nastavte sloupci desetinný oddělovač:'
   # The same on an exported page, whose reader can set neither.
-  unreadStated: 'Některé hodnoty nejsou zapsané tak, jak čísla a datumy píše {locale}. Zobrazují se, jak jsou zapsané, a nepočítají se do žádného součtu:'
+  unreadStated: 'Některé hodnoty neodpovídají regionálnímu formátu souboru: {locale}. Zobrazují se tak, jak jsou zapsané, a nepočítají se do žádného součtu:'
   # The same for columns whose decimal separator was set.
   unreadSeparator: 'Některá čísla neodpovídají desetinnému oddělovači nastavenému pro jejich sloupec. Zobrazují se, jak jsou zapsaná, a nepočítají se do žádného součtu. Zvolte druhý oddělovač, nebo žádný:'
   unreadSeparatorStated: 'Některá čísla neodpovídají desetinnému oddělovači nastavenému pro jejich sloupec. Zobrazují se, jak jsou zapsaná, a nepočítají se do žádného součtu:'
   # The same for columns of numbers such as 1.420 in a CSV whose columns are separated by semicolons: a dot between
   # thousands, or before decimals.
-  unreadTwoWays: 'U některých čísel může jít o tisíce i o desetinná místa a v souboru nic neurčuje, co z toho platí. Zobrazují se, jak jsou zapsaná, a nepočítají se do žádného součtu. Vyberte formát čísel a datumů v souboru, nebo nastavte sloupci desetinný oddělovač:'
+  unreadTwoWays: 'U některých čísel může jít o tisíce i o desetinná místa a v souboru nic neurčuje, co z toho platí. Zobrazují se, jak jsou zapsaná, a nepočítají se do žádného součtu. Vyberte regionální formát souboru, nebo nastavte sloupci desetinný oddělovač:'
   unreadTwoWaysStated: 'U některých čísel může jít o tisíce i o desetinná místa a v souboru nic neurčuje, co z toho platí. Zobrazují se, jak jsou zapsaná, a nepočítají se do žádného součtu:'
   # One such column: its name, the first such value as written, and how many it has. {n} is {count} formatted.
   unreadCell: '{count, plural, one {{column}: {value}} few {{column}: {value} ({n} hodnoty)} other {{column}: {value} ({n} hodnot)}}'
@@ -4030,7 +4030,7 @@ keys:
   listNest: 'V seznamu v Markdownu: zařadit položku pod tu nad ní, nebo ji vysunout o úroveň výš'
   listMove: 'V seznamu v Markdownu: přesunout položku i s podpoložkami'
   # F2 a second time, inside the field of a date or a number that opened in your own spelling.
-  editAsWritten: 'U data nebo čísla: přepnout mezi tím, jak ho píšete vy, a jak je zapsané v souboru'
+  editAsWritten: 'U datumu nebo čísla: přepnout mezi tím, jak ho píšete vy, a jak je zapsané v souboru'
   editUndo: 'Vrátit poslední změnu'
   editRedo: 'Provést ji znovu'
   app: 'Panely'

@@ -41,7 +41,7 @@
 	"images.compare.differ": "{count, plural, =0 {Žiadne pixely sa nelíšia.} one {Líši sa {n} pixel, {share} obrázka.} few {Líšia sa {n} pixely, {share} obrázka.} other {Líši sa {n} pixelov, {share} obrázka.}}",
 	"images.compare.colorsLegend": "Čo vystupuje v „{first}“, je červené, v „{second}“ azúrové; čo majú oba, je sivé.",
 	"images.animation.start": "Začína",
-	"images.animation.duration": "Trvanie",
+	"images.animation.duration": "Čas trvania",
 	"images.frames.frame": "Snímka {n}, v čase {time}",
 	"images.frames.position": "Snímka {at} z {total}",
 	"images.frames.previous": "Predchádzajúca snímka",

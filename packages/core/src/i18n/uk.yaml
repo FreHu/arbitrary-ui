@@ -3588,15 +3588,15 @@ document:
   # Warning above a document whose locale was stated ("sourceLocale"): some values aren't written as that locale
   # writes numbers and dates. {locale} is its name, e.g. German (Germany). The columns follow it, each with the
   # first such value (unreadCell).
-  unread: 'Деякі значення записано не так, як числа й дати пише {locale}. Їх показано як записано, і вони не враховуються в жодному підсумку. Виберіть для файлу інший формат чисел і дат або задайте десятковий роздільник стовпця:'
+  unread: 'Деякі значення не відповідають регіональному формату файлу: {locale}. Їх показано так, як записано, і вони не враховуються в жодному підсумку. Виберіть інший регіональний формат або задайте десятковий роздільник стовпця:'
   # The same on an exported page, whose reader can set neither.
-  unreadStated: 'Деякі значення записано не так, як числа й дати пише {locale}. Їх показано як записано, і вони не враховуються в жодному підсумку:'
+  unreadStated: 'Деякі значення не відповідають регіональному формату файлу: {locale}. Їх показано так, як записано, і вони не враховуються в жодному підсумку:'
   # The same for columns whose decimal separator was set.
   unreadSeparator: 'Деякі числа не відповідають десятковому роздільнику, заданому для їхнього стовпця. Їх показано як записано, і вони не враховуються в жодному підсумку. Виберіть інший роздільник або жодного:'
   unreadSeparatorStated: 'Деякі числа не відповідають десятковому роздільнику, заданому для їхнього стовпця. Їх показано як записано, і вони не враховуються в жодному підсумку:'
   # The same for columns of numbers such as 1.420 in a CSV whose columns are separated by semicolons: a dot between
   # thousands, or before decimals.
-  unreadTwoWays: 'Деякі числа можуть означати і тисячі, і дроби, а ніщо у файлі не вказує, що саме. Їх показано як записано, і вони не враховуються в жодному підсумку. Виберіть формат чисел і дат файлу або задайте десятковий роздільник стовпця:'
+  unreadTwoWays: 'Деякі числа можуть означати і тисячі, і дроби, а ніщо у файлі не вказує, що саме. Їх показано як записано, і вони не враховуються в жодному підсумку. Виберіть регіональний формат файлу або задайте десятковий роздільник стовпця:'
   unreadTwoWaysStated: 'Деякі числа можуть означати і тисячі, і дроби, а ніщо у файлі не вказує, що саме. Їх показано як записано, і вони не враховуються в жодному підсумку:'
   # One such column: its name, the first such value as written, and how many it has. {n} is {count} formatted.
   unreadCell: '{count, plural, =1 {{column}: {value}} one {{column}: {value} ({n} значення)} few {{column}: {value} ({n} значення)} many {{column}: {value} ({n} значень)} other {{column}: {value} ({n} значення)}}'

@@ -3140,7 +3140,7 @@ value:
       number {Číslo}
       money {Peniaze}
       date {Dátum a čas}
-      duration {Trvanie}
+      duration {Čas trvania}
       boolean {Áno alebo nie}
       chip {Kategória}
       email {E-mailová adresa}
@@ -3581,15 +3581,15 @@ document:
   # Warning above a document whose locale was stated ("sourceLocale"): some values aren't written as that locale
   # writes numbers and dates. {locale} is its name, e.g. German (Germany). The columns follow it, each with the
   # first such value (unreadCell).
-  unread: 'Niektoré hodnoty nie sú zapísané tak, ako čísla a dátumy píše {locale}. Zobrazujú sa, ako sú zapísané, a do žiadneho súčtu sa nepočítajú. Vyberte pre súbor iný formát čísel a dátumov alebo nastavte stĺpcu desatinný oddeľovač:'
+  unread: 'Niektoré hodnoty nezodpovedajú regionálnemu formátu súboru: {locale}. Zobrazujú sa tak, ako sú zapísané, a do žiadneho súčtu sa nepočítajú. Vyberte iný regionálny formát alebo nastavte stĺpcu desatinný oddeľovač:'
   # The same on an exported page, whose reader can set neither.
-  unreadStated: 'Niektoré hodnoty nie sú zapísané tak, ako čísla a dátumy píše {locale}. Zobrazujú sa, ako sú zapísané, a do žiadneho súčtu sa nepočítajú:'
+  unreadStated: 'Niektoré hodnoty nezodpovedajú regionálnemu formátu súboru: {locale}. Zobrazujú sa tak, ako sú zapísané, a do žiadneho súčtu sa nepočítajú:'
   # The same for columns whose decimal separator was set.
   unreadSeparator: 'Niektoré čísla nezodpovedajú desatinnému oddeľovaču nastavenému pre ich stĺpec. Zobrazujú sa, ako sú zapísané, a do žiadneho súčtu sa nepočítajú. Vyberte druhý oddeľovač alebo žiadny:'
   unreadSeparatorStated: 'Niektoré čísla nezodpovedajú desatinnému oddeľovaču nastavenému pre ich stĺpec. Zobrazujú sa, ako sú zapísané, a do žiadneho súčtu sa nepočítajú:'
   # The same for columns of numbers such as 1.420 in a CSV whose columns are separated by semicolons: a dot between
   # thousands, or before decimals.
-  unreadTwoWays: 'Pri niektorých číslach môže ísť o tisíce aj o desatinné miesta a v súbore nič neurčuje, čo z toho platí. Zobrazujú sa, ako sú zapísané, a do žiadneho súčtu sa nepočítajú. Vyberte formát čísel a dátumov v súbore alebo nastavte stĺpcu desatinný oddeľovač:'
+  unreadTwoWays: 'Pri niektorých číslach môže ísť o tisíce aj o desatinné miesta a v súbore nič neurčuje, čo z toho platí. Zobrazujú sa, ako sú zapísané, a do žiadneho súčtu sa nepočítajú. Vyberte regionálny formát súboru alebo nastavte stĺpcu desatinný oddeľovač:'
   unreadTwoWaysStated: 'Pri niektorých číslach môže ísť o tisíce aj o desatinné miesta a v súbore nič neurčuje, čo z toho platí. Zobrazujú sa, ako sú zapísané, a do žiadneho súčtu sa nepočítajú:'
   # One such column: its name, the first such value as written, and how many it has. {n} is {count} formatted.
   unreadCell: '{count, plural, one {{column}: {value}} few {{column}: {value} ({n} hodnoty)} other {{column}: {value} ({n} hodnôt)}}'
