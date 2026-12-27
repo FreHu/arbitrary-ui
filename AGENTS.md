@@ -231,6 +231,10 @@ Copy, the words themselves (also applies to `CHANGELOG.md`, not commit subjects)
 
 One commit per piece of work, on `next`; tweaks to the same screen are one. `main` moves only with a release. Body says why + what was measured.
 
+- never edit a file with someone else's uncommitted changes. need one -> say so, do the rest.
+- stage files by name, never `git add -A` or `.`.
+- write the commit message to a file of your own, never a shared one.
+
 Subject: what changed, in plain words, at most 60 characters.
 
 - user-facing change: the thing first, then what it does now ("Several cells stay open at once").
