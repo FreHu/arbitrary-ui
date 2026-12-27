@@ -2838,6 +2838,7 @@
 		}
 		.string-label {
 			display: inline-flex;
+			align-items: baseline;
 			gap: 0.125rem;
 		}
 		.absent {

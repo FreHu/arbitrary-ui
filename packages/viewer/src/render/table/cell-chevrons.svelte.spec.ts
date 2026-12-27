@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { auiOf, show, showDeeplyNested } from '../table-testing';
 import { box } from '../find/find-testing';
+import { editing } from '../../document/value-edits-testing';
 
 const orders = [
 	{
@@ -133,5 +134,55 @@ describe('the chevron in a cell that opens', () => {
 		expect(button).toBeTruthy();
 		expect(button.getAttribute('aria-expanded')).toBe('false');
 		expect(button.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
+	});
+});
+
+/** Finds the line an element's text stands on. */
+function baseline(el: Element): number {
+	const probe = document.createElement('span');
+	probe.style.cssText = 'display: inline-block; width: 0; height: 0';
+	el.append(probe);
+	const { bottom } = probe.getBoundingClientRect();
+	probe.remove();
+	return bottom;
+}
+
+describe('the braces and brackets around a cell’s label', () => {
+	const text = (v: unknown) => JSON.stringify(v).replaceAll('"', '""');
+	const csv = [
+		'id,meta,lines',
+		...[1, 2, 3].map((id) =>
+			[
+				id,
+				`"${text({ source: 'search', device: 'tablet' })}"`,
+				`"${text([{ sku: 'A' }, { sku: 'B' }])}"`
+			].join(',')
+		)
+	].join('\n');
+
+	it.each([
+		['a button', false],
+		['text to change, with Edit on', true]
+	])('stand on the line of their text: %s', async (_, on) => {
+		editing(csv, 'orders.csv', on);
+		await expect
+			.poll(() => document.querySelectorAll('td .au-bracket').length)
+			.toBe(12);
+		await document.fonts.ready;
+		for (const key of ['meta', 'lines']) {
+			const cell = document.querySelector(`td[data-key="${key}"]`)!;
+			const label = cell.querySelector('.au-bracket')!.parentElement!;
+			expect(label.matches('button')).toBe(!on);
+			const [open, words, close] = [
+				...label.querySelectorAll(':scope > span')
+			].map(baseline);
+			expect(open).toBeCloseTo(words, 1);
+			expect(close).toBeCloseTo(words, 1);
+			// The chevron is centered on the capitals, about 5px above the line, give or take a pixel.
+			const icon = chevron(cell).getBoundingClientRect();
+			const above = words - (icon.top + icon.bottom) / 2;
+			expect(above, key).toBeGreaterThan(4);
+			expect(above, key).toBeLessThan(6.5);
+		}
 	});
 });
