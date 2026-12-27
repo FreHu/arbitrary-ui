@@ -292,6 +292,12 @@ function sections(code: string): string[] {
 	return out;
 }
 
+/** Tells whether a format shows its number as a date, a time or a length of time. */
+export function isDateFormat(code: string): boolean {
+	const [section] = sections(code);
+	return !!clockOf(section) || isDateCode(bareOf(section));
+}
+
 /** Tells a date or time code from a number's, once quoted text and brackets are gone. */
 const isDateCode = (bare: string) =>
 	/[ymdhs]/i.test(bare.replace(/E[+-]/gi, ''));

@@ -240,6 +240,69 @@ describe('read-excel-file', () => {
 		});
 	});
 
+	it('takes a format the file defines before the built-in one of its number, a date or not', async () => {
+		const formats = {
+			14: '0.00%',
+			44: '_("$"* #,##0.00_);_("$"* \\(#,##0.00\\)',
+			57: '0.0" bps"',
+			60: 'dd.mm.yyyy',
+			61: '[h]:mm',
+			62: '"d"0 &amp; "é"'.replace('&amp;', '&')
+		};
+		const styles = [...Object.keys(formats).map(Number), 58];
+		const stored = [
+			'0.067',
+			'-1234.5',
+			'35',
+			'46023.25',
+			'1.5625',
+			'7',
+			'46023'
+		];
+		const { sheets } = await readWorkbook(
+			buildXlsx(
+				[
+					{
+						name: 'S',
+						rows: `<row r="1">${stored.map((v, i) => numberCell(`${'ABCDEFG'[i]}1`, v, i)).join('')}</row>`
+					}
+				],
+				{ formats, styles }
+			)
+		);
+		expect(sheets[0].rows).toEqual([
+			[
+				0.067,
+				-1234.5,
+				35,
+				new Date('2026-01-01T06:00:00Z'),
+				'PT37H30M',
+				7,
+				// 58 is a date where Excel is Chinese or Japanese, and no format of the file's own.
+				new Date('2026-01-01T00:00:00Z')
+			]
+		]);
+		expect(sheets[0].formats).toEqual([[...Object.values(formats), null]]);
+	});
+
+	it('counts such a date from 1904 where the workbook does', async () => {
+		const files = unzipSync(
+			buildXlsx(
+				[{ name: 'S', rows: `<row r="1">${numberCell('A1', '1', 0)}</row>` }],
+				{ formats: { 60: 'yyyy-mm-dd' }, styles: [60] }
+			)
+		);
+		const at = 'xl/workbook.xml';
+		files[at] = strToU8(
+			strFromU8(files[at]).replace(
+				'<sheets>',
+				'<workbookPr date1904="1"/><sheets>'
+			)
+		);
+		const { sheets } = await readWorkbook(zipSync(files));
+		expect(sheets[0].rows).toEqual([[new Date('1904-01-02T00:00:00Z')]]);
+	});
+
 	it('gives the code of a custom format numbered below 164', async () => {
 		const { sheets } = await readWorkbook(
 			buildXlsx(

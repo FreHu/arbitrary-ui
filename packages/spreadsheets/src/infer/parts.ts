@@ -7,6 +7,7 @@ import { strFromU8, unzipSync } from 'fflate';
 import { letterIndex } from '@arbitrary-ui/core/infer/column-letters';
 
 const WORKBOOK = 'xl/workbook.xml';
+const STYLES = 'xl/styles.xml';
 
 /**
  * Lists the kinds of sheet that hold no table, by the last word of their relationship's type: a chart, a
@@ -305,14 +306,49 @@ function onSheet(parts: Parts, rels: Iterable<Relation>): OnSheet {
 	return on;
 }
 
-/** Reads what the XML of `sheets` says beyond their values, one entry for each. */
+/**
+ * Lists the number formats a workbook defines, by their numbers. The reader gives a cell under a number below 100 that
+ * number alone, as if it always stood for the built-in format; Excel goes by what the file says (tried for each).
+ */
+function numberFormats(styles: Uint8Array | undefined): Map<number, string> {
+	// Only the list itself: conditional formatting has formats of its own further down, under any number.
+	const list =
+		styles
+		&& /<(?:\w+:)?numFmts[\s>][\s\S]*?<\/(?:\w+:)?numFmts>/.exec(
+			strFromU8(styles)
+		)?.[0];
+	return new Map(
+		list
+			? elementsNamed(parseTree(list), 'numFmt').flatMap((el) => {
+					const code = attribute(el, 'formatCode');
+					return code === undefined
+						? []
+						: [[Number(attribute(el, 'numFmtId')), unescaped(code)]];
+				})
+			: []
+	);
+}
+
+/** Holds what a workbook's XML says beyond the values the reader gives. */
+export interface WorkbookParts {
+	/** Holds an entry for each sheet asked for. */
+	sheets: SheetParts[];
+	/** Holds the codes of the number formats the file defines itself, by their numbers. */
+	formats: ReadonlyMap<number, string>;
+	/** Says its dates count from 1904, as Excel's on a Mac once did. */
+	from1904: boolean;
+}
+
+/** Reads what the XML of a workbook and its `sheets` says beyond their values. */
 export function readSheetParts(
 	bytes: Uint8Array,
 	sheets: readonly ListedSheet[]
-): SheetParts[] {
-	const own = new Set(
-		sheets.flatMap((s) => (s.path ? [s.path, relsOf(s.path)] : []))
-	);
+): WorkbookParts {
+	const own = new Set([
+		WORKBOOK,
+		STYLES,
+		...sheets.flatMap((s) => (s.path ? [s.path, relsOf(s.path)] : []))
+	]);
 	const parts = unzipped(bytes, (name) => own.has(name));
 	const rels = sheets.map((s) => [
 		...(s.path
@@ -330,7 +366,7 @@ export function readSheetParts(
 	const drawn = lying.size ? unzipped(bytes, (name) => lying.has(name)) : {};
 	// Read as one byte a character: what is looked for here is plain ASCII, and a sheet can be 200 MB.
 	const latin = new TextDecoder('latin1');
-	return sheets.map((s, i) => {
+	const read = sheets.map((s, i): SheetParts => {
 		const part = s.path === undefined ? undefined : parts[s.path];
 		const xml = part ? latin.decode(part) : '';
 		const data = xml.search(/<(?:\w+:)?sheetData/);
@@ -345,4 +381,10 @@ export function readSheetParts(
 			on: onSheet(drawn, rels[i])
 		};
 	});
+	const workbook = WORKBOOK in parts ? strFromU8(parts[WORKBOOK]) : '';
+	return {
+		sheets: read,
+		formats: numberFormats(parts[STYLES]),
+		from1904: /\sdate1904="(?:1|true)"/.test(workbook)
+	};
 }

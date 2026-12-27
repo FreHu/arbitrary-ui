@@ -15,6 +15,7 @@ import {
 	totalSampleOf
 } from '@arbitrary-ui/core/infer/table';
 import { columnKey } from '@arbitrary-ui/core/infer/shape';
+import sheetJs from './sheetjs-formats.xlsx?inline';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { spreadsheetsCore } from '../core';
 import { book, shown, type Cell } from './shown-testing';
@@ -388,6 +389,18 @@ describe('a cell without a format', () => {
 			]);
 		}
 	);
+});
+
+describe('a workbook written by SheetJS', () => {
+	it('shows its own formats, whose numbers are ones Excel keeps for itself', async () => {
+		const { texts } = await shown(
+			Uint8Array.from(atob(sheetJs.split(',')[1]), (c) => c.charCodeAt(0))
+		);
+		expect(texts('Orders')).toEqual([
+			['A-1', '$1,250.50', '6.7%', '12,345', 'Jan 1, 2026', '37:30', '00042'],
+			['A-2', '($80.00)', '12.0%', '980', 'Dec 24, 2025', '7:15', '01200']
+		]);
+	});
 });
 
 describe('values the reader loses', () => {

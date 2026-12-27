@@ -1,7 +1,8 @@
 // Reads an .xlsx workbook into its sheets' rows, with each cell's number format.
 //
 // `read-excel-file`'s `detailed` output gives each cell's format: the code of a custom one, the ID of
-// a built-in one, which `BUILT_IN_FORMATS` turns into its code.
+// a built-in one, which `BUILT_IN_FORMATS` turns into its code. An ID below 100 the file defines itself comes as an ID
+// too, and its code from the file (parts.ts).
 //
 // The `universal` entry parses on the page's own thread; fflate unzips a workbook over 512 KB in
 // `blob:` workers, which each host's policy allows. The `browser` entry starts a worker of its own
@@ -12,8 +13,10 @@ import {
 	rawCells,
 	readSheetParts,
 	type ListedSheet,
-	type SheetParts
+	type SheetParts,
+	type WorkbookParts
 } from './parts';
+import { isDateFormat } from './format-options';
 
 // Loaded when a workbook is read: a page that shows no workbook loads none of the reader.
 const readXlsxFile = async () =>
@@ -70,17 +73,29 @@ const BUILT_IN_FORMATS: Readonly<Record<number, string>> = {
 	49: '@'
 };
 
-/** Finds a cell's format code, or returns `null` when it has none or uses General. */
-function formatCode({
-	format,
-	formatId
-}: {
-	format?: string;
-	formatId?: number;
-}): string | null {
-	if (format) return format === 'General' ? null : format;
-	return formatId === undefined ? null : (BUILT_IN_FORMATS[formatId] ?? null);
+/** Finds a cell's format code, one the file defines (`own`) before a built-in one, or returns `null` when it has none or uses General. */
+function formatCode(
+	{ format, formatId }: { format?: string; formatId?: number },
+	own: WorkbookParts['formats']
+): string | null {
+	const code =
+		format
+		?? (formatId === undefined
+			? undefined
+			: (own.get(formatId) ?? BUILT_IN_FORMATS[formatId]));
+	return !code || /^general$/i.test(code) ? null : code;
 }
+
+const DAY = 86_400_000;
+
+/** Turns a count of days into the date it is for Excel, whose 1900 has a February 29, as the reader does. */
+function dateOf(days: number, from1904: boolean): Date {
+	const n = days + (from1904 ? 1462 : 0);
+	return new Date(Math.round((n - (n < 60 ? 25_568 : 25_569)) * DAY));
+}
+
+/** Counts from where the reader gives a format's code; below, it gives the number alone. */
+const READER_KNOWS = 100;
 
 /** Matches a format that counts a length of time past a day, an hour or a minute: `[h]:mm`. */
 const ELAPSED = /\[(?:h+|m+|s+)\]/i;
@@ -112,9 +127,14 @@ function reach<T>(row: (T | null)[], column: number) {
 
 /**
  * Puts right what the reader's values lose: an error, which it reads as empty; a length of time, which it reads
- * as a date; and a number no date can be, whose date is none. Each is taken from the sheet's own XML.
+ * as a date; and a number no date can be, whose date is none. Each is taken from the sheet's own XML, and so are
+ * `numbers`, the cells it took for dates by their formats' numbers alone.
  */
-function withRaw(sheet: Sheet, { xml, errors }: SheetParts) {
+function withRaw(
+	sheet: Sheet,
+	{ xml, errors }: SheetParts,
+	numbers: ReadonlySet<string>
+) {
 	const { rows, formats } = sheet;
 	for (const { row, column, value } of errors) {
 		while (rows.length <= row) {
@@ -127,14 +147,15 @@ function withRaw(sheet: Sheet, { xml, errors }: SheetParts) {
 		formats[row][column] = null;
 	}
 	/** Lists the cells whose number is needed as stored, by row and column. */
-	const wanted = new Map<string, 'length' | 'number'>();
+	const wanted = new Map<string, 'length' | 'number' | 'none'>();
 	rows.forEach((cells, r) =>
 		cells.forEach((v, c) => {
 			if (!(v instanceof Date)) return;
 			const ms = v.getTime();
-			if (isElapsed(formats[r][c])) wanted.set(`${r},${c}`, 'length');
-			else if (!(ms >= FIRST_DATE && ms < LAST_DATE))
-				wanted.set(`${r},${c}`, 'number');
+			const at = `${r},${c}`;
+			if (numbers.has(at)) wanted.set(at, 'number');
+			else if (isElapsed(formats[r][c])) wanted.set(at, 'length');
+			else if (!(ms >= FIRST_DATE && ms < LAST_DATE)) wanted.set(at, 'none');
 		})
 	);
 	if (!wanted.size) return;
@@ -142,10 +163,10 @@ function withRaw(sheet: Sheet, { xml, errors }: SheetParts) {
 		wanted.has(`${r},${c}`)
 	)) {
 		const n = Number(value);
-		const length = wanted.get(`${row},${column}`) === 'length';
-		rows[row][column] = length ? isoLength(n) : n;
-		// Its format says how the length shows; a date's says nothing of a number.
-		if (!length) formats[row][column] = null;
+		const kind = wanted.get(`${row},${column}`);
+		rows[row][column] = kind === 'length' ? isoLength(n) : n;
+		// A date's format says nothing of a number no date can be.
+		if (kind === 'none') formats[row][column] = null;
 		wanted.delete(`${row},${column}`);
 	}
 	// Not in the XML as a number: nothing to show, rather than a date it isn't.
@@ -234,17 +255,38 @@ export async function readWorkbook(
 					await readXlsxFile()
 				)(bytes, options);
 	const parts = readSheetParts(bytes, worksheets);
+	const { formats, from1904 } = parts;
+	/** Tells, of each format the file defines under a number the reader goes by alone, whether it is a date's. */
+	const dates = new Map(
+		[...formats]
+			.filter(([id]) => id < READER_KNOWS)
+			.map(([id, code]) => [id, isDateFormat(code)])
+	);
 	const read = cells.map(({ sheet: name, cells }, i) => {
-		const own = parts[i];
+		const own = parts.sheets[i];
+		const numbers = new Set<string>();
 		const sheet: Sheet = {
 			name,
-			rows: cells.map((row) => row.map((cell) => cell.value)),
-			formats: cells.map((row) => row.map(formatCode)),
+			rows: cells.map((row, r) =>
+				row.map((cell, c) => {
+					const { value, formatId } = cell;
+					const isDate =
+						dates.size && formatId !== undefined
+							? dates.get(formatId)
+							: undefined;
+					if (isDate === false && value instanceof Date)
+						numbers.add(`${r},${c}`);
+					return isDate && typeof value === 'number'
+						? dateOf(value, from1904)
+						: value;
+				})
+			),
+			formats: cells.map((row) => row.map((cell) => formatCode(cell, formats))),
 			...(own.hiddenRows.size && { hiddenRows: own.hiddenRows }),
 			...(own.hiddenColumns.size && { hiddenColumns: own.hiddenColumns }),
 			...(worksheets[i].hidden && { hidden: true as const })
 		};
-		withRaw(sheet, own);
+		withRaw(sheet, own, numbers);
 		return { sheet, parts: own };
 	});
 	const leftOut = notShown(listed, read);

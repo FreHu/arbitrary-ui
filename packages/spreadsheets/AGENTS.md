@@ -3,6 +3,7 @@
 - **`read-excel-file` reads the workbook**:
   - `src/infer/workbook.ts` reads its `detailed: true` output, and turns built-in format IDs into their codes itself.
   - `workbook.spec.ts` holds it to two formats real workbooks have: a style without `numFmtId`, and a custom code under an ID below 164. Run it when you upgrade the package.
+  - It gives a format under an ID below 100 as that ID alone, even where the file defines it (SheetJS does), and takes the number for a date or not by the ID. `readSheetParts` reads the file's own from `xl/styles.xml`, which win: Excel shows them for every ID from 1 to 170 (tried with Excel 16).
   - It stops at a sheet that is no worksheet (a chart's), so `listSheets` finds those first and `sheets` asks only for the others. That option is undocumented: `workbook.spec.ts` holds it.
   - It reads an error as empty, and a length of time (`[h]:mm`) or an impossible number under a date's format as a date. `withRaw` puts those right from the sheet's own XML (`parts.ts`), which also says what is hidden and what lies on a sheet besides cells.
   - Import `read-excel-file/universal`, never `/node`, `/browser` (starts a `blob:` worker that CSP blocks), or CommonJS.
