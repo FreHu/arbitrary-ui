@@ -147,7 +147,6 @@ export interface MessageArgs {
 	'app.localTime': never;
 	'app.makeSchema': never;
 	'app.misnamed': { names: string | number };
-	'app.moreErrors': { count: number };
 	'app.noDocument': never;
 	'app.notCompared': never;
 	'app.openAlone': never;

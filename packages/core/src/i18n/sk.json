@@ -254,7 +254,6 @@
 	"app.fileProblem": "{file}: {error}",
 	"app.loadFromDisk": "Načítať z disku",
 	"app.localTime": "Miestne",
-	"app.moreErrors": "{count, plural,\n  one {…a # ďalšia}\n  few {…a # ďalšie}\n  other {…a # ďalších}}",
 	"app.openFiles": "Otvoriť súbory…",
 	"app.paste": "Vložiť",
 	"app.pasteHere": "Vložte sem",

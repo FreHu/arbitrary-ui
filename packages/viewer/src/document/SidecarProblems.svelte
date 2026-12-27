@@ -5,9 +5,7 @@
 	 */
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
-
-	/** Sets how many of each kind are listed. */
-	const FIRST = 5;
+	import ProblemLines from './ProblemLines.svelte';
 
 	let {
 		file,
@@ -24,34 +22,18 @@
 </script>
 
 {#if auiErrors.length}
-	<div
-		class="banner warn screen-only mono"
-		role="status"
-	>
-		{#each auiErrors.slice(0, FIRST) as e, i (i)}<div>
-				{t('app.fileProblem', { file: file ?? '', error: e })}
-			</div>{/each}
-		{#if auiErrors.length > FIRST}<div>
-				{t('app.moreErrors', { count: auiErrors.length - FIRST })}
-			</div>{/if}
-	</div>
+	<ProblemLines
+		about={file ?? ''}
+		lines={auiErrors.map((error) =>
+			t('app.fileProblem', { file: file ?? '', error })
+		)}
+	/>
 {/if}
 {#if problems.length}
-	<div
-		class="banner warn screen-only mono"
-		role="status"
-	>
-		{#each problems.slice(0, FIRST) as p, i (i)}<div>
-				{t('app.fileProblem', { file: p.name, error: p.error })}
-			</div>{/each}
-	</div>
+	<ProblemLines
+		about={[...new Set(problems.map((p) => p.name))].join('\n')}
+		lines={problems.map((p) =>
+			t('app.fileProblem', { file: p.name, error: p.error })
+		)}
+	/>
 {/if}
-
-<style>
-	@layer reset, base, components;
-	@layer components {
-		.mono {
-			font-family: var(--font-mono);
-		}
-	}
-</style>

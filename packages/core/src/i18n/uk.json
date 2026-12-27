@@ -253,7 +253,6 @@
 	"app.fileProblem": "{file}: {error}",
 	"app.loadFromDisk": "Завантажити з диска",
 	"app.localTime": "Місцевий",
-	"app.moreErrors": "{count, plural, other {…і ще #}}",
 	"app.openFiles": "Відкрити файли…",
 	"app.paste": "Вставити",
 	"app.pasteHere": "Вставте сюди",

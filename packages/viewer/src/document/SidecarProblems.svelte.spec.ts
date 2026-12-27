@@ -1,21 +1,31 @@
 import { describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import SidecarProblems from './SidecarProblems.svelte';
 import '../render/layout.css';
 
 const shown = () => document.body.textContent ?? '';
+const errors = (count: number) =>
+	Array.from({ length: count }, (_, i) => `error ${i + 1}`);
 
 describe('the problems in the files beside the data', () => {
-	it('lists the first five errors of the aui file, by its name, and counts the rest', async () => {
-		await render(SidecarProblems, {
-			file: 'orders.aui.json',
-			auiErrors: Array.from({ length: 7 }, (_, i) => `error ${i + 1}`),
-			problems: []
-		});
-		await expect.poll(shown).toContain('orders.aui.json: error 5');
-		expect(shown()).not.toContain('error 6');
-		expect(shown()).toContain('…and 2 more');
-	});
+	it.each([
+		['the aui file', { auiErrors: errors(8), problems: [] }],
+		[
+			'the files beside the data',
+			{ problems: errors(8).map((error) => ({ name: 'aui.json', error })) }
+		]
+	])(
+		'lists the first five errors of %s, and all of them on a click',
+		async (_, props) => {
+			await render(SidecarProblems, { file: 'aui.json', ...props });
+			await expect.poll(shown).toContain('aui.json: error 5');
+			expect(shown()).not.toContain('error 6');
+			await page.getByRole('button', { name: '…and 3 more' }).click();
+			await expect.poll(shown).toContain('aui.json: error 8');
+			expect(shown()).not.toContain('more');
+		}
+	);
 
 	it('names each file beside the data that says something wrong', async () => {
 		await render(SidecarProblems, {

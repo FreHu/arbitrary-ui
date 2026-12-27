@@ -570,8 +570,6 @@ app:
   # Option in the time zone dropdown: use the computer's own time zone. The other option is UTC.
   # The dropdown's label (timeZone) says of what: the option doesn't repeat it, and agrees with it in gender.
   localTime: 'Місцевий'
-  # Last line of an error list. # is how many errors are not shown.
-  moreErrors: '{count, plural, other {…і ще #}}'
   # Tile on the home page. A verb: opens the file picker.
   openFiles: 'Відкрити файли…'
   # Tile on the home page, beside "Open files…". A verb: opens the text on the clipboard, as Ctrl+V does.

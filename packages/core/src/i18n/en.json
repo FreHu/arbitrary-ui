@@ -253,7 +253,6 @@
 	"app.fileProblem": "{file}: {error}",
 	"app.loadFromDisk": "Load from disk",
 	"app.localTime": "Local",
-	"app.moreErrors": "{count, plural, other {…and # more}}",
 	"app.openFiles": "Open files…",
 	"app.paste": "Paste",
 	"app.pasteHere": "Paste here",
