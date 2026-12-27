@@ -3010,10 +3010,10 @@ value:
   percentScaleUnclear: 'Шкалу не вказано: 0,5 — це половина чи пів відсотка? Виберіть «Одиницю» в налаштуваннях стовпця або задайте «sourceUnit» зі значенням fraction чи percent у файлі aui.'
   # Tooltip on a date and time written without a time zone, and on the mark on its column's heading.
   # "sourceZone" is the option's name and stays as is.
-  zoneUnclear: 'Часовий пояс не вказано: показано як записано. Щоб задати пояс, у якому час записано, виберіть «Часовий пояс» у меню стовпця або задайте «sourceZone» у файлі aui.'
+  zoneUnclear: 'Часовий пояс не вказано: показано як записано. Щоб задати пояс, у якому час записано, виберіть «Часовий пояс» у налаштуваннях стовпця або задайте «sourceZone» у файлі aui.'
   # Tooltip on a number that shows only as written, and on the mark on its column's heading: `1.420` in a CSV
   # of semicolons could be 1420 or 1.42, or the file's locale writes its numbers another way.
-  numberUnclear: 'Невідомо, який знак відділяє дробову частину, тому значення показано як записано й воно не вважається числом. Це вирішує «Десятковий роздільник» у меню стовпця.'
+  numberUnclear: 'Невідомо, який знак відділяє дробову частину, тому значення показано як записано й воно не вважається числом. Це вирішує «Десятковий роздільник» у налаштуваннях стовпця.'
   # Tooltip on a duration written as two numbers with a colon (2:15), and on the mark on its column's
   # heading: it could be hours and minutes or minutes and seconds.
   clockUnclear: 'Години й хвилини чи хвилини й секунди? Показано як записано.'

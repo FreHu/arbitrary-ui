@@ -3004,10 +3004,10 @@ value:
   percentScaleUnclear: 'Mierka chýba: je 0,5 polovica, alebo pol percenta? Vyberte „Jednotka“ v nastaveniach stĺpca alebo v aui súbore nastavte „sourceUnit“ na fraction alebo percent.'
   # Tooltip on a date and time written without a time zone, and on the mark on its column's heading.
   # "sourceZone" is the option's name and stays as is.
-  zoneUnclear: 'Časové pásmo chýba: zobrazené, ako je zapísané. Pásmo, v ktorom bol čas zapísaný, určíte v menu stĺpca položkou „Časové pásmo“ alebo v aui súbore možnosťou „sourceZone“.'
+  zoneUnclear: 'Časové pásmo chýba: zobrazené, ako je zapísané. Pásmo, v ktorom bol čas zapísaný, určíte v nastaveniach stĺpca položkou „Časové pásmo“ alebo v aui súbore možnosťou „sourceZone“.'
   # Tooltip on a number that shows only as written, and on the mark on its column's heading: `1.420` in a CSV
   # of semicolons could be 1420 or 1.42, or the file's locale writes its numbers another way.
-  numberUnclear: 'Nie je isté, ktorý znak oddeľuje desatinné miesta, preto je hodnota zobrazená, ako je zapísaná, a nepočíta sa ako číslo. Rozhodnete o tom položkou „Desatinný oddeľovač“ v menu stĺpca.'
+  numberUnclear: 'Nie je isté, ktorý znak oddeľuje desatinné miesta, preto je hodnota zobrazená, ako je zapísaná, a nepočíta sa ako číslo. Rozhodnete o tom položkou „Desatinný oddeľovač“ v nastaveniach stĺpca.'
   # Tooltip on a duration written as two numbers with a colon (2:15), and on the mark on its column's
   # heading: it could be hours and minutes or minutes and seconds.
   clockUnclear: 'Hodiny a minúty, alebo minúty a sekundy? Zobrazené, ako je zapísané.'
