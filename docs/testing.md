@@ -55,6 +55,10 @@ Code that only specs use goes beside the code it serves, in `*-testing.ts`, `*-t
 - **A plugin's specs install it themselves**: `install(plugin)`, or `withPlugin(plugin)` in rendering specs. Where it matters, check the app without it too (`uninstall`).
 - **A Node spec of colored code** calls `loadSyntax()` in a `beforeAll`. Rendering specs start with it loaded.
 
+## What the browser keeps
+
+Each rendering spec file starts with empty page storage, databases and private files (`browser-setup.ts`). Within a file they carry over from test to test, so clean up after a test that fills them.
+
 ## Tests that share one setup
 
 Rendering a large page or starting VS Code is slow, so the tests of one file may share it: `renderOnce` in the viewer's specs, `session()` in the VS Code UI tests. Shared state carries from one test to the next:
