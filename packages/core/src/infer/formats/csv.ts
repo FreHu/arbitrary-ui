@@ -21,6 +21,7 @@ import {
 import { recordOf } from '../record';
 import { rememberHeader } from '../header-columns';
 import {
+	namesSomething,
 	statesWriting,
 	writingOf,
 	type SourceOptions,
@@ -1819,18 +1820,23 @@ export function typedRows(
 	const unread: NonNullable<TypedRows['unread']> = {};
 	const stated = statesWriting(source);
 	const columns = cells.map((c, i) => {
-		const writing =
+		let writing =
 			stated && !text?.has(i) && !versions.includes(names[i])
 				? writingOf(pathOf(names[i]), source)
 				: undefined;
+		let written = asWritten[i];
+		if (writing && !writing.decimal && namesSomething(names[i])) {
+			writing = undefined;
+			written ||= !c.filled.every((t) => /^-?\d+$/.test(t) || words.has(t));
+		}
 		const { values, filled, ...odd } = convert(
 			c,
 			body,
 			i,
 			delimiter,
 			Object.hasOwn(lists, names[i]) ? lists[names[i]] : undefined,
-			asWritten[i],
-			!asWritten[i]
+			written,
+			!written
 				|| (mayNameDay(names[i])
 					&& !versions.includes(names[i])
 					&& !text?.has(i)),
@@ -1839,7 +1845,8 @@ export function typedRows(
 			quoted && ((r) => quoted(r, i)),
 			writing && {
 				reader: sourceReader(writing),
-				dates: writing.locale !== undefined
+				dates: writing.locale !== undefined,
+				name: names[i]
 			}
 		);
 		if (odd.unread)
@@ -2183,7 +2190,7 @@ function convert(
 	separators: () => Separators,
 	missing: ReadonlySet<string>,
 	quotedAt?: (row: number) => boolean,
-	source?: { reader: SourceReader; dates: boolean }
+	source?: { reader: SourceReader; dates: boolean; name: string }
 ): {
 	values: unknown[];
 	filled: string[];
@@ -2204,7 +2211,7 @@ function convert(
 			trimmed as (string | undefined)[],
 			source.reader,
 			missing,
-			{ numbers: !asWritten }
+			{ numbers: !asWritten, name: source.name }
 		);
 		if (read)
 			return {
@@ -2217,23 +2224,12 @@ function convert(
 		asWritten = true;
 		dated &&= !source.dates;
 	}
-	if (
-		!asWritten
-		&& delimiter === ';'
-		&& filled.length
-		&& filled.every((c) => TWO_WAYS['.'].test(c) || missing.has(c))
-		&& filled.some((c) => !missing.has(c))
-		&& separators().dot === undefined
-	)
-		return {
-			values: trimmed,
-			filled,
-			unread: {
-				index: trimmed.indexOf(filled.find((c) => !missing.has(c))),
-				text: filled.find((c) => !missing.has(c))!,
-				count: filled.filter((c) => !missing.has(c)).length
-			}
-		};
+	const byDot =
+		!asWritten && delimiter === ';'
+			? undecided(trimmed, filled, missing, '.')
+			: undefined;
+	if (byDot && separators().dot === undefined)
+		return { values: trimmed, filled, unread: byDot };
 	// Written over only where a reading succeeds: a failed one leaves `trimmed` for the next.
 	const typed = typedColumn(
 		{ trimmed, filled },
@@ -2266,10 +2262,40 @@ function convert(
 				filled: known
 			};
 	}
+	const byComma = asWritten
+		? undefined
+		: undecided(trimmed, filled, missing, ',');
 	return {
 		values: textColumn({ trimmed, padded }, body, i),
-		filled
+		filled,
+		...(byComma && { unread: byComma })
 	};
+}
+
+/** Matches a whole number, which reads one way. */
+const WHOLE = /^-?(?:0|[1-9]\d*)$/;
+
+/**
+ * Tells what of a column could be thousands or decimals, where all its numbers with a `mark` have three digits after it
+ * and the others are whole: `1.420` beside `950`. Undefined for any other column.
+ */
+function undecided(
+	trimmed: readonly unknown[],
+	filled: readonly string[],
+	missing: ReadonlySet<string>,
+	mark: ',' | '.'
+): UnreadCells | undefined {
+	let text: string | undefined;
+	let count = 0;
+	for (const c of filled) {
+		if (TWO_WAYS[mark].test(c)) {
+			text ??= c;
+			count++;
+		} else if (!WHOLE.test(c) && !missing.has(c)) return undefined;
+	}
+	return text === undefined
+		? undefined
+		: { index: trimmed.indexOf(text), text, count };
 }
 
 /**

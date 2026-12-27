@@ -214,10 +214,34 @@ describe('thousands with a dot alone, with no locale stated', () => {
 		]);
 	});
 
+	it('stay so beside whole numbers, which count', () => {
+		expect(values(file('1.420', '950', '12'))).toEqual(['1.420', '950', '12']);
+		const { comments, value } = parseResponse(file('1.420', '950'), 'a.csv');
+		const rows = (value as Record<string, unknown>[]).map((cells, key) => ({
+			key,
+			cells
+		}));
+		const reads = columnReads(rows, 'w', resolveOptions(comments, [0, 'w']));
+		expect(aggregate(rows, 'w', 'sum', reads)).toBe(950);
+	});
+
+	it('have the same note with a comma, in any table of text', () => {
+		const note = (text: string, name: string) =>
+			parseResponse(text, name).unread?.map((u) => [u.text, u.count]);
+		expect(note(file('6,420', '950'), 'a.csv')).toEqual([['6,420', 1]]);
+		expect(note('d,w\nx,"6,420"\ny,"5,180"\n', 'a.csv')).toEqual([
+			['6,420', 2]
+		]);
+		expect(note('| w |\n| --- |\n| 6,420 |\n| 5,180 |\n', 'a.md')).toEqual([
+			['6,420', 2]
+		]);
+		// Settled by itself, or by a column beside it.
+		expect(note(file('28,893', '10,435', '188'), 'a.csv')).toBeUndefined();
+	});
+
 	it('read as decimals where a number has other decimals, or commas separate the columns', () => {
 		expect(values(file('1.420', '2.42'))).toEqual([1.42, 2.42]);
 		expect(values(file('0.420', '2.420'))).toEqual([0.42, 2.42]);
-		expect(values(file('1.420', '950'))).toEqual([1.42, 950]);
 		expect(values(file('1.420', '2.420').replaceAll(';', ','))).toEqual([
 			1.42, 2.42
 		]);
@@ -324,4 +348,32 @@ it('a separator on one column of an XML file leaves the others as they read with
 			]
 		}
 	});
+});
+
+describe('IPv4 addresses', () => {
+	const text = 'host;ip;n\nweb1;192.168.100.101;1\nweb2;192.168.1.5;2\n';
+	it.each([
+		['the file’s locale', DE],
+		['no locale', {}]
+	])('are no numbers with %s', (_, options) => {
+		const { value } = read(text.replaceAll(';ip', ';server'), 'a.csv', options);
+		expect(value).toEqual([
+			{ host: 'web1', server: '192.168.100.101', n: 1 },
+			{ host: 'web2', server: '192.168.1.5', n: 2 }
+		]);
+	});
+
+	it('show as written in JSON too', () => {
+		for (const ip of ['255.255.255.128', '192.168.100.101'])
+			expect(formatValue('mask', ip, {}, { locale: 'en' }).text).toBe(ip);
+	});
+});
+
+it('a CSV column named for an ID, a ZIP code or a phone keeps its text, plain digits stay numbers', () => {
+	const text =
+		'id;zip;phone;v\n1;1.234;030 123 456;1.420\n2;5.678;030 123 457;2.305\n';
+	expect(read(text, 'a.csv').value).toEqual([
+		{ id: 1, zip: '1.234', phone: '030 123 456', v: 1420 },
+		{ id: 2, zip: '5.678', phone: '030 123 457', v: 2305 }
+	]);
 });

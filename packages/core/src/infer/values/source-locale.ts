@@ -3,8 +3,15 @@
 // locale writes is kept in source-locales.ts, not asked of Intl: browsers know different languages, and a file must
 // read the same everywhere. The reader's own locale is no part of it.
 import { escapeRegExp } from '../guards';
+import { keyWords } from '../keys';
 import { isDateText } from './date-text';
-import { asciiDigits, readsAsNumberSomehow } from './numerals';
+import {
+	asciiDigits,
+	CODE,
+	isAddress,
+	looksLikeAmount,
+	READ_PERCENT
+} from './numerals';
 import { isoOfParts } from './numeric-dates';
 import { SOURCE_LOCALE_FACTS, type LocaleFacts } from './source-locales';
 
@@ -306,137 +313,168 @@ export interface SourceColumn {
 	unread?: UnreadCells;
 }
 
-/** Matches a number a locale has no part in: an ID, a ZIP code. */
-const CODE = /^-?0\d+$|^-?\d{16,}$/;
-/** Matches a date written as digits, whatever its order, a time after it or not. */
-const DIGIT_DATE = /^\d{1,2}([./-])\s?\d{1,2}\1\s?\d{4}(?:[\sT,].*)?$/;
+/** Matches a date written as digits, whatever its order, a time after it or not: `15.03.2024`, `2024/04/01`. */
+const DIGIT_DATE =
+	/^(?:\d{1,2}([./-])\s?\d{1,2}\1\s?\d{4}|\d{4}([./])\s?\d{1,2}\2\s?\d{1,2}\.?)(?:[\sT,].*)?$/;
+/** Matches one with a year of two digits: `15.03.24`. */
+const SHORT_YEAR = /^(\d{1,2})([./])(\d{1,2})\2\d{2}(?:\s.*)?$/;
+/** Matches one with a word where a month's name would be: `1 April 2024`, `April 1, 2024`. */
+const WORD_DATE =
+	/^(?:\d{1,2}\.?\s+)?(\p{L}{3,})\.?\s+(?:\d{1,2},?\s+)?\d{4}$/u;
 const PERCENT = /\s?%$/;
 /** Matches digits in groups of three apart by spaces, nine at least, as phone numbers are written. */
 const PHONE = /^\d{3}(?:\s\d{3}){2,}$/;
 
-/**
- * Says what a cell is: a number, a date or a percentage the file writes so (`n`, `d`, `p`), one written another way
- * (the same in capitals), or text.
- */
-type CellKind = 'n' | 'd' | 'p' | 'N' | 'D' | 'P' | 't';
+/** Holds the months' names in every locale offered, once one is asked for. */
+let anyMonths: Set<string> | undefined;
 
-/** Pairs each kind with the one of cells written another way. */
-const KINDS = [
-	['n', 'N'],
-	['d', 'D'],
-	['p', 'P']
-] as const satisfies readonly (readonly [CellKind, CellKind])[];
+/** Tells whether a text is plainly a date, written in whatever way. */
+function looksLikeDate(text: string): boolean {
+	if (DIGIT_DATE.test(text)) return true;
+	const short = SHORT_YEAR.exec(text);
+	if (short) {
+		const [a, b] = [Number(short[1]), Number(short[3])];
+		return Math.min(a, b) >= 1 && Math.min(a, b) <= 12 && Math.max(a, b) <= 31;
+	}
+	const word = WORD_DATE.exec(text)?.[1].toLowerCase();
+	if (word === undefined) return false;
+	anyMonths ??= new Set(
+		Object.values(SOURCE_LOCALE_FACTS).flatMap(
+			(f) => f.months?.split(/[ /]/) ?? []
+		)
+	);
+	return anyMonths.has(word);
+}
+
+/**
+ * Says what a cell is: a number, a date or a percentage the file writes so, one of those written another way
+ * (`odd`), a code of digits, or text.
+ */
+type CellKind = 'number' | 'date' | 'percent' | 'odd' | 'code' | 'text';
 
 /** Holds the length of the longest text looked at: a number or a date is never as long. */
 const LONGEST = 330;
 
-/** Reads one cell: its kind, and its value as text where it fits; undefined for text. */
+/** Reads one cell: its kind, and its value as text where it fits. */
 function readCell(
 	cell: string,
 	reader: SourceReader,
 	numbers: boolean
-): [CellKind, string?] | undefined {
+): [CellKind, string?] {
+	if (cell.length > LONGEST) return ['text'];
 	const c = cell.charCodeAt(0);
-	const letter = isLetter(c);
-	if (cell.length > LONGEST) return undefined;
-	if (!letter && !(c >= 48 && c <= 57) && c !== 45 && c <= 127)
-		return undefined;
-	// A letter first: no number, and a date only where the locale puts its month's name there.
-	const digits = numbers && !letter ? reader.number(cell) : undefined;
-	if (digits !== undefined) return ['n', digits];
-	if (isDateText(cell)) return ['d', cell];
+	// Most text starts with a letter and holds no digit: neither a number nor a date.
+	if (!(c >= 48 && c <= 57) && !HAS_DIGIT.test(cell)) return ['text'];
+	if (CODE.test(cell)) return ['code'];
+	const digits = numbers ? reader.number(cell) : undefined;
+	if (digits !== undefined) return ['number', digits];
+	if (isDateText(cell)) return ['date', cell];
 	const date = reader.date?.(cell);
-	if (date !== undefined) return ['d', date];
-	if (reader.date && DIGIT_DATE.test(cell)) return ['D'];
-	if (!numbers) return undefined;
-	if (!cell.endsWith('%'))
-		return readsAsNumberSomehow(cell) ? ['N'] : undefined;
-	const bare = cell.replace(PERCENT, '');
-	const share = reader.number(bare);
-	if (share !== undefined) return ['p', `${share}%`];
-	return readsAsNumberSomehow(bare) ? ['P'] : undefined;
+	if (date !== undefined) return ['date', date];
+	if (reader.date && looksLikeDate(cell)) return ['odd'];
+	if (!numbers) return ['text'];
+	const share = cell.endsWith('%')
+		? reader.number(cell.replace(PERCENT, ''))
+		: undefined;
+	if (share !== undefined) return ['percent', `${share}%`];
+	return looksLikeAmount(cell) ? ['odd'] : ['text'];
+}
+
+const HAS_DIGIT = /\p{Nd}/u;
+
+/** Says what of a column is read, and what its name says of it. */
+export interface ColumnAsked {
+	/** Reads dates only. */
+	numbers?: boolean;
+	/** Names the column: under one that says language or country, `ja` and `no` are codes. */
+	name?: string;
 }
 
 /**
- * Reads a column's cells as its file writes them; undefined for a column of text. It is a column of numbers,
- * dates or percentages where more than half of its filled cells are, whether they fit the locale or are
- * plainly written another way; those are left as written and told (`unread`), the rest read. The words in
- * `missing` stand for no value. `numbers: false` reads dates only.
+ * Reads a column's cells as its file writes them; undefined for a column of text. It is a column of figures where
+ * more than half of its filled cells are numbers, dates or percentages, whether they fit the locale or are plainly
+ * written another way; those are left as written and told (`unread`), the rest read. So is a code such as `007`
+ * among amounts; a column of them, or of codes and plain digits, is text, and so is one with an IPv4 address in
+ * it. The words in `missing` stand for no value.
  */
 export function readSourceColumn(
 	cells: readonly (string | undefined)[],
 	reader: SourceReader,
 	missing: ReadonlySet<string>,
-	{ numbers = true }: { numbers?: boolean } = {}
+	{ numbers = true, name = '' }: ColumnAsked = {}
 ): SourceColumn | undefined {
 	const read = new Array<unknown>(cells.length);
-	const kinds = new Array<CellKind | undefined>(cells.length);
-	const count: Partial<Record<CellKind, number>> = {};
+	const count = { number: 0, date: 0, percent: 0, odd: 0, code: 0, text: 0 };
+	const left: number[] = [];
 	let filled = 0;
 	let phones = 0;
 	let changed = false;
+	let spelled = false;
 	for (let i = 0; i < cells.length; i++) {
 		const cell = cells[i];
 		if (!cell || missing.has(cell)) continue;
+		if (isAddress(cell)) return undefined;
 		filled++;
-		if (CODE.test(cell)) return undefined;
-		const found = readCell(cell, reader, numbers);
-		const kind = found === undefined ? 't' : found[0];
-		if (found?.[1] !== undefined) {
-			const [, value] = found;
-			read[i] = kind === 'n' ? Number(value) : value;
-			changed ||= value !== cell;
-			if (kind === 'n' && PHONE.test(cell)) phones++;
+		const [kind, value] = readCell(cell, reader, numbers);
+		count[kind]++;
+		if (value === undefined) {
+			read[i] = cell;
+			if (kind !== 'text') left.push(i);
+			continue;
 		}
-		kinds[i] = kind;
-		count[kind] = (count[kind] ?? 0) + 1;
+		read[i] = kind === 'number' ? Number(value) : value;
+		changed ||= value !== cell;
+		if (kind !== 'number') continue;
+		spelled ||= !/^-?\d+$/.test(cell);
+		if (PHONE.test(cell)) phones++;
 	}
-	const own = KINDS.find(
-		([fits, misfits]) =>
-			((count[fits] ?? 0) + (count[misfits] ?? 0)) * 2 > filled
-	);
-	if (own === undefined) return wordColumn(cells, reader, missing);
-	// Phone numbers, not amounts: every one nine digits or more, in threes.
-	if (phones && phones === count.n && phones === filled) return undefined;
-	const [fit, misfit] = own;
-	const values = cells.map((cell, i) => {
-		if (kinds[i] === undefined) return undefined;
-		return kinds[i] === fit ? read[i] : cell;
-	});
-	const first = kinds.indexOf(misfit);
+	if ((filled - count.text) * 2 <= filled)
+		return wordColumn(cells, reader, missing, name);
+	// Codes beside plain digits say the digits are codes too; phone numbers are nine digits or more, in threes.
+	if (count.code && (!spelled || count.code * 2 >= filled)) return undefined;
+	if (phones === filled) return undefined;
+	if (count.percent && left.length)
+		for (let i = 0; i < cells.length; i++) {
+			const v = read[i];
+			if (typeof v === 'string' && v !== cells[i] && v.endsWith('%'))
+				read[i] = v.slice(0, -1) + READ_PERCENT;
+		}
 	return {
-		values,
+		values: read,
 		changed,
-		...(first >= 0 && {
-			unread: { index: first, text: cells[first]!, count: count[misfit]! }
+		...(left.length && {
+			unread: { index: left[0], text: cells[left[0]]!, count: left.length }
 		})
 	};
 }
 
-const isLetter = (c: number) => (c >= 65 && c <= 90) || (c >= 97 && c <= 122);
+/** Lists the words of a column's name that say it holds codes of languages or countries. */
+const NAMES_CODES = new Set(
+	'lang language languages locale culture country nationality region sprache land jazyk langue idioma lingua'.split(
+		' '
+	)
+);
 
 /**
- * Reads a column of the locale's words for yes and no, both of them there and nothing else: a column of
- * `ja` alone may be a language's code.
+ * Reads a column of the locale's words for yes and no, and nothing else. One of them alone is enough, or a change of
+ * the only `nein` would turn the column into text; not under a name that says language or country.
  */
 function wordColumn(
 	cells: readonly (string | undefined)[],
 	{ words }: SourceReader,
-	missing: ReadonlySet<string>
+	missing: ReadonlySet<string>,
+	name: string
 ): SourceColumn | undefined {
+	if (keyWords(name).some((w) => NAMES_CODES.has(w))) return undefined;
 	const [first] = cells.filter((c) => c && !missing.has(c));
 	if (!first || first.length > 12) return undefined;
 	const small = first.toLowerCase();
 	for (const pair of words) {
 		if (!pair.includes(small)) continue;
-		const seen = new Set<string>();
-		const fits = cells.every((c) => {
-			if (!c || missing.has(c)) return true;
-			const word = c.toLowerCase();
-			seen.add(word);
-			return pair.includes(word);
-		});
-		if (!fits || seen.size < 2) continue;
+		const fits = cells.every(
+			(c) => !c || missing.has(c) || pair.includes(c.toLowerCase())
+		);
+		if (!fits) continue;
 		return {
 			values: cells.map((c) =>
 				!c || missing.has(c) ? undefined : c.toLowerCase() === pair[0]

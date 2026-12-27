@@ -55,23 +55,63 @@ const CONVENTIONS: Convention[] = DECIMALS.flatMap((decimal) =>
 	})
 );
 
+/** Matches four numbers up to 255 apart by dots: an IPv4 address, though each could be a group of digits. */
+const ADDRESS =
+	/^(?:(?:25[0-5]|2[0-4]\d|1\d\d|\d{1,2})\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|\d{1,2})$/;
+
+/** Tells whether a text is an IPv4 address (`192.168.100.101`), which is never a number. */
+export const isAddress = (text: string): boolean => ADDRESS.test(text);
+
 /** Tells whether some locale writes a number so, whichever it is. */
 export function readsAsNumberSomehow(cell: string): boolean {
-	if (!STARTS_AS_NUMBER.test(cell)) return false;
+	if (!STARTS_AS_NUMBER.test(cell) || isAddress(cell)) return false;
 	const text = asciiDigits(cell);
 	return CONVENTIONS.some((c) => c.re.test(text));
 }
 
-/** Matches a whole number in digits alone, which reads the same in every locale. */
-const WHOLE = /^-?\d+$/;
+/** Matches a currency beside an amount: its sign, its code, or how its country writes it. */
+const ANY_CURRENCY =
+	/^(?:\p{Sc}|(?:USD|EUR|GBP|CZK|CHF|JPY|PLN|HUF|SEK|NOK|DKK|CAD|AUD|RON|BGN|UAH|TRY|INR|CNY)\b)\s?|\s?(?:\p{Sc}|\b(?:USD|EUR|GBP|CZK|CHF|JPY|PLN|HUF|SEK|NOK|DKK|CAD|AUD|RON|BGN|UAH|TRY|INR|CNY)|Kč|zł|kr\.?|Ft|лв\.?|руб\.?|грн\.?|Fr\.?)$/u;
+/** Matches a sign on either side of a number. */
+const SIGN = /^[-+−]\s?|\s?[-−]$/;
+/** Matches a phone number with its country's code. */
+const CALLING = /^\+\d{1,3}(?:[ .-]?\d{2,4}){2,}$/;
 
 /**
- * Tells whether a text left in a column whose texts were read as its file writes them (FieldOptions.unread) is a number
- * written another way, or one that could be two.
+ * Tells whether a text is plainly an amount, written in whatever way: `1.234,50`, `1.000,00-`, `(500,00)`,
+ * `+100,00`, `9,50 €`, `,5`, `1,2E+03`, `9,5 %`. What a locale reads of them is narrower: the rest is named.
+ */
+export function looksLikeAmount(text: string): boolean {
+	if (!/\d/.test(text) || CALLING.test(text)) return false;
+	const inside = /^\((.+)\)$/.exec(text)?.[1] ?? text;
+	const bare = inside
+		.replace(PERCENT, '')
+		.replace(SIGN, '')
+		.replace(ANY_CURRENCY, '')
+		.replace(SIGN, '');
+	return (
+		readsAsNumberSomehow(bare)
+		|| /^[.,]\d+$/.test(bare)
+		|| /^\d+(?:[.,]\d+)?[eE][-+]?\d+$/.test(bare)
+	);
+}
+
+/** Matches digits that name something: a code with a zero first, or more of them than a number holds. */
+export const CODE = /^-?0\d+$|^-?\d{16,}$/;
+
+/**
+ * Ends a percentage that was read, in a column where another wasn't: `9,5 %` is kept as `9.5 %` with this space,
+ * and `3.5%` beside it stays what the file has. Both would be `…%` otherwise, and count alike.
+ */
+export const READ_PERCENT = '\u202f%';
+
+/**
+ * Tells whether a text left in a column with cells that aren't read (FieldOptions.unread) is one of them: an
+ * amount written another way than its file is stated to, one that could be two, or a code among amounts.
  */
 export const isUnreadNumber = (text: string): boolean => {
-	const bare = text.trim().replace(PERCENT, '');
-	return !WHOLE.test(bare) && readsAsNumberSomehow(bare);
+	if (text.endsWith(READ_PERCENT)) return false;
+	return /^-?\d+$/.test(text) ? CODE.test(text) : looksLikeAmount(text);
 };
 
 const read = (cell: string, c: Convention) =>
@@ -142,7 +182,10 @@ export function separatorsIn(
 				if (twoWays && dotTwoWays) continue;
 				dotTwoWays ||= twoWays;
 			} else if (missing.has(cell)) continue;
-			else if (COMMA_TWO_WAYS.test(cell)) commas++;
+			else if (isAddress(cell)) {
+				fits = [];
+				break;
+			} else if (COMMA_TWO_WAYS.test(cell)) commas++;
 			else regular = false;
 			const bare = cell.replace(CURRENCY, '$1');
 			money &&= bare !== cell;
@@ -215,6 +258,9 @@ export function localNumbers(
 			&& c.re.test(first)
 	);
 	if (fits.length === 0) return undefined;
+	// One address in a column, and it holds addresses.
+	if (fits.some((c) => c.group === '.') && cells.some(isAddress))
+		return undefined;
 	const norm = cells.map(asciiDigits);
 	let values: number[] | undefined;
 	let grouped = false;

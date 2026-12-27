@@ -81,12 +81,16 @@ export function writingOf(
 	};
 }
 
-/** Lists the last words of a key whose digits name something: a JSON file wrote them as text for that. */
+/** Lists the last words of a key whose digits name something. */
 const NAMES_SOMETHING = new Set(
 	'id ids uuid guid key sku ean isbn iban zip zipcode postcode postal phone tel mobile fax pin no nr number num ref reference hash sha serial ip'.split(
 		' '
 	)
 );
+
+/** Tells whether a column's name says its digits name something: no locale reads them. */
+export const namesSomething = (name: string): boolean =>
+	NAMES_SOMETHING.has(keyWords(name).at(-1) ?? '');
 
 /** Holds an object or list on the way to a text: under which key it is, and what it is in. */
 interface Place {
@@ -193,15 +197,13 @@ export function readStrings(
 	for (const { path, name, places, keys } of columnsOf(texts, value)) {
 		const writing = writingOf(path, o);
 		if (!writing || namesWrittenAsIs(name)) continue;
-		if (
-			writing.decimal === undefined
-			&& NAMES_SOMETHING.has(keyWords(name).at(-1) ?? '')
-		)
-			continue;
+		if (writing.decimal === undefined && namesSomething(name)) continue;
 		const cells = places.map(({ holder }, i) =>
 			(holder as Record<string | number, string>)[keys[i]].trim()
 		);
-		const read = readSourceColumn(cells, sourceReader(writing), missing);
+		const read = readSourceColumn(cells, sourceReader(writing), missing, {
+			name
+		});
 		if (!read) continue;
 		if (read.unread) {
 			const { index, ...first } = read.unread;

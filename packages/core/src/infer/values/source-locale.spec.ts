@@ -99,9 +99,11 @@ describe('a column', () => {
 			unread: { index: 1, count: 1 }
 		});
 		expect(read(['9,5 %', '12 %', '3.5%'])).toMatchObject({
-			values: ['9.5%', '12%', '3.5%'],
+			// Told apart from what wasn't read by the space before the sign.
+			values: ['9.5\u202f%', '12\u202f%', '3.5%'],
 			unread: { text: '3.5%' }
 		});
+		expect(read(['9,5 %', '12 %'])?.values).toEqual(['9.5%', '12%']);
 	});
 
 	it('leaves words among numbers, untold, and a column of text', () => {
@@ -119,7 +121,67 @@ describe('a column', () => {
 		expect(read(['100 000', '250 000'], cs)?.values).toEqual([1e5, 2.5e5]);
 	});
 
-	it('reads yes and no in the locale’s words where both are there', () => {
+	it('names a code among amounts, and counts the rest', () => {
+		expect(read(['1.420,50', '9,50', '007'])).toMatchObject({
+			values: [1420.5, 9.5, '007'],
+			unread: { text: '007', count: 1 }
+		});
+		// Beside plain digits, it says they are codes too.
+		expect(read(['80331', '01067', '10115'])).toBeUndefined();
+	});
+
+	it('names an amount or a date in another common spelling, and reads none', () => {
+		for (const odd of [
+			'1.000,00-',
+			'+100,00',
+			'(500,00)',
+			'9,50 €',
+			'€ 9,50',
+			'9,50 EUR',
+			',5',
+			'1,2E+03'
+		])
+			expect(read(['1.420,50', '2,00', odd]), odd).toMatchObject({
+				values: [1420.5, 2, odd],
+				unread: { text: odd, count: 1 }
+			});
+		for (const odd of [
+			'2024/04/01',
+			'1 April 2024',
+			'April 1, 2024',
+			'15.03.24'
+		])
+			expect(
+				read(['15.03.2024', '16.03.2024', odd], sourceReader({ locale: 'cs' })),
+				odd
+			).toMatchObject({
+				values: ['2024-03-15', '2024-03-16', odd],
+				unread: { text: odd }
+			});
+	});
+
+	it('doesn’t name what is no amount and no date', () => {
+		for (const other of [
+			'unknown',
+			'+420 777 123 456',
+			'12 Monkeys 1995',
+			'5 kg'
+		])
+			expect(read(['1,5', '2,5', other]), other).toEqual({
+				values: [1.5, 2.5, other],
+				changed: true
+			});
+	});
+
+	it('is text where one cell is an IPv4 address', () => {
+		expect(read(['192.168.100.101', '192.168.100.102'])).toBeUndefined();
+		expect(read(['192.168.100.101', '1.420,50', '1,5'])).toBeUndefined();
+		expect(read(['1.420.100', '2.305.200'])?.values).toEqual([
+			1420100, 2305200
+		]);
+	});
+
+	it('reads yes and no in the locale’s words, one of them alone too', () => {
 		expect(read(['ja', 'Nein', undefined, 'JA'])?.values).toEqual([
 			true,
 			false,
@@ -127,9 +189,13 @@ describe('a column', () => {
 			true
 		]);
 		expect(read(['WAHR', 'FALSCH'])?.values).toEqual([true, false]);
+		expect(read(['ja', 'ja'])?.values).toEqual([true, true]);
+		expect(read(['ja', 'vielleicht', 'nein'])).toBeUndefined();
 		// A language's code is no yes.
-		expect(read(['ja', 'ja'])).toBeUndefined();
-		expect(read(['ja', 'de', 'nein'])).toBeUndefined();
+		for (const name of ['lang', 'userLanguage', 'Country'])
+			expect(
+				readSourceColumn(['ja', 'ja'], de, new Set(), { name })
+			).toBeUndefined();
 	});
 });
 
