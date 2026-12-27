@@ -12,8 +12,26 @@ import RunLogReporter from './scripts/lib/run-log-reporter.ts';
 // Lets specs in node and in Chromium tell a CI run (timing-testing.ts skips wall-clock budgets there).
 process.env.VITE_CI ??= process.env.CI ? '1' : '';
 
+/**
+ * Lists the viewer's specs that only build tables and read them, never change one: compiled as the
+ * page's code is (`svelteRunes`), a table is worked out once, not at every read, which takes a tenth
+ * of the time. A spec that changes a table's state stays in `viewer`: Node has the server's
+ * `svelte/reactivity`, whose maps tell compiled client code nothing.
+ */
+const READS_TABLES = [
+	'src/converted-amounts.spec.ts',
+	'src/random-columns.spec.ts',
+	'src/report.spec.ts',
+	'src/text-amounts.spec.ts'
+];
+
 const node = (name: string, root: string, specs = 'src', asClient = false) => ({
-	plugins: plugins(asClient),
+	plugins: [
+		...plugins(asClient),
+		// Vitest keeps compiled modules by a project's folder and its plugins' names, not their options:
+		// without a name of its own, a client project gets the server code of another on that folder.
+		...(asClient ? [{ name: 'runes-as-client' }] : [])
+	],
 	root,
 	// Binary examples a spec reads whole (`?inline`), which Vite doesn't know as assets.
 	assetsInclude: ['**/*.xlsx', '**/*.parquet'],
@@ -25,6 +43,18 @@ const node = (name: string, root: string, specs = 'src', asClient = false) => ({
 		include: [`${specs}/**/*.{test,spec}.{js,ts}`],
 		exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
 	}
+});
+
+type NodeProject = ReturnType<typeof node>;
+/** Leaves `specs` out of a project, for another to run. */
+const without = (p: NodeProject, specs: string[]): NodeProject => ({
+	...p,
+	test: { ...p.test, exclude: [...p.test.exclude, ...specs] }
+});
+/** Has a project run `specs` alone. */
+const only = (p: NodeProject, specs: string[]): NodeProject => ({
+	...p,
+	test: { ...p.test, include: specs }
 });
 
 /** Runs every package's rendering specs in one Chromium, which takes one port. */
@@ -86,7 +116,8 @@ export default defineConfig({
 		reporters: ['default', new RunLogReporter()],
 		projects: [
 			node('core', 'packages/core'),
-			node('viewer', 'packages/viewer'),
+			without(node('viewer', 'packages/viewer'), READS_TABLES),
+			only(node('viewer-report', 'packages/viewer', 'src', true), READS_TABLES),
 			node('music', 'packages/music'),
 			node('images', 'packages/images'),
 			node('video', 'packages/video'),
@@ -95,7 +126,8 @@ export default defineConfig({
 			node('diagrams', 'packages/diagrams'),
 			node('spreadsheets', 'packages/spreadsheets'),
 			node('parquet', 'packages/parquet'),
-			node('shipped', 'packages/shipped'),
+			// Its specs only read what they build: see READS_TABLES.
+			node('shipped', 'packages/shipped', 'src', true),
 			node('examples', 'packages/examples'),
 			node('node', 'packages/node'),
 			node('web', 'apps/web'),
