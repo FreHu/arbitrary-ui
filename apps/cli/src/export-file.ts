@@ -1,6 +1,7 @@
 // Turns a data file on disk, with what lies beside it, into the page the web app's Export button saves:
 // the same parsing, the same sidecars, laid together the same way. An agent's own options and CSS
 // go over the sidecars'.
+import { readAsStated } from '@arbitrary-ui/core/input/read-as-stated';
 import { isPlainObject, messageOf } from '@arbitrary-ui/core/infer/guards';
 import { unreadDocument } from '@arbitrary-ui/core/input/unread-document';
 import { setOwn } from '@arbitrary-ui/core/infer/record';
@@ -579,14 +580,14 @@ export async function readDocument(
 	} = await readDataFile(input, locale);
 	// A file read from its bytes (no `decoded`) is its document as JSON, whatever its name says.
 	const readBy = decoded && name;
-	let parsed: Parsed;
+	let first: Parsed;
 	try {
-		parsed = parseResponse(text, readBy);
+		first = parseResponse(text, readBy);
 	} catch (e) {
 		if (o.forExport) throw notExported(name, e, text);
 		throw new Error(`${name}: couldn't read it. ${messageOf(e)}`, { cause: e });
 	}
-	if (input instanceof PipedData) input.readAs(parsed.value, text);
+	if (input instanceof PipedData) input.readAs(first.value, text);
 
 	// Takes the caller's schema, else what lies beside the data.
 	const beside: Beside = sidecars
@@ -598,7 +599,7 @@ export async function readDocument(
 	const folders = sidecars ? folderAuiOf([join(dir, name)]) : [];
 	stopOnUnread([{ name: sidecarNames(name).aui, text: auiText }, ...folders]);
 	// Neither: the one its format comes with.
-	const schemaText = ownSchema(beside.schema, parsed.schema);
+	const schemaText = ownSchema(beside.schema, first.schema);
 	const schema =
 		o.schema
 		?? (schemaText === undefined
@@ -616,47 +617,51 @@ export async function readDocument(
 			...(await unusedFolderMaskNotes(f, files, bytesIn(dir), name, locale))
 		);
 	}
-	const fromSidecars = documentOptions({
-		aui: auiText,
-		folders,
-		schema: schema?.text,
-		schemaFiles: schemaRefs,
-		language: o.language,
-		names: {
-			data: name,
-			schema: o.schema ? '--schema' : schemaPath
-		},
-		comments: parsed.comments,
-		fileOptions
-	});
-	for (const p of fromSidecars.problems) warnings.push(`${p.name}: ${p.error}`);
-	const { schemaOptions } = fromSidecars;
-	const flagText = o.compute?.length
-		? withFormulaFlags(
-				o.auiText,
-				o.compute,
-				computeTarget(
-					parsed.value,
-					// The masks --options gives count too: --select runs on the values as they show.
-					overFlagOptions(fromSidecars.auiOptions, o.auiText, [], o.language),
-					schemaOptions,
-					o.select,
-					name,
-					warnings,
+	/** Lays the options over what a reading of the text states: `said` lists what they say wrong. */
+	const optionsOf = (parsed: Parsed) => {
+		const said: string[] = [];
+		const { problems, sources, schemaOptions, ...fromSidecars } =
+			documentOptions({
+				aui: auiText,
+				folders,
+				schema: schema?.text,
+				schemaFiles: schemaRefs,
+				language: o.language,
+				names: {
+					data: name,
+					schema: o.schema ? '--schema' : schemaPath
+				},
+				comments: parsed.comments,
+				fileOptions
+			});
+		for (const p of problems) said.push(`${p.name}: ${p.error}`);
+		const flagText = o.compute?.length
+			? withFormulaFlags(
+					o.auiText,
 					o.compute,
-					o.computeAt
+					computeTarget(
+						parsed.value,
+						// The masks --options gives count too: --select runs on the values as they show.
+						overFlagOptions(fromSidecars.auiOptions, o.auiText, [], o.language),
+						schemaOptions,
+						o.select,
+						name,
+						said,
+						o.compute,
+						o.computeAt
+					)
 				)
-			)
-		: o.auiText;
-	const auiOptions = withClefColumns(
-		overFlagOptions(fromSidecars.auiOptions, flagText, warnings, o.language),
-		parsed.comments
-	);
-	// Columns the aui files read as versions or as lists change what a CSV's cells read as: read it
-	// again with them.
+			: o.auiText;
+		const auiOptions = withClefColumns(
+			overFlagOptions(fromSidecars.auiOptions, flagText, said, o.language),
+			parsed.comments
+		);
+		return { auiOptions, schemaOptions, sources, flagText, said };
+	};
+	const { parsed, auiOptions, schemaOptions, sources, flagText, said } =
+		readAsStated(text, readBy, optionsOf, first);
+	warnings.push(...said);
 	const cells = cellReading(auiOptions);
-	if (cells.key !== cellReading({}).key)
-		parsed = parseResponse(text, readBy, cells);
 	const own = [
 		{ from: sidecarNames(name).aui, text: auiText },
 		{ from: '--options', text: flagText, written: o.auiText }
@@ -696,7 +701,7 @@ export async function readDocument(
 		parsed,
 		reading: readingOf(parsed, cells),
 		auiOptions,
-		sources: fromSidecars.sources,
+		sources,
 		...(beside.schemaBy
 			&& schemaPath !== undefined && {
 				schemaNamed: {

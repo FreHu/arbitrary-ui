@@ -13,6 +13,7 @@ import {
 	numberRepeats,
 	type ReadOptions
 } from '../infer/formats/csv';
+import { isUnreadNumber } from '../infer/values/numerals';
 import { t } from '../i18n/language.svelte';
 import { isLogName } from '../infer/formats/logs';
 import { readsAsText } from '../infer/wire';
@@ -33,6 +34,8 @@ import {
 } from './sidecar';
 import {
 	cellReading,
+	EACH,
+	resolveOptions,
 	mergeAui,
 	placePath,
 	auiFor,
@@ -370,23 +373,29 @@ type Row = Record<string, unknown>;
  * Reads a column that one of two CSV tables holds as numbers as numbers in the other too, cell by
  * cell. A CSV's types are our guess, made per file: one `tbd` among the amounts, or `2.30` beside
  * `1.5` (read as versions), keeps that file's whole column as text, and every equal amount would
- * count as changed from the other file's number. A JSON file's text stays text: its types are the file's.
+ * count as changed from the other file's number. A JSON file's text stays text: its types are the file's. So does
+ * a number the file isn't stated to write so (FieldOptions.unread), as each file's `comments` say.
  */
-function numbersAlike(a: Row[], b: Row[]) {
+function numbersAlike(
+	[a, inA]: [Row[], AuiOptions | undefined],
+	[b, inB]: [Row[], AuiOptions | undefined]
+) {
 	const keys = new Set([...a, ...b].flatMap((r) => Object.keys(r)));
 	for (const key of keys)
-		for (const [typed, text] of [
-			[a, b],
-			[b, a]
-		]) {
+		for (const [typed, text, comments] of [
+			[a, b, inB],
+			[b, a, inA]
+		] as const) {
 			const filled = typed.filter(
 				(r) => r[key] !== undefined && r[key] !== null
 			);
 			if (!filled.length || !filled.every((r) => typeof r[key] === 'number'))
 				continue;
+			const unread = resolveOptions(comments, [EACH, key])?.unread;
 			for (const r of text) {
 				const v = r[key];
 				if (typeof v !== 'string' || !NUMBER.test(v)) continue;
+				if (unread && isUnreadNumber(v)) continue;
 				r[key] = Number(v);
 				rememberSpelling(r, key, v, r[key]);
 			}
@@ -601,7 +610,10 @@ function combineData(
 			a.name.localeCompare(b.name, undefined, { numeric: true })
 		);
 	if (twoTables && ok.every((f) => readerKindOf(f.name) === 'delimited'))
-		numbersAlike(ok[0].value as Row[], ok[1].value as Row[]);
+		numbersAlike(
+			[ok[0].value as Row[], ok[0].comments],
+			[ok[1].value as Row[], ok[1].comments]
+		);
 	// A before ahead of its after (`pipeline.before.yaml`, `pipeline.after.yaml`), whatever the
 	// alphabet says; then a base file (`appsettings.json` beside `appsettings.Production.json`) first.
 	if (!inOrder) byStage(ok);
