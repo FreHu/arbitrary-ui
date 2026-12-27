@@ -3,6 +3,7 @@
 // asks its kind the rest: its name, rows, options, what its rows do, what opening a file means.
 import type { ExampleGroup } from '@arbitrary-ui/examples';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { reasonOf } from '@arbitrary-ui/core/infer/guards';
 import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
@@ -136,7 +137,7 @@ export function whyClosed(o: Opened): string | undefined {
 		return t('app.openedUnreadable', {
 			name,
 			kind,
-			reason: o.failed
+			reason: reasonOf(o.failed)
 		});
 	if (o.access !== 'granted') return t('app.openedNotAllowed', { name, kind });
 	return undefined;

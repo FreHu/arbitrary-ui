@@ -3,7 +3,7 @@
 // once and flags the values it leaves out; the message names the first of them.
 import { loadLanguage } from '@arbitrary-ui/core/i18n/index';
 import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
-import { messageOf } from '@arbitrary-ui/core/infer/guards';
+import { messageOf, reasonOf } from '@arbitrary-ui/core/infer/guards';
 import {
 	breakLines,
 	schemaFile
@@ -98,7 +98,7 @@ export async function readForSchema(
 				? `Arbitrary UI: ${e.message}`
 				: vscode.l10n.t(
 						"Arbitrary UI: couldn't make a schema from {name}: {reason}",
-						{ name, reason: messageOf(e) }
+						{ name, reason: reasonOf(e) }
 					)
 		);
 		return undefined;
@@ -117,7 +117,7 @@ export async function writeOrSay(
 		vscode.window.showWarningMessage(
 			vscode.l10n.t(
 				"Arbitrary UI: couldn't write {name} ({reason}). Check that you can write to its folder.",
-				{ name: fileName(target), reason: messageOf(e) }
+				{ name: fileName(target), reason: reasonOf(e) }
 			)
 		);
 		return false;

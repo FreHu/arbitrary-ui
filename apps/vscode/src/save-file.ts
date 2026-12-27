@@ -1,7 +1,7 @@
 // Saves what the preview hands over (a chart's image, a table's CSV, an exported page) where the reader
 // says in VS Code's own save dialog, then offers to open it.
 import type { Saved } from '@arbitrary-ui/viewer/render/download';
-import { messageOf } from '@arbitrary-ui/core/infer/guards';
+import { reasonOf } from '@arbitrary-ui/core/infer/guards';
 import { baseName, extensionOf } from '@arbitrary-ui/core/input/file-name';
 import { homedir } from 'node:os';
 import * as vscode from 'vscode';
@@ -32,7 +32,7 @@ export async function saveFile(
 		vscode.window.showWarningMessage(
 			vscode.l10n.t(
 				"Arbitrary UI: couldn't write {name} ({reason}). Check that you can write to its folder.",
-				{ name: fileName(uri), reason: messageOf(e) }
+				{ name: fileName(uri), reason: reasonOf(e) }
 			)
 		);
 		return { saved: 'failed' };

@@ -10,7 +10,7 @@ import {
 	textMark,
 	type LinePlace
 } from '@arbitrary-ui/core/infer/text-shift';
-import { messageOf } from '@arbitrary-ui/core/infer/guards';
+import { messageOf, reasonOf } from '@arbitrary-ui/core/infer/guards';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import {
 	comparisonAuiName,
@@ -780,7 +780,7 @@ abstract class Panel {
 				vscode.window.showWarningMessage(
 					vscode.l10n.t(
 						"Arbitrary UI: couldn't write the view into {name}: {reason}",
-						{ name: fileName(uri), reason: messageOf(e) }
+						{ name: fileName(uri), reason: reasonOf(e) }
 					)
 				)
 		);
@@ -804,7 +804,7 @@ abstract class Panel {
 		vscode.window.showWarningMessage(
 			vscode.l10n.t(
 				"Arbitrary UI: couldn't read {name} ({reason}); the preview isn't up to date.",
-				{ name, reason }
+				{ name, reason: reasonOf(reason) }
 			)
 		);
 	}

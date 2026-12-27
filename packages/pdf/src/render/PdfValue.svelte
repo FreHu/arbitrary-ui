@@ -3,6 +3,7 @@
 	import { settings } from '@arbitrary-ui/viewer/render/context';
 	import { FileBeside } from '@arbitrary-ui/viewer/render/file-beside.svelte.ts';
 	import { formatBytes } from '@arbitrary-ui/core/infer/values/bytes-and-rates';
+	import { reasonOf } from '@arbitrary-ui/core/infer/guards';
 	import type { PdfFormatted } from '../core';
 	import { t } from '../i18n/index';
 	import { frameEnvironment, framesPdf, refusesBlobFrame } from './frames-here';
@@ -47,7 +48,7 @@
 	<div class="au-pdf">
 		{#if file.failed}
 			<p class="note">
-				{t('pdf.readFailed', { path: data.src, reason: file.failed })}
+				{t('pdf.readFailed', { path: data.src, reason: reasonOf(file.failed) })}
 			</p>
 		{:else if file.missing}
 			<p class="note">{t('pdf.missing', { path: data.src })}</p>

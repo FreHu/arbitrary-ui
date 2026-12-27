@@ -103,6 +103,12 @@ export const escapeRegExp = (s: string) =>
 export const messageOf = (e: unknown) =>
 	e instanceof Error ? e.message : String(e);
 
+/**
+ * Says why something failed, for a message that takes the reason into a sentence of its own: what
+ * `messageOf` says without the period at its end, which a browser's messages have.
+ */
+export const reasonOf = (e: unknown) => messageOf(e).trim().replace(/\.+$/, '');
+
 /** Decides whether text opens with a URL scheme: `https:`, `data:`, `mailto:`. */
 export const hasScheme = (s: string) => /^[a-z][a-z0-9+.-]*:/i.test(s);
 

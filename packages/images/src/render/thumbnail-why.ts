@@ -1,4 +1,5 @@
 import { t } from '../i18n/index';
+import { reasonOf } from '@arbitrary-ui/core/infer/guards';
 
 /** Holds what the browser couldn't draw: a damaged file, or a format it can't decode (with a preview made, if any). */
 export type Undrawn = { format: string; preview?: string } | { damaged: true };
@@ -13,7 +14,7 @@ export function whyNotShown(
 ): string | undefined {
 	if (file.missing) return t('images.gallery.missing');
 	if (file.failed)
-		return t('images.gallery.readFailed', { reason: file.failed });
+		return t('images.gallery.readFailed', { reason: reasonOf(file.failed) });
 	if (!undrawn) return undefined;
 	if ('damaged' in undrawn) return t('images.gallery.damaged');
 	return t(

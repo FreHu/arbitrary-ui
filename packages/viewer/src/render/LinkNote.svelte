@@ -4,7 +4,7 @@
 	import { below, onEscape } from './floating';
 	import { inBackground } from './in-background';
 	import type { Created } from './links';
-	import { messageOf } from '@arbitrary-ui/core/infer/guards';
+	import { messageOf, reasonOf } from '@arbitrary-ui/core/infer/guards';
 
 	/**
 	 * Says what became of a link the host couldn't open, under the link; with `create`, a button
@@ -47,7 +47,7 @@
 		busy = false;
 		if (!how || 'made' in how) onclose();
 		else if ('refused' in how) failed = t('link.createRefused');
-		else failed = t('link.createFailed', { reason: how.error });
+		else failed = t('link.createFailed', { reason: reasonOf(how.error) });
 	}
 
 	/**

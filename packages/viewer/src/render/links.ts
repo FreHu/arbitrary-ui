@@ -2,6 +2,7 @@ import {
 	headingAnchor,
 	headingAnchors
 } from '@arbitrary-ui/core/infer/markdown/heading-anchors';
+import { reasonOf } from '@arbitrary-ui/core/infer/guards';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { shadowOf } from './shadow';
 
@@ -72,7 +73,7 @@ export function shutBecause(r: LinkOpened, file: string): string | undefined {
 	if ('notShown' in r) return t('link.notShown', { file });
 	if ('failed' in r)
 		return r.reason
-			? t('link.failedBecause', { file, reason: r.reason })
+			? t('link.failedBecause', { file, reason: reasonOf(r.reason) })
 			: t('link.failed', { file });
 	if ('folder' in r && !r.revealed) return t('link.folder', { file });
 	return undefined;

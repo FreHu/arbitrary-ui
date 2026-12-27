@@ -1,7 +1,7 @@
 // Tells why an example didn't show: its files didn't arrive, or arrived and couldn't be read.
 // A toast says it, with Reload where the site may have been updated since the page loaded.
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { messageOf } from '@arbitrary-ui/core/infer/guards';
+import { reasonOf } from '@arbitrary-ui/core/infer/guards';
 import { toast } from '@arbitrary-ui/viewer/render/toast';
 
 /**
@@ -24,7 +24,7 @@ export const exampleFailed = (e: unknown) =>
 	notArrived(e)
 		? t('app.exampleLoadFailed')
 		: t('app.exampleReadFailed', {
-				reason: messageOf(e).trim().replace(/\.$/, '')
+				reason: reasonOf(e)
 			});
 
 /**

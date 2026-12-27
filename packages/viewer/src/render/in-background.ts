@@ -1,11 +1,11 @@
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { messageOf } from '@arbitrary-ui/core/infer/guards';
+import { reasonOf } from '@arbitrary-ui/core/infer/guards';
 import { Refusal } from '@arbitrary-ui/core/input/unreadable';
 import { toast } from './toast';
 
 /** Says that something failed, and why: `e`'s message closed by the sentence's own period, as many end with one. */
 export const failedText = (e: unknown): string =>
-	t('common.failed', { reason: messageOf(e).replace(/\.+$/, '') });
+	t('common.failed', { reason: reasonOf(e) });
 
 /** Tells the reader something they started failed, near `near`. */
 export function sayFailure(e: unknown, near?: Element | null) {

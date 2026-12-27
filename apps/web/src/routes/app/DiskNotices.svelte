@@ -4,6 +4,7 @@
 	 * readable.
 	 */
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { reasonOf } from '@arbitrary-ui/core/infer/guards';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import Banner from './Banner.svelte';
 	import { SIDECARS, type Sidecar } from '#web/workspace/workspace.svelte.ts';
@@ -69,6 +70,6 @@
 	</Banner>
 {:else if onDisk.rereadFailed}
 	<Banner tone="warn">
-		{t('app.rereadFailed', { name, reason: onDisk.rereadFailed })}
+		{t('app.rereadFailed', { name, reason: reasonOf(onDisk.rereadFailed) })}
 	</Banner>
 {/if}

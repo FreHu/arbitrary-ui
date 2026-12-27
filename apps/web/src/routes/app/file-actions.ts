@@ -1,7 +1,7 @@
 // Asks before a file or folder in an opened folder changes: its new name, a new one, a delete.
 import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { baseName, extensionStart } from '@arbitrary-ui/core/input/file-name';
-import { messageOf } from '@arbitrary-ui/core/infer/guards';
+import { reasonOf } from '@arbitrary-ui/core/infer/guards';
 import { badName } from '#web/workspace/folder.ts';
 import { askName, askToDelete } from './ask.svelte';
 import type { RowEdit } from '@arbitrary-ui/viewer/render/table/row-commands';
@@ -9,7 +9,7 @@ import type { Workspace } from '#web/workspace/workspace.svelte.ts';
 
 /** Explains why a change to a folder failed, in the reader's words. */
 export const changeFailed = (e: unknown) =>
-	t('folders.changeFailed', { reason: messageOf(e) });
+	t('folders.changeFailed', { reason: reasonOf(e) });
 
 /** Asks whether the reader agrees to delete `path`, told what goes with a data file. */
 export async function confirmRemove(

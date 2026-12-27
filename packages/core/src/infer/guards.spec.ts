@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { extentOrZero, NUMBER, NUMBER_TEXT, numberOfText } from './guards';
+import {
+	extentOrZero,
+	NUMBER,
+	NUMBER_TEXT,
+	numberOfText,
+	reasonOf
+} from './guards';
 
 describe('numberOfText: a number written as text in a place that holds one', () => {
 	it.each([
@@ -53,5 +59,16 @@ describe('extentOrZero: the range of some numbers, flat at zero when there are n
 
 	it('falls back to zero for nothing', () => {
 		expect(extentOrZero([])).toEqual({ min: 0, max: 0 });
+	});
+});
+
+describe('reasonOf', () => {
+	it.each([
+		[new Error('The disk is full.'), 'The disk is full'],
+		['It was read...', 'It was read'],
+		['no period', 'no period'],
+		[new Error('At 1.5 s. It stopped.\n'), 'At 1.5 s. It stopped']
+	])('takes the period off the end of %s', (thrown, reason) => {
+		expect(reasonOf(thrown)).toBe(reason);
 	});
 });

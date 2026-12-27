@@ -8,6 +8,7 @@
 	import type { SubtitleTrack } from '../infer/subtitles';
 	import { PlayerSubtitles } from './player-subtitles.svelte';
 	import { numberFormat } from '@arbitrary-ui/core/i18n/intl';
+	import { reasonOf } from '@arbitrary-ui/core/infer/guards';
 	import { subtitleLabel as labelOf } from './subtitle-label';
 
 	/**
@@ -68,7 +69,10 @@
 	<div class="au-video">
 		{#if file.failed}
 			<p class="note">
-				{t('video.player.readFailed', { path: src, reason: file.failed })}
+				{t('video.player.readFailed', {
+					path: src,
+					reason: reasonOf(file.failed)
+				})}
 			</p>
 		{:else if file.missing}
 			<p class="note">{t('video.player.missing', { path: src })}</p>

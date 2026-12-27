@@ -1,7 +1,7 @@
 // Holds what the parts of an exported page's plain copy (plain-page.ts) write with: the room left, what is to
 // be said of what they leave out, and a value's text as the page shows it.
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
-import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
+import { isPlainObject, reasonOf } from '@arbitrary-ui/core/infer/guards';
 import { oneLine, shorten } from '@arbitrary-ui/core/infer/shorten';
 import { detectShape, summarize } from '@arbitrary-ui/core/infer/shape';
 import { formatValue, type Formatted } from '@arbitrary-ui/core/infer/values';
@@ -52,7 +52,7 @@ export function checkedHtml(checked: SchemaChecked): string {
 	return warned(
 		checked.unchecked === undefined
 			? t('schemaUnchecked.lost')
-			: t('schemaUnchecked.reason', { message: checked.unchecked })
+			: t('schemaUnchecked.reason', { message: reasonOf(checked.unchecked) })
 	);
 }
 

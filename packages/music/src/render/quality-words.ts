@@ -1,5 +1,6 @@
 // Writes a quality check's findings and format in the reader's words and number format.
 import { formatCount, numberFormat } from '@arbitrary-ui/core/i18n/intl';
+import { reasonOf } from '@arbitrary-ui/core/infer/guards';
 import { t } from '../i18n/index';
 import type { Finding } from '../infer/quality';
 import type { SoundFormat } from '../infer/sound-format';
@@ -24,7 +25,9 @@ export function notCheckedText(
 			size: `${numberFormat(locale, { maximumFractionDigits: 1 }).format(q.needed / 2 ** 30)} GB`
 		});
 	if (q.failure?.why === 'read')
-		return t('music.quality.readFailed', { reason: q.failure.reason ?? '' });
+		return t('music.quality.readFailed', {
+			reason: reasonOf(q.failure.reason ?? '')
+		});
 	return t('music.quality.failed');
 }
 
