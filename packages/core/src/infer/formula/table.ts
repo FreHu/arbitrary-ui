@@ -12,7 +12,7 @@ import { columnKey, type ColumnKey, type Row, type RowKey } from '../shape';
 import { inSourceZone, namesMoment, toDate } from '../values/dates';
 import { columnUnit } from '../values/column-unit';
 import { unitConverter, unitKind, type Converter } from '../values/unit-table';
-import { multiplierOf } from '../values/multiplier';
+import { certain, multiplierOf } from '../values/multiplier';
 import { isEmpty, maskOne } from '../values/mask-one';
 import {
 	CENTS_LAST,
@@ -36,12 +36,14 @@ import { planUnits, type Counted, type FormulaInputs } from './units';
 import { shapeOf, tableShape, type RecordShape } from './shapes';
 import { shownAmounts, type ShownAmount } from '../shown-amounts';
 import {
+	asPair,
 	countOf,
 	Duration,
 	FormulaFault,
 	Money,
 	Reading,
-	rememberGiven
+	rememberGiven,
+	same
 } from './values';
 import { oneLine, shorten } from '../shorten';
 import { unknownNames, type UnknownName } from '../closest-name';
@@ -806,9 +808,48 @@ function holds(written: unknown, given: unknown): boolean {
 	if (written === given) return true;
 	const a = numberOf(written);
 	const b = numberOf(given);
-	if (a !== undefined && b !== undefined)
-		return Math.abs(a - b) <= NOISE * Math.max(1, Math.abs(a), Math.abs(b));
+	if (a !== undefined && b !== undefined) return near(a, b);
 	return stringify(written) === stringify(given);
+}
+
+/** Tells whether two numbers are the same but for what binary fractions lose. */
+const near = (a: number, b: number) =>
+	Math.abs(a - b) <= NOISE * Math.max(1, Math.abs(a), Math.abs(b));
+
+/**
+ * Tells whether a cell, as formulas read it, is the value its formula gives: one amount, length or moment,
+ * however each is written. `counted` says the formula's numbers are known to count the cell's unit, so a
+ * number can be held against a length, and `toMs` turns the column's own numbers into one.
+ */
+function agrees(
+	read: unknown,
+	given: unknown,
+	counted: boolean,
+	toMs: Converter | undefined
+): boolean {
+	const [x, y] = asPair(read, given);
+	if (x instanceof Money && y instanceof Money)
+		return x.currency === y.currency && near(x.amount, y.amount);
+	if (x instanceof Duration && y instanceof Duration)
+		return x.calendar === y.calendar && near(x.ms, y.ms);
+	if (x instanceof Duration && typeof y === 'number')
+		return counted && near(x.ms, y);
+	if (typeof x === 'number' && y instanceof Duration)
+		return !!toMs && !y.calendar && near(toMs(x), y.ms);
+	if (typeof x === 'number' && typeof y === 'number') return near(x, y);
+	return same(read, given);
+}
+
+/** Writes a number a check gives the way the column's texts state their unit: `PT5400S`, `20%`. */
+function asWrittenIn(
+	unit: Counted | undefined,
+	given: unknown,
+	counted: boolean
+): unknown {
+	if (!unit || !counted || typeof given !== 'number') return given;
+	if (unit.span)
+		return `${given < 0 ? '-' : ''}PT${certain(Math.abs(given) / 1000)}S`;
+	return `${certain(given)}%`;
 }
 
 /** Finds what a column of the data states its numbers count in. */
@@ -878,7 +919,8 @@ export function checkColumns(
 			columns,
 			optionsFor,
 			o.computed ?? new Map(),
-			readBy(Object.values(check))
+			// The checked columns too: their cells are held against what the formulas give.
+			new Set([...Object.keys(check), ...readBy(Object.values(check))])
 		));
 	const inputsOf = inputsFrom(rows, optionsFor, o, read);
 	for (const [name, text] of Object.entries(check)) {
@@ -897,12 +939,12 @@ export function checkColumns(
 			run.kind === 'boolean'
 			&& !rows.some((r) => typeof r.cells[name] === 'boolean');
 		const held = inputsOf.unit(name) ?? statedBy(name, inputsOf);
-		const joins = checkUnits(
-			name,
-			text,
-			held,
-			resultUnit(quotientKind(text, run.kind, inputsOf), counted)
-		);
+		const gives = resultUnit(quotientKind(text, run.kind, inputsOf), counted);
+		const joins = checkUnits(name, text, held, gives);
+		const inWords = writtenUnit(read(), name);
+		const hasUnit = gives !== undefined;
+		const toMs =
+			held && !held.scaled ? unitConverter(held.unit, 'ms') : undefined;
 		run.values.forEach((worked, i) => {
 			if (joins?.fault && countOf(worked) !== undefined)
 				run.errors.set(i, joins.fault);
@@ -918,9 +960,18 @@ export function checkColumns(
 					key: r.key,
 					cells: copyKeepingWritten(r.cells)
 				}));
-				out[i].cells[name] = given;
+				out[i].cells[name] = asWrittenIn(inWords, given, hasUnit);
 				filled.add(rows[i].key);
-			} else if (!holds(written, given)) differ.set(rows[i].key, given);
+			} else if (
+				!holds(written, given)
+				&& !agrees(
+					read()[i].cells[name],
+					joins?.convert ? given : run.given[i],
+					hasUnit,
+					toMs
+				)
+			)
+				differ.set(rows[i].key, asWrittenIn(inWords, given, hasUnit));
 		});
 		checks.set(name, { formula: text, condition, differ, filled });
 		const problem = runProblem(name, text, rows, run, f.reads, known);

@@ -15,6 +15,7 @@ A formula now reads a value as the type its cell shows, found automatically or f
 - `==` compares values, so `PT60M` equals `PT1H` and a moment equals itself in another time zone.
 - `kindOf` gives the type of the cell. **Digits in a text column are now `text`, not `number`**: `kindOf(level) == 'number' ? level * 2 : 0` gives 0 for a `10` in a column that also holds `about 20`. Set `"format": "number"` on the column, or write `level * 2` without the test.
 - **Fixed:** `+`, `<` and `>` joined or compared text such as `6,420` letter by letter. They now fail as `-` does, and the message gives the formula for 6420 and for 6.420.
+- **Fixed:** `check` marked cells that were right: an amount with its currency in another field, and a moment or a duration written another way.
 - **Fixed:** a column of decimals written as text sorted `0.5` before `0.25`.
 
 ## [0.20.0] - 2026-12-27

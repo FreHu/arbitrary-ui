@@ -5,7 +5,7 @@ import type { FieldOptions } from '../aui';
 import { parseDelimited } from '../formats/csv';
 import { type Row } from '../shape';
 import { aggregate, sortRows } from '../table';
-import { computeColumns, tryFormula } from './table';
+import { checkColumns, computeColumns, tryFormula } from './table';
 import { faultText } from './words';
 import { FormulaFault, type FaultCode } from './values';
 
@@ -249,5 +249,89 @@ describe('a formula reads the type its cells have', () => {
 			sourceUnit: 'percent',
 			format: 'percent'
 		});
+	});
+});
+
+describe('a check reads the type its cells have', () => {
+	/** Checks a column of one item against a formula: what it gives where the cell holds something else. */
+	const checked = (
+		cells: Record<string, unknown>,
+		column: string,
+		formula: string,
+		options: Options = {}
+	) => {
+		const run = checkColumns(
+			rowsOf([cells]),
+			Object.keys(cells),
+			{ [column]: formula },
+			(c) => options[c]
+		);
+		expect(run.problems).toEqual([]);
+		const check = run.checks.get(column)!;
+		return check.filled.size ? run.rows[0].cells[column] : check.differ.get(0);
+	};
+
+	it.each([
+		...PAIRS.map(([, name, value, , , option]) => ({ name, value, option })),
+		{ name: 'at', value: '2024-03-08T10:00:00Z', option: undefined },
+		{ name: 'at', value: '2024-03-08T10:00:00+02:00', option: undefined },
+		{ name: 'day', value: '2024-03-08', option: undefined },
+		{ name: 'priceUsd', value: 19.99, option: undefined },
+		{ name: 'priceUsd', value: '19.99', option: undefined },
+		{ name: 'x', value: 'P2M', option: undefined }
+	])(
+		'max(x, x) never differs from x: $name $value',
+		({ name, value, option }) => {
+			const options = option && { [name]: option };
+			expect(
+				checked({ [name]: value }, name, `max(${name}, ${name})`, options)
+			).toBeUndefined();
+		}
+	);
+
+	it('takes an amount beside its currency for the same amount, and shows another', () => {
+		const cells = { price: 60, cost: 60, more: 61, currency: 'EUR' };
+		const options: Options = { more: { currency: 'EUR' } };
+		expect(checked(cells, 'price', 'cost')).toBeUndefined();
+		expect(checked(cells, 'price', 'cost * 1')).toBeUndefined();
+		expect(checked(cells, 'price', 'cost + 0 * cost')).toBeUndefined();
+		expect(checked(cells, 'price', 'max(price, more)', options)).toEqual({
+			amount: 61,
+			currency: 'EUR'
+		});
+		expect(
+			checked({ ...cells, price: '60.00' }, 'price', 'cost')
+		).toBeUndefined();
+		// Of another currency, the same number is another amount.
+		expect(
+			checked({ ...cells, cost: 60, costCurrency: 'USD' }, 'price', 'cost')
+		).toEqual({ amount: 60, currency: 'USD' });
+	});
+
+	it('takes one length or moment written two ways for the same, by its unit', () => {
+		const cells = {
+			...{
+				took: 'PT60M',
+				other: 'PT1H',
+				durationMs: 3_600_000,
+				bare: 3_600_000
+			},
+			...{ at: '2024-03-10T01:00:00Z', there: '2024-03-09T20:00:00-05:00' }
+		};
+		expect(checked(cells, 'took', 'other')).toBeUndefined();
+		expect(checked(cells, 'took', 'durationMs')).toBeUndefined();
+		expect(checked(cells, 'durationMs', 'took')).toBeUndefined();
+		expect(checked(cells, 'at', 'there')).toBeUndefined();
+		expect(checked(cells, 'at', 'there + 0s')).toBeUndefined();
+		// Nothing says what the bare number counts.
+		expect(checked(cells, 'took', 'bare')).toBe(3_600_000);
+	});
+
+	it('gives what a cell should hold the way its column writes it', () => {
+		const spans = { took: 'PT60M', planned: 'PT45M' };
+		expect(checked(spans, 'took', 'planned + planned')).toBe('PT5400S');
+		expect(checked({ share: '9%', rest: '10%' }, 'share', 'rest + rest')).toBe(
+			'20%'
+		);
 	});
 });
