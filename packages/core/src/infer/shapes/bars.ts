@@ -48,9 +48,12 @@ export interface Group {
 }
 
 /** Returns a member's share of the measure: one for a count, else its amount in `measure`, if it has one. */
-function amount(m: Record<string, unknown>, measure: string | undefined) {
-	if (measure === undefined) return 1;
-	return amountIn(m[measure]);
+function amount(
+	m: Record<string, unknown>,
+	measure: string | undefined,
+	read: (v: unknown) => number | undefined
+) {
+	return measure === undefined ? 1 : read(m[measure]);
 }
 
 /**
@@ -64,7 +67,9 @@ export function stackBars(
 	groups: Group[],
 	split: string,
 	measure: string | undefined,
-	label: (raw: unknown) => string
+	label: (raw: unknown) => string,
+	/** Reads the measure's amounts, where its cells state them as text. */
+	read: (v: unknown) => number | undefined = amountIn
 ): Stack {
 	/** Holds each value's first raw form, for its label, and its size once the segments are summed. */
 	const totals = new Map<string, { raw: unknown; total: number }>();
@@ -74,7 +79,7 @@ export function stackBars(
 		const amounts = new Map<string, number[]>();
 		for (const m of g.members) {
 			const k = valueText(m[split]);
-			const n = amount(m, measure);
+			const n = amount(m, measure, read);
 			if (n === undefined) {
 				notAmounts = true;
 				continue;

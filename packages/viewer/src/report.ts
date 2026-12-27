@@ -37,7 +37,7 @@ import {
 	translationsFound,
 	type TranslationsFound
 } from '@arbitrary-ui/core/infer/placeholders';
-import { currencyIn } from '@arbitrary-ui/core/infer/values/money';
+import { currencyIn, amountIn } from '@arbitrary-ui/core/infer/values/money';
 import {
 	columnKey,
 	type ColumnKey,
@@ -60,9 +60,9 @@ import {
 	GROUP_COUNT,
 	GROUP_ROWS,
 	leftOutOf,
-	type Aggregate
+	type Aggregate,
+	type ColumnReads
 } from '@arbitrary-ui/core/infer/table';
-import type { DateReader } from '@arbitrary-ui/core/infer/values/dates';
 import {
 	formatValue,
 	type FormatOptions
@@ -579,9 +579,9 @@ function leftOutBy(
 	rows: Row[],
 	column: string,
 	fn: Aggregate,
-	dates?: DateReader
+	reads?: ColumnReads
 ) {
-	const out = leftOutOf(rows, column, fn, dates);
+	const out = leftOutOf(rows, column, fn, reads);
 	return out && { leftOut: out.count };
 }
 
@@ -642,9 +642,12 @@ export function scattersWithoutDots(
 			const timeOf = isDateColumn(rows, x, format, options)
 				? timesIn(x, format, options)
 				: undefined;
+			const amountsOf = (c: ColumnKey) =>
+				state.columns.readsOf(c).amounts?.read ?? amountIn;
 			const { points } = scatterPoints(state.rows.filtered, x, y, {
 				labelOf: () => '',
 				timeOf,
+				amountsOf,
 				other: ''
 			});
 			if (points.length) return undefined;
@@ -654,7 +657,7 @@ export function scattersWithoutDots(
 				path: patternOf(place.path),
 				x,
 				y,
-				no: whyNoDots(rows, x, y, has, timeOf)
+				no: whyNoDots(rows, x, y, has, timeOf, amountsOf)
 			};
 		}
 	);
@@ -757,18 +760,24 @@ function figuresOf(
 	const labelOf = (c: string) => keyLabel(c, format, optionsOf(c)?.label);
 	/** Says what a column's plain numbers count in: its multiplier and its unit. */
 	const countsIn = (c: string) => {
-		const unit = datesOf(columnKey(c))
+		const { dates, amounts } = readsOf(columnKey(c));
+		const unit = dates
 			? undefined
-			: unitOfColumn(c, optionsOf(c), units);
+			: (unitOfColumn(c, optionsOf(c), units) ?? amounts?.unit);
 		return { ...scaleOf(optionsOf(c)), ...(unit && { unit }) };
 	};
 	const aggs = aggregatedColumns(cm.columns, cm.aggregateOf);
-	const dates = new Map(aggs.map(([c]) => [c, cm.datesOf(c)]));
-	const datesOf = (c: ColumnKey) => dates.get(c);
+	// Once a column, as the options above.
+	const reads = new Map<ColumnKey, ColumnReads>();
+	const readsOf = (c: ColumnKey) => {
+		const known = reads.get(c) ?? cm.readsOf(c);
+		reads.set(c, known);
+		return known;
+	};
 	const totalsOver = (of: Row[]) => {
 		const shared = commonFields(of);
 		return aggs.flatMap(([c, fn]): ReportTotal[] => {
-			const v = aggregate(of, c, fn, datesOf(c));
+			const v = aggregate(of, c, fn, readsOf(c));
 			if (v === undefined) return [];
 			const { text, mixed } = totalText(
 				c,
@@ -788,12 +797,12 @@ function figuresOf(
 					value: mixed ?? v,
 					text,
 					...(!COUNTS.has(fn) && countsIn(c)),
-					...leftOutBy(of, c, fn, datesOf(c))
+					...leftOutBy(of, c, fn, readsOf(c))
 				}
 			];
 		});
 	};
-	return { aggs, optionsOf, labelOf, countsIn, datesOf, totalsOver, format };
+	return { aggs, optionsOf, labelOf, countsIn, readsOf, totalsOver, format };
 }
 
 /**
@@ -836,7 +845,7 @@ function groupsOf(
 		bucket,
 		format,
 		groupOptions,
-		o.datesOf
+		o.readsOf
 	);
 	const measure = fieldOptions.measure ?? GROUP_COUNT;
 	const byCount = measure === GROUP_COUNT;
@@ -866,7 +875,9 @@ function groupsOf(
 				? periodLabel
 				: formatValue(group, v, r.cells, format, groupOptions).text;
 			const count = r.cells[GROUP_COUNT] as number;
-			const sum = byCount ? undefined : aggregate(summed, column, 'sum');
+			const sum = byCount
+				? undefined
+				: aggregate(summed, column, 'sum', o.readsOf(column));
 			// An amount in several currencies is one sum per currency, as shown on the page.
 			const total =
 				sum === undefined
@@ -900,7 +911,7 @@ function groupsOf(
 									columnOptions
 								).text,
 							...o.countsIn(column),
-							...leftOutBy(summed, column, 'sum')
+							...leftOutBy(summed, column, 'sum', o.readsOf(column))
 						},
 				totals: o.totalsOver(members)
 			};

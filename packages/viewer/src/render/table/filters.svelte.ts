@@ -1,3 +1,4 @@
+import { textAmounts } from '@arbitrary-ui/core/infer/shown-amounts';
 import {
 	bucketLabel,
 	momentLabel,
@@ -30,10 +31,14 @@ import {
 import {
 	itemCount,
 	numericRange,
-	type ColumnKind
+	type ColumnKind,
+	sampleOf
 } from '@arbitrary-ui/core/infer/table';
 import { shownNumber } from '@arbitrary-ui/core/infer/values/multiplier';
-import { type FormatOptions } from '@arbitrary-ui/core/infer/values';
+import {
+	type FormatOptions,
+	formatDerived
+} from '@arbitrary-ui/core/infer/values';
 import { shownTimes } from '@arbitrary-ui/core/infer/values/shown-time';
 import {
 	valueDistribution,
@@ -168,7 +173,13 @@ export class ColumnFilters {
 		let range: Extent | undefined;
 		let days: { min: string; max: string } | undefined;
 		if (kind === 'measure')
-			range = numericRange(pool, c, counted ? itemCount : undefined);
+			range = numericRange(
+				pool,
+				c,
+				counted
+					? itemCount
+					: textAmounts(pool, c, this.#host.optionsOf(c))?.read
+			);
 		if (kind === 'date') {
 			const timeOf = shownTimes(
 				c,
@@ -272,7 +283,12 @@ export class ColumnFilters {
 			};
 		// A bigint is matched as the exact value it is below: a range of doubles would take its neighbours too.
 		if (kind === 'measure' && typeof cell !== 'bigint') {
-			const n = amountIn(cell);
+			const texts = textAmounts(
+				[{ key: 0, cells }],
+				column,
+				this.#host.optionsOf(column)
+			);
+			const n = (texts?.read ?? amountIn)(cell);
 			if (n === undefined) return line;
 			return {
 				...line,
@@ -337,11 +353,19 @@ export class ColumnFilters {
 	describe(c: ColumnKey, f: ColumnFilter): string {
 		const format = this.#host.format();
 		const rows = this.#host.rows();
+		const options = this.#host.optionsOf(c);
+		// Of a column of lengths written as text, the file has no number a limit could be: it reads as they do.
+		const sample =
+			f.kind === 'range' && textAmounts(rows, c, options)
+				? sampleOf(rows, c)
+				: undefined;
 		return describeFilter(
 			f,
 			// As its cells show it: a limit of 1234 on a column written in thousands reads 1,234,000.
 			(n) =>
-				formatCount(shownNumber(n, this.#host.optionsOf(c)), format.locale),
+				sample
+					? formatDerived(c, n, sample, undefined, format, options).text
+					: formatCount(shownNumber(n, options), format.locale),
 			(bound) => momentLabel(bound, format.locale),
 			(key) => {
 				const r = rows.find((r) => valueKey(r.cells[c]) === key);

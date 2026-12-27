@@ -22,9 +22,9 @@ import {
 	sortRows,
 	valuesNeeded,
 	type Aggregate,
-	type SortDir
+	type SortDir,
+	type ColumnReads
 } from '@arbitrary-ui/core/infer/table';
-import type { DateReader } from '@arbitrary-ui/core/infer/values/dates';
 import {
 	buildTree,
 	visibleNodes,
@@ -94,17 +94,17 @@ function sortByTotals(
 	column: ColumnKey,
 	fn: Aggregate,
 	sign: 1 | -1,
-	dates: DateReader | undefined
+	reads: ColumnReads
 ): TreeNode[] {
 	const valued = nodes.map((n) => ({
 		n:
 			n.kind === 'group'
-				? { ...n, children: sortByTotals(n.children, column, fn, sign, dates) }
+				? { ...n, children: sortByTotals(n.children, column, fn, sign, reads) }
 				: n,
 		v:
 			n.kind === 'leaf'
 				? n.row.cells[column]
-				: aggregate(leavesOf(n), column, fn, dates)
+				: aggregate(leavesOf(n), column, fn, reads)
 	}));
 	const empty = (v: unknown) => v === undefined || v === null || v === '';
 	return valued
@@ -601,15 +601,15 @@ export class RowView {
 			const fromItems = items?.some((r) => c in r.cells);
 			const over = fromItems ? items! : (sides?.after ?? filtered);
 			const shared = fromItems ? itemsShared! : shownShared;
-			const dates = cm.datesOf(c);
-			const v = aggregate(over, c, fn, dates);
+			const reads = cm.readsOf(c);
+			const v = aggregate(over, c, fn, reads);
 			if (v === undefined) {
 				// A percentile over too few values says how many it needs.
 				const needed = valuesNeeded(fn);
 				const count = over.filter(
-					(r) => amountIn(r.cells[c]) !== undefined
+					(r) => (reads.amounts?.read ?? amountIn)(r.cells[c]) !== undefined
 				).length;
-				const none = leftOutOf(over, c, fn, dates);
+				const none = leftOutOf(over, c, fn, reads);
 				return {
 					fn,
 					text: '—',
@@ -618,7 +618,7 @@ export class RowView {
 						&& count < needed && { needs: { needed, count } })
 				};
 			}
-			const old = sides && aggregate(sides.before, c, fn, dates);
+			const old = sides && aggregate(sides.before, c, fn, reads);
 			const { text, mixed } = totalText(
 				c,
 				fn,
@@ -634,8 +634,9 @@ export class RowView {
 					text,
 					delta: cm.signed('count', old, v)
 				};
-			const delta = mixed || dates ? undefined : cm.signed(c, old, v, shared);
-			const leftOut = leftOutOf(over, c, fn, dates);
+			const delta =
+				mixed || reads.dates ? undefined : cm.signed(c, old, v, shared);
+			const leftOut = leftOutOf(over, c, fn, reads);
 			return {
 				fn,
 				text,
@@ -669,7 +670,9 @@ export class RowView {
 						totalText(c, 'sum', n, all, shared, format, options).text;
 					if (typeof v !== 'number') return { text: shown(v) };
 					const sum =
-						cm.aggregateOf(c) === 'sum' ? aggregate(all, c, 'sum') : undefined;
+						cm.aggregateOf(c) === 'sum'
+							? aggregate(all, c, 'sum', cm.readsOf(c))
+							: undefined;
 					const differs =
 						typeof sum === 'number'
 						&& Math.abs(sum - v) > Math.max(0.005, 1e-9 * Math.abs(v));
@@ -702,9 +705,9 @@ export class RowView {
 		const out = cm.columns.map((c): Total | undefined => {
 			const fn = cm.aggregateOf(c);
 			if (!fn) return undefined;
-			const dates = cm.datesOf(c);
-			const v = aggregate(rows, c, fn, dates);
-			const leftOut = leftOutOf(rows, c, fn, dates);
+			const reads = cm.readsOf(c);
+			const v = aggregate(rows, c, fn, reads);
+			const leftOut = leftOutOf(rows, c, fn, reads);
 			if (v === undefined) return leftOut && { fn, text: '—', leftOut };
 			const { text, mixed } = totalText(
 				c,
@@ -827,7 +830,7 @@ export class RowView {
 					on.column,
 					fn,
 					on.dir === 'asc' ? 1 : -1,
-					cm.datesOf(on.column)
+					cm.readsOf(on.column)
 				)
 			: nodes;
 	});

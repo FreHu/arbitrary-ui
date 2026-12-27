@@ -46,7 +46,8 @@
 	import {
 		GROUP_COUNT,
 		GROUP_ROWS,
-		toCsv
+		toCsv,
+		sampleOf
 	} from '@arbitrary-ui/core/infer/table';
 	import {
 		groupSegments,
@@ -60,7 +61,7 @@
 		type FieldOptions,
 		type Path
 	} from '@arbitrary-ui/core/infer/aui';
-	import { formatValue } from '@arbitrary-ui/core/infer/values';
+	import { formatDerived } from '@arbitrary-ui/core/infer/values';
 	import {
 		treeCells,
 		treeMeasure as measureOf,
@@ -427,9 +428,11 @@
 		const c = treeMeasure;
 		if (!treemapOn || !rv.tree || !c) return undefined;
 		const own = cm.columnOptions.get(c);
+		const sample = sampleOf(cm.rows, c);
 		return treeCells(rv.tree, c, {
 			keyColumn: treeSource?.column,
-			text: (n, cells) => formatValue(c, n, cells, s.format, own).text
+			amountOf: cm.readsOf(c).amounts?.read,
+			text: (n, cells) => formatDerived(c, n, sample, cells, s.format, own).text
 		});
 	});
 	/** Switches between rows, cards, tiles and code, from the toolbar. */
@@ -530,6 +533,7 @@
 			to: cm.fileOption('to')
 		}),
 		isDateColumn: (c) => cm.isDateColumn(c),
+		readsOf: cm.readsOf,
 		setWeekHours: (c) => cm.setTableOption('weekHours', c)
 	});
 	const menus: TableMenus = new TableMenus({
@@ -1188,7 +1192,15 @@
 		step: DateStep = 'day',
 		to?: number
 	): string {
-		if (!dates) return cm.formatted(c, n).text;
+		if (!dates)
+			return formatDerived(
+				c,
+				n,
+				sampleOf(cm.rows, c),
+				undefined,
+				s.format,
+				cm.columnOptions.get(c)
+			).text;
 		if (step === 'day' && to === undefined)
 			return bucketLabel(edgeDay(n), 'day', s.format.locale);
 		const format = dateFormat(s.format.locale, {
@@ -1291,7 +1303,7 @@
 			{labelOf}
 			{isDateColumn}
 			optionsOf={(c) => cm.columnOptions.get(c)}
-			datesOf={cm.datesOf}
+			readsOf={cm.readsOf}
 			{mixedMoney}
 			overrides={groupOverrides}
 			pageSize={fieldOptions?.pageSize}
@@ -1332,7 +1344,7 @@
 			columns={cm.columns}
 			{labelOf}
 			{kindOf}
-			datesOf={cm.datesOf}
+			readsOf={cm.readsOf}
 			optionsOf={(c) => cm.columnOptions.get(c)}
 			{path}
 			{depth}

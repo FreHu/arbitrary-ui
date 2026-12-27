@@ -11,6 +11,10 @@ import { quantileOf } from '@arbitrary-ui/core/infer/summary';
 /** Counts the palette slots before they run out: past them, the rarer values share the neutral "Other". */
 export const SCATTER_SERIES = MAX_SERIES - 1;
 
+/** Gives what reads a column's amounts: asked once a column, not once a cell. */
+export type AmountsOf = (c: ColumnKey) => (v: unknown) => number | undefined;
+const cellAmounts: AmountsOf = () => amountIn;
+
 export interface ScatterPoint {
 	x: number;
 	y: number;
@@ -34,10 +38,13 @@ export function scatterPoints(
 		labelOf: (r: Row) => string;
 		colorOf?: (r: Row) => string;
 		timeOf?: (r: Row) => number | undefined;
+		/** Reads a column's amounts, where its cells state them as text. */
+		amountsOf?: AmountsOf;
 		other: string;
 	}
 ): { points: ScatterPoint[]; series: string[] } {
-	const { colorOf, timeOf } = opts;
+	const { colorOf, timeOf, amountsOf = cellAmounts } = opts;
+	const [xOf, yOf] = [amountsOf(x), amountsOf(y)];
 	const counts = new Map<string, number>();
 	if (colorOf)
 		for (const r of rows) {
@@ -53,8 +60,8 @@ export function scatterPoints(
 		ranked.map((k, i) => [k, Math.min(i, series.length - 1)])
 	);
 	const points = rows.flatMap((r) => {
-		const px = timeOf ? timeOf(r) : amountIn(r.cells[x]);
-		const py = amountIn(r.cells[y]);
+		const px = timeOf ? timeOf(r) : xOf(r.cells[x]);
+		const py = yOf(r.cells[y]);
 		if (px === undefined || py === undefined) return [];
 		return [
 			{
@@ -96,14 +103,18 @@ export function whyNoDots(
 	x: ColumnKey,
 	y: ColumnKey,
 	has: (c: ColumnKey) => boolean,
-	timeOf?: (r: Row) => number | undefined
+	timeOf?: (r: Row) => number | undefined,
+	amountsOf: AmountsOf = cellAmounts
 ): NoDots {
 	const missing = [x, y].find((c) => !has(c));
 	if (missing !== undefined) return { why: 'missing', column: missing };
 	const lacks = (c: ColumnKey, read: (r: Row) => number | undefined) =>
 		rows.some((r) => holdsValue(r.cells[c]))
 		&& !rows.some((r) => read(r) !== undefined);
-	const amountOf = (c: ColumnKey) => (r: Row) => amountIn(r.cells[c]);
+	const amountOf = (c: ColumnKey) => {
+		const read = amountsOf(c);
+		return (r: Row) => read(r.cells[c]);
+	};
 	if (lacks(x, timeOf ?? amountOf(x))) return { why: 'across', column: x };
 	if (lacks(y, amountOf(y))) return { why: 'up', column: y };
 	return { why: 'pairs' };

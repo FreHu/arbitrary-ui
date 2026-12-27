@@ -48,6 +48,7 @@ import {
 import { isDateText, msDateMoment } from './values/date-text';
 import { amountIn, moneyOf } from './values/money';
 import { MISSING_WORDS } from './missing-words';
+import { statesAmount, type TextAmounts } from './shown-amounts';
 import {
 	summarize as summarizeNumbers,
 	valuesFor,
@@ -397,9 +398,10 @@ export function numericRange(
 /** Finds where `v` sits between the column's min (0) and max (1); 0.5 when every value is equal. */
 export function rangePosition(
 	v: unknown,
-	range: Extent | undefined
+	range: Extent | undefined,
+	read: ReadNumber = scaledAmount
 ): number | undefined {
-	const n = scaledAmount(v);
+	const n = read(v);
 	if (!range || n === undefined) return undefined;
 	if (range.max === range.min) return 0.5;
 	return (n - range.min) / (range.max - range.min);
@@ -470,9 +472,11 @@ export function aggregatesFor(kind: ColumnKind): Aggregate[] {
 function statistic(
 	values: unknown[],
 	fn: Aggregate,
-	dates: DateReader | undefined
+	{ dates, amounts: texts }: ColumnReads
 ): unknown {
-	const amounts = dates ? undefined : summarizeNumbers(values, amountIn);
+	const amounts = dates
+		? undefined
+		: summarizeNumbers(values, texts?.read ?? amountIn);
 	if (amounts) {
 		// A computed figure keeps one decimal more than the values have (summarize), not every digit
 		// a division leaves; the range is exact, as its ends are.
@@ -526,6 +530,10 @@ function inCurrencyOf(members: Row[], c: string, v: unknown): unknown {
 	return currency ? { amount: v, currency } : v;
 }
 
+/** Writes a figure as the column's cells are, for a cell of its own: a sum of `PT45M` and `PT2H` as `PT9900S`. */
+const asCell = (v: unknown, { amounts }: ColumnReads): unknown =>
+	amounts && typeof v === 'number' ? amounts.write(v) : v;
+
 /** Gives a money object's amount as written (`"24.90"` stays text, for an exact sum); else the value itself. */
 function writtenAmount(v: unknown): unknown {
 	if (moneyOf(v) === undefined) return v;
@@ -533,29 +541,38 @@ function writtenAmount(v: unknown): unknown {
 	return o.amount ?? o.value;
 }
 
-/** Gives what min and max rank a cell by: digits in a string as the amount they are, as a sum reads them. */
-const rankKey = (v: unknown) =>
-	sortKey(typeof v === 'string' ? (amountIn(v) ?? v) : v);
+/** Gives what min and max rank a cell by: a text that is an amount as the amount, as a sum reads it. */
+const rankKey = (v: unknown, read: ReadNumber = amountIn) =>
+	sortKey(typeof v === 'string' ? (read(v) ?? v) : v);
 
 /** Decides whether min and max rank a value: amounts, durations and dates only, as the alphabetically first text answers nothing anyone asks. */
-const ranks = (v: unknown, key = rankKey(v)) =>
+const ranks = (v: unknown, key: SortKey) =>
 	key.numeric
 	|| key.money !== undefined
 	|| key.ms !== undefined
 	|| (typeof v === 'string' && isDateText(v));
 
+/** Holds what reads a column's cells as they show, for the figures over it, where a plain look at the value isn't enough. */
+export interface ColumnReads {
+	/** Reads a column of dates: digits there are days or moments, never amounts. */
+	dates?: DateReader;
+	/** Reads a column whose cells state their amounts as text (textAmounts). */
+	amounts?: TextAmounts;
+}
+
 /**
  * Aggregates one column. Sum/avg use amounts only (numbers, and digits in a string), added as the
  * decimals they're written as (exactTotal): a sum past 2^53 is a bigint, or its text where it has
  * more digits than a double holds. Min/max use the table's sort order, so dates and text work too. Returns undefined when there is nothing to aggregate.
- * `dates` reads a column of dates: digits there are days or moments, never amounts.
+ * `reads` reads a column of dates, or of amounts stated as text, which add up in milliseconds or percent.
  */
 export function aggregate(
 	rows: Row[],
 	column: string,
 	fn: Aggregate,
-	dates?: DateReader
+	reads: ColumnReads = {}
 ): unknown {
+	const texts = reads.amounts;
 	const values = rows.map((r) => r.cells[column]).filter((v) => !isEmpty(v));
 	switch (fn) {
 		case 'count':
@@ -564,13 +581,13 @@ export function aggregate(
 			return new Set(values.map(valueText)).size;
 		case 'sum':
 		case 'avg': {
-			const texts = writtenTexts(rows, column);
-			if (texts) {
-				const sum = sumOfDecimalTexts(texts);
-				return fn === 'sum' ? sum : Number(sum) / texts.length;
+			const decimals = texts ? undefined : writtenTexts(rows, column);
+			if (decimals) {
+				const sum = sumOfDecimalTexts(decimals);
+				return fn === 'sum' ? sum : Number(sum) / decimals.length;
 			}
 			const nums = values
-				.map((v) => exactAmountOf(writtenAmount(v)))
+				.map((v) => exactAmountOf(writtenAmount(v)) ?? texts?.read(v))
 				.filter((n) => n !== undefined);
 			if (nums.length === 0) return undefined;
 			// The decimals as written, integers past 2^53 exact, the two mixed too (exactTotal).
@@ -589,7 +606,7 @@ export function aggregate(
 				return m;
 			}
 			const ranked = comparable
-				.map((v) => ({ v, key: rankKey(v) }))
+				.map((v) => ({ v, key: rankKey(v, texts?.read) }))
 				.filter(({ v, key }) => ranks(v, key));
 			if (ranked.length === 0) return undefined;
 			let best = ranked[0];
@@ -600,7 +617,7 @@ export function aggregate(
 			return best.v;
 		}
 		default:
-			return statistic(values, fn, dates);
+			return statistic(values, fn, reads);
 	}
 }
 
@@ -665,33 +682,35 @@ function counterOf(
 	rows: Row[],
 	column: string,
 	fn: Aggregate,
-	dates: DateReader | undefined
+	{ dates, amounts }: ColumnReads
 ): ((v: unknown) => boolean) | undefined {
-	const isAmount = (v: unknown) => amountIn(v) !== undefined;
+	const read = amounts?.read ?? amountIn;
+	const isAmount = (v: unknown) => read(v) !== undefined;
 	if (AMOUNT_TOTALS.has(fn)) return isAmount;
 	if (fn === 'median') {
 		if (!dates && rows.some((r) => isAmount(r.cells[column]))) return isAmount;
-		const read = dates ?? readDateAlone;
-		return (v) => read(v) !== undefined;
+		const date = dates ?? readDateAlone;
+		return (v) => date(v) !== undefined;
 	}
 	if (fn === 'min' || fn === 'max')
 		return (v) =>
-			(typeof v !== 'object' || moneyOf(v) !== undefined) && ranks(v);
+			(typeof v !== 'object' || moneyOf(v) !== undefined)
+			&& ranks(v, rankKey(v, read));
 	return undefined;
 }
 
 /**
  * Finds the column's filled cells `fn` leaves out (see aggregate): a sum, an average or a figure of
  * how they spread those that aren't amounts; the smallest, the largest and a median those that are no
- * dates either; a count none. Undefined when it leaves none out. `dates` reads a column of dates.
+ * dates either; a count none. Undefined when it leaves none out. `reads` as for aggregate.
  */
 export function leftOutOf(
 	rows: Row[],
 	column: string,
 	fn: Aggregate,
-	dates?: DateReader
+	reads: ColumnReads = {}
 ): LeftOut | undefined {
-	const counts = counterOf(rows, column, fn, dates);
+	const counts = counterOf(rows, column, fn, reads);
 	if (!counts) return undefined;
 	let of = 0;
 	let count = 0;
@@ -711,9 +730,17 @@ export function leftOutOf(
 	return { count, of, values, more: distinct.size - values.length };
 }
 
-/** Finds a column's first number, in its row: what its totals and ticks are formatted like (formatDerived). */
+/**
+ * Finds a column's first number, in its row: what its totals and ticks are formatted like (formatDerived). A
+ * column without one gives its first text that states an amount, `PT45M`.
+ */
 export function sampleOf(rows: Row[], column: ColumnKey): Sample | undefined {
-	const r = rows.find((x) => typeof x.cells[column] === 'number');
+	const r =
+		rows.find((x) => typeof x.cells[column] === 'number')
+		?? rows.find((x) => {
+			const v = x.cells[column];
+			return typeof v === 'string' && statesAmount(v);
+		});
 	return (
 		r && {
 			value: r.cells[column],
@@ -926,8 +953,8 @@ export function groupRows(
 		key: (v: unknown) => string | undefined;
 		label: (key: string) => string;
 	},
-	/** Gives the reader of a column of dates, for a median over it. */
-	datesOf: (c: string) => DateReader | undefined = () => undefined
+	/** Gives what reads a column's cells, for the figures over it. */
+	readsOf: (c: string) => ColumnReads = () => ({})
 ): { columns: ColumnKey[]; rows: Row[] } {
 	const groups = new Map<string, Row[]>();
 	for (const r of rows) {
@@ -967,7 +994,10 @@ export function groupRows(
 				cells,
 				key,
 				key === c
-					? inCurrencyOf(members, c, aggregate(members, c, fn, datesOf(c)))
+					? asCell(
+							inCurrencyOf(members, c, aggregate(members, c, fn, readsOf(c))),
+							readsOf(c)
+						)
 					: (aggregate(members, c, fn) ?? null)
 			);
 		cells[GROUP_ROWS] = members.map((m) => m.cells);

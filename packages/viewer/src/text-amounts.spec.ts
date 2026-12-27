@@ -1,0 +1,164 @@
+// Holds a column whose cells state their amounts as text to what its menu offers: every total, filter, group
+// and chart gives what the same amounts written as numbers give.
+import { describe, expect, it } from 'vitest';
+import { parseAui } from '@arbitrary-ui/core/infer/aui';
+import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
+import { aggregatesFor } from '@arbitrary-ui/core/infer/table';
+import { scattersWithoutDots, reportOf } from './report';
+
+const FORMAT: FormatOptions = { locale: 'en-US', timeZone: 'UTC' };
+const auiOf = (options: object) => {
+	const { auiOptions, errors } = parseAui(JSON.stringify(options));
+	expect(errors).toEqual([]);
+	return auiOptions;
+};
+type Item = Record<string, unknown>;
+const report = (items: Item[], options: object) =>
+	reportOf(items, auiOf(options), FORMAT)[0];
+
+/** Holds enough amounts for a 99th percentile. */
+const MINUTES = Array.from({ length: 9 }, () => [
+	45, 120, 60, 9, 10, 25, 30, 50, 5, 15, 20, 35
+]).flat();
+const teamOf = (i: number) => (i < 70 ? 'A' : 'B');
+/** Builds the items twice: a column's amounts as text, and as the numbers they are. */
+const twice = (text: (m: number) => string, number: (m: number) => number) => ({
+	texts: (c: string) =>
+		MINUTES.map((m, i) => ({
+			id: `r${i}`,
+			team: teamOf(i),
+			n: i,
+			[c]: text(m)
+		})),
+	numbers: (c: string) =>
+		MINUTES.map((m, i) => ({
+			id: `r${i}`,
+			team: teamOf(i),
+			n: i,
+			[c]: number(m)
+		}))
+});
+
+const clock = (m: number) =>
+	`${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}:00`;
+const KINDS = [
+	[
+		'ISO durations',
+		'took',
+		(m: number) => `PT${m}M`,
+		(m: number) => m * 60_000,
+		{ sourceUnit: 'ms' },
+		'ms'
+	],
+	[
+		'Go durations',
+		'waitTime',
+		(m: number) => `${m}m`,
+		(m: number) => m * 60_000,
+		{ sourceUnit: 'ms' },
+		'ms'
+	],
+	[
+		'clocks',
+		'runtime',
+		clock,
+		(m: number) => m * 60_000,
+		{ sourceUnit: 'ms' },
+		'ms'
+	],
+	[
+		'percentages',
+		'load',
+		(m: number) => `${m}%`,
+		(m: number) => m,
+		{ format: 'percent', sourceUnit: 'percent' },
+		'percent'
+	],
+	[
+		'grouped numbers',
+		'load',
+		(m: number) => `1,${String(m).padStart(3, '0')}.50`,
+		(m: number) => 1000.5 + m,
+		{},
+		undefined
+	]
+] as const;
+
+describe.each(KINDS)(
+	'%s written as text',
+	(_, c, text, number, asNumber, unit) => {
+		const { texts, numbers } = twice(text, number);
+		/** Reports both, the numbers with the options that show them alike. */
+		const both = (own: object, top: object = {}) => {
+			const at = { $: { ...top } };
+			return [
+				report(texts(c), { ...at, [c]: own }),
+				report(numbers(c), { ...at, [c]: { ...asNumber, ...own } })
+			];
+		};
+
+		it.each(aggregatesFor('measure'))('total: %s', (aggregate) => {
+			const [t, n] = both({ aggregate });
+			expect(t.totals[0].text).toBe(n.totals[0].text);
+			expect(t.totals[0].leftOut).toBeUndefined();
+			if (
+				['sum', 'avg', 'median', 'stdev', 'range', 'p90'].includes(aggregate)
+			) {
+				expect(t.totals[0].value).toBe(n.totals[0].value);
+				expect(t.totals[0].unit).toBe(unit);
+			}
+		});
+
+		it('a range keeps the items a number would', () => {
+			const [t, n] = both({ filter: { min: number(30), max: number(60) } });
+			expect(t.shown).toBe(5 * 9);
+			expect(n.shown).toBe(5 * 9);
+		});
+
+		it('groups sum it, in the table and in the chart', () => {
+			const [t, n] = both(
+				{ aggregate: 'sum' },
+				{ groupBy: 'team', chart: 'bar', measure: c }
+			);
+			expect(t.groups).toEqual(n.groups);
+			expect(t.groups!.list[0].measure.value).toBeGreaterThan(0);
+			const [plain] = both(
+				{},
+				{ groupBy: 'team', chart: 'treemap', measure: c }
+			);
+			expect(plain.groups!.list.map((g) => g.measure.text)).toEqual(
+				n.groups!.list.map((g) => g.measure.text)
+			);
+		});
+
+		it('a scatter draws it', () => {
+			const options = auiOf({ $: { scatter: { x: 'n', y: c } } });
+			expect(scattersWithoutDots(texts(c), options, FORMAT)).toEqual([]);
+		});
+	}
+);
+
+describe('texts beside numbers', () => {
+	it('count in the unit the column states', () => {
+		const items = [
+			{ id: 1, took: 90 },
+			{ id: 2, took: 'PT1M' },
+			{ id: 3, took: 'none' }
+		];
+		const options = { took: { sourceUnit: 's', aggregate: 'sum' } };
+		expect(report(items, options).totals[0]).toMatchObject({
+			value: 150,
+			text: '2.5 min',
+			unit: 's',
+			leftOut: 1
+		});
+	});
+
+	it('that read two ways stay without a total', () => {
+		const items = [
+			{ id: 1, x: '6,420' },
+			{ id: 2, x: '3,100' }
+		];
+		expect(report(items, { x: { aggregate: 'sum' } }).totals).toEqual([]);
+	});
+});

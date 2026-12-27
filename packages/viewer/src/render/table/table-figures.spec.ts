@@ -169,7 +169,7 @@ describe('groupFiguresPerCurrency', () => {
 		undefined,
 		FORMAT,
 		undefined,
-		() => undefined
+		() => ({})
 	).rows;
 	const byCity = (out: Map<Row['key'], Map<string, string>>) =>
 		Object.fromEntries(
@@ -184,19 +184,15 @@ describe('groupFiguresPerCurrency', () => {
 			groups,
 			[[amount, 'sum']],
 			FORMAT,
-			() => undefined
+			() => ({})
 		);
 		expect(byCity(out)).toEqual({ Prague: 'CZK 930.00 · €70.00' });
 	});
 
 	it('writes nothing for counts, which add up across currencies', () => {
 		expect(
-			groupFiguresPerCurrency(
-				groups,
-				[[amount, 'count']],
-				FORMAT,
-				() => undefined
-			).size
+			groupFiguresPerCurrency(groups, [[amount, 'count']], FORMAT, () => ({}))
+				.size
 		).toBe(0);
 	});
 });

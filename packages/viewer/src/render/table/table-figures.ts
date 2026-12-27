@@ -33,9 +33,9 @@ import {
 	totalSampleOf,
 	type Aggregate,
 	type ColumnKind,
+	type ColumnReads,
 	type LeftOut
 } from '@arbitrary-ui/core/infer/table';
-import type { DateReader } from '@arbitrary-ui/core/infer/values/dates';
 import {
 	formatDerived,
 	formatValue,
@@ -225,7 +225,7 @@ export function groupBucket(
 
 /**
  * Groups the rows by `group`'s value, or when there is a `bucket` by the period its cells show.
- * `fieldOptions`: the group column's. `datesOf`: the reader of a column of dates.
+ * `fieldOptions`: the group column's. `readsOf`: what reads a column's cells.
  */
 export function groupedRows(
 	rows: Row[],
@@ -234,7 +234,7 @@ export function groupedRows(
 	bucket: DateBucket | undefined,
 	format: FormatOptions,
 	fieldOptions: FieldOptions | undefined,
-	datesOf: (c: ColumnKey) => DateReader | undefined
+	readsOf: (c: ColumnKey) => ColumnReads
 ) {
 	const timeOf = shownTimes(group, format, fieldOptions);
 	return groupRows(
@@ -248,7 +248,7 @@ export function groupedRows(
 			},
 			label: (k) => bucketLabel(k, bucket, format.locale)
 		},
-		(c) => datesOf(columnKey(c))
+		(c) => readsOf(columnKey(c))
 	);
 }
 
@@ -268,7 +268,7 @@ export function groupFiguresLeftOut(
 	aggs: [ColumnKey, Aggregate][],
 	format: FormatOptions,
 	optionsOf: (c: ColumnKey) => FieldOptions | undefined,
-	datesOf: (c: ColumnKey) => DateReader | undefined
+	readsOf: (c: ColumnKey) => ColumnReads
 ): Map<
 	Row['key'],
 	Map<ColumnKey, { fn: Aggregate; text: string; leftOut: LeftOut }>
@@ -280,9 +280,9 @@ export function groupFiguresLeftOut(
 	for (const r of groups) {
 		const members = itemsOfGroup(r);
 		for (const [c, fn] of aggs) {
-			const leftOut = leftOutOf(members, c, fn, datesOf(c));
+			const leftOut = leftOutOf(members, c, fn, readsOf(c));
 			if (!leftOut) continue;
-			const v = aggregate(members, c, fn, datesOf(c));
+			const v = aggregate(members, c, fn, readsOf(c));
 			const text =
 				v === undefined
 					? '—'

@@ -20,6 +20,7 @@ import {
 	type ColumnKind,
 	type ValueText
 } from './table';
+import { textAmounts } from './shown-amounts';
 import { shownTimes, type TimeReader } from './values/shown-time';
 
 /**
@@ -207,13 +208,14 @@ export function isMostlyUnique(distinct: number, rows: number): boolean {
 
 /**
  * Tells whether a filter keeps a cell. `timeOf` reads the column's dates as its cells show them: a
- * filter of days goes by those.
+ * filter of days goes by those. `amountOf` reads its amounts, where they are stated as text.
  */
 export function matchesFilter(
 	v: unknown,
 	f: ColumnFilter,
 	timeZone?: string,
-	timeOf?: TimeReader
+	timeOf?: TimeReader,
+	amountOf: (v: unknown) => number | undefined = scaledAmount
 ): boolean {
 	switch (f.kind) {
 		case 'values':
@@ -222,7 +224,7 @@ export function matchesFilter(
 			return !f.keep.size || f.keep.has(valueKey(v));
 		case 'range': {
 			// A list of objects goes by how many it holds, as its cell reads.
-			const n = scaledAmount(v);
+			const n = amountOf(v);
 			// Leaving values out, with no bounds, keeps the cells that hold no number.
 			if (n === undefined) return f.min === undefined && f.max === undefined;
 			return (
@@ -324,6 +326,9 @@ export function applyFilters<C extends string>(
 				f,
 				f.kind === 'dates'
 					? shownTimes(c, { timeZone }, optionsOf?.(c))
+					: undefined,
+				f.kind === 'range'
+					? textAmounts(rows, c, optionsOf?.(c))?.read
 					: undefined
 			] as const
 	);
@@ -334,11 +339,11 @@ export function applyFilters<C extends string>(
 			.map(([c]) => [c, duplicateKeys(rows, c)])
 	);
 	return rows.filter((r) =>
-		list.every(([c, f, timeOf]) => {
+		list.every(([c, f, timeOf, amountOf]) => {
 			const v = r.cells[c];
 			if (f.kind === 'duplicates')
 				return !isEmpty(v) && dupes.get(c)!.has(valueText(v));
-			return matchesFilter(v, f, timeZone, timeOf);
+			return matchesFilter(v, f, timeZone, timeOf, amountOf);
 		})
 	);
 }

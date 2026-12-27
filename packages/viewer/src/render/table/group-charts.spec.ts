@@ -59,7 +59,7 @@ function inputsOf(
 			undefined,
 			FORMAT,
 			undefined,
-			() => undefined
+			() => ({})
 		).rows,
 		bucket: undefined,
 		aggregateOf,
@@ -260,7 +260,7 @@ describe('bars and lines', () => {
 				'month',
 				FORMAT,
 				undefined,
-				() => undefined
+				() => ({})
 			).rows
 		};
 		const bars = barsOf(
@@ -349,7 +349,7 @@ describe('barsOf over dates', () => {
 				'day',
 				FORMAT,
 				undefined,
-				() => undefined
+				() => ({})
 			).rows
 		};
 		const day = (iso: string) => ({

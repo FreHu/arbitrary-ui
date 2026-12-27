@@ -1,4 +1,8 @@
 import {
+	textAmounts,
+	type TextAmounts
+} from '@arbitrary-ui/core/infer/shown-amounts';
+import {
 	splitCandidates,
 	stackBars,
 	type Stack
@@ -79,6 +83,8 @@ export interface Measured {
 /** Holds what the rows on show share, and each column's split by currency, once per inputs. */
 interface Splits {
 	shared: Record<string, unknown>;
+	/** Holds what reads each measured column's amounts, where its cells state them as text. */
+	texts: Map<ColumnKey, TextAmounts | undefined>;
 	/** Holds one of each measured column's numbers, which its figures are written like (formatDerived). */
 	samples: Map<ColumnKey, Sample | undefined>;
 	byColumn: Map<
@@ -98,12 +104,34 @@ function currencySplits(i: GroupChartInputs): Splits {
 	if (!s) {
 		s = {
 			shared: commonFields(i.filtered),
+			texts: new Map(),
 			samples: new Map(),
 			byColumn: new Map()
 		};
 		splitsMade.set(i, s);
 	}
 	return s;
+}
+
+/** Gives what reads column `c`'s amounts, where its cells state them as text (`PT45M`). */
+function textsOf(i: GroupChartInputs, c: ColumnKey): TextAmounts | undefined {
+	const { texts } = currencySplits(i);
+	if (!texts.has(c)) texts.set(c, textAmounts(i.rows, c, i.optionsOf(c)));
+	return texts.get(c);
+}
+
+/** Reads an amount of column `c` as its cell shows it. */
+const amountOf = (i: GroupChartInputs, c: ColumnKey, v: unknown) =>
+	(textsOf(i, c)?.read ?? amountIn)(v);
+
+/** Tells whether column `c` holds numbers alone, or texts that state amounts alone: what a chart can measure. */
+function holdsAmounts(i: GroupChartInputs, c: ColumnKey): boolean {
+	const some = (is: (v: unknown) => boolean) =>
+		i.rows.some((r) => is(r.cells[c]))
+		&& i.rows.every((r) => r.cells[c] == null || is(r.cells[c]));
+	if (some((v) => typeof v === 'number')) return true;
+	const texts = textsOf(i, c);
+	return !!texts && some((v) => texts.read(v) !== undefined);
 }
 
 /** Finds what column `c`'s figures are written like, as the footer does (totalSampleOf). */
@@ -169,14 +197,7 @@ function measuredOf(
 /** Lists the rows' number columns: what a spread can show per group, and what the other charts sum. */
 export function numberColumnsOf(i: GroupChartInputs): Measured[] {
 	return i.columns
-		.filter(
-			(c) =>
-				c !== i.group
-				&& i.rows.some((r) => typeof r.cells[c] === 'number')
-				&& i.rows.every(
-					(r) => r.cells[c] == null || typeof r.cells[c] === 'number'
-				)
-		)
+		.filter((c) => c !== i.group && holdsAmounts(i, c))
 		.flatMap((c) => measuredOf(i, c, (column) => column));
 }
 
@@ -263,10 +284,13 @@ export function measureOf(i: GroupChartInputs, r: Row, m: Measured): number {
 		key === GROUP_COUNT
 		|| (m.currency === undefined && i.aggregateOf(key) === 'sum')
 	)
-		return amountIn(r.cells[key]) ?? NaN;
+		return amountOf(i, key, r.cells[key]) ?? NaN;
 	return Number(
 		sumOfAmounts(
-			membersOf(i, r, m).map((x) => moneyOf(x[key])?.amount ?? x[key])
+			membersOf(i, r, m).map(
+				(x) =>
+					moneyOf(x[key])?.amount ?? textsOf(i, key)?.read(x[key]) ?? x[key]
+			)
 		) ?? 0
 	);
 }
@@ -355,7 +379,11 @@ function counted(i: GroupChartInputs, m: Measured, title: string): string {
 					(r) =>
 						currencyIn(m.column, r.cells, i.optionsOf(m.column)) === m.currency
 				);
-	return captionCounted(title, leftOutOf(rows, m.column, 'sum'), i.count);
+	return captionCounted(
+		title,
+		leftOutOf(rows, m.column, 'sum', { amounts: textsOf(i, m.column) }),
+		i.count
+	);
 }
 
 /** Draws each group's spread of one number column: periods in time order, categories by median. */
@@ -363,7 +391,7 @@ export function spreadChartOf(i: GroupChartInputs, column: Measured) {
 	const c = column.column;
 	const groups = i.groups.flatMap((r) => {
 		const s = spread(
-			membersOf(i, r, column).flatMap((m) => amountIn(m[c]) ?? [])
+			membersOf(i, r, column).flatMap((m) => amountOf(i, c, m[c]) ?? [])
 		);
 		return s
 			? [{ label: groupLabel(i, r), key: groupFilterKey(i, r), spread: s }]
@@ -425,7 +453,11 @@ export function pieOf(
 /** Lists columns the bars can stack by, or the lines split by: a handful of values, and the measure is in the rows. */
 export function splitsOf(i: GroupChartInputs, measure: Measured): ColumnKey[] {
 	const m = measure.column;
-	if (m !== GROUP_COUNT && !i.rows.some((r) => typeof r.cells[m] === 'number'))
+	if (
+		m !== GROUP_COUNT
+		&& !i.rows.some((r) => typeof r.cells[m] === 'number')
+		&& !textsOf(i, m)
+	)
 		return [];
 	return splitCandidates(
 		i.rows.map((r) => r.cells),
@@ -448,7 +480,9 @@ export function barsOf(
 				})),
 				sp,
 				m.column === GROUP_COUNT ? undefined : m.column,
-				(raw) => formatValue(sp, raw, undefined, i.format, i.optionsOf(sp)).text
+				(raw) =>
+					formatValue(sp, raw, undefined, i.format, i.optionsOf(sp)).text,
+				m.column === GROUP_COUNT ? undefined : textsOf(i, m.column)?.read
 			)
 		: {
 				series: [{ key: m.key, label: m.label }],

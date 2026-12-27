@@ -21,7 +21,8 @@ import {
 	holdsValue,
 	leftOutOf,
 	type ColumnKind,
-	sampleOf
+	sampleOf,
+	type ColumnReads
 } from '@arbitrary-ui/core/infer/table';
 import {
 	formatValue,
@@ -66,6 +67,8 @@ export interface ChartsHost {
 	/** Gives the options that draw a graph as the file writes them. */
 	fileGraph?: () => Pick<FieldOptions, 'view' | 'from' | 'to'>;
 	isDateColumn: (c: ColumnKey) => boolean;
+	/** Gives what reads a column's cells as they show. */
+	readsOf: (c: ColumnKey) => ColumnReads;
 	/** Sets the `weekHours` option as the reader chose it; `null` closes the heatmap. */
 	setWeekHours: (column: ColumnKey | null) => void;
 }
@@ -385,8 +388,9 @@ export class TableChartState {
 		const parts = h.mixedMoney(c)
 			? byCurrency(filtered, c, fieldOptions)
 			: [{ currency: '', rows: filtered }];
+		const read = this.#amountsOf(c);
 		return parts.flatMap(({ currency, rows }) => {
-			const data = histogram(rows.flatMap((r) => amountIn(r.cells[c]) ?? []));
+			const data = histogram(rows.flatMap((r) => read(r.cells[c]) ?? []));
 			if (!data) return [];
 			const shared = commonFields(rows);
 			return [
@@ -399,7 +403,7 @@ export class TableChartState {
 								? t('table.inCurrency', { measure: column, currency })
 								: column
 						}),
-						leftOutOf(rows, c, 'sum'),
+						leftOutOf(rows, c, 'sum', this.#host.readsOf(c)),
 						h.count
 					),
 					format: (n: number) =>
@@ -453,6 +457,10 @@ export class TableChartState {
 		);
 	});
 
+	/** Gives what reads column `c`'s amounts as its cells show them. */
+	#amountsOf = (c: ColumnKey) =>
+		this.#host.readsOf(c).amounts?.read ?? amountIn;
+
 	/** Builds what reads `c`'s cells as the times they show; undefined for a column that isn't dates. */
 	#timeOf(c: ColumnKey) {
 		const h = this.#host;
@@ -463,7 +471,14 @@ export class TableChartState {
 	/** Says why a scatter has no dot, and what it needs. */
 	#noDots(sc: Scatter, timeOf?: (r: Row) => number | undefined): string {
 		const h = this.#host;
-		const no = whyNoDots(h.rows(), sc.x, sc.y, this.has, timeOf);
+		const no = whyNoDots(
+			h.rows(),
+			sc.x,
+			sc.y,
+			this.has,
+			timeOf,
+			this.#amountsOf
+		);
 		switch (no.why) {
 			case 'missing':
 				return t('chart.scatterNoColumn', { column: no.column });
@@ -497,6 +512,7 @@ export class TableChartState {
 		const named = (label: string, currency: string) =>
 			currency ? t('table.inCurrency', { measure: label, currency }) : label;
 		const { points, series } = scatterPoints(rows, sc.x, sc.y, {
+			amountsOf: this.#amountsOf,
 			labelOf: (r) => summarize(r.cells, h.fieldOptions()?.title),
 			colorOf: color
 				? (r) =>

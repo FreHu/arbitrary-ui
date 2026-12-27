@@ -1,5 +1,6 @@
 // Decides what picking cells in a table takes (its rows and columns), what the picked block sums up
 // to, and what a copy of it holds in each format.
+import { textAmounts } from '@arbitrary-ui/core/infer/shown-amounts';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import {
@@ -90,7 +91,9 @@ export function pickFigures(
 	const shared = commonFields(rows);
 	let mixed = false;
 	const figures = (['sum', 'avg', 'min', 'max'] as const).flatMap((fn) => {
-		const v = aggregate(rows, c, fn);
+		const v = aggregate(rows, c, fn, {
+			amounts: textAmounts(rows, c, o.optionsOf(c))
+		});
 		if (v === undefined) return [];
 		const total = totalText(c, fn, v, rows, shared, o.format, o.optionsOf(c));
 		mixed ||= !!total.mixed;

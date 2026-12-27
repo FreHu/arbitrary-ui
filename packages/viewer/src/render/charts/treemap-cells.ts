@@ -49,6 +49,8 @@ export function treeCells(
 	column: ColumnKey,
 	o: {
 		keyColumn?: ColumnKey;
+		/** Reads the column's amounts, where its cells state them as text. */
+		amountOf?: (v: unknown) => number | undefined;
 		/** Writes an amount as the column shows it, with its row's cells where it has a row. */
 		text: (n: number, cells?: Row['cells']) => string;
 	}
@@ -61,7 +63,7 @@ export function treeCells(
 	};
 	const node = (n: TreeNode): TreemapNode => {
 		if (n.kind === 'leaf') {
-			const v = amountIn(n.row.cells[column]) ?? 0;
+			const v = (o.amountOf ?? amountIn)(n.row.cells[column]) ?? 0;
 			return { label: named(n), value: v, display: o.text(v, n.row.cells) };
 		}
 		const children = n.children.map(node);

@@ -25,8 +25,8 @@ function summary(
 		columns: Object.keys(kinds).map(columnKey),
 		labelOf: (c) => c.toUpperCase(),
 		kindOf: (c) => kinds[c],
-		datesOf: (c) =>
-			kinds[c] === 'date' ? dateReader(keyWords(c), undefined) : undefined,
+		readsOf: (c) =>
+			kinds[c] === 'date' ? { dates: dateReader(keyWords(c), undefined) } : {},
 		text: (c, v) => `${c}=${v}`,
 		currencies,
 		labelIn: (c, currency) => `${c.toUpperCase()} in ${currency}`

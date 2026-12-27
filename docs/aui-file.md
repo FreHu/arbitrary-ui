@@ -157,7 +157,7 @@ Set these on a column:
 - **`detail`**: `true` shows the column on a line below each row, for long text. `"closed"` shows that line closed, for text you read only now and then, such as a stack trace.
 - **`filter`**: what the column opens filtered to. The reader can change it.
   - **Values**: `["paid", "shipped"]`, or all but these: `{ "except": ["Vienna"] }`. `null` stands for empty cells.
-  - **Numbers**: `{ "min": 100, "max": 500 }`, or either alone.
+  - **Numbers**: `{ "min": 100, "max": 500 }`, or either alone. Durations written as text, such as `PT45M`, count in milliseconds, or in the column's `sourceUnit`.
   - **Dates**: `{ "from": "2026-03-01", "to": "2026-03-31" }`, or either alone. A bound may have a time: `"2026-03-01T08:00"`.
   - **Time of the week**: `{ "weekday": 1, "hour": 3 }`, or either alone. 1 is Monday.
   - **Text**: `{ "contains": ["X-"] }` ignores case and accents. `{ "equals": ["ORD-1"] }` ignores case.

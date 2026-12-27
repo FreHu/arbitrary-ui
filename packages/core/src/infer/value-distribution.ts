@@ -12,6 +12,7 @@ import {
 	valueKey,
 	type ValueCount
 } from './filters';
+import { textAmounts } from './shown-amounts';
 import { amountIn } from './values/money';
 import { summarize, type Summary } from './summary';
 import { firstSample } from './sample.svelte';
@@ -130,7 +131,9 @@ export function valueDistribution(
 	const kept = keeps ?? (() => true);
 	if (kind === 'measure' || kind === 'date') {
 		const dates = kind === 'date';
-		const read = dates ? shownTimes(c, { timeZone }, options) : amountIn;
+		const read = dates
+			? shownTimes(c, { timeZone }, options)
+			: (textAmounts(all, c, options)?.read ?? amountIn);
 		const values = pool.flatMap((r) => {
 			const n = read(r.cells[c]);
 			return n === undefined || !Number.isFinite(n)

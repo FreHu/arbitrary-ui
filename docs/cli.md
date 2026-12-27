@@ -243,7 +243,7 @@ It takes the options of `export` that change what is counted or how it reads: `-
 - **`shown`** is how many items the filters keep. Totals and groups count only those.
 - **`value`** is the plain number, before any `multiplier`, and **`text`** the figure as its column's cells show it, with their unit or scale: a `total_cents` of 1999 and 500 has the value 2499 and the text "24.99". Money in several currencies has a total for each: `{ "CZK": 900, "EUR": 50 }`.
 - **`multiplier`** stands beside a `value` of a column that has one: multiply by it before you quote the number.
-- **`unit`** names what a `value` counts in, where the column states it: `ms`, `percent`, `bytes`, `kilogram`.
+- **`unit`** names what a `value` counts in, where the column states it: `ms`, `percent`, `bytes`, `kilogram`. A sum of durations written as text, such as `PT45M`, is in `ms`.
 - **`leftOut`** is how many filled cells a figure couldn't count, such as `about 20` among numbers. Say so when you quote the figure.
 - **`fields`** lists the values outside the tables by path, such as a period above a CSV's table. `moreFields` counts those left off a long list.
 - **A column marked `made`** is the app's own, so no option or formula can name it.

@@ -31,6 +31,7 @@ const hostOf = (
 	setScatter: () => {},
 	setGraph: () => {},
 	isDateColumn: () => false,
+	readsOf: () => ({}),
 	setWeekHours: () => {}
 });
 

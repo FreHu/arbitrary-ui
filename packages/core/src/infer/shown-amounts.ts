@@ -3,7 +3,10 @@
 // shownTimes does for dates, so it counts what the cell shows. Text the cell shows as text has no amount:
 // an area code, a ZIP, `6,420`, which reads two ways, and anything forced to text.
 import type { FieldOptions } from './aui';
-import { NUMERIC_STRING } from './guards';
+import { isEmpty, NUMERIC_STRING } from './guards';
+import type { Row } from './shape';
+import { certain } from './values/multiplier';
+import { unitConverter, unitKind } from './values/unit-table';
 import {
 	formatValue,
 	GROUPED_NUMBER,
@@ -11,7 +14,8 @@ import {
 	type Kind
 } from './values';
 import { parseDuration } from './values/durations';
-import { currencyIn, statesScale } from './values/money';
+import { columnUnit } from './values/column-unit';
+import { amountIn, currencyIn, statesScale } from './values/money';
 import { localNumbers } from './values/numerals';
 import { keyWords } from './keys';
 
@@ -119,5 +123,81 @@ export function shownAmounts(
 				? currencyIn(key, cells, fieldOptions)
 				: undefined;
 		return currency ? { ...amount, currency } : amount;
+	};
+}
+
+/** Tells whether a text states an amount beyond its digits: `PT45M`, `9%`, `1,234.50`. */
+export function statesAmount(s: string): boolean {
+	const way = written(s, undefined)?.[0];
+	return way !== undefined && way !== 'digits';
+}
+
+/** Reads and writes the amounts of a column whose cells state them as text. */
+export interface TextAmounts {
+	/** Gives a cell's amount in the unit the column's figures count in, a plain number's too; undefined for none. */
+	read(v: unknown): number | undefined;
+	/** Writes a figure as such a cell: `PT8100S`, `54%`; a number where the texts are only grouped ones. */
+	write(n: number): string | number;
+	/** Names the unit the figures count in where only the texts say it: a duration counts in milliseconds. */
+	unit?: 'ms' | 'percent';
+}
+
+/** Holds how many filled cells are looked at for texts that state an amount. */
+const LOOKED_AT = 200;
+
+/**
+ * Finds the amounts of a column whose cells show them and hold text amountIn doesn't read (`PT45M`, `9%`,
+ * `1,234.50`): what a total, a filter or a chart counts such a cell by. Undefined for any other column, as
+ * for nearly every one: digits as text and money objects are amountIn's.
+ */
+export function textAmounts(
+	rows: readonly Row[],
+	column: string,
+	fieldOptions: FieldOptions | undefined
+): TextAmounts | undefined {
+	const shown = shownAmounts(column, fieldOptions);
+	const found = { span: false, percent: false, grouped: false };
+	let filled = 0;
+	for (const r of rows) {
+		const v = r.cells[column];
+		if (isEmpty(v)) continue;
+		if (typeof v === 'string' && amountIn(v) === undefined) {
+			const amount = shown(v, r.cells);
+			if (amount?.span) found.span = true;
+			else if (amount?.percent) found.percent = true;
+			else if (amount) found.grouped = true;
+		}
+		if (++filled >= LOOKED_AT) break;
+	}
+	if (!found.span && !found.percent && !found.grouped) return undefined;
+	const stated = columnUnit(column, fieldOptions)?.unit;
+	// Beside numbers that count in a unit, a length counts in it too.
+	const fromMs =
+		found.span && stated !== undefined && unitKind(stated) === 'time'
+			? unitConverter('ms', stated)
+			: undefined;
+	const fromPercent =
+		found.percent && stated !== undefined && unitKind(stated) === 'percent'
+			? unitConverter('percent', stated)
+			: undefined;
+	const none = {};
+	return {
+		read(v) {
+			const n = amountIn(v);
+			if (n !== undefined || typeof v !== 'string') return n;
+			const amount = shown(v, none);
+			if (!amount) return undefined;
+			if (amount.span) return fromMs ? fromMs(amount.n) : amount.n;
+			return amount.percent && fromPercent ? fromPercent(amount.n) : amount.n;
+		},
+		write(n) {
+			if (found.span && !fromMs)
+				return `${n < 0 ? '-' : ''}PT${certain(Math.abs(n) / 1000)}S`;
+			return found.percent && !fromPercent ? `${certain(n)}%` : n;
+		},
+		...(found.span && !fromMs && { unit: 'ms' as const }),
+		...(found.percent
+			&& !fromPercent
+			&& !found.span && { unit: 'percent' as const })
 	};
 }

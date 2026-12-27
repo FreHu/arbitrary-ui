@@ -1,4 +1,5 @@
 /* eslint-disable svelte/prefer-svelte-reactivity -- the Maps and Sets here are derived values, built whole and never changed in place */
+import { textAmounts } from '@arbitrary-ui/core/infer/shown-amounts';
 import { keepWritten } from '@arbitrary-ui/core/infer/values/written-digits';
 import { untrack } from 'svelte';
 import {
@@ -68,12 +69,10 @@ import {
 	rangePosition,
 	type Aggregate,
 	type ColumnKind,
-	sampleOf
+	sampleOf,
+	type ColumnReads
 } from '@arbitrary-ui/core/infer/table';
-import {
-	dateReader,
-	type DateReader
-} from '@arbitrary-ui/core/infer/values/dates';
+import { dateReader } from '@arbitrary-ui/core/infer/values/dates';
 import {
 	formatValue,
 	valueName,
@@ -1042,6 +1041,10 @@ export class ColumnModel {
 			)
 		);
 
+	/** Reads the number a cell's color goes by: its amount as it shows, or how many objects its list holds. */
+	scaled = (c: ColumnKey, v: unknown): number | undefined =>
+		(this.readsOf(c).amounts?.read ?? scaledAmount)(v);
+
 	/** Gives a cell's color by value (see scale.ts), for the cells of a column with a scale. */
 	cellScale = (
 		c: ColumnKey,
@@ -1051,7 +1054,7 @@ export class ColumnModel {
 	): string | undefined => {
 		const scale = this.scaleOf(c);
 		if (!scale || at === undefined || !range) return undefined;
-		const n = scaledAmount(v);
+		const n = this.scaled(c, v);
 		if (n === undefined) return undefined;
 		return scaleLayer(scaleFill(scale, n, at, range));
 	};
@@ -1299,17 +1302,35 @@ export class ColumnModel {
 
 	kindOf = (c: ColumnKey): ColumnKind => this.#kinds.get(c) ?? 'other';
 
-	/** Gives the reader of column `c`'s dates as its cells show them, for the figures over it; none where it holds no dates. */
-	datesOf = (c: ColumnKey): DateReader | undefined =>
-		this.kindOf(c) === 'date'
-			? dateReader(keyWords(c), this.columnOptions.get(c))
-			: undefined;
+	/** Holds, per column, what reads column's cells as they show, for the figures over it: its dates, or amounts stated as text. */
+	readonly #reads = $derived.by(() => {
+		// Each read once: outside a render, a derived value is worked out again on every read.
+		const kinds = this.#kinds;
+		const optionsOf = this.columnOptions;
+		const rows = this.rows;
+		return new Map(
+			this.available.map((c): [ColumnKey, ColumnReads] => {
+				const options = optionsOf.get(c);
+				if (kinds.get(c) === 'date')
+					return [c, { dates: dateReader(keyWords(c), options) }];
+				const amounts =
+					kinds.get(c) === 'measure'
+						? textAmounts(rows, c, options)
+						: undefined;
+				return [c, amounts ? { amounts } : {}];
+			})
+		);
+	});
+
+	readsOf = (c: ColumnKey): ColumnReads => this.#reads.get(c) ?? {};
 
 	/** Decides, per shown column, whether it holds amounts: right-aligned, colored, charted. */
-	readonly numeric = $derived(
-		this.columns.map((c) => {
+	readonly numeric = $derived.by(() => {
+		const reads = this.#reads;
+		return this.columns.map((c) => {
 			const f = this.columnOptions.get(c)?.format;
 			if (f) return MEASURE_KINDS.has(f);
+			const texts = reads.get(c)?.amounts;
 			let nums = 0;
 			let filled = 0;
 			let money = 0;
@@ -1319,7 +1340,11 @@ export class ColumnModel {
 				if (v === null || v === undefined) continue;
 				filled++;
 				if (moneyOf(v)) money++;
-				else if (typeof v === 'number' || typeof v === 'bigint') {
+				else if (
+					typeof v === 'number'
+					|| typeof v === 'bigint'
+					|| texts?.read(v) !== undefined
+				) {
 					nums++;
 					first ??= r;
 				}
@@ -1329,8 +1354,8 @@ export class ColumnModel {
 			if (!first || nums / filled <= 0.8) return false;
 			// Epoch timestamps are numbers but read as dates, left-aligned like other dates.
 			return this.formatted(c, first.cells[c], first.cells).kind !== 'date';
-		})
-	);
+		});
+	});
 
 	/** Formats each shown column's first filled value, for unclear and unclearFix. */
 	readonly #firstFormatted = $derived(
@@ -1358,7 +1383,8 @@ export class ColumnModel {
 	 */
 	readonly ranges = $derived(
 		this.columns.map((c, i) => {
-			if (this.numeric[i]) return numericRange(this.rows, c);
+			if (this.numeric[i])
+				return numericRange(this.rows, c, this.readsOf(c).amounts?.read);
 			return this.scaleOf(c)
 				? numericRange(this.rows, c, itemCount)
 				: undefined;
@@ -1375,7 +1401,11 @@ export class ColumnModel {
 
 	/** Finds a value's place in its column's color range, held to it: data past a schema's bounds stays at an end. */
 	colorPosition = (v: unknown, i: number) => {
-		const p = rangePosition(v, this.colorRanges[i]);
+		const p = rangePosition(
+			v,
+			this.colorRanges[i],
+			this.readsOf(this.columns[i]).amounts?.read
+		);
 		return p === undefined ? undefined : clamp01(p);
 	};
 

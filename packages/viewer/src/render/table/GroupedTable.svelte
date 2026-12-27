@@ -37,9 +37,9 @@
 		GROUP_ROWS,
 		groupAggKey,
 		type Aggregate,
-		type ValueText
+		type ValueText,
+		type ColumnReads
 	} from '@arbitrary-ui/core/infer/table';
-	import type { DateReader } from '@arbitrary-ui/core/infer/values/dates';
 	import { calendarUnit, t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { countFormatter, settings } from '../context';
 	import { cellPath, placedAt, type Gathered, type PlaceOf } from './cells';
@@ -85,7 +85,7 @@
 		labelOf,
 		isDateColumn,
 		optionsOf,
-		datesOf,
+		readsOf,
 		mixedMoney,
 		overrides,
 		pageSize,
@@ -114,7 +114,7 @@
 		isDateColumn: (c: ColumnKey) => boolean;
 		optionsOf: (c: string) => FieldOptions | undefined;
 		/** Gives the reader of a column of dates. */
-		datesOf: (c: ColumnKey) => DateReader | undefined;
+		readsOf: (c: ColumnKey) => ColumnReads;
 		/** Tells whether a money column has rows that don't share one currency. */
 		mixedMoney: (c: ColumnKey) => boolean;
 		/** Holds options the groups' table takes over as its own (see TableView's columnOverrides). */
@@ -165,7 +165,7 @@
 			b,
 			s.format,
 			optionsOf(group),
-			datesOf
+			readsOf
 		);
 		const names: Record<string, string> = {
 			[GROUP_ROWS]: t('common.items')
@@ -202,7 +202,7 @@
 				aggs.filter(([c]) => c !== group),
 				s.format,
 				optionsOf,
-				datesOf
+				readsOf
 			),
 			perCurrency: groupFiguresPerCurrency(
 				g.rows,

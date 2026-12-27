@@ -1,3 +1,4 @@
+import { columnUnit } from './values/column-unit';
 import {
 	ariaCount,
 	ariaGlimpse,
@@ -19,7 +20,8 @@ import {
 	numberAsDuration,
 	SPAN_ANY,
 	stringAsDuration,
-	type ClockReading
+	type ClockReading,
+	durationText
 } from './values/durations';
 import {
 	cutShortBase64Json,
@@ -820,9 +822,18 @@ export function formatDerived(
 	const raw = String(n);
 	const words = keyWords(key);
 	const settled =
-		sample && typeof sample.value === 'number'
+		sample
+		&& (typeof sample.value === 'number' || typeof sample.value === 'string')
 			? formatValue(key, sample.value, sample.parent, o, given)
 			: undefined;
+	// A length written as text says its own unit: a figure over such cells counts in milliseconds, unless the
+	// column's numbers count in another (textAmounts).
+	if (
+		typeof sample?.value === 'string'
+		&& settled?.kind === 'duration'
+		&& columnUnit(key, given) === undefined
+	)
+		return durationText(n, o);
 	// The total and the ticks keep the column's digits, not their own size's.
 	let digits = sample
 		? digitsFor(given, words, sample.parent, sample.value)
@@ -842,7 +853,7 @@ export function formatDerived(
 				kind: 'number',
 				text:
 					decimals === undefined
-						? figureText(n, sample!.value as number, o)
+						? figureText(n, numericOf(sample!.value) ?? 0, o)
 						: numberFormat(
 								o.locale,
 								decimalsOf({ ...fieldOptions, decimals }, 6)
@@ -855,8 +866,14 @@ export function formatDerived(
 		case 'bytes':
 			return bytesText(n, raw, o);
 		case 'percent':
+			// Percentages written as text count in the scale the column states, else as written.
 			return settled.scale
-				? percentText(n, settled.scale, raw, o)
+				? percentText(
+						n,
+						given?.sourceUnit === 'fraction' ? 'fraction' : settled.scale,
+						raw,
+						o
+					)
 				: formatValue(key, n, parent, o, fieldOptions);
 		default:
 			// A total of a money column stays money when the rows share no currency to name:
