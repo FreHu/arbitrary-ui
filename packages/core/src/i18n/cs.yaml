@@ -2537,7 +2537,7 @@ table:
   # Why deleteItem is off, said under it: in a JSON file, the item is a field of an object, not in a list.
   deleteKeyed: 'Položka je uložená pod klíčem, ne v seznamu, takže ji tu nejde odstranit. Odstraňte ji v textu souboru.'
   # The same for a row that shows values from several places: of a list split into its nested items, of translations side by side.
-  deleteGathered: 'Položka je poskládaná z několika míst v souboru, takže ji tu nejde odstranit. Upravte je v textu souboru.'
+  deleteGathered: 'Položka je poskládaná z několika míst v souboru, takže ji tu nejde odstranit. Odstraňte její části v textu souboru.'
   addColumnAfter: 'Přidat sloupec za tento…'
   renameColumn: 'Přejmenovat sloupec v souboru…'
   deleteColumn: 'Odstranit sloupec'
@@ -2585,7 +2585,7 @@ table:
   # Why a value of a file shown inside a markdown document can't be changed there. {file} is its path.
   editEmbedded: 'Je to v souboru {file}. Pokud to chcete změnit, otevřete ho.'
   # Why the key of an item can't be changed: the name an object of objects gives it.
-  editKey: 'Klíče tu zatím měnit nejdou. Změňte ho v textu souboru.'
+  editKey: 'Klíč tu zatím změnit nejde. Změňte ho v textu souboru.'
   # Why what a grouped table shows for a group can't be changed.
   editGroup: 'Tohle zastupuje celou skupinu. Pokud chcete změnit její položky, otevřete ji.'
   # Why nothing of a document can be changed that shows without what its format wraps values in (a Firestore export).

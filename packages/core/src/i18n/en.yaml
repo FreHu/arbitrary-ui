@@ -2523,7 +2523,7 @@ table:
   # Why deleteItem is off, said under it: in a JSON file, the item is a field of an object, not in a list.
   deleteKeyed: "It is stored under a key, not in a list, so it can't be deleted here. Delete it in the file's text."
   # The same for a row that shows values from several places: of a list split into its nested items, of translations side by side.
-  deleteGathered: "It is put together from several places in the file, so it can't be deleted here. Change them in the file's text."
+  deleteGathered: "It is put together from several places in the file, so it can't be deleted here. Delete its parts in the file's text."
   addColumnAfter: 'Add a column after this one…'
   renameColumn: 'Rename the column in the file…'
   deleteColumn: 'Delete column'
@@ -2571,7 +2571,7 @@ table:
   # Why a value of a file shown inside a markdown document can't be changed there. {file} is its path.
   editEmbedded: 'It is in {file}. Open that file to change it.'
   # Why the key of an item can't be changed: the name an object of objects gives it.
-  editKey: "Keys can't be changed here yet. Change it in the file's text."
+  editKey: "A key can't be changed here yet. Change it in the file's text."
   # Why what a grouped table shows for a group can't be changed.
   editGroup: 'This stands for a whole group. Open the group to change its items.'
   # Why nothing of a document can be changed that shows without what its format wraps values in (a Firestore export).

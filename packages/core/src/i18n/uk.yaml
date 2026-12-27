@@ -2542,7 +2542,7 @@ table:
   # Why deleteItem is off, said under it: in a JSON file, the item is a field of an object, not in a list.
   deleteKeyed: 'Елемент зберігається під ключем, а не в списку, тож тут його не можна видалити. Видаліть його в тексті файлу.'
   # The same for a row that shows values from several places: of a list split into its nested items, of translations side by side.
-  deleteGathered: 'Елемент складено з кількох місць у файлі, тож тут його не можна видалити. Змініть їх у тексті файлу.'
+  deleteGathered: 'Елемент складено з кількох місць у файлі, тож тут його не можна видалити. Видаліть його частини в тексті файлу.'
   addColumnAfter: 'Додати стовпець після цього…'
   renameColumn: 'Перейменувати стовпець у файлі…'
   deleteColumn: 'Видалити стовпець'
@@ -2590,7 +2590,7 @@ table:
   # Why a value of a file shown inside a markdown document can't be changed there. {file} is its path.
   editEmbedded: 'Це міститься у файлі {file}. Відкрийте той файл, щоб змінити.'
   # Why the key of an item can't be changed: the name an object of objects gives it.
-  editKey: 'Ключі тут поки що не можна змінювати. Змініть ключ у тексті файлу.'
+  editKey: 'Ключ тут поки що не можна змінити. Змініть його в тексті файлу.'
   # Why what a grouped table shows for a group can't be changed.
   editGroup: 'Це позначає цілу групу. Відкрийте групу, щоб змінити її елементи.'
   # Why nothing of a document can be changed that shows without what its format wraps values in (a Firestore export).
