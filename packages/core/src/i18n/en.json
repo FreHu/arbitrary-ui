@@ -219,7 +219,7 @@
 	"app.pageWidthTitle": "How wide a markdown page runs: its text and tables in a column in the middle, or across the whole page, which gives wide tables room.",
 	"app.pageWidthColumn": "Column",
 	"app.pageWidthFull": "Full",
-	"app.format": "Format",
+	"app.format": "Reformat",
 	"app.formatTitle": "Tidy the indentation and spacing of the current tab's text.",
 	"app.editorReadOnly": "Read-only: this file is too large to edit here. You can still view, search and copy it.",
 	"app.optionReference": "Reference",

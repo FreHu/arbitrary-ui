@@ -28,7 +28,7 @@
 	}: {
 		/** Holds the aui file's text. */
 		text: string;
-		/** Holds the editor, for the tab's Format button. */
+		/** Holds the editor, for the tab's Reformat button. */
 		editor?: CodeEditor;
 		dark: boolean;
 		measureKey: string;
