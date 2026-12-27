@@ -189,16 +189,26 @@ describe('leaving a field for another part of VS Code', () => {
 		}
 	});
 
+	/** Opens a view of the side bar by its icon: F1 may go to the preview, which has the keyboard. */
+	const showView = (page: Page, name: string) =>
+		page
+			// Not the icon in it, which a badge may cover.
+			.locator('.activitybar .action-item', {
+				has: page.locator(`.action-label[aria-label^="${name}"]`)
+			})
+			.first()
+			.click();
+
 	const BOXES = {
 		commit: {
 			text: 'Fix the totals of the monthly report',
-			show: 'Source Control: Focus on Changes View',
+			show: 'Source Control',
 			at: '.scm-editor .view-lines',
 			reads: (box: Locator) => box.innerText()
 		},
 		search: {
 			text: 'hello',
-			show: 'View: Show Search',
+			show: 'Search',
 			at: '.search-view .search-widget .search-container textarea',
 			reads: (box: Locator) => box.inputValue()
 		}
@@ -231,15 +241,14 @@ describe('leaving a field for another part of VS Code', () => {
 						const name = `${boxName}-${f.file}`;
 						// The test before left another view in its place.
 						if (!(await explorerRow(page, name).isVisible()))
-							await runCommand(page, 'View: Show Explorer');
+							await showView(page, 'Explorer');
 						await openWithArbitraryUi(page, name);
 						const view = preview(page);
 						await previewShows(view, f.shows);
 						await setEdit(view);
 
 						await step(`${box.text} typed in the ${boxName} box`);
-						await page.locator('.tab.active').click();
-						await runCommand(page, box.show);
+						await showView(page, box.show);
 						const other = page.locator(box.at).first();
 						await other.click();
 						await page.keyboard.press('Control+A');
