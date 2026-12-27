@@ -7,6 +7,7 @@ import { wrapIndex } from './clamp';
 import type { FieldKind } from './field-kinds';
 import { canSave } from './download';
 import { focusedNear } from './shadow';
+import { plainKey } from './typing';
 
 /** Finds the menu's enabled items, and where the keyboard is among them; the index is -1 when it is on none. */
 export function menuCursor(
@@ -28,6 +29,7 @@ export function menuKey(
 	selector: string,
 	across = false
 ): boolean {
+	if (!plainKey(e)) return false;
 	const key = across
 		? ({ ArrowRight: 'ArrowDown', ArrowLeft: 'ArrowUp' }[e.key] ?? e.key)
 		: e.key;

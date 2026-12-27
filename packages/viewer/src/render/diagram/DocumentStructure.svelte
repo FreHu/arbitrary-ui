@@ -87,6 +87,7 @@
 		placeLabel,
 		type Place
 	} from './data-layout';
+	import { plainKey } from '../typing';
 
 	/**
 	 * Shows the document's structure as boxes: one per kind of object, a list's items merged into one,
@@ -863,6 +864,8 @@
 		else open.delete(shape);
 	}
 	function onkeydown(e: KeyboardEvent) {
+		// An arrow with Alt or Ctrl held is the browser's: Alt+Left goes back. Alt+Enter is the drawing's.
+		if (!plainKey(e) && e.key !== 'Enter') return;
 		const box = selectedBox;
 		if (!box) {
 			if (!e.key.startsWith('Arrow') || !boxes.length) return;

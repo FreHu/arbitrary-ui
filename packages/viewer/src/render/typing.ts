@@ -25,3 +25,12 @@ export const typingIn = (e: Event): boolean => takesTyping(eventTarget(e));
 export const composing = (
 	e: Pick<KeyboardEvent, 'isComposing' | 'keyCode'>
 ): boolean => e.isComposing || e.keyCode === 229;
+
+/**
+ * Tells whether a key is pressed with no Alt, Ctrl or Cmd held. Held, an arrow is the browser's
+ * (Alt+Left goes back), so what moves by arrows takes only a plain one. Shift may be held, as it
+ * extends a selection.
+ */
+export const plainKey = (
+	e: Pick<KeyboardEvent, 'altKey' | 'ctrlKey' | 'metaKey'>
+): boolean => !e.altKey && !e.ctrlKey && !e.metaKey;

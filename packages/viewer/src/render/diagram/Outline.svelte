@@ -27,6 +27,7 @@
 	import type { MenuItem } from '../menu';
 	import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 	import MarkdownOutline from '../markdown/MarkdownOutline.svelte';
+	import { plainKey } from '../typing';
 
 	/**
 	 * Shows the document as it is: keys and values, indented, each object and list closed until opened.
@@ -248,6 +249,8 @@
 	 */
 	function onkeydown(e: KeyboardEvent) {
 		if (e.target instanceof HTMLInputElement) return;
+		// An arrow with Alt or Ctrl held is the browser's: Alt+Left goes back.
+		if (!plainKey(e) && e.key !== 'Enter' && e.key !== ' ') return;
 		const i = model.lines.findIndex((l) => l.id === tabStop);
 		const line = model.lines[i];
 		if (!line) return;

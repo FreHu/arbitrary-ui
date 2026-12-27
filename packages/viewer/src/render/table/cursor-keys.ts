@@ -1,5 +1,6 @@
 // Maps the keys that move a table's cursor row, or the tiles' cursor tile, to the move.
 import type { JumpKey } from './table-view';
+import { plainKey } from '../typing';
 
 /** Holds a cursor move: a number of rows or tiles on (back when negative), or to a page or an end. */
 export type CursorMove = { step: number } | { jump: JumpKey };
@@ -14,12 +15,13 @@ export interface CursorLayout {
 	pages: boolean;
 }
 
-/** Finds the move a key makes, or undefined for a key that moves nothing. */
+/** Finds the move a key makes, or undefined for a key that moves nothing: one with Alt, Ctrl or Cmd held is the browser's. */
 export function cursorMove(
-	key: string,
+	e: Pick<KeyboardEvent, 'key' | 'altKey' | 'ctrlKey' | 'metaKey'>,
 	layout: CursorLayout
 ): CursorMove | undefined {
-	switch (key) {
+	if (!plainKey(e)) return undefined;
+	switch (e.key) {
 		case 'ArrowDown':
 			return { step: layout.perLine };
 		case 'ArrowUp':
@@ -30,10 +32,10 @@ export function cursorMove(
 			return layout.sideways ? { step: 1 } : undefined;
 		case 'PageDown':
 		case 'PageUp':
-			return layout.pages ? { jump: key } : undefined;
+			return layout.pages ? { jump: e.key } : undefined;
 		case 'Home':
 		case 'End':
-			return { jump: key };
+			return { jump: e.key };
 	}
 	return undefined;
 }
@@ -51,8 +53,8 @@ export function browseKey(
 		jump: (key: JumpKey) => void;
 	}
 ): boolean {
-	if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return false;
-	const move = cursorMove(e.key, layout);
+	if (e.shiftKey) return false;
+	const move = cursorMove(e, layout);
 	if (!move) return false;
 	if ('step' in move) cursor.step(move.step);
 	else cursor.jump(move.jump);

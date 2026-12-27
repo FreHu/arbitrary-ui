@@ -240,7 +240,7 @@
 			return;
 		}
 		// Picking, the arrows step along the tiles; the selection reads the rest (Shift+Home, Space).
-		const move = cursorMove(e.key, tiles());
+		const move = cursorMove(e, tiles());
 		if (move && 'step' in move) sel.step(move.step, e.shiftKey);
 		else if (!sel.handleKey(e)) {
 			// The host's keys: on the picked tiles together, else on the active one.

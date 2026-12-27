@@ -41,7 +41,7 @@
 	/** Arrows, Home and End open the tab they land on; the list is one Tab stop. */
 	function onkeydown(e: KeyboardEvent) {
 		const to = tabAfterKey(
-			e.key,
+			e,
 			tabs.findIndex((tb) => tb.id === value),
 			tabs.length
 		);

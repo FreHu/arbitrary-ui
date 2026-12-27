@@ -1,21 +1,23 @@
 import { wrapIndex } from './clamp';
+import { plainKey } from './typing';
 
 /**
  * Finds the tab a key moves to in a row of `count` tabs from the one at `at`, as a tab list's keys
  * do: arrows to the next or previous (round the ends), Home and End to the first or last.
- * Returns undefined for any other key.
+ * Returns undefined for any other key, and for one with Alt, Ctrl or Cmd held.
  */
 export function tabAfterKey(
-	key: string,
+	e: Pick<KeyboardEvent, 'key' | 'altKey' | 'ctrlKey' | 'metaKey'>,
 	at: number,
 	count: number
 ): number | undefined {
+	if (!plainKey(e)) return undefined;
 	return {
 		ArrowRight: wrapIndex(at + 1, count),
 		ArrowLeft: wrapIndex(at - 1, count),
 		Home: 0,
 		End: count - 1
-	}[key];
+	}[e.key];
 }
 
 /**
@@ -28,7 +30,7 @@ export function showTabAfterKey(
 	buttons: readonly (HTMLElement | undefined)[],
 	show: (i: number) => void
 ) {
-	const to = tabAfterKey(e.key, at, buttons.length);
+	const to = tabAfterKey(e, at, buttons.length);
 	if (to === undefined) return;
 	e.preventDefault();
 	show(to);
@@ -48,14 +50,13 @@ const buttonsIn = (bar: Element) =>
  */
 export function arrowsBetweenButtons(bar: HTMLElement) {
 	function onkeydown(e: KeyboardEvent) {
-		if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented)
-			return;
+		if (!plainKey(e) || e.shiftKey || e.defaultPrevented) return;
 		const from = e.target as HTMLElement;
 		if (from.tagName !== 'BUTTON') return;
 		const buttons = buttonsIn(bar);
 		const at = buttons.indexOf(from as HTMLButtonElement);
 		if (at < 0) return;
-		const to = tabAfterKey(e.key, at, buttons.length);
+		const to = tabAfterKey(e, at, buttons.length);
 		if (to === undefined) return;
 		e.preventDefault();
 		buttons[to].focus();
@@ -125,7 +126,7 @@ export function tileKey(
 	grid: HTMLElement,
 	perLine: number
 ): boolean {
-	if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return false;
+	if (!plainKey(e) || e.shiftKey) return false;
 	const from = e.target as HTMLElement;
 	const tile = from.closest('[data-row]');
 	if (!tile || !grid.contains(tile) || tileLead(tile) !== from) return false;
@@ -162,7 +163,7 @@ export const oneStopInTree = oneStopAmong('tr[data-depth]', leadOf);
  * took the key.
  */
 export function treeKey(e: KeyboardEvent, body: HTMLElement): boolean {
-	if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return false;
+	if (!plainKey(e) || e.shiftKey) return false;
 	const from = e.target as HTMLElement;
 	const row = from.closest('tr[data-depth]');
 	if (!row || !body.contains(row) || leadOf(row) !== from) return false;

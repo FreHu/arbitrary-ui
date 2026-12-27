@@ -1064,7 +1064,7 @@
 		if (!sel.on) {
 			// A key on a link or button in a row is that line's (treeKey).
 			if (e.target !== grid) return;
-			if (!(e.altKey || e.ctrlKey || e.metaKey) && sel.moveKey(e)) {
+			if (sel.moveKey(e)) {
 				e.preventDefault();
 				return;
 			}

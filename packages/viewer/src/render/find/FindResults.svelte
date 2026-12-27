@@ -12,6 +12,7 @@
 	import type { DocumentFind } from './document-find.svelte';
 	import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 	import { embeddedHitName, markdownHitName } from '../markdown/markdown-names';
+	import { plainKey } from '../typing';
 
 	/**
 	 * Lists what a find found, each match with where it is, the one in view marked; choosing one goes
@@ -88,7 +89,7 @@
 	 * the first goes back to the box that controls the list. Enter opens the one focused.
 	 */
 	function onkeydown(e: KeyboardEvent) {
-		if (!list) return;
+		if (!list || !plainKey(e)) return;
 		const hits = [...list.querySelectorAll<HTMLElement>('.au-find-hit')];
 		const i = hits.indexOf(e.target as HTMLElement);
 		if (i < 0) return;

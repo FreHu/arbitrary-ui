@@ -66,7 +66,7 @@
 
 	/** Arrows move along the tabs, the ones not open too, so each can say what it is. */
 	function onkeydown(e: KeyboardEvent) {
-		const to = tabAfterKey(e.key, stop, names.length);
+		const to = tabAfterKey(e, stop, names.length);
 		if (to === undefined) return;
 		e.preventDefault();
 		focused = to;

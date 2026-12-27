@@ -4,6 +4,7 @@ import { inBackground } from '../in-background';
 import { clampIndex } from '../clamp';
 import type { ColumnKey, Row, RowKey } from '@arbitrary-ui/core/infer/shape';
 import { toggleIn, type JumpKey } from './table-view';
+import { plainKey } from '../typing';
 
 /** Describes what a table hands its selection: its rows and paging, and the element holding the rows. */
 export interface SelectionHost {
@@ -336,6 +337,7 @@ export class RowSelection {
 	 * whether it handled the key.
 	 */
 	moveKey(e: KeyboardEvent): boolean {
+		if (!plainKey(e)) return false;
 		const i = this.#activeIndex();
 		switch (e.key) {
 			case 'ArrowDown':
@@ -372,6 +374,13 @@ export class RowSelection {
 	 */
 	handleKey(e: KeyboardEvent): boolean {
 		if (this.moveKey(e)) return true;
+		// Select all, with Caps Lock on too.
+		if (e.key === 'a' || e.key === 'A') {
+			if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return false;
+			this.selectAll();
+			return true;
+		}
+		if (!plainKey(e)) return false;
 		// On a focused button inside a cell, Space presses the button.
 		const onControl = e.target !== this.#host.box();
 		switch (e.key) {
@@ -382,10 +391,6 @@ export class RowSelection {
 			case 'Escape':
 				if (this.selected.size || this.columns.size) this.clear();
 				else this.setOn(false);
-				return true;
-			case 'a':
-				if (!(e.ctrlKey || e.metaKey)) return false;
-				this.selectAll();
 				return true;
 		}
 		return false;

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
+	import { plainKey } from './typing';
 	/**
 	 * Draws a draggable line between two panes (the WAI-ARIA window splitter): drag it, or focus it and
 	 * use the arrow keys; double-click puts it back. `at` turns the pointer into a value, in
@@ -74,6 +75,7 @@
 	onlostpointercapture={() => (dragging = false)}
 	ondblclick={() => (value = reset)}
 	onkeydown={(e) => {
+		if (!plainKey(e)) return;
 		if (e.key === less) set(value - step);
 		else if (e.key === more) set(value + step);
 		else if (ondock && e.key === dockBefore) ondock('before');
