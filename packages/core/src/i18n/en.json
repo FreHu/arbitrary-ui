@@ -836,7 +836,7 @@
 	"schemaError.typeObject": "an object",
 	"schemaError.uniqueItems": "The schema expects every item to be different.",
 	"outline.copyValue": "Copy value",
-	"find.open": "Search the document",
+	"find.open": "Find in document",
 	"find.openTitle": "Find in document (Ctrl+F)",
 	"find.placeholder": "Search fields and values…",
 	"find.placeholderIn": "Search {name}…",

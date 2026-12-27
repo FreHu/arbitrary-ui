@@ -836,7 +836,7 @@
 	"schemaError.typeObject": "об’єкт",
 	"schemaError.uniqueItems": "Схема очікує, що жоден елемент не повторюється.",
 	"outline.copyValue": "Копіювати значення",
-	"find.open": "Шукати в документі",
+	"find.open": "Знайти в документі",
 	"find.openTitle": "Знайти в документі (Ctrl+F)",
 	"find.placeholder": "Шукати в полях і значеннях…",
 	"find.placeholderIn": "Шукати в {name}…",

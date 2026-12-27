@@ -2065,7 +2065,7 @@ outline:
 # The search over the whole document: every value anywhere, listed with where it is.
 find:
   # Screen-reader name of the icon button that opens the search.
-  open: 'Search the document'
+  open: 'Find in document'
   # Tooltip on that button: what it searches, and its key.
   openTitle: 'Find in document (Ctrl+F)'
   # Placeholder and screen-reader name of the search box.

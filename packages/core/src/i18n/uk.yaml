@@ -2095,7 +2095,7 @@ outline:
 # The search over the whole document: every value anywhere, listed with where it is.
 find:
   # Screen-reader name of the icon button that opens the search.
-  open: 'Шукати в документі'
+  open: 'Знайти в документі'
   # Tooltip on that button: what it searches, and its key.
   openTitle: 'Знайти в документі (Ctrl+F)'
   # Placeholder and screen-reader name of the search box.
