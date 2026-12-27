@@ -678,6 +678,9 @@ export function formatValue(
 	let tooltip = link ? link.title : title;
 	if (!link && title === text) tooltip = undefined;
 	const hidden = fieldOptions?.look?.hidden ?? signed?.hidden;
+	// Negative money is red however its format marks it: `($30)` as `-$30`.
+	const inRed =
+		signed?.red ?? (f.kind === 'money' && signed && (value as number) < 0);
 	// A masked value (`mask` option, bulleted in mask.ts) links nowhere: `mailto:j•••@example.com` or
 	// a link template filled with bullets would only lead to a wrong address.
 	const masked = raw?.includes('•') && f.kind !== 'image';
@@ -690,7 +693,7 @@ export function formatValue(
 		tone:
 			tone && (f.kind === 'chip' || f.kind === 'boolean')
 				? tone
-				: (direction ?? (signed?.red ? 'bad' : f.tone))
+				: (direction ?? (inRed ? 'bad' : f.tone))
 	};
 }
 

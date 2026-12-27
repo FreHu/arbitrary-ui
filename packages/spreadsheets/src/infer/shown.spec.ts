@@ -261,6 +261,25 @@ describe('a table', () => {
 	});
 });
 
+describe('a negative amount of money', () => {
+	it.each(['$#,##0', '$#,##0;($#,##0)', '$#,##0;[Red]$#,##0'])(
+		'shows in red under %s, a positive one not',
+		async (code) => {
+			const { cell } = await shown(
+				book({
+					S: [
+						['Item', 'Cash'],
+						['a', [-30, code]],
+						['b', [30, code]]
+					]
+				})
+			);
+			expect(cell('S', 0, 'Cash').tone).toBe('bad');
+			expect(cell('S', 1, 'Cash').tone).toBeUndefined();
+		}
+	);
+});
+
 describe('a total', () => {
 	/** Writes the sum of a sheet's column as its footer does. */
 	async function total(cells: Cell[], heading = 'Amount') {
