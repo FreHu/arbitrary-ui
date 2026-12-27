@@ -38,7 +38,7 @@ Values show as what they are: money, dates, statuses, links, colors. A number wh
 - **A code block of data**, such as ` ```csv `, shows as that data, with everything a table can do.
 - **A link titled `embed`** on a line of its own shows the file in its place: `[Timings](timings.csv "embed")`. The file must be beside the document or below it, and be data or markdown. A file too large to show stays a link and says so.
 - **Links between notes** work as Obsidian writes them: `[[Shelf plan]]`, `![[stock.csv]]`. A note is found beside the current one or by its path, not anywhere in the vault.
-- **A long file gets an outline** at the text's edge. Point at it to list the headings, and click one to go there. `[[_TOC_]]` on a line of its own lists them in the text.
+- **A long file marks its headings** at the text's edge. Point at the marks to list them, and click one to go there. `[[_TOC_]]` on a line of its own lists them in the text.
 - **Wide tables**: set **Page width** to **Full** in the display settings to give them the whole page.
 - **A large diagram**: drag it to move it, and Ctrl+wheel to zoom.
 

@@ -3487,13 +3487,13 @@ document:
   # one a click away.
   onThisPage: 'На цій сторінці'
   railHint: 'Заголовки: наведіть для списку, клацніть для переходу.'
-  # Icon button in a markdown document's corner: shows or hides its outline, the list of its
-  # headings. Pressed while the outline shows.
-  outline: 'Зміст'
+  # Icon button in a markdown document's corner: shows or hides the list of its headings.
+  # Pressed while the list shows.
+  outline: 'Заголовки'
   # Tooltip of the outline button while the outline is hidden.
-  outlineShow: 'Показати зміст заголовків'
+  outlineShow: 'Показати список заголовків'
   # Tooltip of the outline button while the outline shows.
-  outlineHide: 'Сховати зміст заголовків'
+  outlineHide: 'Сховати список заголовків'
   # The same list where there is no room beside the text: a heading that opens it above the text.
   contents: 'Зміст'
   # Placeholder and screen-reader name of the box above that list that narrows it to the headings

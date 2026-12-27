@@ -3468,13 +3468,13 @@ document:
   # top-level heading where it sits in the file: pointing at it lists the headings around that place,
   # and a click goes to the heading of the dash pointed at.
   railHint: 'Headings: point here to list them, click to go to one.'
-  # Icon button in a markdown document's corner: shows or hides its outline, the list of its
-  # headings. Pressed while the outline shows.
-  outline: 'Outline'
+  # Icon button in a markdown document's corner: shows or hides the list of its headings.
+  # Pressed while the list shows.
+  outline: 'Headings'
   # Tooltip of the outline button while the outline is hidden.
-  outlineShow: 'Show the outline of headings'
+  outlineShow: 'Show the list of headings'
   # Tooltip of the outline button while the outline shows.
-  outlineHide: 'Hide the outline of headings'
+  outlineHide: 'Hide the list of headings'
   # The same list where there is no room beside the text: a heading that opens it above the text.
   contents: 'Contents'
   # Placeholder and screen-reader name of the box above that list that narrows it to the headings

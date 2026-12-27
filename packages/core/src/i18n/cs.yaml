@@ -3482,13 +3482,13 @@ document:
   # one a click away.
   onThisPage: 'Na této stránce'
   railHint: 'Nadpisy: najeďte pro seznam, kliknutím přejdete na vybraný.'
-  # Icon button in a markdown document's corner: shows or hides its outline, the list of its
-  # headings. Pressed while the outline shows.
-  outline: 'Osnova'
+  # Icon button in a markdown document's corner: shows or hides the list of its headings.
+  # Pressed while the list shows.
+  outline: 'Nadpisy'
   # Tooltip of the outline button while the outline is hidden.
-  outlineShow: 'Zobrazit osnovu nadpisů'
+  outlineShow: 'Zobrazit seznam nadpisů'
   # Tooltip of the outline button while the outline shows.
-  outlineHide: 'Skrýt osnovu nadpisů'
+  outlineHide: 'Skrýt seznam nadpisů'
   # The same list where there is no room beside the text: a heading that opens it above the text.
   contents: 'Obsah'
   # Placeholder and screen-reader name of the box above that list that narrows it to the headings
