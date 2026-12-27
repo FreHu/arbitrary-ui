@@ -1499,6 +1499,7 @@
 	"formula.differentCurrencies": "{left} and {right} are different currencies",
 	"formula.differentUnits": "“{leftField}” is in {left} and “{rightField}” in {right}",
 	"formula.wholeDays": "Only whole days can be added to a day",
+	"formula.calendarLength": "A month or a year has no fixed length, so it can't be used with other durations",
 	"formula.tooLarge": "A number is too large to calculate with exactly",
 	"formula.divideByZero": "Division by zero",
 	"formula.notAList": "A list is needed here, not {found, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} record {a record} empty {an empty value} other {something else}}",

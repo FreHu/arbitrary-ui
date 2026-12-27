@@ -6,6 +6,17 @@
 
 - **Fixed:** totals and chart scales now show the unit and scale of their column's cells. A `total_cents` column showing 19.99 and 5 totaled 2,499 when no currency stood beside it, and bitrates, weights, distances, temperatures and basis points lost their unit.
 
+### Formulas
+
+A formula now reads a value as the type its cell shows, found automatically or forced with `format`.
+
+- Durations, percentages and amounts written as text add and compare as what they are. With a `planned` of `PT45M` and an `actual` of `PT2H`, `actual > planned` was false and is now true.
+- `"format": "number"` on a column of text digits makes `+` add them, and `"format": "text"` on numbers makes it join them. Without either, text joins, so an area code and a ZIP code stay whole.
+- `==` compares values, so `PT60M` equals `PT1H` and a moment equals itself in another time zone.
+- `kindOf` gives the type of the cell. **Digits in a text column are now `text`, not `number`**: `kindOf(level) == 'number' ? level * 2 : 0` gives 0 for a `10` in a column that also holds `about 20`. Set `"format": "number"` on the column, or write `level * 2` without the test.
+- **Fixed:** `+`, `<` and `>` joined or compared text such as `6,420` letter by letter. They now fail as `-` does, and the message gives the formula for 6420 and for 6.420.
+- **Fixed:** a column of decimals written as text sorted `0.5` before `0.25`.
+
 ## [0.20.0] - 2026-12-27
 
 ### Comparing

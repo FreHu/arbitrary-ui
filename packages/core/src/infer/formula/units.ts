@@ -18,6 +18,7 @@ import {
 	type Converter,
 	type UnitKind
 } from '../values/unit-table';
+import type { CellReader } from './compile';
 import { fieldsIn, itemScope, pathOf, writtenNumber } from './paths';
 import { childrenOf, type Node, type NodeOf } from './syntax';
 
@@ -27,8 +28,13 @@ export interface FormulaInputs {
 	options(column: string, ...below: string[]): FieldOptions | undefined;
 	/** Says what a column holds, as formulas read it. */
 	kind(column: string): string;
-	/** Says what a computed column's numbers count in, as its formula gave them; undefined for any other column. */
+	/**
+	 * Says what a column's numbers count in where its values tell: a computed column's formula, or a text that
+	 * states it (`PT45M`, `9%`); undefined for any other column.
+	 */
 	unit(column: string): Counted | undefined;
+	/** Gives what reads a field's texts as its cells show them. */
+	reader(column: string, ...below: string[]): CellReader;
 	/** Says what a part of the formula gives, by the table's items: `duration` for a day less a day. */
 	gives(node: Node): string;
 }
@@ -181,6 +187,8 @@ export interface UnitPlan {
 	meetings: ReadonlyMap<Node, Meeting>;
 	/** Says what the formula's own numbers count in; undefined where that isn't known. */
 	result?: Counted;
+	/** Holds where each part that names a field of a list's items reads it: `steps`, EACH, `took`. */
+	fields: ReadonlyMap<Node, readonly string[]>;
 }
 
 const DATES: ReadonlySet<string> = new Set(['day', 'moment']);
@@ -222,12 +230,14 @@ export function planUnits(node: Node, inputs: FormulaInputs): UnitPlan {
 	const result = walk.at(node, []);
 	return {
 		meetings: walk.meetings,
+		fields: walk.fields,
 		...(isCounted(result) && { result })
 	};
 }
 
 class UnitWalk {
 	readonly meetings = new Map<Node, Meeting>();
+	readonly fields = new Map<Node, readonly string[]>();
 	readonly #inputs: FormulaInputs;
 
 	constructor(inputs: FormulaInputs) {
@@ -239,6 +249,7 @@ class UnitWalk {
 		const path = pathOf(node, scope);
 		if (path) {
 			this.#conditions(node, scope);
+			if (path.length > 1) this.fields.set(node, path);
 			return path.length ? this.#field(path) : undefined;
 		}
 		switch (node.type) {

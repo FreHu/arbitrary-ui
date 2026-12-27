@@ -14,6 +14,7 @@ import {
 	isBlank,
 	kindOf,
 	Moment,
+	Reading,
 	typed
 } from './values';
 
@@ -67,6 +68,7 @@ export type ResultKind =
 	| 'any';
 
 const resultKind = (v: unknown): ResultKind => {
+	if (v instanceof Reading) return v.adds ? 'text' : 'number';
 	const k = kindOf(v);
 	return k === 'empty' ? 'any' : (k as ResultKind);
 };

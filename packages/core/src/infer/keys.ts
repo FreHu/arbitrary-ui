@@ -203,3 +203,14 @@ export function inSentence(label: string): string {
 		SPELLED[w.toLowerCase()] === w ? w : w.toLowerCase()
 	);
 }
+
+/** Lists the last words of a header whose digits name something rather than count it. */
+const WRITTEN_AS_IS = new Set(['version', 'ver', 'revision', 'rev', 'code']);
+
+/**
+ * Decides whether a header is like `version`, `api_ver`, `Rev.`, `Customs code`, `zipCode`: its `1.10` is not `1.1`
+ * and its `7412.20` not `7412.2`, so no number is read in it.
+ */
+export function namesWrittenAsIs(header: string): boolean {
+	return WRITTEN_AS_IS.has(keyWords(header).at(-1) ?? '');
+}

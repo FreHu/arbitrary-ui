@@ -23,17 +23,26 @@ import {
 import {
 	compileFormula,
 	type AsOf,
+	type CellReader,
 	type CompileOptions,
 	type Formula,
 	type FormulaError
 } from './compile';
 import { compileLink } from './link';
-import { childrenOf, type Node } from './syntax';
+import { childrenOf, parseFormula, type Node } from './syntax';
 import { computeColumn, type ResultKind } from './run';
 import { keptOptions, quotientKind } from './kept';
 import { planUnits, type Counted, type FormulaInputs } from './units';
 import { shapeOf, tableShape, type RecordShape } from './shapes';
-import { countOf, Duration, FormulaFault, rememberGiven } from './values';
+import { shownAmounts, type ShownAmount } from '../shown-amounts';
+import {
+	countOf,
+	Duration,
+	FormulaFault,
+	Money,
+	Reading,
+	rememberGiven
+} from './values';
 import { oneLine, shorten } from '../shorten';
 import { unknownNames, type UnknownName } from '../closest-name';
 
@@ -129,9 +138,52 @@ function inputsFrom(
 			below.length || !kept?.has(column)
 				? optionsFor(column, ...below)
 				: { ...kept.get(column), ...optionsFor(column) },
-		kind: (column) => columnKinds(rows, [column], computed)[0].kind,
+		kind: (column) => columnKinds(rows, [column], optionsFor, computed)[0].kind,
 		unit: (column) =>
-			optionsFor(column)?.sourceUnit ? undefined : units?.get(column)
+			writtenUnit(read(), column)
+			?? (optionsFor(column)?.sourceUnit ? undefined : units?.get(column)),
+		reader: (column, ...below) =>
+			cellReader(below.at(-1) ?? column, optionsFor(column, ...below))
+	};
+}
+
+/** Finds the unit a column's texts state, from its first amount written so: `PT45M` is a length, `9%` a percentage. */
+function writtenUnit(
+	rows: readonly Row[],
+	column: string
+): Counted | undefined {
+	for (const r of rows.slice(0, 200)) {
+		const v = r.cells[column];
+		if (!(v instanceof Reading)) continue;
+		if (v.value instanceof Duration)
+			return { unit: 'ms', sure: true, span: true };
+		return v.text.endsWith('%') || v.text.endsWith('％')
+			? { unit: 'percent', sure: true }
+			: undefined;
+	}
+	return undefined;
+}
+
+/** Turns an amount a cell's text shows into what a formula works with. */
+function amountValue({ n, span, calendar, currency }: ShownAmount) {
+	if (span) return new Duration(n, calendar);
+	return currency ? new Money(n, currency) : n;
+}
+
+/** Builds what reads column `name`'s cells by the type they have: found by the cell, or forced with `format`. */
+function cellReader(
+	name: string,
+	options: FieldOptions | undefined
+): CellReader {
+	// Forced to text, a number joins as one; it still counts wherever a number is asked for.
+	const asText = options?.format === 'text';
+	const read = shownAmounts(name, options);
+	return (v, cells) => {
+		if (typeof v === 'number')
+			return asText ? new Reading(String(v), v, false) : v;
+		if (typeof v !== 'string') return v;
+		const amount = read(v, cells);
+		return amount ? new Reading(v, amountValue(amount)) : v;
 	};
 }
 
@@ -151,9 +203,17 @@ function compileCounted(
 	const formula = compileFormula(text, {
 		...o,
 		planUnits: (node) => {
-			const plan = planUnits(node, inputs);
-			counted = plan.result;
-			return plan;
+			const { result, meetings, fields } = planUnits(node, inputs);
+			counted = result;
+			return {
+				meetings,
+				readers: new Map(
+					[...fields].map(([n, [column, ...below]]) => [
+						n,
+						inputs.reader(column, ...below)
+					])
+				)
+			};
 		}
 	});
 	return { formula, ...(counted && { counted }) };
@@ -231,6 +291,43 @@ const sourceZoneColumns = (
 		return options?.sourceZone ? [{ column, options }] : [];
 	});
 
+/** Builds the readers of the columns formulas read, `reads`: the others are never looked at. */
+const readersOf = (
+	rows: readonly Row[],
+	columns: readonly string[],
+	reads: ReadonlySet<string>,
+	optionsFor: OptionsFor
+) =>
+	columns
+		.filter(
+			(c) =>
+				reads.has(c)
+				&& (optionsFor(c)?.format === 'text'
+					|| rows.some((r) => typeof r.cells[c] === 'string'))
+		)
+		.map((column) => ({
+			column,
+			read: cellReader(column, optionsFor(column))
+		}));
+
+/** Lists the names formulas read, those of a list's items among them. */
+const readBy = (formulas: Iterable<string>): ReadonlySet<string> =>
+	new Set([...formulas].flatMap((f) => [...namesIn(parseFormula(f).node)]));
+
+/** Gives the first rows with their texts as a formula reads them, for what each column holds. */
+export function readSample(
+	rows: readonly Row[],
+	columns: readonly string[],
+	optionsFor: OptionsFor
+): Row[] {
+	const first = rows.slice(0, 200);
+	const texts = readersOf(first, columns, new Set(columns), optionsFor);
+	return first.map((r) => ({
+		key: r.key,
+		cells: formulaCells(r.cells, [], [], [], [], texts)
+	}));
+}
+
 /** Counts the faults that say the same as `like`: the same code, about the same parts and kinds, whatever number reads two ways. */
 function countAlike(
 	faults: Iterable<FormulaFault>,
@@ -256,17 +353,13 @@ function formulaCells(
 	money: readonly { column: string; options?: FieldOptions }[],
 	moments: readonly string[],
 	sourceZones: readonly { column: string; options: FieldOptions }[],
-	durations: readonly string[] = []
+	durations: readonly string[] = [],
+	texts: readonly { column: string; read: CellReader }[] = []
 ): Record<string, unknown> {
-	if (
-		!money.length
-		&& !moments.length
-		&& !sourceZones.length
-		&& !durations.length
-	)
-		return cells;
-	const out = { ...cells };
-	rememberGiven(out, cells);
+	let out = cells;
+	if (money.length || moments.length || sourceZones.length || durations.length)
+		out = { ...cells };
+	if (out !== cells) rememberGiven(out, cells);
 	for (const column of durations) {
 		const ms = cells[column];
 		if (isFiniteNumber(ms)) out[column] = new Duration(ms);
@@ -285,6 +378,16 @@ function formulaCells(
 		const currency =
 			isFiniteNumber(amount) && currencyIn(column, cells, options);
 		if (currency) out[column] = { amount, currency };
+	}
+	for (const { column, read } of texts) {
+		const v = cells[column];
+		// What was read above stays: a moment, an amount beside its currency.
+		if (out[column] !== v) continue;
+		const reading = read(v, cells);
+		if (reading === v) continue;
+		// Copied only where a cell reads as something else, and not remembered: a Reading holds its text.
+		if (out === cells) out = { ...cells };
+		out[column] = reading;
 	}
 	return out;
 }
@@ -343,7 +446,9 @@ function formulaInputs(
 	rows: readonly Row[],
 	columns: readonly string[],
 	optionsFor: OptionsFor,
-	computed: ReadonlyMap<string, ResultKind>
+	computed: ReadonlyMap<string, ResultKind>,
+	/** Holds the columns formulas read; the cells of the others stay as they are. */
+	reads: ReadonlySet<string>
 ): Row[] {
 	const plain = columns.filter((c) => !computed.has(c));
 	const money = moneyColumns(rows, plain, optionsFor);
@@ -352,9 +457,10 @@ function formulaInputs(
 	const durations = [...computed].flatMap(([c, k]) =>
 		k === 'duration' ? [c] : []
 	);
+	const texts = readersOf(rows, plain, reads, optionsFor);
 	return rows.map((r) => ({
 		key: r.key,
-		cells: formulaCells(r.cells, money, moments, sourceZones, durations)
+		cells: formulaCells(r.cells, money, moments, sourceZones, durations, texts)
 	}));
 }
 
@@ -441,13 +547,19 @@ export function computeColumns(
 	const money = moneyColumns(rows, columns, optionsFor);
 	const moments = momentColumns(rows, columns);
 	const sourceZones = sourceZoneColumns(columns, optionsFor);
+	const texts = readersOf(
+		rows,
+		columns,
+		readBy(Object.values(compute)),
+		optionsFor
+	);
 	// What the formulas read: the money columns as money, moments as moments, the computed columns as
 	// their formulas gave them, so a duration held in ms still reads as a duration.
-	inputs = out.map((r) => ({
-		key: r.key,
+	inputs = out.map((r) => {
+		const cells = formulaCells(r.cells, money, moments, sourceZones, [], texts);
 		// A copy of its own: it holds the computed values as given, `out` as data holds them.
-		cells: formulaCells({ ...r.cells }, money, moments, sourceZones)
-	}));
+		return { key: r.key, cells: cells === r.cells ? { ...cells } : cells };
+	});
 	let asOf: AsOf | undefined;
 	for (const [i, [name, text]] of entries.entries()) {
 		const first = compiled[i];
@@ -572,14 +684,16 @@ export interface FormulaTrial {
 
 /**
  * Says what each column holds as a formula reads it (`number`, `day`, `money`, `text`…), from the
- * first 200 rows: a computed column by what its formula gives.
+ * first 200 rows: a computed column by what its formula gives. `optionsFor`: the columns' options, which
+ * may force a type.
  */
 export function columnKinds(
 	rows: readonly Row[],
 	columns: readonly string[],
+	optionsFor: OptionsFor,
 	computed: ReadonlyMap<string, ResultKind> = new Map()
 ): { name: string; kind: string }[] {
-	const shape = tableShape(rows.slice(0, 200), columns);
+	const shape = tableShape(readSample(rows, columns, optionsFor), columns);
 	return columns.map((name) => ({
 		name,
 		kind: computed.get(name) ?? shape.fields.get(name)?.kind ?? 'any'
@@ -602,14 +716,17 @@ export function tryFormula(
 	} & WorkedOut = {}
 ): FormulaTrial {
 	const computed = o.computed ?? new Map<string, ResultKind>();
-	const listed = columnKinds(rows, columns, computed);
+	const listed = columnKinds(rows, columns, optionsFor, computed);
 	let inputs: Row[] | undefined;
-	const inputsOf = inputsFrom(
-		rows,
-		optionsFor,
-		o,
-		() => (inputs ??= formulaInputs(rows, columns, optionsFor, computed))
-	);
+	const read = () =>
+		(inputs ??= formulaInputs(
+			rows,
+			columns,
+			optionsFor,
+			computed,
+			readBy([text])
+		));
+	const inputsOf = inputsFrom(rows, optionsFor, o, read);
 	const { formula: f, counted } = compileCounted(text, o, inputsOf);
 	if ('error' in f)
 		return {
@@ -621,9 +738,8 @@ export function tryFormula(
 			failures: [],
 			stopped: false
 		};
-	inputs ??= formulaInputs(rows, columns, optionsFor, computed);
 	const first = o.first ?? 10;
-	const run = computeColumn(inputs, f, o.budgetMs);
+	const run = computeColumn(read(), f, o.budgetMs);
 	const values: FormulaTrial['values'] = [];
 	for (let i = 0; i < rows.length && (o.every || values.length < first); i++)
 		if (o.every || !run.errors.has(i))
@@ -761,7 +877,8 @@ export function checkColumns(
 			rows,
 			columns,
 			optionsFor,
-			o.computed ?? new Map()
+			o.computed ?? new Map(),
+			readBy(Object.values(check))
 		));
 	const inputsOf = inputsFrom(rows, optionsFor, o, read);
 	for (const [name, text] of Object.entries(check)) {

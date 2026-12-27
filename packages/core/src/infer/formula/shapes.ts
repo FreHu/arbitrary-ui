@@ -7,9 +7,11 @@ import { isoMoment } from '../values/dates';
 import { moneyOf } from '../values/money';
 import { formulaFunction, takesList, type ScalarKind } from './functions';
 import type { Node } from './syntax';
+import { kindOf, Reading } from './values';
 
 export type Shape =
-	| { kind: ScalarKind }
+	/** `written`: cells that show an amount and hold it as text, for functions of text to read too. */
+	| { kind: ScalarKind; written?: true }
 	| { kind: 'list'; of: Shape }
 	| { kind: 'record'; fields: ReadonlyMap<string, Shape> };
 
@@ -34,6 +36,7 @@ function scalarKind(v: unknown): ScalarKind | 'list' | 'record' {
 		return DAY.test(v) ? 'day' : 'moment';
 	}
 	if (Array.isArray(v)) return 'list';
+	if (v instanceof Reading) return kindOf(v.value) as ScalarKind;
 	if (isPlainObject(v)) return moneyOf(v) ? 'money' : 'record';
 	return 'any';
 }
@@ -41,12 +44,14 @@ function scalarKind(v: unknown): ScalarKind | 'list' | 'record' {
 /** Guesses the shape the values share: `any` where they differ, empty values skipped. */
 export function shapeOfValues(values: Iterable<unknown>, depth = DEPTH): Shape {
 	let kind: ReturnType<typeof scalarKind> | undefined;
+	let written = false;
 	const items: unknown[] = [];
 	const fields = new Map<string, unknown[]>();
 	let seen = 0;
 	for (const v of values) {
 		if (isEmpty(v)) continue;
 		const k = scalarKind(v);
+		written ||= v instanceof Reading;
 		if (kind === undefined) kind = k;
 		else if (k !== kind) return ANY;
 		if (k === 'list')
@@ -78,7 +83,7 @@ export function shapeOfValues(values: Iterable<unknown>, depth = DEPTH): Shape {
 					: []
 			)
 		};
-	return { kind };
+	return written ? { kind, written } : { kind };
 }
 
 /** Guesses the shape of a table's items: a record of its columns. */

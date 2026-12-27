@@ -159,6 +159,11 @@ export function currencyIn(
 /** Lists key words stating an amount's scale: money-rails' `price_cents`, Google Ads' `cost_micros`. */
 export const CENTS_LAST = new Set(['cents', 'pence']);
 export const MICROS_LAST = new Set(['micros']);
+/** Tells whether a key states its amount's scale: the number in the file isn't in the currency's own unit. */
+export const statesScale = (words: readonly string[]): boolean => {
+	const last = words.at(-1) ?? '';
+	return CENTS_LAST.has(last) || MICROS_LAST.has(last);
+};
 /** Decides whether a key names a rate (VAT, interest): a currency beside it is the row's, not this number's. */
 export const namesRate = (last: string) => last === 'rate';
 /** Decides whether a number is an amount by its key (`total`, not `taxRate`) or an option's currency. */

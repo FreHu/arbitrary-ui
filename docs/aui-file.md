@@ -195,10 +195,21 @@ Computed, nested and converted columns aren't in the data file. `arbitrary-ui ad
 - **`today()` and `now()`** are when you open the file. An exported page keeps the day of the export, and says so.
 - **An empty cell gives an empty result.** `firstOf(discount, 0)` takes 0 instead.
 - **Text from a template**: `fill('{name}, {city}', row)`.
-- **A field of mixed kinds**: `kindOf(content) == 'list' ? join(content[].text) : content`. The kinds are `text`, `number`, `boolean`, `day`, `moment`, `duration`, `money`, `list`, `record` and `empty`.
+- **A field of mixed kinds**: `kindOf(content) == 'list' ? join(content[].text) : content`. The kinds are `text`, `number`, `boolean`, `day`, `moment`, `duration`, `money`, `list`, `record` and `empty`. It gives the type the cell has, so digits in a text column are `text` ([below](#types-in-a-formula)).
 - **A field that is `null` or absent** is `empty` in both cases. `has(row, 'skipped')` is true only when the item has the field.
 
 `arbitrary-ui expr` tries a formula on a file and lists the items it fails for.
+
+##### Types in a formula
+
+A formula reads a value as the type its cell shows, found by itself or forced with `format`:
+
+- **Durations, amounts and percentages written as text count as what they are.** `PT45M`, `1:05:00`, `9%`, `1,234.50` and a `price` of `"9.50"` add, subtract and compare. Functions of text still read them as written: `split(runtime, ':')`.
+- **Text joins with `+`, digits too.** `area + zip` gives `02001100`. For digits that are numbers, set `"format": "number"` on both columns: `"9.50" + "10.50"` is then 20. `"format": "text"` does the opposite, for numbers.
+- **`<`, `>`, `min` and `max`** go by the order the column sorts in.
+- **`==` goes by the value**: `PT60M` equals `PT1H`, and a moment equals itself in another time zone.
+- **Text such as `6,420` fails**, as it could be 6420 or 6.420, and `format` doesn't say which. The message gives the `replace()` for either.
+- **A duration in months or years**, such as `P1M`, compares only with another: a month has no fixed length.
 
 ##### What a formula's column keeps
 
@@ -226,7 +237,7 @@ A span of time divided by a column with a unit, such as `(end - start) / wait`, 
 
 A formula converts units of time, bitrates and percentages, where the whole column states its unit:
 
-- **Two columns**: `wait + pause` with 4000 ms and 2 s gives 6 s. So do comparisons, `min`, `max`, `avg`, `%` and `? :`.
+- **Two columns**: `wait + pause` with 4000 ms and 2 s gives 6 s, and so does `PT4S` with 2 s. So do comparisons, `min`, `max`, `avg`, `%` and `? :`.
 - **A written time**: `wait > 2s`, `wait in [4s, 9s]`.
 - **Dates**: `end - start > wait`, `start + wait`.
 

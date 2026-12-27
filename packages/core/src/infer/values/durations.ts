@@ -23,7 +23,8 @@ const ISO = new RegExp(
 );
 const ISO_UNITS: [ms: number, unit: string][] = [
 	[365.25 * DAY_MS, 'y'],
-	[30.44 * DAY_MS, 'mo'],
+	// A twelfth of a year, so `P12M` is as long as `P1Y`.
+	[30.4375 * DAY_MS, 'mo'],
 	[7 * DAY_MS, 'w'],
 	[DAY_MS, 'd'],
 	[HOUR_MS, 'h'],

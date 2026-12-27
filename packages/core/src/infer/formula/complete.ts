@@ -273,7 +273,7 @@ function memberItems(object: Node, scope: Scope): Completion[] {
 		const each =
 			item.kind === 'list' || item.kind === 'record'
 				? []
-				: FUNCTIONS.filter((f) => !takesList(f) && accepts(f, item.kind));
+				: FUNCTIONS.filter((f) => !takesList(f) && takes(f, item));
 		return [...fieldItems(item), ...member(lists), ...member(each)];
 	}
 	if (s.kind === 'record')
@@ -281,8 +281,13 @@ function memberItems(object: Node, scope: Scope): Completion[] {
 			...fieldItems(s),
 			...member(FUNCTIONS.filter((f) => f.takes.includes('value')))
 		];
-	return member(FUNCTIONS.filter((f) => !onlyLists(f) && accepts(f, s.kind)));
+	return member(FUNCTIONS.filter((f) => !onlyLists(f) && takes(f, s)));
 }
+
+/** Decides whether a function takes what a part holds: a cell that holds its amount as text gives either. */
+const takes = (f: FormulaFunction, s: Shape) =>
+	(s.kind !== 'list' && s.kind !== 'record' && accepts(f, s.kind))
+	|| ('written' in s && !!s.written && accepts(f, 'text'));
 
 const onlyLists = (f: FormulaFunction) =>
 	f.takes.length === 1 && f.takes[0] === 'list';

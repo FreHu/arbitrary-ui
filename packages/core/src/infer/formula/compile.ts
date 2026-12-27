@@ -31,13 +31,18 @@ import {
 import {
 	asDay,
 	asMoment,
+	asNumber,
+	asPair,
 	compare,
 	countOf,
 	Day,
 	DAY_MS,
 	Duration,
 	FormulaFault,
+	meetTwoWays,
+	Reading,
 	readsTwoWays,
+	textIn,
 	wrongKinds,
 	isBlank,
 	kindOf,
@@ -102,10 +107,20 @@ export interface CompileOptions {
 	/** Names the zone a moment's day is taken in: the display time zone. */
 	timeZone?: string;
 	/** Works out where parts of the formula in different units meet, and what to do with their values there (planUnits). */
-	planUnits?: (node: Node) => { meetings: ReadonlyMap<Node, Meeting> };
+	planUnits?: (node: Node) => {
+		meetings: ReadonlyMap<Node, Meeting>;
+		/** Gives what reads the texts a part takes from a list's items as their cells show them. */
+		readers?: ReadonlyMap<Node, CellReader>;
+	};
 	/** Told as a formula that reads the clock is compiled; `moment` when it reads `now()`, not `today()` alone. */
 	onclock?: (moment: boolean) => void;
 }
+
+/** Reads a cell as a formula takes it: a text its cell shows as an amount as a Reading, anything else as it is. */
+export type CellReader = (
+	v: unknown,
+	cells: Record<string, unknown>
+) => unknown;
 
 /** Gives the clock formulas run on for a document's format: the one it fixes, else the reader's. */
 export const formulaClock = ({
@@ -159,7 +174,7 @@ export function compileFormula(
 			|| dayIn(new Moment(now.getTime()), options.timeZone),
 		timeZone: options.timeZone
 	};
-	const c = new Compiler(clock, text, options.planUnits?.(node).meetings);
+	const c = new Compiler(clock, text, options.planUnits?.(node));
 	let run: Run;
 	try {
 		run = c.part(node, true);
@@ -215,9 +230,12 @@ const namesAnAmount = (name: string) => {
 function nestedField(
 	v: unknown,
 	name: string,
-	row: Record<string, unknown>
+	row: Record<string, unknown>,
+	read?: CellReader
 ): unknown {
 	const x = field(v, name);
+	if (read && typeof x === 'string')
+		return read(x, v as Record<string, unknown>);
 	if (typeof x !== 'number' || !namesAnAmount(name)) return x;
 	const currency =
 		currencyIn(name, v as Record<string, unknown>) ?? rowCurrency(row);
@@ -254,15 +272,17 @@ class Compiler {
 	readonly #clock: Clock;
 	readonly #text: string;
 	readonly #meetings: ReadonlyMap<Node, Meeting> | undefined;
+	readonly #readers: ReadonlyMap<Node, CellReader> | undefined;
 
 	constructor(
 		clock: Clock,
 		text: string,
-		meetings?: ReadonlyMap<Node, Meeting>
+		plan?: ReturnType<NonNullable<CompileOptions['planUnits']>>
 	) {
 		this.#clock = clock;
 		this.#text = text;
-		this.#meetings = meetings;
+		this.#meetings = plan?.meetings;
+		this.#readers = plan?.readers;
 	}
 
 	/** Gives what brings the values that meet at `node` to one unit, where their units differ. */
@@ -395,7 +415,9 @@ class Compiler {
 
 	/** Reads what brackets go through: a list's items, or a record's values in the order written. */
 	#items(v: unknown, node: Node): unknown[] | null {
-		return isPlainObject(v) ? Object.values(v) : this.#list(v, node);
+		return isPlainObject(v) && !(v instanceof Reading)
+			? Object.values(v)
+			: this.#list(v, node);
 	}
 
 	/** Compiles a list a bracket follows; a list of lists from a path through a list flattens one level. */
@@ -417,7 +439,8 @@ class Compiler {
 			this.reads.add(name);
 			return (env) => field(env.row, name);
 		}
-		return (env) => nestedField(env.item, name, env.row);
+		const read = this.#readers?.get(node);
+		return (env) => nestedField(env.item, name, env.row, read);
 	}
 
 	#field(node: NodeOf<'field'>, top: boolean): Run {
@@ -431,11 +454,12 @@ class Compiler {
 		)
 			this.reads.add(name);
 		const many = marksMany(node.object);
+		const read = this.#readers?.get(node);
 		return (env) => {
 			const v = object(env);
-			if (!Array.isArray(v)) return nestedField(v, name, env.row);
+			if (!Array.isArray(v)) return nestedField(v, name, env.row, read);
 			if (!many) throw new FormulaFault('list_needs_brackets', { name });
-			return v.map((x) => nestedField(x, name, env.row));
+			return v.map((x) => nestedField(x, name, env.row, read));
 		};
 	}
 
@@ -727,15 +751,19 @@ function joinedPair(
 		const ms = join.brings[i].ms?.(n);
 		return ms === undefined ? n : new Duration(ms);
 	};
-	if (x !== undefined && (b instanceof Duration || (op === '+' && isDate(b))))
+	if (x !== undefined && (isSpan(b) || (op === '+' && isDate(b))))
 		return [spanOf(x, 0), b];
 	if (
 		y !== undefined
-		&& (a instanceof Duration || ((op === '+' || op === '-') && isDate(a)))
+		&& (isSpan(a) || ((op === '+' || op === '-') && isDate(a)))
 	)
 		return [a, spanOf(y, 1)];
 	return [a, b];
 }
+
+const isSpan = (v: unknown) =>
+	v instanceof Duration
+	|| (v instanceof Reading && v.value instanceof Duration);
 
 const isDate = (v: unknown) =>
 	asDay(v) !== undefined || asMoment(v) !== undefined;
@@ -767,22 +795,42 @@ function negate(v: unknown): unknown {
 
 /** Works out `+ - * / %` on two values, by what they hold: numbers, money, dates and durations, text joined. */
 function arithmetic(op: BinaryOp, a: unknown, b: unknown): unknown {
-	if (op === '+' && typeof a === 'string' && typeof b === 'string')
-		return a + b;
+	const texts = op === '+' ? joinedText(a, b) : undefined;
+	if (texts !== undefined) return texts;
 	if (isBlank(a) || isBlank(b)) return null;
 	if (op === '+' && (typeof a === 'string') !== (typeof b === 'string')) {
 		const text = typeof a === 'string' ? a : (b as string);
-		if (typed(text) === text && !readsTwoWays(text))
+		if (
+			asNumber(text) === undefined
+			&& typed(text) === text
+			&& !readsTwoWays(text)
+		)
 			throw new FormulaFault('join_text', {
 				found: kindOf(typeof a === 'string' ? b : a)
 			});
 	}
-	const x = typed(a);
-	const y = typed(b);
+	const [x, y] = asPair(a, b);
 	if (typeof x === 'number' && typeof y === 'number') return numbers(op, x, y);
 	const result = withUnits(op, x, y);
 	if (result !== undefined) return result;
 	throw wrongKinds({ op, left: kindOf(a), right: kindOf(b) }, a, b);
+}
+
+/**
+ * Joins two values with `+` where their type is text, whatever digits they hold; undefined where they add. A
+ * cell that shows an amount adds to another and to digits, and joins with any other text as it is written.
+ * Text that reads two ways (`6,420`) beside a number of any kind does neither.
+ */
+function joinedText(a: unknown, b: unknown): string | undefined {
+	const s = textIn(a);
+	const t = textIn(b);
+	if (s === undefined || t === undefined || meetTwoWays(a, b)) return undefined;
+	const adds = (v: unknown) => v instanceof Reading && v.adds;
+	if (adds(a) && adds(b)) return undefined;
+	const beside = adds(a) ? b : a;
+	return (adds(a) || adds(b)) && asNumber(beside) !== undefined
+		? undefined
+		: s + t;
 }
 
 function numbers(op: BinaryOp, x: number, y: number): number {
@@ -802,6 +850,8 @@ function numbers(op: BinaryOp, x: number, y: number): number {
 /** Works out arithmetic on money, days, moments and durations; undefined where the kinds don't mix. */
 function withUnits(op: BinaryOp, x: unknown, y: unknown): unknown {
 	if (x instanceof Money || y instanceof Money) return money(op, x, y);
+	if ([x, y].some((v) => v instanceof Duration && v.calendar))
+		throw new FormulaFault('calendar_length');
 	if (op === '-' && x instanceof Day && y instanceof Day)
 		return new Duration((x.n - y.n) * DAY_MS);
 	if (op === '-' && x instanceof Moment && y instanceof Moment)

@@ -16,12 +16,15 @@ import {
 	DAY_MS,
 	Duration,
 	FormulaFault,
+	handedOn,
 	isBlank,
 	kindOf,
 	Moment,
 	Money,
+	Reading,
 	workedOut,
 	sameCurrency,
+	textIn,
 	textOf,
 	type Needs,
 	typed,
@@ -33,6 +36,12 @@ export interface Clock {
 	today: Day;
 	now: Moment;
 	timeZone?: string;
+}
+
+/** Reads a value as what its cell's type is: digits in a text column are text, though `*` counts with them. */
+function typeOf(v: unknown): unknown {
+	if (typeof v === 'string') return asDay(v) ?? asMoment(v) ?? v;
+	return v instanceof Reading && !v.adds ? v.text : typed(v);
 }
 
 type Impl = (args: unknown[], clock: Clock) => unknown;
@@ -47,12 +56,14 @@ const onText =
 	(name: string, f: (s: string, rest: unknown[]) => unknown): Impl =>
 	([v, ...rest]) => {
 		if (v === null || v === undefined) return null;
-		if (typeof v !== 'string') throw wrong(name, 'text', v);
-		return f(v, rest);
+		const text = textIn(v);
+		if (text === undefined) throw wrong(name, 'text', v);
+		return f(text, rest);
 	};
 
 const textArg = (name: string, v: unknown): string => {
-	if (typeof v === 'string') return v;
+	const text = textIn(v);
+	if (text !== undefined) return text;
 	throw wrong(name, 'text', v);
 };
 
@@ -86,7 +97,10 @@ const onList =
 
 /** Adds the filled values of a list: numbers exactly, money of one currency, durations. */
 function total(items: unknown[]): unknown {
-	const values = items.filter((v) => !isBlank(v)).map(typed);
+	const filled = items.filter((v) => !isBlank(v));
+	// Amounts written as text beside their currency, all of them money.
+	const money = filled.map(asMoney);
+	const values = money.every(Boolean) ? money : filled.map(typed);
 	if (!values.length) return 0;
 	if (values.every((v) => typeof v === 'number')) {
 		const sum = exactSum(values);
@@ -99,8 +113,11 @@ function total(items: unknown[]): unknown {
 			values[0].currency
 		);
 	}
-	if (values.every((v) => v instanceof Duration))
+	if (values.every((v) => v instanceof Duration)) {
+		if (values.some((d) => d.calendar))
+			throw new FormulaFault('calendar_length');
 		return new Duration(values.reduce((a, d) => a + d.ms, 0));
+	}
 	const odd = values.find((v) => typeof v !== 'number');
 	throw wrongKinds(
 		{ op: 'sum', needs: 'number', left: kindOf(odd), inside: 'list' },
@@ -245,7 +262,7 @@ export const LIBRARY: Record<string, Impl> = {
 		if (!isPlainObject(item)) return s;
 		return fillTemplate(s, asGiven(item), texts);
 	}),
-	string: ([v]) => (v === null || v === undefined ? null : textOf(typed(v))),
+	string: ([v]) => (v === null || v === undefined ? null : textOf(handedOn(v))),
 	round: onNumber('round', (n, [places]) =>
 		roundTo(n, isBlank(places) ? 0 : count('round', places))
 	),
@@ -257,12 +274,12 @@ export const LIBRARY: Record<string, Impl> = {
 	avg: onList((items) => average(items)),
 	min: minMax(1, 'min'),
 	max: minMax(-1, 'max'),
-	first: onList((items) => (items.length ? typed(items[0]) : null)),
-	last: onList((items) => (items.length ? typed(items.at(-1)) : null)),
+	first: onList((items) => (items.length ? handedOn(items[0]) : null)),
+	last: onList((items) => (items.length ? handedOn(items.at(-1)) : null)),
 	join: onList((items, [separator]) =>
 		items
 			.filter((v) => !isBlank(v))
-			.map((v) => textOf(typed(v)))
+			.map((v) => textOf(handedOn(v)))
 			.join(isBlank(separator) ? ', ' : textArg('join', separator))
 	),
 	any: onList((items) => items.length > 0),
@@ -288,9 +305,9 @@ export const LIBRARY: Record<string, Impl> = {
 
 	weekday: onDay('weekday', isoWeekday),
 	firstOf: (args) =>
-		typed(args.find((v) => !isBlank(v)) ?? args.at(-1) ?? null),
+		handedOn(args.find((v) => !isBlank(v)) ?? args.at(-1) ?? null),
 	// Names the kind, so a field that holds text on some items and a list on others can be branched on.
-	kindOf: ([v]) => kindOf(typed(v)),
+	kindOf: ([v]) => kindOf(typeOf(v)),
 	// Tells a field written empty from one the record lacks, which kindOf calls both `empty`: an XML
 	// element with nothing in it (`<skipped/>`) reads as null.
 	has: ([v, field]) => {

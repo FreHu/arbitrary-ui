@@ -103,6 +103,7 @@ export function checkFormula(
 const isScalar = (s: Shape) =>
 	s.kind !== 'list' && s.kind !== 'record' && s.kind !== 'any';
 const isDate = (s: Shape) => s.kind === 'day' || s.kind === 'moment';
+const isWritten = (s: Shape) => 'written' in s && !!s.written;
 const at = (n: Node) => ({ start: n.start, end: n.end });
 
 class Checker {
@@ -281,6 +282,9 @@ class Checker {
 			&& (l.kind === 'text') !== (r.kind === 'text')
 			&& isScalar(l)
 			&& isScalar(r)
+			// A cell that holds its amount as text joins with text as it is written.
+			&& !isWritten(l)
+			&& !isWritten(r)
 		) {
 			const other = l.kind === 'text' ? right : left;
 			const kind = (l.kind === 'text' ? r : l).kind;

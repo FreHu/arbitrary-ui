@@ -751,6 +751,7 @@ export interface MessageArgs {
 	'formula.ampersand': never;
 	'formula.arity': { name: string | number };
 	'formula.assign': never;
+	'formula.calendarLength': never;
 	'formula.caseOnly': { count: number; n: string | number; value: string | number; written: string | number };
 	'formula.checkAsColumn': never;
 	'formula.checkDiffers': { count: number; n: string | number; what: string | number };

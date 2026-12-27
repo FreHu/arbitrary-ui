@@ -706,7 +706,12 @@ function tableReport(
 		path: pattern,
 		items: cm.rows.length,
 		shown: shown.length,
-		columns: columnKinds(drawn.rows, drawn.columns, drawn.computed).map((c) => {
+		columns: columnKinds(
+			drawn.rows,
+			drawn.columns,
+			(c) => optionsOf(c),
+			drawn.computed
+		).map((c) => {
 			if (isInternalKey(c.name))
 				return { ...c, name: c.name.slice(1), made: true };
 			return optionsOf(c.name)?.label === undefined

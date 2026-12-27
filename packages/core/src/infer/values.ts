@@ -407,9 +407,9 @@ const WARN = new Set(
 );
 
 /** Matches a percentage written into the text: `12.5%`, `12.5 %` or `12.5％`. */
-const PERCENT_STRING = /^(-?\d+(?:\.\d+)?)\s*[%％]$/;
+export const PERCENT_STRING = /^(-?\d+(?:\.\d+)?)\s*[%％]$/;
 /** Matches grouped numbers (`1,234.56`, `1.234,56`, `1,234,567`), never the ambiguous `1,234` or `1.234`, which stay text. */
-const GROUPED_NUMBER =
+export const GROUPED_NUMBER =
 	/^-?\d{1,3}(?:[,.]\d{3}){2,}(?:[.,]\d+)?$|^-?\d{1,3}(?:[,.]\d{3})+(?:[.,]\d+)$/;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;

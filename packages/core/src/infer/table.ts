@@ -17,10 +17,16 @@ import {
 	writtenAt
 } from './values/written-digits';
 
-import { isTwoPartClock, parseClock, parseDuration } from './values/durations';
+import { isTwoPartClock, parseClock } from './values/durations';
 import { stringify } from './json';
 import { oneLine, shorten } from './shorten';
-import { compareSemver, parseSemver, type Semver } from './values/semver';
+import {
+	collatorFor,
+	compareTextKeys,
+	digitsOf,
+	textKey,
+	type TextKey
+} from './text-order';
 import {
 	columnKey,
 	isPrimitive,
@@ -30,7 +36,7 @@ import {
 	type Row
 } from './shape';
 import type { FieldOptions } from './aui';
-import type { Label } from './keys';
+import { namesWrittenAsIs, type Label } from './keys';
 import { formatValue, type FormatOptions, type Sample } from './values';
 import { ownDecimals } from './values/number-format';
 import {
@@ -73,21 +79,6 @@ export function valueText(value: unknown): ValueText {
 	return (isPrimitive(value) ? String(value) : stringify(value)) as ValueText;
 }
 
-const collators = new Map<string, Intl.Collator>();
-
-function collatorFor(locale: string | undefined): Intl.Collator {
-	const key = locale ?? '';
-	let collator = collators.get(key);
-	if (!collator) {
-		collator = new Intl.Collator(locale, {
-			numeric: true,
-			sensitivity: 'base'
-		});
-		collators.set(key, collator);
-	}
-	return collator;
-}
-
 /**
  * Compares text in the data locale's order: "9" before "10", case ignored, pinyin for Chinese names. One
  * collator per locale, since building one costs more than using it for a column's sort.
@@ -108,7 +99,7 @@ function rank(v: unknown): number {
  * Holds what comparing a value needs, worked out once: a sort reads each row's key once instead of
  * parsing both values again in each of its ~20M comparisons.
  */
-interface SortKey {
+interface SortKey extends TextKey {
 	rank: number;
 	value: unknown;
 	/** Marks a number or bigint: compared as one, decided here rather than in each comparison. */
@@ -116,9 +107,6 @@ interface SortKey {
 	/** Holds the text's place among the column's distinct texts (rankTexts), when a sort set it. */
 	textRank?: number;
 	money?: number;
-	/** Holds a duration's length: as text "PT45M" would sort after "PT1H30M". */
-	ms?: number;
-	version?: Semver;
 	/** Holds a list of objects' length: its cell reads "3 items", so it sorts by how many. */
 	count?: number;
 	/** Holds the text the value sorts by: as written, or for an object or a list of values the text its cell shows. */
@@ -146,7 +134,6 @@ function sortKey(value: unknown, title?: string, locale?: string): SortKey {
 			numeric: false,
 			text: '' as ValueText
 		};
-	const text = typeof value === 'string';
 	const money = moneyOf(value)?.amount;
 	if (r === 2 && money === undefined) {
 		const items = itemCount(value);
@@ -166,8 +153,7 @@ function sortKey(value: unknown, title?: string, locale?: string): SortKey {
 		value,
 		numeric: isNumeric(value),
 		money,
-		ms: text ? parseDuration(value, true, { twoPart: 'm:ss' })?.ms : undefined,
-		version: text ? parseSemver(value) : undefined,
+		...(typeof value === 'string' && textKey(value)),
 		text: valueText(value)
 	};
 }
@@ -186,9 +172,8 @@ function compareKeys(a: SortKey, b: SortKey): number {
 	}
 	// Money objects by amount; as text "100.00" would sort before "24.90".
 	if (a.money !== undefined && b.money !== undefined) return a.money - b.money;
-	if (a.ms !== undefined && b.ms !== undefined) return a.ms - b.ms;
-	// Versions by semver: `1.0.0-rc.1` before `1.0.0`, `v1.2.0` among the rest.
-	if (a.version && b.version) return compareSemver(a.version, b.version);
+	const keyed = compareTextKeys(a, b);
+	if (keyed !== undefined) return keyed;
 	if (typeof x === 'boolean' && typeof y === 'boolean')
 		return Number(x) - Number(y);
 	if (a.count !== undefined && b.count !== undefined) return a.count - b.count;
@@ -260,6 +245,27 @@ function moments(
 }
 
 /**
+ * Reads each value's number, when every filled one is a text of digits: `"0.5"` after `"0.25"`, as amounts
+ * sort. Decided for the whole column, as moments are. A column named as versions keeps their order, `1.9`
+ * before `1.10`.
+ */
+function digits(
+	values: unknown[],
+	filled: number[],
+	column: string
+): (number | bigint)[] | undefined {
+	if (!filled.length || namesWrittenAsIs(column)) return undefined;
+	const out: (number | bigint)[] = [];
+	for (const i of filled) {
+		const v = values[i];
+		const n = typeof v === 'string' ? digitsOf(v) : undefined;
+		if (n === undefined) return undefined;
+		out[i] = n;
+	}
+	return out;
+}
+
+/**
  * Sorts stably; empty values stay last in both directions. Each row's value is read once and
  * the row numbers sorted: a million rows make ~20M comparisons, and looking the cells up in
  * each one cost more than comparing them. A column of plain numbers compares from a typed
@@ -284,6 +290,7 @@ export function sortRows(
 	const empty: number[] = [];
 	values.forEach((v, i) => (isEmpty(v) ? empty : filled).push(i));
 	const times = moments(values, filled);
+	const numbers = times ? undefined : digits(values, filled, column);
 	let keys: SortKey[] | undefined;
 	let by: (i: number, j: number) => number;
 	if (filled.every((i) => typeof values[i] === 'number')) {
@@ -295,6 +302,8 @@ export function sortRows(
 		};
 	} else if (times) {
 		by = (i, j) => times[i] - times[j];
+	} else if (numbers) {
+		by = (i, j) => order(numbers[i], numbers[j]);
 	} else {
 		const k = (keys = values.map((v) => sortKey(v, title, locale)));
 		rankTexts(k, compareTextIn(locale));

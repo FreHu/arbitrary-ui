@@ -10,7 +10,7 @@ import {
 	type AuiOptions,
 	type Path
 } from '../aui';
-import { humanizeKey, keyWords } from '../keys';
+import { humanizeKey, namesWrittenAsIs } from '../keys';
 import { numericDates } from '../values/numeric-dates';
 import { MISSING_WORDS } from '../missing-words';
 import {
@@ -1943,17 +1943,6 @@ export function numberRepeats(
 		taken.add(out);
 		return out;
 	});
-}
-
-/** Lists the last words of a header whose digits name something rather than count it. */
-const WRITTEN_AS_IS = new Set(['version', 'ver', 'revision', 'rev', 'code']);
-
-/**
- * Decides whether a header is like `version`, `api_ver`, `Rev.`, `Customs code`, `zipCode`: its `1.10` is not `1.1`
- * and its `7412.20` not `7412.2`, so no number is read in it.
- */
-export function namesWrittenAsIs(header: string): boolean {
-	return WRITTEN_AS_IS.has(keyWords(header).at(-1) ?? '');
 }
 
 const COMMA_DECIMAL = /^-?(0|[1-9]\d{0,14}),\d{1,300}$/;

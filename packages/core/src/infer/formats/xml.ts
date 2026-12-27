@@ -2,7 +2,7 @@
 // Repeated sibling names become lists everywhere at that path; elements with attrs/children become objects.
 import { SaxesParser } from 'saxes';
 import { readerKindOf } from '../file-names';
-import { namesWrittenAsIs } from './csv';
+import { namesWrittenAsIs } from '../keys';
 import { BOOLEAN, escapeRegExp, NUMBER } from '../guards';
 import {
 	EVERY,

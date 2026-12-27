@@ -122,6 +122,8 @@ export function faultText(f: FormulaFault): string {
 			});
 		case 'not_whole_days':
 			return t('formula.wholeDays');
+		case 'calendar_length':
+			return t('formula.calendarLength');
 		case 'too_large':
 			return t('formula.tooLarge');
 		case 'divide_by_zero':

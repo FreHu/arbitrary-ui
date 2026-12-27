@@ -5,7 +5,10 @@
 import type { FormulaStart } from './formula-starts';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { columnKey, type ColumnKey } from '@arbitrary-ui/core/infer/shape';
-import { valueCounts } from '@arbitrary-ui/core/infer/formula/table';
+import {
+	readSample,
+	valueCounts
+} from '@arbitrary-ui/core/infer/formula/table';
 import {
 	tableShape,
 	type RecordShape
@@ -202,7 +205,13 @@ export class FormulaEditing {
 
 	/** Describes the table's items for a formula's suggestions and checks: every column but its own. */
 	row(name: string): RecordShape {
-		return tableShape(this.#cm.rows.slice(0, 200), this.columns(name));
+		const columns = this.columns(name);
+		return tableShape(
+			readSample(this.#cm.rows, columns, (c) =>
+				this.#cm.columnOptions.get(columnKey(c))
+			),
+			columns
+		);
 	}
 
 	/** Counts a column's values, for the note on a text that differs from them only in case. */

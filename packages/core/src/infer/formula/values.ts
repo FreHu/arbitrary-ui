@@ -1,7 +1,9 @@
 // The values a formula works with beyond what the data holds as is: a calendar day, a moment, a
 // duration and an amount of money. Data writes them as text and objects, so a value is read as one
 // where an operation needs it: `'2026-03-04'` is a day for `-` and `<`, and text for `upper()`.
-import { isPlainObject, NUMERIC_STRING, order } from '../guards';
+import { isPlainObject, NUMERIC_STRING } from '../guards';
+import { compareTexts } from '../text-order';
+import { parseDuration } from '../values/durations';
 import { bothReadings } from '../values/numerals';
 import { stringify } from '../json';
 import { isoMoment } from '../values/dates';
@@ -58,8 +60,11 @@ const ZONED = /(?:Z|[+-]\d{2}:?\d{2})$/;
 /** Holds a length of time in ms, as the product's duration cells hold it. */
 export class Duration {
 	readonly ms: number;
-	constructor(ms: number) {
+	/** Says it was written in months or years, which have no fixed length: `ms` is an estimate. */
+	readonly calendar: boolean;
+	constructor(ms: number, calendar = false) {
 		this.ms = ms;
+		this.calendar = calendar;
 	}
 }
 
@@ -70,6 +75,32 @@ export class Money {
 	constructor(amount: number, currency: string) {
 		this.amount = amount;
 		this.currency = currency;
+	}
+}
+
+/**
+ * Holds a cell whose text and whose amount differ in kind: a text the cell shows as an amount (`PT45M`,
+ * `"9.50"` under `price`), or a number an option forces to text. It is the amount for whatever counts, and the
+ * text for whatever takes text; `adds` says which of the two `+` goes by.
+ */
+export class Reading {
+	readonly #text: string;
+	readonly #value: number | Duration | Money;
+	readonly #adds: boolean;
+	constructor(text: string, value: number | Duration | Money, adds = true) {
+		this.#text = text;
+		this.#value = value;
+		this.#adds = adds;
+	}
+	// Getters, not fields: a formula reading `took.text` finds none.
+	get text() {
+		return this.#text;
+	}
+	get value() {
+		return this.#value;
+	}
+	get adds() {
+		return this.#adds;
 	}
 }
 
@@ -106,6 +137,7 @@ export type FaultCode =
 	| 'too_large'
 	| 'not_whole_days'
 	| 'moment_and_day'
+	| 'calendar_length'
 	| 'bad_date';
 
 /** Names what an operation of one value needed, for a `wrong_kinds` fault's `needs`. */
@@ -181,6 +213,8 @@ export function asMoment(v: unknown): Moment | undefined {
 /** Reads a value as money where it is: Money, or an amount with its currency as one object. */
 export function asMoney(v: unknown): Money | undefined {
 	if (v instanceof Money) return v;
+	if (v instanceof Reading)
+		return v.value instanceof Money ? v.value : undefined;
 	if (!isPlainObject(v)) return undefined;
 	const m = moneyOf(v);
 	return m && new Money(m.amount, m.currency);
@@ -198,6 +232,10 @@ export function asNumber(v: unknown): number | undefined {
 		return Number(v);
 	}
 	if (typeof v === 'string' && NUMERIC_STRING.test(v.trim())) return Number(v);
+	if (v instanceof Reading) {
+		if (v.value instanceof Money) return v.value.amount;
+		return typeof v.value === 'number' ? v.value : undefined;
+	}
 	return undefined;
 }
 
@@ -212,9 +250,37 @@ export const countOf = (v: unknown): number | undefined =>
 export function typed(v: unknown): unknown {
 	if (typeof v === 'string') return asDay(v) ?? asMoment(v) ?? asNumber(v) ?? v;
 	if (typeof v === 'bigint') return asNumber(v);
+	// An amount of money written as text is its number, but beside another amount (asPair).
+	if (v instanceof Reading) return asNumber(v) ?? v.value;
 	if (isPlainObject(v)) return asMoney(v) ?? v;
 	return v;
 }
+
+/** Reads two values as what an operation can work with, amounts of money written as text as money where both are. */
+export function asPair(a: unknown, b: unknown): [unknown, unknown] {
+	if (a instanceof Reading || b instanceof Reading) {
+		const x = asMoney(a);
+		const y = asMoney(b);
+		if (x && y) return [x, y];
+	}
+	return [typed(a), typed(b)];
+}
+
+/** Gives a value back for a function that hands it on or writes it: a length written as text stays that text. */
+export const handedOn = (v: unknown): unknown =>
+	v instanceof Reading && v.value instanceof Duration ? v.text : typed(v);
+
+/** Gives the text a value is for whatever takes text; undefined for any other. */
+export const textIn = (v: unknown): string | undefined => {
+	if (typeof v === 'string') return v;
+	return v instanceof Reading ? v.text : undefined;
+};
+
+/** Tells whether two texts that read two ways, or one and a number, meet: which number is meant isn't known. */
+export const meetTwoWays = (a: unknown, b: unknown): boolean =>
+	readsTwoWays(a)
+		? readsTwoWays(b) || asNumber(b) !== undefined
+		: readsTwoWays(b) && asNumber(a) !== undefined;
 
 /** Names what a value is, for a message. */
 export function kindOf(v: unknown): string {
@@ -224,6 +290,7 @@ export function kindOf(v: unknown): string {
 	if (v instanceof Duration) return 'duration';
 	if (v instanceof Money) return 'money';
 	if (Array.isArray(v)) return 'list';
+	if (v instanceof Reading) return kindOf(v.value);
 	if (isPlainObject(v)) return 'record';
 	if (typeof v === 'bigint') return 'number';
 	return typeof v === 'string' ? 'text' : typeof v;
@@ -232,9 +299,14 @@ export function kindOf(v: unknown): string {
 /** Decides whether two values are the same: numbers by value, dates by the day or moment, money by both parts. */
 export function same(a: unknown, b: unknown): boolean {
 	if (isBlank(a) || isBlank(b)) return isBlank(a) && isBlank(b);
-	if (typeof a === 'string' && typeof b === 'string') return a === b;
-	const x = typed(a);
-	const y = typed(b);
+	const s = textIn(a);
+	const t = textIn(b);
+	if (s !== undefined && t !== undefined) {
+		if (s === t) return true;
+		if (typeof a === 'string' && typeof b === 'string') return sameMoment(a, b);
+		return sameAmount(a, b);
+	}
+	const [x, y] = asPair(a, b);
 	if (x instanceof Day && y instanceof Day) return x.n === y.n;
 	if (x instanceof Moment && y instanceof Moment) return x.ms === y.ms;
 	if (x instanceof Duration && y instanceof Duration) return x.ms === y.ms;
@@ -249,17 +321,63 @@ export function same(a: unknown, b: unknown): boolean {
 	return x === y;
 }
 
+/** Tells whether two texts write one moment: `Z` and `+02:00` differ, the moment may not. */
+function sameMoment(a: string, b: string): boolean {
+	const x = asMoment(a);
+	const y = x && asMoment(b);
+	return !!y && x.ms === y.ms;
+}
+
+/** Gives the length a value is, or a text beside one states (`took == 'PT1H'`). */
+const lengthOf = (v: unknown): Duration | undefined => {
+	const t = typed(v);
+	if (t instanceof Duration) return t;
+	const span = typeof v === 'string' ? parseDuration(v, true) : undefined;
+	return span && new Duration(span.ms, span.calendar !== undefined);
+};
+
+/** Tells whether two cells, or a cell and a text of the formula, hold one amount. */
+function sameAmount(a: unknown, b: unknown): boolean {
+	const [x, y] = asPair(a, b);
+	if (typeof x === 'number' && typeof y === 'number') return x === y;
+	if (x instanceof Money && y instanceof Money)
+		return x.amount === y.amount && x.currency === y.currency;
+	if (!(x instanceof Duration) && !(y instanceof Duration)) return false;
+	const [p, q] = [lengthOf(a), lengthOf(b)];
+	return !!p && !!q && p.calendar === q.calendar && p.ms === q.ms;
+}
+
+/** Orders two lengths of time. A month has none beside a fixed length. */
+export function compareLengths(a: Duration, b: Duration): number {
+	if (a.calendar !== b.calendar) throw new FormulaFault('calendar_length');
+	return a.ms - b.ms;
+}
+
+/** Orders two texts as a sorted column does; undefined where a value isn't text, or is an amount beside another. */
+function textOrder(a: unknown, b: unknown): number | undefined {
+	const s = textIn(a);
+	const t = textIn(b);
+	if (s === undefined || t === undefined) return undefined;
+	if (typeof a === 'string' && typeof b === 'string')
+		return asDay(a) || asMoment(a) ? undefined : compareTexts(s, t);
+	const [x, y] = asPair(a, b);
+	// One of them is a cell's amount: a text it can't be held against orders as text.
+	if (x instanceof Duration || y instanceof Duration) {
+		const [p, q] = [lengthOf(a), lengthOf(b)];
+		return p && q ? compareLengths(p, q) : compareTexts(s, t);
+	}
+	return typeof x === 'string' || typeof y === 'string'
+		? compareTexts(s, t)
+		: undefined;
+}
+
 /** Orders two values of one kind: negative, zero or positive. Refuses kinds that have no common order. */
 export function compare(a: unknown, b: unknown, op: string): number {
-	if (
-		typeof a === 'string'
-		&& typeof b === 'string'
-		&& !asDay(a)
-		&& !asMoment(a)
-	)
-		return order(a, b);
-	const x = typed(a);
-	const y = typed(b);
+	if (meetTwoWays(a, b))
+		throw wrongKinds({ op, left: kindOf(a), right: kindOf(b) }, a, b);
+	const texts = textOrder(a, b);
+	if (texts !== undefined) return texts;
+	const [x, y] = asPair(a, b);
 	if (typeof x === 'number' && typeof y === 'number') return x - y;
 	if (x instanceof Day && y instanceof Day) return x.n - y.n;
 	if (x instanceof Moment && y instanceof Moment) return x.ms - y.ms;
@@ -268,7 +386,8 @@ export function compare(a: unknown, b: unknown, op: string): number {
 		|| (x instanceof Moment && y instanceof Day)
 	)
 		throw new FormulaFault('moment_and_day');
-	if (x instanceof Duration && y instanceof Duration) return x.ms - y.ms;
+	if (x instanceof Duration && y instanceof Duration)
+		return compareLengths(x, y);
 	if (x instanceof Money && y instanceof Money) {
 		sameCurrency(x, y);
 		return x.amount - y.amount;
@@ -308,6 +427,7 @@ export function textOf(v: unknown): string {
 	if (v instanceof Duration) return `${v.ms / 1000}s`;
 	if (v instanceof Money) return `${v.amount} ${v.currency}`;
 	if (Array.isArray(v)) return v.map(textOf).join(', ');
+	if (v instanceof Reading) return v.text;
 	if (typeof v === 'object') return stringify(v);
 	// Past the checks above, only a string, number, boolean or bigint is left.
 	const primitive = v as string | number | boolean | bigint;
@@ -323,6 +443,8 @@ export function asData(v: unknown): unknown {
 	if (v instanceof Day || v instanceof Moment) return v.iso;
 	if (v instanceof Duration) return v.ms;
 	if (v instanceof Money) return { amount: v.amount, currency: v.currency };
+	// As the data has it: the text, or the number an option shows as text.
+	if (v instanceof Reading) return v.adds ? v.text : v.value;
 	if (Array.isArray(v)) return v.map(asData);
 	return v;
 }
