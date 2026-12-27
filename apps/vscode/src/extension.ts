@@ -45,7 +45,11 @@ import {
 	readInFolder
 } from '@arbitrary-ui/core/input/folder-path';
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
-import { decodeBytes, readFile } from '@arbitrary-ui/core/input/decode';
+import {
+	decodeBytes,
+	decodeStart,
+	readFile
+} from '@arbitrary-ui/core/input/decode';
 import { distinctNames } from '@arbitrary-ui/core/infer/distinct-names';
 import { namesApart } from '@arbitrary-ui/core/input/open-together';
 import {
@@ -83,6 +87,8 @@ import { WebSchemas } from './web-schemas';
 import {
 	exists,
 	fileName,
+	fileText,
+	openAsRead,
 	replaceText,
 	writeDifference,
 	same,
@@ -1965,7 +1971,7 @@ async function select(uri: vscode.Uri, start: number, end: number) {
  */
 async function renameInAui(aui: vscode.Uri, r: Renamed) {
 	if (!(await exists(aui))) return;
-	const doc = await vscode.workspace.openTextDocument(aui);
+	const doc = await openAsRead(aui);
 	const before = doc.getText();
 	const after = renamedInAui(before, r);
 	if (after === before) return;
@@ -2221,9 +2227,7 @@ async function readShown(
 
 /** Takes the start of a file, enough for the schema it names (namedSchema). */
 const head = (text: string | Uint8Array) =>
-	typeof text === 'string'
-		? text
-		: new TextDecoder().decode(text.subarray(0, 4 * SCHEMA_WITHIN));
+	typeof text === 'string' ? text : decodeStart(text, 4 * SCHEMA_WITHIN);
 
 /**
  * Saves to options: makes the edits to the aui file as an editor edit, so Undo takes them back and
@@ -2233,7 +2237,7 @@ const head = (text: string | Uint8Array) =>
 async function writeAui(uri: vscode.Uri, edits: AuiEdit[]): Promise<boolean> {
 	if (!(await exists(uri)))
 		await vscode.workspace.fs.writeFile(uri, new Uint8Array());
-	const doc = await vscode.workspace.openTextDocument(uri);
+	const doc = await openAsRead(uri);
 	const dirty = doc.isDirty;
 	const before = doc.getText();
 	const after = editAui(before, edits);
@@ -2292,11 +2296,9 @@ async function writeAui(uri: vscode.Uri, edits: AuiEdit[]): Promise<boolean> {
 	return doc.save();
 }
 
-/** Reads a sidecar's text, as UTF-8; undefined if it can't be read. */
+/** Reads a sidecar's text, in the encoding it is in; undefined if it can't be read. */
 async function readText(uri: vscode.Uri): Promise<string | undefined> {
-	const read = await readOrWhy(uri, async (u) =>
-		new TextDecoder().decode(await readBytes(u))
-	);
+	const read = await readOrWhy(uri, fileText);
 	return 'text' in read ? read.text : undefined;
 }
 

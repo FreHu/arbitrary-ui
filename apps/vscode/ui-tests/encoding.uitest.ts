@@ -1,4 +1,4 @@
-// Covers: files not in UTF-8
+// Covers: files not in UTF-8, the aui files beside the data among them
 // Changing values in files VS Code has open in an encoding that isn't Unicode: VS Code writes the file,
 // with a question mark for a character the encoding lacks, so none may reach it from the preview.
 import assert from 'node:assert/strict';
@@ -10,8 +10,11 @@ import {
 	preview,
 	previewShows,
 	runCommand,
+	saveView,
 	session,
-	setEdit
+	setEdit,
+	unsavedViewButton,
+	utf16
 } from './harness.ts';
 
 const LATIN_JSON = '[{"name":"Zoë","id":1},{"name":"François","id":2}]\n';
@@ -58,5 +61,53 @@ describe('values in a windows-1252 file', () => {
 			const view = await change('latin.csv', 'Bjørn', 'Noël ř');
 			await previewShows(view, 'which has no “ř”');
 			assert.equal(latin('latin.csv'), LATIN_CSV);
+		}));
+});
+
+describe('an aui file that isn’t in UTF-8', () => {
+	const vs = session('aui-encoding', {
+		files: {
+			'towns.json':
+				'[{ "town": "Plzeň", "size": 2 }, { "town": "Aš", "size": 1 }]',
+			'towns.aui.json': utf16('{ "town": { "label": "Město" } }'),
+			'rivers.json':
+				'[{ "river": "Berounka", "size": 2 }, { "river": "Úhlava", "size": 1 }]',
+			// VS Code itself opens it as UTF-8, by its settings.
+			'rivers.aui.json': new Uint8Array(
+				Buffer.from('{ "river": { "label": "Flüsse für Gäste" } }', 'latin1')
+			)
+		}
+	});
+
+	test('applies in the preview, and Save view writes it whole, in its encoding', () =>
+		vs.run('aui-encoding', async ({ page, folder, step }) => {
+			const cases = [
+				{ name: 'towns', label: 'Město', encoding: 'utf-16le' },
+				{ name: 'rivers', label: 'Flüsse für Gäste', encoding: 'windows-1252' }
+			];
+			for (const { name, label, encoding } of cases) {
+				await step(`${name}.json: the label shows`);
+				await openFile(page, `${name}.json`);
+				await runCommand(page, 'Open Arbitrary UI to the Side');
+				const view = preview(page);
+				await previewShows(view, label);
+
+				await step('a sort is saved beside the label');
+				await view
+					.locator('th', { hasText: label })
+					.locator('button')
+					.first()
+					.click();
+				await unsavedViewButton(view).waitFor();
+				await saveView(view);
+				const saved = new TextDecoder(encoding).decode(
+					readFileSync(join(folder, `${name}.aui.json`))
+				);
+				const by = name === 'towns' ? 'town' : 'river';
+				assert.partialDeepStrictEqual(JSON.parse(saved), {
+					$: { sort: [{ by, dir: 'asc' }] },
+					[by]: { label }
+				});
+			}
 		}));
 });

@@ -1,6 +1,7 @@
 // Answers what the host asks of a file by its address: its name, its text, whether it is there.
 import * as vscode from 'vscode';
 import { decodeBytes } from '@arbitrary-ui/core/input/decode';
+import { plainLineEnds } from '@arbitrary-ui/core/infer/text-shift';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 
 /** Gives the file's name, its address's last part. */
@@ -17,6 +18,25 @@ export function unsavedText(uri: vscode.Uri): string | undefined {
 /** Reads the text of the file on disk, in the encoding it is in. Throws where it can't be read. */
 export const fileText = async (uri: vscode.Uri): Promise<string> =>
 	decodeBytes(await vscode.workspace.fs.readFile(uri)).text;
+
+/**
+ * Opens the file to be changed and saved, in the encoding the preview reads it in (fileText). VS Code opens
+ * one with no byte-order mark in the encoding of its settings: saved so, letters it misread would be lost.
+ */
+export async function openAsRead(
+	uri: vscode.Uri
+): Promise<vscode.TextDocument> {
+	const doc = await vscode.workspace.openTextDocument(uri);
+	if (doc.isDirty) return doc;
+	const { text, encoding } = decodeBytes(
+		await vscode.workspace.fs.readFile(uri)
+	);
+	if (plainLineEnds(doc.getText()) === plainLineEnds(text)) return doc;
+	// VS Code's names are the browser's, without their hyphens.
+	return vscode.workspace.openTextDocument(uri, {
+		encoding: encoding.replace(/[^a-z0-9]/g, '')
+	});
+}
 
 /** Tells whether something is at `uri`. */
 export const exists = (uri: vscode.Uri): Promise<boolean> =>
