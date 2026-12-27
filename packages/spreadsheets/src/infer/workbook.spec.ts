@@ -179,6 +179,25 @@ describe('readWorkbook: what lies on a sheet besides its cells', () => {
 		});
 	});
 
+	it('counts no stand-in for another version of Excel, no text too small to read and no hidden one', async () => {
+		const box = (s: string, cx: number, hidden = '') =>
+			`<xdr:sp><xdr:cNvPr id="2" name="n"${hidden}/><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cx}"/></a:xfrm><a:t>${s}</a:t></xdr:sp>`;
+		expect(
+			await leftOutOf({
+				...table('Data'),
+				drawing: [
+					box('Read this', 2_000_000),
+					box('A note of an add-in', 19_050),
+					box('Nobody sees it', 0),
+					box('Put away', 2_000_000, ' hidden="1"'),
+					'<mc:AlternateContent><mc:Choice Requires="a14"/><mc:Fallback>',
+					box('This shape represents a slicer.', 2_000_000),
+					'</mc:Fallback></mc:AlternateContent>'
+				].join('')
+			})
+		).toEqual({ sheets: [], textBoxes: 1 });
+	});
+
 	it('says nothing of a logo, on however many sheets', async () => {
 		const logo = picture('logo');
 		expect(

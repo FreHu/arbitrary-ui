@@ -151,11 +151,12 @@ const attributeIn = (tag: string, name: string) =>
 
 /**
  * Reads the cells of a sheet's XML that `wanted` picks by their tag. A cell or a row may leave its place out:
- * it then follows the one before.
+ * it then follows the one before. One without a value is left out, or has `otherwise` for it.
  */
 export function rawCells(
 	xml: string,
-	wanted: (tag: string, row: number, column: number) => boolean
+	wanted: (tag: string, row: number, column: number) => boolean,
+	otherwise?: string
 ): RawCell[] {
 	const out: RawCell[] = [];
 	const tags =
@@ -171,8 +172,8 @@ export function rawCells(
 		}
 		const letters = /^[A-Z]+/.exec(attributeIn(tag, 'r') ?? '')?.[0];
 		column = letters ? letterIndex(letters) : column + 1;
-		if (body === undefined || !wanted(tag, row, column)) continue;
-		const value = /<(?:\w+:)?v(?:\s[^>]*)?>([^<]*)</.exec(body)?.[1];
+		if (!wanted(tag, row, column)) continue;
+		const value = valueIn(body ?? '') ?? otherwise;
 		if (value !== undefined)
 			out.push({
 				row,
@@ -186,6 +187,23 @@ export function rawCells(
 
 const ERROR = ' t="e"';
 
+/** Stands for an error whose kind the file leaves out: a program that works out no formulas writes such cells. */
+export const UNNAMED_ERROR = '#ERROR!';
+
+/** Finds the end of a tag, a `>` inside its attributes aside. */
+function tagEnd(xml: string, start: number): number {
+	let quoted = false;
+	for (let i = start; i < xml.length; i++) {
+		if (xml[i] === '"') quoted = !quoted;
+		else if (xml[i] === '>' && !quoted) return i;
+	}
+	return xml.length;
+}
+
+/** Gives the value a cell's XML holds, as text; undefined where it has none. A formula may hold a `>` of its own. */
+const valueIn = (body: string): string | undefined =>
+	/<(?:\w+:)?v(?:\s[^>]*)?>([^<]*)</.exec(body)?.[1];
+
 /** Lists the cells that hold an error. A sheet has few or none, so they are looked for one by one. */
 function errorCells(xml: string): RawCell[] {
 	const out: RawCell[] = [];
@@ -195,19 +213,22 @@ function errorCells(xml: string): RawCell[] {
 		at = xml.indexOf(ERROR, at + ERROR.length)
 	) {
 		const start = xml.lastIndexOf('<', at);
-		const end = xml.indexOf('>', at);
+		const end = tagEnd(xml, start);
 		const place = /^([A-Z]+)(\d+)$/.exec(
 			attributeIn(xml.slice(start, end), 'r') ?? ''
 		);
 		// One that leaves its place out takes a look at every cell before it.
-		if (!place) return rawCells(xml, (tag) => tag.includes(ERROR));
-		const close = xml.indexOf('</', xml.indexOf('v>', end));
-		const value = xml.slice(xml.lastIndexOf('>', close) + 1, close);
+		if (!place)
+			return rawCells(xml, (tag) => tag.includes(ERROR), UNNAMED_ERROR);
+		// What the cell holds ends with it: the next cell's value is none of its own.
+		const name = /^[\w:]+/.exec(xml.slice(start + 1, end))![0];
+		const close = xml.indexOf(`</${name}>`, end);
+		const body = xml[end - 1] === '/' ? '' : xml.slice(end + 1, close);
 		out.push({
 			row: Number(place[2]) - 1,
 			column: letterIndex(place[1]),
 			type: 'e',
-			value
+			value: valueIn(body) || UNNAMED_ERROR
 		});
 	}
 	return out;
@@ -237,6 +258,20 @@ function hiddenRows(xml: string): Set<number> {
 	return out;
 }
 
+/** Holds the least height a line of text needs to be read, about 4 points, in the units of a drawing (EMU). */
+const READABLE = 50_000;
+
+/** Tells whether a shape is large enough to read its text in, and not hidden: add-ins keep notes of theirs in tiny ones. */
+function isReadable(shape: string): boolean {
+	if (/<xdr:cNvPr\s[^>]*\shidden="(?:1|true)"/.test(shape)) return false;
+	const size = /<a:ext\s[^>]*>/.exec(
+		shape.replace(/<a:extLst[\s\S]*?<\/a:extLst>/g, '')
+	)?.[0];
+	if (!size) return true;
+	const [cx, cy] = ['cx', 'cy'].map((side) => Number(attributeIn(size, side)));
+	return !(cx < READABLE || cy < READABLE);
+}
+
 /** Counts what a sheet's drawings and comments hold. */
 function onSheet(parts: Parts, rels: Iterable<Relation>): OnSheet {
 	const on: OnSheet = {
@@ -254,13 +289,18 @@ function onSheet(parts: Parts, rels: Iterable<Relation>): OnSheet {
 		if (type === 'comments')
 			on.comments += count(xml, /<(?:\w+:)?comment[\s>]/g);
 		if (type !== 'drawing') continue;
-		on.charts += count(xml, /<(?:c|cx|\w+):chart\s/g);
+		// What a slicer or a new kind of chart shows in a version of Excel without them isn't on the sheet.
+		const drawn = xml.replace(
+			/<mc:Fallback(?:\s[^>]*)?>[\s\S]*?<\/mc:Fallback>/g,
+			''
+		);
+		on.charts += count(drawn, /<(?:c|cx|\w+):chart\s/g);
 		const media = relations(parts, path);
-		for (const [, id] of xml.matchAll(/<a:blip\s[^>]*?r:embed="([^"]*)"/g))
+		for (const [, id] of drawn.matchAll(/<a:blip\s[^>]*?r:embed="([^"]*)"/g))
 			on.pictures.push(media.get(id)?.path ?? id);
 		// A shape with text in it: an arrow or a line alone says nothing.
-		for (const [shape] of xml.matchAll(/<xdr:sp[\s>][\s\S]*?<\/xdr:sp>/g))
-			if (/<a:t>[^<]*[^\s<]/.test(shape)) on.textBoxes++;
+		for (const [shape] of drawn.matchAll(/<xdr:sp[\s>][\s\S]*?<\/xdr:sp>/g))
+			if (/<a:t>[^<]*[^\s<]/.test(shape) && isReadable(shape)) on.textBoxes++;
 	}
 	return on;
 }
