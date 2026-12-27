@@ -13,7 +13,6 @@
 	import IconBlocks from '~icons/lucide/blocks';
 	import IconPanelLeft from '~icons/lucide/panel-left';
 	import IconPuzzle from '~icons/lucide/puzzle';
-	import IconMessageSquare from '~icons/lucide/message-square';
 	import { onMount } from 'svelte';
 	import { afterLoad, whenNear } from './watch';
 	import Descent from './Descent.svelte';
@@ -409,8 +408,8 @@
 						<h2 class="site-heading">Wherever you need it</h2>
 						<p class="site-lead">
 							Browser, phone, desktop: the web app runs on all of them. Your
-							editor, your terminal, your browser and DeepSeek Harness have one
-							of their own, and so can your own page.
+							editor, your terminal, your browser, Orca and DeepSeek Harness
+							have one of their own, and so can your own page.
 						</p>
 					</div>
 					<PhonePictures />
@@ -422,12 +421,14 @@
 							<h3 class="card-title">Web app</h3>
 						</div>
 						<p class="site-card-text">
-							Your data and a live page, side by side. Your folders a click away
-							on the home page. A pile of examples to play with.
+							Drop a file or paste a snippet straight into your browser, with
+							nothing to install.
 						</p>
 						<ul class="site-points points">
-							<li>Install it and it works offline, laptop or phone</li>
-							<li>Opens folders and saves your files in Chrome and Edge</li>
+							<li>Install it once to work offline on desktop or phone</li>
+							<li>
+								Keeps opened folders and saves back to disk in Chrome and Edge
+							</li>
 						</ul>
 						<p class="host-links">
 							<a
@@ -450,12 +451,12 @@
 							<h3 class="card-title">VS Code</h3>
 						</div>
 						<p class="site-card-text">
-							A preview beside the file you edit, following it as you switch
-							files and the value under your cursor.
+							While you edit, a live preview follows every unsaved change beside
+							your text.
 						</p>
 						<ul class="site-points points">
-							<li>Alt+click a value to find it in the text</li>
-							<li>Compare several files, or a folder</li>
+							<li>Alt+click jumps to text; clicking text jumps back</li>
+							<li>Diff a changed CSV in Source Control as one table</li>
 						</ul>
 						<p class="host-links">
 							<a
@@ -484,20 +485,14 @@
 							<h3 class="card-title">Command line</h3>
 						</div>
 						<p class="site-card-text">
-							For your scripts and your agent: a data file as a page, totals and
-							groups as JSON, what a query selects, two files compared.
+							Turn a script's output or a CI test run into an offline page, or
+							print exact totals as JSON for an agent.
 						</p>
 						<ul class="site-points points">
-							<li>An agent picks how it looks; the page does the counting</li>
-							<li>Runs on Node, reads nothing from the web</li>
 							<li>
-								<a
-									href="{resolve('/app')}?example=github-pull-requests"
-									class="link"
-								>
-									A test report your pull request shows
-								</a>
+								Counts every item for your agent, so it never adds them up
 							</li>
+							<li>Pipes from stdin and prints to stdout on Node 24+</li>
 						</ul>
 						<p class="host-links">
 							<a
@@ -512,6 +507,12 @@
 							>
 								See what it adds
 							</a>
+							<a
+								href="{resolve('/app')}?example=github-pull-requests"
+								class="link surface-link"
+							>
+								PR test reports
+							</a>
 						</p>
 					</article>
 					<article class="site-card surface">
@@ -520,13 +521,14 @@
 							<h3 class="card-title">Browser extension</h3>
 						</div>
 						<p class="site-card-text">
-							The data a website loads, as a page: an admin grid’s API response
-							becomes a table you can search and sort. In the side panel or a
-							DevTools tab.
+							Inspect the API response behind an admin table right in the side
+							panel or DevTools, without copying a thing.
 						</p>
 						<ul class="site-points points">
-							<li>Reads no site until you click it there</li>
-							<li>Shows what a page says about itself but doesn’t show</li>
+							<li>No site access at install; reads a tab only when clicked</li>
+							<li>
+								Reads JSON-LD, meta tags, and app state embedded in the HTML
+							</li>
 						</ul>
 						<p class="host-links">
 							<a
@@ -549,12 +551,12 @@
 							<h3 class="card-title">In your own page</h3>
 						</div>
 						<p class="site-card-text">
-							One script and one tag put the viewer in your internal tools. You
-							have used it already: it runs the examples on this page.
+							One <code>&lt;arbitrary-ui&gt;</code> tag embeds this viewer in your
+							admin panel, webhook inspector, or API console.
 						</p>
 						<ul class="site-points points">
-							<li>Any framework, or plain HTML</li>
-							<li>Your page’s styles don’t reach into it</li>
+							<li>Any framework or plain HTML; your styles stay out</li>
+							<li>Put your own name under it with a license key</li>
 						</ul>
 						<p class="host-links">
 							<a
@@ -562,12 +564,6 @@
 								class="link surface-link"
 							>
 								See it above
-							</a>
-							<a
-								href="{resolve('/business')}#embedding"
-								class="link surface-link"
-							>
-								What a company gets
 							</a>
 							<a
 								href="{resolve('/app')}?example=in-your-own-page"
@@ -580,15 +576,19 @@
 					<article class="site-card surface">
 						<div class="site-card-head">
 							<IconPanelLeft />
-							<h3 class="card-title">Orca</h3>
+							<h3 class="card-title">Orca and DeepSeek Harness</h3>
 						</div>
 						<p class="site-card-text">
-							Open JSON, YAML, TOML, CSV, XML, logs and markdown as interactive
-							tables and charts inside an Orca editor tab.
+							Open a file or agent report right inside an Orca or DeepSeek
+							Harness tab, without switching apps.
 						</p>
 						<ul class="site-points points">
-							<li>Edit table cells and markdown blocks in place</li>
-							<li>Runs in Orca’s sandbox, nothing leaves your machine</li>
+							<li>
+								Orca isolates the file alone; text edits save with the tab
+							</li>
+							<li>
+								DeepSeek Harness keeps aui files, workspace links, and Export
+							</li>
 						</ul>
 						<p class="host-links">
 							<a
@@ -598,38 +598,10 @@
 								Install in Orca
 							</a>
 							<a
-								href="{resolve('/app')}?example=orca"
-								class="link surface-link"
-							>
-								See what it adds
-							</a>
-						</p>
-					</article>
-					<article class="site-card surface">
-						<div class="site-card-head">
-							<IconMessageSquare />
-							<h3 class="card-title">DeepSeek Harness</h3>
-						</div>
-						<p class="site-card-text">
-							Open JSON, YAML, TOML, CSV, XML, logs and markdown as interactive
-							tables and charts inside a DeepSeek Harness document tab.
-						</p>
-						<ul class="site-points points">
-							<li>Edit table cells and markdown blocks in place</li>
-							<li>Reads aui files, CSS, schema and links beside the file</li>
-						</ul>
-						<p class="host-links">
-							<a
 								href={DSH_DOC}
 								class="link surface-link"
 							>
 								Install in DeepSeek Harness
-							</a>
-							<a
-								href="{resolve('/app')}?example=deepseek-harness"
-								class="link surface-link"
-							>
-								See what it adds
 							</a>
 						</p>
 					</article>
