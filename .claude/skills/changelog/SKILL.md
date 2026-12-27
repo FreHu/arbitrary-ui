@@ -53,7 +53,7 @@ description: >-
 
 ## Writing style
 
-Follow the copy rules in `AGENTS.md` ("Copy, the words themselves"): American spelling (`color`, `center`, `analyze`), exact UI labels from `en.yaml`, active voice, and no personification.
+Follow [docs/wording.md](../../../docs/wording.md): American spelling (`color`, `center`, `analyze`), exact UI labels from `en.yaml`, active voice, and no personification.
 
 - **Write natural, flowing prose**: use one clear sentence (with a brief rationale when behavior would otherwise seem arbitrary, such as why a rule applies on read-only views or how an edge case is decided). Avoid tacked-on clipped `"It used to ..."` tails and avoid mechanically repeating `"instead of"` across bullets; weave the contrast in naturally only when it genuinely clarifies the change.
 - **Never personify files, text, or controls**: "A file or a text never acts." Do not make a note, file, mask, click, or option the grammatical subject that asks, says, explains, or decides. Write _"you are asked which version to keep"_ or _"a key written twice in the file"_, not _"a file asks"_ or _"a key the file writes twice"_.

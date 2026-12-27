@@ -27,7 +27,7 @@ During normal development, new messages are written in English only (`en.yaml`, 
 2. **Translate catalogs (`cs.yaml`, `sk.yaml`, `uk.yaml`)** in `packages/core/src/i18n/` and each plugin's `src/i18n/`:
    - Follow [packages/core/src/i18n/README.md](../../../packages/core/src/i18n/README.md) for ICU MessageFormat, quoting, and CLDR plural rules.
    - Keep keys, comments, and placeholder names (`{name}`, `{n}`, `{count}`) intact; match final punctuation and typography (`„Ostatní“`, etc.) to the English source.
-   - Each language must read naturally in that language, not word-for-word.
+   - Each language must read naturally in that language, not word-for-word. The rules for the words are in [docs/wording.md](../../../docs/wording.md).
    - Run `npm run i18n` to regenerate `*.json` and `message-args.ts`.
 3. **Translate VS Code extension strings**:
    - `apps/vscode/package.nls.{cs,sk,uk}.json`.

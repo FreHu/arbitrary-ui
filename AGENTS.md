@@ -19,6 +19,7 @@ Open data file -> read as page: JSON, JSONC, YAML, TOML, CSV, XML, logs, markdow
 - [docs/development.md](docs/development.md): running, building, loading each extension, deploying, releasing.
 - [docs/plugins.md](docs/plugins.md): what a plugin may do, how its package is laid out.
 - [docs/testing.md](docs/testing.md): kinds of spec, how to run them, helpers, tests that share a setup. read before writing or running specs.
+- [docs/wording.md](docs/wording.md): how to word any text a reader sees.
 - [docs/security.md](docs/security.md): what each host asks for, what leaves the machine.
 - [SECURITY.md](SECURITY.md): how to report a vulnerability, and what counts as one.
 - [CONTRIBUTING.md](CONTRIBUTING.md): issues welcome, what a bug report needs; no pull requests.
@@ -201,24 +202,7 @@ Every visible text goes through `t(key, values)` from `@arbitrary-ui/core/i18n/l
 - **Text only the developer can reach** stays in English, out of catalogs.
 - **A plugin's words are its own**: catalogs in its package, every key under its name (`music.play`), `t` from its `i18n/index.ts`.
 
-Copy, the words themselves (also applies to `CHANGELOG.md`, not commit subjects):
-
-- **Say what is there and what happens.** "Data files", not "JSON files", when YAML + CSV open too. Tooltip says the consequence: "Saving writes your version over the one on disk".
-- **The reader's words, not ours.**
-  - no implementation terms ("Project column", "Locale"): say what reader gets ("Show as columns", "Language").
-  - formats keep their names, in capitals: JSON, CSV, JWT, URL, HTML.
-- **No positions.** Layout moves: "into the editor", never "on the left".
-- **Label is short; tooltip adds what it can't**: scope, consequence, shortcut ("Find in document (Ctrl+F)"). A shortcut goes in parentheses: a touch screen drops it there ([packages/core/AGENTS.md](packages/core/AGENTS.md)).
-  - tooltip repeating the label goes. text that may be cut takes `{@attach whenCut()}` (`tooltip.svelte.ts`): its whole, only while it is cut.
-  - control whose visible text + `aria-expanded` already say everything gets no tooltip.
-- **Name the object only where nothing else does**: icon-only button that can appear several times on a page, named by what makes it unique, title quoted: "Close “Area against price”". Elsewhere generic verb.
-- **Errors say what went wrong + what to do next**: "Skipped orders.csv: couldn't read it". No "please", no exclamation marks, no "successfully".
-- **As written, as shown**: a value "as written" is what the data file says (`1234`, `P`); "as shown" is what the page makes of it (`1,234`, `Paid`). Not "raw", "the value itself", or the term with an actor swapped in ("as the data holds it", "as the file writes it", "as the table shows it"): name the place instead ("as written in the link", "as shown in the preview"). A file or a text never acts: not "a key the file writes twice" or "written back as the file does", but "a key written twice in the file", "written back in the file's spelling". Where options match a value (`values`, `tones`, `filter`, comparisons, `link`), a number counts by its value: `1.50` and `1.5` are the same. "Formatted" only for number and date formatting.
-- **Items, not rows**: a table shows its items as rows or as cards, so a record is an "item". "Row" only where it means a line: a CSV file's lines, a heatmap's or Markdown table's rows, the Table display's rows and what only it has (a `"detail"` column's line).
-- **American spelling** in UI text, docs, comments and names ("color", "center", "analyze"). Third-party names keep theirs (`AnalyserNode`, chardet's `analyse`). Matching keys in other people's data takes both spellings (`colour` and `color`).
-- **Final period** on a full sentence or several: banners, toasts, notes, errors, empty states, a tooltip that explains, the aui file's schema's descriptions. None on labels, buttons, menu items, headings, chips, placeholders, counts, screen-reader names, a one-phrase tooltip ("Hide this column") or a caption's facet. A translation ends as the English does.
-- **Typography:** sentence case; straight apostrophes; quotation marks as each language prints them (“Other”, „Ostatní“); `…` (one character) ends a label that opens a picker or asks for more; `·` separates facets of a caption ("Piano roll · 12 notes · 0:30").
-- **Each language reads as written in it**, not translated word for word. When Czech says it better, English follows.
+**Before adding or changing any text a reader sees, read [docs/wording.md](docs/wording.md)**: labels, tooltips, errors, the changelog, the store pages. American spelling holds in names, comments and docs too.
 
 ## Svelte pitfalls hit here
 
@@ -241,7 +225,7 @@ Subject: what changed, in plain words, at most 60 characters.
 - plain compound nouns: "table search", "column settings". not "a table's search", "a column's settings".
 - one clause. no ", which …", no colon chains: the rest goes in the body.
 - a fix may say what was wrong ("SKUs no longer show as SK Us").
-- internal change names the code: "report reads tables through TableState". UI copy rules (no implementation terms) are for the UI, not for commits.
+- internal change names the code: "report reads tables through TableState". the rules in docs/wording.md (no implementation terms) are for what a reader sees, not for commits.
 - older subjects in the log break these rules. don't copy them:
 
 | In the log                                                                         | Instead                                        |
@@ -251,6 +235,6 @@ Subject: what changed, in plain words, at most 60 characters.
 | arbitrary-ui report totals a percent column on the scale the page shows            | report totals percent columns as the page does |
 | A mask, Show as code and a split outlive the document's text read again            | Masks and splits survive a reload of the text  |
 
-`CHANGELOG.md` follows the UI copy rules above (American spelling, exact `en.yaml` labels, active voice, and anti-personification — not terse commit-subject style). It is drafted from commit history before release, not per commit, using [`.claude/skills/changelog/SKILL.md`](.claude/skills/changelog/SKILL.md) (for both Claude and non-Claude agents; `changelog.spec.ts` enforces its structure).
+`CHANGELOG.md` follows [docs/wording.md](docs/wording.md) (American spelling, exact `en.yaml` labels, active voice, and anti-personification — not terse commit-subject style). It is drafted from commit history before release, not per commit, using [`.claude/skills/changelog/SKILL.md`](.claude/skills/changelog/SKILL.md) (for both Claude and non-Claude agents; `changelog.spec.ts` enforces its structure).
 
 Agents never tag or release: the maintainer does ([docs/development.md](docs/development.md#releasing)).
