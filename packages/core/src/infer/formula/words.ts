@@ -274,6 +274,8 @@ function writeInstead(d: Record<string, string>): string | undefined {
 	const other = d.left === 'number' ? d.right : d.left;
 	if (d.left !== 'number' && d.right !== 'number') return undefined;
 	const written = NUMERIC_STRING.test(number);
+	if (d.op === '/' && d.right === 'duration')
+		return t('formula.divideByLength', { length: d.rightField });
 	if (other === 'duration' && written)
 		return t('formula.lengthNeedsUnit', { number });
 	return other === 'money' && /^[\p{L}_]\w*$/u.test(number)

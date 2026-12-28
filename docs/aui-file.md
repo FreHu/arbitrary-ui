@@ -249,7 +249,7 @@ A formula reads a value as the type its cell shows, found by itself or forced wi
 - **Durations, amounts and percentages written as text count as what they are.** `PT45M`, `1:05:00`, `9%`, `1,234.50` and a `price` of `"9.50"` add, subtract and compare. Functions of text still read them as written: `split(runtime, ':')`.
 - **A cell that shows a date is that date**, however the file writes it: `20240105` or `1704412800` under a name such as `order_date`, `2024年1月5日`, a time in its `sourceZone`, in a nested list too. `year(order_date)` and `today() - order_date` work, and `kindOf` gives `day` or `moment`.
   - Beside other numbers, such a number stays the number it is: `floor(order_date / 10000)` gives 2024, and microseconds less microseconds are microseconds. Two days written in digits subtract to a duration (`20240301` less `20240228` is 2 days), and so do Unix seconds or milliseconds.
-  - **A number beside a Unix time, or beside the length between two, counts as the file does.** With times in seconds, `end - start > 600` is 10 minutes, and `(end - start) / 60` is a plain number of minutes. Beside any other length, write the unit: `> 10m`.
+  - **A number beside a Unix time, or beside the length between two, counts as the file does.** With times in seconds, `end - start > 600` is 10 minutes, `(end - start) / 60` is a plain number of minutes, and `rows / (end - start)` is rows per second. Between two days it counts days: `shipped - ordered > 10`. Beside any other length, write the unit: `> 10m`.
   - **0 fits every length**: `end > 0 ? end - start : 0`.
   - A month or a week alone (`2024-03`) is its first day beside a day, as it sorts: `month >= '2024-03-01'` keeps March. Functions of text and `+` still read it as written.
 - **Each cell counts as what it is.** In a column of times, a 0 for "never" fails in its own row, and the others work. `8%` in a column of numbers stays a percentage, and so does what a formula makes of it.
@@ -292,7 +292,7 @@ A `multiplier` and a name such as `total_cents` both say how much one written nu
 - **Dividing by the scale makes the number whole**, in one step or in several: `total_cents / 100`, `cost_micros / 1000 / 1000`, `round(total_cents / 10) / 10`.
 - **Multiplying a whole amount by the scale's inverse counts it in cents**, beside cents: `total_cents == price * 100`.
 - **A hundred that belongs to a percentage scales nothing**: `total_cents * share_percent / 100` and `total_cents * 21 / 100` are shares.
-- **`total_cents * 1.21 / 100` has no currency.** The hundred may make the amount whole or turn 1.21 into a percentage. Write `total_cents / 100 * 1.21`, or `total_cents * 0.0121`.
+- **Any other amount divided by a written ten, hundred or thousand is a plain number**, without a currency: `total_cents * 1.21 / 100` or `spend_cents / views * 1000 / 100`. It may be whole or not, and the formula doesn't say. To keep the currency, make the amount whole first: `total_cents / 100 * 1.21`.
 - **`total_cents + 5` fails**, as nothing says whether 5 is five cents or five euros. Adding 0 works.
 - **Digits are kept and rounded only when shown.** Three fees of 0.335 add up to 1.005, not to three times 0.34.
 

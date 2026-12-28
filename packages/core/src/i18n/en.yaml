@@ -3881,6 +3881,8 @@ formula:
   wrongKindsOf: "Can't use {op} on “{leftField}” ({left, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {an object} empty {an empty value} other {something else}}) and “{rightField}” ({right, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {an object} empty {an empty value} other {something else}})"
   # After wrongKindsOf, where a number without a unit stands beside a duration: “Write 10d, 10h or 10m to say how long it is.”
   lengthNeedsUnit: 'Write {number}d, {number}h or {number}m to say how long it is'
+  # After wrongKindsOf, where a number is divided by a duration. {length} is that part of the formula, as written.
+  divideByLength: 'To divide by its seconds, write ({length}) / 1s'
   # After wrongKindsOf, where a column of plain numbers stands beside money. currency is the name of an option.
   amountNeedsCurrency: 'If “{name}” is an amount of money, set its currency option'
   # Item in a column's right-click menu where the table has no toolbar: adds a column whose formula is

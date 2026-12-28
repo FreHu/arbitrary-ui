@@ -316,6 +316,12 @@ class Compiler {
 
 	/** Compiles a part; `top` says names in it are the table's item's fields, not a list item's. */
 	part(node: Node, top: boolean): Run {
+		const run = this.#part(node, top);
+		if (!this.#plan?.unsure?.has(node)) return run;
+		return (env) => withoutCurrency(run(env));
+	}
+
+	#part(node: Node, top: boolean): Run {
 		switch (node.type) {
 			case 'number':
 			case 'text':
@@ -846,7 +852,6 @@ class Compiler {
 				const refusal =
 					op === '*' || op === '/' ? this.#timesPercent(node) : undefined;
 				const kinds = this.#plan?.refused?.get(node);
-				const unsure = this.#plan?.unsure?.has(node);
 				const times = kinds?.every((k) => k === 'number');
 				// `(end - start) / 60` over Unix seconds is minutes, by hand.
 				const factor = writtenNumber(node.right);
@@ -872,11 +877,9 @@ class Compiler {
 							wrongKinds({ op, left: kinds[0], right: kinds[1] }, a, b)
 						);
 					try {
-						const v =
-							step && a instanceof Duration && a.per
-								? arithmetic(op, a.ms / a.per, b)
-								: arithmetic(op, a, b);
-						return unsure && v instanceof Money ? v.amount : v;
+						return step && a instanceof Duration && a.per && a.per < DAY_MS
+							? arithmetic(op, a.ms / a.per, b)
+							: arithmetic(op, a, b);
 					} catch (e) {
 						throw sides(e);
 					}
@@ -1044,6 +1047,11 @@ function joinedText(a: unknown, b: unknown): string | undefined {
 
 const msOf = (date: Day | Moment) =>
 	date instanceof Day ? date.n * DAY_MS : date.ms;
+/** Gives the number of an amount that may be whole or not, and those of a list of them. */
+const withoutCurrency = (v: unknown): unknown => {
+	if (Array.isArray(v)) return v.map(withoutCurrency);
+	return v instanceof Money ? v.amount : v;
+};
 const noLength: Run = () => new Duration(0);
 
 function numbers(op: BinaryOp, x: number, y: number): number {
@@ -1066,7 +1074,7 @@ function withUnits(op: BinaryOp, x: unknown, y: unknown): unknown {
 	if ([x, y].some((v) => v instanceof Duration && v.calendar))
 		throw new FormulaFault('calendar_length');
 	if (op === '-' && x instanceof Day && y instanceof Day)
-		return new Duration((x.n - y.n) * DAY_MS);
+		return new Duration((x.n - y.n) * DAY_MS, false, DAY_MS);
 	if (op === '-' && x instanceof Moment && y instanceof Moment)
 		return new Duration(x.ms - y.ms);
 	if (
@@ -1098,6 +1106,9 @@ function withUnits(op: BinaryOp, x: unknown, y: unknown): unknown {
 		return new Duration(numbers(op, x.ms, y), false, x.per);
 	if (op === '*' && typeof x === 'number' && y instanceof Duration)
 		return new Duration(x * y.ms, false, y.per);
+	// Rows per second, where the file counts in seconds.
+	if (op === '/' && typeof x === 'number' && y instanceof Duration && y.per)
+		return numbers('/', x, y.ms / y.per);
 	if (op === '/' && x instanceof Duration && y instanceof Duration)
 		return numbers('/', x.ms, y.ms);
 	return undefined;

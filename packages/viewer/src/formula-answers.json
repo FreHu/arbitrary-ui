@@ -345,6 +345,437 @@
 			}
 		]
 	},
+	"second reviewer: shop": {
+		"anyCurrency": true,
+		"items": [
+			{
+				"order_id": 1001,
+				"subtotal": 80,
+				"shipping": 4.9,
+				"discount": 8,
+				"tax": 15.2,
+				"total": 92.1,
+				"items": 2,
+				"ordered": "2024-01-05",
+				"shipped": "2024-01-07",
+				"due": "2024-01-15",
+				"currency": "EUR"
+			},
+			{
+				"order_id": 1002,
+				"subtotal": 120.5,
+				"shipping": 0,
+				"discount": 0,
+				"tax": 22.9,
+				"total": 143.4,
+				"items": 5,
+				"ordered": "2024-01-06",
+				"shipped": "2024-01-08",
+				"due": "2024-01-15",
+				"currency": "EUR"
+			},
+			{
+				"order_id": 1003,
+				"subtotal": 45,
+				"shipping": 4.9,
+				"discount": 5,
+				"tax": 8,
+				"total": 52.9,
+				"items": 1,
+				"ordered": "2024-01-07",
+				"shipped": "2024-01-09",
+				"due": "2024-01-15",
+				"currency": "EUR"
+			}
+		]
+	},
+	"second reviewer: stripe": {
+		"anyCurrency": true,
+		"items": [
+			{
+				"id": "ch_0",
+				"object": "charge",
+				"amount": 4900,
+				"amount_refunded": 0,
+				"application_fee_amount": 245,
+				"currency": "usd",
+				"created": 1704412800,
+				"paid": true,
+				"seats": 1,
+				"metadata": {
+					"cost": "12.50"
+				}
+			},
+			{
+				"id": "ch_1",
+				"object": "charge",
+				"amount": 12900,
+				"amount_refunded": 2900,
+				"application_fee_amount": 645,
+				"currency": "usd",
+				"created": 1704499200,
+				"paid": true,
+				"seats": 3,
+				"metadata": {
+					"cost": "12.50"
+				}
+			},
+			{
+				"id": "ch_2",
+				"object": "charge",
+				"amount": 999,
+				"amount_refunded": 999,
+				"application_fee_amount": 50,
+				"currency": "usd",
+				"created": 1704585600,
+				"paid": true,
+				"seats": 1,
+				"metadata": {
+					"cost": "12.50"
+				}
+			}
+		]
+	},
+	"second reviewer: ads": {
+		"anyCurrency": true,
+		"items": [
+			{
+				"campaign": "camp 1",
+				"day": "2024-01-01",
+				"impressions": 12000,
+				"clicks": 240,
+				"conversions": 12,
+				"cost_micros": 96000000,
+				"revenue": 480,
+				"budget": 100,
+				"target_cpa": 10,
+				"currency": "EUR"
+			},
+			{
+				"campaign": "camp 2",
+				"day": "2024-01-02",
+				"impressions": 5000,
+				"clicks": 50,
+				"conversions": 2,
+				"cost_micros": 40000000,
+				"revenue": 60,
+				"budget": 50,
+				"target_cpa": 15,
+				"currency": "EUR"
+			},
+			{
+				"campaign": "camp 3",
+				"day": "2024-01-03",
+				"impressions": 800,
+				"clicks": 4,
+				"conversions": 1,
+				"cost_micros": 2400000,
+				"revenue": 0,
+				"budget": 5,
+				"target_cpa": 3,
+				"currency": "EUR"
+			}
+		]
+	},
+	"second reviewer: goods": {
+		"anyCurrency": true,
+		"items": [
+			{
+				"sku": "S0",
+				"price_cents": 1999,
+				"cost_cents": 800,
+				"stock": 10,
+				"sold": 3,
+				"vat_percent": 20,
+				"margin_target": 0.4,
+				"weight_g": 250,
+				"min_stock": 5,
+				"competitor_price": 18.99,
+				"unit_cents": 0
+			},
+			{
+				"sku": "S1",
+				"price_cents": 4900,
+				"cost_cents": 3100,
+				"stock": 0,
+				"sold": 12,
+				"vat_percent": 20,
+				"margin_target": 0.4,
+				"weight_g": 1200,
+				"min_stock": 5,
+				"competitor_price": 52,
+				"unit_cents": 0
+			},
+			{
+				"sku": "S2",
+				"price_cents": 250,
+				"cost_cents": 90,
+				"stock": 400,
+				"sold": 55,
+				"vat_percent": 10,
+				"margin_target": 0.4,
+				"weight_g": 40,
+				"min_stock": 100,
+				"competitor_price": 2.2,
+				"unit_cents": 0
+			}
+		]
+	},
+	"second reviewer: plans": {
+		"anyCurrency": true,
+		"items": [
+			{
+				"customer": "k0",
+				"plan_amount_cents": 2900,
+				"interval": "month",
+				"seats": 1,
+				"discount_percent": 0,
+				"mrr_cents": 0,
+				"started": "2024-01-05",
+				"cancelled": null,
+				"credit_cents": 0,
+				"currency": "USD"
+			},
+			{
+				"customer": "k1",
+				"plan_amount_cents": 9900,
+				"interval": "month",
+				"seats": 4,
+				"discount_percent": 20,
+				"mrr_cents": 0,
+				"started": "2023-09-27",
+				"cancelled": "2023-12-16",
+				"credit_cents": 500,
+				"currency": "USD"
+			},
+			{
+				"customer": "k2",
+				"plan_amount_cents": 49000,
+				"interval": "year",
+				"seats": 10,
+				"discount_percent": 10,
+				"mrr_cents": 0,
+				"started": "2023-06-19",
+				"cancelled": null,
+				"credit_cents": 1000,
+				"currency": "USD"
+			}
+		]
+	},
+	"second reviewer: invoices": {
+		"anyCurrency": true,
+		"items": [
+			{
+				"number": "F-0",
+				"net": 1000,
+				"vat_rate": 21,
+				"issued": "2023-12-06",
+				"due_date": "2023-12-20",
+				"paid_on": "2023-12-26",
+				"amount_paid": 1210,
+				"late_fee": 15,
+				"currency": "EUR"
+			},
+			{
+				"number": "F-1",
+				"net": 250.5,
+				"vat_rate": 21,
+				"issued": "2023-11-06",
+				"due_date": "2023-12-04",
+				"paid_on": null,
+				"amount_paid": 100,
+				"late_fee": 15,
+				"currency": "EUR"
+			},
+			{
+				"number": "F-2",
+				"net": 80,
+				"vat_rate": 10,
+				"issued": "2023-10-07",
+				"due_date": "2023-11-18",
+				"paid_on": "2023-12-06",
+				"amount_paid": 88,
+				"late_fee": 15,
+				"currency": "EUR"
+			}
+		]
+	},
+	"second reviewer: jobs": {
+		"anyCurrency": true,
+		"items": [
+			{
+				"job": 0,
+				"queued_at": 1704412800,
+				"started_at": 1704412845,
+				"finished_at": 1704413745,
+				"timeout_s": 3600,
+				"attempts": 1,
+				"memory_bytes": 500000000,
+				"memory_limit": 2147483648,
+				"exit_code": 0,
+				"rows_done": 9000
+			},
+			{
+				"job": 1,
+				"queued_at": 1704413400,
+				"started_at": 1704413445,
+				"finished_at": 1704418845,
+				"timeout_s": 3600,
+				"attempts": 3,
+				"memory_bytes": 2000000000,
+				"memory_limit": 2147483648,
+				"exit_code": 1,
+				"rows_done": 54000
+			},
+			{
+				"job": 2,
+				"queued_at": 1704414000,
+				"started_at": 1704414045,
+				"finished_at": 0,
+				"timeout_s": 3600,
+				"attempts": 1,
+				"memory_bytes": 1000000,
+				"memory_limit": 2147483648,
+				"exit_code": null,
+				"rows_done": 0
+			},
+			{
+				"job": 3,
+				"queued_at": 1704414600,
+				"started_at": 0,
+				"finished_at": 0,
+				"timeout_s": 3600,
+				"attempts": 0,
+				"memory_bytes": 0,
+				"memory_limit": 2147483648,
+				"exit_code": null,
+				"rows_done": 0
+			}
+		]
+	},
+	"second reviewer: calls": {
+		"anyCurrency": true,
+		"items": [
+			{
+				"call": 0,
+				"duration_ms": 90000,
+				"wait_seconds": 30,
+				"rate_per_minute": 0.02,
+				"started": "2024-01-05T00:00:00.000Z",
+				"ended": "2024-01-05T00:01:30.000Z",
+				"talk": "00:01:30",
+				"sla_ms": 60000,
+				"agents": 1
+			},
+			{
+				"call": 1,
+				"duration_ms": 3600000,
+				"wait_seconds": 120,
+				"rate_per_minute": 0.02,
+				"started": "2024-01-05T01:00:00.000Z",
+				"ended": "2024-01-05T02:00:00.000Z",
+				"talk": "01:00:00",
+				"sla_ms": 60000,
+				"agents": 2
+			},
+			{
+				"call": 2,
+				"duration_ms": 1500,
+				"wait_seconds": 4,
+				"rate_per_minute": 0.05,
+				"started": "2024-01-05T02:00:00.000Z",
+				"ended": "2024-01-05T02:00:02.000Z",
+				"talk": "00:00:02",
+				"sla_ms": 60000,
+				"agents": 1
+			}
+		]
+	},
+	"second reviewer: web": {
+		"anyCurrency": true,
+		"items": [
+			{
+				"page": "/p0",
+				"sessions": 1200,
+				"bounces": 480,
+				"conversion_rate": 0.025,
+				"revenue": 3000,
+				"goal_pct": 3,
+				"visits_last_year": 1000,
+				"bounce_rate": "40%",
+				"pages": 3600
+			},
+			{
+				"page": "/p1",
+				"sessions": 300,
+				"bounces": 90,
+				"conversion_rate": 0.04,
+				"revenue": 900,
+				"goal_pct": 3,
+				"visits_last_year": 400,
+				"bounce_rate": "30%",
+				"pages": 600
+			},
+			{
+				"page": "/p2",
+				"sessions": 50,
+				"bounces": 40,
+				"conversion_rate": 0.1,
+				"revenue": 0,
+				"goal_pct": 5,
+				"visits_last_year": 0,
+				"bounce_rate": "80%",
+				"pages": 75
+			}
+		]
+	},
+	"second reviewer: rates": {
+		"anyCurrency": true,
+		"items": [
+			{
+				"id": "r0",
+				"cost_micros": 96000000,
+				"spend_cents": 9600,
+				"impressions": 12000,
+				"minutes": 90,
+				"weight_g": 250,
+				"volume_ml": 750,
+				"qty": 3,
+				"days": 30,
+				"price_cents": 1999,
+				"total_cents": 5997,
+				"currency": "EUR"
+			},
+			{
+				"id": "r1",
+				"cost_micros": 40000000,
+				"spend_cents": 4000,
+				"impressions": 5000,
+				"minutes": 30,
+				"weight_g": 1200,
+				"volume_ml": 330,
+				"qty": 12,
+				"days": 31,
+				"price_cents": 4900,
+				"total_cents": 58800,
+				"currency": "EUR"
+			},
+			{
+				"id": "r2",
+				"cost_micros": 2400000,
+				"spend_cents": 240,
+				"impressions": 800,
+				"minutes": 10,
+				"weight_g": 40,
+				"volume_ml": 1000,
+				"qty": 5,
+				"days": 7,
+				"price_cents": 250,
+				"total_cents": 1250,
+				"currency": "EUR"
+			}
+		]
+	},
 	"cents in lists": {
 		"items": [
 			{

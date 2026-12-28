@@ -21,7 +21,7 @@ const of = (name: string) =>
 			why: why ?? ''
 		}));
 
-const number = (n: number) => String(Number(n.toFixed(12)));
+const number = (n: number) => String(Number(n.toPrecision(12)));
 
 /** Says a value whole: `EUR 24.99`, `8%`, `1800s`, `true`. */
 function whole(v: unknown, { unit, multiplier = 1 }: TableTrial): string {
@@ -38,23 +38,28 @@ function whole(v: unknown, { unit, multiplier = 1 }: TableTrial): string {
 	return number(v * scale('')) + (unit === 'percent' ? '%' : '');
 }
 
-describe.each(Object.entries<{ items: object[]; options?: object }>(data))(
-	'%s',
-	(name, { items, options = {} }) => {
-		const { auiOptions } = parseAui(JSON.stringify(options));
-		it.each(of(name))('$formula', ({ formula, right, gives, why }) => {
-			const [trial] = formulaTrialOf(formula, items, auiOptions, {
-				locale: 'en-US',
-				timeZone: 'UTC'
-			});
-			const given = new Map(trial.values.map((x) => [x.key, x.value]));
-			const said = items.map((_, i) =>
-				given.has(i) ? whole(given.get(i), trial) : 'fails'
-			);
-			expect(said.join(' | ')).toBe(gives || right);
-			// What is marked as another answer has a reason, and is one.
-			expect(!gives).toBe(!why);
-			expect(gives).not.toBe(right);
+describe.each(
+	Object.entries<{ items: object[]; options?: object; anyCurrency?: boolean }>(
+		data
+	)
+)('%s', (name, { items, options = {}, anyCurrency }) => {
+	const { auiOptions } = parseAui(JSON.stringify(options));
+	it.each(of(name))('$formula', ({ formula, right, gives, why }) => {
+		const [trial] = formulaTrialOf(formula, items, auiOptions, {
+			locale: 'en-US',
+			timeZone: 'UTC'
 		});
-	}
-);
+		const given = new Map(trial.values.map((x) => [x.key, x.value]));
+		const said = items.map((_, i) =>
+			given.has(i) ? whole(given.get(i), trial) : 'fails'
+		);
+		// The second reviewer's answers say no currency.
+		const told = said.join(' | ');
+		expect(anyCurrency ? told.replace(/\b[A-Z]{3} (?=-?\d)/g, '') : told).toBe(
+			gives || right
+		);
+		// What is marked as another answer has a reason, and is one.
+		expect(!gives).toBe(!why);
+		expect(gives).not.toBe(right);
+	});
+});

@@ -5,8 +5,9 @@ import type { FieldOptions } from '../aui-options';
 import { certain } from '../values/multiplier';
 import type { DateFormat } from '../values';
 import {
-	factorsOf,
-	inverse,
+	BY_COLUMN,
+	factorOf,
+	isUnsure,
 	meeting,
 	scaleAt,
 	times,
@@ -93,12 +94,13 @@ export function planMeaning(
 	scope: readonly string[] = []
 ): MeaningPlan {
 	const walk = new MeaningWalk(inputs);
-	const result = walk.at(node, scope);
+	const part = walk.at(node, scope);
+	const result = isMeaning(part) && walk.sure(node, part);
 	return {
 		brings: walk.brings,
 		refused: walk.refused,
 		unsure: walk.unsure,
-		...(isMeaning(result) && { result })
+		...(result && { result })
 	};
 }
 
@@ -110,6 +112,14 @@ class MeaningWalk {
 
 	constructor(inputs: FormulaInputs) {
 		this.#inputs = inputs;
+	}
+
+	/** Gives what a part means to what takes it, beside amounts in `others`: where that isn't sure, its number alone. */
+	sure(node: Node, part: Meaning, others: readonly Scale[] = []): Meaning {
+		const met = meeting(part, others);
+		if (!isUnsure(met)) return met;
+		this.unsure.add(node);
+		return { ...ONE, stated: true };
 	}
 
 	at(node: Node, scope: readonly string[]): MeantPart {
@@ -177,6 +187,12 @@ class MeaningWalk {
 		if (items && (name === 'sum' || name === 'avg'))
 			return this.#meet(node, items, scope, 'add');
 		const parts = args.map((n) => this.at(n, scope));
+		// What keeps a number's meaning keeps its factors, for the next step to finish: `round(total_cents / 10) / 10`.
+		if (!KEEPS.has(name))
+			args.forEach((n, i) => {
+				const p = parts[i];
+				if (isMeaning(p)) parts[i] = this.sure(n, p);
+			});
 		const [part] = parts;
 		if (!part) return ONE;
 		// Written as text, an amount is whole.
@@ -221,32 +237,30 @@ class MeaningWalk {
 		const { op, left, right } = node;
 		const [a, b] = [this.at(left, scope), this.at(right, scope)];
 		const divided = op === '/';
-		const known = (part: Meaning): MeantPart => {
-			if (!part.unsure) return worked(part);
-			this.unsure.add(node);
-			return { scale: 1, stated: true };
-		};
 		// By a written 0 nothing is left to scale.
-		const by = factorsOf(right);
-		if (isMeaning(a) && writtenNumber(right) !== undefined)
-			return by ? known(times(a, divided ? inverse(by) : by)) : ONE;
-		const first = divided ? undefined : factorsOf(left);
-		if (isMeaning(b) && first) return known(times(b, first));
+		const by = writtenNumber(right);
+		if (isMeaning(a) && by !== undefined)
+			return by ? worked(times(a, factorOf(by, divided))) : ONE;
+		const first = divided ? undefined : writtenNumber(left);
+		if (isMeaning(b) && first) return worked(times(b, factorOf(first, false)));
 		if (!isMeaning(a) || !isMeaning(b)) return isMeaning(a) ? a : ONE;
 		// Beside a plain number, only the factors written on that one count: `total_cents / (100 * qty)`.
 		const plain = (m: Meaning) =>
 			m.scale === 1 && !m.amount && m.made === undefined;
-		if (plain(b))
-			return known(times(a, b.by && divided ? inverse(b.by) : b.by));
-		if (plain(a) && !divided) return known(times(b, a.by));
+		if (plain(b) && divided)
+			return worked(
+				times(times(a, BY_COLUMN), b.by && factorOf(b.by.all, true))
+			);
+		if (plain(b)) return worked(times(a, b.by));
+		if (plain(a) && !divided) return worked(times(b, a.by));
 		return this.#product(node, a, b);
 	}
 
 	/** Works out a product or a quotient of two fields that each have a scale, converting one that can't go into it. */
 	#product(node: NodeOf<'binary'>, left: Meaning, right: Meaning): Meaning {
 		const divided = node.op === '/';
-		const a = meeting(left, [right.scale]);
-		const b = meeting(right, [a.scale]);
+		const a = this.sure(node.left, left, [right.scale]);
+		const b = this.sure(node.right, right, [a.scale]);
 		const [x, y] = [a.scale, b.scale];
 		const stated = (a.stated || b.stated) && { stated: true as const };
 		// An amount times or by a plain number is an amount; a number by an amount isn't, nor are two amounts.
@@ -279,7 +293,9 @@ class MeaningWalk {
 	): MeantPart {
 		const each = nodes.map((n) => this.at(n, scope));
 		const scales = each.filter(isMeaning).map((p) => p.scale);
-		const parts = each.map((p) => (isMeaning(p) ? meeting(p, scales) : p));
+		const parts = each.map((p, i) =>
+			isMeaning(p) ? this.sure(nodes[i], p, scales) : p
+		);
 		const known = parts.filter(isMeaning);
 		if (!known.length)
 			return parts.every((p) => p === 'nothing') ? 'nothing' : 'literal';
@@ -327,12 +343,7 @@ class MeaningWalk {
 		// `100 - tax_percent` still counts hundredths, as `(price - fee) * 100` would.
 		const { by } = first;
 		const alike = known.every(
-			(p) =>
-				p.by
-				&& by
-				&& p.by.tens === by.tens
-				&& p.by.rest === by.rest
-				&& p.by.over === by.over
+			(p) => p.by && by && p.by.all === by.all && p.by.tens === by.tens
 		);
 		return {
 			scale,

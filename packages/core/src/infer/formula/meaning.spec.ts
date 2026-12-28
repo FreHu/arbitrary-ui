@@ -62,7 +62,6 @@ describe('what a formula’s column keeps of its inputs’ options', () => {
 		'amount * 2',
 		'2 * amount',
 		'amount / 4',
-		'amount / 1000',
 		'amount + fee',
 		'amount - fee',
 		'amount * qty',
@@ -182,7 +181,8 @@ describe('what a formula’s column keeps of its inputs’ options', () => {
 		'(wait + wait) / 1000',
 		'round(wait / 1000, 1)',
 		'price / 1000 + wait / 86400000',
-		'amount * 1000'
+		'amount * 1000',
+		'amount / 1000'
 	])('keeps nothing where a written number may convert: %s', (formula) => {
 		const got = kept(formula);
 		expect(got.sourceUnit).toBeUndefined();

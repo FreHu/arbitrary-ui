@@ -791,6 +791,7 @@ export interface MessageArgs {
 	'formula.defaultName': { n: string | number };
 	'formula.differentCurrencies': { left: string | number; right: string | number };
 	'formula.differentUnits': { left: string | number; leftField: string | number; right: string | number; rightField: string | number };
+	'formula.divideByLength': { length: string | number };
 	'formula.divideByZero': never;
 	'formula.dotTwoWays': { decimal: string | number; value: string | number; whole: string | number };
 	'formula.editColumn': never;
