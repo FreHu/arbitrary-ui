@@ -1,0 +1,364 @@
+{
+	"cents in euros": {
+		"items": [
+			{
+				"total_cents": 1999,
+				"tax_cents": 400,
+				"shipping_cents": 500,
+				"price": 19.99,
+				"shipping_fee": 5,
+				"qty": 2,
+				"share_pct": 10,
+				"tax_rate": 0.2,
+				"currency": "EUR"
+			},
+			{
+				"total_cents": 500,
+				"tax_cents": 100,
+				"shipping_cents": 250,
+				"price": 5,
+				"shipping_fee": 50,
+				"qty": 5,
+				"share_pct": 50,
+				"tax_rate": 0.1,
+				"currency": "EUR"
+			}
+		]
+	},
+	"cents in a file without a currency": {
+		"items": [
+			{
+				"total_cents": 1999,
+				"tax_cents": 400,
+				"shipping_cents": 500,
+				"price": 19.99,
+				"shipping_fee": 5,
+				"qty": 2,
+				"share_pct": 10,
+				"tax_rate": 0.2
+			},
+			{
+				"total_cents": 500,
+				"tax_cents": 100,
+				"shipping_cents": 250,
+				"price": 5,
+				"shipping_fee": 50,
+				"qty": 5,
+				"share_pct": 50,
+				"tax_rate": 0.1
+			}
+		]
+	},
+	"names beside cents": {
+		"items": [
+			{
+				"total_cents": 1999,
+				"price": 19.99,
+				"commission_percent": 2.9,
+				"fee_percent": 2.9,
+				"discount_percent": 10,
+				"discount": 0.1,
+				"shipping": 5,
+				"item_cents": 100,
+				"unit_cents": 100,
+				"delivery_cents": 100,
+				"tip_cents": 100,
+				"net_cents": 100,
+				"due_cents": 100,
+				"handling_cents": 100,
+				"customs_cents": 100,
+				"deposit_cents": 100,
+				"postage_cents": 100,
+				"credit_cents": 100,
+				"gift_wrap_cents": 100,
+				"currency": "EUR"
+			},
+			{
+				"total_cents": 500,
+				"price": 5,
+				"commission_percent": 5,
+				"fee_percent": 5,
+				"discount_percent": 20,
+				"discount": 0.2,
+				"shipping": 5,
+				"item_cents": 100,
+				"unit_cents": 100,
+				"delivery_cents": 100,
+				"tip_cents": 100,
+				"net_cents": 100,
+				"due_cents": 100,
+				"handling_cents": 100,
+				"customs_cents": 100,
+				"deposit_cents": 100,
+				"postage_cents": 100,
+				"credit_cents": 100,
+				"gift_wrap_cents": 100,
+				"currency": "EUR"
+			}
+		]
+	},
+	"options on a list’s field": {
+		"options": {
+			"$[*].lines[*].fee": {
+				"currency": "EUR"
+			},
+			"$[*].lines[*].paid": {
+				"multiplier": 0.01
+			}
+		},
+		"items": [
+			{
+				"lines": [
+					{
+						"fee": 5,
+						"paid": 1999
+					},
+					{
+						"fee": 7,
+						"paid": 500
+					}
+				]
+			},
+			{
+				"lines": [
+					{
+						"fee": 1,
+						"paid": 500
+					}
+				]
+			}
+		]
+	},
+	"Stripe, in dollars": {
+		"items": [
+			{
+				"object": "charge",
+				"amount": 1999,
+				"amount_refunded": 500,
+				"minimum": 1000,
+				"price_list": 20,
+				"share_pct": 10,
+				"qty": 2,
+				"currency": "usd"
+			},
+			{
+				"object": "charge",
+				"amount": 2500,
+				"amount_refunded": 500,
+				"minimum": 1000,
+				"price_list": 20,
+				"share_pct": 10,
+				"qty": 2,
+				"currency": "usd"
+			}
+		]
+	},
+	"Stripe, dollars beside yen": {
+		"items": [
+			{
+				"object": "charge",
+				"amount": 1999,
+				"amount_refunded": 500,
+				"minimum": 1000,
+				"price_list": 20,
+				"share_pct": 10,
+				"qty": 2,
+				"currency": "usd"
+			},
+			{
+				"object": "charge",
+				"amount": 2500,
+				"amount_refunded": 500,
+				"minimum": 1000,
+				"price_list": 20,
+				"share_pct": 10,
+				"qty": 2,
+				"currency": "usd"
+			},
+			{
+				"object": "charge",
+				"amount": 1200,
+				"amount_refunded": 500,
+				"minimum": 1000,
+				"price_list": 20,
+				"share_pct": 10,
+				"qty": 2,
+				"currency": "jpy"
+			}
+		]
+	},
+	"micros": {
+		"items": [
+			{
+				"cost_micros": 1500000,
+				"clicks": 2,
+				"impressions": 100,
+				"share_pct": 10,
+				"budget": 1.5,
+				"fee_cents": 50
+			},
+			{
+				"cost_micros": 2000000,
+				"clicks": 4,
+				"impressions": 200,
+				"share_pct": 50,
+				"budget": 3,
+				"fee_cents": 25
+			}
+		]
+	},
+	"a stated multiplier": {
+		"options": {
+			"paid": {
+				"multiplier": 0.01
+			},
+			"back": {
+				"multiplier": 0.01
+			},
+			"revenue": {
+				"multiplier": 1000
+			},
+			"costs": {
+				"multiplier": 1000
+			}
+		},
+		"items": [
+			{
+				"paid": 1999,
+				"back": 400,
+				"whole": 5,
+				"share_pct": 10,
+				"revenue": 120,
+				"costs": 100,
+				"heads": 10
+			},
+			{
+				"paid": 500,
+				"back": 100,
+				"whole": 50,
+				"share_pct": 50,
+				"revenue": 50,
+				"costs": 5,
+				"heads": 5
+			}
+		]
+	},
+	"percentages": {
+		"items": [
+			{
+				"price": 100,
+				"tax": "20%",
+				"mixed": "8%",
+				"share_pct": 10,
+				"rate": 0.2
+			},
+			{
+				"price": 50,
+				"tax": "10%",
+				"mixed": 0.2,
+				"share_pct": 50,
+				"rate": 0.1
+			}
+		]
+	},
+	"Unix times, with a 0 for never": {
+		"items": [
+			{
+				"started_at": 1704412800,
+				"finished_at": 1704414600,
+				"limit_s": 600
+			},
+			{
+				"started_at": 1704412800,
+				"finished_at": 1704413100,
+				"limit_s": 600
+			},
+			{
+				"started_at": 1704412800,
+				"finished_at": 0,
+				"limit_s": 600
+			}
+		]
+	},
+	"Unix times": {
+		"items": [
+			{
+				"started_at": 1704412800,
+				"finished_at": 1704414600,
+				"limit_s": 600
+			},
+			{
+				"started_at": 1704412800,
+				"finished_at": 1704413100,
+				"limit_s": 600
+			}
+		]
+	},
+	"lengths": {
+		"items": [
+			{
+				"durationMs": 60000,
+				"wait_seconds": 90,
+				"took": "PT45M",
+				"hours": 2,
+				"rate": 45
+			},
+			{
+				"durationMs": 3600000,
+				"wait_seconds": 30,
+				"took": "PT2H",
+				"hours": 1,
+				"rate": 45
+			}
+		]
+	},
+	"days": {
+		"items": [
+			{
+				"order_date": 20240105,
+				"ship_date": 20240108,
+				"began": "2026-03-01",
+				"ended": "2026-03-02"
+			},
+			{
+				"order_date": 20240228,
+				"ship_date": 20240301,
+				"began": "2026-03-01",
+				"ended": "2026-03-03"
+			}
+		]
+	},
+	"cents in lists": {
+		"items": [
+			{
+				"lines": [
+					{
+						"total_cents": 1999,
+						"qty": 2,
+						"fee": 1
+					},
+					{
+						"total_cents": 500,
+						"qty": 1,
+						"fee": 2
+					}
+				],
+				"shipping_fee": 5,
+				"share_pct": 10,
+				"currency": "EUR"
+			},
+			{
+				"lines": [
+					{
+						"total_cents": 500,
+						"qty": 1,
+						"fee": 4
+					}
+				],
+				"shipping_fee": 50,
+				"share_pct": 50,
+				"currency": "EUR"
+			}
+		]
+	}
+}
