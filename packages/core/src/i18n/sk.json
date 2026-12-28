@@ -1269,7 +1269,6 @@
 	"value.markdownInsertPlaceholder": "Píšte, alebo / pre blok",
 	"value.markdownBlockNameHint": "Možnosti v súbore aui dosiahnu tento blok podľa názvu, ako $.blocks.názov. Premenovanie premenuje aj ich.",
 	"value.markdownEditBroke": "S týmto textom by sa zvyšok súboru čítal inak. Zmeňte ho alebo úpravu zrušte (Esc).",
-	"value.markdownEditFence": "Blok kódu ostal neuzavretý, takže zvyšok súboru by sa čítal ako kód. Uzavrite ho alebo úpravu zrušte (Esc).",
 	"value.markdownTable": "{count, plural,\n  one {[Tabuľka · {n} riadok]}\n  few {[Tabuľka · {n} riadky]}\n  other {[Tabuľka · {n} riadkov]}}",
 	"value.hiddenDirection": "{name} ({code}): neviditeľný znak, ktorý obracia text za sebou. Iné aplikácie ten text môžu zobraziť v zavádzajúcom poradí; tu sa zobrazuje tak, ako je zapísaný.",
 	"value.hiddenInvisible": "{name} ({code}): neviditeľný znak.",

@@ -396,10 +396,10 @@ describe('values changed in the preview', () => {
 
 			it('not where the file can’t take it: the field stays, saying why, and nothing is saved', async () => {
 				await typeIn('Some words.\n\nMore.\n', 'Some words.');
-				await userEvent.keyboard('{Enter}```{Enter}');
+				await userEvent.keyboard('{Enter}{Enter}<!-- open');
 				await save();
 				await expect
-					.element(page.getByText(t('value.markdownEditFence')))
+					.element(page.getByText(t('value.markdownEditBroke')))
 					.toBeVisible();
 				expect(await notes()).toBe('Some words.\n\nMore.\n');
 				expect(asksToClose()).toBe(true);
@@ -427,7 +427,7 @@ describe('values changed in the preview', () => {
 			await expect
 				.poll(() => document.activeElement?.closest('.au-prose-field'))
 				.toBeTruthy();
-			await userEvent.keyboard('{Control>}{Home}{/Control}```{Enter}');
+			await userEvent.keyboard('{Control>}{Home}{/Control}<!-- ');
 			pasteText('[{"city":"Brno"}]');
 			const asks = page.getByRole('dialog', {
 				name: t('app.saveFirstTitle', { file: 'stock.md' })

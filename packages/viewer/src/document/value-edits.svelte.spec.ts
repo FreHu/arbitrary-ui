@@ -1266,11 +1266,11 @@ describe('editing a markdown file’s text', () => {
 			const { host } = editing(MD, 'stock.md');
 			await expect.poll(() => part('zone A')).toBeTruthy();
 			part('zone A')!.click();
-			await fillField('```\nopen');
+			await fillField('<!-- open');
 			view()!.focus();
 			await userEvent.keyboard('{Escape}');
 			await expect
-				.element(page.getByText(t('value.markdownEditFence')))
+				.element(page.getByText(t('value.markdownEditBroke')))
 				.toBeVisible();
 			await userEvent.keyboard('{Escape}');
 			await expect.element(proseField()).not.toBeInTheDocument();
@@ -1284,14 +1284,14 @@ describe('editing a markdown file’s text', () => {
 		});
 	});
 
-	it('keeps the field open, saying why, on a fence that would swallow the table', async () => {
+	it('keeps the field open, saying why, on a comment that would swallow the table', async () => {
 		const { changes } = editing(MD, 'stock.md');
 		await expect.poll(() => part('zone A')).toBeTruthy();
 		part('zone A')!.click();
-		await fillField('```\nopen');
+		await fillField('<!-- open');
 		await userEvent.keyboard('{Control>}{Enter}{/Control}');
 		await expect
-			.element(page.getByText(t('value.markdownEditFence')))
+			.element(page.getByText(t('value.markdownEditBroke')))
 			.toBeVisible();
 		await expect.element(proseField()).toBeVisible();
 		expect(changes).toEqual([]);
@@ -1514,10 +1514,10 @@ describe('editing a markdown file’s text', () => {
 			await expect.poll(view).toBeNull();
 
 			part('Stock')!.click();
-			await fillField('```\nopen');
+			await fillField('<!-- open');
 			expect(await viewer.finishEdit()).toBe(false);
 			expect(host.text).toBe(typed);
-			expect(fieldText()).toBe('```\nopen');
+			expect(fieldText()).toBe('<!-- open');
 		});
 
 		it('is offered to copy where the host ends the editing without asking', async () => {
@@ -1531,13 +1531,13 @@ describe('editing a markdown file’s text', () => {
 
 		it('stays, its field open with the keyboard in it, where the file refuses it', async () => {
 			const { host, leave } = await typing();
-			await fillField('```\nopen');
+			await fillField('<!-- open');
 			leave(() => part('Stock')!);
 			await expect
-				.element(page.getByText(t('value.markdownEditFence')))
+				.element(page.getByText(t('value.markdownEditBroke')))
 				.toBeVisible();
 			expect(host.text).toBe(LIST);
-			expect(fieldText()).toBe('```\nopen');
+			expect(fieldText()).toBe('<!-- open');
 			await expect.poll(() => view()?.hasFocus).toBe(true);
 		});
 

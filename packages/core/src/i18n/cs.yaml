@@ -3204,8 +3204,6 @@ value:
   markdownInsertPlaceholder: 'Pište, nebo / pro blok'
   markdownBlockNameHint: 'Možnosti v souboru aui dosáhnou na tento blok podle názvu, jako $.blocks.název. Přejmenování přejmenuje i je.'
   markdownEditBroke: 'S tímto textem by se zbytek souboru četl jinak. Upravte ho, nebo úpravu zrušte (Esc).'
-  # The same where the text opens a code block (```) and doesn't end it.
-  markdownEditFence: 'Blok kódu zůstal neuzavřený, takže by se zbytek souboru četl jako kód. Uzavřete ho, nebo úpravu zrušte (Esc).'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
   # row count.
   markdownTable: |-

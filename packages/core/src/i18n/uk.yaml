@@ -3214,8 +3214,6 @@ value:
   markdownInsertPlaceholder: 'Пишіть або введіть / для блоку'
   markdownBlockNameHint: 'Можливості у файлі aui звертаються до цього блоку за назвою, як $.blocks.назва. Перейменування перейменовує і їх.'
   markdownEditBroke: 'З цим текстом решта файлу читалася б інакше. Змініть його або скасуйте (Esc).'
-  # The same where the text opens a code block (```) and doesn't end it.
-  markdownEditFence: 'Блок коду не закрито, тож решта файлу читалася б як код. Закрийте його або скасуйте (Esc).'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
   # row count.
   markdownTable: |-

@@ -3203,8 +3203,6 @@ value:
   markdownBlockNameHint: 'Options in the aui file reach this block by its name, as $.blocks.name. Renaming it renames them too.'
   # Said under that field when the text typed would change how the rest of the file reads.
   markdownEditBroke: 'With this text the rest of the file would read differently. Change it, or cancel (Esc).'
-  # The same where the text opens a code block (```) and doesn't end it.
-  markdownEditFence: 'A code fence is left open, so the rest of the file would read as code. Close it, or cancel (Esc).'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
   # row count.
   markdownTable: |-

@@ -5,7 +5,6 @@ import {
 	editProse,
 	frontMatterSource,
 	insertProse,
-	leavesFenceOpen,
 	listItems,
 	nameBlock,
 	proseSource,
@@ -86,8 +85,10 @@ describe('prose of a markdown file', () => {
 		);
 	});
 
-	it('refuses a fence left open: it would swallow the table and what follows', () => {
-		expect(result(editProse(MD, at(0, 1), '```\ncode'))).toBe('broke');
+	it('closes a fence left open, which would swallow the table and what follows', () => {
+		expect(result(editProse(MD, at(0, 1), '```\ncode'))).toBe(
+			MD.replace('What is **left**.', '```\ncode\n```')
+		);
 	});
 
 	it('refuses a line that makes the element above it something else', () => {
@@ -268,8 +269,8 @@ describe('a new element put down', () => {
 	it('writes nothing for blank text, and refuses what would change the rest', () => {
 		const text = 'One.\n\nTwo.\n';
 		expect(result(insertProse(text, { block: 0, part: 0 }, '  \n'))).toBe(text);
-		// A fence left open swallows what follows.
-		expect(result(insertProse(text, { block: 0, part: 0 }, '```'))).toBe(
+		// A comment left open swallows what follows.
+		expect(result(insertProse(text, { block: 0, part: 0 }, '<!-- a'))).toBe(
 			'broke'
 		);
 		expect(result(insertProse(text, { block: 5 }, 'x'))).toBe('place');
@@ -337,12 +338,47 @@ describe('an element taken out', () => {
 	});
 });
 
-describe('a code fence', () => {
-	it('is left open without its end', () => {
-		expect(leavesFenceOpen('a\n```js\ncode')).toBe(true);
-		expect(leavesFenceOpen('````\n```\n')).toBe(true);
-		expect(leavesFenceOpen('```\ncode\n```\n')).toBe(false);
-		expect(leavesFenceOpen('---')).toBe(false);
+describe('a code fence left open', () => {
+	const TEXT = 'One.\n\nTwo.\n';
+	const put = (typed: string) =>
+		result(insertProse(TEXT, { block: 0, part: 0 }, typed));
+	it.each([
+		['as the / list leaves it', '```json\n[1]\n', '```json\n[1]\n```'],
+		['with nothing in it', '```json\n', '```json\n\n```'],
+		['after a paragraph', 'a\n```js\ncode', 'a\n```js\ncode\n```'],
+		['of tildes', '~~~\ncode', '~~~\ncode\n~~~'],
+		['round one of fewer marks', '````\n```\n', '````\n```\n````'],
+		['in a list', '- a\n  ```js\n  code', '- a\n  ```js\n  code\n  ```'],
+		['on an item’s own line', '1. ```\n   a', '1. ```\n   a\n   ```'],
+		['in a quote', '> ```\n> code\n> ', '> ```\n> code\n> ```'],
+		['in a quote, empty', '> ```', '> ```\n>\n> ```'],
+		['indented', '  ```\n  code', '  ```\n  code\n  ```']
+	])('is closed: %s', (_, typed, closed) => {
+		expect(put(typed)).toBe(`One.\n\n${closed}\n\nTwo.\n`);
+	});
+
+	it.each([
+		'```\ncode\n```',
+		'~~~\n```\n~~~',
+		'> ```\n> code\n> ```',
+		'a ``` b',
+		'    ```'
+	])('gets no second end: %j', (typed) => {
+		expect(put(typed)).toBe(`One.\n\n${typed}\n\nTwo.\n`);
+	});
+
+	it('is closed with the file’s line ends, and in an item of a list', () => {
+		expect(
+			result(editProse(TEXT.replaceAll('\n', '\r\n'), at(0, 0), '```\na\nb'))
+		).toBe('```\r\na\r\nb\r\n```\r\n\r\nTwo.\r\n');
+		expect(
+			result(editProse('- a\n- b\n', at(0, 0, 0), '- a\n  ```\n  x'))
+		).toBe('- a\n  ```\n  x\n  ```\n- b\n');
+	});
+
+	it('stays as the file has it where nothing else changed', () => {
+		const open = 'One.\n\n```\ncode\n';
+		expect(result(editProse(open, at(0, 1), '```\ncode'))).toBe(open);
 	});
 });
 

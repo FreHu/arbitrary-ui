@@ -12,6 +12,7 @@ import {
 	type MarkdownLayout
 } from './markdown';
 import { markdownTokens } from './markdown/markdown-tokens';
+import { markdownSyntaxes } from '../plugins';
 import { plainLineEnds } from './text-shift';
 
 /** Matches a line end, however it is written. */
@@ -231,18 +232,22 @@ const key = (r: TextRange) => `${r.start}:${r.end}`;
  * end dropped: the blank lines that part it from the next element stay as written. Empty `to`
  * removes it. `to` may hold several elements (a blank line splits a paragraph in two, a new line
  * starting `- ` adds an item). Refused where the text has no such element, or where the rest of the
- * file would read differently: a fence left open swallows what follows, a line of `---` makes the
+ * file would read differently: a comment left open swallows what follows, a line of `---` makes the
  * paragraph above it a heading, an item that stops being one joins the list's other items to it. A list next to a
- * list of its kind joins it.
+ * list of its kind joins it, and a code fence left open is closed.
  */
 export function editProse(text: string, at: ProsePlace, to: string): TextEdit {
 	const layout = markdownLayout(text);
-	const r = partRange(text, layout, at);
-	if (!r) return { refused: 'place' };
-	if (at.item !== undefined) return replaced(text, layout, r, to);
-	const change = joined(text, layout, r, plainLineEnds(to).replace(/\s+$/, ''));
+	const part = partRange(text, layout, at);
+	if (!part) return { refused: 'place' };
+	// A fence open at the file's end holds the line breaks there: they stay.
+	const was = text.slice(part.start, part.end).trimEnd();
+	const r = { start: part.start, end: part.start + was.length };
+	const typed = fenceClosed(to, plainLineEnds(was));
+	if (at.item !== undefined) return replaced(text, layout, r, typed);
+	const change = joined(text, layout, r, typed);
 	if (change.r.start === r.start && change.r.end === r.end)
-		return replaced(text, layout, r, to);
+		return replaced(text, layout, r, typed);
 	const by = withLineEnds(
 		change.by,
 		text.slice(change.r.start, change.r.end),
@@ -283,7 +288,7 @@ export interface ProseInsert {
 
 /**
  * Puts the markdown `to` down as new elements at `at`, a blank line before and after it, so it
- * joins nothing around it but a list of its own kind, which it goes on with. Nothing where `to` is blank. Refused where there is no such place, or
+ * joins nothing around it but a list of its own kind, which it goes on with. A code fence left open is closed. Nothing where `to` is blank. Refused where there is no such place, or
  * where the rest of the file would read differently, as editProse refuses.
  */
 export function insertProse(
@@ -301,7 +306,7 @@ export function insertProse(
 		offset = at.part === undefined ? b?.range.end : b?.parts?.[at.part]?.end;
 	}
 	if (offset === undefined) return { refused: 'place' };
-	const by = to.replace(/\s+$/, '').replace(/^\s*\n/, '');
+	const by = fenceClosed(to).replace(/^\s*\n/, '');
 	if (!by.trim()) return spliced(text, { start: offset, end: offset }, '');
 	const change = joined(
 		text,
@@ -385,16 +390,53 @@ function checked(
 	return kept && still(nextLayout) ? edit : { refused: 'broke' };
 }
 
-/** Tells whether markdown leaves a code fence open, which takes all that follows it into the code. */
-export function leavesFenceOpen(source: string): boolean {
-	let open: string | undefined;
-	for (const line of source.split(LINE_END)) {
-		const mark = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
-		if (!mark) continue;
-		if (!open) open = mark[1];
-		else if (mark[1].startsWith(open) && !mark[2].trim()) open = undefined;
+/** Names the blocks that run to the text's end until a line like their first closes them, with the token of such a line. */
+const FENCED: Record<string, string | undefined> = {
+	codeFenced: 'codeFencedFence',
+	// The math plugin's `$$`.
+	mathFlow: 'mathFlowFence'
+};
+
+/**
+ * Closes the fence that markdown `to` leaves open at its end, which would take all that follows it into the code:
+ * with the opener's marks, in the list or the quote it is in. The line breaks at the end go. `was` is the text
+ * `to` replaces: the same again stays as it is.
+ */
+function fenceClosed(to: string, was?: string): string {
+	const source = plainLineEnds(to).replace(/\s+$/, '');
+	if (source === was || !/`{3}|~{3}|\${2}/.test(source)) return source;
+	const extra = markdownSyntaxes().map((m) => m.syntax());
+	let block: { type: string; start: number; fences: number } | undefined;
+	let open: typeof block;
+	for (const [kind, { type, start, end }] of markdownTokens(source, extra)) {
+		if (FENCED[type] && kind === 'enter')
+			block = { type, start: start.offset, fences: 0 };
+		else if (FENCED[type]) {
+			// Its last line may be the quote's mark alone.
+			if (block?.fences === 1 && /^\n?[>\s]*$/.test(source.slice(end.offset)))
+				open = block;
+			block = undefined;
+		} else if (block && kind === 'enter' && type === FENCED[block.type])
+			block.fences++;
 	}
-	return open !== undefined;
+	if (!open) return source;
+	const lineStart = source.lastIndexOf('\n', open.start) + 1;
+	const marks = /^[ \t]*([`~$]+)/.exec(source.slice(open.start))![1];
+	const before =
+		source.slice(lineStart, open.start)
+		+ /^[ \t]*/.exec(source.slice(open.start))![0];
+	// The quotes it is in go on in each line; a list's marks are the room they take.
+	const prefix = before.replace(/[^>\s]/g, ' ');
+	const [opener, ...code] = source.slice(lineStart).split('\n');
+	while (code.length && code.at(-1)!.trimEnd() === prefix.trimEnd()) code.pop();
+	return (
+		source.slice(0, lineStart)
+		+ [
+			opener,
+			...(code.length ? code : [prefix.trimEnd()]),
+			prefix + marks
+		].join('\n')
+	);
 }
 
 /** Gives a markdown file's front matter as written, its YAML or TOML without the lines around it, each ending with `\n`; undefined where it has none. */

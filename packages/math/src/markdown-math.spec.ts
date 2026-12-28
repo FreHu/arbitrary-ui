@@ -6,6 +6,7 @@ import {
 	markdownLayout,
 	parseMarkdown
 } from '@arbitrary-ui/core/infer/markdown';
+import { insertProse } from '@arbitrary-ui/core/infer/edit-prose';
 import { mathCore } from './core';
 
 install(mathCore);
@@ -94,6 +95,14 @@ describe('formulas in markdown', () => {
 		expect(html('$a `b$ c` d$ e')).toBe('<p>$a <code>b$ c</code> d$ e</p>');
 		// Backticks that open no span are TeX's quotation marks.
 		expect(formulas("$\\text{``a''}$")).toEqual(["\\text{``a''}"]);
+	});
+
+	it('close a $$ block left open as it is written, as a code fence is', () => {
+		const put = (typed: string) =>
+			insertProse('One.\n\nTwo.\n', { block: 0, part: 0 }, typed).text;
+		const closed = 'One.\n\n$$\nx^2\n$$\n\nTwo.\n';
+		expect(put('$$\nx^2')).toBe(closed);
+		expect(put('$$\nx^2\n$$')).toBe(closed);
 	});
 
 	it('count a $$ block as one element for Alt+click', () => {
