@@ -50,7 +50,8 @@ function shown(inShadow: boolean, store = storage()) {
 	/** Opens the paragraph holding `text`, the cursor at its end. */
 	const open = async (text: string) => {
 		await expect.poll(() => paragraph(text)).toBeTruthy();
-		paragraph(text)!.click();
+		// With the mouse: a field waits while the page hasn't the keyboard, which a script's click doesn't give it.
+		await userEvent.click(paragraph(text)!);
 		await expect.poll(() => find('.au-prose-field .cm-focused')).toBeTruthy();
 		await userEvent.keyboard('{Control>}{End}{/Control}');
 	};
@@ -108,7 +109,7 @@ describe.each([
 		// Refused, the field stays with its reason, and the editing on.
 		find('.edit-values')!.click();
 		await open('Second');
-		await userEvent.keyboard('{Enter}```{Enter}x');
+		await userEvent.keyboard('{Enter}{Enter}<!-- x');
 		find('.au-prose-field .cm-content')!.blur();
 		find('.edit-values')!.click();
 		await expect.poll(() => find('.problem')).toBeTruthy();
