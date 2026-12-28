@@ -179,7 +179,7 @@ export function totalText(
 			? {
 					decimals: fieldOptions?.decimals,
 					multiplier: fieldOptions?.multiplier,
-					finest: fieldOptions?.finest,
+					maxDecimals: fieldOptions?.maxDecimals,
 					currency: [...objects][0]
 				}
 			: fieldOptions;

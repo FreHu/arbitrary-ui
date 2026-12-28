@@ -24,7 +24,7 @@ export function shownNumber(
 }
 
 /** Turns a number as a column's cells show it, typed as a filter's limit, into the one written in its data. */
-export function writtenNumber(
+export function numberInFile(
 	n: number,
 	fieldOptions: FieldOptions | undefined
 ): number {

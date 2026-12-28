@@ -117,6 +117,17 @@ describe('amounts worked out', () => {
 		const items = Array.from({ length: 3 }, () => ({ fee: 0.335, ...EUR }));
 		expect(total(items, 'fee * 1').total?.value).toBe(1.005);
 	});
+	it('show a median in cents where they are money objects in two currencies', () => {
+		const items = [329.47, 329.48, 528.9, 528.98].map((amount, i) => ({
+			paid: { amount, currency: i < 2 ? 'EUR' : 'USD' }
+		}));
+		const [table] = reportOf(
+			items,
+			{ $: { compute: { x: 'paid * 1' } }, x: { aggregate: 'median' } },
+			{ locale: 'en-US', timeZone: 'UTC' }
+		);
+		expect(table.totals[0].text).toBe('€329.48 · $528.94');
+	});
 	it('leave the table whole, with their currency', () => {
 		const rows = rowsOf([{ total_cents: 1999, ...EUR }]);
 		const { rows: out, types } = computeColumns(

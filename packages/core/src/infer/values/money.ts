@@ -474,7 +474,7 @@ export function formatMoney(
 	const exact = !scale && written !== undefined ? written : n;
 	const own = Math.min(
 		typeof exact === 'number' ? ownDecimals(exact) : decimalPlacesIn(exact),
-		fieldOptions?.finest ?? Infinity
+		fieldOptions?.maxDecimals ?? Infinity
 	);
 	if (!currency && !stated)
 		return {

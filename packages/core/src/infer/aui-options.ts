@@ -1374,7 +1374,7 @@ export type FieldOptions = Omit<WrittenOptions, 'label' | 'values'> & {
 	 */
 	as?: string;
 	/** Holds the most decimals a formula's amounts mean, in whole units: a division leaves more. Set by formulas. */
-	finest?: number;
+	maxDecimals?: number;
 	/** Says a year alone among the column's dates is one (1998), its first day. Told by the values (columnType), never written. */
 	years?: true;
 	/** Holds what the file's number format says that no option here does (NumberLook). Set as `unread` is. */

@@ -3,7 +3,7 @@
 import type { FieldOptions } from '../aui';
 import { formatValue, type FormatOptions } from '../values';
 import { columnUnit } from './column-unit';
-import { certain, multiplierOf, writtenNumber } from './multiplier';
+import { certain, multiplierOf, numberInFile } from './multiplier';
 import { readTypedDigits, readTypedNumber } from './typed-edit';
 import { unitConverter } from './unit-table';
 import { keptWhole } from './written-as';
@@ -55,7 +55,7 @@ export function readTypedQuantity(
 			: toWrite(Number(digits) * 10 ** by);
 	/** Works a number out for the file; undefined past the digits that are certain. */
 	const toWrite = (n: number) =>
-		Math.abs(n) < 1e15 ? writtenNumber(certain(n), options) : undefined;
+		Math.abs(n) < 1e15 ? numberInFile(certain(n), options) : undefined;
 	if (shown.kind === 'duration') {
 		const unit = columnUnit(key ?? '', options)?.unit ?? '';
 		const [, before, digits = '', after] = AROUND.exec(text) ?? [];

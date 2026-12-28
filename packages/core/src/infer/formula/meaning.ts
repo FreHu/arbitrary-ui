@@ -52,7 +52,7 @@ export interface Meaning extends FieldMeaning {
 }
 
 /** Says what a part is: a meaning; a number written in the formula; a 0 or no number at all, which fits everywhere. */
-type Part = Meaning | 'literal' | 'nothing';
+type MeantPart = Meaning | 'literal' | 'nothing';
 
 /** Says how one of several values that meet joins the others. */
 export interface Brought {
@@ -74,7 +74,7 @@ export interface MeaningPlan {
 	unsure: ReadonlySet<Node>;
 }
 
-const isMeaning = (p: Part): p is Meaning => typeof p === 'object';
+const isMeaning = (p: MeantPart): p is Meaning => typeof p === 'object';
 const ONE: Meaning = { scale: 1 };
 
 /** Lists the functions that give one of their values as it is. */
@@ -84,7 +84,7 @@ const COMPARING = new Set(['==', '!=', '<', '<=', '>', '>=']);
 const KEEPS = new Set([...PICKS, ...ROUNDS]);
 
 /** Finds the scale parts meet in: the finest, so one is multiplied and none loses digits. */
-const finest = (scales: readonly Scale[]): Scale =>
+const finestScale = (scales: readonly Scale[]): Scale =>
 	scales.includes('minor') ? 'minor' : Math.min(...(scales as number[]));
 
 export function planMeaning(
@@ -112,7 +112,7 @@ class MeaningWalk {
 		this.#inputs = inputs;
 	}
 
-	at(node: Node, scope: readonly string[]): Part {
+	at(node: Node, scope: readonly string[]): MeantPart {
 		const path = pathOf(node, scope);
 		if (path) {
 			conditionsAlong(node, scope, (n, s) => this.at(n, s));
@@ -162,7 +162,7 @@ class MeaningWalk {
 		);
 	}
 
-	#call(node: NodeOf<'call'>, scope: readonly string[]): Part {
+	#call(node: NodeOf<'call'>, scope: readonly string[]): MeantPart {
 		const { name, args } = node;
 		const [first] = args;
 		const items =
@@ -195,7 +195,7 @@ class MeaningWalk {
 		return isMeaning(part) && !PICKING.has(name) ? worked(part) : part;
 	}
 
-	#binary(node: NodeOf<'binary'>, scope: readonly string[]): Part {
+	#binary(node: NodeOf<'binary'>, scope: readonly string[]): MeantPart {
 		const { op, left, right } = node;
 		if (op === '*' || op === '/') return this.#scaled(node, scope);
 		if (op === '-' && this.#moments(left, scope) && this.#moments(right, scope))
@@ -217,11 +217,11 @@ class MeaningWalk {
 	}
 
 	/** Works out a product or a quotient: the scale each side brings, and what the numbers written in it do to that. */
-	#scaled(node: NodeOf<'binary'>, scope: readonly string[]): Part {
+	#scaled(node: NodeOf<'binary'>, scope: readonly string[]): MeantPart {
 		const { op, left, right } = node;
 		const [a, b] = [this.at(left, scope), this.at(right, scope)];
 		const divided = op === '/';
-		const known = (part: Meaning): Part => {
+		const known = (part: Meaning): MeantPart => {
 			if (!part.unsure) return worked(part);
 			this.unsure.add(node);
 			return { scale: 1, stated: true };
@@ -258,7 +258,7 @@ class MeaningWalk {
 		});
 		// Two amounts divided are a ratio, which has no scale: `> 1` says the first is more.
 		if (divided && (x === y || (a.amount && b.amount))) {
-			const met = finest([x, y]);
+			const met = finestScale([x, y]);
 			if (x !== y) this.brings.set(node, [to(x, met), to(y, met)]);
 			return giving(1);
 		}
@@ -276,7 +276,7 @@ class MeaningWalk {
 		nodes: readonly Node[],
 		scope: readonly string[],
 		how: 'add' | 'pick' | 'choose' | 'compare'
-	): Part {
+	): MeantPart {
 		const each = nodes.map((n) => this.at(n, scope));
 		const scales = each.filter(isMeaning).map((p) => p.scale);
 		const parts = each.map((p) => (isMeaning(p) ? meeting(p, scales) : p));
@@ -285,10 +285,10 @@ class MeaningWalk {
 			return parts.every((p) => p === 'nothing') ? 'nothing' : 'literal';
 		const amount = known.find((p) => p.amount);
 		/** Tells a number nothing says anything of, beside an amount. */
-		const bare = (p: Part) => isMeaning(p) && !p.amount && !p.stated;
+		const bare = (p: MeantPart) => isMeaning(p) && !p.amount && !p.stated;
 		const guessed = known.some((p) => p.amount && !p.stated && p.scale !== 1);
 		/** Tells a number that counts as the file does beside an amount: where its scale is stated, a column without one stands for itself. */
-		const follows = (p: Part) =>
+		const follows = (p: MeantPart) =>
 			!!amount && bare(p) && (guessed || amount.scale === 1);
 		if (how === 'add' && guessed)
 			if (parts.some((p) => p === 'literal' || bare(p)))
@@ -297,11 +297,11 @@ class MeaningWalk {
 					parts.map((p) => (isMeaning(p) && p.amount ? 'money' : 'number'))
 				);
 		// Chosen by a condition, a bare number of the data stays what it is; the highest of two is of one kind.
-		const apart = (p: Part) =>
+		const apart = (p: MeantPart) =>
 			!!amount && bare(p) && (how === 'choose' || (p as Meaning).unit);
 		const mixed = known.some((p) => p.mixed || apart(p)) && how !== 'compare';
 		const joins = known.filter((p) => !follows(p));
-		const scale = finest(joins.map((p) => p.scale));
+		const scale = finestScale(joins.map((p) => p.scale));
 		const like = amount?.as;
 		const brings = parts.map((p, i): Brought => {
 			// Scaled by hand, it sheds the noise of the double too: 19.99 * 100 is 1999.

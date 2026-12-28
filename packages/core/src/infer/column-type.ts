@@ -1,8 +1,9 @@
-// Says what a column is, once, from all its rows and its options: what its cells hold, how much one written number
-// stands for, its unit, currency and zone, and who said so. A total, a filter, a chart, `report` and a formula are
-// all handed this one answer. A column may hold several kinds, and each cell is read as the kind it has, however many
-// others there are. Other cells are asked only about one that can't tell by itself, such as a bare year. Where a
-// single answer is needed for all, a figure or how the column is called, mainKind picks it.
+// Says what a column is, once, from all its rows and its options: what kinds its cells are, what reads them, how much
+// one written number stands for, and its unit. Formulas take all of it from here; totals, filters and charts take the
+// kinds and the readers, and work out scale and unit from a cell (formatDerived). A currency is each row's, never the
+// type's. A column may hold several kinds, and each cell is read as the kind it has, however many others there are.
+// Other cells are asked only about one that can't tell by itself, such as a bare year. Where a single answer is needed
+// for all, a figure or how the column is called, mainKind picks it.
 import type { FieldOptions } from './aui';
 import { EACH, isEmpty, isPlainObject } from './guards';
 import { wordsOf } from './keys';

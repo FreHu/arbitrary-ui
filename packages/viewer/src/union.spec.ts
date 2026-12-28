@@ -218,6 +218,23 @@ describe.each(KINDS)('$what', ({ name, formula, usual, odd, gives, ...o }) => {
 	});
 });
 
+it('one odd cell in the first rows leaves a length in its column’s own unit', () => {
+	const items = [
+		{ began: 'soon', ended: '2026-03-05' },
+		{ began: '2026-03-01', ended: '2026-03-02' },
+		{ began: '2026-03-01', ended: '2026-03-03' }
+	];
+	const [table] = reportOf(
+		items,
+		{
+			$: { compute: { open: 'ended - began' } },
+			open: { sourceUnit: 'h', aggregate: 'sum' }
+		},
+		{ locale: 'en-US', timeZone: 'UTC' }
+	);
+	expect(table.totals[0]).toMatchObject({ value: 72, text: '3 d' });
+});
+
 /** Lists columns of texts with some amounts or dates among them: what the menus offer, and what a figure counts. */
 const MOSTLY_TEXT: {
 	what: string;

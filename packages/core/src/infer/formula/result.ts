@@ -24,7 +24,7 @@ import { asData, Money } from './values';
 const OF_VALUES = [
 	...(['format', 'currency', 'multiplier', 'sourceUnit'] as const),
 	...(['sourceClock', 'sourceZone', 'sourceDecimals', 'decimals'] as const),
-	...(['dateFormat', 'unread', 'years', 'as', 'finest'] as const)
+	...(['dateFormat', 'unread', 'years', 'as', 'maxDecimals'] as const)
 ] satisfies readonly (keyof FieldOptions)[];
 
 /** Holds what a formula's numbers came to. */
@@ -92,7 +92,7 @@ export function amountsOf(
 			said: cells,
 			given: wholes,
 			kind,
-			options: { finest: places },
+			options: { maxDecimals: places },
 			meaning: { scale: 1, amount: true, ...(meaning.mixed && { mixed: true }) }
 		};
 	}
@@ -134,7 +134,7 @@ export function amountsOf(
 		kind: money && money === filled ? 'money' : kinds,
 		options: {
 			...uniform,
-			...(money && !own && { finest: Math.max(places, 0) })
+			...(money && !own && { maxDecimals: Math.max(places, 0) })
 		},
 		meaning
 	};

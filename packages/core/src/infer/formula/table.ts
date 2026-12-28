@@ -1123,7 +1123,7 @@ const digitsIn = (v: unknown): string | undefined => {
  * Tells whether a cell holds what its formula gives: numbers by their value, digits a double can't hold by the
  * digits, anything else as written. Two texts are the same as written only: `0012345` isn't `12345`.
  */
-function holds(written: unknown, given: unknown): boolean {
+function sameAsWritten(written: unknown, given: unknown): boolean {
 	if (written === given) return true;
 	if (typeof written === 'string' && typeof given === 'string') return false;
 	const [s, t] = [digitsIn(written), digitsIn(given)];
@@ -1312,7 +1312,7 @@ export function checkColumns(
 				out[i].cells[name] = asWrittenIn(inWords, given, hasUnit);
 				filled.add(rows[i].key);
 			} else if (
-				!holds(written, given)
+				!sameAsWritten(written, given)
 				&& !agrees(
 					read()[i].cells[name],
 					joins?.convert ? given : gave,

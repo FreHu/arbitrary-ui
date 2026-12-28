@@ -10,7 +10,7 @@ import {
 	certain,
 	multiplierOf,
 	shownNumber,
-	writtenNumber
+	numberInFile
 } from './values/multiplier';
 import { unitConverter, unitKind, type Converter } from './values/unit-table';
 import {
@@ -560,7 +560,7 @@ export function textAmounts(
 			&& unscaled
 			&& typeof v !== 'number'
 			&& typeof v !== 'bigint'
-			? writtenNumber(n, fieldOptions)
+			? numberInFile(n, fieldOptions)
 			: n;
 	};
 	const most = ({ number, span, percent }: Kinds): TextAmounts['kind'] =>

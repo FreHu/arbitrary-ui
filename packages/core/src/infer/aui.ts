@@ -471,7 +471,7 @@ const VALUE_OPTIONS = [
 	'unread',
 	'years',
 	'as',
-	'finest',
+	'maxDecimals',
 	'reading',
 	'dateFormat',
 	'look',

@@ -29,7 +29,7 @@
 	import { momentEnd, momentStart, spanFilter } from './distribution-filter';
 	import {
 		shownNumber,
-		writtenNumber
+		numberInFile
 	} from '@arbitrary-ui/core/infer/values/multiplier';
 	import { numberText } from '@arbitrary-ui/core/infer/values/typed-edit';
 	import { countFormatter, settings } from '../context';
@@ -244,7 +244,7 @@
 		const next = {
 			min: range?.min,
 			max: range?.max,
-			[which]: n === undefined ? undefined : writtenNumber(n, limits)
+			[which]: n === undefined ? undefined : numberInFile(n, limits)
 		};
 		onchange(
 			next.min === undefined && next.max === undefined && !range?.except?.length

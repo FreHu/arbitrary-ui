@@ -1750,8 +1750,8 @@ function guess(
 					...(fieldOptions?.multiplier !== undefined && {
 						multiplier: fieldOptions.multiplier
 					}),
-					...(fieldOptions?.finest !== undefined && {
-						finest: fieldOptions.finest
+					...(fieldOptions?.maxDecimals !== undefined && {
+						maxDecimals: fieldOptions.maxDecimals
 					})
 				}
 			);

@@ -187,7 +187,7 @@ export function statedUnit(
 }
 
 /** Says what a part brings: its unit; `nothing`, for a zero, a text or `null`; undefined for a number of no known unit. */
-type Part = Counted | 'nothing' | undefined;
+type CountedPart = Counted | 'nothing' | undefined;
 
 /** Names two parts whose units don't go together, for the message. */
 export interface Clash {
@@ -265,7 +265,7 @@ function msOf({ unit, dated, scaled }: Counted): Bring['ms'] {
  * Finds the unit the others convert into by multiplying, among those an option can name, so the
  * column can say what it counts in: nanoseconds and seconds meet in microseconds.
  */
-function finest(units: readonly string[]): string {
+function finestUnit(units: readonly string[]): string {
 	const smallest = (of: readonly string[]) =>
 		of.reduce((a, b) => (unitRatio(b, a)! < 1 ? b : a));
 	const least = smallest(units);
@@ -274,7 +274,7 @@ function finest(units: readonly string[]): string {
 		: smallest(SOURCE_UNITS.filter((u) => (unitRatio(u, least) ?? 0) > 1));
 }
 
-const isCounted = (p: Part): p is Counted => typeof p === 'object';
+const isCounted = (p: CountedPart): p is Counted => typeof p === 'object';
 
 /** Works out the units of a formula's parts. */
 export function planUnits(
@@ -311,7 +311,7 @@ class UnitWalk {
 	/** Holds the scope each part was met in. */
 	readonly #scopes = new Map<Node, readonly string[]>();
 	/** Holds what each part counts in. */
-	readonly #parts = new Map<Node, Part>();
+	readonly #parts = new Map<Node, CountedPart>();
 	readonly #inputs: FormulaInputs;
 
 	constructor(inputs: FormulaInputs) {
@@ -437,18 +437,18 @@ class UnitWalk {
 			const part = this.#parts.get(n);
 			return part && isCounted(part) ? [part.unit] : [];
 		});
-		return units.length ? finest([...new Set(units)]) : undefined;
+		return units.length ? finestUnit([...new Set(units)]) : undefined;
 	}
 
 	/** Works out what a part counts in, `scope` the list item its names are fields of. */
-	at(node: Node, scope: readonly string[]): Part {
+	at(node: Node, scope: readonly string[]): CountedPart {
 		this.#scopes.set(node, scope);
 		const part = this.#at(node, scope);
 		this.#parts.set(node, part);
 		return part;
 	}
 
-	#at(node: Node, scope: readonly string[]): Part {
+	#at(node: Node, scope: readonly string[]): CountedPart {
 		const path = pathOf(node, scope);
 		if (path) {
 			conditionsAlong(node, scope, (n, s) => this.at(n, s));
@@ -493,7 +493,7 @@ class UnitWalk {
 		}
 	}
 
-	#field([column, ...below]: string[]): Part {
+	#field([column, ...below]: string[]): CountedPart {
 		const computed = below.length ? undefined : this.#inputs.unit(column);
 		if (computed) return computed;
 		const name = nameOf([column, ...below]);
@@ -503,7 +503,7 @@ class UnitWalk {
 		return dated ? { ...stated, dated } : stated;
 	}
 
-	#call(node: NodeOf<'call'>, scope: readonly string[]): Part {
+	#call(node: NodeOf<'call'>, scope: readonly string[]): CountedPart {
 		const { args } = node;
 		if (node.name === 'min' || node.name === 'max')
 			this.#order(node, args, scope);
@@ -522,7 +522,7 @@ class UnitWalk {
 		return KEEPS_UNIT.has(node.name) ? first : undefined;
 	}
 
-	#binary(node: NodeOf<'binary'>, scope: readonly string[]): Part {
+	#binary(node: NodeOf<'binary'>, scope: readonly string[]): CountedPart {
 		const { op, left, right } = node;
 		switch (op) {
 			case '&&':
@@ -560,7 +560,7 @@ class UnitWalk {
 	}
 
 	/** Works out what a product or a quotient counts in: what its one part with a unit does, unless it may be converted by hand. */
-	#scaled(node: NodeOf<'binary'>, scope: readonly string[]): Part {
+	#scaled(node: NodeOf<'binary'>, scope: readonly string[]): CountedPart {
 		const { op, left, right } = node;
 		const inputs = this.#inputs;
 		const a = this.at(left, scope);
@@ -610,7 +610,11 @@ class UnitWalk {
 	}
 
 	/** Works out what parts that meet count in together, noting what to do with the values where units differ. */
-	#meet(node: Node, nodes: readonly Node[], scope: readonly string[]): Part {
+	#meet(
+		node: Node,
+		nodes: readonly Node[],
+		scope: readonly string[]
+	): CountedPart {
 		const parts = nodes.map((n) => this.at(n, scope));
 		const known = parts.flatMap((p, i) =>
 			isCounted(p) ? [{ ...p, node: nodes[i] }] : []
@@ -629,7 +633,7 @@ class UnitWalk {
 			return undefined;
 		}
 		const spans = known.some((k) => k.span);
-		const unit = units.length > 1 ? finest(units) : known[0].unit;
+		const unit = units.length > 1 ? finestUnit(units) : known[0].unit;
 		if (units.length > 1 || spans || this.#mayMeetSpan(nodes, parts))
 			this.meetings.set(node, {
 				spans,
@@ -667,7 +671,7 @@ class UnitWalk {
 	}
 
 	/** Tells whether a number that counts time stands beside a part that may give a date or a span: any but a written number. */
-	#mayMeetSpan(nodes: readonly Node[], parts: readonly Part[]): boolean {
+	#mayMeetSpan(nodes: readonly Node[], parts: readonly CountedPart[]): boolean {
 		return (
 			parts.some((p) => isCounted(p) && p.sure && msOf(p))
 			&& parts.some(
