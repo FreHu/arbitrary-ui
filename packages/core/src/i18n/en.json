@@ -1538,6 +1538,7 @@
 	"formula.wrongKinds": "Can't use {op} on {left, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {an object} empty {an empty value} other {something else}} and {right, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {an object} empty {an empty value} other {something else}}",
 	"formula.wrongKindsOf": "Can't use {op} on “{leftField}” ({left, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {an object} empty {an empty value} other {something else}}) and “{rightField}” ({right, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {an object} empty {an empty value} other {something else}})",
 	"formula.lengthNeedsUnit": "Write {number}d, {number}h or {number}m to say how long it is",
+	"formula.amountsInTwoScales": "The amounts are in different units, so nothing says what {number} counts. Make them whole first, as in total_cents / 100",
 	"formula.divideByLength": "To divide by its seconds, write ({length}) / 1s",
 	"formula.amountNeedsCurrency": "If “{name}” is an amount of money, set its currency option",
 	"formula.addColumn": "Add a column with a formula…",

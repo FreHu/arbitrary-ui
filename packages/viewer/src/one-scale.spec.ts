@@ -89,10 +89,17 @@ describe('a number beside an amount', () => {
 		}));
 		expect(total(items, 'max(amount, minimum)').text).toBe('$30.00');
 	});
-	it('is refused where it is added, as nothing says what it counts', () => {
-		const { problem } = total(cents, 'total_cents + 5');
-		expect(problem).toMatchObject({ failed: 2 });
-		expect(total(cents, 'total_cents + 0').text).toBe('24.99');
+	it('written in the formula adds as the file counts', () => {
+		expect(total(cents, 'total_cents + 5').text).toBe('25.09');
+		expect(total(cents, '100 - total_cents').text).toBe('-22.99');
+	});
+	it('is refused as a column without a unit, and beside amounts of two scales', () => {
+		const items = [{ total_cents: 1999, shipping_fee: 5, qty: 2 }];
+		for (const formula of [
+			'total_cents + qty',
+			'total_cents + shipping_fee + 5'
+		])
+			expect(total(items, formula).problem).toMatchObject({ failed: 1 });
 	});
 	it('divides cents by hand into whole amounts', () => {
 		expect(total(cents, 'total_cents / 100').text).toBe('24.99');

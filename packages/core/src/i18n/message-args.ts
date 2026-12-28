@@ -770,6 +770,7 @@ export interface MessageArgs {
 	'formula.addColumn': never;
 	'formula.allNeedsCondition': never;
 	'formula.amountNeedsCurrency': { name: string | number };
+	'formula.amountsInTwoScales': { number: string | number };
 	'formula.ampersand': never;
 	'formula.arity': { name: string | number };
 	'formula.assign': never;

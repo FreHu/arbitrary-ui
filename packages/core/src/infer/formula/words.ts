@@ -278,6 +278,8 @@ function writeInstead(d: Record<string, string>): string | undefined {
 		return t('formula.divideByLength', { length: d.rightField });
 	if (other === 'duration' && written)
 		return t('formula.lengthNeedsUnit', { number });
+	if (other === 'money' && written && ['+', '-', 'sum', 'avg'].includes(d.op))
+		return t('formula.amountsInTwoScales', { number });
 	return other === 'money' && /^[\p{L}_]\w*$/u.test(number)
 		? t('formula.amountNeedsCurrency', { name: number })
 		: undefined;

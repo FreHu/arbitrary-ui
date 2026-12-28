@@ -221,7 +221,10 @@ describe('a formula reads the type its cells have', () => {
 			amount: 10.5,
 			currency: 'EUR'
 		});
-		expect(given('price + 1', euros)).toBe(10.5);
+		expect(given('price + 1', euros)).toEqual({
+			amount: 10.5,
+			currency: 'EUR'
+		});
 		expect(
 			given('price + cost', {
 				price: '9.50',

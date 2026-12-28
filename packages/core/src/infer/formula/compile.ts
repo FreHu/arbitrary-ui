@@ -409,7 +409,7 @@ class Compiler {
 					// A number that shows as a date takes after the other branch.
 					if (v instanceof DateReading)
 						return pickedFrom(v, [unlessFault(branches[1 - i], env)]);
-					return bring ? bring(v, i, env) : v;
+					return bring ? bring(i ? [null, v] : [v], i, env) : v;
 				};
 			}
 		}
@@ -498,14 +498,16 @@ class Compiler {
 		const ofList = node.args[0]?.type === 'list';
 		const bring = this.#bring(node);
 		const asWritten = this.#plan?.asWritten?.has(node);
+		const refused = this.#refusedItems(node);
 		const impl = (given: unknown[], env: Env) => {
+			refused?.(given[0]);
 			let values = given;
 			if (join) {
 				const all = (vs: unknown[]) => vs.map((v, i) => joined(v, i, join));
 				values = ofList ? [all(given[0] as unknown[])] : all(given);
 			}
 			if (bring) {
-				const all = (vs: unknown[]) => vs.map((v, i) => bring(v, i, env));
+				const all = (vs: unknown[]) => vs.map((_, i) => bring(vs, i, env));
 				values =
 					ofList && node.args.length === 1
 						? [all(values[0] as unknown[])]
@@ -539,14 +541,38 @@ class Compiler {
 			);
 	}
 
+	/** Refuses `sum([total_cents, qty])` as `total_cents + qty` is, where no currency tells the two apart. */
+	#refusedItems(node: NodeOf<'call'>) {
+		const kinds = this.#plan?.refused?.get(node);
+		const list = node.args[0];
+		if (!kinds || list?.type !== 'list') return undefined;
+		const [i, j] = [kinds.indexOf('money'), kinds.lastIndexOf('number')];
+		const [left, right] = [i, j].map((k) => this.#written(list.items[k]));
+		return (values: unknown) => {
+			const [a, b] = [i, j].map((k) => (values as unknown[])[k]);
+			if (isBlank(a) || isBlank(b)) return;
+			throw wrongKinds(
+				{
+					op: node.name,
+					left: 'money',
+					right: 'number',
+					leftField: left,
+					rightField: right
+				},
+				a,
+				b
+			);
+		};
+	}
+
 	/** Builds what brings a value to the scale of those it meets at `node`, by its place among them (MeaningPlan). */
 	#bring(node: Node) {
 		const brings = this.#plan?.brings?.get(node);
 		if (!brings) return undefined;
-		const each = brings.map(({ scale, like, money }) => {
+		const each = brings.map(({ scale, like, money, beside }) => {
 			const words = like && keyWords(like.name);
-			const one = (v: unknown, env: Env): unknown => {
-				if (Array.isArray(v)) return v.map((x) => one(x, env));
+			const one = (v: unknown, env: Env, all: readonly unknown[]): unknown => {
+				if (Array.isArray(v)) return v.map((x) => one(x, env, all));
 				if (typeof v === 'string' || isBlank(v)) return v;
 				const amount = asMoney(v);
 				if (scale && amount)
@@ -558,6 +584,10 @@ class Compiler {
 				const n = countOf(v);
 				if (n === undefined) return v;
 				if (scale) return certain(n * scale(undefined));
+				if (beside) {
+					const other = all.map(asMoney).find(Boolean);
+					return other ? new Money(n, other.currency) : v;
+				}
 				const currency =
 					words
 					&& (like?.options?.currency?.toUpperCase()
@@ -567,7 +597,8 @@ class Compiler {
 			};
 			return one;
 		});
-		return (v: unknown, i: number, env: Env) => each[i](v, env);
+		return (all: readonly unknown[], i: number, env: Env) =>
+			each[i](all[i], env, all);
 	}
 
 	#arity(f: FormulaFunction, given: number, at: Omit<FormulaError, 'code'>) {
@@ -770,8 +801,13 @@ class Compiler {
 		const bring = op === 'in' ? undefined : this.#bring(node);
 		if (bring) {
 			const [first, second] = [left, right];
-			left = (env) => bring(first(env), 0, env);
-			right = (env) => bring(second(env), 1, env);
+			let b: unknown;
+			left = (env) => {
+				const pair = [first(env), second(env)];
+				b = bring(pair, 1, env);
+				return bring(pair, 0, env);
+			};
+			right = () => b;
 		}
 		switch (op) {
 			case '&&':
@@ -820,7 +856,7 @@ class Compiler {
 						const join = each ? each[i] : all;
 						const bring = brings?.[i];
 						const [a, b] = bring
-							? [bring(v, 0, env), bring(x, 1, env)]
+							? [bring([v, x], 0, env), bring([v, x], 1, env)]
 							: [v, x];
 						return join ? same(...joinedPair(a, b, join, op)) : same(a, b);
 					});

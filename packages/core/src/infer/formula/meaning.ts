@@ -50,6 +50,8 @@ export interface Meaning extends FieldMeaning {
 	own?: true;
 	/** Says it may be an amount in one item and another number in the next: each value says what it is. */
 	mixed?: true;
+	/** Says amounts of two scales met in it: nothing says in which of them a number written beside it counts. */
+	scales?: true;
 }
 
 /** Says what a part is: a meaning; a number written in the formula; a 0 or no number at all, which fits everywhere. */
@@ -61,6 +63,8 @@ export interface Brought {
 	scale?: (currency: string | undefined) => number;
 	/** Says a bare number is an amount like the others: in the currency this field has in the item. */
 	like?: Named;
+	/** Says a written number is an amount where what it is added to is one, in that one's currency. */
+	beside?: true;
 	/** Says only an amount with its currency is turned: what is written as text. */
 	money?: true;
 }
@@ -69,7 +73,7 @@ export interface MeaningPlan {
 	result?: Meaning;
 	/** Holds how the values that meet join, by the operator, call or list item where they do, in their order. */
 	brings: ReadonlyMap<Node, readonly Brought[]>;
-	/** Holds the sums of an amount in cents and a number nobody gave a unit, which are refused, with what each side is. */
+	/** Holds the sums of an amount in cents and a column nobody gave a unit, which are refused, with what each part is. */
 	refused: ReadonlyMap<Node, readonly ('money' | 'number')[]>;
 	/** Holds the products that may be a share or a whole amount: their numbers have no currency. */
 	unsure: ReadonlySet<Node>;
@@ -292,9 +296,9 @@ class MeaningWalk {
 		how: 'add' | 'pick' | 'choose' | 'compare'
 	): MeantPart {
 		const each = nodes.map((n) => this.at(n, scope));
-		const scales = each.filter(isMeaning).map((p) => p.scale);
+		const met = each.filter(isMeaning).map((p) => p.scale);
 		const parts = each.map((p, i) =>
-			isMeaning(p) ? this.sure(nodes[i], p, scales) : p
+			isMeaning(p) ? this.sure(nodes[i], p, met) : p
 		);
 		const known = parts.filter(isMeaning);
 		if (!known.length)
@@ -306,12 +310,16 @@ class MeaningWalk {
 		/** Tells a number that counts as the file does beside an amount: where its scale is stated, a column without one stands for itself. */
 		const follows = (p: MeantPart) =>
 			!!amount && bare(p) && (guessed || amount.scale === 1);
-		if (how === 'add' && guessed)
-			if (parts.some((p) => p === 'literal' || bare(p)))
-				this.refused.set(
-					node,
-					parts.map((p) => (isMeaning(p) && p.amount ? 'money' : 'number'))
-				);
+		const amounts = known.filter((p) => p.amount);
+		const scales =
+			amounts.some((p) => p.scales || p.scale !== amounts[0].scale)
+			|| undefined;
+		const literal = parts.includes('literal');
+		if (how === 'add' && ((guessed && parts.some(bare)) || (scales && literal)))
+			this.refused.set(
+				node,
+				parts.map((p) => (isMeaning(p) && p.amount ? 'money' : 'number'))
+			);
 		// Chosen by a condition, a bare number of the data stays what it is; the highest of two is of one kind.
 		const apart = (p: MeantPart) =>
 			!!amount && bare(p) && (how === 'choose' || (p as Meaning).unit);
@@ -322,14 +330,13 @@ class MeaningWalk {
 		const brings = parts.map((p, i): Brought => {
 			// Scaled by hand, it sheds the noise of the double too: 19.99 * 100 is 1999.
 			if (isMeaning(p) && !follows(p)) return to(p.scale, scale, p !== each[i]);
-			const adopts =
-				like
-				&& (how === 'pick' || how === 'choose' || p === 'nothing')
-				&& how !== 'compare'
-				&& !apart(p);
+			// A written number counts as the file does. Added to an amount, it is one of the same currency.
+			if (how === 'add') return isMeaning(p) || scales ? {} : { beside: true };
+			const adopts = like && how !== 'compare' && !apart(p);
 			return adopts ? { like } : {};
 		});
-		if (brings.some((b) => b.scale || b.like)) this.brings.set(node, brings);
+		if (brings.some((b) => b.scale || b.like || b.beside))
+			this.brings.set(node, brings);
 		if (how === 'compare' && node.type === 'binary' && node.op !== '%')
 			return ONE;
 		const stated = known.some((p) => p.stated && p.scale !== 1) || undefined;
@@ -352,7 +359,8 @@ class MeaningWalk {
 			...(unit && { unit }),
 			...(amount && { amount: true, ...(like && { as: like }) }),
 			...(own && first.as && { own, as: first.as }),
-			...(mixed && { mixed: true })
+			...(mixed && { mixed: true }),
+			...(scales && { scales })
 		};
 	}
 }

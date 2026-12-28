@@ -288,12 +288,14 @@ A span of time divided by a column with a unit, such as `(end - start) / wait`, 
 A `multiplier` and a name such as `total_cents` both say how much one written number stands for. A formula treats them alike:
 
 - **A number you write counts as the file does.** `total_cents > 1500` is true for 1999, and `max(total_cents, 1000)` takes at least 10.00.
+  - Added or subtracted, too: `total_cents + 5` adds five cents, `price + 5` adds 5 in the price's currency, and `total_cents * 0.029 + 30` adds a fee of 30 cents. To add whole euros to cents, make them whole first: `total_cents / 100 + 5`.
+  - It fails beside a sum of two scales, as in `total_cents + shipping_fee + 5`: nothing says which of them the 5 counts like.
 - **Two columns with different scales are converted first.** `total_cents + shipping_fee` with 1999 and 5 gives 24.99. So do comparisons, `min`, `max`, `? :` and a ratio.
 - **Dividing by the scale makes the number whole**, in one step or in several: `total_cents / 100`, `cost_micros / 1000 / 1000`, `round(total_cents / 10) / 10`.
 - **Multiplying a whole amount by the scale's inverse counts it in cents**, beside cents: `total_cents == price * 100`.
 - **A hundred that belongs to a percentage scales nothing**: `total_cents * share_percent / 100` and `total_cents * 21 / 100` are shares.
 - **Any other amount divided by a written ten, hundred or thousand is a plain number**, without a currency: `total_cents * 1.21 / 100` or `spend_cents / views * 1000 / 100`. It may be whole or not, and the formula doesn't say. To keep the currency, make the amount whole first: `total_cents / 100 * 1.21`.
-- **`total_cents + 5` fails**, as nothing says whether 5 is five cents or five euros. Adding 0 works.
+- **A column without a unit beside money fails**, as in `total_cents + qty`. If it is money, set its `currency`.
 - **Digits are kept and rounded only when shown.** Three fees of 0.335 add up to 1.005, not to three times 0.34.
 
 A copy with added columns holds whole amounts, with their currency where the item has one.

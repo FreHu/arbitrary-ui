@@ -129,6 +129,39 @@
 			}
 		]
 	},
+	"whole amounts in several currencies": {
+		"items": [
+			{
+				"price": 20,
+				"currency": "EUR",
+				"fee": {
+					"amount": 1,
+					"currency": "EUR"
+				},
+				"paid": true,
+				"qty": 2
+			},
+			{
+				"price": 10,
+				"currency": "USD",
+				"fee": {
+					"amount": 2,
+					"currency": "USD"
+				},
+				"paid": false,
+				"qty": 3
+			},
+			{
+				"price": 7,
+				"fee": {
+					"amount": 3,
+					"currency": "USD"
+				},
+				"paid": true,
+				"qty": 4
+			}
+		]
+	},
 	"Stripe, in dollars": {
 		"items": [
 			{

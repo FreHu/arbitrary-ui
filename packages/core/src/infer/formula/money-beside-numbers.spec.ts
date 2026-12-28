@@ -9,14 +9,16 @@ import { tryFormula, type FormulaTrial } from './table';
 const FAILS = 'fails';
 /** Holds each operation over an amount `A` of 2000, and what it gives in cents, then in whole units; one where they are alike. */
 const TABLE: [string, unknown, unknown?][] = [
-	// Added to or taken from a plain number, nothing says what that counts.
+	// Added to or taken from a written number, which counts as the file does. A column without a unit says nothing.
 	['A + 0', '$20', '$2000'],
-	['A + 10', FAILS],
-	['10 + A', FAILS],
-	['A - 10', FAILS],
-	['10 - A', FAILS],
-	['sum([A, 10])', FAILS],
-	['avg([A, 10])', FAILS],
+	['A + 10', '$20.1', '$2010'],
+	['10 + A', '$20.1', '$2010'],
+	['A - 10', '$19.9', '$1990'],
+	['10 - A', '$-19.9', '$-1990'],
+	['sum([A, 10])', '$20.1', '$2010'],
+	['avg([A, 10])', '$10.05', '$1005'],
+	['A + n', FAILS],
+	['sum([A, n])', FAILS],
 	['10 / A', FAILS],
 	['300 % A', FAILS],
 	// Scaled.
