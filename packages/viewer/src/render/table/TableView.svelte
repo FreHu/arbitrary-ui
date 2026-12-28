@@ -29,6 +29,7 @@
 		isComparedColumn,
 		joinNotes,
 		KEY_COLUMN,
+		NOTE_COLUMN,
 		SMALL_TABLE,
 		summarize,
 		unwrap,
@@ -2436,6 +2437,8 @@
 									class={[
 										'detail-value',
 										{
+											note: c === NOTE_COLUMN,
+											labeled: cm.details.length > 1 || cm.isClosedDetail(c),
 											'au-changeable': plain && editing.able,
 											'au-readonly': !!readonly
 										}
@@ -2878,6 +2881,14 @@
 		/* A box for the card's grid; on a line it lays out as if it weren't there. */
 		.detail-value {
 			display: contents;
+			/* Told apart from the label beside it, which is muted as the whole line is. */
+			&.labeled {
+				color: var(--color-ink);
+			}
+			/* A description, quieter than the values it explains. */
+			&.note {
+				color: var(--color-muted);
+			}
 		}
 		/* A closed detail: its heading opens it, the value goes on the lines under it. */
 		.closed-detail {
