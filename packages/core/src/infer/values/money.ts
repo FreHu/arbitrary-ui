@@ -8,7 +8,7 @@ import {
 	isPlainObject,
 	NUMERIC_STRING
 } from '../guards';
-import { keyWords } from '../keys';
+import { keyWords, wordsOf } from '../keys';
 import { decimalsOf, formatNumber, ownDecimals } from './number-format';
 import { decimalPlacesIn, type DecimalText } from './written-digits';
 import { numberFormat } from '../../i18n/intl';
@@ -49,7 +49,7 @@ const CURRENCY_CODE = /^[A-Z]{3}$/;
 
 /** Returns a string naming a currency code in any case, upper-cased. */
 function currencyCode(v: unknown): string | undefined {
-	if (typeof v !== 'string') return undefined;
+	if (typeof v !== 'string' || v.length !== 3) return undefined;
 	const code = v.toUpperCase();
 	return CURRENCY_CODE.test(code) ? code : undefined;
 }
@@ -152,7 +152,7 @@ export function currencyIn(
 	return (
 		moneyOf(cells[key])?.currency
 		?? fieldOptions?.currency?.toUpperCase()
-		?? currencyFor(keyWords(key), cells)
+		?? currencyFor(wordsOf(key, fieldOptions), cells)
 	);
 }
 
@@ -475,8 +475,10 @@ export function formatMoney(
 	if (scale) raw = `${raw} (${scale})`;
 	// Formatted from the digits written, unless a scale divided the amount.
 	const exact = !scale && written !== undefined ? written : n;
-	const own =
-		typeof exact === 'number' ? ownDecimals(exact) : decimalPlacesIn(exact);
+	const own = Math.min(
+		typeof exact === 'number' ? ownDecimals(exact) : decimalPlacesIn(exact),
+		fieldOptions?.finest ?? Infinity
+	);
 	if (!currency && !stated)
 		return {
 			kind: 'number',

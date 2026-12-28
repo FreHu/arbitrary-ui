@@ -19,10 +19,13 @@ import {
 	type UnitKind
 } from '../values/unit-table';
 import type { CellReader } from './compile';
+import type { Meaning } from './meaning';
 import {
 	fieldsIn,
-	itemScope,
+	conditionsAlong,
+	overList,
 	pathOf,
+	sources,
 	writtenNumber,
 	chainOf,
 	hundredsIn,
@@ -46,9 +49,16 @@ export interface FormulaInputs {
 	 * Says how a field's numbers count the hundredths of percentages written as text, 20 for `20%`: `unsure`
 	 * where a formula added something else to them. Undefined for any other field.
 	 */
-	percentText(column: string, ...below: string[]): Percents['form'] | undefined;
+	percentText(
+		column: string,
+		...below: string[]
+	): Pick<Percents, 'form' | 'some'> | undefined;
 	/** Tells whether a field orders as it is written: versions, and text an option forces. */
 	asWritten(column: string, ...below: string[]): boolean;
+	/** Names the unit a formula's column may count in, which its product dropped. */
+	dropped(column: string): string | undefined;
+	/** Says what a field's numbers stand for, and whether they are amounts (meaning.ts). */
+	meaning(column: string, ...below: string[]): Meaning;
 	/** Gives what reads a field's texts as its cells show them; undefined for a column a formula gave. */
 	reader(column: string, ...below: string[]): CellReader | undefined;
 	/** Says what a part of the formula gives, by the table's items: `duration` for a day less a day. */
@@ -156,6 +166,8 @@ export interface Counted {
 	 * the ratio of two units (`wait / msPerSecond`): nothing is refused by it.
 	 */
 	sure: boolean;
+	/** Says only the numbers from cells that state the unit count in it (`8%` beside 1200): the others have none. */
+	some?: true;
 	/** Says only a column's name states the unit. */
 	named?: true;
 	/** Says the values are spans of time, which hold their milliseconds. */
@@ -197,6 +209,12 @@ export type Meeting =
 			spans: boolean;
 	  };
 
+/** Says a part may count in a unit that a formula took no notice of. */
+export interface LostUnit {
+	part: Node;
+	unit: string;
+}
+
 /** Holds what a formula's units come to. */
 export interface UnitPlan {
 	/** Holds what to do where units meet, by the operator, call or list item where they do. */
@@ -211,6 +229,12 @@ export interface UnitPlan {
 	percents?: Percents;
 	/** Holds where each part that names a field of a list's items reads it: `steps`, EACH, `took`. */
 	fields: ReadonlyMap<Node, readonly string[]>;
+	/** Names the part whose unit its name states and a product dropped, where it meets another unit: `durationMs * 2 > wait`. */
+	lost?: LostUnit;
+	/** Names the unit a product dropped from the result, for a formula that reads it. */
+	dropped?: string;
+	/** Says a span of time was divided by a column with a unit: a plain number, though the run takes that column for a bare one. */
+	quotient: boolean;
 }
 
 const DATES: ReadonlySet<string> = new Set(['day', 'moment']);
@@ -247,14 +271,24 @@ function finest(units: readonly string[]): string {
 const isCounted = (p: Part): p is Counted => typeof p === 'object';
 
 /** Works out the units of a formula's parts. */
-export function planUnits(node: Node, inputs: FormulaInputs): UnitPlan {
+export function planUnits(
+	node: Node,
+	inputs: FormulaInputs,
+	scope: readonly string[] = []
+): UnitPlan {
 	const walk = new UnitWalk(inputs);
-	const result = walk.at(node, []);
+	const result = walk.at(node, scope);
+	const quotient = (n: Node, at: readonly string[]): boolean =>
+		(n.type === 'binary' && n.op === '/' && readsUnit(n.right, at, inputs))
+		|| sources(n, at).some(([part, s]) => quotient(part, s));
 	const percents = walk.percentsIn(node);
 	return {
 		meetings: walk.meetings,
 		fields: walk.fields,
 		asWritten: walk.asWritten,
+		quotient: quotient(node, scope),
+		...(walk.lost && { lost: walk.lost }),
+		...(walk.dropped(node) && { dropped: walk.dropped(node) }),
 		percentsIn: (part) => walk.percentsIn(part),
 		...(percents && { percents }),
 		...(isCounted(result) && { result })
@@ -265,6 +299,9 @@ class UnitWalk {
 	readonly meetings = new Map<Node, Meeting>();
 	readonly fields = new Map<Node, readonly string[]>();
 	readonly asWritten = new Set<Node>();
+	lost: LostUnit | undefined;
+	/** Holds the unit a product by a written number dropped, as hours times 45 may be pay. */
+	readonly #dropped = new Map<Node, string>();
 	/** Holds the scope each part was met in. */
 	readonly #scopes = new Map<Node, readonly string[]>();
 	/** Holds what each part counts in. */
@@ -273,6 +310,15 @@ class UnitWalk {
 
 	constructor(inputs: FormulaInputs) {
 		this.#inputs = inputs;
+	}
+
+	/** Names the unit a part may count in, though nothing says so for certain. */
+	dropped(node: Node): string | undefined {
+		if (node.type === 'unary') return this.dropped(node.operand);
+		const path = pathOf(node, this.#scopes.get(node) ?? []);
+		return path?.length === 1
+			? this.#inputs.dropped(path[0])
+			: this.#dropped.get(node);
 	}
 
 	/** Notes a comparison whose parts read a field that orders as it is written. */
@@ -300,7 +346,7 @@ class UnitWalk {
 				column === undefined
 					? undefined
 					: this.#inputs.percentText(column, ...below);
-			return form && { fields: [node], form };
+			return form && { fields: [node], ...form };
 		}
 		switch (node.type) {
 			case 'binary': {
@@ -348,6 +394,7 @@ class UnitWalk {
 		const found = nodes.map((n) => this.percentsIn(n));
 		const fields = found.flatMap((p) => p?.fields ?? []);
 		if (!fields.length) return undefined;
+		const some = found.every((p) => !p || p.some) && { some: true as const };
 		const forms = new Set(
 			nodes.map((n, i): Percents['form'] | undefined => {
 				if (found[i]) return found[i].form;
@@ -373,9 +420,9 @@ class UnitWalk {
 			&& nodes.every(
 				(n, i) => found[i] || Math.abs(writtenNumber(n) ?? 1) === 1
 			);
-		if (forms.has('unsure')) return { fields, form: 'unsure' };
-		if (one) return { fields, form: 'parts' };
-		return { fields, form: forms.has('parts') ? 'unsure' : 'whole' };
+		if (forms.has('unsure')) return { fields, form: 'unsure', ...some };
+		if (one) return { fields, form: 'parts', ...some };
+		return { fields, form: forms.has('parts') ? 'unsure' : 'whole', ...some };
 	}
 
 	/** Names the one unit parts meet in; undefined where they don't. */
@@ -398,7 +445,7 @@ class UnitWalk {
 	#at(node: Node, scope: readonly string[]): Part {
 		const path = pathOf(node, scope);
 		if (path) {
-			this.#conditions(node, scope);
+			conditionsAlong(node, scope, (n, s) => this.at(n, s));
 			if (path.length > 1) this.fields.set(node, path);
 			return path.length ? this.#field(path) : undefined;
 		}
@@ -420,15 +467,9 @@ class UnitWalk {
 			}
 			case 'every':
 			case 'index':
-				return this.at(node.object, scope);
-			case 'where': {
-				const list = this.at(node.object, scope);
-				this.at(node.condition, scope);
-				return list;
-			}
+			case 'where':
 			case 'each':
-				this.at(node.object, scope);
-				return this.at(node.body, itemScope(node, scope));
+				return overList(node, scope, (n, s) => this.at(n, s));
 			case 'call':
 				return this.#call(node, scope);
 			case 'unary': {
@@ -444,19 +485,6 @@ class UnitWalk {
 				for (const n of childrenOf(node)) this.at(n, scope);
 				return undefined;
 		}
-	}
-
-	/** Works out the conditions along a path (`lines[took > wait].total`), whose names are the list's items'. */
-	#conditions(node: Node, scope: readonly string[]) {
-		if (node.type === 'where')
-			this.at(node.condition, pathOf(node, scope) ?? scope);
-		if (
-			node.type === 'where'
-			|| node.type === 'field'
-			|| node.type === 'every'
-			|| node.type === 'index'
-		)
-			this.#conditions(node.object, scope);
 	}
 
 	#field([column, ...below]: string[]): Part {
@@ -552,19 +580,28 @@ class UnitWalk {
 		)
 			return undefined;
 		const one = isCounted(a) ? a : b;
-		// A name says less than an option: hours times a rate is pay.
-		if (!isCounted(one) || one.named) return undefined;
 		const written = after ?? before;
+		// A name says less than an option: hours times a rate is pay.
+		if (!isCounted(one) || one.named) {
+			if (isCounted(one) && written !== undefined)
+				this.#dropped.set(node, one.unit);
+			return undefined;
+		}
 		// A percentage of an amount is no percentage once a number scales it, nor is one made a share: a yearly
 		// rate over 1200, a monthly one.
 		if (
 			one.unit === 'percent'
 			&& (written === undefined
 				? one.by !== undefined
-				: !one.sure || (op === '/' ? hundredsIn : hundredsUnder)(written))
+				: !(one.sure || one.some)
+					|| (op === '/' ? hundredsIn : hundredsUnder)(written))
 		)
 			return undefined;
-		if (written === undefined) return { ...one, sure: false };
+		// A percentage of a column is as much of what that column counts.
+		if (written === undefined)
+			return unitKind(one.unit) === 'percent'
+				? undefined
+				: { ...one, sure: false };
 		const by = (one.by ?? 1) * (op === '/' ? 1 / written : written);
 		const kind = unitKind(one.unit);
 		return kind && STEPS[kind].some((step) => isStep(by, step))
@@ -581,6 +618,10 @@ class UnitWalk {
 		if (!known.length)
 			return parts.every((p) => p === 'nothing') ? 'nothing' : undefined;
 		const sure = known.filter((k) => k.sure);
+		const part = nodes.find(
+			(n, i) => parts[i] === undefined && this.dropped(n)
+		);
+		if (part && sure.length) this.lost ??= { part, unit: this.dropped(part)! };
 		const units = [...new Set(sure.map((k) => k.unit))];
 		const clash = clashOf(sure);
 		if (clash) {
@@ -617,6 +658,7 @@ class UnitWalk {
 		return {
 			unit: spans ? 'ms' : unit,
 			sure: every((k) => k.sure),
+			...(known.some((k) => k.some) && { some: true as const }),
 			...(every((k) => k.named) && { named: true as const }),
 			...(spans && { span: true as const }),
 			...(dated && { dated }),

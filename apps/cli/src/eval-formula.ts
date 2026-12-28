@@ -7,12 +7,13 @@ import {
 	unknownNameText,
 	type UnknownName
 } from '@arbitrary-ui/core/infer/closest-name';
+import type { FormulaError } from '@arbitrary-ui/core/infer/formula/compile';
 import {
-	compileFormula,
-	type FormulaError
-} from '@arbitrary-ui/core/infer/formula/compile';
-import type { FormulaProblem } from '@arbitrary-ui/core/infer/formula/table';
-import { asData, FormulaFault } from '@arbitrary-ui/core/infer/formula/values';
+	workOut,
+	type FormulaProblem
+} from '@arbitrary-ui/core/infer/formula/table';
+import { FormulaFault } from '@arbitrary-ui/core/infer/formula/values';
+import { stringify } from '@arbitrary-ui/core/infer/json';
 import { errorText, faultText } from '@arbitrary-ui/core/infer/formula/words';
 import { listPlaces } from '@arbitrary-ui/core/infer/drop-fields';
 import type { TableTrial } from '@arbitrary-ui/viewer/report';
@@ -50,7 +51,7 @@ export function evalRootFormula(
 	value: unknown,
 	timeZone?: string
 ): unknown {
-	const compiled = compileFormula(formula, { timeZone });
+	const compiled = workOut(formula, value, { timeZone });
 	if ('error' in compiled)
 		throw new Error(mistakeText('expr', formula, compiled.error));
 	const isList = Array.isArray(value);
@@ -67,7 +68,7 @@ export function evalRootFormula(
 					: '')
 		);
 	try {
-		return asData(compiled.run(value as Record<string, unknown>));
+		return compiled.value();
 	} catch (e) {
 		if (e instanceof FormulaFault)
 			throw new Error(`expr: ${faultText(e)} (${e.code})\n  ${formula}`, {
@@ -128,7 +129,7 @@ export function formulaValues(
 			...(scaled === undefined
 				? []
 				: [
-						`${path}: the values are as written; "multiplier": ${scaled} shows them scaled.`
+						`${path}: the values are as written; "multiplier": ${stringify(scaled)} shows them scaled.`
 					]),
 			...(first
 				? [

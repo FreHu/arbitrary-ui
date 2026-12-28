@@ -57,7 +57,7 @@ import {
 } from './values/number-format';
 import { isPrimitive, summarize } from './shape';
 import { CSS_COLOR_NAMES } from './values/css-colors';
-import { keyWords } from './keys';
+import { keyWords, wordsOf } from './keys';
 import {
 	coordinateDivisor,
 	linkFor,
@@ -577,7 +577,7 @@ export function formatValue(
 		typeof value === 'number' ? numberLook(fieldOptions?.look) : undefined;
 	/** Says how the format has a number of this sign, where it isn't as a positive one with a minus. */
 	const signed = look && signLook(look, value as number);
-	const words = key ? keyWords(key) : [];
+	const words = key ? wordsOf(key, fieldOptions) : [];
 	// A price or amount keeps the data's digits; a change is signed and colored; -0 is 0.
 	const zeroed = value === 0 ? 0 : value;
 	const digits = digitsFor(fieldOptions, words, parent, zeroed);
@@ -954,7 +954,7 @@ export function formatDerived(
 		multiplier: given.multiplier === undefined ? undefined : 1
 	};
 	const raw = String(n);
-	const words = keyWords(key);
+	const words = wordsOf(key, given);
 	const settled =
 		sample
 		&& (typeof sample.value === 'number'
@@ -1749,6 +1749,9 @@ function guess(
 					}),
 					...(fieldOptions?.multiplier !== undefined && {
 						multiplier: fieldOptions.multiplier
+					}),
+					...(fieldOptions?.finest !== undefined && {
+						finest: fieldOptions.finest
 					})
 				}
 			);

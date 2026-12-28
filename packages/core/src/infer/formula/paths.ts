@@ -38,6 +38,34 @@ export function itemScope(
 	return list.at(-1) === EACH ? list : [...list, EACH];
 }
 
+/** Gives what `at` works out for a list's items, or for what an `each` makes of them, and works out its condition. */
+export function overList<T>(
+	node: Extract<Node, { type: 'every' | 'index' | 'where' | 'each' }>,
+	scope: readonly string[],
+	at: (node: Node, scope: readonly string[]) => T
+): T {
+	const list = at(node.object, scope);
+	if (node.type === 'each') return at(node.body, itemScope(node, scope));
+	if (node.type === 'where') at(node.condition, scope);
+	return list;
+}
+
+/** Works out the conditions along a path (`lines[took > wait].total`), whose names are the list's items'. */
+export function conditionsAlong(
+	node: Node,
+	scope: readonly string[],
+	at: (node: Node, scope: readonly string[]) => unknown
+): void {
+	if (node.type === 'where') at(node.condition, pathOf(node, scope) ?? scope);
+	if (
+		node.type === 'where'
+		|| node.type === 'field'
+		|| node.type === 'every'
+		|| node.type === 'index'
+	)
+		conditionsAlong(node.object, scope, at);
+}
+
 /** Lists the parts a part's value comes from, each with its scope: a condition is none. */
 export function sources(
 	node: Node,
@@ -93,29 +121,6 @@ export function writtenNumber(node: Node): number | undefined {
 	return node.op === '-' ? a - b : undefined;
 }
 
-/** Lists the functions that give one of their values as it is. */
-const PICKING = new Set(['min', 'max', 'firstOf', 'first', 'last']);
-
-/** Lists the values written out that a call picks from: its list's items, or its own; undefined for any other part. */
-export function pickedParts(node: Node): Node[] | undefined {
-	if (node.type === 'ternary') return [node.then, node.otherwise];
-	if (node.type !== 'call' || !PICKING.has(node.name)) return undefined;
-	const [first] = node.args;
-	if (node.args.length !== 1) return node.args;
-	return first.type === 'list' ? first.items : undefined;
-}
-
-/** Tells whether a part gives a number written in the formula, whichever it picks: `big ? 1000 : 500`. */
-export function givesWritten(node: Node): boolean {
-	if (writtenNumber(node) !== undefined) return true;
-	const parts = pickedParts(node);
-	return !!parts?.length && parts.every(givesWritten);
-}
-
-/** Lists what a part may give, whichever it picks: the `amount` and the 0 of `paid ? amount : 0`. */
-export const alternatives = (node: Node): Node[] =>
-	pickedParts(node)?.flatMap(alternatives) ?? [node];
-
 /** Says how a number counts the hundredths of percentages written as text. */
 export interface Percents {
 	/** Lists the parts of the formula that read the percentages. */
@@ -125,6 +130,8 @@ export interface Percents {
 	 * `parts` (`1 - tax`). `unsure` where nothing says what else was added.
 	 */
 	form: 'whole' | 'parts' | 'unsure';
+	/** Says only some cells of its fields are percentages: each cell tells, and any other number is that number. */
+	some?: true;
 }
 
 /** Describes a product: the factors multiplied and divided by, however they are bracketed. */

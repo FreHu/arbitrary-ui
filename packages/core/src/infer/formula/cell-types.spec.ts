@@ -263,8 +263,8 @@ describe('a formula reads the type its cells have', () => {
 			{ all: 'took + pause', both: 'share + rest' },
 			() => undefined
 		);
-		expect(run.kinds.get('all')).toBe('duration');
-		expect(run.kept.get('both')).toMatchObject({
+		expect(run.types.get('all')?.kind).toBe('duration');
+		expect(run.types.get('both')?.options).toMatchObject({
 			sourceUnit: 'percent',
 			format: 'percent'
 		});
@@ -314,10 +314,7 @@ describe('a check reads the type its cells have', () => {
 		expect(checked(cells, 'price', 'cost')).toBeUndefined();
 		expect(checked(cells, 'price', 'cost * 1')).toBeUndefined();
 		expect(checked(cells, 'price', 'cost + 0 * cost')).toBeUndefined();
-		expect(checked(cells, 'price', 'max(price, more)', options)).toEqual({
-			amount: 61,
-			currency: 'EUR'
-		});
+		expect(checked(cells, 'price', 'max(price, more)', options)).toBe(61);
 		expect(
 			checked({ ...cells, price: '60.00' }, 'price', 'cost')
 		).toBeUndefined();
@@ -462,7 +459,7 @@ describe('a column has one type, whichever rows show it', () => {
 				{ out: formula },
 				(c) => options[c]
 			);
-			return [run.rows[i].cells.out, run.kinds.get('out')];
+			return [run.rows[i].cells.out, run.types.get('out')?.kind];
 		};
 		const first = at([telling, ...rest], 0);
 		expect(at([...rest, telling], 300)).toEqual(first);
@@ -517,7 +514,7 @@ describe('a column has one type, whichever rows show it', () => {
 				{ out: formula },
 				() => undefined
 			);
-			return [out.kinds.get('out'), ...out.rows.map((r) => r.cells.out)];
+			return [out.types.get('out')?.kind, ...out.rows.map((r) => r.cells.out)];
 		};
 		const jobs = [{ took: 'PT45M' }, { took: 'PT2H' }];
 		expect(run(jobs, 'took > 1h ? took : 1h')).toEqual([

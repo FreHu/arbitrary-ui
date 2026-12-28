@@ -1,7 +1,7 @@
 // Reads a column's dates as its cells show them. Whatever takes a day, a month or an hour from a date
 // (groups, filters, charts) reads it here, so it counts a cell on the day the cell shows.
 import type { FieldOptions } from '../aui';
-import { keyWords } from '../keys';
+import { wordsOf } from '../keys';
 import type { FormatOptions } from '../values';
 import { dateReader } from './dates';
 import { wallTime } from './wall-time';
@@ -21,7 +21,7 @@ export function shownTimes(
 	format: Pick<FormatOptions, 'timeZone'>,
 	fieldOptions?: FieldOptions
 ): TimeReader {
-	const read = dateReader(keyWords(key), fieldOptions);
+	const read = dateReader(wordsOf(key, fieldOptions), fieldOptions);
 	const { timeZone } = format;
 	return (v) => {
 		const date = read(v);

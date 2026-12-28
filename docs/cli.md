@@ -270,9 +270,10 @@ arbitrary-ui expr shop.json 'sum(orders[status == "paid"].total)' --root        
 ```
 
 - **`--values`** prints the value for every item of one table. `null` is an item it failed for, or gives nothing for.
-- **`multiplier`** on a table means the values are as written, to be multiplied by it. With `--values`, a warning says so.
+- **`multiplier`** on a table means the values are counted as the file counts them, to be multiplied by it: 0.01 for a formula over cents. With `--values`, a warning says so.
+- **An amount** comes with its currency: `{ "amount": 1599, "currency": "EUR" }`, times the `multiplier`. In a column of numbers with a few percentages, a percentage comes as `"16%"`.
 - **`unit`** names what the values count in, such as `ms` for `wait + pause` in milliseconds and seconds. With `--values`, a warning says so.
-- **`--root`** works the formula out once, for the whole document. It reads no options, so it converts no units. Use `@` when the document is a list: `count(@[total > 100])`.
+- **`--root`** works the formula out once, for the whole document. It reads no options, so it converts no units. Amounts in cents come whole: `sum(orders[].total_cents)` gives 24.99. Use `@` when the document is a list: `count(@[total > 100])`.
 - **`--table <path>`** picks the table, such as `$.orders[].lines`.
 - **`--lines`**, with `--values` or `--root`, prints one value a line.
 

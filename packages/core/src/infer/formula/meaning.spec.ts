@@ -51,7 +51,10 @@ function kept(formula: string, options: AuiOptions = OPTIONS) {
 	);
 	expect(trial.error).toBeUndefined();
 	expect(trial.failures).toEqual([]);
-	return trial.kept ?? {};
+	// Which column it reads as is held by as-its-column.spec.ts.
+	const look = { ...trial.options };
+	delete look.as;
+	return look;
 }
 
 describe('what a formula’s column keeps of its inputs’ options', () => {
@@ -74,27 +77,36 @@ describe('what a formula’s column keeps of its inputs’ options', () => {
 		'firstOf(amount, fee)',
 		'sum(lines[].total)',
 		'sum(lines.(total * 2))',
-		'sum(lines[total > 1].total) + amount'
+		'sum(lines[total > 1].total) + amount',
+		'amount + 5',
+		'amount % 3'
 	])('keeps the multiplier in %s', (formula) => {
 		expect(kept(formula)).toEqual({ multiplier: 1000 });
 	});
 
 	it.each([
-		'amount + cost',
 		'amount - qty',
-		'amount + 5',
-		'amount * fee',
-		'amount * cost',
 		'amount / fee',
-		'amount / cost',
 		'100 / amount',
-		'amount % 3',
 		'qty * qty',
 		'count(lines) + 1',
 		'amount > fee',
 		'string(amount)'
 	])('keeps no multiplier in %s', (formula) => {
 		expect(kept(formula)).toEqual({});
+	});
+
+	it.each([
+		['amount + cost', 1000],
+		['cost - amount', 1000],
+		['amount * fee', 1_000_000],
+		['amount * cost', 1_000_000_000]
+	])('brings two scales together in %s', (formula, multiplier) => {
+		expect(kept(formula)).toEqual({ multiplier });
+	});
+
+	it('leaves a ratio of two amounts no scale', () => {
+		expect(kept('amount / cost')).toEqual({});
 	});
 
 	it.each<[string, object]>([
@@ -122,7 +134,8 @@ describe('what a formula’s column keeps of its inputs’ options', () => {
 		['wait + wait', { sourceUnit: 'percent', format: 'percent' }],
 		['wait * 2', { sourceUnit: 'percent' }],
 		['1200 * wait', { sourceUnit: 'percent' }],
-		['wait * qty', { sourceUnit: 'percent' }]
+		// As much of what the other column counts.
+		['wait * qty', {}]
 	])('shows a percentage as one until a product: %s', (formula, expected) => {
 		expect(kept(formula, { wait: { sourceUnit: 'percent' } })).toEqual(
 			expected
@@ -150,7 +163,11 @@ describe('what a formula’s column keeps of its inputs’ options', () => {
 	) {
 		const shape = detectShape(ROWS);
 		if (shape.kind !== 'table') throw new Error(shape.kind);
-		return computeColumns(shape.rows, shape.columns, compute, options).kept;
+		return new Map(
+			[
+				...computeColumns(shape.rows, shape.columns, compute, options).types
+			].map(([name, { options }]) => [name, options])
+		);
 	}
 
 	it.each([

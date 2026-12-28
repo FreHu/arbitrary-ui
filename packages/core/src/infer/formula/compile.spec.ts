@@ -228,17 +228,17 @@ describe('money', () => {
 		});
 	});
 
-	it('works money out to its currency’s digits, or more where an amount has more', () => {
+	it('keeps every digit of money worked out, which its cell rounds', () => {
 		const czk = (amount: number) => ({ amount, currency: 'CZK' });
 		expect(run('total / items', { total: czk(915.17), items: 3 })).toEqual(
-			czk(305.06)
+			czk(305.056666666667)
 		);
 		expect(run('a + b', { a: eur(0.1), b: eur(0.2) })).toEqual({
 			amount: 0.3,
 			currency: 'EUR'
 		});
 		expect(run('fee * 1.21', { fee: eur(20.61) })).toEqual({
-			amount: 24.94,
+			amount: 24.9381,
 			currency: 'EUR'
 		});
 		expect(run('fee * 3', { fee: eur(0.000135) })).toEqual({
@@ -246,14 +246,14 @@ describe('money', () => {
 			currency: 'EUR'
 		});
 		expect(run('fee / 2', { fee: { amount: 1001, currency: 'JPY' } })).toEqual({
-			amount: 501,
+			amount: 500.5,
 			currency: 'JPY'
 		});
 		expect(
 			run('avg(lines[].total)', {
 				lines: [{ total: czk(1) }, { total: czk(1) }, { total: czk(2) }]
 			})
-		).toEqual(czk(1.33));
+		).toEqual(czk(1.33333333333333));
 	});
 
 	it('refuses adding two currencies', () => {

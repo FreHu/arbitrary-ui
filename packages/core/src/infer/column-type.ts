@@ -1,14 +1,16 @@
 // Says what a column is, once, from all its rows and its options: what its cells hold, how much one written number
 // stands for, its unit, currency and zone, and who said so. A total, a filter, a chart, `report` and a formula are
-// all handed this one answer. A cell that contradicts it is an exception of its own row, and changes nothing for the
-// others.
+// all handed this one answer. A column may hold several kinds, and each cell is read as the kind it has, however many
+// others there are. Other cells are asked only about one that can't tell by itself, such as a bare year. Where a
+// single answer is needed for all, a figure or how the column is called, mainKind picks it.
 import type { FieldOptions } from './aui';
 import { EACH, isEmpty, isPlainObject } from './guards';
 import { stringify } from './json';
-import { keyWords } from './keys';
+import { wordsOf } from './keys';
 import { columnKey, type Row } from './shape';
 import {
 	columnScale,
+	mainKind,
 	textAmounts,
 	textsOf,
 	type ColumnTexts
@@ -22,7 +24,6 @@ import {
 } from './table';
 import { columnUnit } from './values/column-unit';
 import {
-	isEpoch,
 	isYear,
 	namesMoment,
 	shownDateReader,
@@ -34,7 +35,7 @@ import { currencyIn, namesAmount, statesScale } from './values/money';
 /** Says who stated a part of a type: an option, the column's name, its cells, or the fields beside them. */
 export type SaidBy = 'option' | 'name' | 'cells' | 'item';
 
-/** Names what a formula reads a column's cells as; `any` where no kind has most of them. */
+/** Names what a formula reads a cell as; `any` for a column without any. */
 export type Holds =
 	| 'number'
 	| 'money'
@@ -47,13 +48,6 @@ export type Holds =
 	| 'record'
 	| 'any';
 
-/** Finds what has the highest count, the first of equals. */
-const most = <K>(counts: Iterable<[K, number]>): [K, number] | undefined =>
-	[...counts].reduce<[K, number] | undefined>(
-		(a, b) => (a && a[1] >= b[1] ? a : b),
-		undefined
-	);
-
 export class ColumnType {
 	/** Holds the column's options, with what its values settle. */
 	readonly options: FieldOptions | undefined;
@@ -62,8 +56,10 @@ export class ColumnType {
 	readonly rows: readonly Row[];
 	readonly column: string;
 	readonly #words: readonly string[];
-	/** Counts the numbers that are dates, as days alone and as moments. */
+	/** Counts the numbers, and texts of digits, that are dates: as days alone and as moments. */
 	readonly #dated = { days: 0, moments: 0 };
+	/** Counts the numbers among times that are none, such as a 0 for "never": they are no amounts either. */
+	readonly #none: number;
 
 	constructor(
 		rows: readonly Row[],
@@ -72,7 +68,7 @@ export class ColumnType {
 	) {
 		this.rows = rows;
 		this.column = column;
-		this.#words = keyWords(column);
+		this.#words = wordsOf(column, given);
 		const options = settledOptions(rows as Row[], columnKey(column), {}, given);
 		this.texts = textsOf(rows, column, options);
 		const { counts, numbersShow, digitsShow, classOf } = this.texts;
@@ -80,10 +76,16 @@ export class ColumnType {
 		const stated = options?.format === 'date';
 		const inTexts = digits > 0 && (digitsShow === 'date' || stated || !!dates);
 		const read =
-			inTexts || (numbers && (numbersShow === 'date' || stated || dates))
+			inTexts
+			|| (numbers
+				&& (numbersShow === 'date'
+					|| stated
+					|| dates
+					|| namesMoment(this.#words)))
 				? shownDateReader(this.#words, options)
 				: undefined;
 		let years = 0;
+		let others = 0;
 		if (read)
 			for (const { cells } of rows) {
 				const v = cells[column];
@@ -92,14 +94,26 @@ export class ColumnType {
 				const date = read(v);
 				if (date) this.#dated[date.time ? 'moments' : 'days']++;
 				else if (isYear(v)) years++;
+				else if (way === 'numbers') others++;
 			}
-		// A year in a column whose other cells are dates is one, as a month alone is. One date among counts of a
-		// thousand and more makes no years of them.
-		const beside = dates + this.#dated.days + this.#dated.moments;
+		const inNumbers = this.#dated.days + this.#dated.moments;
+		this.#none = inNumbers && (stated || namesMoment(this.#words)) ? others : 0;
+		// A year can't tell by itself: beside dates it is one, as a month alone is.
+		const beside = dates + inNumbers;
+		const rest = this.texts.filled - years - this.#none - beside;
 		const asYears =
-			years > 0 && beside >= years && beside * 2 > this.texts.filled - years;
+			years > 0
+			&& mainKind([
+				['date', beside],
+				['other', rest]
+			]) === 'date';
 		if (asYears) this.#dated.days += years;
 		this.options = asYears ? { ...options, years: true } : options;
+	}
+
+	/** Says some of its numbers are dates, or texts of digits are. */
+	get datesInNumbers(): boolean {
+		return this.#dated.days + this.#dated.moments > 0;
 	}
 
 	/** Counts the cells that are dates. */
@@ -109,47 +123,56 @@ export class ColumnType {
 	}
 
 	#kind: ColumnKind | undefined;
-	/** Says what its totals can be (aggregatesFor): what most of its amounts and dates are, else what most cells are. */
+	/** Says what its totals can be (aggregatesFor), by its main kind. */
 	get kind(): ColumnKind {
 		return (this.#kind ??= this.#findKind());
 	}
 	#findKind(): ColumnKind {
-		const stated = columnKind(this.options?.format);
-		if (stated !== 'other' || this.options?.format) return stated;
+		const format = this.options?.format;
+		if (format) return columnKind(format);
 		const { counts, shows, filled, numbersShow } = this.texts;
 		const { numbers, objects, digits, grouped, percent, span } = counts;
 		const { days, moments } = this.#dated;
+		// Numbers that show as something else, such as an ID, are no amounts.
 		const amounts =
-			numbers - days - moments + objects + digits + grouped + percent + span;
-		if (this.#dates > amounts) return 'date';
-		if (textAmounts(this.rows, this.column, this.options)?.amounts)
-			return 'measure';
+			(columnKind(numbersShow) === 'other' ? 0 : numbers - this.#none)
+			+ (shows.digits ? digits : 0);
 		const measures =
-			(columnKind(numbersShow) === 'measure' ? numbers : 0)
+			Math.max(0, amounts - days - moments)
 			+ objects
-			+ (shows.digits ? digits : 0)
 			+ grouped
 			+ percent
 			+ span;
-		return measures * 2 >= filled && measures ? 'measure' : 'other';
-	}
-
-	/** Says most of its cells are dates, so it groups by period. One date among notes has a latest one, but no months. */
-	get dated(): boolean {
+		const others = filled - this.#none - this.#dates - measures;
 		return (
-			this.options?.format === 'date'
-			|| (this.kind === 'date' && this.#dates * 2 > this.texts.filled)
+			mainKind([
+				['date', this.#dates],
+				['measure', measures],
+				['other', others]
+			]) ?? 'other'
 		);
 	}
 
-	/** Says nearly all its cells are amounts, so they line up on the right and take a color or a bar. */
+	/** Says its cells are dates, but for some: it groups by period. */
+	get dated(): boolean {
+		return this.kind === 'date';
+	}
+
+	/** Says its cells are amounts, but for some: they line up on the right, and take a color or a bar. */
 	get numeric(): boolean {
-		if (this.options?.format) return this.kind === 'measure';
-		const { counts, filled } = this.texts;
-		const { numbers, objects, digits, grouped, percent, span } = counts;
+		const { counts, filled, numbersShow } = this.texts;
+		if (this.options?.format || numbersShow === undefined)
+			return this.kind === 'measure';
+		// Numbers that name something, such as an ID, line up as well.
 		const { days, moments } = this.#dated;
-		const texts = this.reads.amounts ? digits + grouped + percent + span : 0;
-		return numbers - days - moments + objects + texts > filled * 0.8;
+		const numbers = counts.numbers - days - moments;
+		return (
+			this.kind === 'measure'
+			|| mainKind([
+				['number', numbers],
+				['other', filled - numbers]
+			]) === 'number'
+		);
 	}
 
 	#reads: ColumnReads | undefined;
@@ -163,29 +186,18 @@ export class ColumnType {
 		));
 	}
 
-	#moments: boolean | undefined;
 	/**
-	 * Says its numbers are moments from epoch seconds or milliseconds (`time`, `createdAt`): one less another is a
-	 * length of time. Numbers that show as dates in any other column keep their arithmetic (DateReading).
+	 * Says a number of it that shows as a date is a moment from epoch seconds or milliseconds (`time`, `createdAt`):
+	 * one less another is a length of time. Numbers that show as dates in any other column keep their arithmetic
+	 * (DateReading).
 	 */
 	get moments(): boolean {
-		return (this.#moments ??= this.#findMoments());
-	}
-	#findMoments(): boolean {
-		const { numbers } = this.texts.counts;
-		const read = shownDateReader(this.#words, this.options);
-		if (
-			!read
-			|| !namesMoment(this.#words)
-			|| this.#dated.moments * 2 <= numbers
-		)
-			return false;
-		const first = this.rows.find((r) => {
-			const v = r.cells[this.column];
-			return typeof v === 'number' && isEpoch(v);
-		})?.cells[this.column];
-		// The unit its cells read is the column's: one tells it.
-		return first !== undefined && read(first)?.ms === toDate(first)?.getTime();
+		// The unit its cells read is the column's: one number tells it.
+		const now = 1.7e9;
+		return (
+			namesMoment(this.#words)
+			&& this.dates?.(now)?.ms === toDate(now)?.getTime()
+		);
 	}
 
 	/** Reads the numbers and texts that show as dates; undefined where an option says it holds something else. */
@@ -200,17 +212,17 @@ export class ColumnType {
 			(!format || format === 'money')
 			&& !this.moments
 			&& namesAmount(this.#words, this.options)
-			&& !statesScale(this.#words)
 		);
 	}
 
 	#holds: Holds | undefined;
-	/** Says what a formula reads most of its cells as. */
+	/** Names the kind a formula reads its cells as, the main one of several. */
 	get holds(): Holds {
 		return (this.#holds ??= this.#findHolds());
 	}
 	#findHolds(): Holds {
-		const { counts, shows, digitsShow, filled } = this.texts;
+		const { counts, shows, digitsShow } = this.texts;
+		const filled = this.texts.filled - this.#none;
 		const { booleans, lists, records, objects, dates, days } = counts;
 		const nested = booleans + lists + records + objects;
 		const asDates = this.#dated;
@@ -222,6 +234,7 @@ export class ColumnType {
 		if (!asText) {
 			numbers =
 				counts.numbers
+				- this.#none
 				- asDates.days
 				- asDates.moments
 				+ (shows.digits || digitsShow === 'date' ? counts.digits : 0)
@@ -239,24 +252,28 @@ export class ColumnType {
 		const span = asText ? 0 : counts.span;
 		const day = asText ? 0 : days + asDates.days;
 		const moment = asText ? 0 : dates - days + asDates.moments;
-		const [kind, n] = most<Holds>([
-			['number', numbers],
-			['money', money],
-			['duration', span],
-			['day', day],
-			['moment', moment],
-			['text', others - numbers - (money - objects) - span - day - moment],
-			['boolean', booleans],
-			['list', lists],
-			['record', records]
-		])!;
-		return n * 2 > filled ? kind : 'any';
+		return (
+			mainKind<Holds>([
+				['day', day],
+				['moment', moment],
+				['number', numbers],
+				['money', money],
+				['duration', span],
+				['text', others - numbers - (money - objects) - span - day - moment],
+				['boolean', booleans],
+				['list', lists],
+				['record', records]
+			]) ?? 'any'
+		);
 	}
 
 	/** Gives the first row whose cell is as most are: what an icon or a note for the whole column goes by. */
 	get typical(): Row | undefined {
 		const { classOf, counts } = this.texts;
-		const [common] = most(Object.entries(counts)) ?? [];
+		// The days are among the dates.
+		const common = mainKind(
+			Object.entries(counts).filter(([name]) => name !== 'days')
+		);
 		return this.rows.find(({ cells }) => {
 			const v = cells[this.column];
 			return !isEmpty(v) && classOf(v) === common;

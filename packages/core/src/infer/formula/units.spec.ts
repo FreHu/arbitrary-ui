@@ -240,8 +240,8 @@ describe('the units of computed columns', () => {
 	])('gives %s in the column’s own unit', (formula, value) => {
 		const run = computed({ c: formula }, { c: { sourceUnit: 's' } });
 		expect(run.cells.c).toBe(value);
-		expect(run.units.get('c')?.unit).toBe('s');
-		expect(run.kinds.get('c')).toBe('number');
+		expect(run.types.get('c')?.counted?.unit).toBe('s');
+		expect(run.types.get('c')?.kind).toBe('number');
 	});
 
 	it('reads a column held in its own unit in it', () => {
@@ -276,7 +276,7 @@ describe('the units of computed columns', () => {
 			{},
 			{ end: null }
 		);
-		expect([run.cells.c, run.kinds.get('c')]).toEqual([2000, 'duration']);
+		expect([run.cells.c, run.types.get('c')?.kind]).toEqual([2000, 'duration']);
 	});
 
 	it('gives no item a value where only the masked text is there', () => {

@@ -13,7 +13,6 @@ import {
 	type FormulaOptions,
 	type FormulaProblem
 } from './formula/table';
-import type { ResultKind } from './formula/run';
 import {
 	addConvertedColumns,
 	withConversions,
@@ -138,16 +137,21 @@ export const isIdColumn = (column: string, ids: Map<string, unknown>) =>
 
 /**
  * Names the unit the numbers of a column count in, as `report` and the copy with added fields say it: its
- * option's, what a computed column's formula gives (`units`), else what its name states.
+ * option's, what a computed column's formula gives (`types`), else what its name states.
  */
 export const unitOfColumn = (
 	column: string,
 	options: FieldOptions | undefined,
-	units: ComputedColumns['units'] | undefined
-): string | undefined =>
-	options?.sourceUnit
-	?? units?.get(column)?.unit
-	?? columnUnit(column, options)?.unit;
+	types: ComputedColumns['types'] | undefined
+): string | undefined => {
+	const counted = types?.get(column)?.counted;
+	return (
+		options?.sourceUnit
+		// Where only some values are percentages, each of them says so.
+		?? (counted?.some ? undefined : counted?.unit)
+		?? columnUnit(column, options)?.unit
+	);
+};
 
 export interface ShownTable {
 	shape: Extract<Shape, { kind: 'table' }>;
@@ -162,14 +166,8 @@ export interface ShownTable {
 	converted: Map<string, ColumnKey>;
 	/** Lists every column, in the table's order; the `compute` option's last. */
 	columns: ColumnKey[];
-	/** Holds each column the `compute` option adds, with what its formula gives. */
-	computed: Map<string, ResultKind>;
-	/** Holds the options each computed column keeps from the columns it reads. */
-	kept: Map<string, FieldOptions>;
-	/** Says what each computed column's numbers count in, where that is known. */
-	units: ComputedColumns['units'];
-	/** Says which computed columns count the hundredths of percentages written as text. */
-	percents: ComputedColumns['percents'];
+	/** Holds the type of each column the `compute` option adds. */
+	types: ComputedColumns['types'];
 	/** Holds what the `check` option's formulas found, by the column each checks. */
 	checks: Map<string, ColumnCheck>;
 	/** Lists what went wrong with the `compute` and `check` options' formulas. */
@@ -234,10 +232,7 @@ export function shownTable(
 				(c) => optionsAt([...path, EACH, c]),
 				{
 					...clock,
-					computed: computed?.kinds,
-					kept: computed?.kept,
-					units: computed?.units,
-					percents: computed?.percents
+					types: computed?.types
 				}
 			)
 		: undefined;
@@ -249,10 +244,7 @@ export function shownTable(
 		rows: checked?.rows ?? computed?.rows ?? converted.rows,
 		converted: converted.columns,
 		columns: all,
-		computed: computed?.kinds ?? new Map(),
-		kept: computed?.kept ?? new Map(),
-		units: computed?.units ?? new Map(),
-		percents: computed?.percents ?? new Map(),
+		types: computed?.types ?? new Map(),
 		checks: checked?.checks ?? new Map(),
 		formulaProblems: [
 			...(computed?.problems ?? []),

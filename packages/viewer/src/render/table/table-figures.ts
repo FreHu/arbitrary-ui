@@ -86,7 +86,7 @@ export function mixesCurrencies(
 	fieldOptions: FieldOptions | undefined
 ): boolean {
 	if (of.length === 0) return false;
-	if (moneyCurrencies(of, c).size > 1) return true;
+	if (moneyCurrencies(of, c, fieldOptions).size > 1) return true;
 	const probe = 1;
 	// Only rows state a currency the column as a whole doesn't share; the probe is no amount.
 	const shared = formatValue(c, probe, commonFields(of), format, fieldOptions);
@@ -99,17 +99,20 @@ export function mixesCurrencies(
  * second: the cells carry their currency, which no field beside them states. A number beside them in an item that
  * names no currency is in none (`''`): it isn't theirs.
  */
-function moneyCurrencies(rows: Row[], c: ColumnKey): Set<string> {
+function moneyCurrencies(
+	rows: Row[],
+	c: ColumnKey,
+	fieldOptions: FieldOptions | undefined
+): Set<string> {
 	const out = new Set<string>();
-	let bare = false;
-	for (const r of rows) {
-		const v = r.cells[c];
-		const m = moneyOf(v);
+	for (const { cells } of rows) {
+		const m = moneyOf(cells[c]);
 		if (m) out.add(m.currency);
-		else bare ||= typeof v === 'number' && !currencyIn(c, r.cells);
-		if (out.size > 1) break;
+		if (out.size > 1) return out;
 	}
-	return bare && out.size ? out.add('') : out;
+	const bare = ({ cells }: Row) =>
+		typeof cells[c] === 'number' && !currencyIn(c, cells, fieldOptions);
+	return out.size && rows.some(bare) ? out.add('') : out;
 }
 
 /** Splits rows by currency where column `c` holds money in several; else gives none. */
@@ -164,7 +167,7 @@ export function totalText(
 		return { text: formatValue('count', v, undefined, format).text };
 	// Money objects carry their currency, so a figure over them in one currency is in it; as their
 	// cells, it takes only the decimals and the multiplier from the options.
-	const objects = moneyCurrencies(rows, c);
+	const objects = moneyCurrencies(rows, c, fieldOptions);
 	// Prices of plain digits as text show no currency in their figure, which reads as a number.
 	const digits =
 		typeof v !== 'object'
@@ -176,6 +179,7 @@ export function totalText(
 			? {
 					decimals: fieldOptions?.decimals,
 					multiplier: fieldOptions?.multiplier,
+					finest: fieldOptions?.finest,
 					currency: [...objects][0]
 				}
 			: fieldOptions;

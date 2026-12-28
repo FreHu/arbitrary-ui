@@ -4,12 +4,13 @@
 // count, a length.
 import { describe, expect, it } from 'vitest';
 import { rowsOf } from '../infer-testing';
-import { tryFormula } from './table';
+import { tryFormula, type FormulaTrial } from './table';
 
 const FAILS = 'fails';
 /** Holds each operation over an amount `A` of 2000, and what it gives in cents, then in whole units; one where they are alike. */
 const TABLE: [string, unknown, unknown?][] = [
 	// Added to or taken from a plain number, nothing says what that counts.
+	['A + 0', '$20', '$2000'],
 	['A + 10', FAILS],
 	['10 + A', FAILS],
 	['A - 10', FAILS],
@@ -24,9 +25,10 @@ const TABLE: [string, unknown, unknown?][] = [
 	['A / 10', '$2', '$200'],
 	['A % 300', '$2', '$200'],
 	['-A', '$-20', '$-2000'],
+	['A / 3', '$6.66666666667', '$666.666666667'],
 	['round(A / 3)', '$6.67', '$667'],
-	['floor(A / 3)', '$6.67', '$666'],
-	['A * 0.0092', '$0.18', '$18.4'],
+	['floor(A / 3)', '$6.66', '$666'],
+	['A * 0.0092', '$0.184', '$18.4'],
 	// Made whole by hand, once, whichever side the hundred is on.
 	['A / 100', '$20'],
 	['A * 0.01', '$20'],
@@ -64,11 +66,16 @@ const TABLE: [string, unknown, unknown?][] = [
 	['[A, 10]', ['$20', 10], ['$2000', 10]]
 ];
 
-const written = (v: unknown): unknown => {
-	if (Array.isArray(v)) return v.map(written);
-	return typeof v === 'object' && v !== null && 'amount' in v
-		? `$${String(v.amount)}`
-		: v;
+/** Writes an amount as its cell would show it, by how much one of its numbers stands for. */
+const written = (
+	v: unknown,
+	multiplier: FormulaTrial['multiplier'] = 1
+): unknown => {
+	if (Array.isArray(v)) return v.map((x) => written(x));
+	if (typeof v !== 'object' || v === null || !('amount' in v)) return v;
+	const { amount, currency } = v as { amount: number; currency: string };
+	const by = typeof multiplier === 'number' ? multiplier : multiplier[currency];
+	return `$${Number((amount * by).toPrecision(12))}`;
 };
 
 describe('an amount beside a plain number', () => {
@@ -85,14 +92,14 @@ describe('an amount beside a plain number', () => {
 				gone: null,
 				l: [{ ...flags, [name]: 300 }]
 			};
-			const { values, failed } = tryFormula(
+			const { values, failed, multiplier } = tryFormula(
 				rowsOf([item]),
 				Object.keys(item),
 				formula.replace(/\bA\b/g, name),
 				() => undefined,
 				{ every: true }
 			);
-			return failed ? FAILS : written(values[0].value);
+			return failed ? FAILS : written(values[0].value, multiplier);
 		};
 		expect(given('amount', { object: 'charge' })).toEqual(inCents);
 		expect(given('total', {})).toEqual(whole);
@@ -133,7 +140,7 @@ describe('a number of the data picked from beside an amount', () => {
 				['no ? A : no ? 0 : N'],
 				['min(A, N)', true]
 			] as const) {
-				const { values, failed } = tryFormula(
+				const { values, failed, multiplier } = tryFormula(
 					rowsOf(items),
 					Object.keys(items[0]),
 					formula.replace(/\bA\b/g, 'amount').replace(/\bN\b/g, other),
@@ -141,10 +148,14 @@ describe('a number of the data picked from beside an amount', () => {
 					{ every: true }
 				);
 				expect(failed, formula).toBe(0);
+				// The highest of an amount and a number without a unit is of one kind, and it is held against the amount
+				// as the file counts: 3000 is $30. Chosen by a condition, a number stays what it is.
+				const compared = /^(min|max)/.test(formula) && other === 'seats';
+				const plain = compared ? '$30' : 3000;
 				expect(
-					values.map(({ value }) => written(value)),
+					values.map(({ value }) => written(value, multiplier)),
 					formula
-				).toEqual([small ? '$20' : 3000, 3000]);
+				).toEqual([small ? '$20' : plain, 3000]);
 			}
 		}
 	);
@@ -155,14 +166,14 @@ describe('a column of amounts', () => {
 		formula: string,
 		items: Record<string, unknown>[]
 	): [string | undefined, unknown[]] => {
-		const { kind, values } = tryFormula(
+		const { kind, values, multiplier } = tryFormula(
 			rowsOf(items),
 			Object.keys(items[0]),
 			formula,
 			() => undefined,
 			{ every: true }
 		);
-		return [kind, values.map(({ value }) => value)];
+		return [kind, values.map(({ value }) => written(value, multiplier))];
 	};
 
 	it('holds no bare number, where an item has no amount to tell by', () => {
@@ -171,15 +182,13 @@ describe('a column of amounts', () => {
 			{ object: 'charge', paid: false, amount: null, currency: 'eur' },
 			{ object: 'charge', paid: false, amount: 500, currency: 'usd' }
 		];
-		const amounts = (...of: [number, string][]) =>
-			of.map(([amount, currency]) => ({ amount, currency }));
 		expect(column('paid ? amount : 0', items)).toEqual([
 			'money',
-			amounts([20, 'USD'], [0, 'EUR'], [0, 'USD'])
+			['$20', '$0', '$0']
 		]);
 		expect(column('firstOf(amount, 700)', items)).toEqual([
 			'money',
-			amounts([20, 'USD'], [7, 'EUR'], [5, 'USD'])
+			['$20', '$7', '$5']
 		]);
 	});
 
@@ -191,15 +200,11 @@ describe('a column of amounts', () => {
 		];
 		expect(column('firstOf(amount_EUR, 0)', items)).toEqual([
 			'money',
-			[18, 0, 0].map((amount) => ({ amount, currency: 'EUR' }))
+			['$18', '$0', '$0']
 		]);
 		expect(column('firstOf(amount, 1000)', items)).toEqual([
 			'money',
-			[
-				{ amount: 20, currency: 'USD' },
-				{ amount: 10, currency: 'USD' },
-				{ amount: 1000, currency: 'JPY' }
-			]
+			['$20', '$10', '$1000']
 		]);
 	});
 
@@ -210,7 +215,7 @@ describe('a column of amounts', () => {
 		];
 		expect(column('firstOf(percent_off, amount_off)', items)[1]).toEqual([
 			25,
-			{ amount: 5, currency: 'USD' }
+			'$5'
 		]);
 	});
 
@@ -219,10 +224,7 @@ describe('a column of amounts', () => {
 			{ paid: true, total: 20, qty: 2, currency: 'EUR' },
 			{ paid: false, total: 10, qty: 3, currency: 'EUR' }
 		];
-		expect(column("paid ? total : 'open'", items)[1]).toEqual([
-			{ amount: 20, currency: 'EUR' },
-			'open'
-		]);
+		expect(column("paid ? total : 'open'", items)[1]).toEqual(['$20', 'open']);
 		expect(column('paid ? total : null', items)[1][1]).toBeNull();
 		expect(column('paid ? qty : 0', items)).toEqual(['number', [2, 0]]);
 	});

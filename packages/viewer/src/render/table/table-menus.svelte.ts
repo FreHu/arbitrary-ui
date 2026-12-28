@@ -999,7 +999,7 @@ export class TableMenus {
 				column:
 					column
 					&& ((sep) => {
-						copyText(columnText(of, column, sep), h.box());
+						copyText(columnText(h.columns.leaving(of), column, sep), h.box());
 					}),
 				items: {
 					// Once this menu has closed, Copy as… opens where it was.

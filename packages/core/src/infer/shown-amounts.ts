@@ -37,7 +37,18 @@ import { isAddress, isDottedVersion, namesNoAddress } from './values/ip';
 import { isUnreadNumber, localNumbers } from './values/numerals';
 import { dateReader, mayWriteDate } from './values/dates';
 import { MISSING_WORDS } from './missing-words';
-import { keyWords } from './keys';
+import { wordsOf } from './keys';
+
+/**
+ * Picks the one kind that stands for cells of several, where a single answer is needed: a total, the scale of a
+ * chart, how a column is called and lines up. It is the kind most of them have, the first in the list of equals;
+ * undefined for no cells. Whoever asks says what it leaves out.
+ */
+export function mainKind<K>(counts: readonly (readonly [K, number])[]) {
+	let main: readonly [K | undefined, number] = [undefined, 0];
+	for (const one of counts) if (one[1] > main[1]) main = one;
+	return main[0];
+}
 
 /** Holds the amount a cell's text shows. */
 export interface ShownAmount {
@@ -178,18 +189,22 @@ export type CellWalk = (
 /** Tells an ISO duration by its start, without working it out: a million of them take a third of a second. */
 const ISO_SPAN = /^-?PT\d/;
 
+const isClock = (span: string) => span.includes(':');
+
 /** Works out what a column's texts are, from its cells. */
 export function columnTexts(
 	key: string,
 	fieldOptions: FieldOptions | undefined,
 	eachCell: CellWalk
 ): ColumnTexts {
-	const spread: Record<Writing | 'numbers', Spread> = {
+	const spread: Record<Writing | 'numbers' | 'clock', Spread> = {
 		numbers: new Spread(),
 		digits: new Spread(),
 		grouped: new Spread(),
 		percent: new Spread(),
-		span: new Spread()
+		span: new Spread(),
+		// A clock is a length or a time of day, as the others say; `PT45M` is a length by itself.
+		clock: new Spread()
 	};
 	// A value the options name (`{ "1": "Paid" }`) is a code.
 	const named = (s: string) =>
@@ -218,7 +233,8 @@ export function columnTexts(
 		if (isEmpty(v)) return;
 		filled++;
 		const kind = classOf(v);
-		if (kind in spread) spread[kind as Writing].add(v, parent);
+		if (kind === 'span' && isClock(v as string)) spread.clock.add(v, parent);
+		else if (kind in spread) spread[kind as Writing].add(v, parent);
 		else counts[kind as 'texts']++;
 		if (typeof v !== 'string') return;
 		if (kind === 'dates') {
@@ -234,25 +250,33 @@ export function columnTexts(
 	const format = fieldOptions?.format;
 	const ofAddresses = format
 		? format === 'ip'
-		: addresses > dotted && !namesNoAddress(keyWords(key));
-	const kinds = (way: Writing | 'numbers') =>
+		: addresses > dotted && !namesNoAddress(wordsOf(key, fieldOptions));
+	const kinds = (way: keyof typeof spread) =>
 		spread[way].cells
 			.filter(([s]) => way !== 'digits' || !ZERO_FIRST.test(s as string))
 			.map(([s, parent]) => formatValue(key, s, parent, {}, fieldOptions).kind);
 	const mostOf = (of: Kind[]) =>
-		of.find((k) => of.filter((x) => x === k).length * 2 >= of.length);
+		mainKind(
+			[...new Set(of)].map(
+				(k) => [k, of.filter((x) => x === k).length] as const
+			)
+		);
 	/** Tells whether half of the cells written one way, or more, show as `is` says: one odd cell decides nothing. */
 	const half = (of: Kind[], is: (k: Kind) => boolean) =>
 		of.length > 0 && of.filter(is).length * 2 >= of.length;
 	const isAmount = (k: Kind) => AMOUNTS.has(k);
 	const [digits, grouped] = [kinds('digits'), kinds('grouped')];
-	const shown: Record<Writing, boolean> = {
+	const shown: Record<Writing | 'clock', boolean> = {
 		digits: half(digits, isAmount),
 		grouped: half(grouped, isAmount),
 		percent: half(kinds('percent'), isAmount),
-		span: half(kinds('span'), (k) => k === 'duration')
+		span: half(kinds('span'), (k) => k === 'duration'),
+		clock: half(kinds('clock'), (k) => k === 'duration')
 	};
-	const count = (way: Writing) => (shown[way] ? spread[way].count : 0);
+	// Where half of the cells are lengths by themselves, a clock is one too.
+	shown.clock ||= shown.span && spread.span.count * 2 >= filled;
+	const count = (way: keyof typeof shown) =>
+		shown[way] ? spread[way].count : 0;
 	// Exporters leave a separator out of amounts under a thousand: `950.00` among `1,234.50` is one too, where
 	// most texts are grouped. One `1,234.50` among codes says nothing of them, and joins as they do.
 	const mostGrouped = count('grouped') > 0 && count('grouped') * 2 >= texts;
@@ -260,7 +284,7 @@ export function columnTexts(
 		!shown.digits && !mostGrouped && spread.digits.count > count('grouped');
 	shown.digits ||= mostGrouped;
 	const inMoney = [...digits, ...grouped].includes('money');
-	const money = !statesScale(keyWords(key)) && inMoney;
+	const money = inMoney;
 	return {
 		classOf,
 		numbersShow: mostOf(kinds('numbers')),
@@ -273,7 +297,7 @@ export function columnTexts(
 			digits: spread.digits.count,
 			grouped: count('grouped'),
 			percent: count('percent'),
-			span: count('span')
+			span: count('span') + count('clock')
 		},
 		filled,
 		money: mostGrouped || half([...digits, ...grouped], (k) => k === 'money'),
@@ -284,11 +308,14 @@ export function columnTexts(
 			&& !ofAddresses
 			&& !count('grouped')
 			&& !count('percent')
-			&& !count('span'),
+			&& !count('span')
+			&& !count('clock'),
 		read(s, parent) {
 			const found = written(s, fieldOptions);
-			if (!found || !shown[found[0]] || named(s)) return undefined;
+			if (!found || named(s)) return undefined;
 			const [way, amount] = found;
+			if (!shown[way === 'span' && isClock(s) ? 'clock' : way])
+				return undefined;
 			if (way === 'digits' && ZERO_FIRST.test(s)) return undefined;
 			const currency =
 				money && (way === 'digits' || way === 'grouped')
@@ -339,7 +366,7 @@ export function cellAmounts(
 	given: FieldOptions | undefined
 ): (cells: Record<string, unknown>) => WholeAmount | undefined {
 	const ofColumn = withoutIdleMultiplier(rows, column, given);
-	const words = keyWords(column);
+	const words = wordsOf(column, ofColumn);
 	const priced = words.some((w) => PRICE_WORDS.has(w));
 	/** Reads a text as the amount it writes, whatever scale its key states. */
 	const written = (text: string, cells: Record<string, unknown>) => {
@@ -381,7 +408,7 @@ export function columnScale(
 	fieldOptions: FieldOptions | undefined
 ): number | Record<string, number> | undefined {
 	if (fieldOptions?.multiplier !== undefined) return multiplierOf(fieldOptions);
-	const words = keyWords(column);
+	const words = wordsOf(column, fieldOptions);
 	const format = fieldOptions?.format;
 	if ((format && format !== 'money') || !namesAmount(words, fieldOptions))
 		return undefined;
@@ -395,7 +422,7 @@ export function columnScale(
 		return undefined;
 	const by: Record<string, number> = {};
 	for (const { cells } of rows)
-		if (amountIn(cells[column]) !== undefined && !moneyOf(cells[column]))
+		if (column in cells && !moneyOf(cells[column]))
 			by[currencyIn(column, cells, fieldOptions) ?? ''] = scaleIn(
 				words,
 				cells,
@@ -532,10 +559,12 @@ export function textAmounts(
 			? writtenNumber(n, fieldOptions)
 			: n;
 	};
-	const most = ({ number, span, percent }: Kinds): TextAmounts['kind'] => {
-		if (number >= span && number >= percent) return 'number';
-		return span >= percent ? 'span' : 'percent';
-	};
+	const most = ({ number, span, percent }: Kinds): TextAmounts['kind'] =>
+		mainKind([
+			['number', number],
+			['span', span],
+			['percent', percent]
+		]) ?? 'number';
 	const all: Kinds = {
 		number:
 			counts.numbers
@@ -568,13 +597,18 @@ export function textAmounts(
 				return of(most(counted));
 			},
 			outnumber(some, dates) {
-				let more = 0;
+				let [date, amount] = [0, 0];
 				for (const r of some) {
 					const v = r.cells[column];
-					if (dates(v) !== undefined) more--;
-					else if (amountOf(v)) more++;
+					if (dates(v) !== undefined) date++;
+					else if (amountOf(v)) amount++;
 				}
-				return more > 0;
+				return (
+					mainKind([
+						['date', date],
+						['amount', amount]
+					]) === 'amount'
+				);
 			},
 			held: () => ({ ...amounts, mixed: false, over: () => amounts.held() }),
 			read: (v) => (amountOf(v)?.[0] === kind ? within(v) : undefined),

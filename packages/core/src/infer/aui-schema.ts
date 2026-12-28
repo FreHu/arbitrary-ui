@@ -320,7 +320,7 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 	},
 	multiplier: {
 		description:
-			"Says how much one written number stands for. It suits a column written in thousands or in 万元 (tens of thousands of yuan). With 10000, 1,234 reads 12,340,000. It replaces what a name such as `total_cents` says: 1 shows its numbers as written. The tooltip shows the value as written. Totals, groups and charts scale with it. Formulas read the value as written, and the column of a formula keeps the multiplier where its arithmetic does. It can't be 0."
+			"Says how much one written number stands for. It suits a column written in thousands or in 万元 (tens of thousands of yuan). With 10000, 1,234 reads 12,340,000. It replaces what a name such as `total_cents` says: 1 shows its numbers as written. The tooltip shows the value as written. Totals, groups and charts scale with it. Formulas read the value as written, convert columns of two scales before they meet, and keep the scale in their own column. It can't be 0."
 	},
 	view: {
 		intro:

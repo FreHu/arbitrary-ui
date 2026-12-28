@@ -20,6 +20,7 @@ import {
 	columnType,
 	type ColumnType
 } from '@arbitrary-ui/core/infer/column-type';
+import { leaving } from '@arbitrary-ui/core/infer/formula/result';
 import { isIdColumn } from '@arbitrary-ui/core/infer/shown-table';
 import {
 	addConvertedColumns,
@@ -344,6 +345,22 @@ export class ColumnModel {
 		)
 	);
 
+	/** Gives rows as they leave the table for a copy: an amount a formula gave is whole, with its currency. */
+	leaving = (of: Row[]): Row[] => {
+		const amounts = [...(this.computed?.types ?? [])].filter(
+			([, { options }]) => options.as !== undefined
+		);
+		return amounts.length
+			? of.map((r) => {
+					const cells = { ...r.cells };
+					for (const [c, { options }] of amounts)
+						if (cells[c] !== undefined)
+							cells[c] = leaving(cells[c], r.cells, options);
+					return { ...r, cells };
+				})
+			: of;
+	};
+
 	/** Tells whether a column holds dates, but for a few cells: it groups by period. */
 	isDateColumn = (c: ColumnKey): boolean => this.#types(c)?.dated ?? false;
 
@@ -540,7 +557,7 @@ export class ColumnModel {
 
 	/** Tells whether a column is worked out by a formula of the table's, one that runs or not. */
 	isFormula = (c: ColumnKey) =>
-		!!this.computed?.kinds.has(c) || this.brokenFormulas.has(c);
+		!!this.computed?.types.has(c) || this.brokenFormulas.has(c);
 
 	/** Holds what the comparison says of the rows, computed columns' changes among them. */
 	readonly comparison = $derived.by(
@@ -554,16 +571,11 @@ export class ColumnModel {
 	readonly #computedOptions = $derived(
 		new Map(
 			[
-				...(this.computed?.kinds ?? []),
+				...(this.computed?.types ?? []),
 				...[...this.brokenFormulas].map((c) => [c, undefined] as const)
-			].map(([c, kind]) => [
+			].map(([c, type]) => [
 				c,
-				computedColumnOptions(
-					c,
-					kind,
-					this.resolveColumnOptions(columnKey(c)),
-					this.computed?.kept.get(c)
-				)
+				computedColumnOptions(c, type, this.resolveColumnOptions(columnKey(c)))
 			])
 		)
 	);
@@ -589,10 +601,7 @@ export class ColumnModel {
 			(c) => this.resolveColumnOptions(columnKey(c)),
 			{
 				...formulaClock(this.#host.settings.format),
-				computed: computed?.kinds,
-				kept: computed?.kept,
-				units: computed?.units,
-				percents: computed?.percents
+				types: computed?.types
 			}
 		);
 	});

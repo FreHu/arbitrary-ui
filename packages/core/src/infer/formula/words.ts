@@ -231,6 +231,11 @@ export function problemText(p: FormulaProblem, what: string): string {
 				)
 				.join('; ')
 		});
+	if (p.lost && !p.example)
+		return t('formula.problem', {
+			what,
+			message: t('formula.lostUnit', p.lost)
+		});
 	if (!p.example) return '';
 	// The example's message counts only the items that failed the same way; the rest are said apart.
 	const alike = {

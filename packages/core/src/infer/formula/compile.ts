@@ -3,28 +3,22 @@
 // host's policy forbids `eval`). What can be refused before any item is refused here: a mistake in
 // the text, an unknown function, a call with the wrong number of values, a pattern that could
 // freeze the page. What fails for one item fails for that item only (`FormulaFault`).
-import {
-	chainOf,
-	givesWritten,
-	pickedParts,
-	writtenNumber,
-	type Chain,
-	type Percents
-} from './paths';
+import { chainOf, writtenNumber, type Chain, type Percents } from './paths';
 import { own } from '../record';
 import { keyWords } from '../keys';
 import {
-	CENTS_LAST,
+	currencyFor,
 	currencyIn,
-	MICROS_LAST,
 	namesAmount,
-	rowCurrency,
-	unitsPerWhole
+	rowCurrency
 } from '../values/money';
+import { exactSum } from '../exact-sum';
+import { certain } from '../values/multiplier';
 import { isPlainObject } from '../guards';
 import { oneLine, shorten } from '../shorten';
 import { formulaFunction, takesList, type FormulaFunction } from './functions';
 import type { FixedClock } from './fixed-clock';
+import type { MeaningPlan } from './meaning';
 import type { Bring, Meeting } from './units';
 import { dayIn, LIBRARY, type Clock } from './library';
 import { riskyPattern } from './patterns';
@@ -40,6 +34,7 @@ import {
 import {
 	asDate,
 	asDay,
+	asMoney,
 	asNumber,
 	asPair,
 	compare,
@@ -51,13 +46,13 @@ import {
 	Duration,
 	FormulaFault,
 	meetTwoWays,
-	besideAmount,
 	pickedFrom,
 	Reading,
 	readsTwoWays,
 	textIn,
 	wrongKinds,
 	isBlank,
+	isPercentText,
 	kindOf,
 	Moment,
 	Money,
@@ -128,6 +123,9 @@ export interface CompileOptions {
 		asWritten?: ReadonlySet<Node>;
 		/** Says how a part's number counts the hundredths of percentages written as text (UnitPlan). */
 		percentsIn?: (node: Node) => Percents | undefined;
+		/** Holds how amounts of different scales join, and the sums refused (MeaningPlan). */
+		brings?: MeaningPlan['brings'];
+		refused?: MeaningPlan['refused'];
 	};
 	/** Told as a formula that reads the clock is compiled; `moment` when it reads `now()`, not `today()` alone. */
 	onclock?: (moment: boolean) => void;
@@ -230,10 +228,7 @@ const AMOUNT_NAMES = new Map<string, boolean>();
 const namesAnAmount = (name: string) => {
 	let known = AMOUNT_NAMES.get(name);
 	if (known === undefined) {
-		const words = keyWords(name);
-		const last = words.at(-1) ?? '';
-		known =
-			namesAmount(words) && !CENTS_LAST.has(last) && !MICROS_LAST.has(last);
+		known = namesAmount(keyWords(name));
 		AMOUNT_NAMES.set(name, known);
 	}
 	return known;
@@ -260,9 +255,7 @@ function nestedField(
 	if (typeof x !== 'number' || !namesAnAmount(name)) return x;
 	const currency =
 		currencyIn(name, v as Record<string, unknown>) ?? rowCurrency(row);
-	return currency
-		? new Money(x, currency, unitsPerWhole(keyWords(name), v, currency))
-		: x;
+	return currency ? new Money(x, currency) : x;
 }
 
 /**
@@ -425,18 +418,14 @@ class Compiler {
 							(env) => joined(otherwise(env), 1, join)
 						]
 					: [then, otherwise];
-				const isWritten = [node.then, node.otherwise].map(givesWritten);
+				const bring = this.#bring(node);
 				return (env) => {
 					const i = condition(test(env)) === true ? 0 : 1;
 					const v = branches[i](env);
-					// Only a number written here, or one that shows as a date, takes after the other branch.
-					const takes = isWritten[i] || v instanceof DateReading;
-					if (!takes || isWritten[1 - i]) return v;
-					const other = unlessFault(branches[1 - i], env);
-					return pickedFrom(
-						besideAmount([v, other], [isWritten[i], false])[0],
-						[other]
-					);
+					// A number that shows as a date takes after the other branch.
+					if (v instanceof DateReading)
+						return pickedFrom(v, [unlessFault(branches[1 - i], env)]);
+					return bring ? bring(v, i, env) : v;
 				};
 			}
 		}
@@ -523,20 +512,21 @@ class Compiler {
 		// fault of theirs keeps its own name.
 		const join = this.#join(node);
 		const ofList = node.args[0]?.type === 'list';
-		const written = pickedParts(node)?.map(givesWritten);
-		const picksWritten = written?.includes(true) && written.includes(false);
+		const bring = this.#bring(node);
 		const asWritten = this.#plan?.asWritten?.has(node);
-		const impl = (given: unknown[]) => {
+		const impl = (given: unknown[], env: Env) => {
 			let values = given;
 			if (join) {
 				const all = (vs: unknown[]) => vs.map((v, i) => joined(v, i, join));
 				values = ofList ? [all(given[0] as unknown[])] : all(given);
 			}
-			if (picksWritten)
+			if (bring) {
+				const all = (vs: unknown[]) => vs.map((v, i) => bring(v, i, env));
 				values =
 					ofList && node.args.length === 1
-						? [besideAmount(values[0] as unknown[], written!)]
-						: besideAmount(values, written!);
+						? [all(values[0] as unknown[])]
+						: all(values);
+			}
 			try {
 				return library(values, clock, asWritten);
 			} catch (e) {
@@ -547,17 +537,52 @@ class Compiler {
 		if (!takesList(f) && node.args[0] && marksMany(node.args[0]))
 			return (env) => {
 				const [first, ...rest] = args.map((a) => a(env));
-				if (!Array.isArray(first)) return impl([first, ...rest]);
-				return first.map((x) => impl([x, ...rest]));
+				if (!Array.isArray(first)) return impl([first, ...rest], env);
+				return first.map((x) => impl([x, ...rest], env));
 			};
 		if (f.name === 'sum' && listsAmounts(node.args[0]))
 			return (env) => {
 				const list = args[0](env);
 				const currency =
 					Array.isArray(list) && list.every(isBlank) && rowCurrency(env.row);
-				return currency ? new Money(0, currency) : impl([list]);
+				return currency ? new Money(0, currency) : impl([list], env);
 			};
-		return (env) => impl(args.map((a) => a(env)));
+		return (env) =>
+			impl(
+				args.map((a) => a(env)),
+				env
+			);
+	}
+
+	/** Builds what brings a value to the scale of those it meets at `node`, by its place among them (MeaningPlan). */
+	#bring(node: Node) {
+		const brings = this.#plan?.brings?.get(node);
+		if (!brings) return undefined;
+		const each = brings.map(({ scale, like, money }) => {
+			const words = like && keyWords(like.name);
+			const one = (v: unknown, env: Env): unknown => {
+				if (Array.isArray(v)) return v.map((x) => one(x, env));
+				if (typeof v === 'string' || isBlank(v)) return v;
+				const amount = asMoney(v);
+				if (scale && amount)
+					return new Money(
+						certain(amount.amount * scale(amount.currency)),
+						amount.currency
+					);
+				if (amount || money) return v;
+				const n = countOf(v);
+				if (n === undefined) return v;
+				if (scale) return certain(n * scale(undefined));
+				const currency =
+					words
+					&& (like?.options?.currency?.toUpperCase()
+						?? currencyFor(words, env.item)
+						?? rowCurrency(env.row));
+				return currency ? new Money(n, currency) : v;
+			};
+			return one;
+		});
+		return (v: unknown, i: number, env: Env) => each[i](v, env);
 	}
 
 	#arity(f: FormulaFunction, given: number, at: Omit<FormulaError, 'code'>) {
@@ -693,8 +718,13 @@ class Compiler {
 		)
 			return undefined;
 		const parts = [left, right].map((n) => this.#plan?.percentsIn?.(n));
-		const isPercent = (v: unknown, i: number) =>
-			!!parts[i] || (v instanceof Reading && v.percent);
+		const cells = parts.map(
+			(p) => p?.some && p.fields.map((n) => this.part(n, false))
+		);
+		const isPercent = (v: unknown, i: number, env: Env) =>
+			cells[i]
+				? cells[i].some((cell) => isPercentText(cell(env)))
+				: !!parts[i] || isPercentText(v);
 		const code = (n: Node) => oneLine(this.#text.slice(n.start, n.end));
 		const inBrackets = (n: Node) =>
 			n.type === 'binary' || n.type === 'ternary' ? `(${code(n)})` : code(n);
@@ -725,9 +755,9 @@ class Compiler {
 		// A percentage only a cell tells, in a column of other numbers: divided by 100 in the product, it is one.
 		const paid = (over: boolean) =>
 			!chain.percents.length && (over ? down : up) > 0;
-		return (a: unknown, b: unknown): FormulaFault | undefined => {
+		return (a: unknown, b: unknown, env: Env): FormulaFault | undefined => {
 			if (isBlank(a) || isBlank(b)) return undefined;
-			const [p, q] = [isPercent(a, 0), isPercent(b, 1)];
+			const [p, q] = [isPercent(a, 0, env), isPercent(b, 1, env)];
 			if (op === '/') return q && !p && !paid(!above) ? refuse(1) : undefined;
 			if (paid(above)) return undefined;
 			if (q) return refuse(1);
@@ -751,6 +781,12 @@ class Compiler {
 				return pair[0];
 			};
 			right = () => b;
+		}
+		const bring = op === 'in' ? undefined : this.#bring(node);
+		if (bring) {
+			const [first, second] = [left, right];
+			left = (env) => bring(first(env), 0, env);
+			right = (env) => bring(second(env), 1, env);
 		}
 		switch (op) {
 			case '&&':
@@ -787,13 +823,21 @@ class Compiler {
 						? node.right.items.map((item) => this.#join(item))
 						: undefined;
 				const all = this.#join(node);
+				const brings =
+					node.right.type === 'list'
+						? node.right.items.map((item) => this.#bring(item))
+						: undefined;
 				return (env) => {
 					const list = this.#list(right(env), node.right);
 					if (!list) return null;
 					const v = left(env);
 					return list.some((x, i) => {
 						const join = each ? each[i] : all;
-						return join ? same(...joinedPair(v, x, join, op)) : same(v, x);
+						const bring = brings?.[i];
+						const [a, b] = bring
+							? [bring(v, 0, env), bring(x, 1, env)]
+							: [v, x];
+						return join ? same(...joinedPair(a, b, join, op)) : same(a, b);
 					});
 				};
 			}
@@ -822,11 +866,22 @@ class Compiler {
 				const sides = this.#sides(node);
 				const refusal =
 					op === '*' || op === '/' ? this.#timesPercent(node) : undefined;
+				const kinds = this.#plan?.refused?.get(node);
 				return (env) => {
 					const a = left(env);
 					const b = right(env);
-					const fault = refusal?.(a, b);
+					const fault = refusal?.(a, b, env);
 					if (fault) throw fault;
+					// Two numbers that show as dates are no bare numbers.
+					if (
+						kinds
+						&& ![a, b].some(
+							(v) => v instanceof DateReading || countOf(v) === undefined
+						)
+					)
+						throw sides(
+							wrongKinds({ op, left: kinds[0], right: kinds[1] }, a, b)
+						);
 					try {
 						return arithmetic(op, a, b);
 					} catch (e) {
@@ -877,10 +932,9 @@ function joinedPair(
 	if (join.fault) return [a, b];
 	const spanOf = (n: number, i: number) => {
 		const v = i ? b : a;
-		// Beside a date or a length it is the date it shows as.
-		if (v instanceof DateReading) return v;
-		const ms = join.brings[i].ms?.(n);
-		return ms === undefined ? n : new Duration(ms);
+		// Beside a date or a length it is the date it shows as, and a number of no unit stays what its cell is.
+		const ms = v instanceof DateReading ? undefined : join.brings[i].ms?.(n);
+		return ms === undefined ? v : new Duration(ms);
 	};
 	if (x !== undefined && (isSpan(b) || (op === '+' && isDate(b))))
 		return [spanOf(x, 0), b];
@@ -929,7 +983,7 @@ function negate(v: unknown): unknown {
 	const t = typed(v);
 	if (typeof t === 'number') return -t;
 	if (t instanceof Duration) return new Duration(-t.ms);
-	if (t instanceof Money) return new Money(-t.amount, t.currency, t.per);
+	if (t instanceof Money) return new Money(-t.amount, t.currency, t.places);
 	throw wrongKinds({ op: '-', needs: 'number', left: kindOf(v) }, v);
 }
 
@@ -1043,17 +1097,13 @@ function withUnits(op: BinaryOp, x: unknown, y: unknown): unknown {
 function money(op: BinaryOp, x: unknown, y: unknown): unknown {
 	if (x instanceof Money && y instanceof Money) {
 		sameCurrency(x, y);
-		if (op === '+' || op === '-')
-			return workedOut(numbers(op, x.amount, y.amount), x.currency, x, y);
+		if (op === '+' || op === '-') {
+			const sum = exactSum([x.amount, op === '+' ? y.amount : -y.amount]);
+			return workedOut(Number(sum), x.currency, x, y);
+		}
 		if (op === '/') return numbers('/', x.amount, y.amount);
 		return undefined;
 	}
-	// Cents over a written 100, or times 0.01 on either side, were made whole by hand.
-	if (x instanceof Money && x.per !== 1)
-		if ((op === '/' && y === x.per) || (op === '*' && y === 1 / x.per))
-			return x.whole;
-	if (y instanceof Money && y.per !== 1 && op === '*' && x === 1 / y.per)
-		return y.whole;
 	if (x instanceof Money && typeof y === 'number' && op !== '+' && op !== '-')
 		return workedOut(numbers(op, x.amount, y), x.currency, x);
 	if (y instanceof Money && typeof x === 'number' && op === '*')

@@ -470,6 +470,8 @@ const VALUE_OPTIONS = [
 	'sourceZone',
 	'unread',
 	'years',
+	'as',
+	'finest',
 	'reading',
 	'dateFormat',
 	'look',

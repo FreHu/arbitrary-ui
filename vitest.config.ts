@@ -21,6 +21,8 @@ process.env.VITE_CI ??= process.env.CI ? '1' : '';
 const READS_TABLES = [
 	'src/as-its-column.spec.ts',
 	'src/column-types.spec.ts',
+	'src/one-scale.spec.ts',
+	'src/union.spec.ts',
 	'src/converted-amounts.spec.ts',
 	'src/random-columns.spec.ts',
 	'src/report.spec.ts',

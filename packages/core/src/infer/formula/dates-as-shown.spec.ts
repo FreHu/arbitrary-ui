@@ -135,9 +135,9 @@ describe('dates in two spellings, one less the other', () => {
 		]);
 	});
 
-	it('are what the file counts in one spelling', () => {
+	it('are lengths in one spelling of digits, and what the file counts in Unix times', () => {
 		const digits = [{ due_date: 20240331, paid_date: 20240402 }];
-		expect(given(digits, 'paid_date - due_date')).toEqual([71]);
+		expect(given(digits, 'paid_date - due_date')).toEqual([2 * DAYS]);
 		const micros = [
 			{ startMicros: 1704412800000000, endMicros: 1704412800002500 }
 		];
@@ -273,6 +273,8 @@ describe('random columns of dates', () => {
 				'sum([A, B])',
 				'A && B'
 			]) {
+				// Digits less digits is a length of time, no number.
+				if (kind.startsWith('digits') && f.includes('A - B')) continue;
 				const run = ([a, b]: string[]) =>
 					given(
 						items.map(([x, y]) => ({ [a]: x, [b]: y })),

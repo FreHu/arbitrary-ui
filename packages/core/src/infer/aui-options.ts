@@ -1368,6 +1368,13 @@ export type FieldOptions = Omit<WrittenOptions, 'label' | 'values'> & {
 	 * its values as written finds them (withWordsRead). Set as `unread` is.
 	 */
 	reading?: SourceWriting;
+	/**
+	 * Names the column a formula's column reads as: `total_cents` for `total_cents * 2`, whose name says its scale
+	 * and its currency. Empty where its own name says nothing of what it holds. Set by formulas, never written.
+	 */
+	as?: string;
+	/** Holds the most decimals a formula's amounts mean, in whole units: a division leaves more. Set by formulas. */
+	finest?: number;
 	/** Says a year alone among the column's dates is one (1998), its first day. Told by the values (columnType), never written. */
 	years?: true;
 	/** Holds what the file's number format says that no option here does (NumberLook). Set as `unread` is. */

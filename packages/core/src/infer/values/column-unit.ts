@@ -1,7 +1,7 @@
 // Says what unit a column's numbers count in, where its options or its name state one for the whole
 // column: what a formula refuses or converts by, and what the command line names beside a value.
 import type { FieldOptions } from '../aui';
-import { keyWords } from '../keys';
+import { wordsOf } from '../keys';
 import { namesBasisPoints, namesBytes, statedBitrate } from './bytes-and-rates';
 import { SPAN_ANY, statedTimeUnit } from './durations';
 import { unitOf } from './units';
@@ -27,7 +27,7 @@ export function columnUnit(
 	if (format === 'bytes') return { unit: 'bytes' };
 	if (options?.currency || (format !== undefined && format !== 'duration'))
 		return undefined;
-	const unit = namedUnit(keyWords(name), format === 'duration');
+	const unit = namedUnit(wordsOf(name, options), format === 'duration');
 	return unit === undefined ? undefined : { unit, named: true };
 }
 

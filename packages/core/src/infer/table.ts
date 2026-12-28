@@ -37,7 +37,7 @@ import {
 	type Row
 } from './shape';
 import type { FieldOptions } from './aui';
-import { keyWords, namesWrittenAsIs, type Label } from './keys';
+import { namesWrittenAsIs, wordsOf, type Label } from './keys';
 import { formatValue, type FormatOptions, type Sample } from './values';
 import { ownDecimals } from './values/number-format';
 import {
@@ -60,6 +60,7 @@ import { addressKey, isAddress } from './values/ip';
 import { amountIn, moneyOf } from './values/money';
 import { MISSING_WORDS } from './missing-words';
 import {
+	mainKind,
 	textAmounts,
 	textsOf,
 	withoutIdleMultiplier,
@@ -695,8 +696,8 @@ export const ordersAsWritten = (
 	fieldOptions?.format === 'version'
 	|| fieldOptions?.format === 'text'
 	|| (fieldOptions?.format !== 'ip'
-		&& ((namesWrittenAsIs(column)
-			&& !(keyWords(column).at(-1) === 'rev' && texts().money))
+		&& ((namesWrittenAsIs(fieldOptions?.as ?? column)
+			&& !(wordsOf(column, fieldOptions).at(-1) === 'rev' && texts().money))
 			|| texts().versions));
 
 /** Gives what reads a column's cells as they show, from all the table's `rows`; `dates` says they show dates. */
@@ -709,7 +710,7 @@ export function columnReads(
 	const amounts = textAmounts(rows, column, fieldOptions);
 	if (dates)
 		return {
-			dates: dateReader(keyWords(column), fieldOptions),
+			dates: dateReader(wordsOf(column, fieldOptions), fieldOptions),
 			// Stated to be dates, its other cells decide no figure.
 			...(amounts && fieldOptions?.format !== 'date' && { beside: amounts })
 		};
@@ -789,7 +790,7 @@ function countedKind(
 	for (const [kind, n] of counts)
 		by.set(same(kind), (by.get(same(kind)) ?? 0) + n);
 	if (by.size < 2) return undefined;
-	const [most] = [...by].reduce((a, b) => (b[1] > a[1] ? b : a));
+	const most = mainKind([...by]);
 	return (r) => typeof r.cells[column] !== 'number' || same(kindOf(r)) === most;
 }
 

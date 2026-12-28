@@ -99,8 +99,8 @@ describe('a year among dates', () => {
 			expect(columns.find((c) => c.name === 'released')?.kind).toBe('day');
 		}
 	);
-	it('is a number where one date stands among counts', () => {
-		const visits = [1998, 1500, 2100, '2001-04-25'];
+	it('is a number where the other cells are numbers', () => {
+		const visits = [1998, 150, 21000, '2001-04-25'];
 		const { columns } = least(visits);
 		expect(columns.find((c) => c.name === 'released')?.kind).toBe('number');
 	});
@@ -216,7 +216,7 @@ describe('a formula reads a column by its type', () => {
 		expect(
 			kinds(rows('amount', ['none yet', ...Array<number>(300).fill(1)]))
 		).toBe('number');
-		expect(kinds(rows('amount', [1, 2, 'open', 'late']))).toBe('any');
+		expect(kinds(rows('amount', [1, 'open', 'late']))).toBe('text');
 		expect(kinds(rows('amount', ['2024-01-05', 'open', 'late']))).toBe('text');
 		expect(
 			table(rows('amount', [1, 2], { currency: 'EUR' }), {

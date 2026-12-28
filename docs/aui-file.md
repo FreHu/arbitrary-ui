@@ -108,7 +108,7 @@ A markdown file's tables, data blocks and embedded files are under `$.blocks`:
 - **`decimals`**: digits after the decimal point, 0 to 100.
 - **`sourceDecimals`**: how many decimals the numbers are written with, 2 for `1004.40`. The numbers and their totals keep that many. A CSV or markdown column sets it by itself. JSON needs it to show `1004.4` as 1,004.40. `decimals` wins over it.
 - **`sourceUnit`**: the unit the number is in. See [Units](#units-sourceunit).
-- **`multiplier`**: how much one written number stands for. With `1000`, for a column written in thousands, 1,234 reads 1,234,000. Totals and charts scale with it. A name such as `total_cents` or `cost_micros` says it by itself, and so do Stripe's objects. The option replaces what the name says: with `1`, a `total_cents` of 1999 reads 1,999. Amounts written as text, such as `PT45M`, stay as written, and so do their totals. Formulas, `check`, `filter`, `range` and `split` take the number as written, and a formula's column [keeps the multiplier](#what-a-formulas-column-keeps) where the arithmetic does.
+- **`multiplier`**: how much one written number stands for. With `1000`, for a column written in thousands, 1,234 reads 1,234,000. Totals and charts scale with it. A name such as `total_cents` or `cost_micros` says it by itself, and so do Stripe's objects. The option replaces what the name says: with `1`, a `total_cents` of 1999 reads 1,999. Amounts written as text, such as `PT45M`, stay as written, and so do their totals. Formulas, `check`, `filter`, `range` and `split` take the number as written, and a formula's column [keeps the scale](#cents-and-other-scales-in-a-formula).
 - **`separator`**: reads each cell of a CSV or markdown column as a list. With `";"`, `gift;priority` is two items.
 - **`header`**, on `$`: whether a CSV file's first line names its columns (`true`) or is data (`false`). Without it, the first line is data when it holds a number in every column of numbers.
 - **`dateFormat`**: `auto`, `date`, `datetime`, `time`, `month` ("Jan 2026"), `iso`, or `relative` ("3 days ago").
@@ -247,9 +247,11 @@ A formula reads a value as the type its cell shows, found by itself or forced wi
 
 - **Durations, amounts and percentages written as text count as what they are.** `PT45M`, `1:05:00`, `9%`, `1,234.50` and a `price` of `"9.50"` add, subtract and compare. Functions of text still read them as written: `split(runtime, ':')`.
 - **A cell that shows a date is that date**, however the file writes it: `20240105` or `1704412800` under a name such as `order_date`, `2024年1月5日`, a time in its `sourceZone`, in a nested list too. `year(order_date)` and `today() - order_date` work, and `kindOf` gives `day` or `moment`.
-  - Beside other numbers, such a number stays the number it is: `floor(order_date / 10000)` gives 2024, and microseconds less microseconds are microseconds. Only a column of Unix seconds or milliseconds subtracts to a duration.
+  - Beside other numbers, such a number stays the number it is: `floor(order_date / 10000)` gives 2024, and microseconds less microseconds are microseconds. Two days written in digits subtract to a duration (`20240301` less `20240228` is 2 days), and so do Unix seconds or milliseconds.
   - A month or a week alone (`2024-03`) is its first day beside a day, as it sorts: `month >= '2024-03-01'` keeps March. Functions of text and `+` still read it as written.
-- **A column has one type, told by most of its cells.** `950.00` counts as an amount where most of the column's texts are like `1,234.50`. One such value among codes changes nothing, and digits with a zero before them, such as `020`, are never amounts.
+- **Each cell counts as what it is.** In a column of times, a 0 for "never" fails in its own row, and the others work. `8%` in a column of numbers stays a percentage, and so does what a formula makes of it.
+- **A cell that can't tell by itself follows the others.** `950.00` counts as an amount where most of the column's texts are like `1,234.50`. `1:30:00` counts as a duration where half of the cells are durations, and `1998` as a year among dates. Digits with a zero before them, such as `020`, are never amounts.
+- **A total, a chart and an axis need one kind.** They take the one most cells have, and say how many cells they left out.
 - **A percentage written as text counts 20 for `20%`.** `price * tax` fails, and the message gives `price * (tax / 100)`. A formula that divides by 100 runs: `price * (100 - tax) / 100`.
 - **Text joins with `+`, digits too.** `area + zip` gives `02001100`. For digits that are numbers, set `"format": "number"` on both columns: `"9.50" + "10.50"` is then 20. `"format": "text"` does the opposite, for numbers.
 - **`<`, `>`, `min` and `max`** go by the order the column sorts in.
@@ -259,25 +261,36 @@ A formula reads a value as the type its cell shows, found by itself or forced wi
 
 ##### What a formula's column keeps
 
-A formula's column shows its numbers and dates as the columns it reads do. An option set on the formula's own column wins.
+A formula's column shows its numbers and dates as the columns it reads do. An option set on the formula's own column wins. A formula that only picks a value of one column, such as `max(price, price)`, shows as that column.
 
-| Option       | Kept in                                                                                        | Where two columns differ                                   |
-| ------------ | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `multiplier` | sums, differences, rounding, `abs`, `min`, `max`, and times or divided by a number without one | the result shows as written                                |
-| `sourceUnit` | as `multiplier`, and `%`                                                                       | the result is in the [finer unit](#units-in-a-formula)     |
-| `decimals`   | sums, differences, `abs`, `min`, `max`, times or divided by a number without them              | the higher number wins                                     |
-| `dateFormat` | a date worked out from dates, such as `max(start, end)` or `start + 7d`                        | the more detailed wins: `month`, `date`, `datetime`, `iso` |
+| Option       | Kept in                                                                                   | Where two columns differ                                   |
+| ------------ | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `multiplier` | everything but a ratio of two amounts                                                     | [both are converted](#cents-and-other-scales-in-a-formula) |
+| `sourceUnit` | sums, differences, rounding, `abs`, `min`, `max`, `%`, times or divided by a plain number | the result is in the [finer unit](#units-in-a-formula)     |
+| `decimals`   | sums, differences, `abs`, `min`, `max`, times or divided by a number without them         | the higher number wins                                     |
+| `dateFormat` | a date worked out from dates, such as `max(start, end)` or `start + 7d`                   | the more detailed wins: `month`, `date`, `datetime`, `iso` |
 
-A sum of a column with the option and one without it shows as written, or with its whole date.
+A sum of a column with the option and one without it shows with its whole date.
 
-A written number that steps between two units may be a conversion you made by hand. Then the result keeps no `multiplier`, `sourceUnit` or `decimals`, so `wait / 1000` shows as written. Such a number is:
+A written number that steps between two units may be a conversion you made by hand. Then the result keeps no `sourceUnit` or `decimals`, so `wait / 1000` shows as written. Such a number is:
 
 - for a time, a step such as 60, 1000 or 3600
 - for a percentage, 100 or 10000
 - for bytes and bitrates, 1000, 1024 or a power of them
-- for a column with a multiplier, that multiplier
 
 A span of time divided by a column with a unit, such as `(end - start) / wait`, is a plain number.
+
+##### Cents and other scales in a formula
+
+A `multiplier` and a name such as `total_cents` both say how much one written number stands for. A formula treats them alike:
+
+- **A number you write counts as the file does.** `total_cents > 1500` is true for 1999, and `max(total_cents, 1000)` takes at least 10.00.
+- **Two columns with different scales are converted first.** `total_cents + shipping_fee` with 1999 and 5 gives 24.99. So do comparisons, `min`, `max`, `? :` and a ratio.
+- **Dividing by the scale makes the number whole**: `total_cents / 100`.
+- **`total_cents + 5` fails**, as nothing says whether 5 is five cents or five euros. Adding 0 works.
+- **Digits are kept and rounded only when shown.** Three fees of 0.335 add up to 1.005, not to three times 0.34.
+
+A copy with added columns holds whole amounts, with their currency where the item has one.
 
 ##### Units in a formula
 
@@ -294,7 +307,7 @@ A column states its unit by `sourceUnit`, `"format": "bytes"` or its name, such 
 Units without one exact factor fail, and the message names both: kilograms and pounds, °C and °F, a time and a size. So does a column with a `multiplier` beside another unit.
 
 > [!WARNING]
-> `*` and `/` never convert: `wait / pause` divides 4000 by 2. After `*` or `/` by a column, a sum adds the numbers as written too, as in `retries * wait + pause`. Convert one side yourself: `retries * wait / 1000 + pause`.
+> `*` and `/` never convert units: `wait / pause` divides 4000 by 2. After `*` or `/` by a column, a sum adds the numbers as written too, as in `retries * wait + pause`. Convert one side yourself: `retries * wait / 1000 + pause`. Where a product of a column named for its unit, such as `durationMs * 2`, meets another unit, a note says that it counts as a plain number.
 
 ### Layout (`view`)
 

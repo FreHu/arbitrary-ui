@@ -3815,6 +3815,8 @@ formula:
   problemItemsMore: '{what}: {message} ({n} {count, plural, one {item} other {items}}; {others} more {more, plural, one {item fails} other {items fail}} another way)'
   # A formula that ran so long it was stopped. {what} as above.
   stopped: '{what}: stopped, it took too long'
+  # A part of a formula, such as durationMs * 2, whose unit the app no longer knows, beside a value whose unit it does.
+  lostUnit: '“{part}” may count in {unit}, but is taken as a plain number'
   # Tooltip of a chip above a table saying what went wrong with a formula: a click puts the cursor
   # into the formula, in the row under the column names.
   problemOpen: 'Change or remove the formula'

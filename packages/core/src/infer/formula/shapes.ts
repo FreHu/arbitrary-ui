@@ -11,14 +11,17 @@ import {
 	takesList,
 	type ScalarKind
 } from './functions';
-import { givesWritten } from './paths';
+import { writtenNumber } from './paths';
 import type { Node } from './syntax';
 import { DateReading, kindOf, Money, Reading, textIn } from './values';
 
 export type Shape =
 	/** `written`: cells that show an amount and hold it as text, for functions of text to read too. */
-	/** `counts`: cells that show a date and hold a number, which they are beside other numbers. */
-	| { kind: ScalarKind; written?: true; counts?: true }
+	/**
+	 * `counts`: cells that show a date and hold a number, which they are beside other numbers; `digits` where they
+	 * write it as digits (20240402), so one less another is a length of time.
+	 */
+	| { kind: ScalarKind; written?: true; counts?: true | 'digits' }
 	| { kind: 'list'; of: Shape }
 	| { kind: 'record'; fields: ReadonlyMap<string, Shape> };
 
@@ -56,7 +59,7 @@ export function scalarKind(v: unknown): ScalarKind | 'list' | 'record' {
 export function shapeOfValues(values: Iterable<unknown>, depth = DEPTH): Shape {
 	let kind: ReturnType<typeof scalarKind> | undefined;
 	let written = false;
-	let counts = false;
+	let counts: true | 'digits' | undefined;
 	const items: unknown[] = [];
 	const fields = new Map<string, unknown[]>();
 	let seen = 0;
@@ -64,7 +67,8 @@ export function shapeOfValues(values: Iterable<unknown>, depth = DEPTH): Shape {
 		if (isEmpty(v)) continue;
 		const k = scalarKind(v);
 		written ||= textIn(v) !== undefined && v instanceof Reading;
-		counts ||= v instanceof DateReading && v.counts && !v.mixed;
+		if (v instanceof DateReading && v.counts)
+			counts ??= v.way === 'digits' ? 'digits' : true;
 		if (kind === undefined) kind = k;
 		else if (k !== kind) return ANY;
 		if (k === 'list')
@@ -202,8 +206,9 @@ export function shapeOf(node: Node, scope: Scope): Shape {
 			const [then, otherwise] = [node.then, node.otherwise].map((n) =>
 				shapeOf(n, scope)
 			);
-			// A number written beside an amount is one (besideAmount).
-			return givesWritten(node.then) && otherwise.kind === 'money'
+			// A number written beside an amount is one (MeaningPlan).
+			return writtenNumber(node.then) !== undefined
+				&& otherwise.kind === 'money'
 				? otherwise
 				: then;
 		}
@@ -256,7 +261,13 @@ function besides(l: Shape, r: Shape, op: string): [Shape, Shape] {
 	const asOne = (s: Shape, other: Shape): Shape => {
 		const dated =
 			(op === '+' || op === '-')
-			&& (other.kind === 'duration' || (isDate(other) && !holdsNumber(other)));
+			&& (other.kind === 'duration'
+				|| (isDate(other)
+					&& (!holdsNumber(other)
+						|| (op === '-'
+							&& [s, other].some(
+								(d) => 'counts' in d && d.counts === 'digits'
+							)))));
 		return holdsNumber(s) && !dated ? { kind: 'number' } : s;
 	};
 	return [asOne(l, r), asOne(r, l)];

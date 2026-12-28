@@ -33,21 +33,22 @@ describe('an amount in cents', () => {
 		{ object: 'charge', amount: 2000, fee: 90, currency: 'usd' },
 		{ object: 'charge', amount: 1000, fee: 0, currency: 'usd' }
 	);
+	const tried = (formula: string) =>
+		tryFormula(charges, Object.keys(charges[0].cells), formula, none);
 	const given = (formula: string) =>
-		tryFormula(
-			charges,
-			Object.keys(charges[0].cells),
-			formula,
-			none
-		).values.map(
+		tried(formula).values.map(
 			({ value }) => (value as { amount?: number } | null)?.amount ?? value
 		);
 
-	it('counts as the file writes it, and is given as the money it is', () => {
-		expect(given('amount')).toEqual([20, 10]);
-		expect(given('amount * 2')).toEqual([40, 20]);
-		expect(given('amount - fee')).toEqual([19.1, 10]);
-		expect(given('amount / 3')).toEqual([6.67, 3.33]);
+	it('counts as the file writes it, and says how much one number stands for', () => {
+		expect(given('amount')).toEqual([2000, 1000]);
+		expect(given('amount * 2')).toEqual([4000, 2000]);
+		expect(tried('amount * 2')).toMatchObject({
+			kind: 'money',
+			multiplier: 0.01
+		});
+		expect(given('amount - fee')).toEqual([1910, 1000]);
+		expect(tried('fee / amount').multiplier).toBeUndefined();
 		expect(given('fee / amount')).toEqual([0.045, 0]);
 		expect(given('amount > 1500')).toEqual([true, false]);
 		expect(given('string(amount)')).toEqual(['20 USD', '10 USD']);
@@ -57,17 +58,19 @@ describe('an amount in cents', () => {
 		expect(given('amount / 100')).toEqual([20, 10]);
 		expect(given('amount * 0.01')).toEqual([20, 10]);
 		expect(given('(amount - fee) / 100')).toEqual([19.1, 10]);
+		expect(tried('amount / 100').multiplier).toBeUndefined();
 	});
 
-	it('meets an amount in whole units in those', () => {
+	it('meets an amount in whole units in its own', () => {
 		const items = rows({ amount_minor: 1250, total: 20, currency: 'EUR' });
-		const [{ value }] = tryFormula(
+		const { values, multiplier } = tryFormula(
 			items,
 			Object.keys(items[0].cells),
 			'total - amount_minor',
 			none
-		).values;
-		expect(value).toEqual({ amount: 7.5, currency: 'EUR' });
+		);
+		expect(values[0].value).toEqual({ amount: 750, currency: 'EUR' });
+		expect(multiplier).toBe(0.01);
 	});
 });
 
@@ -161,7 +164,7 @@ describe('checkColumns', () => {
 			['placed', 'delivered', 'late', 'lead time'],
 			{ late: '`lead time` > 3d' },
 			none,
-			{ computed: computed.kinds }
+			{ types: computed.types }
 		);
 		// A column of true and false: the formula says what it should hold, not a condition.
 		expect(run.checks.get('late')!.condition).toBe(false);
@@ -179,7 +182,7 @@ describe('computeColumns', () => {
 		);
 		expect(run.columns).toEqual(['total', 'with VAT']);
 		expect(run.rows.map((r) => r.cells['with VAT'])).toEqual([7.26, 3.63]);
-		expect(run.kinds.get('total')).toBe('number');
+		expect(run.types.get('total')?.kind).toBe('number');
 		expect(run.problems).toEqual([]);
 	});
 
@@ -205,8 +208,8 @@ describe('computeColumns', () => {
 			none
 		);
 		expect(run.rows[0].cells['lead time']).toBe(4 * 86_400_000);
-		expect(run.kinds.get('lead time')).toBe('duration');
-		expect(run.kinds.get('due')).toBe('day');
+		expect(run.types.get('lead time')?.kind).toBe('duration');
+		expect(run.types.get('due')?.kind).toBe('day');
 		expect(run.rows[0].cells.due).toBe('2026-12-15');
 	});
 
@@ -217,11 +220,12 @@ describe('computeColumns', () => {
 			{ 'with VAT': 'total * 1.21' },
 			none
 		);
-		expect(run.rows[0].cells['with VAT']).toEqual({
-			amount: 12.1,
-			currency: 'EUR'
+		// The cells are numbers, and the type says what they are.
+		expect(run.rows.map((r) => r.cells['with VAT'])).toEqual([12.1, 4.84]);
+		expect(run.types.get('with VAT')).toMatchObject({
+			kind: 'money',
+			options: { as: 'total' }
 		});
-		expect(run.kinds.get('with VAT')).toBe('money');
 		// The data's own cell stays as written.
 		expect(run.rows[0].cells.total).toBe(10);
 	});
@@ -424,7 +428,7 @@ describe('tryFormula', () => {
 			[...columns, ...computed.columns],
 			'`lead time` > 3d',
 			none,
-			{ computed: computed.kinds }
+			{ types: computed.types }
 		);
 		expect(trial.failures).toEqual([]);
 		expect(trial.kind).toBe('boolean');

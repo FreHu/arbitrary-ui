@@ -659,7 +659,8 @@
 	});
 
 	/** Turns the given rows into CSV; by default every row matching the search, in the current sort. */
-	const csvText = (of: Row[] = rv.sorted) => toCsv(cm.columns, cm.headers, of);
+	const csvText = (of: Row[] = rv.sorted) =>
+		toCsv(cm.columns, cm.headers, cm.leaving(of));
 
 	function downloadCsv(of: Row[] = rv.sorted) {
 		downloadCsvFile('table.csv', csvText(of));
@@ -667,14 +668,14 @@
 
 	/** Lists the columns copying takes while picking (picked-copy.ts). */
 	const pickedColumns = $derived(
-		picking.pickedColumns(sel.columns, cm.columns, cm.headers)
+		picking.pickedColumns(sel.columns, cm.columns, cm.headers, cm.leaving)
 	);
 	/** Lists the rows copying takes while picking. */
 	const pickedRows = $derived(
 		picking.pickedRows(sel.rows, sel.columns.size > 0, rv.sorted)
 	);
 	const pickedCsv = () =>
-		toCsv(pickedColumns.columns, pickedColumns.headers, pickedRows);
+		toCsv(pickedColumns.columns, pickedColumns.headers, cm.leaving(pickedRows));
 
 	/** Sums up the picked cells, as a spreadsheet's status bar does; undefined while nothing is picked. */
 	const pickFigures = $derived(
@@ -697,7 +698,8 @@
 		picking.shownCells(of, pickedColumns.columns, {
 			numeric: (c) => !!cm.numeric[cm.columns.indexOf(c)],
 			formatted: (c, v, cells) => cm.formatted(c, v, cells),
-			locale: s.format.locale
+			locale: s.format.locale,
+			leaving: cm.leaving
 		});
 	/** Gives what a plain copy of `of` holds: an HTML table as shown, and TSV. */
 	const copied = (of: Row[]) => picking.copied(of, pickedColumns, shownCells);
@@ -713,7 +715,9 @@
 	const copyAsItems = (all: boolean) =>
 		picking.copyAsItems(
 			all ? rv.sorted : copyRows(),
-			all ? { columns: cm.columns, headers: cm.headers } : pickedColumns,
+			all
+				? { columns: cm.columns, headers: cm.headers, leaving: cm.leaving }
+				: pickedColumns,
 			{
 				whole: all,
 				shown: shownCells,

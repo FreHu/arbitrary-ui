@@ -808,6 +808,7 @@ export interface MessageArgs {
 	'formula.label': never;
 	'formula.linkOf': { column: string | number };
 	'formula.listNeedsBrackets': { name: string | number };
+	'formula.lostUnit': { part: string | number; unit: string | number };
 	'formula.markTitle': { formula: string | number };
 	'formula.momentAndDay': never;
 	'formula.nameContains': { column: string | number };

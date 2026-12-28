@@ -32,18 +32,25 @@ import { totalText } from './table-figures';
 export interface PickedColumns {
 	columns: ColumnKey[];
 	headers: Label[];
+	/** Gives rows as data takes them: an amount a formula gave is whole, with its currency. */
+	leaving: Leaving;
 }
+
+/** Gives rows as they leave the table. */
+export type Leaving = (of: Row[]) => Row[];
 
 /** Lists the columns copying takes while picking: the picked ones as shown, else every one shown. */
 export function pickedColumns(
 	picked: ReadonlySet<ColumnKey>,
 	columns: ColumnKey[],
-	headers: Label[]
+	headers: Label[],
+	leaving: Leaving
 ): PickedColumns {
 	const taken = picked.size ? columns.filter((c) => picked.has(c)) : columns;
 	return {
 		columns: taken,
-		headers: taken.map((c) => headers[columns.indexOf(c)])
+		headers: taken.map((c) => headers[columns.indexOf(c)]),
+		leaving
 	};
 }
 
@@ -134,15 +141,17 @@ export function shownCells(
 		numeric: (c: ColumnKey) => boolean;
 		formatted: (c: ColumnKey, v: unknown, cells: Row['cells']) => Formatted;
 		locale: string | undefined;
+		leaving: Leaving;
 	}
 ): ShownCell[][] {
 	const numeric = columns.map(o.numeric);
-	return of.map((r) =>
+	const data = o.leaving(of);
+	return of.map((r, at) =>
 		columns.map((c, i) => {
 			const v = r.cells[c];
 			if (isEmpty(v)) return { text: '', numeric: numeric[i] };
 			const f = o.formatted(c, v, r.cells);
-			const value = spreadsheetValueOf(v, f);
+			const value = spreadsheetValueOf(data[at].cells[c], f);
 			return {
 				text: f.text,
 				numeric: numeric[i],
@@ -167,7 +176,7 @@ export function copied(
 	shown: (of: Row[]) => ShownCell[][]
 ): Copied {
 	return {
-		text: toTsv(picked.columns, picked.headers, of),
+		text: toTsv(picked.columns, picked.headers, picked.leaving(of)),
 		html: toHtmlTable(picked.headers, shown(of))
 	};
 }
@@ -202,6 +211,8 @@ export function copyAsItems(
 	}
 ): MenuItem[] {
 	const { columns, headers } = picked;
+	/** Gives the rows as data takes them. */
+	const written = () => picked.leaving(of);
 	const copy = (text: () => string) => () => o.copyText(text());
 	return numbered([
 		{ heading: t('table.copyAs') },
@@ -211,21 +222,23 @@ export function copyAsItems(
 			onclick: () => o.copyTable(copied(of, picked, o.shown))
 		},
 		{ separator: true },
-		{ label: 'CSV', onclick: copy(() => toCsv(columns, headers, of)) },
-		{ label: 'TSV', onclick: copy(() => toTsv(columns, headers, of)) },
+		{ label: 'CSV', onclick: copy(() => toCsv(columns, headers, written())) },
+		{ label: 'TSV', onclick: copy(() => toTsv(columns, headers, written())) },
 		{
 			label: 'Markdown',
 			onclick: copy(() => toMarkdownTable(headers, o.shown(of)))
 		},
 		{
 			label: t('table.copyMarkdownAsWritten'),
-			onclick: copy(() => toMarkdownTable(headers, writtenCells(of, columns)))
+			onclick: copy(() =>
+				toMarkdownTable(headers, writtenCells(written(), columns))
+			)
 		},
 		{
 			label: 'JSON',
 			onclick: copy(() =>
 				stringify(
-					of.map((r) =>
+					written().map((r) =>
 						Object.fromEntries(columns.map((c) => [c, r.cells[c] ?? null]))
 					),
 					2

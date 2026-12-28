@@ -77,8 +77,7 @@ const onNumber =
 	([v, ...rest]) => {
 		if (isBlank(v)) return null;
 		const t = typed(v);
-		if (t instanceof Money)
-			return new Money(f(t.amount, rest), t.currency, t.per);
+		if (t instanceof Money) return new Money(f(t.amount, rest), t.currency);
 		if (typeof t === 'number') return f(t, rest);
 		throw wrong(name, 'number', v);
 	};
@@ -113,12 +112,10 @@ function total(items: unknown[]): unknown {
 	}
 	if (values.every((v) => v instanceof Money)) {
 		for (const m of values) sameCurrency(values[0], m);
-		const { currency, per } = values[0];
-		const alike = values.every((m) => m.per === per);
-		return new Money(
-			Number(exactSum(values.map((m) => (alike ? m : m.whole).amount))),
-			currency,
-			alike ? per : 1
+		return workedOut(
+			Number(exactSum(values.map((m) => m.amount))),
+			values[0].currency,
+			...values
 		);
 	}
 	if (values.every((v) => v instanceof Duration)) {
@@ -138,13 +135,7 @@ function average(items: unknown[]): unknown {
 	if (!filled.length) return null;
 	const sum = total(filled);
 	const n = filled.length;
-	if (sum instanceof Money)
-		return workedOut(
-			sum.amount / n,
-			sum.currency,
-			sum,
-			...(filled.map(typed) as Money[]).filter((m) => m.per === sum.per)
-		);
+	if (sum instanceof Money) return workedOut(sum.amount / n, sum.currency, sum);
 	if (sum instanceof Duration) return new Duration(sum.ms / n);
 	return (sum as number) / n;
 }

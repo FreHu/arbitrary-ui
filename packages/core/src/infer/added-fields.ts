@@ -9,6 +9,7 @@ import type { FormulaFault } from './formula/values';
 import { keepHeader } from './header-columns';
 import { setOwn } from './record';
 import { keepWritten } from './values/written-digits';
+import { leaving } from './formula/result';
 import type { ColumnKey, RowKey } from './shape';
 import {
 	innerPlaces,
@@ -189,7 +190,9 @@ function tableFields(
 	const rows = new Map<RowKey, Record<string, unknown>>();
 	for (const r of table.rows) {
 		const values: Record<string, unknown> = {};
-		for (const f of fields) values[f] = r.cells[f] ?? null;
+		for (const f of fields)
+			values[f] =
+				leaving(r.cells[f], r.cells, table.types.get(f)?.options) ?? null;
 		keepWritten(r.cells, values);
 		rows.set(r.key, values);
 	}
@@ -200,8 +203,9 @@ function tableFields(
 			after,
 			units: new Map(
 				fields.flatMap((f) => {
-					const unit = table.units.get(f)?.unit;
-					return unit ? [[f, unit]] : [];
+					const counted = table.types.get(f)?.counted;
+					// Where only some values are percentages, each of them says so.
+					return counted && !counted.some ? [[f, counted.unit]] : [];
 				})
 			)
 		},

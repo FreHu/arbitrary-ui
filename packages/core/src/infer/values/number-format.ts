@@ -14,6 +14,10 @@ export const numericOf = (value: unknown): number | undefined =>
  * has 6, 1.5e-7 has 8, and a sum's float noise (28424.850000000002) is 28424.85's 2.
  */
 export function ownDecimals(n: number): number {
+	if (Number.isInteger(n)) return 0;
+	// Prices, the common case, without a text for each.
+	if (Math.abs(n) < 1e12 && Math.round(n * 100) / 100 === n)
+		return Math.round(n * 10) / 10 === n ? 1 : 2;
 	const s = String(Number(Math.abs(n).toPrecision(15)));
 	const m = /^\d+(?:\.(\d+))?(?:e-(\d+))?$/.exec(s);
 	return m ? Math.min(12, (m[1]?.length ?? 0) + Number(m[2] ?? 0)) : 0;

@@ -94,14 +94,10 @@ const ALL = [
 	])
 ];
 
-/** Lists the columns whose name says more than a formula hands on yet: `it.fails` until it does. */
-const NAMED = new Set([
-	...['cents', 'cents beside a currency', 'micros', 'clocks', 'weights'],
-	...['a rate that is a fraction', 'percentages beside a number'],
-	...['area codes', 'line numbers with one zero first', 'years'],
-	...['volumes as text', 'big volumes as text', 'four decimals'],
-	...['negative numbers', 'number format on text', 'prices as text'],
-	...['temperatures', 'text of digits']
+/** Lists the columns of digits in texts: `max` gives their number, 20 for `020`. */
+const DIGITS = new Set([
+	...['area codes', 'line numbers with one zero first', 'text of digits'],
+	...['volumes as text', 'big volumes as text', 'prices as text']
 ]);
 
 describe.each(ALL)('%s', (what, name, values, own = {}, beside = []) => {
@@ -110,13 +106,15 @@ describe.each(ALL)('%s', (what, name, values, own = {}, beside = []) => {
 		[name]: v,
 		...beside[i]
 	}));
-	(NAMED.has(what) ? it.fails : it)('in a formula', () => {
-		for (const [formula, aggregate] of [
-			[name, 'sum'],
-			[name, 'max'],
-			[`max(${name}, ${name})`, 'sum'],
-			[`max(${name}, ${name})`, 'max']
-		]) {
+	it('in a formula', () => {
+		for (const [formula, aggregate] of (
+			[
+				[name, 'sum'],
+				[name, 'max'],
+				[`max(${name}, ${name})`, 'sum'],
+				[`max(${name}, ${name})`, 'max']
+			] as const
+		).slice(0, DIGITS.has(what) ? 2 : 4)) {
 			const options = { [name]: own };
 			const column = shown(items, options, name, aggregate);
 			const computed = shown(
@@ -131,7 +129,12 @@ describe.each(ALL)('%s', (what, name, values, own = {}, beside = []) => {
 				items,
 				{
 					...options,
-					$: { compute: { again: formula, more: 'max(again, again)' } }
+					$: {
+						compute: {
+							again: formula,
+							more: DIGITS.has(what) ? 'again' : 'max(again, again)'
+						}
+					}
 				},
 				'more',
 				aggregate

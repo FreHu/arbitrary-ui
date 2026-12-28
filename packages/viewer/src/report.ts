@@ -71,7 +71,6 @@ import {
 	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
 import { columnScale } from '@arbitrary-ui/core/infer/shown-amounts';
-import { multiplierOf } from '@arbitrary-ui/core/infer/values/multiplier';
 import type { RenderSettings } from './render/context';
 import {
 	scatterPoints,
@@ -262,12 +261,6 @@ export function documentReport(
 /** Lists the totals that count a column's values: they read no number of it. */
 const COUNTS: ReadonlySet<Aggregate> = new Set(['count', 'distinct']);
 
-/** Gives a figure the `multiplier` of its column's options, where it changes a number. */
-function scaleOf(options: FieldOptions | undefined): { multiplier?: number } {
-	const multiplier = multiplierOf(options);
-	return multiplier === undefined ? {} : { multiplier };
-}
-
 /** Cuts a long text, or a value written as JSON, to FIELD_TEXT characters. */
 function shortValue(v: unknown): unknown {
 	if (typeof v !== 'string' && !isPlainObject(v) && !Array.isArray(v)) return v;
@@ -440,9 +433,7 @@ function blockPlaces(
 export type TableTrial = {
 	path: string;
 	warnings?: string[];
-	/** Holds the `multiplier` a column of the formula would keep: its `values` are as written. */
-	multiplier?: number;
-} & Omit<FormulaTrial, 'kept'>;
+} & Omit<FormulaTrial, 'options'>;
 
 /**
  * Says a formula reads fields no column of the table has, with the closest column for each: `"x"
@@ -470,7 +461,7 @@ const formulaWarnings = (problems: readonly FormulaProblem[]): string[] =>
 					p.unknown
 				)
 			];
-		return p.error ? [problemText(p, name)] : [];
+		return p.error || p.lost ? [problemText(p, name)] : [];
 	});
 
 /** Tells whether options hold formulas of a table's: its columns', or those it checks. */
@@ -554,10 +545,7 @@ export function formulaTrialOf(
 				(c, ...below) => optionsAt([...place.path, EACH, c, ...below]),
 				{
 					...clock,
-					computed: drawn.computed,
-					kept: drawn.kept,
-					units: drawn.units,
-					percents: drawn.percents,
+					types: drawn.types,
 					every: o.every
 				}
 			);
@@ -569,12 +557,13 @@ export function formulaTrialOf(
 					.filter((p) => !p.link && trial.reads.includes(p.name))
 					.map((p) => problemText(p, p.name))
 			];
-			const { kept, ...tried } = trial;
+			const tried: Omit<typeof trial, 'options'> & { options?: unknown } = {
+				...trial
+			};
+			delete tried.options;
 			return {
 				path: patternOf(place.path),
 				...tried,
-				// What the formula's column would keep that says what its values count in.
-				...scaleOf(kept),
 				...(warnings.length && { warnings })
 			};
 		}
@@ -688,7 +677,7 @@ function tableReport(
 	const cm = state.columns;
 	const shown = state.rows.filtered;
 	const fieldOptions = state.fieldOptions;
-	const figures = figuresOf(state, format, drawn.units);
+	const figures = figuresOf(state, format, drawn.types);
 	const { optionsOf, labelOf, countsIn, totalsOver } = figures;
 
 	const { formulaProblems } = cm;
@@ -718,7 +707,7 @@ function tableReport(
 			drawn.rows,
 			drawn.columns,
 			(c) => optionsOf(c),
-			drawn.computed
+			drawn.types
 		).map((c) => {
 			if (isInternalKey(c.name))
 				return { ...c, name: c.name.slice(1), made: true };
@@ -755,7 +744,7 @@ type Figures = ReturnType<typeof figuresOf>;
 function figuresOf(
 	state: TableState,
 	format: FormatOptions,
-	units: NonNullable<ReturnType<typeof shownTable>>['units'] | undefined
+	types: NonNullable<ReturnType<typeof shownTable>>['types'] | undefined
 ) {
 	const cm = state.columns;
 	// Each read once: the command line compiles the state for the server, where a value derived
@@ -768,7 +757,7 @@ function figuresOf(
 		const { dates, amounts } = readsOver(readsOf(columnKey(c)), rows);
 		const unit = dates
 			? undefined
-			: (unitOfColumn(c, optionsOf(c), units) ?? amounts?.unit);
+			: (unitOfColumn(c, optionsOf(c), types) ?? amounts?.unit);
 		const multiplier = columnScale(rows, c, optionsOf(c));
 		return {
 			...(multiplier !== undefined && { multiplier }),
