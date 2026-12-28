@@ -33,6 +33,14 @@ function leaves() {
 	};
 }
 
+/** Counts what gets the keyboard from now on. */
+function focusing() {
+	const focused = vi.fn();
+	document.addEventListener('focusin', focused);
+	onTestFinished(() => document.removeEventListener('focusin', focused));
+	return focused;
+}
+
 describe('a field’s keys', () => {
 	/** Lists the keys that get out of the page while the test runs, as the window around it hears them. */
 	function heard() {
@@ -106,6 +114,33 @@ describe('once the page has lost the keyboard', () => {
 		await expect.poll(() => host.text).toBe(CSV.replace('10', '77'));
 	});
 
+	it.each([
+		['of a text block left by Esc', 'One.', ' More{Escape}'],
+		['of a new text block', undefined, 'New.{Escape}']
+	])('what gets it after the text %s waits', async (_, text, keys) => {
+		const { host } = editing('One.\n\nTwo.\n', 'a.md', true, {}, 60);
+		const insert = () =>
+			document.querySelector<HTMLElement>('p + .au-prose-insert button');
+		await expect.poll(insert).toBeTruthy();
+		if (text) await userEvent.click(page.getByText(text));
+		else insert()!.click();
+		const block = () => document.querySelector<HTMLElement>('.cm-content');
+		await expect
+			.poll(() => document.activeElement?.closest('.cm-content'))
+			.toBeTruthy();
+		await userEvent.keyboard(keys);
+		const back = leaves();
+		const focused = focusing();
+		await expect.poll(() => host.text).toMatch(/More|New/);
+		await expect.poll(block).toBeNull();
+		await settled();
+		expect(focused).not.toHaveBeenCalled();
+		back();
+		await expect
+			.poll(() => document.activeElement?.closest('.au-markdown'))
+			.toBeTruthy();
+	});
+
 	it.each(['table.renameColumn', 'table.addColumnAfter'] as const)(
 		'what comes after a name is written waits for it (%s)',
 		async (command) => {
@@ -116,9 +151,7 @@ describe('once the page has lost the keyboard', () => {
 			await expect.poll(() => document.activeElement).toBe(field());
 			await userEvent.keyboard('cost{Enter}');
 			const back = leaves();
-			const focused = vi.fn();
-			document.addEventListener('focusin', focused);
-			onTestFinished(() => document.removeEventListener('focusin', focused));
+			const focused = focusing();
 			await expect.poll(() => host.text).toContain('cost');
 			await settled();
 			expect(focused).not.toHaveBeenCalled();

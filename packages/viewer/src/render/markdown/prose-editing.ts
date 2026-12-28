@@ -18,6 +18,7 @@ import { withNewItem, withoutDone } from './list-keys';
 import ListTools from './ListTools.svelte';
 import { claimDrafts, keepDraft, openNext } from './kept-drafts';
 import { boxAt } from './task-boxes';
+import { takeFocus } from '../take-focus';
 import { whenFree } from '../when-free';
 
 /**
@@ -181,7 +182,7 @@ export function proseEditing(
 		if (!opens.delete(o)) return;
 		o.el.hidden = false;
 		inBackground(unmount(o.field));
-		if (focus) o.el.focus({ preventScroll: true });
+		if (focus) takeFocus(o.el, { preventScroll: true });
 	};
 
 	/**
@@ -378,7 +379,8 @@ export function proseEditing(
 			: back?.querySelectorAll<HTMLElement>('input[type="checkbox"]')[
 					place.box
 				];
-	(box ?? back)?.focus({ preventScroll: true });
+	const next = box ?? back;
+	if (next) takeFocus(next, { preventScroll: true });
 
 	node.addEventListener('click', click);
 	node.addEventListener('keydown', keydown);

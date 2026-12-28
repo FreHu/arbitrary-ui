@@ -12,6 +12,7 @@
 	import { samePath, type ValueEditing } from '../context';
 	import { liveWrites } from '../as-typed';
 	import { inBackground } from '../in-background';
+	import { takeFocus } from '../take-focus';
 	import { claimDrafts, keepDraft, openNext } from './kept-drafts';
 	import { keepKeyboard, letKeyboardGo } from './keyboard-back';
 	import ProseField from './ProseField.svelte';
@@ -101,7 +102,11 @@
 			draft = undefined;
 			// Its button shows once the field is gone.
 			if (keyboard)
-				inBackground(tick().then(() => button?.focus({ preventScroll: true })));
+				inBackground(
+					tick().then(
+						() => button && takeFocus(button, { preventScroll: true })
+					)
+				);
 		}}
 	/>
 {:else}

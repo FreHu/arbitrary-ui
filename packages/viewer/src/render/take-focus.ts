@@ -8,13 +8,18 @@ let waiting: AbortController | undefined;
 
 /**
  * Focuses `el`, or has it wait until the page has the keyboard again. What asks last gets it, but not from a field
- * the reader comes back to: a search opened from the window around the page.
+ * the reader comes back to: a search opened from the window around the page. `focus` is how, for an editor that has
+ * a way of its own.
  */
-export function takeFocus(el: HTMLElement, options?: FocusOptions): void {
+export function takeFocus(
+	el: HTMLElement,
+	options?: FocusOptions,
+	focus = () => el.focus(options)
+): void {
 	waiting?.abort();
 	waiting = undefined;
 	if (document.hasFocus()) {
-		el.focus(options);
+		focus();
 		return;
 	}
 	waiting = new AbortController();
@@ -22,7 +27,7 @@ export function takeFocus(el: HTMLElement, options?: FocusOptions): void {
 		'focus',
 		() => {
 			const on = activeElement();
-			if (el.isConnected && !(on && takesTyping(on))) el.focus(options);
+			if (el.isConnected && !(on && takesTyping(on))) focus();
 		},
 		{ once: true, signal: waiting.signal }
 	);

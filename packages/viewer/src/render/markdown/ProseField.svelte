@@ -33,6 +33,7 @@
 	import { withoutEmptyEnd } from './list-keys';
 	import { cursorTops, holdStill, leftFor, stillPage } from './hold-still';
 	import type { Draft, Still } from './prose-editing';
+	import { takeFocus } from '../take-focus';
 	import { composing } from '../typing';
 
 	/**
@@ -281,9 +282,8 @@
 		const closed = await done();
 		if (!closed) {
 			box?.scrollIntoView({ block: 'nearest' });
-			box
-				?.querySelector<HTMLElement>('.cm-content, textarea')
-				?.focus({ preventScroll: true });
+			const typed = box?.querySelector<HTMLElement>('.cm-content, textarea');
+			if (typed) takeFocus(typed, { preventScroll: true });
 		}
 		return closed;
 	}
@@ -432,7 +432,7 @@
 			Math.max(from, caret),
 			caret < from ? 'backward' : 'forward'
 		);
-		if (focus) node.focus({ preventScroll: true });
+		if (focus) takeFocus(node, { preventScroll: true });
 	}
 
 	/** Says the page was held once, as the field opened. */
@@ -479,7 +479,8 @@
 		});
 		field = view;
 		listed = live.inList(view);
-		if (focus && draft.focused) view.focus();
+		if (focus && draft.focused)
+			takeFocus(view.contentDOM, undefined, () => view.focus());
 		if (still && !held) {
 			const { at, y, end } = still;
 			const { doc } = view.state;
