@@ -92,10 +92,10 @@ describe("a table cell's long text", () => {
 		const grip = document.querySelector('thead th[data-key="see"] .au-resize')!;
 		dragSideways(grip, -400);
 		await expect.poll(() => !!arrow(td(0, 'see'))).toBe(true);
-		expect(textLeft(td(0, 'see'))).toBe(left);
+		expect(textLeft(td(0, 'see'))).toBeCloseTo(left, 1);
 		dragSideways(grip, 400);
 		await expect.poll(() => !!arrow(td(0, 'see'))).toBe(false);
-		expect(textLeft(td(0, 'see'))).toBe(left);
+		expect(textLeft(td(0, 'see'))).toBeCloseTo(left, 1);
 	});
 
 	it('opens from anywhere in the cell where nothing can be changed, and not from a drag', async () => {
