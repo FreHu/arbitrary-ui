@@ -1299,6 +1299,15 @@ export class ColumnModel {
 	offersOf = (c: ColumnKey): readonly ColumnKind[] =>
 		this.#types(c)?.offers ?? [];
 
+	/**
+	 * Gives the options a filter's limits are typed and shown by: what one of the column's numbers stands for, stated
+	 * or by its name, so 20 finds €20.00 in a column of cents. Amounts in several scales (yen beside dollars) have none.
+	 */
+	limitsBy = (c: ColumnKey): FieldOptions | undefined => {
+		const times = this.#types(c)?.scale?.times;
+		return typeof times === 'number' ? { multiplier: times } : undefined;
+	};
+
 	/** Gives what reads a column's cells as they show, for the figures over it. */
 	readsOf = (c: ColumnKey): ColumnReads => {
 		const source = this.convertedFrom.get(c);

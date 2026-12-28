@@ -1803,7 +1803,6 @@
 			{filters}
 			{labelOf}
 			formatted={(c, v) => cm.formatted(c, v).text}
-			optionsOf={(c) => cm.columnOptions.get(c)}
 			{mixedMoney}
 			edgeText={distributionEdge}
 			onfilter={(c, f) => filters.set(c, f)}

@@ -48,7 +48,7 @@
 		span = kind,
 		values,
 		range,
-		options,
+		limits,
 		days,
 		unique,
 		empties,
@@ -80,8 +80,8 @@
 		values: ValueCount[];
 		/** Gives the column's smallest and largest number, as placeholders. */
 		range?: Extent;
-		/** Holds the column's options: limits are typed and shown as its cells show numbers (`multiplier`). */
-		options?: FieldOptions;
+		/** Says what one of the column's numbers stands for: limits are typed and shown as its cells show them. */
+		limits?: FieldOptions;
 		/** Gives the column's first and last calendar day, `yyyy-mm-dd`. */
 		days?: { min: string; max: string };
 		/**
@@ -236,15 +236,15 @@
 
 	const locale = $derived(settings().format.locale);
 	/** Writes a limit as the column's cells show it. */
-	const limitText = (n: number) => numberText(shownNumber(n, options), locale);
+	const limitText = (n: number) => numberText(shownNumber(n, limits), locale);
 	const limit = (n: number | undefined) =>
-		n === undefined ? undefined : shownNumber(n, options);
+		n === undefined ? undefined : shownNumber(n, limits);
 	function setRange(which: 'min' | 'max', n: number | undefined) {
 		const range = current?.kind === 'range' ? current : undefined;
 		const next = {
 			min: range?.min,
 			max: range?.max,
-			[which]: n === undefined ? undefined : writtenNumber(n, options)
+			[which]: n === undefined ? undefined : writtenNumber(n, limits)
 		};
 		onchange(
 			next.min === undefined && next.max === undefined && !range?.except?.length

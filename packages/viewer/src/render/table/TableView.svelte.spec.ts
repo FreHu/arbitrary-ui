@@ -786,6 +786,37 @@ describe('paging', () => {
 });
 
 describe('filters', () => {
+	it('limits on cents are typed as the cells show them, in the file’s column and a formula’s', async () => {
+		await show(
+			[1999, 500, 2500, 12000].map((total_cents, id) => ({
+				id,
+				total_cents,
+				currency: 'EUR'
+			})),
+			auiOf(JSON.stringify({ $: { compute: { half: 'total_cents / 2' } } }))
+		);
+		for (const [column, limit, kept] of [
+			['Total Cents', '20', 2],
+			['half', '10', 2]
+		] as const) {
+			await page
+				.getByRole('button', { name: t('filter.title', { column }) })
+				.click();
+			const least = page
+				.getByRole('dialog')
+				.getByRole('textbox', { name: t('filter.atLeast') });
+			await least.fill(limit);
+			await userEvent.keyboard('{Enter}');
+			await expect.poll(() => bodyRows().length).toBe(kept);
+			await expect
+				.element(page.getByText(new RegExp(`≥ ${limit}`)))
+				.toBeVisible();
+			await page
+				.getByRole('button', { name: t('table.removeFilter', { column }) })
+				.click();
+		}
+	});
+
 	it('dates among "unpaid" have a from–to above the checklist, and a latest one', async () => {
 		await show(
 			['2024-01-05', 'unpaid', 'unpaid', '2024-02-05', 'unpaid'].map(

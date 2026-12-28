@@ -53,6 +53,8 @@ export interface FiltersHost {
 	/** Holds the rows before any filter. */
 	rows: () => Row[];
 	kindOf: (c: ColumnKey) => ColumnKind;
+	/** Gives the options a range's limits are typed and shown by. */
+	limitsBy: (c: ColumnKey) => FieldOptions | undefined;
 	/** Lists what a range can filter by, the kind of most cells first. */
 	offersOf: (c: ColumnKey) => readonly ColumnKind[];
 	optionsOf: (c: ColumnKey) => FieldOptions | undefined;
@@ -231,6 +233,7 @@ export class ColumnFilters {
 		return {
 			kind,
 			span,
+			limits: this.#host.limitsBy(c),
 			values,
 			range,
 			days,
@@ -393,7 +396,7 @@ export class ColumnFilters {
 			(n) =>
 				sample
 					? formatDerived(c, n, sample, undefined, format, options).text
-					: formatCount(shownNumber(n, options), format.locale),
+					: formatCount(shownNumber(n, this.#host.limitsBy(c)), format.locale),
 			(bound) => momentLabel(bound, format.locale),
 			(key) => {
 				const r = rows.find((r) => this.#keyOf(c, r.cells[c]) === key);

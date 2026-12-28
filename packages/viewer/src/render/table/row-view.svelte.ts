@@ -265,6 +265,7 @@ export class RowView {
 			rows: () => cm.rows,
 			kindOf: (c) => cm.kindOf(c),
 			offersOf: cm.offersOf,
+			limitsBy: cm.limitsBy,
 			optionsOf: (c) => cm.columnOptions.get(c),
 			readsOf: cm.readsOf,
 			format: () => host.settings.format,
