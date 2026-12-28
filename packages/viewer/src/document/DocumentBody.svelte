@@ -7,7 +7,7 @@
 	import { cursorCell } from '../render/table/cursor-cell';
 	import type { DocumentRead } from './read';
 	import type { ViewEdits } from './view-edits.svelte';
-	import { composing } from '../render/typing';
+	import { composing, typingIn } from '../render/typing';
 
 	/**
 	 * Holds a document's views, the same in every host: faded while its text doesn't read, made anew
@@ -62,6 +62,8 @@
 	function altEnter(e: KeyboardEvent) {
 		if (!onaltclick || composing(e) || e.key !== 'Enter' || !e.altKey) return;
 		if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+		// A field's own: a new line in a long text.
+		if (typingIn(e)) return;
 		const from = e.target as Element;
 		if (from.closest('[role=application], [role=tree]')) return;
 		const at = from.matches('[role=grid]') ? cursorCell(from) : from;
