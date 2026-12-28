@@ -241,7 +241,7 @@ export function editProse(text: string, at: ProsePlace, to: string): TextEdit {
 	const part = partRange(text, layout, at);
 	if (!part) return { refused: 'place' };
 	// A fence open at the file's end holds the line breaks there: they stay.
-	const was = text.slice(part.start, part.end).trimEnd();
+	const was = text.slice(part.start, part.end).replace(/[\r\n]\s*$/, '');
 	const r = { start: part.start, end: part.start + was.length };
 	const typed = fenceClosed(to, plainLineEnds(was));
 	if (at.item !== undefined) return replaced(text, layout, r, typed);

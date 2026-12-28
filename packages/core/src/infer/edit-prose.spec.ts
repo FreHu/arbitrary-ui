@@ -70,6 +70,12 @@ describe('prose of a markdown file', () => {
 		);
 	});
 
+	it('leaves no space the element ended with after what is typed', () => {
+		expect(result(editProse('One. \n\nTwo.\n', at(0, 0), 'One. More'))).toBe(
+			'One. More\n\nTwo.\n'
+		);
+	});
+
 	it('turns one element into another, or into several', () => {
 		expect(result(editProse(MD, at(2, 1), '## Done'))).toBe(
 			MD.replace('Done.', '## Done')
