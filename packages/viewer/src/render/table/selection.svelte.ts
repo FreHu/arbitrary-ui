@@ -5,6 +5,7 @@ import { clampIndex } from '../clamp';
 import type { ColumnKey, Row, RowKey } from '@arbitrary-ui/core/infer/shape';
 import { toggleIn, type JumpKey } from './table-view';
 import { plainKey } from '../typing';
+import { takeFocus } from '../take-focus';
 
 /** Describes what a table hands its selection: its rows and paging, and the element holding the rows. */
 export interface SelectionHost {
@@ -110,7 +111,8 @@ export class RowSelection {
 
 	/** Moves focus back to the rows, so the keys reach them. */
 	focus() {
-		this.#host.box()?.focus({ preventScroll: true });
+		const box = this.#host.box();
+		if (box) takeFocus(box, { preventScroll: true });
 	}
 
 	selectAll() {

@@ -23,6 +23,7 @@ import { followValue, HOLDERS, placeAmong } from '../field-edits.svelte';
 import { liveWrites } from '../as-typed';
 import { inBackground } from '../in-background';
 import { sayAt } from '../tooltip.svelte.ts';
+import { takeFocus } from '../take-focus';
 import { whenFree } from '../when-free';
 import {
 	changeOf,
@@ -481,7 +482,7 @@ export class CellEditing {
 			?.querySelector<HTMLElement>(
 				`:scope > thead th[data-key="${CSS.escape(c)}"] .au-th-sort`
 			);
-		if (heading) heading.focus({ preventScroll: true });
+		if (heading) takeFocus(heading, { preventScroll: true });
 		else this.#host.selection.focus();
 	}
 
@@ -777,11 +778,13 @@ export class CellEditing {
 		// A card's value has the keyboard itself, where it has a button.
 		if (how === 'stay' && was?.edit.among)
 			inBackground(
-				tick().then(() =>
-					this.#detailElement(was.at, was.edit.column)
-						?.querySelector<HTMLElement>('.au-change')
-						?.focus({ preventScroll: true })
-				)
+				tick().then(() => {
+					const value = this.#detailElement(
+						was.at,
+						was.edit.column
+					)?.querySelector<HTMLElement>('.au-change');
+					if (value) takeFocus(value, { preventScroll: true });
+				})
 			);
 		if (was) this.#goOn(columnKey(was.edit.column), how);
 	};

@@ -8,6 +8,7 @@
 	import { chordText } from '../key-list';
 	import { sayLost } from '../lost-edit';
 	import { toast } from '../toast';
+	import { takeFocus } from '../take-focus';
 	import { isSaveKey, noteField, typedChanged } from '../open-fields';
 	import type { FieldClose, RowEdit } from './row-commands';
 	import { composing } from '../typing';
@@ -71,7 +72,7 @@
 			const align = getComputedStyle(cell).textAlign;
 			end = align === 'right' || align === 'end';
 		}
-		input?.focus();
+		if (input) takeFocus(input);
 		const [start, stop] = ed.draft?.caret ?? ed.select ?? [0, value.length];
 		input?.setSelectionRange(start, stop);
 		if (ed.draft) ed.draft.moving = false;
@@ -227,7 +228,7 @@
 		}
 		problem = wrong;
 		if (wrong !== undefined) {
-			input?.focus();
+			if (input) takeFocus(input);
 			return false;
 		}
 		if (typed() === text) {
@@ -307,9 +308,13 @@
 	let pressedAt = -Infinity;
 	const press = (e: Event) => (pressedAt = e.timeStamp);
 
+	/** Holds how long (ms) the page may take to lose the keyboard after the field in it has. */
+	const LEAVES_WITHIN = 100;
+
 	/**
 	 * Saves as the keyboard goes elsewhere. Not where nothing took it: a row that changes its place in the table is moved
-	 * in the page, which drops the keyboard of the field in it. That gets it back.
+	 * in the page, which drops the keyboard of the field in it. That gets it back at once. Otherwise the window around
+	 * the page may be taking it, which shows a moment later: the field stays open, for the reader to come back to.
 	 */
 	function left(e: FocusEvent) {
 		const taken =
@@ -318,12 +323,23 @@
 			inBackground(save('away'));
 			return;
 		}
-		queueMicrotask(() => {
+		const moves = new MutationObserver(() => undefined);
+		const root = box?.getRootNode();
+		if (root) moves.observe(root, { childList: true, subtree: true });
+		const again = () => {
 			const on = activeElement();
 			if (closed || !input) return;
 			if (input.isConnected && (!on || on === document.body))
-				input.focus({ preventScroll: true });
-			else inBackground(save('away'));
+				takeFocus(input, { preventScroll: true });
+			else if (on !== input) inBackground(save('away'));
+		};
+		queueMicrotask(() => {
+			const moved = moves
+				.takeRecords()
+				.some((r) => [...r.addedNodes].some((n) => n.contains(input ?? null)));
+			moves.disconnect();
+			if (moved) again();
+			else setTimeout(again, LEAVES_WITHIN);
 		});
 	}
 
