@@ -20,6 +20,7 @@ import { dayIn, LIBRARY, type Clock } from './library';
 import { riskyPattern } from './patterns';
 import { marksMany } from './shapes';
 import {
+	childrenOf,
 	parseFormula,
 	type BinaryOp,
 	type Node,
@@ -126,6 +127,8 @@ export interface CompileOptions {
 		/** Says what a part gives, by the table's items: `duration` for a day less a day. */
 		gives?: (node: Node) => string;
 		unsure?: MeaningPlan['unsure'];
+		plain?: MeaningPlan['plain'];
+		perPiece?: MeaningPlan['perPiece'];
 		/** Holds the parts that read an amount of money from each item of a list. */
 		amounts?: ReadonlySet<Node>;
 	};
@@ -516,6 +519,7 @@ class Compiler {
 			try {
 				return library(values, clock, asWritten);
 			} catch (e) {
+				if (ofList) this.#unlikeItems(e, node, values[0]);
 				return this.#named(e, node.args, values);
 			}
 		};
@@ -548,6 +552,7 @@ class Compiler {
 		if (!kinds || list?.type !== 'list') return undefined;
 		const [i, j] = [kinds.indexOf('money'), kinds.lastIndexOf('number')];
 		const [left, right] = [i, j].map((k) => this.#written(list.items[k]));
+		const help = this.#besideMoney(node, list.items[j]);
 		return (values: unknown) => {
 			const [a, b] = [i, j].map((k) => (values as unknown[])[k]);
 			if (isBlank(a) || isBlank(b)) return;
@@ -557,12 +562,34 @@ class Compiler {
 					left: 'money',
 					right: 'number',
 					leftField: left,
-					rightField: right
+					rightField: right,
+					...help
 				},
 				a,
 				b
 			);
 		};
+	}
+
+	/** Names the money and the number among the items of a list written out that a function can't take together. */
+	#unlikeItems(e: unknown, node: NodeOf<'call'>, values: unknown) {
+		const [list] = node.args;
+		if (!unnamed(e) || list.type !== 'list' || !Array.isArray(values)) return;
+		const i = values.findIndex((v) => asMoney(v));
+		const j = values.findIndex((v) => typeof typed(v) === 'number');
+		if (i < 0 || j < 0) return;
+		throw wrongKinds(
+			{
+				op: node.name,
+				left: 'money',
+				right: 'number',
+				leftField: this.#written(list.items[i]),
+				rightField: this.#written(list.items[j]),
+				...this.#besideMoney(node, list.items[j])
+			},
+			values[i],
+			values[j]
+		);
 	}
 
 	/** Builds what brings a value to the scale of those it meets at `node`, by its place among them (MeaningPlan). */
@@ -690,17 +717,76 @@ class Compiler {
 
 	/** Names both sides, as written, in a fault about the kinds an operator was given. */
 	#sides(node: NodeOf<'binary'>) {
+		const { left, right, op } = node;
 		const sides = {
-			leftField: this.#written(node.left),
-			rightField: this.#written(node.right)
+			leftField: this.#written(left),
+			rightField: this.#written(right)
 		};
-		return (e: unknown) =>
-			e instanceof FormulaFault
-			&& e.code === 'wrong_kinds'
-			&& e.detail.right
-			&& !e.detail.leftField
-				? new FormulaFault(e.code, { ...e.detail, ...sides }, e.value)
-				: e;
+		return (e: unknown) => {
+			if (
+				!(e instanceof FormulaFault)
+				|| e.code !== 'wrong_kinds'
+				|| !e.detail.right
+				|| e.detail.leftField
+			)
+				return e;
+			const help =
+				(op === '+' || op === '-')
+				&& this.#besideMoney(node, e.detail.left === 'number' ? left : right);
+			return new FormulaFault(
+				e.code,
+				{ ...e.detail, ...sides, ...help },
+				e.value
+			);
+		};
+	}
+
+	/**
+	 * Says what helps where `number`, a part of the sum `node`, stands beside money: the plain columns it reads, which
+	 * may be amounts (`columns`), and how to write a price per piece (`write`).
+	 */
+	#besideMoney(node: Node, number: Node): Record<string, string> {
+		const names = new Set<string>();
+		const look = (n: Node) => {
+			if (this.#plan?.plain?.has(n)) names.add(this.#nameOf(n));
+			else childrenOf(n).forEach(look);
+		};
+		look(number);
+		const [column, ...more] = names;
+		// An average of the two counts them: it isn't their sum.
+		const write =
+			node.type === 'call' && node.name !== 'sum'
+				? undefined
+				: this.#perPiece(node);
+		return {
+			...(column && (more.length ? { columns: 'several' } : { column })),
+			...(write && { write })
+		};
+	}
+
+	/** Gives the name the options know a field by: `fee` for `lines[].fee`. */
+	#nameOf(node: Node): string {
+		return node.type === 'field' || node.type === 'name'
+			? node.name
+			: oneLine(this.#text.slice(node.start, node.end));
+	}
+
+	/** Writes `total_cents + 30 * qty` as `(total_cents / qty + 30) * qty`, where the plan knows it gives the same. */
+	#perPiece(node: Node): string | undefined {
+		const parts = this.#plan?.perPiece?.get(node);
+		if (!parts) return undefined;
+		const code = (n: Node) => {
+			const text = oneLine(this.#text.slice(n.start, n.end));
+			return n.type === 'binary' || n.type === 'ternary' ? `(${text})` : text;
+		};
+		const { amount, count, rate } = parts;
+		const by = count.map(code).join(' * ');
+		const each = `${code(amount)} / ${count.length > 1 ? `(${by})` : by}`;
+		const price = rate.map(code).join(' * ');
+		const minus = node.type === 'binary' && node.op === '-';
+		const first = amount.start < rate[0].start;
+		const both = first ? [each, price] : [price, each];
+		return `(${both.join(minus ? ' - ' : ' + ')}) * ${by}`;
 	}
 
 	/** Notes the product each of its parts belongs to, before they compile. */

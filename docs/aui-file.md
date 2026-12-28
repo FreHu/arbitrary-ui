@@ -296,6 +296,7 @@ A `multiplier` and a name such as `total_cents` both say how much one written nu
 - **A hundred that belongs to a percentage scales nothing**: `total_cents * share_percent / 100` and `total_cents * 21 / 100` are shares.
 - **Any other amount divided by a written ten, hundred or thousand is a plain number**, without a currency: `total_cents * 1.21 / 100` or `spend_cents / views * 1000 / 100`. It may be whole or not, and the formula doesn't say. To keep the currency, make the amount whole first: `total_cents / 100 * 1.21`.
 - **A column without a unit beside money fails**, as in `total_cents + qty`. If it is money, set its `currency`.
+  - A price per piece fails too, as in `total_cents + 30 * qty`: `qty` may be a count or an amount. Write `(total_cents / qty + 30) * qty`. The message suggests it with your names, where it gives the same sum.
 - **Digits are kept and rounded only when shown.** Three fees of 0.335 add up to 1.005, not to three times 0.34.
 
 A copy with added columns holds whole amounts, with their currency where the item has one.

@@ -418,6 +418,8 @@ function planFormula(
 			brings: meaning.brings,
 			refused: meaning.refused,
 			unsure: meaning.unsure,
+			plain: meaning.plain,
+			perPiece: meaning.perPiece,
 			readers: new Map(
 				[...units.fields].flatMap(([n, [column, ...below]]) => {
 					const read = inputs.reader(column, ...below);

@@ -280,7 +280,13 @@ function writeInstead(d: Record<string, string>): string | undefined {
 		return t('formula.lengthNeedsUnit', { number });
 	if (other === 'money' && written && ['+', '-', 'sum', 'avg'].includes(d.op))
 		return t('formula.amountsInTwoScales', { number });
-	return other === 'money' && /^[\p{L}_]\w*$/u.test(number)
-		? t('formula.amountNeedsCurrency', { name: number })
-		: undefined;
+	if (other !== 'money') return undefined;
+	const name = d.column ?? (/^[\p{L}_]\w*$/u.test(number) ? number : undefined);
+	const currency = name && t('formula.amountNeedsCurrency', { name });
+	const perPiece = d.write && t('formula.writePerPiece', { formula: d.write });
+	if (d.columns && !currency)
+		return [t('formula.columnNeedsCurrency', { part: number }), perPiece]
+			.filter(Boolean)
+			.join('. ');
+	return [currency, perPiece].filter(Boolean).join('. ') || undefined;
 }

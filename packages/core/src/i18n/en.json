@@ -1541,6 +1541,8 @@
 	"formula.amountsInTwoScales": "The amounts are in different units, so nothing says what {number} counts. Make them whole first, as in total_cents / 100",
 	"formula.divideByLength": "To divide by its seconds, write ({length}) / 1s",
 	"formula.amountNeedsCurrency": "If “{name}” is an amount of money, set its currency option",
+	"formula.columnNeedsCurrency": "If a column in “{part}” is an amount of money, set its currency option",
+	"formula.writePerPiece": "If it is a count, write {formula}",
 	"formula.addColumn": "Add a column with a formula…",
 	"formula.newColumn": "New column",
 	"formula.startDomain": "Domain…",

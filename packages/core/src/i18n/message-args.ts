@@ -787,6 +787,7 @@ export interface MessageArgs {
 	'formula.clashRemove': never;
 	'formula.closeRow': never;
 	'formula.columnExists': { name: string | number };
+	'formula.columnNeedsCurrency': { part: string | number };
 	'formula.columns': never;
 	'formula.computedHere': { formula: string | number };
 	'formula.defaultName': { n: string | number };
@@ -879,6 +880,7 @@ export interface MessageArgs {
 	'formula.unsafePattern': never;
 	'formula.wholeDays': never;
 	'formula.wordOperator': { found: string | number; write: string | number };
+	'formula.writePerPiece': { formula: string | number };
 	'formula.wrongKinds': { left: 'boolean' | 'day' | 'duration' | 'empty' | 'list' | 'moment' | 'money' | 'number' | 'record' | 'text'; op: string | number; right: 'boolean' | 'day' | 'duration' | 'empty' | 'list' | 'moment' | 'money' | 'number' | 'record' | 'text' };
 	'formula.wrongKindsOf': { left: 'boolean' | 'day' | 'duration' | 'empty' | 'list' | 'moment' | 'money' | 'number' | 'record' | 'text'; leftField: string | number; op: string | number; right: 'boolean' | 'day' | 'duration' | 'empty' | 'list' | 'moment' | 'money' | 'number' | 'record' | 'text'; rightField: string | number };
 	'group.aggregateOf': { aggregate: string | number; column: string | number };

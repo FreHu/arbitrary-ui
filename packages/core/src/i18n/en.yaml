@@ -3887,6 +3887,11 @@ formula:
   divideByLength: 'To divide by its seconds, write ({length}) / 1s'
   # After wrongKindsOf, where a column of plain numbers stands beside money. currency is the name of an option.
   amountNeedsCurrency: 'If “{name}” is an amount of money, set its currency option'
+  # As amountNeedsCurrency, where the part of the formula reads several columns: {part} is that part, as written.
+  columnNeedsCurrency: 'If a column in “{part}” is an amount of money, set its currency option'
+  # After amountNeedsCurrency, where a number times a count is added to money: “total_cents + 30 * qty”. {formula} is
+  # the same sum per piece: (total_cents / qty + 30) * qty.
+  writePerPiece: 'If it is a count, write {formula}'
   # Item in a column's right-click menu where the table has no toolbar: adds a column whose formula is
   # written in the row under the column names.
   addColumn: 'Add a column with a formula…'

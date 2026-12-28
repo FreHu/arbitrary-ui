@@ -75,8 +75,21 @@ export interface MeaningPlan {
 	brings: ReadonlyMap<Node, readonly Brought[]>;
 	/** Holds the sums of an amount in cents and a column nobody gave a unit, which are refused, with what each part is. */
 	refused: ReadonlyMap<Node, readonly ('money' | 'number')[]>;
+	/** Holds the columns that may be a count or an amount, as nothing says which: their options may. */
+	plain: ReadonlySet<Node>;
+	/** Holds the amounts a written number times such columns is added to, by the sum: what can be written per piece. */
+	perPiece: ReadonlyMap<Node, PerPiece>;
 	/** Holds the products that may be a share or a whole amount: their numbers have no currency. */
 	unsure: ReadonlySet<Node>;
+}
+
+/** Takes `total_cents + 30 * qty` apart, for the message that says to write `(total_cents / qty + 30) * qty`. */
+export interface PerPiece {
+	amount: Node;
+	/** Lists the written numbers of the product. */
+	rate: Node[];
+	/** Lists its columns. */
+	count: Node[];
 }
 
 const isMeaning = (p: MeantPart): p is Meaning => typeof p === 'object';
@@ -104,6 +117,8 @@ export function planMeaning(
 		brings: walk.brings,
 		refused: walk.refused,
 		unsure: walk.unsure,
+		plain: walk.plain,
+		perPiece: walk.perPiece,
 		...(result && { result })
 	};
 }
@@ -112,6 +127,8 @@ class MeaningWalk {
 	readonly brings = new Map<Node, readonly Brought[]>();
 	readonly refused = new Map<Node, readonly ('money' | 'number')[]>();
 	readonly unsure = new Set<Node>();
+	readonly plain = new Set<Node>();
+	readonly perPiece = new Map<Node, PerPiece>();
 	readonly #inputs: FormulaInputs;
 
 	constructor(inputs: FormulaInputs) {
@@ -130,7 +147,14 @@ class MeaningWalk {
 		const path = pathOf(node, scope);
 		if (path) {
 			conditionsAlong(node, scope, (n, s) => this.at(n, s));
-			return path.length ? this.#field(path) : ONE;
+			if (!path.length) return ONE;
+			const found = this.#field(path);
+			const { scale, amount, by, moments } = found;
+			const isNumber =
+				path.length > 1 || this.#inputs.kind(path[0]) === 'number';
+			if (isNumber && scale === 1 && !amount && !by && !moments)
+				this.plain.add(node);
+			return found;
 		}
 		if (writtenNumber(node) !== undefined)
 			return writtenNumber(node) === 0 ? 'nothing' : 'literal';
@@ -288,6 +312,31 @@ class MeaningWalk {
 		return giving(kept);
 	}
 
+	/**
+	 * Notes a sum of an amount and a written number times plain columns. Only where the amount can be divided first and
+	 * stays in its scale: one with written factors left (`total_cents * 21 / 100`) would lose it.
+	 */
+	#notePerPiece(
+		node: Node,
+		nodes: readonly Node[],
+		parts: readonly MeantPart[]
+	) {
+		const i = parts.findIndex((p) => isMeaning(p) && p.amount);
+		const amount = parts[i] as Meaning;
+		if (amount.by || amount.scales || amount.mixed) return;
+		const rate: Node[] = [];
+		const count: Node[] = [];
+		const take = (n: Node): boolean => {
+			if (writtenNumber(n) !== undefined) return rate.push(n) > 0;
+			if (this.plain.has(n)) return count.push(n) > 0;
+			return (
+				n.type === 'binary' && n.op === '*' && take(n.left) && take(n.right)
+			);
+		};
+		if (take(nodes[1 - i]) && rate.length && count.length)
+			this.perPiece.set(node, { amount: nodes[i], rate, count });
+	}
+
 	/** Works out what values mean together: added up, one of them picked by its size or by a condition, or compared. */
 	#meet(
 		node: Node,
@@ -315,6 +364,8 @@ class MeaningWalk {
 			amounts.some((p) => p.scales || p.scale !== amounts[0].scale)
 			|| undefined;
 		const literal = parts.includes('literal');
+		if (how === 'add' && nodes.length === 2 && amounts.length === 1)
+			this.#notePerPiece(node, nodes, parts);
 		if (how === 'add' && ((guessed && parts.some(bare)) || (scales && literal)))
 			this.refused.set(
 				node,
