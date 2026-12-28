@@ -219,6 +219,11 @@ export function proseEditing(
 			focused: true
 		};
 		const from = edit.started();
+		const { top, bottom } = el.getBoundingClientRect();
+		// The end stays where a new item goes under it.
+		let still: Still = { at: source.length, y: bottom, end: true };
+		if (topInView(el)) still = { y: top };
+		else if (clicked) still = { at: caret, y: clicked.top };
 		if (edit.typing)
 			openNext(edit, {
 				kind: 'part',
@@ -226,16 +231,10 @@ export function proseEditing(
 				at,
 				draft,
 				adds,
-				typed: false
+				typed: false,
+				still
 			});
-		else {
-			const { top, bottom } = el.getBoundingClientRect();
-			// The end stays where a new item goes under it.
-			let still: Still = { at: source.length, y: bottom, end: true };
-			if (topInView(el)) still = { y: top };
-			else if (clicked) still = { at: caret, y: clicked.top };
-			openField({ el, at, was: source, from, draft }, still);
-		}
+		else openField({ el, at, was: source, from, draft }, still);
 	};
 
 	/** Puts the field in place of the element, holding `draft`: what is typed, or the element's markdown. */
@@ -243,7 +242,6 @@ export function proseEditing(
 		const { el, at, was: source, from, draft } = place;
 		// The field takes the element's space, so nothing below it moves as it opens.
 		const { marginBlockStart, marginBlockEnd } = getComputedStyle(el);
-		el.hidden = true;
 		const field = mount(ProseField, {
 			target: node,
 			anchor: el,
@@ -267,6 +265,9 @@ export function proseEditing(
 		});
 		// Drawn at once, for the page to be held where it is.
 		flushSync();
+		// Only now: the editor measures the page while it is still empty. Without the element, the page would be
+		// shorter then, and one scrolled to its end would jump up.
+		el.hidden = true;
 		const o: Open = { ...place, field };
 		opens.add(o);
 	};
@@ -283,7 +284,10 @@ export function proseEditing(
 		const caret = added?.head ?? kept.draft.caret;
 		const draft = { ...kept.draft, text, caret, busy: false };
 		for (const o of opens) if (o.el === here.el) close(o, false);
-		openField({ el: here.el, at, was: source, from: kept.edit, draft });
+		openField(
+			{ el: here.el, at, was: source, from: kept.edit, draft },
+			kept.still
+		);
 		return true;
 	});
 

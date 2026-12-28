@@ -5,6 +5,7 @@
 	} from '@arbitrary-ui/core/infer/markdown';
 	import { pathAttr, settings, type ValueEditing } from '../context';
 	import Markdown, { markdownOptions } from './Markdown.svelte';
+	import { untrack } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import MarkdownContents from './MarkdownContents.svelte';
 	import {
@@ -31,7 +32,8 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import ProseField, { preloadLive } from './ProseField.svelte';
 	import InsertGap from './InsertGap.svelte';
-	import { OWN_CLICK, type Draft } from './prose-editing';
+	import { stillPage } from './hold-still';
+	import { OWN_CLICK, type Draft, type Still } from './prose-editing';
 	import { whenFree } from '../when-free';
 	import { sayLost } from '../lost-edit';
 
@@ -131,7 +133,12 @@
 	);
 	/** Holds the front matter's open field: what it held when opened, and what is typed. */
 	// Raw: the field writes into its draft, which nothing here follows.
-	let front = $state.raw<{ was: string; draft: Draft; edit: ValueEditing }>();
+	let front = $state.raw<{
+		was: string;
+		draft: Draft;
+		edit: ValueEditing;
+		still: Still;
+	}>();
 	/** Holds the front matter as written now, for its field. */
 	const frontSource = $derived(
 		editsFront || front ? s.edit?.prose(FRONT) : undefined
@@ -143,18 +150,33 @@
 		if (!draft.busy && draft.text !== (draft.saved ?? was)) sayLost(draft.text);
 		front = undefined;
 	});
-	const openFront = () => whenFree(s.edit, showFront);
-	function showFront() {
+	function openFront(el: Element) {
+		const still = { y: el.getBoundingClientRect().top };
+		whenFree(s.edit, () => showFront(still));
+	}
+	function showFront(still: Still) {
 		const source = s.edit?.prose(FRONT);
 		if (!s.edit || source === undefined) return;
 		front = {
 			edit: s.edit.started(),
+			still,
 			was: source,
 			draft: { text: source, caret: 0, focused: true, busy: false }
 		};
 	}
 
 	let article = $state<HTMLElement>();
+	/** Holds the page where the reader went on from a field, once its text is drawn. */
+	let hold: (() => void) | undefined;
+	$effect.pre(() => {
+		void html;
+		hold = untrack(() => stillPage(article));
+	});
+	$effect(() => {
+		void html;
+		untrack(() => hold?.());
+		hold = undefined;
+	});
 </script>
 
 <article
@@ -169,6 +191,7 @@
 					source={frontSource}
 					caret={front.draft.caret}
 					draft={front.draft}
+					still={front.still}
 					note={[front.was, front.draft.saved].includes(frontSource)
 						? undefined
 						: t('value.markdownEditChanged')}
@@ -187,12 +210,13 @@
 					role="group"
 					aria-label={t('value.frontMatterEdit')}
 					onclick={(e) => {
-						if (!(e.target as Element).closest(OWN_CLICK)) openFront();
+						if (!(e.target as Element).closest(OWN_CLICK))
+							openFront(e.currentTarget);
 					}}
 					onkeydown={(e) => {
 						if (e.key === 'Enter' && e.target === e.currentTarget) {
 							e.preventDefault();
-							openFront();
+							openFront(e.currentTarget);
 						}
 					}}
 				>

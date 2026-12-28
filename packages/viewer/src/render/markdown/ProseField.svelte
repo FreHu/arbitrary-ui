@@ -31,7 +31,7 @@
 	import { noteField, typedChanged } from '../open-fields';
 	import TouchListKeys from './TouchListKeys.svelte';
 	import { withoutEmptyEnd } from './list-keys';
-	import { holdStill } from './hold-still';
+	import { cursorTops, holdStill, leftFor, stillPage } from './hold-still';
 	import type { Draft, Still } from './prose-editing';
 	import { composing } from '../typing';
 
@@ -55,7 +55,7 @@
 		margin,
 		save,
 		asTyped,
-		onclose
+		onclose: closes
 	}: {
 		/** Holds the element's markdown as written in the file. */
 		source: string;
@@ -310,6 +310,20 @@
 	);
 
 	let box = $state<HTMLElement>();
+	/** Puts the element back, the place the reader went on to staying where it is on the screen. */
+	function onclose(keyboard: boolean) {
+		const hold = stillPage(box?.closest('.au-markdown-doc'));
+		closes(keyboard);
+		hold?.();
+	}
+	$effect(() => {
+		if (!box) return;
+		cursorTops.set(box, () =>
+			draft.focused && field
+				? field.coordsAtPos(field.state.selection.main.head)?.top
+				: undefined
+		);
+	});
 	/** Tells whether the keyboard is in the field: elsewhere, the reader went on, and it stays there. */
 	const focused = () => {
 		const root = box?.getRootNode() as Document | ShadowRoot | undefined;
@@ -336,7 +350,11 @@
 	 * the field left the page: the page rendered anew around it (prose-editing.ts keeps the draft)
 	 * takes it away, which blurs it too.
 	 */
-	function left() {
+	function left(e: FocusEvent) {
+		const target = pressed?.[0] ?? e.relatedTarget;
+		const page = box?.closest('.au-markdown-doc');
+		if (page && target instanceof Element && page.contains(target))
+			leftFor(page, target);
 		const write = () => {
 			if (!box?.isConnected || focused()) return;
 			draft.focused = false;

@@ -6,7 +6,7 @@ import { tick } from 'svelte';
 import type { ValueEditing } from '../context';
 import { inBackground } from '../in-background';
 import { sayLost } from '../lost-edit';
-import type { Draft } from './prose-editing';
+import type { Draft, Still } from './prose-editing';
 import { whenFree } from '../when-free';
 
 /** Holds what is typed in a field that left the page: on an element (`part`), or of a new one after `at` (`gap`). */
@@ -20,6 +20,8 @@ export interface KeptDraft {
 	adds?: boolean;
 	/** Says something was typed in it: lost otherwise, it goes without a word. */
 	typed: boolean;
+	/** Holds what stays where it is on the screen as the field opens. */
+	still?: Still;
 }
 
 /** Opens a kept field again where `at` is its place now; says whether it did. */
