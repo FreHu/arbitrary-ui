@@ -1,5 +1,54 @@
 # Changelog
 
+## [Unreleased]
+
+### Formulas and cents
+
+Formulas, or more precisely, the data types behind them, were reworked, and a lot of things compute sensibly now, like:
+
+- On a €19.99 order stored as `1999`, a fee of 2.9% and 30 cents (`total_cents * 0.029 + 30`) reads €0.88 instead of `87.971`.
+- Adding a plain number to an amount uses its unit, so `price + 5` adds €5.
+- Cents add to whole amounts (`total_cents + shipping_fee` gives €24.99).
+- Columns like `shipping_cents` read €7.50 instead of `750`.
+- Groups and conversions show whole amounts: €24.99 becomes $27.49 at `1.1`, not $2,748.90.
+- Range filters on cents take shown limits: `20` keeps €20.00 and up.
+- `multiplier` replaces the factor a name implies: `total_cents` with `0.01` reads €24.99, not €0.2499.
+- A sum that could mean two things is refused, and the message says what to write.
+
+### Mixed columns and totals
+
+- One `0` among timestamps no longer breaks totals or formulas.
+- Totals say how many items they left out.
+- Dates or amounts among `"unpaid"` notes keep totals, charts, and from–to filters.
+- Money totals show extra decimals only when most items do (`$19.99` and `$1.23456789` total `$21.22`).
+
+### Dates and durations
+
+- A column like `20240105` works in formulas as the date it shows.
+- The later of two dates is a date, even in different spellings.
+- `shipped_date - order_date` on `20240301` and `20240228` gives two days instead of `73`.
+- With times in Unix seconds, `finished_at - started_at > 600` finds what took over ten minutes.
+- Dates typed with dots read day first unless the language puts the year first.
+
+### Files
+
+- VS Code reads aui files, schemas, and CSS saved in UTF-16.
+- A masked YAML or JSONC file keeps its comments in a zip export.
+- Compared files sharing a name show their folders (`staging/logo.png`).
+
+### Settings, keyboard, and smaller changes
+
+- **Settings** gets larger headings with icons and a **Saving and exporting** section.
+- Compared translations keep placeholder colors and show each description once.
+- **Enter** and **Esc** no longer end fields during Japanese or Chinese input.
+- **Ctrl+B** and **Ctrl+K** keep Markdown links and web addresses intact.
+- **Alt+Left** and **Alt+Right** go back and forward.
+- **Go to…** and `/` ignore accents.
+- Code block buttons sit beside the scrollbar.
+- Labels like `HTML` or `SQL` follow a cell's text.
+- `set` warns when a new date turns others into text.
+- Many texts are clearer.
+
 ## [0.21.0] - 2026-12-27
 
 ### Excel workbooks
