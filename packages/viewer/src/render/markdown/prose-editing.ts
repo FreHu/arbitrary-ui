@@ -51,6 +51,18 @@ export const textParts = (node: HTMLElement) =>
 			)
 	);
 
+/**
+ * Gives the styles that make a field's box the one `el` has: its margins and corners, and the room a heading
+ * keeps under its text for its rule.
+ */
+function boxOf(el: HTMLElement): string {
+	const s = getComputedStyle(el);
+	const under = el.matches('h1, h2, h3, h4, h5, h6')
+		? `calc(${s.paddingBlockEnd} + ${s.borderBlockEndWidth})`
+		: '0';
+	return `margin-block: ${s.marginBlockStart} ${s.marginBlockEnd}; padding-block-end: ${under}; border-radius: ${s.borderRadius}`;
+}
+
 /** Matches what a click works by itself inside an element: its buttons, a summary, a field. */
 export const OWN_CLICK =
 	'button, input, select, textarea, summary, label, audio, video';
@@ -241,7 +253,7 @@ export function proseEditing(
 	const openField = (place: Omit<Open, 'field'>, still?: Still) => {
 		const { el, at, was: source, from, draft } = place;
 		// The field takes the element's space, so nothing below it moves as it opens.
-		const { marginBlockStart, marginBlockEnd } = getComputedStyle(el);
+		const shape = boxOf(el);
 		const field = mount(ProseField, {
 			target: node,
 			anchor: el,
@@ -251,7 +263,7 @@ export function proseEditing(
 				draft,
 				focus: draft.focused,
 				still,
-				margin: `${marginBlockStart} ${marginBlockEnd}`,
+				shape,
 				save: (to: string) => {
 					// Left by a click elsewhere, the field lost the keyboard to that.
 					if (draft.focused) keepKeyboard(edit, { from, at });

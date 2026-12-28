@@ -2,11 +2,11 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { editing } from '../../document/value-edits-testing';
+import { LONG, wordPlaces } from './words-testing';
 import '../layout.css';
 
 beforeAll(() => import('./live-markdown'));
 
-const LONG = 'long '.repeat(60).trim();
 const LISTS: Record<string, string> = {
 	tasks: '- [ ] Milk\n- [x] Bread\n- [ ] Soap',
 	'tasks four spaces deep':
@@ -22,17 +22,7 @@ const LISTS: Record<string, string> = {
 /** Finds where each word starts on the screen. */
 function words(root: Element) {
 	const at: Record<string, [number, number]> = {};
-	const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-	for (let n = texts.nextNode(); n; n = texts.nextNode())
-		for (const m of n.nodeValue!.matchAll(/\p{L}{3,}/gu)) {
-			const r = document.createRange();
-			r.setStart(n, m.index);
-			r.setEnd(n, m.index + 1);
-			const { x, y } = r.getBoundingClientRect();
-			let name = m[0];
-			while (at[name]) name += '+';
-			at[name] = [x, y];
-		}
+	for (const [word, { x, y }] of wordPlaces(root)) at[word] = [x, y];
 	const boxes = root.querySelectorAll(
 		'li:not([hidden] *) > input, li:not([hidden] *) > p > input, .cm-lp-task'
 	);

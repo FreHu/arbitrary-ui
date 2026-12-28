@@ -869,14 +869,26 @@
 		font-size: 1.6em;
 	}
 	/* While Edit is on, a paragraph, heading or list a click opens as its markdown
-	   (prose-editing.ts): tinted under the pointer, as a cell that takes a click is. */
+	   (prose-editing.ts): tinted under the pointer, as a cell that takes a click is. The field it opens in
+	   (ProseField) is the same box, so a click changes nothing but the bar at its start. */
+	.au-prose-editable,
+	.au-prose-field {
+		border-radius: var(--radius-sm);
+	}
+	.au-prose-editable:hover,
+	.au-prose-field {
+		background-color: var(--color-tint);
+		box-shadow: 0 0 0 0.25rem var(--color-tint);
+	}
+	/* A callout keeps its color over the tint, as its lines in the field do. */
+	.au-markdown .au-callout.au-prose-editable:hover {
+		background: linear-gradient(
+				color-mix(in oklab, var(--callout) 6%, transparent) 0 0
+			)
+			var(--color-tint);
+	}
 	.au-prose-editable {
 		cursor: text;
-		border-radius: var(--radius-sm);
-		&:hover {
-			background-color: var(--color-tint);
-			box-shadow: 0 0 0 0.25rem var(--color-tint);
-		}
 		&:focus-visible {
 			outline: 2px solid var(--color-accent);
 			outline-offset: 0.25rem;

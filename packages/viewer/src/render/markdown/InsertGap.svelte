@@ -171,10 +171,30 @@
 				background: var(--color-canvas);
 			}
 		}
-		/* Between a text's own elements it stands where the next one starts: over the gap above that, not over its
-		   first line, where a list has a box to click. */
+		/* Between a text's own elements it stands where the next one starts: its line in the middle of the gap above
+		   that, not over the first line, where a list has a box to click. */
 		:global(.au-markdown) > .au-prose-insert:not(.shown) button {
-			top: -1.15rem;
+			top: -1.1rem;
+		}
+		/* A heading stands closer to what follows. */
+		:global(.au-markdown > :is(h1, h2)) + .au-prose-insert:not(.shown) button {
+			top: -0.725rem;
+			height: 0.75rem;
+			:global(svg) {
+				width: 0.875rem;
+				height: 0.875rem;
+			}
+		}
+		/* From the third level on, the gap is lower than the +, which would cover the heading's letters. */
+		:global(.au-markdown > :is(h3, h4, h5, h6))
+			+ .au-prose-insert:not(.shown)
+			button {
+			top: -0.55rem;
+			height: 0.625rem;
+			:global(svg) {
+				width: 0.625rem;
+				height: 0.625rem;
+			}
 		}
 		/* In an empty file: a button in the flow, its words beside the +, no line. */
 		.shown {

@@ -52,7 +52,7 @@
 		placeholder,
 		focus = true,
 		still,
-		margin,
+		shape,
 		save,
 		asTyped,
 		onclose: closes
@@ -71,8 +71,8 @@
 		focus?: boolean;
 		/** Holds what stays where it is on the screen as the field opens. */
 		still?: Still;
-		/** Holds the margins above and below of the element it stands for, so nothing around it moves. */
-		margin?: string;
+		/** Holds the styles of the element it stands for that make its box, so nothing moves (prose-editing.ts, `boxOf`). */
+		shape?: string;
 		/** Writes the markdown; resolves to why it wasn't, or undefined once written. */
 		save: (to: string) => Promise<string | undefined>;
 		/** Writes what is typed so far, where the host takes that. */
@@ -507,7 +507,7 @@
 <div
 	bind:this={box}
 	class="au-prose-field"
-	style:margin-block={margin}
+	style={shape}
 	onfocusin={() => (draft.focused = true)}
 	onfocusout={left}
 >
@@ -580,15 +580,19 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
-		/* The text stays where the page had it; a bar in the margin and a faint tint say it's being
-		   edited, the bar in the accent while it has the keyboard. Its margins are the element's
-		   (`margin`), so nothing below moves. */
+		/* The box is the one the element has under the pointer (hooks.css), in its size (`shape`); a bar along
+		   its start, bent with its corners, says it's being edited, in the accent while it has the keyboard. */
 		.au-prose-field {
-			margin-inline: -0.625rem 0;
-			padding-inline-start: calc(0.625rem - 2px);
-			border-inline-start: 2px solid var(--color-line);
-			background: var(--color-tint);
-			&:focus-within {
+			position: relative;
+			&::before {
+				content: '';
+				position: absolute;
+				inset: -0.25rem;
+				border-inline-start: 2px solid var(--color-line);
+				border-radius: calc(2 * var(--radius-sm));
+				pointer-events: none;
+			}
+			&:focus-within::before {
 				border-inline-start-color: var(--color-accent);
 			}
 		}

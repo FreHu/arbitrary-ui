@@ -120,6 +120,23 @@ const lines = {
 			attributes: { 'data-callout': kind }
 		})
 };
+/** Matches the marks a quote's line starts with. */
+const QUOTE_MARKS = /^ {0,3}(?:>[ \t]?)+/;
+/** Draws a quote's `>` in the room the page has between its bar and its text; `inner` for one in another. */
+const quoteMark = Decoration.mark({ class: 'cm-lp-quote-mark' });
+const innerQuoteMark = Decoration.mark({
+	class: 'cm-lp-quote-mark cm-lp-quote-inner'
+});
+/** Sets a quote's line in as the page does, `depth` quotes deep, its `marks` hanging in that room. */
+const quoteLine = (depth: number, marks: boolean) => {
+	const room = `calc(${depth} * 0.75rem + ${2 * (depth - 1)}px)`;
+	return Decoration.line({
+		attributes: {
+			style: `padding-inline-start: ${room}${marks ? `; text-indent: calc(-1 * ${room})` : ''}`
+		}
+	});
+};
+
 const calloutTitle = Decoration.mark({ class: 'cm-lp-callout-title' });
 
 /** Holds the field's words in the reader's language (FieldNames). */
@@ -434,6 +451,30 @@ function decorations(state: EditorState): DecorationSet {
 		}
 		return true;
 	};
+	/** Draws the quote at `from`…`to` with its text where the page has it; a callout hides its `>` away from the cursor. */
+	const quote = (from: number, to: number, hides: boolean) => {
+		let depth = 1;
+		const last = state.doc.lineAt(to).number;
+		for (let n = state.doc.lineAt(from).number; n <= last; n++) {
+			const line = state.doc.line(n);
+			const written = QUOTE_MARKS.exec(line.text)?.[0] ?? '';
+			const at = [...written.matchAll(/>[ \t]?/g)];
+			// A line without its marks goes on in the paragraph before it.
+			if (at.length) depth = at.length;
+			if (hides && !active.has(n)) continue;
+			out.push({
+				from: line.from,
+				to: line.from,
+				deco: quoteLine(depth, at.length > 0)
+			});
+			for (const [i, m] of at.entries())
+				out.push({
+					from: line.from + m.index,
+					to: line.from + m.index + m[0].length,
+					deco: i ? innerQuoteMark : quoteMark
+				});
+		}
+	};
 	const code = new Set<number>();
 	syntaxTree(state).iterate({
 		enter: (node) => {
@@ -509,8 +550,11 @@ function decorations(state: EditorState): DecorationSet {
 				// Code shows as written: nothing inside it is markup.
 				return false;
 			} else if (node.name === 'Blockquote') {
-				if (callout(node.from, node.to)) return undefined;
-				lineClass(node.from, node.to, lines.quote);
+				const boxed = callout(node.from, node.to);
+				if (!boxed) lineClass(node.from, node.to, lines.quote);
+				if (node.node.parent?.name === 'Document')
+					quote(node.from, node.to, boxed);
+				if (boxed) return undefined;
 			}
 			// A callout's `[!type]` is the widget's: its brackets aren't a link's.
 			if (claimed.some((c) => node.from >= c.from && node.to <= c.to))
@@ -601,6 +645,8 @@ const reads = EditorView.theme({
 		overflow: 'visible'
 	},
 	'.cm-content': { padding: '0', caretColor: 'var(--color-ink)' },
+	// A line breaks where the page breaks it: a space at its end takes no room.
+	'.cm-content.cm-lineWrapping': { whiteSpace: 'pre-wrap' },
 	'.cm-line': { padding: '0' },
 	'.cm-lp-h': { fontWeight: '600', lineHeight: '1.25' },
 	'.cm-lp-h1': { fontSize: '1.6em' },
@@ -617,11 +663,20 @@ const reads = EditorView.theme({
 	// A code block's lines in the page's code block's type and inset (blocks.css, `.code-block`).
 	'.cm-line.cm-lp-pre': {
 		paddingInline: '0.75rem',
-		fontSize: 'var(--text-xs)',
-		lineHeight: 'var(--text-xs--line-height)'
+		// Inline code's size within a block's (hooks.css), on the block's lines.
+		fontSize: 'calc(0.9 * var(--text-xs))',
+		lineHeight: 'calc(var(--text-xs) * var(--text-xs--line-height))'
 	},
-	'.cm-line.cm-lp-pre-top': { paddingTop: '0.75rem' },
-	'.cm-line.cm-lp-pre-bottom': { paddingBottom: '0.75rem' },
+	'.cm-line.cm-lp-pre-top': {
+		paddingTop: '0.75rem',
+		borderStartStartRadius: 'var(--radius-lg)',
+		borderStartEndRadius: 'var(--radius-lg)'
+	},
+	'.cm-line.cm-lp-pre-bottom': {
+		paddingBottom: '0.75rem',
+		borderEndStartRadius: 'var(--radius-lg)',
+		borderEndEndRadius: 'var(--radius-lg)'
+	},
 	// A list as the page's (hooks.css): each mark in the margin its text is set in by.
 	'.cm-line.cm-lp-item-next': { paddingTop: '0.125rem' },
 	'.cm-line.cm-lp-gap': {
@@ -669,9 +724,19 @@ const reads = EditorView.theme({
 		textDecoration: 'underline'
 	},
 	'.cm-lp-quote': {
-		borderInlineStart: '3px solid var(--color-line)',
+		borderInlineStart: '2px solid var(--color-line)',
 		color: 'var(--color-ink-soft)'
 	},
+	'.cm-lp-quote-mark': {
+		display: 'inline-block',
+		width: '0.75rem',
+		// Small enough to leave a space before the text.
+		fontSize: '0.75em',
+		lineHeight: '1',
+		textIndent: '0',
+		whiteSpace: 'pre'
+	},
+	'.cm-lp-quote-inner': { width: 'calc(0.75rem + 2px)' },
 	// A callout's lines as one box: the page's box (hooks.css) gives each its color and border, and
 	// only the first and last take its room above and below and its rounded corners.
 	'.cm-line.cm-lp-callout': {
@@ -688,6 +753,12 @@ const reads = EditorView.theme({
 	'.cm-line.cm-lp-callout-bottom': {
 		paddingBottom: '0.5rem',
 		borderEndEndRadius: 'var(--radius-lg)'
+	},
+	// Its parts are blocks on the page, with room between them (hooks.css), and a line's pieces here.
+	'.cm-lp-callout > *': { marginBlock: '0' },
+	// The room the page has under a callout's title.
+	'.cm-line.cm-lp-callout-top:not(.cm-lp-callout-bottom)': {
+		paddingBottom: '0.5rem'
 	},
 	'.cm-lp-callout-title': { color: 'var(--callout)', fontWeight: '600' },
 	// The kind's icon and name, a list that looks like the title it stands for.
