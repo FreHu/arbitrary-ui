@@ -14,6 +14,7 @@ import { oneLine, shorten } from '../shorten';
 import { formulaFunction, takesList, type FormulaFunction } from './functions';
 import type { FixedClock } from './fixed-clock';
 import type { MeaningPlan } from './meaning';
+import { isTimeStep } from '../values/unit-table';
 import type { Bring, Meeting } from './units';
 import { dayIn, LIBRARY, type Clock } from './library';
 import { riskyPattern } from './patterns';
@@ -33,6 +34,7 @@ import {
 	asNumber,
 	asPair,
 	compare,
+	besideLength,
 	countOf,
 	DateReading,
 	datesApart,
@@ -121,6 +123,8 @@ export interface CompileOptions {
 		/** Holds how amounts of different scales join, and the sums refused (MeaningPlan). */
 		brings?: MeaningPlan['brings'];
 		refused?: MeaningPlan['refused'];
+		/** Says what a part gives, by the table's items: `duration` for a day less a day. */
+		gives?: (node: Node) => string;
 		unsure?: MeaningPlan['unsure'];
 		/** Holds the parts that read an amount of money from each item of a list. */
 		amounts?: ReadonlySet<Node>;
@@ -377,9 +381,15 @@ class Compiler {
 				return this.#binary(node, top);
 			case 'ternary': {
 				const test = this.part(node.test, top);
-				const then = this.part(node.then, top);
-				const otherwise = this.part(node.otherwise, top);
+				let then = this.part(node.then, top);
+				let otherwise = this.part(node.otherwise, top);
 				const join = this.#join(node);
+				// A 0 fits a length: `end ? end - start : 0`.
+				const zeroFor = (branch: Node, other: Node) =>
+					writtenNumber(branch) === 0
+					&& this.#plan?.gives?.(other) === 'duration';
+				if (zeroFor(node.then, node.otherwise)) then = noLength;
+				if (zeroFor(node.otherwise, node.then)) otherwise = noLength;
 				const branches: Run[] = join
 					? [
 							(env) => joined(then(env), 0, join),
@@ -837,23 +847,35 @@ class Compiler {
 					op === '*' || op === '/' ? this.#timesPercent(node) : undefined;
 				const kinds = this.#plan?.refused?.get(node);
 				const unsure = this.#plan?.unsure?.has(node);
+				const times = kinds?.every((k) => k === 'number');
+				// `(end - start) / 60` over Unix seconds is minutes, by hand.
+				const factor = writtenNumber(node.right);
+				const step =
+					(op === '*' || op === '/')
+					&& factor !== undefined
+					&& isTimeStep(factor);
 				return (env) => {
 					const a = left(env);
 					const b = right(env);
 					const fault = refusal?.(a, b, env);
 					if (fault) throw fault;
-					// Two numbers that show as dates are no bare numbers.
+					// Two numbers that show as dates are no bare numbers, and among times a bare number is none.
+					const bare = (v: unknown) =>
+						!(v instanceof DateReading) && countOf(v) !== undefined;
 					if (
 						kinds
-						&& ![a, b].some(
-							(v) => v instanceof DateReading || countOf(v) === undefined
-						)
+						&& (times ? bare(a) || bare(b) : bare(a) && bare(b))
+						&& !isBlank(a)
+						&& !isBlank(b)
 					)
 						throw sides(
 							wrongKinds({ op, left: kinds[0], right: kinds[1] }, a, b)
 						);
 					try {
-						const v = arithmetic(op, a, b);
+						const v =
+							step && a instanceof Duration && a.per
+								? arithmetic(op, a.ms / a.per, b)
+								: arithmetic(op, a, b);
 						return unsure && v instanceof Money ? v.amount : v;
 					} catch (e) {
 						throw sides(e);
@@ -960,6 +982,17 @@ function negate(v: unknown): unknown {
 
 /** Works out `+ - * / %` on two values, by what they hold: numbers, money, dates and durations, text joined. */
 function arithmetic(op: BinaryOp, a: unknown, b: unknown): unknown {
+	if (op === '+' || op === '-') [a, b] = besideLength([a, b]);
+	if (
+		op === '-'
+		&& a instanceof DateReading
+		&& b instanceof DateReading
+		&& a.per
+		&& b.per
+	) {
+		const per = a.per === b.per ? a.per : undefined;
+		return new Duration(msOf(a.date) - msOf(b.date), false, per);
+	}
 	const texts = op === '+' ? joinedText(a, b) : undefined;
 	if (texts !== undefined) return texts;
 	if (isBlank(a) || isBlank(b)) return null;
@@ -1009,6 +1042,10 @@ function joinedText(a: unknown, b: unknown): string | undefined {
 		: s + t;
 }
 
+const msOf = (date: Day | Moment) =>
+	date instanceof Day ? date.n * DAY_MS : date.ms;
+const noLength: Run = () => new Duration(0);
+
 function numbers(op: BinaryOp, x: number, y: number): number {
 	switch (op) {
 		case '+':
@@ -1040,7 +1077,8 @@ function withUnits(op: BinaryOp, x: unknown, y: unknown): unknown {
 	if ((op === '+' || op === '-') && y instanceof Duration) {
 		const ms = op === '+' ? y.ms : -y.ms;
 		if (x instanceof Moment) return x.plus(ms);
-		if (x instanceof Duration) return new Duration(x.ms + ms);
+		if (x instanceof Duration)
+			return new Duration(x.ms + ms, false, x.per ?? y.per);
 		if (x instanceof Day) {
 			if (ms % DAY_MS) throw new FormulaFault('not_whole_days');
 			return new Day(x.n + ms / DAY_MS);
@@ -1057,9 +1095,9 @@ function withUnits(op: BinaryOp, x: unknown, y: unknown): unknown {
 		&& typeof y === 'number'
 		&& (op === '*' || op === '/')
 	)
-		return new Duration(numbers(op, x.ms, y));
+		return new Duration(numbers(op, x.ms, y), false, x.per);
 	if (op === '*' && typeof x === 'number' && y instanceof Duration)
-		return new Duration(x * y.ms);
+		return new Duration(x * y.ms, false, y.per);
 	if (op === '/' && x instanceof Duration && y instanceof Duration)
 		return numbers('/', x.ms, y.ms);
 	return undefined;

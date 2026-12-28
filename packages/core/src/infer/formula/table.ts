@@ -414,6 +414,7 @@ function planFormula(
 					inputs.meaning(column, ...below).amount ? [n] : []
 				)
 			),
+			gives: scope?.length ? undefined : (n: Node) => inputs.gives(n),
 			brings: meaning.brings,
 			refused: meaning.refused,
 			unsure: meaning.unsure,
@@ -548,7 +549,7 @@ function columnReader(
 		read(v, cells) {
 			if (isFiniteNumber(v)) {
 				const at = moments ? toDate(v) : undefined;
-				if (at) return at.toISOString();
+				if (at) return new DateReading(v, new Moment(at.getTime()), true);
 			} else if (zoned && typeof v === 'string') {
 				const at = inSourceZone(v, options);
 				if (at) return at;

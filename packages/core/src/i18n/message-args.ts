@@ -769,6 +769,7 @@ export interface MessageArgs {
 	'folders.walking': { count: number; n: string | number };
 	'formula.addColumn': never;
 	'formula.allNeedsCondition': never;
+	'formula.amountNeedsCurrency': { name: string | number };
 	'formula.ampersand': never;
 	'formula.arity': { name: string | number };
 	'formula.assign': never;
@@ -806,6 +807,7 @@ export interface MessageArgs {
 	'formula.joinText': { kind: 'day' | 'moment' | 'money' | 'number' };
 	'formula.kind': { kind: 'boolean' | 'day' | 'duration' | 'list' | 'moment' | 'money' | 'number' | 'record' | 'text' };
 	'formula.label': never;
+	'formula.lengthNeedsUnit': { number: string | number };
 	'formula.linkOf': { column: string | number };
 	'formula.listNeedsBrackets': { name: string | number };
 	'formula.lostUnit': { part: string | number; unit: string | number };

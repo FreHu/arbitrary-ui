@@ -11,6 +11,7 @@ import {
 	asMoney,
 	asGiven,
 	asNumber,
+	besideLength,
 	compare,
 	DateReading,
 	Day,
@@ -148,7 +149,7 @@ function extreme(
 	asWritten?: boolean
 ): unknown {
 	let best: unknown = null;
-	for (const v of values) {
+	for (const v of besideLength(values)) {
 		if (isBlank(v)) continue;
 		if (best === null || sign * compare(v, best, op, asWritten) < 0) best = v;
 	}

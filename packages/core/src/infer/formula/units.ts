@@ -16,7 +16,8 @@ import {
 	unitRatio,
 	unitSteps,
 	type Converter,
-	type UnitKind
+	type UnitKind,
+	isStep
 } from '../values/unit-table';
 import type { CellReader } from './compile';
 import type { Meaning } from './meaning';
@@ -101,12 +102,6 @@ function measures(
 	if (format === 'bytes' || namesBytes(words)) return 'bytes';
 	return statedBitrate(words) && 'bitrate';
 }
-
-/** Tells whether `n` is `step` or one of it, as a binary fraction holds either. */
-const isStep = (n: number, step: number) =>
-	[step, 1 / step].some(
-		(s) => Math.abs(Math.abs(n) - Math.abs(s)) <= Math.abs(s) * 1e-9
-	);
 
 /** Says which of a column's numbers are moments, by its options or its name. */
 function momentsIn(

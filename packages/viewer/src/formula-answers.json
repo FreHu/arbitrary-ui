@@ -138,6 +138,7 @@
 				"minimum": 1000,
 				"price_list": 20,
 				"share_pct": 10,
+				"eur_rate": 0.92,
 				"qty": 2,
 				"currency": "usd"
 			},
@@ -148,6 +149,7 @@
 				"minimum": 1000,
 				"price_list": 20,
 				"share_pct": 10,
+				"eur_rate": 0.92,
 				"qty": 2,
 				"currency": "usd"
 			}
@@ -162,6 +164,7 @@
 				"minimum": 1000,
 				"price_list": 20,
 				"share_pct": 10,
+				"eur_rate": 0.92,
 				"qty": 2,
 				"currency": "usd"
 			},
@@ -172,6 +175,7 @@
 				"minimum": 1000,
 				"price_list": 20,
 				"share_pct": 10,
+				"eur_rate": 0.92,
 				"qty": 2,
 				"currency": "usd"
 			},
@@ -182,6 +186,7 @@
 				"minimum": 1000,
 				"price_list": 20,
 				"share_pct": 10,
+				"eur_rate": 0.92,
 				"qty": 2,
 				"currency": "jpy"
 			}
@@ -291,6 +296,18 @@
 				"started_at": 1704412800,
 				"finished_at": 1704413100,
 				"limit_s": 600
+			}
+		]
+	},
+	"Unix times in milliseconds": {
+		"items": [
+			{
+				"startTime": 1704412800000,
+				"endTime": 1704414600000
+			},
+			{
+				"startTime": 1704412800000,
+				"endTime": 1704413100000
 			}
 		]
 	},

@@ -1,4 +1,5 @@
 // Words for what the formula parser and checker report: a mistake, said with what to write instead.
+import { NUMERIC_STRING } from '../guards';
 import type { PlainKey } from '../../i18n/index';
 import { t } from '../../i18n/language.svelte';
 import type { SyntaxCode, SyntaxProblem } from './syntax';
@@ -169,13 +170,15 @@ export function faultText(f: FormulaFault): string {
 					left: d.left as FoundKind,
 					right: d.right as FoundKind
 				};
-				return d.leftField && d.rightField
-					? t('formula.wrongKindsOf', {
-							...kinds,
-							leftField: d.leftField,
-							rightField: d.rightField
-						})
-					: t('formula.wrongKinds', kinds);
+				if (!d.leftField || !d.rightField)
+					return t('formula.wrongKinds', kinds);
+				const text = t('formula.wrongKindsOf', {
+					...kinds,
+					leftField: d.leftField,
+					rightField: d.rightField
+				});
+				const instead = writeInstead(d);
+				return instead ? `${text}. ${instead}` : text;
 			}
 			const needs = {
 				op: d.op ?? '',
@@ -264,3 +267,16 @@ type NotListKind = MessageArgs['formula.notAList']['found'];
 /** Names what a field holds, for the suggestions list; a kind the message doesn't know reads as "any". */
 export const kindText = (kind: string) =>
 	t('formula.kind', { kind: kind as Kind });
+
+/** Says what to write where a number stands beside a length or an amount; undefined where nothing is sure to help. */
+function writeInstead(d: Record<string, string>): string | undefined {
+	const number = d.left === 'number' ? d.leftField : d.rightField;
+	const other = d.left === 'number' ? d.right : d.left;
+	if (d.left !== 'number' && d.right !== 'number') return undefined;
+	const written = NUMERIC_STRING.test(number);
+	if (other === 'duration' && written)
+		return t('formula.lengthNeedsUnit', { number });
+	return other === 'money' && /^[\p{L}_]\w*$/u.test(number)
+		? t('formula.amountNeedsCurrency', { name: number })
+		: undefined;
+}

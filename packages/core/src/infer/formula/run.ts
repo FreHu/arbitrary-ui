@@ -66,7 +66,7 @@ export function computeColumn(
 		// A cell that shows a date goes on as the data has it.
 		if (v instanceof Reading && !(v instanceof DateReading)) handed++;
 		if (v instanceof DateReading) {
-			ways.add(v.way ?? 'text');
+			ways.add(v.per ? 'date' : (v.way ?? 'text'));
 		} else if (asDate(v)) ways.add('date');
 		const k = resultKind(v);
 		kind = kind === undefined || kind === k ? k : 'any';
@@ -113,6 +113,7 @@ export type ResultKind =
 	| 'any';
 
 const resultKind = (v: unknown): ResultKind => {
+	if (v instanceof DateReading && v.per) return 'moment';
 	if (v instanceof DateReading)
 		return typeof v.given === 'string' ? 'text' : 'number';
 	if (v instanceof Reading) return v.adds ? 'text' : 'number';

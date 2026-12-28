@@ -64,9 +64,12 @@ export class Duration {
 	readonly ms: number;
 	/** Says it was written in months or years, which have no fixed length: `ms` is an estimate. */
 	readonly calendar: boolean;
-	constructor(ms: number, calendar = false) {
+	/** Holds the ms one number of its file stands for, 1000 between two times in Unix seconds: a bare number beside it counts so. */
+	readonly per: number | undefined;
+	constructor(ms: number, calendar = false, per?: number) {
 		this.ms = ms;
 		this.calendar = calendar;
+		this.per = per;
 	}
 }
 
@@ -143,11 +146,18 @@ export const isPercentText = (v: unknown): v is Reading =>
 export class DateReading extends Reading {
 	readonly #given: string | number | bigint;
 	readonly #date: Day | Moment;
-	constructor(given: string | number | bigint, date: Day | Moment) {
+	readonly #timed: boolean;
+	/** `timed`: it is one of a column of Unix times, of which one less another is a length. */
+	constructor(
+		given: string | number | bigint,
+		date: Day | Moment,
+		timed = false
+	) {
 		const counts = typeof given !== 'string' || NUMERIC_STRING.test(given);
 		super(String(given), counts ? Number(given) : date, { adds: false });
 		this.#given = given;
 		this.#date = date;
+		this.#timed = timed;
 	}
 	/** Holds the cell as the data has it. */
 	get given() {
@@ -155,6 +165,10 @@ export class DateReading extends Reading {
 	}
 	get date() {
 		return this.#date;
+	}
+	/** Holds the ms one of its numbers stands for, where a time less another of them is a length. */
+	get per(): number | undefined {
+		return this.#timed ? 1 / Number(this.way) : undefined;
 	}
 	/** Gives the cell as a function hands it on: digits in a text as their number, as it does any other. */
 	handedOn(): DateReading {
@@ -317,7 +331,9 @@ export const datesApart = (
 	a: unknown,
 	b: unknown
 ): [unknown, unknown] | undefined =>
-	a instanceof DateReading && b instanceof DateReading && a.way === 'digits'
+	a instanceof DateReading
+	&& b instanceof DateReading
+	&& (a.way === 'digits' || (a.per && b.per))
 		? [a.date, b.date]
 		: comparedDates(a, b);
 
@@ -416,8 +432,10 @@ export function pickedFrom(v: unknown, all: readonly unknown[]): unknown {
 /** Gives the text a value is for whatever takes text; undefined for any other. */
 export const textIn = (v: unknown): string | undefined => {
 	if (typeof v === 'string') return v;
-	if (v instanceof DateReading)
+	if (v instanceof DateReading) {
+		if (v.per) return v.date.iso;
 		return typeof v.given === 'string' ? v.given : undefined;
+	}
 	return v instanceof Reading ? v.text : undefined;
 };
 
@@ -445,6 +463,7 @@ export function kindOf(v: unknown): string {
 /** Decides whether two values are the same: numbers by value, dates by the day or moment, IP addresses however they are written, money by both parts. */
 export function same(a: unknown, b: unknown): boolean {
 	if (isBlank(a) || isBlank(b)) return isBlank(a) && isBlank(b);
+	[a, b] = besideLength([a, b]);
 	if (a instanceof DateReading || b instanceof DateReading)
 		return sameDates(a, b);
 	const s = textIn(a);
@@ -521,6 +540,21 @@ function sameAmount(a: unknown, b: unknown): boolean {
 	return !!p && !!q && p.calendar === q.calendar && p.ms === q.ms;
 }
 
+/**
+ * Gives values with the bare numbers beside a length as lengths too: as the file counts them, where that is known, and
+ * a 0 in any case. Other numbers stay, and nothing says how long they are.
+ */
+export function besideLength<T extends readonly unknown[]>(values: T): T {
+	const lengths = values.map((v) => (v instanceof Reading ? v.value : v));
+	const length = lengths.find((v) => v instanceof Duration);
+	if (!length) return values;
+	const { per } = length;
+	return values.map((v) => {
+		if (typeof v !== 'number' || (v !== 0 && !per)) return v;
+		return new Duration(v * (per ?? 1), false, per);
+	}) as unknown as T;
+}
+
 /** Orders two lengths of time. A month has none beside a fixed length. */
 export function compareLengths(a: Duration, b: Duration): number {
 	if (a.calendar !== b.calendar) throw new FormulaFault('calendar_length');
@@ -565,6 +599,7 @@ export function compare(
 ): number {
 	if (!asWritten && meetTwoWays(a, b))
 		throw wrongKinds({ op, left: kindOf(a), right: kindOf(b) }, a, b);
+	[a, b] = besideLength([a, b]);
 	const dates = comparedDates(a, b);
 	if (dates) [a, b] = dates;
 	const texts = textOrder(a, b, asWritten);
@@ -616,6 +651,7 @@ export const asGiven = (item: Record<string, unknown>) =>
 export function textOf(v: unknown): string {
 	if (isBlank(v)) return '';
 	if (v instanceof Day || v instanceof Moment) return v.iso;
+	if (v instanceof DateReading && v.per) return v.date.iso;
 	if (v instanceof Duration) return `${v.ms / 1000}s`;
 	if (v instanceof Money) return `${v.amount} ${v.currency}`;
 	if (Array.isArray(v)) return v.map(textOf).join(', ');
@@ -635,7 +671,8 @@ export function asData(v: unknown): unknown {
 	if (v instanceof Day || v instanceof Moment) return v.iso;
 	if (v instanceof Duration) return v.ms;
 	if (v instanceof Money) return { amount: v.amount, currency: v.currency };
-	if (v instanceof DateReading) return v.given;
+	// A Unix time goes on as the time it is: nothing says of a formula's column how its numbers count.
+	if (v instanceof DateReading) return v.per ? v.date.iso : v.given;
 	// As the data has it: the text, or the number an option shows as text.
 	if (v instanceof Reading) return v.adds ? v.text : v.value;
 	if (Array.isArray(v)) return v.map(asData);

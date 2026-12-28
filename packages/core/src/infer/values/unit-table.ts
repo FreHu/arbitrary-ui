@@ -77,3 +77,13 @@ export function unitSteps(kind: UnitKind): readonly number[] {
 	);
 	return sizes.flatMap((a) => sizes.filter((b) => b < a).map((b) => a / b));
 }
+
+/** Tells whether `n` is `step` or one of it, as a binary fraction holds either. */
+export const isStep = (n: number, step: number) =>
+	[step, 1 / step].some(
+		(s) => Math.abs(Math.abs(n) - Math.abs(s)) <= Math.abs(s) * 1e-9
+	);
+
+/** Tells whether times or divided by `n` turns one unit of time into another: 60, 1000, 3600. */
+export const isTimeStep = (n: number) =>
+	unitSteps('time').some((step) => isStep(n, step));
