@@ -20,6 +20,7 @@
 	import { cellTail } from './table/cells';
 	import { ellipsis } from './table/ellipsis';
 	import { markCut } from './clamped';
+	import { keepBadge } from './end-badge';
 	import { copyText } from './clipboard';
 	import SpriteIcon from './SpriteIcon.svelte';
 	import { allowsWeb, offersWeb } from './web-media';
@@ -239,6 +240,18 @@
 	/** Limits how much of a text a cell holds: two lines of a very wide column show less. */
 	const GLIMPSE = 600;
 
+	/** Holds what a cell shows of a value that opens below: a snapshot's headings, the start of a code. */
+	const glimpse = $derived.by(() => {
+		if (f.aria) return f.aria.glimpse;
+		const start = cutText(f.text, 200);
+		return start.trimEnd() + (start.length < f.text.length ? '…' : '');
+	});
+	const endsInBadge = $derived.by(() => {
+		// Read, so another value in a reused cell is measured anew.
+		void glimpse;
+		return (el: HTMLElement) => keepBadge(el);
+	});
+
 	const plainText = $derived(f.kind === 'text' || f.kind === 'multiline');
 	/** Names the element a text goes in: a link where its column has one, however long the text and whether it can be changed. */
 	const textTag = $derived(f.href ? 'a' : 'span');
@@ -308,6 +321,19 @@
 	</span>
 {/snippet}
 
+<!-- What opens in place: its badge and the start of its text on one line. In a cell the text comes first, as
+     the column's other texts start there. -->
+{#snippet closed(caption: string, start: string, mono = false)}
+	{#snippet peek()}
+		{#if !showFull}
+			<span class={['peek small-note', { mono }]}>{start}</span>
+		{/if}
+	{/snippet}
+	{#if clamp}{@render peek()}{/if}
+	{@render label(caption)}
+	{#if !clamp}{@render peek()}{/if}
+{/snippet}
+
 <!-- The data's own text, its hidden characters marked; text a format wrote (a date, a number) is shown
      as it is, since Intl's own narrow spaces are no news. -->
 {#snippet own(s: string)}
@@ -341,15 +367,15 @@
 		</span>
 	{/if}
 	{#if summary && (f.aria || f.code)}
-		<span class="headline">
+		<!-- Wraps anywhere: in a table it takes the room the column gets, two lines at most. The badge follows
+		     the last word, or ends the second line (end-badge.ts). -->
+		<span
+			class={['lines-2 glimpse', { mono: !!f.code }]}
+			{@attach watchCut}
+			{@attach endsInBadge}
+		>
+			<span class="words">{glimpse}</span>
 			{@render label(f.aria?.caption ?? f.code!.caption)}
-			<!-- Wraps anywhere: in a table it takes the room the column gets, two lines at most. -->
-			<span
-				class={['lines-2 glimpse', { mono: !!f.code }]}
-				{@attach watchCut}
-			>
-				{f.aria?.glimpse ?? f.text.slice(0, 200)}
-			</span>
 		</span>
 	{:else if summary}
 		<span
@@ -592,12 +618,7 @@
 					aria-expanded={showFull}
 					onclick={() => (showFull = !showFull)}
 				>
-					{@render label(f.code.caption)}
-					{#if !showFull}
-						<span class="peek small-note mono">
-							{f.text.slice(0, 200)}
-						</span>
-					{/if}
+					{@render closed(f.code.caption, f.text.slice(0, 200), true)}
 				</button>
 			{/if}
 			{#if showFull || codeOpen}
@@ -642,12 +663,7 @@
 					{@attach tooltip(() => f.title)}
 					onclick={() => (showFull = !showFull)}
 				>
-					{@render label(f.aria.caption)}
-					{#if !showFull}
-						<span class="peek small-note">
-							{f.aria.glimpse}
-						</span>
-					{/if}
+					{@render closed(f.aria.caption, f.aria.glimpse)}
 				</button>
 			{/if}
 			{#if showFull || open}
@@ -832,6 +848,47 @@
 			font-size: var(--text-xs);
 			line-height: var(--text-xs--line-height);
 			color: var(--color-muted);
+		}
+		.lines-2.glimpse {
+			position: relative;
+			/* The badge is a little taller than a line: it takes that from around the lines, not from the row. */
+			padding-block: 1px;
+			margin-block: -1px;
+			& > .kind {
+				margin-block: -0.25rem;
+				font-family: var(--font-sans);
+			}
+			/* Leaves the badge's room at the end of the second line alone. */
+			&:global([data-clipped='beside']) {
+				&::before {
+					content: '';
+					width: calc(var(--badge-width) + 0.375rem);
+					height: 2lh;
+					float: inline-end;
+					shape-outside: inset(1lh 0 0 0);
+				}
+				& > .kind {
+					position: absolute;
+					inset: auto 0 0 auto;
+					margin: 0;
+				}
+			}
+			/* No room beside the badge: the text ends on the first line, and the badge has the second. */
+			&:global([data-clipped='under']) {
+				display: block;
+				& > .kind {
+					display: block;
+					width: fit-content;
+					margin-block: -1px;
+				}
+			}
+		}
+		.glimpse:global([data-clipped='under']) > .words {
+			display: -webkit-box;
+			overflow: hidden;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 1;
+			line-clamp: 1;
 		}
 		.lines-2 {
 			display: -webkit-box;

@@ -12,12 +12,12 @@ const snapshot = `- banner:
   - paragraph: Showing 20 of 120 orders.`;
 
 describe('an ARIA snapshot in a cell', () => {
-	it('reads as its size and headings; opened, as an outline', async () => {
+	it('reads as its headings and size; opened, as an outline', async () => {
 		await show([
 			{ step: 1, aria_snapshot: snapshot },
 			{ step: 2, aria_snapshot: null }
 		]);
-		expect(text()).toContain('ARIA · 6 NODES Orders');
+		expect(text()).toContain('Orders ARIA · 6 NODES');
 		expect(text()).not.toContain('[level=1]');
 
 		await page.getByRole('button', { name: /in full, below/ }).click();
