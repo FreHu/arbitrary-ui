@@ -3881,8 +3881,8 @@ formula:
   wrongKindsOf: "Can't use {op} on “{leftField}” ({left, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {an object} empty {an empty value} other {something else}}) and “{rightField}” ({right, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {an object} empty {an empty value} other {something else}})"
   # After wrongKindsOf, where a number without a unit stands beside a duration: “Write 10d, 10h or 10m to say how long it is.”
   lengthNeedsUnit: 'Write {number}d, {number}h or {number}m to say how long it is'
-  # After wrongKindsOf, where a number is added to a sum of cents and whole amounts. {number} is that number, as written.
-  amountsInTwoScales: 'The amounts are in different units, so nothing says what {number} counts. Make them whole first, as in total_cents / 100'
+  # After wrongKindsOf, where a number is added to a sum of amounts in two scales, as cents and whole amounts. {number} is that number, as written.
+  amountsInTwoScales: 'The amounts are in different units, so nothing says what {number} counts. Turn them into whole amounts first, as total_cents / 100 does for cents'
   # After wrongKindsOf, where a number is divided by a duration. {length} is that part of the formula, as written.
   divideByLength: 'To divide by its seconds, write ({length}) / 1s'
   # After wrongKindsOf, where a column of plain numbers stands beside money. currency is the name of an option.

@@ -3899,8 +3899,8 @@ formula:
   wrongKindsOf: '{op} не можна застосувати до «{leftField}» ({left, select, number {число} text {текст} boolean {логічне значення} day {день} moment {дата й час} duration {тривалість} money {сума} list {список} record {об’єкт} empty {порожнє значення} other {щось інше}}) і «{rightField}» ({right, select, number {число} text {текст} boolean {логічне значення} day {день} moment {дата й час} duration {тривалість} money {сума} list {список} record {об’єкт} empty {порожнє значення} other {щось інше}})'
   # After wrongKindsOf, where a number without a unit stands beside a duration: “Write 10d, 10h or 10m to say how long it is.”
   lengthNeedsUnit: 'Щоб указати тривалість, напишіть {number}d, {number}h або {number}m'
-  # After wrongKindsOf, where a number is added to a sum of cents and whole amounts. {number} is that number, as written.
-  amountsInTwoScales: 'Суми в різних одиницях, тож незрозуміло, в яких із них {number}. Спершу переведіть їх у цілі одиниці валюти, наприклад total_cents / 100'
+  # After wrongKindsOf, where a number is added to a sum of amounts in two scales, as cents and whole amounts. {number} is that number, as written.
+  amountsInTwoScales: 'Суми в різних одиницях, тож незрозуміло, в яких із них {number}. Спершу переведіть їх у цілі одиниці валюти, для центів, наприклад, total_cents / 100'
   # After wrongKindsOf, where a number is divided by a duration. {length} is that part of the formula, as written.
   divideByLength: 'Щоб ділити на кількість секунд, напишіть ({length}) / 1s'
   # After wrongKindsOf, where a column of plain numbers stands beside money. currency is the name of an option.

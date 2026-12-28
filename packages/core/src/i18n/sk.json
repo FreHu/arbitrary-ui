@@ -1538,7 +1538,7 @@
 	"formula.wrongKinds": "{op} sa nedá použiť na {left, select, number {číslo} text {text} boolean {logickú hodnotu} day {deň} moment {dátum a čas} duration {čas trvania} money {sumu} list {zoznam} record {objekt} empty {prázdnu hodnotu} other {niečo iné}} a {right, select, number {číslo} text {text} boolean {logickú hodnotu} day {deň} moment {dátum a čas} duration {čas trvania} money {sumu} list {zoznam} record {objekt} empty {prázdnu hodnotu} other {niečo iné}}",
 	"formula.wrongKindsOf": "{op} sa nedá použiť na „{leftField}“ ({left, select, number {číslo} text {text} boolean {logická hodnota} day {deň} moment {dátum a čas} duration {čas trvania} money {suma} list {zoznam} record {objekt} empty {prázdna hodnota} other {niečo iné}}) a „{rightField}“ ({right, select, number {číslo} text {text} boolean {logická hodnota} day {deň} moment {dátum a čas} duration {čas trvania} money {suma} list {zoznam} record {objekt} empty {prázdna hodnota} other {niečo iné}})",
 	"formula.lengthNeedsUnit": "Aby bolo jasné, aký dlhý čas to je, napíšte {number}d, {number}h alebo {number}m",
-	"formula.amountsInTwoScales": "Sumy sú v rôznych jednotkách, takže nie je jasné, v akých je {number}. Najprv ich preveďte na celé jednotky meny, napríklad total_cents / 100",
+	"formula.amountsInTwoScales": "Sumy sú v rôznych jednotkách, takže nie je jasné, v akých je {number}. Najprv ich preveďte na celé jednotky meny, pri centoch napríklad total_cents / 100",
 	"formula.divideByLength": "Ak chcete deliť počtom sekúnd, napíšte ({length}) / 1s",
 	"formula.amountNeedsCurrency": "Ak stĺpec „{name}“ obsahuje peňažné sumy, nastavte mu možnosť „currency“",
 	"formula.columnNeedsCurrency": "Ak niektorý stĺpec v „{part}“ obsahuje peňažné sumy, nastavte mu možnosť „currency“",

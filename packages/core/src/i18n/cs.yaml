@@ -3884,8 +3884,8 @@ formula:
   wrongKindsOf: '{op} nelze použít na „{leftField}“ ({left, select, number {číslo} text {text} boolean {logická hodnota} day {den} moment {datum a čas} duration {doba trvání} money {částka} list {seznam} record {objekt} empty {prázdná hodnota} other {něco jiného}}) a „{rightField}“ ({right, select, number {číslo} text {text} boolean {logická hodnota} day {den} moment {datum a čas} duration {doba trvání} money {částka} list {seznam} record {objekt} empty {prázdná hodnota} other {něco jiného}})'
   # After wrongKindsOf, where a number without a unit stands beside a duration: “Write 10d, 10h or 10m to say how long it is.”
   lengthNeedsUnit: 'Aby bylo jasné, jak dlouhá doba to je, napište {number}d, {number}h nebo {number}m'
-  # After wrongKindsOf, where a number is added to a sum of cents and whole amounts. {number} is that number, as written.
-  amountsInTwoScales: 'Částky jsou v různých jednotkách, takže není jasné, v jakých je {number}. Nejdřív je převeďte na celé jednotky měny, například total_cents / 100'
+  # After wrongKindsOf, where a number is added to a sum of amounts in two scales, as cents and whole amounts. {number} is that number, as written.
+  amountsInTwoScales: 'Částky jsou v různých jednotkách, takže není jasné, v jakých je {number}. Nejdřív je převeďte na celé jednotky měny, u centů například total_cents / 100'
   # After wrongKindsOf, where a number is divided by a duration. {length} is that part of the formula, as written.
   divideByLength: 'Chcete-li dělit počtem sekund, napište ({length}) / 1s'
   # After wrongKindsOf, where a column of plain numbers stands beside money. currency is the name of an option.
