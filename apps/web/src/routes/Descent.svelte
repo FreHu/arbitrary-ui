@@ -131,7 +131,10 @@
 				class="note"
 			>
 				<!-- Its room kept before and while it loads, so nothing under it moves. -->
-				<div class="note-room">
+				<div
+					class="note-room"
+					data-nosnippet
+				>
 					{#await note}
 						<div class="note-placeholder"></div>
 					{:then loaded}

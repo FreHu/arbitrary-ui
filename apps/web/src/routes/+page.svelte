@@ -40,7 +40,7 @@
 
 	const GITHUB = 'https://github.com/FreHu/arbitrary-ui';
 	const DESCRIPTION =
-		'Turn data files into interactive documents you can sort, chart, diff and share offline. Nothing uploaded. JSON, CSV, Parquet and more.';
+		'Arbitrary UI turns data files into interactive documents you can sort, chart and diff offline. Nothing uploaded. JSON, CSV, Parquet, Markdown and more.';
 	/** Describes what the page is, for search engines that show apps as apps. */
 	const STRUCTURED = JSON.stringify({
 		'@context': 'https://schema.org',
@@ -211,7 +211,7 @@
 	title="Arbitrary UI — Interactive viewer for JSON, CSV, Parquet & more"
 	description={DESCRIPTION}
 	previewTitle="Arbitrary UI"
-	previewDescription="Turn data files into interactive documents you can sort, chart, diff and share offline. Nothing uploaded."
+	previewDescription={DESCRIPTION}
 	path=""
 />
 
@@ -257,15 +257,21 @@
 					to deal with.
 				</h1>
 				<!-- Two whole sentences, one shown: a phone has nothing to drop. -->
-				<p class="house-voice can-drop">
-					Still have it? Open it here, or drop it anywhere on this page.
-				</p>
-				<p class="house-voice no-drop">Still have it? Open it here.</p>
+				<!-- Controls and demos are kept out of search snippets; Google reads the mark on a div, span or section only. -->
+				<div data-nosnippet>
+					<p class="house-voice can-drop">
+						Still have it? Open it here, or drop it anywhere on this page.
+					</p>
+					<p class="house-voice no-drop">Still have it? Open it here.</p>
+				</div>
 				<p class="site-intro">
 					Arbitrary UI turns any data file into an interactive page: tables that
 					sort, charts, comparisons. The file never leaves your device.
 				</p>
-				<div class="hero-actions">
+				<div
+					class="hero-actions"
+					data-nosnippet
+				>
 					<!-- The link is where the app is; a click asks for the file right here. -->
 					<a
 						href={APP}
@@ -355,6 +361,7 @@
 			bind:this={demoSection}
 			id="demo"
 			class="site-section demo-section"
+			data-nosnippet
 		>
 			<!-- Under the slogan above it, as its own next line: the story ends where the demo starts. -->
 			<p class="demo-note">

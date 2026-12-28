@@ -13,7 +13,7 @@
 		/** Sets the browser tab's and the search result's. */
 		title: string;
 		description: string;
-		/** Sets a link preview's, shorter than the search result's. */
+		/** Sets a link preview's, which may be shorter than the search result's. */
 		previewTitle: string;
 		previewDescription: string;
 		/** Describes og.png for link previews and screen readers. */

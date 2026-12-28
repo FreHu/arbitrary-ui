@@ -155,6 +155,7 @@
 	onmouseleave={() => (hovered = false)}
 	onfocusin={() => (focused = true)}
 	onfocusout={() => (focused = false)}
+	data-nosnippet
 >
 	<!-- The pictures are the link's words: the frame on show names where it goes. -->
 	<a
