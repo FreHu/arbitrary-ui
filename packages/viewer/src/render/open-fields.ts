@@ -76,3 +76,11 @@ export const isSaveKey = (e: KeyboardEvent) =>
 	&& !e.altKey
 	&& !e.shiftKey
 	&& e.key.toLowerCase() === 's';
+
+/**
+ * Tells whether a key opens VS Code's Command Palette (F1, Ctrl+Shift+P) or Quick Open (Ctrl+P): a field that keeps
+ * its keys to itself lets these out, as the window around the page hears them there.
+ */
+export const isPaletteKey = (e: KeyboardEvent) =>
+	(e.key === 'F1' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey)
+	|| ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'p');

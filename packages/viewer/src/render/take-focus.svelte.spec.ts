@@ -11,6 +11,15 @@ const CSV = 'sku,price\nA-1,10\nB-2,20\n';
 const cell = (key: string) =>
 	document.querySelector<HTMLElement>(`tbody td[data-key="${key}"]`);
 const field = () => document.querySelector<HTMLInputElement>('.rename input');
+/** Opens the first price's field and types 77 in it. */
+async function typing77() {
+	const shown = editing(CSV);
+	await expect.poll(() => cell('price')).toBeTruthy();
+	await userEvent.click(cell('price')!);
+	await expect.poll(field).toBeTruthy();
+	await userEvent.fill(field()!, '77');
+	return shown;
+}
 const settled = () => new Promise((r) => setTimeout(r, 200));
 
 /** Has the window around the page take the keyboard, and gives what hands it back. */
@@ -23,6 +32,46 @@ function leaves() {
 		window.dispatchEvent(new FocusEvent('focus'));
 	};
 }
+
+describe('a field’s keys', () => {
+	/** Lists the keys that get out of the page while the test runs, as the window around it hears them. */
+	function heard() {
+		const keys: string[] = [];
+		const hear = (e: KeyboardEvent) => {
+			// The browser's own answer (its print dialog) would stop the test.
+			e.preventDefault();
+			if (!['Control', 'Shift'].includes(e.key)) keys.push(e.key);
+		};
+		window.addEventListener('keydown', hear);
+		onTestFinished(() => window.removeEventListener('keydown', hear));
+		return keys;
+	}
+	const OUT = '{F1}{Control>}p{/Control}{Control>}{Shift>}P{/Shift}{/Control}';
+
+	it('stay in a cell’s, but those that open VS Code’s palette and Quick Open', async () => {
+		const { host } = await typing77();
+		const keys = heard();
+		await userEvent.keyboard(`${OUT}{Control>}z{/Control}{F2}{F3}`);
+		expect(keys).toEqual(['F1', 'p', 'P']);
+		await userEvent.keyboard('{Control>}a{/Control}78');
+		expect(field()!.value).toBe('78');
+		expect(host.text).toBe(CSV);
+	});
+
+	it('get out of a text block’s the same way, what is typed left as it is', async () => {
+		const { host } = editing('One.\n\nTwo.\n', 'a.md');
+		await userEvent.click(page.getByText('One.'));
+		const text = () => document.querySelector<HTMLElement>('.cm-content');
+		await expect.poll(() => document.activeElement).toBe(text());
+		await userEvent.keyboard(' More');
+		const typed = text()!.textContent;
+		const keys = heard();
+		await userEvent.keyboard(OUT);
+		expect(keys).toEqual(['F1', 'p', 'P']);
+		expect(text()!.textContent).toBe(typed);
+		expect(host.text).toBe('One.\n\nTwo.\n');
+	});
+});
 
 describe('once the page has lost the keyboard', () => {
 	it('a field that opens late waits for it', async () => {
@@ -40,11 +89,7 @@ describe('once the page has lost the keyboard', () => {
 	});
 
 	it('an open field stays open with what is typed, and doesn’t take it back', async () => {
-		const { host } = editing(CSV);
-		await expect.poll(() => cell('price')).toBeTruthy();
-		await userEvent.click(cell('price')!);
-		await expect.poll(field).toBeTruthy();
-		await userEvent.fill(field()!, '77');
+		const { host } = await typing77();
 		await settled();
 		const focus = vi.spyOn(field()!, 'focus');
 		// The field loses it a moment before the page does.

@@ -9,7 +9,12 @@
 	import { sayLost } from '../lost-edit';
 	import { toast } from '../toast';
 	import { takeFocus } from '../take-focus';
-	import { isSaveKey, noteField, typedChanged } from '../open-fields';
+	import {
+		isPaletteKey,
+		isSaveKey,
+		noteField,
+		typedChanged
+	} from '../open-fields';
 	import type { FieldClose, RowEdit } from './row-commands';
 	import { composing } from '../typing';
 
@@ -280,7 +285,7 @@
 
 	function onkeydown(e: KeyboardEvent) {
 		// The page saves, with what is typed here (writeTyped).
-		if (isSaveKey(e)) return;
+		if (isSaveKey(e) || isPaletteKey(e)) return;
 		// The field's keys are its own: not the row's, not the table's.
 		e.stopPropagation();
 		if (composing(e)) return;
