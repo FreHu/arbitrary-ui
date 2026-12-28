@@ -194,11 +194,9 @@
 		/* An opened row's cells, set apart from the rows around them. */
 		.opened {
 			border-bottom: 1px solid var(--color-line);
-			background-color: color-mix(
-				in oklab,
-				var(--color-subtle) 60%,
-				transparent
-			);
+			--row-bg: color-mix(in oklab, var(--color-subtle) 60%, var(--body-bg));
+			--page-bg: var(--row-bg);
+			background-color: var(--row-bg);
 		}
 		.gap {
 			padding: 0;

@@ -194,7 +194,8 @@
 	}
 	@media (hover: hover) {
 		.au-row:hover {
-			background-color: var(--color-subtle);
+			--row-bg: var(--color-subtle);
+			background-color: var(--row-bg);
 		}
 	}
 	/* A comparison's columns keep their widths as sections open (see TableView's colgroup), so
@@ -1461,7 +1462,12 @@
 		--edge-bg: var(--color-subtle);
 		/* The line a pinned column's edge draws; --edge-rule, unset, the header's and totals' too. */
 		--edge-line: var(--color-line);
-		--body-bg: var(--color-canvas);
+		/* What the table lies on, opaque: a pinned cell paints it over what scrolls under it. A box with a
+	   background of its own (a card) sets --page-bg to it. */
+		--body-bg: var(--page-bg, var(--color-canvas));
+		/* A row with a background of its own sets it, opaque, for its pinned cells. A table inside a cell
+	   starts without it. */
+		--row-bg: initial;
 		/* Positioned, so it clips what's absolutely positioned inside it too: hidden screen-reader
 	   text in a far-right column otherwise stretched the whole page sideways. */
 		position: relative;
@@ -1569,7 +1575,7 @@
 	.au-table-box > table > tbody > tr > td.pinned {
 		position: sticky;
 		z-index: 1;
-		background-color: var(--body-bg);
+		background-color: var(--row-bg, var(--body-bg));
 	}
 	.au-table-box > table > thead > tr > th.pinned,
 	.au-table-box > table > tfoot > tr > td.pinned {

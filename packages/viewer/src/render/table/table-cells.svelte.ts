@@ -10,6 +10,7 @@ import {
 	isSeries,
 	isShortNumberList,
 	KEY_COLUMN,
+	NOTE_COLUMN,
 	summarize,
 	type ColumnKey,
 	type PivotKind,
@@ -97,6 +98,21 @@ export class TableCells {
 	}
 
 	/**
+	 * Gives what explains a comparison's key, for the key's tooltip: nothing while it is written on the line
+	 * under the row. In a column of its own it may be cut or scrolled away, so the tooltip stays.
+	 */
+	keyNote(row: Row): string | undefined {
+		const note = row.cells[NOTE_COLUMN];
+		if (typeof note !== 'string') return undefined;
+		const cm = this.#host.columns;
+		const written =
+			cm.details.includes(NOTE_COLUMN)
+			&& (!cm.isClosedDetail(NOTE_COLUMN)
+				|| this.detailOpen(row.key, NOTE_COLUMN));
+		return written ? undefined : note;
+	}
+
+	/**
 	 * Holds the column whose texts all open (expandAll): only a drawn text can tell whether its column
 	 * cuts it, so each opens as its row comes into view (openWhenCut).
 	 */
@@ -168,14 +184,17 @@ export class TableCells {
 		);
 	}
 
-	/** Gives the options a cell shows by: in a pivot, whose column is a file and its line a field, that file's field's. */
+	/**
+	 * Gives the options a cell shows by: in a pivot, whose column is a file and its line a field, that file's
+	 * field's. The column still says what language its texts are in: translations are ICU messages.
+	 */
 	#optionsOf(row: Row, c: ColumnKey): FieldOptions | undefined {
 		const h = this.#host;
 		const placed = h.pivot() ? h.placeOf()?.(row.key, c) : undefined;
-		return (
-			(placed && optionsAt(h.settings, placed))
-			|| h.columns.columnOptions.get(c)
-		);
+		const column = h.columns.columnOptions.get(c);
+		const own = placed && optionsAt(h.settings, placed);
+		if (!own) return column;
+		return column?.language ? { language: column.language, ...own } : own;
 	}
 
 	/** Writes a cell that differs from one it is set against and would look the same; undefined where it doesn't. */

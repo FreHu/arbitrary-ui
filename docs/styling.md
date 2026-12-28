@@ -66,6 +66,7 @@ Name a class for what the element is (`.toolbar`, `.close`), not for how it look
 - **Open with the order statement**, `@layer reset, base, components;`. The first stylesheet a browser meets sets the order, and that may be this one. `component-layers.spec.ts` fails without it.
 - **Put a hover look in `@media (hover: hover)`**, or it sticks after a tap on a phone.
 - **Color by role** (`--color-muted`), never by a fixed color. Then dark mode and themes work by themselves.
+- **Give a box its background through `--page-bg`** when a table can lie in it: `--page-bg: …; background-color: var(--page-bg)`, opaque. The table's pinned cells paint that color over what scrolls under them. A row with a background of its own sets `--row-bg` the same way.
 - **Write spacing and sizes as `rem` values**, mostly in steps of 0.25rem. The one weight with a variable is 500: `var(--weight-medium)`.
 - **Use a shared class** before you write a button, a popup or a badge. jscpd fails the lint on a copied block.
 

@@ -29,7 +29,6 @@
 		isComparedColumn,
 		joinNotes,
 		KEY_COLUMN,
-		NOTE_COLUMN,
 		SMALL_TABLE,
 		summarize,
 		unwrap,
@@ -2058,9 +2057,7 @@
 				{@attach tooltip(
 					() =>
 						[
-							c === KEY_COLUMN && row.cells[NOTE_COLUMN] !== undefined
-								? String(row.cells[NOTE_COLUMN])
-								: undefined,
+							c === KEY_COLUMN ? cellModel.keyNote(row) : undefined,
 							f.invalid,
 							f.worked,
 							f.readonly,
@@ -2643,11 +2640,8 @@
 			padding-block: 0.125rem;
 			padding-right: 0.75rem;
 			border-bottom: 1px solid var(--color-line-faint);
-			background-color: color-mix(
-				in oklab,
-				var(--color-subtle) 50%,
-				transparent
-			);
+			--row-bg: color-mix(in oklab, var(--color-subtle) 50%, var(--body-bg));
+			background-color: var(--row-bg);
 		}
 		/* The name may run past its column into the empty cells beside it. */
 		.group-name {
@@ -2923,7 +2917,8 @@
 				padding: 0.625rem 0.875rem;
 				border: 1px solid var(--color-line);
 				border-radius: var(--radius-md);
-				background-color: var(--color-surface);
+				--page-bg: var(--color-surface);
+				background-color: var(--page-bg);
 				& > div {
 					display: grid;
 					grid-template-columns: subgrid;

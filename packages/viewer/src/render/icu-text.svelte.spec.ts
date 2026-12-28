@@ -51,6 +51,14 @@ describe('an ICU message in a cell', () => {
 		expect(colored('Goodbye')).toEqual([]);
 	});
 
+	it('is colored among translations whose key has a description', async () => {
+		await show(
+			{ en: { hello: 'Hello {name}' }, fr: { hello: 'Bonjour {name}' } },
+			{ hello: { description: 'Greets the reader by name.' } }
+		);
+		expect(colored('Bonjour {name}')).toEqual(['variable name']);
+	});
+
 	it('is colored where the options name the language, its hidden characters marked', async () => {
 		const zwsp = String.fromCodePoint(0x200b);
 		await show(

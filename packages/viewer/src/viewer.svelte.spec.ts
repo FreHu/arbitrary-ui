@@ -913,7 +913,8 @@ describe('a viewer', () => {
 		// The files' comments differ: each one shows, named by its file.
 		const both = 'en: Tooltip on the Save button\ncs: Informal on purpose';
 		expect(save.nextElementSibling?.textContent?.trim()).toBe(both);
-		expect(save.querySelector('td')?.dataset.tooltip).toBe(both);
+		// All of it is written there: the key has no tooltip to repeat it.
+		expect(save.querySelector('td')?.dataset.tooltip).toBeUndefined();
 		// A key without a comment has no note line, and its missing translation is flagged.
 		const quit = rowOf('quit');
 		expect(

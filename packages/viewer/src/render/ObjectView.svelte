@@ -768,11 +768,12 @@
 			box-decoration-break: clone;
 			border: 1px solid var(--color-line);
 			border-radius: var(--radius-lg);
-			background-color: color-mix(
+			--page-bg: color-mix(
 				in oklab,
 				var(--color-surface) 60%,
-				transparent
+				var(--color-canvas)
 			);
+			background-color: var(--page-bg);
 		}
 		.title {
 			/* On paper, a section's title starts the sheet its content does. */

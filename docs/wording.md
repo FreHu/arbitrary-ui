@@ -9,6 +9,7 @@ How to word any text a reader sees: the UI, `CHANGELOG.md` and the store pages. 
 - **No positions.** Layout moves: "into the editor", never "on the left".
 - **Label is short; tooltip adds what it can't**: scope, consequence, shortcut ("Find in document (Ctrl+F)"). A shortcut goes in parentheses: a touch screen drops it there ([packages/core/AGENTS.md](../packages/core/AGENTS.md)).
   - tooltip repeating the label goes. text that may be cut takes `{@attach whenCut()}` (`tooltip.svelte.ts`): its whole, only while it is cut.
+  - text already written beside it is no tooltip either: a key's description shows on hover only while its line under the row is hidden or closed.
   - control whose visible text + `aria-expanded` already say everything gets no tooltip.
 - **Name the object only where nothing else does**: icon-only button that can appear several times on a page, named by what makes it unique, title quoted: "Close “Area against price”". Elsewhere generic verb.
 - **Errors say what went wrong + what to do next**: "Skipped orders.csv: couldn't read it". No "please", no exclamation marks, no "successfully".
