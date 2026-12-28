@@ -47,7 +47,10 @@
 
 <script lang="ts">
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
-	import { markdownHtml } from '@arbitrary-ui/core/infer/markdown';
+	import {
+		markdownHtml,
+		type HiddenText
+	} from '@arbitrary-ui/core/infer/markdown';
 	import { getAllContexts, mount, unmount } from 'svelte';
 	import { urlPath } from '@arbitrary-ui/core/input/folder-path';
 	import { typedBlob } from '../media-type';
@@ -70,7 +73,8 @@
 	 */
 	let {
 		text,
-		path
+		path,
+		hidden
 	}: {
 		/** Holds the markdown, or its HTML when rendered with more of the file (markdownDocHtml). */
 		text: string | { html: string };
@@ -79,6 +83,8 @@
 		 * block) is the path's next part, by its position, as the file's layout numbers them.
 		 */
 		path?: Path;
+		/** Lists what the text has that the page draws nothing for, shown while Edit is on (markdownHidden). */
+		hidden?: readonly HiddenText[];
 	} = $props();
 
 	const s = settings();
@@ -257,7 +263,7 @@
 			node.addEventListener('click', say);
 			return () => node.removeEventListener('click', say);
 		}
-		if (edit) return proseEditing(node, path, edit, contexts);
+		if (edit) return proseEditing(node, path, edit, contexts, hidden);
 		return canEdit && sayBoxesOff(node, path, canEdit);
 	}
 </script>

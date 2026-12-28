@@ -154,7 +154,7 @@ In a CSV file or a markdown table, the same menu adds, renames and deletes colum
 
 ### Markdown text
 
-With **Edit** on, click a paragraph, a heading or a list to edit it, and a task's box to tick it.
+With **Edit** on, click a paragraph, a heading or a list to edit it, and a task's box to tick it. What the page doesn't show, such as a comment or a link's definition, stands there as a dim line and opens the same way.
 
 - **Esc**, **Ctrl+Enter** or clicking elsewhere writes the change. Enter only starts a new line.
 - **Ctrl+Shift+9** makes a line a todo, and ticks or clears one that is. Typing `[]` and a space at a line's start does it too.

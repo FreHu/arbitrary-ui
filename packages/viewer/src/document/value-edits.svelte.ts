@@ -176,11 +176,11 @@ function proseAt(d: EditedDocument, part: Path): ProsePlace | undefined {
 		return undefined;
 	const [blocks, block, text, at, item] = part;
 	return blocks === 'blocks'
-		&& text === 'text'
+		&& (text === 'text' || text === 'hidden')
 		&& typeof block === 'number'
 		&& typeof at === 'number'
 		&& (item === undefined || typeof item === 'number')
-		? { block, part: at, item }
+		? { block, part: at, item, hidden: text === 'hidden' }
 		: undefined;
 }
 
@@ -210,9 +210,9 @@ function insertAt(d: EditedDocument, after: Path): ProseInsert | undefined {
 	if (after.length === 0) return {};
 	const [blocks, block, text, part] = after;
 	if (blocks !== 'blocks' || typeof block !== 'number') return undefined;
-	if (text !== 'text') return { block };
+	if (text !== 'text' && text !== 'hidden') return { block };
 	return typeof part === 'number' && after.length === 4
-		? { block, part }
+		? { block, part, hidden: text === 'hidden' }
 		: undefined;
 }
 
@@ -351,13 +351,13 @@ function cellIn(text: string, r: TextRange, was: Path): Path | undefined {
 /** Gives the path of what is at `r` in the document as it is now, for something that was at `was`. */
 function pathOf(d: EditedDocument, r: TextRange, was: Path): Path | undefined {
 	if (d.format === 'markdown' && was[0] === 'blocks') {
-		if (was[2] === 'text' && was.length > 3) {
+		if ((was[2] === 'text' || was[2] === 'hidden') && was.length > 3) {
 			const at = proseFound(d.text, r, was.length === 5);
 			return (
 				at && [
 					'blocks',
 					at.block,
-					'text',
+					at.hidden ? 'hidden' : 'text',
 					at.part,
 					...(at.item === undefined ? [] : [at.item])
 				]
@@ -614,7 +614,7 @@ export class ValueEdits implements ValueEditing {
 		const held = proseHeld(text, Math.min(place, r.end));
 		return (
 			held && {
-				at: ['blocks', held.block, 'text', held.part],
+				at: ['blocks', held.block, held.hidden ? 'hidden' : 'text', held.part],
 				offset: plainLineEnds(text.slice(held.start, place)).length
 			}
 		);

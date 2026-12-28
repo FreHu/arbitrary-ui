@@ -18,7 +18,9 @@ import { withNewItem, withoutDone } from './list-keys';
 import ListTools from './ListTools.svelte';
 import { claimDrafts, keepDraft, openNext } from './kept-drafts';
 import { boxAt } from './task-boxes';
-import { NOT_TEXT, partElements } from './part-elements';
+import type { HiddenText } from '@arbitrary-ui/core/infer/markdown';
+import type { PlainKey } from '@arbitrary-ui/core/i18n/index';
+import { hiddenPlaces, NOT_TEXT, partElements } from './part-elements';
 import { takeFocus } from '../take-focus';
 import { whenFree } from '../when-free';
 
@@ -51,6 +53,14 @@ function boxOf(el: HTMLElement, last = el): string {
 		: '0';
 	return `margin-block: ${s.marginBlockStart} ${getComputedStyle(last).marginBlockEnd}; padding-block-end: ${under}; border-radius: ${s.borderRadius}`;
 }
+
+/** Names what a line stands for, to a screen reader. */
+const HIDDEN_NAMES = {
+	comment: 'value.markdownHiddenComment',
+	definition: 'value.markdownHiddenLinks',
+	footnote: 'value.markdownHiddenFootnote',
+	other: 'value.markdownHiddenText'
+} as const satisfies Record<HiddenText['kind'], PlainKey>;
 
 /** Holds a part of the text that opens on a click: its elements, of which the first has the keyboard, and its path. */
 interface Marked {
@@ -115,21 +125,50 @@ export function sayBoxesOff(
 
 /**
  * Makes the elements of a markdown file's text block at `path` (`['blocks', 0, 'text']`) editable:
- * each one the host can change takes a click or Enter. Gives the way to undo it.
+ * each one the host can change takes a click or Enter. What it draws nothing for (`hidden`) shows as a line, which
+ * opens the same way. Gives the way to undo it.
  */
 export function proseEditing(
 	node: HTMLElement,
 	path: Path,
 	edit: ValueEditing,
-	context: Map<unknown, unknown>
+	context: Map<unknown, unknown>,
+	hidden: readonly HiddenText[] = []
 ) {
 	/** Holds what opens on a click, with the path that names it. */
 	const marked: Marked[] = [];
 	/** Holds the tasks' boxes made to take a click: the text renders them disabled. */
 	const boxes: HTMLInputElement[] = [];
-	for (const { at: i, els, html } of partElements(node, true)) {
+	/** Holds the lines that stand for what the page draws nothing for. */
+	const lines: HTMLElement[] = [];
+	const lineAt = (place: Comment, text: string, name: string, at: Path) => {
+		const el = document.createElement('div');
+		const [first, ...more] = text.split('\n');
+		el.className = 'au-prose-hidden au-prose-editable';
+		el.textContent = more.length ? `${first} …` : first;
+		el.tabIndex = 0;
+		el.setAttribute('role', 'group');
+		el.setAttribute('aria-label', name);
+		place.after(el);
+		lines.push(el);
+		marked.push({ el, els: [el], at, html: false });
+	};
+	const elements = partElements(node, true);
+	for (const [i, place] of hiddenPlaces(node).entries()) {
+		const at = [...path.slice(0, -1), 'hidden', i];
+		const text = edit.prose(at);
+		if (text !== undefined)
+			lineAt(place, text, t(HIDDEN_NAMES[hidden[i]?.kind ?? 'other']), at);
+	}
+	for (const { at: i, els, html, place } of elements) {
 		const at = [...path, i];
-		if (!els.length || edit.prose(at) === undefined) continue;
+		const text = edit.prose(at);
+		if (text === undefined) continue;
+		// HTML that isn't allowed, or closes nothing.
+		if (!els.length) {
+			lineAt(place, text, t('value.markdownHiddenHtml'), at);
+			continue;
+		}
 		const [el] = els;
 		for (const e of els) e.classList.add('au-prose-editable');
 		if (!el.hasAttribute('tabindex')) el.tabIndex = 0;
@@ -412,6 +451,7 @@ export function proseEditing(
 		}
 		node.removeEventListener('click', click);
 		node.removeEventListener('keydown', keydown);
+		for (const el of lines) el.remove();
 		for (const { el, els } of marked) {
 			for (const e of els) e.classList.remove('au-prose-editable');
 			if (el.tabIndex === 0) el.removeAttribute('tabindex');

@@ -68,6 +68,7 @@ describe('what steps back in an open field', () => {
 		],
 		['a bare address', 'at https://a.b/c now', [], ['https://a.b/c']],
 		['a reference', '[a][b]', ['[', '][b]'], ['a']],
+		['a definition', '[a]: b "T"', ['[a]: b "T"']],
 		['brackets alone', 'a [TODO] b', []],
 		['a footnote’s mark', 'a[^1]', ['[^', ']'], ['1']],
 		['a footnote', '[^1]: Word', ['[^', ']:'], ['1']],

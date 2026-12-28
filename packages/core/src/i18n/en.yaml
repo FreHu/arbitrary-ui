@@ -3216,6 +3216,13 @@ value:
   # What a click says on text of a markdown file that can't be edited in its place: an HTML tag above it, or its own,
   # has no closing tag, so where it ends isn't known.
   markdownHtmlOpen: "An HTML tag here is never closed, so this can't be changed here. Close it in the file's text."
+  # Names a dim line of a markdown file's text, for screen readers. While editing it shows what the page draws nothing
+  # for: a comment (<!-- … -->), definitions of links ([docs]: https://…), a footnote's text, HTML, or something else.
+  markdownHiddenComment: 'Comment'
+  markdownHiddenLinks: 'Link definitions'
+  markdownHiddenFootnote: 'Footnote'
+  markdownHiddenHtml: 'HTML that shows nothing'
+  markdownHiddenText: 'Hidden text'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
   # row count.
   markdownTable: |-

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import {
 		markdownDocHtml,
+		markdownHidden,
 		type MarkdownDoc
 	} from '@arbitrary-ui/core/infer/markdown';
 	import { pathAttr, settings, type ValueEditing } from '../context';
@@ -32,7 +33,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import ProseField, { preloadLive } from './ProseField.svelte';
 	import InsertGap from './InsertGap.svelte';
-	import { stillPage } from './hold-still';
+	import { firstInView, holdStill, stillPage } from './hold-still';
 	import { OWN_CLICK, type Draft, type Still } from './prose-editing';
 	import { whenFree } from '../when-free';
 	import { sayLost } from '../lost-edit';
@@ -123,6 +124,9 @@
 	/** Tells whether new elements can be put down: editing on, the page's own file, not one it embeds. */
 	const inserts = $derived(!embedded && path.length === 0 && !!s.edit);
 
+	/** Lists what each text block has that the page draws nothing for: shown while the text can be changed. */
+	const hidden = $derived(inserts ? markdownHidden(doc) : undefined);
+
 	/** Names the front matter where Edit reads and writes it. */
 	const FRONT = ['frontMatter'];
 	/** Tells whether a mask hides something in the front matter, which its field would show. */
@@ -173,6 +177,18 @@
 	}
 
 	let article = $state<HTMLElement>();
+	// Edit shows lines for what is hidden, and takes them away: what the reader looks at stays.
+	let seen: { el: Element; y: number } | undefined;
+	$effect.pre(() => {
+		void inserts;
+		seen = untrack(() => firstInView(article));
+	});
+	$effect(() => {
+		void inserts;
+		const was = seen;
+		if (was) holdStill(was.el, was.y, () => was.el.getBoundingClientRect().top);
+		seen = undefined;
+	});
 	/** Holds the page where the reader went on from a field, once its text is drawn. */
 	let hold: (() => void) | undefined;
 	$effect.pre(() => {
@@ -252,6 +268,7 @@
 					<Markdown
 						text={{ html: html.blocks[i] ?? '' }}
 						path={at('blocks', i, 'text')}
+						hidden={hidden?.[i]}
 					/>
 				</div>
 			{:else if block.kind === 'table'}

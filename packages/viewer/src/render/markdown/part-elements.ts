@@ -10,13 +10,22 @@ export interface PartElements {
 	els: HTMLElement[];
 	/** Says it is a block of HTML. */
 	html: boolean;
+	/** Marks where it starts. */
+	place: Comment;
 }
 
 /** Matches what stands among a text's elements and is none of them: footnotes, an open field, what editing adds. */
 export const NOT_TEXT =
-	'section[data-footnotes], .au-prose-field, .au-prose-insert, .au-list-tools';
+	'section[data-footnotes], .au-prose-field, .au-prose-insert, .au-list-tools, .au-prose-hidden';
 
-const isPlace = (n: Node) =>
+/** Lists the comments that mark, in a rendered text block, where a part stands that draws nothing, in order. */
+export const hiddenPlaces = (node: Element) =>
+	[...node.childNodes].filter(
+		(n): n is Comment =>
+			n instanceof Comment && n.data.startsWith(`${PLACE_COMMENT}h`)
+	);
+
+const isPlace = (n: Node): n is Comment =>
 	n instanceof Comment
 	&& /[px]\d/.test(n.data)
 	&& n.data.startsWith(PLACE_COMMENT);
@@ -30,8 +39,13 @@ export function partElements(node: Element, wrap = false): PartElements[] {
 	const parts: PartElements[] = [];
 	for (const n of [...node.childNodes]) {
 		if (isPlace(n)) {
-			const name = (n as Comment).data.slice(PLACE_COMMENT.length);
-			parts.push({ at: Number(name.slice(1)), els: [], html: name[0] === 'x' });
+			const name = n.data.slice(PLACE_COMMENT.length);
+			parts.push({
+				at: Number(name.slice(1)),
+				els: [],
+				html: name[0] === 'x',
+				place: n
+			});
 			continue;
 		}
 		const part = parts.at(-1);

@@ -156,7 +156,8 @@ function partRange(
 	layout: MarkdownLayout,
 	at: ProsePlace
 ): TextRange | undefined {
-	const { parts = [], openHtml } = layout.blocks[at.block] ?? {};
+	const { parts = [], hidden, openHtml } = layout.blocks[at.block] ?? {};
+	if (at.hidden) return hidden?.[at.part];
 	const r = parts[at.part];
 	if (!r || (openHtml && at.part === parts.length - 1)) return undefined;
 	if (at.item === undefined) return r;
@@ -169,6 +170,8 @@ export interface ProsePlace {
 	block: number;
 	part: number;
 	item?: number;
+	/** Counts `part` among what the page draws nothing for (BlockLayout.hidden). */
+	hidden?: boolean;
 }
 
 /** Finds where an element of the text (or a list's item) is; undefined where the text has no such element. */
@@ -181,8 +184,10 @@ export function proseAt(
 	r: TextRange,
 	item: boolean
 ): ProsePlace | undefined {
-	for (const [block, { parts }] of markdownLayout(text).blocks.entries())
-		for (const [part, p] of (parts ?? []).entries()) {
+	for (const [block, b] of markdownLayout(text).blocks.entries()) {
+		const unseen = b.hidden?.findIndex((p) => p.start === r.start) ?? -1;
+		if (unseen >= 0 && !item) return { block, part: unseen, hidden: true };
+		for (const [part, p] of (b.parts ?? []).entries()) {
 			if (r.start < p.start || r.start >= p.end) continue;
 			if (!item) return p.start === r.start ? { block, part } : undefined;
 			const n = listItems(text.slice(p.start, p.end)).findIndex(
@@ -190,6 +195,7 @@ export function proseAt(
 			);
 			return n < 0 ? undefined : { block, part, item: n };
 		}
+	}
 	return undefined;
 }
 
@@ -198,9 +204,11 @@ export function proseHeld(
 	text: string,
 	at: number
 ): (ProsePlace & { start: number }) | undefined {
-	for (const [block, { parts }] of markdownLayout(text).blocks.entries())
-		for (const [part, p] of (parts ?? []).entries())
-			if (p.start <= at && at <= p.end) return { block, part, start: p.start };
+	for (const [block, b] of markdownLayout(text).blocks.entries())
+		for (const hidden of [false, true])
+			for (const [part, p] of ((hidden ? b.hidden : b.parts) ?? []).entries())
+				if (p.start <= at && at <= p.end)
+					return { block, part, start: p.start, ...(hidden && { hidden }) };
 	return undefined;
 }
 
@@ -286,6 +294,8 @@ function replaced(
 export interface ProseInsert {
 	block?: number;
 	part?: number;
+	/** Counts `part` as ProsePlace does. */
+	hidden?: boolean;
 }
 
 /**
@@ -305,7 +315,8 @@ export function insertProse(
 		offset = blocks[0]?.range.start ?? text.replace(/\s+$/, '').length;
 	else {
 		const b = blocks[at.block];
-		offset = at.part === undefined ? b?.range.end : b?.parts?.[at.part]?.end;
+		const among = at.hidden ? b?.hidden : b?.parts;
+		offset = at.part === undefined ? b?.range.end : among?.[at.part]?.end;
 	}
 	if (offset === undefined) return { refused: 'place' };
 	const by = fenceClosed(to).replace(/^\s*\n/, '');

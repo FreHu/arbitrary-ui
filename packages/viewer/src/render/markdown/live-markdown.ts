@@ -717,6 +717,11 @@ function decorations(state: EditorState): DecorationSet {
 				case 'Link':
 				case 'LinkReference':
 					if (footnote(node.from, node.to)) return false;
+					// It shows nowhere else: all of it stays in sight.
+					if (node.name === 'LinkReference') {
+						dim(node.from, node.to);
+						return false;
+					}
 					if (node.name === 'Link' && !isBracketed(node.node)) link(node.node);
 					return undefined;
 				case 'Image':

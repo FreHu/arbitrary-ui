@@ -2,12 +2,10 @@
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { loadExample, examples } from '@arbitrary-ui/examples';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import '../render/layout.css';
+import { openProse as prose, openSource as source } from './prose-testing';
 import { editing } from './value-edits-testing';
-
-beforeAll(() => import('../render/markdown/live-markdown'));
 
 const README = `<p align="center">
   <a href="#use"><img alt="Badge" src="data:,"></a> Words
@@ -33,12 +31,6 @@ Intro.
 End.
 `;
 
-const prose = () =>
-	document.querySelector<HTMLElement>('.au-prose-field .cm-content');
-const source = () =>
-	[...prose()!.querySelectorAll('.cm-line')]
-		.map((l) => l.textContent)
-		.join('\n');
 const said = () =>
 	[...document.querySelectorAll('.au-tooltip')].at(-1)?.textContent;
 /** Finds the innermost element whose text starts so. */

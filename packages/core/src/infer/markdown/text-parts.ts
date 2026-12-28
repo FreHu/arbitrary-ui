@@ -33,6 +33,15 @@ const HIDDEN: Record<string, HiddenKind | undefined> = {
 	gfmFootnoteDefinition: 'footnote'
 };
 
+/** Matches a definition of no link, which is how markdown writes a comment: `[//]: # (note)`. */
+const COMMENT_LINK = /^\s*\[[^\]]*\]:\s*<?#>?\s*["'(]/;
+
+/** Names what a part the page draws nothing for is. */
+const hiddenKind = (p: TextPart, text: string): HiddenKind =>
+	COMMENT_LINK.test(text.slice(p.start, p.end))
+		? 'comment'
+		: (HIDDEN[p.type] ?? 'other');
+
 /** Matches elements that have no closing tag. */
 const VOID =
 	/^(?:area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/;
@@ -162,7 +171,7 @@ export function textParts(
 		if (draws(p.type))
 			out.push({ type: p.type, start: p.start, end: p.end, event: p.event });
 		else if (before?.hidden) before.end = trimmed(p).end;
-		else out.push({ ...trimmed(p), hidden: HIDDEN[p.type] ?? 'other' });
+		else out.push({ ...trimmed(p), hidden: hiddenKind(p, text) });
 	}
 	return out;
 }

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { editProse, proseSource } from '../edit-prose';
+import { editProse, insertProse, proseSource } from '../edit-prose';
 import {
 	markdownDocHtml,
 	markdownHeadings,
+	markdownHidden,
 	markdownLayout,
 	markdownSearchShape,
 	parseMarkdown
@@ -113,7 +114,7 @@ describe('the parts of a text with HTML in it', () => {
 		const places = of(true).map((h) =>
 			h?.match(/<!--au-part:\w+-->/g)?.map((m) => m.slice(12, -3))
 		);
-		expect(places).toEqual([['p0', 'x1'], undefined, ['p0', 'p1']]);
+		expect(places).toEqual([['p0', 'h0', 'x1'], undefined, ['p0', 'p1']]);
 		const flat = (h?: string) =>
 			h?.replace(/<!--.*?-->/g, '').replaceAll(/\s+/g, '');
 		expect(of(true).map(flat)).toEqual(of(false).map(flat));
@@ -124,5 +125,80 @@ describe('the parts of a text with HTML in it', () => {
 		const start = performance.now();
 		markdownLayout(md);
 		expect(performance.now() - start).toBeLessThan(3000);
+	});
+});
+
+const hidden = (md: string) => markdownHidden(parseMarkdown(md));
+
+describe('the hidden parts of a markdown file', () => {
+	it.each([
+		['a comment', '<!-- TODO -->', 'comment'],
+		['a comment over lines', '<!--\nTODO\n\nmore\n-->', 'comment'],
+		['the comment made of a link', '[//]: # (note)', 'comment'],
+		['a definition', '[docs]: https://a.b "Docs"', 'definition'],
+		['a footnote', '[^2]: Nobody asks.', 'footnote'],
+		[
+			'several in a row',
+			'<!-- a -->\n\n<!-- b -->\n[x]: y\n\n[^1]: Two\n    lines',
+			'comment'
+		]
+	])('are %s', (_, part, kind) => {
+		expect(hidden(`Before.\n\n${part}\n\nAfter.\n`)).toEqual([
+			[{ kind, text: part }]
+		]);
+	});
+
+	it('are none in what the page draws', () => {
+		expect(
+			hidden(
+				'# A <!-- x -->\n\nb <!-- c -->\n\n- d\n  <!-- e -->\n\n> <!-- f -->\n\n---\n\n<div>g</div>\n\n<!-- h --> <b>i</b>\n'
+			)
+		).toEqual([[]]);
+	});
+
+	it('are told by the block they are in, one alone between two tables too', () => {
+		const table = '| a |\n| - |\n| 1 |\n';
+		expect(
+			hidden(`<!-- a -->\n\n${table}\n<!-- b -->\n\n${table}\n[c]: d\n`).map(
+				(b) => b?.map((p) => p.text)
+			)
+		).toEqual([
+			['<!-- a -->'],
+			undefined,
+			['<!-- b -->'],
+			undefined,
+			['[c]: d']
+		]);
+	});
+});
+
+describe('a hidden part changed', () => {
+	const TEXT = 'One.\n\n<!-- a -->\n\nTwo.\n\n[x]: y\n[z]: w\n';
+	const at = (part: number) => ({ block: 0, part, hidden: true });
+	const result = (e: ReturnType<typeof editProse>) => e.text ?? e.refused;
+
+	it('is written as an element is, emptied and gone', () => {
+		expect(proseSource(TEXT, at(0))).toBe('<!-- a -->');
+		expect(proseSource(TEXT, at(1))).toBe('[x]: y\n[z]: w');
+		expect(proseSource(TEXT, at(2))).toBeUndefined();
+		expect(result(editProse(TEXT, at(0), '<!-- b -->'))).toBe(
+			TEXT.replace('<!-- a -->', '<!-- b -->')
+		);
+		expect(result(editProse(TEXT, at(0), ''))).toBe(
+			TEXT.replace('<!-- a -->\n\n', '')
+		);
+		expect(result(editProse(TEXT, at(1), '[x]: y'))).toBe(
+			TEXT.replace('\n[z]: w', '')
+		);
+	});
+
+	it('is refused where it would swallow what follows', () => {
+		expect(result(editProse(TEXT, at(0), '<!-- a'))).toBe('broke');
+	});
+
+	it('takes a new element after it', () => {
+		expect(result(insertProse(TEXT, at(0), 'New.'))).toBe(
+			TEXT.replace('<!-- a -->', '<!-- a -->\n\nNew.')
+		);
 	});
 });

@@ -38,7 +38,8 @@ import {
 	placesAsComments,
 	textOfHtml,
 	textParts,
-	withPlaces
+	withPlaces,
+	type HiddenKind
 } from './markdown/text-parts';
 import { markdownSyntax, markdownTokens } from './markdown/markdown-tokens';
 import { calloutsHtml, type CalloutKind } from './markdown/callouts';
@@ -506,14 +507,15 @@ function compile(
 
 /**
  * Names each part of `text` by its place in its text block: `p2` for the element at 2, `x2` for one that is a block of
- * HTML. Counted anew after each table or data block lifted out of the text.
+ * HTML, `h0` for the first the page draws nothing for. Counted anew after each table or data block lifted out of the text.
  */
 function placeNames(events: ReturnType<typeof tokenize>, text: string) {
 	const names = new Map<number, string>();
 	let n = 0;
+	let hidden = 0;
 	for (const p of textParts(events, text, draws)) {
-		if (p.hidden) continue;
-		if (text.slice(p.start, p.end).trim() === TABLE_MARK) n = 0;
+		if (p.hidden) names.set(p.event, `h${hidden++}`);
+		else if (text.slice(p.start, p.end).trim() === TABLE_MARK) n = hidden = 0;
 		else names.set(p.event, `${p.type === 'html' ? 'x' : 'p'}${n++}`);
 	}
 	return names;
@@ -665,6 +667,8 @@ export interface BlockLayout {
 	range: TextRange;
 	/** Holds a text block's top-level parts in order (a paragraph, a heading, a code block, a list, a block of HTML). */
 	parts?: TextRange[];
+	/** Holds what a text block has that the page draws nothing for, in order: comments, definitions, footnotes. */
+	hidden?: TextRange[];
 	/** Says that the last part is HTML that never closes, up to the block's end: it can't be told from what follows. */
 	openHtml?: true;
 	/** Holds a table's body rows, and its columns' names in the order its cells are written. */
@@ -845,6 +849,29 @@ export interface MarkdownHeading {
 /** Remembers each block's parts (a table's or a data block's undefined), as reading the file found them. */
 const PARTS = new WeakMap<MarkdownDoc, (MarkdownPart[] | undefined)[]>();
 const HEADINGS = new WeakMap<MarkdownDoc, MarkdownHeading[]>();
+
+/** Holds a part of the file the page draws nothing for, as written. */
+export interface HiddenText {
+	kind: HiddenKind;
+	text: string;
+}
+
+/**
+ * Lists what each text block has that the page draws nothing for where it stands: comments, definitions of links,
+ * footnotes. Several in a row are one. Undefined for a table or a data block.
+ */
+export const markdownHidden = (
+	doc: MarkdownDoc
+): (HiddenText[] | undefined)[] =>
+	doc.blocks.map((b) =>
+		b.kind === 'text'
+			? textParts(tokenize(b.text), b.text, draws).flatMap((p) =>
+					p.hidden
+						? [{ kind: p.hidden, text: b.text.slice(p.start, p.end) }]
+						: []
+				)
+			: undefined
+	);
 
 /**
  * Lists each block's top-level elements, undefined for a table or a data block. A document that wasn't read here (made
@@ -1375,6 +1402,9 @@ function blocks(
 			layout.push({
 				range: at(from, end),
 				parts,
+				hidden: [...starts.values()]
+					.filter((p) => p.hidden && p.start >= from && p.start < end)
+					.map((p) => at(p.start, p.end)),
 				...(html?.open && { openHtml: true })
 			});
 			for (const k of kinds.flatMap((k) => [k, ...(k.headings ?? [])]))

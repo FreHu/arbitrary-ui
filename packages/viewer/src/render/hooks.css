@@ -894,6 +894,17 @@
 			outline-offset: 0.25rem;
 		}
 	}
+	/* While Edit is on, what the page draws nothing for shows as a line where it stands (prose-editing.ts): a comment,
+	   definitions of links. */
+	.au-prose-hidden {
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		color: var(--color-muted);
+		@media print {
+			display: none;
+		}
+	}
 	/* The markdown in the open field (live-markdown.ts): its marks step back, and what they mark looks as it does
 	   on the page. */
 	.au-prose-mark {
