@@ -33,9 +33,16 @@
 	let maximized = $state(false);
 	let shown: ReturnType<typeof makeMaximizable> | undefined;
 
-	/** Keeps the buttons for as long as a line is wider than the block; once wrapped, none is. */
+	/**
+	 * Keeps the buttons for as long as a line is wider than the block; once wrapped, none is. Tells the
+	 * styles how wide the block's scrollbar is, for the buttons to stand beside it.
+	 */
 	function measure() {
 		if (!wrapped) overflowing = pre.scrollWidth > pre.clientWidth;
+		frame.style.setProperty(
+			'--code-bar',
+			`${pre.offsetWidth - pre.clientWidth}px`
+		);
 	}
 
 	onMount(() => {

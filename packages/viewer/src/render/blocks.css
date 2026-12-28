@@ -277,7 +277,8 @@
 	.code-tools {
 		position: absolute;
 		top: 0.375rem;
-		right: 0.375rem;
+		/* Beside the block's scrollbar, whose width CodeBlockTools measures. */
+		right: calc(0.375rem + var(--code-bar, 0px));
 		display: flex;
 		align-items: stretch;
 		gap: 0.25rem;

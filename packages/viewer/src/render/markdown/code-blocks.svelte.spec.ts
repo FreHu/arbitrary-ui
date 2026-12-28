@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Preview from '../Preview.svelte';
@@ -123,5 +123,27 @@ describe('code in a string', () => {
 		await expect.poll(maximized).toBe(frame);
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(maximized).toBeNull();
+	});
+
+	it('keeps its buttons beside the scrollbar, wrapped or not', async () => {
+		// Playwright's headless Chromium hides scrollbars: a border takes the room one would.
+		const bar = document.createElement('style');
+		bar.textContent = '.code-frame > pre { border-right: 10px solid; }';
+		document.head.append(bar);
+		onTestFinished(() => bar.remove());
+		await page.viewport(900, 800);
+		await render(Preview, { value: { name: 'Report', query } });
+		await userEvent.click(page.getByRole('button', { name: /SQL/ }));
+		await expect.poll(() => frames().length).toBe(1);
+		const [frame] = frames();
+		/** Measures from the buttons to the block's right edge, the bar's 10px in it. */
+		const room = () =>
+			Math.round(
+				frame.getBoundingClientRect().right
+					- frame.querySelector('.code-tools')!.getBoundingClientRect().right
+			);
+		await expect.poll(room).toBe(16);
+		await userEvent.click(page.getByRole('button', { name: 'Wrap lines' }));
+		await expect.poll(room).toBe(16);
 	});
 });
