@@ -11,7 +11,7 @@
 	} from '@arbitrary-ui/core/infer/shape';
 	import { markNotInPlace, pathAttr, settings } from '../context';
 	import JsonDocument from '../JsonDocument.svelte';
-	import type { PlaceOf } from './cells';
+	import type { GatheredItems } from './cells';
 	import type { PinOffsets } from './pins.svelte';
 	import Primitive from '../Primitive.svelte';
 	import { PIN_SELECT, type Strip } from './table-view';
@@ -54,7 +54,7 @@
 			/** Holds the object the value came from, so its siblings (a currency) apply. */
 			parent: unknown;
 			/** Finds where the cells of the rows it holds sit, for rows taken from a table elsewhere (a group's items). */
-			places?: PlaceOf;
+			items?: GatheredItems;
 			/** Changes the value here, in place of showing it. */
 			field?: { edit: RowEdit; ondone: (how: FieldClose) => void };
 			/** Hears a click on a text, which may start changing it. */
@@ -180,7 +180,7 @@
 						path={at}
 						fieldOptions={optionsOf(column)}
 						depth={depth + 1}
-						places={ref ? undefined : open.places}
+						items={ref ? undefined : open.items}
 					/>
 				{/if}
 			</div>

@@ -331,15 +331,14 @@
 		cm.setTableOption('measure', m === GROUP_COUNT ? null : columnKey(m));
 
 	/**
-	 * The grouped table can't resolve a converted column's options by path, so hand them over; its
+	 * The grouped table can't resolve a converted or a computed column's options by path, so hand them over; its
 	 * group rows carry per-currency rate fields, so their sources must not be converted again.
 	 */
 	const groupOverrides = $derived(
 		Object.fromEntries([
-			...[...cm.convertedFrom.keys()].map((key) => [
-				key,
-				cm.columnOptions.get(key) ?? {}
-			]),
+			...[...cm.convertedFrom.keys(), ...(cm.computed?.types.keys() ?? [])].map(
+				(key) => [key, cm.columnOptions.get(columnKey(key)) ?? {}]
+			),
 			...[...cm.conversions.keys()].map((src) => [src, { convert: undefined }])
 		])
 	);
@@ -2306,7 +2305,7 @@
 							path={f.path}
 							fieldOptions={f.fieldOptions}
 							{depth}
-							places={gathered?.placeOf(row.key, c)}
+							items={gathered?.itemsOf(row.key, c)}
 						/>
 					{/key}
 				{/if}
@@ -2477,7 +2476,7 @@
 											path={cellModel.cellPath(row, c)}
 											fieldOptions={cm.columnOptions.get(c)}
 											depth={depth + 1}
-											places={gathered?.placeOf(row.key, c)}
+											items={gathered?.itemsOf(row.key, c)}
 										/>
 									{/if}
 								</span>
@@ -2546,7 +2545,7 @@
 					onpress: (e) => editing.pressIn(e, row, openCol),
 					key: cellModel.primitiveKey(row, openCol),
 					parent: parentOf(row, openCol),
-					places: gathered?.placeOf(row.key, openCol)
+					items: gathered?.itemsOf(row.key, openCol)
 				}}
 			/>
 		{/if}

@@ -22,7 +22,11 @@
 		type RowKey
 	} from '@arbitrary-ui/core/infer/shape';
 	import { placeOfCell, type Unnested } from '@arbitrary-ui/core/infer/unnest';
-	import { placeInPivot, type PlaceOf } from './table/cells';
+	import {
+		placeInPivot,
+		type GatheredItems,
+		type PlaceOf
+	} from './table/cells';
 	import SplitLine from './table/SplitLine.svelte';
 	import {
 		formatValue,
@@ -72,7 +76,7 @@
 		depth = 0,
 		indexes = false,
 		from,
-		places
+		items
 	}: {
 		value: unknown;
 		key?: string;
@@ -85,8 +89,8 @@
 		indexes?: boolean;
 		/** Holds where the rows of a list gathered from many places came from: its cells point there. */
 		from?: Unnested;
-		/** Finds where the cells of the rows it holds sit, for rows taken from a table elsewhere (a group's items). */
-		places?: PlaceOf;
+		/** Says what the rows it holds take from the table they are of (a group's items). */
+		items?: GatheredItems;
 	} = $props();
 
 	const s = settings();
@@ -157,7 +161,7 @@
 		if (shape.kind === 'table' && shape.pivot)
 			return placeInPivot(shape.places, path);
 		const source = split ?? from;
-		if (!source) return places;
+		if (!source) return items?.placeOf;
 		return (row: RowKey, c: ColumnKey) =>
 			typeof row === 'number' ? placeOfCell(source, row, c) : undefined;
 	});
@@ -430,6 +434,7 @@
 					{startCards}
 					onstarted={() => s.codeCards?.delete(pathKey(path))}
 					{placeOf}
+					columnOverrides={items?.options}
 					onsplit={s.choices && !from && !shape.pivot
 						? (c) => splitAlong([...(fieldOptions?.unnest ?? []), c])
 						: undefined}

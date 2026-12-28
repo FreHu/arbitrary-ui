@@ -72,6 +72,49 @@ describe('grouped tables', () => {
 		expect(bar(cells[0])).not.toBe(bar(cells[1]));
 	});
 
+	it('a formula over cents reads as its chart and its items do', async () => {
+		const orders = [
+			{ shop: 'a', total_cents: 1999, tax_cents: 100, currency: 'EUR' },
+			{ shop: 'b', total_cents: 500, tax_cents: 100, currency: 'EUR' },
+			{ shop: 'a', total_cents: 2500, tax_cents: 100, currency: 'EUR' }
+		];
+		const cellsOf = (column: string) =>
+			[...document.querySelectorAll(`tbody td[data-key="${column}"]`)].map(
+				(td) => td.textContent.trim()
+			);
+		await show(
+			orders,
+			auiOf(
+				JSON.stringify({
+					$: { groupBy: 'shop', compute: { net: 'total_cents - tax_cents' } },
+					net: { aggregate: 'sum' }
+				})
+			)
+		);
+		await expect.poll(() => cellsOf('net')).toEqual(['€42.99', '€4.00']);
+		expect(document.querySelector('tfoot')?.textContent).toContain('€46.99');
+		document.querySelector<HTMLElement>('.au-expand')!.click();
+		await expect.poll(() => cellsOf('net')).toContain('€18.99');
+	});
+
+	it('groups by a formula over cents under the amounts its cells show', async () => {
+		await show(
+			[{ total_cents: 1999 }, { total_cents: 500 }, { total_cents: 1999 }],
+			auiOf(
+				JSON.stringify({
+					$: { groupBy: 'double', compute: { double: 'total_cents * 2' } }
+				})
+			)
+		);
+		await expect
+			.poll(() =>
+				[...document.querySelectorAll('tbody td[data-key="double"]')].map(
+					(td) => td.textContent.trim()
+				)
+			)
+			.toEqual(['39.98', '10']);
+	});
+
 	it("a group's sum of amounts in several currencies gives one total per currency", async () => {
 		const rows = mixedCurrencyOrders;
 		const options = auiOf(

@@ -245,14 +245,16 @@
 			const g = k === undefined ? undefined : groupOf.get(String(k));
 			return g === undefined ? undefined : { row: g, column: GROUP_ROWS };
 		},
-		placeOf(g, c) {
+		itemsOf(g, c) {
 			const keys = c === GROUP_ROWS ? members.get(String(g)) : undefined;
 			return (
-				keys
-				&& ((i, col) => {
-					const k = typeof i === 'number' ? keys[i] : undefined;
-					return k === undefined ? undefined : sourcePlace(k, col);
-				})
+				keys && {
+					placeOf: (i, col) => {
+						const k = typeof i === 'number' ? keys[i] : undefined;
+						return k === undefined ? undefined : sourcePlace(k, col);
+					},
+					options: overrides
+				}
 			);
 		}
 	};

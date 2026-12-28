@@ -1,5 +1,9 @@
 // Finds what a table cell points at, where it sits in the document, and the key its value formats by.
-import type { Ellipsis, Path } from '@arbitrary-ui/core/infer/aui';
+import type {
+	Ellipsis,
+	FieldOptions,
+	Path
+} from '@arbitrary-ui/core/infer/aui';
 import { middleTail } from '@arbitrary-ui/core/infer/values/identifiers';
 import { refOf } from '@arbitrary-ui/core/infer/schema/refs';
 import {
@@ -63,8 +67,16 @@ export type PlaceOf = (row: RowKey, c: ColumnKey) => Path | undefined;
 export interface Gathered {
 	/** Finds the row and column whose cell holds the row at `at`. */
 	holderOf: (at: Path) => { row: RowKey; column: ColumnKey } | undefined;
-	/** Finds where the cells of the rows that `row`'s `column` holds sit. */
-	placeOf: (row: RowKey, column: ColumnKey) => PlaceOf | undefined;
+	/** Says what the table of the rows that `row`'s `column` holds takes from the table they are of. */
+	itemsOf: (row: RowKey, column: ColumnKey) => GatheredItems | undefined;
+}
+
+/** Holds what rows taken from another table can't find by their own path. */
+export interface GatheredItems {
+	/** Finds where their cells sit. */
+	placeOf: PlaceOf;
+	/** Holds the options of the columns the data hasn't, a formula's and a converted one's. */
+	options: Record<string, FieldOptions>;
 }
 
 /**
