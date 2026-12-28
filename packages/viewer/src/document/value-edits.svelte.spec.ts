@@ -866,10 +866,7 @@ describe('changing a table’s rows and columns', () => {
 		await expect.poll(() => cell(0, 'price')).toBeTruthy();
 		rightClick(heading('Price'));
 		await menuItem(t('table.addColumnAfter')).click();
-		await userEvent.fill(
-			asked(t('table.addColumnAfterField', { column: 'Price' })),
-			'stock'
-		);
+		await userEvent.fill(asked(t('formula.nameLabel')), 'stock');
 		await userEvent.keyboard('{Enter}');
 		const withStock =
 			'sku,price,stock,note\nA-1,10.50,,"big, red"\nB-2,20.00,,\nC-3,30.00,,x\n';
@@ -878,10 +875,7 @@ describe('changing a table’s rows and columns', () => {
 		await expect.poll(() => heading('Stock')).toBeTruthy();
 		rightClick(heading('Stock'));
 		await menuItem(t('table.renameColumn')).click();
-		await userEvent.fill(
-			asked(t('table.renameColumnField', { column: 'Stock' })),
-			'on hand'
-		);
+		await userEvent.fill(asked(t('formula.nameLabel')), 'on hand');
 		await userEvent.keyboard('{Enter}');
 		await expect
 			.poll(() => host.text)
@@ -904,10 +898,7 @@ describe('changing a table’s rows and columns', () => {
 		await expect.poll(() => cell(0, 'price')).toBeTruthy();
 		rightClick(heading('Price'));
 		await menuItem(t('table.renameColumn')).click();
-		await userEvent.fill(
-			asked(t('table.renameColumnField', { column: 'Price' })),
-			'unit'
-		);
+		await userEvent.fill(asked(t('formula.nameLabel')), 'unit');
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(() => host.text).toBe(CSV.replace('price', 'unit'));
 		expect(renames).toEqual(['[] price → unit']);

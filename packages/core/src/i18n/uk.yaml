@@ -2555,12 +2555,6 @@ table:
   addColumnAfter: 'Додати стовпець після цього…'
   renameColumn: 'Перейменувати стовпець у файлі…'
   deleteColumn: 'Видалити стовпець'
-  # Text before the field addColumnAfter opens, asking for the new column's name, and its
-  # screen-reader name. {column} is the heading of the column it goes after.
-  addColumnAfterField: 'Назва нового стовпця після «{column}»'
-  # Text before the field renameColumn opens, asking for the column's new name in the data file
-  # (not its label, menu.renameLabel), and its screen-reader name. {column} is the column's heading now.
-  renameColumnField: 'Нова назва для «{column}» у файлі'
   # Tooltips of a value that can't be changed while the reader edits values in place, saying why.
   # A column worked out by a formula (the "compute" option).
   editComputed: 'Обчислено за формулою, у файлі цього не записано. Змініть значення, з яких воно береться.'
@@ -3952,8 +3946,8 @@ formula:
   # Screen-reader name of the field under a computed column's name where its formula is changed.
   # {name} is the column's name.
   editTitle: 'Формула стовпця {name}'
-  # Screen-reader name of the field for a computed column's name, in the row under the column names,
-  # before its formula.
+  # Screen-reader name of the field for a column's name: in the row under the column names, before a
+  # computed column's formula, and in the heading of a column added to the file or renamed there.
   nameLabel: 'Назва стовпця'
   # Button and its tooltip at the end of the row under the column names that shows a formula.
   closeRow: 'Закрити рядок формули'

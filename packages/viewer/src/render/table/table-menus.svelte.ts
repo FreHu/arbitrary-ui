@@ -58,6 +58,7 @@ import {
 	commandsOn as hostCommandsOn,
 	pickedOn as hostPickedOn,
 	rowMenuItems,
+	type FieldClose,
 	type RowEdit
 } from './row-commands';
 import type { RowView } from './row-view.svelte';
@@ -488,11 +489,11 @@ export class TableMenus {
 			items.push(
 				{
 					label: t('table.addColumnAfter'),
-					onclick: () => cells.askName('addColumn', column, edit)
+					onclick: () => cells.nameNewColumn(column, edit, row)
 				},
 				{
 					label: t('table.renameColumn'),
-					onclick: () => cells.askName('renameColumn', column, edit)
+					onclick: () => cells.renameColumn(column, edit)
 				},
 				{
 					label: t('table.deleteColumn'),
@@ -863,6 +864,17 @@ export class TableMenus {
 				return v;
 		}
 		return undefined;
+	}
+
+	/** Gives the field a column's heading shows as: for its name in the file, else for its label. */
+	headingField(
+		c: ColumnKey
+	): { edit: RowEdit; done: (how: FieldClose) => void } | undefined {
+		const cells = this.#host.editing();
+		const edit = cells.namingIn(c);
+		if (edit) return { edit, done: cells.closeNaming };
+		const label = this.renaming === c ? this.renameEdit(c) : undefined;
+		return label && { edit: label, done: () => (this.renaming = undefined) };
 	}
 
 	/**

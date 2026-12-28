@@ -1015,6 +1015,7 @@
 		path: () => path,
 		navRows: () => navRows,
 		grid: () => grid,
+		reveal: revealColumn,
 		ownRows: () => !pivot && !placeOf,
 		ownCells: () => !pivot,
 		keepShown: (row) => rv.keepShown(row),
@@ -1739,8 +1740,8 @@
 				>
 					{#if editing.newItemIn !== undefined || editing.asking || editing.problem}
 						<!-- At the start of the row under the table while its rows and columns can be
-						     changed: a new item, and the field that asks for its first value or a
-						     column's name. Under any table, why the last change wasn't made. -->
+						     changed: a new item, and the field that asks for its first value.
+						     Under any table, why the last change wasn't made. -->
 						<div class={['au-table-edit table-edit', { inside: depth > 0 }]}>
 							{#if editing.asking}
 								<span class="asked">{editing.asking.label}</span>

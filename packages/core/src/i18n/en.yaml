@@ -2538,12 +2538,9 @@ table:
   addColumnAfter: 'Add a column after this one…'
   renameColumn: 'Rename the column in the file…'
   deleteColumn: 'Delete column'
-  # Text before the field addColumnAfter opens, asking for the new column's name, and its
-  # screen-reader name. {column} is the heading of the column it goes after.
-  addColumnAfterField: 'Name of the new column after “{column}”'
-  # Text before the field renameColumn opens, asking for the column's new name in the data file
-  # (not its label, menu.renameLabel), and its screen-reader name. {column} is the column's heading now.
-  renameColumnField: 'New name for “{column}” in the file'
+  # Under the field in a column's heading where its name in the data file is changed, when the aui file gives the
+  # column a label, which the heading shows otherwise and the change leaves alone. {label} is the label.
+  renameColumnLabeled: 'This changes the name in the file, not the label “{label}”.'
   # Tooltips of a value that can't be changed while the reader edits values in place, saying why.
   # A column worked out by a formula (the "compute" option).
   editComputed: 'Worked out by a formula, not written in the file. Change the values it reads.'
@@ -3934,8 +3931,8 @@ formula:
   # Screen-reader name of the field under a computed column's name where its formula is changed.
   # {name} is the column's name.
   editTitle: 'The formula of {name}'
-  # Screen-reader name of the field for a computed column's name, in the row under the column names,
-  # before its formula.
+  # Screen-reader name of the field for a column's name: in the row under the column names, before a
+  # computed column's formula, and in the heading of a column added to the file or renamed there.
   nameLabel: 'Column name'
   # Button and its tooltip at the end of the row under the column names that shows a formula.
   closeRow: 'Close the formula row'

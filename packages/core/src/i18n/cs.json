@@ -1035,8 +1035,6 @@
 	"table.addColumnAfter": "Přidat sloupec za tento…",
 	"table.renameColumn": "Přejmenovat sloupec v souboru…",
 	"table.deleteColumn": "Odstranit sloupec",
-	"table.addColumnAfterField": "Název nového sloupce za „{column}“",
-	"table.renameColumnField": "Nový název pro „{column}“ v souboru",
 	"table.editComputed": "Vypočteno vzorcem, v souboru to zapsané není. Změňte hodnoty, ze kterých vychází.",
 	"table.editConverted": "Převedeno z jiného sloupce, v souboru to zapsané není.",
 	"table.editSeveral": "Obsahuje několik hodnot, které tu zatím upravit nejdou.",

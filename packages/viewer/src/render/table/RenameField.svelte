@@ -245,7 +245,8 @@
 		const inTable = ed.over || ed.below || ed.among;
 		if (e.key === 'Enter' && (!inTable || ed.among)) return 'stay';
 		if (e.key === 'Enter') return e.shiftKey ? 'up' : 'down';
-		if (e.key === 'Tab' && inTable) return e.shiftKey ? 'previous' : 'next';
+		if (e.key === 'Tab' && (inTable || ed.heading))
+			return e.shiftKey ? 'previous' : 'next';
 		return undefined;
 	}
 
@@ -330,7 +331,7 @@
 	const shared = $derived({
 		'aria-label': ed.label,
 		'aria-invalid': problem !== undefined,
-		'aria-describedby': problem ? problemId : undefined,
+		'aria-describedby': problem || ed.hint ? problemId : undefined,
 		oninput: () => {
 			problem = undefined;
 			keep();
@@ -354,7 +355,16 @@
 
 <span
 	bind:this={box}
-	class={['rename', { over: ed.over, below: ed.below, among: ed.among, end }]}
+	class={[
+		'rename',
+		{
+			over: ed.over,
+			below: ed.below,
+			among: ed.among,
+			naming: ed.heading,
+			end
+		}
+	]}
 >
 	{#if ed.below}
 		<textarea
@@ -379,6 +389,14 @@
 	{#if ed.asWritten && !problem}
 		<span class="hint keys-only">
 			{plain ? t('table.editYourWay') : t('table.editAsWritten')}
+		</span>
+	{/if}
+	{#if ed.hint && !problem}
+		<span
+			id={problemId}
+			class="hint"
+		>
+			{ed.hint}
 		</span>
 	{/if}
 	{#if ed.raw && !problem}
@@ -479,6 +497,24 @@
 			border-radius: var(--radius-sm, 0.25rem);
 			background-color: var(--color-canvas);
 			white-space: normal;
+		}
+		/* In a heading: what is said under the field wraps to its width, so the column stays as wide. */
+		.naming {
+			flex: 1;
+			/* The name stays where it was, and the heading as high. */
+			margin-block: calc(-0.125rem - 1px);
+			margin-inline-start: calc(-0.375rem - 1px);
+			.field {
+				min-width: 10rem;
+			}
+			:is(.hint, .problem) {
+				width: 0;
+				min-width: 100%;
+				padding-inline: calc(0.375rem + 1px);
+				box-sizing: border-box;
+				white-space: normal;
+				font-weight: var(--weight-normal);
+			}
 		}
 		.problem {
 			font-size: var(--text-xs);

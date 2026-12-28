@@ -33,7 +33,7 @@ import {
 	type Change,
 	type ShownValue
 } from '../value-field';
-import type { ColumnModel } from './column-model.svelte';
+import { NEW_COLUMN, type ColumnModel } from './column-model.svelte';
 import { Clicks, hasOwnClick, SHOWN_ARROW } from './clicks';
 import { pickedRange } from './picked-range';
 import type { FieldClose, RowEdit } from './row-commands';
@@ -51,6 +51,8 @@ export interface CellEditingHost {
 	/** Lists rows in screen order over all pages. */
 	navRows: () => Row[];
 	grid: () => HTMLElement | undefined;
+	/** Scrolls a column's heading into view. */
+	reveal: (c: ColumnKey) => Promise<unknown>;
 	/** Tells whether the rows are the text's: not a pivot's, nor a group's or those of a table split into rows. */
 	ownRows: () => boolean;
 	/** Has a row show though a search or a filter leaves it out, until either changes: an item just added. */
@@ -86,13 +88,23 @@ interface Around {
 	place: number;
 }
 
+/** Describes the field for a column's name in the file. */
+interface Naming {
+	column: ColumnKey;
+	edit: RowEdit;
+	/** Names the column a new one goes after; unset for a rename. */
+	after?: ColumnKey;
+	/** Names the row a new column is filled in first. */
+	row?: Row['key'];
+}
+
 export class CellEditing {
 	readonly #host: CellEditingHost;
 	readonly clicks = new Clicks();
 
 	/** Holds a row's cell turned into a field: a value being changed, or a host's command (a file renamed in place). */
 	open = $state.raw<{ at: Row['key']; edit: RowEdit }>();
-	/** Holds the field under the table that asks for a name or a first value. */
+	/** Holds the field under the table that asks for a new item's first value. */
 	asking = $state.raw<RowEdit>();
 	/** Holds what went wrong with the last change to the table's rows or columns. */
 	problem = $state<string>();
@@ -213,13 +225,21 @@ export class CellEditing {
 			(to, edit) => this.#move(to, edit),
 			host.grid
 		);
-		// So does the field under the table: another table may show here now.
+		// So do the fields that belong to the table: another one may show here now.
+		const itsTable = (to: Path) => samePath(to, host.path()) || undefined;
 		followValue(
 			() => this.asking && { at: true, edit: this.asking },
-			(to) => samePath(to, host.path()) || undefined,
+			itsTable,
 			() => (this.asking = undefined),
 			host.grid
 		);
+		followValue(
+			() => this.#naming && { at: true, edit: this.#naming.edit },
+			(to) => (this.#hasNamed() ? itsTable(to) : undefined),
+			() => this.#name(undefined),
+			host.grid
+		);
+		$effect(() => this.#showNamed());
 	}
 
 	/** Opens a host's edit in the row `row`. */
@@ -245,6 +265,7 @@ export class CellEditing {
 		const target = e.target as Element;
 		const at = sel.cellOf(target);
 		if (!at || target.closest(HOLDERS) !== grid()) return false;
+		if (at.column === NEW_COLUMN) return false;
 		const { row, column, cell } = at;
 		const v = row.cells[column];
 		return (
@@ -336,25 +357,187 @@ export class CellEditing {
 		inBackground(made.then((problem) => void (this.problem = problem)));
 	}
 
-	/** Asks under the table for a new column's name, or a column's new one. */
-	askName(
-		what: 'addColumn' | 'renameColumn',
-		column: ColumnKey,
+	/** Holds the field for a column's name in the file, which its heading shows (ColumnModel.naming says whose). */
+	#naming = $state.raw<Naming>();
+	/** Holds a name on its way to the file, until the table shows a column the text didn't have before it (`had`). */
+	#named = $state.raw<{
+		naming: Naming;
+		had: readonly string[];
+		how?: FieldClose;
+	}>();
+
+	#name(naming: Naming | undefined) {
+		const { columns: cm } = this.#host;
+		this.#naming = naming;
+		cm.naming = naming && {
+			column: naming.column,
+			after: naming.after,
+			cards: cm.cards
+		};
+		if (naming) this.problem = undefined;
+		else this.#named = undefined;
+	}
+
+	/** Tells whether the table still has the column being renamed, unless this rename is what took its old name. */
+	#hasNamed() {
+		const naming = this.#naming;
+		return (
+			!naming
+			|| !!this.#named
+			|| naming.after !== undefined
+			|| !this.columns
+			|| this.columns.includes(naming.column)
+		);
+	}
+
+	/** Gives the field column `c`'s heading shows as while its name in the file is typed. */
+	namingIn = (c: ColumnKey): RowEdit | undefined =>
+		this.#naming?.column === c ? this.#naming.edit : undefined;
+
+	/**
+	 * Shows an empty column after `after`, its name typed in its heading: the file gets it with its name, and
+	 * without one it goes again.
+	 */
+	nameNewColumn(
+		after: ColumnKey,
 		/** Holds the editing of the text the menu was opened on. */
-		edit: ValueEditing
+		edit: ValueEditing,
+		/** Names the row the menu was opened on, whose cell is filled next. */
+		row?: Row['key']
 	) {
 		const path = this.#host.path();
-		const named = { column: this.#host.columns.labelOf(column) };
-		if (what === 'addColumn')
-			this.#ask(edit, t('table.addColumnAfterField', named), column, '', (to) =>
-				edit.addColumn(path, to, column)
-			);
-		else {
-			const label = t('table.renameColumnField', named);
-			this.#ask(edit, label, column, column, (to) =>
-				edit.renameColumn(path, column, to)
-			);
+		this.#typeName(edit, { column: NEW_COLUMN, after, row }, '', (to) =>
+			edit.addColumn(path, to, after)
+		);
+	}
+
+	/** Has a column's name in the file typed in its heading. */
+	renameColumn(column: ColumnKey, edit: ValueEditing) {
+		const path = this.#host.path();
+		// An option's label alone: the heading of any other column follows its name.
+		const label = this.#host.columns.resolveColumnOptions(column)?.label;
+		this.#typeName(
+			edit,
+			{ column },
+			column,
+			// Emptied, the column keeps the name it has.
+			(to) =>
+				to ? edit.renameColumn(path, column, to) : Promise.resolve(undefined),
+			label === undefined
+				? undefined
+				: t('table.renameColumnLabeled', { label })
+		);
+	}
+
+	#typeName(
+		edit: ValueEditing,
+		of: Omit<Naming, 'edit'>,
+		value: string,
+		write: RowEdit['save'],
+		hint?: string
+	) {
+		const { path, reveal } = this.#host;
+		const at = path();
+		const naming: Naming = {
+			...of,
+			edit: {
+				column: of.column,
+				value,
+				label: t('formula.nameLabel'),
+				heading: true,
+				hint,
+				now: () => edit.now(at),
+				opened: (finish) => edit.opened(finish),
+				save: async (to) => {
+					if (to) this.#named = { naming, had: this.columns ?? [] };
+					const problem = await write(to);
+					if (problem !== undefined) this.#named = undefined;
+					return problem;
+				}
+			}
+		};
+		this.#name(naming);
+		inBackground(tick().then(() => reveal(of.column)));
+	}
+
+	/** Closes the field for a column's name; one on its way to the file stays until the table has it (#showNamed). */
+	closeNaming = (how: FieldClose) => {
+		const naming = this.#naming;
+		if (this.#named?.naming === naming) {
+			if (this.#named) this.#named.how = how;
+			return;
 		}
+		this.#name(undefined);
+		if (naming && how !== 'away')
+			inBackground(
+				tick().then(() => this.#toHeading(naming.after ?? naming.column))
+			);
+	};
+
+	/** Puts the keyboard on a column's heading, or on the table where it shows none, as on cards. */
+	#toHeading(c: ColumnKey) {
+		const heading = this.#host
+			.grid()
+			?.querySelector<HTMLElement>(
+				`:scope > thead th[data-key="${CSS.escape(c)}"] .au-th-sort`
+			);
+		if (heading) heading.focus({ preventScroll: true });
+		else this.#host.selection.focus();
+	}
+
+	/**
+	 * Takes the field away once the table has the column by its name, or Edit is off. The keyboard goes on in a new one's
+	 * cell, and to a renamed one's heading, unless a click took it elsewhere.
+	 */
+	#showNamed() {
+		const named = this.#named;
+		const { columns: cm, settings } = this.#host;
+		if (this.#naming && !settings.edit) untrack(() => this.#name(undefined));
+		if (!named) return;
+		const name = this.columns?.find((n) => !named.had.includes(n));
+		if (name === undefined) return;
+		const c = columnKey(name);
+		if (!cm.allColumns.includes(c)) return;
+		const { after, row, edit } = named.naming;
+		untrack(() => {
+			this.#name(undefined);
+			if (after !== undefined) cm.keepAfter(c, after);
+			if ((named.how ?? edit.saving?.how) === 'away') return;
+			inBackground(
+				tick().then(() => {
+					if (after === undefined || !this.#fill(c, row)) this.#toHeading(c);
+				})
+			);
+		});
+	}
+
+	/** Opens the field of a new column's cell in row `key`, else in the first row on the screen; tells whether it did. */
+	#fill(c: ColumnKey, key: Row['key'] | undefined): boolean {
+		const { selection: sel, navRows } = this.#host;
+		const at = key === undefined ? this.#firstOnScreen() : String(key);
+		const row = navRows().find((r) => String(r.key) === at);
+		if (!row) return false;
+		sel.focus();
+		sel.moveToCell(row.key, c);
+		return this.change(row, c);
+	}
+
+	/** Finds the first row that shows whole under the headings. */
+	#firstOnScreen(): string | undefined {
+		const grid = this.#host.grid();
+		if (!grid) return undefined;
+		const top = Math.max(
+			0,
+			grid.querySelector(':scope > thead th')?.getBoundingClientRect().bottom
+				?? 0
+		);
+		const rows = [
+			...grid.querySelectorAll<HTMLElement>(':scope > tbody > .au-row')
+		];
+		// A row's edge may lie a fraction of a pixel under the heading's.
+		return (
+			rows.find((r) => r.getBoundingClientRect().top >= top - 1) ?? rows[0]
+		)?.dataset.row;
 	}
 
 	/** Asks under the table for the new item's value in the first column: a row of nothing is no row. */
@@ -385,7 +568,17 @@ export class CellEditing {
 				return problem;
 			});
 		};
-		this.#ask(edit, label, first, '', save, { write: add, raw });
+		this.problem = undefined;
+		this.asking = {
+			column: first,
+			value: '',
+			label,
+			save,
+			now: () => edit.now(path),
+			opened: (finish) => edit.opened(finish),
+			live: liveWrites(edit, (value: string) => add(value)),
+			raw
+		};
 	};
 
 	/** Holds the item just added, until its row shows: the last of the file's, by its first column. */
@@ -408,36 +601,6 @@ export class CellEditing {
 				this.#changeBeside(1);
 			})
 		);
-	}
-
-	/** Opens the field under the table, which goes when another table shows here (constructor). */
-	#ask(
-		edit: ValueEditing,
-		label: string,
-		column: string,
-		value: string,
-		save: RowEdit['save'],
-		{
-			write = save,
-			raw
-		}: {
-			/** Writes what is typed so far, with nothing that follows from it. */
-			write?: RowEdit['save'];
-			raw?: boolean;
-		} = {}
-	) {
-		const path = this.#host.path();
-		this.problem = undefined;
-		this.asking = {
-			column,
-			value,
-			label,
-			save,
-			now: () => edit.now(path),
-			opened: (finish) => edit.opened(finish),
-			live: liveWrites(edit, (value: string) => write(value)),
-			raw
-		};
 	}
 
 	/**

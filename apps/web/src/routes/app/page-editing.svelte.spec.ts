@@ -224,16 +224,8 @@ describe('values changed in the preview', () => {
 		});
 
 		it.each([
-			[
-				'a column’s new name',
-				t('table.renameColumn'),
-				t('table.renameColumnField', { column: 'Price' })
-			],
-			[
-				'a new column’s name',
-				t('table.addColumnAfter'),
-				t('table.addColumnAfterField', { column: 'Price' })
-			]
+			['a column’s new name', t('table.renameColumn'), t('formula.nameLabel')],
+			['a new column’s name', t('table.addColumnAfter'), t('formula.nameLabel')]
 		])('have the browser ask: %s', async (_, command, label) => {
 			await openStock();
 			await editOn();

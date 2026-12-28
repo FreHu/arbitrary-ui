@@ -76,6 +76,7 @@ function editingOf(data: Record<string, unknown>[], $: AuiOptions['$'] = {}) {
 		path: () => [],
 		navRows,
 		grid: () => undefined,
+		reveal: () => Promise.resolve(),
 		ownRows: () => true,
 		ownCells: () => true,
 		keepShown: () => undefined,

@@ -58,6 +58,10 @@ export interface RowEdit {
 	 * Enter writes the value and stays there, Tab goes on to the next one. With `below`, a long text's.
 	 */
 	among?: boolean;
+	/** Puts the field in a column's heading, for its name in the file: Tab writes it as Enter does. */
+	heading?: boolean;
+	/** Says under the field what it changes, where that isn't plain. */
+	hint?: string;
 	/**
 	 * Holds the value as written in the file, where the field starts with it in the reader's spelling (a
 	 * day as `7/12/2026` for `2026-07-12T08:00:00Z`): F2 swaps the field to this, and what is typed is

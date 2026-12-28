@@ -705,7 +705,7 @@ describe('editing the data and its options', () => {
 				.getByRole('menuitemradio', { name: 'Rename the column in the file…' })
 				.click();
 			const name = view.getByRole('textbox', {
-				name: 'New name for “Unit price” in the file'
+				name: 'Column name'
 			});
 			await name.fill('cost');
 			await name.press('Enter');

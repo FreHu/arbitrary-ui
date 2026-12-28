@@ -29,7 +29,11 @@ import {
 	type Conversion
 } from '@arbitrary-ui/core/infer/values/convert';
 import type { NestedOptions } from '@arbitrary-ui/core/infer/search';
-import { isInternalKey, type Extent } from '@arbitrary-ui/core/infer/guards';
+import {
+	internalKey,
+	isInternalKey,
+	type Extent
+} from '@arbitrary-ui/core/infer/guards';
 import {
 	EACH,
 	valueOptions,
@@ -397,6 +401,9 @@ export class ColumnModel {
 	 * kept: a new column's, or a computed column's changed one (`from` its name). Unset while none is.
 	 */
 	formulaDraft = $state<FormulaDraft>();
+
+	/** Holds the column whose name in the file is being typed in its heading; unset while none is. */
+	naming = $state.raw<ColumnNaming>();
 
 	/**
 	 * Holds the table's formulas by column name: the `compute` option shown, with the draft over it.
@@ -814,7 +821,9 @@ export class ColumnModel {
 
 	/** Tells whether a column is shown in full on a line under each row instead of in a column of its own. */
 	isDetail = (c: ColumnKey): boolean =>
-		!!(
+		// A name is typed in a heading, which only a column has.
+		!(this.naming?.cards || this.naming?.column === c)
+		&& !!(
 			this.columnOptions.get(c)?.detail
 			?? this.#host.fieldOptions()?.cards
 			?? false
@@ -920,10 +929,11 @@ export class ColumnModel {
 	 */
 	readonly columns = $derived.by(
 		sameWhileEqual((): ColumnKey[] => {
-			const ordered = pinnedToEdges(
-				this.available.filter((c) => !this.isHidden(c)),
-				this.pinSide
-			);
+			const shown = this.available.filter((c) => !this.isHidden(c));
+			const after = this.naming?.after;
+			if (after !== undefined)
+				shown.splice(this.#placeAfter(after, shown), 0, NEW_COLUMN);
+			const ordered = pinnedToEdges(shown, this.pinSide);
 			return [
 				...ordered.filter((c) => !this.isDetail(c)),
 				...ordered.filter(this.isDetail)
@@ -989,6 +999,30 @@ export class ColumnModel {
 			this.setDetails(new Map(this.columns.map((c) => [c, false])));
 	};
 
+	/**
+	 * Finds the place right after `after` among `columns`, past what is worked out from it: a converted
+	 * amount, a field from inside it, a formula's column.
+	 */
+	#placeAfter(after: ColumnKey, columns: readonly ColumnKey[]): number {
+		const own = this.#host.columns();
+		let i = columns.indexOf(after);
+		if (i < 0) return columns.length;
+		do i++;
+		while (i < columns.length && !own.includes(columns[i]));
+		return i;
+	}
+
+	/**
+	 * Keeps a column just written to the file where it showed while it was named, after `after`: an option
+	 * says so only where the table would hide it or put it elsewhere.
+	 */
+	keepAfter(c: ColumnKey, after: ColumnKey) {
+		if (this.isHidden(c)) this.setHidden(c, false);
+		const others = this.available.filter((o) => o !== c);
+		const to = this.#placeAfter(after, others);
+		if (this.available.indexOf(c) !== to) this.moveColumn(c, to);
+	}
+
 	/** Cycles a column: hidden → shown as a detail; a detail → a column; a column → a detail. */
 	toggleDetail = (c: ColumnKey) => {
 		if (this.isHidden(c)) {
@@ -1005,7 +1039,7 @@ export class ColumnModel {
 		this.columns.filter((c) => this.pinSide(c) === 'end').length
 	);
 
-	readonly hiddenCount = $derived(this.available.length - this.columns.length);
+	readonly hiddenCount = $derived(this.available.filter(this.isHidden).length);
 	/** Lists the hidden columns' headings, in the menu's order. */
 	readonly hiddenLabels = $derived(
 		this.available.filter(this.isHidden).map((c) => this.labelOf(c))
@@ -1073,6 +1107,7 @@ export class ColumnModel {
 		if (c === KEY_COLUMN) return t('table.key');
 		if (c === VALUE_COLUMN) return t('common.value');
 		if (c === NOTE_COLUMN) return t('notes.note');
+		if (c === NEW_COLUMN) return t('formula.newColumn');
 	}
 
 	/** Finds the heading the caller gives a field, its own entry only: never one every object inherits. */
@@ -1432,6 +1467,18 @@ export class ColumnModel {
 			this.#host.settings.format,
 			this.columnOptions.get(c)
 		);
+}
+
+/** Stands for a column the file doesn't have yet, shown empty while its name is typed. */
+export const NEW_COLUMN = columnKey(internalKey('new'));
+
+/** Describes a column whose name in the file is being typed in its heading. */
+export interface ColumnNaming {
+	column: ColumnKey;
+	/** Names the column a new one (NEW_COLUMN) shows after. */
+	after?: ColumnKey;
+	/** Says the items show as cards otherwise, which have no headings. */
+	cards: boolean;
 }
 
 /** Describes a formula being written in the formula row, before it's kept. */

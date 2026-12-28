@@ -1328,7 +1328,6 @@ export interface MessageArgs {
 	'structure.zoomIn': never;
 	'structure.zoomOut': never;
 	'table.addColumnAfter': never;
-	'table.addColumnAfterField': { column: string | number };
 	'table.addItem': never;
 	'table.addedHere': never;
 	'table.before': never;
@@ -1446,7 +1445,7 @@ export interface MessageArgs {
 	'table.refOpenTitle': { ref: string | number };
 	'table.removeFilter': { column: string | number };
 	'table.renameColumn': never;
-	'table.renameColumnField': { column: string | number };
+	'table.renameColumnLabeled': { label: string | number };
 	'table.resizeTitle': never;
 	'table.restoreSize': never;
 	'table.restoreSizeTitle': never;

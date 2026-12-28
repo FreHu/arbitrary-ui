@@ -11,7 +11,7 @@
 	import IconCircleQuestionMark from '~icons/lucide/circle-question-mark';
 	import IconCornerDownRight from '~icons/lucide/corner-down-right';
 	import IconTriangleAlert from '~icons/lucide/triangle-alert';
-	import type { ColumnModel } from './column-model.svelte';
+	import { NEW_COLUMN, type ColumnModel } from './column-model.svelte';
 	import type { ColumnWidths } from './column-widths.svelte';
 	import { hiddenText } from '../HiddenText.svelte';
 	import { hoverKey } from '../hover-key';
@@ -76,9 +76,11 @@
 	const pinSide = $derived(cm.pinSide(c));
 	/** Finds the column's place in the sort, from 0; -1 when the rows aren't sorted by it. */
 	const sortAt = $derived(rv.sortKeys.findIndex((k) => k.column === c));
-	/** Turns the name into a field; not where the column can't be named. */
+	/** Tells whether the file has the column yet: one still being named has nothing to sort, filter or pick. */
+	const isNew = $derived(c === NEW_COLUMN);
+	/** Turns the name into a field; not where the column can't be named, nor where it is one already. */
 	const rename = () => {
-		if (!menus.renameEdit(c)) return false;
+		if (menus.headingField(c) || !menus.renameEdit(c)) return false;
 		menus.renaming = c;
 		return true;
 	};
@@ -107,7 +109,7 @@
 			'au-source-language': rv.sourceLanguage === c
 		}
 	]}
-	oncontextmenu={(e) => menus.columnMenu(e, c)}
+	oncontextmenu={isNew ? undefined : (e) => menus.columnMenu(e, c)}
 	{@attach hoverKey('F2', rename)}
 	dir={cm.numeric[i] ? undefined : 'auto'}
 	aria-sort={rv.activeSort?.column === c
@@ -130,6 +132,7 @@
 				type="checkbox"
 				class="checkbox au-pick-column"
 				aria-label={t('table.pickColumn', { column: cm.labelOf(c) })}
+				disabled={isNew}
 				checked={sel.columns.has(c)}
 				onclick={(e) => sel.pickColumn(e, c)}
 			/>
@@ -143,10 +146,11 @@
 				aria-label={cm.missingColumns}
 			></span>
 		{/if}
-		{#if menus.renaming === c && menus.renameEdit(c)}
+		{const field = $derived(menus.headingField(c))}
+		{#if field}
 			<RenameField
-				edit={menus.renameEdit(c)!}
-				ondone={() => (menus.renaming = undefined)}
+				edit={field.edit}
+				ondone={field.done}
 			/>
 		{:else}
 			{#if cm.isFormula(c)}
@@ -265,28 +269,30 @@
 		<!-- The column's menu, at the heading's end whatever its alignment: ⋮ while the heading is
 		     hovered or focused, a funnel that stays while the column filters. Its slot takes no room
 		     until then: the button lies over the heading's end. -->
-		<span class={['au-th-menu', { 'au-th-menu-on': filters.shown.has(c) }]}>
-			<button
-				class={['au-th-filter', { 'au-th-filter-on': filters.shown.has(c) }]}
-				{@attach tooltip(() =>
-					filters.shown.has(c)
-						? t('table.filteredBy', {
-								filter: filters.describe(c, filters.shown.get(c)!)
-							})
-						: t('filter.title', { column: cm.headers[i] })
-				)}
-				aria-label={t('filter.title', { column: cm.headers[i] })}
-				onclick={(e) => onfilter(e, c)}
+		{#if !isNew}<span
+				class={['au-th-menu', { 'au-th-menu-on': filters.shown.has(c) }]}
 			>
-				<SpriteIcon
-					name={filters.shown.has(c) ? 'funnel' : 'ellipsis-vertical'}
-					class="funnel"
-				/>
-			</button>
-		</span>
+				<button
+					class={['au-th-filter', { 'au-th-filter-on': filters.shown.has(c) }]}
+					{@attach tooltip(() =>
+						filters.shown.has(c)
+							? t('table.filteredBy', {
+									filter: filters.describe(c, filters.shown.get(c)!)
+								})
+							: t('filter.title', { column: cm.headers[i] })
+					)}
+					aria-label={t('filter.title', { column: cm.headers[i] })}
+					onclick={(e) => onfilter(e, c)}
+				>
+					<SpriteIcon
+						name={filters.shown.has(c) ? 'funnel' : 'ellipsis-vertical'}
+						class="funnel"
+					/>
+				</button>
+			</span>{/if}
 	</span>
 	<!-- Amounts in several currencies get no bars: 1,000 CZK and 1,000 USD aren't the same height. -->
-	{#if distributions && !rv.mixedMoney(c)}
+	{#if distributions && !isNew && !rv.mixedMoney(c)}
 		{const counted = $derived(filters.distributionOf(c))}
 		{#if counted}
 			<ValueDistribution

@@ -150,10 +150,9 @@ describe('a menu', () => {
 		await userEvent.keyboard('{Control>}a{/Control}remark');
 		const text = CSV.replace('note', 'text');
 		theirs(text);
-		await userEvent.keyboard('{Enter}');
-		await expect.element(page.getByText(t('table.editStale'))).toBeVisible();
+		await expect.poll(lost).toContain(t('table.editLostTyped'));
+		expect(input()).toBeNull();
 		expect(host.text).toBe(text);
-		expect(input()?.value).toBe('remark');
 	});
 });
 

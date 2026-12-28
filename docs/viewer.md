@@ -141,12 +141,12 @@ Under a table from a CSV file, a markdown table or a JSON list, **Add item** sho
 
 In JSON, a new item is laid out as the ones before it and holds only the fields you fill in. Deleting an item takes the comment on its line along. An empty list, or a list with a single item, shows no table: add to it in the file's text.
 
-In a CSV file or a markdown table, the same menu adds, renames and deletes columns.
+In a CSV file or a markdown table, the same menu adds, renames and deletes columns. You type the name in the column's heading. A new column shows at once, empty, and goes into the file when you give it a name: Enter, Tab or a click elsewhere writes it, and Esc or an empty name drops it.
 
 > [!WARNING]
 > Options for an item by its place, such as `"$[2]"` in the aui file, stay with the place. Delete an item above it, and a mask set that way hides another item.
 
-**Rename the column in the file…** changes the data. To change only the heading you see, set the column's **Label** in its settings instead.
+**Rename the column in the file…** changes the data. To change only the heading you see, set the column's **Label** in its settings instead. A column with a label keeps showing the label.
 
 > [!NOTE]
 > Save the view before you rename a column. A rename updates the file's own aui file, but not unsaved view changes, a folder's `aui.json` or comparison rules. Those keep the old name and stop applying to the column.
