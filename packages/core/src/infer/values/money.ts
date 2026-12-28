@@ -256,13 +256,6 @@ function amountScale(
 	return undefined;
 }
 
-/** Says how many of the units an amount counts in make one of its currency's: 100 for one in cents. */
-export const unitsPerWhole = (
-	words: readonly string[],
-	parent: unknown,
-	currency: string
-): number => amountScale(words, parent, currency)?.by ?? 1;
-
 /**
  * Says how much one number of an amount's column stands for in the item `parent`: the `multiplier` its options state,
  * else what its key or its object says, 0.01 for one in cents. 1 where nothing does.

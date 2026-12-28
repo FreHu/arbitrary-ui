@@ -2,12 +2,10 @@
 // kind, its unit, and the options it shows with, which name the column it reads as. Where every value is of that type,
 // the cells hold plain numbers, as the file counts them. Where they aren't, each cell says itself what it is: an
 // amount with its currency, `8%` beside 1200.
-import type { FieldOptions } from '../aui-options';
-import { isPlainObject } from '../guards';
+import { SOURCE_UNITS, type FieldOptions } from '../aui-options';
+import { isOneOf, isPlainObject } from '../guards';
 import { wordsOf } from '../keys';
 import type { Row } from '../shape';
-import { SOURCE_UNITS } from '../aui-options';
-import { isOneOf } from '../guards';
 import {
 	currencyFor,
 	namesAmount,

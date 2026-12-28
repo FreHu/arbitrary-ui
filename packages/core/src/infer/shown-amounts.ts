@@ -283,8 +283,7 @@ export function columnTexts(
 	const joins =
 		!shown.digits && !mostGrouped && spread.digits.count > count('grouped');
 	shown.digits ||= mostGrouped;
-	const inMoney = [...digits, ...grouped].includes('money');
-	const money = inMoney;
+	const money = [...digits, ...grouped].includes('money');
 	return {
 		classOf,
 		numbersShow: mostOf(kinds('numbers')),
@@ -327,27 +326,32 @@ export function columnTexts(
 	};
 }
 
-/** Remembers what a table's columns are, by its rows, which never change in place, then by column and options. */
-const told = new WeakMap<readonly Row[], Map<string, ColumnTexts>>();
+/** Keeps what `make` works out of a table's column, by its rows, which never change in place, then by column and options. */
+export function perColumn<T>(
+	make: (
+		rows: readonly Row[],
+		column: string,
+		options: FieldOptions | undefined
+	) => T
+): typeof make {
+	const known = new WeakMap<readonly Row[], Map<string, T>>();
+	return (rows, column, options) => {
+		let byColumn = known.get(rows);
+		if (!byColumn) known.set(rows, (byColumn = new Map()));
+		const key = `${column}\u0000${stringify(options ?? null)}`;
+		let made = byColumn.get(key);
+		if (made === undefined)
+			byColumn.set(key, (made = make(rows, column, options)));
+		return made;
+	};
+}
 
 /** Says what column `column` of a table's texts are (columnTexts), worked out once for the same rows and options. */
-export function textsOf(
-	rows: readonly Row[],
-	column: string,
-	fieldOptions: FieldOptions | undefined
-): ColumnTexts {
-	let byColumn = told.get(rows);
-	if (!byColumn) told.set(rows, (byColumn = new Map()));
-	const key = `${column}\u0000${stringify(fieldOptions ?? null)}`;
-	let texts = byColumn.get(key);
-	if (!texts) {
-		texts = columnTexts(column, fieldOptions, (visit) => {
-			for (const r of rows) visit(r.cells[column], r.cells);
-		});
-		byColumn.set(key, texts);
-	}
-	return texts;
-}
+export const textsOf = perColumn((rows, column, fieldOptions) =>
+	columnTexts(column, fieldOptions, (visit) => {
+		for (const r of rows) visit(r.cells[column], r.cells);
+	})
+);
 
 /** Lists the formats under which a number is no amount of money. */
 const NO_AMOUNT: ReadonlySet<FieldOptions['format']> = new Set<

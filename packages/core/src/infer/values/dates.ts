@@ -394,8 +394,7 @@ function epochToDate(n: number): Date | undefined {
 }
 
 /** Tells whether a number is epoch seconds or milliseconds of those years. */
-export const isEpoch = (n: number) =>
-	(n >= 1e8 && n < 4e9) || (n >= 1e11 && n < 4e12);
+const isEpoch = (n: number) => (n >= 1e8 && n < 4e9) || (n >= 1e11 && n < 4e12);
 
 /** Reads a number as epochToDate does. */
 const epochMoment = (n: number): ReadDate | undefined =>

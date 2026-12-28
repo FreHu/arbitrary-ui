@@ -180,6 +180,21 @@ export interface Counted {
 	by?: number;
 }
 
+/** Finds what a column of the data states its numbers count in. */
+export function statedUnit(
+	name: string,
+	options: FieldOptions | undefined
+): Counted | undefined {
+	const stated = columnUnit(name, options);
+	return (
+		stated && {
+			...stated,
+			sure: true,
+			...(multiplierOf(options) !== undefined && { scaled: true as const })
+		}
+	);
+}
+
 /** Says what a part brings: its unit; `nothing`, for a zero, a text or `null`; undefined for a number of no known unit. */
 type Part = Counted | 'nothing' | undefined;
 
@@ -492,15 +507,9 @@ class UnitWalk {
 		if (computed) return computed;
 		const name = nameOf([column, ...below]);
 		const options = this.#inputs.options(column, ...below);
-		const stated = columnUnit(name, options);
-		if (!stated) return undefined;
-		const dated = momentsIn(name, options);
-		return {
-			...stated,
-			sure: true,
-			...(dated && { dated }),
-			...(multiplierOf(options) !== undefined && { scaled: true as const })
-		};
+		const stated = statedUnit(name, options);
+		const dated = stated && momentsIn(name, options);
+		return dated ? { ...stated, dated } : stated;
 	}
 
 	#call(node: NodeOf<'call'>, scope: readonly string[]): Part {

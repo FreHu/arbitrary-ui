@@ -473,3 +473,58 @@ describe('a mask on a column a table works out', () => {
 		expect(converted[1].cells.amount_EUR).toBeNull();
 	});
 });
+
+describe('amounts in a list', () => {
+	/** Tries a formula on a table of one item. */
+	const tried = (text: string, item: Record<string, unknown>) =>
+		tryFormula(rows(item), Object.keys(item), text, none);
+	const given = (text: string, item: Record<string, unknown>) =>
+		tried(text, item).values[0].value;
+	const failure = (text: string, item: Record<string, unknown>) =>
+		tried(text, item).failures[0].code;
+
+	it('reads an amount beside its currency in a list as money, which compares with a plain number', () => {
+		const lines = {
+			lines: [
+				{ total: 49.99, currency: 'EUR' },
+				{ total: 69.98, currency: 'EUR' }
+			]
+		};
+		expect(given('sum(lines[].total)', lines)).toEqual({
+			amount: 119.97,
+			currency: 'EUR'
+		});
+		expect(given('count(lines[total > 50])', lines)).toBe(1);
+		expect(given('lines[0].total == 49.99', lines)).toBe(true);
+		expect(
+			failure('sum(lines[].total)', {
+				lines: [
+					{ total: 1, currency: 'EUR' },
+					{ total: 2, currency: 'USD' }
+				]
+			})
+		).toBe('different_currencies');
+	});
+
+	it('totals no amounts as zero in the item’s currency, and averages them as empty', () => {
+		const order = {
+			lineItems: [{ quantity: 1, total: 387 }],
+			payment: { currency: 'EUR', amount: 387 }
+		};
+		expect(given('sum(lineItems[quantity > 1].total)', order)).toEqual({
+			amount: 0,
+			currency: 'EUR'
+		});
+		expect(given('lineItems[quantity > 1].total.sum()', order)).toEqual({
+			amount: 0,
+			currency: 'EUR'
+		});
+		expect(given('avg(lineItems[quantity > 1].total)', order)).toBeNull();
+		expect(given('max(lineItems[quantity > 1].total)', order)).toBeNull();
+		// A count, or an amount with no currency to keep, still totals as a plain zero.
+		expect(given('sum(lineItems[quantity > 1].quantity)', order)).toBe(0);
+		expect(given('sum(lineItems[quantity > 1].total)', { lineItems: [] })).toBe(
+			0
+		);
+	});
+});

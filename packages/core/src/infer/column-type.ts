@@ -5,13 +5,12 @@
 // single answer is needed for all, a figure or how the column is called, mainKind picks it.
 import type { FieldOptions } from './aui';
 import { EACH, isEmpty, isPlainObject } from './guards';
-import { stringify } from './json';
 import { wordsOf } from './keys';
 import { columnKey, type Row } from './shape';
 import {
 	columnScale,
 	mainKind,
-	textAmounts,
+	perColumn,
 	textsOf,
 	type ColumnTexts
 } from './shown-amounts';
@@ -30,10 +29,7 @@ import {
 	toDate,
 	type DateReader
 } from './values/dates';
-import { currencyIn, namesAmount, statesScale } from './values/money';
-
-/** Says who stated a part of a type: an option, the column's name, its cells, or the fields beside them. */
-export type SaidBy = 'option' | 'name' | 'cells' | 'item';
+import { currencyIn, namesAmount } from './values/money';
 
 /** Names what a formula reads a cell as; `any` for a column without any. */
 export type Holds =
@@ -298,47 +294,27 @@ export class ColumnType {
 
 	/** Says how much one written number stands for, where it isn't itself; by currency where they differ. */
 	get scale():
-		| { times: number | Record<string, number>; said: SaidBy }
+		| { times: number | Record<string, number>; stated: boolean }
 		| undefined {
 		const times = columnScale(this.rows, this.column, this.options);
-		if (times === undefined) return undefined;
-		if (this.options?.multiplier !== undefined)
-			return { times, said: 'option' };
-		const named = statesScale(this.#words) || this.#words.at(-1) === 'minor';
-		return { times, said: named ? 'name' : 'item' };
+		const stated = this.options?.multiplier !== undefined;
+		return times === undefined ? undefined : { times, stated };
 	}
 
 	/** Names the unit its numbers count in, or that most of its texts state. */
-	get unit(): { unit: string; said: SaidBy } | undefined {
-		const stated = columnUnit(this.column, this.options);
-		if (stated)
-			return { unit: stated.unit, said: stated.named ? 'name' : 'option' };
-		const texts = textAmounts(this.rows, this.column, this.options);
-		return texts?.most && texts.unit
-			? { unit: texts.unit, said: 'cells' }
-			: undefined;
+	get unit(): string | undefined {
+		const texts = this.reads.amounts;
+		return (
+			columnUnit(this.column, this.options)?.unit
+			?? (texts?.most ? texts.unit : undefined)
+		);
 	}
 }
-
-/** Remembers the types of a table's columns, by its rows, which never change in place, then by column and options. */
-const known = new WeakMap<readonly Row[], Map<string, ColumnType>>();
 
 /** Gives the type of a table's column. */
-export function columnType(
-	rows: readonly Row[],
-	column: string,
-	options: FieldOptions | undefined
-): ColumnType {
-	let byColumn = known.get(rows);
-	if (!byColumn) known.set(rows, (byColumn = new Map()));
-	const key = `${column}\u0000${stringify(options ?? null)}`;
-	let type = byColumn.get(key);
-	if (!type) {
-		type = new ColumnType(rows, column, options);
-		byColumn.set(key, type);
-	}
-	return type;
-}
+export const columnType = perColumn(
+	(rows, column, options) => new ColumnType(rows, column, options)
+);
 
 /** Names the field a path ends at: `total` for `lines[].total`. */
 export const fieldName = (column: string, below: readonly string[]) =>

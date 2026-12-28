@@ -16,11 +16,10 @@ import {
 	type ReadDate
 } from '../values/dates';
 import { ISO_DATE } from '../values/date-text';
-import { columnUnit } from '../values/column-unit';
 import { unitConverter, unitKind, type Converter } from '../values/unit-table';
-import { certain, multiplierOf } from '../values/multiplier';
+import { certain } from '../values/multiplier';
 import { isEmpty, maskOne } from '../values/mask-one';
-import { currencyIn } from '../values/money';
+import { currencyIn, rowCurrency } from '../values/money';
 import {
 	compileFormula,
 	type AsOf,
@@ -48,13 +47,14 @@ import {
 } from './result';
 import {
 	planUnits,
+	statedUnit,
 	type Counted,
 	type FormulaInputs,
 	type LostUnit,
 	type UnitPlan
 } from './units';
 import { fieldsIn, type Percents } from './paths';
-import { shapeOf, tableShape, type RecordShape, type Shape } from './shapes';
+import { shapeOf, shapeOfValues, type RecordShape, type Shape } from './shapes';
 import { mayWriteAmount, toStated } from '../shown-amounts';
 import {
 	columnType,
@@ -201,9 +201,7 @@ export interface WorkedOut {
 /** Gives what a formula's units and options are worked out from. */
 function inputsFrom(
 	typeOf: TypeOf,
-	types: ReadonlyMap<string, FormulaType> | undefined,
-	/** Gives the rows as a formula reads them (formulaCells). */
-	read: () => readonly Row[]
+	types: ReadonlyMap<string, FormulaType> | undefined
 ): FormulaInputs {
 	const kind = (column: string) =>
 		types?.get(column)?.kind ?? typeOf(column).holds;
@@ -219,15 +217,16 @@ function inputsFrom(
 			);
 		},
 		gives: (node) => {
-			const names = [...namesIn(node)];
-			const raw = tableShape(telling(read(), names), names);
 			const fields = new Map(
-				names.map((c): [string, Shape] => [
-					c,
-					types?.get(c)?.kind === 'duration'
-						? { kind: 'duration' }
-						: raw.fields.get(c)!
-				])
+				[...namesIn(node)].map((c): [string, Shape] => {
+					if (types?.get(c)?.kind === 'duration')
+						return [c, { kind: 'duration' }];
+					const type = typeOf(c);
+					// A cell as most are: an odd one says nothing of the column.
+					const cells = type.typical?.cells ?? {};
+					const read = columnReader(c, type)?.read;
+					return [c, shapeOfValues([read ? read(cells[c], cells) : cells[c]])];
+				})
 			);
 			const item: RecordShape = { kind: 'record', fields };
 			return shapeOf(node, { item, row: item }).kind;
@@ -270,7 +269,7 @@ function meaningOf(name: string, type: ColumnType): Meaning {
 	const times = scale?.times ?? 1;
 	return {
 		scale: typeof times === 'number' ? times : 'minor',
-		...(scale?.said === 'option' && { stated: true }),
+		...(scale?.stated && { stated: true }),
 		...(money && { amount: true }),
 		...(unit && { unit: true }),
 		as: { name, ...(options && { options }) },
@@ -336,7 +335,7 @@ const countsHundredths = (name: string, options: FieldOptions | undefined) =>
  */
 function cellReader(
 	name: string,
-	{ options, texts, dates }: ColumnType
+	{ options, texts, dates, money }: ColumnType
 ): CellReader {
 	// Forced to text, a number joins as one; it still counts wherever a number is asked for.
 	const asText = options?.format === 'text';
@@ -344,14 +343,19 @@ function cellReader(
 	const hundredths = countsHundredths(name, options);
 	const dated = (v: string | number | bigint, date: ReadDate) =>
 		new DateReading(v, dateOf(date));
-	return (v, cells) => {
+	return (v, cells, row) => {
 		if (typeof v === 'number' || typeof v === 'bigint') {
 			if (asText)
 				return typeof v === 'number'
 					? new Reading(String(v), v, { adds: false })
 					: v;
 			const date = dates?.(v);
-			return date ? dated(v, date) : v;
+			if (date) return dated(v, date);
+			const currency =
+				money
+				&& isFiniteNumber(v)
+				&& (currencyIn(name, cells, options) ?? (row && rowCurrency(row)));
+			return currency ? new Money(v, currency) : v;
 		}
 		if (typeof v !== 'string') return v;
 		if (dates && (mayWriteDate(v) || (options?.years && isYear(v)))) {
@@ -409,6 +413,11 @@ function planFormula(
 		plan,
 		compiler: {
 			...units,
+			amounts: new Set(
+				[...units.fields].flatMap(([n, [column, ...below]]) =>
+					inputs.meaning(column, ...below).amount ? [n] : []
+				)
+			),
 			brings: meaning.brings,
 			refused: meaning.refused,
 			readers: new Map(
@@ -530,10 +539,11 @@ function columnReader(
 	const { counts, filled } = texts;
 	const { numbers, objects, booleans, lists, records } = counts;
 	const asCells =
-		options?.format === 'text'
+		money
+		|| options?.format === 'text'
 		|| type.datesInNumbers
 		|| filled > numbers + objects + booleans + lists + records;
-	if (!moments && !money && !zoned && !asCells) return undefined;
+	if (!moments && !zoned && !asCells) return undefined;
 	const shown = cellReader(column, type);
 	return {
 		column,
@@ -542,8 +552,6 @@ function columnReader(
 			if (isFiniteNumber(v)) {
 				const at = moments ? toDate(v) : undefined;
 				if (at) return at.toISOString();
-				const currency = money && currencyIn(column, cells, options);
-				if (currency) return new Money(v, currency);
 			} else if (zoned && typeof v === 'string') {
 				const at = inSourceZone(v, options);
 				if (at) return at;
@@ -771,7 +779,7 @@ export function computeColumns(
 	let inputs: readonly Row[] = rows;
 	let out: Row[] = rows;
 	const typeOf = typesOf(rows, given, types, () => out);
-	const inputsOf = inputsFrom(typeOf, types, () => inputs);
+	const inputsOf = inputsFrom(typeOf, types);
 	const compiled = entries.map(([name, text]) =>
 		known.has(name) ? undefined : compileFormula(text, o)
 	);
@@ -992,7 +1000,7 @@ export function tryFormula(
 	let inputs: Row[] | undefined;
 	const read = () =>
 		(inputs ??= formulaInputs(rows, columns, typeOf, o.types, readBy([text])));
-	const inputsOf = inputsFrom(typeOf, o.types, read);
+	const inputsOf = inputsFrom(typeOf, o.types);
 	const { formula: f, plan } = compileKnowing(text, o, inputsOf);
 	if ('error' in f)
 		return {
@@ -1045,8 +1053,7 @@ export function workOut(
 	const rows: Row[] = [{ key: 0, cells: { [ROOT]: value } }];
 	const inputs = inputsFrom(
 		typesOf(rows, () => undefined),
-		undefined,
-		() => rows
+		undefined
 	);
 	let meaning: Meaning | undefined;
 	const formula = compileFormula(text, {
@@ -1184,19 +1191,6 @@ function asWrittenIn(
 	return `${certain(given)}%`;
 }
 
-/** Finds what a column of the data states its numbers count in. */
-function statedBy(name: string, inputs: FormulaInputs): Counted | undefined {
-	const options = inputs.options(name);
-	const stated = columnUnit(name, options);
-	return (
-		stated && {
-			...stated,
-			sure: true,
-			...(multiplierOf(options) !== undefined && { scaled: true as const })
-		}
-	);
-}
-
 /**
  * Says how a check's formula, which gives numbers in `given`, holds against the column it checks, in
  * `held`: converted to it, or a fault where no exact factor is known. Undefined where they hold as they are.
@@ -1255,7 +1249,7 @@ export function checkColumns(
 			// The checked columns too: their cells are held against what the formulas give.
 			new Set([...Object.keys(check), ...readBy(Object.values(check))])
 		));
-	const inputsOf = inputsFrom(typeOf, o.types, read);
+	const inputsOf = inputsFrom(typeOf, o.types);
 	for (const [name, text] of Object.entries(check)) {
 		const { formula: f, plan } = known.has(name)
 			? compileKnowing(text, o, inputsOf)
@@ -1271,7 +1265,8 @@ export function checkColumns(
 		const condition =
 			run.kind === 'boolean'
 			&& !rows.some((r) => typeof r.cells[name] === 'boolean');
-		const held = inputsOf.unit(name) ?? statedBy(name, inputsOf);
+		const held =
+			inputsOf.unit(name) ?? statedUnit(name, inputsOf.options(name));
 		const gives = resultUnit(
 			plan?.quotient && run.counts === 'duration' ? 'number' : run.counts,
 			plan?.result

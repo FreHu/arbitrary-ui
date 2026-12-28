@@ -38,7 +38,7 @@ const ANY: Shape = { kind: 'any' };
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Guesses what one value holds, without looking inside records and lists. */
-export function scalarKind(v: unknown): ScalarKind | 'list' | 'record' {
+function scalarKind(v: unknown): ScalarKind | 'list' | 'record' {
 	if (typeof v === 'boolean') return 'boolean';
 	if (typeof v === 'number' || typeof v === 'bigint') return 'number';
 	if (typeof v === 'string') {

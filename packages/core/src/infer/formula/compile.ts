@@ -6,12 +6,7 @@
 import { chainOf, writtenNumber, type Chain, type Percents } from './paths';
 import { own } from '../record';
 import { keyWords } from '../keys';
-import {
-	currencyFor,
-	currencyIn,
-	namesAmount,
-	rowCurrency
-} from '../values/money';
+import { currencyFor, rowCurrency } from '../values/money';
 import { exactSum } from '../exact-sum';
 import { certain } from '../values/multiplier';
 import { isPlainObject } from '../guards';
@@ -126,6 +121,8 @@ export interface CompileOptions {
 		/** Holds how amounts of different scales join, and the sums refused (MeaningPlan). */
 		brings?: MeaningPlan['brings'];
 		refused?: MeaningPlan['refused'];
+		/** Holds the parts that read an amount of money from each item of a list. */
+		amounts?: ReadonlySet<Node>;
 	};
 	/** Told as a formula that reads the clock is compiled; `moment` when it reads `now()`, not `today()` alone. */
 	onclock?: (moment: boolean) => void;
@@ -134,7 +131,9 @@ export interface CompileOptions {
 /** Reads a cell as a formula takes it: a text its cell shows as an amount as a Reading, anything else as it is. */
 export type CellReader = (
 	v: unknown,
-	cells: Record<string, unknown>
+	cells: Record<string, unknown>,
+	/** Holds the table's item, where `cells` is a record nested in it: its currency is theirs. */
+	row?: Record<string, unknown>
 ) => unknown;
 
 /** Gives the clock formulas run on for a document's format: the one it fixes, else the reader's. */
@@ -223,22 +222,7 @@ function field(v: unknown, name: string): unknown {
 	return null;
 }
 
-/** Remembers which names read as an amount, as formatting reads them: `total`, `price`, not `taxRate`. */
-const AMOUNT_NAMES = new Map<string, boolean>();
-const namesAnAmount = (name: string) => {
-	let known = AMOUNT_NAMES.get(name);
-	if (known === undefined) {
-		known = namesAmount(keyWords(name));
-		AMOUNT_NAMES.set(name, known);
-	}
-	return known;
-};
-
-/**
- * Reads a field of a nested record, where an amount is money in the currency beside it, else the
- * row's (`payment.currency`): `lines[].total`, as the table formats it. The table's own columns get
- * this from its options (`table.ts`).
- */
+/** Reads a field of a nested record as its cells show it: `lines[].total`. */
 function nestedField(
 	v: unknown,
 	name: string,
@@ -246,25 +230,8 @@ function nestedField(
 	read?: CellReader
 ): unknown {
 	const x = field(v, name);
-	if (read && typeof x === 'string')
-		return read(x, v as Record<string, unknown>);
-	if (read && (typeof x === 'number' || typeof x === 'bigint')) {
-		const date = read(x, v as Record<string, unknown>);
-		if (date instanceof DateReading) return date;
-	}
-	if (typeof x !== 'number' || !namesAnAmount(name)) return x;
-	const currency =
-		currencyIn(name, v as Record<string, unknown>) ?? rowCurrency(row);
-	return currency ? new Money(x, currency) : x;
+	return read ? read(x, v as Record<string, unknown>, row) : x;
 }
-
-/**
- * Tells whether a node reads a field named as an amount from each item of a list: `lines[].total`.
- * Its sum with no amount filled (`lines[qty > 1].total` keeping no line) is zero in the item's
- * currency, as nestedField would have read each amount, so the column stays money.
- */
-const listsAmounts = (node: Node | undefined) =>
-	node?.type === 'field' && marksMany(node.object) && namesAnAmount(node.name);
 
 /** Caps how much of a formula's part a message quotes. */
 const PART_LENGTH = 40;
@@ -540,7 +507,8 @@ class Compiler {
 				if (!Array.isArray(first)) return impl([first, ...rest], env);
 				return first.map((x) => impl([x, ...rest], env));
 			};
-		if (f.name === 'sum' && listsAmounts(node.args[0]))
+		// The sum of no amount (`lines[qty > 1].total` keeping no line) is zero in the item's currency: the column stays money.
+		if (f.name === 'sum' && this.#plan?.amounts?.has(node.args[0]))
 			return (env) => {
 				const list = args[0](env);
 				const currency =

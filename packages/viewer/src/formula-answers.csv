@@ -289,9 +289,9 @@ names beside cents,item_cents / 100,EUR 1 | EUR 1,1 | 1,1 | 1,to do
 names beside cents,item_cents > 50,true | true,true | true,,
 names beside cents,total_cents + shipping,fails | fails,2004 | 505,,
 names beside cents,total_cents * 0.029,EUR 0.57971 | EUR 0.145,57.971 | 14.5,,
-options on a list’s field,sum(lines[].fee),EUR 12 | EUR 1,12 | 1,12 | 1,to do
-options on a list’s field,lines[0].fee,EUR 5 | EUR 1,5 | 1,5 | 1,to do
-options on a list’s field,max(lines[].fee) * 2,EUR 14 | EUR 2,14 | 2,14 | 2,to do
+options on a list’s field,sum(lines[].fee),EUR 12 | EUR 1,12 | 1,,
+options on a list’s field,lines[0].fee,EUR 5 | EUR 1,5 | 1,,
+options on a list’s field,max(lines[].fee) * 2,EUR 14 | EUR 2,14 | 2,,
 options on a list’s field,sum(lines[].paid),24.99 | 5,24.99 | 5,,
 options on a list’s field,sum(lines[].paid) / 100,24.99 | 5,24.99 | 5,,
 "Stripe, in dollars",amount,USD 19.99 | USD 25,USD 1999 | USD 2500,,
