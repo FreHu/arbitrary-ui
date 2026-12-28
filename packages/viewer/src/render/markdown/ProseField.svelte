@@ -50,6 +50,7 @@
 		draft,
 		note,
 		placeholder,
+		code,
 		focus = true,
 		still,
 		shape,
@@ -67,6 +68,8 @@
 		note?: string;
 		/** Says what to type while the field is empty: a new element's. */
 		placeholder?: string;
+		/** Names the language of a text that is code, not markdown: front matter's. */
+		code?: string;
 		/** Takes the keyboard as it opens: not where it opens again while the reader types elsewhere. */
 		focus?: boolean;
 		/** Holds what stays where it is on the screen as the field opens. */
@@ -448,6 +451,7 @@
 			label: t('value.markdownEditField'),
 			describedBy: leaveId,
 			placeholder,
+			code,
 			files: s.filesBeside,
 			names: {
 				done: t('value.markdownTaskDone'),

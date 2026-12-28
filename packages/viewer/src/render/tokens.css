@@ -185,6 +185,12 @@
 		   color, so it never reads as a link (the accent). */
 		--color-code-background: var(--color-tint);
 		--color-code: var(--color-ink);
+		/* The same in an open field, whose own background is the tint: one step further from the surface. */
+		--color-code-in-field: color-mix(
+			in oklab,
+			var(--color-code-background),
+			var(--color-ink) 8%
+		);
 		/* A key in the outline and the structure, a bracket opened: the accent, deepened toward the text. */
 		--color-key: color-mix(in oklab, var(--color-accent) 70%, var(--color-ink));
 

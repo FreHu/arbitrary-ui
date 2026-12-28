@@ -24,6 +24,7 @@ import {
 	Facet,
 	Prec,
 	RangeSetBuilder,
+	StateEffect,
 	StateField,
 	type Extension
 } from '@codemirror/state';
@@ -36,6 +37,7 @@ import {
 	type DecorationSet
 } from '@codemirror/view';
 import {
+	loadSyntax,
 	MAX_COLORED,
 	syntaxTokens
 } from '@arbitrary-ui/core/infer/values/syntax';
@@ -59,10 +61,13 @@ import { pasteItems } from './list-paste';
 import { ListText, type Selected } from './list-text';
 import { markdownInsert, type InsertNames } from './markdown-insert';
 import { emphasize, linkify } from './markdown-marks';
+import { fenceComponentFor } from '../../plugins';
 import type { FilesBeside } from '../context';
 import { mount, unmount } from 'svelte';
 import { inBackground } from '../in-background';
 import CodeLanguagePicker from './CodeLanguage.svelte';
+
+type SyntaxNode = ReturnType<ReturnType<typeof syntaxTree>['resolve']>;
 
 /**
  * Reads markdown as the files do: CommonMark with GFM's tables, strikethrough and tasks (and
@@ -85,13 +90,48 @@ const HIDDEN = new Set([
 const SPANS: Record<string, string> = {
 	Emphasis: 'cm-lp-em',
 	StrongEmphasis: 'cm-lp-strong',
-	Strikethrough: 'cm-lp-strike',
-	InlineCode: 'cm-lp-code',
-	Link: 'cm-lp-link',
-	Image: 'cm-lp-link'
+	InlineCode: 'au-prose-code'
 };
 
+/** Lists what is written only to mark, drawn dimmer than the text where it shows. */
+const DIMMED = new Set([
+	...HIDDEN,
+	'CodeMark',
+	'Comment',
+	'CommentBlock',
+	'Entity',
+	'HardBreak',
+	'HorizontalRule',
+	'HTMLTag',
+	'LinkLabel',
+	'ListMark',
+	'ProcessingInstruction',
+	'ProcessingInstructionBlock',
+	'QuoteMark',
+	'TableDelimiter',
+	'TaskMarker'
+]);
+
+/** Names a character behind a backslash. */
+const ESCAPED = new Set(['Escape']);
+
+/** Matches the tags and comments of a block of HTML. */
+const HTML_TAGS = /<!--[^]*?(?:-->|$)|<[/!?]?[a-z][^>]*>/gi;
+
+/**
+ * Matches a formula in a line of text, its opening dollars, what is in it and its closing ones, by GitHub's rule for
+ * what stands beside them, as the page reads it (the math plugin's markdown-math.ts). An escaped character and a code
+ * span match first, without groups: a dollar in either opens nothing.
+ */
+const FORMULAS =
+	/\\[^]|(\$`+)([^`]+)(`+\$)|(?<!`)(`+)(?!`)[^]*?(?<!`)\4(?!`)|(?<![^\s(*_~`\])>])(?:(\$\$)([^$]+)(\$\$)|(\$)(?![\s$])((?:[^$`\\]|\\[^])*)(?<!\s)(\$))(?![\w])/g;
+/** Lists the texts a formula can stand in. */
+const TEXTS = /^(?:Paragraph|TableCell|(?:ATX|Setext)Heading\d)$/;
+
 const hide = Decoration.replace({});
+const dimmed = Decoration.mark({ class: 'au-prose-mark' });
+const struck = Decoration.mark({ class: 'cm-lp-strike' });
+const linked = Decoration.mark({ class: 'au-prose-link' });
 const marks = Object.fromEntries(
 	Object.entries(SPANS).map(([k, c]) => [k, Decoration.mark({ class: c })])
 );
@@ -110,6 +150,8 @@ const lines = {
 	heading: (level: number) =>
 		Decoration.line({ class: `cm-lp-h cm-lp-h${level}` }),
 	code: Decoration.line({ class: 'cm-lp-pre' }),
+	/** Sets code among other text off from it: a field of code alone is its box. */
+	codeAmong: Decoration.line({ class: 'cm-lp-pre-among' }),
 	codeTop: Decoration.line({ class: 'cm-lp-pre-top' }),
 	codeBottom: Decoration.line({ class: 'cm-lp-pre-bottom' }),
 	quote: Decoration.line({ class: 'cm-lp-quote' }),
@@ -155,6 +197,20 @@ const fieldNames = Facet.define<FieldNames, FieldNames>({
 			column: (n) => `Column ${n}`
 		}
 });
+
+/** Holds the language of a field whose text is code, not markdown: front matter's. */
+const codeLanguage = Facet.define<string, string | undefined>({
+	combine: (v) => v[0]
+});
+/** Says the grammars that color code have loaded: the text is drawn anew. */
+const grammarsLoaded = StateEffect.define<null>();
+
+/** Tells whether a link names no address and no definition (`[TODO]`): the page shows it as written, but for a definition elsewhere in the file. */
+const isBracketed = (link: SyntaxNode) =>
+	link.name === 'Link'
+	&& !link.getChild('URL')
+	&& !link.getChild('LinkLabel')
+	&& link.getChildren('LinkMark').length < 3;
 
 /** Matches a callout's opening on a quote's first line: its `>`, its `[!type]` and its fold marker. */
 const CALLOUT_LINE = /^>[ \t]?(\[!([a-z][\w-]*)\]([+-]?))/i;
@@ -395,6 +451,13 @@ function decorations(state: EditorState): DecorationSet {
 		state.selection.ranges.some((r) => r.from <= to && r.to >= from);
 	// Collected first, then sorted: a builder takes ranges in order only.
 	const out: { from: number; to: number; deco: Decoration }[] = [];
+	let lastDim: { from: number; to: number; deco: Decoration } | undefined;
+	/** Dims a mark, as one piece with the mark just before it: the fewer pieces a line has, the faster it is typed in. */
+	const dim = (from: number, to: number) => {
+		if (to <= from) return;
+		if (lastDim?.to === from) lastDim.to = to;
+		else out.push((lastDim = { from, to, deco: dimmed }));
+	};
 	const lineClass = (from: number, to: number, deco: Decoration) => {
 		for (let pos = from; pos <= to; pos = state.doc.lineAt(pos).to + 1) {
 			const line = state.doc.lineAt(pos);
@@ -448,9 +511,61 @@ function decorations(state: EditorState): DecorationSet {
 					widget: new CalloutKind(m[2], markerFrom + 2, state.facet(fieldNames))
 				})
 			});
+		} else {
+			claimed.push({ from: markerFrom, to: markerTo });
+			dim(markerFrom, markerTo);
 		}
 		return true;
 	};
+	/** Holds the formulas of the text being read, in order: what is in one is no markdown. */
+	let formulas: { from: number; to: number }[] = [];
+	const drawsMath = !!fenceComponentFor('math', { inline: true });
+	/** Dims the dollars of the formulas in the text at `from`…`to`, where the page draws them. */
+	const findFormulas = (from: number, to: number) => {
+		formulas = [];
+		if (!drawsMath) return;
+		const text = state.sliceDoc(from, to);
+		if (!text.includes('$')) return;
+		for (const m of text.matchAll(FORMULAS)) {
+			const open = m[1] ?? m[5] ?? m[8];
+			if (!open) continue;
+			const at = from + m.index;
+			const end = at + m[0].length;
+			formulas.push({ from: at, to: end });
+			dim(at, at + open.length);
+			dim(end - (m[3] ?? m[7] ?? m[10]).length, end);
+		}
+	};
+	const inFormula = (from: number, to: number) => {
+		while (formulas.length && formulas[0].to <= from) formulas.shift();
+		return (
+			!!formulas.length && from >= formulas[0].from && to <= formulas[0].to
+		);
+	};
+	/** Draws a link's text as a link, its brackets and its address left to their own nodes. */
+	const link = (node: SyntaxNode) => {
+		const [open, close] = node.getChildren('LinkMark');
+		if (close && close.from > open.to)
+			out.push({ from: open.to, to: close.from, deco: linked });
+	};
+	/**
+	 * Draws a footnote's mark (`[^1]`), or the start of its text (`[^1]:`); tells whether it was one. To the
+	 * grammar it is a link.
+	 */
+	const footnote = (from: number, to: number) => {
+		const m = /^\[\^([^\]\s]+)\]:?/.exec(state.sliceDoc(from, to));
+		if (!m) return false;
+		const label = from + 2;
+		dim(from, label);
+		out.push({ from: label, to: label + m[1].length, deco: linked });
+		dim(label + m[1].length, from + m[0].length);
+		return true;
+	};
+	const whole = state.facet(codeLanguage);
+	if (whole !== undefined) {
+		colored(whole, 0, state.doc.toString());
+		return Decoration.set(out.map((d) => d.deco.range(d.from, d.to)));
+	}
 	/** Draws the quote at `from`…`to` with its text where the page has it; a callout hides its `>` away from the cursor. */
 	const quote = (from: number, to: number, hides: boolean) => {
 		let depth = 1;
@@ -530,10 +645,14 @@ function decorations(state: EditorState): DecorationSet {
 						to: last.to,
 						deco: Decoration.replace({ block: true })
 					});
+				if (!opens && fences.length) dim(node.from, first.to);
+				if (!closes && fences.length > 1) dim(fences[1].from, fences[1].to);
 				const from = opens ? first.to + 1 : node.from;
 				const to = closes ? last.from - 1 : node.to;
 				if (to >= from) {
 					lineClass(from, to, lines.code);
+					if (node.from > 0 || node.to < state.doc.length)
+						lineClass(from, to, lines.codeAmong);
 					// The page's code block's room above and below the code (blocks.css), so it stays
 					// where it was, the language over the room above.
 					lineClass(from, from, lines.codeTop);
@@ -559,6 +678,8 @@ function decorations(state: EditorState): DecorationSet {
 			// A callout's `[!type]` is the widget's: its brackets aren't a link's.
 			if (claimed.some((c) => node.from >= c.from && node.to <= c.to))
 				return false;
+			if (inFormula(node.from, node.to)) return false;
+			if (TEXTS.test(node.name)) findFormulas(node.from, node.to);
 			// A callout's `>` hides away from the cursor, as its box says the same.
 			if (
 				node.name === 'QuoteMark'
@@ -587,7 +708,51 @@ function decorations(state: EditorState): DecorationSet {
 			const mark = marks[node.name];
 			if (mark && node.to > node.from)
 				out.push({ from: node.from, to: node.to, deco: mark });
-			if (!HIDDEN.has(node.name) || onActive(node.from, node.to)) return;
+			switch (node.name) {
+				case 'Link':
+				case 'LinkReference':
+					if (footnote(node.from, node.to)) return false;
+					if (node.name === 'Link' && !isBracketed(node.node)) link(node.node);
+					return undefined;
+				case 'Image':
+					link(node.node);
+					return undefined;
+				case 'Strikethrough': {
+					const [open, close] = node.node.getChildren('StrikethroughMark');
+					if (close && close.from > open.to)
+						out.push({ from: open.to, to: close.from, deco: struck });
+					return undefined;
+				}
+				case 'HTMLBlock':
+					for (const m of state
+						.sliceDoc(node.from, node.to)
+						.matchAll(HTML_TAGS))
+						dim(node.from + m.index, node.from + m.index + m[0].length);
+					return undefined;
+			}
+			// Of an escaped character, the backslash.
+			if (ESCAPED.has(node.name)) dim(node.from, node.from + 1);
+			if (!DIMMED.has(node.name)) return undefined;
+			const parent = node.node.parent!;
+			if (node.name === 'LinkMark' && isBracketed(parent)) return undefined;
+			// A bare address is the link's text.
+			if (
+				node.name === 'URL'
+				&& !['Link', 'Image', 'LinkReference'].includes(parent.name)
+			) {
+				out.push({ from: node.from, to: node.to, deco: linked });
+				return undefined;
+			}
+			if (!HIDDEN.has(node.name) || onActive(node.from, node.to)) {
+				// A title goes with the address before it, the space between them too.
+				const before = lastDim?.to ?? node.from;
+				const joins =
+					node.name === 'LinkTitle'
+					&& before < node.from
+					&& !state.sliceDoc(before, node.from).trim();
+				dim(joins ? before : node.from, node.to);
+				return undefined;
+			}
 			// A heading's `#` takes the space after it along.
 			const to =
 				node.name === 'HeaderMark'
@@ -626,7 +791,11 @@ const wholeMarks = EditorView.atomicRanges.of((view) =>
 const livePreview = StateField.define<DecorationSet>({
 	create: (state) => decorations(state),
 	update: (deco, tr) =>
-		tr.docChanged || tr.selection ? decorations(tr.state) : deco,
+		tr.docChanged
+		|| tr.selection
+		|| tr.effects.some((e) => e.is(grammarsLoaded))
+			? decorations(tr.state)
+			: deco,
 	provide: (f) => EditorView.decorations.from(f)
 });
 
@@ -655,11 +824,8 @@ const reads = EditorView.theme({
 	'.cm-lp-strong': { fontWeight: '600' },
 	'.cm-lp-em': { fontStyle: 'italic' },
 	'.cm-lp-strike': { textDecoration: 'line-through' },
-	'.cm-lp-code, .cm-lp-pre': {
-		fontFamily: 'var(--font-mono)',
-		background: 'var(--color-tint)'
-	},
-	'.cm-lp-code': { fontSize: '0.9em', borderRadius: 'var(--radius-sm)' },
+	'.cm-lp-pre': { fontFamily: 'var(--font-mono)' },
+	'.cm-lp-pre-among': { background: 'var(--color-code-in-field)' },
 	// A code block's lines in the page's code block's type and inset (blocks.css, `.code-block`).
 	'.cm-line.cm-lp-pre': {
 		paddingInline: '0.75rem',
@@ -719,13 +885,9 @@ const reads = EditorView.theme({
 	// A code block's language (CodeLanguage.svelte), where its opening fence was: no line of its own.
 	// Its picker lies over the code's top corner.
 	'.cm-lp-fence': { position: 'relative', height: '0' },
-	'.cm-lp-link': {
-		color: 'var(--color-accent)',
-		textDecoration: 'underline'
-	},
 	'.cm-lp-quote': {
 		borderInlineStart: '2px solid var(--color-line)',
-		color: 'var(--color-ink-soft)'
+		color: 'var(--color-muted)'
 	},
 	'.cm-lp-quote-mark': {
 		display: 'inline-block',
@@ -934,6 +1096,8 @@ export interface LiveMarkdownOptions {
 	describedBy: string;
 	/** Says what to type while the field is empty: a new element's. */
 	placeholder?: string;
+	/** Names the language of a text that is code, not markdown: front matter's. */
+	code?: string;
 	/** Lists the files beside the document, which `/embed` offers (RenderSettings.filesBeside). */
 	files?: FilesBeside;
 	/** Holds the field's words: a task's box, ticked and not, and a code block's language. */
@@ -972,12 +1136,13 @@ export function liveMarkdown(
 		wholeMarks,
 		EditorView.domEventHandlers({
 			click: (e, view) => {
-				if (e.detail === 1 && !e.shiftKey) intoText(view);
+				if (e.detail === 1 && !e.shiftKey && !o.code) intoText(view);
 				return false;
 			}
 		}),
 		reads,
 		fieldNames.of(o.names),
+		...(o.code ? [codeLanguage.of(o.code)] : []),
 		markdownInsert(o.names, o.files),
 		...(o.placeholder ? [placeholder(o.placeholder)] : []),
 		EditorView.contentAttributes.of({
@@ -1055,6 +1220,14 @@ export function liveMarkdown(
 	view.contentDOM.addEventListener('keydown', (e) => {
 		if (e.defaultPrevented) e.stopPropagation();
 	});
+	// The page may hold no other code, whose grammars would be here by now.
+	if (o.code)
+		inBackground(
+			loadSyntax().then(() => {
+				if (view.dom.isConnected)
+					view.dispatch({ effects: grammarsLoaded.of(null) });
+			})
+		);
 	// Opened on a `/` alone (InsertGap's Add a block): the blocks are listed at once, as typing it would.
 	if (o.text === '/') startCompletion(view);
 	return view;

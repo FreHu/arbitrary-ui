@@ -120,6 +120,8 @@ A look that depends on a value, such as a chip's color for `cancelled`, is the a
 | `.au-heading-list`, `.au-heading-entry`                     | The headings in an outline. `aria-current="location"` marks where you are                                                                                                                                         |
 | `.au-markdown-outline`                                      | The headings in the Outline pane                                                                                                                                                                                  |
 | `.au-prose-editable`                                        | A paragraph a click opens for editing                                                                                                                                                                             |
+| `.au-prose-field`                                           | The field it opens in                                                                                                                                                                                             |
+| `.au-prose-mark`, `.au-prose-code`, `.au-prose-link`        | In that field: the marks (`**`, `#`, a link's address), inline code, a link's text                                                                                                                                |
 
 The music player's classes are in [its README](../packages/music/README.md#css-hooks).
 
@@ -215,6 +217,7 @@ When a mixed color isn't what you want, set it yourself:
 | `--color-ink-soft`, `--color-muted`, `--color-faint`                 | Softer text, secondary text, placeholders and icons                                             |
 | `--color-accent-solid`, `--color-accent-soft`, `--color-accent-line` | Filled controls, selected items, their border                                                   |
 | `--color-code-background`, `--color-code`, `--color-key`             | Code inside a line of text, and keys                                                            |
+| `--color-code-in-field`                                              | The background of code in a markdown text open for editing                                      |
 | `--color-good-tint`, `--color-good-ink`                              | A chip's background and its text. Also for `bad`, `warn` and `info`                             |
 | `--color-bad-soft`, `--color-bad-line`                               | An error's strip and its border. Also for `warn`                                                |
 | `--color-bad-solid`                                                  | An invalid value's flag                                                                         |

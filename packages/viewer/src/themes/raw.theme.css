@@ -29,6 +29,7 @@
 	--color-warn: oklch(44% 0.163 48.998);
 	--color-info: oklch(43.2% 0.281 293.009);
 	--color-code-background: transparent;
+	--color-code-in-field: transparent;
 	--color-code: #141413;
 	--radius-xs: 0;
 	--radius-sm: 0;

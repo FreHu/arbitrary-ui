@@ -894,6 +894,18 @@
 			outline-offset: 0.25rem;
 		}
 	}
+	/* The markdown in the open field (live-markdown.ts): its marks step back, and what they mark looks as it does
+	   on the page. */
+	.au-prose-mark {
+		color: var(--color-muted);
+	}
+	.au-prose-code {
+		border-radius: 0.25rem;
+		background-color: var(--color-code-in-field);
+		color: var(--color-code);
+		font-family: var(--font-mono);
+		font-size: 0.9em;
+	}
 	.au-markdown-doc .au-markdown h2 {
 		font-size: 1.3em;
 	}
@@ -918,7 +930,8 @@
 	.au-markdown ol:not(.au-fence *) {
 		list-style-type: decimal;
 	}
-	.au-markdown a {
+	.au-markdown a,
+	.au-prose-link {
 		color: var(--color-accent);
 		text-decoration-line: underline;
 		text-decoration-color: color-mix(

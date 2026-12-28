@@ -38,7 +38,8 @@ export const PLAIN_BACKGROUNDS = [
 	'subtle',
 	'tint',
 	'accent-soft',
-	'code-background'
+	'code-background',
+	'code-in-field'
 ];
 
 /** Lists the backgrounds a row's wash lies on: a table's rows, plain and striped. */

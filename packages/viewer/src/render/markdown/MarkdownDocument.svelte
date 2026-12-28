@@ -131,6 +131,9 @@
 			&& !!s.edit
 			&& s.edit.prose(FRONT) !== undefined
 	);
+	/** Tells TOML's front matter from YAML's by its first line that says something: `key = …` or `[table]`. */
+	const isToml = (source: string) =>
+		/^(?:\s*(?:#.*)?\n)*\s*(?:\[|[\w."'-]+\s*=)/.test(source);
 	/** Holds the front matter's open field: what it held when opened, and what is typed. */
 	// Raw: the field writes into its draft, which nothing here follows.
 	let front = $state.raw<{
@@ -189,6 +192,7 @@
 			{#if front && frontSource !== undefined}
 				<ProseField
 					source={frontSource}
+					code={isToml(frontSource) ? 'toml' : 'yaml'}
 					caret={front.draft.caret}
 					draft={front.draft}
 					still={front.still}
