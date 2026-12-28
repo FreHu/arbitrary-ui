@@ -1,7 +1,12 @@
 // Holds a formula to reading each cell as the kind that cell has: what it gives in one row is the same whether none,
-// one, half, most or all of the column's other cells are of another kind.
+// one, half, most or all of the column's other cells are of another kind. And the menus to offering what any of its
+// kinds can give: the latest of a few dates among "unpaid".
 import { describe, expect, it } from 'vitest';
-import { formulaTrialOf } from './report';
+import { detectShape } from '@arbitrary-ui/core/infer/shape';
+import { aggregatesFor } from '@arbitrary-ui/core/infer/table';
+import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
+import { formulaTrialOf, reportOf } from './report';
+import { settingsApart, TableState } from './render/table/table-state.svelte';
 
 type Item = Record<string, unknown>;
 const ROWS = 8;
@@ -212,3 +217,110 @@ describe.each(KINDS)('$what', ({ name, formula, usual, odd, gives, ...o }) => {
 		);
 	});
 });
+
+/** Lists columns of texts with some amounts or dates among them: what the menus offer, and what a figure counts. */
+const MOSTLY_TEXT: {
+	what: string;
+	value: unknown;
+	text: string;
+	total: 'max' | 'sum';
+	offers: 'date' | 'measure';
+	gives: string;
+	/** Says the text is a word for no value: a figure leaves nothing out. */
+	none?: true;
+}[] = [
+	{
+		what: 'dates among "unpaid"',
+		...{ value: '2024-02-05', text: 'unpaid' },
+		...{ total: 'max', offers: 'date', gives: 'Feb 5, 2024' }
+	},
+	{
+		what: 'dates in Chinese among "pending"',
+		...{ value: '2024年2月5日', text: 'pending' },
+		...{ total: 'max', offers: 'date', gives: 'Feb 5, 2024' }
+	},
+	{
+		what: 'numbers among "n/a"',
+		...{ value: 12.5, text: 'n/a' },
+		...{ total: 'sum', offers: 'measure', gives: '12.5' },
+		none: true
+	},
+	{
+		what: 'numbers among "ask us"',
+		...{ value: 12.5, text: 'ask us' },
+		...{ total: 'sum', offers: 'measure', gives: '12.5' }
+	},
+	{
+		what: 'money among "on request"',
+		...{ value: { amount: 5, currency: 'EUR' }, text: 'on request' },
+		...{ total: 'sum', offers: 'measure', gives: '€5.00' }
+	},
+	{
+		what: 'percentages among "none"',
+		...{ value: '8%', text: 'none' },
+		...{ total: 'sum', offers: 'measure', gives: '8%' }
+	},
+	{
+		what: 'durations among "skipped"',
+		...{ value: 'PT45M', text: 'skipped' },
+		...{ total: 'sum', offers: 'measure', gives: '45 min' }
+	}
+];
+
+describe.each(MOSTLY_TEXT)(
+	'the menus of $what',
+	({ value, text, total, offers, gives, none }) => {
+		const format = { locale: 'en-US', timeZone: 'UTC' };
+		const items = (values: number) =>
+			Array.from({ length: ROWS }, (_, i) => ({
+				id: `r${i}`,
+				x: i < values ? value : text
+			}));
+		/** Builds the table's state, its filter menu open on the column. */
+		function opened(values: number) {
+			const shape = detectShape(items(values));
+			if (shape.kind !== 'table') throw new Error(shape.kind);
+			const x = shape.columns.find((c) => c === 'x')!;
+			const state = new TableState({
+				rows: () => shape.rows,
+				columns: () => shape.columns,
+				options: () => undefined,
+				path: () => [],
+				settings: settingsApart({ auiOptions: {}, format, ids: new Map() })
+			});
+			state.rows.filters.open(x, 0, 0);
+			return { x, columns: state.columns, filters: state.rows.filters };
+		}
+
+		it.each([1, 2, ROWS / 2])('offer its figures for %i of them', (values) => {
+			const { x, columns, filters } = opened(values);
+			expect(aggregatesFor(...columns.offersOf(x))).toContain(total);
+			expect(columns.aggLabel('max', x)).toBe(
+				offers === 'date' ? 'Latest' : 'Max'
+			);
+			expect(filters.choices).toMatchObject(
+				offers === 'date'
+					? { span: 'date', days: { min: '2024-02-05', max: '2024-02-05' } }
+					: { span: 'measure', range: {} }
+			);
+		});
+		it('keep the checklist and the look of texts, where most are', () => {
+			const { x, columns, filters } = opened(1);
+			expect(columns.kindOf(x)).toBe('other');
+			expect(columns.numeric[columns.columns.indexOf(x)]).toBe(false);
+			expect(filters.choices?.values).toHaveLength(2);
+		});
+		it('offer none without any of them', () => {
+			const { x, columns, filters } = opened(0);
+			expect(columns.offersOf(x)).toEqual([]);
+			expect(filters.choices?.span).toBeUndefined();
+		});
+		it('and the figure says how many it counts', () => {
+			const options: AuiOptions = { x: { aggregate: total } };
+			const [table] = reportOf(items(1), options, format);
+			const [figure] = table.totals;
+			expect(figure.text).toBe(gives);
+			expect(figure.leftOut).toBe(none ? undefined : ROWS - 1);
+		});
+	}
+);

@@ -509,15 +509,14 @@
 			detail: { rows: cm.rows.length, nested }
 		});
 	});
-	const numberColumns = $derived(cm.columns.filter((_, i) => cm.numeric[i]));
 	const charts = new TableChartState({
 		fieldOptions: () => fieldOptions,
 		input: () => rowsProp,
 		rows: () => cm.rows,
 		filtered: () => rv.filtered,
 		columns: () => cm.columns,
-		numberColumns: () => numberColumns,
 		kindOf: (c) => kindOf(c),
+		offersOf: cm.offersOf,
 		labelOf: (c) => labelOf(c),
 		optionsForColumn: (c) => cm.columnOptions.get(c),
 		format: () => s.format,

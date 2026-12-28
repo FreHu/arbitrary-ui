@@ -206,6 +206,7 @@ Set these on a column:
 - **`aggregate`**: a total under the column.
   - For any column: `count`, `distinct`
   - For numbers: `sum`, `avg`, `min`, `max`, `median`, `stdev`, `range`, `p90`, `p95`, `p99`. Dates take `min`, `max` and `median`.
+  - A few dates or numbers among texts, such as "unpaid", have these totals too. The total says how many cells it counts.
   - `p90` needs 10 values, `p95` 20 and `p99` 100. With fewer, the total shows "—".
 - **`scale`**: colors number cells by their value: `shade`, `bar` or `diverge`. See [Color scales](css.md#color-scales).
 - **`range`**: the values the scale runs between, such as `[1, 5]` for a rating. Without it, it runs from the column's lowest to its highest.

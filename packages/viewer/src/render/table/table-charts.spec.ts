@@ -21,8 +21,8 @@ const hostOf = (
 	rows: () => rows,
 	filtered: () => rows,
 	columns: () => [amount, cost],
-	numberColumns: () => [amount, cost],
-	kindOf: () => 'measure',
+	kindOf: (c) => (c === amount || c === cost ? 'measure' : 'other'),
+	offersOf: (c) => (c === amount || c === cost ? ['measure'] : []),
 	labelOf: (c) => asLabel(c === cost ? 'Cost' : 'Amount'),
 	optionsForColumn: () => undefined,
 	count: String,
@@ -259,7 +259,6 @@ describe('TableChartState.choices', () => {
 		const one = new TableChartState({
 			...hostOf(rows, false),
 			columns: () => [amount, at],
-			numberColumns: () => [amount],
 			labelOf: (c) => asLabel(c === at ? 'At' : 'Amount'),
 			isDateColumn: (c) => c === at
 		});

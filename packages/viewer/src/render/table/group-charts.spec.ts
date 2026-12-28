@@ -124,7 +124,7 @@ describe('measures over amounts in several currencies', () => {
 });
 
 describe('number columns', () => {
-	it('leave out the grouped column, and a column holding anything but numbers or blanks', () => {
+	it('leave out the grouped column and one of texts, and take one with a few numbers among texts', () => {
 		const i = inputsOf(
 			[
 				{ team: 'A', tasks: 1, note: 'x', mixed: 1, size: 5 },
@@ -133,7 +133,11 @@ describe('number columns', () => {
 			'team',
 			[]
 		);
-		expect(numberColumnsOf(i).map((m) => m.column)).toEqual(['tasks', 'size']);
+		expect(numberColumnsOf(i).map((m) => m.column)).toEqual([
+			'tasks',
+			'mixed',
+			'size'
+		]);
 	});
 });
 

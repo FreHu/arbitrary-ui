@@ -45,6 +45,7 @@
 		y,
 		label,
 		kind,
+		span = kind,
 		values,
 		range,
 		options,
@@ -73,6 +74,8 @@
 		y: number;
 		label: string;
 		kind: ColumnKind;
+		/** Says what a from–to filters by, above the checklist where most cells are texts. */
+		span?: ColumnKind;
 		/** Lists distinct values with counts, for a checklist (text, chips, IDs). */
 		values: ValueCount[];
 		/** Gives the column's smallest and largest number, as placeholders. */
@@ -225,6 +228,12 @@
 		);
 	}
 
+	/** Finds the field to start in: the checklist's search, also below a from–to; else the first one. */
+	const firstField = () => {
+		if (kind !== 'other') return 'input';
+		return unique ? 'textarea' : 'input[type=search]';
+	};
+
 	const locale = $derived(settings().format.locale);
 	/** Writes a limit as the column's cells show it. */
 	const limitText = (n: number) => numberText(shownNumber(n, options), locale);
@@ -333,7 +342,7 @@
 		x,
 		y,
 		onclose: close,
-		focus: 'input'
+		focus: firstField()
 	}))}
 	class="au-filter popup popup-form filter"
 >
@@ -353,7 +362,7 @@
 		</button>
 	</div>
 
-	{#if kind === 'measure'}
+	{#if span === 'measure'}
 		{#if bins}
 			<RangeBars
 				{bins}
@@ -381,7 +390,7 @@
 				onchange={(n) => setRange('max', n)}
 			/>
 		</div>
-	{:else if kind === 'date'}
+	{:else if span === 'date'}
 		{#if bins}
 			<RangeBars
 				{bins}
@@ -409,7 +418,9 @@
 				onchange={(day) => setDay('to', day ?? '')}
 			/>
 		</div>
-	{:else if unique}
+	{/if}
+
+	{#if kind === 'other' && unique}
 		<!-- Every value distinct: the questions are "is X here?" and "is anything doubled?". -->
 		<textarea
 			class="form-control popup-field terms"
@@ -465,7 +476,7 @@
 				</label>
 			{/if}
 		</div>
-	{:else}
+	{:else if kind === 'other'}
 		<input
 			class="form-control popup-field"
 			type="search"

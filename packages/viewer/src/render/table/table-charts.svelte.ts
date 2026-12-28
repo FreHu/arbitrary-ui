@@ -47,8 +47,9 @@ export interface ChartsHost {
 	/** Gives the rows matching the search and filters: what the charts draw. */
 	filtered: () => Row[];
 	columns: () => ColumnKey[];
-	numberColumns: () => ColumnKey[];
 	kindOf: (c: ColumnKey) => ColumnKind;
+	/** Lists what a chart can count in a column. */
+	offersOf: (c: ColumnKey) => readonly ColumnKind[];
 	labelOf: (c: ColumnKey) => Label;
 	optionsForColumn: (c: ColumnKey) => FieldOptions | undefined;
 	format: () => FormatOptions;
@@ -368,11 +369,14 @@ export class TableChartState {
 		return this.#host.columns().filter((c) => this.#host.isDateColumn(c));
 	}
 
-	/** Lists the number columns a scatter offers: amounts, not identifiers. */
+	/** Lists the columns a scatter offers: amounts, not identifiers. Those with a few amounts among texts come last. */
 	plottable(): ColumnKey[] {
-		return this.#host
-			.numberColumns()
-			.filter((c) => this.#host.kindOf(c) === 'measure');
+		const h = this.#host;
+		const amounts = h
+			.columns()
+			.filter((c) => h.offersOf(c).includes('measure'));
+		const mostly = amounts.filter((c) => h.kindOf(c) === 'measure');
+		return [...mostly, ...amounts.filter((c) => !mostly.includes(c))];
 	}
 
 	/**

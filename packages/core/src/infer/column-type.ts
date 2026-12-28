@@ -122,14 +122,27 @@ export class ColumnType {
 		return this.texts.counts.dates + days + moments;
 	}
 
-	#kind: ColumnKind | undefined;
-	/** Says what its totals can be (aggregatesFor), by its main kind. */
+	#kinds: [ColumnKind, number][] | undefined;
+	/** Says what most of its cells are: its look goes by it. */
 	get kind(): ColumnKind {
-		return (this.#kind ??= this.#findKind());
+		return mainKind(this.#counted) ?? 'other';
 	}
-	#findKind(): ColumnKind {
+
+	/** Lists what a figure over it can count, the kind of most cells first: dates among notes have a latest one too. */
+	get offers(): readonly ColumnKind[] {
+		return this.#counted
+			.filter(([kind, n]) => kind !== 'other' && n > 0)
+			.sort((a, b) => b[1] - a[1])
+			.map(([kind]) => kind);
+	}
+
+	/** Counts its cells by what a figure can make of them. */
+	get #counted(): [ColumnKind, number][] {
+		return (this.#kinds ??= this.#countKinds());
+	}
+	#countKinds(): [ColumnKind, number][] {
 		const format = this.options?.format;
-		if (format) return columnKind(format);
+		if (format) return [[columnKind(format), this.texts.filled || 1]];
 		const { counts, shows, filled, numbersShow } = this.texts;
 		const { numbers, objects, digits, grouped, percent, span } = counts;
 		const { days, moments } = this.#dated;
@@ -144,13 +157,11 @@ export class ColumnType {
 			+ percent
 			+ span;
 		const others = filled - this.#none - this.#dates - measures;
-		return (
-			mainKind([
-				['date', this.#dates],
-				['measure', measures],
-				['other', others]
-			]) ?? 'other'
-		);
+		return [
+			['date', this.#dates],
+			['measure', measures],
+			['other', others]
+		];
 	}
 
 	/** Says its cells are dates, but for some: it groups by period. */
@@ -175,6 +186,11 @@ export class ColumnType {
 		);
 	}
 
+	/** Says a figure counts its dates though most cells are something else. */
+	get #someDates() {
+		return this.offers[0] === 'date' ? 'some' : undefined;
+	}
+
 	#reads: ColumnReads | undefined;
 	/** Reads its cells for the figures over it. */
 	get reads(): ColumnReads {
@@ -182,7 +198,7 @@ export class ColumnType {
 			this.rows,
 			this.column,
 			this.options,
-			this.kind === 'date'
+			this.kind === 'date' ? 'most' : this.#someDates
 		));
 	}
 

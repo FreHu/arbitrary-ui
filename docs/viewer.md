@@ -61,6 +61,7 @@ A list of objects becomes a table. Click a heading to sort by it, again to turn 
 
 Open a column's filter from its menu, or click a part of the small chart under its heading.
 
+- **A column of mostly text with some dates or numbers**, such as dates among "unpaid", has both a from–to and the list of values.
 - **A filter applies when you close it**, by clicking outside or pressing Enter. Esc leaves the table as it was.
 - **only** beside a value unticks all the others.
 - **For numbers and dates**, drag across the bars or type the limits. Type a date in your own date format's order. With dots, the day comes first: `7.2.2024` is February 7. Where your format puts the year first, as in Swedish or Japanese, `3.5` is still March 5.

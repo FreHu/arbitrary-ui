@@ -143,15 +143,13 @@ const readsIn = (i: GroupChartInputs, m: Measured): ColumnReads => {
 const amountOf = (i: GroupChartInputs, c: ColumnKey, v: unknown) =>
 	amountReader(readsOf(i, c))(v);
 
-/** Tells whether column `c` holds numbers alone, or texts that state amounts alone: what a chart can measure. */
-function holdsAmounts(i: GroupChartInputs, c: ColumnKey): boolean {
-	const some = (is: (v: unknown) => boolean) =>
-		i.rows.some((r) => is(r.cells[c]))
-		&& i.rows.every((r) => r.cells[c] == null || is(r.cells[c]));
-	if (some((v) => typeof v === 'number')) return true;
-	const { amounts } = readsOf(i, c);
-	return !!amounts && some((v) => amounts.read(v) !== undefined);
-}
+/** Tells whether column `c` holds numbers alone, or some amounts: what a chart can measure. */
+const holdsAmounts = (i: GroupChartInputs, c: ColumnKey): boolean =>
+	columnType(i.rows, c, i.optionsOf(c)).offers.includes('measure')
+	|| (i.rows.some((r) => typeof r.cells[c] === 'number')
+		&& i.rows.every(
+			(r) => r.cells[c] == null || typeof r.cells[c] === 'number'
+		));
 
 /** Finds what column `c`'s figures are written like, as the footer does (totalSampleOf). */
 function sampleFor(i: GroupChartInputs, c: ColumnKey): Sample | undefined {

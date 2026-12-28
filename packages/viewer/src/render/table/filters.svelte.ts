@@ -53,6 +53,8 @@ export interface FiltersHost {
 	/** Holds the rows before any filter. */
 	rows: () => Row[];
 	kindOf: (c: ColumnKey) => ColumnKind;
+	/** Lists what a range can filter by, the kind of most cells first. */
+	offersOf: (c: ColumnKey) => readonly ColumnKind[];
 	optionsOf: (c: ColumnKey) => FieldOptions | undefined;
 	/** Gives what reads a column's cells as they show. */
 	readsOf: (c: ColumnKey) => ColumnReads;
@@ -189,19 +191,21 @@ export class ColumnFilters {
 		// A list of objects reads "3 items": it filters by how many, from–to, as numbers do.
 		const counted = pool.some((r) => itemCount(r.cells[c]) !== undefined);
 		const kind = counted ? 'measure' : this.#host.kindOf(c);
+		// Dates or amounts among mostly texts: from–to, above the checklist of the texts.
+		const span = kind === 'other' ? this.#host.offersOf(c)[0] : kind;
 		const values =
 			kind === 'other'
 				? valueCounts(pool, c, this.#host.optionsOf(c)?.title, locale)
 				: [];
 		let range: Extent | undefined;
 		let days: { min: string; max: string } | undefined;
-		if (kind === 'measure')
+		if (span === 'measure')
 			range = numericRange(
 				pool,
 				c,
 				counted ? itemCount : rangeReader(this.#host.readsOf(c))
 			);
-		if (kind === 'date') {
+		if (span === 'date') {
 			const timeOf = shownTimes(
 				c,
 				this.#host.format(),
@@ -226,6 +230,7 @@ export class ColumnFilters {
 		}
 		return {
 			kind,
+			span,
 			values,
 			range,
 			days,

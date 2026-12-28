@@ -930,7 +930,11 @@ export class TableMenus {
 	 */
 	#chartsNumbers(column: ColumnKey) {
 		const cm = this.#host.columns;
-		return !this.#host.pivot() && cm.numeric[cm.columns.indexOf(column)];
+		return (
+			!this.#host.pivot()
+			&& (cm.numeric[cm.columns.indexOf(column)]
+				|| cm.offersOf(column).includes('measure'))
+		);
 	}
 
 	/** Tells whether a column holds lists of objects, which "Split into rows" makes rows of. */
@@ -1179,7 +1183,7 @@ export class TableMenus {
 				: undefined,
 			total: {
 				current: cm.aggregateOf(column),
-				allowed: aggregatesFor(cm.kindOf(column)),
+				allowed: aggregatesFor(...cm.offersOf(column)),
 				label: (fn) => cm.aggLabel(fn, column),
 				set: (fn) => cm.setAggregate(column, fn)
 			}
@@ -1200,7 +1204,7 @@ export class TableMenus {
 			},
 			total: {
 				current: cm.aggregateOf(column),
-				allowed: aggregatesFor(cm.kindOf(column)),
+				allowed: aggregatesFor(...cm.offersOf(column)),
 				set: (fn) => cm.setAggregate(column, fn)
 			},
 			more: (x, y) => {

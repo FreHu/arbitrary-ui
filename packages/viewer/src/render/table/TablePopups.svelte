@@ -78,6 +78,7 @@
 		y={filters.popup.y}
 		label={labelOf(c)}
 		kind={filters.choices.kind}
+		span={filters.choices.span}
 		values={filters.choices.values}
 		range={filters.choices.range}
 		options={optionsOf(c)}

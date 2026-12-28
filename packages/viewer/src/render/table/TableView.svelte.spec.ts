@@ -786,6 +786,27 @@ describe('paging', () => {
 });
 
 describe('filters', () => {
+	it('dates among "unpaid" have a from–to above the checklist, and a latest one', async () => {
+		await show(
+			['2024-01-05', 'unpaid', 'unpaid', '2024-02-05', 'unpaid'].map(
+				(paid_on, id) => ({ id, paid_on })
+			)
+		);
+		await page
+			.getByRole('button', { name: t('filter.title', { column: 'Paid on' }) })
+			.click();
+		const menu = page.getByRole('dialog');
+		await expect.element(menu.getByRole('searchbox')).toHaveFocus();
+		await expect
+			.element(menu.getByRole('checkbox', { name: /^unpaid/ }))
+			.toBeVisible();
+		await menu.getByLabelText(t('common.from')).fill('2024-02-01');
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => bodyRows().length).toBe(1);
+		const lines = await openMenu('Paid on');
+		expect(lines.join('\n')).toContain('Latest');
+	});
+
 	it('a checklist drops rows; its chip names what’s kept and removes it', async () => {
 		await show(orders);
 		const before = bodyRows().length;

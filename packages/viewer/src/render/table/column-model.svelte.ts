@@ -1012,7 +1012,7 @@ export class ColumnModel {
 	);
 
 	aggLabel = (fn: Aggregate, c: ColumnKey) =>
-		aggregateLabel(fn, this.kindOf(c) === 'date');
+		aggregateLabel(fn, this.offersOf(c)[0] === 'date');
 
 	scaleOf = (c: ColumnKey): ColorScale | undefined =>
 		this.columnOptions.get(c)?.scale;
@@ -1294,6 +1294,10 @@ export class ColumnModel {
 	});
 
 	kindOf = (c: ColumnKey): ColumnKind => this.#types(c)?.kind ?? 'other';
+
+	/** Lists what totals, a range filter and charts can count in a column, the kind of most cells first. */
+	offersOf = (c: ColumnKey): readonly ColumnKind[] =>
+		this.#types(c)?.offers ?? [];
 
 	/** Gives what reads a column's cells as they show, for the figures over it. */
 	readsOf = (c: ColumnKey): ColumnReads => {

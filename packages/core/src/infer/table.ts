@@ -529,13 +529,14 @@ export function valuesNeeded(fn: Aggregate): number | undefined {
 export type ColumnKind = 'measure' | 'date' | 'other';
 
 /**
- * Lists the totals that mean something for a column: sums, averages and how they spread for measures;
+ * Lists the totals that mean something for a column with cells of `kinds`: sums, averages and how they spread for measures;
  * earliest, median and latest for dates; for IDs, text and flags only counting. Min of a status is
  * just alphabetical order.
  */
-export function aggregatesFor(kind: ColumnKind): Aggregate[] {
-	if (kind === 'measure') return [...AGGREGATES];
-	if (kind === 'date') return ['count', 'distinct', 'min', 'median', 'max'];
+export function aggregatesFor(...kinds: ColumnKind[]): Aggregate[] {
+	if (kinds.includes('measure')) return [...AGGREGATES];
+	if (kinds.includes('date'))
+		return ['count', 'distinct', 'min', 'median', 'max'];
 	return ['count', 'distinct'];
 }
 
@@ -700,25 +701,29 @@ export const ordersAsWritten = (
 			&& !(wordsOf(column, fieldOptions).at(-1) === 'rev' && texts().money))
 			|| texts().versions));
 
-/** Gives what reads a column's cells as they show, from all the table's `rows`; `dates` says they show dates. */
+/**
+ * Gives what reads a column's cells as they show, from all the table's `rows`. `dates` says a figure counts its dates:
+ * `most` where most cells are dates, `some` where versions or addresses among them would be counted first.
+ */
 export function columnReads(
 	rows: readonly Row[],
 	column: string,
 	fieldOptions: FieldOptions | undefined,
-	dates = false
+	dates?: 'most' | 'some'
 ): ColumnReads {
 	const amounts = textAmounts(rows, column, fieldOptions);
-	if (dates)
+	const texts = () => textsOf(rows, column, fieldOptions);
+	const asWritten = ordersAsWritten(column, fieldOptions, texts);
+	if (dates === 'most' || (dates && !asWritten && !texts().addresses))
 		return {
 			dates: dateReader(wordsOf(column, fieldOptions), fieldOptions),
 			// Stated to be dates, its other cells decide no figure.
 			...(amounts && fieldOptions?.format !== 'date' && { beside: amounts })
 		};
-	const texts = () => textsOf(rows, column, fieldOptions);
 	return {
 		...(anyCellLooks() && { looks: { fieldOptions } }),
 		...(amounts && { amounts }),
-		...(ordersAsWritten(column, fieldOptions, texts) && { asWritten: true }),
+		...(asWritten && { asWritten: true }),
 		...(texts().addresses && { addresses: true })
 	};
 }
