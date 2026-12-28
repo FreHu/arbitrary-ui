@@ -6,7 +6,7 @@ import type { Path } from '@arbitrary-ui/core/infer/aui';
 import { flushSync, mount, unmount } from 'svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { samePath, type EditableParts, type ValueEditing } from '../context';
-import { addTooltip, sayAt } from '../tooltip.svelte.ts';
+import { addTooltip, answerAt, sayAt } from '../tooltip.svelte.ts';
 import { liveWrites } from '../as-typed';
 import { inBackground } from '../in-background';
 import ProseField from './ProseField.svelte';
@@ -18,6 +18,7 @@ import { withNewItem, withoutDone } from './list-keys';
 import ListTools from './ListTools.svelte';
 import { claimDrafts, keepDraft, openNext } from './kept-drafts';
 import { boxAt } from './task-boxes';
+import { NOT_TEXT, partElements } from './part-elements';
 import { takeFocus } from '../take-focus';
 import { whenFree } from '../when-free';
 
@@ -40,28 +41,24 @@ export interface Draft {
 }
 
 /**
- * Lists a rendered text block's top-level elements, as the file's layout numbers them: footnotes
- * aside, and what editing puts among them (an open field, the places to add text).
- */
-export const textParts = (node: HTMLElement) =>
-	[...node.children].filter(
-		(el): el is HTMLElement =>
-			el instanceof HTMLElement
-			&& !el.matches(
-				'section[data-footnotes], .au-prose-field, .au-prose-insert, .au-list-tools'
-			)
-	);
-
-/**
  * Gives the styles that make a field's box the one `el` has: its margins and corners, and the room a heading
- * keeps under its text for its rule.
+ * keeps under its text for its rule. `last` is the last element of a part that has several.
  */
-function boxOf(el: HTMLElement): string {
+function boxOf(el: HTMLElement, last = el): string {
 	const s = getComputedStyle(el);
 	const under = el.matches('h1, h2, h3, h4, h5, h6')
 		? `calc(${s.paddingBlockEnd} + ${s.borderBlockEndWidth})`
 		: '0';
-	return `margin-block: ${s.marginBlockStart} ${s.marginBlockEnd}; padding-block-end: ${under}; border-radius: ${s.borderRadius}`;
+	return `margin-block: ${s.marginBlockStart} ${getComputedStyle(last).marginBlockEnd}; padding-block-end: ${under}; border-radius: ${s.borderRadius}`;
+}
+
+/** Holds a part of the text that opens on a click: its elements, of which the first has the keyboard, and its path. */
+interface Marked {
+	el: HTMLElement;
+	/** Holds all of them: a block of HTML may make several. */
+	els: HTMLElement[];
+	at: Path;
+	html: boolean;
 }
 
 /** Matches what a click works by itself inside an element: its buttons, a summary, a field. */
@@ -88,11 +85,15 @@ export function sayBoxesOff(
 	path: Path,
 	canEdit: EditableParts
 ) {
-	const boxes = textParts(node)
-		.filter((_, i) => canEdit.prose([...path, i]) !== undefined)
-		.flatMap((el) => [
-			...el.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')
-		]);
+	const boxes = partElements(node)
+		.filter(
+			({ at, html }) => !html && canEdit.prose([...path, at]) !== undefined
+		)
+		.flatMap(({ els }) =>
+			els.flatMap((el) => [
+				...el.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')
+			])
+		);
 	for (const box of boxes) box.style.pointerEvents = 'none';
 	// Empty: what is said at a box shows there.
 	const tips = boxes.map((box) => addTooltip(box, undefined));
@@ -123,15 +124,18 @@ export function proseEditing(
 	context: Map<unknown, unknown>
 ) {
 	/** Holds what opens on a click, with the path that names it. */
-	const marked: { el: HTMLElement; at: Path }[] = [];
+	const marked: Marked[] = [];
 	/** Holds the tasks' boxes made to take a click: the text renders them disabled. */
 	const boxes: HTMLInputElement[] = [];
-	for (const [i, el] of textParts(node).entries()) {
+	for (const { at: i, els, html } of partElements(node, true)) {
 		const at = [...path, i];
-		if (edit.prose(at) === undefined) continue;
-		el.classList.add('au-prose-editable');
+		if (!els.length || edit.prose(at) === undefined) continue;
+		const [el] = els;
+		for (const e of els) e.classList.add('au-prose-editable');
 		if (!el.hasAttribute('tabindex')) el.tabIndex = 0;
-		marked.push({ el, at });
+		marked.push({ el, els, at, html });
+		// A box written as HTML is no task of the text's.
+		if (html) continue;
 		for (const box of el.querySelectorAll<HTMLInputElement>(
 			'input[type="checkbox"][disabled]'
 		)) {
@@ -140,10 +144,10 @@ export function proseEditing(
 		}
 	}
 	/** Holds the places to add text, one after each element that opens (InsertGap). */
-	const gaps = marked.map(({ el, at }) =>
+	const gaps = marked.map(({ els, at }) =>
 		mount(InsertGap, {
 			target: node,
-			anchor: el.nextSibling ?? undefined,
+			anchor: els.at(-1)!.nextSibling ?? undefined,
 			props: { after: at, edit },
 			context
 		})
@@ -165,10 +169,8 @@ export function proseEditing(
 				context
 			})
 		);
-	interface Open {
+	interface Open extends Marked {
 		field: Record<string, unknown>;
-		el: HTMLElement;
-		at: Path;
 		/** Holds the element's markdown when the field first opened. */
 		was: string;
 		/** Holds the editing it opened with, which `at` is a path of. */
@@ -180,7 +182,7 @@ export function proseEditing(
 
 	const close = (o: Open, focus: boolean) => {
 		if (!opens.delete(o)) return;
-		o.el.hidden = false;
+		for (const el of o.els) el.hidden = false;
 		inBackground(unmount(o.field));
 		if (focus) takeFocus(o.el, { preventScroll: true });
 	};
@@ -211,11 +213,8 @@ export function proseEditing(
 		}
 	};
 
-	const start = (
-		{ el, at }: { el: HTMLElement; at: Path },
-		click?: { x: number; y: number },
-		adds = false
-	) => {
+	const start = (m: Marked, click?: { x: number; y: number }, adds = false) => {
+		const { el, at } = m;
 		const source = edit.prose(at);
 		if (source === undefined) return;
 		const clicked = click && textAt(el, click.x, click.y);
@@ -247,14 +246,14 @@ export function proseEditing(
 				typed: false,
 				still
 			});
-		else openField({ el, at, was: source, from, draft }, still);
+		else openField({ ...m, was: source, from, draft }, still);
 	};
 
 	/** Puts the field in place of the element, holding `draft`: what is typed, or the element's markdown. */
 	const openField = (place: Omit<Open, 'field'>, still?: Still) => {
-		const { el, at, was: source, from, draft } = place;
+		const { el, els, at, was: source, from, draft } = place;
 		// The field takes the element's space, so nothing below it moves as it opens.
-		const shape = boxOf(el);
+		const shape = boxOf(el, els.at(-1));
 		const field = mount(ProseField, {
 			target: node,
 			anchor: el,
@@ -280,7 +279,7 @@ export function proseEditing(
 		flushSync();
 		// Only now: the editor measures the page while it is still empty. Without the element, the page would be
 		// shorter then, and one scrolled to its end would jump up.
-		el.hidden = true;
+		for (const e of els) e.hidden = true;
 		const o: Open = { ...place, field };
 		opens.add(o);
 	};
@@ -297,16 +296,13 @@ export function proseEditing(
 		const caret = added?.head ?? kept.draft.caret;
 		const draft = { ...kept.draft, text, caret, busy: false };
 		for (const o of opens) if (o.el === here.el) close(o, false);
-		openField(
-			{ el: here.el, at, was: source, from: kept.edit, draft },
-			kept.still
-		);
+		openField({ ...here, at, was: source, from: kept.edit, draft }, kept.still);
 		return true;
 	});
 
 	/** Finds the element `target` is in. */
 	const markedAt = (target: Element) =>
-		marked.find((m) => m.el.contains(target));
+		marked.find((m) => m.els.some((el) => el.contains(target)));
 
 	/** Ticks a task's box or clears it in the text, counted among its element's boxes; the page shows it once written. */
 	const tick = (box: HTMLInputElement) => {
@@ -355,9 +351,20 @@ export function proseEditing(
 		if (e.ctrlKey || e.metaKey || e.button !== 0) return;
 		if (!getSelection()?.isCollapsed || target.closest(OWN_CLICK)) return;
 		const m = markedAt(target);
-		if (!m) return;
+		// A link written as HTML is followed: the badges of a README.
+		if (m?.html && target.closest('a[href]')) return;
+		if (!m) {
+			sayOpenHtml(target);
+			return;
+		}
 		e.preventDefault();
 		start(m, { x: e.clientX, y: e.clientY });
+	};
+	/** Says why an element of the page's own file has no field: HTML before it, or its own, never closes. */
+	const sayOpenHtml = (target: Element) => {
+		if (path.length !== 3) return;
+		const el = [...node.children].find((c) => c.contains(target));
+		if (el && !el.matches(NOT_TEXT)) answerAt(el, t('value.markdownHtmlOpen'));
 	};
 	const keydown = (e: KeyboardEvent) => {
 		if (e.key !== 'Enter' || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -405,8 +412,8 @@ export function proseEditing(
 		}
 		node.removeEventListener('click', click);
 		node.removeEventListener('keydown', keydown);
-		for (const { el } of marked) {
-			el.classList.remove('au-prose-editable');
+		for (const { el, els } of marked) {
+			for (const e of els) e.classList.remove('au-prose-editable');
 			if (el.tabIndex === 0) el.removeAttribute('tabindex');
 		}
 		for (const box of boxes) box.disabled = true;

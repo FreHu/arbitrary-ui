@@ -74,6 +74,7 @@
 	const html = $derived.by(() => {
 		const out = markdownDocHtml(doc, {
 			...markdownOptions(s, `${uid}-`, images),
+			markPlaces: true,
 			headingShift
 		});
 		const first = out.blocks[0];

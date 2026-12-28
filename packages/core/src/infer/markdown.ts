@@ -32,7 +32,14 @@ import {
 	wikiShown,
 	wikiTarget
 } from './markdown/wiki-links-html';
-import { writtenTags, writtenTagsHtml } from './markdown/written-tags';
+import { writtenTagsHtml } from './markdown/written-tags';
+import {
+	placeHtml,
+	placesAsComments,
+	textOfHtml,
+	textParts,
+	withPlaces
+} from './markdown/text-parts';
 import { markdownSyntax, markdownTokens } from './markdown/markdown-tokens';
 import { calloutsHtml, type CalloutKind } from './markdown/callouts';
 import { drawsFence, markdownSyntaxes } from '../plugins';
@@ -364,6 +371,8 @@ export interface MarkdownHtmlOptions {
 	sanitize?: (html: string) => string;
 	/** Wraps a fenced block of a recognized language in a figure with an optional caption; the code stays inside. */
 	fence?: (lang: string) => { caption?: string } | undefined;
+	/** Leaves a comment before each part of the text (PLACE_COMMENT), which says which one starts there. */
+	markPlaces?: boolean;
 	/** Moves every heading this many levels deeper, down to h6: a file embedded under a section of another. */
 	headingShift?: number;
 }
@@ -450,10 +459,15 @@ function compile(
 		footnotes,
 		tasks = { done: 'Done', open: 'Not done' },
 		calloutTitle = (kind) => kind.charAt(0).toUpperCase() + kind.slice(1),
-		sanitize
+		sanitize,
+		markPlaces = false
 	}: MarkdownHtmlOptions,
 	events?: ReturnType<typeof tokenize>
 ): string {
+	if (markPlaces) {
+		const read = events ?? tokenize(text);
+		events = withPlaces(read, placeNames(read, text));
+	}
 	const options = {
 		allowDangerousHtml: !!sanitize,
 		// micromark's own check drops an image's `data:` address with a link's `javascript:`;
@@ -469,6 +483,7 @@ function compile(
 			calloutContainersHtml(calloutTitle),
 			wikiLinksHtml(),
 			writtenTagsHtml(text),
+			placeHtml,
 			...markdownSyntaxes().map((m) => m.html())
 		]
 	};
@@ -485,7 +500,23 @@ function compile(
 		);
 	// Before the quotes become callouts: they split the HTML at `<blockquote>`, which only
 	// well-formed HTML holds as its own tags.
-	return calloutsHtml(sanitize ? sanitize(html) : html, calloutTitle);
+	const out = calloutsHtml(sanitize ? sanitize(html) : html, calloutTitle);
+	return markPlaces ? placesAsComments(out) : out;
+}
+
+/**
+ * Names each part of `text` by its place in its text block: `p2` for the element at 2, `x2` for one that is a block of
+ * HTML. Counted anew after each table or data block lifted out of the text.
+ */
+function placeNames(events: ReturnType<typeof tokenize>, text: string) {
+	const names = new Map<number, string>();
+	let n = 0;
+	for (const p of textParts(events, text, draws)) {
+		if (p.hidden) continue;
+		if (text.slice(p.start, p.end).trim() === TABLE_MARK) n = 0;
+		else names.set(p.event, `${p.type === 'html' ? 'x' : 'p'}${n++}`);
+	}
+	return names;
 }
 
 /**
@@ -608,7 +639,10 @@ export function markdownSearchShape(
 			return b.kind === 'text' && parts[i]?.length
 				? {
 						kind: 'text',
-						text: parts[i].map((p) => b.text.slice(p.start, p.end))
+						text: parts[i].map((p) => {
+							const written = b.text.slice(p.start, p.end);
+							return p.type === 'html' ? textOfHtml(written) : written;
+						})
 					}
 				: b;
 		})
@@ -629,11 +663,10 @@ export interface MarkdownLayout {
 
 export interface BlockLayout {
 	range: TextRange;
-	/**
-	 * Holds a text block's top-level elements (a paragraph, a heading, a code block, a list), in the
-	 * order the rendered HTML has them as its elements.
-	 */
+	/** Holds a text block's top-level parts in order (a paragraph, a heading, a code block, a list, a block of HTML). */
 	parts?: TextRange[];
+	/** Says that the last part is HTML that never closes, up to the block's end: it can't be told from what follows. */
+	openHtml?: true;
 	/** Holds a table's body rows, and its columns' names in the order its cells are written. */
 	rows?: TextRange[];
 	columns?: string[];
@@ -785,7 +818,7 @@ function read(
  * numbers them: what names a place in the file by the heading it sits under.
  */
 export interface MarkdownPart {
-	/** Names micromark's construct: `atxHeading`, `paragraph`, `codeFenced`, … */
+	/** Names micromark's construct: `atxHeading`, `paragraph`, `codeFenced`, … or `html` for a block of HTML. */
 	type: string;
 	/** Holds where it is in its block's text, end exclusive. */
 	start: number;
@@ -793,6 +826,8 @@ export interface MarkdownPart {
 	/** Holds a heading's level, 1 to 6, and the text it shows (`Install` for `## **Install**`). */
 	level?: number;
 	text?: string;
+	/** Holds the headings of the markdown inside a block of HTML. */
+	headings?: { level: number; text: string; start: number }[];
 	/** Holds a fenced block's language, as written on its fence. */
 	lang?: string;
 }
@@ -834,17 +869,15 @@ export function markdownHeadings(doc: MarkdownDoc): MarkdownHeading[] {
 	if (!headings) {
 		headings = markdownParts(doc).flatMap((parts, block) =>
 			(parts ?? []).flatMap((p, part) =>
-				p.level === undefined
-					? []
-					: [
-							{
-								level: p.level,
-								text: p.text ?? '',
-								block,
-								part,
-								start: p.start
-							}
-						]
+				(p.level === undefined ? (p.headings ?? []) : [p]).map(
+					({ level = 1, text = '', start }) => ({
+						level,
+						text,
+						block,
+						part,
+						start
+					})
+				)
 			)
 		);
 		HEADINGS.set(doc, headings);
@@ -871,6 +904,9 @@ const ELEMENTS = new Set([
 	'calloutFenced',
 	'calloutIndented'
 ]);
+
+/** Tells whether a top-level construct shows something on the page, HTML aside (textParts). */
+const draws = (type: string) => ELEMENTS.has(type) || pluginBlock(type);
 
 /**
  * Turns markdown into what a closed cell glimpses: the text a reader sees, a line per line of it, with no
@@ -1076,23 +1112,6 @@ function wikiEmbedAt(
 	};
 }
 
-/** Matches elements that have no closing tag. */
-const VOID =
-	/^(?:area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i;
-
-/** Counts how many more elements `html` opens than it closes: `<details><summary>x</summary>` is 1. */
-function openedElements(source: string): number {
-	let open = 0;
-	const html = source.replace(/<!--[\s\S]*?-->/g, '');
-	const written = writtenTags(html);
-	for (const tag of html.matchAll(/<(\/?)([a-z][\w-]*)\b[^>]*?(\/?)>/gi)) {
-		const [, close, name, self] = tag;
-		if (self || VOID.test(name) || written(tag.index)) continue;
-		open += close ? -1 : 1;
-	}
-	return open;
-}
-
 /** Lists the inline tokens whose text a reader doesn't see. */
 const HIDDEN = new Set([
 	'resource',
@@ -1159,8 +1178,10 @@ function blocks(
 	let parts: TextRange[] = [];
 	/** Collects the same elements, what each is, by where it is in the block's text. */
 	let kinds: MarkdownPart[] = [];
-	/** Holds the element last begun, while tokens inside it come. */
-	let inside: { part: MarkdownPart; end: number } | undefined;
+	/** Holds the element last begun, or the heading in a block of HTML, while tokens inside it come. */
+	let inside:
+		| { part: Pick<MarkdownPart, 'text' | 'lang'>; end: number }
+		| undefined;
 	let rows: TextRange[] = [];
 	const part = (type: string, start: number, end: number) => {
 		parts.push(at(start, end));
@@ -1171,21 +1192,27 @@ function blocks(
 		};
 		kinds.push(p);
 		inside = { part: p, end };
-		if (type === 'atxHeading') {
-			p.level = /^ {0,3}(#{1,6})/.exec(text.slice(start, end))?.[1].length;
-			p.text = '';
-		} else if (type === 'setextHeading') {
-			p.level = /=\s*$/.test(text.slice(start, end)) ? 1 : 2;
+		const level = levelOf(type, start, end);
+		if (level !== undefined) {
+			p.level = level;
 			p.text = '';
 		}
 	};
-	/** The text block holds HTML of its own at the top. */
-	let rawHtml = false;
-	/** Counts the elements that HTML opened and hasn't closed yet. */
-	let htmlOpen = 0;
+	const levelOf = (type: string, start: number, end: number) => {
+		const written = text.slice(start, end);
+		if (type === 'atxHeading')
+			return /^ {0,3}(#{1,6})/.exec(written)?.[1].length;
+		if (type !== 'setextHeading') return undefined;
+		return /=\s*$/.test(written) ? 1 : 2;
+	};
+	/** Holds the block of HTML begun last: what is in it is no part of its own, and no table or data is lifted out. */
+	let html: { part: MarkdownPart; end: number; open?: true } | undefined;
 	/** Holds where the data block last lifted out ends: the tokens inside it are its own. */
 	let dataEnd: number | undefined;
 	const events = tokenize(text);
+	const starts = new Map(
+		textParts(events, text, draws).map((p) => [p.event, p])
+	);
 	/** Holds the text's link definitions, read when a lone link first asks: a reference may name one below it. */
 	let definitions: Map<string, LinkDefinition> | undefined;
 	const embeds = text.includes(EMBED_TITLE) || text.includes('![[');
@@ -1214,15 +1241,19 @@ function blocks(
 		const atTop = depth === 0;
 		depth++;
 		if (table && start >= table.end) flush();
-		if (atTop && token.type === 'htmlFlow') {
-			rawHtml = true;
-			htmlOpen = Math.max(0, htmlOpen + openedElements(text.slice(start, end)));
+		const begins = starts.get(e);
+		if (begins?.type === 'html') {
+			part('html', start, begins.end);
+			html = { part: kinds.at(-1)!, end: begins.end, open: begins.open };
+			html.part.headings = [];
+			continue;
 		}
+		const inHtml = !!html && start < html.end;
 		if (token.type === 'table') {
 			const lineStart = text.lastIndexOf('\n', start - 1) + 1;
 			// A table inside the text's own HTML (`<details>` around it) stays in it.
-			const lifted = !table && lineStart === start && htmlOpen === 0;
-			if (top && !lifted && !table) part('table', start, end);
+			const lifted = !table && lineStart === start && !inHtml;
+			if (begins && !lifted && !table) part('table', start, end);
 			if (!lifted) continue;
 			table = { start, end };
 			head = [];
@@ -1232,7 +1263,7 @@ function blocks(
 		}
 		if (dataEnd !== undefined && start < dataEnd) continue;
 		// A fenced block of data at the top is lifted out as the data it holds, as a table is.
-		if (atTop && !table && htmlOpen === 0 && token.type === 'codeFenced') {
+		if (atTop && !table && !inHtml && token.type === 'codeFenced') {
 			// Its place counts the text before it, which becomes a block as this one is lifted out.
 			const place = out.length + (text.slice(from, start).trim() ? 1 : 0);
 			const data = dataFence(text.slice(start, end), {
@@ -1248,7 +1279,7 @@ function blocks(
 		if (
 			top
 			&& !table
-			&& htmlOpen === 0
+			&& !inHtml
 			&& token.type === 'paragraph'
 			&& contentsAt(events, e, text)
 		) {
@@ -1256,13 +1287,7 @@ function blocks(
 			continue;
 		}
 		// A link alone in its paragraph at the top, titled `embed`, is lifted out to show its file.
-		if (
-			embeds
-			&& top
-			&& !table
-			&& htmlOpen === 0
-			&& token.type === 'paragraph'
-		) {
+		if (embeds && top && !table && !inHtml && token.type === 'paragraph') {
 			const embed = embedAt(
 				events,
 				e,
@@ -1275,9 +1300,13 @@ function blocks(
 			}
 		}
 		if (!table) {
-			if (top && (ELEMENTS.has(token.type) || pluginBlock(token.type)))
-				part(token.type, start, end);
-			else if (inside && start < inside.end) {
+			const level = top && inHtml ? levelOf(token.type, start, end) : undefined;
+			if (begins && !begins.hidden) part(token.type, start, end);
+			else if (level !== undefined) {
+				const heading = { level, text: '', start: start - from };
+				html!.part.headings!.push(heading);
+				inside = { part: heading, end };
+			} else if (inside && start < inside.end) {
 				const p = inside.part;
 				if (p.text !== undefined && seen !== undefined) p.text += seen;
 				else if (token.type === 'codeFencedFenceInfo' && p.lang === undefined)
@@ -1343,19 +1372,18 @@ function blocks(
 		const before = text.slice(from, end);
 		if (before.trim()) {
 			out.push({ kind: 'text', text: before });
-			// HTML of the text's own (`<details>` around a list) is as many elements as it says,
-			// not one per construct: the block is found as a whole.
 			layout.push({
 				range: at(from, end),
-				parts: rawHtml ? undefined : parts
+				parts,
+				...(html?.open && { openHtml: true })
 			});
-			for (const k of kinds) if (k.text !== undefined) k.text = k.text.trim();
+			for (const k of kinds.flatMap((k) => [k, ...(k.headings ?? [])]))
+				if (k.text !== undefined) k.text = k.text.trim();
 			outParts.push(kinds);
 		}
 		parts = [];
 		kinds = [];
 		inside = undefined;
-		rawHtml = false;
 	}
 
 	function flush() {

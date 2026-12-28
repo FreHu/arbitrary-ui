@@ -3213,6 +3213,9 @@ value:
   markdownBlockNameTaken: 'The file already has a block named “{name}”'
   # Said under that field when the text typed would change how the rest of the file reads.
   markdownEditBroke: 'With this text the rest of the file would read differently. Change it, or cancel (Esc).'
+  # What a click says on text of a markdown file that can't be edited in its place: an HTML tag above it, or its own,
+  # has no closing tag, so where it ends isn't known.
+  markdownHtmlOpen: "An HTML tag here is never closed, so this can't be changed here. Close it in the file's text."
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
   # row count.
   markdownTable: |-

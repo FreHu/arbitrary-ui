@@ -7,7 +7,6 @@ import {
 	markdownDocHtml,
 	markdownGlimpse,
 	markdownHtml,
-	markdownLayout,
 	parseMarkdown,
 	soleFence
 } from './markdown';
@@ -119,16 +118,6 @@ describe('parseMarkdown', () => {
 		);
 		expect(doc.blocks.map((b) => b.kind)).toEqual(['text', 'table']);
 		expect((doc.blocks[0] as { text: string }).text).toContain('| Mon |');
-	});
-
-	it('finds a text block holding HTML of its own as a whole, its neighbours by their parts', () => {
-		const text =
-			'Intro.\n\n<details>\n<summary>More</summary>\n\n- a\n\n</details>\n\n| x |\n|---|\n| 1 |\n\nAfter.\n';
-		const [withHtml, , after] = markdownLayout(text).blocks;
-		expect(withHtml.parts).toBeUndefined();
-		expect(after.parts?.map((p) => text.slice(p.start, p.end))).toEqual([
-			'After.'
-		]);
 	});
 
 	it('shows the text’s HTML as written unless a sanitizer keeps it', () => {

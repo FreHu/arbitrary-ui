@@ -41,7 +41,8 @@ import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import type { LocalFile } from '../context';
 
 /** Matches a block's HTML that opens with a heading, its words apart. */
-const OPENING_HEADING = /^(\s*<h[1-6][^>]*>)([\s\S]*?)(<\/h[1-6]>)/;
+const OPENING_HEADING =
+	/^(\s*(?:<!--[^>]*-->\s*)*<h[1-6][^>]*>)([\s\S]*?)(<\/h[1-6]>)/;
 
 /**
  * Makes the heading a block's HTML opens with a link to `href`, the embedded file it stands for. A

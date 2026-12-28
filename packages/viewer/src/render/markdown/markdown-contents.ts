@@ -5,6 +5,7 @@ import {
 } from '@arbitrary-ui/core/infer/markdown';
 import { titleIndex } from '@arbitrary-ui/core/infer/markdown/markdown-sections';
 import { fold } from '@arbitrary-ui/core/infer/fold';
+import { partElements } from './part-elements';
 
 /** Sets how many headings past the title a document needs before it gets an outline: two read at a glance. */
 const AT_LEAST = 3;
@@ -106,18 +107,14 @@ export function headingElement(
 		`:scope > .body > [data-block="${h.block}"] .au-markdown`
 	);
 	if (!box) return undefined;
-	const parts = [...box.children].filter(
-		(el) => !el.matches('section[data-footnotes]')
-	);
-	const el = parts[h.part];
-	if (el?.matches('h1,h2,h3,h4,h5,h6')) return el as HTMLElement;
-	// The text's own HTML numbers the elements differently: the block's nth heading.
-	const nth = headings.filter(
-		(o, j) => j < i && o.embed === h.embed && o.block === h.block
-	).length;
-	return parts.filter((p) => p.matches('h1,h2,h3,h4,h5,h6'))[nth] as
-		| HTMLElement
-		| undefined;
+	const HEADING = 'h1,h2,h3,h4,h5,h6';
+	const els = partElements(box).find((p) => p.at === h.part)?.els ?? [];
+	// One inside a block of HTML is among headings written as HTML: found by its text.
+	const found = els.flatMap((el) => [
+		...(el.matches(HEADING) ? [el] : []),
+		...el.querySelectorAll<HTMLElement>(HEADING)
+	]);
+	return found.find((el) => el.textContent.trim() === h.text) ?? found[0];
 }
 
 /** Tells whether a markdown file opens with a heading, which can stand for it where it's embedded. */

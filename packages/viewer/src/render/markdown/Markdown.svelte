@@ -54,7 +54,8 @@
 	import { pathAttr, settings } from '../context';
 	import { decodedToggles } from './decoded';
 	import { codeBlockTools } from './code-blocks';
-	import { proseEditing, sayBoxesOff, textParts } from './prose-editing';
+	import { partElements } from './part-elements';
+	import { proseEditing, sayBoxesOff } from './prose-editing';
 	import { srcsetCandidates, webImageAddresses } from './safe-html';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { answerAt } from '../tooltip.svelte.ts';
@@ -240,12 +241,10 @@
 	function partPaths(node: HTMLElement) {
 		void html;
 		const marked = path && pathAttr(s, path) !== undefined;
-		// Footnotes come after the text's own elements, which the layout numbers; definitions
-		// from elsewhere in the file show nothing.
-		textParts(node).forEach((el, i) => {
-			if (marked) el.dataset.path = stringify([...path, i]);
-			else delete el.dataset.path;
-		});
+		for (const { at, els } of partElements(node))
+			for (const el of els)
+				if (marked) el.dataset.path = stringify([...path, at]);
+				else delete el.dataset.path;
 	}
 
 	/** Opens each element for editing as its markdown while Edit is on (prose-editing.ts). */

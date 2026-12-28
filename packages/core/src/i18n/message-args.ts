@@ -1568,6 +1568,7 @@ export interface MessageArgs {
 	'value.markdownFootnoteBack': { n: string | number };
 	'value.markdownFootnoteBackAgain': { m: string | number; n: string | number };
 	'value.markdownFootnotes': never;
+	'value.markdownHtmlOpen': never;
 	'value.markdownImageMissing': { name: string | number };
 	'value.markdownImageUnreadable': { name: string | number };
 	'value.markdownInsert': never;

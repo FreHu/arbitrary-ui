@@ -150,14 +150,16 @@ function joined(
 	};
 }
 
-/** Finds the range of element `part` of text block `block`; undefined where the layout has none (a table, the text's own HTML). */
+/** Finds the range of element `part` of text block `block`; undefined where the layout has none (a table), or HTML that never closes. */
 function partRange(
 	text: string,
 	layout: MarkdownLayout,
 	at: ProsePlace
 ): TextRange | undefined {
-	const r = layout.blocks[at.block]?.parts?.[at.part];
-	if (!r || at.item === undefined) return r;
+	const { parts = [], openHtml } = layout.blocks[at.block] ?? {};
+	const r = parts[at.part];
+	if (!r || (openHtml && at.part === parts.length - 1)) return undefined;
+	if (at.item === undefined) return r;
 	const item = listItems(text.slice(r.start, r.end))[at.item];
 	return item && { start: r.start + item.start, end: r.start + item.end };
 }

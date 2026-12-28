@@ -1275,6 +1275,7 @@
 	"value.markdownBlockNameHint": "Options in the aui file reach this block by its name, as $.blocks.name. Renaming it renames them too.",
 	"value.markdownBlockNameTaken": "The file already has a block named “{name}”",
 	"value.markdownEditBroke": "With this text the rest of the file would read differently. Change it, or cancel (Esc).",
+	"value.markdownHtmlOpen": "An HTML tag here is never closed, so this can't be changed here. Close it in the file's text.",
 	"value.markdownTable": "{count, plural,\n  one {[Table · {n} row]}\n  other {[Table · {n} rows]}}",
 	"value.hiddenDirection": "{name} ({code}): invisible, it reverses the text after it. Other apps may show that text in a misleading order; here it shows as written.",
 	"value.hiddenInvisible": "{name} ({code}): an invisible character.",

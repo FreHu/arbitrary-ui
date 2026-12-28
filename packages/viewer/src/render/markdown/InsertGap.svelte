@@ -201,6 +201,17 @@
 				height: 0.625rem;
 			}
 		}
+		/* After an image or a word that stands alone (HTML), which has no margin: on its lower edge. */
+		:global(.au-markdown > :is(a, b, em, i, img, picture, span, strong))
+			+ .au-prose-insert:not(.shown)
+			button {
+			top: -0.3125rem;
+			height: 0.625rem;
+			:global(svg) {
+				width: 0.625rem;
+				height: 0.625rem;
+			}
+		}
 		/* In an empty file: a button in the flow, its words beside the +, no line. */
 		.shown {
 			height: auto;
