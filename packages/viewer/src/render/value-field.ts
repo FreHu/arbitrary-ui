@@ -98,7 +98,9 @@ export function changeOf(s: RenderSettings, v: ShownValue): Change {
 	const typed = like ? like.typed : typedValue(s, v, written);
 	const write = (to: string) => editing.write(path, to);
 	const toWrite = (to: string) => typed?.written(to) ?? to;
-	const save = (to: string) => saveTyped(typed, to, write, !isEmpty(value));
+	// Written the reader's way in the file too, there is nothing for F2 to swap to.
+	const swaps = !!typed && !isEmpty(value) && typed.text !== written;
+	const save = (to: string) => saveTyped(typed, to, write, swaps);
 	return {
 		written,
 		field: (column, place) => ({
@@ -106,8 +108,7 @@ export function changeOf(s: RenderSettings, v: ShownValue): Change {
 			value: typed?.text ?? written,
 			label: t('table.editCell', { column: v.label }),
 			...place(!typed && typeof value === 'string'),
-			...(typed
-				&& !isEmpty(value) && { asWritten: { value: written, save: write } }),
+			...(swaps && { asWritten: { value: written, save: write } }),
 			...((like?.raw ?? (!typed && spelledInFile(s, v))) && { raw: true }),
 			says: (to, plain) => {
 				if (typeof value !== 'number') return undefined;

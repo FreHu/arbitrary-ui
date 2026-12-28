@@ -7,7 +7,7 @@ import { settingsApart } from './table/table-state.svelte';
 import { changeOf, takesField, type ShownValue } from './value-field';
 
 /** Gives the settings of a host that writes a text holding `written` at every path but `gone`. */
-function settings(written: string, masked = false) {
+function settings(written: string, masked = false, locale = 'en-US') {
 	const write = vi.fn(() => Promise.resolve(undefined));
 	const edit = {
 		on: true,
@@ -22,7 +22,7 @@ function settings(written: string, masked = false) {
 	const s: RenderSettings = {
 		...settingsApart({
 			auiOptions: {},
-			format: { locale: 'en-US', timeZone: 'UTC' },
+			format: { locale, timeZone: 'UTC' },
 			ids: new Map()
 		}),
 		edit: edit as unknown as ValueEditing,
@@ -82,6 +82,22 @@ describe('a change of a value', () => {
 		await edit.save('7/14/2026');
 		expect(write).toHaveBeenCalledWith(['x'], '2026-07-14T08:00:00Z');
 	});
+
+	it.each<[string, unknown, boolean, string?]>([
+		['3', 3, false],
+		['-1.5', -1.5, false],
+		['1.5', 1.5, true, 'cs-CZ'],
+		['2026-07-12', '2026-07-12', true]
+	])(
+		'F2 swaps the spelling of %s only where the file has another',
+		(written, value, swaps, locale) => {
+			const change = changeOf(settings(written, false, locale).s, shown(value));
+			if (!('field' in change)) throw new Error('no field');
+			const edit = change.field('x', among);
+			expect(edit.asWritten?.value).toBe(swaps ? written : undefined);
+			expect(edit.value === written).toBe(!swaps);
+		}
+	);
 
 	it('asks where the field goes, as a text only for one', () => {
 		const asked = (value: unknown, written: string) => {

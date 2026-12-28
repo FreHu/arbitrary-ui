@@ -131,7 +131,7 @@ Only the value you change is rewritten. Comments and layout in the file stay as 
 
 ### Cells
 
-- **Type dates and numbers the way you write them**, with a unit or a percent sign where the page shows one. They are written in the file's own spelling. A date with dots, such as `7.2.2024`, [is read day first](#filters). A time typed with a date counts on the clock the page shows. F2 shows the value as written in the file.
+- **Type dates and numbers the way you write them**, with a unit or a percent sign where the page shows one. They are written in the file's own spelling. A date with dots, such as `7.2.2024`, [is read day first](#filters). A time typed with a date counts on the clock the page shows. Where the file writes the value another way, F2 shows it as written there.
 - **Anything else over a number in JSON becomes text**, and a message says so.
 - **Alt+Enter** starts a new line in a long text.
 
