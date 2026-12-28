@@ -46,7 +46,8 @@ import type { Renamed } from '@arbitrary-ui/core/infer/aui-rename';
 import {
 	fenceCode,
 	fenceOpening,
-	markdownLayout
+	markdownLayout,
+	MarkdownDoc
 } from '@arbitrary-ui/core/infer/markdown';
 import {
 	locate,
@@ -69,6 +70,7 @@ import {
 	type ProsePlace
 } from '@arbitrary-ui/core/infer/edit-prose';
 import type { PlainKey } from '@arbitrary-ui/core/i18n/index';
+import { blockNamed } from '@arbitrary-ui/core/infer/markdown/markdown-options';
 import { queried } from '@arbitrary-ui/core/infer/as-shown';
 import { readPath } from '@arbitrary-ui/core/infer/formats/normalize';
 import { isPlainObject, valueAt } from '@arbitrary-ui/core/infer/guards';
@@ -829,23 +831,40 @@ export class ValueEdits implements ValueEditing {
 		const d = this.#paths();
 		const at = proseAt(d, part);
 		const was = at && proseSource(d.text, at);
-		return was ? fenceRenamed(was, to) : undefined;
+		return was ? this.#followed(part[1], fenceRenamed(was, to)) : undefined;
+	}
+	/** Gives block `i`'s rename where options reach that block by its name: of two of one name, only the first. */
+	#followed(i: Path[number], rename: Renamed | undefined) {
+		const doc = this.#paths().value;
+		return rename
+			&& doc instanceof MarkdownDoc
+			&& blockNamed(doc, rename.from) === i
+			? rename
+			: undefined;
 	}
 	/**
 	 * Names the fenced block of data at `block` (`['blocks', 3, 'value']`): its fence's name written
 	 * over, added, or taken off where `name` is empty. A name changed is followed through the options.
+	 * Refused where another block has the name: options would reach only one of them.
 	 */
 	nameBlock = (block: Path, name: string) => {
 		const d = this.#paths();
 		const i = block[0] === 'blocks' ? block[1] : undefined;
 		if (d.format !== 'markdown' || typeof i !== 'number')
 			return Promise.resolve(t(REFUSED.place));
+		const has =
+			d.value instanceof MarkdownDoc ? blockNamed(d.value, name) : undefined;
+		if (has !== undefined && has !== i)
+			return Promise.resolve(t('value.markdownBlockNameTaken', { name }));
 		const edit = nameFencedBlock(d.text, i, name);
 		const rename =
 			edit.refused === undefined
-				? fenceRenamed(
-						edit.was,
-						edit.text.slice(edit.range.start, edit.range.end)
+				? this.#followed(
+						i,
+						fenceRenamed(
+							edit.was,
+							edit.text.slice(edit.range.start, edit.range.end)
+						)
 					)
 				: undefined;
 		if (edit.refused === undefined)

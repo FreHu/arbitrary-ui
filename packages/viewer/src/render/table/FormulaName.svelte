@@ -171,7 +171,7 @@
 	{#if problem}
 		<span
 			id="{id}-problem"
-			class="problem"
+			class="field-problem"
 			role="alert"
 		>
 			{problem}
@@ -226,11 +226,6 @@
 		}
 		.new {
 			flex: none;
-		}
-		.problem {
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
-			color: var(--color-bad-ink);
 		}
 	}
 </style>

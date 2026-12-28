@@ -58,6 +58,7 @@ A markdown file's tables, data blocks and embedded files are under `$.blocks`:
 | A data block, by its place                         | `$.blocks[3].value`      | `$.blocks[3].value[].ms`      |
 
 - **Name a data block on its fence.** GitHub doesn't show the name, and the options stay on the block when the text around it changes. A renamed heading loses its options, and a place changes with every paragraph added above.
+- **Two blocks of one name:** the options reach the first. Letter case counts, so `sales` and `Sales` are two names.
 - **Places** start at 0 and count the text between blocks as blocks too.
 - **An embedded file's own aui file** applies too. The document's options win over it.
 

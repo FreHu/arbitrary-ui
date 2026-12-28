@@ -1544,6 +1544,7 @@ export interface MessageArgs {
 	'value.localUnreadable': { path: string | number; reason: string | number };
 	'value.lookalike': { among: 'cyrillic' | 'greek' | 'latin'; code: string | number; script: 'cyrillic' | 'greek' | 'latin' };
 	'value.markdownBlockNameHint': never;
+	'value.markdownBlockNameTaken': { name: string | number };
 	'value.markdownCallout': { kind: 'abstract' | 'bug' | 'caution' | 'danger' | 'example' | 'failure' | 'important' | 'info' | 'note' | 'question' | 'quote' | 'success' | 'tip' | 'todo' | 'warning' };
 	'value.markdownCalloutKind': never;
 	'value.markdownDataDecoded': { lang: 'csv' | 'json' | 'jsonc' | 'tsv' };

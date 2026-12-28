@@ -168,6 +168,7 @@ Search the code for a class to see it in use. A modifier (`.on`, `.compact`) is 
 | `.reach`                                | Under a finger, a 44px target on a button of its own look; tool, code and icon buttons have it    |
 | `.tab`                                  | A tab over a panel, accented while `aria-selected`                                                |
 | `.form-control`                         | A text input, number or select                                                                    |
+| `.field-problem`                        | Why a field doesn't take what is typed, under it                                                  |
 | `.check-label`                          | A label holding its checkbox                                                                      |
 | `.checkbox`                             | A checkbox in the accent                                                                          |
 | `.search-field`                         | A search box's frame, lit while typing; styles the magnifier and the input inside it              |

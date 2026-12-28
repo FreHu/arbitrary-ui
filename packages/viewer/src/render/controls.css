@@ -308,6 +308,13 @@
 		}
 	}
 
+	/* Why a field doesn't take what is typed, under it. */
+	.field-problem {
+		font-size: var(--text-xs);
+		line-height: var(--text-xs--line-height);
+		color: var(--color-bad-ink);
+	}
+
 	/* A text input, number or select in a form or a header. */
 	.form-control {
 		padding: 0.25rem 0.5rem;

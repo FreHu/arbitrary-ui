@@ -54,6 +54,10 @@ function blockNames(doc: MarkdownDoc): BlockNames {
 	return found;
 }
 
+/** Finds the place of the block options reach by `name` (`sales`): the first that has it, in the same letter case. */
+export const blockNamed = (doc: MarkdownDoc, name: string) =>
+	blockNames(doc).places.get(name);
+
 /** Holds the field a block's data sits in: a table's rows, a data block's or an embedded file's value. */
 const fieldOf = (doc: MarkdownDoc, i: number) =>
 	doc.blocks[i]?.kind === 'table' ? 'rows' : 'value';
