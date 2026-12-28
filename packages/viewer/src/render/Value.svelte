@@ -455,12 +455,14 @@
 			{path}
 			{depth}
 			{indexes}
+			gathered={items}
 		/>
 	{:else}
 		<ObjectView
 			value={data as Record<string, unknown>}
 			{path}
 			{depth}
+			options={items?.options}
 		/>
 	{/if}
 {/snippet}

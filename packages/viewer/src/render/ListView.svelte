@@ -18,13 +18,15 @@
 	import { FieldEdits } from './field-edits.svelte';
 	import ShowMore from './ShowMore.svelte';
 	import Value from './Value.svelte';
+	import type { GatheredItems } from './table/cells';
 
 	let {
 		items,
 		key,
 		path = [],
 		depth = 0,
-		indexes = false
+		indexes = false,
+		gathered
 	}: {
 		items: unknown[];
 		key?: string;
@@ -32,6 +34,8 @@
 		depth?: number;
 		/** Shows each item's position beside it; off unless the section's header turns it on. */
 		indexes?: boolean;
+		/** Says what the items take from the table they are of: a group's one item. */
+		gathered?: GatheredItems;
 	} = $props();
 
 	/** Shows ten first: a long list shouldn't push everything after it off screen. */
@@ -108,6 +112,7 @@
 				{key}
 				path={[...path, 0]}
 				depth={Array.isArray(items[0]) ? depth + 1 : depth}
+				items={gathered}
 			/>
 		{/snippet}
 		{#if isPrimitive(items[0])}

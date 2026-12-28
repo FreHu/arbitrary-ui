@@ -95,6 +95,11 @@ describe('grouped tables', () => {
 		expect(document.querySelector('tfoot')?.textContent).toContain('€46.99');
 		document.querySelector<HTMLElement>('.au-expand')!.click();
 		await expect.poll(() => cellsOf('net')).toContain('€18.99');
+		// The one item of a group shows as a list of its fields.
+		[...document.querySelectorAll<HTMLElement>('.au-expand')].at(-1)!.click();
+		await expect
+			.poll(() => document.querySelector('.au-table .au-fields')?.textContent)
+			.toContain('€4.00');
 	});
 
 	it('groups by a formula over cents under the amounts its cells show', async () => {

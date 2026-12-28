@@ -58,8 +58,15 @@
 	let {
 		value,
 		path = [],
-		depth = 0
-	}: { value: Record<string, unknown>; path?: Path; depth?: number } = $props();
+		depth = 0,
+		options = {}
+	}: {
+		value: Record<string, unknown>;
+		path?: Path;
+		depth?: number;
+		/** Holds the options of fields the data hasn't, over those found by path: a group's item has a formula's. */
+		options?: Record<string, FieldOptions>;
+	} = $props();
 
 	const s = settings();
 	const inATable = inTable();
@@ -213,7 +220,8 @@
 	const fields = $derived.by(() => {
 		const out: Field[] = [];
 		for (const [k, v] of entriesInOrder(value)) {
-			const fieldOptions = optionsAt(s, [...path, k]);
+			const written = optionsAt(s, [...path, k]);
+			const fieldOptions = options[k] ? { ...written, ...options[k] } : written;
 			if (fieldOptions?.hidden) continue;
 			// A CSV's totals show as its table's footer, not as a list of their own.
 			if (isTableTotals(s, [...path, k])) continue;
