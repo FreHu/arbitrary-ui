@@ -32,6 +32,7 @@ import {
 	wikiShown,
 	wikiTarget
 } from './markdown/wiki-links-html';
+import { writtenTags, writtenTagsHtml } from './markdown/written-tags';
 import { markdownSyntax, markdownTokens } from './markdown/markdown-tokens';
 import { calloutsHtml, type CalloutKind } from './markdown/callouts';
 import { drawsFence, markdownSyntaxes } from '../plugins';
@@ -417,7 +418,11 @@ export function markdownDocHtml(
 	// Nothing lifted out, the text is the one the document was read from: its tokens compile as they are.
 	const read = TOKENS.get(doc);
 	TOKENS.delete(doc);
-	const html = compile(read?.text === marked ? read.events : marked, options);
+	const html = compile(
+		marked,
+		options,
+		read?.text === marked ? read.events : undefined
+	);
 	const notesAt = html.indexOf(FOOTNOTES);
 	const text = notesAt < 0 ? html : html.slice(0, notesAt);
 	const between = text.split(`<p>${TABLE_MARK}</p>`);
@@ -437,23 +442,24 @@ const TASK = /<input type="checkbox" disabled=""( checked="")? \/>[ \t]*/g;
 /** Holds how the footnotes extension opens the list of notes. */
 const FOOTNOTES = '<section data-footnotes';
 
-/** Turns markdown into HTML: its text, or the tokens it was already read into (tokenize). */
+/** Turns markdown into HTML: from `events`, the tokens it was already read into (tokenize), where given. */
 function compile(
-	source: string | ReturnType<typeof tokenize>,
+	text: string,
 	{
 		idPrefix = 'user-content-',
 		footnotes,
 		tasks = { done: 'Done', open: 'Not done' },
 		calloutTitle = (kind) => kind.charAt(0).toUpperCase() + kind.slice(1),
 		sanitize
-	}: MarkdownHtmlOptions
+	}: MarkdownHtmlOptions,
+	events?: ReturnType<typeof tokenize>
 ): string {
 	const options = {
 		allowDangerousHtml: !!sanitize,
 		// micromark's own check drops an image's `data:` address with a link's `javascript:`;
 		// the sanitizer tells them apart.
 		allowDangerousProtocol: !!sanitize,
-		extensions: markdownSyntax(pluginSyntax()),
+		extensions: markdownSyntax(text, pluginSyntax()),
 		htmlExtensions: [
 			gfmTableHtml(),
 			gfmStrikethroughHtml(),
@@ -462,13 +468,12 @@ function compile(
 			gfmFootnoteHtml({ ...footnotes, clobberPrefix: idPrefix }),
 			calloutContainersHtml(calloutTitle),
 			wikiLinksHtml(),
+			writtenTagsHtml(text),
 			...markdownSyntaxes().map((m) => m.html())
 		]
 	};
 	const html = (
-		typeof source === 'string'
-			? micromark(source, options)
-			: compileTokens(options)(source)
+		events ? compileTokens(options)(events) : micromark(text, options)
 	)
 		// The extension gives the footnotes' heading the same id everywhere.
 		.replaceAll('"footnote-label"', `"${idPrefix}footnote-label"`)
@@ -1076,12 +1081,13 @@ const VOID =
 	/^(?:area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i;
 
 /** Counts how many more elements `html` opens than it closes: `<details><summary>x</summary>` is 1. */
-function openedElements(html: string): number {
+function openedElements(source: string): number {
 	let open = 0;
-	for (const [, close, name, self] of html
-		.replace(/<!--[\s\S]*?-->/g, '')
-		.matchAll(/<(\/?)([a-z][\w-]*)\b[^>]*?(\/?)>/gi)) {
-		if (self || VOID.test(name)) continue;
+	const html = source.replace(/<!--[\s\S]*?-->/g, '');
+	const written = writtenTags(html);
+	for (const tag of html.matchAll(/<(\/?)([a-z][\w-]*)\b[^>]*?(\/?)>/gi)) {
+		const [, close, name, self] = tag;
+		if (self || VOID.test(name) || written(tag.index)) continue;
 		open += close ? -1 : 1;
 	}
 	return open;

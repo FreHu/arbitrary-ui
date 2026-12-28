@@ -78,7 +78,7 @@ In the web app and VS Code, a font never loads from the web, even once you allow
 
 ### HTML inside markdown
 
-A markdown file may hold HTML, as READMEs do. The viewer keeps an allowlist of tags and attributes, and DOMPurify removes the rest ([`safe-html.ts`](../packages/viewer/src/render/markdown/safe-html.ts), `markdown.svelte.spec.ts`):
+A markdown file may hold HTML, as READMEs do. The viewer keeps an allowlist of tags and attributes, and DOMPurify removes the rest. A tag no element has, such as `<repository-url>`, shows as text ([`safe-html.ts`](../packages/viewer/src/render/markdown/safe-html.ts), `markdown.svelte.spec.ts`):
 
 - **Nothing that runs:** no `<script>`, no `on…` attributes, no `javascript:` links.
 - **Nothing that restyles the page or takes its ids:** no `style`, no class or id of the text's own.

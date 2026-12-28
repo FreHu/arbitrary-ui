@@ -99,9 +99,17 @@ export function headingIn(
 			'.au-markdown :is(h1, h2, h3, h4, h5, h6)'
 		)
 	];
-	const anchors = headingAnchors(headings.map((h) => h.textContent ?? ''));
-	return headings[anchors.indexOf(headingAnchor(fragment))];
+	const texts = headings.map((h) => h.textContent ?? '');
+	const asked = headingAnchor(fragment);
+	const found = headingAnchors(texts).indexOf(asked);
+	if (found >= 0) return headings[found];
+	// GitHub drops text in angle brackets as a tag it doesn't know: `## List<int>` is `#list` there.
+	const github = headingAnchors(texts.map((x) => x.replace(BRACKETED, '')));
+	return headings[github.indexOf(asked)];
 }
+
+/** Matches text in angle brackets that reads as a tag. */
+const BRACKETED = /<\/?[a-z][^<>]*>/gi;
 
 /**
  * Scrolls to `el` and puts the keyboard there, so Tab goes on from it. Only the box the document

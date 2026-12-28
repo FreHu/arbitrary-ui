@@ -42,6 +42,7 @@ import {
 	syntaxTokens
 } from '@arbitrary-ui/core/infer/values/syntax';
 import { TWINKLE_LANGUAGES } from '@arbitrary-ui/core/infer/values/twinkle-languages';
+import { writtenTags } from '@arbitrary-ui/core/infer/markdown/written-tags';
 import { calloutKind } from '@arbitrary-ui/core/infer/markdown/callouts';
 import { GITHUB_KINDS } from './block-templates';
 import {
@@ -561,6 +562,10 @@ function decorations(state: EditorState): DecorationSet {
 		dim(label + m[1].length, from + m[0].length);
 		return true;
 	};
+	let written: ReturnType<typeof writtenTags> | undefined;
+	/** Tells whether the tag at a place is text in brackets (`<repository-url>`), as the page shows it. */
+	const isText = (at: number) =>
+		(written ??= writtenTags(state.doc.toString()))(at);
 	const whole = state.facet(codeLanguage);
 	if (whole !== undefined) {
 		colored(whole, 0, state.doc.toString());
@@ -727,12 +732,14 @@ function decorations(state: EditorState): DecorationSet {
 					for (const m of state
 						.sliceDoc(node.from, node.to)
 						.matchAll(HTML_TAGS))
-						dim(node.from + m.index, node.from + m.index + m[0].length);
+						if (!isText(node.from + m.index))
+							dim(node.from + m.index, node.from + m.index + m[0].length);
 					return undefined;
 			}
 			// Of an escaped character, the backslash.
 			if (ESCAPED.has(node.name)) dim(node.from, node.from + 1);
 			if (!DIMMED.has(node.name)) return undefined;
+			if (node.name === 'HTMLTag' && isText(node.from)) return undefined;
 			const parent = node.node.parent!;
 			if (node.name === 'LinkMark' && isBracketed(parent)) return undefined;
 			// A bare address is the link's text.

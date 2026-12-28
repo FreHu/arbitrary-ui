@@ -8,9 +8,14 @@ import { gfmTaskListItem } from 'micromark-extension-gfm-task-list-item';
 import type { Extension } from 'micromark-util-types';
 import { calloutContainers } from './callout-containers';
 import { wikiLinks } from './wiki-links';
+import { writtenTagsSyntax } from './written-tags';
 
-/** Lists the syntax extensions markdown is read with, a plugin's `extra` last. */
-export const markdownSyntax = (extra: Extension[] = []): Extension[] => [
+/** Lists the syntax extensions the markdown `text` is read with, a plugin's `extra` last. */
+export const markdownSyntax = (
+	text: string,
+	extra: Extension[] = []
+): Extension[] => [
+	writtenTagsSyntax(text),
 	gfmTable(),
 	gfmStrikethrough(),
 	gfmTaskListItem(),
@@ -24,7 +29,7 @@ export const markdownSyntax = (extra: Extension[] = []): Extension[] => [
 /** Splits `text` into micromark's tokens (its events), read with markdownSyntax. */
 export const markdownTokens = (text: string, extra: Extension[] = []) =>
 	postprocess(
-		parse({ extensions: markdownSyntax(extra) })
+		parse({ extensions: markdownSyntax(text, extra) })
 			.document()
 			.write(preprocess()(text, undefined, true))
 	);

@@ -74,6 +74,7 @@ describe('what steps back in an open field', () => {
 		['an escape', String.raw`a \* b`, ['\\']],
 		['a tag', 'a <kbd>K</kbd>', ['<kbd>', '</kbd>']],
 		['a block of HTML', '<div id="a">\nB\n</div>', ['<div id="a">', '</div>']],
+		['a placeholder in brackets', 'a <url> b', []],
 		['a heading', '## A', ['##']],
 		['a quote', '> A', ['>']],
 		['a callout', '> [!NOTE]\n> A', ['>', '[!NOTE]', '>']],

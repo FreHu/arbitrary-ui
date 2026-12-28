@@ -5,6 +5,7 @@ import { render } from 'vitest-browser-svelte';
 import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import { columnKey } from '@arbitrary-ui/core/infer/shape';
+import { headingIn } from '../links';
 import Preview from '../Preview.svelte';
 import { fromMore, show, showMarkdown, showWithFiles } from '../table-testing';
 import '../layout.css';
@@ -395,6 +396,23 @@ describe('markdown', () => {
 			'.au-markdown input[type=checkbox]'
 		)!;
 		expect([box.checked, box.disabled]).toEqual([true, true]);
+	});
+
+	it('shows text in brackets that names no element, a heading of it reached by GitHub’s anchor and by its own', async () => {
+		await render(Preview, {
+			value: parseMarkdown(
+				'# Use\n\nClone <repository-url> and set <script>x</script><int onclick="y">.\n\n## List<int>\n\n<table><tr><td>Map<id></td></tr></table>\n'
+			)
+		});
+		await expect
+			.poll(() => document.querySelector('.au-markdown p')?.textContent)
+			.toBe('Clone <repository-url> and set <int onclick="y">.');
+		expect(document.querySelector('.au-markdown td')?.textContent).toBe(
+			'Map<id>'
+		);
+		const root = document.querySelector('.au-root')!;
+		for (const anchor of ['list', 'listint'])
+			expect(headingIn(root, anchor)?.textContent).toBe('List<int>');
 	});
 
 	it('shows an image inside the data, in markdown or HTML, an image’s sources too', async () => {
