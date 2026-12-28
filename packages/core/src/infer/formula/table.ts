@@ -28,16 +28,11 @@ import {
 	type Formula,
 	type FormulaError
 } from './compile';
+import { HUNDREDTHS, scaleAt } from './by-hand';
 import { compileLink } from './link';
 import { childrenOf, parseFormula, type Node } from './syntax';
 import { computeColumn, type ResultKind } from './run';
-import {
-	lookOf,
-	planMeaning,
-	scaleAt,
-	type Meaning,
-	type MeaningPlan
-} from './meaning';
+import { lookOf, planMeaning, type Meaning, type MeaningPlan } from './meaning';
 import {
 	amountsOf,
 	scaleSaid,
@@ -272,6 +267,7 @@ function meaningOf(name: string, type: ColumnType): Meaning {
 		...(scale?.stated && { stated: true }),
 		...(money && { amount: true }),
 		...(unit && { unit: true }),
+		...(type.hundredths && { by: HUNDREDTHS }),
 		as: { name, ...(options && { options }) },
 		own: true
 	};
@@ -420,6 +416,7 @@ function planFormula(
 			),
 			brings: meaning.brings,
 			refused: meaning.refused,
+			unsure: meaning.unsure,
 			readers: new Map(
 				[...units.fields].flatMap(([n, [column, ...below]]) => {
 					const read = inputs.reader(column, ...below);

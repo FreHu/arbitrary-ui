@@ -28,20 +28,20 @@ cents in euros,-total_cents,EUR -19.99 | EUR -5,-1999 | -500,,
 cents in euros,total_cents / 100,EUR 19.99 | EUR 5,19.99 | 5,,
 cents in euros,total_cents * 0.01,EUR 19.99 | EUR 5,19.99 | 5,,
 cents in euros,0.01 * total_cents,EUR 19.99 | EUR 5,19.99 | 5,,
-cents in euros,total_cents / 10 / 10,EUR 19.99 | EUR 5,19.99 | 5,EUR 0.1999 | EUR 0.05,to do
+cents in euros,total_cents / 10 / 10,EUR 19.99 | EUR 5,19.99 | 5,,
 cents in euros,total_cents / (10 * 10),EUR 19.99 | EUR 5,19.99 | 5,,
-cents in euros,total_cents * 0.1 / 10,EUR 19.99 | EUR 5,19.99 | 5,EUR 0.1999 | EUR 0.05,to do
+cents in euros,total_cents * 0.1 / 10,EUR 19.99 | EUR 5,19.99 | 5,,
 cents in euros,total_cents / 100 / qty,EUR 9.995 | EUR 1,9.995 | 1,,
 cents in euros,total_cents / qty / 100,EUR 9.995 | EUR 1,9.995 | 1,,
-cents in euros,total_cents / (100 * qty),EUR 9.995 | EUR 1,9.995 | 1,EUR 0.09995 | EUR 0.01,to do
-cents in euros,total_cents / (qty * 100),EUR 9.995 | EUR 1,9.995 | 1,EUR 0.09995 | EUR 0.01,to do
+cents in euros,total_cents / (100 * qty),EUR 9.995 | EUR 1,9.995 | 1,,
+cents in euros,total_cents / (qty * 100),EUR 9.995 | EUR 1,9.995 | 1,,
 cents in euros,total_cents * qty / 100,EUR 39.98 | EUR 25,39.98 | 25,,
 cents in euros,qty * total_cents / 100,EUR 39.98 | EUR 25,39.98 | 25,,
 cents in euros,total_cents / 100 * qty,EUR 39.98 | EUR 25,39.98 | 25,,
 cents in euros,qty * (total_cents / 100),EUR 39.98 | EUR 25,39.98 | 25,,
 cents in euros,round(total_cents / 100),EUR 20 | EUR 5,20 | 5,,
 cents in euros,"round(total_cents / 100, 1)",EUR 20 | EUR 5,20 | 5,,
-cents in euros,round(total_cents / 10) / 10,EUR 20 | EUR 5,20 | 5,EUR 0.2 | EUR 0.05,to do
+cents in euros,round(total_cents / 10) / 10,EUR 20 | EUR 5,20 | 5,,
 cents in euros,floor(total_cents * qty / 100),EUR 39 | EUR 25,39 | 25,,
 cents in euros,round(total_cents) / 100,EUR 19.99 | EUR 5,19.99 | 5,,
 cents in euros,-total_cents / 100,EUR -19.99 | EUR -5,-19.99 | -5,,
@@ -57,58 +57,62 @@ cents in euros,"sum([total_cents, tax_cents]) / 100",EUR 23.99 | EUR 6,23.99 | 6
 cents in euros,total_cents / 100 * 1.21,EUR 24.1879 | EUR 6.05,24.1879 | 6.05,,
 cents in euros,total_cents / 100 * 12,EUR 239.88 | EUR 60,239.88 | 60,,
 cents in euros,total_cents / 100 / 12,EUR 1.665833333333 | EUR 0.416666666667,1.665833333333 | 0.416666666667,,
+cents in euros,total_cents / 12 / 100,EUR 1.665833333333 | EUR 0.416666666667,1.665833333333 | 0.416666666667,,
+cents in euros,total_cents / (3 * 100),EUR 6.663333333333 | EUR 1.666666666667,6.663333333333 | 1.666666666667,,
+cents in euros,total_cents * 3 / 4 / 100,EUR 14.9925 | EUR 3.75,14.9925 | 3.75,14.9925 | 3.75,can't tell from 0.75 percent: a number of no currency
+cents in euros,total_cents * 0.5 / 100,EUR 0.09995 | EUR 0.025,9.995 | 2.5,9.995 | 2.5,can't tell from half of a whole amount: a number of no currency
 cents in euros,total_cents / 1200,EUR 0.016658333333 | EUR 0.004166666667,1.665833333333 | 0.416666666667,,
-cents in euros,total_cents / 100 * 100,EUR 19.99 | EUR 5,1999 | 500,EUR 1999 | EUR 500,to do
-cents in euros,total_cents * 100 / 100,EUR 19.99 | EUR 5,1999 | 500,EUR 1999 | EUR 500,to do
-cents in euros,total_cents * 100,EUR 1999 | EUR 500,199900 | 50000,EUR 199900 | EUR 50000,to do
-cents in euros,total_cents / 100 * 21,EUR 4.1979 | EUR 1.05,419.79 | 105,EUR 419.79 | EUR 105,to do
-cents in euros,total_cents * 12 / 100,EUR 239.88 | EUR 60,239.88 | 60,,
-cents in euros,total_cents * 1.21 / 100,EUR 24.1879 | EUR 6.05,24.1879 | 6.05,,
-cents in euros,total_cents * 2.9 / 100,EUR 0.57971 | EUR 0.145,57.971 | 14.5,EUR 57.971 | EUR 14.5,to do
+cents in euros,total_cents / 100 * 100,EUR 19.99 | EUR 5,1999 | 500,,
+cents in euros,total_cents * 100 / 100,EUR 19.99 | EUR 5,1999 | 500,,
+cents in euros,total_cents * 100,EUR 1999 | EUR 500,199900 | 50000,,
+cents in euros,total_cents / 100 * 21,EUR 4.1979 | EUR 1.05,419.79 | 105,EUR 419.79 | EUR 105,"whole already after / 100, so 21 multiplies it"
+cents in euros,total_cents * 12 / 100,EUR 239.88 | EUR 60,239.88 | 60,EUR 2.3988 | EUR 0.6,"read as 12 percent, as 21 / 100 is"
+cents in euros,total_cents * 1.21 / 100,EUR 24.1879 | EUR 6.05,24.1879 | 6.05,24.1879 | 6.05,can't tell from 2.9 percent: a number of no currency
+cents in euros,total_cents * 2.9 / 100,EUR 0.57971 | EUR 0.145,57.971 | 14.5,57.971 | 14.5,can't tell from 1.21 times whole amounts: a number of no currency
 cents in euros,price * 100,EUR 1999 | EUR 500,EUR 1999 | EUR 500,,
 cents in euros,total_cents == price,true | true,false | false,,
-cents in euros,total_cents == price * 100,true | true,true | true,false | false,to do
-cents in euros,price * 100 == total_cents,true | true,true | true,false | false,to do
-cents in euros,total_cents != price * 100,false | false,false | false,true | true,to do
-cents in euros,total_cents == 100 * price,true | true,true | true,false | false,to do
-cents in euros,total_cents == price / 0.01,true | true,true | true,false | false,to do
-cents in euros,total_cents == price * 10 * 10,true | true,true | true,false | false,to do
-cents in euros,total_cents == round(price * 100),true | true,true | true,false | false,to do
-cents in euros,total_cents > shipping_fee * 100,true | false,true | false,false | false,to do
-cents in euros,total_cents >= price * 100,true | true,true | true,false | false,to do
-cents in euros,total_cents + shipping_fee * 100,EUR 24.99 | EUR 55,fails | fails,EUR 519.99 | EUR 5005,to do
-cents in euros,shipping_fee * 100 + total_cents,EUR 24.99 | EUR 55,fails | fails,EUR 519.99 | EUR 5005,to do
-cents in euros,total_cents - price * 100,EUR 0 | EUR 0,fails | fails,EUR -1979.01 | EUR -495,to do
-cents in euros,shipping_fee * 100 - total_cents,EUR -14.99 | EUR 45,fails | fails,EUR 480.01 | EUR 4995,to do
-cents in euros,total_cents - (price - shipping_fee) * 100,EUR 5 | EUR 50,fails | fails,EUR -1479.01 | EUR 4505,to do
-cents in euros,total_cents + shipping_fee * 100 * qty,EUR 29.99 | EUR 255,fails | fails,EUR 1019.99 | EUR 25005,to do
-cents in euros,total_cents + shipping_fee * qty * 100,EUR 29.99 | EUR 255,fails | fails,EUR 1019.99 | EUR 25005,to do
-cents in euros,"max(total_cents, shipping_fee * 100)",EUR 19.99 | EUR 50,1999 | EUR 5000,EUR 500 | EUR 5000,to do
-cents in euros,total_cents / (price * 100),1 | 1,fails | fails,0.01 | 0.01,to do
-cents in euros,(total_cents + shipping_fee * 100) / 100,EUR 24.99 | EUR 55,fails | fails,EUR 519.99 | EUR 5005,to do
-cents in euros,total_cents > shipping_fee ? total_cents : shipping_fee * 100,EUR 19.99 | EUR 50,1999 | 500,EUR 19.99 | EUR 5000,to do
-cents in euros,total_cents * share_pct / 100,EUR 1.999 | EUR 2.5,199.9 | 250,EUR 199.9 | EUR 250,to do
-cents in euros,share_pct * total_cents / 100,EUR 1.999 | EUR 2.5,199.9 | 250,EUR 199.9 | EUR 250,to do
-cents in euros,total_cents / 100 * share_pct,EUR 1.999 | EUR 2.5,199.9 | 250,EUR 199.9 | EUR 250,to do
+cents in euros,total_cents == price * 100,true | true,true | true,,
+cents in euros,price * 100 == total_cents,true | true,true | true,,
+cents in euros,total_cents != price * 100,false | false,false | false,,
+cents in euros,total_cents == 100 * price,true | true,true | true,,
+cents in euros,total_cents == price / 0.01,true | true,true | true,,
+cents in euros,total_cents == price * 10 * 10,true | true,true | true,,
+cents in euros,total_cents == round(price * 100),true | true,true | true,,
+cents in euros,total_cents > shipping_fee * 100,true | false,true | false,,
+cents in euros,total_cents >= price * 100,true | true,true | true,,
+cents in euros,total_cents + shipping_fee * 100,EUR 24.99 | EUR 55,fails | fails,,
+cents in euros,shipping_fee * 100 + total_cents,EUR 24.99 | EUR 55,fails | fails,,
+cents in euros,total_cents - price * 100,EUR 0 | EUR 0,fails | fails,,
+cents in euros,shipping_fee * 100 - total_cents,EUR -14.99 | EUR 45,fails | fails,,
+cents in euros,total_cents - (price - shipping_fee) * 100,EUR 5 | EUR 50,fails | fails,,
+cents in euros,total_cents + shipping_fee * 100 * qty,EUR 29.99 | EUR 255,fails | fails,,
+cents in euros,total_cents + shipping_fee * qty * 100,EUR 29.99 | EUR 255,fails | fails,,
+cents in euros,"max(total_cents, shipping_fee * 100)",EUR 19.99 | EUR 50,1999 | EUR 5000,,
+cents in euros,total_cents / (price * 100),1 | 1,fails | fails,,
+cents in euros,(total_cents + shipping_fee * 100) / 100,EUR 24.99 | EUR 55,fails | fails,,
+cents in euros,total_cents > shipping_fee ? total_cents : shipping_fee * 100,EUR 19.99 | EUR 50,1999 | 500,,
+cents in euros,total_cents * share_pct / 100,EUR 1.999 | EUR 2.5,199.9 | 250,,
+cents in euros,share_pct * total_cents / 100,EUR 1.999 | EUR 2.5,199.9 | 250,,
+cents in euros,total_cents / 100 * share_pct,EUR 1.999 | EUR 2.5,199.9 | 250,,
 cents in euros,share_pct / 100 * total_cents,EUR 1.999 | EUR 2.5,199.9 | 250,,
 cents in euros,total_cents * (share_pct / 100),EUR 1.999 | EUR 2.5,199.9 | 250,,
-cents in euros,total_cents * share_pct * 0.01,EUR 1.999 | EUR 2.5,199.9 | 250,EUR 199.9 | EUR 250,to do
+cents in euros,total_cents * share_pct * 0.01,EUR 1.999 | EUR 2.5,199.9 | 250,,
 cents in euros,total_cents * share_pct / 100 / 100,EUR 1.999 | EUR 2.5,1.999 | 2.5,,
 cents in euros,total_cents * share_pct / 10000,EUR 1.999 | EUR 2.5,1.999 | 2.5,,
 cents in euros,total_cents / 100 * share_pct / 100,EUR 1.999 | EUR 2.5,1.999 | 2.5,,
 cents in euros,total_cents / 100 * (share_pct / 100),EUR 1.999 | EUR 2.5,1.999 | 2.5,,
-cents in euros,round(total_cents * share_pct / 100),EUR 2 | EUR 2.5,200 | 250,EUR 200 | EUR 250,to do
-cents in euros,total_cents * qty * share_pct / 100,EUR 3.998 | EUR 12.5,399.8 | 1250,EUR 399.8 | EUR 1250,to do
-cents in euros,total_cents - total_cents * share_pct / 100,EUR 17.991 | EUR 2.5,1799.1 | 250,EUR -179.91 | EUR -245,to do
+cents in euros,round(total_cents * share_pct / 100),EUR 2 | EUR 2.5,200 | 250,,
+cents in euros,total_cents * qty * share_pct / 100,EUR 3.998 | EUR 12.5,399.8 | 1250,,
+cents in euros,total_cents - total_cents * share_pct / 100,EUR 17.991 | EUR 2.5,1799.1 | 250,,
 cents in euros,total_cents * (1 - share_pct / 100),EUR 17.991 | EUR 2.5,1799.1 | 250,,
-cents in euros,total_cents * (100 - share_pct) / 100,EUR 17.991 | EUR 2.5,1799.1 | 250,EUR 1799.1 | EUR 250,to do
-cents in euros,total_cents * (100 + share_pct) / 100,EUR 21.989 | EUR 7.5,2198.9 | 750,EUR 2198.9 | EUR 750,to do
+cents in euros,total_cents * (100 - share_pct) / 100,EUR 17.991 | EUR 2.5,1799.1 | 250,,
+cents in euros,total_cents * (100 + share_pct) / 100,EUR 21.989 | EUR 7.5,2198.9 | 750,,
 cents in euros,price * share_pct / 100,EUR 1.999 | EUR 2.5,EUR 2 | EUR 2.5,,
 cents in euros,price * (100 - share_pct) / 100,EUR 17.991 | EUR 2.5,EUR 17.99 | EUR 2.5,,
-cents in euros,total_cents * 21 / 100,EUR 4.1979 | EUR 1.05,419.79 | 105,EUR 419.79 | EUR 105,to do
-cents in euros,21 * total_cents / 100,EUR 4.1979 | EUR 1.05,419.79 | 105,EUR 419.79 | EUR 105,to do
-cents in euros,total_cents * 121 / 100,EUR 24.1879 | EUR 6.05,2418.79 | 605,EUR 2418.79 | EUR 605,to do
-cents in euros,total_cents + total_cents * 21 / 100,EUR 24.1879 | EUR 6.05,2418.79 | 605,EUR 439.78 | EUR 110,to do
+cents in euros,total_cents * 21 / 100,EUR 4.1979 | EUR 1.05,419.79 | 105,,
+cents in euros,21 * total_cents / 100,EUR 4.1979 | EUR 1.05,419.79 | 105,,
+cents in euros,total_cents * 121 / 100,EUR 24.1879 | EUR 6.05,2418.79 | 605,,
+cents in euros,total_cents + total_cents * 21 / 100,EUR 24.1879 | EUR 6.05,2418.79 | 605,,
 cents in euros,total_cents > 1500,true | false,true | false,,
 cents in euros,total_cents == 1999,true | false,true | false,,
 cents in euros,"total_cents in [1999, 5]",true | false,true | false,,
@@ -159,20 +163,20 @@ cents in a file without a currency,-total_cents,-19.99 | -5,-1999 | -500,,
 cents in a file without a currency,total_cents / 100,19.99 | 5,19.99 | 5,,
 cents in a file without a currency,total_cents * 0.01,19.99 | 5,19.99 | 5,,
 cents in a file without a currency,0.01 * total_cents,19.99 | 5,19.99 | 5,,
-cents in a file without a currency,total_cents / 10 / 10,19.99 | 5,19.99 | 5,0.1999 | 0.05,to do
+cents in a file without a currency,total_cents / 10 / 10,19.99 | 5,19.99 | 5,,
 cents in a file without a currency,total_cents / (10 * 10),19.99 | 5,19.99 | 5,,
-cents in a file without a currency,total_cents * 0.1 / 10,19.99 | 5,19.99 | 5,0.1999 | 0.05,to do
+cents in a file without a currency,total_cents * 0.1 / 10,19.99 | 5,19.99 | 5,,
 cents in a file without a currency,total_cents / 100 / qty,9.995 | 1,9.995 | 1,,
 cents in a file without a currency,total_cents / qty / 100,9.995 | 1,9.995 | 1,,
-cents in a file without a currency,total_cents / (100 * qty),9.995 | 1,9.995 | 1,0.09995 | 0.01,to do
-cents in a file without a currency,total_cents / (qty * 100),9.995 | 1,9.995 | 1,0.09995 | 0.01,to do
+cents in a file without a currency,total_cents / (100 * qty),9.995 | 1,9.995 | 1,,
+cents in a file without a currency,total_cents / (qty * 100),9.995 | 1,9.995 | 1,,
 cents in a file without a currency,total_cents * qty / 100,39.98 | 25,39.98 | 25,,
 cents in a file without a currency,qty * total_cents / 100,39.98 | 25,39.98 | 25,,
 cents in a file without a currency,total_cents / 100 * qty,39.98 | 25,39.98 | 25,,
 cents in a file without a currency,qty * (total_cents / 100),39.98 | 25,39.98 | 25,,
 cents in a file without a currency,round(total_cents / 100),20 | 5,20 | 5,,
 cents in a file without a currency,"round(total_cents / 100, 1)",20 | 5,20 | 5,,
-cents in a file without a currency,round(total_cents / 10) / 10,20 | 5,20 | 5,0.2 | 0.05,to do
+cents in a file without a currency,round(total_cents / 10) / 10,20 | 5,20 | 5,,
 cents in a file without a currency,floor(total_cents * qty / 100),39 | 25,39 | 25,,
 cents in a file without a currency,round(total_cents) / 100,19.99 | 5,19.99 | 5,,
 cents in a file without a currency,-total_cents / 100,-19.99 | -5,-19.99 | -5,,
@@ -188,58 +192,62 @@ cents in a file without a currency,"sum([total_cents, tax_cents]) / 100",23.99 |
 cents in a file without a currency,total_cents / 100 * 1.21,24.1879 | 6.05,24.1879 | 6.05,,
 cents in a file without a currency,total_cents / 100 * 12,239.88 | 60,239.88 | 60,,
 cents in a file without a currency,total_cents / 100 / 12,1.665833333333 | 0.416666666667,1.665833333333 | 0.416666666667,,
+cents in a file without a currency,total_cents / 12 / 100,1.665833333333 | 0.416666666667,1.665833333333 | 0.416666666667,,
+cents in a file without a currency,total_cents / (3 * 100),6.663333333333 | 1.666666666667,6.663333333333 | 1.666666666667,,
+cents in a file without a currency,total_cents * 3 / 4 / 100,14.9925 | 3.75,14.9925 | 3.75,,
+cents in a file without a currency,total_cents * 0.5 / 100,0.09995 | 0.025,9.995 | 2.5,9.995 | 2.5,can't tell from half of a whole amount: a number of no currency
 cents in a file without a currency,total_cents / 1200,0.016658333333 | 0.004166666667,1.665833333333 | 0.416666666667,,
-cents in a file without a currency,total_cents / 100 * 100,19.99 | 5,1999 | 500,1999 | 500,to do
-cents in a file without a currency,total_cents * 100 / 100,19.99 | 5,1999 | 500,1999 | 500,to do
-cents in a file without a currency,total_cents * 100,1999 | 500,199900 | 50000,199900 | 50000,to do
-cents in a file without a currency,total_cents / 100 * 21,4.1979 | 1.05,419.79 | 105,419.79 | 105,to do
-cents in a file without a currency,total_cents * 12 / 100,239.88 | 60,239.88 | 60,,
+cents in a file without a currency,total_cents / 100 * 100,19.99 | 5,1999 | 500,,
+cents in a file without a currency,total_cents * 100 / 100,19.99 | 5,1999 | 500,,
+cents in a file without a currency,total_cents * 100,1999 | 500,199900 | 50000,,
+cents in a file without a currency,total_cents / 100 * 21,4.1979 | 1.05,419.79 | 105,419.79 | 105,"whole already after / 100, so 21 multiplies it"
+cents in a file without a currency,total_cents * 12 / 100,239.88 | 60,239.88 | 60,2.3988 | 0.6,"read as 12 percent, as 21 / 100 is"
 cents in a file without a currency,total_cents * 1.21 / 100,24.1879 | 6.05,24.1879 | 6.05,,
-cents in a file without a currency,total_cents * 2.9 / 100,0.57971 | 0.145,57.971 | 14.5,57.971 | 14.5,to do
+cents in a file without a currency,total_cents * 2.9 / 100,0.57971 | 0.145,57.971 | 14.5,57.971 | 14.5,can't tell from 1.21 times whole amounts: a number of no currency
 cents in a file without a currency,price * 100,1999 | 500,1999 | 500,,
 cents in a file without a currency,total_cents == price,true | true,false | false,,
-cents in a file without a currency,total_cents == price * 100,true | true,false | true,false | false,to do
-cents in a file without a currency,price * 100 == total_cents,true | true,false | true,false | false,to do
-cents in a file without a currency,total_cents != price * 100,false | false,true | false,true | true,to do
-cents in a file without a currency,total_cents == 100 * price,true | true,false | true,false | false,to do
-cents in a file without a currency,total_cents == price / 0.01,true | true,false | true,false | false,to do
-cents in a file without a currency,total_cents == price * 10 * 10,true | true,false | true,false | false,to do
-cents in a file without a currency,total_cents == round(price * 100),true | true,true | true,false | false,to do
-cents in a file without a currency,total_cents > shipping_fee * 100,true | false,true | false,false | false,to do
-cents in a file without a currency,total_cents >= price * 100,true | true,true | true,false | false,to do
-cents in a file without a currency,total_cents + shipping_fee * 100,24.99 | 55,2499 | 5500,519.99 | 5005,to do
-cents in a file without a currency,shipping_fee * 100 + total_cents,24.99 | 55,2499 | 5500,519.99 | 5005,to do
-cents in a file without a currency,total_cents - price * 100,0 | 0,0 | 0,-1979.01 | -495,to do
-cents in a file without a currency,shipping_fee * 100 - total_cents,-14.99 | 45,-1499 | 4500,480.01 | 4995,to do
-cents in a file without a currency,total_cents - (price - shipping_fee) * 100,5 | 50,500 | 5000,-1479.01 | 4505,to do
-cents in a file without a currency,total_cents + shipping_fee * 100 * qty,29.99 | 255,2999 | 25500,1019.99 | 25005,to do
-cents in a file without a currency,total_cents + shipping_fee * qty * 100,29.99 | 255,2999 | 25500,1019.99 | 25005,to do
-cents in a file without a currency,"max(total_cents, shipping_fee * 100)",19.99 | 50,1999 | 5000,500 | 5000,to do
-cents in a file without a currency,total_cents / (price * 100),1 | 1,1 | 1,0.01 | 0.01,to do
-cents in a file without a currency,(total_cents + shipping_fee * 100) / 100,24.99 | 55,24.99 | 55,519.99 | 5005,to do
-cents in a file without a currency,total_cents > shipping_fee ? total_cents : shipping_fee * 100,19.99 | 50,1999 | 500,19.99 | 5000,to do
-cents in a file without a currency,total_cents * share_pct / 100,1.999 | 2.5,199.9 | 250,199.9 | 250,to do
-cents in a file without a currency,share_pct * total_cents / 100,1.999 | 2.5,199.9 | 250,199.9 | 250,to do
-cents in a file without a currency,total_cents / 100 * share_pct,1.999 | 2.5,199.9 | 250,199.9 | 250,to do
+cents in a file without a currency,total_cents == price * 100,true | true,false | true,,
+cents in a file without a currency,price * 100 == total_cents,true | true,false | true,,
+cents in a file without a currency,total_cents != price * 100,false | false,true | false,,
+cents in a file without a currency,total_cents == 100 * price,true | true,false | true,,
+cents in a file without a currency,total_cents == price / 0.01,true | true,false | true,,
+cents in a file without a currency,total_cents == price * 10 * 10,true | true,false | true,,
+cents in a file without a currency,total_cents == round(price * 100),true | true,true | true,,
+cents in a file without a currency,total_cents > shipping_fee * 100,true | false,true | false,,
+cents in a file without a currency,total_cents >= price * 100,true | true,true | true,,
+cents in a file without a currency,total_cents + shipping_fee * 100,24.99 | 55,2499 | 5500,,
+cents in a file without a currency,shipping_fee * 100 + total_cents,24.99 | 55,2499 | 5500,,
+cents in a file without a currency,total_cents - price * 100,0 | 0,0 | 0,,
+cents in a file without a currency,shipping_fee * 100 - total_cents,-14.99 | 45,-1499 | 4500,,
+cents in a file without a currency,total_cents - (price - shipping_fee) * 100,5 | 50,500 | 5000,,
+cents in a file without a currency,total_cents + shipping_fee * 100 * qty,29.99 | 255,2999 | 25500,,
+cents in a file without a currency,total_cents + shipping_fee * qty * 100,29.99 | 255,2999 | 25500,,
+cents in a file without a currency,"max(total_cents, shipping_fee * 100)",19.99 | 50,1999 | 5000,,
+cents in a file without a currency,total_cents / (price * 100),1 | 1,1 | 1,,
+cents in a file without a currency,(total_cents + shipping_fee * 100) / 100,24.99 | 55,24.99 | 55,,
+cents in a file without a currency,total_cents > shipping_fee ? total_cents : shipping_fee * 100,19.99 | 50,1999 | 500,,
+cents in a file without a currency,total_cents * share_pct / 100,1.999 | 2.5,199.9 | 250,,
+cents in a file without a currency,share_pct * total_cents / 100,1.999 | 2.5,199.9 | 250,,
+cents in a file without a currency,total_cents / 100 * share_pct,1.999 | 2.5,199.9 | 250,,
 cents in a file without a currency,share_pct / 100 * total_cents,1.999 | 2.5,199.9 | 250,,
 cents in a file without a currency,total_cents * (share_pct / 100),1.999 | 2.5,199.9 | 250,,
-cents in a file without a currency,total_cents * share_pct * 0.01,1.999 | 2.5,199.9 | 250,199.9 | 250,to do
+cents in a file without a currency,total_cents * share_pct * 0.01,1.999 | 2.5,199.9 | 250,,
 cents in a file without a currency,total_cents * share_pct / 100 / 100,1.999 | 2.5,1.999 | 2.5,,
 cents in a file without a currency,total_cents * share_pct / 10000,1.999 | 2.5,1.999 | 2.5,,
 cents in a file without a currency,total_cents / 100 * share_pct / 100,1.999 | 2.5,1.999 | 2.5,,
 cents in a file without a currency,total_cents / 100 * (share_pct / 100),1.999 | 2.5,1.999 | 2.5,,
-cents in a file without a currency,round(total_cents * share_pct / 100),2 | 2.5,200 | 250,200 | 250,to do
-cents in a file without a currency,total_cents * qty * share_pct / 100,3.998 | 12.5,399.8 | 1250,399.8 | 1250,to do
-cents in a file without a currency,total_cents - total_cents * share_pct / 100,17.991 | 2.5,1799.1 | 250,-179.91 | -245,to do
+cents in a file without a currency,round(total_cents * share_pct / 100),2 | 2.5,200 | 250,,
+cents in a file without a currency,total_cents * qty * share_pct / 100,3.998 | 12.5,399.8 | 1250,,
+cents in a file without a currency,total_cents - total_cents * share_pct / 100,17.991 | 2.5,1799.1 | 250,,
 cents in a file without a currency,total_cents * (1 - share_pct / 100),17.991 | 2.5,1799.1 | 250,,
-cents in a file without a currency,total_cents * (100 - share_pct) / 100,17.991 | 2.5,1799.1 | 250,1799.1 | 250,to do
-cents in a file without a currency,total_cents * (100 + share_pct) / 100,21.989 | 7.5,2198.9 | 750,2198.9 | 750,to do
+cents in a file without a currency,total_cents * (100 - share_pct) / 100,17.991 | 2.5,1799.1 | 250,,
+cents in a file without a currency,total_cents * (100 + share_pct) / 100,21.989 | 7.5,2198.9 | 750,,
 cents in a file without a currency,price * share_pct / 100,1.999 | 2.5,1.999 | 2.5,,
 cents in a file without a currency,price * (100 - share_pct) / 100,17.991 | 2.5,17.991 | 2.5,,
-cents in a file without a currency,total_cents * 21 / 100,4.1979 | 1.05,419.79 | 105,419.79 | 105,to do
-cents in a file without a currency,21 * total_cents / 100,4.1979 | 1.05,419.79 | 105,419.79 | 105,to do
-cents in a file without a currency,total_cents * 121 / 100,24.1879 | 6.05,2418.79 | 605,2418.79 | 605,to do
-cents in a file without a currency,total_cents + total_cents * 21 / 100,24.1879 | 6.05,2418.79 | 605,439.78 | 110,to do
+cents in a file without a currency,total_cents * 21 / 100,4.1979 | 1.05,419.79 | 105,,
+cents in a file without a currency,21 * total_cents / 100,4.1979 | 1.05,419.79 | 105,,
+cents in a file without a currency,total_cents * 121 / 100,24.1879 | 6.05,2418.79 | 605,,
+cents in a file without a currency,total_cents + total_cents * 21 / 100,24.1879 | 6.05,2418.79 | 605,,
 cents in a file without a currency,total_cents > 1500,true | false,true | false,,
 cents in a file without a currency,total_cents == 1999,true | false,true | false,,
 cents in a file without a currency,"total_cents in [1999, 5]",true | false,true | false,,
@@ -261,7 +269,7 @@ cents in a file without a currency,total_cents * 0.029 + 30,0.87971 | 0.445,87.9
 cents in a file without a currency,total_cents / 100 + 5,24.99 | 10,24.99 | 10,,
 cents in a file without a currency,total_cents + qty,fails | fails,2001 | 505,,
 cents in a file without a currency,amount(total_cents) + 5,20.04 | 5.05,fails | fails,fails | fails,open
-names beside cents,total_cents * commission_percent / 100,EUR 0.57971 | EUR 0.25,57.971 | 25,EUR 57.971 | EUR 25,to do
+names beside cents,total_cents * commission_percent / 100,EUR 0.57971 | EUR 0.25,57.971 | 25,,
 names beside cents,total_cents * (commission_percent / 100),EUR 0.57971 | EUR 0.25,57.971 | 25,,
 names beside cents,total_cents * fee_percent / 100,EUR 0.57971 | EUR 0.25,EUR 57.97 | EUR 25,fails | fails,to do
 names beside cents,total_cents * (fee_percent / 100),EUR 0.57971 | EUR 0.25,EUR 59.97 | EUR 25,fails | fails,to do
@@ -301,21 +309,21 @@ options on a list’s field,sum(lines[].paid) / 100,24.99 | 5,24.99 | 5,,
 "Stripe, in dollars",amount * 1.2,USD 23.988 | USD 30,USD 2398.8 | USD 3000,,
 "Stripe, in dollars",amount * 0.0092,USD 0.183908 | USD 0.23,USD 18.39 | USD 23,,
 "Stripe, in dollars",amount / amount_refunded,3.998 | 5,3.998 | 5,,
-"Stripe, in dollars",amount * share_pct / 100,USD 1.999 | USD 2.5,USD 199.9 | USD 250,USD 199.9 | USD 250,to do
-"Stripe, in dollars",amount / 100 * share_pct,USD 1.999 | USD 2.5,USD 199.9 | USD 250,USD 199.9 | USD 250,to do
+"Stripe, in dollars",amount * share_pct / 100,USD 1.999 | USD 2.5,USD 199.9 | USD 250,,
+"Stripe, in dollars",amount / 100 * share_pct,USD 1.999 | USD 2.5,USD 199.9 | USD 250,,
 "Stripe, in dollars",amount * (share_pct / 100),USD 1.999 | USD 2.5,USD 199.9 | USD 250,,
-"Stripe, in dollars",amount - amount * share_pct / 100,USD 17.991 | USD 22.5,USD 1799.1 | USD 2250,USD -179.91 | USD -225,to do
-"Stripe, in dollars",amount * 21 / 100,USD 4.1979 | USD 5.25,USD 419.79 | USD 525,USD 419.79 | USD 525,to do
-"Stripe, in dollars",amount * (100 - share_pct) / 100,USD 17.991 | USD 22.5,USD 1799.1 | USD 2250,USD 1799.1 | USD 2250,to do
+"Stripe, in dollars",amount - amount * share_pct / 100,USD 17.991 | USD 22.5,USD 1799.1 | USD 2250,,
+"Stripe, in dollars",amount * 21 / 100,USD 4.1979 | USD 5.25,USD 419.79 | USD 525,,
+"Stripe, in dollars",amount * (100 - share_pct) / 100,USD 17.991 | USD 22.5,USD 1799.1 | USD 2250,,
 "Stripe, in dollars",amount / 100,USD 19.99 | USD 25,USD 19.99 | USD 25,,
 "Stripe, in dollars",amount * 0.01,USD 19.99 | USD 25,USD 19.99 | USD 25,,
-"Stripe, in dollars",amount / 10 / 10,USD 19.99 | USD 25,USD 19.99 | USD 25,USD 0.1999 | USD 0.25,to do
+"Stripe, in dollars",amount / 10 / 10,USD 19.99 | USD 25,USD 19.99 | USD 25,,
 "Stripe, in dollars",round(amount / 100),USD 20 | USD 25,USD 20 | USD 25,,
-"Stripe, in dollars",amount / (100 * qty),USD 9.995 | USD 12.5,USD 10 | USD 12.5,USD 0.09995 | USD 0.125,to do
+"Stripe, in dollars",amount / (100 * qty),USD 9.995 | USD 12.5,USD 10 | USD 12.5,,
 "Stripe, in dollars",amount * qty / 100,USD 39.98 | USD 50,USD 39.98 | USD 50,,
 "Stripe, in dollars",(amount - amount_refunded) / 100,USD 14.99 | USD 20,USD 14.99 | USD 20,,
 "Stripe, in dollars",amount / 100 * 0.92,USD 18.3908 | USD 23,USD 18.39 | USD 23,,
-"Stripe, in dollars",amount * 100,USD 1999 | USD 2500,USD 199900 | USD 250000,USD 199900 | USD 250000,to do
+"Stripe, in dollars",amount * 100,USD 1999 | USD 2500,USD 199900 | USD 250000,,
 "Stripe, in dollars",amount > 2000,false | true,false | true,,
 "Stripe, in dollars",amount / 100 > 20,false | true,false | true,,
 "Stripe, in dollars","max(amount, 2000)",USD 20 | USD 25,2000 | USD 2500,,
@@ -334,14 +342,14 @@ options on a list’s field,sum(lines[].paid) / 100,24.99 | 5,24.99 | 5,,
 "Stripe, dollars beside yen",amount - amount * share_pct / 100,USD 17.991 | USD 22.5 | JPY 1080,USD 1799.1 | USD 2250 | JPY 1080,,
 "Stripe, dollars beside yen",amount * 21 / 100,USD 4.1979 | USD 5.25 | JPY 252,USD 419.79 | USD 525 | JPY 252,,
 "Stripe, dollars beside yen",amount * (100 - share_pct) / 100,USD 17.991 | USD 22.5 | JPY 1080,USD 1799.1 | USD 2250 | JPY 1080,,
-"Stripe, dollars beside yen",amount / 100,USD 19.99 | USD 25 | JPY 12,USD 19.99 | USD 25 | JPY 12,USD 0.1999 | USD 0.25 | JPY 12,to do
-"Stripe, dollars beside yen",amount * 0.01,USD 19.99 | USD 25 | JPY 12,USD 19.99 | USD 25 | JPY 12,USD 0.1999 | USD 0.25 | JPY 12,to do
-"Stripe, dollars beside yen",amount / 10 / 10,USD 19.99 | USD 25 | JPY 12,USD 19.99 | USD 25 | JPY 12,USD 0.1999 | USD 0.25 | JPY 12,to do
-"Stripe, dollars beside yen",round(amount / 100),USD 20 | USD 25 | JPY 12,USD 20 | USD 25 | JPY 12,USD 0.2 | USD 0.25 | JPY 12,to do
-"Stripe, dollars beside yen",amount / (100 * qty),USD 9.995 | USD 12.5 | JPY 6,USD 10 | USD 12.5 | JPY 6,USD 0.09995 | USD 0.125 | JPY 6,to do
-"Stripe, dollars beside yen",amount * qty / 100,USD 39.98 | USD 50 | JPY 24,USD 39.98 | USD 50 | JPY 24,USD 0.3998 | USD 0.5 | JPY 24,to do
-"Stripe, dollars beside yen",(amount - amount_refunded) / 100,USD 14.99 | USD 20 | JPY 7,USD 14.99 | USD 20 | JPY 7,USD 0.1499 | USD 0.2 | JPY 7,to do
-"Stripe, dollars beside yen",amount / 100 * 0.92,USD 18.3908 | USD 23 | JPY 11.04,USD 18.39 | USD 23 | JPY 11,USD 0.183908 | USD 0.23 | JPY 11.04,to do
+"Stripe, dollars beside yen",amount / 100,USD 19.99 | USD 25 | JPY 12,USD 19.99 | USD 25 | JPY 12,,
+"Stripe, dollars beside yen",amount * 0.01,USD 19.99 | USD 25 | JPY 12,USD 19.99 | USD 25 | JPY 12,,
+"Stripe, dollars beside yen",amount / 10 / 10,USD 19.99 | USD 25 | JPY 12,USD 19.99 | USD 25 | JPY 12,,
+"Stripe, dollars beside yen",round(amount / 100),USD 20 | USD 25 | JPY 12,USD 20 | USD 25 | JPY 12,,
+"Stripe, dollars beside yen",amount / (100 * qty),USD 9.995 | USD 12.5 | JPY 6,USD 10 | USD 12.5 | JPY 6,,
+"Stripe, dollars beside yen",amount * qty / 100,USD 39.98 | USD 50 | JPY 24,USD 39.98 | USD 50 | JPY 24,,
+"Stripe, dollars beside yen",(amount - amount_refunded) / 100,USD 14.99 | USD 20 | JPY 7,USD 14.99 | USD 20 | JPY 7,,
+"Stripe, dollars beside yen",amount / 100 * 0.92,USD 18.3908 | USD 23 | JPY 11.04,USD 18.39 | USD 23 | JPY 11,,
 "Stripe, dollars beside yen",amount * 100,USD 1999 | USD 2500 | JPY 120000,USD 199900 | USD 250000 | JPY 120000,,
 "Stripe, dollars beside yen",amount > 2000,false | true | false,false | true | false,,
 "Stripe, dollars beside yen",amount / 100 > 20,false | true | false,false | true | false,,
@@ -351,12 +359,12 @@ options on a list’s field,sum(lines[].paid) / 100,24.99 | 5,24.99 | 5,,
 micros,cost_micros,1.5 | 2,1500000 | 2000000,,
 micros,cost_micros / 1000000,1.5 | 2,1.5 | 2,,
 micros,cost_micros * 0.000001,1.5 | 2,1.5 | 2,,
-micros,cost_micros / 1000 / 1000,1.5 | 2,1.5 | 2,0.0000015 | 0.000002,to do
-micros,cost_micros / 1000 * 0.001,1.5 | 2,1.5 | 2,0.0000015 | 0.000002,to do
-micros,cost_micros / 100 / 100 / 100,1.5 | 2,1.5 | 2,0.0000015 | 0.000002,to do
-micros,round(cost_micros / 10000) / 100,1.5 | 2,1.5 | 2,0.0000015 | 0.000002,to do
-micros,round(cost_micros / 1000) / 1000,1.5 | 2,1.5 | 2,0.0000015 | 0.000002,to do
-micros,cost_micros / (1000000 * clicks),0.75 | 0.5,0.75 | 0.5,7.5e-7 | 5e-7,to do
+micros,cost_micros / 1000 / 1000,1.5 | 2,1.5 | 2,,
+micros,cost_micros / 1000 * 0.001,1.5 | 2,1.5 | 2,,
+micros,cost_micros / 100 / 100 / 100,1.5 | 2,1.5 | 2,,
+micros,round(cost_micros / 10000) / 100,1.5 | 2,1.5 | 2,,
+micros,round(cost_micros / 1000) / 1000,1.5 | 2,1.5 | 2,,
+micros,cost_micros / (1000000 * clicks),0.75 | 0.5,0.75 | 0.5,,
 micros,cost_micros / clicks / 1000000,0.75 | 0.5,0.75 | 0.5,,
 micros,cost_micros / clicks,0.75 | 0.5,750000 | 500000,,
 micros,cost_micros / 1000000 / clicks,0.75 | 0.5,0.75 | 0.5,,
@@ -365,20 +373,20 @@ micros,cost_micros / 1000000 * 1.21,1.815 | 2.42,1.815 | 2.42,,
 micros,cost_micros * 21 / 100,0.315 | 0.42,315000 | 420000,,
 micros,cost_micros / impressions * 1000,15 | 10,15000000 | 10000000,,
 micros,cost_micros / (impressions / 1000),15 | 10,15000000 | 10000000,,
-micros,cost_micros * share_pct / 100,0.15 | 1,150000 | 1000000,150000 | 1000000,to do
+micros,cost_micros * share_pct / 100,0.15 | 1,150000 | 1000000,,
 micros,cost_micros / 1000000 * share_pct / 100,0.15 | 1,0.15 | 1,,
 micros,cost_micros / 100,0.015 | 0.02,15000 | 20000,,
-micros,cost_micros == budget * 1000000,true | false,true | false,false | false,to do
+micros,cost_micros == budget * 1000000,true | false,true | false,,
 micros,cost_micros > budget,false | false,true | true,,
 micros,cost_micros > budget * 1000 * 1000,false | false,false | false,,
 micros,cost_micros + budget,3 | 5,1500001.5 | 2000003,,
 micros,cost_micros / budget,1 | 0.666666666667,1000000 | 666666.6666666666,,
 micros,cost_micros > 1600000,false | true,false | true,,
 micros,cost_micros + fee_cents,2 | 2.25,1500050 | 2000025,,
-micros,cost_micros / 10000 + fee_cents,2 | 2.25,200 | 225,0.50015 | 0.2502,to do
+micros,cost_micros / 10000 + fee_cents,2 | 2.25,200 | 225,,
 a stated multiplier,paid,19.99 | 5,19.99 | 5,,
 a stated multiplier,paid / 100,19.99 | 5,19.99 | 5,,
-a stated multiplier,paid / 10 / 10,19.99 | 5,0.1999 | 0.05,0.1999 | 0.05,to do
+a stated multiplier,paid / 10 / 10,19.99 | 5,0.1999 | 0.05,,
 a stated multiplier,paid * 2,39.98 | 10,39.98 | 10,,
 a stated multiplier,paid - back,15.99 | 4,15.99 | 4,,
 a stated multiplier,paid + whole,24.99 | 55,2004 | 550,,
@@ -386,19 +394,19 @@ a stated multiplier,paid > whole,true | false,true | true,,
 a stated multiplier,paid == whole * 100,false | false,false | false,,
 a stated multiplier,paid > 1500,true | false,true | false,,
 a stated multiplier,"max(paid, 1000)",19.99 | 10,1999 | 1000,,
-a stated multiplier,paid * share_pct / 100,1.999 | 2.5,199.9 | 250,199.9 | 250,to do
-a stated multiplier,paid * 21 / 100,4.1979 | 1.05,419.79 | 105,419.79 | 105,to do
+a stated multiplier,paid * share_pct / 100,1.999 | 2.5,199.9 | 250,,
+a stated multiplier,paid * 21 / 100,4.1979 | 1.05,419.79 | 105,,
 a stated multiplier,revenue,120000 | 50000,120000 | 50000,,
 a stated multiplier,revenue > 100,true | false,true | false,,
 a stated multiplier,revenue * 2,240000 | 100000,240000 | 100000,,
 a stated multiplier,revenue * 1000,120000 | 50000,120000 | 50000,,
-a stated multiplier,revenue / 1000,120 | 50,0.12 | 0.05,0.12 | 0.05,to do
-a stated multiplier,revenue / 1000 / 1000,0.12 | 0.05,0.00012 | 0.00005,0.00012 | 0.00005,to do
+a stated multiplier,revenue / 1000,120 | 50,0.12 | 0.05,,
+a stated multiplier,revenue / 1000 / 1000,0.12 | 0.05,0.00012 | 0.00005,,
 a stated multiplier,revenue - costs,20000 | 45000,20000 | 45000,,
 a stated multiplier,revenue / costs,1.2 | 10,1.2 | 10,,
 a stated multiplier,revenue + whole,120005 | 50050,125 | 100,,
 a stated multiplier,revenue > whole,true | true,true | false,,
-a stated multiplier,revenue * share_pct / 100,12000 | 25000,12000 | 25000,12 | 25,to do
+a stated multiplier,revenue * share_pct / 100,12000 | 25000,12000 | 25000,,
 a stated multiplier,revenue / heads,12000 | 10000,12000 | 10000,,
 a stated multiplier,(revenue - costs) * 1000,20000 | 45000,20000 | 45000,,
 percentages,price * tax,fails | fails,fails | fails,,
@@ -479,6 +487,6 @@ cents in lists,lines[0].total_cents,EUR 19.99 | EUR 5,1999 | 500,,
 cents in lists,sum(lines[].total_cents) + shipping_fee,EUR 29.99 | EUR 55,fails | fails,,
 cents in lists,sum(lines[].total_cents) == shipping_fee * 100,false | false,false | false,,
 cents in lists,sum(lines[].fee),EUR 3 | EUR 4,EUR 3 | EUR 4,,
-cents in lists,sum(lines[].fee) * 100 > sum(lines[].total_cents),false | false,false | false,true | true,to do
+cents in lists,sum(lines[].fee) * 100 > sum(lines[].total_cents),false | false,false | false,,
 cents in lists,sum(lines[total_cents > 1000].total_cents),EUR 19.99 | EUR 0,1999 | 0,,
-cents in lists,sum(lines[].total_cents) * share_pct / 100,EUR 2.499 | EUR 2.5,249.9 | 250,EUR 249.9 | EUR 250,to do
+cents in lists,sum(lines[].total_cents) * share_pct / 100,EUR 2.499 | EUR 2.5,249.9 | 250,,

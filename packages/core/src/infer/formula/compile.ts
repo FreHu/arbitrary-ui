@@ -121,6 +121,7 @@ export interface CompileOptions {
 		/** Holds how amounts of different scales join, and the sums refused (MeaningPlan). */
 		brings?: MeaningPlan['brings'];
 		refused?: MeaningPlan['refused'];
+		unsure?: MeaningPlan['unsure'];
 		/** Holds the parts that read an amount of money from each item of a list. */
 		amounts?: ReadonlySet<Node>;
 	};
@@ -835,6 +836,7 @@ class Compiler {
 				const refusal =
 					op === '*' || op === '/' ? this.#timesPercent(node) : undefined;
 				const kinds = this.#plan?.refused?.get(node);
+				const unsure = this.#plan?.unsure?.has(node);
 				return (env) => {
 					const a = left(env);
 					const b = right(env);
@@ -851,7 +853,8 @@ class Compiler {
 							wrongKinds({ op, left: kinds[0], right: kinds[1] }, a, b)
 						);
 					try {
-						return arithmetic(op, a, b);
+						const v = arithmetic(op, a, b);
+						return unsure && v instanceof Money ? v.amount : v;
 					} catch (e) {
 						throw sides(e);
 					}

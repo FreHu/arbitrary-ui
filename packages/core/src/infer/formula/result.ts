@@ -14,7 +14,8 @@ import {
 } from '../values/money';
 import { certain, multiplierOf } from '../values/multiplier';
 import { unitKind } from '../values/unit-table';
-import { scaleAt, type Meaning } from './meaning';
+import { scaleAt } from './by-hand';
+import type { Meaning } from './meaning';
 import type { ResultKind } from './run';
 import type { Counted } from './units';
 import { asData, Money } from './values';

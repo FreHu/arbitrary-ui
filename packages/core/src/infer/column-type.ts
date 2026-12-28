@@ -21,6 +21,7 @@ import {
 	type ColumnKind,
 	type ColumnReads
 } from './table';
+import { formatValue } from './values';
 import { columnUnit } from './values/column-unit';
 import {
 	isYear,
@@ -299,6 +300,14 @@ export class ColumnType {
 		const times = columnScale(this.rows, this.column, this.options);
 		const stated = this.options?.multiplier !== undefined;
 		return times === undefined ? undefined : { times, stated };
+	}
+
+	/** Says it holds percentages that count 20 for `20%`, as its name, an option or its texts say. */
+	get hundredths(): boolean {
+		if (this.texts.counts.percent) return true;
+		const scale = (n: number) =>
+			formatValue(this.column, n, {}, {}, this.options).scale;
+		return scale(2) === 'percent' && scale(0.5) !== 'fraction';
 	}
 
 	/** Names the unit its numbers count in, or that most of its texts state. */

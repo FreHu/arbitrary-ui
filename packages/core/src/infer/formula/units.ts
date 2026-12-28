@@ -142,7 +142,7 @@ export const readsUnit = (
 
 /**
  * Tells whether times or divided by `n` may turn what `node` reads into another unit: `n` is a step
- * between two units of its kind, or the multiplier that scales it.
+ * between two units of its kind.
  */
 export const converts = (
 	n: number,
@@ -150,13 +150,9 @@ export const converts = (
 	scope: readonly string[],
 	inputs: FormulaInputs
 ) =>
-	fieldsIn(node, scope).some((path) => {
-		const { options, steps = [] } = field(inputs, path);
-		const multiplier = multiplierOf(options);
-		return [...steps, ...(multiplier === undefined ? [] : [multiplier])].some(
-			(step) => isStep(n, step)
-		);
-	});
+	fieldsIn(node, scope).some((path) =>
+		field(inputs, path).steps?.some((step) => isStep(n, step))
+	);
 
 /** Describes what the numbers of a formula's part count in. */
 export interface Counted {

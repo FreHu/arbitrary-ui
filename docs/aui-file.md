@@ -287,7 +287,10 @@ A `multiplier` and a name such as `total_cents` both say how much one written nu
 
 - **A number you write counts as the file does.** `total_cents > 1500` is true for 1999, and `max(total_cents, 1000)` takes at least 10.00.
 - **Two columns with different scales are converted first.** `total_cents + shipping_fee` with 1999 and 5 gives 24.99. So do comparisons, `min`, `max`, `? :` and a ratio.
-- **Dividing by the scale makes the number whole**: `total_cents / 100`.
+- **Dividing by the scale makes the number whole**, in one step or in several: `total_cents / 100`, `cost_micros / 1000 / 1000`, `round(total_cents / 10) / 10`.
+- **Multiplying a whole amount by the scale's inverse counts it in cents**, beside cents: `total_cents == price * 100`.
+- **A hundred that belongs to a percentage scales nothing**: `total_cents * share_percent / 100` and `total_cents * 21 / 100` are shares.
+- **`total_cents * 1.21 / 100` has no currency.** The hundred may make the amount whole or turn 1.21 into a percentage. Write `total_cents / 100 * 1.21`, or `total_cents * 0.0121`.
 - **`total_cents + 5` fails**, as nothing says whether 5 is five cents or five euros. Adding 0 works.
 - **Digits are kept and rounded only when shown.** Three fees of 0.335 add up to 1.005, not to three times 0.34.
 

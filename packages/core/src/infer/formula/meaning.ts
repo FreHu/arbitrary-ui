@@ -3,8 +3,16 @@
 // the other's. The numbers themselves stay as the file counts them: a type describes a number and never changes it.
 import type { FieldOptions } from '../aui-options';
 import { certain } from '../values/multiplier';
-import { minorDigits } from '../values/money';
 import type { DateFormat } from '../values';
+import {
+	factorsOf,
+	inverse,
+	meeting,
+	scaleAt,
+	times,
+	type Scale,
+	type Scaled
+} from './by-hand';
 import {
 	conditionsAlong,
 	itemScope,
@@ -16,18 +24,8 @@ import type { ResultKind } from './run';
 import { childrenOf, type Node, type NodeOf } from './syntax';
 import { converts, PICKS, ROUNDS, type FormulaInputs } from './units';
 
-/** Says how much one written number stands for: 0.01 for cents; `minor` for the smallest unit of each row's currency, as yen have no cents. */
-export type Scale = number | 'minor';
-
-/** Gives a scale as a number, for an amount in `currency`. */
-export const scaleAt = (scale: Scale, currency: string | undefined): number =>
-	scale === 'minor' ? 10 ** -minorDigits(currency) : scale;
-
 /** Says what a field's numbers stand for, as its options, its name and its items tell. */
-export interface FieldMeaning {
-	scale: Scale;
-	/** Says an option states the scale; else the name does, or nothing. */
-	stated?: true;
+export interface FieldMeaning extends Scaled {
 	/** Says it is an amount of money. */
 	amount?: true;
 	/** Says its name or an option gives it a unit, so it is no bare number. */
@@ -72,6 +70,8 @@ export interface MeaningPlan {
 	brings: ReadonlyMap<Node, readonly Brought[]>;
 	/** Holds the sums of an amount in cents and a number nobody gave a unit, which are refused, with what each side is. */
 	refused: ReadonlyMap<Node, readonly ('money' | 'number')[]>;
+	/** Holds the products that may be a share or a whole amount: their numbers have no currency. */
+	unsure: ReadonlySet<Node>;
 }
 
 const isMeaning = (p: Part): p is Meaning => typeof p === 'object';
@@ -97,6 +97,7 @@ export function planMeaning(
 	return {
 		brings: walk.brings,
 		refused: walk.refused,
+		unsure: walk.unsure,
 		...(isMeaning(result) && { result })
 	};
 }
@@ -104,6 +105,7 @@ export function planMeaning(
 class MeaningWalk {
 	readonly brings = new Map<Node, readonly Brought[]>();
 	readonly refused = new Map<Node, readonly ('money' | 'number')[]>();
+	readonly unsure = new Set<Node>();
 	readonly #inputs: FormulaInputs;
 
 	constructor(inputs: FormulaInputs) {
@@ -214,63 +216,58 @@ class MeaningWalk {
 		return ONE;
 	}
 
-	/** Works out a product or a quotient: a number written beside it scales the amount, or makes it whole by hand. */
+	/** Works out a product or a quotient: the scale each side brings, and what the numbers written in it do to that. */
 	#scaled(node: NodeOf<'binary'>, scope: readonly string[]): Part {
 		const { op, left, right } = node;
 		const [a, b] = [this.at(left, scope), this.at(right, scope)];
-		const after = writtenNumber(right);
-		const factor = after ?? (op === '*' ? writtenNumber(left) : undefined);
-		if (factor !== undefined) {
-			const [part, from] = after === undefined ? [b, right] : [a, left];
-			if (!isMeaning(part)) return part;
-			const { scale } = part;
-			// Two decimal places, whichever currency: what someone writes by hand.
-			const step = scale === 'minor' ? 0.01 : scale;
-			if (
-				step !== 1
-				&& [step, 1 / step].some((s) => Math.abs(factor - s) <= s * 1e-9)
-			)
-				return {
-					...worked(part),
-					scale: scale === 'minor' ? 'minor' : 1,
-					stated: true
-				};
-			// Between two units of its kind (1000, 60) nothing says what it counts in.
-			return converts(factor, from, scope, this.#inputs) ? ONE : worked(part);
-		}
-		if (!isMeaning(a) || !isMeaning(b))
-			return isMeaning(a) && op === '/' ? worked(a) : ONE;
-		const scale = this.#product(node, a, b);
-		const stated = a.stated || b.stated;
-		// An amount times or by a plain number is an amount; a number by an amount isn't, nor are two amounts.
-		const isAmount = op === '/' ? a.amount && !b.amount : a.amount !== b.amount;
-		return {
-			...(isAmount && worked(a.amount ? a : b)),
-			scale,
-			...(stated && { stated })
+		const divided = op === '/';
+		const known = (part: Meaning): Part => {
+			if (!part.unsure) return worked(part);
+			this.unsure.add(node);
+			return { scale: 1, stated: true };
 		};
+		// By a written 0 nothing is left to scale.
+		const by = factorsOf(right);
+		if (isMeaning(a) && writtenNumber(right) !== undefined)
+			return by ? known(times(a, divided ? inverse(by) : by)) : ONE;
+		const first = divided ? undefined : factorsOf(left);
+		if (isMeaning(b) && first) return known(times(b, first));
+		if (!isMeaning(a) || !isMeaning(b)) return isMeaning(a) ? a : ONE;
+		// Beside a plain number, only the factors written on that one count: `total_cents / (100 * qty)`.
+		const plain = (m: Meaning) =>
+			m.scale === 1 && !m.amount && m.made === undefined;
+		if (plain(b))
+			return known(times(a, b.by && divided ? inverse(b.by) : b.by));
+		if (plain(a) && !divided) return known(times(b, a.by));
+		return this.#product(node, a, b);
 	}
 
-	/** Gives the scale of a product or a quotient of two fields, converting a side whose scale can't go into it. */
-	#product(node: NodeOf<'binary'>, a: Meaning, b: Meaning): Scale {
+	/** Works out a product or a quotient of two fields that each have a scale, converting one that can't go into it. */
+	#product(node: NodeOf<'binary'>, left: Meaning, right: Meaning): Meaning {
 		const divided = node.op === '/';
+		const a = meeting(left, [right.scale]);
+		const b = meeting(right, [a.scale]);
 		const [x, y] = [a.scale, b.scale];
-		if (divided && x === y) return 1;
-		const to = (from: Scale, scale: Scale): Brought =>
-			from === scale
-				? {}
-				: { scale: (c) => scaleAt(from, c) / scaleAt(scale, c) };
+		const stated = (a.stated || b.stated) && { stated: true as const };
+		// An amount times or by a plain number is an amount; a number by an amount isn't, nor are two amounts.
+		const isAmount = divided ? a.amount && !b.amount : a.amount !== b.amount;
+		const giving = (scale: Scale): Meaning => ({
+			...(isAmount && worked(a.amount ? a : b)),
+			scale,
+			...stated
+		});
 		// Two amounts divided are a ratio, which has no scale: `> 1` says the first is more.
-		if (divided && a.amount && b.amount) {
+		if (divided && (x === y || (a.amount && b.amount))) {
 			const met = finest([x, y]);
-			this.brings.set(node, [to(x, met), to(y, met)]);
-			return 1;
+			if (x !== y) this.brings.set(node, [to(x, met), to(y, met)]);
+			return giving(1);
 		}
-		if (x !== 'minor' && y !== 'minor') return certain(divided ? x / y : x * y);
+		if (x !== 'minor' && y !== 'minor')
+			return giving(certain(divided ? x / y : x * y));
 		// The scale of minor units differs by currency: the other side is made whole.
 		const kept = divided || x === 'minor' ? x : y;
 		this.brings.set(node, x === kept ? [{}, to(y, 1)] : [to(x, 1), {}]);
-		return kept;
+		return giving(kept);
 	}
 
 	/** Works out what values mean together: added up, one of them picked by its size or by a condition, or compared. */
@@ -280,7 +277,9 @@ class MeaningWalk {
 		scope: readonly string[],
 		how: 'add' | 'pick' | 'choose' | 'compare'
 	): Part {
-		const parts = nodes.map((n) => this.at(n, scope));
+		const each = nodes.map((n) => this.at(n, scope));
+		const scales = each.filter(isMeaning).map((p) => p.scale);
+		const parts = each.map((p) => (isMeaning(p) ? meeting(p, scales) : p));
 		const known = parts.filter(isMeaning);
 		if (!known.length)
 			return parts.every((p) => p === 'nothing') ? 'nothing' : 'literal';
@@ -304,11 +303,9 @@ class MeaningWalk {
 		const joins = known.filter((p) => !follows(p));
 		const scale = finest(joins.map((p) => p.scale));
 		const like = amount?.as;
-		const brings = parts.map((p): Brought => {
-			if (isMeaning(p) && !follows(p))
-				return p.scale === scale
-					? {}
-					: { scale: (c) => scaleAt(p.scale, c) / scaleAt(scale, c) };
+		const brings = parts.map((p, i): Brought => {
+			// Scaled by hand, it sheds the noise of the double too: 19.99 * 100 is 1999.
+			if (isMeaning(p) && !follows(p)) return to(p.scale, scale, p !== each[i]);
 			const adopts =
 				like
 				&& (how === 'pick' || how === 'choose' || p === 'nothing')
@@ -327,8 +324,19 @@ class MeaningWalk {
 			&& !amount
 			&& known.every((p) => p.own && p.as?.name === first.as?.name);
 		const unit = known.some((p) => p.unit) || undefined;
+		// `100 - tax_percent` still counts hundredths, as `(price - fee) * 100` would.
+		const { by } = first;
+		const alike = known.every(
+			(p) =>
+				p.by
+				&& by
+				&& p.by.tens === by.tens
+				&& p.by.rest === by.rest
+				&& p.by.over === by.over
+		);
 		return {
 			scale,
+			...(alike && { by }),
 			...(stated && { stated }),
 			...(unit && { unit }),
 			...(amount && { amount: true, ...(like && { as: like }) }),
@@ -337,6 +345,12 @@ class MeaningWalk {
 		};
 	}
 }
+
+/** Says how a number in the scale `from` is brought to `scale`. */
+const to = (from: Scale, scale: Scale, byHand = false): Brought =>
+	from === scale && !byHand
+		? {}
+		: { scale: (c) => scaleAt(from, c) / scaleAt(scale, c) };
 
 /** Gives what a value worked out from one like `m` means: an amount stays one, another value is no longer the field's. */
 function worked(m: Meaning): Meaning {
