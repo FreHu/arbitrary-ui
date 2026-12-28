@@ -164,14 +164,18 @@ export const statesScale = (words: readonly string[]): boolean => {
 	const last = words.at(-1) ?? '';
 	return CENTS_LAST.has(last) || MICROS_LAST.has(last);
 };
-/** Decides whether a key names a rate (VAT, interest): a currency beside it is the row's, not this number's. */
-export const namesRate = (last: string) => last === 'rate';
+const RATES = new Set(['rate', 'percent', 'pct', 'percentage']);
+/** Decides whether a key names a rate (VAT, interest, `fee_percent`): a currency beside it is the row's, not this number's. */
+export const namesRate = (last: string) => RATES.has(last);
+/** Lists the words of a key whose cents are parts of a semitone, no money. */
+const PITCH = new Set(['pitch', 'tune', 'tuning', 'detune', 'transpose']);
 /** Decides whether a number is an amount by its key (`total`, not `taxRate`) or an option's currency. */
 export const namesAmount = (
 	words: readonly string[],
 	fieldOptions?: FieldOptions
 ): boolean =>
 	(words.some((w) => MONEY_ANY.has(w)) && !namesRate(words.at(-1) ?? ''))
+	|| (CENTS_LAST.has(words.at(-1) ?? '') && !words.some((w) => PITCH.has(w)))
 	|| !!fieldOptions?.currency;
 
 /**

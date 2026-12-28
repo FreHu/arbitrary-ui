@@ -1,9 +1,9 @@
 data,formula,right,0.21.0,gives,why
 cents in euros,total_cents,EUR 19.99 | EUR 5,1999 | 500,,
 cents in euros,total_cents - tax_cents,EUR 15.99 | EUR 4,1599 | 400,,
-cents in euros,total_cents + shipping_cents,EUR 24.99 | EUR 7.5,2499 | 750,fails | fails,to do
-cents in euros,shipping_cents + total_cents,EUR 24.99 | EUR 7.5,2499 | 750,fails | fails,to do
-cents in euros,total_cents + tax_cents + shipping_cents,EUR 28.99 | EUR 8.5,2899 | 850,fails | fails,to do
+cents in euros,total_cents + shipping_cents,EUR 24.99 | EUR 7.5,2499 | 750,,
+cents in euros,shipping_cents + total_cents,EUR 24.99 | EUR 7.5,2499 | 750,,
+cents in euros,total_cents + tax_cents + shipping_cents,EUR 28.99 | EUR 8.5,2899 | 850,,
 cents in euros,"sum([total_cents, tax_cents])",EUR 23.99 | EUR 6,2399 | 600,,
 cents in euros,total_cents + shipping_fee,EUR 24.99 | EUR 55,fails | fails,,
 cents in euros,shipping_fee + total_cents,EUR 24.99 | EUR 55,fails | fails,,
@@ -136,9 +136,9 @@ cents in euros,total_cents + qty,fails | fails,2001 | 505,,
 cents in euros,amount(total_cents) + 5,20.04 | 5.05,fails | fails,,
 cents in a file without a currency,total_cents,19.99 | 5,1999 | 500,,
 cents in a file without a currency,total_cents - tax_cents,15.99 | 4,1599 | 400,,
-cents in a file without a currency,total_cents + shipping_cents,24.99 | 7.5,2499 | 750,fails | fails,to do
-cents in a file without a currency,shipping_cents + total_cents,24.99 | 7.5,2499 | 750,fails | fails,to do
-cents in a file without a currency,total_cents + tax_cents + shipping_cents,28.99 | 8.5,2899 | 850,fails | fails,to do
+cents in a file without a currency,total_cents + shipping_cents,24.99 | 7.5,2499 | 750,,
+cents in a file without a currency,shipping_cents + total_cents,24.99 | 7.5,2499 | 750,,
+cents in a file without a currency,total_cents + tax_cents + shipping_cents,28.99 | 8.5,2899 | 850,,
 cents in a file without a currency,"sum([total_cents, tax_cents])",23.99 | 6,2399 | 600,,
 cents in a file without a currency,total_cents + shipping_fee,24.99 | 55,2004 | 550,,
 cents in a file without a currency,shipping_fee + total_cents,24.99 | 55,2004 | 550,,
@@ -271,29 +271,29 @@ cents in a file without a currency,total_cents + qty,fails | fails,2001 | 505,,
 cents in a file without a currency,amount(total_cents) + 5,20.04 | 5.05,fails | fails,fails | fails,open
 names beside cents,total_cents * commission_percent / 100,EUR 0.57971 | EUR 0.25,57.971 | 25,,
 names beside cents,total_cents * (commission_percent / 100),EUR 0.57971 | EUR 0.25,57.971 | 25,,
-names beside cents,total_cents * fee_percent / 100,EUR 0.57971 | EUR 0.25,EUR 57.97 | EUR 25,fails | fails,to do
-names beside cents,total_cents * (fee_percent / 100),EUR 0.57971 | EUR 0.25,EUR 59.97 | EUR 25,fails | fails,to do
-names beside cents,total_cents * discount_percent / 100,EUR 1.999 | EUR 1,EUR 199.9 | EUR 100,fails | fails,to do
-names beside cents,total_cents - total_cents * discount_percent / 100,EUR 17.991 | EUR 4,fails | fails,fails | fails,to do
+names beside cents,total_cents * fee_percent / 100,EUR 0.57971 | EUR 0.25,EUR 57.97 | EUR 25,,
+names beside cents,total_cents * (fee_percent / 100),EUR 0.57971 | EUR 0.25,EUR 59.97 | EUR 25,,
+names beside cents,total_cents * discount_percent / 100,EUR 1.999 | EUR 1,EUR 199.9 | EUR 100,,
+names beside cents,total_cents - total_cents * discount_percent / 100,EUR 17.991 | EUR 4,fails | fails,,
 names beside cents,total_cents * discount,fails | fails,EUR 199.9 | EUR 100,,
-names beside cents,price * fee_percent / 100,EUR 0.57971 | EUR 0.25,fails | fails,fails | fails,to do
-names beside cents,price * discount_percent / 100,EUR 1.999 | EUR 1,fails | fails,fails | fails,to do
-names beside cents,fee_percent * 2,5.8% | 10%,EUR 5.8 | EUR 10,EUR 5.8 | EUR 10,to do
-names beside cents,total_cents + item_cents,EUR 20.99 | EUR 6,2099 | 600,fails | fails,to do
-names beside cents,total_cents + unit_cents,EUR 20.99 | EUR 6,2099 | 600,fails | fails,to do
-names beside cents,total_cents + delivery_cents,EUR 20.99 | EUR 6,2099 | 600,fails | fails,to do
-names beside cents,total_cents + tip_cents,EUR 20.99 | EUR 6,2099 | 600,fails | fails,to do
-names beside cents,total_cents + net_cents,EUR 20.99 | EUR 6,2099 | 600,fails | fails,to do
-names beside cents,total_cents + due_cents,EUR 20.99 | EUR 6,2099 | 600,fails | fails,to do
-names beside cents,total_cents + handling_cents,EUR 20.99 | EUR 6,2099 | 600,fails | fails,to do
-names beside cents,total_cents + customs_cents,EUR 20.99 | EUR 6,2099 | 600,fails | fails,to do
-names beside cents,total_cents + deposit_cents,EUR 20.99 | EUR 6,2099 | 600,fails | fails,to do
-names beside cents,total_cents + postage_cents,EUR 20.99 | EUR 6,2099 | 600,fails | fails,to do
-names beside cents,total_cents + credit_cents,EUR 20.99 | EUR 6,2099 | 600,fails | fails,to do
-names beside cents,total_cents + gift_wrap_cents,EUR 20.99 | EUR 6,2099 | 600,fails | fails,to do
-names beside cents,item_cents,EUR 1 | EUR 1,100 | 100,100 | 100,to do
-names beside cents,item_cents * 2,EUR 2 | EUR 2,200 | 200,200 | 200,to do
-names beside cents,item_cents / 100,EUR 1 | EUR 1,1 | 1,1 | 1,to do
+names beside cents,price * fee_percent / 100,EUR 0.57971 | EUR 0.25,fails | fails,,
+names beside cents,price * discount_percent / 100,EUR 1.999 | EUR 1,fails | fails,,
+names beside cents,fee_percent * 2,5.8% | 10%,EUR 5.8 | EUR 10,,
+names beside cents,total_cents + item_cents,EUR 20.99 | EUR 6,2099 | 600,,
+names beside cents,total_cents + unit_cents,EUR 20.99 | EUR 6,2099 | 600,,
+names beside cents,total_cents + delivery_cents,EUR 20.99 | EUR 6,2099 | 600,,
+names beside cents,total_cents + tip_cents,EUR 20.99 | EUR 6,2099 | 600,,
+names beside cents,total_cents + net_cents,EUR 20.99 | EUR 6,2099 | 600,,
+names beside cents,total_cents + due_cents,EUR 20.99 | EUR 6,2099 | 600,,
+names beside cents,total_cents + handling_cents,EUR 20.99 | EUR 6,2099 | 600,,
+names beside cents,total_cents + customs_cents,EUR 20.99 | EUR 6,2099 | 600,,
+names beside cents,total_cents + deposit_cents,EUR 20.99 | EUR 6,2099 | 600,,
+names beside cents,total_cents + postage_cents,EUR 20.99 | EUR 6,2099 | 600,,
+names beside cents,total_cents + credit_cents,EUR 20.99 | EUR 6,2099 | 600,,
+names beside cents,total_cents + gift_wrap_cents,EUR 20.99 | EUR 6,2099 | 600,,
+names beside cents,item_cents,EUR 1 | EUR 1,100 | 100,,
+names beside cents,item_cents * 2,EUR 2 | EUR 2,200 | 200,,
+names beside cents,item_cents / 100,EUR 1 | EUR 1,1 | 1,,
 names beside cents,item_cents > 50,true | true,true | true,,
 names beside cents,total_cents + shipping,fails | fails,2004 | 505,,
 names beside cents,total_cents * 0.029,EUR 0.57971 | EUR 0.145,57.971 | 14.5,,
