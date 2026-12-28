@@ -36,7 +36,7 @@ import {
 } from '../value-field';
 import { NEW_COLUMN, type ColumnModel } from './column-model.svelte';
 import { Clicks, hasOwnClick, SHOWN_ARROW } from './clicks';
-import { pickedRange } from './picked-range';
+import { pickedRange, showsNumbers } from './picked-range';
 import type { FieldClose, RowEdit } from './row-commands';
 import type { RowSelection } from './selection.svelte';
 import type { TableCells } from './table-cells.svelte';
@@ -672,7 +672,8 @@ export class CellEditing {
 		}
 		// Read before anything moves the focus or draws the cell again.
 		const select = pickedRange(el, change.written);
-		goOn((now) => this.#openField(now, c, change, select));
+		const inNumbers = showsNumbers(el);
+		goOn((now) => this.#openField(now, c, change, select, inNumbers));
 		return true;
 	}
 
@@ -681,7 +682,8 @@ export class CellEditing {
 		row: Row,
 		c: ColumnKey,
 		change: Extract<Change, { written: string }>,
-		select: [number, number] | undefined
+		select: [number, number] | undefined,
+		inNumbers: boolean
 	) {
 		const { columns: cm, cells, selection: sel } = this.#host;
 		const { written } = change;
@@ -696,7 +698,8 @@ export class CellEditing {
 						/[\r\n]/.test(written)
 						|| cells.cellOpen(row, c)
 						|| (written.length >= LONG_TEXT && this.opensAt(row, c));
-					if (!text || !below) return { over: true };
+					if (!text || !below)
+						return { over: true, ...(inNumbers && { select }) };
 					const was = cells.expanded.get(row.key);
 					if (was !== c) this.#openedToEdit = { row: row.key, was };
 					cells.expanded.set(row.key, c);

@@ -336,3 +336,63 @@ export function itemRemoved(text: string, item: Path): Change[] | undefined {
 		? [own]
 		: [{ start: cut(parting), end: parting + 1, by: '' }, own];
 }
+
+/** Makes changes in a text that lie apart. */
+const withMade = (text: string, changes: Change[]) =>
+	[...changes]
+		.sort((a, b) => b.start - a.start || b.end - a.end)
+		.reduce((s, c) => s.slice(0, c.start) + c.by + s.slice(c.end), text);
+
+/**
+ * Writes `numbers` as the items of the list at `path`, which has some: those before and after what changed stay as they
+ * are, a changed one takes its place, and one more or less is parted as its neighbors are.
+ */
+export function numbersWritten(
+	text: string,
+	path: Path,
+	numbers: string[]
+): string {
+	const itemsOf = (s: string) => jsonNodeAt(s, path)!.children!;
+	const was = itemsOf(text).map((n) => text.slice(n.offset, endOf(n)));
+	const least = Math.min(was.length, numbers.length);
+	let first = 0;
+	while (first < least && was[first] === numbers[first]) first++;
+	let last = 0;
+	while (last < least - first && was.at(-1 - last) === numbers.at(-1 - last))
+		last++;
+	// The numbers from here on are too many, or are missing.
+	const rest = least - last;
+	let now = withMade(
+		text,
+		itemsOf(text)
+			.slice(first, rest)
+			.map((n, i) => ({
+				start: n.offset,
+				end: endOf(n),
+				by: numbers[first + i]
+			}))
+	);
+	for (let k = was.length - last - 1; k >= rest; k--)
+		now = withMade(now, itemRemoved(now, [...path, k])!);
+	const more = numbers.slice(rest, numbers.length - last);
+	if (!more.length) return now;
+	const list = jsonNodeAt(now, path)!;
+	const items = list.children!;
+	let joint: Joint = { before: '', after: ' ' };
+	if (items.length > 1) {
+		const k = Math.max(rest - 1, 1);
+		joint = jointOf(now, items[k - 1], items[k]);
+	} else {
+		const open = spacing(now, list.offset + 1, items[0].offset);
+		if (hasBreak(open)) joint = { before: '', after: open };
+	}
+	const comma = `${joint.before},${joint.after}`;
+	const by = more.join(comma);
+	const { offset } = items[0];
+	return withMade(
+		now,
+		rest
+			? insertedAfter(now, list, rest - 1, joint, by)
+			: [{ start: offset, end: offset, by: by + comma }]
+	);
+}

@@ -17,9 +17,10 @@ import {
 	type ShownValue
 } from './value-field';
 import { Clicks } from './table/clicks';
-import { pickedRange } from './table/picked-range';
+import { pickedRange, showsNumbers } from './table/picked-range';
 import type { FieldClose, RowEdit } from './table/row-commands';
 import { LONG_TEXT } from './table/table-view';
+import { takeFocus } from './take-focus';
 import { sayAt } from './tooltip.svelte.ts';
 import { whenFree } from './when-free';
 
@@ -30,7 +31,7 @@ export interface Slot extends ShownValue {
 }
 
 /** Selects what holds values of its own to change: a click inside one is not the outer one's. */
-export const HOLDERS = '.au-object, .au-list, .au-table';
+export const HOLDERS = '.au-object, .au-list, .au-table, .number-lists';
 
 /** Tells whether the text `el` shows takes several lines there. */
 const wraps = (el: Element) =>
@@ -46,8 +47,11 @@ export function placeAmong(el: Element | undefined, written: string) {
 		/[\r\n]/.test(written)
 		|| written.length >= LONG_TEXT
 		|| (!!el && wraps(el));
+	const here = showsNumbers(el) ? { select } : {};
 	return (text: boolean): Partial<RowEdit> =>
-		text && long ? { among: true, below: true, select } : { among: true };
+		text && long
+			? { among: true, below: true, select }
+			: { among: true, ...here };
 }
 
 /**
@@ -222,7 +226,8 @@ export class FieldEdits {
 		const button = el?.querySelector<HTMLElement>('.au-change');
 		// With Edit off the value has no button: the keyboard still goes on from it.
 		if (el && !button) el.tabIndex = -1;
-		(button ?? el)?.focus({ preventScroll: true });
+		const to = button ?? el;
+		if (to) takeFocus(to, { preventScroll: true });
 	}
 
 	#elementOf(id: string) {

@@ -43,7 +43,7 @@ const among = () => ({ among: true });
 describe('a change of a value', () => {
 	it.each([
 		['its view knows why', shown(1, { why: 'By a formula.' }), 'By a formula.'],
-		['it holds several values', shown([1]), t('table.editSeveral')],
+		['it holds several values', shown(['a']), t('table.editSeveral')],
 		['the text holds it nowhere', shown(1, { path: ['gone'] }), 'Not there.']
 	])('is refused with words where %s', (_, v, words) => {
 		const { s } = settings('1');

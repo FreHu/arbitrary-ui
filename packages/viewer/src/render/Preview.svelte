@@ -1467,6 +1467,7 @@
 					value={doc.value}
 					path={shownPath}
 					{key}
+					alone
 				/>
 				{#snippet failed()}
 					<RenderFailed value={doc.value} />

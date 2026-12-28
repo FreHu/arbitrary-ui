@@ -1385,6 +1385,8 @@ export interface MessageArgs {
 	'table.editLostTyped': never;
 	'table.editNested': never;
 	'table.editNewLine': { key: string | number };
+	'table.editNumbers': never;
+	'table.editNumbersEmpty': never;
 	'table.editOff': never;
 	'table.editOffTouch': never;
 	'table.editPart': never;
@@ -1434,6 +1436,7 @@ export interface MessageArgs {
 	'table.noDifferences': never;
 	'table.noItems': never;
 	'table.nothingMissing': never;
+	'table.numberList': never;
 	'table.pageButtonKey': { action: string | number; key: string | number };
 	'table.pickColumn': { column: string | number };
 	'table.pickedCells': { count: number; n: string | number };

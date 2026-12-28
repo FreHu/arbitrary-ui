@@ -13,6 +13,7 @@
 		isPrimitive,
 		isShortNumberList
 	} from '@arbitrary-ui/core/infer/shape';
+	import { isNumberList } from '@arbitrary-ui/core/infer/edit-numbers';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { changeable } from './Changeable.svelte';
 	import { FieldEdits } from './field-edits.svelte';
@@ -69,10 +70,12 @@
 
 	/** Names an item to a screen reader by its place, counted from 1. */
 	const itemLabel = (i: number) => t('value.listItem', { n: String(i + 1) });
+	/** Tells whether an item is changed whole: a value, or a list of numbers on its line. */
+	const isOne = (item: unknown) => isPrimitive(item) || isNumberList(item);
 	/** Changes the items that are values in place; an object's fields are its own. */
 	const edits = new FieldEdits(s, () =>
 		visible.flatMap((item, i) =>
-			isPrimitive(item)
+			isOne(item)
 				? {
 						id: String(i),
 						path: [...path, i],
@@ -87,12 +90,12 @@
 	);
 	/** Gives an item's place where its value can be changed (`data-change`). */
 	const changeId = (item: unknown, i: number) =>
-		edits.able && isPrimitive(item) ? String(i) : undefined;
+		edits.able && isOne(item) ? String(i) : undefined;
 </script>
 
 {#if items.length === 1}
 	{const onlyReadonly = $derived(
-		isPrimitive(items[0]) ? edits.readonly([...path, 0], items[0]) : undefined
+		isOne(items[0]) ? edits.readonly([...path, 0], items[0]) : undefined
 	)}
 	<!-- One item needs no numbering or card; it reads as the value itself, at the list's level
 	     (its sections open as the list's would). A list in a list still counts, so nesting stays capped. -->
@@ -115,7 +118,7 @@
 				items={gathered}
 			/>
 		{/snippet}
-		{#if isPrimitive(items[0])}
+		{#if isOne(items[0])}
 			{@render changeable(
 				edits,
 				'0',
@@ -137,7 +140,7 @@
 		{#each visible as item, i (i)}
 			{const invalid = $derived(objectInvalidTitle(s, [...path, i]))}
 			{const readonly = $derived(
-				isPrimitive(item) ? edits.readonly([...path, i], item) : undefined
+				isOne(item) ? edits.readonly([...path, i], item) : undefined
 			)}
 			<!-- Baseline-aligned: the marker sits on the first line of its item's text. -->
 			<li
@@ -177,7 +180,7 @@
 							depth={depth + 1}
 						/>
 					{/snippet}
-					{#if isPrimitive(item)}
+					{#if isOne(item)}
 						{@render changeable(
 							edits,
 							String(i),

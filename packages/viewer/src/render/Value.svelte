@@ -59,6 +59,7 @@
 	import { hasPicture } from './tile-image';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import ListView from './ListView.svelte';
+	import NumberLists from './NumberLists.svelte';
 	import ObjectView from './ObjectView.svelte';
 	import Primitive from './Primitive.svelte';
 	import SpriteIcon from './SpriteIcon.svelte';
@@ -76,7 +77,8 @@
 		depth = 0,
 		indexes = false,
 		from,
-		items
+		items,
+		alone = false
 	}: {
 		value: unknown;
 		key?: string;
@@ -91,6 +93,8 @@
 		from?: Unnested;
 		/** Says what the rows it holds take from the table they are of (a group's items). */
 		items?: GatheredItems;
+		/** Says nothing around it has its value changed in place: a list of numbers does it itself. */
+		alone?: boolean;
 	} = $props();
 
 	const s = settings();
@@ -340,19 +344,20 @@
 				format={(n) => formatValue(key, n, parent, s.format, fieldOptions).text}
 			/>
 		{/if}
-		<!-- A few stay on one line; a long list wraps between numbers, a thousand at a time. -->
-		<span
-			class={[
-				'au-numbers',
-				'numbers',
-				list.length <= NUMBERS_ON_A_LINE && 'one-line'
-			]}
-		>
-			[ {list.slice(0, numbersShown).map(String).join(', ')}{list.length
-			> numbersShown
-				? ', …'
-				: ''} ]
-		</span>
+		{#if alone && s.edit}
+			<NumberLists
+				lists={[
+					{
+						path,
+						value: list,
+						label: key ? keyLabel(key, s.format) : t('table.numberList')
+					}
+				]}
+				shown={numberLine}
+			/>
+		{:else}
+			{@render numberLine(list)}
+		{/if}
 		{@render showMoreNumbers(list.length)}
 	{:else if shape.kind === 'money'}
 		<span class="au-money money">
@@ -367,9 +372,20 @@
 	{:else if shape.kind === 'tuples'}
 		{const list = $derived(data as unknown[][])}
 		<div class="au-tuples tuples">
-			{#each list.slice(0, numbersShown) as t, i (i)}
-				<span class="one-line">[{t.map(String).join(', ')}]</span>
-			{/each}
+			{#if s.edit}
+				<NumberLists
+					lists={list.slice(0, numbersShown).map((value, i) => ({
+						path: [...path, i],
+						value,
+						label: t('value.listItem', { n: String(i + 1) })
+					}))}
+					shown={tuple}
+				/>
+			{:else}
+				{#each list.slice(0, numbersShown) as t, i (i)}
+					{@render tuple(t)}
+				{/each}
+			{/if}
 		</div>
 		{@render showMoreNumbers(list.length)}
 	{:else if shape.kind === 'chips'}
@@ -465,6 +481,26 @@
 			options={items?.options}
 		/>
 	{/if}
+{/snippet}
+
+<!-- A few stay on one line; a long list wraps between numbers, a thousand at a time. -->
+{#snippet numberLine(list: unknown[])}
+	<span
+		class={[
+			'au-numbers',
+			'numbers',
+			list.length <= NUMBERS_ON_A_LINE && 'one-line'
+		]}
+	>
+		[ {list.slice(0, numbersShown).map(String).join(', ')}{list.length
+		> numbersShown
+			? ', …'
+			: ''} ]
+	</span>
+{/snippet}
+
+{#snippet tuple(numbers: unknown[])}
+	<span class="au-numbers one-line">[{numbers.map(String).join(', ')}]</span>
 {/snippet}
 
 {#snippet showMoreNumbers(length: number)}

@@ -181,6 +181,7 @@
 						fieldOptions={optionsOf(column)}
 						depth={depth + 1}
 						items={ref ? undefined : open.items}
+						alone={!ref}
 					/>
 				{/if}
 			</div>

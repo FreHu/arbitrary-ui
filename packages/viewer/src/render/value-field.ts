@@ -2,6 +2,7 @@
 // table's cell, beside an object's label, in a list. It is refused with words, flips, or opens a field.
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
+import { isNumberList } from '@arbitrary-ui/core/infer/edit-numbers';
 import { periodKey } from '@arbitrary-ui/core/infer/shapes/buckets';
 import { formatValue } from '@arbitrary-ui/core/infer/values';
 import { shownTimes } from '@arbitrary-ui/core/infer/values/shown-time';
@@ -61,7 +62,7 @@ export function readonlyReason(
 	path: Path,
 	shown: unknown
 ): string | undefined {
-	if (typeof shown === 'object' && shown !== null)
+	if (typeof shown === 'object' && shown !== null && !isNumberList(shown))
 		return t('table.editSeveral');
 	return s.maskedAt?.(path) ? t('value.editMasked') : undefined;
 }
@@ -94,6 +95,22 @@ export function changeOf(s: RenderSettings, v: ShownValue): Change {
 	// Of the text as it is now, whatever it is by the time it is written.
 	const editing = edit.started();
 	if (other !== undefined) return { flip: () => editing.write(path, other) };
+	if (isNumberList(value)) {
+		const save = (to: string) => editing.write(path, to);
+		return {
+			written,
+			field: (column, place) => ({
+				column,
+				value: written,
+				label: t('table.editCell', { column: v.label }),
+				...place(true),
+				now: () => editing.now(path),
+				opened: (finish) => editing.opened(finish),
+				save,
+				live: liveWrites(editing, save)
+			})
+		};
+	}
 	const like = isEmpty(value) ? likeColumn(s, v) : undefined;
 	const typed = like ? like.typed : typedValue(s, v, written);
 	const write = (to: string) => editing.write(path, to);

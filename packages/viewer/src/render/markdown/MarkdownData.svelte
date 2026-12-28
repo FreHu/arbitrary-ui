@@ -85,6 +85,7 @@
 		value={doc.value}
 		{path}
 		{fieldOptions}
+		alone
 	/>
 </div>
 

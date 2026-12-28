@@ -21,6 +21,12 @@ import {
 } from '@arbitrary-ui/core/infer/edit-table';
 import type { TextEdit } from '@arbitrary-ui/core/infer/edit';
 import {
+	editNumbers,
+	isNumberList,
+	numbersTyped,
+	writtenNumbers
+} from '@arbitrary-ui/core/infer/edit-numbers';
+import {
 	addItem,
 	deleteItem,
 	inJson,
@@ -619,13 +625,25 @@ export class ValueEdits implements ValueEditing {
 
 	written(shown: Path): string | undefined {
 		const d = this.#paths();
-		return writtenValue(
-			d.text,
-			readPath(d.value, shown),
-			d.format,
-			d.name,
-			d.reading
+		return (
+			this.#numbers(shown)
+			?? writtenValue(
+				d.text,
+				readPath(d.value, shown),
+				d.format,
+				d.name,
+				d.reading
+			)
 		);
+	}
+
+	/** Gives the list of numbers shown at `shown` as a field holds it; undefined for any other value. */
+	#numbers(shown: Path): string | undefined {
+		const d = this.#paths();
+		const at = readPath(d.value, shown);
+		return isNumberList(valueAt(queried(d.value), at))
+			? writtenNumbers(d.text, at, d.format)
+			: undefined;
 	}
 
 	*columnSamples(shown: Path, fits: (value: unknown) => boolean) {
@@ -682,6 +700,19 @@ export class ValueEdits implements ValueEditing {
 	}
 
 	write(shown: Path, to: string): Promise<string | undefined> {
+		if (this.#numbers(shown) !== undefined) {
+			const numbers = numbersTyped(to);
+			if (typeof numbers === 'string')
+				return Promise.resolve(
+					t(
+						numbers === 'empty' ? 'table.editNumbersEmpty' : 'table.editNumbers'
+					)
+				);
+			return this.#make(
+				(d) => editNumbers(d.text, readPath(d.value, shown), numbers, d.format),
+				{ value: true }
+			);
+		}
 		return this.#make(
 			(d) =>
 				editValue(

@@ -14,6 +14,7 @@
 	import {
 		fieldsSummary,
 		isPrimitive,
+		isShortNumberList,
 		shapeFor,
 		summarize,
 		UNSUMMARIZED,
@@ -142,6 +143,9 @@
 		);
 	}
 
+	/** Tells whether a value is lists of numbers side by side, each of which is changed by itself (NumberLists). */
+	const holdsLists = (v: unknown) =>
+		Array.isArray(v) && v.length > 0 && v.every(isShortNumberList);
 	const isCode = (v: unknown) => typeof v === 'string' && !!detectCode(v);
 	/** Builds the tooltip on hover over a field's name: what it means, when options or a schema say, then its key, then its mark's text. */
 	const fieldTip = (f: Field, key: string | undefined) =>
@@ -506,7 +510,10 @@
 						!!headingLevel(f.fieldOptions) || !!f.fieldOptions?.labelHidden
 					)}
 					{const invalid = $derived(invalidTitle(s, [...path, f.key]))}
-					{const readonly = $derived(edits.readonly(f.path, f.value))}
+					{const lists = $derived(holdsLists(f.value))}
+					{const readonly = $derived(
+						lists ? undefined : edits.readonly(f.path, f.value)
+					)}
 					<!-- A value the `text` option makes a heading is its own label, as is one whose label
 					     is off: it takes the row, its label left to screen readers. -->
 					<div
@@ -542,13 +549,13 @@
 								'au-value',
 								{
 									'au-invalid': !!invalid,
-									'au-changeable': edits.able,
+									'au-changeable': edits.able && !lists,
 									'au-readonly': !!readonly
 								}
 							]}
 							{@attach tooltip(() => linesOf(invalid, readonly))}
 							data-key={f.key}
-							data-change={edits.able ? f.key : undefined}
+							data-change={edits.able && !lists ? f.key : undefined}
 						>
 							{#snippet shownValue()}
 								<Value
@@ -560,14 +567,18 @@
 									{depth}
 								/>
 							{/snippet}
-							{@render changeable(
-								edits,
-								f.key,
-								f.label,
-								f.value,
-								readonly,
-								shownValue
-							)}
+							{#if lists}
+								{@render shownValue()}
+							{:else}
+								{@render changeable(
+									edits,
+									f.key,
+									f.label,
+									f.value,
+									readonly,
+									shownValue
+								)}
+							{/if}
 						</dd>
 					</div>
 				{/each}

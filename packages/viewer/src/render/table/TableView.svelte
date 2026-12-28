@@ -2477,6 +2477,7 @@
 											fieldOptions={cm.columnOptions.get(c)}
 											depth={depth + 1}
 											items={gathered?.itemsOf(row.key, c)}
+											alone={!pivot}
 										/>
 									{/if}
 								</span>

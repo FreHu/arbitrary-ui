@@ -125,13 +125,14 @@ You can change CSV, TSV, JSON and markdown files in place, in the web app and in
 - **Ctrl+S** saves with what you are typing. In a markdown text you can type on after it, and in VS Code's own tab in a value too.
 - **?** lists all the keys.
 
-Only the value you change is rewritten. Comments and layout in the file stay as they were. Keys, new fields and lists of texts or numbers are changed in the file's text.
+Only the value you change is rewritten. Comments and layout in the file stay as they were. Keys, new fields and lists of texts are changed in the file's text.
 
 **When another program changes the file while you type**, your change still goes to the value you opened. If that value changed too, or its place isn't certain, nothing is written, and a button copies what you typed.
 
 ### Cells
 
 - **Type dates and numbers the way you write them**, with a unit or a percent sign where the page shows one. They are written in the file's own spelling. A date with dots, such as `7.2.2024`, [is read day first](#filters). A time typed with a date counts on the clock the page shows. Where the file writes the value another way, F2 shows it as written there.
+- **A list of numbers on one line**, such as `[ 1, 2, 3 ]`, opens whole. Change, add, move or take out numbers, with a comma between them.
 - **Anything else over a number in JSON becomes text**, and a message says so.
 - **Alt+Enter** starts a new line in a long text.
 
