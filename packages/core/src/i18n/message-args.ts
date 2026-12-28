@@ -1525,6 +1525,7 @@ export interface MessageArgs {
 	'value.fieldKind': { kind: 'boolean' | 'chip' | 'code' | 'color' | 'cut' | 'date' | 'duration' | 'email' | 'id' | 'image' | 'ip' | 'json' | 'link' | 'list' | 'markdown' | 'money' | 'number' | 'object' | 'text' };
 	'value.frontMatterEdit': never;
 	'value.frontMatterEditBroke': never;
+	'value.frontMatterEditMasked': never;
 	'value.hiddenControl': { code: string | number; name: string | number };
 	'value.hiddenDirection': { code: string | number; name: string | number };
 	'value.hiddenFields': { count: number; n: string | number };

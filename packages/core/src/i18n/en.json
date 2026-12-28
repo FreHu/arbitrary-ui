@@ -1195,6 +1195,7 @@
 	"value.changeValue": "Change “{name}”",
 	"value.listItem": "Item {n}",
 	"value.editMasked": "Hidden by a mask, so it can't be changed here. Take the mask off to change it.",
+	"value.frontMatterEditMasked": "A mask hides a value in it, so it can't be changed here. Take the mask off to change it.",
 	"value.ariaCaption": "{count, plural,\n  one {ARIA · {n} node}\n  other {ARIA · {n} nodes}}",
 	"value.ariaTitle": "An accessibility tree, as Playwright's ariaSnapshot writes it",
 	"value.clickToEnlarge": "Click to enlarge",

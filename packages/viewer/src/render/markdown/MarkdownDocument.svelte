@@ -124,10 +124,13 @@
 
 	/** Names the front matter where Edit reads and writes it. */
 	const FRONT = ['frontMatter'];
+	/** Tells whether a mask hides something in the front matter, which its field would show. */
+	const frontMasked = $derived(!!s.maskedAt?.(at(...FRONT)));
 	/** Tells whether a click opens the front matter as written: editing on, the page's own file. */
 	const editsFront = $derived(
 		!embedded
 			&& path.length === 0
+			&& !frontMasked
 			&& !!s.edit
 			&& s.edit.prose(FRONT) !== undefined
 	);
@@ -326,12 +329,19 @@
 
 {#snippet frontFields()}
 	<!-- Opened as written, whole: its fields aren't changed one by one. -->
-	<NotInPlace why="whole">
-		<Value
-			value={doc.frontMatter}
-			path={at('frontMatter')}
-		/>
-	</NotInPlace>
+	<!-- Made again, as what is in it asks why once. -->
+	{#key frontMasked}
+		<NotInPlace
+			why={frontMasked
+				? { why: () => t('value.frontMatterEditMasked') }
+				: 'whole'}
+		>
+			<Value
+				value={doc.frontMatter}
+				path={at('frontMatter')}
+			/>
+		</NotInPlace>
+	{/key}
 {/snippet}
 
 <style>

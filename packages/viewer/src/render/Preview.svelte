@@ -582,14 +582,10 @@
 	const onlyThis = (at: Path) => showOnly(choices, at);
 	/**
 	 * Tells whether the values shown are the text's own, for editing them. A selected value isn't at its place in the
-	 * text: nothing of it is edited. Of a masked document, what the masks leave is; in markdown, a text's
-	 * field would show what they hide.
+	 * text: nothing of it is edited. Of a masked document, what the masks leave is.
 	 */
 	const editsShown = () =>
-		doc.value === value
-		|| (masked !== asRead
-			&& unmaskedDoc.value === value
-			&& !(value instanceof MarkdownDoc));
+		doc.value === value || (masked !== asRead && unmaskedDoc.value === value);
 	/** Gives what a click on a value says while Edit is on and nothing shown can be changed. */
 	function whyNotEdited(): string | undefined {
 		if (notEditable === 'unwrapped') return t('table.editUnwrapped');

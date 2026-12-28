@@ -2949,6 +2949,8 @@ value:
   listItem: 'Item {n}'
   # Tooltip of a value that can't be changed in place: a mask (the "mask" option) hides it or part of it.
   editMasked: "Hidden by a mask, so it can't be changed here. Take the mask off to change it."
+  # Tooltip of a markdown file's front matter, which is edited whole, where a mask hides one of its values.
+  frontMatterEditMasked: "A mask hides a value in it, so it can't be changed here. Take the mask off to change it."
   # Caption of an accessibility tree. ARIA (the web accessibility standard) stays as is; {n} is a
   # node count.
   ariaCaption: |-

@@ -56,6 +56,8 @@
 	import { codeBlockTools } from './code-blocks';
 	import { proseEditing, sayBoxesOff, textParts } from './prose-editing';
 	import { srcsetCandidates, webImageAddresses } from './safe-html';
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { answerAt } from '../tooltip.svelte.ts';
 	import { markHiddenHtml, markTips } from '../hidden-marks';
 	import WebImagesOffer from '../WebImagesOffer.svelte';
 
@@ -251,6 +253,11 @@
 		void html;
 		const { edit, canEdit } = s;
 		if (!path) return;
+		if (edit && s.maskedAt?.(path)) {
+			const say = () => answerAt(node, t('value.editMasked'));
+			node.addEventListener('click', say);
+			return () => node.removeEventListener('click', say);
+		}
 		if (edit) return proseEditing(node, path, edit, contexts);
 		return canEdit && sayBoxesOff(node, path, canEdit);
 	}
