@@ -424,7 +424,7 @@
 	"compare.sameText": "{count, plural, one {{n} value differs only in type, such as 1 and \"1\", or null and \"\". It isn't counted as a difference.} other {{n} values differ only in type, such as 1 and \"1\", or null and \"\". They aren't counted as differences.}}",
 	"compare.sameData": "The data is the same, but the files aren't: comments, spacing, the order of keys and items, and how a number is written aren't compared.",
 	"compare.unmatchedRule": "The compare rule on {path} matches nothing here, so it leaves nothing out.",
-	"compare.unmatchedRuleHint": "The compare rule on {path} matches nothing here, so it leaves nothing out. Write it as {hint}: paths here start at the comparison, not at a file.",
+	"compare.unmatchedRuleHint": "The compare rule on {path} matches nothing here, so it leaves nothing out. Write {hint} instead: the * stands for each file or side compared.",
 	"compare.keyRepeated": "Items can't be matched by “{field}”: {count, plural, one {{n} item} other {{n} items}} in {list} have “{value}”.",
 	"compare.keyRepeatedIn": "Items of {path} can't be matched by “{field}”: {count, plural, one {{n} item} other {{n} items}} of a list in {list} have “{value}”.",
 	"compare.keyMissing": "Items can't be matched by “{field}”: none in {list} has it.",

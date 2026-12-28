@@ -1037,7 +1037,7 @@ compare:
   unmatchedRule: 'Pravidlo porovnání pro {path} tu ničemu neodpovídá, a tak nic nevynechá.'
   # The same, when the path would match written from the comparison instead of from a file's top.
   # {hint} is that path, e.g. $.*.requestId.
-  unmatchedRuleHint: 'Pravidlo porovnání pro {path} tu ničemu neodpovídá, a tak nic nevynechá. Napište cestu jako {hint}: cesty se tady píšou od porovnání, ne od souboru.'
+  unmatchedRuleHint: 'Pravidlo porovnání pro {path} tu ničemu neodpovídá, a tak nic nevynechá. Napište místo toho {hint}: znak * zastupuje každý porovnávaný soubor nebo každou porovnávanou stranu.'
   # Note above a comparison of two lists: the aui file states the field their items are matched by
   # ("by"), and it can't be used, as several items have one value of it. {field} is its name, e.g. SKU;
   # {list} the file it is wrong in; {n} how many items have {value}, formatted. One of the matchedBy…

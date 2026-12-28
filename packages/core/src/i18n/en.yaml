@@ -1034,7 +1034,7 @@ compare:
   unmatchedRule: 'The compare rule on {path} matches nothing here, so it leaves nothing out.'
   # The same, when the path would match written from the comparison instead of from a file's top.
   # {hint} is that path, e.g. $.*.requestId.
-  unmatchedRuleHint: 'The compare rule on {path} matches nothing here, so it leaves nothing out. Write it as {hint}: paths here start at the comparison, not at a file.'
+  unmatchedRuleHint: 'The compare rule on {path} matches nothing here, so it leaves nothing out. Write {hint} instead: the * stands for each file or side compared.'
   # Note above a comparison of two lists: the aui file states the field their items are matched by
   # ("by"), and it can't be used, as several items have one value of it. {field} is its name, e.g. SKU;
   # {list} the file it is wrong in; {n} how many items have {value}, formatted. One of the matchedBy…

@@ -424,7 +424,7 @@
 	"compare.sameText": "{count, plural,\n  one {{n} hodnota se liší jen typem, například 1 a \"1\" nebo null a \"\". Mezi rozdíly se nepočítá.}\n  few {{n} hodnoty se liší jen typem, například 1 a \"1\" nebo null a \"\". Mezi rozdíly se nepočítají.}\n  many {{n} hodnoty se liší jen typem, například 1 a \"1\" nebo null a \"\". Mezi rozdíly se nepočítá.}\n  other {{n} hodnot se liší jen typem, například 1 a \"1\" nebo null a \"\". Mezi rozdíly se nepočítá.}}",
 	"compare.sameData": "Data jsou stejná, ale soubory ne: komentáře, mezery, pořadí klíčů a položek a zápis čísel se neporovnávají.",
 	"compare.unmatchedRule": "Pravidlo porovnání pro {path} tu ničemu neodpovídá, a tak nic nevynechá.",
-	"compare.unmatchedRuleHint": "Pravidlo porovnání pro {path} tu ničemu neodpovídá, a tak nic nevynechá. Napište cestu jako {hint}: cesty se tady píšou od porovnání, ne od souboru.",
+	"compare.unmatchedRuleHint": "Pravidlo porovnání pro {path} tu ničemu neodpovídá, a tak nic nevynechá. Napište místo toho {hint}: znak * zastupuje každý porovnávaný soubor nebo každou porovnávanou stranu.",
 	"compare.keyRepeated": "Položky nejde spárovat podle „{field}“: v souboru {list} {count, plural, one {má {n} položka} few {mají {n} položky} other {má {n} položek}} hodnotu „{value}“.",
 	"compare.keyRepeatedIn": "Položky v {path} nejde spárovat podle „{field}“: v jednom ze seznamů v souboru {list} {count, plural, one {má {n} položka} few {mají {n} položky} other {má {n} položek}} hodnotu „{value}“.",
 	"compare.keyMissing": "Položky nejde spárovat podle „{field}“: v souboru {list} toto pole žádná nemá.",
