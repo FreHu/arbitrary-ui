@@ -1076,6 +1076,12 @@
 	.au-markdown :is(img, video) {
 		max-width: 100%;
 	}
+	/* An image beside words or other images, as a README's badges (safe-html.ts tells): in the line, a small one
+	   making it no higher. One alone has a line of its own. */
+	.au-markdown .au-image-in-line {
+		display: inline-block;
+		vertical-align: middle;
+	}
 	/* An image by a path in the data's folder that isn't there: its alt text, framed. */
 	.au-markdown .au-image-missing {
 		padding: 0 0.3em;

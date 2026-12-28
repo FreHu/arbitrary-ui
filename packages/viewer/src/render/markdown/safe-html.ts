@@ -164,11 +164,36 @@ export function safeHtml(
 		else input.remove();
 	for (const source of fragment.querySelectorAll('source'))
 		sourceAddress(source, webImages);
-	for (const img of fragment.querySelectorAll('img'))
-		imageAddress(img, webImages);
+	const images = [...fragment.querySelectorAll('img')];
+	// Told before an image not loaded turns into its text: the rest of the row stays one.
+	for (const img of images)
+		if (sharesLine(img)) img.classList.add('au-image-in-line');
+	for (const img of images) imageAddress(img, webImages);
 	const box = fragment.ownerDocument.createElement('div');
 	box.append(fragment);
 	return box.innerHTML;
+}
+
+/** Matches what an image may sit in within its line: a badge's link, a <picture>. */
+const AROUND_IMAGE =
+	'a, picture, span, b, strong, i, em, sub, sup, small, font';
+
+/** Matches what starts a line of its own beside an image. */
+const OWN_LINE =
+	'p, div, h1, h2, h3, h4, h5, h6, ul, ol, dl, table, pre, blockquote, details, figure, section, hr';
+
+/** Tells whether an image has words or other images beside it in its paragraph: badges, an icon in a sentence. */
+function sharesLine(img: Element): boolean {
+	for (let at = img; ; at = at.parentElement!) {
+		for (const next of ['previousSibling', 'nextSibling'] as const)
+			for (let beside = at[next]; beside; beside = beside[next]) {
+				const el = beside.nodeType === 1 ? (beside as Element) : undefined;
+				if (el?.matches(OWN_LINE)) break;
+				if (beside.textContent?.trim() || el?.matches('img, :has(img)'))
+					return true;
+			}
+		if (!at.parentElement?.matches(AROUND_IMAGE)) return false;
+	}
 }
 
 /** Matches the blocks that take the direction of their text: each part of a document a reader reads on its own. */

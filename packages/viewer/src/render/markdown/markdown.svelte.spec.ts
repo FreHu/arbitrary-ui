@@ -366,7 +366,8 @@ describe('markdown', () => {
 		});
 		await expect.element(page.getByText('click')).toBeVisible();
 		const img = document.querySelector('.au-markdown img')!;
-		expect(img.getAttributeNames().sort()).toEqual(['alt', 'src']);
+		expect(img.getAttributeNames().sort()).toEqual(['alt', 'class', 'src']);
+		expect(img.className).toBe('au-image-in-line');
 		expect(document.querySelector('.au-markdown script')).toBeNull();
 		for (const a of document.querySelectorAll('.au-markdown a'))
 			expect(a.getAttribute('href') ?? '').not.toMatch(/javascript/);
