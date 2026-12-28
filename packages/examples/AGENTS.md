@@ -10,6 +10,7 @@
   - `$ref` target schemas in a category (`*.schema.json` beside no data file of its name): never listed.
 - **Shared words**: `scripts/examples/shared-labels.json` holds fields' labels and values in Czech, Slovak and Ukrainian, by hand. `npm run examples` writes each category's `aui.json` with the entries for the fields its data files and markdown pages' block files hold, and no others. A folder's `aui.json` applies to its own folder only, so a folder example words its fields in its own `aui.json`. `name.aui.json` wins over its folder's. Every category file must word each field in all three languages (`labels.spec.ts`).
 - `.oxfmtrc.json` keeps the formatter off the category folders: the generator's files, `messy-data/` with its damaged inputs and `markdown/` with each syntax as its tools write it.
+- `.gitattributes` stores `messy-data/` byte for byte, line ends included. Elsewhere git stores LF, so a generator writes LF.
 - Core/viewer/plugin source code must not import `@arbitrary-ui/examples` (specs may).
 - Before renaming or removing an example id, grep for its references across `packages/`, `apps/`, and `scripts/`:
   `grep -rl "examples/src/index\|@arbitrary-ui/examples" packages apps scripts`

@@ -159,12 +159,12 @@ export function buildXlsx(
 		);
 	});
 	// A fixed time on every entry makes the same sheets the same bytes, so a generated example
-	// doesn't change on each run.
+	// doesn't change on each run. Made from local fields: a zip stores local time.
 	return zipSync(
 		Object.fromEntries(
 			Object.entries(files).map(([path, text]) => [path, strToU8(text)])
 		),
-		{ mtime: '2026-01-01T00:00:00Z' }
+		{ mtime: new Date(2026, 0, 1) }
 	);
 }
 

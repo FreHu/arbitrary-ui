@@ -46,3 +46,10 @@ describe('buildXlsx', () => {
 		);
 	});
 });
+
+it('stamps every part 2026-01-01 00:00, in any time zone', () => {
+	const file = new DataView(buildXlsx([{ name: 'One', rows: '' }]).buffer);
+	// A zip entry's header holds its time at byte 10 and its date at byte 12, as DOS wrote them.
+	expect(file.getUint16(10, true)).toBe(0);
+	expect(file.getUint16(12, true)).toBe(((2026 - 1980) << 9) | (1 << 5) | 1);
+});

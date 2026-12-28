@@ -65,6 +65,13 @@ describe('the Messy data examples show what they are about', () => {
 		});
 	});
 
+	it('the chunked body keeps the CRLF around each chunk, as sent', async () => {
+		const e = examples().find((x) => x.id === 'chunked-response-body')!;
+		const { text } = await loadExample(e);
+		expect(text).toMatch(/^3c\r\n/);
+		expect(text).toMatch(/\r\n0\r\n\r\n$/);
+	});
+
 	it('comments and trailing commas read; repeated keys show their last value, named', async () => {
 		expect((await open('config-with-comments')).value).toMatchObject({
 			retry: { attempts: 3 },

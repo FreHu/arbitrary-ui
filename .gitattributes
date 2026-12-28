@@ -4,3 +4,6 @@
 # The built Orca plugin a release commits, byte for byte as built (the tag's checks compare it with a
 # fresh build): collapsed in diffs, left out of the language stats
 apps/orca/plugin/** -text linguist-generated=true
+# Damaged on purpose, line ends included (an HTTP chunked body has CRLF around each chunk): stored
+# byte for byte, as `npm run examples` writes them
+packages/examples/src/messy-data/** -text
