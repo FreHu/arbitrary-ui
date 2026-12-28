@@ -7,7 +7,7 @@ common:
   copy: 'Kopírovať'
   # A toast when something the reader did failed and nothing else said so. {reason} is the
   # browser's message, in English.
-  failed: 'To sa nepodarilo: {reason}. Podrobnosti sú v konzole prehliadača.'
+  failed: 'To sa nepodarilo: {reason}. Podrobnosti sú vo vývojárskej konzole prehliadača.'
   # Brief message at the bottom of the window when the browser refused a copy to the clipboard:
   # usually because the page wasn't focused (another window or the developer tools were).
   copyFailed: 'Nepodarilo sa skopírovať: prehliadač nepovolil schránku. Kliknite do stránky a skúste to znova.'
@@ -466,9 +466,9 @@ app:
   exportPartNow: 'Exportovať tieto'
   # Said instead of exporting while the document's text doesn't read (broken JSON, YAML, XML…), or that of a
   # file compared. {file} is its name, {line} where reading stops, 0 where that isn't known.
-  exportInvalid: 'Súbor {file} sa nedá prečítať{line, plural, =0 {} other { (riadok #)}}, takže sa nič neexportovalo. Opravte ho a potom exportujte.'
+  exportInvalid: 'Súbor {file} sa nedá prečítať{line, plural, =0 {} other { (riadok #)}}, takže sa nič neexportovalo. Opravte v ňom chybu a exportujte znova.'
   # Said instead of exporting while an aui file of the document doesn't read. {file} is its name.
-  exportAuiInvalid: 'Súbor {file} sa nedá prečítať, takže jeho masky nie sú známe. Opravte ho a potom exportujte.'
+  exportAuiInvalid: 'Súbor {file} sa nedá prečítať, takže jeho masky nie sú známe. Opravte v ňom chybu a exportujte znova.'
   # Said instead of zipping compared files, as the reason after "That didn't work: " (common.failed), without a
   # final period. {file} is the name of the one that changed or is gone.
   exportFileChanged: 'súbor {file} sa od porovnania zmenil alebo zmizol. Porovnajte súbory znova a potom exportujte'
@@ -502,7 +502,7 @@ app:
   pageWidthColumn: 'Stĺpec'
   pageWidthFull: 'Celá'
   # Button label above the editor. A verb: reformats the text.
-  format: 'Formátovať'
+  format: 'Preformátovať'
   # Tooltip on the Format button.
   formatTitle: 'Upraviť odsadenie a medzery v texte aktuálnej karty.'
   # Shown above the raw text editor when a file is too large to edit safely in the browser.
@@ -630,7 +630,7 @@ app:
   saveBeside: 'Uložiť vedľa súboru…'
   # Tooltip on the Save beside the file button. {kind} chooses the word for what is saved: options
   # (the aui file), styles (CSS) or the schema.
-  saveBesideTitle: 'Prehliadač sa opýta, kam {kind, select, aui {možnosti} css {štýly} schema {schému} other {štýly}} uložiť, a ponúkne miesto vedľa súboru. Potom sa {kind, select, schema {ukladá} other {ukladajú}} priebežne pri písaní.'
+  saveBesideTitle: 'Prehliadač sa opýta, kam {kind, select, aui {možnosti} css {štýly} schema {schému} other {štýly}} uložiť, a ponúkne priečinok dátového súboru. Potom sa zmeny ukladajú priebežne pri písaní.'
   # Tooltip on the Save beside the file button for a file in an opened folder, where the browser
   # only asks permission to change its files. {kind} chooses the word for what is saved.
   saveInFolderTitle: 'Prehliadač požiada o povolenie meniť súbory v tomto priečinku. Potom sa {kind, select, aui {možnosti ukladajú} css {štýly ukladajú} schema {schéma ukladá} other {štýly ukladajú}} vedľa súboru priebežne pri písaní.'
@@ -1026,10 +1026,10 @@ compare:
   # Note above a comparison: values whose text is the same but whose kind isn't, which it doesn't count as different.
   sameText: |-
     {count, plural,
-      one {{n} hodnota vyzerá rovnako, ale nie je to to isté, napríklad 1 a "1" alebo null a "". Medzi rozdiely sa neráta.}
-      few {{n} hodnoty vyzerajú rovnako, ale nie je to to isté, napríklad 1 a "1" alebo null a "". Medzi rozdiely sa nerátajú.}
-      many {{n} hodnoty vyzerá rovnako, ale nie je to to isté, napríklad 1 a "1" alebo null a "". Medzi rozdiely sa neráta.}
-      other {{n} hodnôt vyzerá rovnako, ale nie je to to isté, napríklad 1 a "1" alebo null a "". Medzi rozdiely sa neráta.}}
+      one {{n} hodnota sa líši iba typom, napríklad 1 a "1" alebo null a "". Medzi rozdiely sa neráta.}
+      few {{n} hodnoty sa líšia iba typom, napríklad 1 a "1" alebo null a "". Medzi rozdiely sa nerátajú.}
+      many {{n} hodnoty sa líši iba typom, napríklad 1 a "1" alebo null a "". Medzi rozdiely sa neráta.}
+      other {{n} hodnôt sa líši iba typom, napríklad 1 a "1" alebo null a "". Medzi rozdiely sa neráta.}}
   # Note above a comparison without a difference, whose files aren't the same letter by letter.
   sameData: 'Dáta sú rovnaké, ale súbory nie: komentáre, medzery, poradie kľúčov a položiek a zápis čísel sa neporovnávajú.'
   # Note above a comparison: an aui file's compare rule whose path matches nothing compared, so it
@@ -1037,7 +1037,7 @@ compare:
   unmatchedRule: 'Pravidlo porovnania pre {path} tu ničomu nezodpovedá, a tak nič nevynechá.'
   # The same, when the path would match written from the comparison instead of from a file's top.
   # {hint} is that path, e.g. $.*.requestId.
-  unmatchedRuleHint: 'Pravidlo porovnania pre {path} tu ničomu nezodpovedá, a tak nič nevynechá. Cesta sa píše od porovnania: {hint}.'
+  unmatchedRuleHint: 'Pravidlo porovnania pre {path} tu ničomu nezodpovedá, a tak nič nevynechá. Napíšte cestu ako {hint}: cesty sa tu píšu od porovnania, nie od súboru.'
   # Note above a comparison of two lists: the aui file states the field their items are matched by
   # ("by"), and it can't be used, as several items have one value of it. {field} is its name, e.g. SKU;
   # {list} the file it is wrong in; {n} how many items have {value}, formatted. One of the matchedBy…
@@ -2584,7 +2584,7 @@ table:
   editPlace: 'Táto hodnota nie je v súbore uložená samostatne, takže sa tu nedá zmeniť.'
   editBroke: 'S touto hodnotou by v súbore pribudli alebo zmizli riadky či polia. Zmeňte ju alebo úpravu zrušte (Esc).'
   # The same where the last row of a CSV adds up the column, with nothing else to tell it is a total.
-  editTotals: 'Posledný riadok sčítava tento stĺpec a nič iné ho od položiek neodlišuje: s touto hodnotou by sa čítal ako jedna z nich. Zmeňte oboje v texte.'
+  editTotals: 'Posledný riadok je súčtom, len kým sčítava tento stĺpec: s touto hodnotou by sa čítal ako jedna z položiek. Zmeňte oboje v texte.'
   # Why a value of JSON that is itself written inside a text can't be changed.
   editNested: 'Hodnota je súčasťou textu, ktorý obsahuje JSON, takže sa tu nedá zmeniť. Zmeňte ju v texte súboru.'
   # Why a value of a file shown inside a markdown document can't be changed there. {file} is its path.
@@ -3224,7 +3224,7 @@ value:
   # as is; {code} its code point (U+202E). The mark itself shows a short name such as RLO or ZWSP.
   # A character that turns the direction of the text after it, used to make "invoice_exe.pdf" out of
   # "invoice_fdp.exe".
-  hiddenDirection: '{name} ({code}): neviditeľný znak, ktorý obracia text za sebou, takže inde sa môže zobraziť inak, než je zapísaný. Tu je text tak, ako je zapísaný.'
+  hiddenDirection: '{name} ({code}): neviditeľný znak, ktorý obracia text za sebou. Iné aplikácie ten text môžu zobraziť v zavádzajúcom poradí; tu sa zobrazuje tak, ako je zapísaný.'
   # A character that takes no space, such as a zero-width space.
   hiddenInvisible: '{name} ({code}): neviditeľný znak.'
   # A space other than the ordinary one, such as a no-break space.
@@ -3589,7 +3589,7 @@ document:
   # as a table, because most of its rows have more
   # fields than its header row, or only one. The line of the first such row follows it. {count} is
   # how many fields the header has, {n} the same number formatted.
-  csvAsCells: 'Zobrazené ako bunky, nie ako tabuľka: hlavička má {count, plural, one {{n} pole} few {{n} polia} many {{n} poľa} other {{n} polí}} a väčšina riadkov ich má viac alebo len jedno. Prvý z nich:'
+  csvAsCells: 'Zobrazené ako bunky, nie ako tabuľka: hlavička má {count, plural, one {{n} pole} few {{n} polia} many {{n} poľa} other {{n} polí}} a väčšina riadkov ich má viac alebo len jedno. Prvý takýto riadok:'
   # The same, for a file with no rows and a header of fewer than two fields.
   csvAsCellsNoRows: 'Zobrazené ako bunky, nie ako tabuľka: súbor nemá žiadne riadky a jeho hlavička má menej ako dve polia.'
   # Warning above a markdown file shown as its plain text: reading its formatting took too long, and
@@ -3824,6 +3824,8 @@ formula:
   problemItemsMore: '{what}: {message} ({n} {count, plural, one {položka} few {položky} other {položiek}}; {more, plural, one {{others} ďalšia položka zlyháva inak} few {{others} ďalšie položky zlyhávajú inak} other {{others} ďalších položiek zlyháva inak}})'
   # A formula that ran so long it was stopped. {what} as above.
   stopped: '{what}: zastavené, trvalo to príliš dlho'
+  # A part of a formula, such as durationMs * 2, whose unit the app no longer knows, beside a value whose unit it does.
+  lostUnit: '„{part}“ môže mať jednotku {unit}, ale berie sa ako obyčajné číslo'
   # Tooltip of a chip above a table saying what went wrong with a formula: a click puts the cursor
   # into the formula, in the row under the column names.
   problemOpen: 'Zmeniť alebo odstrániť vzorec'
@@ -3880,6 +3882,19 @@ formula:
   # its two sides were: "Can’t use * on text and a number".
   wrongKinds: '{op} sa nedá použiť na {left, select, number {číslo} text {text} boolean {logickú hodnotu} day {deň} moment {dátum a čas} duration {čas trvania} money {sumu} list {zoznam} record {objekt} empty {prázdnu hodnotu} other {niečo iné}} a {right, select, number {číslo} text {text} boolean {logickú hodnotu} day {deň} moment {dátum a čas} duration {čas trvania} money {sumu} list {zoznam} record {objekt} empty {prázdnu hodnotu} other {niečo iné}}'
   wrongKindsOf: '{op} sa nedá použiť na „{leftField}“ ({left, select, number {číslo} text {text} boolean {logická hodnota} day {deň} moment {dátum a čas} duration {čas trvania} money {suma} list {zoznam} record {objekt} empty {prázdna hodnota} other {niečo iné}}) a „{rightField}“ ({right, select, number {číslo} text {text} boolean {logická hodnota} day {deň} moment {dátum a čas} duration {čas trvania} money {suma} list {zoznam} record {objekt} empty {prázdna hodnota} other {niečo iné}})'
+  # After wrongKindsOf, where a number without a unit stands beside a duration: “Write 10d, 10h or 10m to say how long it is.”
+  lengthNeedsUnit: 'Aby bolo jasné, aký dlhý čas to je, napíšte {number}d, {number}h alebo {number}m'
+  # After wrongKindsOf, where a number is added to a sum of cents and whole amounts. {number} is that number, as written.
+  amountsInTwoScales: 'Sumy sú v rôznych jednotkách, takže nie je jasné, v akých je {number}. Najprv ich preveďte na celé jednotky meny, napríklad total_cents / 100'
+  # After wrongKindsOf, where a number is divided by a duration. {length} is that part of the formula, as written.
+  divideByLength: 'Ak chcete deliť počtom sekúnd, napíšte ({length}) / 1s'
+  # After wrongKindsOf, where a column of plain numbers stands beside money. currency is the name of an option.
+  amountNeedsCurrency: 'Ak stĺpec „{name}“ obsahuje peňažné sumy, nastavte mu možnosť „currency“'
+  # As amountNeedsCurrency, where the part of the formula reads several columns: {part} is that part, as written.
+  columnNeedsCurrency: 'Ak niektorý stĺpec v „{part}“ obsahuje peňažné sumy, nastavte mu možnosť „currency“'
+  # After amountNeedsCurrency, where a number times a count is added to money: “total_cents + 30 * qty”. {formula} is
+  # the same sum per piece: (total_cents / qty + 30) * qty.
+  writePerPiece: 'Ak je to počet, napíšte {formula}'
   # Item in a column's right-click menu where the table has no toolbar: adds a column whose formula is
   # written in the row under the column names.
   addColumn: 'Pridať stĺpec so vzorcom…'
@@ -4003,7 +4018,7 @@ keys:
   # F2 a second time, inside the field of a date or a number that opened in your own spelling.
   editAsWritten: 'Pri dátume alebo čísle: prepnúť medzi tým, ako ho píšete vy, a ako je zapísané v súbore'
   editUndo: 'Vrátiť poslednú zmenu'
-  editRedo: 'Urobiť ju znova'
+  editRedo: 'Znova urobiť poslednú vrátenú zmenu'
   app: 'Panely'
   paneNext: 'Ďalší alebo predchádzajúci panel, potom hľadanie'
   splitter: 'Deliaca čiara vedľa panela: šípky menia jeho veľkosť alebo ho presunú na stranu'

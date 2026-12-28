@@ -44,9 +44,9 @@ music:
   couldNotPlayTitle: 'Браузер не зміг відтворити {src}: посилання, можливо, вже не працює, або браузер не читає формат звуку.'
   # Tooltip on that caption, and on the status bar's song, for a sound whose bytes are at hand
   # (in the data, or a file in the opened folder) in a format the browser doesn't decode.
-  cantDecodeTitle: 'Браузер не відтворює цей аудіоформат: відкрийте його в музичному плеєрі.'
+  cantDecodeTitle: 'Браузер не відтворює цей звуковий формат: відкрийте його в музичному плеєрі.'
   # The same, when the browser knows the format but the data in it is broken.
-  damagedTitle: 'Не вдалося відтворити до кінця: аудіофайл пошкоджено або обрізано.'
+  damagedTitle: 'Не вдалося відтворити до кінця: звуковий файл пошкоджено або обрізано.'
   # The same, when reading its file failed while it played: it was moved, changed or its folder closed.
   fileLostTitle: 'Відтворення зупинилося: файл перемістили або змінили. Відкрийте його теку ще раз.'
   # The same for a sound on the web, when the link stopped answering while it played.
@@ -57,7 +57,7 @@ music:
   blockedTitle: 'Браузер не дав йому запуститися самому: запустіть його ще раз.'
   # Tooltip on the caption of an audio link, once played: links play from their source, so no
   # waveform (the graph of loudness over time) is drawn.
-  linkTitle: 'Аудіопосилання відтворюються напряму, без завантаження для форми хвилі.'
+  linkTitle: 'Звуки за посиланнями відтворюються напряму, без завантаження для форми хвилі.'
   # Name of the play button while audio plays. A verb.
   formatAudio: 'Звук'
   pause: 'Призупинити'
@@ -165,7 +165,7 @@ music:
     # browser's, in English.
     readFailed: 'Не вдалося прочитати, тож перевірити неможливо: {reason}.'
     # A song in a playlist that is a link on the web: the page fetches nothing, so it isn't checked.
-    link: 'Вебпосилання на аудіо не перевіряються; лише вбудовані або локальні файли.'
+    link: 'Звуки за посиланнями з вебу не перевіряються; лише вбудовані або локальні файли.'
     # The verdict, as a badge before the findings.
     good: 'Як заявлено'
     doubtful: 'Сумнівно'

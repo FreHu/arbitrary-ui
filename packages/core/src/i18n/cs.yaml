@@ -7,7 +7,7 @@ common:
   copy: 'Kopírovat'
   # A toast when something the reader did failed and nothing else said so. {reason} is the
   # browser's message, in English.
-  failed: 'To se nepovedlo: {reason}. Podrobnosti jsou v konzoli prohlížeče.'
+  failed: 'To se nepovedlo: {reason}. Podrobnosti jsou ve vývojářské konzoli prohlížeče.'
   # Brief message at the bottom of the window when the browser refused a copy to the clipboard:
   # usually because the page wasn't focused (another window or the developer tools were).
   copyFailed: 'Nepodařilo se zkopírovat: prohlížeč nepovolil schránku. Klikněte do stránky a zkuste to znovu.'
@@ -466,9 +466,9 @@ app:
   exportPartNow: 'Exportovat tyto'
   # Said instead of exporting while the document's text doesn't read (broken JSON, YAML, XML…), or that of a
   # file compared. {file} is its name, {line} where reading stops, 0 where that isn't known.
-  exportInvalid: 'Soubor {file} nejde přečíst{line, plural, =0 {} other { (řádek #)}}, takže se nic neexportovalo. Opravte ho a pak exportujte.'
+  exportInvalid: 'Soubor {file} nejde přečíst{line, plural, =0 {} other { (řádek #)}}, takže se nic neexportovalo. Opravte v něm chybu a exportujte znovu.'
   # Said instead of exporting while an aui file of the document doesn't read. {file} is its name.
-  exportAuiInvalid: 'Soubor {file} nejde přečíst, takže jeho masky nejsou známé. Opravte ho a pak exportujte.'
+  exportAuiInvalid: 'Soubor {file} nejde přečíst, takže jeho masky nejsou známé. Opravte v něm chybu a exportujte znovu.'
   # Said instead of zipping compared files, as the reason after "That didn't work: " (common.failed), without a
   # final period. {file} is the name of the one that changed or is gone.
   exportFileChanged: 'soubor {file} se od porovnání změnil nebo zmizel. Porovnejte soubory znovu a pak exportujte'
@@ -502,7 +502,7 @@ app:
   pageWidthColumn: 'Sloupec'
   pageWidthFull: 'Celá'
   # Button label above the editor. A verb: reformats the text.
-  format: 'Formátovat'
+  format: 'Přeformátovat'
   # Tooltip on the Format button.
   formatTitle: 'Upravit odsazení a mezery v textu aktuální karty.'
   # Shown above the raw text editor when a file is too large to edit safely in the browser.
@@ -630,7 +630,7 @@ app:
   saveBeside: 'Uložit vedle souboru…'
   # Tooltip on the Save beside the file button. {kind} chooses the word for what is saved: options
   # (the aui file), styles (CSS) or the schema.
-  saveBesideTitle: 'Prohlížeč se zeptá, kam {kind, select, aui {možnosti} css {styly} schema {schéma} other {styly}} uložit, a nabídne místo vedle souboru. Potom se {kind, select, schema {ukládá} other {ukládají}} průběžně při psaní.'
+  saveBesideTitle: 'Prohlížeč se zeptá, kam {kind, select, aui {možnosti} css {styly} schema {schéma} other {styly}} uložit, a nabídne složku datového souboru. Potom se změny ukládají průběžně při psaní.'
   # Tooltip on the Save beside the file button for a file in an opened folder, where the browser
   # only asks permission to change its files. {kind} chooses the word for what is saved.
   saveInFolderTitle: 'Prohlížeč požádá o svolení měnit soubory v této složce. Potom se {kind, select, aui {možnosti ukládají} css {styly ukládají} schema {schéma ukládá} other {styly ukládají}} vedle souboru průběžně při psaní.'
@@ -1026,10 +1026,10 @@ compare:
   # Note above a comparison: values whose text is the same but whose kind isn't, which it doesn't count as different.
   sameText: |-
     {count, plural,
-      one {{n} hodnota vypadá stejně, ale není to totéž, například 1 a "1" nebo null a "". Mezi rozdíly se nepočítá.}
-      few {{n} hodnoty vypadají stejně, ale není to totéž, například 1 a "1" nebo null a "". Mezi rozdíly se nepočítají.}
-      many {{n} hodnoty vypadá stejně, ale není to totéž, například 1 a "1" nebo null a "". Mezi rozdíly se nepočítá.}
-      other {{n} hodnot vypadá stejně, ale není to totéž, například 1 a "1" nebo null a "". Mezi rozdíly se nepočítá.}}
+      one {{n} hodnota se liší jen typem, například 1 a "1" nebo null a "". Mezi rozdíly se nepočítá.}
+      few {{n} hodnoty se liší jen typem, například 1 a "1" nebo null a "". Mezi rozdíly se nepočítají.}
+      many {{n} hodnoty se liší jen typem, například 1 a "1" nebo null a "". Mezi rozdíly se nepočítá.}
+      other {{n} hodnot se liší jen typem, například 1 a "1" nebo null a "". Mezi rozdíly se nepočítá.}}
   # Note above a comparison without a difference, whose files aren't the same letter by letter.
   sameData: 'Data jsou stejná, ale soubory ne: komentáře, mezery, pořadí klíčů a položek a zápis čísel se neporovnávají.'
   # Note above a comparison: an aui file's compare rule whose path matches nothing compared, so it
@@ -1037,7 +1037,7 @@ compare:
   unmatchedRule: 'Pravidlo porovnání pro {path} tu ničemu neodpovídá, a tak nic nevynechá.'
   # The same, when the path would match written from the comparison instead of from a file's top.
   # {hint} is that path, e.g. $.*.requestId.
-  unmatchedRuleHint: 'Pravidlo porovnání pro {path} tu ničemu neodpovídá, a tak nic nevynechá. Cesta se píše od porovnání: {hint}.'
+  unmatchedRuleHint: 'Pravidlo porovnání pro {path} tu ničemu neodpovídá, a tak nic nevynechá. Napište cestu jako {hint}: cesty se tady píšou od porovnání, ne od souboru.'
   # Note above a comparison of two lists: the aui file states the field their items are matched by
   # ("by"), and it can't be used, as several items have one value of it. {field} is its name, e.g. SKU;
   # {list} the file it is wrong in; {n} how many items have {value}, formatted. One of the matchedBy…
@@ -2584,7 +2584,7 @@ table:
   editPlace: 'Tato hodnota není v souboru uložená samostatně, takže ji tu nejde změnit.'
   editBroke: 'S touto hodnotou by v souboru přibyly nebo zmizely řádky či pole. Změňte ji, nebo úpravu zrušte (Esc).'
   # The same where the last row of a CSV adds up the column, with nothing else to tell it is a total.
-  editTotals: 'Poslední řádek sčítá tento sloupec a nic jiného ho od položek neodlišuje: s touto hodnotou by se četl jako jedna z nich. Změňte obojí v textu.'
+  editTotals: 'Poslední řádek je součtem, jen dokud sčítá tento sloupec: s touto hodnotou by se četl jako jedna z položek. Změňte obojí v textu.'
   # Why a value of JSON that is itself written inside a text can't be changed.
   editNested: 'Hodnota je součástí textu, který obsahuje JSON, takže ji tu nejde změnit. Změňte ji v textu souboru.'
   # Why a value of a file shown inside a markdown document can't be changed there. {file} is its path.
@@ -3224,7 +3224,7 @@ value:
   # as is; {code} its code point (U+202E). The mark itself shows a short name such as RLO or ZWSP.
   # A character that turns the direction of the text after it, used to make "invoice_exe.pdf" out of
   # "invoice_fdp.exe".
-  hiddenDirection: '{name} ({code}): neviditelný znak, který obrací text za sebou, takže jinde se může zobrazit jinak, než je zapsaný. Tady je text tak, jak je zapsaný.'
+  hiddenDirection: '{name} ({code}): neviditelný znak, který obrací text za sebou. Jiné aplikace ten text mohou zobrazit v zavádějícím pořadí; tady se zobrazuje tak, jak je zapsaný.'
   # A character that takes no space, such as a zero-width space.
   hiddenInvisible: '{name} ({code}): neviditelný znak.'
   # A space other than the ordinary one, such as a no-break space.
@@ -3589,7 +3589,7 @@ document:
   # as a table, because most of its rows have more
   # fields than its header row, or only one. The line of the first such row follows it. {count} is
   # how many fields the header has, {n} the same number formatted.
-  csvAsCells: 'Zobrazeno jako buňky, ne jako tabulka: záhlaví má {count, plural, one {{n} pole} few {{n} pole} many {{n} pole} other {{n} polí}} a většina řádků jich má víc nebo jen jedno. První z nich:'
+  csvAsCells: 'Zobrazeno jako buňky, ne jako tabulka: záhlaví má {count, plural, one {{n} pole} few {{n} pole} many {{n} pole} other {{n} polí}} a většina řádků jich má víc nebo jen jedno. První takový řádek:'
   # The same, for a file with no rows and a header of fewer than two fields.
   csvAsCellsNoRows: 'Zobrazeno jako buňky, ne jako tabulka: soubor nemá žádné řádky a jeho záhlaví má méně než dvě pole.'
   # Warning above a markdown file shown as its plain text: reading its formatting took too long, and
@@ -3824,6 +3824,8 @@ formula:
   problemItemsMore: '{what}: {message} ({n} {count, plural, one {položka} few {položky} other {položek}}; {more, plural, one {{others} další položka selhává jinak} few {{others} další položky selhávají jinak} other {{others} dalších položek selhává jinak}})'
   # A formula that ran so long it was stopped. {what} as above.
   stopped: '{what}: zastaveno, trvalo to příliš dlouho'
+  # A part of a formula, such as durationMs * 2, whose unit the app no longer knows, beside a value whose unit it does.
+  lostUnit: '„{part}“ může mít jednotku {unit}, ale bere se jako obyčejné číslo'
   # Tooltip of a chip above a table saying what went wrong with a formula: a click puts the cursor
   # into the formula, in the row under the column names.
   problemOpen: 'Změnit nebo odstranit vzorec'
@@ -3880,6 +3882,19 @@ formula:
   # its two sides were: "Can’t use * on text and a number".
   wrongKinds: '{op} nelze použít na {left, select, number {číslo} text {text} boolean {logickou hodnotu} day {den} moment {datum a čas} duration {dobu trvání} money {částku} list {seznam} record {objekt} empty {prázdnou hodnotu} other {něco jiného}} a {right, select, number {číslo} text {text} boolean {logickou hodnotu} day {den} moment {datum a čas} duration {dobu trvání} money {částku} list {seznam} record {objekt} empty {prázdnou hodnotu} other {něco jiného}}'
   wrongKindsOf: '{op} nelze použít na „{leftField}“ ({left, select, number {číslo} text {text} boolean {logická hodnota} day {den} moment {datum a čas} duration {doba trvání} money {částka} list {seznam} record {objekt} empty {prázdná hodnota} other {něco jiného}}) a „{rightField}“ ({right, select, number {číslo} text {text} boolean {logická hodnota} day {den} moment {datum a čas} duration {doba trvání} money {částka} list {seznam} record {objekt} empty {prázdná hodnota} other {něco jiného}})'
+  # After wrongKindsOf, where a number without a unit stands beside a duration: “Write 10d, 10h or 10m to say how long it is.”
+  lengthNeedsUnit: 'Aby bylo jasné, jak dlouhá doba to je, napište {number}d, {number}h nebo {number}m'
+  # After wrongKindsOf, where a number is added to a sum of cents and whole amounts. {number} is that number, as written.
+  amountsInTwoScales: 'Částky jsou v různých jednotkách, takže není jasné, v jakých je {number}. Nejdřív je převeďte na celé jednotky měny, například total_cents / 100'
+  # After wrongKindsOf, where a number is divided by a duration. {length} is that part of the formula, as written.
+  divideByLength: 'Chcete-li dělit počtem sekund, napište ({length}) / 1s'
+  # After wrongKindsOf, where a column of plain numbers stands beside money. currency is the name of an option.
+  amountNeedsCurrency: 'Pokud sloupec „{name}“ obsahuje peněžní částky, nastavte mu možnost „currency“'
+  # As amountNeedsCurrency, where the part of the formula reads several columns: {part} is that part, as written.
+  columnNeedsCurrency: 'Pokud některý sloupec v „{part}“ obsahuje peněžní částky, nastavte mu možnost „currency“'
+  # After amountNeedsCurrency, where a number times a count is added to money: “total_cents + 30 * qty”. {formula} is
+  # the same sum per piece: (total_cents / qty + 30) * qty.
+  writePerPiece: 'Pokud je to počet, napište {formula}'
   # Item in a column's right-click menu where the table has no toolbar: adds a column whose formula is
   # written in the row under the column names.
   addColumn: 'Přidat sloupec se vzorcem…'
@@ -4003,7 +4018,7 @@ keys:
   # F2 a second time, inside the field of a date or a number that opened in your own spelling.
   editAsWritten: 'U datumu nebo čísla: přepnout mezi tím, jak ho píšete vy, a jak je zapsané v souboru'
   editUndo: 'Vrátit poslední změnu'
-  editRedo: 'Provést ji znovu'
+  editRedo: 'Znovu provést poslední vrácenou změnu'
   app: 'Panely'
   paneNext: 'Další nebo předchozí panel, pak hledání'
   splitter: 'Čára vedle panelu: šipky mění jeho velikost nebo ho přesunou na stranu'

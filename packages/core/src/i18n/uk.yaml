@@ -7,7 +7,7 @@ common:
   copy: 'Копіювати'
   # A toast when something the reader did failed and nothing else said so. {reason} is the
   # browser's message, in English.
-  failed: 'Не вдалося: {reason}. Подробиці — в консолі браузера.'
+  failed: 'Не вдалося: {reason}. Подробиці — в консолі розробника браузера.'
   # Brief message at the bottom of the window when the browser refused a copy to the clipboard:
   # usually because the page wasn't focused (another window or the developer tools were).
   copyFailed: 'Не вдалося скопіювати: браузер заблокував буфер обміну. Клацніть на сторінці й спробуйте ще раз.'
@@ -463,9 +463,9 @@ app:
   exportPartNow: 'Експортувати ці'
   # Said instead of exporting while the document's text doesn't read (broken JSON, YAML, XML…), or that of a
   # file compared. {file} is its name, {line} where reading stops, 0 where that isn't known.
-  exportInvalid: 'Файл {file} не читається{line, plural, =0 {} other { (рядок #)}}, тож нічого не експортовано. Виправте його, а тоді експортуйте.'
+  exportInvalid: 'Файл {file} не читається{line, plural, =0 {} other { (рядок #)}}, тож нічого не експортовано. Виправте в ньому помилку й експортуйте ще раз.'
   # Said instead of exporting while an aui file of the document doesn't read. {file} is its name.
-  exportAuiInvalid: 'Файл {file} не читається, тож його маски невідомі. Виправте його, а тоді експортуйте.'
+  exportAuiInvalid: 'Файл {file} не читається, тож його маски невідомі. Виправте в ньому помилку й експортуйте ще раз.'
   # Said instead of zipping compared files, as the reason after "That didn't work: " (common.failed), without a
   # final period. {file} is the name of the one that changed or is gone.
   exportFileChanged: 'файл {file} змінився або зник після порівняння. Порівняйте файли знову, а тоді експортуйте'
@@ -499,7 +499,7 @@ app:
   pageWidthColumn: 'Стовпець'
   pageWidthFull: 'Повна'
   # Button label above the editor. A verb: reformats the text.
-  format: 'Форматувати'
+  format: 'Переформатувати'
   # Tooltip on the Format button.
   formatTitle: 'Упорядкувати відступи й пробіли в тексті поточної вкладки.'
   # Shown above the raw text editor when a file is too large to edit safely in the browser.
@@ -627,7 +627,7 @@ app:
   saveBeside: 'Зберегти поруч із файлом…'
   # Tooltip on the Save beside the file button. {kind} chooses the word for what is saved: options
   # (the aui file), styles (CSS) or the schema.
-  saveBesideTitle: 'Браузер запитає, де зберегти {kind, select, aui {ці параметри} css {ці стилі} schema {цю схему} other {ці стилі}}, і запропонує місце поруч із файлом. Далі {kind, select, schema {вона зберігатиметься} other {вони зберігатимуться}} під час введення.'
+  saveBesideTitle: 'Браузер запитає, де зберегти {kind, select, aui {ці параметри} css {ці стилі} schema {цю схему} other {ці стилі}}, і запропонує теку файлу з даними. Далі зміни зберігаються під час введення.'
   # Tooltip on the Save beside the file button for a file in an opened folder, where the browser
   # only asks permission to change its files. {kind} chooses the word for what is saved.
   saveInFolderTitle: 'Браузер попросить дозволу змінювати файли в цій теці, а тоді {kind, select, aui {ці параметри зберігатимуться} css {ці стилі зберігатимуться} schema {ця схема зберігатиметься} other {ці стилі зберігатимуться}} поруч із файлом під час введення.'
@@ -1029,10 +1029,10 @@ compare:
   # Note above a comparison: values whose text is the same but whose kind isn't, which it doesn't count as different.
   sameText: |-
     {count, plural,
-      one {{n} значення виглядає так само, але це не те саме, як-от 1 і "1" або null і "". Це не вважається відмінністю.}
-      few {{n} значення виглядають так само, але це не те саме, як-от 1 і "1" або null і "". Це не вважається відмінністю.}
-      many {{n} значень виглядають так само, але це не те саме, як-от 1 і "1" або null і "". Це не вважається відмінністю.}
-      other {{n} значення виглядає так само, але це не те саме, як-от 1 і "1" або null і "". Це не вважається відмінністю.}}
+      one {{n} значення відрізняється лише типом, як-от 1 і "1" або null і "". Це не вважається відмінністю.}
+      few {{n} значення відрізняються лише типом, як-от 1 і "1" або null і "". Це не вважається відмінністю.}
+      many {{n} значень відрізняються лише типом, як-от 1 і "1" або null і "". Це не вважається відмінністю.}
+      other {{n} значення відрізняється лише типом, як-от 1 і "1" або null і "". Це не вважається відмінністю.}}
   # Note above a comparison without a difference, whose files aren't the same letter by letter.
   sameData: 'Дані однакові, а файли — ні: коментарі, пробіли, порядок ключів і елементів та запис чисел не порівнюються.'
   # Note above a comparison: an aui file's compare rule whose path matches nothing compared, so it
@@ -1040,7 +1040,7 @@ compare:
   unmatchedRule: 'Правило порівняння для {path} тут нічому не відповідає, тож нічого не пропускає.'
   # The same, when the path would match written from the comparison instead of from a file's top.
   # {hint} is that path, e.g. $.*.requestId.
-  unmatchedRuleHint: 'Правило порівняння для {path} тут нічому не відповідає, тож нічого не пропускає. Шлях пишеться від порівняння: {hint}.'
+  unmatchedRuleHint: 'Правило порівняння для {path} тут нічому не відповідає, тож нічого не пропускає. Напишіть шлях як {hint}: шляхи тут починаються від порівняння, а не від файлу.'
   # Note above a comparison of two lists: the aui file states the field their items are matched by
   # ("by"), and it can't be used, as several items have one value of it. {field} is its name, e.g. SKU;
   # {list} the file it is wrong in; {n} how many items have {value}, formatted. One of the matchedBy…
@@ -2593,7 +2593,7 @@ table:
   editPlace: 'Це значення не зберігається у файлі окремо, тож його тут не можна змінити.'
   editBroke: 'З цим значенням у файлі з’явилися б чи зникли рядки або поля. Змініть його або скасуйте (Esc).'
   # The same where the last row of a CSV adds up the column, with nothing else to tell it is a total.
-  editTotals: 'Останній рядок підсумовує цей стовпець, і ніщо інше не відрізняє його від елементів: із цим значенням він читався б як один із них. Змініть обидва в тексті.'
+  editTotals: 'Останній рядок є підсумком, лише поки підсумовує цей стовпець: із цим значенням він читався б як один з елементів. Змініть обидва в тексті.'
   # Why a value of JSON that is itself written inside a text can't be changed.
   editNested: 'Це значення — частина тексту з JSON, тож тут його не можна змінити. Змініть його в тексті файлу.'
   # Why a value of a file shown inside a markdown document can't be changed there. {file} is its path.
@@ -3235,7 +3235,7 @@ value:
   # as is; {code} its code point (U+202E). The mark itself shows a short name such as RLO or ZWSP.
   # A character that turns the direction of the text after it, used to make "invoice_exe.pdf" out of
   # "invoice_fdp.exe".
-  hiddenDirection: '{name} ({code}): невидимий символ, що обертає текст після нього, тож деінде показане може відрізнятися від записаного. Тут текст показано так, як його записано.'
+  hiddenDirection: '{name} ({code}): невидимий символ, що обертає текст після нього. Інші програми можуть показати цей текст в оманливому порядку; тут його показано так, як записано.'
   # A character that takes no space, such as a zero-width space.
   hiddenInvisible: '{name} ({code}): невидимий символ.'
   # A space other than the ordinary one, such as a no-break space.
@@ -3604,7 +3604,7 @@ document:
   # as a table, because most of its rows have more
   # fields than its header row, or only one. The line of the first such row follows it. {count} is
   # how many fields the header has, {n} the same number formatted.
-  csvAsCells: 'Показано як клітинки, а не як таблицю: заголовок має {count, plural, one {{n} поле} few {{n} поля} many {{n} полів} other {{n} поля}}, а більшість рядків має більше або лише одне. Перший із них:'
+  csvAsCells: 'Показано як клітинки, а не як таблицю: заголовок має {count, plural, one {{n} поле} few {{n} поля} many {{n} полів} other {{n} поля}}, а більшість рядків має більше або лише одне. Перший такий рядок:'
   # The same, for a file with no rows and a header of fewer than two fields.
   csvAsCellsNoRows: 'Показано як клітинки, а не як таблицю: у файлі немає рядків, а його заголовок має менше двох полів.'
   # Warning above a markdown file shown as its plain text: reading its formatting took too long, and
@@ -3839,6 +3839,8 @@ formula:
   problemItemsMore: '{what}: {message} ({n} {count, plural, one {елемент} few {елементи} many {елементів} other {елемента}}; ще {others} {more, plural, one {елемент} few {елементи} many {елементів} other {елемента}} — інакше)'
   # A formula that ran so long it was stopped. {what} as above.
   stopped: '{what}: зупинено, це тривало надто довго'
+  # A part of a formula, such as durationMs * 2, whose unit the app no longer knows, beside a value whose unit it does.
+  lostUnit: '«{part}» може мати одиницю {unit}, але вважається звичайним числом'
   # Tooltip of a chip above a table saying what went wrong with a formula: a click puts the cursor
   # into the formula, in the row under the column names.
   problemOpen: 'Змінити або видалити формулу'
@@ -3895,6 +3897,19 @@ formula:
   # its two sides were: "Can’t use * on text and a number".
   wrongKinds: '{op} не можна застосувати до {left, select, number {числа} text {тексту} boolean {логічного значення} day {дня} moment {дати й часу} duration {тривалості} money {суми} list {списку} record {об’єкта} empty {порожнього значення} other {чогось іншого}} і {right, select, number {числа} text {тексту} boolean {логічного значення} day {дня} moment {дати й часу} duration {тривалості} money {суми} list {списку} record {об’єкта} empty {порожнього значення} other {чогось іншого}}'
   wrongKindsOf: '{op} не можна застосувати до «{leftField}» ({left, select, number {число} text {текст} boolean {логічне значення} day {день} moment {дата й час} duration {тривалість} money {сума} list {список} record {об’єкт} empty {порожнє значення} other {щось інше}}) і «{rightField}» ({right, select, number {число} text {текст} boolean {логічне значення} day {день} moment {дата й час} duration {тривалість} money {сума} list {список} record {об’єкт} empty {порожнє значення} other {щось інше}})'
+  # After wrongKindsOf, where a number without a unit stands beside a duration: “Write 10d, 10h or 10m to say how long it is.”
+  lengthNeedsUnit: 'Щоб указати тривалість, напишіть {number}d, {number}h або {number}m'
+  # After wrongKindsOf, where a number is added to a sum of cents and whole amounts. {number} is that number, as written.
+  amountsInTwoScales: 'Суми в різних одиницях, тож незрозуміло, в яких із них {number}. Спершу переведіть їх у цілі одиниці валюти, наприклад total_cents / 100'
+  # After wrongKindsOf, where a number is divided by a duration. {length} is that part of the formula, as written.
+  divideByLength: 'Щоб ділити на кількість секунд, напишіть ({length}) / 1s'
+  # After wrongKindsOf, where a column of plain numbers stands beside money. currency is the name of an option.
+  amountNeedsCurrency: 'Якщо в стовпці «{name}» грошові суми, задайте для нього параметр «currency»'
+  # As amountNeedsCurrency, where the part of the formula reads several columns: {part} is that part, as written.
+  columnNeedsCurrency: 'Якщо якийсь стовпець у «{part}» містить грошові суми, задайте для нього параметр «currency»'
+  # After amountNeedsCurrency, where a number times a count is added to money: “total_cents + 30 * qty”. {formula} is
+  # the same sum per piece: (total_cents / qty + 30) * qty.
+  writePerPiece: 'Якщо це кількість, напишіть {formula}'
   # Item in a column's right-click menu where the table has no toolbar: adds a column whose formula is
   # written in the row under the column names.
   addColumn: 'Додати стовпець з формулою…'
@@ -4018,7 +4033,7 @@ keys:
   # F2 a second time, inside the field of a date or a number that opened in your own spelling.
   editAsWritten: 'Для дати чи числа: перемкнути між тим, як це пишете ви, і як записано у файлі'
   editUndo: 'Скасувати останню зміну'
-  editRedo: 'Повторити її'
+  editRedo: 'Повторити останню скасовану зміну'
   app: 'Панелі'
   paneNext: 'Наступна чи попередня панель, а потім пошук'
   splitter: 'Лінія біля панелі: стрілки змінюють її розмір або переміщують її вбік'
