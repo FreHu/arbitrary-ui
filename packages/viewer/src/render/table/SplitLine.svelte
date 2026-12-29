@@ -8,11 +8,14 @@
 	let {
 		top,
 		lists,
+		leftOut = [],
 		onback
 	}: {
 		/** Names the table's own rows: its key, or the top of the file. */
 		top: string;
 		lists: readonly string[];
+		/** Says what has no row, a phrase each (splitLeftOut). */
+		leftOut?: readonly string[];
 		/** Goes back to a row per item of a list, keeping the first `kept` lists split. */
 		onback: (kept: number) => void;
 	} = $props();
@@ -42,6 +45,9 @@
 			</li>
 		{/each}
 	</ol>
+	{#each leftOut as said (said)}
+		<span class="left-out">{said}</span>
+	{/each}
 </nav>
 
 <style>

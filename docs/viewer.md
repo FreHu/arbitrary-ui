@@ -56,7 +56,7 @@ A list of objects becomes a table. Click a heading to sort by it, again to turn 
 - **The toolbar** has search, the list of columns, charts, formulas, and cards in place of rows. A table of five items or fewer has no toolbar for most of these: use the right-click menu.
 - **The … menu** has **Group by**, **Select items** and **Summarize columns**, which shows one line of figures per column.
 - **Open a nested list or a long text** with the arrow in its cell. **Expand** in the column's menu opens the whole column.
-- **A column of lists** offers **One item for each** in its menu: an order with three lines becomes three items.
+- **A column of lists** offers **One item for each** in its menu: an order with three lines becomes three items. The line above the table says how many orders have none.
 
 ### Filters
 
@@ -106,7 +106,7 @@ They match differently, so one can find what the other doesn't:
 | **Numbers**         | in part: `4` finds 14     | only whole: `4` finds 4, not 14                |
 | **Dates**           | in part                   | by a whole word, such as `Mar`, `15` or `2026` |
 | **True and false**  | found as written          | not found: use the column's filter             |
-| **Hidden columns**  | found                     | found if hidden only as few items fill them   |
+| **Hidden columns**  | found                     | found if hidden only as few items fill them    |
 | **Formula columns** | not found                 | found                                          |
 
 Both ignore case and accents. Both find a value as written in the file and as shown on the page.

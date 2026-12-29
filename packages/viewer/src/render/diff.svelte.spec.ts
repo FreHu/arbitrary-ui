@@ -150,7 +150,11 @@ describe('two exports of a table', () => {
 });
 
 describe('a column only one of two tables has', () => {
-	const PAYOUTS = [1, 2, 3].map((id) => ({ id, name: `N${id}`, iban: `CZ${id}` }));
+	const PAYOUTS = [1, 2, 3].map((id) => ({
+		id,
+		name: `N${id}`,
+		iban: `CZ${id}`
+	}));
 	const text = () =>
 		document
 			.querySelector('.au-diff-view')
@@ -166,12 +170,18 @@ describe('a column only one of two tables has', () => {
 
 	it('is said beside the counts, its items unchanged, and never “No differences.”', async () => {
 		await show(without);
-		await expect.poll(text).toContain(t('diff.count.same', { count: 3, n: '3' }));
-		expect(document.querySelector('.au-diff-view .counts')?.textContent).toContain(removed);
+		await expect
+			.poll(text)
+			.toContain(t('diff.count.same', { count: 3, n: '3' }));
+		expect(
+			document.querySelector('.au-diff-view .counts')?.textContent
+		).toContain(removed);
 		expect(text()).not.toContain(t('diff.noChanges'));
 		expect(text()).toContain(t('diff.noOtherChanges'));
 		await userEvent.click(page.getByRole('button', { name: t('diff.swap') }));
-		await expect.poll(text).toContain(t('patch.columnAdded', { column: 'IBAN' }));
+		await expect
+			.poll(text)
+			.toContain(t('patch.columnAdded', { column: 'IBAN' }));
 	});
 
 	it('renamed, is one added and one removed', async () => {
@@ -190,7 +200,7 @@ describe('a column only one of two tables has', () => {
 	it('that a rule leaves out isn’t named', async () => {
 		await render(Preview, {
 			value: { before: PAYOUTS, after: without },
-			auiOptions: { $: { view: 'diff' }, 'iban': { compare: false } }
+			auiOptions: { $: { view: 'diff' }, iban: { compare: false } }
 		});
 		await expect.poll(text).toContain(t('diff.noChanges'));
 		expect(text()).not.toContain(removed);

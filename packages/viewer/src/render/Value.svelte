@@ -21,7 +21,11 @@
 		type ColumnKey,
 		type RowKey
 	} from '@arbitrary-ui/core/infer/shape';
-	import { placeOfCell, type Unnested } from '@arbitrary-ui/core/infer/unnest';
+	import {
+		placeOfCell,
+		type Unnested,
+		splitLeftOut
+	} from '@arbitrary-ui/core/infer/unnest';
 	import {
 		placeInPivot,
 		type GatheredItems,
@@ -431,6 +435,7 @@
 					<SplitLine
 						top={splitTop}
 						lists={fieldOptions.unnest}
+						leftOut={splitLeftOut(value, fieldOptions.unnest)}
 						onback={(kept) => splitAlong(fieldOptions.unnest!.slice(0, kept))}
 					/>
 				{/if}

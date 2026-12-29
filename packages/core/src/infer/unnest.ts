@@ -3,11 +3,13 @@
 import { isDateText } from './values/date-text';
 import { isBranch } from './find';
 import { isPlainObject } from './guards';
+import { own } from './record';
 import { EACH, type Path } from './aui';
 import { keyWords } from './keys';
 import { titleOf } from './shape';
 import { titleRank } from './title-rank';
-import { t } from '../i18n/language.svelte';
+import { formatCount } from '../i18n/intl';
+import { t, uiLanguage } from '../i18n/language.svelte';
 
 /** Names a place in the document by the keys and indexes that lead there. */
 export type Place = (string | number)[];
@@ -247,3 +249,44 @@ export const splitTable = (
 		at,
 		titleAt
 	});
+
+/**
+ * Says what has no row in a table split along `lists` (splitTable), a phrase each: the items whose list is empty
+ * or missing, and what a list holds that is no object.
+ */
+export function splitLeftOut(
+	value: unknown,
+	lists: readonly string[]
+): string[] {
+	const itemsOf = (v: unknown): unknown[] => {
+		if (Array.isArray(v)) return v;
+		return isPlainObject(v) ? Object.values(v) : [];
+	};
+	const said: string[] = [];
+	let holders = itemsOf(value).filter(isPlainObject);
+	for (const [i, list] of lists.entries()) {
+		let without = 0;
+		let plain = 0;
+		const next: Record<string, unknown>[] = [];
+		for (const holder of holders) {
+			const v = own(holder, list) ?? undefined;
+			// The last list's own object is a row; one before it holds items by key, as a list does.
+			const whole = isPlainObject(v) && i === lists.length - 1;
+			const items =
+				whole || (v !== undefined && !isBranch(v)) ? [v] : itemsOf(v);
+			if (!items.length) without++;
+			for (const item of items)
+				if (isPlainObject(item)) next.push(item);
+				else plain++;
+		}
+		const counted = (count: number) => ({
+			count,
+			n: formatCount(count, uiLanguage()),
+			list
+		});
+		if (without) said.push(t('table.splitWithout', counted(without)));
+		if (plain) said.push(t('table.splitPlain', counted(plain)));
+		holders = next;
+	}
+	return said;
+}

@@ -8,6 +8,7 @@ import { unifiedDiff } from '@arbitrary-ui/core/infer/text-diff';
 import { keyLabel, prefixNeeded } from '@arbitrary-ui/core/infer/keys';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { cutText } from '@arbitrary-ui/core/infer/shorten';
+import { splitLeftOut } from '@arbitrary-ui/core/infer/unnest';
 import {
 	shapeFor,
 	summarize,
@@ -165,7 +166,11 @@ function shapeHtml(
 			}
 			if (shape.pivot && isPlainObject(value))
 				return plainPivot(w, s, { value, shape, path, options });
-			return plainTable(w, s, { ...shape, path, options });
+			const lists = view.split && options?.unnest;
+			const said = lists
+				? splitLeftOut(p.value, lists).map(aside).join('')
+				: '';
+			return said + plainTable(w, s, { ...shape, path, options });
 		}
 		case 'object':
 			return objectHtml(w, s, {

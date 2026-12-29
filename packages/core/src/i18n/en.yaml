@@ -2940,6 +2940,17 @@ testReport:
   # Heading of the count of tests that failed.
   failed: 'Failed'
   # Heading of the count of tests that broke with an error rather than a failed check (JUnit).
+  # At the end of that line: how many items have no row, as their list is empty or missing. {list} is the list
+  # as the data names it, e.g. 2 items without lines aren't shown.
+  splitWithout: |-
+    {count, plural,
+      one {{n} item without {list} isn't shown}
+      other {{n} items without {list} aren't shown}}
+  # The same for what such a list holds that has no fields, a text or a number among the items.
+  splitPlain: |-
+    {count, plural,
+      one {{n} value in {list} has no fields, so it isn't shown}
+      other {{n} values in {list} have no fields, so they aren't shown}}
   errors: 'Errors'
   # Heading of the count of test files that failed, one that didn't load among them. Shown only when not 0.
   filesFailed: 'Files failed'

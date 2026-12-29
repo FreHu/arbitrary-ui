@@ -60,6 +60,22 @@ async function split(label: string) {
 }
 
 describe('a table split into rows', () => {
+	it('says how many items have no row, as their list is empty', async () => {
+		await show([...companies, { name: 'Gamma', departments: [] }]);
+		await split('Departments');
+		const line = () => document.querySelector('.au-split-line')?.textContent;
+		await expect
+			.poll(line)
+			.toContain(
+				t('table.splitWithout', { count: 1, n: '1', list: 'departments' })
+			);
+		await split('Projects');
+		await expect.poll(splitLine).toHaveLength(3);
+		expect(line()).toContain(
+			t('table.splitWithout', { count: 1, n: '1', list: 'departments' })
+		);
+	});
+
 	it('makes a row of each object of a column’s lists, beside what it sat in', async () => {
 		const edits = await showReporting(companies);
 		await split('Departments');

@@ -1480,6 +1480,8 @@ export interface MessageArgs {
 	'table.summarizeColumns': never;
 	'table.summaryColumn': never;
 	'table.summaryOf': { columnCount: number; columns: string | number; rowCount: number; rows: string | number };
+	'table.splitPlain': { count: number; list: string | number; n: string | number };
+	'table.splitWithout': { count: number; list: string | number; n: string | number };
 	'table.timeSincePrevious': never;
 	'table.timeUntil': { field: string | number };
 	'table.totalLeftOutValues': { count: number; more: number; n: string | number; others: string | number; values: string | number };

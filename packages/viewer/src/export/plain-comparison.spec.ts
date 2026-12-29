@@ -95,7 +95,10 @@ describe('the plain copy of a comparison', () => {
 	it('of two lists says which column only one of them has', () => {
 		const { 'old.csv': old } = prices;
 		const html = plain(
-			{ 'old.csv': old, 'new.csv': old.map(({ sku, price }) => ({ sku, price })) },
+			{
+				'old.csv': old,
+				'new.csv': old.map(({ sku, price }) => ({ sku, price }))
+			},
 			{ $: { view: 'diff' } }
 		);
 		expect(html).toContain(

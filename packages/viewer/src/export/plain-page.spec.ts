@@ -82,6 +82,22 @@ describe('the plain copy of a table', () => {
 		expect(hidden).toContain(said);
 	});
 
+	it('says how many items a table split along a list has no row for', () => {
+		const orders = [
+			{
+				id: 1,
+				lines: [
+					{ sku: 'a', q: 1 },
+					{ sku: 'b', q: 2 }
+				]
+			},
+			{ id: 2, lines: [] }
+		];
+		expect(
+			plain(orders, { auiOptions: { $: { unnest: ['lines'] } } })
+		).toContain('1 item without lines');
+	});
+
 	it('holds the first 100 rows, and says of how many', () => {
 		expect(rowsOf(plain(orders(250)))).toHaveLength(100);
 		const parts = plain(orders(250)).split(

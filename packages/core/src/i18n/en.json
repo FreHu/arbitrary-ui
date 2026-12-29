@@ -1189,6 +1189,8 @@
 	"testReport.passed": "Passed",
 	"testReport.failed": "Failed",
 	"testReport.errors": "Errors",
+	"table.splitWithout": "{count, plural,\n  one {{n} item without {list} isn't shown}\n  other {{n} items without {list} aren't shown}}",
+	"table.splitPlain": "{count, plural,\n  one {{n} value in {list} has no fields, so it isn't shown}\n  other {{n} values in {list} have no fields, so they aren't shown}}",
 	"testReport.filesFailed": "Files failed",
 	"testReport.trace": "Stack trace",
 	"testReport.skipped": "Skipped",

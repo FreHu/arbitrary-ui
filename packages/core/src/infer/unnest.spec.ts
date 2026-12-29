@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { t } from '../i18n/language.svelte';
 import { EACH, type Path } from './aui';
-import { objectsUnder, placeOfCell, unnestPattern } from './unnest';
+import {
+	objectsUnder,
+	placeOfCell,
+	unnestPattern,
+	splitLeftOut
+} from './unnest';
 
 const rows = (
 	value: unknown,
@@ -229,6 +235,45 @@ describe('objectsUnder', () => {
 		).toEqual([
 			{ 'children 2': 'b', id: 1 },
 			{ 'children 2': 'c', id: 2 }
+		]);
+	});
+});
+
+describe('splitLeftOut', () => {
+	const said = (value: unknown, ...lists: string[]) =>
+		splitLeftOut(value, lists);
+	const empty = (count: number, list: string) =>
+		t('table.splitWithout', { count, n: String(count), list });
+	const plain = (count: number, list: string) =>
+		t('table.splitPlain', { count, n: String(count), list });
+
+	it('counts the items whose list is empty or missing, and what a list holds that is no object', () => {
+		const orders = [
+			{ id: 1, lines: [{ sku: 'a' }, 'gift', { sku: 'b' }] },
+			{ id: 2, lines: [] },
+			{ id: 3 },
+			{ id: 4, lines: null },
+			{ id: 5, lines: { sku: 'c' } }
+		];
+		expect(said(orders, 'lines')).toEqual([
+			empty(3, 'lines'),
+			plain(1, 'lines')
+		]);
+		expect(said([orders[0]], 'lines')).toEqual([plain(1, 'lines')]);
+		expect(said([orders[4]], 'lines')).toEqual([]);
+	});
+
+	it('says it of each list on the way', () => {
+		const companies = [
+			{ departments: [{ projects: [{ n: 1 }] }, { projects: [] }] },
+			{ departments: [] }
+		];
+		expect(said(companies, 'departments', 'projects')).toEqual([
+			empty(1, 'departments'),
+			empty(1, 'projects')
+		]);
+		expect(said({ a: { l: [] }, b: { l: [{ n: 1 }] } }, 'l')).toEqual([
+			empty(1, 'l')
 		]);
 	});
 });
