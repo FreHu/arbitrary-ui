@@ -5,6 +5,7 @@
 // wants to be started from the app's own folder.
 import { fileURLToPath } from 'node:url';
 import { playwright } from '@vitest/browser-playwright';
+import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { componentPlugins as plugins } from './scripts/vite-common.ts';
 import RunLogReporter from './scripts/lib/run-log-reporter.ts';
@@ -15,8 +16,9 @@ process.env.VITE_CI ??= process.env.CI ? '1' : '';
 /**
  * Lists the viewer's specs that only build tables and read them, never change one: compiled as the
  * page's code is (`svelteRunes`), a table is worked out once, not at every read, which takes a tenth
- * of the time. A spec that changes a table's state stays in `viewer`: Node has the server's
- * `svelte/reactivity`, whose maps tell compiled client code nothing.
+ * of the time. They run as `viewer-report`, which `--project viewer` includes (viewerIsBoth). A spec that
+ * changes a table's state stays in `viewer`: Node has the server's `svelte/reactivity`, whose maps tell
+ * compiled client code nothing.
  */
 const READS_TABLES = [
 	'src/as-its-column.spec.ts',
@@ -113,7 +115,25 @@ const browser = {
 	}
 };
 
+/**
+ * Has `--project viewer` run `viewer-report` too, and `--project '!viewer'` leave both out: they are one
+ * package's specs. Vitest puts the command line's filter in the config before it picks the projects, though its
+ * types leave it out.
+ */
+const viewerIsBoth: Plugin = {
+	name: 'viewer-is-both',
+	config({ test }) {
+		const { project = [] } = (test ?? {}) as { project?: string | string[] };
+		const more = [project]
+			.flat()
+			.filter((p) => p === 'viewer' || p === '!viewer')
+			.map((p) => `${p}-report`);
+		return { test: { project: more } as object };
+	}
+};
+
 export default defineConfig({
+	plugins: [viewerIsBoth],
 	test: {
 		expect: { requireAssertions: true },
 		// Each run's time, where it went and on what machine, in run-log/runs.ndjson (docs/testing.md).

@@ -8,12 +8,12 @@ Run the commands from the repo root.
 
 Specs sit beside the code they check.
 
-| Spec               | Runs in           | Command                                                                                        |
-| ------------------ | ----------------- | ---------------------------------------------------------------------------------------------- |
-| `*.spec.ts`        | Node              | `npx vitest run --project <folder>`, for the viewer `--project viewer --project viewer-report` |
-| `*.svelte.spec.ts` | headless Chromium | `npx vitest run --project browser <path>`                                                      |
+| Spec               | Runs in           | Command                                   |
+| ------------------ | ----------------- | ----------------------------------------- |
+| `*.spec.ts`        | Node              | `npx vitest run --project <folder>`       |
+| `*.svelte.spec.ts` | headless Chromium | `npx vitest run --project browser <path>` |
 
-`<folder>` is the package's or app's folder: `core`, `viewer`, `web`. The viewer's specs that only read tables, such as `report.spec.ts`, are in `viewer-report` (`READS_TABLES` in `vitest.config.ts`). `repo` holds the checks on the repo's own files (`scripts/repo/`). Add a path to narrow either run to one spec.
+`<folder>` is the package's or app's folder: `core`, `viewer`, `web`. `viewer` runs two projects: its specs that only read tables, such as `report.spec.ts`, show as `viewer-report` (`READS_TABLES` in `vitest.config.ts`). `repo` holds the checks on the repo's own files (`scripts/repo/`). Add a path to narrow either run to one spec.
 
 - **Put what a component computes in a module beside it**, with a Node spec: which menu items show, a chart's geometry, what a copy holds. The component keeps the DOM work, and its rendering spec checks the wiring once.
 - **Test UI behavior by rendering `Preview` or `TableView`** through `packages/viewer/src/render/table-testing.ts`, not by probing a dev server. Only what a host alone shows gets a test in the real program (`apps/vscode/ui-tests/`).
