@@ -620,8 +620,18 @@ export function textAmounts(
 	/** Says digits with a dot aren't the number a program would write. */
 	const dotGroups = !!marks && 'dot' in marks && marks.dot === 'group';
 	type Kinds = Record<TextAmounts['kind'], number>;
-	/** Gives a cell's amount, and what it counts: numbers, or what a text states where the column has no unit for it. */
-	const amountOf = (v: unknown): [TextAmounts['kind'], number] | undefined => {
+	type Amount = [kind: TextAmounts['kind'], n: number] | undefined;
+	/** Holds the amount of each text, read once: a total, the cells it leaves out and its look all ask. */
+	const known = new Map<string, Amount>();
+	/** Gives a cell's amount in the file's numbers, and what it counts: numbers, or what a text states where the column has no unit for it. */
+	const amountOf = (v: unknown): Amount => {
+		if (typeof v === 'number' || typeof v === 'bigint') return found(v);
+		if (typeof v !== 'string') return scaled(v);
+		let amount = known.get(v);
+		if (!amount && !known.has(v)) known.set(v, (amount = scaled(v)));
+		return amount;
+	};
+	const found = (v: unknown): Amount => {
 		const text = typeof v === 'string';
 		if (text && isUnread(v, fieldOptions)) return undefined;
 		// A total counts plain digits whatever the cells show.
@@ -639,22 +649,14 @@ export function textAmounts(
 				: ['percent', amount.n];
 		return ['number', amount.n];
 	};
-	const within = (v: unknown): number | undefined => {
-		const n = amountOf(v)?.[1];
-		if (
-			n !== undefined
-			&& cents
-			&& typeof v === 'string'
-			&& statesCurrency(v, fieldOptions)
-		)
-			return certain(n / cents);
-		return n !== undefined
-			&& unscaled
-			&& typeof v !== 'number'
-			&& typeof v !== 'bigint'
-			? numberInFile(n, fieldOptions)
-			: n;
+	const scaled = (v: unknown): Amount => {
+		const [kind, n] = found(v) ?? [];
+		if (!kind || n === undefined) return undefined;
+		if (cents && typeof v === 'string' && statesCurrency(v, fieldOptions))
+			return [kind, certain(n / cents)];
+		return [kind, unscaled ? numberInFile(n, fieldOptions) : n];
 	};
+	const within = (v: unknown) => amountOf(v)?.[1];
 	const most = ({ number, span, percent }: Kinds): TextAmounts['kind'] =>
 		mainKind([
 			['number', number],
@@ -675,8 +677,8 @@ export function textAmounts(
 	const mixed = Object.values(all).filter(Boolean).length > 1;
 	const made: Partial<Record<TextAmounts['kind'], TextAmounts>> = {};
 	const of = (kind: TextAmounts['kind']): TextAmounts => {
-		const known = made[kind];
-		if (known) return known;
+		const before = made[kind];
+		if (before) return before;
 		const amounts: TextAmounts = {
 			kind,
 			...(strict && { strict: true as const }),
@@ -718,7 +720,10 @@ export function textAmounts(
 				);
 			},
 			held: () => ({ ...amounts, mixed: false, over: () => amounts.held() }),
-			read: (v) => (amountOf(v)?.[0] === kind ? within(v) : undefined),
+			read(v) {
+				const amount = amountOf(v);
+				return amount?.[0] === kind ? amount[1] : undefined;
+			},
 			within,
 			write(n) {
 				if (kind === 'span')

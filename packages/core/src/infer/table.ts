@@ -355,6 +355,7 @@ export function sortRows(
 			: undefined;
 	const numbers = times || asWritten ? undefined : byDigits(values, filled);
 	let keys: SortKey[] | undefined;
+	let several = !!currencyOf;
 	let by: (i: number, j: number) => number;
 	if (!times && filled.every((i) => typeof values[i] === 'number')) {
 		const n = Float64Array.from(values, (v) => (v as number) ?? 0);
@@ -370,19 +371,24 @@ export function sortRows(
 	} else if (reads.addresses) {
 		by = byAddresses(values, filled, locale, title);
 	} else {
-		const k = (keys = values.map((v) => sortKey(v, title, locale)));
-		rankTexts(k, compareTextIn(locale));
-		const others = (i: number, j: number) => compareKeys(k[i], k[j]);
+		several = true;
+		// Ranked only once two cells are no amounts: a column of them needs no order of its texts.
+		const others = (i: number, j: number) => {
+			if (!keys) {
+				keys = values.map((v) => sortKey(v, title, locale));
+				rankTexts(keys, compareTextIn(locale));
+			}
+			return compareKeys(keys[i], keys[j]);
+		};
 		by = amounts ? byAmounts(values, filled, amounts, others) : others;
 	}
-	const blocks =
-		currencyOf || keys
-			? currencyBlocks(
-					rows.length,
-					filled,
-					(i) => currencyOf?.(rows[i]) ?? ownCurrency(rows[i], column, reads)
-				)
-			: undefined;
+	const blocks = several
+		? currencyBlocks(
+				rows.length,
+				filled,
+				(i) => currencyOf?.(rows[i]) ?? ownCurrency(rows[i], column, reads)
+			)
+		: undefined;
 	filled.sort(
 		blocks
 			? (i, j) => blocks[i] - blocks[j] || by(i, j) * sign || i - j
