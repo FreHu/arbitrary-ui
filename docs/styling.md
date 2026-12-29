@@ -119,6 +119,7 @@ They are in `tokens.css`. A theme sets them on `.au-root`.
 | `--shadow-2xs` … `--shadow-2xl`                                                                                                                                                                          | From a hairline under a card to a popup's deep shadow                                                                                                                |
 
 - **There are no scales of steps.** `--color-red-500` draws nothing, and `color-roles.spec.ts` fails on it.
+- **A `var()` of a name nobody sets draws nothing**, and no browser says so. `css-variables.spec.ts` fails on one. Give a variable that a host or a theme may set a fallback: `var(--vscode-font-family, system-ui)`.
 - **Only the colors a theme sets, and the surface, have a dark value.** Every other role is mixed from them, the same in light and dark. Add a role the same way.
 
 These ignore the theme on purpose: a sound's moving pictures (`sound-frame.ts`), `.au-chip-hue`, which takes its color from the text, and the web app's `theme-color` meta tag, which can't read CSS variables.
