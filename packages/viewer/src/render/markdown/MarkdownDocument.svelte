@@ -2,6 +2,7 @@
 	import {
 		markdownDocHtml,
 		markdownHidden,
+		markdownHiddenTexts,
 		type MarkdownDoc
 	} from '@arbitrary-ui/core/infer/markdown';
 	import { pathAttr, settings, type ValueEditing } from '../context';
@@ -32,6 +33,7 @@
 	import WebImagesOffer from '../WebImagesOffer.svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import ProseField, { preloadLive } from './ProseField.svelte';
+	import HiddenTextsNote from './HiddenTextsNote.svelte';
 	import InsertGap from './InsertGap.svelte';
 	import { firstInView, holdStill, stillPage } from './hold-still';
 	import { OWN_CLICK, type Draft, type Still } from './prose-editing';
@@ -124,8 +126,19 @@
 	/** Tells whether new elements can be put down: editing on, the page's own file, not one it embeds. */
 	const inserts = $derived(!embedded && path.length === 0 && !!s.edit);
 
+	/** Lists the texts of each block a person could read and doesn't see: of the page's own file, while it is read. */
+	const hiddenTexts = $derived(
+		embedded || path.length || s.edit ? undefined : markdownHiddenTexts(doc)
+	);
+	/** Holds the view of the file whose hidden texts the reader asked to see: another file starts without. */
+	let asked = $state.raw<unknown>();
+	const thisView = $derived(s.choices ?? s);
+	const showsHidden = $derived(!!hiddenTexts && asked === thisView);
+
 	/** Lists what each text block has that the page draws nothing for: shown while the text can be changed. */
-	const hidden = $derived(inserts ? markdownHidden(doc) : undefined);
+	const hidden = $derived(
+		inserts || showsHidden ? markdownHidden(doc) : undefined
+	);
 
 	/** Names the front matter where Edit reads and writes it. */
 	const FRONT = ['frontMatter'];
@@ -177,17 +190,21 @@
 	}
 
 	let article = $state<HTMLElement>();
-	// Edit shows lines for what is hidden, and takes them away: what the reader looks at stays.
-	let seen: { el: Element; y: number } | undefined;
+	// Edit shows lines for what is hidden, and takes them away, and so does the note above: what the reader looks at stays,
+	// first of all the note, whose button they pressed.
+	let seen: ReturnType<typeof firstInView>[] = [];
 	$effect.pre(() => {
-		void inserts;
-		seen = untrack(() => firstInView(article));
+		void [inserts, showsHidden];
+		seen = untrack(() => [
+			firstInView(article, '.au-hidden-texts'),
+			firstInView(article)
+		]);
 	});
 	$effect(() => {
-		void inserts;
-		const was = seen;
+		void [inserts, showsHidden];
+		const was = seen.find((x) => x?.el.isConnected);
 		if (was) holdStill(was.el, was.y, () => was.el.getBoundingClientRect().top);
-		seen = undefined;
+		seen = [];
 	});
 	/** Holds the page where the reader went on from a field, once its text is drawn. */
 	let hold: (() => void) | undefined;
@@ -202,12 +219,28 @@
 	});
 </script>
 
+<!-- What a table or a data block hides, in lines beside it: a table's cells move as it is sorted. -->
+{#snippet hiddenLines(i: number)}
+	{#if showsHidden}
+		{#each hiddenTexts?.[i] as { text }, n (n)}
+			<p class="au-prose-hidden shown">{text}</p>
+		{/each}
+	{/if}
+{/snippet}
+
 <article
 	bind:this={article}
 	class={['au-markdown-doc doc', { railed: contents && outline.shown }]}
 >
 	<div class="body">
 		{#if !enclosing}<WebImagesOffer {images} />{/if}
+		{#if hiddenTexts}
+			<HiddenTextsNote
+				texts={hiddenTexts.flat()}
+				shown={showsHidden}
+				onshow={(on) => (asked = on ? thisView : undefined)}
+			/>
+		{/if}
 		{#if doc.frontMatter !== undefined && doc.frontMatter !== null}
 			{#if front && frontSource !== undefined}
 				<ProseField
@@ -269,6 +302,7 @@
 						text={{ html: html.blocks[i] ?? '' }}
 						path={at('blocks', i, 'text')}
 						hidden={hidden?.[i]}
+						texts={showsHidden ? hiddenTexts?.[i] : undefined}
 					/>
 				</div>
 			{:else if block.kind === 'table'}
@@ -276,6 +310,7 @@
 					table={block}
 					path={at('blocks', i, 'rows')}
 				/>
+				{@render hiddenLines(i)}
 			{:else if block.kind === 'embed'}
 				<MarkdownEmbed
 					{block}
@@ -296,6 +331,7 @@
 					/>
 				{/if}
 			{:else}
+				{@render hiddenLines(i)}
 				<MarkdownData
 					{block}
 					path={at('blocks', i, 'value')}

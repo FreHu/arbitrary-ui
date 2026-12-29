@@ -33,12 +33,15 @@ import {
 	wikiTarget
 } from './markdown/wiki-links-html';
 import { writtenTagsHtml } from './markdown/written-tags';
+import { stringify } from './json';
+import { hiddenTexts, type HiddenText } from './markdown/hidden-texts';
 import {
 	placeHtml,
 	placesAsComments,
 	textOfHtml,
 	textParts,
 	withPlaces,
+	type Place,
 	type HiddenKind
 } from './markdown/text-parts';
 import { markdownSyntax, markdownTokens } from './markdown/markdown-tokens';
@@ -112,6 +115,8 @@ export type MarkdownBlock =
 			decoded?: 'base64';
 			/** Holds the name its fence gives it (` ```csv #sales `), which options reach it by: `$.blocks.sales`. */
 			name?: string;
+			/** Holds what else its fence says after its language, which nothing shows. */
+			words?: string;
 			value: unknown;
 			/** Marks rows read from a CSV or TSV, which stay a table at any size, as a markdown table does. */
 			table?: true;
@@ -321,6 +326,8 @@ function dataFence(
 			...read
 		};
 		if (name) block.name = name;
+		const words = open[4].replace(FENCE_NAME, '').trim();
+		if (/[\p{L}\p{N}]/u.test(words)) block.words = words;
 		return block;
 	}
 	const found = base64Data(code, options);
@@ -420,19 +427,9 @@ export function markdownDocHtml(
 	doc: MarkdownDoc,
 	options: MarkdownHtmlOptions = {}
 ): { blocks: (string | undefined)[]; footnotes?: string } {
-	// Each text block is the text between two tables or data blocks as written: with a mark for each, the
-	// file's text again. Blank lines around a mark make it a paragraph of its own.
-	const marked = doc.blocks
-		.map((b) => (b.kind === 'text' ? b.text : `\n\n${TABLE_MARK}\n\n`))
-		.join('');
-	// Nothing lifted out, the text is the one the document was read from: its tokens compile as they are.
-	const read = TOKENS.get(doc);
+	const { text: marked, events } = readAround(doc);
 	TOKENS.delete(doc);
-	const html = compile(
-		marked,
-		options,
-		read?.text === marked ? read.events : undefined
-	);
+	const html = compile(marked, options, events);
 	const notesAt = html.indexOf(FOOTNOTES);
 	const text = notesAt < 0 ? html : html.slice(0, notesAt);
 	const between = text.split(`<p>${TABLE_MARK}</p>`);
@@ -443,6 +440,24 @@ export function markdownDocHtml(
 		),
 		footnotes: notesAt < 0 ? undefined : finish(html.slice(notesAt), options)
 	};
+}
+
+/**
+ * Reads a document's text with a mark for each block lifted out of it, and keeps the tokens until markdownDocHtml has
+ * compiled them.
+ */
+function readAround(doc: MarkdownDoc) {
+	// Each text block is the text between two tables or data blocks as written: with a mark for each, the
+	// file's text again. Blank lines around a mark make it a paragraph of its own.
+	const text = doc.blocks
+		.map((b) => (b.kind === 'text' ? b.text : `\n\n${TABLE_MARK}\n\n`))
+		.join('');
+	// Nothing lifted out, the text is the one the document was read from: its tokens are the ones.
+	const read = TOKENS.get(doc);
+	if (read?.text === text) return read;
+	const around = { text, events: tokenize(text) };
+	TOKENS.set(doc, around);
+	return around;
 }
 
 /** Marks where a table or a data block was: a private-use character no text holds alone. */
@@ -507,19 +522,48 @@ function compile(
 
 /**
  * Names each part of `text` by its place in its text block: `p2` for the element at 2, `x2` for one that is a block of
- * HTML, `h0` for the first the page draws nothing for. Counted anew after each table or data block lifted out of the text.
+ * HTML, `h0` for the first the page draws nothing for, and `i12` for a hidden text inside what shows, by its event.
+ * Counted anew after each table or data block lifted out of the text.
  */
 function placeNames(events: ReturnType<typeof tokenize>, text: string) {
-	const names = new Map<number, string>();
+	const places = new Map<number, Place[]>();
+	const put = (event: number, place: Place) => {
+		const here = places.get(event);
+		if (here) here.push(place);
+		else places.set(event, [place]);
+	};
+	const parts = textParts(events, text, draws);
+	const lifted = parts.filter((p) => isLifted(p, text)).map((p) => p.event);
+	let before = 0;
+	let named = -1;
+	for (const { part, event, block = false } of hiddenTexts(
+		events,
+		text,
+		draws
+	)) {
+		// Several at one place share its mark.
+		if (part !== undefined || event === named) continue;
+		named = event;
+		while (lifted[before] < event) before++;
+		put(event, { name: `i${event - (lifted[before - 1] ?? 0)}`, block });
+	}
 	let n = 0;
 	let hidden = 0;
-	for (const p of textParts(events, text, draws)) {
-		if (p.hidden) names.set(p.event, `h${hidden++}`);
-		else if (text.slice(p.start, p.end).trim() === TABLE_MARK) n = hidden = 0;
-		else names.set(p.event, `${p.type === 'html' ? 'x' : 'p'}${n++}`);
+	for (const p of parts) {
+		if (p.hidden) put(p.event, { name: `h${hidden++}`, block: true });
+		else if (isLifted(p, text)) n = hidden = 0;
+		else
+			put(p.event, {
+				name: `${p.type === 'html' ? 'x' : 'p'}${n++}`,
+				block: true
+			});
 	}
-	return names;
+	return places;
 }
+
+/** Tells whether a part stands for a table or data block lifted out of the text. */
+const isLifted = (p: { start: number; end: number }, text: string) =>
+	text.slice(p.start, p.end).trim() === TABLE_MARK;
 
 /**
  * Turns micromark's HTML into HTML with web images as links (or not), code colored by its language, and a
@@ -851,10 +895,64 @@ const PARTS = new WeakMap<MarkdownDoc, (MarkdownPart[] | undefined)[]>();
 const HEADINGS = new WeakMap<MarkdownDoc, MarkdownHeading[]>();
 
 /** Holds a part of the file the page draws nothing for, as written. */
-export interface HiddenText {
+export interface HiddenPart {
 	kind: HiddenKind;
 	text: string;
 }
+
+/**
+ * Lists the texts of each block that a person could read and doesn't see on the page (hidden-texts.ts): of a table those
+ * of its cells, by row, of a data block the words on its fence. Their events and parts are counted in their block, as the marks are.
+ */
+export function markdownHiddenTexts(doc: MarkdownDoc): HiddenText[][] {
+	const { text, events } = readAround(doc);
+	const cells = doc.blocks
+		.map((b) => (b.kind === 'table' ? stringify([b.rows, b.markup]) : ''))
+		.join('');
+	const found = hiddenTexts(events, text, draws, cells);
+	/** Holds where each block's texts begin: its first event, and how many hidden parts are before. */
+	const starts = [{ event: 0, hidden: 0 }];
+	let hidden = 0;
+	for (const p of textParts(events, text, draws))
+		if (p.hidden) hidden++;
+		else if (isLifted(p, text)) starts.push({ event: p.event, hidden });
+	let lifted = 0;
+	let next = 0;
+	return doc.blocks.map((b): HiddenText[] => {
+		if (b.kind !== 'text') {
+			lifted++;
+			if (b.kind === 'table') return hiddenInCells(b);
+			return b.kind === 'data' && b.words
+				? [{ kind: 'fence', text: b.words, event: 0 }]
+				: [];
+		}
+		const start = starts[lifted];
+		const end = starts[lifted + 1]?.event ?? Infinity;
+		const out: HiddenText[] = [];
+		for (; next < found.length && found[next].event < end; next++) {
+			const h = found[next];
+			out.push({
+				...h,
+				event: h.event - start.event,
+				...(h.part !== undefined && { part: h.part - start.hidden })
+			});
+		}
+		return out;
+	});
+}
+
+/** Matches what a cell can hide something in: HTML, a link's title. */
+const MAY_HIDE = /<|\s["'(][^]*\)/;
+
+/** Lists the hidden texts of a table's cells, by row. One without markup shows as written. */
+const hiddenInCells = ({
+	markup
+}: Extract<MarkdownBlock, { kind: 'table' }>): HiddenText[] =>
+	Object.values(markup)
+		.flatMap((cells) => Object.entries(cells))
+		.filter(([, text]) => MAY_HIDE.test(text))
+		.sort(([a], [b]) => Number(a) - Number(b))
+		.flatMap(([, text]) => hiddenTexts(tokenize(text), text, draws));
 
 /**
  * Lists what each text block has that the page draws nothing for where it stands: comments, definitions of links,
@@ -862,7 +960,7 @@ export interface HiddenText {
  */
 export const markdownHidden = (
 	doc: MarkdownDoc
-): (HiddenText[] | undefined)[] =>
+): (HiddenPart[] | undefined)[] =>
 	doc.blocks.map((b) =>
 		b.kind === 'text'
 			? textParts(tokenize(b.text), b.text, draws).flatMap((p) =>

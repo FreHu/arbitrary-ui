@@ -18,7 +18,7 @@ import { withNewItem, withoutDone } from './list-keys';
 import ListTools from './ListTools.svelte';
 import { claimDrafts, keepDraft, openNext } from './kept-drafts';
 import { boxAt } from './task-boxes';
-import type { HiddenText } from '@arbitrary-ui/core/infer/markdown';
+import type { HiddenPart } from '@arbitrary-ui/core/infer/markdown';
 import type { PlainKey } from '@arbitrary-ui/core/i18n/index';
 import { hiddenPlaces, NOT_TEXT, partElements } from './part-elements';
 import { takeFocus } from '../take-focus';
@@ -60,7 +60,7 @@ const HIDDEN_NAMES = {
 	definition: 'value.markdownHiddenLinks',
 	footnote: 'value.markdownHiddenFootnote',
 	other: 'value.markdownHiddenText'
-} as const satisfies Record<HiddenText['kind'], PlainKey>;
+} as const satisfies Record<HiddenPart['kind'], PlainKey>;
 
 /** Holds a part of the text that opens on a click: its elements, of which the first has the keyboard, and its path. */
 interface Marked {
@@ -133,7 +133,7 @@ export function proseEditing(
 	path: Path,
 	edit: ValueEditing,
 	context: Map<unknown, unknown>,
-	hidden: readonly HiddenText[] = []
+	hidden: readonly HiddenPart[] = []
 ) {
 	/** Holds what opens on a click, with the path that names it. */
 	const marked: Marked[] = [];

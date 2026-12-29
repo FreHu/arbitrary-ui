@@ -25,6 +25,18 @@ export const hiddenPlaces = (node: Element) =>
 			n instanceof Comment && n.data.startsWith(`${PLACE_COMMENT}h`)
 	);
 
+/** Finds the comments that mark places in a rendered text block, by what each says: `h0`, `i2`. */
+export function placesIn(node: Element): Map<string, Comment> {
+	const out = new Map<string, Comment>();
+	const comments = document.createTreeWalker(node, NodeFilter.SHOW_COMMENT);
+	for (let n = comments.nextNode(); n; n = comments.nextNode()) {
+		const { data } = n as Comment;
+		if (data.startsWith(PLACE_COMMENT))
+			out.set(data.slice(PLACE_COMMENT.length), n as Comment);
+	}
+	return out;
+}
+
 const isPlace = (n: Node): n is Comment =>
 	n instanceof Comment
 	&& /[px]\d/.test(n.data)

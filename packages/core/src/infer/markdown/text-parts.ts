@@ -52,15 +52,17 @@ interface Tag {
 	closes: boolean;
 }
 
+// A `<` ends the look for a tag's end: from each of many tags left open, it would run through all the rest.
+
 /** Lists the tags of a block of HTML that open or close an element, in order. */
 function tagsOf(source: string): Tag[] {
 	const html = source
 		.replace(/<!--[^]*?(?:-->|$)/g, '')
-		.replace(/(<(script|style|textarea)\b[^>]*>)[^]*?(<\/\2\s*>|$)/gi, '$1$3');
+		.replace(/(<(script|style|textarea)\b[^<>]*>)[^]*?(<\/\2\s*>|$)/gi, '$1$3');
 	const written = writtenTags(html);
 	return [
 		...html.matchAll(
-			/<(\/?)([a-z][\w-]*)\b(?:"[^"]*"|'[^']*'|[^>"'])*?(\/?)>/gi
+			/<(\/?)([a-z][\w-]*)\b(?:"[^"]*"|'[^']*'|[^<>"'])*?(\/?)>/gi
 		)
 	].flatMap((m) => {
 		const name = m[2].toLowerCase();
@@ -75,7 +77,7 @@ export function textOfHtml(source: string): string {
 	const html = source.replace(/<!--[^]*?(?:-->|$)/g, ' ');
 	const written = writtenTags(html);
 	return html.replace(
-		/<\/?[a-z](?:"[^"]*"|'[^']*'|[^>"'])*>/gi,
+		/<\/?[a-z](?:"[^"]*"|'[^']*'|[^<>"'])*>/gi,
 		(tag, at: number) => (written(at) ? tag : ' ')
 	);
 }
@@ -184,22 +186,32 @@ declare module 'micromark-util-types' {
 	}
 	interface Token {
 		/** Holds what the mark says (withPlaces). */
-		_place?: string;
+		_place?: Place;
 	}
 }
 
-/** Puts a token before each part's first event, for `placeHtml` to write as a mark: `names` gives what it says. */
+/** Holds what a mark says, and whether it stands between two blocks or in a line of text. */
+export interface Place {
+	name: string;
+	block: boolean;
+}
+
+/** Puts tokens before the events `places` names, for `placeHtml` to write as marks. */
 export function withPlaces(
 	events: readonly Event[],
-	names: ReadonlyMap<number, string>
+	places: ReadonlyMap<number, readonly Place[]>
 ): Event[] {
-	return events.flatMap((e, i): Event[] => {
-		const name = names.get(i);
-		if (name === undefined) return [e];
-		const { start } = e[1];
-		const token = { type: PLACE, start, end: start, _place: name } as const;
-		return [['enter', token, e[2]], ['exit', token, e[2]], e];
-	});
+	return events.flatMap((e, i): Event[] => [
+		...(places.get(i) ?? []).flatMap((_place): Event[] => {
+			const { start } = e[1];
+			const token = { type: PLACE, start, end: start, _place } as const;
+			return [
+				['enter', token, e[2]],
+				['exit', token, e[2]]
+			];
+		}),
+		e
+	]);
 }
 
 /** Names the comment that stands in the finished HTML before a part: no element, so nothing else sees it. */
@@ -209,19 +221,25 @@ export const PLACE_COMMENT = 'au-part:';
 const [OPEN, CLOSE] = [0xe001, 0xe002].map((c) => String.fromCharCode(c));
 /** Matches a mark, with the tags a browser put around its text where one before it was left open. */
 const MARKS = new RegExp(
-	`<div>(?:<[^>]+>)*${OPEN}(\\w+)${CLOSE}(?:</[^>]+>)*</div>`,
+	`<div>(?:<[^>]+>)*${OPEN}(\\w+)${CLOSE}(?:</[^>]+>)*</div>|${OPEN}(\\w+)${CLOSE}`,
 	'g'
 );
 
-/** Writes the marks into the HTML as it is made: in a `<div>`, which ends a `<p>` left open. */
+/** Writes the marks into the HTML as it is made: between blocks in a `<div>`, which ends a `<p>` left open. */
 export const placeHtml: HtmlExtension = {
 	exit: {
 		[PLACE](token) {
-			this.raw(`<div>${OPEN}${token._place}${CLOSE}</div>`);
+			const { name, block } = token._place!;
+			const mark = `${OPEN}${name}${CLOSE}`;
+			this.raw(block ? `<div>${mark}</div>` : mark);
 		}
 	}
 };
 
 /** Turns the marks into comments, once the HTML has been sanitized. */
 export const placesAsComments = (html: string) =>
-	html.replace(MARKS, `<!--${PLACE_COMMENT}$1-->`);
+	html.replace(
+		MARKS,
+		(_, block: string, line: string) =>
+			`<!--${PLACE_COMMENT}${block ?? line}-->`
+	);

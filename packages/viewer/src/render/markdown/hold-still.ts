@@ -23,15 +23,17 @@ export function topInView(el: Element) {
 	return top >= from;
 }
 
-/** Finds the first element of a document's text that the reader sees the start of, and where that is. */
-export function firstInView(page: Element | undefined) {
+/** Matches what a document's text is made of, but for what editing adds. */
+const TEXT =
+	'.au-markdown > :not(.au-prose-hidden, .au-prose-insert, .au-list-tools), .au-table';
+
+/** Finds the first element of a document, of its text unless said, that the reader sees the start of, and where that is. */
+export function firstInView(page: Element | undefined, among = TEXT) {
 	const by = page && scrollerOf(page);
 	if (!by) return undefined;
 	const top =
 		by === document.scrollingElement ? 0 : by.getBoundingClientRect().top;
-	for (const el of page.querySelectorAll(
-		'.au-markdown > :not(.au-prose-hidden, .au-prose-insert, .au-list-tools), .au-table'
-	)) {
+	for (const el of page.querySelectorAll(among)) {
 		const { y, height } = el.getBoundingClientRect();
 		if (height && y >= top) return { el, y };
 	}

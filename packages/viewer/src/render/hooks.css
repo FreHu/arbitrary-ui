@@ -904,6 +904,12 @@
 		@media print {
 			display: none;
 		}
+		/* To read, not to open: all of it, in a line of text or between two parts (hidden-shown.ts). */
+		&.shown {
+			overflow: visible;
+			white-space: pre-wrap;
+			overflow-wrap: anywhere;
+		}
 	}
 	/* The markdown in the open field (live-markdown.ts): its marks step back, and what they mark looks as it does
 	   on the page. */

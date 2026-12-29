@@ -32,6 +32,7 @@ Values show as what they are: money, dates, statuses, links, colors. A number wh
 - **Codes written in digits**, such as an HTTP status, are counted, never summed.
 - **Nothing loads from the web until you agree.** A link stays a link, and an image on a website waits for your click.
 - **Characters that could fool you are marked**: invisible ones, ones that reverse the text, and a Cyrillic or Greek letter inside a Latin word. Copying still copies them.
+- **Text a markdown file hides is counted above it**: comments, unused footnotes and link addresses, titles of links and images. An AI agent reads those too. **Show them** puts them in their places, dimmed.
 
 ## Markdown
 

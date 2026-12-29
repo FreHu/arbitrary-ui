@@ -49,7 +49,7 @@
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import {
 		markdownHtml,
-		type HiddenText
+		type HiddenPart
 	} from '@arbitrary-ui/core/infer/markdown';
 	import { getAllContexts, mount, unmount } from 'svelte';
 	import { urlPath } from '@arbitrary-ui/core/input/folder-path';
@@ -57,6 +57,8 @@
 	import { pathAttr, settings } from '../context';
 	import { decodedToggles } from './decoded';
 	import { codeBlockTools } from './code-blocks';
+	import type { HiddenText } from '@arbitrary-ui/core/infer/markdown/hidden-texts';
+	import { showHidden } from './hidden-shown';
 	import { partElements } from './part-elements';
 	import { proseEditing, sayBoxesOff } from './prose-editing';
 	import { srcsetCandidates, webImageAddresses } from './safe-html';
@@ -74,7 +76,8 @@
 	let {
 		text,
 		path,
-		hidden
+		hidden,
+		texts
 	}: {
 		/** Holds the markdown, or its HTML when rendered with more of the file (markdownDocHtml). */
 		text: string | { html: string };
@@ -84,7 +87,9 @@
 		 */
 		path?: Path;
 		/** Lists what the text has that the page draws nothing for, shown while Edit is on (markdownHidden). */
-		hidden?: readonly HiddenText[];
+		hidden?: readonly HiddenPart[];
+		/** Lists the hidden texts to show while reading (markdownHiddenTexts). */
+		texts?: readonly HiddenText[];
 	} = $props();
 
 	const s = settings();
@@ -253,6 +258,12 @@
 				else delete el.dataset.path;
 	}
 
+	/** Shows the text's hidden texts where they stand, once the reader asked for them. */
+	function hiddenShown(node: HTMLElement) {
+		void html;
+		if (texts && !s.edit) return showHidden(node, texts, hidden ?? []);
+	}
+
 	/** Opens each element for editing as its markdown while Edit is on (prose-editing.ts). */
 	function editable(node: HTMLElement) {
 		void html;
@@ -275,6 +286,7 @@
 	{@attach linksAndToggles}
 	{@attach partPaths}
 	{@attach drawnFences}
+	{@attach hiddenShown}
 	{@attach editable}
 	{@attach (node) => {
 		void html;
