@@ -87,7 +87,7 @@ This page is a file too: a markdown file, its text written as text and its data 
 
 ## Your data stays with you
 
-There is no server. Files you open are read and saved by your browser, on your own disk. Nothing is uploaded, and the page is not allowed to send anything anywhere.
+There is no server. Files you open are read and saved by your browser, on your own disk. Nothing is uploaded, and the page's Content Security Policy blocks it from posting your data to any other site.
 
 ## Getting started
 
@@ -95,7 +95,7 @@ There is no server. Files you open are read and saved by your browser, on your o
 - **Open files** from **Files** (Alt+1). Any browser shows them; in Chrome or Edge on a computer they stay listed between visits, a whole folder opens too, and Ctrl+S saves your edits back to the file.
 - **Pick several files together**, or drop them on the page. They are compared side by side, differences marked.
 - **Arrange it** with clicks: sort, hide or move columns, group, draw a chart. **Save view** keeps the layout in the aui file beside the data, \`name.aui.json\`, so it opens that way next time; one setting saves every change as you make it. The Editor's tab named after that file shows it, to read or write by hand.
-- **Install it**: the install button in the address bar of Chrome or Edge, Add to Home Screen on Android, Share › Add to Home Screen on an iPhone. It gets its own window or icon, and works offline.
+- **Install it**: the install button in the address bar of Chrome or Edge, Add to Home Screen on Android, Share › Add to Home Screen on an iPhone. It gets its own window or icon. Offline, the app works either way, after your first visit.
 
 ## Values read by their names
 

@@ -49,7 +49,7 @@
 			points: [
 				'Any web server will do: no database, no backend, no container to babysit.',
 				'Your hosting, your update schedule. Even the hosting provider drops out of the picture.',
-				'It even works offline.'
+				'After the first visit, it even works offline.'
 			]
 		},
 		{
@@ -98,7 +98,7 @@
 	/** Holds the short version of docs/security.md, each fact something the code does and a test holds. */
 	const SECURITY = [
 		'No backend, no account, no analytics. Files are read and shown on your device.',
-		'The page’s Content Security Policy forbids sending data to any other site.',
+		'The page’s Content Security Policy blocks it from posting your data to any other site.',
 		'Opening a file in the web app fetches nothing. Media the data links to on the web loads only when the reader asks; loading it unasked is off by default, and a document can’t turn it on.',
 		'The VS Code extension reads only the file shown and the files beside it, and sends none of them. It loads a JSON Schema a file names from the sites VS Code’s own settings trust, and from others only when the reader asks. Web media follows the rule above.',
 		'The browser extension installs with access to no site. It reads a site only after a person grants it.',

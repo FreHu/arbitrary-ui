@@ -139,15 +139,15 @@ The browser asks before the app may read a folder or write a file, for each one,
 ### Remembered across visits, in this browser only
 
 - **The files and folders you opened**, as the browser's references to them, not their text.
-- **The last text you pasted or typed**, or that came from a file the browser can't open again, with its options, CSS, schema and view ([`kept-text.ts`](../apps/web/src/routes/app/kept-text.ts), `kept-text.spec.ts`). A text that is an access token (JWT) alone isn't kept, nor is a comparison with one. One inside other data, such as a login's response, is kept with it.
+- **The last text you pasted or typed**, or the text of the last file you opened where the browser can't open it again, with its options, CSS, schema and view ([`kept-text.ts`](../apps/web/src/routes/app/kept-text.ts), `kept-text.spec.ts`). A text that is an access token (JWT) alone isn't kept, nor is a comparison with one. One inside other data, such as a login's response, is kept with it.
 - **Your settings**, the sites you allowed, and a license key on a self-hosted copy.
-- **A short record of clicks before the page froze**, shown to you on the next load. It is never sent.
+- **A short record of what you clicked before the page froze**, shown to you on the next load. It is never sent.
 
 **Start over** on the Settings page removes all of it but the license key.
 
 ### Installing it
 
-The installed app is offered for data files and sounds in your system's **Open with** ([`manifest.webmanifest`](../apps/web/static/manifest.webmanifest), `manifest.spec.ts`). It gets only the file you open that way. A service worker keeps the app's own files, so it works offline.
+The installed app is offered for data files and sounds in your system's **Open with** ([`manifest.webmanifest`](../apps/web/static/manifest.webmanifest), `manifest.spec.ts`). It gets only the file you open that way. A service worker keeps the app's own files from your first visit on, so the app works offline, installed or not.
 
 ## The VS Code extension
 

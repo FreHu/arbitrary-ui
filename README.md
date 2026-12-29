@@ -6,7 +6,7 @@ Open JSON, YAML, TOML, XML, CSV, Parquet, logs, markdown or an Excel workbook in
 
 - **Any shape, as it is:** flat tables, nested API responses, logs and workbooks open directly. There is nothing to convert or import.
 - **Shows what's written, flags what's off:** leading zeros, 19-digit IDs and date-like codes stay as written. Mixed currencies, guessed encodings and broken lines are flagged.
-- **Nothing leaves your machine:** no server, no account, and a security policy that forbids uploads.
+- **Nothing leaves your machine:** no server and no account, and the web app's Content Security Policy blocks it from posting your data to any other site.
 
 [Open it in your browser](https://ui.arbitrary.one/app) · [Browse the examples](https://ui.arbitrary.one/app?examples) · [VS Code](https://marketplace.visualstudio.com/items?itemName=frehu.arbitrary-ui) · [Open VSX](https://open-vsx.org/extension/frehu/arbitrary-ui) · [Chrome](https://chromewebstore.google.com/detail/kdodmbhblhhlmfemnnealelcagfpmlal) · [`npx arbitrary-ui`](https://www.npmjs.com/package/arbitrary-ui)
 
@@ -64,15 +64,15 @@ A plain log file becomes a table of events you can sort and filter by time, stat
 
 Every part shows the data the same way: the [Viewer guide](docs/viewer.md) says what you see and can do. Each part adds what only it can do.
 
-| Part                        | What it is for                                                | Guide                                                |
-| --------------------------- | ------------------------------------------------------------- | ---------------------------------------------------- |
-| **Web app**                 | Open files and folders, export a page to send. Works offline. | [Web app guide](docs/web-app.md)                     |
-| **VS Code extension**       | A preview beside the editor, and comparisons of versions.     | [VS Code extension README](apps/vscode/README.md)    |
-| **Browser extension**       | The data a website loads, shown as the app shows a file.      | [Browser extension guide](docs/browser-extension.md) |
-| **Command line**            | A file as one offline page, for scripts and agents.           | [CLI guide](docs/cli.md)                             |
-| **Orca plugin**             | A data file in an Orca editor tab.                            | [Orca plugin guide](docs/orca.md)                    |
-| **DeepSeek Harness plugin** | A data file in a DeepSeek Harness document tab.               | [DeepSeek Harness guide](docs/dsh.md)                |
-| **`<arbitrary-ui>` tag**    | The view in your own web page.                                | [Embedding guide](docs/embedding.md)                 |
+| Part                        | What it is for                                                                      | Guide                                                |
+| --------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| **Web app**                 | Open files and folders, export a page to send. Works offline after the first visit. | [Web app guide](docs/web-app.md)                     |
+| **VS Code extension**       | A preview beside the editor, and comparisons of versions.                           | [VS Code extension README](apps/vscode/README.md)    |
+| **Browser extension**       | The data a website loads, shown as the app shows a file.                            | [Browser extension guide](docs/browser-extension.md) |
+| **Command line**            | A file as one offline page, for scripts and agents.                                 | [CLI guide](docs/cli.md)                             |
+| **Orca plugin**             | A data file in an Orca editor tab.                                                  | [Orca plugin guide](docs/orca.md)                    |
+| **DeepSeek Harness plugin** | A data file in a DeepSeek Harness document tab.                                     | [DeepSeek Harness guide](docs/dsh.md)                |
+| **`<arbitrary-ui>` tag**    | The view in your own web page.                                                      | [Embedding guide](docs/embedding.md)                 |
 
 In VS Code, a CSV export as a table beside its text, and its changes since the last commit compared below:
 

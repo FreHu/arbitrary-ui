@@ -1,4 +1,4 @@
-// Keeps the whole app, examples included, so an installed copy opens and works offline. Every
+// Keeps the whole app, examples included, so it opens and works offline after one visit, installed or not. Every
 // build is cached under its own name; a new one takes over once all windows of the old have
 // closed, so the kept files never change under an open page.
 import { version } from '$app/env';

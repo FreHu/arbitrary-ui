@@ -7,7 +7,7 @@
 	import SiteFooter from '../SiteFooter.svelte';
 	import SiteHeader from '../SiteHeader.svelte';
 
-	const UPDATED = '22 December 2026';
+	const UPDATED = '29 December 2026';
 
 	type Part = { id: string; title: string; lead?: string; points: string[] };
 
@@ -17,8 +17,8 @@
 			title: 'The web app',
 			lead: 'The web app is static files. Your browser downloads them once, and then the app runs in your browser.',
 			points: [
-				'Files you open are read in your browser and shown there. They are never uploaded. The page’s security policy blocks it from sending data to any other site.',
-				'What the app remembers stays in your browser: the files and folders you opened, the last text you pasted, your display settings, and a license key if you entered one. Clearing the site’s data in your browser removes all of it.',
+				'Files you open are read in your browser and shown there. They are never uploaded. The page’s Content Security Policy blocks it from posting your data to any other site.',
+				'What the app remembers stays in your browser: which files and folders you opened, the last text you pasted or typed, the text of the last file you opened where the browser can’t open it again, your settings, the sites you allowed to load media from, a short record of what you clicked before the page froze, the app’s own files so that it works offline, and a license key if you entered one. None of it is sent to me or anyone else. Clearing the site’s data in your browser removes all of it.',
 				'Media that your data links to on the web (images, sounds, videos) loads only when you ask for it, or after you turn on loading it in the settings. Loading one tells that other site your IP address and that the file was opened, as any web image does.',
 				'Cloudflare serves the site. Like the host of any website, it receives your IP address, your browser’s name and the address of each file requested, under its own privacy policy. I don’t receive individual request logs, only total visitor counts.'
 			]
@@ -43,6 +43,26 @@
 				'It reads and writes only inside the workspace folder or the file’s own folder. It writes when you change a value, save a view, make a schema or create a file, and changes your VS Code settings when you answer “Always”.',
 				'Your settings and display preferences are stored by VS Code. If you use Settings Sync, VS Code carries them to your other machines. No data from your files goes there.',
 				'The extension sends none of your data. When a file names a JSON Schema on the web, it loads the schema from the sites VS Code’s own settings trust, and from any other site only after you agree. That tells the site the schema’s address, your IP address and the time. Turn off json.schemaDownload.enable to stop it. VS Code has its own telemetry, under Microsoft’s privacy statement and your VS Code settings.'
+			]
+		},
+		{
+			id: 'orca',
+			title: 'The Orca plugin',
+			lead: 'The plugin shows the file you open with it, in a frame that Orca isolates.',
+			points: [
+				'It reads the content of that file. A value you change goes into the open tab, and Orca saves the file when you save the tab.',
+				'Orca stores the toolbar’s settings and the version What’s new last showed, on your device. No data from your files goes there.',
+				'It makes no network requests, and media on the web never loads in it.'
+			]
+		},
+		{
+			id: 'deepseek-harness',
+			title: 'The DeepSeek Harness plugin',
+			lead: 'The plugin shows the files of the workspace your Session runs in.',
+			points: [
+				'It reads the files you open and the files beside them, through DeepSeek Harness’s file service. It writes when you change a value, rename a column or save a view, where DeepSeek Harness’s file policy allows it.',
+				'The toolbar’s settings are stored in your browser. No data from your files goes there.',
+				'The plugin sends none of your data. Media that your data links to on the web loads only when you ask for it, as in the web app.'
 			]
 		},
 		{
@@ -88,8 +108,9 @@
 		<h1 class="site-title">Privacy policy</h1>
 		<p class="site-intro">
 			Arbitrary UI shows data files as readable pages. It comes as a web app, a
-			VS Code extension, a browser extension and a command-line tool. This page
-			says what each of them does with your data.
+			VS Code extension, a browser extension, a command-line tool, and plugins
+			for Orca and DeepSeek Harness. This page says what each of them does with
+			your data.
 		</p>
 		<p class="updated">Last updated {UPDATED}</p>
 

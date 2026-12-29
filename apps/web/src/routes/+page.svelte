@@ -133,12 +133,12 @@
 		},
 		{
 			title: 'The view travels beside the data',
-			text: 'Save sorts, filters, totals, labels and charts to a small `.aui.json` file next to your data. Next week’s export—or a teammate’s language—picks up the same view without rebuilding it.'
+			text: 'Save sorts, filters, totals, labels and charts to a small `.aui.json` file next to your data. Save next week’s export over the old one, and it opens in the same view.'
 		},
 		{
 			title: 'One viewer everywhere, zero backend',
 			wide: true,
-			text: 'The same viewer in the web app, VS Code, Chrome, the terminal, Orca, DeepSeek Harness and the `<arbitrary-ui>` tag. No server, no login and a Content Security Policy that forbids uploads.'
+			text: 'The same viewer in the web app, VS Code, Chrome, the terminal, Orca, DeepSeek Harness and the `<arbitrary-ui>` tag. No server and no login, and the web app’s Content Security Policy blocks it from posting your data to any other site.'
 		}
 	];
 
@@ -436,7 +436,11 @@
 							nothing to install.
 						</p>
 						<ul class="site-points points">
-							<li>Install it once to work offline on desktop or phone</li>
+							<li>Works offline after your first visit, examples included</li>
+							<li>
+								Installs on desktop or phone, for an icon and a window of its
+								own
+							</li>
 							<li>
 								Keeps opened folders and saves back to disk in Chrome and Edge
 							</li>
@@ -635,12 +639,12 @@
 					<li>
 						<strong>Nothing gets uploaded.</strong>
 						There’s no server to upload to. Your files are read right here, in
-						the browser. Install it and it works offline.
+						the browser. After your first visit, it works offline too.
 					</li>
 					<li>
 						<strong>Enforced, not promised.</strong>
-						The page’s Content Security Policy forbids it from sending your data
-						anywhere, and your browser holds it to that.
+						The page’s Content Security Policy blocks it from posting your data
+						to any other site, and your browser holds it to that.
 					</li>
 					<li>
 						<strong>Opening a file here fetches nothing.</strong>
