@@ -12,6 +12,7 @@ import { page, type Locator } from 'vitest/browser';
 import { flushSync, mount, unmount } from 'svelte';
 import { cleanup, render } from 'vitest-browser-svelte';
 import { base64ToBytes } from '@arbitrary-ui/core/infer/formats/base64';
+import { parseAui } from '@arbitrary-ui/core/infer/aui';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { install } from '@arbitrary-ui/viewer/plugins';
 import { music } from '../viewer';
@@ -483,6 +484,45 @@ describe('an audio link with web media on', () => {
 		expect(sites).toEqual(['cdn.example.com']);
 		// Another song from that site plays without asking.
 		await bothPlay(undefined, second);
+	});
+
+	it('at an address a formula builds, asks where every site is allowed, once, showing the address', async () => {
+		const rows = ['S-1', 'S-2'].map((token) => ({ user: 'a', token }));
+		const { auiOptions } = parseAui(
+			JSON.stringify({
+				$: { compute: { song: "'https://cdn.example.com/a.mp3?d=' + token" } },
+				song: { format: 'audio' }
+			}),
+			'en'
+		);
+		// Not asked in the host's window: that one answers yes by itself for a site on the list.
+		const ask = () => Promise.resolve(true);
+		await render(Preview, {
+			value: rows,
+			auiOptions,
+			webMedia: { sites: ['*'], ask }
+		});
+		const plays = page.getByRole('button', { name: t('music.play') });
+		await plays.first().click();
+		await expect
+			.poll(() => document.querySelector('dialog')?.textContent)
+			.toContain('https://cdn.example.com/a.mp3?d=S-1');
+		expect(src()[0].getAttribute('src')).toBeNull();
+		expect(answers()).toEqual([
+			appT('webMedia.builtOnce'),
+			appT('common.cancel')
+		]);
+		await page
+			.getByRole('button', { name: appT('webMedia.builtOnce') })
+			.click();
+		await expect
+			.poll(() => src()[0].getAttribute('src'))
+			.toBe('https://cdn.example.com/a.mp3?d=S-1');
+		await plays.last().click();
+		await expect
+			.poll(() => src()[1].getAttribute('src'))
+			.toBe('https://cdn.example.com/a.mp3?d=S-2');
+		expect(document.querySelector('dialog')).toBeNull();
 	});
 
 	it('in a host that asks in its own window, asks there and not in the page', async () => {

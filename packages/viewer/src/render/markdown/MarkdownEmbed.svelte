@@ -130,6 +130,7 @@
 	setSettings(
 		Object.create(s, {
 			auiOptions: { get: () => auiOptions },
+			embeddedData: { get: () => shownDoc ?? shown },
 			localFile: { get: () => localFile },
 			masks: { get: () => s.masks || masksOwn() },
 			schemaOptions: { get: () => schemaOptions },

@@ -113,6 +113,8 @@ Nothing loads while `json.schemaDownload.enable` is off, or in a workspace you h
 - `arbitraryUi.webMediaSites`: sites that images, sounds and JSON Schemas load from without asking, such as `cdn.example.com` or `*.example.com`. Empty by default: each one asks.
 - `arbitraryUi.loadWebMedia`: load images and sounds from every site without asking. Off by default.
 
+An image or sound whose address a formula builds from your data still asks, whatever these two say.
+
 A workspace can't set the last two for you.
 
 The **display settings** button at the top of the preview has the rest, such as number and date format, time zone, items per page, and the words that mean no value (`NULL`, `NA`). Settings Sync carries them along.

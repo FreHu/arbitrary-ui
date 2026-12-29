@@ -14,6 +14,14 @@ export class WebImageAnswers {
 	shown = $state(false);
 	/** Holds the sites whose images the reader let load in this document only. */
 	readonly sites = new SvelteSet<string>();
+	/** The reader let what has a built address load (built-address.ts), images and sounds, in this document. */
+	built = $state(false);
+}
+
+/** Describes an image that waits: its address, and whether a formula built it (built-address.ts). */
+export interface WaitingImage {
+	url: string;
+	built?: boolean;
 }
 
 /**
@@ -35,7 +43,17 @@ export class WebImages {
 		return this.#answers().shown;
 	}
 
-	/** Shows all of the document's images. */
+	/** Tells whether the reader let what has a built address load in this document. */
+	get builtAllowed() {
+		return this.#answers().built;
+	}
+
+	/** Lets everything with a built address load in this document. */
+	allowBuilt() {
+		this.#answers().built = true;
+	}
+
+	/** Shows all of the document's images, but those with a built address: allowBuilt. */
 	showAll() {
 		this.#answers().shown = true;
 	}
@@ -45,21 +63,29 @@ export class WebImages {
 		this.#answers().sites.add(site);
 	}
 
-	#addresses = new SvelteMap<object, string[]>();
+	#waiting = new SvelteMap<object, WaitingImage[]>();
 
-	/** Lists the addresses of the images waiting, one per image. */
-	get addresses() {
-		return [...this.#addresses.values()].flat();
+	/** Lists the addresses waiting that stand in the data, one per image. */
+	get written() {
+		return this.#urls(false);
 	}
 
-	get count() {
-		return this.addresses.length;
+	/** Lists the addresses waiting that a formula built, one per image. */
+	get built() {
+		return this.#urls(true);
 	}
 
-	/** Lists the sites the waiting images come from, each with its first image's address and how many wait. */
+	#urls(built: boolean) {
+		return [...this.#waiting.values()]
+			.flat()
+			.filter((w) => !!w.built === built)
+			.map((w) => w.url);
+	}
+
+	/** Lists the sites the waiting images with a written address come from, each with its first image's address and how many wait. */
 	get sites() {
 		const out: { site: string; url: string; count: number }[] = [];
-		for (const url of this.addresses) {
+		for (const url of this.written) {
 			const site = siteOf(url);
 			if (!site) continue;
 			const seen = out.find((o) => o.site === site);
@@ -70,7 +96,8 @@ export class WebImages {
 	}
 
 	/** Tells whether the reader let the image at `url` load on this page. */
-	shows(url: string) {
+	shows({ url, built }: WaitingImage) {
+		if (built) return this.builtAllowed;
 		if (this.shown) return true;
 		const site = siteOf(url);
 		return !!site && this.#answers().sites.has(site);
@@ -83,13 +110,13 @@ export class WebImages {
 		return here.size ? [...sites, ...here] : sites;
 	}
 
-	/** Adds `addresses()` to the page's while the calling component lives. */
-	hold(addresses: () => string[]) {
+	/** Adds `images()` to the page's while the calling component lives. */
+	hold(images: () => WaitingImage[]) {
 		const key = {};
 		$effect(() => {
-			this.#addresses.set(key, addresses());
+			this.#waiting.set(key, images());
 			return () => {
-				this.#addresses.delete(key);
+				this.#waiting.delete(key);
 			};
 		});
 	}

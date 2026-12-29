@@ -193,6 +193,8 @@ export interface RenderSettings {
 	readonly format: FormatOptions;
 	/** Holds the whole document, for `$ref` pointers to resolve against. */
 	readonly root: unknown;
+	/** Holds the values of the file an embed shows, in the embed: `root` is the document's around it. */
+	readonly embeddedData?: unknown;
 	/** Maps .NET `$id` to object (see normalizeRefs); empty for other documents. */
 	readonly ids: Map<string, unknown>;
 	/** Holds the options as the files write them, before the reader's choices (`auiOptions` shows those). */

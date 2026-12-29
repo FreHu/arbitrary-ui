@@ -126,10 +126,12 @@ const MAX_PATH = 1024;
 /**
  * Checks the address a link formula gave: an http(s) address, or a path in the opened folder, from the
  * data file's folder or from the folder's root (`/src/app.ts`), with `#L12` to name a line. Any other
- * scheme (`javascript:`, `file:`), a `//host` or a Windows path gets no link.
+ * scheme (`javascript:`, `file:`), a `//host` or a Windows path gets no link. The title names the site, or
+ * with `whole` the whole address.
  */
 export function linkTo(
-	address: string | undefined
+	address: string | undefined,
+	whole = false
 ): { href: string; title: string } | undefined {
 	if (!address) return undefined;
 	if (hasScheme(address)) {
@@ -140,7 +142,10 @@ export function linkTo(
 			return undefined;
 		}
 		if (u.protocol !== 'http:' && u.protocol !== 'https:') return undefined;
-		return { href: u.href, title: t('value.openLink', { host: u.host }) };
+		return {
+			href: u.href,
+			title: t('value.openLink', { host: whole ? u.href : u.host })
+		};
 	}
 	if (address.length > MAX_PATH || /^\/\/|[\n\\]/.test(address))
 		return undefined;
@@ -189,7 +194,9 @@ export function linkFor(
 		})
 	)
 		return undefined;
-	return linkTo(f.run(item));
+	const address = f.run(item);
+	// One the formula built can hold any of the item's values: the reader sees them before a click.
+	return linkTo(address, !Object.values(item).includes(address));
 }
 
 /** Returns the site a link is on by its host and port, `shop.test:8080`; undefined for what isn't a URL with a host. */

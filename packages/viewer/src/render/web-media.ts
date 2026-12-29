@@ -6,7 +6,9 @@ import {
 	type SiteChoices
 } from '@arbitrary-ui/core/infer/web-sites';
 import { mount, unmount } from 'svelte';
+import { isBuilt, type AddressSettings } from './built-address';
 import type { RenderSettings, WebMedia } from './context';
+import type { WaitingImage, WebImages } from './web-images.svelte';
 import WebMediaDialog from './WebMediaDialog.svelte';
 import { activeElement, viewerRootOf } from './active-element';
 
@@ -16,6 +18,17 @@ export type WebMediaAnswer = 'once' | 'no' | string[];
 /** Tells whether media at `url` loads without asking: its site is on the reader's list. */
 export const allowsWeb = (m: WebMedia | undefined, url: string | undefined) =>
 	!!m && !!url && allowsSite(m.sites, url);
+
+/**
+ * Tells whether an image loads without a question: its site is on the reader's list, or they answered for
+ * this page. A built address (built-address.ts) needs their answer for this document, whatever the list says.
+ */
+export const loadsUnasked = (
+	s: Pick<RenderSettings, 'webMedia'>,
+	images: WebImages | undefined,
+	image: WaitingImage
+) =>
+	(!image.built && allowsWeb(s.webMedia, image.url)) || !!images?.shows(image);
 
 /** Tells whether the page can offer to load media from the web: the host keeps the choice, and its frame lets it load. */
 export const offersWeb = (m: WebMedia | undefined) => !!m && !m.blocked;
@@ -42,15 +55,34 @@ export async function domainFinder(): Promise<(host: string) => string | null> {
  * play. Where the host's frame blocks the web there is nothing to ask: the player tries, and says that it
  * failed. With `onPage`, it asks about that many images from `url`'s site waiting on the page, not
  * `url` alone: "once" then means those.
+ *
+ * An address a formula built holds values of the file, so no list lets it load: the question says so, once
+ * per document, and the answer, kept in the page's `images`, holds for everything built there. It is asked on
+ * the page in every host: nothing about it is kept.
  */
 export async function mayLoad(
-	s: Pick<RenderSettings, 'webMedia'>,
+	s: Pick<RenderSettings, 'webMedia'> & AddressSettings,
 	url: string,
-	near: Element | null = activeElement(),
-	onPage?: { count: number; n: string }
+	{
+		near = activeElement(),
+		onPage,
+		images
+	}: {
+		near?: Element | null;
+		onPage?: { count: number; n: string };
+		images?: WebImages;
+	} = {}
 ): Promise<boolean> {
 	const media = s.webMedia;
-	if (media?.blocked || allowsWeb(media, url)) return true;
+	if (media?.blocked) return true;
+	if (isBuilt(s, url)) {
+		if (images?.builtAllowed) return true;
+		const built = [url, ...(images?.built ?? [])];
+		const yes = (await ask(near, { url, built })) !== 'no';
+		if (yes) images?.allowBuilt();
+		return yes;
+	}
+	if (allowsWeb(media, url)) return true;
 	if (media?.ask) return media.ask(url, onPage?.count);
 	let choices: SiteChoices | undefined;
 	if (media?.allow) {
@@ -61,17 +93,33 @@ export async function mayLoad(
 			choices = siteChoices(url, () => null);
 		}
 	}
+	const answer = await ask(near, { url, choices, onPage });
+	if (Array.isArray(answer)) media?.allow?.(answer);
+	return answer !== 'no';
+}
+
+/** Opens the question about `url` in the viewer `near` sits in, and gives the answer. */
+function ask(
+	near: Element | null,
+	{
+		url,
+		...about
+	}: {
+		url: string;
+		choices?: SiteChoices;
+		onPage?: { count: number; n: string };
+		built?: string[];
+	}
+): Promise<WebMediaAnswer> {
 	const target = viewerRootOf(near);
 	return new Promise((resolve) => {
 		const dialog = mount(WebMediaDialog, {
 			target,
 			props: {
 				host: siteOf(url) ?? url,
-				choices,
-				onPage,
+				...about,
 				onanswer: (a: WebMediaAnswer) => {
-					if (Array.isArray(a)) media?.allow?.(a);
-					resolve(a !== 'no');
+					resolve(a);
 					// After the click that answered has finished with its button.
 					queueMicrotask(() => {
 						unmount(dialog);

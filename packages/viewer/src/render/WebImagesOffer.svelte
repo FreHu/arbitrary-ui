@@ -4,11 +4,13 @@
 	import type { WebImages } from './web-images.svelte';
 	import { allowsEveryWeb, allowsWeb, mayLoad } from './web-media';
 	import { inBackground } from './in-background';
+	import BuiltAddresses from './BuiltAddresses.svelte';
 
 	/**
 	 * Appears over a page whose images from the web don't show (in markdown, table cells, its CSS): how many,
 	 * what loading them tells, and the choice to show them on this page, or to ask about one site's:
-	 * this page, that site from now on, or its domain.
+	 * this page, that site from now on, or its domain. Images whose address holds values of the file wait
+	 * even where every site is allowed, and the offer says what is in them.
 	 */
 	let { images }: { images: WebImages } = $props();
 
@@ -16,8 +18,14 @@
 	const MAX_SITES = 3;
 
 	const s = settings();
-	const count = $derived(images.count);
-	const sites = $derived(images.sites.slice(0, MAX_SITES));
+	const written = $derived(
+		images.shown || allowsEveryWeb(s.webMedia) ? [] : images.written
+	);
+	const built = $derived(images.builtAllowed ? [] : images.built);
+	const count = $derived(written.length + built.length);
+	const sites = $derived(
+		written.length ? images.sites.slice(0, MAX_SITES) : []
+	);
 	const formatCount = countFormatter();
 	const n = $derived(formatCount(count));
 
@@ -27,21 +35,29 @@
 		button: HTMLElement
 	) {
 		const onPage = { count: one.count, n: formatCount(one.count) };
-		if (!(await mayLoad(s, one.url, button, onPage))) return;
+		if (!(await mayLoad(s, one.url, { near: button, onPage }))) return;
 		if (!allowsWeb(s.webMedia, one.url)) images.showSite(one.site);
+	}
+
+	/** Shows what the offer counts: the text above the button said what goes out with it. */
+	function showAll() {
+		const [all, values] = [written.length > 0, built.length > 0];
+		if (all) images.showAll();
+		if (values) images.allowBuilt();
 	}
 </script>
 
-{#if count && !images.shown && !s.webMedia?.blocked && !allowsEveryWeb(s.webMedia)}
+{#if count && !s.webMedia?.blocked}
 	<div
 		class="au-web-images ask-note offer"
 		role="note"
 	>
 		<p>{t('webMedia.privacy')} {t('webMedia.imagesOffer', { count, n })}</p>
+		{#if built.length}<BuiltAddresses addresses={built} />{/if}
 		<div class="answers">
 			<button
 				class="secondary-button"
-				onclick={() => images.showAll()}
+				onclick={showAll}
 			>
 				{t('webMedia.imagesShow', { count })}
 			</button>

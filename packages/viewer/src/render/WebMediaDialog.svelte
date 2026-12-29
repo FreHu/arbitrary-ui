@@ -6,6 +6,7 @@
 		type SiteChoices
 	} from '@arbitrary-ui/core/infer/web-sites';
 	import type { WebMediaAnswer } from './web-media';
+	import BuiltAddresses from './BuiltAddresses.svelte';
 
 	/**
 	 * Asks before an image, sound or video loads from the web: what loading it tells its site, then
@@ -15,6 +16,7 @@
 		host,
 		choices,
 		onPage,
+		built,
 		onanswer
 	}: {
 		host: string;
@@ -22,6 +24,8 @@
 		choices?: SiteChoices;
 		/** Counts the site's images waiting on the page (`n` formatted), when the question is about those. */
 		onPage?: { count: number; n: string };
+		/** Lists the addresses waiting that hold values of the file, when the question is about those. */
+		built?: readonly string[];
 		onanswer: (a: WebMediaAnswer) => void;
 	} = $props();
 
@@ -56,14 +60,21 @@
 			? t('webMedia.body', { host })
 			: t('webMedia.siteBody', { host, ...onPage })}
 	</p>
+	{#if built}
+		<div class="question-body"><BuiltAddresses addresses={built} /></div>
+	{/if}
 	<div class="answers">
 		<button
 			class="primary-button once"
 			onclick={() => answer('once')}
 		>
-			{onPage === undefined
-				? t('webMedia.once')
-				: t('webMedia.onPage', { count: onPage.count })}
+			{#if built}
+				{t('webMedia.builtOnce')}
+			{:else if onPage}
+				{t('webMedia.onPage', { count: onPage.count })}
+			{:else}
+				{t('webMedia.once')}
+			{/if}
 		</button>
 		{#if choices}
 			<button

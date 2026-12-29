@@ -10,7 +10,8 @@
 	import { fenceComponentFor } from '../../plugins';
 	import type { RenderSettings } from '../context';
 	import { directionByText, safeHtml, webAddress } from './safe-html';
-	import { allowsWeb } from '../web-media';
+	import { loadsUnasked } from '../web-media';
+	import { isBuilt } from '../built-address';
 	import { enclosingWebImages, WebImages } from '../web-images.svelte';
 
 	/** Gives the caption of a fenced block a plugin draws, or one of a format other tools draw, under what it is. */
@@ -24,17 +25,16 @@
 	/**
 	 * Sets how markdown renders here: web images as the reader chose (their list of sites, or the page's
 	 * answers to the offer in `images`), its words in their language, the text's own HTML kept where it
-	 * is safe, fenced blocks a plugin draws in figures.
+	 * is safe, fenced blocks a plugin draws in figures. `built` tells an address a formula built.
 	 */
 	export const markdownOptions = (
 		s: RenderSettings,
 		idPrefix: string,
-		images?: WebImages
+		images?: WebImages,
+		built: (src: string) => boolean = () => false
 	): MarkdownHtmlOptions => {
-		const webImages = (src: string) => {
-			const url = webAddress(src);
-			return allowsWeb(s.webMedia, url) || !!images?.shows(url);
-		};
+		const webImages = (src: string) =>
+			loadsUnasked(s, images, { url: webAddress(src), built: built(src) });
 		return {
 			webImages,
 			idPrefix,
@@ -97,15 +97,20 @@
 	const enclosing = enclosingWebImages();
 	/** Holds its images from the web: the page's when it's part of one (MarkdownDocument), else its own. */
 	const images = enclosing ?? new WebImages();
+	/** Tells whether a formula made the text and this address in it. */
+	const built = (address: string) =>
+		typeof text === 'string' && isBuilt(s, text) && isBuilt(s, address);
 	// Marked last: the code blocks are colored by matching their HTML, which a mark inside would break.
 	const html = $derived(
 		markHiddenHtml(
 			typeof text === 'string'
-				? markdownHtml(text, markdownOptions(s, `${uid}-`, images))
+				? markdownHtml(text, markdownOptions(s, `${uid}-`, images, built))
 				: text.html
 		)
 	);
-	images.hold(() => webImageAddresses(html));
+	images.hold(() =>
+		webImageAddresses(html).map((url) => ({ url, built: built(url) }))
+	);
 
 	/**
 	 * Loads images by a path in the data's folder (safe-html.ts marks them), their bytes read through the
@@ -184,7 +189,10 @@
 	function linksAndToggles(node: HTMLElement) {
 		void html;
 		for (const a of node.querySelectorAll('a[href]')) {
-			if (a.getAttribute('href')?.startsWith('#')) continue;
+			const href = a.getAttribute('href') ?? '';
+			if (href.startsWith('#')) continue;
+			if (/^https?:/i.test(href) && built(href))
+				a.setAttribute('title', t('value.openLink', { host: href }));
 			a.setAttribute('target', '_blank');
 			a.setAttribute('rel', 'noreferrer noopener');
 		}

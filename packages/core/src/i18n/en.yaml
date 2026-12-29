@@ -3341,7 +3341,7 @@ value:
   # map.
   openOnMap: '{lat}, {lng} · open on a map'
   # Tooltip on a value a "link" option made a link. {host} is the site, e.g.
-  # store.steampowered.com.
+  # store.steampowered.com, or the whole address where it holds values from the file.
   openLink: '{host} · open in your browser'
   # Caption above data whose rows are arrays without field names.
   positional: 'lists without field names'
@@ -3459,7 +3459,13 @@ webMedia:
     {count, plural,
       one {{n} image from the web isn't shown.}
       other {{n} images from the web aren't shown.}}
-  # Button beside it: shows them on this page.
+  # After either of those, when some of the addresses are made of values from the file, such as a customer's name.
+  # {sites} lists the sites that would get them. One of the addresses follows on its own line. The answer holds for
+  # the whole document, for images and sounds.
+  built: 'Some web addresses here contain values from this file, and {sites} would get them. Your answer covers all such addresses in this document. For example:'
+  # Button in the dialog before a sound plays, when its address holds such values.
+  builtOnce: 'Load them in this document'
+  # Button beside the note on a page's images: shows them on this page.
   imagesShow: '{count, plural, one {Show it} other {Show them}}'
   # Another button beside it, one per site the images come from: asks about that site's images.
   imagesFromSite: 'From {site}…'

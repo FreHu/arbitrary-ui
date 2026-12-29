@@ -62,23 +62,23 @@ Data and markdown can name images, sounds and files to embed. To show them, set 
 
 ### Attributes
 
-| Attribute                         | Values                                                                                                  | Unset                          |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| `theme`                           | `slate`, `color-blind-safe`, `paper`, `nord`, `raw`, `terminal`                                         | `slate`                        |
-| `dark`, `light`                   | present: that one                                                                                       | as the reader's device is set  |
-| `lang`                            | the UI's language: `en`, `cs`, `sk`, `uk`                                                               | the page's, else the browser's |
-| `locale`                          | how numbers and dates read, such as `de`                                                                | the reader's                   |
-| `time-zone`                       | such as `Europe/Prague`                                                                                 | the reader's                   |
-| `dates`                           | `relative`: "3 days ago"                                                                                | the date                       |
-| `keys`                            | `names`: field names as written (`unit_price`)                                                          | as headings (Unit price)       |
-| `fonts`                           | `system`: the reader's own fonts                                                                        | Inter and JetBrains Mono       |
-| `text-size`                       | `small`, `large`, `larger`                                                                              | the page's own size            |
-| `page-width`                      | `full`: a markdown page fills the element                                                               | a column in the middle         |
-| `view`                            | `outline`: the data as a tree. `structure`: its structure as a diagram                                  | the preview                    |
-| `missing`                         | words that mean no value among numbers or dates, separated by spaces: `NULL NA`                         | the usual ones                 |
-| `web-media`                       | sites whose images and sounds load without asking: `cdn.example.com *.example.org`. `on` for every site | the reader is asked            |
-| `brand`, `brand-link`, `no-brand` | the line under the document ([below](#the-line-under-the-document)). They win over the `brand` property | Arbitrary UI                   |
-| `license-key`                     | the license key the brand attributes need ([below](#a-license-key))                                     | none                           |
+| Attribute                         | Values                                                                                                                                                        | Unset                          |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `theme`                           | `slate`, `color-blind-safe`, `paper`, `nord`, `raw`, `terminal`                                                                                               | `slate`                        |
+| `dark`, `light`                   | present: that one                                                                                                                                             | as the reader's device is set  |
+| `lang`                            | the UI's language: `en`, `cs`, `sk`, `uk`                                                                                                                     | the page's, else the browser's |
+| `locale`                          | how numbers and dates read, such as `de`                                                                                                                      | the reader's                   |
+| `time-zone`                       | such as `Europe/Prague`                                                                                                                                       | the reader's                   |
+| `dates`                           | `relative`: "3 days ago"                                                                                                                                      | the date                       |
+| `keys`                            | `names`: field names as written (`unit_price`)                                                                                                                | as headings (Unit price)       |
+| `fonts`                           | `system`: the reader's own fonts                                                                                                                              | Inter and JetBrains Mono       |
+| `text-size`                       | `small`, `large`, `larger`                                                                                                                                    | the page's own size            |
+| `page-width`                      | `full`: a markdown page fills the element                                                                                                                     | a column in the middle         |
+| `view`                            | `outline`: the data as a tree. `structure`: its structure as a diagram                                                                                        | the preview                    |
+| `missing`                         | words that mean no value among numbers or dates, separated by spaces: `NULL NA`                                                                               | the usual ones                 |
+| `web-media`                       | sites whose images and sounds load without asking: `cdn.example.com *.example.org`. `on` for every site. An address a formula builds from the data still asks | the reader is asked            |
+| `brand`, `brand-link`, `no-brand` | the line under the document ([below](#the-line-under-the-document)). They win over the `brand` property                                                       | Arbitrary UI                   |
+| `license-key`                     | the license key the brand attributes need ([below](#a-license-key))                                                                                           | none                           |
 
 For a theme picker, `customElements.get('arbitrary-ui').themes` lists each theme's `name`, `label` and `description`. Its `meets` lists the standards it meets: `aa-contrast` (WCAG 2.2 AA) and `color-vision`. If your page claims AA, set a theme that meets `aa-contrast`.
 

@@ -23,7 +23,8 @@
 	import { keepBadge } from './end-badge';
 	import { copyText } from './clipboard';
 	import SpriteIcon from './SpriteIcon.svelte';
-	import { allowsWeb, offersWeb } from './web-media';
+	import { loadsUnasked, offersWeb } from './web-media';
+	import { isBuilt } from './built-address';
 	import { enclosingWebImages } from './web-images.svelte';
 	import WebImageWaiting from './WebImageWaiting.svelte';
 	import IconImage from '~icons/lucide/image';
@@ -182,12 +183,16 @@
 		void value;
 		return false;
 	});
+	const onWeb = $derived(f.kind === 'image' && !f.inline && !f.local);
+	/** Tells whether a formula built the image's address. */
+	const built = $derived(
+		onWeb && typeof value === 'string' && isBuilt(s, value)
+	);
 	/** Holds an image on the web, shown because the reader allowed its site (WebMedia) or this page's. */
 	const webImage = $derived(
-		f.kind === 'image'
-			&& !f.inline
-			&& !f.local
-			&& (allowsWeb(s.webMedia, f.href) || !!(f.href && images?.shows(f.href)))
+		onWeb
+			&& !!f.href
+			&& loadsUnasked(s, images, { url: f.href, built })
 			&& !webFailed
 	);
 	/**
@@ -553,6 +558,7 @@
 			<WebImageWaiting
 				{images}
 				url={f.href}
+				{built}
 			/>
 		{/if}
 	{:else if f.kind === 'email'}

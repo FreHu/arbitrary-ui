@@ -1330,7 +1330,9 @@
 				...scopedCss(rootScope(rootId), text, sites)
 			}));
 	});
-	images.hold(() => pageSheets.flatMap((s) => s.blocked));
+	images.hold(() =>
+		pageSheets.flatMap((s) => s.blocked.map((url) => ({ url })))
+	);
 	$effect(() => {
 		const sheets = pageSheets.map(({ kind, css: text }) => {
 			const el = document.createElement('style');

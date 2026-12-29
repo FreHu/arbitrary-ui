@@ -7,7 +7,7 @@ This doc says what Arbitrary UI can read, and what leaves your machine, before y
 
 ## In short
 
-- **Your data never leaves your machine.** There is no backend, no account, no analytics and no telemetry.
+- **Your data never leaves your machine without your say.** There is no backend, no account, no analytics and no telemetry.
 - **Opening a file fetches nothing from the web, with one exception in VS Code.** There, the JSON Schema that a file, or an aui file beside it, names loads from the sites VS Code's own settings trust ([details](#schemas-from-the-web)). Everything else on the web loads only after you agree: images, sounds, videos, and schemas from other sites.
 - **Each part asks for as little access as it can:**
   - **Web app:** the files and folders you pick.
@@ -66,7 +66,11 @@ Data often links to images, sounds and videos on the web. Loading one tells its 
 - **Load media from every site** is a setting, off by default. The settings also list the sites you allowed.
 - **A document can't change your answer.** In VS Code, a workspace can't either: both of the extension's settings are read from your user settings only (`"scope": "application"` in [`package.json`](../apps/vscode/package.json)).
 
-A request carries the address and nothing else from the file. **The address can hold your data, though:** a formula in an aui file can build an image's or a link's address from the file's values. It goes out only when you click it, show the page's images, or have allowed images from that site. Once you allow the site, or every site, such an image loads without a click. Allow only sites that may see the data.
+A request carries the address and nothing else from the file. **The address can hold your data, though:** a formula in an aui file can build one from the file's values.
+
+- **An image, sound or video at such an address waits for your answer**, even when you allowed its site or every site ([`built-address.ts`](../packages/viewer/src/render/built-address.ts), `built-address.svelte.spec.ts`). The question names the sites and shows one of the addresses. Your answer covers every such address in that document, and isn't kept.
+- **A link sends its address when you click it.** Its tooltip shows the whole address if a formula built it.
+- **An address that stands in the data counts as written**, also when a formula only passes it on. The aui file can then choose which one loads.
 
 The request doesn't name the page it came from. In the `<arbitrary-ui>` tag, the page around it decides that.
 

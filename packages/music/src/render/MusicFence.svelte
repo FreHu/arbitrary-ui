@@ -2,7 +2,9 @@
 	import type { FenceProps } from '@arbitrary-ui/viewer/plugins';
 	import { AsyncValue } from '@arbitrary-ui/viewer/render/async-value.svelte.ts';
 	import { settings } from '@arbitrary-ui/viewer/render/context';
-	import { allowsWeb } from '@arbitrary-ui/viewer/render/web-media';
+	import { loadsUnasked } from '@arbitrary-ui/viewer/render/web-media';
+	import { isBuilt } from '@arbitrary-ui/viewer/render/built-address';
+	import { enclosingWebImages } from '@arbitrary-ui/viewer/render/web-images.svelte.ts';
 	import { formatList } from '@arbitrary-ui/core/i18n/intl';
 	import { t as appT } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { songFile, webSong, webSongTitle } from '../infer/sounds';
@@ -28,10 +30,15 @@
 	let { code }: FenceProps = $props();
 
 	const s = settings();
+	const images = enclosingWebImages();
 	const fence = $derived(fenceLines(code));
 	const { paths, web, skipped } = $derived(fence);
-	/** Lists the songs on the web from sites the reader hasn't allowed, and those sites. */
-	const waiting = $derived(web.filter((u) => !allowsWeb(s.webMedia, u)));
+	/** Lists the songs on the web the reader is asked about first, and their sites. */
+	const waiting = $derived(
+		web.filter(
+			(url) => !loadsUnasked(s, images, { url, built: isBuilt(s, url) })
+		)
+	);
 	const hosts = $derived(sitesOf(waiting));
 	const songOf = (line: string) => songFile(line) ?? webSong(line);
 	/** Is true while the page's player plays one of them: the reader agreed to load it. */

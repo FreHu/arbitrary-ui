@@ -102,6 +102,7 @@ A markdown file's tables, data blocks and embedded files are under `$.blocks`:
 - **`link`**: makes the value a link, to the address a formula gives: `"'https://store.steampowered.com/app/' + appId"`. Formulas are written as for [`compute`](#formulas).
   - An address is a URL, or a path to a file in the opened folder. `"'/src/' + file + '#L' + line"` starts at the folder's root. Without the first slash, the path starts at the data file.
   - Values from the data are encoded for you: `Tom & Jerry` stays one value in a query.
+  - The tooltip shows the whole address, so the reader sees which values a click sends.
   - A formula that gives nothing gives no link: `"binary ? null : path"`.
 - **`text`**: styles a simple value: `h1` to `h6`, `bold`, `italic`, `underline`, or several, `["h2", "bold"]`. In an object, a heading shows without the field's name.
 - **`ellipsis`**: where a table cell too narrow for its value is cut. `middle` keeps the end, `end` keeps the start, and `none` wraps the value. Without it, paths, links and IDs are cut in the middle, and other text wraps.

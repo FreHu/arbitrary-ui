@@ -2,6 +2,10 @@ import { onDestroy } from 'svelte';
 import { keyWords } from '@arbitrary-ui/core/infer/keys';
 import type { RenderSettings } from '@arbitrary-ui/viewer/render/context';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
+import {
+	enclosingWebImages,
+	type WebImages
+} from '@arbitrary-ui/viewer/render/web-images.svelte.ts';
 import { mayLoad } from '@arbitrary-ui/viewer/render/web-media';
 import { audioOf, type Sound } from '../infer/sounds';
 import { albumId, lyricsIn, player, type Song } from './player.svelte';
@@ -34,6 +38,7 @@ export class PageSongs {
 	readonly #rows: () => Row[];
 	readonly #soundKey: string;
 	readonly #s: RenderSettings;
+	readonly #images: WebImages | undefined;
 
 	/** Holds each row's sound, and what the player shows of it once this page is gone. */
 	sounds = $derived.by((): { sound?: Sound; song: Song }[] =>
@@ -64,6 +69,7 @@ export class PageSongs {
 		this.#rows = rows;
 		this.#soundKey = soundKey;
 		this.#s = s;
+		this.#images = enclosingWebImages();
 		// Without a status bar to stop them from, the songs stop with their page.
 		onDestroy(() => {
 			if (this.mine && !player.shownIn) player.stop();
@@ -80,7 +86,7 @@ export class PageSongs {
 					id: this.id,
 					songs: this.sounds.map((x) => x.song),
 					file: async (src) => s.localFile?.(src),
-					mayLoad: (src) => mayLoad(s, src)
+					mayLoad: (src) => mayLoad(s, src, { images: this.#images })
 				},
 				at
 			)

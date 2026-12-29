@@ -152,7 +152,7 @@ It runs on the graphics card. There it can read only the sound and draw only pix
 - Songs play from the opened folder, and from `https:` links to sound files.
 - A song on the web loads only once you agree.
   - Until then the block says which sites its songs are on.
-  - Play asks first, as other sounds from the web do. A site allowed from the question, or web media turned on in the settings, stops the asking.
+  - Play asks first, as other sounds from the web do. A site allowed from the question, or web media turned on in the settings, stops the asking. An address a formula builds from the data still asks, once per document.
   - It is named by its file, gets no tags and no waveform, and streams from where it lives.
 - Anything else, such as a page link or a Windows path, is named over the player as not played.
 - A block of such links alone stays code.

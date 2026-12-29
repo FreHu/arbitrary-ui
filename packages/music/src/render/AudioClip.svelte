@@ -23,6 +23,7 @@
 	import Waveform from './Waveform.svelte';
 	import { settings } from '@arbitrary-ui/viewer/render/context';
 	import { mayLoad } from '@arbitrary-ui/viewer/render/web-media';
+	import { enclosingWebImages } from '@arbitrary-ui/viewer/render/web-images.svelte.ts';
 	import { AsyncValue } from '@arbitrary-ui/viewer/render/async-value.svelte.ts';
 	import { FileBeside } from '@arbitrary-ui/viewer/render/file-beside.svelte.ts';
 	import { playbackNearby, queueNearby, type Queue } from './playback.svelte';
@@ -87,6 +88,7 @@
 	const inCell = $derived(!!box?.closest('td'));
 
 	const s = settings();
+	const images = enclosingWebImages();
 	/** A table's clip beside the data waits for its first play: a page of them isn't all read. */
 	let wanted = $state(false);
 	let playWhenRead = false;
@@ -251,7 +253,7 @@
 			return;
 		}
 		if (onWeb && !webAllowed) {
-			if (!(await mayLoad(s, sound.src, box))) return;
+			if (!(await mayLoad(s, sound.src, { near: box, images }))) return;
 			webAllowed = true;
 			await tick();
 		}
