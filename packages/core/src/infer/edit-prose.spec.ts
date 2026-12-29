@@ -205,6 +205,13 @@ describe('the front matter', () => {
 		expect(result(editFrontMatter(MD, 'title: [Stock'))).toBe('broke');
 	});
 
+	it('mends one that doesn’t read, and nothing less', () => {
+		const broken = MD.replace('title: Stock', 'title: Stock: new');
+		expect(frontMatterSource(broken)).toBe('title: Stock: new');
+		expect(result(editFrontMatter(broken, 'title: Stock: old'))).toBe('broke');
+		expect(result(editFrontMatter(broken, 'title: Stock'))).toBe(MD);
+	});
+
 	it('refuses a file with none', () => {
 		expect(frontMatterSource('# Stock\n')).toBeUndefined();
 		expect(result(editFrontMatter('# Stock\n', 'a: 1'))).toBe('place');

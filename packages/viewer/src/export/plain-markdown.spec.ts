@@ -51,6 +51,12 @@ describe('the plain copy of a markdown file', () => {
 		expect(order).toEqual([...order].sort((a, b) => a - b));
 	});
 
+	it('says what breaks front matter that isn’t YAML, over its text', async () => {
+		const html = await plain('---\na: b: c\n---\n\n# Sales\n');
+		expect(html).toMatch(/at line 2, column 4[^]*a: b: c[^]*Sales<\/h1>/);
+		expect(html.match(/<h\d/g)).toHaveLength(1);
+	});
+
 	it('leads to a heading that has a footnote, and tells a heading named as one apart', async () => {
 		const html = await plain(
 			'[TOC]\n\n[See](#results)\n\n## Results[^n]\n\n## fn-n\n\n[^n]: Note.\n'

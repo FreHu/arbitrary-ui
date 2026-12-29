@@ -461,7 +461,7 @@ export function frontMatterSource(text: string): string | undefined {
 /**
  * Replaces a markdown file's front matter (its YAML or TOML, the `---` or `+++` lines kept) with
  * `to`. Refused where the file has none, or where `to` doesn't read as front matter written the same
- * way: the file would show it as text.
+ * way: the file would show it as text. One that doesn't read now takes what does.
  */
 export function editFrontMatter(text: string, to: string): TextEdit {
 	const layout = markdownLayout(text);
@@ -472,7 +472,8 @@ export function editFrontMatter(text: string, to: string): TextEdit {
 		layout,
 		r,
 		to,
-		(after) => after.frontMatterFormat === layout.frontMatterFormat
+		({ frontMatterFormat: now }) =>
+			!!now && now === (layout.frontMatterFormat ?? now)
 	);
 }
 

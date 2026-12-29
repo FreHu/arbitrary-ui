@@ -152,7 +152,7 @@ export async function withEmbeds(
 		})
 	);
 	return {
-		value: new MarkdownDoc(value.frontMatter, blocks),
+		value: new MarkdownDoc(value.frontMatter, blocks, value.frontMatterError),
 		auiOptions,
 		hidden,
 		holds,

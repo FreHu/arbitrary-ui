@@ -222,7 +222,7 @@ describe('TOML front matter', () => {
 
 	it('leaves front matter that is no TOML as text', () => {
 		const doc = parseMarkdown('+++\nnot = = toml\n+++\n\nText.\n');
-		expect(doc.frontMatter).toBeUndefined();
+		expect(doc.frontMatter).toBe('not = = toml');
 	});
 });
 

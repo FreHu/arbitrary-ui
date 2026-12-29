@@ -18,15 +18,17 @@ const MARKDOWN_BLOCK_VALUE: Record<string, string[]> = {
 	embed: ['caption', 'value']
 };
 
+const MARKDOWN_FIELDS = new Set(['frontMatter', 'blocks', 'frontMatterError']);
+
 /**
- * Tells whether a value is a markdown file (`MarkdownDoc`), or its copy in a worker, which keeps no class: by its two
+ * Tells whether a value is a markdown file (`MarkdownDoc`), or its copy in a worker, which keeps no class: by its
  * fields, so the search doesn't load the markdown parser.
  */
 const isMarkdownShaped = (v: unknown): boolean =>
 	isBranch(v)
 	&& !Array.isArray(v)
-	&& Object.keys(v).length === 2
 	&& 'frontMatter' in v
+	&& Object.keys(v).every((k) => MARKDOWN_FIELDS.has(k))
 	&& Array.isArray((v as { blocks?: unknown }).blocks);
 
 /** Describes what the reader looks for: every word of `text`, case and accents aside, or a regular expression. */
@@ -124,7 +126,8 @@ export class DocumentWalk {
 	/** Returns the text of the value walked at `at`; undefined for a branch, and for a value the reader sees nothing of. */
 	textOf(at: number, value: unknown, key: string | number): string | undefined {
 		// An empty front matter is no value the reader sees.
-		return isBranch(value) || (key === 'frontMatter' && this.kept(at))
+		return isBranch(value)
+			|| (key === 'frontMatter' && this.kept(at) && typeof value !== 'string')
 			? undefined
 			: leafText(value);
 	}
@@ -182,9 +185,10 @@ export class DocumentWalk {
 				const { kind } = value as { kind?: string };
 				const embed = block && kind === 'embed';
 				if (embed) this.#embeds.add(at);
-				let keys = block
-					? (MARKDOWN_BLOCK_VALUE[kind ?? ''] ?? ['text'])
-					: Object.keys(value);
+				let keys = Object.keys(value);
+				if (block) keys = MARKDOWN_BLOCK_VALUE[kind ?? ''] ?? ['text'];
+				else if (this.markdown && this.depth[at] === 0)
+					keys = ['frontMatter', 'blocks'];
 				if (embed) keys = keys.filter((k) => k in value);
 				for (let i = keys.length - 1; i >= 0; i--) {
 					todo.push(

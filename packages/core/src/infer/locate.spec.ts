@@ -434,3 +434,13 @@ describe('valueRange', () => {
 		).toBeUndefined();
 	});
 });
+
+describe('front matter that doesn’t read', () => {
+	const BROKEN = '---\na: b: c\n---\nText\n';
+	it('is one place, whole', () => {
+		const at = BROKEN.indexOf('b: c');
+		expect(pathAt(BROKEN, at, 'markdown')).toEqual(['frontMatter']);
+		const r = locate(BROKEN, ['frontMatter'], 'markdown')!;
+		expect(BROKEN.slice(r.start, r.end)).toBe('a: b: c');
+	});
+});

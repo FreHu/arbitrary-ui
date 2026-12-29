@@ -305,11 +305,16 @@ function documentHtml(c: Context, shift: number): string {
 	const reached = new Set(anchors);
 	const left = [...anchors];
 	const settle = (html: string) => settled(html, prefix, reached, left);
-	const { frontMatter } = doc;
+	const { frontMatter, frontMatterError: broken } = doc;
 	const front =
 		frontMatter === undefined || frontMatter === null
 			? ''
-			: c.value(s, { value: frontMatter, path: [...path, 'frontMatter'] });
+			: (broken ? `<pre class="w">${escapeHtml(broken)}</pre>` : '')
+				+ c.value(s, {
+					value: frontMatter,
+					path: [...path, 'frontMatter'],
+					options: broken ? { format: 'code' } : undefined
+				});
 	const written = doc.blocks.map((b, i): string => {
 		if (w.full) return '';
 		switch (b.kind) {

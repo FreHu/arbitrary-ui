@@ -195,7 +195,13 @@ export function maskValue(
 			}
 			return b;
 		});
-		return changed ? new MarkdownDoc(frontMatter, blocks) : doc;
+		return changed
+			? new MarkdownDoc(
+					frontMatter,
+					blocks,
+					frontMatter === doc.frontMatter ? doc.frontMatterError : undefined
+				)
+			: doc;
 	};
 	const visit = (
 		v: unknown,

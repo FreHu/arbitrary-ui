@@ -325,6 +325,16 @@ describe('searchValues in files of other kinds', () => {
 		);
 	});
 
+	it('finds the text of front matter that doesn’t read, not what is said of it', () => {
+		const md = parseMarkdown('---\nstatus: decided: vendored\n---\nText\n');
+		for (const doc of [md, { ...md }]) {
+			const at = (text: string) => paths(searchValues(doc, { text }).hits);
+			expect(at('vendored')).toEqual([['frontMatter']]);
+			expect(at('column')).toEqual([]);
+			expect(at('text')).toEqual([['blocks', 0, 'text']]);
+		}
+	});
+
 	it('matches JSON cut short inside a value as its text, the cut part too', () => {
 		const doc = {
 			body: '{"orders":[{"id":1,"customer":"Jana Nováková"},{"id":2,"na'

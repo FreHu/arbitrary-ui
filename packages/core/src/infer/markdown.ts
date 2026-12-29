@@ -33,6 +33,7 @@ import {
 	wikiTarget
 } from './markdown/wiki-links-html';
 import { writtenTagsHtml } from './markdown/written-tags';
+import { messageOf } from './guards';
 import { stringify } from './json';
 import { hiddenTexts, type HiddenText } from './markdown/hidden-texts';
 import {
@@ -77,10 +78,18 @@ export class MarkdownDoc {
 	/** Holds the `---` YAML block a file may open with (Jekyll, Hugo, Obsidian, docs sites). */
 	readonly frontMatter: unknown;
 	readonly blocks: MarkdownBlock[];
+	/** Says why the front matter doesn't read, by its line in the file: `frontMatter` is its text then. */
+	readonly frontMatterError?: string;
 
-	constructor(frontMatter: unknown, blocks: MarkdownBlock[]) {
+	constructor(
+		frontMatter: unknown,
+		blocks: MarkdownBlock[],
+		frontMatterError?: string
+	) {
 		this.frontMatter = frontMatter;
 		this.blocks = blocks;
+		if (frontMatterError !== undefined)
+			this.frontMatterError = frontMatterError;
 	}
 }
 
@@ -706,7 +715,7 @@ export function markdownSearchShape(
 export interface MarkdownLayout {
 	/** Holds the front matter's YAML or TOML, without its `---` or `+++` lines. */
 	frontMatter?: TextRange;
-	/** Names what the front matter is written in. */
+	/** Names what the front matter is written in; none for one that doesn't read. */
 	frontMatterFormat?: 'yaml' | 'toml';
 	blocks: BlockLayout[];
 }
@@ -835,24 +844,29 @@ function read(
 	let frontMatter: unknown;
 	let frontRange: TextRange | undefined;
 	let frontFormat: MarkdownLayout['frontMatterFormat'];
+	let frontError: string | undefined;
 	let body = text;
 	const m = FRONT_MATTER.exec(text);
 	const toml = m ? undefined : TOML_FRONT_MATTER.exec(text);
 	const found = m ?? toml;
 	if (found) {
+		body = text.slice(found[0].length);
+		const start = text.indexOf('\n') + 1;
+		frontRange = { start, end: start + found[1].length };
 		try {
 			frontMatter = toml ? readToml(found[1]) : parseYaml(found[1]);
-			body = text.slice(found[0].length);
-			const start = text.indexOf('\n') + 1;
-			frontRange = { start, end: start + found[1].length };
 			frontFormat = toml ? 'toml' : 'yaml';
-		} catch {
-			// Not YAML or TOML after all: the text shows it as written.
+		} catch (e) {
+			frontMatter = found[1];
+			// The `---` above it is the file's first line.
+			frontError = messageOf(e)
+				.trimEnd()
+				.replace(/ at line (\d+)/, (_, n) => ` at line ${Number(n) + 1}`);
 		}
 	}
 	const parsed = blocks(body, text.length - body.length, options);
 	prepareFences(body);
-	const doc = new MarkdownDoc(frontMatter, parsed.blocks);
+	const doc = new MarkdownDoc(frontMatter, parsed.blocks, frontError);
 	PARTS.set(doc, parsed.parts);
 	TOKENS.set(doc, { text: body, events: parsed.events });
 	return {

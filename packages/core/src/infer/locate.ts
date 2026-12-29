@@ -108,7 +108,7 @@ function locateMarkdown(text: string, path: Path): TextRange | undefined {
 	const layout = markdownLayout(text);
 	if (path[0] === 'frontMatter') {
 		const front = layout.frontMatter;
-		if (!front) return undefined;
+		if (!front || !layout.frontMatterFormat) return front;
 		const inside = text.slice(front.start, front.end);
 		const inner =
 			layout.frontMatterFormat === 'toml'
@@ -187,7 +187,7 @@ function markdownValueRange(text: string, path: Path): TextRange | undefined {
 	const layout = markdownLayout(text);
 	if (path[0] === 'frontMatter') {
 		const front = layout.frontMatter;
-		if (!front || layout.frontMatterFormat === 'toml') return undefined;
+		if (!front || layout.frontMatterFormat !== 'yaml') return undefined;
 		const inner = valueRange(
 			text.slice(front.start, front.end),
 			path.slice(1),
@@ -242,7 +242,8 @@ export function tableCells(text: string, row: TextRange): TextRange[] {
 function markdownPathAt(text: string, offset: number): Path {
 	const layout = markdownLayout(text);
 	const front = layout.frontMatter;
-	if (front && holds(front, offset))
+	if (front && holds(front, offset)) {
+		if (!layout.frontMatterFormat) return ['frontMatter'];
 		return [
 			'frontMatter',
 			...(layout.frontMatterFormat === 'toml' ? tomlPathAt : yamlPathAt)(
@@ -250,6 +251,7 @@ function markdownPathAt(text: string, offset: number): Path {
 				offset - front.start
 			)
 		];
+	}
 	const i = layout.blocks.findIndex((b) => holds(b.range, offset));
 	if (i < 0) return [];
 	const block = layout.blocks[i];
@@ -776,7 +778,7 @@ function exactRange(
 	if (
 		path[0] === 'frontMatter'
 		&& front
-		&& layout.frontMatterFormat !== 'toml'
+		&& layout.frontMatterFormat === 'yaml'
 	) {
 		const r = exactYaml(text.slice(front.start, front.end), path.slice(1));
 		return r && [shifted(r, front.start), 'yaml'];

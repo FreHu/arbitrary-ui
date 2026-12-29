@@ -138,16 +138,26 @@ describe('parseMarkdown', () => {
 		});
 	});
 
-	it('leaves a table inside a list where it is, and front matter that isn’t YAML as text', () => {
+	it('leaves a table inside a list where it is', () => {
 		const listed = parseMarkdown(
 			'- item\n\n  | a | b |\n  |---|---|\n  | 1 | 2 |\n'
 		);
 		expect(listed.blocks.map((b) => b.kind)).toEqual(['text']);
-		const notYaml = parseMarkdown('---\n: : nope\n---\nText');
-		expect(notYaml.frontMatter).toBeUndefined();
-		expect(notYaml.blocks).toEqual([
-			{ kind: 'text', text: '---\n: : nope\n---\nText' }
-		]);
+	});
+
+	it('keeps front matter that isn’t YAML or TOML as its text, with the line of the file that breaks it', () => {
+		const doc = parseMarkdown(
+			'---\ntitle: a\nstatus: decided: vendored\n---\nText'
+		);
+		expect(doc.frontMatter).toBe('title: a\nstatus: decided: vendored');
+		expect(doc.frontMatterError).toMatch(
+			/at line 3, column 9:\s+status: decided: vendored/
+		);
+		expect(doc.blocks).toEqual([{ kind: 'text', text: 'Text' }]);
+		const toml = parseMarkdown('+++\na = = 1\n+++\nText');
+		expect(toml.frontMatter).toBe('a = = 1');
+		expect(toml.frontMatterError).toMatch(/at line 2/);
+		expect(parseMarkdown('---\na: 1\n---\n').frontMatterError).toBeUndefined();
 	});
 
 	it('renders its text in one pass: references reach across tables, footnotes number through the file', () => {

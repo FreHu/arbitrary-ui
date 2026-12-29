@@ -150,8 +150,8 @@ export function exportedValue(
 ): unknown {
 	const value = withNonFinite(doc.value, doc.nonFinite);
 	if (!doc.markdown) return value;
-	const { frontMatter, blocks } = value as MarkdownDoc;
-	return new MarkdownDoc(frontMatter, blocks);
+	const { frontMatter, blocks, frontMatterError } = value as MarkdownDoc;
+	return new MarkdownDoc(frontMatter, blocks, frontMatterError);
 }
 
 /** Gives an exported page's title, and its file's name: the `heading` option, else the document's name. */
@@ -644,7 +644,8 @@ function withEmbedSchemas(
 		value.frontMatter,
 		value.blocks.map((b, i) =>
 			b.kind === 'data' && schemas.has(i) ? { ...b, schema: schemas.get(i) } : b
-		)
+		),
+		value.frontMatterError
 	);
 }
 

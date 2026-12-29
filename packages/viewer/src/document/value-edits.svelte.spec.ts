@@ -1583,6 +1583,29 @@ describe('editing a markdown file’s text', () => {
 		await expect.poll(() => box()?.textContent).toContain('done');
 	});
 
+	it('shows front matter that isn’t YAML as its text with what breaks it, and mends it there', async () => {
+		const FRONT = '---\nstatus: decided: vendored\n---\n# Stock\n';
+		const { host } = editing(FRONT, 'stock.md');
+		const box = () => document.querySelector<HTMLElement>('.front');
+		await expect
+			.poll(() => box()?.querySelector('.error-note')?.textContent)
+			.toContain('at line 2, column 9');
+		expect(box()!.textContent).toContain('status: decided: vendored');
+		expect(
+			[...document.querySelectorAll('h1, h2')].map((h) => h.textContent.trim())
+		).toEqual(['Stock']);
+		box()!.click();
+		await expect.poll(fieldText).toBe('status: decided: vendored');
+		await fillField('status: vendored');
+		await userEvent.keyboard('{Control>}{Enter}{/Control}');
+		await expect
+			.poll(() => host.text)
+			.toBe(FRONT.replace('decided: vendored', 'vendored'));
+		await expect
+			.poll(() => document.querySelector('.front .error-note'))
+			.toBeNull();
+	});
+
 	it('takes the change back on Ctrl+Z', async () => {
 		const { host } = editing(MD, 'stock.md');
 		await expect.poll(() => part('zone A')).toBeTruthy();

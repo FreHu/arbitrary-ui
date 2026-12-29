@@ -390,10 +390,17 @@
 				? { why: () => t('value.frontMatterEditMasked') }
 				: 'whole'}
 		>
-			<Value
-				value={doc.frontMatter}
-				path={at('frontMatter')}
-			/>
+			{#if doc.frontMatterError}
+				<pre class="error-note">{doc.frontMatterError}</pre>
+				<pre
+					class="front-text"
+					data-path={pathAttr(s, at('frontMatter'))}>{doc.frontMatter}</pre>
+			{:else}
+				<Value
+					value={doc.frontMatter}
+					path={at('frontMatter')}
+				/>
+			{/if}
 		</NotInPlace>
 	{/key}
 {/snippet}
@@ -414,6 +421,16 @@
 				--page-side: 0.625rem;
 			}
 			padding-inline: var(--page-side);
+		}
+		/* Front matter that doesn't read: what breaks it, over its text. */
+		pre {
+			white-space: pre-wrap;
+			overflow-wrap: anywhere;
+		}
+		.front-text {
+			margin-top: 0.5rem;
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
 		}
 		/* The outline's rail at the text's end. */
 		.railed {
