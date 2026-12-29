@@ -21,7 +21,7 @@
 	];
 
 	const SIDES = [
-		{ label: 'Before', kind: 'removed', lines: lines('bars') },
+		{ label: 'Before', kind: 'removed', lines: lines('bar') },
 		{ label: 'After', kind: 'added', lines: lines('pie') }
 	] as const;
 </script>
