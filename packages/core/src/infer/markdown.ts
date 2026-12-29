@@ -1257,6 +1257,10 @@ const HIDDEN = new Set([
 	'gfmFootnoteDefinitionLabel'
 ]);
 
+/** Takes the backslash off a cell's escaped pipes, in code too: a table reads them before what is in the cell. */
+const withPipes = (s: string) =>
+	s.replace(/\\([\\|])/g, (both, c: string) => (c === '|' ? c : both));
+
 /** Holds a table cell: the text a reader sees, and the markdown it was written as. */
 interface Cell {
 	text: string;
@@ -1480,10 +1484,10 @@ function blocks(
 				row?.push(cell);
 				break;
 			case 'tableContent':
-				if (cell) cell.markdown = value().trim();
+				if (cell) cell.markdown = withPipes(value().trim());
 				break;
 			default:
-				if (cell && seen !== undefined) cell.text += seen;
+				if (cell && seen !== undefined) cell.text += withPipes(seen);
 		}
 	}
 	if (table) flush();

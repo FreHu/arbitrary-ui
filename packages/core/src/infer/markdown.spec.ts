@@ -128,6 +128,16 @@ describe('parseMarkdown', () => {
 		).toContain('<kbd data-ok>P</kbd>');
 	});
 
+	it("takes a table cell's escaped pipe for a pipe in code too, in its text and as it renders", () => {
+		const [table] = parseMarkdown(
+			'| A | B |\n| - | - |\n| `"a" \\| "b"` | **c** \\| `d\\|e` |\n'
+		).blocks;
+		expect(table).toMatchObject({
+			rows: [{ A: '"a" | "b"', B: 'c | d|e' }],
+			markup: { A: { 0: '`"a" | "b"`' }, B: { 0: '**c** | `d|e`' } }
+		});
+	});
+
 	it('leaves a table inside a list where it is, and front matter that isn’t YAML as text', () => {
 		const listed = parseMarkdown(
 			'- item\n\n  | a | b |\n  |---|---|\n  | 1 | 2 |\n'

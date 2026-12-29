@@ -172,6 +172,15 @@ describe('editValue in markdown', () => {
 		).toBe(md.replace('| build |', '| build \\| lint |'));
 	});
 
+	it('writes the backslash back before a pipe in a cell of code', () => {
+		const code = '| A |\n| --- |\n| `a \\| b` |\n';
+		const at = ['blocks', 0, 'rows', 0, 'A'];
+		expect(writtenValue(code, at, 'markdown', 'r.md')).toBe('`a | b`');
+		expect(result(editValue(code, at, '`a | c`', 'markdown', 'r.md'))).toBe(
+			code.replace('b`', 'c`')
+		);
+	});
+
 	it('fills an empty cell with a space each side, and writes a cell its row leaves out', () => {
 		const gaps =
 			'| A | B | C |\n| --- | --- | --- |\n| 1 |  | 3 |\n| 4 |\n| 7 | 8\n';
