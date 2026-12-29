@@ -60,7 +60,7 @@ describe('faultText', () => {
 describe('a number that reads two ways', () => {
 	const counts: Row[] = [
 		{ '6 November': '28,893', then: '181,691', lines: ['6,420'], n: 2 },
-		{ '6 November': '188', then: '977', lines: ['1'], n: 3 },
+		{ '6 November': '1188', then: '1977', lines: ['1'], n: 3 },
 		{ '6 November': '10,435', then: '663', lines: ['2'], n: 4 }
 	].map((cells, key) => ({ key, cells }));
 	const trial = (formula: string) =>

@@ -3,6 +3,7 @@ import { DATE_BUCKETS, type DateBucket } from './shapes/buckets';
 import { setOwn } from './record';
 import type { CellLooks, NumberLook } from './values/cell-looks';
 import type { Conversion } from './values/convert';
+import type { Marks } from './values/numerals';
 import { CLOCK_READINGS } from './values/durations';
 import { isOneOf, isPlainObject, LANGUAGE_TAG } from './guards';
 import { MAX_DECIMALS } from './values/number-format';
@@ -1364,6 +1365,11 @@ export type FieldOptions = Omit<WrittenOptions, 'label' | 'values'> & {
 	 * the reading of the text (typedRows, readStrings), never written in an aui file.
 	 */
 	unread?: true | 'two-ways';
+	/**
+	 * Says what a comma and a dot are in the amounts the column leaves as text, such as `$1,120`: as its table shows, or
+	 * strictly as its file's locale writes. Set as `unread` is, or told by the values (settledOptions).
+	 */
+	marks?: Marks;
 	/**
 	 * Says how the column's texts were read, by the file's locale or a decimal separator of its own, so what names
 	 * its values as written finds them (withWordsRead). Set as `unread` is.

@@ -397,11 +397,11 @@ function numbersAlike(
 			);
 			if (!filled.length || !filled.every((r) => typeof r[key] === 'number'))
 				continue;
-			const unread = resolveOptions(comments, [EACH, key])?.unread;
+			const written = resolveOptions(comments, [EACH, key]);
 			for (const r of text) {
 				const v = r[key];
 				if (typeof v !== 'string' || !NUMBER.test(v)) continue;
-				if (isUnread(v, unread)) continue;
+				if (isUnread(v, written)) continue;
 				r[key] = Number(v);
 				rememberSpelling(r, key, v, r[key]);
 			}

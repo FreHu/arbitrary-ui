@@ -19,7 +19,7 @@ import { ISO_DATE } from '../values/date-text';
 import { unitConverter, unitKind, type Converter } from '../values/unit-table';
 import { certain } from '../values/multiplier';
 import { isEmpty, maskOne } from '../values/mask-one';
-import { currencyIn, rowCurrency } from '../values/money';
+import { currencyIn, rowCurrency, statesCurrency } from '../values/money';
 import {
 	compileFormula,
 	type AsOf,
@@ -50,7 +50,7 @@ import {
 } from './units';
 import { fieldsIn, type Percents } from './paths';
 import { shapeOf, shapeOfValues, type RecordShape, type Shape } from './shapes';
-import { mayWriteAmount, toStated } from '../shown-amounts';
+import { toStated } from '../shown-amounts';
 import {
 	columnType,
 	fieldName,
@@ -58,7 +58,7 @@ import {
 	type ColumnType
 } from '../column-type';
 import { compareDigits, isDigits } from '../text-order';
-import { isUnread } from '../values/numerals';
+import { isUnread, mayWriteAmount } from '../values/numerals';
 import {
 	asData,
 	asMoney,
@@ -337,7 +337,7 @@ const countsHundredths = (name: string, options: FieldOptions | undefined) =>
  */
 function cellReader(
 	name: string,
-	{ options, texts, dates, money }: ColumnType
+	{ options, texts, dates, money, scale }: ColumnType
 ): CellReader {
 	// Forced to text, a number joins as one; it still counts wherever a number is asked for.
 	const asText = options?.format === 'text';
@@ -369,7 +369,7 @@ function cellReader(
 		if (!mayWriteAmount(v)) return v;
 		const amount = texts.read(v, cells);
 		if (!amount)
-			return isUnread(v, options?.unread)
+			return isUnread(v, options)
 				? new Reading(v, undefined, { adds: false })
 				: v;
 		const { n, span, calendar, percent, currency } = amount;
@@ -380,8 +380,16 @@ function cellReader(
 			);
 		if (percent)
 			return new Reading(v, stated.percent?.(n) ?? n, { percent: hundredths });
-		return new Reading(v, currency ? new Money(n, currency) : n, {
-			adds: !amount.joins
+		const states = statesCurrency(v);
+		// `$5.00` in a column of cents is 500 of them.
+		const times =
+			typeof scale?.times === 'object'
+				? scale.times[currency ?? '']
+				: scale?.times;
+		const own = states && times ? certain(n / times) : n;
+		return new Reading(v, currency ? new Money(own, currency) : own, {
+			adds: !amount.joins,
+			states
 		});
 	};
 }
@@ -548,6 +556,7 @@ function columnReader(
 		money
 		|| options?.format === 'text'
 		|| type.datesInNumbers
+		|| texts.statesCurrency
 		|| filled > numbers + objects + booleans + lists + records;
 	if (!moments && !zoned && !asCells) return undefined;
 	const shown = cellReader(column, type);

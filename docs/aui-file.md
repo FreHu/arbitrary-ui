@@ -105,7 +105,7 @@ A markdown file's tables, data blocks and embedded files are under `$.blocks`:
   - A formula that gives nothing gives no link: `"binary ? null : path"`.
 - **`text`**: styles a simple value: `h1` to `h6`, `bold`, `italic`, `underline`, or several, `["h2", "bold"]`. In an object, a heading shows without the field's name.
 - **`ellipsis`**: where a table cell too narrow for its value is cut. `middle` keeps the end, `end` keeps the start, and `none` wraps the value. Without it, paths, links and IDs are cut in the middle, and other text wraps.
-- **`currency`**: shows a number as money in this currency, an ISO 4217 code such as `"EUR"`. It wins over a currency field in the item, so leave it out when the items name their own.
+- **`currency`**: shows a number as money in this currency, an ISO 4217 code such as `"EUR"`. It wins over a currency field in the item, so leave it out when the items name their own. An amount written with its currency, such as `10.00 €`, keeps it. `$`, `£`, `¥`, `₩` and `kr` are written in several countries: this option or a currency field says which one is meant.
 - **`decimals`**: digits after the decimal point, 0 to 100.
 - **`sourceDecimals`**: how many decimals the numbers are written with, 2 for `1004.40`. The numbers and their totals keep that many. A CSV or markdown column sets it by itself. JSON needs it to show `1004.4` as 1,004.40. `decimals` wins over it.
 - **`sourceUnit`**: the unit the number is in. See [Units](#units-sourceunit).
@@ -160,7 +160,7 @@ Without it, each column is worked out from its own values, and one that could be
 
 - **It covers** numbers (`1.420,50`), dates (`15.03.2024`, `15. März 2024`), a 12-hour clock where the regional format has one, and words for yes and no (`ja`, `nein`) where a column holds nothing else. Under a heading that says language or country, `ja` stays text.
 - **It applies to text**: a CSV or markdown cell, XML, and a string in JSON, YAML or TOML. A number that JSON, YAML or TOML writes as a number stays as it is. Columns and fields named as an ID, a ZIP code or a phone number stay text, and so do IP addresses.
-- **It is strict.** A value written another way, such as `1.000,00-`, `9,50 €` or the code `007`, stays as written and counts in no total, and formulas refuse it. A note above the document and a warning of the command line name each such column. ISO dates read in every regional format.
+- **It is strict.** A value written another way, such as `1.000,00-`, `9.50 €` or the code `007`, stays as written and counts in no total, and formulas refuse it. A note above the document and a warning of the command line name each such column. ISO dates read in every regional format. A currency beside the number is no other way: `9,50 €` reads.
 - **It takes** the larger languages of Europe, Chinese, Hebrew, Hindi, Indonesian, Japanese, Korean and Malay, alone (`"de"`) or with a region (`"de-CH"`). Any other is named in a warning and ignored. The editor lists them.
 - **`values`, `tones`, `icons` and `filter`** take a value as the file writes it: `"filter": ["ja"]`. Formulas get what was read: `paid`, not `paid == 'ja'`.
 - **Copies of the file** keep the text as written. A column that `compute` adds is written as the file writes its own in a CSV, `2841,5` or `16.03.2024`, and is a plain number in every other format. So the copy reads the same with the same aui file.
@@ -248,7 +248,7 @@ Computed, nested and converted columns aren't in the data file. `arbitrary-ui ad
 
 A formula reads a value as the type its cell shows, found by itself or forced with `format`:
 
-- **Durations, amounts and percentages written as text count as what they are.** `PT45M`, `1:05:00`, `9%`, `1,234.50` and a `price` of `"9.50"` add, subtract and compare. Functions of text still read them as written: `split(runtime, ':')`.
+- **Durations, amounts and percentages written as text count as what they are.** `PT45M`, `1:05:00`, `9%`, `1,234.50`, `$9.50` and a `price` of `"9.50"` add, subtract and compare. Functions of text still read them as written: `split(runtime, ':')`.
 - **A cell that shows a date is that date**, however the file writes it: `20240105` or `1704412800` under a name such as `order_date`, `2024年1月5日`, a time in its `sourceZone`, in a nested list too. `year(order_date)` and `today() - order_date` work, and `kindOf` gives `day` or `moment`.
   - Beside other numbers, such a number stays the number it is: `floor(order_date / 10000)` gives 2024, and microseconds less microseconds are microseconds. Two days written in digits subtract to a duration (`20240301` less `20240228` is 2 days), and so do Unix seconds or milliseconds.
   - **A number beside a Unix time, or beside the length between two, counts as the file does.** With times in seconds, `end - start > 600` is 10 minutes, `(end - start) / 60` is a plain number of minutes, and `rows / (end - start)` is rows per second. Between two days it counts days: `shipped - ordered > 10`. Beside any other length, write the unit: `> 10m`.
@@ -428,7 +428,7 @@ A total of amounts in different currencies means nothing. `convert` adds a colum
 }
 ```
 
-- **`rates`**: how many units of `to` one unit of each currency is. The item's currency field picks the rate.
+- **`rates`**: how many units of `to` one unit of each currency is. The item's currency field picks the rate, or the currency written beside the amount. Amounts written with `$` need the column's `currency`: the sign doesn't say which dollar it is, and a warning says so.
 - **`rate`**: the field on each item that holds its rate. The amount is multiplied by it. Set `"divide": true` when the rate says how many units make one `to`: the data doesn't say which it is, and the wrong choice gives wrong amounts.
 - **What is converted is the amount the cell shows.** The 1250 of `total_cents` is $12.50, so `total_cents_EUR` holds euros: 11.25.
 - **An item without a rate** is left out of the total, which says how many are.

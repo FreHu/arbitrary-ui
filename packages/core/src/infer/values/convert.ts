@@ -4,7 +4,14 @@ import { keyWords } from '../keys';
 import { columnKey, type ColumnKey, type Row } from '../shape';
 import type { FieldOptions } from '../aui';
 import { maskOne } from './mask-one';
-import { currencyOf, isCurrency, minorDigits, type WholeAmount } from './money';
+import {
+	currencyIn,
+	currencyOf,
+	isCurrency,
+	isSharedSign,
+	minorDigits,
+	type WholeAmount
+} from './money';
 import { certain } from './multiplier';
 import { cellAmounts } from '../shown-amounts';
 
@@ -69,6 +76,25 @@ export function convertValue(
 	const scaled = Math.round(out * f);
 	// Past the digits a double holds there is nothing left to round.
 	return Number.isSafeInteger(scaled) ? scaled / f : certain(out);
+}
+
+/**
+ * Finds the sign that keeps amounts of column `source` from being converted by a table of rates: `$` is written in
+ * several countries, so no rate is its. Undefined where there is none.
+ */
+export function signWithoutRate(
+	rows: readonly Row[],
+	source: string,
+	{ rate, rates = {} }: Conversion,
+	fieldOptions: FieldOptions | undefined
+): string | undefined {
+	if (rate) return undefined;
+	for (const { cells } of rows) {
+		const currency = currencyIn(source, cells, fieldOptions);
+		if (currency && isSharedSign(currency) && !(currency in rates))
+			return currency;
+	}
+	return undefined;
 }
 
 /** Returns the key of the column holding `source` converted, e.g. `amount_EUR`. */

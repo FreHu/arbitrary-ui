@@ -57,7 +57,13 @@ import {
 } from './values/dates';
 import { isDateText, msDateMoment } from './values/date-text';
 import { addressKey, isAddress } from './values/ip';
-import { amountIn, moneyOf } from './values/money';
+import { amountIn, moneyIn, moneyOf, statesCurrency } from './values/money';
+import {
+	couldBeTwo,
+	marksIn,
+	separatorsIn,
+	type Separators
+} from './values/numerals';
 import { MISSING_WORDS } from './missing-words';
 import {
 	mainKind,
@@ -143,7 +149,7 @@ function sortKey(value: unknown, title?: string, locale?: string): SortKey {
 			numeric: false,
 			text: '' as ValueText
 		};
-	const money = moneyOf(value)?.amount;
+	const money = moneyIn(value)?.amount;
 	if (r === 2 && money === undefined) {
 		const items = itemCount(value);
 		return {
@@ -379,7 +385,7 @@ export function sortRows(
 			? currencyBlocks(
 					rows.length,
 					filled,
-					(i) => currencyOf?.(rows[i]) ?? moneyOf(values[i])?.currency
+					(i) => currencyOf?.(rows[i]) ?? moneyIn(values[i])?.currency
 				)
 			: undefined;
 	filled.sort(
@@ -588,7 +594,7 @@ function inCurrencyOf(members: Row[], c: string, v: unknown): unknown {
 	for (const m of members) {
 		const cell = m.cells[c];
 		if (isEmpty(cell)) continue;
-		const own = moneyOf(cell)?.currency;
+		const own = moneyIn(cell)?.currency;
 		if (!own || (currency && own !== currency)) return v;
 		currency = own;
 	}
@@ -599,8 +605,9 @@ function inCurrencyOf(members: Row[], c: string, v: unknown): unknown {
 const asCell = (v: unknown, { amounts }: ColumnReads): unknown =>
 	amounts && typeof v === 'number' ? amounts.write(v) : v;
 
-/** Gives a money object's amount as written (`"24.90"` stays text, for an exact sum); else the value itself. */
-function writtenAmount(v: unknown): unknown {
+/** Gives an amount beside its currency, a money object's as written (`"24.90"` stays text, for an exact sum); else the value itself. */
+function amountBeside(v: unknown): unknown {
+	if (typeof v === 'string') return moneyIn(v)?.amount ?? v;
 	if (moneyOf(v) === undefined) return v;
 	const o = v as Record<string, unknown>;
 	return o.amount ?? o.value;
@@ -862,7 +869,7 @@ export function aggregate(
 					&& (texts.kind !== 'number'
 						|| (strict && typeof v !== 'number' && typeof v !== 'bigint'))
 						? texts.read(v)
-						: (exactAmountOf(writtenAmount(v)) ?? texts?.read(v))
+						: (exactAmountOf(amountBeside(v)) ?? texts?.read(v))
 				)
 				.filter((n) => n !== undefined);
 			if (nums.length === 0) return undefined;
@@ -1042,7 +1049,7 @@ export function sampleOf(
 		?? rows.find(text);
 	// An amount with its currency says how a figure shows, over a plain number a formula gave beside it.
 	const r =
-		rows.find((x) => moneyOf(x.cells[column]))
+		rows.find((x) => statesCurrency(x.cells[column]))
 		?? rows.find(counted('number'))
 		?? (amounts && texts());
 	const options =
@@ -1202,6 +1209,45 @@ export function percentScaleOf(
 		: fieldOptions;
 }
 
+/** Remembers what a table's columns show their marks to be. */
+const TABLE_MARKS = new WeakMap<readonly Row[], Separators>();
+
+/** Says what a comma and a dot are in the texts of a table, from its columns that show it. */
+function tableMarks(rows: readonly Row[]): Separators {
+	let marks = TABLE_MARKS.get(rows);
+	if (!marks) {
+		const columns = new Map<string, string[]>();
+		for (const { cells } of rows)
+			for (const [name, v] of Object.entries(cells)) {
+				if (typeof v !== 'string') continue;
+				const texts = columns.get(name);
+				if (texts) texts.push(v);
+				else if (!namesWrittenAsIs(name)) columns.set(name, [v]);
+			}
+		TABLE_MARKS.set(rows, (marks = separatorsIn(columns.values())));
+	}
+	return marks;
+}
+
+/** Settles the texts of a column that could be two numbers (`$1,120`) by its other cells and the table's columns. */
+function withMarks(
+	rows: Row[],
+	column: ColumnKey,
+	fieldOptions?: FieldOptions
+): FieldOptions | undefined {
+	if (fieldOptions?.marks || fieldOptions?.unread) return fieldOptions;
+	const texts = () =>
+		rows.map((r) => r.cells[column]).filter((v) => typeof v === 'string');
+	if (
+		!rows.some(
+			({ cells: { [column]: v } }) => typeof v === 'string' && couldBeTwo(v)
+		)
+	)
+		return fieldOptions;
+	const marks = marksIn(texts(), () => tableMarks(rows));
+	return marks.comma || marks.dot ? { ...fieldOptions, marks } : fieldOptions;
+}
+
 /** Settles a column of versions some of which could be IP addresses, `1.2.3.4` beside `1.2.3`, as versions. */
 function versionsOf(
 	rows: Row[],
@@ -1245,7 +1291,7 @@ export const settledOptions = (
 			clockReadingOf(
 				rows,
 				column,
-				percentScaleOf(rows, column, o, fieldOptions)
+				percentScaleOf(rows, column, o, withMarks(rows, column, fieldOptions))
 			)
 		)
 	);

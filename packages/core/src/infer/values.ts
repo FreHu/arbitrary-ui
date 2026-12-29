@@ -78,11 +78,14 @@ import { httpStatusOf } from './values/http-status';
 import { multiplierOf, shownNumber } from './values/multiplier';
 import {
 	currencyFor,
+	currencyBeside,
 	formatMoney,
 	isCurrency,
 	minorDigits,
 	MONEY_ANY,
+	moneyIn,
 	moneyOf,
+	statesCurrency,
 	namesAmount,
 	namesRate,
 	tokenAmount,
@@ -95,7 +98,12 @@ import {
 	PRICE_WORDS
 } from './values/markets';
 import { addressKey, isAddress, namesNoAddress } from './values/ip';
-import { groupedNumber, isUnread } from './values/numerals';
+import {
+	digitsOf,
+	isUnread,
+	writtenAmount,
+	type WrittenAmount
+} from './values/numerals';
 import {
 	decimalPlacesIn,
 	writtenAt,
@@ -428,8 +436,6 @@ const WARN = new Set(
 	)
 );
 
-/** Matches a percentage written into the text: `12.5%`, `12.5 %` or `12.5％`. */
-export const PERCENT_STRING = /^(-?\d+(?:\.\d+)?)\s*[%％]$/;
 /** Matches what markdown shows otherwise than as written: several lines, code, a link, a tag, emphasis of a word (not a `*.md`), a heading, a list. */
 const MARKDOWN_MARK =
 	/[`\n]|\]\(|\]\[|https?:|<[a-z/!]|~~|__|(?<![\p{L}\p{N}*_/])[*_]{1,3}[\p{L}\p{N}[]|^\s*(?:#{1,6}|[-*+>]|\d+[.)])\s/iu;
@@ -927,7 +933,7 @@ function roundedFigure(
 	fieldOptions: FieldOptions | undefined
 ): number {
 	const like = sample.finest?.();
-	const money = moneyOf(like?.value);
+	const money = moneyIn(like?.value);
 	const value = money?.amount ?? numericOf(like?.value);
 	if (
 		value === undefined
@@ -1025,7 +1031,7 @@ export function formatDerived(
 		sample
 		&& (typeof sample.value === 'number'
 			|| typeof sample.value === 'string'
-			|| moneyOf(sample.value))
+			|| moneyIn(sample.value))
 			? formatValue(key, sample.value, sample.parent, o, given)
 			: undefined;
 	const rounded = sample
@@ -1131,7 +1137,7 @@ function moneyFigure(
 	sample: Sample,
 	ofColumn: FieldOptions | undefined
 ): Formatted {
-	const inOwn = !!moneyOf(sample.value);
+	const inOwn = statesCurrency(sample.value);
 	const [names, around] = inOwn
 		? [['amount'], { currency: currencyFor(words, parent) }]
 		: [words, parent];
@@ -1378,6 +1384,48 @@ function inUnit(
 	);
 }
 
+/** Shows an amount written as text: by its kind, or as written where it has a sign a number doesn't keep. */
+function amountText(
+	{ n, kind, currency, signed }: WrittenAmount,
+	raw: string,
+	words: readonly string[],
+	parent: unknown,
+	o: FormatOptions,
+	fieldOptions: FieldOptions | undefined
+): Formatted {
+	let f: Formatted;
+	if (kind === 'percent') f = percentText(n, 'percent', raw, o);
+	else if (currency) {
+		const digits = digitsOf(raw, n);
+		// It says its unit by itself: neither its key's cents nor a multiplier is asked.
+		f = formatMoney(
+			n,
+			['amount'],
+			undefined,
+			o,
+			raw,
+			{
+				...fieldOptions,
+				multiplier: undefined,
+				// `$59` is written so, and `$1` may stand for something else: no cents are made up.
+				decimals: fieldOptions?.decimals ?? decimalPlacesIn(digits),
+				currency: currencyBeside(currency, words, parent, fieldOptions)
+			},
+			true,
+			digits as DecimalText
+		);
+	} else if (namesAmount(words, fieldOptions))
+		f = formatMoney(n, words, parent, o, raw, fieldOptions);
+	else
+		f = {
+			kind: 'number',
+			text: formatNumber(n, o, fieldOptions),
+			title: raw,
+			align: 'right'
+		};
+	return signed ? { ...f, text: raw } : f;
+}
+
 function guess(
 	words: readonly string[],
 	value: unknown,
@@ -1541,7 +1589,7 @@ function guess(
 		});
 		if (claimed) return claimed;
 		// A number written otherwise than its file is stated to write them, or one that could be two: as written.
-		if (isUnread(s, fieldOptions?.unread))
+		if (isUnread(s, fieldOptions))
 			return {
 				kind: 'plain',
 				text: s,
@@ -1581,8 +1629,9 @@ function guess(
 				text: `${gid.type} ${gid.id}`,
 				title: s
 			};
-		const percent = PERCENT_STRING.exec(s);
-		if (percent) return percentText(Number(percent[1]), 'percent', s, o);
+		const amount = writtenAmount(s, fieldOptions?.marks);
+		if (amount && amount.kind !== 'grouped')
+			return amountText(amount, s, words, parent, o, fieldOptions);
 		const date = stringAsDate(s, o, fieldOptions);
 		if (date) return date;
 		// A moment as digits, as protobuf JSON writes its int64 fields (OpenTelemetry's
@@ -1626,17 +1675,8 @@ function guess(
 			};
 		if (COLOR_RE.test(s) && (!DIGITS_HEX.test(s) || any(COLOR_WORDS)))
 			return { kind: 'color', text: s };
-		const grouped = PLAIN_LAST.has(last) ? undefined : groupedNumber(s);
-		if (grouped !== undefined) {
-			if (namesAmount(words, fieldOptions))
-				return formatMoney(grouped, words, parent, o, s, fieldOptions);
-			return {
-				kind: 'number',
-				text: formatNumber(grouped, o, fieldOptions),
-				title: s,
-				align: 'right'
-			};
-		}
+		if (amount && !PLAIN_LAST.has(last))
+			return amountText(amount, s, words, parent, o, fieldOptions);
 		if (
 			(any(MONEY_ANY) || any(PRICE_WORDS))
 			&& !namesRate(last)

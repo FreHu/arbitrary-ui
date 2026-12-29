@@ -12,6 +12,9 @@ import {
 	digitsBy,
 	isAmountText,
 	READ_PERCENT,
+	writtenAmount,
+	type Marks,
+	type NumberMarks,
 	type UnreadCells
 } from './numerals';
 import { isoOfParts } from './numeric-dates';
@@ -32,6 +35,8 @@ export interface SourceReader {
 	number(cell: string, percent?: boolean): string | undefined;
 	/** Gives a date as ISO text; unset where only the decimal separator is stated, which says nothing of dates. */
 	date?(cell: string): string | undefined;
+	/** Says how the file's numbers are written. */
+	marks: NumberMarks;
 	/** Lists the locale's words for yes and no, and for true and false, in small letters. */
 	words: readonly (readonly [yes: string, no: string])[];
 }
@@ -140,10 +145,7 @@ const isAscii = (s: string) => {
 	return true;
 };
 
-function numberReader({
-	locale,
-	decimal
-}: SourceWriting): SourceReader['number'] {
+function marksOf({ locale, decimal }: SourceWriting): NumberMarks {
 	const own = locale === undefined ? undefined : factsOf(locale);
 	let [mark = '.', ...groups] = own?.marks ?? '';
 	// A column's own separator: the other mark groups, or a space or an apostrophe.
@@ -151,8 +153,7 @@ function numberReader({
 		mark = decimal;
 		groups = [decimal === ',' ? '.' : ',', ' ', "'"];
 	}
-	const marks = { decimal: mark, groups, twos: !!own?.twos };
-	return (cell, percent) => digitsBy(cell, marks, percent);
+	return { decimal: mark, groups, twos: !!own?.twos };
 }
 
 /** Gives the pattern of what a locale writes between the parts of a date: its spaces and commas may be left out. */
@@ -311,8 +312,10 @@ export function sourceReader(writing: SourceWriting): SourceReader {
 	let reader = readers.get(key);
 	if (!reader) {
 		const { locale } = writing;
+		const marks = marksOf(writing);
 		reader = {
-			number: numberReader(writing),
+			marks,
+			number: (cell, percent) => digitsBy(cell, marks, percent),
 			...(locale !== undefined && { date: dateReader(locale) }),
 			words:
 				(locale !== undefined && WORDS[locale.split('-')[0].toLowerCase()])
@@ -330,6 +333,8 @@ export interface SourceColumn {
 	/** Says some cell reads otherwise than it would with no locale stated: what a column of a JSON file is changed for. */
 	changed: boolean;
 	unread?: UnreadCells;
+	/** Says how the amounts with a currency are written, which stay text. */
+	marks?: Marks;
 }
 
 /** Matches a date written as digits, whatever its order, a time after it or not: `15.03.2024`, `2024/04/01`. */
@@ -365,10 +370,17 @@ function looksLikeDate(text: string): boolean {
 }
 
 /**
- * Says what a cell is: a number, a date or a percentage the file writes so, one of those written another way
+ * Says what a cell is: a number, an amount with its currency, a date or a percentage the file writes so, one of those written another way
  * (`odd`), a code of digits, or text.
  */
-type CellKind = 'number' | 'date' | 'percent' | 'odd' | 'code' | 'text';
+type CellKind =
+	| 'number'
+	| 'money'
+	| 'date'
+	| 'percent'
+	| 'odd'
+	| 'code'
+	| 'text';
 
 /** Holds the length of the longest text looked at: a number or a date is never as long. */
 const LONGEST = 330;
@@ -393,6 +405,8 @@ function readCell(
 	if (!numbers) return ['text'];
 	const share = reader.number(cell, true);
 	if (share !== undefined) return ['percent', `${share}%`];
+	// Its locale says what the comma is, and nothing of the sign: it stays as written, and counts.
+	if (writtenAmount(cell, reader.marks)?.currency) return ['money', cell];
 	return isAmountText(cell) ? ['odd'] : ['text'];
 }
 
@@ -442,7 +456,10 @@ export function readSourceColumn(
 	{ numbers = true, name = '' }: ColumnAsked = {}
 ): SourceColumn | undefined {
 	const read = new Array<unknown>(cells.length);
-	const count = { number: 0, date: 0, percent: 0, odd: 0, code: 0, text: 0 };
+	const count = {
+		...{ number: 0, money: 0, date: 0 },
+		...{ percent: 0, odd: 0, code: 0, text: 0 }
+	};
 	const left: number[] = [];
 	let filled = 0;
 	let phones = 0;
@@ -480,6 +497,7 @@ export function readSourceColumn(
 	return {
 		values: read,
 		changed,
+		...(count.money && { marks: reader.marks }),
 		...(left.length && {
 			unread: { index: left[0], text: cells[left[0]]!, count: left.length }
 		})

@@ -1,0 +1,43 @@
+text;json;commas;semicolons;unit;why
+12.50;12.5;12.5;12.5;;
+1,234.50;1234.5;1234.5;1234.5;;
+1.234,50;1234.5;1234.5;1234.5;;
+1 234,50;1234.5;1234.5;1234.5;;the spaces group
+1,120;;;;;could be two numbers, and nothing says which
+12,50;;;12.5;;a list of two where commas part the cells
+$9.50;9.5;9.5;9.5;$;
+-$20.00;-20;-20;-20;$;
+$-20.00;-20;-20;-20;$;
+$1,250.00;1250;1250;1250;$;
+$1,120;;;;$;could be two amounts
+10.00 €;10;10;10;EUR;
+1.250,00 €;1250;1250;1250;EUR;
+9,50 €;9.5;9.5;9.5;EUR;a list has no currency
+10 EUR;10;10;10;EUR;
+USD 9.50;9.5;9.5;9.5;USD;
+250 Kč;250;250;250;CZK;
+-24,50 PLN;-24.5;-24.5;-24.5;PLN;
+CA$5;5;5;5;CAD;
+($500.00);-500;-500;-500;$;an accountant's minus
+(500.00);-500;-500;-500;;
+500.00-;-500;-500;-500;;
++12.50;12.5;12.5;12.5;;
+−6.6;-6.6;-6.6;-6.6;;the minus sign, not a hyphen
+9.5%;9.5;9.5;9.5;percent;
+9,5 %;9.5;9.5;9.5;percent;
++4.24%;4.24;4.24;4.24;percent;
+'12.50;12.5;12.5;12.5;;a spreadsheet's mark for text
+'1234567;;;;;probably an ID
+007;;;;;a code
+(1);;;;;a note's number
+17-;;;;;a cut word
+40 (est.);;;;;what it counts isn't certain
+€50/mo;;;;;a rate
+~5;;;;;
+1E5;;;;;may be a code
+3 92 232;;;;;a color
++421 905 123 456;;;;;a phone number
+777 123 456;;;;;a phone number
+10.0.0.1;;;;;an address
+1.2.3;;;;;a version
+15.03.2024;;;;;a date

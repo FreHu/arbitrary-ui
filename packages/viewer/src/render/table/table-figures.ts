@@ -19,7 +19,11 @@ import {
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { order } from '@arbitrary-ui/core/infer/guards';
 import { setOwn } from '@arbitrary-ui/core/infer/record';
-import { currencyIn, moneyOf } from '@arbitrary-ui/core/infer/values/money';
+import {
+	currencyIn,
+	moneyOf,
+	statesCurrency
+} from '@arbitrary-ui/core/infer/values/money';
 import {
 	columnKey,
 	type ColumnKey,
@@ -98,7 +102,7 @@ export function mixesCurrencies(
 }
 
 /**
- * Collects the currencies of column `c`'s money objects (`{ amount, currency }`), stopping at the
+ * Collects the currencies of column `c`'s amounts that state one (`{ amount, currency }`, `$9.50`), stopping at the
  * second: the cells carry their currency, which no field beside them states. A number beside them in an item that
  * names no currency is in none (`''`): it isn't theirs.
  */
@@ -109,8 +113,8 @@ function moneyCurrencies(
 ): Set<string> {
 	const out = new Set<string>();
 	for (const { cells } of rows) {
-		const m = moneyOf(cells[c]);
-		if (m) out.add(m.currency);
+		if (statesCurrency(cells[c]))
+			out.add(currencyIn(c, cells, fieldOptions) ?? '');
 		if (out.size > 1) return out;
 	}
 	const bare = ({ cells }: Row) =>
@@ -181,7 +185,7 @@ export function totalText(
 		objects.size === 1
 			? {
 					decimals: fieldOptions?.decimals,
-					multiplier: fieldOptions?.multiplier,
+					multiplier: fieldOptions?.multiplier ?? reads.amounts?.cents,
 					maxDecimals: fieldOptions?.maxDecimals,
 					currency: [...objects][0]
 				}

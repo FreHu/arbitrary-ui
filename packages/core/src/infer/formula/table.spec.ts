@@ -305,7 +305,7 @@ describe('computeColumns', () => {
 
 	it('counts the items whose numbers read two ways together, whatever number each holds', () => {
 		const run = computeColumns(
-			rows({ a: '28,893' }, { a: '188' }, { a: '10,435' }),
+			rows({ a: '28,893' }, { a: '1188' }, { a: '10,435' }),
 			['a'],
 			{ half: 'a / 2' },
 			none

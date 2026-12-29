@@ -24,6 +24,7 @@ import { leaving } from '@arbitrary-ui/core/infer/formula/result';
 import { isIdColumn } from '@arbitrary-ui/core/infer/shown-table';
 import {
 	addConvertedColumns,
+	signWithoutRate,
 	detectRateField,
 	withConversions,
 	type Conversion
@@ -395,6 +396,22 @@ export class ColumnModel {
 			this.filled.rows,
 			this.conversions,
 			(c) => this.baseOptions.get(c) ?? this.resolveColumnOptions(columnKey(c))
+		)
+	);
+
+	/** Holds, by converted column, the sign its source writes that doesn't say which currency it is: `$`. */
+	readonly signsUnclear = $derived(
+		new Map(
+			[...this.conversions].flatMap(([source, c]) => {
+				const sign = signWithoutRate(
+					this.filled.rows,
+					source,
+					c,
+					this.baseOptions.get(source)
+				);
+				const key = this.converted.columns.get(source);
+				return sign && key ? [[key, sign] as const] : [];
+			})
 		)
 	);
 
@@ -1406,10 +1423,10 @@ export class ColumnModel {
 	/** Formats a value of each shown column that is as most are, or its first that isn't read, for unclear and unclearFix. */
 	readonly #firstFormatted = $derived(
 		this.columns.map((c) => {
-			const unread = this.columnOptions.get(c)?.unread;
-			const r = unread
+			const options = this.columnOptions.get(c);
+			const r = options?.unread
 				? this.rows.find(({ cells: { [c]: v } }) => {
-						return typeof v === 'string' && isUnread(v, unread);
+						return typeof v === 'string' && isUnread(v, options);
 					})
 				: this.#types(c)?.typical;
 			return r ? this.formatted(c, r.cells[c], r.cells) : undefined;
@@ -1420,7 +1437,12 @@ export class ColumnModel {
 	 * Explains, per shown column, why its values show only as written, when they may mean more (a duration
 	 * without a unit): its heading says so once, rather than every cell. Judged on a value as most are.
 	 */
-	readonly unclear = $derived(this.#firstFormatted.map((f) => f?.unclear));
+	readonly unclear = $derived(
+		this.#firstFormatted.map((f, i) => {
+			const sign = this.signsUnclear.get(this.columns[i]);
+			return sign ? t('value.currencyUnclear', { sign }) : f?.unclear;
+		})
+	);
 	/** Names, per shown column, the option that would settle its unclear values: what its menu offers. */
 	readonly unclearFix = $derived(
 		this.#firstFormatted.map((f) => f?.unclearFix)

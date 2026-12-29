@@ -3033,6 +3033,9 @@ value:
   # Tooltip on a number that shows only as written, and on the mark on its column's heading: `1.420` in a CSV
   # of semicolons could be 1420 or 1.42, or the file's locale writes its numbers another way.
   numberUnclear: "The decimal separator isn't clear, so this shows as written and isn't counted as a number. Set “Decimal separator” in the column settings."
+  # Tooltip on the heading of a column converted to another currency, whose amounts are written with a sign several
+  # countries use. {sign} is that sign, such as $. "currency" is the option's name and stays as is.
+  currencyUnclear: '{sign} is the sign of several currencies, so amounts written with it are not converted. Choose the currency in the settings of the original column, or set “currency” in the aui file.'
   # Tooltip on a duration written as two numbers with a colon (2:15), and on the mark on its column's
   # heading: it could be hours and minutes or minutes and seconds.
   clockUnclear: 'Hours and minutes, or minutes and seconds? Shown as written.'

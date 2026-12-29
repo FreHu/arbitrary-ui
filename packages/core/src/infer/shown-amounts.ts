@@ -13,7 +13,7 @@ import {
 	numberInFile
 } from './values/multiplier';
 import { unitConverter, unitKind, type Converter } from './values/unit-table';
-import { formatValue, PERCENT_STRING, type Kind } from './values';
+import { formatValue, type Kind } from './values';
 import { parseDuration } from './values/durations';
 import { columnUnit } from './values/column-unit';
 import {
@@ -22,6 +22,7 @@ import {
 	moneyOf,
 	namesAmount,
 	scaleIn,
+	statesCurrency,
 	statesScale,
 	wholeAmount,
 	type WholeAmount
@@ -29,7 +30,7 @@ import {
 import { PRICE_WORDS } from './values/markets';
 import { cellLook, withLook } from './values/cell-looks';
 import { isAddress, isDottedVersion, namesNoAddress } from './values/ip';
-import { groupedNumber, isUnread } from './values/numerals';
+import { isUnread, mayWriteAmount, writtenAmount } from './values/numerals';
 import { dateReader, mayWriteDate } from './values/dates';
 import { MISSING_WORDS } from './missing-words';
 import { wordsOf } from './keys';
@@ -79,25 +80,22 @@ const AMOUNTS: ReadonlySet<Kind> = new Set<Kind>([
 /** Names the ways text writes an amount. */
 type Writing = 'digits' | 'grouped' | 'percent' | 'span';
 
-/** Tells whether a text may write an amount, by how it starts: a digit, a minus, or the P of an ISO duration. */
-export function mayWriteAmount(s: string): boolean {
-	const c = s.charCodeAt(0);
-	return (c >= 48 && c <= 57) || c === 45 || c === 80 || c === 112;
-}
-
 /** Reads a text that may write an amount, whatever the column is called; undefined for any other, most at their first character. */
 function written(
 	s: string,
 	fieldOptions: FieldOptions | undefined
-): [Writing, ShownAmount] | undefined {
+): [Writing | 'objects', ShownAmount] | undefined {
 	if (!mayWriteAmount(s)) return undefined;
-	// A length written in ISO 8601 reads in any locale; digits that don't read as the file writes them are text.
-	if (s.charCodeAt(0) < 80 && !isUnread(s, fieldOptions?.unread)) {
-		if (NUMERIC_STRING.test(s)) return ['digits', { n: Number(s) }];
-		const percent = PERCENT_STRING.exec(s);
-		if (percent) return ['percent', { n: Number(percent[1]), percent: true }];
-		const n = groupedNumber(s);
-		if (n !== undefined) return ['grouped', { n }];
+	// Digits that don't read as the file writes them are text.
+	if (NUMERIC_STRING.test(s))
+		return isUnread(s, fieldOptions) ? undefined : ['digits', { n: Number(s) }];
+	const amount = writtenAmount(s, fieldOptions?.marks);
+	if (amount && !isUnread(s, fieldOptions)) {
+		const { n, kind, currency } = amount;
+		if (currency) return ['objects', { n, currency }];
+		return kind === 'percent'
+			? ['percent', { n, percent: true }]
+			: ['grouped', { n }];
 	}
 	const span = parseDuration(s, true, { twoPart: fieldOptions?.sourceClock });
 	return (
@@ -153,6 +151,8 @@ export interface ColumnTexts {
 	shows: Record<Writing, boolean>;
 	/** Counts the filled cells. */
 	filled: number;
+	/** Says some of its texts write their currency themselves (`$9.50`): they count among the money objects. */
+	statesCurrency: boolean;
 	/** Says most of its texts are grouped numbers, or amounts beside a currency: revenue under `rev`, no revision. */
 	money: boolean;
 	/** Says its texts are IP addresses: an option says so, or one of them is, and its name and the others say nothing else. */
@@ -219,6 +219,7 @@ export function columnTexts(
 		...{ booleans: 0, lists: 0, records: 0 }
 	};
 	let texts = 0;
+	let stating = false;
 	let filled = 0;
 	let addresses = 0;
 	let dotted = 0;
@@ -230,6 +231,7 @@ export function columnTexts(
 		else if (kind in spread) spread[kind as Writing].add(v, parent);
 		else counts[kind as 'texts']++;
 		if (typeof v !== 'string') return;
+		stating ||= kind === 'objects';
 		if (kind === 'dates') {
 			// Written with a time, one is longer, but for `/Date(ms)/`.
 			if (v.startsWith('/') ? !readDate(v)?.time : v.length < 12) counts.days++;
@@ -292,6 +294,7 @@ export function columnTexts(
 			span: count('span') + count('clock')
 		},
 		filled,
+		statesCurrency: stating,
 		money: mostGrouped || half([...digits, ...grouped], (k) => k === 'money'),
 		addresses: ofAddresses,
 		// Beside amounts, such as revenue under `rev`, they say nothing of the column.
@@ -306,6 +309,12 @@ export function columnTexts(
 			const found = written(s, fieldOptions);
 			if (!found || named(s)) return undefined;
 			const [way, amount] = found;
+			// It says its currency by itself: which dollar, its row may say.
+			if (way === 'objects')
+				return {
+					...amount,
+					currency: currencyIn(key, { ...parent, [key]: s }, fieldOptions)
+				};
 			if (!shown[way === 'span' && isClock(s) ? 'clock' : way])
 				return undefined;
 			if (way === 'digits' && ZERO_FIRST.test(s)) return undefined;
@@ -367,7 +376,7 @@ export function cellAmounts(
 	const priced = words.some((w) => PRICE_WORDS.has(w));
 	/** Reads a text as the amount it writes, whatever scale its key states. */
 	const written = (text: string, cells: Record<string, unknown>) => {
-		if (isUnread(text, ofColumn?.unread)) return undefined;
+		if (isUnread(text, ofColumn)) return undefined;
 		const n = amountIn(text);
 		if (n !== undefined || !mayWriteAmount(text)) return n;
 		const amount = textsOf(rows, column, ofColumn).read(text, cells);
@@ -384,6 +393,8 @@ export function cellAmounts(
 		const text = typeof v === 'string';
 		const number = text ? written(v, cells) : finiteNumber(v);
 		if (number === undefined) return undefined;
+		if (text && statesCurrency(v))
+			return { amount: number, currency: currencyIn(column, cells, options) };
 		const n = text ? number : shownNumber(number, options);
 		// Shown as a number by an option, or under a name that says no amount, the cell has the number as it is.
 		const scales = format
@@ -409,6 +420,14 @@ export function columnScale(
 	const format = fieldOptions?.format;
 	if ((format && format !== 'money') || !namesAmount(words, fieldOptions))
 		return undefined;
+	const { counts, statesCurrency: inTexts } = textsOf(
+		rows,
+		column,
+		fieldOptions
+	);
+	// `$9.50` under `price_cents` is no cents: such a text says its unit.
+	if (inTexts && !counts.numbers && !counts.digits && !counts.grouped)
+		return undefined;
 	const own = statesScale(words) ? scaleIn(words, undefined) : undefined;
 	if (own !== undefined) return own;
 	// Minor units, by the key or as Stripe sends them, are the currency's.
@@ -419,7 +438,7 @@ export function columnScale(
 		return undefined;
 	const by: Record<string, number> = {};
 	for (const { cells } of rows)
-		if (column in cells && !moneyOf(cells[column]))
+		if (column in cells && !statesCurrency(cells[column]))
 			by[currencyIn(column, cells, fieldOptions) ?? ''] = scaleIn(
 				words,
 				cells,
@@ -448,6 +467,8 @@ export interface TextAmounts {
 	 * numbers a `multiplier` scales.
 	 */
 	strict?: true;
+	/** Says how much one of its figures stands for, where its numbers count cents beside texts that state whole amounts. */
+	cents?: number;
 	/** Says most of the column's cells are amounts of its kind. */
 	most: boolean;
 	/** Says most of the column's cells are amounts, of whatever kind. */
@@ -516,7 +537,12 @@ export function textAmounts(
 	column: string,
 	fieldOptions: FieldOptions | undefined
 ): TextAmounts | undefined {
-	const { counts, filled, read } = textsOf(rows, column, fieldOptions);
+	const {
+		counts,
+		filled,
+		read,
+		statesCurrency: stating
+	} = textsOf(rows, column, fieldOptions);
 	const { span, percent, grouped } = counts;
 	const unread = fieldOptions?.unread;
 	// A multiplier scales numbers, and leaves a cell of text as written: its amount is taken unscaled.
@@ -524,15 +550,29 @@ export function textAmounts(
 		multiplierOf(fieldOptions) !== undefined
 		&& counts.numbers > 0
 		&& counts.objects + counts.digits + grouped + span + percent > 0;
-	if (!span && !percent && !grouped && !unread && !unscaled) return undefined;
-	const strict = !!unread || unscaled;
+	// So does a name in cents, for one that states its currency: `$5.00` beside 1999 is 500 of them.
+	const inCents = stating ? columnScale(rows, column, fieldOptions) : undefined;
+	const cents = !unscaled && typeof inCents === 'number' ? inCents : undefined;
+	// Read alone, `$1,120` could be two amounts.
+	const marked = !!fieldOptions?.marks;
+	if (
+		!span
+		&& !percent
+		&& !grouped
+		&& !unread
+		&& !unscaled
+		&& !cents
+		&& !marked
+	)
+		return undefined;
+	const strict = !!unread || unscaled || !!cents;
 	const stated = toStated(column, fieldOptions);
 	const none = {};
 	type Kinds = Record<TextAmounts['kind'], number>;
 	/** Gives a cell's amount, and what it counts: numbers, or what a text states where the column has no unit for it. */
 	const amountOf = (v: unknown): [TextAmounts['kind'], number] | undefined => {
 		const text = typeof v === 'string';
-		if (text && isUnread(v, unread)) return undefined;
+		if (text && isUnread(v, fieldOptions)) return undefined;
 		const n = amountIn(v);
 		if (n !== undefined) return ['number', n];
 		const amount = text ? read(v, none) : undefined;
@@ -549,6 +589,8 @@ export function textAmounts(
 	};
 	const within = (v: unknown): number | undefined => {
 		const n = amountOf(v)?.[1];
+		if (n !== undefined && cents && typeof v === 'string' && statesCurrency(v))
+			return certain(n / cents);
 		return n !== undefined
 			&& unscaled
 			&& typeof v !== 'number'
@@ -581,6 +623,7 @@ export function textAmounts(
 		const amounts: TextAmounts = {
 			kind,
 			...(strict && { strict: true as const }),
+			...(cents && { cents }),
 			most: all[kind] > filled / 2,
 			amounts: all.number + all.span + all.percent > filled / 2,
 			mixed,

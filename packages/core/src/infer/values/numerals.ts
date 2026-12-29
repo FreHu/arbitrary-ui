@@ -35,11 +35,16 @@ export const asciiDigits = (cell: string) =>
 /** Matches digits that name something: a code with a zero first, or more of them than a number holds. */
 export const CODE = /^-?0\d+$|^-?\d{16,}$/;
 
-/** Lists the codes of currencies read beside an amount. Not every ISO code: ALL, TOP and MAD are words. */
-const CODES =
-	'USD|EUR|GBP|CZK|CHF|JPY|CNY|PLN|HUF|SEK|NOK|DKK|ISK|CAD|AUD|NZD|INR|BRL|MXN|ARS|CLP|COP|RUB|TRY|UAH|RON|BGN|ZAR|EGP|NGN|KES|ILS|AED|SAR|QAR|KRW|SGD|HKD|TWD|THB|IDR|MYR|VND|PHP';
+/**
+ * Lists the codes of currencies read beside an amount, or at a key's end: `9.50 EUR`, `priceUsd`. Not every ISO code:
+ * ALL, TOP, PEN and MAD are words, and `totalAll` isn't in Albanian lek.
+ */
+export const CURRENCY_CODES =
+	'USD EUR GBP CZK CHF JPY CNY PLN HUF SEK NOK DKK ISK CAD AUD NZD INR BRL MXN ARS CLP COP RUB TRY UAH RON BGN ZAR EGP NGN KES ILS AED SAR QAR KRW SGD HKD TWD THB IDR MYR VND PHP'.split(
+		' '
+	);
 /** Matches a currency beside an amount: its sign, its code, or how its country writes it. Not bitcoin's sign. */
-const CURRENCY = `(?!₿)\\p{Sc}|[A-Z]{1,3}\\$|(?:${CODES})|Kč|zł|kr\\.?|Ft|лв\\.?|руб\\.?|грн\\.?|Fr\\.?`;
+const CURRENCY = `(?!₿)\\p{Sc}|[A-Z]{1,3}\\$|(?:${CURRENCY_CODES.join('|')})|Kč|zł|kr\\.?|Ft|лв\\.?|руб\\.?|грн\\.?|Fr\\.?`;
 const S = '[ \\u00a0\\u202f\\u2009]?';
 const BEFORE = new RegExp(
 	`^(')?(\\()?([-+−])?${S}(${CURRENCY})?${S}([-+−])?$`,
@@ -100,6 +105,8 @@ function around(text: string, side: 'before' | 'after'): Around | undefined {
 
 /** Holds the most characters an amount has around its digits. */
 const MOST_AROUND = 8;
+/** Lists the small letters currencies are written with: `kr`, `zł`, `Ft`. */
+const SMALL_LETTERS = [...'krzt'].map((c) => c.charCodeAt(0));
 /** Holds the longest text looked at: a number has 300 decimals at most, as more could read as 0. */
 const LONGEST = 330;
 /** Holds the digits a whole number has at most, as JSON numbers stay exact. */
@@ -175,7 +182,8 @@ function scan(text: string): boolean {
 	let other = false;
 	while (!isDigit(code)) {
 		other ||= code > 127;
-		// A letter that starts no currency, as most text has: `Item 12`.
+		// A small letter no currency has, as most text soon does: `Item 12`.
+		if (code > 96 && code < 123 && !SMALL_LETTERS.includes(code)) return false;
 		if (++first === length || first > MOST_AROUND) {
 			if (!other || !NEEDS_ASCII.test(text)) return false;
 			return scan(asciiDigits(text));
@@ -285,10 +293,21 @@ function scan(text: string): boolean {
 		|| (before.currency && (after.currency || after.percent))
 	)
 		return false;
-	// A phone number with its country's code; a number in parentheses, `(1)`, may be a note's.
-	if (before.plus && group === SPACE && !before.currency && !after.currency)
+	// A phone number with its country's code; `(1)` may be a note's number, and `17-` a cut word.
+	if (
+		before.plus
+		&& !decimal
+		&& digits > 7
+		&& !before.currency
+		&& !after.currency
+	)
 		return false;
-	if (before.open && !marks && !before.currency && !after.currency)
+	if (
+		(before.open || after.minus)
+		&& !marks
+		&& !before.currency
+		&& !after.currency
+	)
 		return false;
 	if (before.apostrophe && !decimal) return false;
 	found.before = before;
@@ -351,16 +370,100 @@ const isBare = () =>
 		&& !found.after!.percent
 		&& !isMarked());
 
+/** Says how a column's amounts are written: what its marks are, as far as is known, or strictly one way. */
+export type Marks = Separators | NumberMarks;
+
+/** Describes an amount written as text with more than plain digits, its number settled. */
+export interface WrittenAmount {
+	n: number;
+	/** Names what it is: a number written in groups or with a sign of its own, a percentage, an amount with its currency. */
+	kind: 'grouped' | 'percent' | 'money';
+	/** Holds the currency as written: `$`, `EUR`, `Kč`. */
+	currency?: string;
+	/** Says it has a sign a number doesn't keep, a plus or parentheses: it shows as written. */
+	signed?: true;
+}
+
 /**
- * Reads a text alone as the number it writes in groups: `1,234.50`, `1.234.567`. Undefined for one that could be two
- * numbers, and for digits only spaces part: `777 123 456` may be a phone number.
+ * Reads a text that writes an amount with more than plain digits: `$9.50`, `5%`, `1,234.50`, `+3`. Undefined for any
+ * other, for one that could be two numbers where `marks` don't say which, and for one another way than they strictly
+ * say. Digits only spaces part may be a phone number (`777 123 456`): they are none.
  */
-export function groupedNumber(text: string): number | undefined {
-	if (!scan(text) || !found.group || found.twoWays !== undefined)
+export function writtenAmount(
+	text: string,
+	marks?: Marks
+): WrittenAmount | undefined {
+	if (!scan(text)) return undefined;
+	const { before, after, group, decimal } = found;
+	const currency = before?.currency ?? after?.currency;
+	const percent = !!after?.percent;
+	const signed = isMarked();
+	if (
+		!currency
+		&& !percent
+		&& !signed
+		&& !before
+		&& !(group && (decimal || group !== SPACE))
+	)
 		return undefined;
-	return isBare() && (found.decimal || found.group !== SPACE)
-		? found.n
-		: undefined;
+	const n = settledBy(marks);
+	if (n === undefined) return undefined;
+	return {
+		n,
+		kind: writtenKind(currency, percent),
+		...(currency && { currency }),
+		...(signed && !before?.apostrophe && { signed })
+	};
+}
+
+/** Gives the digits of an amount written as text, read as `n`, with a dot before its decimals: `1234.50`. */
+export function digitsOf(text: string, n: number): string {
+	const ascii = asciiDigits(text);
+	if (!scan(ascii)) return String(n);
+	const mark = found.decimal || (n === found.twoWays ? found.group : 0);
+	const digits = digitsBetween(ascii, 0, ascii.length, mark);
+	return `${n < 0 ? '-' : ''}${digits.startsWith('.') ? '0' : ''}${digits}`;
+}
+
+function writtenKind(currency: string | undefined, percent: boolean) {
+	if (currency) return 'money';
+	return percent ? 'percent' : 'grouped';
+}
+
+/** Gives the number `scan` found, of two the one `marks` say; undefined where they don't, or say another way. */
+function settledBy(marks: Marks | undefined): number | undefined {
+	const { n, twoWays, group, decimal, twos } = found;
+	const strict = marks && 'groups' in marks ? marks : undefined;
+	if (!strict) {
+		if (twoWays === undefined) return n;
+		const { comma, dot } = (marks ?? {}) as Separators;
+		const role = group === COMMA ? comma : dot;
+		return role && (role === 'group' ? n : twoWays);
+	}
+	const by = group && String.fromCharCode(group);
+	if (twoWays !== undefined && by === strict.decimal) return twoWays;
+	if (by && !strict.groups.includes(by)) return undefined;
+	if (decimal && String.fromCharCode(decimal) !== strict.decimal)
+		return undefined;
+	return twos && !strict.twos ? undefined : n;
+}
+
+/** Gives the currency a text writes beside its amount, as written: `$`, `EUR`; undefined for any other text. */
+export const currencyWritten = (text: string): string | undefined =>
+	scan(text) ? (found.before?.currency ?? found.after?.currency) : undefined;
+
+/** Tells whether a text may write an amount or a length, by how it starts: a digit soon, or the P of an ISO duration. */
+export function mayWriteAmount(text: string): boolean {
+	const first = text.charCodeAt(0);
+	if (isDigit(first) || first === 80 || first === 112) return true;
+	const end = Math.min(text.length, MOST_AROUND + 1);
+	let other = first > 127;
+	for (let i = 1; i < end; i++) {
+		const code = text.charCodeAt(i);
+		if (isDigit(code)) return true;
+		other ||= code > 127;
+	}
+	return other && NEEDS_ASCII.test(text);
 }
 
 /** Says what a comma and a dot are in a table's numbers, as far as its columns show; unset where they don't, or disagree. */
@@ -434,7 +537,6 @@ function evidenceOf(
 		if (!scan(cell)) {
 			// Most of its cells can't be amounts any more.
 			if (++others * 2 >= cells.length) return e;
-			e.irregular = true;
 			continue;
 		}
 		if (commas && mayList()) {
@@ -526,6 +628,38 @@ export function separatorsIn(
 	return !said.comma && !contradicts && thousands ? { comma: 'group' } : said;
 }
 
+/**
+ * Says what the marks of a column's cells are: as those that read one way show, then as the `table`'s other columns do.
+ * A column that contradicts itself settles nothing, and no other column settles it.
+ */
+function marksBy(
+	e: Evidence,
+	table: () => Separators,
+	{ commas }: CellsWritten
+): Separators {
+	let says = shownBy(e, true);
+	if (!e.commaTwoWays && !e.dotTwoWays && !e.lists) return says;
+	const contradicts =
+		!says.comma && (e.commaGroups || e.commaDecimal || e.dotGroups);
+	if (!says.comma && !contradicts) says = table();
+	// Measured to three decimals, they would mostly have as many digits: `1,234` beside `56,789`.
+	if (!says.comma && !contradicts && commas && !e.sameLength && !e.lists)
+		says = { ...says, comma: 'group' };
+	return says;
+}
+
+/** Tells whether a text could be two amounts, such as `1,120` or `$1.120`; plain digits with a dot are a program's number. */
+export const couldBeTwo = (text: string): boolean =>
+	scan(text)
+	&& found.twoWays !== undefined
+	&& (found.group === COMMA || !isBare());
+
+/** Says what the marks are in the texts of a column that could be two numbers (marksBy), in a file that parts no cells. */
+export const marksIn = (
+	cells: readonly string[],
+	table: () => Separators
+): Separators => marksBy(evidenceOf(cells, {}), table, {});
+
 /** Matches digits in groups of three apart by spaces or dots, nine at least, as phone numbers are written. */
 const PHONE = /^\d{3}(?:[\s.]\d{3}){2,}$/;
 
@@ -539,6 +673,8 @@ export interface UnreadCells {
 /** Holds a column's cells read: numbers, texts as they were, blanks and words for no value missing. */
 export interface CellNumbers {
 	values: (number | string | undefined)[];
+	/** Says what the marks are of amounts left as text, such as `$1,120`: they don't say it themselves. */
+	marks?: Separators;
 	/** Says which cells could be two numbers, where nothing settles it. */
 	unread?: UnreadCells;
 }
@@ -572,40 +708,41 @@ export function cellNumbers(
 		if (!spelled && rest.some((c) => CODE.test(c))) return undefined;
 	}
 	if (filled.every((c) => PHONE.test(c) || missing.has(c))) return undefined;
-	let says = shownBy(e, true);
-	if (e.commaTwoWays || e.dotTwoWays || e.lists) {
-		// A column that contradicts itself settles nothing, and no other column settles it.
-		const contradicts =
-			!says.comma && (e.commaGroups || e.commaDecimal || e.dotGroups);
-		if (!says.comma && !contradicts) says = table();
-		// Measured to three decimals, they would mostly have as many digits: `1,234` beside `56,789`.
-		if (!says.comma && !contradicts && commas && !e.sameLength && !e.lists)
-			says = { ...says, comma: 'group' };
-		if (!says.dot && !semicolons) says = { ...says, dot: 'decimal' };
-	}
+	const says = marksBy(e, table, written);
 	const values = new Array<number | string | undefined>(cells.length);
 	let unread: UnreadCells | undefined;
 	let read = false;
+	let marked = false;
 	for (let i = 0; i < cells.length; i++) {
 		const cell = cells[i];
 		if (typeof cell !== 'string' || missing.has(cell)) continue;
 		values[i] = cell;
-		if (!scan(cell) || !isBare()) continue;
+		if (!scan(cell)) continue;
+		const bare = isBare();
+		if (!bare && found.twoWays === undefined) continue;
 		if (commas && mayList() && says.comma !== 'decimal') continue;
 		if (found.twoWays === undefined) values[i] = found.n;
 		else {
-			const role = found.group === COMMA ? says.comma : says.dot;
+			// Digits with a dot are how programs write a number, but where semicolons part the cells.
+			const role =
+				found.group === COMMA
+					? says.comma
+					: (says.dot ?? (bare && !semicolons ? 'decimal' : undefined));
 			if (!role) {
 				unread ??= { index: i, text: cell, count: 0 };
 				unread.count++;
+				continue;
+			}
+			if (!bare) {
+				marked = true;
 				continue;
 			}
 			values[i] = role === 'group' ? found.n : found.twoWays;
 		}
 		read = true;
 	}
-	if (!read && !unread) return undefined;
-	return { values, ...(unread && { unread }) };
+	if (!read && !unread && !marked) return undefined;
+	return { values, ...(unread && { unread }), ...(marked && { marks: says }) };
 }
 
 /** Says how the digits of a number are written: the character before the decimals, and those that group thousands. */
@@ -622,21 +759,21 @@ export interface NumberMarks {
  */
 export function digitsBy(
 	text: string,
-	{ decimal, groups, twos }: NumberMarks,
+	marks: NumberMarks,
 	percent = false
 ): string | undefined {
 	if (!scan(text) || isMarked()) return undefined;
 	const around = found.after;
 	if (found.before?.currency || around?.currency) return undefined;
 	if ((around?.percent ?? false) !== percent) return undefined;
-	const group = found.group && String.fromCharCode(found.group);
-	let mark = found.decimal && String.fromCharCode(found.decimal);
-	if (found.twoWays !== undefined && group === decimal) mark = group;
-	else if (group && !groups.includes(group)) return undefined;
-	if ((mark && mark !== decimal) || (found.twos && !twos)) return undefined;
+	const n = settledBy(marks);
+	if (n === undefined) return undefined;
+	const mark =
+		found.decimal || (found.twoWays !== undefined && n === found.twoWays)
+			? marks.decimal
+			: '';
 	// No locale leaves out the zero of `,5`.
-	if (mark && Math.abs(found.n) < 1 && !/0\D/.test(text)) return undefined;
-	const n = found.n;
+	if (mark && Math.abs(n) < 1 && !/0\D/.test(text)) return undefined;
 	const ascii = asciiDigits(text);
 	return (
 		(n < 0 || Object.is(n, -0) ? '-' : '')
@@ -663,12 +800,16 @@ export const READ_PERCENT = '\u202f%';
  */
 export function isUnread(
 	text: string,
-	unread: true | 'two-ways' | undefined
+	o: { unread?: true | 'two-ways'; marks?: Marks } | undefined
 ): boolean {
+	const unread = o?.unread;
 	if (!unread) return false;
-	if (unread === 'two-ways') return scan(text) && found.twoWays !== undefined;
+	if (unread === 'two-ways')
+		return scan(text) && settledBy(o.marks) === undefined;
 	if (text.endsWith(READ_PERCENT)) return false;
-	return /^-?\d+$/.test(text) ? CODE.test(text) : isAmountText(text);
+	if (/^-?\d+$/.test(text)) return CODE.test(text);
+	if (o.marks && currencyWritten(text)) return settledBy(o.marks) === undefined;
+	return isAmountText(text);
 }
 
 /**

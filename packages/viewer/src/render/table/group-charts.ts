@@ -20,7 +20,11 @@ import {
 } from '@arbitrary-ui/core/infer/aui';
 import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { inSentence } from '@arbitrary-ui/core/infer/keys';
-import { currencyIn, moneyOf } from '@arbitrary-ui/core/infer/values/money';
+import {
+	currencyIn,
+	moneyIn,
+	statesCurrency
+} from '@arbitrary-ui/core/infer/values/money';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import {
 	amountReader,
@@ -322,7 +326,7 @@ export function measureOf(i: GroupChartInputs, r: Row, m: Measured): number {
 	const members = membersOf(i, r, m);
 	const sum = sumOfAmounts(
 		countedIn(i, r, m).map((x) =>
-			amounts ? amounts.read(x[key]) : (moneyOf(x[key])?.amount ?? x[key])
+			amounts ? amounts.read(x[key]) : (moneyIn(x[key])?.amount ?? x[key])
 		)
 	);
 	return Number(sum ?? (members.length ? NaN : 0));
@@ -352,18 +356,17 @@ export function measureText(
 }
 
 /**
- * Gives a measure's options, with the currency its money objects state (`{ amount, currency }`):
+ * Gives a measure's options, with the currency its amounts state (`{ amount, currency }`, `$9.50`):
  * no field beside an amount says it, so its figures would read as bare numbers.
  */
 function statedIn(i: GroupChartInputs, m: Measured): FieldOptions | undefined {
 	const options = i.optionsOf(m.column);
-	const stated = i.filtered
-		.map((r) => moneyOf(r.cells[m.column]))
-		.find(Boolean);
+	const stated = i.filtered.find((r) => statesCurrency(r.cells[m.column]));
 	if (!stated) return options;
 	return {
 		decimals: options?.decimals,
-		currency: m.currency ?? stated.currency
+		multiplier: options?.multiplier ?? readsIn(i, m).amounts?.cents,
+		currency: m.currency ?? currencyIn(m.column, stated.cells, options)
 	};
 }
 

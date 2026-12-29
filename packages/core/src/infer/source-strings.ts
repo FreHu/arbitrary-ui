@@ -213,10 +213,11 @@ export function readStrings(
 				writing
 			});
 		}
-		if (read.changed || read.unread)
+		if (read.changed || read.unread || read.marks)
 			options[pathPattern(path)] = {
 				...(read.unread && { unread: true }),
-				...(read.changed && { reading: writing })
+				...(read.changed && { reading: writing }),
+				...(read.marks && { marks: read.marks })
 			};
 		if (!read.changed && !untyped) continue;
 		read.values.forEach((v, i) => {
@@ -233,7 +234,7 @@ export function readStrings(
 			own.read.set(keys[i], v);
 		});
 	}
-	if (!changes.size && !unread.length) return undefined;
+	if (!changes.size && !Object.keys(options).length) return undefined;
 	const read = changes.size ? withChanges(value, changes, !untyped) : value;
 	if (read !== value) rememberTexts(read as object, value);
 	return { value: read, options, unread };

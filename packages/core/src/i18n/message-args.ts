@@ -1522,6 +1522,7 @@ export interface MessageArgs {
 	'value.codeWrap': never;
 	'value.codeWrapTitle': never;
 	'value.copyAsWritten': never;
+	'value.currencyUnclear': { sign: string | number };
 	'value.cutBase64JsonBadge': never;
 	'value.cutJsonBadge': never;
 	'value.cutValue': never;

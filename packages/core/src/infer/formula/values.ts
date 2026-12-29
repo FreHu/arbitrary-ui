@@ -106,16 +106,18 @@ export class Reading {
 	readonly #value: Amount | undefined;
 	readonly #adds: boolean;
 	readonly #percent: boolean;
+	readonly #states: boolean;
 	constructor(
 		text: string,
 		/** Unset for digits that don't read as their file writes numbers: a text, refused where a number is needed. */
 		value: Amount | undefined,
-		{ adds = true, percent = false } = {}
+		{ adds = true, percent = false, states = false } = {}
 	) {
 		this.#text = text;
 		this.#value = value;
 		this.#adds = adds;
 		this.#percent = percent;
+		this.#states = states;
 	}
 	// Getters, not fields: a formula reading `took.text` finds none.
 	get text() {
@@ -126,6 +128,10 @@ export class Reading {
 	}
 	get adds() {
 		return this.#adds;
+	}
+	/** Says the text writes its currency itself (`$9.50`): it is that money whatever it meets, as a money object is. */
+	get states() {
+		return this.#states;
 	}
 	/** Says the text is a percentage whose number counts hundredths: 20 for `20%`. */
 	get percent() {
@@ -391,9 +397,10 @@ export const countOf = (v: unknown): number | undefined =>
 export function typed(v: unknown): unknown {
 	if (typeof v === 'string') return asDay(v) ?? asMoment(v) ?? asNumber(v) ?? v;
 	if (typeof v === 'bigint') return asNumber(v);
-	// An amount of money written as text is its number, but beside another amount (asPair).
+	// An amount of money written as text without its currency is its number, but beside another amount (asPair).
 	// Digits that aren't read stay a Reading: as text, the next look would take them for a number.
-	if (v instanceof Reading) return asNumber(v) ?? v.value ?? v;
+	if (v instanceof Reading)
+		return v.states ? v.value : (asNumber(v) ?? v.value ?? v);
 	if (isPlainObject(v)) return asMoney(v) ?? v;
 	return v;
 }

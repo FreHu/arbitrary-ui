@@ -394,6 +394,7 @@ function readMarkdown(text: string, options: ReadOptions): Parsed {
 			// The document's value goes into exported pages, masked: no cell of it stays beside.
 			delete b.unread;
 			delete b.readings;
+			delete b.marks;
 			return stated;
 		}
 		if (b.kind === 'data' && b.unread) {

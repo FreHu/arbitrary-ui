@@ -8,6 +8,7 @@ import { gfmStrikethroughHtml } from 'micromark-extension-gfm-strikethrough';
 import { gfmTableHtml } from 'micromark-extension-gfm-table';
 import { gfmTaskListItemHtml } from 'micromark-extension-gfm-task-list-item';
 import type { UnreadByName, UnreadColumn } from './source-strings';
+import type { Marks } from './values/numerals';
 import type { SourceWriting } from './values/source-locale';
 import { decodeNamedCharacterReference } from 'decode-named-character-reference';
 import { decodeNumericCharacterReference } from 'micromark-util-decode-numeric-character-reference';
@@ -115,6 +116,7 @@ export type MarkdownBlock =
 			unread?: UnreadByName;
 			/** Holds how the file's locale read its columns (see TypedRows), until then too. */
 			readings?: Record<string, SourceWriting>;
+			marks?: Record<string, Marks>;
 	  }
 	| {
 			/**

@@ -10,6 +10,7 @@ import {
 } from '../guards';
 import { keyWords, wordsOf } from '../keys';
 import { decimalsOf, formatNumber, ownDecimals } from './number-format';
+import { CURRENCY_CODES, currencyWritten, writtenAmount } from './numerals';
 import { decimalPlacesIn, type DecimalText } from './written-digits';
 import { numberFormat } from '../../i18n/intl';
 
@@ -47,9 +48,86 @@ export const MONEY_ANY = new Set([
 
 const CURRENCY_CODE = /^[A-Z]{3}$/;
 
+/** Names the currency of each sign only one country writes. */
+const SIGN_OF: Readonly<Record<string, string>> = {
+	'€': 'EUR',
+	Kč: 'CZK',
+	zł: 'PLN',
+	Ft: 'HUF',
+	Fr: 'CHF',
+	лв: 'BGN',
+	руб: 'RUB',
+	грн: 'UAH',
+	'₽': 'RUB',
+	'₴': 'UAH',
+	'₹': 'INR',
+	'₺': 'TRY',
+	'₪': 'ILS',
+	'฿': 'THB',
+	'₫': 'VND',
+	'₱': 'PHP',
+	'₦': 'NGN',
+	US$: 'USD',
+	CA$: 'CAD',
+	C$: 'CAD',
+	A$: 'AUD',
+	AU$: 'AUD',
+	NZ$: 'NZD',
+	HK$: 'HKD',
+	S$: 'SGD',
+	R$: 'BRL',
+	MX$: 'MXN'
+};
+
+/**
+ * Lists the signs several countries write, each with one of its currencies, which formats it: `$` is no US dollar by
+ * itself. Such a sign stands as the currency of its amounts, unless a field or an option names it.
+ */
+const SHARED_SIGNS: Readonly<Record<string, string>> = {
+	$: 'USD',
+	'£': 'GBP',
+	'¥': 'JPY',
+	'₩': 'KRW',
+	kr: 'SEK'
+};
+
+/** Tells whether a currency is a sign several countries write. */
+export const isSharedSign = (currency: string): boolean =>
+	Object.hasOwn(SHARED_SIGNS, currency);
+
+/** Gives a stated currency as a code, or as the sign it is. */
+const stated = (currency: string | undefined): string | undefined =>
+	currency && isSharedSign(currency) ? currency : currency?.toUpperCase();
+
+/** Remembers which signs the currency of a code is written with. */
+const signsOf = new Map<string, string>();
+
+/** Names the currency of an amount written with `sign`: `$` is what is `named` for it, where that is a dollar or a peso. */
+function currencyBySign(sign: string, named: string | undefined): string {
+	const bare = sign.replace(/\.$/, '');
+	if (Object.hasOwn(SIGN_OF, bare)) return SIGN_OF[bare];
+	if (!isSharedSign(bare) || !named) return bare;
+	let own = signsOf.get(named);
+	if (own === undefined) {
+		own = isCurrency(named)
+			? (new Intl.NumberFormat('en', {
+					style: 'currency',
+					currency: named,
+					currencyDisplay: 'narrowSymbol'
+				})
+					.formatToParts(1)
+					.find((p) => p.type === 'currency')?.value ?? '')
+			: '';
+		signsOf.set(named, own);
+	}
+	return own === bare ? named : bare;
+}
+
 /** Returns a string naming a currency code in any case, upper-cased. */
 function currencyCode(v: unknown): string | undefined {
-	if (typeof v !== 'string' || v.length !== 3) return undefined;
+	if (typeof v !== 'string') return undefined;
+	if (isSharedSign(v)) return v;
+	if (v.length !== 3) return undefined;
 	const code = v.toUpperCase();
 	return CURRENCY_CODE.test(code) ? code : undefined;
 }
@@ -142,18 +220,29 @@ export function currencyFor(
 
 /**
  * Finds the currency column `key`'s amount is in, in a row with `cells`, as formatting it would: a money
- * object's own, the option's, the key's suffix, a field beside it, the row's.
+ * object's own or the one its text writes, the option's, the key's suffix, a field beside it, the row's.
  */
 export function currencyIn(
 	key: string,
 	cells: Record<string, unknown>,
 	fieldOptions?: FieldOptions
 ): string | undefined {
-	return (
-		moneyOf(cells[key])?.currency
-		?? fieldOptions?.currency?.toUpperCase()
-		?? currencyFor(wordsOf(key, fieldOptions), cells)
-	);
+	const v = cells[key];
+	const sign =
+		typeof v === 'string' ? currencyWritten(v) : moneyOf(v)?.currency;
+	return currencyBeside(sign, wordsOf(key, fieldOptions), cells, fieldOptions);
+}
+
+/** Finds the currency of an amount beside which its cell writes `sign`, or none, in a row with `cells`. */
+export function currencyBeside(
+	sign: string | undefined,
+	words: readonly string[],
+	cells: unknown,
+	fieldOptions?: FieldOptions
+): string | undefined {
+	if (sign && CURRENCY_CODE.test(sign)) return sign;
+	const named = stated(fieldOptions?.currency) ?? currencyFor(words, cells);
+	return sign === undefined ? named : currencyBySign(sign, named);
 }
 
 /** Lists key words stating an amount's scale: money-rails' `price_cents`, Google Ads' `cost_micros`. */
@@ -214,7 +303,7 @@ export function minorDigits(
 		try {
 			d = new Intl.NumberFormat('en', {
 				style: 'currency',
-				currency
+				currency: SHARED_SIGNS[currency] ?? currency
 			}).resolvedOptions().maximumFractionDigits;
 		} catch {
 			d = undefined;
@@ -269,8 +358,7 @@ export function scaleIn(
 	parent: unknown,
 	fieldOptions?: FieldOptions
 ): number {
-	const currency =
-		fieldOptions?.currency?.toUpperCase() ?? currencyFor(words, parent);
+	const currency = stated(fieldOptions?.currency) ?? currencyFor(words, parent);
 	return (
 		fieldOptions?.multiplier
 		?? 1 / (amountScale(words, parent, currency)?.by ?? 1)
@@ -295,8 +383,7 @@ export function wholeAmount(
 	parent: unknown,
 	fieldOptions?: FieldOptions
 ): WholeAmount {
-	const currency =
-		fieldOptions?.currency?.toUpperCase() ?? currencyFor(words, parent);
+	const currency = stated(fieldOptions?.currency) ?? currencyFor(words, parent);
 	const scale = amountScale(words, parent, currency, fieldOptions);
 	return {
 		amount: scale ? n / scale.by : n,
@@ -328,15 +415,7 @@ export function isCurrency(code: string): boolean {
 	return currencies.size === 0 || currencies.has(code);
 }
 
-/**
- * Lists currencies a key may end in: `priceUsd`. Not every ISO code: ALL, TOP, PEN and MAD are words,
- * and `totalAll` isn't in Albanian lek.
- */
-const KNOWN_CURRENCIES = new Set(
-	'USD EUR GBP CZK CHF JPY CNY PLN HUF SEK NOK DKK ISK CAD AUD NZD INR BRL MXN ARS CLP COP RUB TRY UAH RON BGN ZAR EGP NGN KES ILS AED SAR QAR KRW SGD HKD TWD THB IDR MYR VND PHP'.split(
-		' '
-	)
-);
+const KNOWN_CURRENCIES = new Set(CURRENCY_CODES);
 
 const MONEY_FIELDS = new Set([
 	'amount',
@@ -376,11 +455,34 @@ export function moneyOf(
 }
 
 /**
- * Reads a cell as the number a chart, a strip or a filter measures: a money object's amount, else
- * what amountOf reads (a number, digits in a string).
+ * Reads a cell as the number a chart, a strip or a filter measures: what amountOf reads (a number, digits in a
+ * string), else the amount beside a currency.
  */
 export const amountIn = (v: unknown): number | undefined =>
-	moneyOf(v)?.amount ?? amountOf(v);
+	amountOf(v) ?? moneyIn(v)?.amount;
+
+/** Tells whether a cell states its amount's currency itself: a money object, or a text such as `$9.50`. */
+export const statesCurrency = (v: unknown): boolean =>
+	typeof v === 'string'
+		? currencyWritten(v) !== undefined
+		: moneyOf(v) !== undefined;
+
+/**
+ * Reads the amount and the currency a cell states: a money object's, or those a text writes (`$9.50`, `10 EUR`).
+ * Undefined for a text that could be two numbers (`$1,120`), which its column reads.
+ */
+export function moneyIn(
+	v: unknown
+): { amount: number; currency: string } | undefined {
+	if (typeof v !== 'string') return moneyOf(v);
+	const written = writtenAmount(v);
+	return written?.currency
+		? {
+				amount: written.n,
+				currency: currencyBySign(written.currency, undefined)
+			}
+		: undefined;
+}
 
 /** Writes `906569258119962241` at 18 decimals exactly: 0.906569258119962241. */
 function tokenAmountText(
@@ -486,7 +588,10 @@ export function formatMoney(
 		};
 	// Decimals the options set win; else the currency's own, or cents, but never fewer than the amount has:
 	// an LLM call's $0.000135 isn't $0.00.
-	const usual = currency && isCurrency(currency) ? minorDigits(currency) : 2;
+	const usual =
+		currency && (isSharedSign(currency) || isCurrency(currency))
+			? minorDigits(currency)
+			: 2;
 	let digits: Intl.NumberFormatOptions = {
 		minimumFractionDigits: Math.min(usual, 2),
 		maximumFractionDigits: Math.min(Math.max(usual, own), 100)
@@ -495,10 +600,12 @@ export function formatMoney(
 		digits = decimalsOf(fieldOptions, 2);
 	let text: string;
 	try {
-		if (currency && isCurrency(currency))
+		const sign = currency !== undefined && isSharedSign(currency);
+		if (currency && (sign || isCurrency(currency)))
 			text = numberFormat(o.locale, {
 				style: 'currency',
-				currency,
+				currency: sign ? SHARED_SIGNS[currency] : currency,
+				...(sign && { currencyDisplay: 'narrowSymbol' }),
 				...digits,
 				minimumFractionDigits: fieldOptions?.decimals ?? usual
 			}).format(exact);

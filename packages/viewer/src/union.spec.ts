@@ -102,7 +102,7 @@ const KINDS: {
 		formula: 'total_cents * 2',
 		usual: 1999,
 		odd: '$5.00',
-		gives: ['3998', 'failed']
+		gives: ['3998', '{amount:10,currency:$}']
 	},
 	{
 		what: 'percentages, with a number',

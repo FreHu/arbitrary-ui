@@ -2,6 +2,7 @@
 // its options ask for and its groups with the chart's measure. Each table is a TableState, the state the
 // page's TableView draws, read instead of drawn; the groups are GroupedTable's, through the same functions
 // (table-figures.ts). So an agent that quotes these numbers quotes what the page shows.
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import {
 	columnKinds,
 	tryFormula,
@@ -816,7 +817,11 @@ function tableReport(
 	};
 	const warnings = [
 		...formulaWarnings(formulaProblems),
-		...unknownIn(drawn).map((u) => columnWarning(u))
+		...unknownIn(drawn).map((u) => columnWarning(u)),
+		...[...cm.signsUnclear].map(
+			([column, sign]) =>
+				`${stringify(column)}: ${t('value.currencyUnclear', { sign })}`
+		)
 	];
 	const group = fieldOptions?.groupBy;
 	// The page skips a groupBy on a column the table lacks, such as one the `columns` option leaves out.

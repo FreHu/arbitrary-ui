@@ -469,6 +469,7 @@ const VALUE_OPTIONS = [
 	'sourceClock',
 	'sourceZone',
 	'unread',
+	'marks',
 	'years',
 	'as',
 	'maxDecimals',

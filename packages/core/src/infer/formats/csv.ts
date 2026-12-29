@@ -17,6 +17,7 @@ import {
 	amountOfCell,
 	cellNumbers,
 	separatorsIn,
+	type Marks,
 	type Separators,
 	type UnreadCells
 } from '../values/numerals';
@@ -1692,6 +1693,8 @@ export interface TypedRows {
 	unread?: UnreadByName;
 	/** Holds how the columns the file's locale reads otherwise were written, by name. None, no field. */
 	readings?: Record<string, SourceWriting>;
+	/** Says what the marks are of amounts that stay text and don't say it, such as `$1,120`, by column. None, no field. */
+	marks?: Record<string, Marks>;
 }
 
 /** Says how a table's text cells are read; each unset as for a CSV nobody configured. */
@@ -1851,6 +1854,7 @@ export function typedRows(
 		));
 	const unread: NonNullable<TypedRows['unread']> = {};
 	const readings: NonNullable<TypedRows['readings']> = {};
+	const marks: NonNullable<TypedRows['marks']> = {};
 	const stated = statesWriting(source);
 	const columns = cells.map((c, i) => {
 		let writing =
@@ -1885,6 +1889,7 @@ export function typedRows(
 		if (odd.unread)
 			unread[names[i]] = { ...odd.unread, writing: writing ?? {} };
 		if (odd.changed && writing) readings[names[i]] = writing;
+		if (odd.marks) marks[names[i]] = odd.marks;
 		const d = writtenDecimals(filled, values);
 		if (d !== undefined) decimals[names[i]] = d;
 		return values;
@@ -1915,7 +1920,8 @@ export function typedRows(
 		names,
 		decimals,
 		...(Object.keys(unread).length && { unread }),
-		...(Object.keys(readings).length && { readings })
+		...(Object.keys(readings).length && { readings }),
+		...(Object.keys(marks).length && { marks })
 	};
 }
 
@@ -1981,8 +1987,9 @@ export function tableOptions(
 		decimals,
 		descriptions,
 		unread,
-		readings
-	}: Pick<TypedRows, 'names' | 'decimals' | 'unread' | 'readings'>
+		readings,
+		marks
+	}: Pick<TypedRows, 'names' | 'decimals' | 'unread' | 'readings' | 'marks'>
 		& Pick<Delimited, 'descriptions'>,
 	asWritten: (name: string) => boolean
 ): AuiOptions {
@@ -1998,6 +2005,7 @@ export function tableOptions(
 			fieldOptions.unread = unreadBy(unread[name]);
 		if (readings && Object.hasOwn(readings, name))
 			fieldOptions.reading = readings[name];
+		if (marks && Object.hasOwn(marks, name)) fieldOptions.marks = marks[name];
 		if (Object.keys(fieldOptions).length)
 			out[pathPattern([...rows, EACH, name])] = fieldOptions;
 	}
@@ -2019,17 +2027,23 @@ export const unreadColumns = (
  * those the file's locale read, or didn't, and what of them isn't read. `at` gives a name's place in the document.
  */
 export function valueOptionsOf(
-	{ unread = {}, readings = {} }: Pick<TypedRows, 'unread' | 'readings'>,
+	{
+		unread = {},
+		readings = {},
+		marks = {}
+	}: Pick<TypedRows, 'unread' | 'readings' | 'marks'>,
 	at: (name: string, index?: number) => Path
 ): { options: AuiOptions; unread: UnreadColumn[] } {
 	const options: AuiOptions = {};
 	for (const name of new Set([
 		...Object.keys(unread),
-		...Object.keys(readings)
+		...Object.keys(readings),
+		...Object.keys(marks)
 	]))
 		options[pathPattern(at(name))] = {
 			...(Object.hasOwn(unread, name) && { unread: unreadBy(unread[name]) }),
-			...(Object.hasOwn(readings, name) && { reading: readings[name] })
+			...(Object.hasOwn(readings, name) && { reading: readings[name] }),
+			...(Object.hasOwn(marks, name) && { marks: marks[name] })
 		};
 	return {
 		options,
@@ -2255,6 +2269,7 @@ function convert(
 	unread?: UnreadCells;
 	/** Says `source` read some cell as another value than its text. */
 	changed?: boolean;
+	marks?: Marks;
 } {
 	if (separator)
 		return {
@@ -2279,6 +2294,7 @@ function convert(
 				values: read.values.map((v, r) => (trimmed[r] === '' ? '' : v)),
 				filled: filled.filter((c) => c && !missing.has(c)),
 				...(read.unread && { unread: read.unread }),
+				...(read.marks && { marks: read.marks }),
 				changed: read.changed
 			};
 		// Nothing is guessed that the locale states.
@@ -2304,7 +2320,8 @@ function convert(
 					? read.values.map((v, r) => (typeof v === 'string' ? body[r][i] : v))
 					: read.values,
 				filled: known(),
-				...(read.unread && { unread: read.unread })
+				...(read.unread && { unread: read.unread }),
+				...(read.marks && { marks: read.marks })
 			};
 	}
 	// Written over only where a reading succeeds: a failed one leaves `trimmed` for the next.
