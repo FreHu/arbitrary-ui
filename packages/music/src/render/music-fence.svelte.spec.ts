@@ -297,9 +297,7 @@ describe('a music block with a song on the web', () => {
 		expect(player.el.getAttribute('src')).toBeNull();
 
 		await page.getByRole('button', { name: t('music.play') }).click();
-		await page
-			.getByRole('button', { name: appT('webMedia.once', { kind: 'sound' }) })
-			.click();
+		await page.getByRole('button', { name: appT('webMedia.once') }).click();
 		await expect.poll(() => player.el.getAttribute('src')).toBe(url);
 		expect(asked.some((p) => p.includes('example.invalid'))).toBe(false);
 	});

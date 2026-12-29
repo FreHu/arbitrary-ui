@@ -45,10 +45,7 @@ export interface MessageArgs {
 	'app.data': never;
 	'app.dateStyle': never;
 	'app.dateStyleTitle': never;
-	'app.discardView': never;
-	'app.discardViewAsOpened': never;
 	'app.discardViewChanges': never;
-	'app.discardViewTitle': { file: string | number };
 	'app.dismiss': never;
 	'app.displaySettings': never;
 	'app.dockBottom': never;
@@ -251,7 +248,6 @@ export interface MessageArgs {
 	'app.themeColorVision': never;
 	'app.timeZone': never;
 	'app.viewMenu': never;
-	'app.viewNotInOptions': never;
 	'app.viewNothingToSave': never;
 	'aui.errorAddGone': { pattern: string | number };
 	'aui.errorCompareDisagrees': { pattern: string | number };
@@ -837,7 +833,7 @@ export interface MessageArgs {
 	'formula.noFunction': { name: string | number };
 	'formula.noFunctionSuggest': { name: string | number; suggestion: string | number };
 	'formula.notAList': { found: 'boolean' | 'day' | 'duration' | 'empty' | 'moment' | 'money' | 'number' | 'record' | 'text' };
-	'formula.notAListIn': { field: string | number; found: 'boolean' | 'day' | 'duration' | 'empty' | 'list' | 'moment' | 'money' | 'number' | 'record' | 'text' };
+	'formula.notAListIn': { field: string | number; found: 'boolean' | 'day' | 'duration' | 'empty' | 'moment' | 'money' | 'number' | 'record' | 'text' };
 	'formula.notCondition': { kind: 'number' | 'text' };
 	'formula.notEquals': never;
 	'formula.numberUnread': { value: string | number };
@@ -1408,7 +1404,6 @@ export interface MessageArgs {
 	'table.filterChip': { column: string | number; filter: string | number };
 	'table.filteredBy': { filter: string | number };
 	'table.firstLineIsData': never;
-	'table.firstPage': never;
 	'table.flatTitle': never;
 	'table.fromNestedField': never;
 	'table.graphTitle': { from: string | number; to: string | number };
@@ -1420,7 +1415,6 @@ export interface MessageArgs {
 	'table.inCurrency': { currency: string | number; measure: string | number };
 	'table.itemsInGroups': { count: number; groupCount: number; groups: string | number; n: string | number };
 	'table.key': never;
-	'table.lastPage': never;
 	'table.missingCellTitle': never;
 	'table.missingOnly': { n: string | number };
 	'table.mixedCurrenciesTotal': never;
@@ -1548,7 +1542,7 @@ export interface MessageArgs {
 	'value.markdownBlockNameTaken': { name: string | number };
 	'value.markdownCallout': { kind: 'abstract' | 'bug' | 'caution' | 'danger' | 'example' | 'failure' | 'important' | 'info' | 'note' | 'question' | 'quote' | 'success' | 'tip' | 'todo' | 'warning' };
 	'value.markdownCalloutKind': never;
-	'value.markdownDataDecoded': { lang: 'csv' | 'json' | 'jsonc' | 'tsv' };
+	'value.markdownDataDecoded': { lang: 'csv' | 'json' };
 	'value.markdownDeleteDone': never;
 	'value.markdownDeleteDoneTitle': never;
 	'value.markdownDrawingStale': never;
@@ -1633,12 +1627,12 @@ export interface MessageArgs {
 	'webMedia.alwaysDomain': { domain: string | number };
 	'webMedia.alwaysNote': never;
 	'webMedia.alwaysSite': { site: string | number };
-	'webMedia.body': { host: string | number; kind: 'image' | 'sound' | 'video' };
+	'webMedia.body': { host: string | number };
 	'webMedia.imagesFromSite': { site: string | number };
 	'webMedia.imagesOffer': { count: number; n: string | number };
 	'webMedia.imagesShow': { count: number };
 	'webMedia.onPage': { count: number };
-	'webMedia.once': { kind: 'image' | 'sound' | 'video' };
+	'webMedia.once': never;
 	'webMedia.privacy': never;
 	'webMedia.removeSite': { site: string | number };
 	'webMedia.setting': never;

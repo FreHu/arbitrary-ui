@@ -315,10 +315,6 @@ app:
   dateStyleTitle: 'Columns with their own date style keep it.'
   # Button that closes the freeze warning banner.
   dismiss: 'Dismiss'
-  # Strip above the preview when the reader sorted, filtered, added totals, hid columns, wrote a
-  # note or set a comparison rule in a way the aui file (the options beside the data) doesn't say
-  # yet. "The view" covers tables, objects and comparisons alike.
-  viewNotInOptions: "Your changes to the view aren't saved in the aui file yet."
   # Strip above a big file opened as its first items only (a Parquet file of millions of rows). n and total are formatted counts.
   partShown: '{count, plural, one {Showing the first item of {total}.} other {Showing the first {n} of {total} items.}}'
   # Button on that strip: reads every item of the file.
@@ -329,7 +325,8 @@ app:
   readAllTitle: 'Read all {total} items. A big file takes a while to open, and the page uses more memory.'
   # Follows the line above on an exported page and on paper, which hold those items alone.
   partCounted: 'Totals, charts and filters count only these items.'
-  # Button in that strip: writes them into the aui file.
+  # Item in the menu beside the Save view icon, and that icon's screen-reader name: writes the reader's
+  # changes to the view into the aui file.
   saveView: 'Save view'
   # Name read out for the Save view button while the reader's changes to the view aren't saved; its icon turns amber then.
   saveViewUnsaved: 'Save view, unsaved changes'
@@ -356,18 +353,12 @@ app:
   # Tooltip of saveView while the aui file isn't valid JSON, so nothing can be written into it.
   # {file} is its name, e.g. orders.aui.json.
   saveViewInvalid: "{file} isn't valid JSON; fix it first."
-  # Button in that strip: undoes them. 'Discard' is a verb.
-  discardView: 'Discard'
-  # Tooltip of discardView. {file} is the aui file's name, e.g. orders.aui.json.
-  discardViewTitle: 'Back to the view {file} describes'
   # Tooltip of saveView in a comparison with no aui file for its rules yet: the app asks which one.
   saveViewPickTitle: 'Asks which aui file keeps the rules for these files, then writes them there.'
-  # Tooltip of discardView where the view comes from no one aui file yet.
-  discardViewAsOpened: 'Back to the view as it opened'
   # Warning after picking a file to keep a comparison's rules that is the own aui file of one of the
   # files compared. {name} is the name picked, e.g. orders.aui.json; {data} is that file, e.g. orders.json.
   rulesFileOwned: "{name} is {data}'s own aui file. Pick another one for the rules of files compared together."
-  # Button in that strip: saves them, and from now on saves such changes at once for every file.
+  # Item in that menu: saves them, and from now on saves such changes at once for every file.
   saveViewAlways: 'Always save'
   # Checkbox in the settings: the same choice, to turn on or off.
   saveViewSetting: 'Save view changes automatically'
@@ -2668,8 +2659,6 @@ table:
   # Tooltip of the funnel icon in a column heading while it is filtered. {filter} is a short
   # description, e.g. Prague or Brno.
   filteredBy: 'Filtered: {filter}'
-  # Screen-reader name and tooltip of the pager button that shows the table's first page.
-  firstPage: 'First page'
   # Tooltip of the toolbar toggle that switches from tree to flat view.
   flatTitle: 'Show every key as one item'
   # Screen-reader name of a small icon in a column heading: the column holds values taken from
@@ -2691,8 +2680,6 @@ table:
   groupMissing: '{n} missing'
   # Column heading for the names (keys) of an object's entries, next to the Value column.
   key: 'Key'
-  # Screen-reader name and tooltip of the pager button that shows the table's last page.
-  lastPage: 'Last page'
   # Tooltip of that icon: why the cell is tinted.
   missingCellTitle: "The others have this entry; this one doesn't."
   # Badge on a group line of a translation table, beside "3 missing": {n} (count) texts there have a
@@ -3081,13 +3068,11 @@ value:
       note {Note}
       other {Note}}
   # Note beside the "As written" switch over a fenced block of base64 in Markdown text, shown as
-  # the data it decodes to. {lang} is what it was read as; JSON, CSV, TSV and base64 stay as is.
+  # the data it decodes to. {lang} is what it was read as; JSON, CSV and base64 stay as is.
   markdownDataDecoded: |-
     {lang, select,
       json {JSON, decoded from base64}
-      jsonc {JSON, decoded from base64}
       csv {CSV, decoded from base64}
-      tsv {TSV, decoded from base64}
       other {JSON, decoded from base64}}
   # Tooltip on the small icon before a field's name: what kind of value it holds. {kind} picks the
   # line; "Category" is a value from a short set (a status, a type).
@@ -3363,10 +3348,10 @@ webMedia:
   privacy: 'Loading files from sites sends them your IP and which file you loaded.'
   # Title of the dialog before an image, sound or video loads from the web. {host} is the site, e.g. example.com.
   title: 'Load from {host}?'
-  # {kind} is image, sound or video; {host} the site it is on.
-  body: '{kind, select, image {This image} video {This video} sound {This sound} other {This sound}} is on {host}, not in your file.'
-  # Button: loads just this one. {kind} as above.
-  once: '{kind, select, image {Show this one} video {Play this one} sound {Play this one} other {Play this one}}'
+  # {host} is the site the sound is on.
+  body: 'This sound is on {host}, not in your file.'
+  # Button: plays just this one.
+  once: 'Play this one'
   # The same dialog, asked from the note on a page's images for one site's: its images on this page.
   # {n} is the count, formatted; {host} the site.
   siteBody: '{count, plural, one {{n} image on this page is} other {{n} images on this page are}} on {host}, not in your file.'
@@ -3881,7 +3866,7 @@ formula:
   notAList: 'A list is needed here, not {found, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} record {an object} empty {an empty value} other {something else}}'
   # As notAList, naming the part of the formula that gave the value, as written: {field} is a name such as
   # notice or lines[0].tags.
-  notAListIn: '“{field}” needs to be a list here, not {found, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {an object} empty {an empty value} other {something else}}'
+  notAListIn: '“{field}” needs to be a list here, not {found, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} record {an object} empty {an empty value} other {something else}}'
   # {op} is a function or operator, as written in the formula: startsWith, sum, -. {needs} is what it
   # takes, {found} what the value was instead: "startsWith needs text, not a list".
   needsKind: '{op} needs {needs, select, text {text} number {a number} whole {a whole number} day {a date} money {an amount with a currency} other {another value}}, not {found, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {an object} empty {an empty value} other {something else}}'

@@ -24,6 +24,7 @@ import {
 import type { ViewerDoc } from './types';
 import { viewerDoc } from './document/doc-testing';
 import Viewer from './Viewer.svelte';
+import { ViewStatus } from './document/view-status.svelte';
 
 const CSV = 'sku,price\nA-1,10\nB-2,20\nC-3,30\n';
 /** Holds CSV's items as a host reads them from a file's bytes (a big Parquet file's first ones). */
@@ -1278,12 +1279,18 @@ orders:
 		).toHaveLength(0);
 	});
 
-	it('asks before writing a table change into the options; Always save writes it and says so for every file', async () => {
+	it('holds a table change for the View button until asked; Always save writes it and says so for every file', async () => {
 		const saveView = vi.fn();
-		await render(Viewer, { doc: doc(CSV, { saveView }) });
+		const viewStatus = new ViewStatus();
+		await render(Viewer, {
+			doc: doc(CSV, { saveView }),
+			host: { viewStatus }
+		});
 		await expect.poll(rows).toBe(3);
 		await userEvent.click(heading('Price').querySelector('button')!);
-		await page.getByRole('button', { name: t('app.saveViewAlways') }).click();
+		await expect.poll(() => viewStatus.unsaved).toBe(true);
+		expect(saveView).not.toHaveBeenCalled();
+		viewStatus.always!();
 		expect(saveView).toHaveBeenCalledOnce();
 		expect(saveView.mock.calls[0][0]).not.toEqual([]);
 		expect(saveView.mock.calls[0][1]).toBe(true);
@@ -1299,7 +1306,6 @@ orders:
 		expect(saveView.mock.calls[0][1]).toBeUndefined();
 		// The host can tell it from a click.
 		expect(saveView.mock.calls[0][2]).toBe(true);
-		expect(document.querySelector('.au-save-view')).toBeNull();
 	});
 
 	it('names what the files beside the data say wrong above the document, while the host says so', async () => {

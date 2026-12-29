@@ -80,7 +80,7 @@ export class PageSongs {
 					id: this.id,
 					songs: this.sounds.map((x) => x.song),
 					file: async (src) => s.localFile?.(src),
-					mayLoad: (src) => mayLoad(s, src, 'sound')
+					mayLoad: (src) => mayLoad(s, src)
 				},
 				at
 			)

@@ -146,7 +146,7 @@ export function faultText(f: FormulaFault): string {
 			return d.field
 				? t('formula.notAListIn', {
 						field: d.field,
-						found: d.found as FoundKind
+						found: d.found as NotListKind
 					})
 				: t('formula.notAList', { found: d.found as NotListKind });
 		case 'join_text':

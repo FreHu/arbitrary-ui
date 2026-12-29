@@ -5,7 +5,7 @@
 		domainEntries,
 		type SiteChoices
 	} from '@arbitrary-ui/core/infer/web-sites';
-	import type { MediaKind, WebMediaAnswer } from './web-media';
+	import type { WebMediaAnswer } from './web-media';
 
 	/**
 	 * Asks before an image, sound or video loads from the web: what loading it tells its site, then
@@ -13,13 +13,11 @@
 	 */
 	let {
 		host,
-		kind,
 		choices,
 		onPage,
 		onanswer
 	}: {
 		host: string;
-		kind: MediaKind;
 		/** Offers to keep allowing the site, and its domain: unset where the host keeps no list. */
 		choices?: SiteChoices;
 		/** Counts the site's images waiting on the page (`n` formatted), when the question is about those. */
@@ -55,7 +53,7 @@
 	<p class="question-body">
 		{t('webMedia.privacy')}
 		{onPage === undefined
-			? t('webMedia.body', { host, kind })
+			? t('webMedia.body', { host })
 			: t('webMedia.siteBody', { host, ...onPage })}
 	</p>
 	<div class="answers">
@@ -64,7 +62,7 @@
 			onclick={() => answer('once')}
 		>
 			{onPage === undefined
-				? t('webMedia.once', { kind })
+				? t('webMedia.once')
 				: t('webMedia.onPage', { count: onPage.count })}
 		</button>
 		{#if choices}

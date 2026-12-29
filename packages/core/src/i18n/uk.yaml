@@ -311,10 +311,6 @@ app:
   dateStyleTitle: 'Стовпці з власним виглядом дат зберігають його.'
   # Button that closes the freeze warning banner.
   dismiss: 'Закрити'
-  # Strip above the preview when the reader sorted, filtered, added totals, hid columns, wrote a
-  # note or set a comparison rule in a way the aui file (the options beside the data) doesn't say
-  # yet. "The view" covers tables, objects and comparisons alike.
-  viewNotInOptions: 'Ваші зміни в поданні ще не збережено у файлі aui.'
   # Strip above a big file opened as its first items only (a Parquet file of millions of rows). n and total are formatted counts.
   partShown: '{count, plural, one {Показано перший елемент із {total}.} few {Показано перші {n} елементи із {total}.} many {Показано перші {n} елементів із {total}.} other {Показано перші {n} елемента із {total}.}}'
   # Button on that strip: reads every item of the file.
@@ -325,7 +321,8 @@ app:
   readAllTitle: 'Прочитати всі {total} елементів. Великий файл відкривається довше, і сторінка займає більше пам’яті.'
   # Follows the line above on an exported page and on paper, which hold those items alone.
   partCounted: 'Підсумки, графіки та фільтри враховують лише ці елементи.'
-  # Button in that strip: writes them into the aui file.
+  # Item in the menu beside the Save view icon, and that icon's screen-reader name: writes the reader's
+  # changes to the view into the aui file.
   saveView: 'Зберегти вигляд'
   # Name read out for the Save view button while the reader's changes to the view aren't saved; its icon turns amber then.
   saveViewUnsaved: 'Зберегти вигляд, незбережені зміни'
@@ -352,18 +349,12 @@ app:
   # Tooltip of saveView while the aui file isn't valid JSON, so nothing can be written into it.
   # {file} is its name, e.g. orders.aui.json.
   saveViewInvalid: '{file} не є коректним JSON; спершу виправте його.'
-  # Button in that strip: undoes them. 'Discard' is a verb.
-  discardView: 'Скасувати'
-  # Tooltip of discardView. {file} is the aui file's name, e.g. orders.aui.json.
-  discardViewTitle: 'Назад до вигляду, який задає {file}'
   # Tooltip of saveView in a comparison with no aui file for its rules yet: the app asks which one.
   saveViewPickTitle: 'Запитує, який файл aui зберігатиме правила для цих файлів, і записує їх туди.'
-  # Tooltip of discardView where the view comes from no one aui file yet.
-  discardViewAsOpened: 'Назад до вигляду, як він відкрився'
   # Warning after picking a file to keep a comparison's rules that is the own aui file of one of the
   # files compared. {name} is the name picked, e.g. orders.aui.json; {data} is that file, e.g. orders.json.
   rulesFileOwned: '{name} — власний файл aui файлу {data}. Для правил файлів, що порівнюються разом, виберіть інший.'
-  # Button in that strip: saves them, and from now on saves such changes at once for every file.
+  # Item in that menu: saves them, and from now on saves such changes at once for every file.
   saveViewAlways: 'Зберігати завжди'
   # Checkbox in the settings: the same choice, to turn on or off.
   saveViewSetting: 'Зберігати зміни вигляду автоматично'
@@ -2679,8 +2670,6 @@ table:
   # Tooltip of the funnel icon in a column heading while it is filtered. {filter} is a short
   # description, e.g. Prague or Brno.
   filteredBy: 'Фільтр: {filter}'
-  # Screen-reader name and tooltip of the pager button that shows the table's first page.
-  firstPage: 'Перша сторінка'
   # Tooltip of the toolbar toggle that switches from tree to flat view.
   flatTitle: 'Показати кожен ключ одним рядком'
   # Screen-reader name of a small icon in a column heading: the column holds values taken from
@@ -2704,8 +2693,6 @@ table:
   groupMissing: 'бракує: {n}'
   # Column heading for the names (keys) of an object's entries, next to the Value column.
   key: 'Ключ'
-  # Screen-reader name and tooltip of the pager button that shows the table's last page.
-  lastPage: 'Остання сторінка'
   # Tooltip of that icon: why the cell is tinted.
   missingCellTitle: 'В інших цей запис є, тут його немає.'
   # Badge on a group line of a translation table, beside "3 missing": {n} (count) texts there have a
@@ -3100,13 +3087,11 @@ value:
       note {Примітка}
       other {Примітка}}
   # Note beside the "As written" switch over a fenced block of base64 in Markdown text, shown as
-  # the data it decodes to. {lang} is what it was read as; JSON, CSV, TSV and base64 stay as is.
+  # the data it decodes to. {lang} is what it was read as; JSON, CSV and base64 stay as is.
   markdownDataDecoded: |-
     {lang, select,
       json {JSON, декодований з base64}
-      jsonc {JSON, декодований з base64}
       csv {CSV, декодований з base64}
-      tsv {TSV, декодований з base64}
       other {JSON, декодований з base64}}
   # Tooltip on the small icon before a field's name: what kind of value it holds. {kind} picks the
   # line; "Category" is a value from a short set (a status, a type).
@@ -3358,10 +3343,10 @@ webMedia:
   privacy: 'Завантаження файлів із сайтів надсилає їм вашу IP-адресу та який файл ви завантажили.'
   # Title of the dialog before an image, sound or video loads from the web. {host} is the site, e.g. example.com.
   title: 'Завантажити із сайту {host}?'
-  # {kind} is image, sound or video; {host} the site it is on.
-  body: '{kind, select, image {Це зображення} video {Це відео} sound {Цей звук} other {Цей звук}} розміщено на сайті {host}, а не у вашому файлі.'
-  # Button: loads just this one. {kind} as above.
-  once: '{kind, select, image {Показати лише це} video {Відтворити лише це} sound {Відтворити лише цей} other {Відтворити лише цей}}'
+  # {host} is the site the sound is on.
+  body: 'Цей звук розміщено на сайті {host}, а не у вашому файлі.'
+  # Button: plays just this one.
+  once: 'Відтворити лише цей'
   # The same dialog, asked from the note on a page's images for one site's: its images on this page.
   # {n} is the count, formatted; {host} the site.
   siteBody: '{count, plural, one {{n} зображення на цій сторінці розміщено} few {{n} зображення на цій сторінці розміщено} many {{n} зображень на цій сторінці розміщено} other {{n} зображення на цій сторінці розміщено}} на сайті {host}, а не у вашому файлі.'
@@ -3880,7 +3865,7 @@ formula:
   divideByZero: 'Ділення на нуль'
   # {found} is what the value was instead.
   notAList: 'Тут має бути список, а не {found, select, number {число} text {текст} boolean {логічне значення} day {день} moment {дата й час} duration {тривалість} money {сума} record {об’єкт} empty {порожнє значення} other {щось інше}}'
-  notAListIn: 'Тут «{field}» має бути список, а не {found, select, number {число} text {текст} boolean {логічне значення} day {день} moment {дата й час} duration {тривалість} money {сума} list {список} record {об’єкт} empty {порожнє значення} other {щось інше}}'
+  notAListIn: 'Тут «{field}» має бути список, а не {found, select, number {число} text {текст} boolean {логічне значення} day {день} moment {дата й час} duration {тривалість} money {сума} record {об’єкт} empty {порожнє значення} other {щось інше}}'
   # {op} is a function or operator, as written in the formula: startsWith, sum, -. {needs} is what it
   # takes, {found} what the value was instead: "startsWith needs text, not a list".
   needsKind: 'Для {op} {needs, select, text {потрібен текст} number {потрібне число} whole {потрібне ціле число} day {потрібна дата} money {потрібна сума з валютою} other {потрібне інше значення}}, а не {found, select, number {число} text {текст} boolean {логічне значення} day {день} moment {дата й час} duration {тривалість} money {сума} list {список} record {об’єкт} empty {порожнє значення} other {щось інше}}'

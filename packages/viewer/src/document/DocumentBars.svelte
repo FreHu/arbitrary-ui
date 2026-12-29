@@ -29,7 +29,6 @@
 	import SchemaNote from '../render/SchemaNote.svelte';
 	import TokenNote from '../render/TokenNote.svelte';
 	import PartBar from '../render/PartBar.svelte';
-	import SaveViewBar from '../render/SaveViewBar.svelte';
 	import type { DocumentRead } from './read';
 	import type { SaveView, ViewEdits } from './view-edits.svelte';
 	import type { CellChoices } from './cell-choices';
@@ -37,7 +36,7 @@
 	/**
 	 * Shows the strips above a document, the same in every host: why its text doesn't read, what the
 	 * reader should know about it (a CSV's stray quotes, markdown shown as text, a guard removed),
-	 * the host's own notices, that only part of the file shows, and Save view. Saves at once where
+	 * the host's own notices, and that only part of the file shows. Saves the view at once where
 	 * the reader chose so.
 	 */
 	let {
@@ -93,12 +92,9 @@
 		auiFiles?: readonly AuiFileUsed[];
 		/** Opens one of `auiFiles`, at its `files` entry when it names one; unset, the names are text. */
 		onopenaui?: (file: AuiFileUsed) => void;
-		/** Renders the host's own strips, under the document's and above Save view. */
+		/** Renders the host's own strips, under the document's. */
 		notices?: Snippet;
-		/**
-		 * Tells that the host's View button (ViewMenu) shows the aui files and Save view: neither
-		 * shows here as a strip. Saving at once still happens here.
-		 */
+		/** Tells that the host's View button (ViewMenu) names the aui files: no strip here does. */
 		inMenu?: boolean;
 	} = $props();
 
@@ -254,15 +250,6 @@
 	<PartBar
 		{part}
 		{onreadall}
-	/>
-{/if}
-{#if !inMenu && saveView && edits?.edits.length && !(saveView.atOnce && !saveView.invalid)}
-	<SaveViewBar
-		file={saveView.file}
-		invalid={saveView.invalid}
-		onsave={() => saveView.save(edits.edits)}
-		onalways={() => saveView.save(edits.edits, { always: true })}
-		ondiscard={() => edits.discard()}
 	/>
 {/if}
 

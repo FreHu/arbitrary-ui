@@ -27,7 +27,7 @@
 		button: HTMLElement
 	) {
 		const onPage = { count: one.count, n: formatCount(one.count) };
-		if (!(await mayLoad(s, one.url, 'image', button, onPage))) return;
+		if (!(await mayLoad(s, one.url, button, onPage))) return;
 		if (!allowsWeb(s.webMedia, one.url)) images.showSite(one.site);
 	}
 </script>

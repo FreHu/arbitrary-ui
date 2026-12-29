@@ -76,7 +76,7 @@ const mediaAsked = new Questions<boolean>();
 function webMedia(sites: string[]): WebMedia {
 	return {
 		sites,
-		ask: (url, _kind, onPage) =>
+		ask: (url, onPage) =>
 			mediaAsked.ask((id) => {
 				logToHost(`asks whether media from ${siteOf(url) ?? url} may load`);
 				host.postMessage({ type: 'askWebMedia', id, url, onPage });

@@ -251,7 +251,7 @@
 			return;
 		}
 		if (onWeb && !webAllowed) {
-			if (!(await mayLoad(s, sound.src, 'sound', box))) return;
+			if (!(await mayLoad(s, sound.src, box))) return;
 			webAllowed = true;
 			await tick();
 		}

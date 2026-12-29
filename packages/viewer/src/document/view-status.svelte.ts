@@ -2,7 +2,7 @@
 // for the View button, what there is to say about the document's view: whether the reader changed it
 // and hasn't saved it yet, where it saves, and the aui files its options come from. The viewer
 // fills it; a host with a line of its own above the viewer (VS Code's toolbar) draws the button
-// from it, where the viewer would otherwise show strips above the document.
+// from it. Without one, nothing offers to save the view, and the aui files are named in a strip.
 import type { AuiFileUsed } from '@arbitrary-ui/core/input/sidecar-options';
 import type { DocumentToExport } from '../export/export-document';
 import type { FileLocale } from './file-locale';

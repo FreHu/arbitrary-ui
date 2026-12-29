@@ -11,7 +11,7 @@ it('asks inside the viewer the focus is in, a shadow root’s too, as the `<arbi
 	viewer.append(play);
 	root.append(viewer);
 	play.focus();
-	const answer = mayLoad({}, 'https://example.com/song.mp3', 'sound');
+	const answer = mayLoad({}, 'https://example.com/song.mp3');
 	const dialog = viewer.querySelector<HTMLDialogElement>('dialog.au-web-media');
 	expect(dialog).not.toBeNull();
 	expect(

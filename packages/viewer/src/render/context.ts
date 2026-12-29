@@ -35,7 +35,6 @@ import {
 
 import type { Pager } from '@arbitrary-ui/core/infer/aui';
 import type { WebSites } from '@arbitrary-ui/core/infer/web-sites';
-import type { MediaKind } from './web-media';
 import type { EmbeddedFiles } from './find/embedded-files.svelte';
 import type { HiddenMatches } from './find/hidden-matches.svelte';
 
@@ -341,7 +340,7 @@ export interface WebMedia {
 	 * VS Code's, so nothing in the preview can widen the list. With `onPage`, the reader asked about the
 	 * site's images waiting on the page, that many, and "once" means those. Resolves true to load.
 	 */
-	ask?(url: string, kind: MediaKind, onPage?: number): Promise<boolean>;
+	ask?(url: string, onPage?: number): Promise<boolean>;
 	/** Says the host's frame loads nothing from the web, whatever the reader answers (Orca's): nothing is offered. */
 	readonly blocked?: boolean;
 }

@@ -47,7 +47,7 @@ body:has(.webview-top-line.markdown) {
 	}
 	/* The outline's rail ends where the outline button does (MarkdownDocument reads it). */
 	--au-rail-end: var(--top-line-side);
-	/* The strips above the document (Save view, why the text doesn't read) start under the top
+	/* The strips above the document (why the text doesn't read, say) start under the top
 	   line: it lies over the page's top, where they couldn't be seen or clicked. Its height is
 	   its padding and the buttons' 1.625rem. */
 	& .banner:not(.au-root *, .banner ~ .banner) {

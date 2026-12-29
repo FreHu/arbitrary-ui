@@ -1475,7 +1475,7 @@
 	const auiFilesShown = $derived.by(() =>
 		shown.exampleId ? undefined : auiFilesUsed(fromSidecars.sources)
 	);
-	/** Holds what the header's Save view button shows, in place of the strips above the preview. */
+	/** Holds what the header's Save view button shows. */
 	const viewStatus = new ViewStatus();
 	$effect(() =>
 		fillViewStatus(viewStatus, {

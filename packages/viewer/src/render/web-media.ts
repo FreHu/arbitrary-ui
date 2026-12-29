@@ -10,7 +10,6 @@ import type { RenderSettings, WebMedia } from './context';
 import WebMediaDialog from './WebMediaDialog.svelte';
 import { activeElement, viewerRootOf } from './active-element';
 
-export type MediaKind = 'image' | 'sound' | 'video';
 /** Holds the reader's answer: this one, nothing, or the entries to keep allowing (WebSites). */
 export type WebMediaAnswer = 'once' | 'no' | string[];
 
@@ -47,13 +46,12 @@ export async function domainFinder(): Promise<(host: string) => string | null> {
 export async function mayLoad(
 	s: Pick<RenderSettings, 'webMedia'>,
 	url: string,
-	kind: MediaKind,
 	near: Element | null = activeElement(),
 	onPage?: { count: number; n: string }
 ): Promise<boolean> {
 	const media = s.webMedia;
 	if (media?.blocked || allowsWeb(media, url)) return true;
-	if (media?.ask) return media.ask(url, kind, onPage?.count);
+	if (media?.ask) return media.ask(url, onPage?.count);
 	let choices: SiteChoices | undefined;
 	if (media?.allow) {
 		try {
@@ -69,7 +67,6 @@ export async function mayLoad(
 			target,
 			props: {
 				host: siteOf(url) ?? url,
-				kind,
 				choices,
 				onPage,
 				onanswer: (a: WebMediaAnswer) => {

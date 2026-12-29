@@ -218,7 +218,8 @@ export interface ViewerDoc extends ViewerSettings {
 	/**
 	 * Writes what the reader changed in the view into this document's aui file, for a host that
 	 * can (Save view). `always`: the reader also chose to save such changes at once from now on, for
-	 * every file.
+	 * every file. The viewer draws no button for it: it is called by a View button the host draws
+	 * from `ViewerHost.viewStatus`, or by itself where `savesView` is on.
 	 */
 	saveView?: (edits: AuiEdit[], always?: boolean, atOnce?: boolean) => void;
 	/**
@@ -291,7 +292,7 @@ export interface ViewerHost {
 	opensSearch?: boolean;
 	/**
 	 * Receives what the host's View button shows (ViewMenu): whether the view is unsaved, the aui
-	 * files the options come from. Set, the viewer shows neither as a strip above the document.
+	 * files the options come from. Set, the viewer doesn't name those files above the document.
 	 */
 	viewStatus?: ViewStatus;
 	/**

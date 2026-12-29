@@ -5,6 +5,7 @@ import { page, userEvent } from 'vitest/browser';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import '../layout.css';
 import { editing } from '../../document/value-edits-testing';
+import { ViewStatus } from '../../document/view-status.svelte';
 import { rightClick } from '../table-testing';
 import { keyboardShows, touchScreen } from '../touch-testing';
 
@@ -318,26 +319,30 @@ describe('a new column', () => {
 	});
 
 	it.each([
-		['leaves the view as saved', {}, 0],
+		['leaves the view as saved', {}, false],
 		[
 			'has an option say its place where the file’s own puts it elsewhere',
 			{ $: { columns: ['note', 'price', 'sku'] } },
-			1
+			true
 		]
-	])('%s', async (_, options, offers) => {
-		editing(CSV, 'stock.csv', true, {
-			auiOptions: options as never,
-			saveView: () => undefined
-		});
-		const save = page.getByRole('button', { name: t('app.saveView') });
+	])('%s', async (_, options, unsaved) => {
+		const viewStatus = new ViewStatus();
+		editing(
+			CSV,
+			'stock.csv',
+			true,
+			{ auiOptions: options as never, saveView: () => undefined },
+			undefined,
+			{ viewStatus }
+		);
 		await ask('price');
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(field).toBeNull();
-		expect(save.elements()).toHaveLength(0);
+		expect(viewStatus.unsaved).toBe(false);
 		await ask('price');
 		await userEvent.keyboard('stock{Enter}');
 		await expect.poll(() => inCell()?.[0]).toBe('stock');
-		await expect.poll(() => save.elements().length).toBe(offers);
+		await expect.poll(() => viewStatus.unsaved).toBe(unsaved);
 	});
 });
 

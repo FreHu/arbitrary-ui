@@ -8,6 +8,8 @@ import '../render/layout.css';
 import { heading, tooltipOf } from '../render/table-testing';
 import { viewerDoc as doc } from './doc-testing';
 import Viewer from '../Viewer.svelte';
+import ViewMenu from '../render/ViewMenu.svelte';
+import { ViewStatus } from './view-status.svelte';
 
 // What the document layer does alike in every host, through Viewer.svelte (VS Code, the tag).
 
@@ -133,13 +135,17 @@ describe('the document layer', () => {
 
 	it('neither saves nor offers Save into an aui file that isn’t JSON', async () => {
 		const saveView = vi.fn();
+		const viewStatus = new ViewStatus();
 		await render(Viewer, {
-			doc: doc(CSV, { saveView, savesView: true, auiInvalid: true })
+			doc: doc(CSV, { saveView, savesView: true, auiInvalid: true }),
+			host: { viewStatus }
 		});
 		await expect.poll(rows).toBe(3);
 		await userEvent.click(heading('Price').querySelector('button')!);
+		await render(ViewMenu, { status: viewStatus, locale: 'en' });
+		await page.getByRole('button', { name: t('app.saveViewUnsaved') }).click();
 		await expect
-			.element(page.getByRole('button', { name: t('app.saveView') }))
+			.element(page.getByRole('menuitem', { name: t('app.saveView') }))
 			.toBeDisabled();
 		await new Promise((r) => setTimeout(r, 500));
 		expect(saveView).not.toHaveBeenCalled();

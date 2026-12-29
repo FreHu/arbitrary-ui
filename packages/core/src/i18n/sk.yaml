@@ -313,10 +313,6 @@ app:
   dateStyleTitle: 'Stĺpce s vlastným štýlom dátumu si ho ponechajú.'
   # Button that closes the freeze warning banner.
   dismiss: 'Zavrieť'
-  # Strip above the preview when the reader sorted, filtered, added totals, hid columns, wrote a
-  # note or set a comparison rule in a way the aui file (the options beside the data) doesn't say
-  # yet. "The view" covers tables, objects and comparisons alike.
-  viewNotInOptions: 'Vaše zmeny zobrazenia zatiaľ nie sú uložené v aui súbore.'
   # Strip above a big file opened as its first items only (a Parquet file of millions of rows). n and total are formatted counts.
   partShown: '{count, plural, one {Zobrazená je prvá položka z {total}.} few {Zobrazené sú prvé {n} položky z {total}.} other {Zobrazených je prvých {n} položiek z {total}.}}'
   # Button on that strip: reads every item of the file.
@@ -327,7 +323,8 @@ app:
   readAllTitle: 'Načítať všetkých {total} položiek. Veľký súbor sa otvára dlhšie a stránka zaberie viac pamäte.'
   # Follows the line above on an exported page and on paper, which hold those items alone.
   partCounted: 'Súčty, grafy a filtre počítajú iba s týmito položkami.'
-  # Button in that strip: writes them into the aui file.
+  # Item in the menu beside the Save view icon, and that icon's screen-reader name: writes the reader's
+  # changes to the view into the aui file.
   saveView: 'Uložiť zobrazenie'
   # Name read out for the Save view button while the reader's changes to the view aren't saved; its icon turns amber then.
   saveViewUnsaved: 'Uložiť zobrazenie, neuložené zmeny'
@@ -354,18 +351,12 @@ app:
   # Tooltip of saveView while the aui file isn't valid JSON, so nothing can be written into it.
   # {file} is its name, e.g. orders.aui.json.
   saveViewInvalid: '{file} nie je platný JSON; najprv ho opravte.'
-  # Button in that strip: undoes them. 'Discard' is a verb.
-  discardView: 'Zahodiť'
-  # Tooltip of discardView. {file} is the aui file's name, e.g. orders.aui.json.
-  discardViewTitle: 'Späť k zobrazeniu, ktoré popisuje {file}'
   # Tooltip of saveView in a comparison with no aui file for its rules yet: the app asks which one.
   saveViewPickTitle: 'Opýta sa, ktorý aui súbor uchová pravidlá pre tieto súbory, a zapíše ich doň.'
-  # Tooltip of discardView where the view comes from no one aui file yet.
-  discardViewAsOpened: 'Späť k zobrazeniu, ako sa otvorilo'
   # Warning after picking a file to keep a comparison's rules that is the own aui file of one of the
   # files compared. {name} is the name picked, e.g. orders.aui.json; {data} is that file, e.g. orders.json.
   rulesFileOwned: '{name} je vlastný aui súbor súboru {data}. Pre pravidlá súborov porovnávaných spolu zvoľte iný.'
-  # Button in that strip: saves them, and from now on saves such changes at once for every file.
+  # Item in that menu: saves them, and from now on saves such changes at once for every file.
   saveViewAlways: 'Ukladať vždy'
   # Checkbox in the settings: the same choice, to turn on or off.
   saveViewSetting: 'Ukladať zmeny zobrazenia automaticky'
@@ -2669,8 +2660,6 @@ table:
   # Tooltip of the funnel icon in a column heading while it is filtered. {filter} is a short
   # description, e.g. Prague or Brno.
   filteredBy: 'Filter: {filter}'
-  # Screen-reader name and tooltip of the pager button that shows the table's first page.
-  firstPage: 'Prvá stránka'
   # Tooltip of the toolbar toggle that switches from tree to flat view.
   flatTitle: 'Zobraziť každý kľúč ako jednu položku'
   # Screen-reader name of a small icon in a column heading: the column holds values taken from
@@ -2693,8 +2682,6 @@ table:
   groupMissing: 'chýba: {n}'
   # Column heading for the names (keys) of an object's entries, next to the Value column.
   key: 'Kľúč'
-  # Screen-reader name and tooltip of the pager button that shows the table's last page.
-  lastPage: 'Posledná stránka'
   # Tooltip of that icon: why the cell is tinted.
   missingCellTitle: 'Ostatné túto položku majú, tu chýba.'
   # Badge on a group line of a translation table, beside "3 missing": {n} (count) texts there have a
@@ -3090,13 +3077,11 @@ value:
       note {Poznámka}
       other {Poznámka}}
   # Note beside the "As written" switch over a fenced block of base64 in Markdown text, shown as
-  # the data it decodes to. {lang} is what it was read as; JSON, CSV, TSV and base64 stay as is.
+  # the data it decodes to. {lang} is what it was read as; JSON, CSV and base64 stay as is.
   markdownDataDecoded: |-
     {lang, select,
       json {JSON, dekódovaný z base64}
-      jsonc {JSON, dekódovaný z base64}
       csv {CSV, dekódované z base64}
-      tsv {TSV, dekódované z base64}
       other {JSON, dekódovaný z base64}}
   # Tooltip on the small icon before a field's name: what kind of value it holds. {kind} picks the
   # line; "Category" is a value from a short set (a status, a type).
@@ -3346,10 +3331,10 @@ webMedia:
   privacy: 'Načítanie súborov z webov im posiela vašu IP adresu a ktorý súbor ste načítali.'
   # Title of the dialog before an image, sound or video loads from the web. {host} is the site, e.g. example.com.
   title: 'Načítať z webu {host}?'
-  # {kind} is image, sound or video; {host} the site it is on.
-  body: '{kind, select, image {Tento obrázok} video {Toto video} sound {Tento zvuk} other {Tento zvuk}} je na webe {host}, nie vo vašom súbore.'
-  # Button: loads just this one. {kind} as above.
-  once: '{kind, select, image {Zobraziť len tento} video {Prehrať len toto} sound {Prehrať len tento} other {Prehrať len tento}}'
+  # {host} is the site the sound is on.
+  body: 'Tento zvuk je na webe {host}, nie vo vašom súbore.'
+  # Button: plays just this one.
+  once: 'Prehrať len tento'
   # The same dialog, asked from the note on a page's images for one site's: its images on this page.
   # {n} is the count, formatted; {host} the site.
   siteBody: '{count, plural, one {{n} obrázok na tejto stránke je} few {{n} obrázky na tejto stránke sú} other {{n} obrázkov na tejto stránke je}} na webe {host}, nie vo vašom súbore.'
@@ -3865,7 +3850,7 @@ formula:
   divideByZero: 'Delenie nulou'
   # {found} is what the value was instead.
   notAList: 'Tu má byť zoznam, nie {found, select, number {číslo} text {text} boolean {logická hodnota} day {deň} moment {dátum a čas} duration {čas trvania} money {suma} record {objekt} empty {prázdna hodnota} other {niečo iné}}'
-  notAListIn: '„{field}“ tu má byť zoznam, nie {found, select, number {číslo} text {text} boolean {logická hodnota} day {deň} moment {dátum a čas} duration {čas trvania} money {suma} list {zoznam} record {objekt} empty {prázdna hodnota} other {niečo iné}}'
+  notAListIn: '„{field}“ tu má byť zoznam, nie {found, select, number {číslo} text {text} boolean {logická hodnota} day {deň} moment {dátum a čas} duration {čas trvania} money {suma} record {objekt} empty {prázdna hodnota} other {niečo iné}}'
   # {op} is a function or operator, as written in the formula: startsWith, sum, -. {needs} is what it
   # takes, {found} what the value was instead: "startsWith needs text, not a list".
   needsKind: '{op} potrebuje {needs, select, text {text} number {číslo} whole {celé číslo} day {dátum} money {sumu s menou} other {inú hodnotu}}, nie {found, select, number {číslo} text {text} boolean {logickú hodnotu} day {deň} moment {dátum a čas} duration {čas trvania} money {sumu} list {zoznam} record {objekt} empty {prázdnu hodnotu} other {niečo iné}}'
