@@ -388,6 +388,9 @@ const mayList = () => found.decimal === ',' && !found.group && isBare();
 
 const NOTHING: ReadonlySet<string> = new Set();
 
+/** Matches the currencies whose stocks, coins and parts are priced to three decimals after a dot. */
+const DOTTED = /^(?:(?:US)?\$|£|USD|GBP)$/;
+
 /** Counts, over a column's cells, what `scan` finds: what its marks can only be, and what else settles them. */
 interface Evidence {
 	filled: number;
@@ -410,6 +413,8 @@ interface Evidence {
 	sameLength: boolean;
 	/** Says some whole number has its digits apart by other than commas, as phone numbers do. */
 	apart: boolean;
+	/** Says one of `$45.125`: whoever writes dollars or pounds writes a dot before decimals. */
+	dotted: boolean;
 	/** Says some amount has a currency, and that one is surely money (mayLabel). */
 	money: boolean;
 	codes: boolean;
@@ -435,6 +440,7 @@ function evidenceOf(
 		big: false,
 		sameLength: true,
 		apart: false,
+		dotted: false,
 		money: false,
 		codes: false
 	};
@@ -465,6 +471,7 @@ function evidenceOf(
 		if (twoWays !== undefined) {
 			if (group === ',') e.commaTwoWays++;
 			else e.dotTwoWays++;
+			e.dotted ||= group === '.' && DOTTED.test(currencyFound() ?? '');
 			e.big ||= Math.abs(n) >= 10_000;
 			e.irregular ||= group === '.';
 			continue;
@@ -548,7 +555,7 @@ const contradicts = (e: Evidence) =>
 /**
  * Says what the marks are of a column's amounts with a currency; undefined for a column without one. Only its own cells
  * settle them: those that read one way, else whole amounts under a thousand beside `1.200 €`, or one of ten thousand
- * and up, as money has no three decimals. `named`: the column's name or its options say it is money.
+ * and up, as money has no three decimals: not `$45.125`, which stays undecided. `named`: the column's name or its options say it is money.
  */
 export function moneyMarks(
 	cells: readonly string[],
@@ -557,7 +564,7 @@ export function moneyMarks(
 	const e = evidenceOf(cells, {}, true);
 	if (!e.money) return undefined;
 	const { commaTwoWays, dotTwoWays } = e;
-	const whole = (e.small > 0 || e.big) && !contradicts(e);
+	const whole = (e.small > 0 || e.big) && !contradicts(e) && !e.dotted;
 	return {
 		...(whole && commaTwoWays > 0 && !dotTwoWays && { comma: 'group' }),
 		...(whole && dotTwoWays > 0 && !commaTwoWays && { dot: 'group' }),
