@@ -238,7 +238,7 @@ const asText = (text: string): Parsed => ({
  * Reads text as JSON, framed as `parseFramed` reads it, else a log (see parseLog), else TOML that
  * looks it (looksToml), else CSV or TSV,
  * else its text. Text that opens like JSON or like XML and doesn't parse gets the parser's error:
- * it is being typed. So does a file named as JSON (`orders.json`) that isn't.
+ * it is being typed. Not a file named as a log, whose lines may open with a bracket. So does a file named as JSON (`orders.json`) that isn't.
  *
  * YAML by its file's name (`.yaml`) or its directive (`%YAML 1.2`), never guessed: YAML takes any
  * line with a colon for a field, so that text reads as YAML proves nothing. Markdown only by its
@@ -340,7 +340,8 @@ function parseAny(
 		if (log) return readLog(log);
 		// Before the JSON guard: a TOML file may open with its first table, `[package]`.
 		if (kind !== 'json' && looksToml(text)) return readTomlText(text);
-		if (JSON_START.test(text) || kind === 'json') throw e;
+		// A log is no JSON half typed: Maven, Laravel and dmesg open their lines with a bracket.
+		if (kind === 'json' || (kind !== 'log' && JSON_START.test(text))) throw e;
 		if (looksDelimited(text)) return readDelimited(text, options);
 		return asText(text);
 	}

@@ -197,6 +197,19 @@ describe('YAML', () => {
 			{ kind: 'B' }
 		]);
 	});
+	it('a log whose lines open with a bracket shows its lines, whatever they are', () => {
+		for (const text of [
+			'[INFO] Scanning for projects...\n[INFO] BUILD SUCCESS\n',
+			'[    0.000000] Linux version 6.1\n[    0.004000] Command line: ro\n',
+			'{thread 1} started\n'
+		]) {
+			expect(parseResponse(text, 'maven.log').value).toBeDefined();
+			expect(() => parseResponse(text), 'being typed').toThrow();
+		}
+		expect(parseResponse('[INFO] Scanning...\n', 'a.log').value).toBe(
+			'[INFO] Scanning...\n'
+		);
+	});
 	it('half-typed JSON stays a JSON error instead of passing as YAML', () => {
 		expect(() => parseResponse('{"a": }')).toThrow(/JSON/);
 		expect(() => parseResponse('[1, 2')).toThrow(/JSON/);
