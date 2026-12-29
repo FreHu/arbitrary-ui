@@ -26,6 +26,7 @@ import {
 	type WrittenPair
 } from './values/written-digits';
 import {
+	comparedColumns,
 	diffRows,
 	rowLists,
 	sameCellValue,
@@ -719,7 +720,7 @@ export function comparedLists(
 			after: names[1],
 			changes: rowChanges(diff, rules, leftOut),
 			leftOut: leftOutByRules(leftOut),
-			columns: diff.columns.filter((c) => !diff.notCompared.includes(c.name)),
+			columns: comparedColumns(diff),
 			expected: expectedSeen(diff, expected),
 			missed: diff.missed,
 			unmatched: unmatchedRules(auiOptions, at, values.flat(), 2),

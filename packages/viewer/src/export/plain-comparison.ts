@@ -29,6 +29,7 @@ import {
 	type Comparison
 } from '../render/table/comparison';
 import {
+	columnChanges,
 	diffColumns,
 	diffLabels,
 	diffOptions,
@@ -126,7 +127,10 @@ export function plainDiff(
 		optionsAt: (at) => optionsAt(s, [...path, ...at])
 	});
 	const rows = diffTableRows(diff, false);
-	const counts = statusCounts(diff, count).map(([, text]) => text);
+	const columns = columnChanges(diff, s.format);
+	const counts = [...statusCounts(diff, count), ...columns].map(
+		([, text]) => text
+	);
 	return (
 		aside(
 			`${t('diff.comparing', { before: beforeName, after: afterName })} · ${counts.join(' · ')}`
@@ -142,7 +146,7 @@ export function plainDiff(
 					overrides: { [STATUS]: statusOptions() },
 					comparison
 				})
-			: aside(t('diff.noChanges')))
+			: aside(t(columns.length ? 'diff.noOtherChanges' : 'diff.noChanges')))
 	);
 }
 

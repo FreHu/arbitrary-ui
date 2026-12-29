@@ -5,11 +5,13 @@ import type {
 	FieldOptions,
 	Path
 } from '@arbitrary-ui/core/infer/aui';
-import type {
-	rowLists,
-	RowStatus,
-	TableDiff
+import {
+	comparedColumns,
+	type rowLists,
+	type RowStatus,
+	type TableDiff
 } from '@arbitrary-ui/core/infer/diff';
+import { namedLeftOut } from '@arbitrary-ui/core/infer/left-out';
 import { rowsFound } from '@arbitrary-ui/core/infer/place-cell-looks';
 import { internalKey } from '@arbitrary-ui/core/infer/guards';
 import { keyLabel } from '@arbitrary-ui/core/infer/keys';
@@ -84,6 +86,29 @@ export const statusCounts = (
 			})
 		]
 	);
+
+/** Says which compared columns only one side has, a phrase a side: "Column IBAN removed". No item counts as changed by them. */
+export function columnChanges(
+	diff: TableDiff,
+	format: FormatOptions
+): ['added' | 'removed', string][] {
+	return (['added', 'removed'] as const).flatMap((side) => {
+		const names = comparedColumns(diff)
+			.filter((c) => c.side === side)
+			.map((c) => keyLabel(c.name, format));
+		if (!names.length) return [];
+		const added = side === 'added';
+		const text =
+			names.length === 1
+				? t(added ? 'patch.columnAdded' : 'patch.columnRemoved', {
+						column: names[0]
+					})
+				: t(added ? 'diff.columnsAdded' : 'diff.columnsRemoved', {
+						columns: namedLeftOut(names)
+					});
+		return [[side, text] as ['added' | 'removed', string]];
+	});
+}
 
 /** Lists the table's columns: what became of the item, then its fields. */
 export const diffColumns = (diff: TableDiff): ColumnKey[] => [

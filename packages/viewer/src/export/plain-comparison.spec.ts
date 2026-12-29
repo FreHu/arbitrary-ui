@@ -92,6 +92,19 @@ describe('the plain copy of a comparison', () => {
 		expect(html).toContain('1 unchanged');
 	});
 
+	it('of two lists says which column only one of them has', () => {
+		const { 'old.csv': old } = prices;
+		const html = plain(
+			{ 'old.csv': old, 'new.csv': old.map(({ sku, price }) => ({ sku, price })) },
+			{ $: { view: 'diff' } }
+		);
+		expect(html).toContain(
+			`3 unchanged · ${t('patch.columnRemoved', { column: 'Stock' })}`
+		);
+		expect(html).toContain(t('diff.noOtherChanges'));
+		expect(html).not.toContain(t('diff.noChanges'));
+	});
+
 	it('of files that are alike says so', () => {
 		const same = { a: prices['old.csv'], b: prices['old.csv'] };
 		expect(plain(same, { $: { view: 'diff' } })).toContain(t('diff.noChanges'));

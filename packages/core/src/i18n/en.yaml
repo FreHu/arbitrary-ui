@@ -1089,6 +1089,11 @@ diff:
     {count, plural,
       one {{n} expected}
       other {{n} expected}}
+  # Beside the counts above a diff, where the second file has several columns the first lacks (for one,
+  # patch.columnAdded): {columns} are their headings, e.g. Color, Size and 3 more.
+  columnsAdded: 'Columns {columns} added'
+  # The same for columns only the first file has.
+  columnsRemoved: 'Columns {columns} removed'
   # Column heading for a column only the second file has. {column} is the heading, e.g. Color
   # (added).
   columnAdded: '{column} (added)'
@@ -1125,6 +1130,8 @@ diff:
   matchedBy: 'Items matched by'
   # Message shown when the two files have no differing rows.
   noChanges: 'No differences.'
+  # The same, where a column was added or removed, which the line above says.
+  noOtherChanges: 'No other differences.'
   # Status label of a row that exists only in the first file.
   removed: 'removed'
   # Status label of a row identical in both files.

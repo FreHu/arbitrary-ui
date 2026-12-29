@@ -487,6 +487,8 @@ export interface MessageArgs {
 	'diff.changed': never;
 	'diff.columnAdded': { column: string | number };
 	'diff.columnRemoved': { column: string | number };
+	'diff.columnsAdded': { columns: string | number };
+	'diff.columnsRemoved': { columns: string | number };
 	'diff.comparing': { after: string | number; before: string | number };
 	'diff.count.added': { count: number; n: string | number };
 	'diff.count.changed': { count: number; n: string | number };
@@ -497,6 +499,7 @@ export interface MessageArgs {
 	'diff.hide': never;
 	'diff.matchedBy': never;
 	'diff.noChanges': never;
+	'diff.noOtherChanges': never;
 	'diff.removed': never;
 	'diff.same': never;
 	'diff.show': never;

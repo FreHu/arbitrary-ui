@@ -95,6 +95,10 @@ export interface TableDiff {
 
 type Rows = Record<string, unknown>[];
 
+/** Lists a diff's columns the rules compare: one of these that only one side has is a difference. */
+export const comparedColumns = (diff: TableDiff): TableDiff['columns'] =>
+	diff.columns.filter((c) => !diff.notCompared.includes(c.name));
+
 const columnsOf = (rows: Rows) => {
 	const seen = new Set<string>();
 	for (const r of rows) for (const k of Object.keys(r)) seen.add(k);

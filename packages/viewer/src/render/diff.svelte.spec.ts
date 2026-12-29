@@ -149,6 +149,54 @@ describe('two exports of a table', () => {
 	});
 });
 
+describe('a column only one of two tables has', () => {
+	const PAYOUTS = [1, 2, 3].map((id) => ({ id, name: `N${id}`, iban: `CZ${id}` }));
+	const text = () =>
+		document
+			.querySelector('.au-diff-view')
+			?.textContent?.replace(/\s+/g, ' ')
+			.trim() ?? '';
+	const show = (after: object[], options: FieldOptions = {}) =>
+		render(Preview, {
+			value: { before: PAYOUTS, after },
+			auiOptions: { $: { view: 'diff', ...options } }
+		});
+	const without = PAYOUTS.map(({ id, name }) => ({ id, name }));
+	const removed = t('patch.columnRemoved', { column: 'IBAN' });
+
+	it('is said beside the counts, its items unchanged, and never “No differences.”', async () => {
+		await show(without);
+		await expect.poll(text).toContain(t('diff.count.same', { count: 3, n: '3' }));
+		expect(document.querySelector('.au-diff-view .counts')?.textContent).toContain(removed);
+		expect(text()).not.toContain(t('diff.noChanges'));
+		expect(text()).toContain(t('diff.noOtherChanges'));
+		await userEvent.click(page.getByRole('button', { name: t('diff.swap') }));
+		await expect.poll(text).toContain(t('patch.columnAdded', { column: 'IBAN' }));
+	});
+
+	it('renamed, is one added and one removed', async () => {
+		await show(PAYOUTS.map(({ iban, ...r }) => ({ ...r, account: iban })));
+		await expect.poll(text).toContain(removed);
+		expect(text()).toContain(t('patch.columnAdded', { column: 'Account' }));
+	});
+
+	it('is named with the others of its side', async () => {
+		await show(PAYOUTS.map(({ id }) => ({ id })));
+		await expect
+			.poll(text)
+			.toContain(t('diff.columnsRemoved', { columns: 'Name and IBAN' }));
+	});
+
+	it('that a rule leaves out isn’t named', async () => {
+		await render(Preview, {
+			value: { before: PAYOUTS, after: without },
+			auiOptions: { $: { view: 'diff' }, 'iban': { compare: false } }
+		});
+		await expect.poll(text).toContain(t('diff.noChanges'));
+		expect(text()).not.toContain(removed);
+	});
+});
+
 describe('the key two tables are matched by', () => {
 	it('picked, is written by Save view as the comparison’s compare.by; by position, as nothing', async () => {
 		const c = combineFiles([

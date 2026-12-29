@@ -36,6 +36,7 @@
 	import type { MenuItem } from './menu';
 	import { EACH } from '@arbitrary-ui/core/infer/aui';
 	import {
+		columnChanges,
 		diffColumns,
 		diffLabels,
 		diffOptions,
@@ -158,6 +159,9 @@
 			(target) => (expecting = target)
 		);
 	}
+
+	/** Says which columns only one of the lists has: a difference of no item's. */
+	const columnsSaid = $derived(columnChanges(diff, s.format));
 
 	const status = $derived(statusOptions());
 	/**
@@ -284,6 +288,10 @@
 					{showSame ? t('diff.hide') : t('diff.show')}
 				</button>
 			{/if}
+			{#each columnsSaid as [side, text] (side)}
+				<span aria-hidden="true">·</span>
+				<span class="count {status.tones?.[side]}">{text}</span>
+			{/each}
 		</span>
 		<CompareMenu {rules} />
 		<CopyDifferences compared={() => comparedLists(diff, sides)} />
@@ -308,7 +316,9 @@
 			fieldOptions={tableOptions}
 		/>
 	{:else}
-		<p class="none">{t('diff.noChanges')}</p>
+		<p class="none">
+			{t(columnsSaid.length ? 'diff.noOtherChanges' : 'diff.noChanges')}
+		</p>
 	{/if}
 	<ExpectedChangeEditor
 		{rules}

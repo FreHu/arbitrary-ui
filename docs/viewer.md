@@ -179,6 +179,8 @@ Open several files together to compare them:
 - **Two texts**, such as markdown or source code, are compared line by line.
 - **Two access tokens (JWT)** are compared claim by claim. Their signatures aren't checked.
 
+A column only one of two tables has is named beside the counts, "Column IBAN removed". Items that differ in nothing else count as unchanged.
+
 If items are matched wrongly, pick another field beside **Items matched by**. **Ignore…** leaves out differences that don't count, such as letter case or small differences in numbers ([comparison-rules.md](comparison-rules.md)). **Copy differences…** copies them as a list or a JSON Patch.
 
 ## Charts
