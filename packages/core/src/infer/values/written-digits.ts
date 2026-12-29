@@ -7,7 +7,12 @@
 //
 // The markdown a table's cell was written as (`[Open](a.md)`, shown as `Open`) is kept and carried the same way.
 
-import { keepCellLooks } from './cell-looks';
+import {
+	anyFormulas,
+	keepCellLooks,
+	unansweredAt,
+	type UnansweredFormula
+} from './cell-looks';
 import { keepOrder } from './key-order';
 
 /** Marks a decimal number's text, which Intl.NumberFormat formats digit for digit. */
@@ -316,22 +321,29 @@ export function rememberWrittenAt(root: unknown, places: WrittenPlace[]) {
 
 /**
  * Holds the digits two numbers compared were written with, where a double holds fewer
- * (see the top of this file): two decimals that differ past the 17th digit are the same double.
+ * (see the top of this file): two decimals that differ past the 17th digit are the same double. `formulas` holds
+ * those of two cells of which one at least has a formula without a result, whose value is null.
  */
 export type WrittenPair = readonly [
-	DecimalText | undefined,
-	DecimalText | undefined
+	before: DecimalText | undefined,
+	after: DecimalText | undefined,
+	formulas?: readonly [
+		UnansweredFormula | undefined,
+		UnansweredFormula | undefined
+	]
 ];
 
-/** Finds the written digits of `a[ka]` and `b[kb]`, for sameUnder; undefined when neither has any. */
+/** Finds the written digits of `a[ka]` and `b[kb]`, and their formulas, for sameUnder; undefined when neither has any. */
 export function writtenPair(
 	a: unknown,
 	ka: string | number,
 	b: unknown,
 	kb: string | number = ka
 ): WrittenPair | undefined {
-	if (!anyWritten()) return undefined;
+	if (!anyWritten() && !anyFormulas()) return undefined;
 	const x = writtenAt(a, ka);
 	const y = writtenAt(b, kb);
+	const [f, g] = [unansweredAt(a, ka), unansweredAt(b, kb)];
+	if (f || g) return [x, y, [f, g]];
 	return x || y ? [x, y] : undefined;
 }

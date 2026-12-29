@@ -26,6 +26,7 @@ import {
 } from './list-keys';
 import { keyFault, keyIn, NOT_IN_FIRST } from './match-items';
 import { sumOfDecimalTexts } from './exact-sum';
+import { anyFormulas, sameFormula, unansweredAt } from './values/cell-looks';
 import {
 	writtenPair,
 	canonical,
@@ -464,6 +465,9 @@ export function sameUnder(
 	const { path = [], named, loose, written } = o;
 	const r = rules?.(path, named);
 	if (r && !r.compared) return true;
+	const formulas = written?.[2];
+	if (formulas && a !== undefined && b !== undefined)
+		return sameFormula(...formulas);
 	if (Object.is(a, b) && !written) return true;
 	if (isNumeric(a) && isNumeric(b)) return closeEnough(a, b, r, written);
 	if (a === undefined || b === undefined)
@@ -537,7 +541,16 @@ function sameLists(
  * number: alone, it doesn't show digits it was written with that a double lacks.
  */
 export const sameText = (a: unknown, b: unknown) =>
-	typeof a !== 'number' && stringify(a) === stringify(b);
+	typeof a !== 'number' && contentText(a) === contentText(b);
+
+/** Writes a value as JSON, a formula without a result as itself: its cell's null says nothing of it. */
+const contentText = (v: unknown) =>
+	anyFormulas() ? stringify(v, undefined, withFormulas) : stringify(v);
+
+function withFormulas(this: unknown, key: string, v: unknown): unknown {
+	const f = v === null ? unansweredAt(this, key) : undefined;
+	return f ? { formula: f.relative ?? f.formula } : v;
+}
 
 /** Guesses keys from two lists alone, at `path`: for a comparison of just these. */
 function listKeysOf(a: unknown[], b: unknown[], path: Path): InsideKeys {

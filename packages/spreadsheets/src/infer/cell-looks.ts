@@ -107,7 +107,8 @@ export function cellLooksOf(
 			const code = t.formats[c]?.[i] ?? null;
 			let look: CellLook | undefined;
 			const formula = t.formulas?.[i]?.[c];
-			if (formula !== undefined) look = { look: { formula } };
+			if (formula)
+				look = { look: { formula: formula.text, relative: formula.relative } };
 			else if (!isRow)
 				look = t.grid
 					? gridLook(record[c], code)

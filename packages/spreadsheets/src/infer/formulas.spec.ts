@@ -7,11 +7,22 @@ import {
 	leftOutOf,
 	sortRows
 } from '@arbitrary-ui/core/infer/table';
+import { masked } from '@arbitrary-ui/core/infer/as-shown';
+import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
+import {
+	comparisonOf,
+	markdownOf,
+	patchText
+} from '@arbitrary-ui/core/infer/patch';
+import { placeCellLooks } from '@arbitrary-ui/core/infer/place-cell-looks';
+import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+import { readFile } from '@arbitrary-ui/core/input/decode';
+import { openTogether } from '@arbitrary-ui/core/input/open-together';
 import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
 import { fileWarnings } from '@arbitrary-ui/core/input/file-warnings';
 import { spreadsheetsCore } from '../core';
 import { shown } from './shown-testing';
-import { shiftedFormula } from './formula-text';
+import { relativeFormula, shiftedFormula } from './formula-text';
 import { buildXlsx, numberCell, textCell } from './xlsx-build';
 
 beforeAll(() => install(spreadsheetsCore));
@@ -141,6 +152,100 @@ describe('a formula without a saved result', () => {
 		const kept = JSON.stringify(hidden.inOptions(read.auiOptions!));
 		expect(JSON.stringify(read.auiOptions)).toContain('B2*10');
 		expect(kept).not.toContain('B2*10');
+	});
+});
+
+describe('two workbooks with formulas without results', () => {
+	/** Compares two sheets, as files opened together are, and lists the differences as they are copied. */
+	async function compared(
+		before: string[],
+		after: string[],
+		options: AuiOptions = {}
+	) {
+		const files = await Promise.all(
+			[before, after].map((rows, i) =>
+				readFile(new File([sheet(...rows)], ['a.xlsx', 'b.xlsx'][i]))
+			)
+		);
+		const c = openTogether(
+			files.map((r) => ({
+				name: r.name,
+				text: r.decoded.text,
+				auiOptions: r.auiOptions,
+				fromBytes: true
+			}))
+		);
+		const stated = c.statedIn('en');
+		const value = placeCellLooks(parseResponse(c.text).value, [], stated);
+		const auiOptions = { ...c.optionsIn('en'), ...options };
+		const found = comparisonOf(masked(value, auiOptions), auiOptions, stated)!;
+		return {
+			changes: found.changes,
+			list: markdownOf(found.changes, found),
+			patch: JSON.parse(patchText(found.changes)) as unknown[]
+		};
+	}
+	const f = (ref: string, formula: string) => cell(ref, `<f>${formula}</f>`);
+	const first = line(2, 1, f('C2', 'B2*10'));
+
+	it('differ where the formulas do, and each side says its own', async () => {
+		const { changes, list, patch } = await compared(
+			[head + total, first, line(3, 2, f('C3', 'B3*10'))],
+			[head + total, line(2, 1, f('C2', 'B2*20')), line(3, 2, f('C3', 'B3*10'))]
+		);
+		expect(changes).toHaveLength(1);
+		expect(list).toContain('=B2*10');
+		expect(list).toContain('=B2*20');
+		expect(patch).toEqual([
+			{ op: 'replace', path: '/S/0/total', value: null, text: '=B2*20' }
+		]);
+	});
+
+	it('differ where one has a value, an empty text too', async () => {
+		for (const now of [
+			numberCell('C2', '10'),
+			cell('C2', '<f>""</f><v></v>', ' t="str"')
+		]) {
+			const { changes, list } = await compared(
+				[head + total, first],
+				[head + total, line(2, 1, now)]
+			);
+			expect(changes).toHaveLength(1);
+			expect(list).toContain('=B2*10');
+		}
+	});
+
+	it('are the same where a row moved and its formula with it', async () => {
+		const { changes } = await compared(
+			[head + total, textCell('A2', 'Desk') + f('C2', 'B2*10')],
+			[
+				head + total,
+				textCell('A2', 'Lamp') + f('C2', 'B2*10'),
+				textCell('A3', 'Desk') + f('C3', 'B3*10')
+			]
+		);
+		expect(changes.map((c) => c.op)).toEqual(['add']);
+	});
+
+	it('hide a masked formula, and still say that it changed', async () => {
+		const { changes, list } = await compared(
+			[head + total, first],
+			[head + total, line(2, 1, f('C2', 'B2*20'))],
+			{ total: { mask: 'ends' } }
+		);
+		expect(changes).toHaveLength(1);
+		expect(list).not.toContain('B2');
+		expect(list).not.toContain('20');
+	});
+});
+
+describe('relativeFormula', () => {
+	it('reads the same where a formula was filled down, and names fixed cells as such', () => {
+		expect(relativeFormula('B2*$C$1', 1, 3)).toBe('R[0]C[-2]*R1C3');
+		expect(relativeFormula('B3*$C$1', 2, 3)).toBe('R[0]C[-2]*R1C3');
+		expect(relativeFormula('SUM(A:A)+SUM(2:$3)&"A1"', 1, 1)).toBe(
+			'SUM(C[-1]:C[-1])+SUM(R[0]:R3)&"A1"'
+		);
 	});
 });
 

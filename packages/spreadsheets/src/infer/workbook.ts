@@ -151,7 +151,8 @@ function withRaw(
 		place(cell, cell.value);
 		formats[cell.row][cell.column] = null;
 	}
-	for (const cell of formulas) place(cell, new Formula(cell.value));
+	for (const cell of formulas)
+		place(cell, new Formula(cell.value, cell.row, cell.column));
 	/** Lists the cells whose number is needed as stored, by row and column. */
 	const wanted = new Map<string, 'length' | 'number' | 'none'>();
 	rows.forEach((cells, r) =>

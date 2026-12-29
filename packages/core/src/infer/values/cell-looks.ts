@@ -29,6 +29,8 @@ export interface NumberLook {
 	quiet?: true;
 	/** Holds the formula of a cell whose file saved no result for it, shown in place of a value: `=B2*C2`. */
 	formula?: string;
+	/** Holds that formula with its cells named from its own, the same in every row it was filled down to: two are compared by it. */
+	relative?: string;
 	/** Writes a length of time as a clock that runs on past a day: `37:30` under `[h]:mm`, in the units named. */
 	clock?: 'h:mm' | 'h:mm:ss' | 'm:ss' | 's';
 	/** Says the sender hid the row or column the cell is in; `said`, that the cell names it and says so in words. */
@@ -74,16 +76,22 @@ export interface RowLooks {
 
 const LOOKS = new WeakMap<object, RowLooks>();
 let placed = false;
+let withFormulas = false;
 
 /** Tells whether any cell has a look of its own: formatting can skip looking when none has. */
 export const anyCellLooks = () => placed;
 
 /** Works out the looks of each pattern, shared by its rows. */
-export const rowLooks = ({ looks, patterns, columns }: CellLooks): RowLooks[] =>
-	patterns.map((p) => ({
+export function rowLooks({ looks, patterns, columns }: CellLooks): RowLooks[] {
+	withFormulas ||= looks.some((l) => l.look?.formula !== undefined);
+	return patterns.map((p) => ({
 		cells: new Map(Object.entries(p).map(([column, i]) => [column, looks[i]])),
 		columns
 	}));
+}
+
+/** Tells whether any cell holds a formula without a result: comparing can skip looking when none has. */
+export const anyFormulas = () => withFormulas;
 
 /** Hangs looks on a row. */
 export function hangLooks(row: object, looks: RowLooks) {
@@ -163,12 +171,52 @@ export function cellLook(
 		: undefined;
 }
 
-/** Gives the formula of the cell `holder[key]` where its file saved no result for it: a cell that isn't empty and has no value. */
-export function formulaAt(holder: unknown, key: string): string | undefined {
-	if (!placed || typeof holder !== 'object' || holder === null)
+/** Holds a formula its file saved no result for: as it shows, and as it is compared. */
+export type UnansweredFormula = Pick<NumberLook, 'relative'> & {
+	formula: string;
+};
+
+/** Finds the formula of the cell `holder[key]` where its file saved no result for it: a cell that isn't empty and has no value. */
+export function unansweredAt(
+	holder: unknown,
+	key: string | number
+): UnansweredFormula | undefined {
+	if (!withFormulas || typeof holder !== 'object' || holder === null)
 		return undefined;
-	return LOOKS.get(holder)?.cells.get(key)?.look?.formula;
+	const look = LOOKS.get(holder)?.cells.get(String(key))?.look;
+	// A mask over it is a value.
+	return look?.formula !== undefined
+		&& (holder as Record<string, unknown>)[key] === null
+		? { formula: look.formula, relative: look.relative }
+		: undefined;
 }
+
+/** Gives the formula unansweredAt finds, as it shows. */
+export const formulaAt = (holder: unknown, key: string | number) =>
+	unansweredAt(holder, key)?.formula;
+
+/** Puts a formula without a result on `holder[key]`, which is null: a change says what its cell showed. */
+export function hangFormula(
+	holder: object,
+	key: string,
+	look: UnansweredFormula
+) {
+	const there = LOOKS.get(holder);
+	LOOKS.set(holder, {
+		cells: new Map([...(there?.cells ?? []), [key, { look }]]),
+		columns: there?.columns
+	});
+}
+
+/** Tells whether two cells hold the same formula: the same text, or the same cells seen from where each stands. */
+export const sameFormula = (
+	a: UnansweredFormula | undefined,
+	b: UnansweredFormula | undefined
+) =>
+	!!a
+	&& !!b
+	&& (a.formula === b.formula
+		|| (a.relative !== undefined && a.relative === b.relative));
 
 /** Lays a cell's own look over its column's options, which say nothing of how it shows then. */
 export const withLook = (

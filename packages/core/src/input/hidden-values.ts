@@ -132,7 +132,10 @@ export class HiddenValues {
 			...cellLooks,
 			looks: cellLooks.looks.map((own, i) =>
 				gone.has(i) && own.look?.formula !== undefined
-					? { ...own, look: { ...own.look, formula: undefined } }
+					? {
+							...own,
+							look: { ...own.look, formula: undefined, relative: undefined }
+						}
 					: own
 			)
 		};

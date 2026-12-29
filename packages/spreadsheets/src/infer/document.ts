@@ -14,7 +14,7 @@ export interface SheetTable {
 	/** Holds each column's cells' format codes, by row, lined up with `records`. */
 	formats: Record<string, (string | null)[]>;
 	/** Holds the formulas without a saved result, by record and column. */
-	formulas?: (Record<string, string> | undefined)[];
+	formulas?: (Record<string, Formula> | undefined)[];
 	/** Lists the records and columns the sender hid in Excel. */
 	hiddenRecords?: ReadonlySet<number>;
 	hiddenColumns?: ReadonlySet<string>;
@@ -54,7 +54,7 @@ export function sheetTables(sheets: readonly Sheet[]): SheetTable[] {
 				const format = sheet.formats[i]?.[col] ?? null;
 				const value = sheet.rows[i][col] ?? null;
 				if (value !== null) record[c] = jsonCell(value, format);
-				if (value instanceof Formula) (formulas[at] ??= {})[c] = value.text;
+				if (value instanceof Formula) (formulas[at] ??= {})[c] = value;
 				formats[c].push(format);
 			});
 			return record;
@@ -138,7 +138,7 @@ function sheetGrid(sheet: Sheet): SheetTable {
 			const value = row[col] ?? null;
 			const format = sheet.formats[i]?.[col] ?? null;
 			if (value !== null) record[letter] = jsonCell(value, format);
-			if (value instanceof Formula) (formulas[i] ??= {})[letter] = value.text;
+			if (value instanceof Formula) (formulas[i] ??= {})[letter] = value;
 			formats[letter].push(format);
 		});
 		return record;

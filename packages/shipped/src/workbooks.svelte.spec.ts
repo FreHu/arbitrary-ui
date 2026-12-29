@@ -41,6 +41,26 @@ const differing = () =>
 			)
 		);
 
+/** Shows workbooks as files opened together are. */
+function renderCompared(reads: Awaited<ReturnType<typeof readFile>>[]) {
+	const c = openTogether(
+		reads.map((r) => ({
+			name: r.name,
+			text: r.decoded.text,
+			auiOptions: r.auiOptions,
+			fromBytes: true,
+			notShown: r.leftOut
+		}))
+	);
+	return render(Preview, {
+		value: parseJson(c.text),
+		auiOptions: c.optionsIn('en'),
+		schemaOptions: c.statedIn('en'),
+		rulesFrom: c.rules,
+		format: FORMAT
+	});
+}
+
 describe('two workbooks compared', () => {
 	it('show each cell in its own format, tell apart two that look alike, and mark what was hidden', async () => {
 		const sheet = (
@@ -62,22 +82,7 @@ describe('two workbooks compared', () => {
 			read(sheet(12345, 0.041, 30, 2), 'a.xlsx', [7]),
 			read(sheet(12346, 0.067, 40, 2.0001), 'b.xlsx', [7])
 		]);
-		const c = openTogether(
-			reads.map((r) => ({
-				name: r.name,
-				text: r.decoded.text,
-				auiOptions: r.auiOptions,
-				fromBytes: true,
-				notShown: r.leftOut
-			}))
-		);
-		await render(Preview, {
-			value: parseJson(c.text),
-			auiOptions: c.optionsIn('en'),
-			schemaOptions: c.statedIn('en'),
-			rulesFrom: c.rules,
-			format: FORMAT
-		});
+		await renderCompared(reads);
 		await expect
 			.poll(() => differing().map((r) => r.slice(-2)))
 			.toEqual([
@@ -99,7 +104,7 @@ describe('two workbooks compared', () => {
 describe('a workbook saved without the results of its formulas', () => {
 	const f = (ref: string, formula: string) =>
 		`<c r="${ref}"><f>${formula}</f><v></v></c>`;
-	const orders = () =>
+	const orders = (second = 'B3*10', name = 'orders.xlsx') =>
 		readFile(
 			new File(
 				[
@@ -115,14 +120,14 @@ describe('a workbook saved without the results of its formulas', () => {
 									+ f('C2', 'B2*10'),
 								textCell('A3', 'Chair')
 									+ numberCell('B3', '2')
-									+ f('C3', 'B3*10')
+									+ f('C3', second)
 							]
 								.map((cells, i) => `<row r="${i + 1}">${cells}</row>`)
 								.join('')
 						}
 					])
 				],
-				'orders.xlsx'
+				name
 			)
 		);
 	const SUMMED = { total: { aggregate: 'sum' as const } };
@@ -143,6 +148,29 @@ describe('a workbook saved without the results of its formulas', () => {
 		expect(document.querySelector('.au-table tfoot')?.textContent).toContain(
 			'—'
 		);
+	});
+
+	it('shows both formulas where two such workbooks differ, side by side and as one table', async () => {
+		const reads = await Promise.all([orders(), orders('B3*20', 'new.xlsx')]);
+		const formulas = () =>
+			[...document.querySelectorAll('.au-table .au-null')].map((c) =>
+				c.textContent.trim()
+			);
+		const { rerender } = await renderCompared(reads);
+		await expect
+			.poll(() => differing().map((r) => r.slice(-2)))
+			.toEqual([['=B3*10', '=B3*20']]);
+		expect(formulas()).toEqual(expect.arrayContaining(['=B3*10', '=B3*20']));
+		const [a, b] = reads.map((r) => (r.value as Record<string, unknown>).S);
+		const [x, y] = reads.map((r) => r.auiOptions?.['$.S']);
+		await rerender({
+			value: { a, b },
+			auiOptions: { $: { view: 'diff' } },
+			schemaOptions: { '$.a': x!, '$.b': y! },
+			rulesFrom: undefined
+		});
+		await expect.poll(() => differing().length).toBe(1);
+		expect(differing()[0].join(' ')).toMatch(/=B3\*10.*=B3\*20/);
 	});
 
 	it('reports a total of none, and how many it leaves out', async () => {

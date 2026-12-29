@@ -1,5 +1,6 @@
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
+import { formulaAt } from '@arbitrary-ui/core/infer/values/cell-looks';
 import { moneyOf } from '@arbitrary-ui/core/infer/values/money';
 import { refOf } from '@arbitrary-ui/core/infer/schema/refs';
 import {
@@ -232,11 +233,11 @@ export class TableCells {
 	}
 
 	/**
-	 * Writes a value a cell is set against, as the column shows values; a missing one as a dash. A list
-	 * the cell shows whole (chips, a few numbers) reads as its items; one that opens below, as its summary.
+	 * Writes a value a cell is set against, as the column shows values; a missing one as a dash, a formula
+	 * without a result as itself. A list the cell shows whole (chips, a few numbers) reads as its items; one that opens below, as its summary.
 	 */
 	#otherText(c: ColumnKey, v: unknown, cells: Row['cells']): string {
-		if (v === undefined || v === null) return '—';
+		if (v === undefined || v === null) return formulaAt(cells, c) ?? '—';
 		if (isPrimitive(v)) return this.#host.columns.formatted(c, v, cells).text;
 		if (
 			Array.isArray(v)

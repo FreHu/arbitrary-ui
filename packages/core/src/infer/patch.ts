@@ -16,6 +16,7 @@ import {
 	type UnmatchedRule,
 	type UnusedKey
 } from './compare';
+import { formulaAt, hangFormula } from './values/cell-looks';
 import {
 	copyKeepingWritten,
 	rememberSpelling,
@@ -80,19 +81,22 @@ export interface ValueNames {
 
 /**
  * Lists RFC 6902's operations, the ones a comparison makes. `text` is the value as the page shows it, where the
- * options name it: a member the RFC doesn't define, which whatever applies the patch ignores.
+ * options name it, or a formula without a result: a member the RFC doesn't define, which whatever applies the patch ignores.
  */
 export type PatchOperation =
 	| { op: 'add' | 'replace'; path: string; value: unknown; text?: string }
 	| { op: 'remove'; path: string };
 
-/** Remembers on a change the digits its `before` and `after` were written with (writtenPair), and returns it. */
+/** Remembers on a change the digits its `before` and `after` were written with, and their formulas (writtenPair); returns it. */
 function change<T extends Change | SeenExpected>(
 	c: T,
 	written: WrittenPair | undefined
 ): T {
 	if (written?.[0]) rememberWritten(c, 'before', written[0]);
 	if (written?.[1]) rememberWritten(c, 'after', written[1]);
+	const [before, after] = written?.[2] ?? [];
+	if (before) hangFormula(c, 'before', before);
+	if (after) hangFormula(c, 'after', after);
 	return c;
 }
 
@@ -409,11 +413,12 @@ function rowChanges(
 export function jsonPatch(changes: Change[]): PatchOperation[] {
 	return changes.map((c): PatchOperation => {
 		if (c.op === 'remove') return { op: 'remove', path: pointer(c.path) };
+		const text = c.names?.after ?? formulaAt(c, 'after');
 		const op = {
 			op: c.op,
 			path: pointer(c.path),
 			value: c.after,
-			...(c.names?.after !== undefined && { text: c.names.after })
+			...(text !== undefined && { text })
 		};
 		const written = writtenAt(c, 'after');
 		if (written) rememberWritten(op, 'value', written);
@@ -433,6 +438,8 @@ const SHOWN_LENGTH = 60;
 /** Writes the value at `holder[key]` for the list: text as it is, anything else as JSON, a number as its file spells it; cut short. */
 function shownAt(holder: object, key: string | number): string {
 	const v = (holder as Record<string | number, unknown>)[key];
+	const formula = formulaAt(holder, key);
+	if (formula !== undefined) return shorten(formula, SHOWN_LENGTH);
 	// Empty text would leave nothing to see.
 	if (typeof v === 'string') return shorten(v, SHOWN_LENGTH) || '""';
 	// A list of one: a number's spelling is kept by what holds it.
@@ -442,9 +449,14 @@ function shownAt(holder: object, key: string | number): string {
 	const spelled = spellingAt(holder, key);
 	if (spelled !== undefined) rememberSpelling(alone, 0, spelled, v);
 	return shorten(
-		stringify(alone, undefined, asSpelledJson).slice(1, -1),
+		stringify(alone, undefined, asListed).slice(1, -1),
 		SHOWN_LENGTH
 	);
+}
+
+/** Writes a value of an item for the list: a number as its file spells it, a formula without a result as itself. */
+function asListed(this: unknown, key: string, v: unknown): unknown {
+	return formulaAt(this, key) ?? asSpelledJson.call(this, key, v);
 }
 
 /** Writes one side of a change for the list: its name where the options give one. */
@@ -839,7 +851,7 @@ function splitExpected(
 						after: c.after,
 						note: e.note
 					},
-					[writtenAt(c, 'before'), writtenAt(c, 'after')]
+					writtenPair(c, 'before', c, 'after')
 				),
 				c,
 				'before',

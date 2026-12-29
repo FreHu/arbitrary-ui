@@ -7,6 +7,7 @@ import {
 	markdownOf,
 	patchText
 } from '@arbitrary-ui/core/infer/patch';
+import { placeCellLooks } from '@arbitrary-ui/core/infer/place-cell-looks';
 import { translationsFound } from '@arbitrary-ui/core/infer/placeholders';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -42,7 +43,12 @@ export async function diffFiles(
 			`diff compares two data files; ${c.sources.length} could be read.`
 		);
 	const auiOptions = c.optionsIn(o.language, flagOptions(o.auiText, warnings));
-	const value = keepingSpellings(() => parseResponse(c.text).value);
+	// A workbook's formulas without results are compared too, and its options hold them.
+	const value = placeCellLooks(
+		keepingSpellings(() => parseResponse(c.text).value),
+		[],
+		c.statedIn(o.language)
+	);
 	warnings.push(...ownMaskWarnings(c, o.auiText, value, auiOptions));
 	// Two texts (markdown): each masked as written, then their difference line by line, as `git diff`
 	// writes it.

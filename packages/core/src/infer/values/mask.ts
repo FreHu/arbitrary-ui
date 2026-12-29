@@ -19,6 +19,7 @@ import {
 	type Path
 } from '../aui';
 import { isEmpty, maskOne, REDACTED } from './mask-one';
+import { unansweredAt, type UnansweredFormula } from './cell-looks';
 import { writtenAt } from './written-digits';
 
 export { maskOne, REDACTED };
@@ -138,7 +139,7 @@ export function maskValue(
 		const outer = scope;
 		if (!scope && compares(v, path)) scope = new Scope(path.length);
 		const out = mapChildren(v, (x, k) =>
-			visit(x, [...path, k], depth, writtenAt(v, k))
+			visit(x, [...path, k], depth, writtenAt(v, k), unansweredAt(v, k))
 		);
 		scope = outer;
 		return out;
@@ -207,10 +208,17 @@ export function maskValue(
 		v: unknown,
 		path: (string | number)[],
 		depth: number,
-		written?: string
+		written?: string,
+		unanswered?: UnansweredFormula
 	): unknown => {
 		const mask = path.length ? maskAt(path) : undefined;
 		if (mask) {
+			// A formula without a result may hold what the mask hides, wherever in it.
+			if (unanswered) {
+				onmasked?.();
+				const { formula, relative = formula } = unanswered;
+				return scope?.numbered(relative, REDACTED, path) ?? REDACTED;
+			}
 			if (isEmpty(v)) return v;
 			onmasked?.();
 			const shown = maskOne(v, mask);
