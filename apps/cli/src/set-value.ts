@@ -17,6 +17,7 @@ import { encodeForSave } from '@arbitrary-ui/core/input/fit-encoding';
 import { writeInPlace } from '@arbitrary-ui/node/write-in-place';
 import { formatOf } from '@arbitrary-ui/viewer/source';
 import { queryMatches, readDocument } from './export-file';
+import { endTimeLimit } from './time-limit';
 
 export interface ValueSet {
 	/** Says where the value sits, as select names it: `$[2].total`. */
@@ -138,6 +139,7 @@ export async function setValue(
 	// UTF-8 changes where it is on disk: an agent setting value after value in a large file would
 	// otherwise write the whole file each time.
 	if (decoded.encoding === 'utf-8') {
+		endTimeLimit();
 		const done = await writeInPlace(path, {
 			start: edit.range.start,
 			end: edit.range.start + edit.was.length,
@@ -153,6 +155,7 @@ export async function setValue(
 		throw new Error(
 			`set: ${name} is written in ${decoded.encoding}, which has no "${saved.missing}".`
 		);
+	endTimeLimit();
 	writeFileSync(path, saved.bytes);
 	// A character the encoding lacks went as an escape: what the file holds says so.
 	const longer = saved.decoded.text.length - edit.text.length;

@@ -6,10 +6,13 @@ import { COMMENT_PLACES } from '@arbitrary-ui/core/infer/schema/schema-file';
 
 const OUT = { out: { type: 'string', short: 'o' } } as const;
 const STDIN = { 'stdin-name': { type: 'string' } } as const;
+/** Holds the option of every command that works on data (time-limit.ts). */
+const LIMIT = { 'time-limit': { type: 'string' } } as const;
 
 /** Holds the options of every command that reads a data file with the options beside it. */
 const SOURCE = {
 	...OUT,
+	...LIMIT,
 	options: { type: 'string' },
 	'data-only': { type: 'boolean' }
 } as const;
@@ -60,7 +63,7 @@ export const COMMAND_OPTIONS = {
 		lines: { type: 'boolean' },
 		table: { type: 'string' }
 	},
-	page: { ...OUT, url: { type: 'string' } },
+	page: { ...OUT, ...LIMIT, url: { type: 'string' } },
 	select: { ...QUERY, values: { type: 'boolean' } },
 	search: {
 		...QUERY,
@@ -79,16 +82,28 @@ export const COMMAND_OPTIONS = {
 		pick: { type: 'string', multiple: true },
 		table: { type: 'string', multiple: true }
 	},
-	set: { locale: { type: 'string' } },
+	set: { ...LIMIT, locale: { type: 'string' } },
 	diff: { ...SOURCE, format: { type: 'string' }, lang: { type: 'string' } },
 	schema: {},
-	'infer-schema': { ...OUT, ...STDIN, comments: { type: 'string' } },
+	'infer-schema': {
+		...OUT,
+		...LIMIT,
+		...STDIN,
+		comments: { type: 'string' }
+	},
 	completion: {},
 	help: {}
 } as const satisfies Record<string, ParseArgsOptionsConfig>;
 
 export type Command = keyof typeof COMMAND_OPTIONS;
 export const COMMANDS = Object.keys(COMMAND_OPTIONS) as Command[];
+
+/** Holds the commands whose every argument is a data file; the others' first one is. */
+export const TAKE_FILES: readonly Command[] = [
+	'report',
+	'diff',
+	'infer-schema'
+];
 
 export const SHELLS = ['bash', 'zsh', 'fish', 'pwsh'] as const;
 export const DIFF_FORMATS = ['markdown', 'patch'] as const;

@@ -44,6 +44,10 @@ arbitrary-ui add-fields orders.json --compute 'total=price * qty' --drop 'price,
 
 `-` as the data file reads stdin, in every command but `set` and `diff`: `curl -s <url> | arbitrary-ui report -`. For YAML and Markdown say what it is, `--stdin-name orders.yaml`: they are told by name, and read as plain text without one. `-o -` prints to stdout in every command. Empty stdin exits 1.
 
+## A command that stops after 60 seconds
+
+It was still working on the data, wrote nothing and exits 1. For a large file, run it again with `--time-limit 600`, in seconds. For a pattern in `--regex`, `match()` or `search()`, write the pattern another way: one that backtracks, such as `(a+)+$`, never ends.
+
 ## Comparing two files
 
 - `diff <a> <b>` compares by meaning, not by line. Key order doesn't count. Rows of two CSV files and objects in a list, at any depth, are matched by their key (an ID, a SKU, a name…), else by what they hold.

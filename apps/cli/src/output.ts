@@ -2,6 +2,7 @@
 import { closeSync, openSync, writeSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { isSameFile, nameOf, type DataInput } from './data-input';
+import { endTimeLimit } from './time-limit';
 
 /**
  * Writes `text` to the file `out` names, saying where it went; without one, or with `-`, to stdout.
@@ -15,6 +16,8 @@ export function emit(
 ): string | undefined {
 	const parts = typeof text === 'string' ? [text] : text;
 	if (!out || out === '-') {
+		// Whoever reads a pipe may take their time.
+		endTimeLimit();
 		for (const part of parts) process.stdout.write(part);
 		return undefined;
 	}
@@ -24,6 +27,7 @@ export function emit(
 		throw new Error(
 			`-o ${out}: that is the data file, ${nameOf(over)}. Give another name.`
 		);
+	endTimeLimit();
 	const fd = openSync(path, 'w');
 	try {
 		for (const part of parts) writeSync(fd, part);

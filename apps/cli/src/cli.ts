@@ -54,6 +54,7 @@ import {
 	COMMAND_OPTIONS,
 	DIFF_FORMATS,
 	SHELLS,
+	TAKE_FILES,
 	type Command
 } from './command-options';
 import { evalRootFormula, formulaValues, noTableText } from './eval-formula';
@@ -61,6 +62,7 @@ import { keysSet } from '@arbitrary-ui/core/infer/column-names';
 import { readAui } from '@arbitrary-ui/core/infer/aui';
 import { hasEmptyList } from './formula-flags';
 import { textArg, textIn, writtenInPlace } from './text-input';
+import { secondsArg, startTimeLimit } from './time-limit';
 import { logItems } from '@arbitrary-ui/core/infer/formats/logs';
 
 /** Reads a schema with textArg; its `$ref`s resolve from its file's folder, else from here. */
@@ -127,13 +129,29 @@ function open(path: string) {
 	}).unref();
 }
 
-/** Parses a command's arguments by its options (command-options.ts), and the files and text after them. */
-const parse = <C extends Command>(command: C, args: string[]) =>
-	parseArgs({
+/**
+ * Parses a command's arguments by its options (command-options.ts), and the files and text after them.
+ * Starts the time limit of a command that has one.
+ */
+function parse<C extends Command>(command: C, args: string[]) {
+	const parsed = parseArgs({
 		args,
 		allowPositionals: true,
 		options: COMMAND_OPTIONS[command]
 	});
+	if ('time-limit' in COMMAND_OPTIONS[command]) {
+		const given: { 'time-limit'?: string; 'stdin-name'?: string } =
+			parsed.values;
+		const files = TAKE_FILES.includes(command)
+			? parsed.positionals
+			: parsed.positionals.slice(0, 1);
+		startTimeLimit(
+			secondsArg(given['time-limit']),
+			files.map((f) => (f === '-' ? (given['stdin-name'] ?? 'stdin') : f))
+		);
+	}
+	return parsed;
+}
 
 /** Returns the one data file argument a command takes (or `-` for stdin). */
 function oneFileArg(command: string, positionals: string[]) {

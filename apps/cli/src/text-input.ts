@@ -2,6 +2,7 @@
 // read: a byte-order mark says the encoding and is no part of the text.
 import { existsSync, readFileSync } from 'node:fs';
 import { decodeBytes } from '@arbitrary-ui/core/input/decode';
+import { untimed } from './time-limit';
 
 /** Reads text from its bytes, in the encoding they are in. */
 export const textIn = (bytes: Uint8Array): string => decodeBytes(bytes).text;
@@ -17,7 +18,7 @@ export const writtenInPlace = (value: string) =>
 /** Reads text from a file, stdin (`-`), or written in place when `inline` allows it. */
 export function textArg(value: string | undefined, inline: boolean) {
 	if (value === undefined) return undefined;
-	if (value === '-') return textIn(readFileSync(0));
+	if (value === '-') return textIn(untimed(() => readFileSync(0)));
 	if (inline && writtenInPlace(value)) return value;
 	return textIn(readFileSync(value));
 }

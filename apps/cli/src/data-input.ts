@@ -2,6 +2,7 @@
 // memory, never in a file of its own, and nothing is read beside it: it has no folder.
 import { readFileSync, statSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
+import { untimed } from './time-limit';
 
 /** Holds data read from stdin, and the name that says what it is. */
 export class PipedData {
@@ -58,7 +59,7 @@ export function dataInput(
 	command: string,
 	arg: string,
 	flags: InputFlags,
-	readStdin: () => Buffer = () => readFileSync(0)
+	readStdin: () => Buffer = () => untimed(() => readFileSync(0))
 ): DataInput {
 	const named = flags['stdin-name'];
 	if (arg !== '-') {

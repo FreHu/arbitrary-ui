@@ -239,7 +239,7 @@ A page is read only after one of these:
 
 1. **You click the toolbar button, or Show in Arbitrary UI…** This lends the extension that tab. Nothing carries over once the tab leaves the site.
 2. **You click Reload to capture.** The browser asks you to allow that one site. From then on, the scripts run in each of its pages. **Turn off** takes it back.
-3. **You turn on On for every site.** The browser asks for every site.
+3. **You turn on On forevery site.** The browser asks for every site.
 
 Until then, no script of the extension's is in any page. A compromised update could reach the sites you granted, not every site.
 
@@ -262,6 +262,12 @@ The script that copies runs among the page's own scripts. So the page can see it
 ### DevTools-only build
 
 `npm run build:extension:devtools` builds the DevTools tab alone, for a company whose review allows no extension that can read a page. Its manifest asks for nothing. It reads DevTools' own network log, while DevTools is open. It isn't in the Chrome Web Store: you build it from source and load it unpacked.
+
+## The command line
+
+[The command line](cli.md) reads the file you name and the files beside it, and makes no requests.
+
+**A file made to keep it busy doesn't hold up a script forever.** A query in a folder's `aui.json`, or a small markdown file, can be written to take hours. A command stops after 60 seconds of work, unless `--time-limit` says otherwise, and leaves no file half written ([`time-limit.ts`](../apps/cli/src/time-limit.ts), `time-limit.spec.ts`). The limit is for each run, so a script over many files can take that long for each.
 
 ## What the hosting provider sees
 
@@ -288,4 +294,4 @@ A package whose license isn't on the script's allowlist fails the build. The lis
 
 ## License
 
-Arbitrary UI is source-available. Using the official builds is free for everyone, companies included. A company that hosts its own copy or builds the viewer into its own tools needs a license. The terms are in [LICENSE.md](../LICENSE.md), and what a license covers is on [the licensing page](https://ui.arbitrary.one/business#licensing).
+Arbitrary UI is source-available. Using the official builds is free foreveryone, companies included. A company that hosts its own copy or builds the viewer into its own tools needs a license. The terms are in [LICENSE.md](../LICENSE.md), and what a license covers is on [the licensing page](https://ui.arbitrary.one/business#licensing).

@@ -53,12 +53,16 @@ told by their content. For YAML, Markdown and others known by their name, give o
 
 With -o -, any command that takes -o prints to stdout. -o never writes over the data file.
 
+A command still working on its data after 60 seconds stops, writes nothing and exits 1. Reading
+stdin doesn't count. --time-limit 600 gives it longer, --time-limit 0 sets no limit.
+
 infer-schema options:
   -o, --out <file>       Write the schema there and print its path (default: to stdout)
   --comments <where>     What each rule rests on: schema, as $comment in it (default);
                          stdout, listed by data path after the path, the schema without
                          them (needs -o <file>); none, left out
   --stdin-name <name>    What the data from stdin is, such as orders.yaml
+  --time-limit <seconds>  Stop if it is still working after this long (default: 60; 0: no limit)
 
 diff options:
   --format <markdown|patch>  A list for a ticket, or a JSON Patch (RFC 6902) from the first
@@ -67,11 +71,12 @@ diff options:
   --options <file|-|json>  Options laid over the aui files
   --data-only            Read the data file alone: no aui file, CSS or schema beside it
   --lang <tag>           The list's language: en, cs, sk, uk (default: the system's)
+  --time-limit <seconds>  Stop if it is still working after this long (default: 60; 0: no limit)
 
 report options:
   -o, --out <file>       Write it there and print its path (default: to stdout)
   --options, --schema, --data-only, --lang, --locale, --tz, --keys, --select,
-  --compute, --stdin-name  As for export: the numbers are the ones on the page export writes
+  --compute, --stdin-name, --time-limit  As for export: the numbers are the ones on the page export writes
                          Several files are compared, as the app opens them together: every
                          language of a project's translations, for one
 
@@ -88,18 +93,19 @@ expr options:
                          --values and --root; without them, the JSON says it
   -o, --out <file>       Write it there and print its path (default: to stdout)
   --options, --schema, --data-only, --lang, --locale, --tz, --keys, --select,
-  --compute, --stdin-name  As for export: the formula can read the columns those compute
+  --compute, --stdin-name, --time-limit  As for export: the formula can read the columns those compute
 
 page options:
   --url <address>        The page's address, which its relative links resolve against
                          (default: the file's own)
   -o, --out <file>       Write it there and print its path (default: to stdout)
+  --time-limit <seconds>  Stop if it is still working after this long (default: 60; 0: no limit)
 
 select options:
   --values               Print the values only, without paths and lines
   --lines                One match a line (JSON Lines), for piping
   -o, --out <file>       Write it there and print its path (default: to stdout)
-  --options, --data-only, --stdin-name    As for export
+  --options, --data-only, --stdin-name, --time-limit    As for export
 
 options options:
   -o, --out <file>       Write it there and print its path (default: to stdout)
@@ -107,6 +113,7 @@ options options:
   --data-only            Read the data file alone: no aui file beside it
   --stdin-name <name>    What the data from stdin is, such as orders.yaml
   --lang <tag>           The labels' language: en, cs, sk, uk (default: the system's)
+  --time-limit <seconds>  Stop if it is still working after this long (default: 60; 0: no limit)
 
 search options:
   --words                Match items that hold every word of <text>, in any of their values
@@ -116,7 +123,7 @@ search options:
   --max <n>              List the first n matches, count the rest (default: 1000)
   --locale <tag>, --tz <zone>  How numbers and dates read, which matches too
                          (default: the system's)
-  --lines, -o, --options, --data-only, --stdin-name    As for select
+  --lines, -o, --options, --data-only, --stdin-name, --time-limit    As for select
 
 add-fields options:
   -o, --out <file|->     Where to write the copy (default: <name>.with-fields.<ext> here).
@@ -132,10 +139,11 @@ add-fields options:
                          $.orders[].lines (default: the outermost lists). Repeatable
                          A name or table that matches nothing exits 1 and writes nothing. A
                          column a failed formula reads isn't left out: that exits 1 too
-  --options, --schema, --data-only, --stdin-name    As for export
+  --options, --schema, --data-only, --stdin-name, --time-limit    As for export
 
 set options:
   --locale <tag>         As for export: how a file that isn't UTF-8 is read
+  --time-limit <seconds>  Stop if it is still working after this long (default: 60; 0: no limit)
 
 Export options:
   -o, --out <file>       Where to write the page (default: <name>.html here)
@@ -163,6 +171,7 @@ Export options:
   --select <jsonpath>    Only what this JSONPath query (RFC 9535) finds: one match, or a list of them
   --readable-data        The data as JSON a text editor can read (default: compressed, many times smaller)
   --open                 Open the page in the default browser
+  --time-limit <seconds>  Stop if it is still working after this long (default: 60; 0: no limit)
 
 aui is the same command, shorter: aui export orders.json
 `;

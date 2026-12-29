@@ -50,6 +50,7 @@ For completion of commands and options, add the line for your shell to its start
   - **A damaged file**, such as a CSV row with too many values or a key written twice, is said in the page's words. `report` and `expr` also list it in each table's `warnings`.
   - **An ignored option** does nothing. A misspelled key gets the closest field: `"Price" (did you mean "price"?) matches no field, so its options do nothing.` So does an option that names a column the table lacks: `sort: no column "amuont" (did you mean "amount"?) in this table, so it does nothing.` Such a column in a folder's `aui.json` is left to `report`, as the option may be meant for another file.
 - **An aui file that isn't JSON stops the command**, the data's own or the folder's: its masks aren't known.
+- **A command stops after 60 seconds of work**, with exit code 1. It writes nothing then: a file that was there stays as it was. Reading stdin doesn't count. For large data or a slow computer, `--time-limit 600` gives it ten minutes, and `--time-limit 0` sets no limit.
 - **The exit code is 1** when a command can't do what you asked. Examples are a file it can't read, options that aren't JSON, and a query or a search that finds nothing.
 
 ### Data from a pipe
@@ -97,6 +98,7 @@ arbitrary-ui export shop.json --select '$.data.products' --open
 | `--readable-data`              | Keeps the data in the page as text you can read, which makes a bigger file                      | off: compressed                             |
 | `--stdin-name <name>`          | What piped data is, such as `orders.yaml`. The page takes its title and file name from it       | `stdin`                                     |
 | `--open`                       | Opens the page in your browser                                                                  | off                                         |
+| `--time-limit <seconds>`       | Stops the command if it is still working after this long. `0` sets no limit                     | `60`                                        |
 
 - **`--options` adds to the names** an aui file gives a field's `values`, and to its `label` in other languages, where both name the field the same way: `status` and `$[].status` are two settings. Every other option it sets replaces the file's.
 - **To choose options**, see [aui-file.md](aui-file.md). `arbitrary-ui schema` prints them all as a JSON Schema.
@@ -300,7 +302,7 @@ arbitrary-ui search app.log 'timeout|refused' --regex --lines
 Both take `--options`, `--data-only`, `--stdin-name` and `-o`. `--lines` prints one match a line.
 
 - **Masked fields** hold their mask, as in a file you'd send. A query or a search for the real value finds nothing.
-- **A pattern in `--regex`, `match()` or `search()` has no time limit.** One like `(a+)+$` can run forever: stop it with Ctrl+C.
+- **A pattern in `--regex`, `match()` or `search()` can run forever**, as `(a+)+$` does on some texts. The command then stops at its [time limit](#what-every-command-does-alike): write the pattern another way, as more time won't help.
 
 ### `select <file> <jsonpath>`
 
