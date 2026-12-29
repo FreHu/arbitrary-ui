@@ -334,12 +334,26 @@ describe('reportOf', () => {
 
 		it('says nothing where another table of the same key has the column', () => {
 			const shops = {
-				a: [{ id: 1 }, { id: 2 }, { id: 3 }],
-				b: { a: [{ id: 1, note: 'x' }, { id: 2 }, { id: 3 }] }
+				orders: [
+					{ id: 1, total: 5 },
+					{ id: 2, total: 7 }
+				],
+				old: {
+					orders: [
+						{ id: 1, total: 5, note: 'x' },
+						{ id: 2, total: 7 }
+					]
+				}
 			};
-			expect(warned(shops, { a: { groupBy: 'note' } })).toEqual([]);
-			expect(warned(shops, { a: { groupBy: 'nope' } })).toEqual([
-				'$.a: groupBy: no column "nope" (did you mean "note"?) in this table, so it does nothing.'
+			expect(warned(shops, { orders: { groupBy: 'note' } })).toEqual([]);
+			// Neither table is the one meant: the key is, as the aui file has it.
+			expect(warned(shops, { orders: { groupBy: 'nope' } })).toEqual([
+				'orders: groupBy: no column "nope" (did you mean "note"?) in any of its 2 tables, so it does nothing.'
+			]);
+			expect(
+				warned({ shop: shops.old }, { orders: { groupBy: 'nope' } })
+			).toEqual([
+				'$.shop.orders: groupBy: no column "nope" (did you mean "note"?) in this table, so it does nothing.'
 			]);
 		});
 	});

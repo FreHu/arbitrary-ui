@@ -489,8 +489,11 @@ const unknownIn = ({
 	});
 
 /** Says an option names a column the table lacks: `sort: no column "amuont" (did you mean "amount"?) in this table, so it does nothing.` */
-const columnWarning = ({ option, ...unknown }: UnknownColumn): string =>
-	`${option}: no column ${unknownNameText(unknown)} in this table, so it does nothing.`;
+const columnWarning = (
+	{ option, ...unknown }: UnknownColumn,
+	where = 'this table'
+): string =>
+	`${option}: no column ${unknownNameText(unknown)} in ${where}, so it does nothing.`;
 
 /** Tells whether `own` names a column that isn't plainly a field of the items its key leads to. */
 function mayNameNothing(value: unknown, auiOptions: AuiOptions, own: OwnKeys) {
@@ -525,7 +528,10 @@ export function tableWarningsOf(
 	if (!hasFormulas(auiOptions) && !mayNameNothing(value, auiOptions, own))
 		return [];
 	/** Holds, by the key that names it, what every table of that key lacks: a column one of them has is there. */
-	const lacking = new Map<string, Map<string, string>>();
+	const lacking = new Map<
+		string,
+		{ paths: string[]; unknown: UnknownColumn[] }
+	>();
 	const formulas = eachTable(
 		value,
 		auiOptions,
@@ -545,23 +551,34 @@ export function tableWarningsOf(
 			])) {
 				const set = own[key];
 				if (!set) continue;
-				const lacks = new Map(
-					unknown
-						.filter((u) => set.includes(u.option.split('.')[0]))
-						.map((u) => [
-							`${u.option} ${u.name}`,
-							`${path}: ${columnWarning(u)}`
-						])
+				const lacks = unknown.filter((u) =>
+					set.includes(u.option.split('.')[0])
 				);
-				const before = lacking.get(key) ?? lacks;
-				lacking.set(key, new Map([...before].filter(([k]) => lacks.has(k))));
+				const before = lacking.get(key) ?? { paths: [], unknown: lacks };
+				lacking.set(key, {
+					paths: [...before.paths, path],
+					unknown: before.unknown.flatMap((u) => {
+						const here = lacks.find(
+							(x) => x.option === u.option && x.name === u.name
+						);
+						// The closest name may be in any of the tables.
+						return here ? [{ ...here, ...u }] : [];
+					})
+				});
 			}
 			return formulaWarnings(formulaProblems).map((w) => `${path}: ${w}`);
 		}
 	).flat();
 	return [
 		...formulas,
-		...[...lacking.values()].flatMap((said) => [...said.values()])
+		// A key several tables go by is named itself: that is what to correct, and no table alone is meant.
+		...[...lacking].flatMap(([key, { paths, unknown }]) =>
+			unknown.map((u) =>
+				paths.length > 1
+					? `${key}: ${columnWarning(u, `any of its ${paths.length} tables`)}`
+					: `${paths[0]}: ${columnWarning(u)}`
+			)
+		)
 	];
 }
 
@@ -799,7 +816,7 @@ function tableReport(
 	};
 	const warnings = [
 		...formulaWarnings(formulaProblems),
-		...unknownIn(drawn).map(columnWarning)
+		...unknownIn(drawn).map((u) => columnWarning(u))
 	];
 	const group = fieldOptions?.groupBy;
 	// The page skips a groupBy on a column the table lacks, such as one the `columns` option leaves out.

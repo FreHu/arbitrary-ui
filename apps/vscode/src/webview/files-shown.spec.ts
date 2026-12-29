@@ -102,7 +102,8 @@ describe('filesShown', () => {
 				]
 			})
 		);
-		expect(doc.ownKeys).toEqual({ [old]: ['mask'] });
+		// The view is the comparison's own: it names no column, so nothing is said of it.
+		expect(doc.ownKeys).toEqual({ $: ['view'], [old]: ['mask'] });
 		expect(
 			unusedMaskNotes([old], JSON.parse(doc.text), doc.auiOptions)
 		).toEqual([t('aui.maskUnused', { pattern: old })]);
