@@ -8,11 +8,15 @@ import {
 	HTTP_URL,
 	hasScheme,
 	isFiniteNumber,
-	keyInEveryRow,
-	localPath
+	keyInEveryRow
 } from '@arbitrary-ui/core/infer/guards';
 import { keyWords } from '@arbitrary-ui/core/infer/keys';
-import { asFile, statedType } from '@arbitrary-ui/core/infer/values/media';
+import {
+	asFile,
+	mediaPath,
+	saysFile,
+	statedType
+} from '@arbitrary-ui/core/infer/values/media';
 
 export interface Sound {
 	/** Holds something an <audio> can play: a link, a data URI, or one built for bare base64. */
@@ -207,8 +211,11 @@ export function audioOf(
 			: undefined;
 	}
 	// A dataset's clips beside it (Common Voice's `path`: `common_voice_cs_123.mp3`).
-	const local = localPath(s);
+	const local = mediaPath(s, words, parent);
 	const ext = local && AUDIO_EXT.exec(local)?.[1].toLowerCase();
+	// A word on its own more often than a sound: `claude.opus` is a model.
+	if (ext === 'opus' && !local?.includes('/') && !saysFile(words, parent))
+		return undefined;
 	// A stated type wins over the name: a holiday.mp3 its document says is a JPEG isn't sound.
 	const stated = asFile(s) ? statedType(parent) : undefined;
 	if (local && (stated ? stated.startsWith('audio/') : ext))

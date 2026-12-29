@@ -1535,7 +1535,7 @@ function guess(
 				href: s
 			};
 		}
-		const local = localImage(s, parent);
+		const local = localImage(s, words, parent);
 		if (local) return local;
 		if (EMAIL_RE.test(s)) return emailText(s);
 		const site = siteLink(words, s);

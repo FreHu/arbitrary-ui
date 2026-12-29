@@ -813,6 +813,21 @@ describe('formatValue strings', () => {
 			expect(fmt('repository', s).kind, s).not.toBe('email');
 		expect(fmt('x', 'ann.b+shop@mail.example.com').kind).toBe('email');
 	});
+	it('text that ends in a file name is a picture only where all of it is one path', () => {
+		for (const [key, s] of [
+			['note', 'taken again, with og.png'],
+			['sprite', 'node ./scripts/sprite.js --out dist/sprite.svg'],
+			['snippet', '<img src="a.jpg?1">'],
+			['ext', '.png'],
+			['Files', '.jpg, .jpeg, .png']
+		])
+			expect(fmt(key, s).kind, s).not.toBe('image');
+		expect(fmt('x', 'shots/out.png').kind).toBe('image');
+		expect(fmt('file', 'Flag of Andorra.svg').kind).toBe('image');
+		expect(
+			fmt('x', 'My cat.png', { x: 'My cat.png', type: 'image/png' }).kind
+		).toBe('image');
+	});
 	it('a mailto link reads as its address', () => {
 		expect(fmt('contact', 'mailto:ann@example.com')).toMatchObject({
 			kind: 'email',

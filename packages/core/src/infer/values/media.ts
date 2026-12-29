@@ -56,9 +56,54 @@ const IMAGE_KEY = new Set([
 export const isImageLink = (s: string, words: readonly string[]): boolean =>
 	IMAGE_EXT.test(s) || words.some((w) => IMAGE_KEY.has(w));
 
+/** Lists what a field that holds a file is called, beside an image's names. */
+const FILE_KEY = new Set([
+	'file',
+	'filename',
+	'name',
+	'path',
+	'src',
+	'audio',
+	'sound',
+	'voice',
+	'recording',
+	'song',
+	'track',
+	'clip',
+	'video',
+	'movie'
+]);
+
+/** Tells whether a field says it holds a file: by its name (`photos`), or a media type stated beside it. */
+export const saysFile = (words: readonly string[], parent: unknown) =>
+	!!statedType(parent)
+	|| words.some((w) => {
+		const one = w.replace(/s$/, '');
+		return FILE_KEY.has(one) || IMAGE_KEY.has(one);
+	});
+
+/**
+ * Reads a path to a media file beside the data (localPath), where it is all of the text: not an extension
+ * alone (`.mp3`). A sentence or a command can end in a file's name too, so one with a space is a path only
+ * in a field that says it holds a file.
+ */
+export function mediaPath(
+	s: string,
+	words: readonly string[],
+	parent: unknown
+): string | undefined {
+	const p = localPath(s);
+	if (!p || /(?:^|[/\s])\.[^./\s]*$/.test(p)) return undefined;
+	return /\s/.test(p) && !saysFile(words, parent) ? undefined : p;
+}
+
 /** Formats an image's path beside the data file, read from its folder when the host can. */
-export function localImage(s: string, parent: unknown): Formatted | undefined {
-	const local = localPath(s);
+export function localImage(
+	s: string,
+	words: readonly string[],
+	parent: unknown
+): Formatted | undefined {
+	const local = mediaPath(s, words, parent);
 	const stated = asFile(s) ? statedType(parent) : undefined;
 	// A stated type wins over the name: a misnamed holiday.mp3 that its document says is a JPEG.
 	if (local && (stated ? stated.startsWith('image/') : IMAGE_EXT.test(local)))

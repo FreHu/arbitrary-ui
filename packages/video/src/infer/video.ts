@@ -1,4 +1,4 @@
-import { localPath } from '@arbitrary-ui/core/infer/guards';
+import { mediaPath } from '@arbitrary-ui/core/infer/values/media';
 import { videoFormat, type Track } from './video-format';
 
 /**
@@ -10,9 +10,13 @@ export const VIDEO_EXTENSIONS = ['.mkv', '.webm', '.mp4', '.m4v', '.mov'];
 /** Sets enough of a file's start for a Matroska file's tracks, of its end for an MP4's `moov` box. */
 export const VIDEO_READS = { head: 1 << 20, tail: 8 << 20 };
 
-/** Returns a path in the opened folder to a video file. */
-export function videoPath(s: string): string | undefined {
-	const p = localPath(s);
+/** Returns a path in the opened folder to a video file, in a field whose name has `words`: an opened video's own unless given. */
+export function videoPath(
+	s: string,
+	words: readonly string[] = ['video'],
+	parent?: unknown
+): string | undefined {
+	const p = mediaPath(s, words, parent);
 	const lower = p?.toLowerCase();
 	return lower && VIDEO_EXTENSIONS.some((e) => lower.endsWith(e))
 		? p

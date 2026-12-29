@@ -30,8 +30,8 @@ export const videoCore = {
 	values: [
 		{
 			kind: 'video',
-			string: (s): VideoFormatted | undefined => {
-				const src = videoPath(s);
+			string: (s, c): VideoFormatted | undefined => {
+				const src = videoPath(s, c.words, c.parent);
 				return src
 					? {
 							kind: 'video',

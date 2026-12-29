@@ -134,10 +134,21 @@ describe('audioOf', () => {
 			inline: false,
 			local: true
 		});
-		expect(audioOf('./take 2.wav')?.src).toBe('take 2.wav');
+		expect(audioOf('./take 2.wav', ['path'])?.src).toBe('take 2.wav');
 		for (const away of ['../a.mp3', '/srv/a.mp3', 'C:\\a.mp3', 'file:///a.mp3'])
 			expect(audioOf(away)).toBeUndefined();
 		expect(audioOf('notes.txt')).toBeUndefined();
+	});
+	it('text that ends in a file name, an extension alone or a dotted name is no sound', () => {
+		for (const text of [
+			'join a file of the same name: song.lrc to song.mp3',
+			'.mp3',
+			'.mp3, .wav, .weba',
+			'claude.opus'
+		])
+			expect(audioOf(text), text).toBeUndefined();
+		expect(audioOf('clips/a.opus')).toBeDefined();
+		expect(audioOf('a.opus', ['sound'])).toBeDefined();
 	});
 	it('an image path beside the data reads as a local image', () => {
 		expect(formatValue('logo', 'img/logo.png')).toMatchObject({
