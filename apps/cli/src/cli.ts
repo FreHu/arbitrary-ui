@@ -57,7 +57,12 @@ import {
 	TAKE_FILES,
 	type Command
 } from './command-options';
-import { evalRootFormula, formulaValues, noTableText } from './eval-formula';
+import {
+	evalRootFormula,
+	formulaValues,
+	noTableText,
+	zoneText
+} from './eval-formula';
 import { keysSet } from '@arbitrary-ui/core/infer/column-names';
 import { readAui } from '@arbitrary-ui/core/infer/aui';
 import { hasEmptyList } from './formula-flags';
@@ -418,7 +423,15 @@ async function exprCommand(args: string[]) {
 	await withInput('expr', file, values, async (input) => {
 		if (values.root) {
 			const { doc } = await pageDocument(input, options);
-			const result = evalRootFormula(formula, doc.value, options.timeZone);
+			let zoned = false;
+			const result = evalRootFormula(
+				formula,
+				doc.value,
+				options.timeZone,
+				() => (zoned = true)
+			);
+			if (zoned)
+				warn([zoneText('expr: the answer takes days', options.timeZone)]);
 			emit(
 				values.lines
 					? jsonOut(Array.isArray(result) ? result : [result], true)

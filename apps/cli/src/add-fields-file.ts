@@ -13,7 +13,8 @@ import {
 	failedText,
 	mistakeText,
 	noTableText,
-	unknownText
+	unknownText,
+	zoneText
 } from './eval-formula';
 import { readDocument, type ReadOptions } from './export-file';
 import { hasEmptyList } from './formula-flags';
@@ -85,7 +86,8 @@ function formulaWarnings(copy: DataCopy): string[] {
 			);
 		if (f.unknown)
 			throw new Error(unknownText(f.name, 'column', f.unknown, at));
-		if (!f.fault) return [];
+		const zone = f.zoned ? [zoneText(`${at}: ${f.name} takes days`)] : [];
+		if (!f.fault) return zone;
 		const said = failedText(f.name, at, f.failed, f.items, f.fault);
 		const compiled = compileFormula(f.formula);
 		const reads = 'error' in compiled ? [] : compiled.reads;
@@ -101,7 +103,7 @@ function formulaWarnings(copy: DataCopy): string[] {
 			throw new Error(
 				`${said}. The copy leaves out ${gone.join(', ')}, so those items would lose both. Keep ${gone.length > 1 ? 'them' : 'it'}, or write a formula that gives a value for every item.`
 			);
-		return [said];
+		return [...zone, said];
 	});
 }
 

@@ -49,9 +49,11 @@ export const unknownText = (
 export function evalRootFormula(
 	formula: string,
 	value: unknown,
-	timeZone?: string
+	timeZone?: string,
+	/** Told where the answer depends on the time zone. */
+	onzone?: () => void
 ): unknown {
-	const compiled = workOut(formula, value, { timeZone });
+	const compiled = workOut(formula, value, { timeZone, onzone });
 	if ('error' in compiled)
 		throw new Error(mistakeText('expr', formula, compiled.error));
 	const isList = Array.isArray(value);
@@ -77,6 +79,10 @@ export function evalRootFormula(
 		throw e;
 	}
 }
+
+/** Says which time zone the values a formula gives go by, as days taken from moments do. */
+export const zoneText = (what: string, timeZone?: string) =>
+	`${what} in the time zone ${timeZone ?? new Intl.DateTimeFormat().resolvedOptions().timeZone}.`;
 
 export interface FormulaValues {
 	/** Holds one value per item, in order, `null` where the formula failed. */
@@ -122,6 +128,7 @@ export function formulaValues(
 	// A list of bare values has no place to say what they count in.
 	const unit = trials.find((t) => t.unit !== undefined)?.unit;
 	const scaled = trials.find((t) => t.multiplier !== undefined)?.multiplier;
+	const zone = trials.find((t) => t.timeZone !== undefined)?.timeZone;
 	return {
 		values,
 		warnings: [
@@ -131,6 +138,9 @@ export function formulaValues(
 				: [
 						`${path}: the values are as written; "multiplier": ${stringify(scaled)} shows them scaled.`
 					]),
+			...(zone === undefined
+				? []
+				: [zoneText(`${path}: the values take days`, zone)]),
 			...(first
 				? [
 						failedText(

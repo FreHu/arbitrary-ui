@@ -134,6 +134,8 @@ export interface CompileOptions {
 	};
 	/** Told as a formula that reads the clock is compiled; `moment` when it reads `now()`, not `today()` alone. */
 	onclock?: (moment: boolean) => void;
+	/** Told as the formula runs and what it gives depends on the time zone: it takes a moment's day, or `today()`. */
+	onzone?: () => void;
 }
 
 /** Reads a cell as a formula takes it: a text its cell shows as an amount as a Reading, anything else as it is. */
@@ -194,7 +196,8 @@ export function compileFormula(
 		today:
 			(options.today && asDay(options.today))
 			|| dayIn(new Moment(now.getTime()), options.timeZone),
-		timeZone: options.timeZone
+		timeZone: options.timeZone,
+		onzone: options.onzone
 	};
 	const c = new Compiler(clock, text, options.planUnits?.(node));
 	let run: Run;

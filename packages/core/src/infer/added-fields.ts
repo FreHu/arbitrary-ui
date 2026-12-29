@@ -50,6 +50,8 @@ export interface FormulaOutcome {
 	failed: number;
 	/** Says why it failed for the first of them. */
 	fault?: FormulaFault;
+	/** Says its values depend on the time zone it ran in. */
+	zoned?: true;
 }
 
 /** Turns a path's list positions into every item's. */
@@ -159,7 +161,10 @@ class Outcomes {
 				...(unknown?.length && { unknown }),
 				items: (before?.items ?? 0) + table.rows.length,
 				failed: (before?.failed ?? 0) + (problem?.failed ?? 0),
-				...(fault && { fault })
+				...(fault && { fault }),
+				...((before?.zoned || table.types.get(name)?.zoned) && {
+					zoned: true as const
+				})
 			});
 		}
 	}

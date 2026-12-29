@@ -21,6 +21,20 @@ const orders = JSON.stringify([
 ]);
 
 describe('addFieldsFile', () => {
+	it('says which time zone the days a formula writes are in', async () => {
+		const path = write({
+			'sold.json':
+				'[{"at":"2026-12-31T20:00:00Z","n":1},{"at":"2026-06-01T08:00:00Z","n":2}]'
+		});
+		const zone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+		const said = async (formula: string) =>
+			(await addFieldsFile(path, o({ compute: [`x=${formula}`] }))).warnings;
+		expect(await said('year(at)')).toEqual([
+			`$: x takes days in the time zone ${zone}.`
+		]);
+		expect(await said('n * 2')).toEqual([]);
+	});
+
 	it('adds the columns the options name; the caller’s list wins over the file’s, as any option does', async () => {
 		const path = write({
 			'orders.json': orders,

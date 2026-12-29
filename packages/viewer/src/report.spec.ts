@@ -717,3 +717,85 @@ describe('a formula that converts between units by hand', () => {
 		expect(table.columns).toContainEqual({ name: 'share', kind: 'number' });
 	});
 });
+
+describe('the time zone a table names', () => {
+	/** Lists the zone each table names, in a report run in Tokyo. */
+	const zone = (rows: object[], options: object) =>
+		reportOf(rows, auiOf(options), {
+			locale: 'en-US',
+			timeZone: 'Asia/Tokyo'
+		})[0].timeZone;
+	const SOLD = [
+		{
+			at: '2026-12-31T20:00:00Z',
+			day: '2026-12-31',
+			local: '2026-12-31T20:00',
+			price: 5
+		},
+		{
+			at: '2026-06-01T08:00:00Z',
+			day: '2026-06-01',
+			local: '2026-06-01T08:00',
+			price: 7
+		}
+	];
+	const YEAR = { filter: { from: '2026-01-01', to: '2026-12-31' } };
+
+	it.each([
+		['a filter of days', { at: YEAR }],
+		['a filter of weekdays', { at: { filter: { weekday: 5 } } }],
+		['groups by period', { $: { groupBy: 'at', period: 'month' } }],
+		['the last date', { at: { aggregate: 'max' } }],
+		[
+			'a total of a formula that takes the day',
+			{ $: { compute: { m: 'month(at)' } }, m: { aggregate: 'sum' } }
+		],
+		[
+			'a formula that reads such a one',
+			{
+				$: { compute: { m: 'month(at)', n: 'm * 2' } },
+				n: { aggregate: 'sum' }
+			}
+		],
+		[
+			'a formula that reads today',
+			{ $: { compute: { d: 'today() - day' } }, d: { aggregate: 'max' } }
+		],
+		['a check that takes the day', { $: { check: { price: 'month(at)' } } }]
+	])('is said for %s', (_, options) => {
+		expect(zone(SOLD, options)).toBe('Asia/Tokyo');
+	});
+
+	it.each([
+		['nothing asked', {}],
+		['a total of prices', { price: { aggregate: 'sum' } }],
+		['a filter of days alone', { day: YEAR }],
+		[
+			'times without a zone',
+			{ local: YEAR, $: { groupBy: 'local', period: 'month' } }
+		],
+		['how many dates there are', { at: { aggregate: 'count' } }],
+		[
+			'a formula no figure counts',
+			{ $: { compute: { m: 'month(at)' } }, price: { aggregate: 'sum' } }
+		]
+	])('is left out for %s', (_, options) => {
+		expect(zone(SOLD, options)).toBeUndefined();
+	});
+
+	it('is the computer’s own where none is given, and comes with what a formula tried gives', () => {
+		const own = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+		expect(
+			reportOf(SOLD, auiOf({ at: YEAR }), { locale: 'en-US' })[0].timeZone
+		).toBe(own);
+		const tried = (formula: string) =>
+			formulaTrialOf(
+				formula,
+				SOLD,
+				{},
+				{ locale: 'en-US', timeZone: 'Asia/Tokyo' }
+			)[0];
+		expect(tried('year(at)')).toMatchObject({ timeZone: 'Asia/Tokyo' });
+		expect(tried('year(day)')).not.toHaveProperty('timeZone');
+	});
+});

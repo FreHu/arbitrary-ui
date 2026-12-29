@@ -245,6 +245,7 @@ arbitrary-ui report sales.json --options '{"$": {"groupBy": "channel"}, "revenue
 It takes the options of `export` that change what is counted or how it reads: `--options`, `--compute`, `--schema`, `--select`, `--data-only`, `--lang`, `--locale`, `--tz`, `--keys` and `--stdin-name`.
 
 - **`shown`** is how many items the filters keep. Totals and groups count only those.
+- **`timeZone`** names the time zone a table's figures go by, where one depends on it. A filter for a year, a group or the latest date reads each time written in UTC on the clock of that zone. So an order from the night of December 31 can count in either year. It is the computer's zone, or the one `--tz` gives. Quote it with the figure.
 - **`value`** is the plain number, before any `multiplier`, and **`text`** the figure as its column's cells show it, with their unit or scale: a `total_cents` of 1999 and 500 has the value 2499 and the text "24.99". Money in several currencies has a total for each: `{ "CZK": 900, "EUR": 50 }`.
 - **`multiplier`** says how much one number of `value` stands for: multiply by it before you quote the number. It is the column's option, or 0.01 for amounts in cents. Where the currencies differ, as yen have no cents, it is given for each: `{ "USD": 0.01, "JPY": 1 }`.
 - **`unit`** names what a `value` counts in, where the column states it: `ms`, `percent`, `bytes`, `kilogram`. A sum of durations written as text, such as `PT45M`, is in `ms`.
@@ -276,6 +277,7 @@ arbitrary-ui expr shop.json 'sum(orders[status == "paid"].total)' --root        
 - **`multiplier`** on a table means the values are counted as the file counts them, to be multiplied by it: 0.01 for a formula over cents. With `--values`, a warning says so.
 - **An amount** comes with its currency: `{ "amount": 1599, "currency": "EUR" }`, times the `multiplier`. In a column of numbers with a few percentages, a percentage comes as `"16%"`.
 - **`unit`** names what the values count in, such as `ms` for `wait + pause` in milliseconds and seconds. With `--values`, a warning says so.
+- **`timeZone`** names the time zone the formula took days in, as `year(created_at)` does with a time written in UTC. With `--values` or `--root`, a warning says so. `add-fields` warns too: it uses the computer's zone.
 - **`--root`** works the formula out once, for the whole document. It reads no options, so it converts no units. Amounts in cents come whole: `sum(orders[].total_cents)` gives 24.99. Use `@` when the document is a list: `count(@[total > 100])`.
 - **`--table <path>`** picks the table, such as `$.orders[].lines`.
 - **`--lines`**, with `--values` or `--root`, prints one value a line.

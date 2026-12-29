@@ -28,3 +28,17 @@ export function shownTimes(
 		return date && (date.zoned ? wallTime(date.ms, timeZone) : date.ms);
 	};
 }
+
+/**
+ * Tells whether any of a column's `values` shows on the clock of the reader's time zone, so its day, month and hour
+ * differ from one zone to the next.
+ */
+export function showsInZone(
+	key: string,
+	values: Iterable<unknown>,
+	fieldOptions?: FieldOptions
+): boolean {
+	const read = dateReader(wordsOf(key, fieldOptions), fieldOptions);
+	for (const v of values) if (read(v)?.zoned) return true;
+	return false;
+}

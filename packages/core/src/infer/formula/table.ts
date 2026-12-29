@@ -132,6 +132,8 @@ export interface FormulaType {
 	dropped?: string;
 	/** Says what they stand for, and which column it reads as. */
 	meaning: Meaning;
+	/** Says a value depends on the time zone the formula ran in, or on a column whose values do. */
+	zoned?: true;
 	/** Holds the options it shows with, under its own. */
 	options: FieldOptions;
 }
@@ -444,22 +446,39 @@ function planFormula(
 	};
 }
 
-/** Compiles a formula for a table, with what it knows of its columns. */
+/**
+ * Compiles a formula for a table, with what it knows of its columns. Once it ran, `zoned` says whether what it gave
+ * depends on the time zone, by itself or by a column of `types` it reads.
+ */
 function compileKnowing(
 	text: string,
 	o: CompileOptions,
-	inputs: FormulaInputs
-): { formula: ReturnType<typeof compileFormula>; plan?: FormulaPlan } {
+	inputs: FormulaInputs,
+	types: ReadonlyMap<string, FormulaType> | undefined
+): {
+	formula: ReturnType<typeof compileFormula>;
+	plan?: FormulaPlan;
+	zoned: () => boolean;
+} {
 	let plan: FormulaPlan | undefined;
+	let onZone = false;
 	const formula = compileFormula(text, {
 		...o,
+		onzone: () => (onZone = true),
 		planUnits: (node) => {
 			const made = planFormula(node, inputs);
 			plan = made.plan;
 			return made.compiler;
 		}
 	});
-	return { formula, ...(plan && { plan }) };
+	return {
+		formula,
+		...(plan && { plan }),
+		zoned: () =>
+			onZone
+			|| (!('error' in formula)
+				&& formula.reads.some((c) => types?.get(c)?.zoned))
+	};
 }
 
 /**
@@ -835,7 +854,7 @@ export function computeColumns(
 			continue;
 		}
 		// Again, now that the columns before it say what their numbers count in.
-		const { formula, plan } = compileKnowing(text, o, inputsOf);
+		const { formula, plan, zoned } = compileKnowing(text, o, inputsOf, types);
 		const f = 'error' in formula ? first : formula;
 		asOf ??= f.asOf;
 		const unknown = unknownFields(text, itemsIn(out), known);
@@ -880,6 +899,7 @@ export function computeColumns(
 						},
 						...(inOwn.counted && { counted: inOwn.counted }),
 						...(dropped && !inOwn.counted && { dropped }),
+						...(zoned() && { zoned: true as const }),
 						// What was added to a percentage is out of sight where the column is read.
 						...(form
 							&& !inOwn.convert && {
@@ -967,6 +987,8 @@ export interface FormulaTrial {
 	multiplier?: number | Record<string, number>;
 	/** Holds the options its column would show with. */
 	options?: FieldOptions;
+	/** Says a value depends on the time zone it ran in. */
+	zoned?: true;
 	/** Lists the fields it reads. */
 	reads: string[];
 	/** Lists the fields it reads that nothing in the table has, each with the closest one; absent when none. */
@@ -1019,7 +1041,11 @@ export function tryFormula(
 	const read = () =>
 		(inputs ??= formulaInputs(rows, columns, typeOf, o.types, readBy([text])));
 	const inputsOf = inputsFrom(typeOf, o.types);
-	const { formula: f, plan } = compileKnowing(text, o, inputsOf);
+	const {
+		formula: f,
+		plan,
+		zoned
+	} = compileKnowing(text, o, inputsOf, o.types);
 	if ('error' in f)
 		return {
 			columns: listed,
@@ -1046,6 +1072,7 @@ export function tryFormula(
 		...(counted && !counted.some && { unit: counted.unit }),
 		...(multiplier !== undefined && { multiplier }),
 		...(Object.keys(options).length && { options }),
+		...(zoned() && { zoned: true as const }),
 		reads: f.reads,
 		...(unknown.length && { unknown }),
 		values,
@@ -1113,6 +1140,8 @@ export interface ColumnCheck {
 	differ: Map<RowKey, unknown>;
 	/** Lists the items whose cell is empty in the data and shows what the formula gives. */
 	filled: Set<RowKey>;
+	/** Says what the formula gives depends on the time zone it ran in. */
+	zoned?: true;
 }
 
 export interface CheckedColumns {
@@ -1269,9 +1298,13 @@ export function checkColumns(
 		));
 	const inputsOf = inputsFrom(typeOf, o.types);
 	for (const [name, text] of Object.entries(check)) {
-		const { formula: f, plan } = known.has(name)
-			? compileKnowing(text, o, inputsOf)
-			: {};
+		const {
+			formula: f,
+			plan,
+			zoned
+		} = known.has(name)
+			? compileKnowing(text, o, inputsOf, o.types)
+			: { zoned: () => false };
 		if (!f || 'error' in f) {
 			problems.push(compileProblem(name, text, f, 'no_column'));
 			continue;
@@ -1348,7 +1381,13 @@ export function checkColumns(
 			)
 				differ.set(rows[i].key, asWrittenIn(inWords, given, hasUnit));
 		});
-		checks.set(name, { formula: text, condition, differ, filled });
+		checks.set(name, {
+			formula: text,
+			condition,
+			differ,
+			filled,
+			...(zoned() && { zoned: true as const })
+		});
 		const problem = runProblem(name, text, rows, run, unknown, plan?.lost);
 		if (problem) problems.push(problem);
 	}

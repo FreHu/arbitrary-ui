@@ -80,6 +80,7 @@ import {
 	formatValue,
 	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
+import { showsInZone } from '@arbitrary-ui/core/infer/values/shown-time';
 import { columnScale } from '@arbitrary-ui/core/infer/shown-amounts';
 import type { RenderSettings } from './render/context';
 import {
@@ -152,6 +153,11 @@ export interface ReportTable {
 	items: number;
 	/** Counts the items the filters the options set keep; what the totals and groups count. */
 	shown: number;
+	/**
+	 * Names the time zone the figures go by, where one depends on it: a filter, a group or a total of moments, or of
+	 * days a formula takes from them. The same data may give others in another zone.
+	 */
+	timeZone?: string;
 	/**
 	 * Lists the table's columns as options and formulas name them, with what each holds as a formula
 	 * reads it, and the heading the options give it, if any. `made` marks the app's own column of an object's
@@ -442,8 +448,16 @@ function blockPlaces(
  */
 export type TableTrial = {
 	path: string;
+	/** Names the time zone the values go by, where they depend on it. */
+	timeZone?: string;
 	warnings?: string[];
-} & Omit<FormulaTrial, 'options'>;
+} & Omit<FormulaTrial, 'options' | 'zoned'>;
+
+type TableTrialValues = Omit<FormulaTrial, 'options' | 'zoned'>;
+
+/** Names the time zone a document's figures go by: the one asked for, else the computer's. */
+const zoneOf = ({ timeZone }: FormatOptions) =>
+	timeZone ?? new Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /**
  * Says a formula reads fields no column of the table has, with the closest column for each: `"x"
@@ -660,12 +674,12 @@ export function formulaTrialOf(
 					.filter((p) => !p.link && trial.reads.includes(p.name))
 					.map((p) => problemText(p, p.name))
 			];
-			const tried: Omit<typeof trial, 'options'> & { options?: unknown } = {
-				...trial
-			};
+			const tried: Partial<typeof trial> & TableTrialValues = { ...trial };
 			delete tried.options;
+			delete tried.zoned;
 			return {
 				path: patternOf(place.path),
+				...(trial.zoned && { timeZone: zoneOf(format) }),
 				...tried,
 				...(warnings.length && { warnings })
 			};
@@ -806,6 +820,7 @@ function tableReport(
 		path: pattern,
 		items: cm.rows.length,
 		shown: shown.length,
+		...(goesByZone(state, drawn, figures) && { timeZone: zoneOf(format) }),
 		columns: columnKinds(
 			drawn.rows,
 			drawn.columns,
@@ -848,6 +863,41 @@ function tableReport(
 		table.groups = groupsOf(group, fieldOptions, shown, figures);
 	if (warnings.length) table.warnings = warnings;
 	return table;
+}
+
+/**
+ * Tells whether a figure of a table goes by the time zone: a filter of days, a group or a total over moments, one over a
+ * column whose formula takes the day of a moment, or a check that does.
+ */
+function goesByZone(
+	{ columns: cm, rows, fieldOptions }: TableState,
+	{ types }: NonNullable<ReturnType<typeof shownTable>>,
+	{ aggs, optionsOf, readsOf }: Figures
+): boolean {
+	const worked = (c: string) => !!types.get(c)?.zoned;
+	const moments = (c: ColumnKey) =>
+		showsInZone(
+			c,
+			cm.rows.map((r) => r.cells[c]),
+			optionsOf(c)
+		);
+	const group = fieldOptions?.groupBy;
+	const measure = fieldOptions?.measure;
+	return (
+		[...rows.filters.active].some(
+			([c, f]) => worked(c) || (f.kind === 'dates' && moments(c))
+		)
+		|| aggs.some(
+			([c, fn]) =>
+				worked(c) || (!COUNTS.has(fn) && !!readsOf(c).dates && moments(c))
+		)
+		|| (!!group
+			&& cm.available.includes(group)
+			&& (worked(group)
+				|| (cm.isDateColumn(group) && moments(group))
+				|| (!!measure && worked(measureParts(measure).column))))
+		|| [...(cm.checked?.checks.values() ?? [])].some((c) => c.zoned)
+	);
 }
 
 /** Holds how a table's columns are named, read and added up. */

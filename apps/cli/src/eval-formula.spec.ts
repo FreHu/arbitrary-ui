@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { formulaTrialOf } from '@arbitrary-ui/viewer/report';
 import { evalRootFormula, formulaValues } from './eval-formula';
+import { formulaTrialOf } from '@arbitrary-ui/viewer/report';
 
 /** Takes a formula's values from data as `expr --values` does. */
 const valuesOf = (formula: string, value: unknown, table?: string) =>
@@ -61,6 +61,46 @@ describe('formulaValues', () => {
 			'expr: no column "aa" (did you mean "a"?) at $.'
 		);
 		expect(() => valuesOf('a', { a: 1 })).toThrow('with --root');
+	});
+});
+
+describe('the time zone of a formula’s days', () => {
+	const sold = [
+		{ at: '2026-12-31T20:00:00Z', price: 5 },
+		{ at: '2026-06-01T08:00:00Z', price: 7 }
+	];
+
+	it('is said with the values of every item, where they depend on it', () => {
+		const given = (formula: string) =>
+			formulaValues(
+				formulaTrialOf(
+					formula,
+					sold,
+					{},
+					{ timeZone: 'Asia/Tokyo' },
+					undefined,
+					[],
+					{ every: true }
+				),
+				formula,
+				{ value: sold }
+			);
+		expect(given('year(at)')).toEqual({
+			values: [2027, 2026],
+			warnings: ['$: the values take days in the time zone Asia/Tokyo.']
+		});
+		expect(given('price * 2').warnings).toEqual([]);
+	});
+
+	it('is told of a formula over the whole document', () => {
+		let told = 0;
+		const tell = () => told++;
+		evalRootFormula('sum(@[].price)', sold, 'Asia/Tokyo', tell);
+		expect(told).toBe(0);
+		expect(evalRootFormula('year(@[0].at)', sold, 'Asia/Tokyo', tell)).toBe(
+			2027
+		);
+		expect(told).toBe(1);
 	});
 });
 

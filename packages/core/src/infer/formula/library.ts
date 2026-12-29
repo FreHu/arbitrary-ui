@@ -39,6 +39,8 @@ export interface Clock {
 	today: Day;
 	now: Moment;
 	timeZone?: string;
+	/** Told as a day is read off the zone's clock. */
+	onzone?: () => void;
 }
 
 /** Reads a value as what its cell's type is: digits in a text column are text, though `*` counts with them. */
@@ -197,7 +199,10 @@ function dayOf(name: string, v: unknown, clock: Clock): Day {
 	const d = asDay(v);
 	if (d) return d;
 	const m = asMoment(v);
-	if (m) return dayIn(m, clock.timeZone);
+	if (m) {
+		if (!m.wall) clock.onzone?.();
+		return dayIn(m, clock.timeZone);
+	}
 	throw wrong(name, 'day', v);
 }
 
@@ -301,7 +306,10 @@ export const LIBRARY: Record<string, Impl> = {
 	any: onList((items) => items.length > 0),
 	none: onList((items) => items.length === 0),
 	date: ([v], clock) => (isBlank(v) ? null : dayOf('date', v, clock)),
-	today: (_, clock) => clock.today,
+	today: (_, clock) => {
+		clock.onzone?.();
+		return clock.today;
+	},
 	now: (_, clock) => clock.now,
 	addDays: ([v, n], clock) => {
 		if (isBlank(v)) return null;
