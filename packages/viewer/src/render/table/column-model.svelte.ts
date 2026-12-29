@@ -426,11 +426,6 @@ export class ColumnModel {
 		return next;
 	});
 
-	/** Tells whether a computed column's formula came from the reader, not the files' options. */
-	isReaderFormula = (name: string) =>
-		this.compute?.[name] !== undefined
-		&& this.#fileOptions?.compute?.[name] === undefined;
-
 	/** Sets a column's formula, renaming the column when `from` names its old name. */
 	setFormula(name: string, formula: string, from?: string) {
 		const next = { ...this.#computeOption };

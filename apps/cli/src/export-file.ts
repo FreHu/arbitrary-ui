@@ -428,9 +428,6 @@ export async function readDataFile(
 	};
 }
 
-export const readData = async (input: DataInput, locale?: string) =>
-	(await readDataFile(input, locale)).text;
-
 /**
  * Lists every part of `value` that `query` finds, in the RFC's order, on the values as `auiOptions` mask
  * them, each as read (selectMatches). A query that isn't JSONPath stops it with a

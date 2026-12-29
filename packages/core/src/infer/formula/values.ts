@@ -222,8 +222,7 @@ export type FaultCode =
 	| 'not_whole_days'
 	| 'moment_and_day'
 	| 'calendar_length'
-	| 'times_percent'
-	| 'bad_date';
+	| 'times_percent';
 
 /** Names what an operation of one value needed, for a `wrong_kinds` fault's `needs`. */
 export type Needs = 'text' | 'number' | 'whole' | 'day' | 'money';

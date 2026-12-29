@@ -24,20 +24,6 @@ export function themeOf(id: string, fileName: string, css: string): Theme {
 	};
 }
 
-/**
- * Picks three colors to show a theme by in a list: its page, its accent and its first chart
- * color, as its light version sets them. Ones it leaves alone show Slate's.
- */
-export function swatch(css: string): [string, string, string] {
-	const value = (name: string, fallback: string) =>
-		new RegExp(`${name}\\s*:\\s*([^;]+);`).exec(css)?.[1].trim() ?? fallback;
-	return [
-		value('--color-canvas', 'oklch(98.5% 0 none)'),
-		value('--color-accent', 'oklch(50% 0.134 242.749)'),
-		value('--cat-1', '#2a78d6')
-	];
-}
-
 const files = import.meta.glob<string>('./*.theme.css', {
 	query: '?raw',
 	import: 'default',

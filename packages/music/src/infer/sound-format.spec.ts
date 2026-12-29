@@ -53,7 +53,6 @@ describe('soundFormat', () => {
 			channels: 2,
 			duration: (1000 * 1152) / 44100,
 			kbps: Math.round((file.length * 8) / ((1000 * 1152) / 44100) / 1000),
-			vbr: false,
 			encoder: 'LAME3.100'
 		});
 	});

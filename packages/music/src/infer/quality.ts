@@ -41,7 +41,6 @@ export interface QualityAnalysis {
 	wall?: Wall;
 	/** Holds the highest frequency within 60 dB of the 1–4 kHz level. */
 	topHz: number;
-	peakDb: number;
 	/** Counts the places where the samples sit at full scale for 3 or more in a row. */
 	clips: number;
 	/** Holds the share of a 24-bit file's samples whose low 8 bits aren't zero. */
@@ -75,7 +74,6 @@ export class QualityMeter {
 	#cellFrames: Uint16Array;
 	#rowOf: Uint16Array;
 	#seen = 0;
-	#peak = 0;
 	#clips = 0;
 	#runs: number[];
 	#last: number[];
@@ -135,7 +133,6 @@ export class QualityMeter {
 			for (let i = 0; i < n; i++) {
 				const v = ch[i];
 				const a = Math.abs(v);
-				if (a > this.#peak) this.#peak = a;
 				// Clipped is flat at full scale; a lossy decoder's overshoot past 1 isn't flat.
 				if (a >= 0.999 && v === last) {
 					if (++run === 2) this.#clips++;
@@ -206,7 +203,6 @@ export class QualityMeter {
 			seconds: this.#seen / sampleRate,
 			spectrum,
 			...edges(spectrum, sampleRate),
-			peakDb: 20 * Math.log10(this.#peak || 1e-10),
 			clips: this.#clips,
 			lowBits: this.#low ? this.#lowSet / this.#low : undefined,
 			image,

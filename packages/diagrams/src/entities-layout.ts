@@ -6,7 +6,6 @@ import type { Entity, EntityDiagram, Relationship } from './entities';
 import type { Flowchart } from './flowchart';
 import {
 	flowchartJob,
-	runJob,
 	thenJob,
 	type LayoutChoices,
 	type LayoutJob
@@ -130,17 +129,8 @@ function table(e: Entity, measure: (text: string) => Measured) {
 	};
 }
 
-/** Finds where everything in `d` goes, `measure` giving a text's lines and size in the page's font. */
-export function placeEntities(
-	d: EntityDiagram,
-	measure: (text: string) => Measured,
-	choices: LayoutChoices = {}
-): Placed {
-	return runJob(entitiesJob(d, measure, choices));
-}
-
 /**
- * Measures `d` and builds what dagre needs to place it, as placeEntities does, without running dagre yet.
+ * Measures `d` and builds what dagre needs to place it, without running dagre yet.
  * `choices` may be the menu's state: it goes to flowchartJob whole.
  */
 export function entitiesJob(

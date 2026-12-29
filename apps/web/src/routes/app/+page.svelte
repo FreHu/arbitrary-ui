@@ -2733,10 +2733,6 @@
 			width: 0.875rem;
 			height: 0.875rem;
 		}
-		.header :global(.toggle-icon) {
-			width: 1rem;
-			height: 1rem;
-		}
 		.title {
 			font-size: var(--text-sm);
 			line-height: var(--text-sm--line-height);

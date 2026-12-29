@@ -107,11 +107,10 @@ import {
 	treeOf,
 	withLevels,
 	withoutLevels,
-	type Listing,
-	type Tree
+	type Listing
 } from './levels.ts';
 
-export { treeOf, type Tree };
+export { treeOf };
 
 /**
  * Tells whether the page may read the entry now. After a browser restart it asks again, and the
@@ -639,13 +638,6 @@ export class Workspace {
 		} catch {
 			return undefined;
 		}
-	}
-
-	/** Gets the file at `path` in the opened folder `id`, from the disk, listed or not. */
-	async fileIn(id: string, path: string) {
-		const g = this.#granted(id);
-		if (!g) return undefined;
-		return fileAt(g.root, path);
 	}
 
 	/**

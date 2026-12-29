@@ -12,13 +12,7 @@ import {
 	type SyntaxRender
 } from './syntax';
 
-export {
-	loadSyntax,
-	syntaxLanguage,
-	type SyntaxKind,
-	type SyntaxRender,
-	type SyntaxToken
-} from './syntax';
+export { loadSyntax, syntaxLanguage, type SyntaxRender } from './syntax';
 
 /** Guesses a CSV's delimiter as its parser does; none for another language. */
 const delimiterFor = (text: string, language: string) =>

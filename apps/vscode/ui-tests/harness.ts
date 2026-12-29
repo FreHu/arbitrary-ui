@@ -123,9 +123,6 @@ export interface VSCode {
 /** Resolves the app's examples, by their path under packages/examples/src: `tables`, `comparisons/config-per-environment`. */
 export const example = (path: string) =>
 	join(repoRoot, 'packages', 'examples', 'src', path);
-/** Resolves Music's examples, by their path under packages/music/src/examples. */
-export const musicExample = (path: string) =>
-	join(repoRoot, 'packages', 'music', 'src', 'examples', path);
 
 /** Resolves the UI tests' own folders, by their path under ui-tests/fixtures: `markdown-folder`. */
 export const fixture = (path: string) =>

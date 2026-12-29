@@ -24,7 +24,6 @@ export interface SoundFormat {
 	duration?: number;
 	/** Holds the average over the whole file. */
 	kbps?: number;
-	vbr?: boolean;
 	/** Holds the encoder's own tag: `LAME3.100`, `Lavc58.54`. */
 	encoder?: string;
 }
@@ -328,7 +327,6 @@ function mpeg(bytes: Uint8Array, size = bytes.length): SoundFormat {
 			channels,
 			duration,
 			kbps: Math.round((audio * 8) / duration / 1000),
-			vbr: xing >= 0 && ascii(bytes, xing, 4) === 'Xing',
 			encoder
 		};
 	}

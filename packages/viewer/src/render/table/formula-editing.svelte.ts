@@ -62,12 +62,6 @@ export class FormulaEditing {
 		return this.#cm.formulaDraft?.name === name;
 	}
 
-	/** Tells whether the draft is a new column's, not kept yet. */
-	isNew(name: string): boolean {
-		const d = this.#cm.formulaDraft;
-		return d?.name === name && d.from === undefined;
-	}
-
 	/** Picks `base` when no column has it, else `base 2`, `base 3`…; with no base, "New column 1", "New column 2"… */
 	#freeName(base?: string): string {
 		const taken: readonly string[] = this.#cm.allColumns;

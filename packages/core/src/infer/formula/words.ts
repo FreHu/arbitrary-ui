@@ -157,8 +157,7 @@ export function faultText(f: FormulaFault): string {
 			return t('formula.notCondition', { kind: d.found as ConditionKind });
 		case 'moment_and_day':
 			return t('formula.momentAndDay');
-		case 'wrong_kinds':
-		case 'bad_date': {
+		case 'wrong_kinds': {
 			if (d.twoWays) {
 				const part =
 					d.side === 'right' ? d.rightField : (d.leftField ?? d.field);

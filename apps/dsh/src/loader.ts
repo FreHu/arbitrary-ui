@@ -28,8 +28,6 @@ import type { ResolvedFile } from './resolved';
 
 const FILE_PREFIX = 'dsh-resource://file/session/';
 
-export { TEXT_LIMIT } from './text';
-
 export interface FileRef {
 	sessionId: string;
 	path: string;

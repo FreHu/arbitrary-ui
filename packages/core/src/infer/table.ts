@@ -75,18 +75,6 @@ import {
 
 export type SortDir = 'asc' | 'desc';
 
-/** Returns the text a cell shows (formatted), which search matches alongside its raw text. */
-export function cellText(
-	column: string,
-	value: unknown,
-	row: Row,
-	o?: FormatOptions
-): string {
-	if (value === undefined || value === null) return '';
-	if (!isPrimitive(value)) return stringify(value);
-	return formatValue(column, value, row.cells, o).text;
-}
-
 /**
  * Holds a value's identity as text ("1234.5"), what filters, grouping and duplicates go by; `''` for
  * an empty cell. Not what the reader sees ("€1,234.50"), which is formatValue's text.
