@@ -3240,6 +3240,7 @@ value:
   markdownHiddenDefinitions: '{n} unused {count, plural, one {link address} other {link addresses}}'
   markdownHiddenTitles: '{n} {count, plural, one {title of a link or an image} other {titles of links and images}}'
   markdownHiddenFences: '{n} {count, plural, one {note on a code block} other {notes on code blocks}}'
+  markdownHiddenCells: "{n} {count, plural, one {cell} other {cells}} past a table's last column"
   markdownHiddenHtmls: '{n} {count, plural, one {piece} other {pieces}} of HTML'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
   # row count.

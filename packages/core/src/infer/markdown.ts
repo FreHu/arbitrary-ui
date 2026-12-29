@@ -94,6 +94,10 @@ export type MarkdownBlock =
 			 * → the markdown to render. The rows hold the text, for sorting and filtering.
 			 */
 			markup: Record<string, Record<number, string>>;
+			/** Holds the headings of its columns written with a link, as written: their names hold the text alone. */
+			links?: string[];
+			/** Holds its cells past the last column, as written: a table drops them. */
+			past?: string[];
 			/** Lists its columns' names, as the rows key them, in the order its header writes them. */
 			names: string[];
 			/** Holds columns of numbers all written with the same digits after the point (see TypedRows). */
@@ -945,14 +949,23 @@ export function markdownHiddenTexts(doc: MarkdownDoc): HiddenText[][] {
 const MAY_HIDE = /<|\s["'(][^]*\)/;
 
 /** Lists the hidden texts of a table's cells, by row. One without markup shows as written. */
-const hiddenInCells = ({
-	markup
-}: Extract<MarkdownBlock, { kind: 'table' }>): HiddenText[] =>
-	Object.values(markup)
-		.flatMap((cells) => Object.entries(cells))
-		.filter(([, text]) => MAY_HIDE.test(text))
-		.sort(([a], [b]) => Number(a) - Number(b))
-		.flatMap(([, text]) => hiddenTexts(tokenize(text), text, draws));
+function hiddenInCells({
+	markup,
+	links = [],
+	past = []
+}: Extract<MarkdownBlock, { kind: 'table' }>): HiddenText[] {
+	const inCell = (text: string) =>
+		MAY_HIDE.test(text) ? hiddenTexts(tokenize(text), text, draws) : [];
+	const cells = Object.values(markup)
+		.flatMap((c) => Object.entries(c))
+		.sort(([a], [b]) => Number(a) - Number(b));
+	return [
+		// HTML in a heading shows as written.
+		...links.flatMap(inCell).filter((h) => h.kind === 'title'),
+		...cells.flatMap(([, text]) => inCell(text)),
+		...past.map((text) => ({ kind: 'cell' as const, text, event: 0 }))
+	];
+}
 
 /**
  * Lists what each text block has that the page draws nothing for where it stands: comments, definitions of links,
@@ -1531,6 +1544,10 @@ function blocks(
 				if (names[i] !== undefined && c.markdown && c.markdown !== shown(c))
 					(markup[names[i]] ??= {})[row] = c.markdown;
 			});
+		const past = body.flatMap((r) =>
+			r.slice(names.length).flatMap((c) => c.markdown || [])
+		);
+		const links = head.map((c) => c.markdown).filter((m) => m.includes(']('));
 		out.push({
 			kind: 'table',
 			...typedRows(
@@ -1539,7 +1556,9 @@ function blocks(
 				'|',
 				{ ...options, at: ['blocks', out.length, 'rows'] }
 			),
-			markup
+			markup,
+			...(links.length && { links }),
+			...(past.length && { past })
 		});
 		from = t.end;
 		table = undefined;

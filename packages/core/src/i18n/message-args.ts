@@ -1568,6 +1568,7 @@ export interface MessageArgs {
 	'value.markdownFootnoteBack': { n: string | number };
 	'value.markdownFootnoteBackAgain': { m: string | number; n: string | number };
 	'value.markdownFootnotes': never;
+	'value.markdownHiddenCells': { count: number; n: string | number };
 	'value.markdownHiddenComment': never;
 	'value.markdownHiddenComments': { count: number; n: string | number };
 	'value.markdownHiddenDefinitions': { count: number; n: string | number };

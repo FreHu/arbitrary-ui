@@ -12,6 +12,7 @@ export type HiddenTextKind =
 	| 'definition'
 	| 'title'
 	| 'fence'
+	| 'cell'
 	| 'html';
 
 export interface HiddenText {
@@ -28,6 +29,9 @@ export interface HiddenText {
 
 // What is never closed runs to the end, as a browser reads it, and so is looked through once.
 const COMMENT = /<!--([^]*?)(?:-->|$)/g;
+/** Matches what else HTML lets a page say to programs alone: `<?…?>`, `<!…>`, `<![CDATA[…]]>`. */
+const DECLARED =
+	/<\?([^]*?)(?:\?>|$)|<!\[CDATA\[([^]*?)(?:\]\]>|$)|<!([a-z][^>]*)(?:>|$)/gi;
 /** Matches the elements whose text a page leaves out with them (safe-html.ts, by DOMPurify's own list). */
 const LEFT_OUT_NAMES =
 	'script|style|template|iframe|noscript|noembed|noframes|svg|math|object|video|audio|title|xmp';
@@ -49,10 +53,16 @@ const says = (s: string) => /[\p{L}\p{N}]/u.test(s);
 /** Lists what a piece of HTML hides. */
 function inHtml(source: string): Pick<HiddenText, 'kind' | 'text'>[] {
 	const out: Pick<HiddenText, 'kind' | 'text'>[] = [];
-	const html = source.replace(COMMENT, (whole, inside: string) => {
-		if (says(inside)) out.push({ kind: 'comment', text: whole });
-		return ' ';
-	});
+	const html = source
+		.replace(COMMENT, (whole, inside: string) => {
+			if (says(inside)) out.push({ kind: 'comment', text: whole });
+			return ' ';
+		})
+		.replace(DECLARED, (whole) => {
+			if (says(whole) && !/^<!doctype html>$/i.test(whole))
+				out.push({ kind: 'html', text: whole });
+			return ' ';
+		});
 	const shown = html.replace(LEFT_OUT, (whole, _, inside: string) => {
 		if (says(inside.replace(/<[^>]*>/g, ' ')))
 			out.push({ kind: 'html', text: whole });
@@ -151,6 +161,14 @@ export function hiddenTexts(
 		if (says(written.replace(/<[^>]*>/g, ' '))) add('html', written, at, event);
 	};
 	let definition = 0;
+	/** Holds the labels defined so far: of two alike the first is the one. */
+	const defined = new Set<string>();
+	/** Tells whether what `name` names here is what the references to it find. */
+	const refersHere = (name: string) => {
+		const first = !defined.has(name);
+		defined.add(name);
+		return first && used.has(name);
+	};
 	for (const [i, [kind, token]] of events.entries()) {
 		const at = token.start.offset;
 		if (kind === 'exit') {
@@ -180,16 +198,18 @@ export function hiddenTexts(
 			case 'definitionDestinationString':
 				// The comment made of a link was listed above.
 				if (slice(token) === '#') label = '';
-				else if (!used.has(label))
+				else if (!refersHere(label)) {
 					add('definition', slice(events[definition][1]), at, definition, true);
+					label = '';
+				}
 				break;
 			case 'definitionTitleString':
-				if (label && used.has(label) && says(slice(token)))
+				if (label && says(slice(token)))
 					add('title', slice(token), at, definition, true);
 				break;
 			case 'gfmFootnoteDefinition': {
 				const m = /^\s*\[\^([^\]]+)\]:/.exec(slice(token));
-				if (m && !used.has(`^${labelOf(m[1])}`))
+				if (m && !refersHere(`^${labelOf(m[1])}`))
 					add('footnote', slice(token), at, i, true);
 				break;
 			}

@@ -28,6 +28,7 @@
 		definition: 'value.markdownHiddenDefinitions',
 		title: 'value.markdownHiddenTitles',
 		fence: 'value.markdownHiddenFences',
+		cell: 'value.markdownHiddenCells',
 		html: 'value.markdownHiddenHtmls'
 	} as const satisfies Record<HiddenTextKind, string>;
 

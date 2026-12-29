@@ -41,6 +41,33 @@ describe('the texts a markdown file hides', () => {
 				['comment', '<!-- d -->']
 			]
 		],
+		[
+			"a title in a table's heading",
+			'| [a](b "c") |\n| - |\n| 1 |\n',
+			[['title', 'c']]
+		],
+		[
+			'a cell past the last column',
+			'| a |\n| - |\n| 1 | b |\n| 2 |\n',
+			[['cell', 'b']]
+		],
+		[
+			'what HTML says to programs',
+			'a <?b c?> <!D e> <![CDATA[f]]>',
+			[
+				['html', '<?b c?>'],
+				['html', '<!D e>'],
+				['html', '<![CDATA[f]]>']
+			]
+		],
+		[
+			'the second of two alike',
+			'[a] b[^1]\n\n[a]: c\n\n[a]: d "e"\n\n[^1]: f\n\n[^1]: g',
+			[
+				['definition', '[a]: d "e"'],
+				['footnote', '[^1]: g']
+			]
+		],
 		['a footnote nobody refers to', '[^1]: a', [['footnote', '[^1]: a']]],
 		['an unused definition', '[a]: b', [['definition', '[a]: b']]],
 		[
@@ -123,7 +150,15 @@ describe('the texts a markdown file hides', () => {
 	});
 
 	it('reads what is never closed once', { timeout: 3000 }, () => {
-		for (const part of ['<!--', '<svg>', '<svg ', '<a "'])
+		for (const part of [
+			'<!--',
+			'<?',
+			'<!a',
+			'<![CDATA[',
+			'<svg>',
+			'<svg ',
+			'<a "'
+		])
 			expect(found(`<div>${part.repeat(20_000)}`).length).toBeLessThan(2);
 	});
 });
