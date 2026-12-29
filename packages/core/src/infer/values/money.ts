@@ -10,7 +10,13 @@ import {
 } from '../guards';
 import { keyWords, wordsOf } from '../keys';
 import { decimalsOf, formatNumber, ownDecimals } from './number-format';
-import { CURRENCY_CODES, currencyWritten, writtenAmount } from './numerals';
+import {
+	CURRENCY_CODES,
+	currencyWritten,
+	SHARED_SIGNS,
+	SIGN_OF,
+	writtenAmount
+} from './numerals';
 import { decimalPlacesIn, type DecimalText } from './written-digits';
 import { numberFormat } from '../../i18n/intl';
 
@@ -47,49 +53,6 @@ export const MONEY_ANY = new Set([
 ]);
 
 const CURRENCY_CODE = /^[A-Z]{3}$/;
-
-/** Names the currency of each sign only one country writes. */
-const SIGN_OF: Readonly<Record<string, string>> = {
-	'€': 'EUR',
-	Kč: 'CZK',
-	zł: 'PLN',
-	Ft: 'HUF',
-	Fr: 'CHF',
-	лв: 'BGN',
-	руб: 'RUB',
-	грн: 'UAH',
-	'₽': 'RUB',
-	'₴': 'UAH',
-	'₹': 'INR',
-	'₺': 'TRY',
-	'₪': 'ILS',
-	'฿': 'THB',
-	'₫': 'VND',
-	'₱': 'PHP',
-	'₦': 'NGN',
-	US$: 'USD',
-	CA$: 'CAD',
-	C$: 'CAD',
-	A$: 'AUD',
-	AU$: 'AUD',
-	NZ$: 'NZD',
-	HK$: 'HKD',
-	S$: 'SGD',
-	R$: 'BRL',
-	MX$: 'MXN'
-};
-
-/**
- * Lists the signs several countries write, each with one of its currencies, which formats it: `$` is no US dollar by
- * itself. Such a sign stands as the currency of its amounts, unless a field or an option names it.
- */
-const SHARED_SIGNS: Readonly<Record<string, string>> = {
-	$: 'USD',
-	'£': 'GBP',
-	'¥': 'JPY',
-	'₩': 'KRW',
-	kr: 'SEK'
-};
 
 /** Tells whether a currency is a sign several countries write. */
 export const isSharedSign = (currency: string): boolean =>

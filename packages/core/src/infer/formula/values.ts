@@ -5,7 +5,7 @@ import { isPlainObject, NUMERIC_STRING } from '../guards';
 import { compareDigits, compareTexts, isDigits } from '../text-order';
 import { parseDuration } from '../values/durations';
 import { compareAddresses } from '../values/ip';
-import { readAmount } from '../values/numerals';
+import { bothReadings } from '../values/numerals';
 import { stringify } from '../json';
 import { isoMoment } from '../values/dates';
 import { moneyOf } from '../values/money';
@@ -277,7 +277,7 @@ export function wrongKinds(
 export const readsTwoWays = (v: unknown): v is string =>
 	typeof v === 'string'
 	&& !NUMERIC_STRING.test(v)
-	&& readAmount(v)?.twoWays !== undefined;
+	&& bothReadings(v) !== undefined;
 
 /** Gives the text of a value whose number isn't known: one that could be two, or not written as its file writes them. */
 export const unsureText = (v: unknown): string | undefined => {

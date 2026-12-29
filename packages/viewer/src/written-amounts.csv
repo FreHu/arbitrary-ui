@@ -17,6 +17,7 @@ $1,120;;;;$;could be two amounts
 USD 9.50;9.5;9.5;9.5;USD;
 250 Kč;250;250;250;CZK;
 -24,50 PLN;-24.5;-24.5;-24.5;PLN;
+5.50 kr.;5.5;5.5;5.5;kr;the dot ends the word
 CA$5;5;5;5;CAD;
 ($500.00);-500;-500;-500;$;an accountant's minus
 (500.00);-500;-500;-500;;

@@ -70,7 +70,7 @@ describe.each(Object.entries(FORMATS))('%s', (name, read) => {
 	});
 
 	it('reads thousands where another column settles it', () => {
-		for (const other of [['€41,850', '€5,180'], ['1,234.50'], ['4.5', '3']])
+		for (const other of [['1,234.50'], ['4.5', '3']])
 			expect(read(beside(other)), other[0]).toEqual([6420, 5180, 4090, 2740]);
 	});
 

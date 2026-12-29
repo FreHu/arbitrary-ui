@@ -1,6 +1,10 @@
 // Turns what a workbook's author set into options: its columns show as Excel showed them, under the
 // headings as written.
 import {
+	SHARED_SIGNS,
+	SIGN_OF
+} from '@arbitrary-ui/core/infer/values/numerals';
+import {
 	EACH,
 	pathPattern,
 	type FieldOptions,
@@ -392,26 +396,9 @@ function currencyOfSign(sign: string, locale: string | undefined) {
 	if (sign === '$') return DOLLARS[locale?.toUpperCase() ?? ''] ?? 'USD';
 	if (sign === 'kr' || sign === 'kr.')
 		return KRONER[locale?.toUpperCase() ?? ''] ?? '';
-	return SIGNS[sign];
+	const bare = sign.replace(/\.$/, '');
+	return SIGN_OF[bare] ?? SHARED_SIGNS[bare];
 }
-
-const SIGNS: Record<string, string> = {
-	'€': 'EUR',
-	'£': 'GBP',
-	'¥': 'JPY',
-	'₹': 'INR',
-	'₽': 'RUB',
-	'₩': 'KRW',
-	'₺': 'TRY',
-	'₴': 'UAH',
-	Kč: 'CZK',
-	zł: 'PLN',
-	Ft: 'HUF',
-	lei: 'RON',
-	CHF: 'CHF',
-	'Fr.': 'CHF',
-	R$: 'BRL'
-};
 
 /** Names a dollar by Windows' locale ID: en-CA, en-AU, en-NZ, es-MX, en-SG, en-HK. */
 const DOLLARS: Record<string, string> = {

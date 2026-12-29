@@ -58,12 +58,6 @@ import {
 import { isDateText, msDateMoment } from './values/date-text';
 import { addressKey, isAddress } from './values/ip';
 import { amountIn, moneyIn, moneyOf, statesCurrency } from './values/money';
-import {
-	couldBeTwo,
-	marksIn,
-	separatorsIn,
-	type Separators
-} from './values/numerals';
 import { MISSING_WORDS } from './missing-words';
 import {
 	mainKind,
@@ -1209,45 +1203,6 @@ export function percentScaleOf(
 		: fieldOptions;
 }
 
-/** Remembers what a table's columns show their marks to be. */
-const TABLE_MARKS = new WeakMap<readonly Row[], Separators>();
-
-/** Says what a comma and a dot are in the texts of a table, from its columns that show it. */
-function tableMarks(rows: readonly Row[]): Separators {
-	let marks = TABLE_MARKS.get(rows);
-	if (!marks) {
-		const columns = new Map<string, string[]>();
-		for (const { cells } of rows)
-			for (const [name, v] of Object.entries(cells)) {
-				if (typeof v !== 'string') continue;
-				const texts = columns.get(name);
-				if (texts) texts.push(v);
-				else if (!namesWrittenAsIs(name)) columns.set(name, [v]);
-			}
-		TABLE_MARKS.set(rows, (marks = separatorsIn(columns.values())));
-	}
-	return marks;
-}
-
-/** Settles the texts of a column that could be two numbers (`$1,120`) by its other cells and the table's columns. */
-function withMarks(
-	rows: Row[],
-	column: ColumnKey,
-	fieldOptions?: FieldOptions
-): FieldOptions | undefined {
-	if (fieldOptions?.marks || fieldOptions?.unread) return fieldOptions;
-	const texts = () =>
-		rows.map((r) => r.cells[column]).filter((v) => typeof v === 'string');
-	if (
-		!rows.some(
-			({ cells: { [column]: v } }) => typeof v === 'string' && couldBeTwo(v)
-		)
-	)
-		return fieldOptions;
-	const marks = marksIn(texts(), () => tableMarks(rows));
-	return marks.comma || marks.dot ? { ...fieldOptions, marks } : fieldOptions;
-}
-
 /** Settles a column of versions some of which could be IP addresses, `1.2.3.4` beside `1.2.3`, as versions. */
 function versionsOf(
 	rows: Row[],
@@ -1291,7 +1246,7 @@ export const settledOptions = (
 			clockReadingOf(
 				rows,
 				column,
-				percentScaleOf(rows, column, o, withMarks(rows, column, fieldOptions))
+				percentScaleOf(rows, column, o, fieldOptions)
 			)
 		)
 	);

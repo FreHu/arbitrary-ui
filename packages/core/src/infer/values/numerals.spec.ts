@@ -95,7 +95,6 @@ describe('separatorsIn', () => {
 	it.each([
 		['a grouped amount with decimals', [['1,234.50', '7']], thousands],
 		['a plain decimal', [['4.5', '3']], thousands],
-		['money without decimals', [['€41,850', '€5,180']], { comma: 'group' }],
 		['commas twice', [['1,234,567']], { comma: 'group' }],
 		['a comma decimal', [['12,5', '3,75']], { comma: 'decimal' }],
 		['a percentage', [['12,5 %']], { comma: 'decimal' }],

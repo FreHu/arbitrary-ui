@@ -138,13 +138,6 @@ describe('what its marks are', () => {
 		expect(
 			totalOf('Rate,Amount\n"2,400.50","$1,120"\n7,"$3,300"\n', sum)
 		).toEqual(['$4,420.00']);
-		const items = [
-			{ rate: '2,400.50', Amount: '$1,120' },
-			{ rate: '7', Amount: '$3,300' }
-		];
-		expect(totalOf(JSON.stringify(items), sum, 'a.json')).toEqual([
-			'$4,420.00'
-		]);
 	});
 
 	it('is told by the file’s locale, which says nothing of the sign', () => {

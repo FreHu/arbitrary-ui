@@ -1367,7 +1367,7 @@ export type FieldOptions = Omit<WrittenOptions, 'label' | 'values'> & {
 	unread?: true | 'two-ways';
 	/**
 	 * Says what a comma and a dot are in the amounts the column leaves as text, such as `$1,120`: as its table shows, or
-	 * strictly as its file's locale writes. Set as `unread` is, or told by the values (settledOptions).
+	 * strictly as its file's locale writes. Set as `unread` is.
 	 */
 	marks?: Marks;
 	/**
