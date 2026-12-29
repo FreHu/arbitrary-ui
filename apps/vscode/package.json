@@ -380,7 +380,6 @@
 		"@arbitrary-ui/node": "*",
 		"@arbitrary-ui/shipped": "*",
 		"@arbitrary-ui/viewer": "*",
-		"@sveltejs/vite-plugin-svelte": "7.4.0",
 		"@types/vscode": "1.107.0",
 		"@vscode/test-electron": "4.0.0",
 		"@vscode/vsce": "4.1.1",
