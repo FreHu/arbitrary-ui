@@ -3,33 +3,67 @@
 // `npm run dev` here (`npm run dev:extension` from the repository's root) rebuilds on change, and
 // the loaded extension reloads itself.
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import {
+	copyFileSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync
+} from 'node:fs';
+import { basename, join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { appPlugins } from '../../scripts/vite-common.ts';
 
 const outDir = join(import.meta.dirname, 'build', 'extension');
 const publicDir = join(import.meta.dirname, 'public');
+const reloader = join(import.meta.dirname, 'dev-reload.js');
 
 /**
- * In watch mode, writes dev-build.txt after each build; the extension polls it and reloads when
- * it changes (see public/dev-reload.js). A normal build writes none, so nothing polls for long.
+ * In watch mode alone, puts the reloader (dev-reload.js) in the build and has the worker and both
+ * panel pages load it, then writes dev-build.txt after each build: the extension polls that and
+ * reloads when it changes. No other build holds any of it.
  */
 function devReload(): Plugin {
+	// Files alone: `public/icons` is a folder.
+	const sources = () => [
+		reloader,
+		...readdirSync(publicDir, { recursive: true, withFileTypes: true })
+			.filter((e) => e.isFile())
+			.map((e) => join(e.parentPath, e.name))
+			.sort()
+	];
 	return {
 		name: 'extension-dev-reload',
+		apply: (config) => !!config.build?.watch,
 		buildStart() {
 			// Rollup only watches imported modules; the copied scripts and manifest count too.
-			if (this.meta.watchMode)
-				for (const f of readdirSync(publicDir))
-					this.addWatchFile(join(publicDir, f));
+			for (const f of sources()) this.addWatchFile(f);
+		},
+		transformIndexHtml: {
+			order: 'post',
+			handler: (_, { filename }) =>
+				basename(filename) === 'devtools.html'
+					? []
+					: [
+							{
+								tag: 'script',
+								attrs: { src: './dev-reload.js' },
+								injectTo: 'body'
+							}
+						]
 		},
 		writeBundle() {
-			if (!this.meta.watchMode) return;
+			copyFileSync(reloader, join(outDir, 'dev-reload.js'));
+			// The worker sleeps when idle, so the side panel polls too (it loads the same script).
+			// Written from the source each time: a rebuild adds the line once.
+			const worker = readFileSync(join(publicDir, 'background.js'), 'utf8');
+			writeFileSync(
+				join(outDir, 'background.js'),
+				`${worker}\nimportScripts('dev-reload.js');\n`
+			);
 			// Content scripts and the manifest need a full extension reload; the panel only its page.
 			const scripts = createHash('sha1');
-			for (const f of readdirSync(publicDir).sort())
-				scripts.update(readFileSync(join(publicDir, f)));
+			for (const f of sources()) scripts.update(readFileSync(f));
 			const stamp = { built: Date.now(), scripts: scripts.digest('hex') };
 			writeFileSync(join(outDir, 'dev-build.txt'), JSON.stringify(stamp));
 		}

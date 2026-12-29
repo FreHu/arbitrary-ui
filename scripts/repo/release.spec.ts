@@ -20,7 +20,8 @@ import {
 	VERSION_FILES,
 	zipFolder,
 	githubRepo,
-	releaseStart
+	releaseStart,
+	devReloadFiles
 } from '../lib/release.ts';
 import { escapeNuls } from '../vite-common.ts';
 
@@ -194,6 +195,21 @@ describe('the release workflow', () => {
 						'package-manager-cache': false
 					});
 			}
+	});
+});
+
+describe('devReloadFiles', () => {
+	it('finds the development reloader, and whatever loads it', () => {
+		const dir = tempDir();
+		writeFileSync(join(dir, 'dev-reload.js'), '');
+		writeFileSync(join(dir, 'panel.html'), '<script src="./dev-reload.js">');
+		writeFileSync(join(dir, 'background.js'), "importScripts('dev-reload.js');");
+		writeFileSync(join(dir, 'relay.js'), 'chrome.runtime.connect();');
+		expect(devReloadFiles(dir)).toEqual([
+			'background.js',
+			'dev-reload.js',
+			'panel.html'
+		]);
 	});
 });
 

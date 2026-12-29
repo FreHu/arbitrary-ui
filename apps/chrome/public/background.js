@@ -116,6 +116,3 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
 chrome.tabs.onRemoved.addListener((tab) => {
 	chrome.storage.session.remove(watchKey(tab)).catch(() => {});
 });
-
-// The worker sleeps when idle, so the side panel polls too (it loads the same script).
-importScripts('dev-reload.js');

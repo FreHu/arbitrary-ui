@@ -47,6 +47,7 @@ import {
 	folderDifferences,
 	filesWithNul,
 	zipFolder,
+	devReloadFiles,
 	githubRepo,
 	releaseStart
 } from './lib/release.ts';
@@ -168,6 +169,15 @@ function writeDshIndex() {
 	);
 }
 
+/** Zips a built extension, `apps/chrome/build/<folder>`, into the release, without anything of development's. */
+function zipExtension(folder: string, zip: string) {
+	const dir = join(root, 'apps/chrome/build', folder);
+	const dev = devReloadFiles(dir);
+	if (dev.length)
+		fail([`${folder} has the development reloader in ${dev.join(', ')}`]);
+	writeFileSync(join(out, zip), zipFolder(dir));
+}
+
 function pack() {
 	const version = readVersions(root)['package.json'];
 	const problems = releaseProblems(`v${version}`);
@@ -182,14 +192,11 @@ function pack() {
 	);
 
 	run('npm', ['run', 'build:extension']);
-	writeFileSync(
-		join(out, `arbitrary-ui-chrome-${version}.zip`),
-		zipFolder(join(root, 'apps/chrome/build/extension'))
-	);
+	zipExtension('extension', `arbitrary-ui-chrome-${version}.zip`);
 	run('npm', ['run', 'build:extension:devtools']);
-	writeFileSync(
-		join(out, `arbitrary-ui-chrome-devtools-${version}.zip`),
-		zipFolder(join(root, 'apps/chrome/build/extension-devtools'))
+	zipExtension(
+		'extension-devtools',
+		`arbitrary-ui-chrome-devtools-${version}.zip`
 	);
 
 	run('npm', ['run', 'pack:cli']);

@@ -118,6 +118,20 @@ export function zipFolder(dir: string): Uint8Array {
 	return zipSync(files, { level: 9, mtime: new Date('2020-01-01T00:00:00Z') });
 }
 
+/**
+ * Lists the files of a built extension that are the reloader of `npm run dev:extension`, or load
+ * it: a release's zip holds none.
+ */
+export function devReloadFiles(dir: string): string[] {
+	return Object.entries(filesIn(dir))
+		.filter(
+			([name, bytes]) =>
+				name.endsWith('dev-reload.js')
+				|| Buffer.from(bytes).includes('dev-reload.js')
+		)
+		.map(([name]) => name);
+}
+
 /** Reads every file under `dir`, keyed by its path from there with `/` between folders. */
 function filesIn(dir: string): Record<string, Uint8Array> {
 	const files: Record<string, Uint8Array> = {};

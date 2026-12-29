@@ -10,7 +10,8 @@ Browser extension (side panel + DevTools tab). Loading, permissions, and dev rel
   - Every field of `CapturedResponse` and `MissedResponse` must be validated in `relay.js` (`CAPTURE_FIELDS`, `MISSED_FIELDS`) since page scripts can post to it.
 - **Picked blocks (`PICKED_IDS` down, `fromPage`) are exempt from response trimming** so polling APIs don't evict user selections.
 - **DevTools-only build** (`npm run build:extension:devtools`, `devtoolsOnly` in `vite.config.ts`) excludes page scripts and asks for no permissions; add any new page-reading file in `public/` to `SIDE_PANEL_ONLY`.
-- `public/` files are hashed into the watch-mode reload stamp (changing any reloads the whole extension).
+- The watch build alone holds the reloader, `dev-reload.js`: `devReload` in `vite.config.ts` copies it in and adds what loads it, so no file of the sources names it, and `release.ts pack` fails on a build that does.
+- `public/` files and `dev-reload.js` are hashed into the watch-mode reload stamp (changing any reloads the whole extension).
 - `public/icons/` are generated from the web app's `static/icon.svg` via `scripts/icons.ts` (128 px store icon has 96 px artwork inside 16 px padding).
 
 ## Testing
