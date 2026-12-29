@@ -26,6 +26,13 @@ npm run dev        # http://localhost:5317: the landing page, the app at /app
 - **jscpd** (in `npm run lint`) fails on copied code: 6 lines or more, or a function with the same shape under other names. Move the copy into one shared function. `npx jscpd --update-baseline` accepts what is left, for code that has the same shape and means something else.
 - **`npm run audit`** fails on any advisory that `audit-reviewed.json` doesn't list. Upgrade past it, or add it to that file with the reason it doesn't apply here.
 
+### Code nothing uses
+
+`npm run unused` lists files, exports and dependencies that nothing uses, with [knip](https://knip.dev). `npm run release` runs it before it tags, and stops on a finding. No commit waits for it, so an export may land before its first use.
+
+- **Delete what it lists**, with the specs that only test it. When it is used where knip can't see, add it to `knip.config.ts` with a comment that says what uses it.
+- **It doesn't see** a component's prop that no caller passes, a class's unused method, or a branch no host can reach.
+
 ### When lint passes here and fails in CI
 
 ESLint's cache keeps old verdicts on files a changed type affects, until they change too. `npm run check` has no cache. CI keeps the cache between pushes, but a tag push lints from scratch, and so does `npm run lint -- --fresh`.
@@ -76,7 +83,7 @@ Before you start:
 4. If the viewer's look changed, take [the site's pictures](#the-sites-pictures) again.
 5. Have the `orca` command on your PATH.
 
-**`npm run release`** makes two commits, "Release 0.2.0" and "Orca catalog lists 0.2.0". Then it runs what CI leaves out, the time limits and the translations, and tags. If it stops halfway, fix the cause and run it again: it skips what is done. Look at the commits and the tag before you ship.
+**`npm run release`** makes two commits, "Release 0.2.0" and "Orca catalog lists 0.2.0". Then it looks for [code nothing uses](#code-nothing-uses), runs what CI leaves out, the time limits and the translations, and tags. If it stops halfway, fix the cause and run it again: it skips what is done. Look at the commits and the tag before you ship.
 
 **`npm run ship`** pushes, waits for the tag's checks, and runs [the release workflow](../.github/workflows/release.yml) from the tag. Each step is a job in the run's graph:
 

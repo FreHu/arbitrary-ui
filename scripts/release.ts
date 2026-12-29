@@ -7,7 +7,7 @@
  *   node scripts/release.ts release 0.2.0   # version, commit, then tag: nothing leaves the machine (npm run release -- 0.2.0)
  *   node scripts/release.ts ship            # pushes, waits for the tag's checks, runs the release workflow (npm run ship)
  *   node scripts/release.ts version 0.2.0   # stamps every manifest, adds the version to DeepSeek Harness's plugin index and builds the committed Orca plugin, turns CHANGELOG.md's Unreleased into 0.2.0
- *   node scripts/release.ts tag             # runs CI's checks (audit, examples, check, lint, suite), then tags the committed version (npm run tag)
+ *   node scripts/release.ts tag             # looks for unused code, runs the examples and the specs CI leaves out, then tags the committed version (npm run tag)
  *   node scripts/release.ts check v0.2.0    # fails unless every manifest holds 0.2.0, and CHANGELOG.md and DeepSeek Harness's plugin index list it
  *   node scripts/release.ts orca-check      # fails unless apps/orca/plugin is exactly what this commit builds, no text file of that holds a NUL, and orca-catalog.json lists its version
  *   node scripts/release.ts orca-catalog    # lists HEAD's committed Orca plugin as the newest release in orca-catalog.json (needs the orca CLI)
@@ -317,7 +317,8 @@ function tag() {
 		);
 	if (problems.length) fail(problems);
 
-	// CI has the rest, on the commit this starts from and again on the tag.
+	// CI has the rest, on the commit this starts from and again on the tag. The quickest goes first.
+	run('npm', ['run', 'unused']);
 	run('npm', ['run', 'examples']);
 	process.env.VITE_CHECK_TRANSLATIONS = '1';
 	run('node', [

@@ -11,6 +11,7 @@
 		"apps/chrome/src/chrome.d.ts",
 		"apps/element/vite.config.ts",
 		"vitest.config.ts",
+		"knip.config.ts",
 		"eslint.config.js"
 	]
 }

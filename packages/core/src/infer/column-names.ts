@@ -59,10 +59,6 @@ function columnsNamed(o: FieldOptions): [option: string, name: string][] {
 	return named.filter((n): n is [string, string] => n[1] !== undefined);
 }
 
-/** Tells whether options name a column of their table. */
-export const namesColumns = (o: FieldOptions | undefined) =>
-	!!o && columnsNamed(o).length > 0;
-
 /** Lists the columns the options name, once each. */
 export const namedColumns = (o: FieldOptions) => [
 	...new Set(columnsNamed(o).map(([, name]) => name))
