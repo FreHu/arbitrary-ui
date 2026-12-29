@@ -3,6 +3,7 @@ import {
 	columnLetter,
 	GRID_ROW
 } from '@arbitrary-ui/core/infer/column-letters';
+import { Formula } from './formula-text';
 import type { CellValue, Sheet } from './workbook';
 
 /** Holds one sheet as a table: its column names, and a record per row with a value under each. */
@@ -12,6 +13,8 @@ export interface SheetTable {
 	records: Record<string, JsonCell>[];
 	/** Holds each column's cells' format codes, by row, lined up with `records`. */
 	formats: Record<string, (string | null)[]>;
+	/** Holds the formulas without a saved result, by record and column. */
+	formulas?: (Record<string, string> | undefined)[];
 	/** Lists the records and columns the sender hid in Excel. */
 	hiddenRecords?: ReadonlySet<number>;
 	hiddenColumns?: ReadonlySet<string>;
@@ -24,12 +27,13 @@ export interface SheetTable {
 	grid?: true;
 }
 
-export type JsonCell = string | number | boolean;
+/** Holds a cell's value in the document; `null` for a formula without a saved result. */
+export type JsonCell = string | number | boolean | null;
 
 /**
  * Reads each sheet that is a CSV in a sheet (isTable) as a table whose first row names its columns;
  * any other sheet as its grid (sheetGrid). Sheets with no value are left out. An empty cell is a
- * missing field, as in a CSV: no `null`.
+ * missing field, as in a CSV: `null` is a formula without a saved result.
  */
 export function sheetTables(sheets: readonly Sheet[]): SheetTable[] {
 	return sheets.flatMap((sheet) => {
@@ -43,12 +47,14 @@ export function sheetTables(sheets: readonly Sheet[]): SheetTable[] {
 		const formats: SheetTable['formats'] = Object.fromEntries(
 			columns.map((c) => [c, []])
 		);
-		const records = body.map((i) => {
+		const formulas: NonNullable<SheetTable['formulas']> = [];
+		const records = body.map((i, at) => {
 			const record: Record<string, JsonCell> = {};
 			columns.forEach((c, col) => {
 				const format = sheet.formats[i]?.[col] ?? null;
 				const value = sheet.rows[i][col] ?? null;
 				if (value !== null) record[c] = jsonCell(value, format);
+				if (value instanceof Formula) (formulas[at] ??= {})[c] = value.text;
 				formats[c].push(format);
 			});
 			return record;
@@ -59,6 +65,7 @@ export function sheetTables(sheets: readonly Sheet[]): SheetTable[] {
 				columns,
 				records,
 				formats,
+				...(formulas.length && { formulas }),
 				...hiddenOf(sheet, columns, body)
 			}
 		];
@@ -124,12 +131,14 @@ function sheetGrid(sheet: Sheet): SheetTable {
 	const formats: SheetTable['formats'] = Object.fromEntries(
 		letters.map((l) => [l, []])
 	);
+	const formulas: NonNullable<SheetTable['formulas']> = [];
 	const records = rows.map((row, i) => {
 		const record: Record<string, JsonCell> = { [ROW]: i + 1 };
 		letters.forEach((letter, col) => {
 			const value = row[col] ?? null;
 			const format = sheet.formats[i]?.[col] ?? null;
 			if (value !== null) record[letter] = jsonCell(value, format);
+			if (value instanceof Formula) (formulas[i] ??= {})[letter] = value.text;
 			formats[letter].push(format);
 		});
 		return record;
@@ -139,6 +148,7 @@ function sheetGrid(sheet: Sheet): SheetTable {
 		columns,
 		records,
 		formats,
+		...(formulas.length && { formulas }),
 		grid: true,
 		...hiddenOf(
 			sheet,
@@ -186,6 +196,7 @@ export function jsonCell(
 	value: Exclude<CellValue, null>,
 	format: string | null
 ): JsonCell {
+	if (value instanceof Formula) return null;
 	if (!(value instanceof Date)) return value;
 	const iso = value.toISOString().slice(0, 19);
 	const shows = dateParts(format);
@@ -208,5 +219,7 @@ export function dateParts(format: string | null): {
 	return { date, time };
 }
 
-const cellText = (cell: Exclude<CellValue, null>) =>
-	cell instanceof Date ? cell.toISOString().slice(0, 10) : cell;
+const cellText = (cell: Exclude<CellValue, null>) => {
+	if (cell instanceof Formula) return cell.text;
+	return cell instanceof Date ? cell.toISOString().slice(0, 10) : cell;
+};

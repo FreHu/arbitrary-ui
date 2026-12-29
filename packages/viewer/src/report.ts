@@ -46,6 +46,7 @@ import {
 	translationsFound,
 	type TranslationsFound
 } from '@arbitrary-ui/core/infer/placeholders';
+import { formulaAt } from '@arbitrary-ui/core/infer/values/cell-looks';
 import { currencyIn } from '@arbitrary-ui/core/infer/values/money';
 import {
 	columnKey,
@@ -888,8 +889,13 @@ function figuresOf(
 		const shared = commonFields(of);
 		return aggs.flatMap(([c, fn]): ReportTotal[] => {
 			const v = aggregate(of, c, fn, readsOf(c));
-			// Some cells could be two numbers: the rest alone would pass for the total.
-			if (v === undefined && readsOf(c).amounts?.undecided(of))
+			// Some cells could be two numbers: the rest alone would pass for the total. Others hold a formula
+			// saved without its result.
+			if (
+				v === undefined
+				&& (readsOf(c).amounts?.undecided(of)
+					|| of.some((r) => formulaAt(r.cells, c) !== undefined))
+			)
 				return [
 					{
 						column: c,

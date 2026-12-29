@@ -42,6 +42,7 @@ import { formatValue, type FormatOptions, type Sample } from './values';
 import { ownDecimals } from './values/number-format';
 import {
 	anyCellLooks,
+	formulaAt,
 	cellLook,
 	lookKey,
 	lookKind,
@@ -1003,7 +1004,7 @@ function counterOf(
 /**
  * Finds the column's filled cells `fn` leaves out (see aggregate): a sum, an average or a figure of
  * how they spread those that aren't amounts; the smallest, the largest and a median those that are no
- * dates either; a count none. Undefined when it leaves none out. `reads` as for aggregate.
+ * dates either; a count none. A formula without a saved result is left out too. Undefined when it leaves none out. `reads` as for aggregate.
  */
 export function leftOutOf(
 	rows: Row[],
@@ -1023,11 +1024,12 @@ export function leftOutOf(
 			holdsValue(own) || reads.source === undefined
 				? own
 				: r.cells[reads.source];
-		if (!holdsValue(v)) continue;
+		const formula = holdsValue(v) ? undefined : formulaAt(r.cells, column);
+		if (formula === undefined && !holdsValue(v)) continue;
 		of++;
 		if (counts(own) && (!kind || kind(r))) continue;
 		count++;
-		distinct.add(valueText(v));
+		distinct.add(valueText(formula ?? v));
 	}
 	if (!count) return undefined;
 	const values = [...distinct]

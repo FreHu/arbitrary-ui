@@ -3573,6 +3573,12 @@ document:
       other {{n} unclosed quotes in cells; each row is shown as written:}}
   # A row named in a warning about quotes, by the line of the file its quote is on. {line} is the line number, e.g. 502.
   quoteLine: 'line {line}'
+  # Notice above a workbook written by a program that doesn't work formulas out: some cells hold a formula
+  # (=B2*C2) and no result. {count} is how many, {n} the same number formatted.
+  noResults: |-
+    {count, plural,
+      one {{n} formula has no saved result. The cell shows the formula, and totals leave it out. To add the result, open the file in Excel and save it.}
+      other {{n} formulas have no saved results. The cells show the formulas, and totals leave them out. To add the results, open the file in Excel and save it.}}
   # Notice above a workbook: what it holds that isn't on the page. A list follows it: sheets by name
   # (sheetLeftOut), then counts (charts, pictures, textBoxes, comments).
   notShown: 'Not shown from this workbook:'

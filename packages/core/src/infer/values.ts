@@ -613,9 +613,7 @@ export function formatValue(
 	// Nothing to format: an empty string reads `""` whatever its option (an OpenAPI description's markdown).
 	// A list or object has no format to take: as text it would read "[object Object]".
 	const plain =
-		(fieldOptions?.look?.quiet && typeof value === 'string'
-			? { kind: 'null' as const, text: value }
-			: undefined)
+		quietText(value, fieldOptions)
 		?? (shown?.format
 		&& isPrimitive(scaled)
 		&& scaled !== null
@@ -708,6 +706,18 @@ export function formatValue(
 				? tone
 				: (direction ?? (inRed ? 'bad' : f.tone))
 	};
+}
+
+/** Words a cell that says why it has no value: an error such as `#N/A`, or a formula its file saved no result for. */
+function quietText(
+	value: unknown,
+	fieldOptions: FieldOptions | undefined
+): Formatted | undefined {
+	const { quiet, formula } = fieldOptions?.look ?? {};
+	if (quiet && typeof value === 'string') return { kind: 'null', text: value };
+	return formula !== undefined && value === null && !fieldOptions?.mask
+		? { kind: 'null', text: formula }
+		: undefined;
 }
 
 /** Gives the format's own section for the sign of a number, the positive one's for a zero without its own. */

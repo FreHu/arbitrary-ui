@@ -18,6 +18,7 @@ import {
 	type PivotKind,
 	type Row
 } from '@arbitrary-ui/core/infer/shape';
+import { formulaAt } from '@arbitrary-ui/core/infer/values/cell-looks';
 import type { Conversion } from '@arbitrary-ui/core/infer/values/convert';
 import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 import {
@@ -280,7 +281,10 @@ export function rareColumns(rows: Row[], columns: ColumnKey[]): ColumnKey[] {
 	const limit = rows.length < RARE_MIN_ROWS ? 1 : rows.length * RARE_SHARE;
 	const compared = columns.filter(isComparedColumn);
 	const rare = compared.filter(
-		(c) => rows.filter((r) => !isEmpty(r.cells[c])).length < limit
+		(c) =>
+			rows.filter(
+				({ cells }) => !isEmpty(cells[c]) || formulaAt(cells, c) !== undefined
+			).length < limit
 	);
 	// Rare beside the others only: where every column would go (a table not filled in yet), none does.
 	return rare.length === compared.length ? [] : rare;

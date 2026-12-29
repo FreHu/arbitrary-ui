@@ -5,6 +5,7 @@ import { parseTree, type Element } from '@arbitrary-ui/core/infer/formats/xml';
 import type { LeftOutSheet } from '@arbitrary-ui/core/plugins';
 import { strFromU8, unzipSync } from 'fflate';
 import { letterIndex } from '@arbitrary-ui/core/infer/column-letters';
+import { formulaText, shiftedFormula } from './formula-text';
 
 const WORKBOOK = 'xl/workbook.xml';
 const STYLES = 'xl/styles.xml';
@@ -134,6 +135,8 @@ export interface SheetParts {
 	hiddenColumns: ReadonlySet<number>;
 	/** Lists the error values its formulas left, as shown: `#REF!`. */
 	errors: RawCell[];
+	/** Lists the formulas saved without a result, as Excel shows them: `=B2*C2`. */
+	formulas: RawCell[];
 	on: OnSheet;
 }
 
@@ -150,16 +153,18 @@ const count = (text: string, what: RegExp) => text.match(what)?.length ?? 0;
 const attributeIn = (tag: string, name: string) =>
 	new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1];
 
-/**
- * Reads the cells of a sheet's XML that `wanted` picks by their tag. A cell or a row may leave its place out:
- * it then follows the one before. One without a value is left out, or has `otherwise` for it.
- */
-export function rawCells(
-	xml: string,
-	wanted: (tag: string, row: number, column: number) => boolean,
-	otherwise?: string
-): RawCell[] {
-	const out: RawCell[] = [];
+/** Holds a cell's place from 0, its tag's attributes, what it holds, and where it starts and ends in the XML. */
+interface CellAt {
+	row: number;
+	column: number;
+	tag: string;
+	body: string;
+	start: number;
+	end: number;
+}
+
+/** Walks the cells of a sheet's XML. A cell or a row may leave its place out: it then follows the one before. */
+function* cellsIn(xml: string): Generator<CellAt> {
 	const tags =
 		/<(?:\w+:)?(?:row(\s[^>]*)?>|c(\s[^>]*[^/])?>([\s\S]*?)<\/(?:\w+:)?c>|c(\s[^>]*)?\/>)/g;
 	let row = -1;
@@ -173,15 +178,33 @@ export function rawCells(
 		}
 		const letters = /^[A-Z]+/.exec(attributeIn(tag, 'r') ?? '')?.[0];
 		column = letters ? letterIndex(letters) : column + 1;
+		const start = m.index;
+		yield {
+			row,
+			column,
+			tag,
+			body: body ?? '',
+			start,
+			end: start + m[0].length
+		};
+	}
+}
+
+/**
+ * Reads the cells of a sheet's XML that `wanted` picks by their tag. One without a value is left out, or has
+ * `otherwise` for it.
+ */
+export function rawCells(
+	xml: string,
+	wanted: (tag: string, row: number, column: number) => boolean,
+	otherwise?: string
+): RawCell[] {
+	const out: RawCell[] = [];
+	for (const { row, column, tag, body } of cellsIn(xml)) {
 		if (!wanted(tag, row, column)) continue;
-		const value = valueIn(body ?? '') ?? otherwise;
+		const value = valueIn(body) ?? otherwise;
 		if (value !== undefined)
-			out.push({
-				row,
-				column,
-				type: attributeIn(tag, 't') ?? 'n',
-				value
-			});
+			out.push({ row, column, type: attributeIn(tag, 't') ?? 'n', value });
 	}
 	return out;
 }
@@ -231,6 +254,54 @@ function errorCells(xml: string): RawCell[] {
 			type: 'e',
 			value: valueIn(body) || UNNAMED_ERROR
 		});
+	}
+	return out;
+}
+
+/** Matches a formula with no result after it: no `<v>`, or an empty one. */
+const UNANSWERED =
+	/(?:<\/(?:\w+:)?f|<(?:\w+:)?f(?:\s[^<>]*)?\/)>\s*(?:<\/(?:\w+:)?c>|<(?:\w+:)?v\s*(?:\/>|>\s*<\/))/;
+
+/** Matches a cell's formula: its attributes, then its text. */
+const FORMULA = /<(?:\w+:)?f(\s[^<>]*?)?(?:\/>|>([^<]*)<\/)/;
+
+/** Gives the text of a cell's formula, its entities read. */
+const formulaIn = (cell: string) =>
+	parseTree(`<f>${FORMULA.exec(cell)?.[2] ?? ''}</f>`).text.join('');
+
+/**
+ * Lists the formulas without a saved result, which a program that works out none writes. `bytes` are the sheet's,
+ * lined up with `xml`, one a character: a formula may name a sheet in any script. An empty text is a result, which
+ * Excel says by the cell's type.
+ */
+function unansweredFormulas(xml: string, bytes: Uint8Array): RawCell[] {
+	if (!UNANSWERED.test(xml)) return [];
+	const out: RawCell[] = [];
+	/** Holds each formula several cells share, by its number, and the cell it is written for. */
+	const shared = new Map<string, Pick<RawCell, 'row' | 'column' | 'value'>>();
+	for (const { row, column, tag, body, start, end } of cellsIn(xml)) {
+		const [found, attributes = '', written] = FORMULA.exec(body) ?? [];
+		if (found === undefined) continue;
+		const type = attributeIn(tag, 't') ?? 'n';
+		const answered =
+			!!valueIn(body)
+			|| type === 'e'
+			|| (type === 'str' && /<(?:\w+:)?v\b/.test(body));
+		const group =
+			attributeIn(attributes, 't') === 'shared'
+				? attributeIn(attributes, 'si')
+				: undefined;
+		if (answered && (group === undefined || !written)) continue;
+		let value = '';
+		if (written) {
+			value = formulaIn(strFromU8(bytes.subarray(start, end)));
+			if (group !== undefined) shared.set(group, { row, column, value });
+		} else if (group !== undefined) {
+			const of = shared.get(group);
+			if (of)
+				value = shiftedFormula(of.value, row - of.row, column - of.column);
+		}
+		if (!answered) out.push({ row, column, type, value: formulaText(value) });
 	}
 	return out;
 }
@@ -378,6 +449,7 @@ export function readSheetParts(
 				? hiddenColumns(xml.slice(0, Math.max(data, 0)))
 				: new Set(),
 			errors: errorCells(xml),
+			formulas: part ? unansweredFormulas(xml, part) : [],
 			on: onSheet(drawn, rels[i])
 		};
 	});

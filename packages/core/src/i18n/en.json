@@ -1405,6 +1405,7 @@
 	"document.keyRepeated": "Written {count, plural, one {{n} time} other {{n} times}} in this object; only the last value is shown.",
 	"document.strayQuotes": "{count, plural,\n  one {An unclosed quote in a cell; its row is shown as written:}\n  other {{n} unclosed quotes in cells; each row is shown as written:}}",
 	"document.quoteLine": "line {line}",
+	"document.noResults": "{count, plural,\n  one {{n} formula has no saved result. The cell shows the formula, and totals leave it out. To add the result, open the file in Excel and save it.}\n  other {{n} formulas have no saved results. The cells show the formulas, and totals leave them out. To add the results, open the file in Excel and save it.}}",
 	"document.notShown": "Not shown from this workbook:",
 	"document.sheetLeftOut": "{kind, select,\n  chart {“{name}” (a chart)}\n  charts {“{name}” (charts)}\n  pictures {“{name}” (pictures)}\n  text {“{name}” (text boxes)}\n  pivot {“{name}” (a pivot table Excel fills in)}\n  noTable {“{name}” (not a table)}\n  other {“{name}” (not a table)}}",
 	"document.charts": "{count, plural, one {{n} chart} other {{n} charts}}",

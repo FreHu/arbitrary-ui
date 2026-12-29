@@ -27,6 +27,9 @@ It opens `.xlsx` and `.xlsm` files (macros aren't read). An `.xls`, `.xlsb` or `
 - **An error shows as written** (`#REF!`), and totals leave it out. One whose kind the file leaves out reads `#ERROR!`.
 - **Text is kept as written**, so postcodes and customer numbers stored as text keep their leading zeros.
 - **A formula shows the result Excel saved** with the file, not the formula.
+- **A formula without a saved result shows itself**, dimmed: `=B2*C2`. Scripts often write such files.
+  - We don't calculate it. Totals leave it out and say so. Filters, sorting, charts, formulas and copies treat the cell as empty.
+  - A line above the workbook counts these formulas, and every command warns about them. To add the results, open the file in Excel and save it.
 
 Your own aui file wins over the workbook's formats, and so does a schema's ([reading-formats.md](../../docs/reading-formats.md#number-formats-in-a-workbook)).
 

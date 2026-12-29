@@ -171,6 +171,8 @@ export interface NotShown {
 	textBoxes?: number;
 	comments?: number;
 	hidden?: { sheets?: number; columns?: number; rows?: number };
+	/** Counts the formulas saved without a result, which show in its place. */
+	formulas?: number;
 }
 
 /** Holds what FileType.document returns beside the document: its file's options, whether it's a part, and what it leaves out. */

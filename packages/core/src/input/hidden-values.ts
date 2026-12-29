@@ -13,6 +13,7 @@ import { isPlainObject } from '../infer/guards';
 import { parseJson, stringify } from '../infer/json';
 import { MarkdownDoc } from '../infer/markdown';
 import { setOwn } from '../infer/record';
+import type { CellLooks } from '../infer/values/cell-looks';
 import { openedText, REDACTED } from '../infer/values/mask';
 
 /** Holds the shortest value taken for a key; digits alone take more, as `100` is many a thing's number. */
@@ -118,12 +119,32 @@ export class HiddenValues {
 		return out;
 	}
 
+	/** Leaves a masked column's formulas out of how its cells show: one may hold what the mask hides. */
+	#withoutFormulas(cellLooks: CellLooks): CellLooks {
+		const gone = new Set(
+			cellLooks.patterns.flatMap((p) =>
+				Object.entries(p).flatMap(([c, i]) =>
+					this.#whole || this.#fields.has(c) ? [i] : []
+				)
+			)
+		);
+		return {
+			...cellLooks,
+			looks: cellLooks.looks.map((own, i) =>
+				gone.has(i) && own.look?.formula !== undefined
+					? { ...own, look: { ...own.look, formula: undefined } }
+					: own
+			)
+		};
+	}
+
 	#inFieldOptions(pattern: string, options: unknown): unknown {
 		if (!isPlainObject(options)) return options;
 		const own = { ...options } as Record<string, unknown> & FieldOptions;
 		const steps = parsePattern(pattern) ?? [pattern.trim()];
 		if (this.#whole || steps.some((s) => this.#fields.has(s)))
 			for (const option of NAMES_VALUES) delete own[option];
+		if (own.cellLooks) own.cellLooks = this.#withoutFormulas(own.cellLooks);
 		if (isPlainObject(own.notes)) own.notes = this.#byKey(own.notes) as never;
 		if (isPlainObject(own.expected))
 			own.expected = this.#byKey(own.expected, (changes) =>

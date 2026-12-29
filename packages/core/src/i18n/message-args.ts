@@ -543,6 +543,7 @@ export interface MessageArgs {
 	'document.noHeaderGuessed': never;
 	'document.noHeadingMatches': never;
 	'document.noHeadings': never;
+	'document.noResults': { count: number; n: string | number };
 	'document.notShown': never;
 	'document.onThisPage': never;
 	'document.otherSeparator': { line: string | number; separator: 'bar' | 'comma' | 'semicolon' | 'tab' };

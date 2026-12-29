@@ -64,6 +64,15 @@ export const WARNING_SAMPLES: Record<
 			{ name: 'By month', rows: '', kind: 'chartsheet' }
 		])
 	],
+	'no-results': [
+		'orders.xlsx',
+		buildXlsx([
+			{
+				name: 'Orders',
+				rows: `<row r="1">${textCell('A1', 'Total')}</row><row r="2"><c r="A2"><f>2*3</f><v></v></c></row>`
+			}
+		])
+	],
 	// A PNG named as a table.
 	misnamed: [
 		'photo.csv',

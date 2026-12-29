@@ -44,6 +44,7 @@ export interface FileWarning {
 		| 'guessed-encoding'
 		| 'misnamed'
 		| 'not-shown'
+		| 'no-results'
 		| 'schema';
 	/** Names the file, where the words don't. */
 	file?: string;
@@ -223,9 +224,24 @@ export function notShownWarnings(
 	const { locale, translate = t, language = uiLanguage() } = words;
 	const texts = notShownTexts(what, translate, locale);
 	const hidden = hiddenText(what, translate, language, locale);
+	const formulas: FileWarning[] = what.formulas
+		? [
+				{
+					kind: 'no-results',
+					intro: translate('document.noResults', {
+						count: what.formulas,
+						n: formatCount(what.formulas, locale)
+					}),
+					places: []
+				}
+			]
+		: [];
 	if (!texts.length)
-		return hidden ? [{ kind: 'not-shown', intro: hidden, places: [] }] : [];
+		return hidden
+			? [...formulas, { kind: 'not-shown', intro: hidden, places: [] }]
+			: formulas;
 	return [
+		...formulas,
 		{
 			kind: 'not-shown',
 			intro: translate('document.notShown'),

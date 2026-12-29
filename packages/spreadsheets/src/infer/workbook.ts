@@ -13,17 +13,19 @@ import {
 	rawCells,
 	readSheetParts,
 	type ListedSheet,
+	type RawCell,
 	type SheetParts,
 	type WorkbookParts
 } from './parts';
 import { isDateFormat } from './format-options';
+import { Formula } from './formula-text';
 
 // Loaded when a workbook is read: a page that shows no workbook loads none of the reader.
 const readXlsxFile = async () =>
 	(await import('read-excel-file/universal')).default;
 
-/** Holds a cell's value as stored in the workbook: dates as `Date`, formulas as their saved result. */
-export type CellValue = string | number | boolean | Date | null;
+/** Holds a cell's value as stored in the workbook: dates as `Date`, formulas as their saved result, or as `Formula` without one. */
+export type CellValue = string | number | boolean | Date | Formula | null;
 
 /** Holds one sheet: its name, its rows, and each cell's number format code lined up with them. */
 export interface Sheet {
@@ -126,17 +128,17 @@ function reach<T>(row: (T | null)[], column: number) {
 }
 
 /**
- * Puts right what the reader's values lose: an error, which it reads as empty; a length of time, which it reads
- * as a date; and a number no date can be, whose date is none. Each is taken from the sheet's own XML, and so are
+ * Puts right what the reader's values lose: an error and a formula without a result, which it reads as empty; a
+ * length of time, which it reads as a date; and a number no date can be, whose date is none. Each is taken from the sheet's own XML, and so are
  * `numbers`, the cells it took for dates by their formats' numbers alone.
  */
 function withRaw(
 	sheet: Sheet,
-	{ xml, errors }: SheetParts,
+	{ xml, errors, formulas }: SheetParts,
 	numbers: ReadonlySet<string>
 ) {
 	const { rows, formats } = sheet;
-	for (const { row, column, value } of errors) {
+	const place = ({ row, column }: RawCell, value: string | Formula) => {
 		while (rows.length <= row) {
 			rows.push([]);
 			formats.push([]);
@@ -144,8 +146,12 @@ function withRaw(
 		reach(rows[row], column);
 		reach(formats[row], column);
 		rows[row][column] = value;
-		formats[row][column] = null;
+	};
+	for (const cell of errors) {
+		place(cell, cell.value);
+		formats[cell.row][cell.column] = null;
 	}
+	for (const cell of formulas) place(cell, new Formula(cell.value));
 	/** Lists the cells whose number is needed as stored, by row and column. */
 	const wanted = new Map<string, 'length' | 'number' | 'none'>();
 	rows.forEach((cells, r) =>
@@ -197,12 +203,14 @@ function notShown(
 	const hidden = { sheets: 0, columns: 0, rows: 0 };
 	const on = { charts: 0, textBoxes: 0, comments: 0 };
 	const pictures = new Set<string>();
+	let formulas = 0;
 	for (const { sheet, parts } of read) {
 		if (!hasCells(sheet)) {
 			const kind = onlyHolds(parts);
 			if (kind) kinds.set(sheet.name, kind);
 			continue;
 		}
+		formulas += parts.formulas.length;
 		on.charts += parts.on.charts;
 		on.textBoxes += parts.on.textBoxes;
 		on.comments += parts.on.comments;
@@ -228,7 +236,8 @@ function notShown(
 		...filled(on),
 		// One picture, on however many sheets, is a logo: nobody misses it.
 		...(pictures.size > 1 && { pictures: pictures.size }),
-		...(Object.keys(hides).length && { hidden: hides })
+		...(Object.keys(hides).length && { hidden: hides }),
+		...(formulas && { formulas })
 	};
 	return sheets.length || Object.keys(out).length > 1 ? out : undefined;
 }

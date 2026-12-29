@@ -27,6 +27,8 @@ export interface NumberLook {
 	zero?: SignLook;
 	/** Says the cell holds what a spreadsheet writes for no answer (`#N/A`): said, but quieter than a value. */
 	quiet?: true;
+	/** Holds the formula of a cell whose file saved no result for it, shown in place of a value: `=B2*C2`. */
+	formula?: string;
 	/** Writes a length of time as a clock that runs on past a day: `37:30` under `[h]:mm`, in the units named. */
 	clock?: 'h:mm' | 'h:mm:ss' | 'm:ss' | 's';
 	/** Says the sender hid the row or column the cell is in; `said`, that the cell names it and says so in words. */
@@ -149,8 +151,23 @@ export function cellLook(
 	const own = row?.cells.get(key);
 	if (!own) return undefined;
 	if (asStated(fieldOptions, row!.columns?.[key])) return own;
-	// What a reader chose shows, in a cell its sender hid too.
-	return own.look?.hidden ? { look: { hidden: true } } : undefined;
+	// What a reader chose shows, in a cell its sender hid too; a formula has no value to show by it.
+	const { hidden, formula } = own.look ?? {};
+	return hidden || formula !== undefined
+		? {
+				look: {
+					...(hidden && { hidden: true }),
+					...(formula !== undefined && { formula })
+				}
+			}
+		: undefined;
+}
+
+/** Gives the formula of the cell `holder[key]` where its file saved no result for it: a cell that isn't empty and has no value. */
+export function formulaAt(holder: unknown, key: string): string | undefined {
+	if (!placed || typeof holder !== 'object' || holder === null)
+		return undefined;
+	return LOOKS.get(holder)?.cells.get(key)?.look?.formula;
 }
 
 /** Lays a cell's own look over its column's options, which say nothing of how it shows then. */

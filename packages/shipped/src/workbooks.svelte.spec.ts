@@ -6,7 +6,12 @@ import {
 	book,
 	type Cell
 } from '@arbitrary-ui/spreadsheets/infer/shown-testing';
-import { buildXlsx } from '@arbitrary-ui/spreadsheets/infer/xlsx-build';
+import {
+	buildXlsx,
+	numberCell,
+	textCell
+} from '@arbitrary-ui/spreadsheets/infer/xlsx-build';
+import { reportOf } from '@arbitrary-ui/viewer/report';
 import { loadLanguage } from '@arbitrary-ui/core/i18n/index';
 import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import {
@@ -87,6 +92,71 @@ describe('two workbooks compared', () => {
 		expect(notices).toEqual([
 			'a.xlsx: Hidden in Excel, shown here: 1 row.',
 			'b.xlsx: Hidden in Excel, shown here: 1 row.'
+		]);
+	});
+});
+
+describe('a workbook saved without the results of its formulas', () => {
+	const f = (ref: string, formula: string) =>
+		`<c r="${ref}"><f>${formula}</f><v></v></c>`;
+	const orders = () =>
+		readFile(
+			new File(
+				[
+					buildXlsx([
+						{
+							name: 'S',
+							rows: [
+								textCell('A1', 'item')
+									+ textCell('B1', 'qty')
+									+ textCell('C1', 'total'),
+								textCell('A2', 'Desk')
+									+ numberCell('B2', '1')
+									+ f('C2', 'B2*10'),
+								textCell('A3', 'Chair')
+									+ numberCell('B3', '2')
+									+ f('C3', 'B3*10')
+							]
+								.map((cells, i) => `<row r="${i + 1}">${cells}</row>`)
+								.join('')
+						}
+					])
+				],
+				'orders.xlsx'
+			)
+		);
+	const SUMMED = { total: { aggregate: 'sum' as const } };
+
+	it('shows the column with its formulas, dimmed, and a total of none', async () => {
+		const { value, auiOptions } = await orders();
+		await render(Preview, {
+			value,
+			auiOptions: SUMMED,
+			schemaOptions: auiOptions,
+			format: FORMAT
+		});
+		const cells = () =>
+			[...document.querySelectorAll('td[data-key="total"] .au-null')].map((c) =>
+				c.textContent.trim()
+			);
+		await expect.poll(cells).toEqual(['=B2*10', '=B3*10']);
+		expect(document.querySelector('.au-table tfoot')?.textContent).toContain(
+			'—'
+		);
+	});
+
+	it('reports a total of none, and how many it leaves out', async () => {
+		const { value, auiOptions } = await orders();
+		const [table] = reportOf(value, SUMMED, FORMAT, auiOptions);
+		expect(table.totals).toEqual([
+			{
+				column: 'total',
+				label: 'total',
+				aggregate: 'sum',
+				value: null,
+				text: '—',
+				leftOut: 2
+			}
 		]);
 	});
 });

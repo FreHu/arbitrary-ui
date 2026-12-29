@@ -106,7 +106,9 @@ export function cellLooksOf(
 			const isRow = t.grid && c === GRID_ROW;
 			const code = t.formats[c]?.[i] ?? null;
 			let look: CellLook | undefined;
-			if (!isRow)
+			const formula = t.formulas?.[i]?.[c];
+			if (formula !== undefined) look = { look: { formula } };
+			else if (!isRow)
 				look = t.grid
 					? gridLook(record[c], code)
 					: oddLook(record[c], code, columns[c]);
