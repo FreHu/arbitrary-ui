@@ -2,7 +2,13 @@ import { tick, untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import { touchPointer } from '@arbitrary-ui/core/i18n/touch-words';
 import { inBackground } from './in-background';
-import { popupPlace, type Anchor, type Spot } from './popup-place';
+import {
+	placeBeside,
+	popupPlace,
+	widestBeside,
+	type Anchor,
+	type Spot
+} from './popup-place';
 import { focusLost, keyboardAt } from './shadow';
 import { focusQuietly } from './quiet-focus';
 import { composing, takesTyping } from './typing';
@@ -46,6 +52,12 @@ export interface FloatingOptions {
 	centered?: boolean;
 	/** Holds the button that opened it: a tap there toggles it rather than counting as outside. */
 	anchor?: HTMLElement;
+	/**
+	 * Opens it at the side of `anchor`, touching it, its middle at `y`: for a list that shows while the
+	 * mouse is on the anchor, which has to reach it. `x` counts for nothing. In a narrow window it is a
+	 * sheet only on a touch screen.
+	 */
+	beside?: 'middle' | 'top';
 	/** Selects what takes the keyboard when it opens: the first element inside matching this selector. */
 	focus?: string;
 	/**
@@ -80,10 +92,11 @@ export function floating(
  * Places a fixed-position popup at x/y, flipped left or up when it would leave the screen, and
  * closes it on a click outside, the page scrolling (the anchor moves away), the window changing
  * size or blur. Scrolling inside the popup itself doesn't close it. On a phone it is a sheet along
- * the bottom. It stays within what shows, above an on-screen keyboard, whose coming up closes
- * nothing. One with a field stays through a turn of the screen, a resize and a switch to another
- * window, placed again: what the reader is writing mustn't go with them. A template opens it with
- * the attachment `floating`.
+ * the bottom. How wide it is, its CSS says: a width in its style attribute is dropped here. It
+ * stays within what shows, above an on-screen keyboard, whose coming up closes nothing. One with a
+ * field stays through a turn of the screen, a resize and a switch to another window, placed again:
+ * what the reader is writing mustn't go with them. A template opens it with the attachment
+ * `floating`.
  */
 export function openFloating(node: HTMLElement, o: FloatingOptions) {
 	// Where the keyboard was when it opened (a heading's button, the filter's funnel): focus goes
@@ -121,7 +134,8 @@ export function openFloating(node: HTMLElement, o: FloatingOptions) {
 		// What is on screen, even when the page is zoomed or wider than it.
 		const { left: start, top, width, height } = visiblePart();
 		const end = start + width;
-		const sheet = width < SHEET_BELOW;
+		const beside = o.anchor?.isConnected ? o.beside : undefined;
+		const sheet = width < SHEET_BELOW && !(beside && !touchPointer());
 		// A sheet runs to the edges of what is on screen, rounded only where it meets the page above it.
 		Object.assign(node.style, {
 			left: sheet ? `${start}px` : '',
@@ -149,12 +163,25 @@ export function openFloating(node: HTMLElement, o: FloatingOptions) {
 			return;
 		}
 		const { x, y } = at();
-		const spot = popupPlace(
-			node.getBoundingClientRect(),
-			{ left: x, top: y, right: x, bottom: y },
-			{ left: start, top, width, height },
-			{ over: true, align: o.centered ? 'center' : 'start' }
-		);
+		const room = { left: start, top, width, height };
+		let spot: Omit<Spot, 'side'>;
+		if (beside) {
+			const box = o.anchor!.getBoundingClientRect();
+			// Before it is measured: narrower, its lines wrap and it is taller.
+			node.style.maxWidth = `${widestBeside(box, room)}px`;
+			spot = placeBeside(
+				node.getBoundingClientRect(),
+				box,
+				room,
+				beside === 'middle' ? y : undefined
+			);
+		} else
+			spot = popupPlace(
+				node.getBoundingClientRect(),
+				{ left: x, top: y, right: x, bottom: y },
+				room,
+				{ over: true, align: o.centered ? 'center' : 'start' }
+			);
 		Object.assign(node.style, {
 			left: `${spot.left}px`,
 			top: `${spot.top}px`,

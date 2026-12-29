@@ -41,6 +41,46 @@ export interface Spot {
 /** Keeps this far off the edges of what shows. */
 const EDGE = 8;
 
+/** Finds the room at either side of `anchor`, to the edges of what shows. */
+const roomBeside = (anchor: Anchor, room: Room) => ({
+	before: anchor.left - room.left - EDGE,
+	after: room.left + room.width - EDGE - anchor.right
+});
+
+/** Gives the most a popup beside `anchor` (placeBeside) can be wide: the room at its roomier side. */
+export function widestBeside(anchor: Anchor, room: Room): number {
+	const { before, after } = roomBeside(anchor, room);
+	return Math.max(0, before, after);
+}
+
+/**
+ * Places a popup of `size` beside `anchor`, touching it, so the pointer goes from one into the other
+ * without leaving both: before it, or after it where only there is room. Its middle is at the height
+ * `middle`, or unset its top at the anchor's, as far as what shows lets it.
+ */
+export function placeBeside(
+	size: { width: number; height: number },
+	anchor: Anchor,
+	room: Room,
+	middle?: number
+): Omit<Spot, 'side'> {
+	const { before, after } = roomBeside(anchor, room);
+	const most = room.height - 2 * EDGE;
+	const tall = Math.min(size.height, most);
+	const top = middle === undefined ? anchor.top : middle - tall / 2;
+	return {
+		left:
+			size.width <= before || before >= after
+				? anchor.left - size.width
+				: anchor.right,
+		top: Math.max(
+			room.top + EDGE,
+			Math.min(top, room.top + room.height - tall - EDGE)
+		),
+		maxHeight: size.height > most ? most : undefined
+	};
+}
+
 /**
  * Places a popup of `size` at `anchor`, inside `room`. A menu (`over`) opens from the anchor, flips
  * left at the edge and slides up at the foot. A list opens below the anchor, or above it where there

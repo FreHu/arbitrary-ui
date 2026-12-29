@@ -40,8 +40,9 @@
 	});
 
 	let rail = $state<HTMLButtonElement>();
-	/** Holds where the popup opens, while it is open. */
-	let open = $state<{ x: number; y: number }>();
+	let popup = $state<HTMLElement>();
+	/** Holds the height the mouse opened the popup at, while it is open; none from a key or a finger. */
+	let open = $state<{ y?: number }>();
 	/** Holds the heading of the dash nearest the mouse on the rail, by its place in `headings`. */
 	let pointed = $state<number>();
 	let timer = 0;
@@ -62,22 +63,16 @@
 		return near.heading;
 	}
 
-	/** Sets the popup's width, in rem: the list's entries wrap within it. */
-	const WIDTH = 18;
-	/** Sets the popup's tallest, in rem, which it opens around the pointer by. */
-	const HEIGHT = 32;
-	/** Opens the list beside the rail, its middle at the height `y`, or from the rail's top. */
+	/**
+	 * Opens the list beside the rail, its middle at the height `y`, or from the rail's top. Open already,
+	 * it stays, until the mouse is above or below it on the rail: then it opens again beside the mouse.
+	 */
 	function show(y?: number) {
 		clearTimeout(timer);
-		if (open || !rail) return;
-		const r = rail.getBoundingClientRect();
-		// Beside the rail, on the side with room: the rail sits at the page's end.
-		const x = r.left - WIDTH * rem() - 4;
-		const tall = Math.min(innerHeight * 0.7, HEIGHT * rem());
-		open = {
-			x: x < 8 ? r.right + 4 : x,
-			y: y === undefined ? r.top : Math.max(8, y - tall / 2)
-		};
+		if (open && y !== undefined) {
+			const box = popup?.getBoundingClientRect();
+			if (box && (y < box.top || y > box.bottom)) open = { y };
+		} else open ??= { y };
 	}
 	/** Closes the popup a moment after the pointer leaves: it may be on its way into it. */
 	function leave() {
@@ -132,41 +127,44 @@
 		></span>
 	{/each}
 </button>
-{#if open}
-	<div
-		class="au-heading-popup popup"
-		role="dialog"
-		aria-label={label}
-		tabindex="-1"
-		style:width="{WIDTH}rem"
-		{@attach floating(() => ({
-			x: open!.x,
-			y: open!.y,
-			onclose: close,
-			anchor: rail,
-			focus: '.au-heading-entry.current, .au-heading-entry',
-			focusOnlyFromKeyboard: true
-		}))}
-		onpointerenter={() => clearTimeout(timer)}
-		onpointerleave={(e) => {
-			if (e.pointerType === 'mouse') leave();
-		}}
-	>
-		<HeadingList
-			{headings}
-			{listed}
-			{current}
-			{pointed}
-			{title}
-			{pathOf}
-			onpick={(i) => {
-				close();
-				onpick(i);
+{#key open}
+	{#if open}
+		<div
+			bind:this={popup}
+			class="au-heading-popup popup"
+			role="dialog"
+			aria-label={label}
+			tabindex="-1"
+			{@attach floating(() => ({
+				x: 0,
+				y: open!.y ?? 0,
+				beside: open!.y === undefined ? 'top' : 'middle',
+				onclose: close,
+				anchor: rail,
+				focus: '.au-heading-entry.current, .au-heading-entry',
+				focusOnlyFromKeyboard: true
+			}))}
+			onpointerenter={() => clearTimeout(timer)}
+			onpointerleave={(e) => {
+				if (e.pointerType === 'mouse') leave();
 			}}
-			{label}
-		/>
-	</div>
-{/if}
+		>
+			<HeadingList
+				{headings}
+				{listed}
+				{current}
+				{pointed}
+				{title}
+				{pathOf}
+				onpick={(i) => {
+					close();
+					onpick(i);
+				}}
+				{label}
+			/>
+		</div>
+	{/if}
+{/key}
 
 <style>
 	@layer reset, base, components;
@@ -214,6 +212,8 @@
 		}
 		.popup {
 			display: flex;
+			/* The entries wrap within it. */
+			width: 18rem;
 			max-height: min(70vh, 32rem);
 			flex-direction: column;
 			padding: 0.5rem;

@@ -244,6 +244,89 @@ describe("a markdown document's outline", () => {
 	});
 });
 
+describe('the list of headings a mouse opens from the rail', () => {
+	const box = (selector: string) =>
+		document.querySelector(selector)!.getBoundingClientRect();
+	/** Points at the rail `at` of the way down what shows of it, and gives the height that is on the screen. */
+	async function pointAt(at: number) {
+		const rail = box('.au-heading-rail');
+		// Clear of the 8px a popup keeps off the window's edges.
+		const y = 12 + (Math.min(rail.height, innerHeight - rail.top) - 24) * at;
+		await page
+			.elementLocator(document.querySelector('.au-heading-rail')!)
+			.hover({ position: { x: rail.width / 2, y } });
+		await expect
+			.poll(() => document.querySelector('.au-heading-popup'))
+			.not.toBeNull();
+		return rail.top + y;
+	}
+	/** Holds what no line of the list has room for: shown on one, it made the list wider than its place. */
+	const WIDE =
+		'A heading with more words than the list of headings has room for';
+	const SHORT = ['# Notes', `## ${WIDE}`, '## Two', '## Three'].join(
+		`\n\n${'Words. '.repeat(400)}\n\n`
+	);
+
+	describe.each([
+		['a wide window', 1100],
+		['a narrow one', 460],
+		['one narrower than the list', 260]
+	])('in %s', (_, width) => {
+		it.each([
+			['a long list, at the rail’s top', `${LONG}\n\n## ${WIDE}`, 0],
+			['a long list, in its middle', `${LONG}\n\n## ${WIDE}`, 0.5],
+			['a long list, at its foot', `${LONG}\n\n## ${WIDE}`, 1],
+			['a short list, at the rail’s top', SHORT, 0],
+			['a short list, in its middle', SHORT, 0.5],
+			['a short list, at its foot', SHORT, 1]
+		])('touches the rail at the pointer: %s', async (_, text, at) => {
+			await page.viewport(width, 700);
+			await showMarkdown(text);
+			await expect.element(nav()).toBeVisible();
+			const y = await pointAt(at);
+			const list = box('.au-heading-popup');
+			expect(Math.abs(list.right - box('.au-heading-rail').left)).toBeLessThan(
+				1
+			);
+			expect(list.left).toBeGreaterThanOrEqual(0);
+			expect(list.top).toBeGreaterThanOrEqual(0);
+			expect(list.bottom).toBeLessThanOrEqual(innerHeight);
+			// Straight across from the rail is the list: the pointer goes into it over nothing else.
+			expect(list.top).toBeLessThanOrEqual(y);
+			expect(list.bottom).toBeGreaterThanOrEqual(y);
+		});
+	});
+
+	it('follows the mouse along the rail once it is past the list', async () => {
+		await page.viewport(1100, 700);
+		await showMarkdown(SHORT);
+		await expect.element(nav()).toBeVisible();
+		await pointAt(1);
+		const low = box('.au-heading-popup').top;
+		const y = await pointAt(0);
+		await expect
+			.poll(() => box('.au-heading-popup').top)
+			.toBeLessThanOrEqual(y);
+		expect(low).toBeGreaterThan(y);
+		expect(box('.au-heading-popup').bottom).toBeGreaterThan(y);
+	});
+
+	it('opens beside the rail from the keyboard too', async () => {
+		await page.viewport(1100, 700);
+		await showMarkdown(SHORT);
+		await expect.element(nav()).toBeVisible();
+		document.querySelector<HTMLElement>('.au-heading-rail')!.focus();
+		await userEvent.keyboard('{Enter}');
+		await expect
+			.poll(() => document.querySelector('.au-heading-popup'))
+			.not.toBeNull();
+		const list = box('.au-heading-popup');
+		const rail = box('.au-heading-rail');
+		expect(Math.abs(list.right - rail.left)).toBeLessThan(1);
+		expect(Math.abs(list.top - rail.top)).toBeLessThan(1);
+	});
+});
+
 describe('a table of contents the text asks for', () => {
 	renderOnce(async () => {
 		await page.viewport(1400, 800);

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { popupPlace, type Spot } from './popup-place';
+import {
+	placeBeside,
+	popupPlace,
+	widestBeside,
+	type Spot
+} from './popup-place';
 
 /** Shows 1000 × 640 of the window, from its top left corner. */
 const room = { left: 0, top: 0, width: 1000, height: 640 };
@@ -113,5 +118,50 @@ describe('a menu at the point it opened', () => {
 		expect(
 			popupPlace(menu, at(500, 100), room, { over: true, align: 'center' }).left
 		).toBe(400);
+	});
+});
+
+describe('a popup beside what opened it', () => {
+	/** Draws a rail 24px wide and as tall as the window, its left side at `left`. */
+	const rail = (left: number) => ({
+		left,
+		top: 40,
+		right: left + 24,
+		bottom: 640
+	});
+
+	it.each([
+		['before a rail at the window’s end', rail(960), 760],
+		['after one at its start', rail(10), 34]
+	])('goes %s, touching it', (_, at, left) => {
+		expect(placeBeside(list, at, room, 300)).toEqual({
+			left,
+			top: 175,
+			maxHeight: undefined
+		});
+	});
+
+	it('starts at the anchor’s top without a height to be at', () => {
+		expect(placeBeside(list, rail(960), room).top).toBe(40);
+	});
+
+	it.each([
+		[30, 8],
+		[630, 382]
+	])('stays in the window at %i', (middle, top) => {
+		expect(placeBeside(list, rail(960), room, middle).top).toBe(top);
+	});
+
+	it('scrolls where it is taller than the window', () => {
+		const tall = { width: 200, height: 900 };
+		expect(placeBeside(tall, rail(960), room, 300)).toMatchObject({
+			top: 8,
+			maxHeight: 624
+		});
+	});
+
+	it('is as wide as the roomier side at most', () => {
+		expect(widestBeside(rail(960), room)).toBe(952);
+		expect(widestBeside(rail(10), room)).toBe(958);
 	});
 });
