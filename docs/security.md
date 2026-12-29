@@ -66,7 +66,9 @@ Data often links to images, sounds and videos on the web. Loading one tells its 
 - **Load media from every site** is a setting, off by default. The settings also list the sites you allowed.
 - **A document can't change your answer.** In VS Code, a workspace can't either: both of the extension's settings are read from your user settings only (`"scope": "application"` in [`package.json`](../apps/vscode/package.json)).
 
-A request carries nothing from the file but the address the file already held. It doesn't name the page it came from. In the `<arbitrary-ui>` tag, the page around it decides that.
+A request carries the address and nothing else from the file. **The address can hold your data, though:** a formula in an aui file can build an image's or a link's address from the file's values. It goes out only when you click it, show the page's images, or have allowed images from that site. Once you allow the site, or every site, such an image loads without a click. Allow only sites that may see the data.
+
+The request doesn't name the page it came from. In the `<arbitrary-ui>` tag, the page around it decides that.
 
 If your browser sends third-party cookies, the site gets its own cookie back. A tracking pixel in the data is an image like any other.
 
@@ -160,6 +162,7 @@ It starts when you open a preview, or when a CSV or TSV file opens, to color its
 - **The data the preview shows.**
 - **The files that describe it**: its aui file, the folder's `aui.json`, CSS, schema, and a song's lyrics.
 - **Files the data names by a path**, when the preview shows them. A path out of the workspace folder is refused ([`folder-path.ts`](../packages/core/src/input/folder-path.ts), `folder-path.spec.ts`). Outside a workspace, the file's own folder is the limit.
+- **Files in a linked folder**, wherever the link leads. A symlink or a Windows junction inside the workspace is followed, as VS Code itself does. An export carries files reached that way.
 - **The names of files below the file's folder**, when you insert a file while editing markdown, or export ([`files-below.ts`](../packages/core/src/input/files-below.ts)).
 
 ### Writes
