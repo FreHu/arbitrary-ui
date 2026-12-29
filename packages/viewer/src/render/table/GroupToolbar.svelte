@@ -31,6 +31,7 @@
 		overTime,
 		spreadable,
 		measures,
+		unmeasured = false,
 		measure = $bindable(),
 		splits,
 		split = $bindable(),
@@ -54,6 +55,8 @@
 		/** The rows have a number column, whose values each group's box plot can show. */
 		spreadable: boolean;
 		measures: { key: ColumnKey; label: string; column?: ColumnKey }[];
+		/** Says the measure set can't be drawn: the drop-down shows none, so any can be picked. */
+		unmeasured?: boolean;
 		measure: ColumnKey;
 		splits: ColumnKey[];
 		split: ColumnKey | undefined;
@@ -114,14 +117,16 @@
 		</select>
 		<!-- What is added up and what splits it read as one phrase (∑ Revenue by channel): they wrap together. -->
 		<span class="wrap-together">
-			{#if chart && measures.length > 1}
+			{#if chart && (measures.length > 1 || unmeasured)}
 				<!-- A column in several currencies is measured per currency: its first stands for it. -->
 				<select
-					value={(
-						measures.find((m) => m.key === measure)
-						?? measures.find((m) => m.column === measure)
-						?? measures[0]
-					).key}
+					value={unmeasured
+						? ''
+						: (
+								measures.find((m) => m.key === measure)
+								?? measures.find((m) => m.column === measure)
+								?? measures[0]
+							).key}
 					onchange={(e) => (measure = e.currentTarget.value as ColumnKey)}
 					aria-label={t('group.chartMeasure')}
 					class={SELECT}

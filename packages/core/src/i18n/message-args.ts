@@ -265,6 +265,8 @@ export interface MessageArgs {
 	'aui.errorUnknownOption': { option: string | number; pattern: string | number };
 	'aui.errorUnsupportedMask': { pattern: string | number; value: string | number };
 	'aui.errorUnsupportedValue': { option: string | number; pattern: string | number; value: string | number };
+	'aui.keyUnused': { pattern: string | number };
+	'aui.keyUnusedHint': { pattern: string | number; suggestion: string | number };
 	'aui.maskEntryUnused': { file: string | number; match: string | number };
 	'aui.maskFolderUnused': { count: number; file: string | number; n: string | number; pattern: string | number };
 	'aui.maskUnused': { pattern: string | number };
@@ -320,6 +322,8 @@ export interface MessageArgs {
 	'chart.layoutOf': { layout: 'data' | 'force' | 'layered' | 'tree' };
 	'chart.layoutTitle': { layout: 'data' | 'force' | 'layered' | 'tree' };
 	'chart.lineLabel': { from: string | number; title: string | number; to: string | number };
+	'chart.measureNoColumn': { column: string | number };
+	'chart.measureNoNumbers': { column: string | number };
 	'chart.noColor': never;
 	'chart.notAmountsLeftOut': never;
 	'chart.other': never;
@@ -1440,6 +1444,8 @@ export interface MessageArgs {
 	'table.noItems': never;
 	'table.nothingMissing': never;
 	'table.numberList': never;
+	'table.optionNoColumn': { name: string | number; option: string | number };
+	'table.optionNoColumnHint': { name: string | number; option: string | number; suggestion: string | number };
 	'table.pageButtonKey': { action: string | number; key: string | number };
 	'table.pickColumn': { column: string | number };
 	'table.pickedCells': { count: number; n: string | number };
@@ -1474,14 +1480,14 @@ export interface MessageArgs {
 	'table.sourceLanguageTitle': never;
 	'table.splitBackTitle': { name: string | number };
 	'table.splitItems': never;
+	'table.splitPlain': { count: number; list: string | number; n: string | number };
+	'table.splitWithout': { count: number; list: string | number; n: string | number };
 	'table.statedDiffers': { sum: string | number };
 	'table.statedTotals': never;
 	'table.sumOf': { column: string | number };
 	'table.summarizeColumns': never;
 	'table.summaryColumn': never;
 	'table.summaryOf': { columnCount: number; columns: string | number; rowCount: number; rows: string | number };
-	'table.splitPlain': { count: number; list: string | number; n: string | number };
-	'table.splitWithout': { count: number; list: string | number; n: string | number };
 	'table.timeSincePrevious': never;
 	'table.timeUntil': { field: string | number };
 	'table.totalLeftOutValues': { count: number; more: number; n: string | number; others: string | number; values: string | number };

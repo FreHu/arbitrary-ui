@@ -126,7 +126,7 @@
 	import { baseName, extensionOf } from '@arbitrary-ui/core/input/file-name';
 	import {
 		auiFilesUsed,
-		ownMasks,
+		ownKeys,
 		type AuiFileUsed,
 		documentOptions
 	} from '@arbitrary-ui/core/input/sidecar-options';
@@ -1603,7 +1603,7 @@
 	/** Holds how the preview shows the document, and so how an export of it shows it too. */
 	const settings: ViewerSettings = $derived({
 		auiOptions: shownOptions,
-		ownMasks: ownMasks(fromSidecars.sources),
+		ownKeys: ownKeys(fromSidecars.sources),
 		// An exported comparison says what its rules leave out, as the app does.
 		rulesFrom,
 		schemaOptions: underOptions,
@@ -2214,7 +2214,7 @@
 				choices={viewEdits.choices}
 				{cells}
 				{rulesFrom}
-				ownMasks={settings.ownMasks}
+				ownKeys={settings.ownKeys}
 				onmasknotes={(notes) => (maskNotes = { of: shown, notes })}
 				format={settings.format}
 				paging={settings.paging}

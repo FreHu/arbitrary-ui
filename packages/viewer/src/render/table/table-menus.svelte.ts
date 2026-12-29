@@ -336,12 +336,13 @@ export class TableMenus {
 
 	/**
 	 * Lists what went wrong with the table's formulas for the chips above it, each putting the keys into
-	 * its formula in the formula row. A column's link formula is in the aui file, so its chip only tells.
+	 * its formula in the formula row. A column's link formula is in the aui file, and so is an option that names a
+	 * column the table lacks: their chips only tell.
 	 */
 	formulaProblems(): FormulaProblemChip[] {
 		return this.#host.rows.formulaProblems.map((p) => {
 			const { offers } = p;
-			if (offers === 'link') return { text: p.text };
+			if (offers === 'link' || offers === 'option') return { text: p.text };
 			if (!offers)
 				return { text: p.text, open: () => this.formulas.focus(p.name) };
 			return {

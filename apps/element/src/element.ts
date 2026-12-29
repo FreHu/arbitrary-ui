@@ -20,7 +20,7 @@ import {
 import {
 	auiFilesUsed,
 	documentOptions,
-	ownMasks,
+	ownKeys,
 	type UnusedMask,
 	unusedSchemaNotes
 } from '@arbitrary-ui/core/input/sidecar-options';
@@ -478,7 +478,7 @@ export class ArbitraryUiElement extends HTMLElement {
 			document: `${this.#opens} ${this.#name ?? ''}`,
 			auiOptions: options.auiOptions,
 			auiFiles: auiFilesUsed(options.sources),
-			ownMasks: ownMasks(options.sources),
+			ownKeys: ownKeys(options.sources),
 			schemaOptions: options.schemaOptions,
 			...(this.#schema && {
 				schema: this.#schema,

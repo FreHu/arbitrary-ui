@@ -197,7 +197,7 @@
 		{path}
 		auiOptions={settings.auiOptions}
 		rulesFrom={settings.rulesFrom}
-		ownMasks={settings.ownMasks}
+		ownKeys={settings.ownKeys}
 		schemaOptions={settings.schemaOptions}
 		schema={settings.schema}
 		schemaFiles={settings.schemaFiles}

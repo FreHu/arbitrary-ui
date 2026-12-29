@@ -835,6 +835,11 @@ chart:
   # Screen-reader description of a scatter chart. {title} is its heading, {count} the number of
   # dots, {x} and {y} the column names on the horizontal and vertical axes.
   scatterLabel: '{title}: {count, plural, one {# item} other {# items}}, {x} across, {y} up'
+  # In place of a chart of groups: the options name a column to add up that the table doesn't have.
+  # {column} is the name as written, e.g. amuont.
+  measureNoColumn: 'No chart to draw: this table has no column “{column}”. Pick another one to add up.'
+  # The same for a column that holds no numbers. {column} is its heading.
+  measureNoNumbers: 'No chart to draw: “{column}” holds no numbers. Pick another column to add up.'
   # In place of a scatter chart with no dot to draw: the options name a column the table doesn't have.
   # {column} is the name as the options write it.
   scatterNoColumn: 'No dots to draw: this table has no column “{column}”.'
@@ -1576,6 +1581,11 @@ aui:
   errorUnsupportedValue: '"{pattern}".{option}: unsupported value {value}.'
   # The same for the "mask" option, which then hides the value whole. The words in quotes are its values.
   errorUnsupportedMask: '"{pattern}".mask: unsupported value {value}, so the whole value is hidden. Use "redact", "ends", "prefix" or "email".'
+  # Above a document: its aui file has options for something the document doesn't have. {pattern} is the key
+  # they are under: a field's name, or a path such as $.orders[].total.
+  keyUnused: 'The aui file has options for “{pattern}”, but nothing here has that name or place.'
+  # The same with the closest name or path that is there.
+  keyUnusedHint: 'The aui file has options for “{pattern}”, but nothing here has that name or place. Did you mean “{suggestion}”?'
   # Above a document, and once an export of it is saved: its aui file masks something the document doesn't have.
   # {pattern} is the key the mask is under: a field's name, or a path such as $.blocks.sales[].email.
   maskUnused: 'The mask on “{pattern}” hides nothing: nothing here has that name or place.'
@@ -2632,6 +2642,11 @@ table:
   calculatedHere: 'Calculated column'
   # Screen-reader name of the toolbar icon button that opens a menu to show or hide columns.
   chooseColumns: 'Choose columns'
+  # Chip above a table: the aui file has an option that names a column the table doesn't have. {option} is
+  # the option as written, e.g. sort or scatter.x: keep it as it is. {name} is the column as written.
+  optionNoColumn: 'The “{option}” option: this table has no column “{name}”'
+  # The same with the closest column there is.
+  optionNoColumnHint: 'The “{option}” option: this table has no column “{name}”. Did you mean “{suggestion}”?'
   # Tooltip of the choose-columns toolbar button while some columns are hidden. {columns} lists
   # their headings, e.g. Hidden: Fax and Error.
   chooseColumnsHidden: 'Hidden: {columns}'
@@ -2925,6 +2940,17 @@ table:
   restoreSize: 'Restore size'
   # Line above a table whose lists became items: names the lists, each a button back to it.
   splitItems: 'One item for each'
+  # At the end of that line: how many items have no row, as their list is empty or missing. {list} is the list
+  # as the data names it, e.g. 2 items without lines aren't shown.
+  splitWithout: |-
+    {count, plural,
+      one {{n} item without {list} isn't shown}
+      other {{n} items without {list} aren't shown}}
+  # The same for what such a list holds that has no fields, a text or a number among the items.
+  splitPlain: |-
+    {count, plural,
+      one {{n} value in {list} has no fields, so it isn't shown}
+      other {{n} values in {list} have no fields, so they aren't shown}}
   # Tooltip on a list named in that line: goes back to one item for each of it.
   splitBackTitle: 'Back to one item for each of {name}'
 
@@ -2940,17 +2966,6 @@ testReport:
   # Heading of the count of tests that failed.
   failed: 'Failed'
   # Heading of the count of tests that broke with an error rather than a failed check (JUnit).
-  # At the end of that line: how many items have no row, as their list is empty or missing. {list} is the list
-  # as the data names it, e.g. 2 items without lines aren't shown.
-  splitWithout: |-
-    {count, plural,
-      one {{n} item without {list} isn't shown}
-      other {{n} items without {list} aren't shown}}
-  # The same for what such a list holds that has no fields, a text or a number among the items.
-  splitPlain: |-
-    {count, plural,
-      one {{n} value in {list} has no fields, so it isn't shown}
-      other {{n} values in {list} have no fields, so they aren't shown}}
   errors: 'Errors'
   # Heading of the count of test files that failed, one that didn't load among them. Shown only when not 0.
   filesFailed: 'Files failed'

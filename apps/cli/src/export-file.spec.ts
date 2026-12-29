@@ -514,9 +514,8 @@ describe('exportFile', () => {
 		expect(await warned('ms', 'at')).toEqual([
 			`${lead} "at" holds no numbers. ${needs}`
 		]);
-		expect(await warned('time', 'ms')).toEqual([
-			`${lead} the table has no column "time".`
-		]);
+		// A column that isn't there is said with every other option's (tableWarningsOf).
+		expect(await warned('time', 'ms')).toEqual([]);
 		expect(
 			await warned('at', 'ms', ', "$[].ms": { "filter": { "min": 1000 } }')
 		).toEqual([`${lead} no item shown has both "at" and "ms".`]);

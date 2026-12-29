@@ -90,7 +90,7 @@ export function documentToExport({
 		// Each named: the page's text holds whatever is here, and the document holds the data unmasked.
 		settings: {
 			auiOptions,
-			ownMasks: doc.ownMasks,
+			ownKeys: doc.ownKeys,
 			rulesFrom: doc.rulesFrom,
 			schemaOptions: settings.schemaOptions,
 			schema: settings.schema || undefined,

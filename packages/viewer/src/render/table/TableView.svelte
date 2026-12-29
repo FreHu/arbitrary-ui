@@ -1313,6 +1313,7 @@
 			rows={cm.rows}
 			filtered={rv.filtered}
 			columns={cm.columns}
+			hasColumn={(c) => cm.allColumns.includes(columnKey(c))}
 			{aggregateOf}
 			{aggLabel}
 			{labelOf}

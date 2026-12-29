@@ -4,7 +4,7 @@ import { openTogether } from '@arbitrary-ui/core/input/open-together';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import {
 	auiFilesUsed,
-	ownMasks
+	ownKeys
 } from '@arbitrary-ui/core/input/sidecar-options';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import type { DocShown } from '@arbitrary-ui/viewer/preview-page/doc-shown';
@@ -71,7 +71,7 @@ export function filesShown(
 			auiInvalid: together.auiInvalid,
 			auiName: m.auiName,
 			auiFiles: auiFilesUsed(together.optionSources),
-			ownMasks: ownMasks(together.optionSources),
+			ownKeys: ownKeys(together.optionSources),
 			rulesFrom: together.rules,
 			tokens: together.tokens,
 			files: {

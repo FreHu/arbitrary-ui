@@ -97,6 +97,12 @@ import {
 	linkProblems,
 	placeComputed
 } from '@arbitrary-ui/core/infer/formula/table';
+import {
+	oneOfSeveral,
+	setHere,
+	unknownColumns,
+	type UnknownColumn
+} from '@arbitrary-ui/core/infer/column-names';
 import { formulaClock } from '@arbitrary-ui/core/infer/formula/compile';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import {
@@ -491,9 +497,17 @@ export class ColumnModel {
 			this.#withConversions,
 			compute,
 			this.#formulaInput,
-			formulaClock(this.#host.settings.format)
+			this.#formulaRun
 		);
 	});
+
+	/** Says how the table's formulas run: on the document's clock, and whether the table is the only one of its options. */
+	get #formulaRun() {
+		return {
+			...formulaClock(this.#host.settings.format),
+			only: !oneOfSeveral(this.#host.path())
+		};
+	}
 
 	/** Gives the options a formula's input shows with: a column's, or a value's inside a nested cell. */
 	#formulaInput = (column: string, ...below: string[]) =>
@@ -545,8 +559,8 @@ export class ColumnModel {
 			}
 		return {
 			comparison: comparison.withBefore(changed),
-			// A mistake in a formula is the same on both sides, and already said: only failures count.
-			problems: run.problems.filter((p) => !p.error)
+			// A mistake in a formula, or a field nothing has, is already said: only failures count.
+			problems: run.problems.filter((p) => !p.error && !p.unknown)
 		};
 	});
 
@@ -607,7 +621,7 @@ export class ColumnModel {
 			check,
 			(c) => this.resolveColumnOptions(columnKey(c)),
 			{
-				...formulaClock(this.#host.settings.format),
+				...this.#formulaRun,
 				types: computed?.types
 			}
 		);
@@ -619,9 +633,28 @@ export class ColumnModel {
 		...(this.checked?.problems ?? []),
 		...linkProblems(
 			[...this.#withConversions, ...(this.computed?.columns ?? [])],
-			(c) => this.resolveColumnOptions(columnKey(c))
+			(c) => this.resolveColumnOptions(columnKey(c)),
+			this.converted.rows
 		)
 	]);
+
+	/**
+	 * Lists the columns the document's own aui file names in this table's options that it doesn't have. None for
+	 * rows laid side by side or gathered, whose options are another table's.
+	 */
+	readonly unknownColumns = $derived.by((): UnknownColumn[] => {
+		const { ownKeys } = this.#host.settings;
+		if (!ownKeys || this.#host.pivot() || this.#host.comparison?.()) return [];
+		if (this.#where().scope !== undefined) return [];
+		const set = setHere(ownKeys, this.#host.path());
+		return set.size
+			? unknownColumns(this.#host.fieldOptions(), {
+					rows: this.#host.rows(),
+					own: this.#host.columns(),
+					columns: this.allColumns
+				}).filter((u) => set.has(u.option.split('.')[0]))
+			: [];
+	});
 
 	/** Holds every row, with its pulled-up fields, converted amounts and computed columns, and the empty cells a check fills. */
 	readonly rows = $derived(

@@ -10,7 +10,7 @@ import { folderOf } from './folder-files';
 import {
 	documentReport,
 	formulaTrialOf,
-	formulaWarningsOf
+	tableWarningsOf
 } from '@arbitrary-ui/viewer/report';
 import type { Brand } from '@arbitrary-ui/viewer/types';
 import { auiSchema, runtime, version } from 'virtual:cli-assets';
@@ -57,6 +57,8 @@ import {
 	type Command
 } from './command-options';
 import { evalRootFormula, formulaValues, noTableText } from './eval-formula';
+import { keysSet } from '@arbitrary-ui/core/infer/column-names';
+import { readAui } from '@arbitrary-ui/core/infer/aui';
 import { hasEmptyList } from './formula-flags';
 import { textArg, textIn, writtenInPlace } from './text-input';
 import { logItems } from '@arbitrary-ui/core/infer/formats/logs';
@@ -217,13 +219,17 @@ async function exportCommand(args: string[]) {
 		if (licensed.warning) warn([licensed.warning]);
 		o.brand = licensed.brand;
 		o.licensee = licensed.licensee;
-		const { doc, hidden, warnings, holds } = await exportWithEmbeds(input, o);
-		const formulaWarnings = formulaWarningsOf(
+		const { doc, hidden, warnings, holds, own } = await exportWithEmbeds(
+			input,
+			o
+		);
+		const tableWarnings = tableWarningsOf(
 			doc.value,
 			doc.auiOptions,
 			doc.format,
 			doc.schemaOptions,
-			doc.path
+			doc.path,
+			keysSet(own.map(({ text }) => readAui(text ?? '').file))
 		);
 		const dir = folderOfInput(input);
 		const { parts, notes } = await exportParts(runtime, doc, {
@@ -233,7 +239,7 @@ async function exportCommand(args: string[]) {
 				dir === undefined ? undefined : { ...(await folderOf(dir)), holds }
 		});
 		// Said once there is a page: a file that stops the export is all there is to say.
-		warn([...warnings, ...formulaWarnings, ...notes]);
+		warn([...warnings, ...tableWarnings, ...notes]);
 		const tooBig = pageSizeWarning(
 			parts.reduce((n, part) => n + Buffer.byteLength(part), 0)
 		);

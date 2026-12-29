@@ -73,6 +73,9 @@ export function addedNames(auiOptions: AuiOptions): Set<string> {
 	const out = new Set<string>();
 	for (const [key, options] of Object.entries(auiOptions)) {
 		for (const name of Object.keys(options.compute ?? {})) out.add(name);
+		// A column read from inside another: `customer.name`.
+		for (const name of options.columns ?? [])
+			if (/\.|\[\]/.test(name)) out.add(name);
 		if (options.convert) {
 			const name = parsePattern(key)?.at(-1) ?? key.trim();
 			out.add(convertedKey(name, options.convert));
@@ -97,12 +100,14 @@ const reachesTexts = (options: FieldOptions | undefined) => {
  * Lists the keys among `keys` that match nothing in `value`: a field name no field has, and a path
  * that leads nowhere, each with the closest field name. A field inside a text of JSON counts, unless
  * nothing set on the key acts there (READ_FIRST). A column the options add (`auiOptions`, as
- * they apply) counts as a field. `"$"` always matches.
+ * they apply) counts as a field. `"$"` always matches. Looks at `most` places, and says nothing where a
+ * document has more and a key matched none of those.
  */
 export function unmatchedKeys(
 	keys: Iterable<string>,
 	value: unknown,
-	auiOptions: AuiOptions
+	auiOptions: AuiOptions,
+	most = Infinity
 ): UnknownName[] {
 	const all = [...keys];
 	const inTexts = new Set(all.filter((k) => reachesTexts(auiOptions[k])));
@@ -112,7 +117,8 @@ export function unmatchedKeys(
 				all.filter((k) => inTexts.has(k) === texts),
 				value,
 				auiOptions,
-				texts
+				texts,
+				most
 			).map((u) => [u.name, u])
 		)
 	);
@@ -127,7 +133,8 @@ function unmatchedAmong(
 	keys: readonly string[],
 	value: unknown,
 	auiOptions: AuiOptions,
-	texts: boolean
+	texts: boolean,
+	most: number
 ): UnknownName[] {
 	const added = addedNames(auiOptions);
 	const known = new Set(added);
@@ -140,8 +147,9 @@ function unmatchedAmong(
 			paths.push({ key, segments, toParent: segments.length === 1 });
 	}
 	for (const name of added) names.delete(name);
+	let seen = 0;
 	for (const path of placesIn(value, [], texts)) {
-		if (!names.size && !paths.length) return [];
+		if ((!names.size && !paths.length) || ++seen > most) return [];
 		const last = path.at(-1);
 		if (typeof last === 'string' && !known.has(last)) {
 			known.add(last);

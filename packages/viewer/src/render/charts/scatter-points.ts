@@ -89,7 +89,8 @@ export function timesIn(
  * date (`timeOf` reads dates), one up with no number, or no item with both.
  */
 export type NoDots =
-	| { why: 'missing' | 'across' | 'up'; column: ColumnKey }
+	| { why: 'missing'; column: ColumnKey }
+	| { why: 'across' | 'up'; column: ColumnKey }
 	| { why: 'pairs' };
 
 /**

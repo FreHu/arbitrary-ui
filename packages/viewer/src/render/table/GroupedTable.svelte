@@ -27,8 +27,11 @@
 		FieldOptions,
 		Path
 	} from '@arbitrary-ui/core/infer/aui';
+	import { measureParts } from '@arbitrary-ui/core/infer/aui';
+	import { measuresCount } from '@arbitrary-ui/core/infer/column-names';
 	import { inSentence } from '@arbitrary-ui/core/infer/keys';
 	import {
+		columnKey,
 		KEY_COLUMN,
 		type ColumnKey,
 		type Row
@@ -80,6 +83,7 @@
 		rows,
 		filtered,
 		columns,
+		hasColumn,
 		aggregateOf,
 		aggLabel,
 		labelOf,
@@ -108,6 +112,8 @@
 		/** Holds the rows on show: what's filtered or searched out is in no group. */
 		filtered: Row[];
 		columns: ColumnKey[];
+		/** Tells whether the table has a column, shown or hidden. */
+		hasColumn: (c: string) => boolean;
 		aggregateOf: (c: ColumnKey) => Aggregate | null | undefined;
 		aggLabel: (fn: Aggregate, c: ColumnKey) => string;
 		labelOf: (c: ColumnKey) => string;
@@ -273,12 +279,18 @@
 			: { text, title: t('table.mixedCurrenciesTotal') };
 	};
 
+	/** Holds the column the chart adds up, without the currency picked of it. */
+	const measured = $derived(columnKey(measureParts(measure).column));
 	/** Holds what the charts are drawn from; the chart maths is in group-charts.ts. */
 	const inputs: GroupChartInputs = $derived({
 		group,
 		rows,
 		filtered,
-		columns,
+		// A measure adds up a hidden column too.
+		columns:
+			columns.includes(measured) || !hasColumn(measured)
+				? columns
+				: [...columns, measured],
 		groups: grouped.rows,
 		bucket,
 		aggregateOf,
@@ -292,13 +304,24 @@
 
 	const numberColumns = $derived(numberColumnsOf(inputs));
 	const measures = $derived(measuresOf(inputs, numberColumns));
+	/**
+	 * Says why there is no chart of the measure an option names: no such column, or no number in it. Drawing
+	 * counts in its place would pass them off as its amounts.
+	 */
+	const noMeasure = $derived.by(() => {
+		if (!chart || pickedMeasure(measures, measure)) return undefined;
+		if (measuresCount(measure, hasColumn)) return undefined;
+		return hasColumn(measured)
+			? t('chart.measureNoNumbers', { column: labelOf(measured) })
+			: t('chart.measureNoColumn', { column: measured });
+	});
 	const chartMeasure = $derived(
 		pickedMeasure(measures, measure) ?? measures[0]
 	);
 	const spreadColumn = $derived(
 		pickedMeasure(numberColumns, measure) ?? numberColumns[0]
 	);
-	const drawn = $derived(drawnChart(chart, bucket));
+	const drawn = $derived(noMeasure ? undefined : drawnChart(chart, bucket));
 	/** Lists the charts the grouping bar's drop-down offers, for the … menu's chart picker too. */
 	const groupCharts = $derived(
 		grouped.rows.length < 2
@@ -418,7 +441,8 @@
 		bind:chart
 		overTime={!!bucket}
 		spreadable={numberColumns.length > 0}
-		measures={drawn === 'boxPlot' ? numberColumns : measures}
+		measures={chart === 'boxPlot' ? numberColumns : measures}
+		unmeasured={!!noMeasure}
 		bind:measure
 		{splits}
 		bind:split
@@ -426,7 +450,9 @@
 	>
 		{@render children()}
 	</GroupToolbar>
-	{#if bars && drawn === 'line' && bucket}
+	{#if noMeasure}
+		<p class="au-no-measure note small-note">{noMeasure}</p>
+	{:else if bars && drawn === 'line' && bucket}
 		<LineChart
 			stack={bars.stack}
 			period={bucket}

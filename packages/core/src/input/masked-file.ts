@@ -35,7 +35,12 @@ import { baseName, fileStem } from './file-name';
 import { folderOf, joinPath } from './folder-path';
 import type { HiddenValues } from './hidden-values';
 import { FOLDER_AUI, sidecarNames } from './sidecar';
-import { mergedAui, ownMasks, type UnusedMask } from './sidecar-options';
+import {
+	mergedAui,
+	ownKeys,
+	ownMasks,
+	type UnusedMask
+} from './sidecar-options';
 
 /** Marks a file whose masks were applied: nothing else can be carried. */
 declare const MASKED: unique symbol;
@@ -107,7 +112,7 @@ export async function optionsBeside(
 		auiOptions: inLanguage(file, language),
 		...(own !== undefined && { own }),
 		...(folder !== undefined && { folder }),
-		ownMasks: ownMasks(sources),
+		ownMasks: ownMasks(ownKeys(sources)),
 		unknown: [own, folder].some((text) => text && readAui(text).invalid)
 	};
 }

@@ -493,12 +493,15 @@ export class RowView {
 		this.#hiddenSearch.stop();
 	}
 
-	/** Lists what went wrong with the table's formulas, worded, each with its column's name: the one being written too. */
+	/**
+	 * Lists what went wrong with the table's formulas, worded, each with its column's name: the one being written
+	 * too. First the options that name a column the table doesn't have.
+	 */
 	readonly allFormulaProblems = $derived.by(
 		(): {
 			text: string;
 			name: string;
-			offers?: 'clash' | 'check' | 'link';
+			offers?: 'clash' | 'check' | 'link' | 'option';
 		}[] => {
 			const cm = this.#host.columns;
 			const worded = (p: FormulaProblem) => {
@@ -541,7 +544,16 @@ export class RowView {
 					...p,
 					text: p.text && t('formula.inFirstFile', { problem: p.text })
 				}));
+			const options = cm.unknownColumns.map(({ option, name, suggestion }) => ({
+				name,
+				offers: 'option' as const,
+				text:
+					suggestion === undefined
+						? t('table.optionNoColumn', { option, name })
+						: t('table.optionNoColumnHint', { option, name, suggestion })
+			}));
 			return [
+				...options,
 				...cm.formulaProblems.map(worded),
 				...before,
 				...differing

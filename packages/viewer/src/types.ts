@@ -1,6 +1,7 @@
 import type { NotEditable } from './render/edit-mode.svelte.ts';
 import type { Catalog } from '@arbitrary-ui/core/i18n/index';
 import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
+import type { OwnKeys } from '@arbitrary-ui/core/infer/column-names';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import type { Renamed } from '@arbitrary-ui/core/infer/aui-rename';
@@ -32,8 +33,8 @@ export interface ViewerSettings {
 	auiOptions: AuiOptions;
 	/** Lists the aui files options come from, each with how many it sets (auiFilesUsed): named when more than one. */
 	auiFiles?: readonly AuiFileUsed[];
-	/** Lists the keys of the masks the document's own aui file sets (ownMasks): one that hides nothing is said. */
-	ownMasks?: readonly string[];
+	/** Lists the options the document's own aui file sets (ownKeys): one that names nothing here is said. */
+	ownKeys?: OwnKeys;
 	/** Holds the aui file a comparison's rules come from, and how many it holds. */
 	rulesFrom?: RulesFrom;
 	/** Holds what the document's JSON Schema says, under `options`. */

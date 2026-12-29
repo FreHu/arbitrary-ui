@@ -1,14 +1,15 @@
 // What the report counts, case by case. report.svelte.spec.ts holds it to what the page shows.
 import { describe, expect, it } from 'vitest';
 import { parseAui, type AuiOptions } from '@arbitrary-ui/core/infer/aui';
+import { keysSet } from '@arbitrary-ui/core/infer/column-names';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { MarkdownDoc, parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import {
 	documentReport,
 	formulaTrialOf,
-	formulaWarningsOf,
-	reportOf
+	reportOf,
+	tableWarningsOf
 } from './report';
 import {
 	euroGroupMeasures,
@@ -262,7 +263,7 @@ describe('reportOf', () => {
 		const [table] = report(mixed, { $: { groupBy: 'country' } });
 		expect(table.groups).toBeUndefined();
 		expect(table.warnings).toEqual([
-			'groupBy: no column "country" in this table, so it isn\'t grouped. The `columns` option may leave it out.'
+			'groupBy: no column "country" in this table, so it does nothing.'
 		]);
 	});
 
@@ -275,7 +276,72 @@ describe('reportOf', () => {
 			$: { columns: ['when'], groupBy: 'type' }
 		});
 		expect(table.groups).toBeUndefined();
-		expect(table.warnings?.[0]).toMatch(/^groupBy: no column "type"/);
+		expect(table.warnings).toEqual([
+			'groupBy: the `columns` option leaves out "type", so the table isn\'t grouped.'
+		]);
+	});
+
+	it('names each option whose column the table lacks, with the closest one', () => {
+		const [table] = report(mixed, {
+			$: {
+				groupBy: 'currency',
+				chart: 'bar',
+				measure: 'amuont',
+				sort: [{ by: 'amuont', dir: 'asc' }]
+			}
+		});
+		expect(table.warnings).toEqual([
+			'measure: no column "amuont" (did you mean "amount"?) in this table, so it does nothing.',
+			'sort: no column "amuont" (did you mean "amount"?) in this table, so it does nothing.'
+		]);
+	});
+
+	describe('tableWarningsOf, for the options a file sets for itself', () => {
+		const warned = (value: unknown, aui: object, own = aui) =>
+			tableWarningsOf(
+				value,
+				auiOf(aui),
+				FORMAT,
+				undefined,
+				[],
+				keysSet([auiOf(own)])
+			);
+		const orders = [
+			{ id: 1, lines: [{ price: 5 }] },
+			{ id: 2, lines: [{ price: 7, gift: true }] }
+		];
+
+		it('says a column no item has, and a field no list has', () => {
+			expect(
+				warned(orders, {
+					$: {
+						sort: [{ by: 'idd', dir: 'asc' }],
+						compute: { total: 'sum(lines[].prce)' }
+					}
+				})
+			).toEqual([
+				'$: The formula of "total" reads no column "lines[].prce" (did you mean "lines[].price"?), so it gives nothing from it.',
+				'$: sort: no column "idd" (did you mean "id"?) in this table, so it does nothing.'
+			]);
+		});
+
+		it('says nothing of a column a folder’s aui file names, or one a formula adds', () => {
+			const aui = {
+				$: { groupBy: 'total', compute: { total: 'id * 2' }, split: 'nope' }
+			};
+			expect(warned(orders, aui, { $: { groupBy: 'total' } })).toEqual([]);
+		});
+
+		it('says nothing where another table of the same key has the column', () => {
+			const shops = {
+				a: [{ id: 1 }, { id: 2 }, { id: 3 }],
+				b: { a: [{ id: 1, note: 'x' }, { id: 2 }, { id: 3 }] }
+			};
+			expect(warned(shops, { a: { groupBy: 'note' } })).toEqual([]);
+			expect(warned(shops, { a: { groupBy: 'nope' } })).toEqual([
+				'$.a: groupBy: no column "nope" (did you mean "note"?) in this table, so it does nothing.'
+			]);
+		});
 	});
 
 	it('reports each table at the top of the nesting, by its path, not the tables inside its rows', () => {
@@ -440,18 +506,14 @@ describe('a formula with a mistake', () => {
 		];
 		const [table] = report({ orders: rows }, options);
 		expect(table.warnings).toEqual(said);
-		const exported = formulaWarningsOf(
-			{ orders: rows },
-			auiOf(options),
-			FORMAT
-		);
+		const exported = tableWarningsOf({ orders: rows }, auiOf(options), FORMAT);
 		expect(exported).toEqual(table.warnings!.map((w) => `$.orders: ${w}`));
 	});
 
 	it('is none where every formula works', () => {
 		const works = { $: { compute: { sum: 'price * qty' } } };
 		expect(report(rows, works)[0].warnings).toBeUndefined();
-		expect(formulaWarningsOf(rows, auiOf(works), FORMAT)).toEqual([]);
+		expect(tableWarningsOf(rows, auiOf(works), FORMAT)).toEqual([]);
 	});
 });
 

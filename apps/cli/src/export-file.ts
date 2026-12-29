@@ -253,9 +253,12 @@ function unmatchedKeyWarnings(
 					format,
 					schemaOptions
 				);
+				// A column the table lacks is said with every other option's (unknownColumns).
 				const found = dotless.find((d) => d.path === key);
-				return found
-					? [`${from}: the scatter of ${stringify(key)} ${noDotsText(found)}`]
+				return found && found.no.why !== 'missing'
+					? [
+							`${from}: the scatter of ${stringify(key)} ${noDotsText(found, found.no)}`
+						]
 					: [];
 			}
 			const fits = tablesNaming(tables, stringify(options));
@@ -282,16 +285,16 @@ export function maskWarnings(
 }
 
 /** Says why a scatter draws no dot, and what it needs. */
-function noDotsText({
-	x,
-	y,
-	no
-}: ReturnType<typeof scattersWithoutDots>[number]): string {
+function noDotsText(
+	{ x, y }: { x: string; y: string },
+	no: Exclude<
+		ReturnType<typeof scattersWithoutDots>[number]['no'],
+		{ why: 'missing' }
+	>
+): string {
 	const needs =
 		'It needs numbers or dates on the horizontal axis (x), and numbers on the vertical axis (y).';
 	switch (no.why) {
-		case 'missing':
-			return `draws no dot: the table has no column ${stringify(no.column)}.`;
 		case 'across':
 			return `draws no dot: ${stringify(no.column)} holds no numbers or dates. ${needs}`;
 		case 'up':

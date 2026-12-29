@@ -102,9 +102,9 @@ describe('filesShown', () => {
 				]
 			})
 		);
-		expect(doc.ownMasks).toEqual([old]);
+		expect(doc.ownKeys).toEqual({ [old]: ['mask'] });
 		expect(
-			unusedMaskNotes(doc.ownMasks!, JSON.parse(doc.text), doc.auiOptions)
+			unusedMaskNotes([old], JSON.parse(doc.text), doc.auiOptions)
 		).toEqual([t('aui.maskUnused', { pattern: old })]);
 	});
 

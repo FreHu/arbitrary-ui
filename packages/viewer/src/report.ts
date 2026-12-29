@@ -14,6 +14,7 @@ import { problemText } from '@arbitrary-ui/core/infer/formula/words';
 import {
 	EACH,
 	matches,
+	matchingKeys,
 	measureParts,
 	parsePattern,
 	pathPattern,
@@ -27,6 +28,13 @@ import {
 	unknownNameText,
 	type UnknownName
 } from '@arbitrary-ui/core/infer/closest-name';
+import {
+	namedColumns,
+	unknownColumns,
+	type OwnKeys,
+	type UnknownColumn
+} from '@arbitrary-ui/core/infer/column-names';
+import { placesMatching } from '@arbitrary-ui/core/infer/unnest';
 import { readied } from '@arbitrary-ui/core/infer/as-shown';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { nameBlockPattern } from '@arbitrary-ui/core/infer/markdown/markdown-options';
@@ -468,16 +476,57 @@ const formulaWarnings = (problems: readonly FormulaProblem[]): string[] =>
 const hasFormulas = (o: AuiOptions) =>
 	Object.values(o).some((f) => f.compute ?? f.check ?? f.link);
 
-/** Says what is wrong with the formulas the options give the document's tables, each with its table's path. */
-export function formulaWarningsOf(
+/** Finds the columns a table's options name that it doesn't have. */
+const unknownIn = ({
+	fieldOptions,
+	shape,
+	columns
+}: NonNullable<ReturnType<typeof shownTable>>) =>
+	unknownColumns(fieldOptions, {
+		rows: shape.rows,
+		own: shape.columns,
+		columns
+	});
+
+/** Says an option names a column the table lacks: `sort: no column "amuont" (did you mean "amount"?) in this table, so it does nothing.` */
+const columnWarning = ({ option, ...unknown }: UnknownColumn): string =>
+	`${option}: no column ${unknownNameText(unknown)} in this table, so it does nothing.`;
+
+/** Tells whether `own` names a column that isn't plainly a field of the items its key leads to. */
+function mayNameNothing(value: unknown, auiOptions: AuiOptions, own: OwnKeys) {
+	return Object.keys(own).some((key) => {
+		const names = namedColumns(auiOptions[key] ?? {});
+		if (!names.length) return false;
+		const segments = parsePattern(key);
+		if (!segments) return true;
+		return [...placesMatching(value, segments)].some(({ value: list }) => {
+			if (!Array.isArray(list)) return true;
+			return names.some(
+				(c) => !list.some((x) => isPlainObject(x) && Object.hasOwn(x, c))
+			);
+		});
+	});
+}
+
+/**
+ * Says what is wrong with what the options ask of the document's tables, each with its table's path: a mistake in
+ * a formula, a field it reads that isn't there, and a column an option of `own` names that no table its key is
+ * for has. `own` leaves out a folder's aui file, whose options may be meant for its other files.
+ */
+export function tableWarningsOf(
 	value: unknown,
 	auiOptions: AuiOptions,
 	format: FormatOptions,
 	schemaOptions?: AuiOptions,
-	at: Path = []
+	at: Path = [],
+	own: OwnKeys = {}
 ): string[] {
-	if (!hasFormulas(auiOptions)) return [];
-	return eachTable(
+	// A table is worked out only where something may be wrong: a big file isn't gone through for nothing.
+	if (!hasFormulas(auiOptions) && !mayNameNothing(value, auiOptions, own))
+		return [];
+	/** Holds, by the key that names it, what every table of that key lacks: a column one of them has is there. */
+	const lacking = new Map<string, Map<string, string>>();
+	const formulas = eachTable(
 		value,
 		auiOptions,
 		schemaOptions,
@@ -488,9 +537,32 @@ export function formulaWarningsOf(
 			const settings = settingsApart({ ...shown, schemaOptions, format });
 			const { formulaProblems } = stateOf(drawn, place, settings).columns;
 			const path = patternOf(place.path);
+			const unknown = unknownIn(drawn);
+			// A markdown file's block goes by its name in the file, by its place in the options.
+			for (const key of new Set([
+				path,
+				...matchingKeys(shown.auiOptions, place.path)
+			])) {
+				const set = own[key];
+				if (!set) continue;
+				const lacks = new Map(
+					unknown
+						.filter((u) => set.includes(u.option.split('.')[0]))
+						.map((u) => [
+							`${u.option} ${u.name}`,
+							`${path}: ${columnWarning(u)}`
+						])
+				);
+				const before = lacking.get(key) ?? lacks;
+				lacking.set(key, new Map([...before].filter(([k]) => lacks.has(k))));
+			}
 			return formulaWarnings(formulaProblems).map((w) => `${path}: ${w}`);
 		}
 	).flat();
+	return [
+		...formulas,
+		...[...lacking.values()].flatMap((said) => [...said.values()])
+	];
 }
 
 /** Says which tables a formula is tried on, and how much of what it gives comes back. */
@@ -725,14 +797,19 @@ function tableReport(
 		...(checks.length && { checks }),
 		...(fieldOptions?.notes && { notes: fieldOptions.notes })
 	};
-	const warnings = formulaWarnings(formulaProblems);
+	const warnings = [
+		...formulaWarnings(formulaProblems),
+		...unknownIn(drawn).map(columnWarning)
+	];
 	const group = fieldOptions?.groupBy;
 	// The page skips a groupBy on a column the table lacks, such as one the `columns` option leaves out.
-	if (group && !cm.available.includes(group))
-		warnings.push(
-			`groupBy: no column ${stringify(group)} in this table, so it isn't grouped. The \`columns\` option may leave it out.`
-		);
-	else if (group) table.groups = groupsOf(group, fieldOptions, shown, figures);
+	if (group && !cm.available.includes(group)) {
+		if (cm.allColumns.includes(group))
+			warnings.push(
+				`groupBy: the \`columns\` option leaves out ${stringify(group)}, so the table isn't grouped.`
+			);
+	} else if (group)
+		table.groups = groupsOf(group, fieldOptions, shown, figures);
 	if (warnings.length) table.warnings = warnings;
 	return table;
 }

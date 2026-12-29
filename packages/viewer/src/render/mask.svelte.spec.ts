@@ -105,7 +105,7 @@ describe('a mask of the document’s own aui file that hides nothing', () => {
 		await renderView(Preview, {
 			value: people,
 			auiOptions: { emial: { mask: 'redact' }, email: { mask: 'redact' } },
-			ownMasks: ['emial', 'email'],
+			ownKeys: { emial: ['mask'], email: ['mask'] },
 			onmasknotes: (notes) => heard.push(notes)
 		});
 		const note = t('aui.maskUnusedHint', {
@@ -121,7 +121,7 @@ describe('a mask of the document’s own aui file that hides nothing', () => {
 		await renderView(Preview, {
 			value: people,
 			auiOptions: { emial: { mask: 'redact' } },
-			ownMasks: ['emial'],
+			ownKeys: { emial: ['mask'] },
 			maskWarning: (masks) => heard.push(...masks)
 		});
 		await expect
@@ -158,7 +158,7 @@ describe('a mask of the document’s own aui file that hides nothing', () => {
 		await renderView(Preview, {
 			value: parseMarkdown('[People](people.json "embed")\n'),
 			auiOptions: { email: { mask: 'redact' }, phone: { mask: 'redact' } },
-			ownMasks: ['email', 'phone'],
+			ownKeys: { email: ['mask'], phone: ['mask'] },
 			localFile: (path: string) =>
 				Promise.resolve(
 					path === 'people.json'

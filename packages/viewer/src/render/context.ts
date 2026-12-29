@@ -1,3 +1,4 @@
+import type { OwnKeys } from '@arbitrary-ui/core/infer/column-names';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import type { TablePart } from '@arbitrary-ui/core/infer/table-parts';
 import { createContext, type Snippet } from 'svelte';
@@ -187,6 +188,8 @@ export interface RenderSettings {
 	readonly auiOptions: AuiOptions;
 	/** Holds where a comparison's rules come from: they hide differences, so the comparison says so. */
 	readonly rulesFrom?: RulesFrom;
+	/** Lists the options the document's own aui file sets: what one names that isn't here is said. Unset where nobody can fix it. */
+	readonly ownKeys?: OwnKeys;
 	readonly format: FormatOptions;
 	/** Holds the whole document, for `$ref` pointers to resolve against. */
 	readonly root: unknown;

@@ -18,6 +18,7 @@ import { messageOf } from '../infer/guards';
 import { parseJson, stringify } from '../infer/json';
 import { withClefColumns } from '../infer/formats/clef';
 import { listOf, t } from '../i18n/language.svelte';
+import type { OwnKeys } from '../infer/column-names';
 import { unusedMasks } from '../infer/unused-masks';
 import type { UnknownName } from '../infer/closest-name';
 import { baseName } from './file-name';
@@ -182,11 +183,18 @@ function layersOf(
 		: layers;
 }
 
-/** Lists the keys whose mask the document's own aui file sets: a folder's may be meant for its other files. */
-export const ownMasks = (sources: AuiSources): string[] =>
-	Object.entries(sources).flatMap(([key, by]) =>
-		by.mask?.kind === 'own' ? [key] : []
+/** Lists the options the document's own aui file sets, by key: a folder's may be meant for its other files. */
+export const ownKeys = (sources: AuiSources): OwnKeys =>
+	Object.fromEntries(
+		Object.entries(sources).flatMap(([key, by]) => {
+			const own = Object.keys(by).filter((o) => by[o].kind === 'own');
+			return own.length ? [[key, own]] : [];
+		})
 	);
+
+/** Lists the keys whose mask the document's own aui file sets. */
+export const ownMasks = (own: OwnKeys): string[] =>
+	Object.keys(own).filter((key) => own[key].includes('mask'));
 
 /** Holds a mask that hides nothing, with the aui file that sets it and the file it is for where the document shows several. */
 export interface UnusedMask extends UnknownName {
@@ -205,6 +213,12 @@ export function unusedMaskText({ name, suggestion, file, of }: UnusedMask) {
 		? t('aui.maskUnused', about)
 		: t('aui.maskUnusedHint', { ...about, suggestion });
 }
+
+/** Says that a key of the aui file matches nothing, in a sentence. */
+export const unusedKeyText = ({ name, suggestion }: UnknownName) =>
+	suggestion === undefined
+		? t('aui.keyUnused', { pattern: name })
+		: t('aui.keyUnusedHint', { pattern: name, suggestion });
 
 /** Says which masks among `patterns` hide nothing in `value` (unusedMasks), a sentence each. */
 export const unusedMaskNotes = (

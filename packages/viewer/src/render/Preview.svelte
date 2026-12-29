@@ -37,7 +37,11 @@
 	import { rootScope, scopedCss } from './web-css';
 	import { pageWebImages, WebImageAnswers } from './web-images.svelte';
 	import WebImagesOffer from './WebImagesOffer.svelte';
-	import UnusedMasks from './UnusedMasks.svelte';
+	import {
+		keysPlaced,
+		type OwnKeys
+	} from '@arbitrary-ui/core/infer/column-names';
+	import UnusedKeys from './UnusedKeys.svelte';
 	import {
 		holdsMasked,
 		masked as maskedValue,
@@ -161,7 +165,7 @@
 		path = [],
 		auiOptions: givenOptions = {},
 		rulesFrom,
-		ownMasks = [],
+		ownKeys = {},
 		onmasknotes,
 		maskWarning,
 		format = {},
@@ -217,8 +221,8 @@
 		auiOptions?: AuiOptions;
 		/** Holds the aui file a comparison's rules come from, and how many it holds. */
 		rulesFrom?: RulesFrom;
-		/** Lists the keys of the masks the document's own aui file sets (ownMasks). */
-		ownMasks?: readonly string[];
+		/** Lists the options the document's own aui file sets (ownKeys). */
+		ownKeys?: OwnKeys;
 		/** Hears which of them hide nothing, a sentence each. */
 		onmasknotes?: (notes: readonly string[]) => void;
 		/** Hears of the masks that hide nothing, in place of the notes above the document (ViewerHost.maskWarning). */
@@ -362,6 +366,10 @@
 	});
 
 	/** Holds the heading for the whole document, whatever the data holds. */
+	/** Holds the options the document's own aui file sets, a markdown block's by its place. */
+	const ownPlaced = $derived(
+		value instanceof MarkdownDoc ? keysPlaced(ownKeys, value) : ownKeys
+	);
 	const heading = $derived(shownOptions.$?.heading?.trim() ?? '');
 
 	/** Holds the select option's JSONPath query: only what it finds shows. */
@@ -731,6 +739,9 @@
 		},
 		get rulesFrom() {
 			return rulesFrom;
+		},
+		get ownKeys() {
+			return ownPlaced;
 		}
 	};
 	setSettings(rendering);
@@ -1411,8 +1422,8 @@
 			editable={!!onviewedits}
 		/>
 		<WebImagesOffer {images} />
-		<UnusedMasks
-			patterns={ownMasks}
+		<UnusedKeys
+			own={ownKeys}
 			{value}
 			auiOptions={shownOptions}
 			embeds={embedded.files}

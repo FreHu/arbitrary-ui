@@ -276,7 +276,7 @@ describe('Export on the toolbar', () => {
 		const { saved } = await shown(
 			{
 				auiOptions: { emial: { mask: 'redact' } },
-				ownMasks: ['emial'],
+				ownKeys: { emial: ['mask'] },
 				files: { auiText: '{ "emial": { "mask": "redact" } }' }
 			},
 			{ answer }

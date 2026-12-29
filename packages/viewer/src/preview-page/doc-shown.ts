@@ -12,7 +12,7 @@ import { skipped } from '@arbitrary-ui/core/input/settle';
 import {
 	auiFilesUsed,
 	documentOptions,
-	ownMasks,
+	ownKeys,
 	type AuiSources,
 	type FileProblem
 } from '@arbitrary-ui/core/input/sidecar-options';
@@ -90,7 +90,7 @@ export function besideShown(
 		doc: {
 			...options,
 			auiFiles: auiFilesUsed(sources),
-			ownMasks: ownMasks(sources),
+			ownKeys: ownKeys(sources),
 			auiInvalid: !!readAui(beside.auiText ?? '').invalid,
 			schema: beside.schema,
 			schemaFiles: beside.schemaFiles,

@@ -1,4 +1,5 @@
 // Renders a document as the page does, without the editor, for the render specs.
+import type { OwnKeys } from '@arbitrary-ui/core/infer/column-names';
 import type { Snippet } from 'svelte';
 import { afterAll, expect } from 'vitest';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
@@ -44,6 +45,7 @@ export async function show(
 		paging?: Paging;
 		duplicates?: DuplicateKey[];
 		schema?: string;
+		ownKeys?: OwnKeys;
 	} = {}
 ) {
 	// Waits for the resize event too (browser-setup.ts), which would close a menu opened before it.
