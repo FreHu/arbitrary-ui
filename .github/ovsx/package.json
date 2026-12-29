@@ -1,0 +1,8 @@
+{
+	"name": "ovsx-for-release",
+	"private": true,
+	"description": "What the release's Open VSX job installs, apart from the repository's own dependencies: the job needs nothing else.",
+	"dependencies": {
+		"ovsx": "1.4.0"
+	}
+}

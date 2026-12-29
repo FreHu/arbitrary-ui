@@ -299,7 +299,7 @@ Every build of the web app, the extensions, the command line and the plugins run
 
 A package whose license isn't on the script's allowlist fails the build. The list holds permissive licenses (such as MIT, BSD and Apache 2.0). Copyleft and non-commercial ones are not on it.
 
-Every workflow installs with dependencies' install scripts off, so none of them runs on a runner that can publish. A dependency's code still runs when the build or a publishing tool loads it.
+Every workflow installs the versions a lockfile names, with dependencies' install scripts off, so none of those runs on a runner that can publish. The Open VSX publisher has [a lockfile of its own](../.github/ovsx/package-lock.json). A dependency's code still runs when the build or a publishing tool loads it.
 
 ## License
 

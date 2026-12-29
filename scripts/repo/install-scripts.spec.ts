@@ -1,7 +1,7 @@
 /**
- * Keeps dependencies' install scripts from running in CI and in a release, where the runner can
- * publish: a workflow installs with them off (.github/actions/install), and a dependency that brings
- * one is read here before anyone relies on it working without.
+ * Keeps CI and a release, where the runner can publish, to what the repository names: a workflow
+ * installs from a lockfile with dependencies' install scripts off (.github/actions/install), and a
+ * dependency that brings such a script is read here before anyone relies on it working without.
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -19,10 +19,17 @@ const READ: Record<string, string> = {
 
 describe('install scripts', () => {
 	it('come with no dependency unread', () => {
-		const lock = JSON.parse(read('package-lock.json')) as {
-			packages: Record<string, { hasInstallScript?: boolean }>;
-		};
-		const unread = Object.entries(lock.packages)
+		const locks = tracked.filter((file) =>
+			/(^|\/)package-lock\.json$/.test(file)
+		);
+		expect(locks).toContain('.github/ovsx/package-lock.json');
+		const unread = locks
+			.flatMap((file) => {
+				const lock = JSON.parse(read(file)) as {
+					packages: Record<string, { hasInstallScript?: boolean }>;
+				};
+				return Object.entries(lock.packages);
+			})
 			.filter(([at, p]) => p.hasInstallScript && at.includes('node_modules/'))
 			.map(([at]) => at.split('node_modules/').at(-1)!)
 			.filter((name) => !(name in READ));
@@ -32,7 +39,7 @@ describe('install scripts', () => {
 		).toEqual([]);
 	});
 
-	it('stay off wherever a workflow installs', () => {
+	it('stay off, and a lockfile names every version, wherever a workflow installs', () => {
 		const installs = tracked
 			.filter((file) => /^\.github\/.*\.ya?ml$/.test(file))
 			.flatMap((file) =>
@@ -43,6 +50,8 @@ describe('install scripts', () => {
 					.map((line) => `${file}: ${line.trim()}`)
 			);
 		expect(installs.length).toBeGreaterThan(0);
-		expect(installs.filter((l) => !l.includes('--ignore-scripts'))).toEqual([]);
+		expect(
+			installs.filter((l) => !/\bnpm ci --ignore-scripts\b/.test(l))
+		).toEqual([]);
 	});
 });

@@ -1,5 +1,5 @@
 /**
- * Runs npm audit (`npm run audit`), less the advisories someone has reviewed and found not to apply
+ * Runs npm audit (`npm run audit`) on each lockfile, less the advisories someone has reviewed and found not to apply
  * here (audit-reviewed.json, each with why). Fails on any other; says which reviewed ones
  * npm no longer reports, so the list can shed them.
  *
@@ -31,27 +31,35 @@ const reviewed = JSON.parse(
 	readFileSync(join(root, 'audit-reviewed.json'), 'utf8')
 ) as Record<string, Reviewed>;
 
-// npm audit exits non-zero whenever it finds anything: its JSON says what.
-// One command line through the shell, which finds npm on Windows too (npm.cmd).
-const run = spawnSync('npm audit --json', {
-	cwd: root,
-	encoding: 'utf8',
-	shell: true
-});
-if (!run.stdout) {
-	console.error(run.stderr || 'npm audit printed nothing');
-	process.exit(2);
+/** Lists the folders with a lockfile: the repository's, and what the release's Open VSX job installs. */
+const LOCKED = ['.', '.github/ovsx'];
+
+/** Returns what npm audit reports for the lockfile in `folder`, by package. */
+function audit(folder: string) {
+	// npm audit exits non-zero whenever it finds anything: its JSON says what.
+	// One command line through the shell, which finds npm on Windows too (npm.cmd).
+	const run = spawnSync('npm audit --json', {
+		cwd: join(root, folder),
+		encoding: 'utf8',
+		shell: true
+	});
+	const report = JSON.parse(run.stdout || '{}') as {
+		vulnerabilities?: Record<
+			string,
+			{ via: (string | Record<string, string>)[] }
+		>;
+	};
+	// Without the list, npm failed (no network, say): that is no clean report.
+	if (!report.vulnerabilities) {
+		console.error(run.stderr || run.stdout || 'npm audit printed nothing');
+		process.exit(2);
+	}
+	return Object.entries(report.vulnerabilities);
 }
-const report = JSON.parse(run.stdout) as {
-	vulnerabilities?: Record<
-		string,
-		{ via: (string | Record<string, string>)[] }
-	>;
-};
 
 /** Holds each advisory once: npm lists one under the package it's in, and names that package from every package depending on it. */
 const advisories = new Map<string, Advisory>();
-for (const [name, v] of Object.entries(report.vulnerabilities ?? {}))
+for (const [name, v] of LOCKED.flatMap(audit))
 	for (const via of v.via)
 		if (typeof via === 'object') {
 			const id = via.url.split('/').pop()!;

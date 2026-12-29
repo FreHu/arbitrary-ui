@@ -24,7 +24,7 @@ npm run dev        # http://localhost:5317: the landing page, the app at /app
 ### Two checks that fail on more than your change
 
 - **jscpd** (in `npm run lint`) fails on copied code: 6 lines or more, or a function with the same shape under other names. Move the copy into one shared function. `npx jscpd --update-baseline` accepts what is left, for code that has the same shape and means something else.
-- **`npm run audit`** fails on any advisory that `audit-reviewed.json` doesn't list. Upgrade past it, or add it to that file with the reason it doesn't apply here.
+- **`npm run audit`** fails on any advisory that `audit-reviewed.json` doesn't list, in the repository's lockfile or `.github/ovsx`'s. Upgrade past it, or add it to that file with the reason it doesn't apply here.
 
 ### Code nothing uses
 
@@ -149,7 +149,7 @@ Every policy names the owner `FreHu`, the repository `arbitrary-ui`, the workflo
 
 **Publish the first version by hand.** All but the Marketplace take a policy, or an update, only for an item that exists:
 
-- **Open VSX:** claim the `frehu` namespace, then `npx ovsx publish <vsix> -p <token>`.
+- **Open VSX:** claim the `frehu` namespace. Then run `npm ci --ignore-scripts --prefix .github/ovsx` and `.github/ovsx/node_modules/.bin/ovsx publish <vsix> -p <token>`.
 - **npm:** `npm publish ./arbitrary-ui-cli-<version>.tgz --access public`, signed in with 2FA. The same for `dsh-arbitrary-ui-<version>.tgz`. The `./` matters: without it, npm can read a path as a GitHub repository.
 - **Chrome:** upload the zip in the Developer Dashboard, with the listing and the privacy answers.
 
@@ -159,6 +159,14 @@ Every policy names the owner `FreHu`, the repository `arbitrary-ui`, the workflo
 - Open VSX gives a one-time code. Pass it to the first release: `npm run ship -- -f ovsx-registration-code=<code>`.
 
 **npm refuses a package** whose `repository.url` doesn't name this repository. `release.spec.ts` checks it.
+
+#### The Open VSX publisher
+
+The **Open VSX** job installs `ovsx` from [`.github/ovsx`](../.github/ovsx/package.json), a folder with its own lockfile, so the job installs nothing else of the repository's. To move to another version of `ovsx` or of what it brings:
+
+1. Set `ovsx`'s version in that `package.json`.
+2. In that folder, delete `package-lock.json` and run `npm install --package-lock-only --before=<date>`. Take a date a couple of weeks back, so that no release from the last days comes in.
+3. Try a publish: only a release reaches Open VSX itself.
 
 #### Submitting to Chrome again
 

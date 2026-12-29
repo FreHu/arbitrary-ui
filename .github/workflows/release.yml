@@ -193,10 +193,20 @@ jobs:
       contents: read
       id-token: write
     steps:
+      # Before the download: a checkout empties the folder.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/ovsx
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           package-manager-cache: false
+      # ovsx and all it brings, at the versions of the folder's lockfile (docs/development.md).
+      - name: Install ovsx
+        run: npm ci --ignore-scripts
+        working-directory: .github/ovsx
       - name: Take the file from the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -218,8 +228,7 @@ jobs:
           payload=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL" | jq -r '.value' | cut -d. -f2 | tr '_-' '/+')
           while [ $(( ${#payload} % 4 )) -ne 0 ]; do payload="$payload="; done
           echo "$payload" | base64 -d | jq '{repository_owner, repository_owner_id, repository, repository_id, workflow_ref, environment}'
-          npm install -g --ignore-scripts ovsx@1.4.0
-          ovsx publish --trusted-publishing --skip-duplicate "release/arbitrary-ui-vscode-${TAG#v}.vsix"
+          .github/ovsx/node_modules/.bin/ovsx publish --trusted-publishing --skip-duplicate "release/arbitrary-ui-vscode-${TAG#v}.vsix"
 
   # npm never takes a version twice, so a re-run skips one it has. The tarball's path starts with ./
   # because npm reads `release/x.tgz` as the GitHub repository release/x.
