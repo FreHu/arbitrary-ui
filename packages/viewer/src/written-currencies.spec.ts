@@ -61,17 +61,15 @@ describe('a column of dollars', () => {
 		expect(totalOf(SPENDING, { Amount: { aggregate } })).toEqual([text]);
 	});
 
-	it('shows in the reader’s own language', () => {
-		const text = (v: string, locale: string) =>
-			formatValue('Amount', v, {}, { locale }).text.replace(/\s/g, ' ');
-		expect(text('$1,250.00', 'en-US')).toBe('$1,250.00');
-		expect(text('$1,250.00', 'cs')).toBe('1 250,00 $');
-		expect(text('10.00 €', 'en-US')).toBe('€10.00');
-		// As many decimals as its file writes: `$1` may be a placeholder.
-		expect(text('$59', 'en-US')).toBe('$59');
-		// A plus and an accountant's parentheses are the file's to say.
-		expect(text('+$4.24', 'en-US')).toBe('+$4.24');
-		expect(text('($500.00)', 'en-US')).toBe('($500.00)');
+	it('shows as its file writes it, in the reader’s language only where an option asks', () => {
+		const text = (v: string, options = {}) =>
+			formatValue('Amount', v, {}, { locale: 'cs' }, options).text.replace(
+				/\s/g,
+				' '
+			);
+		for (const v of ['$1,250.00', '10.00 €', '$59', '+$4.24', '($500.00)'])
+			expect(text(v)).toBe(v);
+		expect(text('$1,250.00', { decimals: 1 })).toBe('1 250,0 $');
 	});
 });
 
@@ -131,13 +129,20 @@ describe('which currency it is', () => {
 
 describe('what its marks are', () => {
 	const sum = { Amount: { aggregate: 'sum' } };
-	it('is told by its other cells, then the table’s other columns', () => {
+	it('is told by its own cells, never by another column', () => {
 		expect(totalOf('id,Amount\n1,"$1,120"\n2,$9.50\n', sum)).toEqual([
 			'$1,129.50'
 		]);
 		expect(
 			totalOf('Rate,Amount\n"2,400.50","$1,120"\n7,"$3,300"\n', sum)
-		).toEqual(['$4,420.00']);
+		).toEqual(['—']);
+		const items = [{ Amount: '$1,120' }, { Amount: '$950' }].map((r, id) => ({
+			id,
+			...r
+		}));
+		expect(totalOf(JSON.stringify(items), sum, 'a.json')).toEqual([
+			'$2,070.00'
+		]);
 	});
 
 	it('is told by the file’s locale, which says nothing of the sign', () => {

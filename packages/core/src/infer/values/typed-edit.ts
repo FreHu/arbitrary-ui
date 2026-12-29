@@ -4,7 +4,8 @@
 // written-as.ts. Offered only for a cell whose spelling has a writer; any other is changed as written.
 import { dateFormat } from '../../i18n/intl';
 import { readTypedDay, readTypedTime } from './typed-date';
-import type { DecimalMark } from './source-locale';
+import { currencyWritten } from './numerals';
+import { DECIMAL_MARKS, type DecimalMark } from './source-locale';
 import { timeWrittenAs, type Clock } from './typed-time';
 import {
 	dayAfter,
@@ -153,9 +154,15 @@ export function typedNumber(
 	read?: (typed: string) => number | string | undefined,
 	decimal?: DecimalMark
 ): TypedEdit | undefined {
+	// Which mark stands before the decimals of `$1,234`, its number tells.
+	if (currencyWritten(was, { money: { codes: true } }))
+		decimal ??= DECIMAL_MARKS.find(
+			(mark) => numberWrittenAs(was, value, mark) === was.trim()
+		);
 	const same = numberWrittenAs(was, value, decimal);
 	if (same === undefined || same !== was.trim()) return undefined;
-	const digits = /[.,](\d+)$/.exec(same)?.[1].length ?? 0;
+	const [, mark, after = ''] = /([.,])(\d+)\D*$/.exec(same) ?? [];
+	const digits = decimal && mark !== decimal ? 0 : after.length;
 	const text = new Intl.NumberFormat(locale, {
 		useGrouping: false,
 		minimumFractionDigits: digits,

@@ -82,7 +82,8 @@ export const gridOf = memoLong((text: string): Grid => {
 			cells.flatMap((row) => row.map((c) => [c.trim()])),
 			parted
 		));
-	const local = (cell: string) => cellNumbers([cell], marks, parted)?.values[0];
+	const local = (cell: string) =>
+		cellNumbers([cell], marks, parted)?.numbers?.[0];
 	const records = cells.map((row, i) => {
 		const record: Record<string, unknown> = { [GRID_ROW]: lines[i] };
 		row.forEach((cell, c) => {
@@ -94,15 +95,15 @@ export const gridOf = memoLong((text: string): Grid => {
 	return { records, columns: [GRID_ROW, ...letters], rows, delimiter };
 });
 
-/** Reads one cell: a number as one (`local` reads one written with a comma or in groups), `true` and `false` as such, else its text as written. */
+/** Reads one cell: a number as one (`local` reads one written with a comma), `true` and `false` as such, else its text as written. */
 function cellValue(
 	trimmed: string,
 	written: string,
-	local: (cell: string) => number | string | undefined
+	local: (cell: string) => number | undefined
 ) {
 	if (NUMBER.test(trimmed)) return Number(trimmed);
-	const read = local(trimmed);
-	if (typeof read === 'number') return read;
+	// One in groups stays as written: a grid's column has no type to say what it is.
+	if (/^-?\d+,\d+$/.test(trimmed)) return local(trimmed) ?? written;
 	if (BOOLEAN.test(trimmed)) return trimmed.toLowerCase() === 'true';
 	return written;
 }

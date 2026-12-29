@@ -13,7 +13,8 @@ $1,120;;;;$;could be two amounts
 10.00 €;10;10;10;EUR;
 1.250,00 €;1250;1250;1250;EUR;
 9,50 €;9.5;9.5;9.5;EUR;a list has no currency
-10 EUR;10;10;10;EUR;
+10 EUR;;;;;may be a size: its column's name or its other cells say it is money
+10.50 EUR;10.5;10.5;10.5;EUR;
 USD 9.50;9.5;9.5;9.5;USD;
 250 Kč;250;250;250;CZK;
 -24,50 PLN;-24.5;-24.5;-24.5;PLN;

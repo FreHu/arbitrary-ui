@@ -11,7 +11,7 @@ import {
 import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import type { Label } from '@arbitrary-ui/core/infer/keys';
-import { moneyIn } from '@arbitrary-ui/core/infer/values/money';
+import { moneyOf } from '@arbitrary-ui/core/infer/values/money';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import {
 	aggregate,
@@ -136,7 +136,7 @@ export function spreadsheetValueOf(
 	if (f.moment) return f.moment;
 	if (typeof f.yes === 'boolean') return f.yes;
 	if (typeof v === 'number') return v;
-	return moneyIn(v)?.amount;
+	return f.amount ?? moneyOf(v)?.amount;
 }
 
 /** Lists the rows' cells in the columns as they show, for an HTML or Markdown table. */

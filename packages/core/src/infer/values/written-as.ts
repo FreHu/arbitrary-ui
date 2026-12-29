@@ -4,6 +4,7 @@
 // goes by the one cell: where its spelling isn't one of these, or could be read two ways, it gives
 // nothing, and the edit is made on the text as written instead.
 
+import { currencyWritten } from './numerals';
 import type { DecimalMark } from './source-locale';
 
 const pad = (n: number, like: string) => String(n).padStart(like.length, '0');
@@ -108,11 +109,14 @@ function epochMovedTo(
 
 /** Matches a number with digits grouped by a space, a narrow or no-break space, an apostrophe, a comma or a dot. */
 const GROUPED =
-	/^([-+]?)(\d{1,3}(?:([ \u00a0\u202f',.])\d{3})(?:\3\d{3})*)(?:([.,])(\d+))?$/;
+	/^([-+]?)(\d{1,3}(?:([ \u00a0\u202f'’,.])(?:\d\d\3)*\d{3})(?:\3\d{3})*)(?:([.,])(\d+))?$/;
 const UNGROUPED = /^([-+]?)(\d+)(?:([.,])(\d+))?$/;
 
+/** Parts an amount into what stands before its digits, the digits, and what stands after. */
+const AROUND = /^(\D*)(\d(?:.*\d)?)(\D*)$/;
+
 /**
- * Writes the number `to` as `was` is written: its decimal separator, at least as many digits after
+ * Writes the number `to` as `was` is written, with the currency beside it: its decimal separator, at least as many digits after
  * it, and what groups its thousands. A number a double doesn't hold comes as its digits (`-1300.50`). Undefined where `was` isn't a number written so, or its one
  * separator could group digits or be the decimal separator (`1,234`, `1.234`). `decimal` is the decimal separator the
  * file is stated to write, which settles that.
@@ -123,7 +127,10 @@ export function numberWrittenAs(
 	decimal?: DecimalMark
 ): string | undefined {
 	if (typeof to === 'number' && !Number.isFinite(to)) return undefined;
-	const text = was.trim();
+	const money = currencyWritten(was.trim(), { money: { codes: true } });
+	const [, lead, text, tail] = (money && AROUND.exec(was.trim())) || [
+		...['', '', was.trim(), '']
+	];
 	let plain = UNGROUPED.exec(text);
 	// `1.234` where a comma stands before decimals: its dot groups.
 	if (decimal && plain?.[3] && plain[3] !== decimal) plain = null;
@@ -131,10 +138,10 @@ export function numberWrittenAs(
 	if (!plain && !grouped) return undefined;
 	const group = grouped?.[3] ?? '';
 	const mark = (plain ? plain[3] : grouped![4]) ?? '';
-	const written = ((plain ? plain[4] : grouped![5]) ?? '').length;
+	const decimals = ((plain ? plain[4] : grouped![5]) ?? '').length;
 	// `1,234` or `1.234` alone: a thousand and something, or one and a fraction.
 	if (!decimal) {
-		if (plain && mark && written === 3 && plain[2].length <= 3)
+		if (plain && mark && decimals === 3 && plain[2].length <= 3)
 			return undefined;
 		if (grouped && !mark && (group === ',' || group === '.')) return undefined;
 	} else if (group === decimal || (mark && mark !== decimal)) return undefined;
@@ -143,10 +150,23 @@ export function numberWrittenAs(
 	const own = String(to).replace(/^[-+]/, '');
 	if (own.includes('e')) return undefined;
 	const [whole, given = ''] = own.split('.');
-	const fraction = given.padEnd(written, '0');
-	const digits = group ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole;
-	const sign = Number(to) < 0 ? '-' : '';
-	return `${sign}${digits}${fraction ? (mark || decimal || '.') + fraction : ''}`;
+	const fraction = given.padEnd(decimals, '0');
+	// India groups the last three digits, then twos: `1,25,000`.
+	const places = /\D\d\d\D/.test(grouped?.[2] ?? '')
+		? /\B(?=(\d\d)*\d{3}$)/g
+		: /\B(?=(\d{3})+$)/g;
+	const digits = group ? whole.replace(places, group) : whole;
+	const written = `${digits}${fraction ? (mark || decimal || '.') + fraction : ''}`;
+	if (!money) return Number(to) < 0 ? `-${written}` : written;
+	const [before, after] = [lead, tail].map((s) => s.replace(/[-+−()]/g, ''));
+	const amount = `${before}${written}${after}`;
+	if (!(Number(to) < 0)) return lead.includes('+') ? `+${amount}` : amount;
+	if (lead.includes('(')) return `(${amount})`;
+	if (/[-−]/.test(tail)) return `${amount}-`;
+	// `$-3` keeps its minus where it is.
+	return /[^-+−\s].*[-−]$/.test(lead)
+		? `${before}-${written}${after}`
+		: `-${amount}`;
 }
 
 /** Gives the number `digits` (`-1300.50`) are, or the digits themselves where a double doesn't give them back. */

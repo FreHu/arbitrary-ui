@@ -130,8 +130,11 @@ describe('a column', () => {
 		expect(read(['80331', '01067', '10115'])).toBeUndefined();
 	});
 
-	it('leaves an amount with its currency as written, its number read as the locale writes it', () => {
-		for (const amount of ['9,50 €', '€ 9,50', '9,50 EUR'])
+	it('leaves an amount with a currency or a sign as written, its number read as the locale writes it', () => {
+		for (const amount of [
+			...['9,50 €', '€ 9,50', '9,50 EUR'],
+			...['1.000,00-', '+100,00', '(500,00)']
+		])
 			expect(read(['1.420,50', '2,00', amount]), amount).toMatchObject({
 				values: [1420.5, 2, amount],
 				marks: { decimal: ',', groups: ['.'] }
@@ -139,14 +142,7 @@ describe('a column', () => {
 	});
 
 	it('names an amount or a date in another common spelling, and reads none', () => {
-		for (const odd of [
-			'1.000,00-',
-			'+100,00',
-			'(500,00)',
-			'9.50 €',
-			',5',
-			'1,2E+03'
-		])
+		for (const odd of ['1,000.00-', '9.50 €', ',5', '1,2E+03'])
 			expect(read(['1.420,50', '2,00', odd]), odd).toMatchObject({
 				values: [1420.5, 2, odd],
 				unread: { text: odd, count: 1 }

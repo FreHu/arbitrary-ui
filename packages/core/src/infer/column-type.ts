@@ -147,7 +147,7 @@ export class ColumnType {
 		// Numbers that show as something else, such as an ID, are no amounts.
 		const amounts =
 			(columnKind(numbersShow) === 'other' ? 0 : numbers - this.#none)
-			+ (shows.digits ? digits : 0);
+			+ (shows.digits || this.options?.marks?.digits ? digits : 0);
 		const measures =
 			Math.max(0, amounts - days - moments)
 			+ objects

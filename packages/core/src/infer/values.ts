@@ -83,7 +83,6 @@ import {
 	isCurrency,
 	minorDigits,
 	MONEY_ANY,
-	moneyIn,
 	moneyOf,
 	statesCurrency,
 	namesAmount,
@@ -98,12 +97,7 @@ import {
 	PRICE_WORDS
 } from './values/markets';
 import { addressKey, isAddress, namesNoAddress } from './values/ip';
-import {
-	digitsOf,
-	isUnread,
-	writtenAmount,
-	type WrittenAmount
-} from './values/numerals';
+import { isUnread, writtenAmount, type WrittenAmount } from './values/numerals';
 import {
 	decimalPlacesIn,
 	writtenAt,
@@ -218,6 +212,8 @@ export interface Formatted {
 	warning?: string;
 	/** Says the sender hid the row or column the value is in: it shows faded, and says so. */
 	hidden?: true;
+	/** Holds the number of an amount written with its currency (`$9.50`), as its column reads it: what a spreadsheet takes. */
+	amount?: number;
 	/** Holds a percentage's scale, which a total or a chart's tick from its column keeps. */
 	scale?: PercentScale;
 }
@@ -933,7 +929,7 @@ function roundedFigure(
 	fieldOptions: FieldOptions | undefined
 ): number {
 	const like = sample.finest?.();
-	const money = moneyIn(like?.value);
+	const money = moneyOf(like?.value);
 	const value = money?.amount ?? numericOf(like?.value);
 	if (
 		value === undefined
@@ -1031,7 +1027,7 @@ export function formatDerived(
 		sample
 		&& (typeof sample.value === 'number'
 			|| typeof sample.value === 'string'
-			|| moneyIn(sample.value))
+			|| moneyOf(sample.value))
 			? formatValue(key, sample.value, sample.parent, o, given)
 			: undefined;
 	const rounded = sample
@@ -1137,7 +1133,7 @@ function moneyFigure(
 	sample: Sample,
 	ofColumn: FieldOptions | undefined
 ): Formatted {
-	const inOwn = statesCurrency(sample.value);
+	const inOwn = statesCurrency(sample.value, ofColumn);
 	const [names, around] = inOwn
 		? [['amount'], { currency: currencyFor(words, parent) }]
 		: [words, parent];
@@ -1384,7 +1380,10 @@ function inUnit(
 	);
 }
 
-/** Shows an amount written as text: by its kind, or as written where it has a sign a number doesn't keep. */
+/**
+ * Shows an amount written as text as its file writes it, whatever is read of it. A percentage and a number in groups that
+ * read one way (`1,234.50`) are written as the reader's locale does, and so is money whose options say how it shows.
+ */
 function amountText(
 	{ n, kind, currency, signed }: WrittenAmount,
 	raw: string,
@@ -1393,12 +1392,26 @@ function amountText(
 	o: FormatOptions,
 	fieldOptions: FieldOptions | undefined
 ): Formatted {
-	let f: Formatted;
-	if (kind === 'percent') f = percentText(n, 'percent', raw, o);
-	else if (currency) {
-		const digits = digitsOf(raw, n);
+	const asked = fieldOptions?.format || fieldOptions?.decimals !== undefined;
+	if (kind === 'percent' && !signed && !raw.includes(','))
+		return percentText(n, 'percent', raw, o);
+	if (
+		kind === 'grouped'
+		&& !signed
+		&& /^-?\d+[,.]/.test(raw)
+		&& writtenAmount(raw, undefined)
+	)
+		return namesAmount(words, fieldOptions)
+			? formatMoney(n, words, parent, o, raw, fieldOptions)
+			: {
+					kind: 'number',
+					text: formatNumber(n, o, fieldOptions),
+					title: raw,
+					align: 'right'
+				};
+	if (currency && asked)
 		// It says its unit by itself: neither its key's cents nor a multiplier is asked.
-		f = formatMoney(
+		return formatMoney(
 			n,
 			['amount'],
 			undefined,
@@ -1407,24 +1420,24 @@ function amountText(
 			{
 				...fieldOptions,
 				multiplier: undefined,
-				// `$59` is written so, and `$1` may stand for something else: no cents are made up.
-				decimals: fieldOptions?.decimals ?? decimalPlacesIn(digits),
 				currency: currencyBeside(currency, words, parent, fieldOptions)
 			},
-			true,
-			digits as DecimalText
+			true
 		);
-	} else if (namesAmount(words, fieldOptions))
-		f = formatMoney(n, words, parent, o, raw, fieldOptions);
-	else
-		f = {
-			kind: 'number',
-			text: formatNumber(n, o, fieldOptions),
-			title: raw,
-			align: 'right'
-		};
-	return signed ? { ...f, text: raw } : f;
+	return {
+		kind: KIND_OF[kind],
+		text: raw,
+		align: 'right',
+		...(kind === 'percent' && { scale: 'percent' as const }),
+		...(currency && { amount: n }),
+		tone: currency && n < 0 ? 'bad' : undefined
+	};
 }
+const KIND_OF = {
+	percent: 'percent',
+	money: 'money',
+	grouped: 'number'
+} as const;
 
 function guess(
 	words: readonly string[],
@@ -1629,7 +1642,9 @@ function guess(
 				text: `${gid.type} ${gid.id}`,
 				title: s
 			};
-		const amount = writtenAmount(s, fieldOptions?.marks);
+		const amount = writtenAmount(s, fieldOptions?.marks, () =>
+			namesAmount(words, fieldOptions)
+		);
 		if (amount && amount.kind !== 'grouped')
 			return amountText(amount, s, words, parent, o, fieldOptions);
 		const date = stringAsDate(s, o, fieldOptions);

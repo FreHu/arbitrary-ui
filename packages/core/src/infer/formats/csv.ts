@@ -47,10 +47,10 @@ import {
 } from '../values/written-digits';
 
 /**
- * Holds CSV and TSV as rows of objects keyed by the header. Every cell arrives as text. In a column
- * where most are amounts, each that is plainly a number converts (not `007`, a ZIP code, a 20-digit ID, versions
- * or codes like `7412.20`). `true`/`false`, and dates written as digits (`15.03.2024`) as ISO ones, convert only
- * where the whole column agrees. ISO dates and JSON in a cell stay text: the
+ * Holds CSV and TSV as rows of objects keyed by the header. Every cell arrives as text. A column
+ * converts as a whole and only when all its values agree: numbers that are plainly numbers (not
+ * `007`, a ZIP code, a 20-digit ID, versions or codes like `7412.20`), `true`/`false`, dates written as digits
+ * (`15.03.2024`) as ISO ones. ISO dates and JSON in a cell stay text: the
  * renderer reads those already. An empty cell is a missing value: no field, not a written `null`.
  */
 export interface Delimited extends TypedRows {
@@ -1939,11 +1939,8 @@ function writtenDecimals(
 	let i = 0;
 	for (const v of typed) {
 		if (v === undefined) continue;
-		const cell = filled[i++];
-		// Beside numbers, a text is no number of the column's.
-		if (typeof v === 'string') continue;
 		if (typeof v !== 'number') return undefined;
-		const n = digitCount(cell) - String(Math.trunc(Math.abs(v))).length;
+		const n = digitCount(filled[i++]) - String(Math.trunc(Math.abs(v))).length;
 		if (n < 1 || (d !== undefined && n !== d)) return undefined;
 		d = n;
 	}
@@ -2244,9 +2241,9 @@ function typedColumn(
 }
 
 /**
- * Types column `i` of `body` (see Delimited); overwrites `cells.trimmed`. Numbers are read cell by cell
- * (cellNumbers), dates or true and false as a whole. The cells in `missing` are then missing; a column
- * with nothing else stays text (`NA` is Namibia too). A column given a
+ * Types column `i` of `body` (see Delimited); overwrites `cells.trimmed`. A column that
+ * reads as numbers, dates or true and false once the cells in `missing` are left out reads so, those
+ * cells missing; one with nothing else stays text (`NA` is Namibia too). A column given a
  * `separator` is lists of text, whatever its cells look like. Returns the values, and the filled
  * cells they were read from. `source` reads the cells as the file is stated to write them; without it, those
  * that could be two numbers and that nothing settles stay text (`unread`).
@@ -2314,14 +2311,14 @@ function convert(
 			) && readAll(trimmed, (c) => (NUMBER.test(c) ? Number(c) : NO));
 		if (plain) return { values: plain, filled };
 		const read = cellNumbers(trimmed, separators, { missing, ...parted });
+		if (read?.numbers) return { values: read.numbers, filled: known() };
+		// One odd cell, and every cell stays as written: its column's type knows the numbers.
 		if (read)
 			return {
-				values: padded
-					? read.values.map((v, r) => (typeof v === 'string' ? body[r][i] : v))
-					: read.values,
-				filled: known(),
-				...(read.unread && { unread: read.unread }),
-				...(read.marks && { marks: read.marks })
+				values: textColumn({ trimmed, padded }, body, i),
+				filled,
+				marks: read.marks,
+				...(read.unread && { unread: read.unread })
 			};
 	}
 	// Written over only where a reading succeeds: a failed one leaves `trimmed` for the next.

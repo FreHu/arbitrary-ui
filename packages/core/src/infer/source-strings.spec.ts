@@ -214,15 +214,16 @@ describe('thousands with a dot alone, with no locale stated', () => {
 		]);
 	});
 
-	it('stay so beside whole numbers, which count', () => {
-		expect(values(file('1.420', '950', '12'))).toEqual(['1.420', 950, 12]);
+	it('stay so beside whole numbers, and no total is given', () => {
+		expect(values(file('1.420', '950', '12'))).toEqual(['1.420', '950', '12']);
 		const { comments, value } = parseResponse(file('1.420', '950'), 'a.csv');
 		const rows = (value as Record<string, unknown>[]).map((cells, key) => ({
 			key,
 			cells
 		}));
 		const reads = columnReads(rows, 'w', resolveOptions(comments, [0, 'w']));
-		expect(aggregate(rows, 'w', 'sum', reads)).toBe(950);
+		// A figure over the others would mislead.
+		expect(aggregate(rows, 'w', 'sum', reads)).toBeUndefined();
 	});
 
 	it('have the same note with a comma, in any table of text', () => {

@@ -14,8 +14,7 @@ import {
 	CURRENCY_CODES,
 	currencyWritten,
 	SHARED_SIGNS,
-	SIGN_OF,
-	writtenAmount
+	SIGN_OF
 } from './numerals';
 import { decimalPlacesIn, type DecimalText } from './written-digits';
 import { numberFormat } from '../../i18n/intl';
@@ -192,7 +191,9 @@ export function currencyIn(
 ): string | undefined {
 	const v = cells[key];
 	const sign =
-		typeof v === 'string' ? currencyWritten(v) : moneyOf(v)?.currency;
+		typeof v === 'string'
+			? currencyWritten(v, fieldOptions?.marks)
+			: moneyOf(v)?.currency;
 	return currencyBeside(sign, wordsOf(key, fieldOptions), cells, fieldOptions);
 }
 
@@ -422,30 +423,19 @@ export function moneyOf(
  * string), else the amount beside a currency.
  */
 export const amountIn = (v: unknown): number | undefined =>
-	amountOf(v) ?? moneyIn(v)?.amount;
-
-/** Tells whether a cell states its amount's currency itself: a money object, or a text such as `$9.50`. */
-export const statesCurrency = (v: unknown): boolean =>
-	typeof v === 'string'
-		? currencyWritten(v) !== undefined
-		: moneyOf(v) !== undefined;
+	amountOf(v) ?? moneyOf(v)?.amount;
 
 /**
- * Reads the amount and the currency a cell states: a money object's, or those a text writes (`$9.50`, `10 EUR`).
- * Undefined for a text that could be two numbers (`$1,120`), which its column reads.
+ * Tells whether a cell states its amount's currency itself: a money object, or a text such as `$9.50` in a column with
+ * these options.
  */
-export function moneyIn(
-	v: unknown
-): { amount: number; currency: string } | undefined {
-	if (typeof v !== 'string') return moneyOf(v);
-	const written = writtenAmount(v);
-	return written?.currency
-		? {
-				amount: written.n,
-				currency: currencyBySign(written.currency, undefined)
-			}
-		: undefined;
-}
+export const statesCurrency = (
+	v: unknown,
+	ofColumn: FieldOptions | undefined
+): boolean =>
+	typeof v === 'string'
+		? currencyWritten(v, ofColumn?.marks) !== undefined
+		: moneyOf(v) !== undefined;
 
 /** Writes `906569258119962241` at 18 decimals exactly: 0.906569258119962241. */
 function tokenAmountText(

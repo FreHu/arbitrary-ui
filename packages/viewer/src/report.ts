@@ -875,6 +875,18 @@ function figuresOf(
 		const shared = commonFields(of);
 		return aggs.flatMap(([c, fn]): ReportTotal[] => {
 			const v = aggregate(of, c, fn, readsOf(c));
+			// Some cells could be two numbers: the rest alone would pass for the total.
+			if (v === undefined && readsOf(c).amounts?.undecided(of))
+				return [
+					{
+						column: c,
+						label: labelOf(c),
+						aggregate: fn,
+						value: null,
+						text: '—',
+						...leftOutBy(of, c, fn, readsOf(c))
+					}
+				];
 			if (v === undefined) return [];
 			const { text, mixed } = totalText(
 				c,

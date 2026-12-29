@@ -57,12 +57,13 @@ import {
 } from './values/dates';
 import { isDateText, msDateMoment } from './values/date-text';
 import { addressKey, isAddress } from './values/ip';
-import { amountIn, moneyIn, moneyOf, statesCurrency } from './values/money';
+import { amountIn, moneyOf } from './values/money';
 import { MISSING_WORDS } from './missing-words';
 import {
 	mainKind,
 	textAmounts,
 	textsOf,
+	withMoneyMarks,
 	withoutIdleMultiplier,
 	type ColumnTexts,
 	type TextAmounts
@@ -143,7 +144,7 @@ function sortKey(value: unknown, title?: string, locale?: string): SortKey {
 			numeric: false,
 			text: '' as ValueText
 		};
-	const money = moneyIn(value)?.amount;
+	const money = moneyOf(value)?.amount;
 	if (r === 2 && money === undefined) {
 		const items = itemCount(value);
 		return {
@@ -379,7 +380,7 @@ export function sortRows(
 			? currencyBlocks(
 					rows.length,
 					filled,
-					(i) => currencyOf?.(rows[i]) ?? moneyIn(values[i])?.currency
+					(i) => currencyOf?.(rows[i]) ?? ownCurrency(rows[i], column, reads)
 				)
 			: undefined;
 	filled.sort(
@@ -578,17 +579,29 @@ export const MEASURE_KINDS = new Set([
 	'duration'
 ]);
 
+/** Gives the currency a row's cell states itself, in a money object or a text: its column reads it. */
+const ownCurrency = (
+	{ cells }: Row,
+	column: string,
+	{ amounts }: ColumnReads
+): string | undefined =>
+	amounts ? amounts.currency(cells) : moneyOf(cells[column])?.currency;
+
 /**
  * Keeps a figure over money objects in their currency, as a money object, where every member's is
  * the same one: a group's sum of €-amounts is €. Else the figure as it is, null for none.
  */
-function inCurrencyOf(members: Row[], c: string, v: unknown): unknown {
+function inCurrencyOf(
+	members: Row[],
+	c: string,
+	v: unknown,
+	reads: ColumnReads
+): unknown {
 	if (typeof v !== 'number') return v ?? null;
 	let currency: string | undefined;
 	for (const m of members) {
-		const cell = m.cells[c];
-		if (isEmpty(cell)) continue;
-		const own = moneyIn(cell)?.currency;
+		if (isEmpty(m.cells[c])) continue;
+		const own = ownCurrency(m, c, reads);
 		if (!own || (currency && own !== currency)) return v;
 		currency = own;
 	}
@@ -599,9 +612,8 @@ function inCurrencyOf(members: Row[], c: string, v: unknown): unknown {
 const asCell = (v: unknown, { amounts }: ColumnReads): unknown =>
 	amounts && typeof v === 'number' ? amounts.write(v) : v;
 
-/** Gives an amount beside its currency, a money object's as written (`"24.90"` stays text, for an exact sum); else the value itself. */
+/** Gives a money object's amount as written (`"24.90"` stays text, for an exact sum); else the value itself. */
 function amountBeside(v: unknown): unknown {
-	if (typeof v === 'string') return moneyIn(v)?.amount ?? v;
 	if (moneyOf(v) === undefined) return v;
 	const o = v as Record<string, unknown>;
 	return o.amount ?? o.value;
@@ -842,6 +854,8 @@ export function aggregate(
 	const rows = counted ? all.filter(counted) : all;
 	const reads = readsOver(ofColumn, rows);
 	const texts = reads.amounts;
+	if (fn !== 'count' && fn !== 'distinct' && texts?.undecided(rows))
+		return undefined;
 	const values = rows.map((r) => r.cells[column]).filter((v) => !isEmpty(v));
 	switch (fn) {
 		case 'count':
@@ -1043,7 +1057,7 @@ export function sampleOf(
 		?? rows.find(text);
 	// An amount with its currency says how a figure shows, over a plain number a formula gave beside it.
 	const r =
-		rows.find((x) => statesCurrency(x.cells[column]))
+		rows.find((x) => ownCurrency(x, column, { amounts }))
 		?? rows.find(counted('number'))
 		?? (amounts && texts());
 	const options =
@@ -1065,14 +1079,17 @@ export function sampleOf(
  */
 export function textDecimalsOf(
 	rows: Row[],
-	column: ColumnKey
+	column: ColumnKey,
+	reads: ColumnReads
 ): number | undefined {
 	let most = 0;
 	for (const r of rows) {
 		const v = r.cells[column];
 		if (typeof v === 'number') return undefined;
-		if (typeof v === 'string' && amountIn(v) !== undefined)
-			most = Math.max(most, decimalPlacesIn(v));
+		// Three digits after a dot that groups are no decimals.
+		const n = typeof v === 'string' ? amountIn(v) : undefined;
+		if (n !== undefined && amountReader(reads)(v) === n)
+			most = Math.max(most, decimalPlacesIn(v as string));
 	}
 	return most || undefined;
 }
@@ -1246,7 +1263,12 @@ export const settledOptions = (
 			clockReadingOf(
 				rows,
 				column,
-				percentScaleOf(rows, column, o, fieldOptions)
+				percentScaleOf(
+					rows,
+					column,
+					o,
+					withMoneyMarks(rows, column, fieldOptions)
+				)
 			)
 		)
 	);
@@ -1390,7 +1412,7 @@ export function groupRows(
 				key,
 				key === c
 					? asCell(
-							inCurrencyOf(members, c, aggregate(members, c, fn, reads)),
+							inCurrencyOf(members, c, aggregate(members, c, fn, reads), reads),
 							readsOver(reads, members)
 						)
 					: (aggregate(members, c, fn, reads) ?? null)

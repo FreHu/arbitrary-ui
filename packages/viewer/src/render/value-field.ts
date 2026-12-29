@@ -238,24 +238,27 @@ function typedValue(
 	written: string
 ): TypedEdit | undefined {
 	const { format, edit } = s;
+	const shown = formatValue(key, value, parent, format, options);
 	const number = typeof value === 'number' ? value : undefined;
-	if (formatValue(key, value, parent, format, options).kind !== 'date')
-		return number === undefined
+	if (shown.kind !== 'date') {
+		const n = number ?? shown.amount;
+		return n === undefined
 			? undefined
 			: typedNumber(
 					written,
-					number,
+					n,
 					format.locale,
 					(typed) =>
 						readTypedQuantity(typed, {
 							key,
-							value: number,
+							value: n,
 							parent,
 							format,
 							options
 						}),
 					statedMark(s, path, options)
 				);
+	}
 	const time = shownTimes(key ?? '', format, options)(value);
 	if (time === undefined) return undefined;
 	const clock = { wall: time, timeZone: format.timeZone };

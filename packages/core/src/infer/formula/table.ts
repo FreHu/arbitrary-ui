@@ -380,7 +380,7 @@ function cellReader(
 			);
 		if (percent)
 			return new Reading(v, stated.percent?.(n) ?? n, { percent: hundredths });
-		const states = statesCurrency(v);
+		const states = statesCurrency(v, options);
 		// `$5.00` in a column of cents is 500 of them.
 		const times =
 			typeof scale?.times === 'object'

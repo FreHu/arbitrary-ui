@@ -113,7 +113,7 @@ function moneyCurrencies(
 ): Set<string> {
 	const out = new Set<string>();
 	for (const { cells } of rows) {
-		if (statesCurrency(cells[c]))
+		if (statesCurrency(cells[c], fieldOptions))
 			out.add(currencyIn(c, cells, fieldOptions) ?? '');
 		if (out.size > 1) return out;
 	}
@@ -208,7 +208,7 @@ export function totalText(
 		typeof v === 'number'
 		&& options?.decimals === undefined
 		&& (f.kind === 'number' || f.kind === 'money')
-			? textDecimalsOf(rows, c)
+			? textDecimalsOf(rows, c, reads)
 			: undefined;
 	if (decimals !== undefined) f = shown({ ...options, decimals });
 	// A money total formats differently with the first row's currency than with the shared fields only when

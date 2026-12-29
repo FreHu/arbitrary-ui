@@ -3,8 +3,7 @@ import { cellNumbers, separatorsIn } from './numerals';
 
 /** Reads a column none of whose neighbors says anything: its numbers, or undefined where some cell stays text. */
 const localNumbers = (cells: string[]) => {
-	const { values } = cellNumbers(cells, () => ({})) ?? {};
-	return values?.every((v) => typeof v === 'number') ? values : undefined;
+	return cellNumbers(cells, () => ({}))?.numbers;
 };
 
 const VALUES = [0, 7, 12, -1234.5, 0.25, 100000, 1234567.891, -98765432.1];
@@ -56,20 +55,11 @@ describe('localNumbers', () => {
 		expect(localNumbers(['007', '1 234'])).toBeUndefined();
 	});
 
-	it('reads each cell that reads one way, whatever the others are', () => {
-		expect(localNumbers(['1.234,5', '1,234.5'])).toEqual([1234.5, 1234.5]);
-		const values = (cells: string[]) =>
-			cellNumbers(cells, () => ({}), { commas: true })?.values;
-		expect(values(['12', '1,234.50', '40 (est.)'])).toEqual([
-			12,
-			1234.5,
-			'40 (est.)'
-		]);
-		// Its comma is thousands in one cell and before decimals in another: the third could be either.
-		expect(cellNumbers(['1.234,5', '1,234.5', '1,120'], () => ({}))).toEqual({
-			values: [1234.5, 1234.5, '1,120'],
-			unread: { index: 2, text: '1,120', count: 1 }
-		});
+	it('leaves a column text that writes its numbers two ways, and says which could be two', () => {
+		expect(localNumbers(['1.234,5', '1,234.5'])).toBeUndefined();
+		expect(
+			cellNumbers(['1.234,5', '1,234.5', '1,120'], () => ({}))?.unread
+		).toEqual({ index: 2, text: '1,120', count: 1 });
 	});
 
 	it.each([
@@ -81,12 +71,12 @@ describe('localNumbers', () => {
 		expect(cellNumbers(cells, () => ({}))).toBeUndefined();
 	});
 
-	it('leaves what a number doesn’t keep as written', () => {
-		const cells = ['$9.50', '5%', '+3', '(1.50)', "'2.50", '1E5', '7'];
-		expect(cellNumbers(cells, () => ({}))?.values).toEqual([
-			...cells.slice(0, -1),
-			7
-		]);
+	it('leaves a column with one odd cell as written, and says how its numbers are', () => {
+		for (const odd of ['€9', '5%', '+3', '1E5', 'x']) {
+			const read = cellNumbers(['7', '12,5', odd, '8'], () => ({}));
+			expect(read, odd).toMatchObject({ marks: { comma: 'decimal' } });
+			expect(read?.numbers, odd).toBeUndefined();
+		}
 	});
 });
 

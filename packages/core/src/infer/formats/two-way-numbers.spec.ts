@@ -41,15 +41,10 @@ describe.each(Object.entries(FORMATS))('%s', (name, read) => {
 		// One comma could be a measurement among whole numbers.
 		expect(
 			read(beside(['North'], 'Zone', ['12,345', '7', '980', '1']))
-		).toEqual(['12,345', 7, 980, 1]);
+		).toEqual(['12,345', '7', '980', '1']);
 		// A plain number of a thousand and up: no comma marks thousands here.
 		const plain = ['12,345', '6,420', '7', '1500'];
-		expect(read(beside(['North'], 'Zone', plain))).toEqual([
-			'12,345',
-			'6,420',
-			7,
-			1500
-		]);
+		expect(read(beside(['North'], 'Zone', plain))).toEqual(plain);
 	});
 
 	it('reads thousands where commas stand in every number of a thousand and up, and in none below', () => {
@@ -162,13 +157,8 @@ describe('a comma-separated file', () => {
 		]);
 	});
 
-	it('reads the numbers beside a cell that is none', () => {
+	it('leaves a column as written where a cell is no number', () => {
 		const own = ['10.50', '12.25', '40 (est.)', '1,300.00'];
-		expect(read(beside(['x'], 'Zone', own))).toEqual([
-			10.5,
-			12.25,
-			'40 (est.)',
-			1300
-		]);
+		expect(read(beside(['x'], 'Zone', own))).toEqual([...own]);
 	});
 });

@@ -370,7 +370,7 @@ function looksLikeDate(text: string): boolean {
 }
 
 /**
- * Says what a cell is: a number, an amount with its currency, a date or a percentage the file writes so, one of those written another way
+ * Says what a cell is: a number, an amount with a currency or a sign of its own, a date or a percentage the file writes so, one of those written another way
  * (`odd`), a code of digits, or text.
  */
 type CellKind =
@@ -405,8 +405,8 @@ function readCell(
 	if (!numbers) return ['text'];
 	const share = reader.number(cell, true);
 	if (share !== undefined) return ['percent', `${share}%`];
-	// Its locale says what the comma is, and nothing of the sign: it stays as written, and counts.
-	if (writtenAmount(cell, reader.marks)?.currency) return ['money', cell];
+	// Its locale says what the comma is, and nothing of a currency or a sign: it stays as written, and counts.
+	if (writtenAmount(cell, reader.marks)) return ['money', cell];
 	return isAmountText(cell) ? ['odd'] : ['text'];
 }
 

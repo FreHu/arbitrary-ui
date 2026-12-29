@@ -51,7 +51,9 @@ describe.each(Object.keys(FILES) as (keyof typeof FILES)[])('%s', (kind) => {
 		const report = (options: object) =>
 			reportOf(value, optionsOf(options), FORMAT, stated)[0];
 		const n = right[kind] === '' ? undefined : Number(right[kind]);
-		const { totals } = report({ x: { aggregate: 'sum' } });
+		const totals = report({ x: { aggregate: 'sum' } }).totals.filter(
+			(total) => total.text !== '—'
+		);
 		const shown = (min: number) => report({ x: { filter: { min } } }).shown;
 		const grouped = report({
 			$: { groupBy: 'team', chart: 'bar', measure: 'x' }

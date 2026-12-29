@@ -22,7 +22,7 @@ import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { inSentence } from '@arbitrary-ui/core/infer/keys';
 import {
 	currencyIn,
-	moneyIn,
+	moneyOf,
 	statesCurrency
 } from '@arbitrary-ui/core/infer/values/money';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
@@ -326,7 +326,7 @@ export function measureOf(i: GroupChartInputs, r: Row, m: Measured): number {
 	const members = membersOf(i, r, m);
 	const sum = sumOfAmounts(
 		countedIn(i, r, m).map((x) =>
-			amounts ? amounts.read(x[key]) : (moneyIn(x[key])?.amount ?? x[key])
+			amounts ? amounts.read(x[key]) : (moneyOf(x[key])?.amount ?? x[key])
 		)
 	);
 	return Number(sum ?? (members.length ? NaN : 0));
@@ -361,7 +361,9 @@ export function measureText(
  */
 function statedIn(i: GroupChartInputs, m: Measured): FieldOptions | undefined {
 	const options = i.optionsOf(m.column);
-	const stated = i.filtered.find((r) => statesCurrency(r.cells[m.column]));
+	const stated = i.filtered.find((r) =>
+		statesCurrency(r.cells[m.column], options)
+	);
 	if (!stated) return options;
 	return {
 		decimals: options?.decimals,
