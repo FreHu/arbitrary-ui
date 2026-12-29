@@ -165,18 +165,6 @@ async function readCompleteBytes(
 	return value;
 }
 
-/** A whole text file, read as its exact bytes and decoded here as strict UTF-8. */
-export async function readWholeText(
-	ctx: DshContext,
-	sessionId: string,
-	path: string,
-	signal: AbortSignal
-): Promise<{ text: string; version: string; bom: boolean }> {
-	const value = await readCompleteBytes(ctx, sessionId, path, signal);
-	const decoded = decodeUtf8Text(value.data, fileNameOfPath(path));
-	return { text: decoded.text, version: value.version, bom: decoded.bom };
-}
-
 /** A whole binary file: the Remote refuses files above its complete-file cap. */
 export async function readWholeBytes(
 	ctx: DshContext,

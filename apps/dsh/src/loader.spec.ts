@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { readWholeText } from './loader';
+import { readWholeBytes } from './loader';
+import { decodeUtf8Text } from './text';
 import type { DshContext, WorkspaceFileBytes, WorkspaceFiles } from './types';
 
-/** A Harness file Remote with complete byte reads, for the text reader's specs. */
+/** A Harness file Remote with complete byte reads, for the whole-file reader's specs. */
 function ctxWith(
 	readBytes: WorkspaceFiles['readBytes'],
 	read?: WorkspaceFiles['read']
@@ -35,24 +36,44 @@ const bytes = (text: string | Uint8Array, version = 'v1') => {
 
 const signal = new AbortController().signal;
 
-describe('reading a whole text file', () => {
-	it('keeps the exact line ends and takes a byte order mark off the text', async () => {
-		const ctx = ctxWith(async () =>
-			bytes(
-				new Uint8Array([
-					0xef,
-					0xbb,
-					0xbf,
-					...new TextEncoder().encode('id,n\r\n1,a\r\n')
-				])
-			)
+describe('decoding a text file', () => {
+	const utf8 = (text: string) => new TextEncoder().encode(text);
+
+	it('keeps the exact line ends and takes a byte order mark off the text', () => {
+		const r = decodeUtf8Text(
+			new Uint8Array([0xef, 0xbb, 0xbf, ...utf8('id,n\r\n1,a\r\n')]),
+			'orders.csv'
 		);
-		const r = await readWholeText(ctx, 's', 'orders.csv', signal);
-		expect(r.text).toBe('id,n\r\n1,a\r\n');
-		expect(r.bom).toBe(true);
-		expect(r.version).toBe('v1');
+		expect(r).toEqual({ text: 'id,n\r\n1,a\r\n', bom: true });
 	});
 
+	it('refuses text that is not UTF-8 instead of decoding it wrongly', () => {
+		const latin1 = new Uint8Array([...utf8('id,n\n1,caf'), 0xe9, 0x0a]);
+		expect(() => decodeUtf8Text(latin1, 'latin1.csv')).toThrow(
+			/not UTF-8 text/
+		);
+		const utf16 = new Uint8Array([0xff, 0xfe, 0x69, 0x00, 0x64, 0x00]);
+		expect(() => decodeUtf8Text(utf16, 'utf16.csv')).toThrow(/not UTF-8 text/);
+	});
+
+	it('keeps a second byte order mark in the text', () => {
+		const data = new Uint8Array([
+			0xef,
+			0xbb,
+			0xbf,
+			0xef,
+			0xbb,
+			0xbf,
+			...utf8('id,n\n1,a\n')
+		]);
+		expect(decodeUtf8Text(data, 'double.csv')).toEqual({
+			text: '\ufeffid,n\n1,a\n',
+			bom: true
+		});
+	});
+});
+
+describe('reading a whole file', () => {
 	it('does not read a large file in pages, so a 400,000-line file stays whole', async () => {
 		const rows = Array.from({ length: 400_000 }, (_, i) => `${i},x${i}`);
 		const whole = `id,n\n${rows.join('\n')}\n`;
@@ -74,46 +95,9 @@ describe('reading a whole text file', () => {
 			};
 		};
 		const ctx = ctxWith(async () => bytes(whole), paged);
-		const r = await readWholeText(ctx, 's', 'big.csv', signal);
-		expect(r.text).toBe(whole);
+		const r = await readWholeBytes(ctx, 's', 'big.csv', signal);
+		expect(new TextDecoder().decode(r.data)).toBe(whole);
 		expect(readCalls).toBe(0);
-	});
-
-	it('refuses text that is not UTF-8 instead of decoding it wrongly', async () => {
-		const latin1 = ctxWith(async () =>
-			bytes(
-				new Uint8Array([...new TextEncoder().encode('id,n\n1,caf'), 0xe9, 0x0a])
-			)
-		);
-		await expect(
-			readWholeText(latin1, 's', 'latin1.csv', signal)
-		).rejects.toThrow(/not UTF-8 text/);
-		const utf16 = ctxWith(async () =>
-			bytes(new Uint8Array([0xff, 0xfe, 0x69, 0x00, 0x64, 0x00]))
-		);
-		await expect(
-			readWholeText(utf16, 's', 'utf16.csv', signal)
-		).rejects.toThrow(/not UTF-8 text/);
-	});
-
-	it('keeps a second byte order mark in the text', async () => {
-		const data = new Uint8Array([
-			0xef,
-			0xbb,
-			0xbf,
-			0xef,
-			0xbb,
-			0xbf,
-			...new TextEncoder().encode('id,n\n1,a\n')
-		]);
-		const r = await readWholeText(
-			ctxWith(async () => bytes(data)),
-			's',
-			'double.csv',
-			signal
-		);
-		expect(r.bom).toBe(true);
-		expect(r.text).toBe('\ufeffid,n\n1,a\n');
 	});
 
 	it('refuses a file over the Host limit with a message, never cut', async () => {
@@ -124,7 +108,7 @@ describe('reading a whole text file', () => {
 				message: '"big.json" exceeds the 33554432 byte full-file cap'
 			}
 		}));
-		await expect(readWholeText(ctx, 's', 'big.json', signal)).rejects.toThrow(
+		await expect(readWholeBytes(ctx, 's', 'big.json', signal)).rejects.toThrow(
 			/too large.*32 MiB/i
 		);
 	});
