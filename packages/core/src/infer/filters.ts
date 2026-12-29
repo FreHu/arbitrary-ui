@@ -2,7 +2,7 @@ import { stringify } from './json';
 import { listOf, t, uiLanguage } from '../i18n/language.svelte';
 import { dateFormat } from '../i18n/intl';
 import { periodKey } from './shapes/buckets';
-import { weekHourOf } from './shapes/week-hours';
+import { weekdayOfDay, weekHourOf } from './shapes/week-hours';
 import { fold } from './fold';
 import { isEmpty } from './guards';
 import { isPrimitive, summarize, type Row } from './shape';
@@ -245,10 +245,10 @@ export function matchesFilter(
 		case 'dates': {
 			if (f.weekday !== undefined || f.hour !== undefined) {
 				const at = weekHourOf(v, timeZone);
+				const weekday = at?.weekday ?? weekdayOfDay(v);
 				if (
-					!at
-					|| (f.weekday !== undefined && at.weekday !== f.weekday)
-					|| (f.hour !== undefined && at.hour !== f.hour)
+					(f.weekday !== undefined && weekday !== f.weekday)
+					|| (f.hour !== undefined && at?.hour !== f.hour)
 				)
 					return false;
 			}

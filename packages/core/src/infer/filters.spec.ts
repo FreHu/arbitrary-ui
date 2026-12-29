@@ -70,6 +70,26 @@ describe('column filters', () => {
 		expect(at({ hour: 8 })).toEqual([2]);
 		expect(at({ weekday: 7, from: '2026-03-02' })).toEqual([1]);
 	});
+	it('a weekday keeps dates without a time too; an hour keeps none of them', () => {
+		// 2026-03-01 is a Sunday; a month alone falls on no weekday.
+		const days = rowsOf([
+			{ at: '2026-03-01' },
+			{ at: '2026-03-02' },
+			{ at: '2026-03' },
+			{ at: null }
+		]);
+		const kept = (f: Omit<ColumnFilter & { kind: 'dates' }, 'kind'>) =>
+			keys(
+				applyFilters(
+					days,
+					new Map([['at', { kind: 'dates', ...f }]]),
+					'America/New_York'
+				)
+			);
+		expect(kept({ weekday: 7 })).toEqual([0]);
+		expect(kept({ weekday: 1 })).toEqual([1]);
+		expect(kept({ weekday: 7, hour: 0 })).toEqual([]);
+	});
 	it('a bound with a time keeps the moments to its minute, on the reader’s clock (an hour’s bar)', () => {
 		const at = (from: string, to: string) =>
 			keys(

@@ -58,6 +58,16 @@ export function weekHourOf(
 	return d && weekHourIn(d, timeZone);
 }
 
+/** Matches a day written without a time, as ISO 8601 writes it. */
+const DAY_ALONE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Finds the weekday (1 Monday to 7 Sunday) of a day written without a time; undefined for anything else. */
+export function weekdayOfDay(v: unknown): number | undefined {
+	return typeof v === 'string' && DAY_ALONE.test(v)
+		? weekHourOf(`${v}T00:00`)?.weekday
+		: undefined;
+}
+
 /** Holds the counts of a week's hours: a row per weekday from Monday, a column per hour from midnight. */
 export interface WeekHourCounts {
 	grid: number[][];
