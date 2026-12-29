@@ -327,7 +327,11 @@
 				</ul>
 				<!-- Markdown holds the others: a line of its own, not one format among them. -->
 				<p class="markdown-row">
-					And all of it inside<span class="format wrapper">Markdown</span>
+					Data files, workbooks and images also show inside<span
+						class="format wrapper"
+					>
+						Markdown
+					</span>
 				</p>
 			</div>
 		</section>
