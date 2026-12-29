@@ -10,6 +10,7 @@ import {
 } from '@arbitrary-ui/core/infer/copy-formats';
 import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 import { stringify } from '@arbitrary-ui/core/infer/json';
+import { setOwn } from '@arbitrary-ui/core/infer/record';
 import type { Label } from '@arbitrary-ui/core/infer/keys';
 import { moneyOf } from '@arbitrary-ui/core/infer/values/money';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
@@ -46,8 +47,41 @@ export interface CopiedFrom {
 	leaving: Leaving;
 }
 
-/** Gives rows as they leave the table. */
-export type Leaving = (of: Row[]) => Row[];
+/**
+ * Gives rows as they leave the table: `text` for a format that writes a cell as text, `data` for one that holds
+ * values (JSON).
+ */
+export type Leaving = (of: Row[], as?: 'text' | 'data') => Row[];
+
+/**
+ * Finds the figure that leaves in place of a cell's value, where the value alone would mislead: a group's sum in
+ * several currencies, which holds them added up.
+ */
+export type FigureOf = (
+	row: Row,
+	c: ColumnKey
+) => { text: string; value: unknown } | undefined;
+
+/** Has rows leave with their figures (FigureOf) in place of the cells' values. */
+export const leavingWith =
+	(
+		leaving: (of: Row[]) => Row[],
+		columns: () => readonly ColumnKey[],
+		figureOf: FigureOf | undefined
+	): Leaving =>
+	(of, as = 'text') => {
+		const out = leaving(of);
+		if (!figureOf) return out;
+		return of.map((r, i) => {
+			const cells = { ...out[i].cells };
+			for (const c of columns()) {
+				const figure = figureOf(r, c);
+				if (figure)
+					setOwn(cells, c, as === 'text' ? figure.text : figure.value);
+			}
+			return { ...out[i], cells };
+		});
+	};
 
 /** Lists the columns copying takes while picking: the picked ones as shown, else every one of an item. */
 export function pickedColumns(
@@ -79,7 +113,7 @@ export function copyRows(picked: Row[], active: Row | undefined): Row[] {
  * Sums up the picked cells, as a spreadsheet's status bar does: how many hold a value, and, when the
  * block holds one column of amounts, their sum, average, lowest and highest, written as that column
  * writes its totals. Amounts of several columns don't add up to anything, so they get the count
- * alone.
+ * alone, and so do groups' figures in several currencies.
  */
 export function pickFigures(
 	rows: Row[],
@@ -90,6 +124,7 @@ export function pickFigures(
 		readsOf: (c: ColumnKey) => ColumnReads;
 		label: (fn: Aggregate, c: ColumnKey) => string;
 		format: FormatOptions;
+		figureOf?: FigureOf;
 	}
 ): {
 	cells: number;
@@ -102,6 +137,8 @@ export function pickFigures(
 	const measures = columns.filter((c) => o.kindOf(c) === 'measure');
 	if (measures.length !== 1 || !cells) return { cells, figures: [] };
 	const [c] = measures;
+	if (o.figureOf && rows.some((r) => o.figureOf?.(r, c)))
+		return { cells, figures: [] };
 	const shared = commonFields(rows);
 	const reads = o.readsOf(c);
 	let mixed = false;
@@ -148,6 +185,7 @@ export function shownCells(
 		formatted: (c: ColumnKey, v: unknown, cells: Row['cells']) => Formatted;
 		locale: string | undefined;
 		leaving: Leaving;
+		figureOf?: FigureOf;
 	}
 ): ShownCell[][] {
 	const numeric = columns.map(o.numeric);
@@ -156,6 +194,8 @@ export function shownCells(
 		columns.map((c, i) => {
 			const v = r.cells[c];
 			if (isEmpty(v)) return { text: '', numeric: numeric[i] };
+			const figure = o.figureOf?.(r, c);
+			if (figure) return { text: figure.text, numeric: numeric[i] };
 			const f = o.formatted(c, v, r.cells);
 			const value = spreadsheetValueOf(data[at].cells[c], f);
 			return {
@@ -217,7 +257,7 @@ export function copyAsItems(
 	}
 ): MenuItem[] {
 	const { columns, headers } = picked;
-	/** Gives the rows as data takes them. */
+	/** Gives the rows as text takes them. */
 	const written = () => picked.leaving(of);
 	const copy = (text: () => string) => () => o.copyText(text());
 	return numbered([
@@ -244,9 +284,11 @@ export function copyAsItems(
 			label: 'JSON',
 			onclick: copy(() =>
 				stringify(
-					written().map((r) =>
-						Object.fromEntries(columns.map((c) => [c, r.cells[c] ?? null]))
-					),
+					picked
+						.leaving(of, 'data')
+						.map((r) =>
+							Object.fromEntries(columns.map((c) => [c, r.cells[c] ?? null]))
+						),
 					2
 				)
 			)

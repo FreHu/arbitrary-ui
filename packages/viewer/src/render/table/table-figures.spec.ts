@@ -235,23 +235,25 @@ describe('groupFiguresPerCurrency', () => {
 		undefined,
 		() => ({})
 	).rows;
-	const byCity = (out: Map<Row['key'], Map<string, string>>) =>
-		Object.fromEntries(
-			groups.flatMap((g) => {
-				const texts = out.get(g.key);
-				return texts ? [[g.cells.city, squash(texts.get(amount) ?? '')]] : [];
-			})
-		);
-
 	const look = {
 		format: FORMAT,
 		optionsOf: () => undefined,
 		readsOf: () => ({})
 	};
 
-	it("writes a group's sum per currency where its rows mix them, and nothing for a group in one", () => {
+	it("writes a group's sum per currency, and a group's in one with that currency", () => {
 		const out = groupFiguresPerCurrency(groups, [[amount, 'sum']], look);
-		expect(byCity(out)).toEqual({ Prague: 'CZK 930.00 · €70.00' });
+		const figures = [...out.values()].map((m) => m.get(amount)!);
+		expect(
+			figures.map(({ text, ...f }) => ({ ...f, text: squash(text) }))
+		).toEqual([
+			{
+				text: 'CZK 930.00 · €70.00',
+				value: { CZK: 930, EUR: 70 },
+				several: true
+			},
+			{ text: '€40.00', value: { EUR: 40 }, several: false }
+		]);
 	});
 
 	it('writes nothing for counts, which add up across currencies', () => {

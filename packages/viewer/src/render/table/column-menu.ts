@@ -260,6 +260,8 @@ export function columnMenuItems(o: {
 	/** Holds the right-clicked cell's value; undefined on a heading. */
 	cell: unknown;
 	copy: {
+		/** Gives what a copy of the cell's value holds, where that isn't the value as written. */
+		value?: string;
 		text: (text: string) => void;
 		/** Copies the column's values; unset without a column. */
 		column?: (separator: string) => void;
@@ -309,7 +311,7 @@ export function columnMenuItems(o: {
 	items.push(
 		{ separator: true },
 		copyItem({
-			value: cell === undefined ? undefined : cellText,
+			value: cell === undefined ? undefined : (o.copy.value ?? cellText),
 			copy: o.copy.text,
 			column: o.copy.column,
 			items: o.copy.items

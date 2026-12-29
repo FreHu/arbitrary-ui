@@ -17,7 +17,7 @@ import {
 	type ColumnFilter
 } from '@arbitrary-ui/core/infer/filters';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
-import { order } from '@arbitrary-ui/core/infer/guards';
+import { isEmpty, order } from '@arbitrary-ui/core/infer/guards';
 import { setOwn } from '@arbitrary-ui/core/infer/record';
 import {
 	currencyIn,
@@ -365,17 +365,27 @@ export function groupFiguresLeftOut(
 	return out;
 }
 
+/** Holds a group's figure over a column whose amounts are in several currencies. */
+export interface CurrencyFigure {
+	/** Writes it as the footer does, one per currency: `€64.00 · $26.00`. */
+	text: string;
+	/** Holds each currency's figure by its code. */
+	value: Record<string, unknown>;
+	/** Tells that the group itself has several: its cell holds the raw figure, which adds them up. */
+	several: boolean;
+}
+
 /**
- * Writes, by group (groupedRows' rows) and column, each figure over amounts in several currencies as
- * the footer writes it, one per currency: the group's cell holds the raw figure, which adds them up.
- * `aggs`: the figures of money columns that may mix currencies.
+ * Finds, by group (groupedRows' rows) and column, each figure of a money column whose items are in several
+ * currencies. A group in one of them has its own too: beside the others, its number alone doesn't say of what.
+ * `aggs`: the figures of those columns.
  */
 export function groupFiguresPerCurrency(
 	groups: Row[],
 	aggs: [ColumnKey, Aggregate][],
 	{ format, optionsOf, readsOf }: ColumnLook
-): Map<Row['key'], Map<ColumnKey, string>> {
-	const out = new Map<Row['key'], Map<ColumnKey, string>>();
+): Map<Row['key'], Map<ColumnKey, CurrencyFigure>> {
+	const out = new Map<Row['key'], Map<ColumnKey, CurrencyFigure>>();
 	const amounts = aggs
 		.filter(([, fn]) => fn !== 'count' && fn !== 'distinct')
 		.map(([c, fn]) => [c, fn, readsOf(c)] as const);
@@ -384,9 +394,10 @@ export function groupFiguresPerCurrency(
 		const members = itemsOfGroup(r);
 		const shared = commonFields(members);
 		for (const [c, fn, reads] of amounts) {
-			const v = r.cells[c];
+			const cell = r.cells[c];
+			const v = moneyOf(cell)?.amount ?? cell;
 			if (typeof v !== 'number' && typeof v !== 'string') continue;
-			const total = totalText(
+			const { text, mixed } = totalText(
 				c,
 				fn,
 				v,
@@ -396,10 +407,18 @@ export function groupFiguresPerCurrency(
 				format,
 				optionsOf(c)
 			);
-			if (!total.mixed) continue;
-			let texts = out.get(r.key);
-			if (!texts) out.set(r.key, (texts = new Map()));
-			texts.set(c, total.text);
+			const [first] = byCurrency(
+				members.filter((m) => !isEmpty(m.cells[c])),
+				c,
+				optionsOf(c)
+			);
+			let figures = out.get(r.key);
+			if (!figures) out.set(r.key, (figures = new Map()));
+			figures.set(c, {
+				text,
+				value: mixed ?? { [first?.currency ?? '']: v },
+				several: !!mixed
+			});
 		}
 	}
 	return out;

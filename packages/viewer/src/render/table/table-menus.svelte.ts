@@ -47,6 +47,7 @@ import {
 	type ValueNaming
 } from './column-menu';
 import type { ColumnModel } from './column-model.svelte';
+import type { FigureOf, Leaving } from './picked-copy';
 import { choiceBase } from '../../document/view-choices.svelte';
 import { untrack } from 'svelte';
 import { samePath, type RenderSettings } from '../context';
@@ -113,6 +114,9 @@ export interface TableMenusHost {
 	groupable: () => boolean;
 	/** Lists columns the caller calculated, e.g. a grouped view's counts and sums. */
 	calculated: () => ColumnKey[] | undefined;
+	/** Gives rows as a copy takes them (picked-copy.ts). */
+	leaving: Leaving;
+	figureOf: () => FigureOf | undefined;
 	/** Gives the comparison's lines for a field, where the table shows one. */
 	compareItems: () =>
 		| ((column: ColumnKey, row: Row['key'] | undefined) => MenuItem[])
@@ -1010,13 +1014,17 @@ export class TableMenus {
 					: this.#columnHeading(column, cell, cells, row),
 			cell,
 			copy: {
+				value:
+					column && cells && row !== undefined
+						? h.figureOf()?.({ key: row, cells }, column)?.text
+						: undefined,
 				text: (s) => {
 					copyText(s, h.box());
 				},
 				column:
 					column
 					&& ((sep) => {
-						copyText(columnText(h.columns.leaving(of), column, sep), h.box());
+						copyText(columnText(h.leaving(of), column, sep), h.box());
 					}),
 				items: {
 					// Once this menu has closed, Copy as… opens where it was.

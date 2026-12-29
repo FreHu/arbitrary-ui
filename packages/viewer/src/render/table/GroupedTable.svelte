@@ -266,6 +266,10 @@
 		}
 	};
 
+	/** Finds a group's figure in a column of several currencies, which copies take in place of its cell's number. */
+	const currencyFigure = (r: Row, c: ColumnKey) =>
+		grouped.perCurrency.get(r.key)?.get(c);
+
 	/** Gives a group's figure as text where its cell says too little: cells left out, amounts in several currencies. */
 	const figureText = (r: Row, c: ColumnKey) => {
 		const short = grouped.leftOut.get(r.key)?.get(c);
@@ -274,10 +278,10 @@
 				text: `${short.text} · ${countedOf(short.leftOut, count)}`,
 				title: totalTitle(short, aggLabel(short.fn, c), count)
 			};
-		const text = grouped.perCurrency.get(r.key)?.get(c);
-		return text === undefined
-			? undefined
-			: { text, title: t('table.mixedCurrenciesTotal') };
+		const figure = currencyFigure(r, c);
+		return figure?.several
+			? { text: figure.text, title: t('table.mixedCurrenciesTotal') }
+			: undefined;
 	};
 
 	/** Holds the column the chart adds up, without the currency picked of it. */
@@ -514,6 +518,7 @@
 		labels={grouped.labels}
 		calculated={grouped.calculated}
 		cellText={figureText}
+		figureOf={currencyFigure}
 		groupable={false}
 		columnOverrides={barred}
 		{depth}

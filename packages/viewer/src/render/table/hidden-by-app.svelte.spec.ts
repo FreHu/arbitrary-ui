@@ -5,7 +5,7 @@ import { page, userEvent } from 'vitest/browser';
 import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { watchCopies } from '../clipboard-testing';
-import { useSaver } from '../download';
+import { watchSaves } from '../download-testing';
 import {
 	auiOf,
 	bodyRows,
@@ -45,16 +45,10 @@ async function choose(choice: string) {
 describe('a copy of whole items', () => {
 	it('downloads with them, in the file’s order', async () => {
 		await shown();
-		let saved: Blob | undefined;
-		onTestFinished(
-			useSaver((_, data) => {
-				saved = data;
-				return Promise.resolve('saved');
-			})
-		);
+		const saved = watchSaves();
 		await choose(t('menu.download'));
-		await expect.poll(() => saved).toBeTruthy();
-		const lines = (await saved!.text()).replaceAll('\r', '').split('\n');
+		await expect.poll(saved).toBeTruthy();
+		const lines = (await saved()!.text()).replaceAll('\r', '').split('\n');
 		expect(lines[0].replace('\uFEFF', '')).toBe(HEAD);
 		expect(lines[2]).toBe('2,5,broken,101');
 	});

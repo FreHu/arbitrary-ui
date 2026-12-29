@@ -86,6 +86,7 @@ Drag from one cell to another and press Ctrl+C. It pastes into a document as a t
 
 - **Ctrl+Shift+C** copies as CSV, Markdown, JSON or another format you pick.
 - **CSV, TSV and JSON hold the values as written in the file** (`10.5`). **Markdown** and **HTML** hold them as shown (`$10.50`).
+- **A group's total in several currencies** is copied as its cell shows it, a figure for each (`€64.00 · $26.00`). JSON holds each by its code.
 - **To copy every matching item**, right-click and pick **Items as…** under **Copy**.
 
 ### Other layouts

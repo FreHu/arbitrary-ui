@@ -182,6 +182,7 @@
 		groupCharts,
 		calculated,
 		cellText,
+		figureOf,
 		onmatched,
 		oncode,
 		ontiles,
@@ -237,6 +238,8 @@
 			row: Row,
 			c: ColumnKey
 		) => { text: string; title?: string } | undefined;
+		/** Finds the figure that copies take in place of a cell's value (picked-copy.ts). */
+		figureOf?: picking.FigureOf;
 		/** Reports the rows the search and filters leave, each time they change: for a view that shows them too. */
 		onmatched?: (rows: Row[]) => void;
 		/** Shows the table as written in the file instead (`view: "code"`); unset, the menu doesn't offer it. */
@@ -549,6 +552,8 @@
 		pivot: () => pivot,
 		groupable: () => groupable,
 		calculated: () => calculated,
+		leaving: (of) => leaving(of),
+		figureOf: () => figureOf,
 		compareItems: () => compareItems,
 		code: () => oncode,
 		split: () => onsplit,
@@ -656,11 +661,22 @@
 		return small ? 'fit' : 'fit roomy';
 	});
 
+	/** Gives rows as every copy and download takes them. */
+	const leaving = $derived(
+		picking.leavingWith(cm.leaving, () => cm.itemColumns, figureOf)
+	);
+	/** Holds what copies need of the columns. */
+	const copiedFrom = $derived({
+		columns: cm.columns,
+		itemColumns: cm.itemColumns,
+		labelOf: cm.labelOf,
+		leaving
+	});
 	/** Lists the columns a copy of whole items takes (picked-copy.ts). */
-	const wholeItems = $derived(picking.pickedColumns(new Set(), cm));
+	const wholeItems = $derived(picking.pickedColumns(new Set(), copiedFrom));
 	/** Turns the given rows into CSV; by default every row matching the search, in the current sort. */
 	const csvText = (of: Row[] = rv.sorted) =>
-		toCsv(wholeItems.columns, wholeItems.headers, cm.leaving(of));
+		toCsv(wholeItems.columns, wholeItems.headers, leaving(of));
 
 	function downloadCsv(of: Row[] = rv.sorted) {
 		downloadCsvFile('table.csv', csvText(of));
@@ -668,7 +684,9 @@
 
 	/** Lists the columns copying takes while picking (picked-copy.ts). */
 	const pickedColumns = $derived(
-		sel.columns.size ? picking.pickedColumns(sel.columns, cm) : wholeItems
+		sel.columns.size
+			? picking.pickedColumns(sel.columns, copiedFrom)
+			: wholeItems
 	);
 	/** Lists the columns picked cells are in: with items picked alone, every one shown. */
 	const cellColumns = $derived(
@@ -679,7 +697,7 @@
 		picking.pickedRows(sel.rows, sel.columns.size > 0, rv.sorted)
 	);
 	const pickedCsv = () =>
-		toCsv(pickedColumns.columns, pickedColumns.headers, cm.leaving(pickedRows));
+		toCsv(pickedColumns.columns, pickedColumns.headers, leaving(pickedRows));
 
 	/** Sums up the picked cells, as a spreadsheet's status bar does; undefined while nothing is picked. */
 	const pickFigures = $derived(
@@ -689,7 +707,8 @@
 					optionsOf: (c) => cm.columnOptions.get(c),
 					readsOf: cm.readsOf,
 					label: aggLabel,
-					format: s.format
+					format: s.format,
+					figureOf
 				})
 			: undefined
 	);
@@ -703,7 +722,8 @@
 			numeric: cm.isNumeric,
 			formatted: (c, v, cells) => cm.formatted(c, v, cells),
 			locale: s.format.locale,
-			leaving: cm.leaving
+			leaving,
+			figureOf
 		});
 	/** Gives what a plain copy of `of` holds: an HTML table as shown, and TSV. */
 	const copied = (of: Row[]) => picking.copied(of, pickedColumns, shownCells);
