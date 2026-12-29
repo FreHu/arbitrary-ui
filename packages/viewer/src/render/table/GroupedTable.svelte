@@ -21,7 +21,6 @@
 		valueKey,
 		type ColumnFilter
 	} from '@arbitrary-ui/core/infer/filters';
-	import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 	import type {
 		ChartKind,
 		FieldOptions,
@@ -50,6 +49,7 @@
 		barsOf,
 		chartKinds,
 		drawnChart,
+		groupFilterKey,
 		measuresOf,
 		numberColumnsOf,
 		pickedMeasure,
@@ -373,7 +373,7 @@
 
 	/** Makes the filter that keeps the group of no period: the empty cells, and any text that is no date. */
 	function undatedFilter(): ColumnFilter {
-		const undated = grouped.rows.find((r) => isEmpty(r.cells[group]));
+		const undated = grouped.rows.find((r) => groupFilterKey(inputs, r) === '');
 		const members = (undated?.cells[GROUP_ROWS] ?? []) as Row['cells'][];
 		const keep = new Set(
 			members.map((m) =>

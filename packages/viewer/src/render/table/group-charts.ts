@@ -393,8 +393,8 @@ function groupMark(i: GroupChartInputs, r: Row) {
 	};
 }
 
-/** Gives the raw value key (or date bucket key) for filtering back to a group's rows. */
-function groupFilterKey(i: GroupChartInputs, r: Row): string {
+/** Gives the raw value key (or date bucket key) for filtering back to a group's rows; '' for the group without one. */
+export function groupFilterKey(i: GroupChartInputs, r: Row): string {
 	if (isEmpty(r.cells[i.group])) return '';
 	if (i.bucket) {
 		const time = timeOfGroup(i, r);
