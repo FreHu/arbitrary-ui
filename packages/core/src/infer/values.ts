@@ -434,6 +434,9 @@ export const PERCENT_STRING = /^(-?\d+(?:\.\d+)?)\s*[%％]$/;
 export const GROUPED_NUMBER =
 	/^-?\d{1,3}(?:[,.]\d{3}){2,}(?:[.,]\d+)?$|^-?\d{1,3}(?:[,.]\d{3})+(?:[.,]\d+)$/;
 
+/** Matches what markdown shows otherwise than as written: several lines, code, a link, a tag, emphasis of a word (not a `*.md`), a heading, a list. */
+const MARKDOWN_MARK =
+	/[`\n]|\]\(|\]\[|https?:|<[a-z/!]|~~|__|(?<![\p{L}\p{N}*_/])[*_]{1,3}[\p{L}\p{N}[]|^\s*(?:#{1,6}|[-*+>]|\d+[.)])\s/iu;
 /** Matches an e-mail address that is all of a text, not a path or a repository (`git@github.com:a/b.js`). */
 const EMAIL_RE = /^(?:mailto:)?[^\s@/\\:]+@[^\s@/\\:]+\.[a-z]{2,}$/i;
 /** Matches colors: `#f80`, `#ff8800cc`, `rgb(255 136 0)`, `hsl(32, 100%, 50%)`, `oklch(0.75 0.18 60 / 50%)`. */
@@ -1454,8 +1457,10 @@ function guess(
 				text: clock,
 				title: s
 			};
-		// Named so (`markdown_description`, `bodyMarkdown`): the name is the only sign trusted, not the text.
-		if (words.includes('markdown')) return { kind: 'markdown', text: s };
+		// Named so (`markdown_description`, `bodyMarkdown`), and markdown would show it otherwise: not a package's
+		// version (`markdown-it`) nor a script's command (`lint:markdown`).
+		if (words.includes('markdown') && MARKDOWN_MARK.test(s))
+			return { kind: 'markdown', text: s };
 		const inline = imageFormatted(s, o);
 		if (inline) return inline;
 		const claimed = claim('string', s, {

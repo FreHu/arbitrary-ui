@@ -828,6 +828,30 @@ describe('formatValue strings', () => {
 			fmt('x', 'My cat.png', { x: 'My cat.png', type: 'image/png' }).kind
 		).toBe('image');
 	});
+	it('a name with "markdown" in it makes markdown only of text with marks, or lines', () => {
+		for (const [key, s] of [
+			['markdown-it', '^14.3.3'],
+			['markdown-it', '~2.0.0'],
+			['lint:markdown', 'markdownlint "*.md" "docs/**/*.md" "#node_modules"'],
+			['markdownDescription', 'Allow empty classes.']
+		])
+			expect(fmt(key, s).kind, s).not.toBe('markdown');
+		for (const s of [
+			'Ships **today**',
+			'Set `a` to *b*',
+			'See [the docs](https://a.b)',
+			'See [the docs][1]',
+			'_Deprecated_',
+			'Use __"Change model"__',
+			'~~Gone~~',
+			'# Title',
+			'- one',
+			'One.\n\nTwo.',
+			'a<br>b',
+			'https://a.b is up'
+		])
+			expect(fmt('markdownDescription', s).kind, s).toBe('markdown');
+	});
 	it('a mailto link reads as its address', () => {
 		expect(fmt('contact', 'mailto:ann@example.com')).toMatchObject({
 			kind: 'email',
