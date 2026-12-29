@@ -477,6 +477,10 @@ const formulaWarnings = (problems: readonly FormulaProblem[]): string[] =>
 const hasFormulas = (o: AuiOptions) =>
 	Object.values(o).some((f) => f.compute ?? f.check ?? f.link);
 
+/** Tells whether options ask for a figure, which a column's cells may not give. */
+const asksFigures = (o: AuiOptions) =>
+	Object.values(o).some((f) => f.aggregate ?? f.filter ?? f.measure);
+
 /** Finds the columns a table's options name that it doesn't have. */
 const unknownIn = ({
 	fieldOptions,
@@ -526,7 +530,11 @@ export function tableWarningsOf(
 	own: OwnKeys = {}
 ): string[] {
 	// A table is worked out only where something may be wrong: a big file isn't gone through for nothing.
-	if (!hasFormulas(auiOptions) && !mayNameNothing(value, auiOptions, own))
+	if (
+		!hasFormulas(auiOptions)
+		&& !asksFigures(auiOptions)
+		&& !mayNameNothing(value, auiOptions, own)
+	)
 		return [];
 	/** Holds, by the key that names it, what every table of that key lacks: a column one of them has is there. */
 	const lacking = new Map<
@@ -542,7 +550,8 @@ export function tableWarningsOf(
 			const drawn = drawnTable(v, place, optionsAt, format);
 			if (!drawn) return undefined;
 			const settings = settingsApart({ ...shown, schemaOptions, format });
-			const { formulaProblems } = stateOf(drawn, place, settings).columns;
+			const state = stateOf(drawn, place, settings);
+			const { formulaProblems } = state.columns;
 			const path = patternOf(place.path);
 			const unknown = unknownIn(drawn);
 			// A markdown file's block goes by its name in the file, by its place in the options.
@@ -567,7 +576,10 @@ export function tableWarningsOf(
 					})
 				});
 			}
-			return formulaWarnings(formulaProblems).map((w) => `${path}: ${w}`);
+			return [
+				...formulaWarnings(formulaProblems),
+				...state.rows.unanswered.map(({ text }) => text)
+			].map((w) => `${path}: ${w}`);
 		}
 	).flat();
 	return [
@@ -817,6 +829,7 @@ function tableReport(
 	};
 	const warnings = [
 		...formulaWarnings(formulaProblems),
+		...state.rows.unanswered.map(({ text }) => text),
 		...unknownIn(drawn).map((u) => columnWarning(u)),
 		...[...cm.signsUnclear].map(
 			([column, sign]) =>

@@ -49,6 +49,7 @@
 		values,
 		range,
 		limits,
+		readLimit,
 		days,
 		unique,
 		empties,
@@ -82,6 +83,8 @@
 		range?: Extent;
 		/** Says what one of the column's numbers stands for: limits are typed and shown as its cells show them. */
 		limits?: FieldOptions;
+		/** Reads a limit typed as the column's cells show one, `1h` or `€50`, in the file's numbers. */
+		readLimit: (typed: string) => number | undefined;
 		/** Gives the column's first and last calendar day, `yyyy-mm-dd`. */
 		days?: { min: string; max: string };
 		/**
@@ -239,6 +242,7 @@
 	const limitText = (n: number) => numberText(shownNumber(n, limits), locale);
 	const limit = (n: number | undefined) =>
 		n === undefined ? undefined : shownNumber(n, limits);
+	const readShown = (typed: string) => limit(readLimit(typed));
 	function setRange(which: 'min' | 'max', n: number | undefined) {
 		const range = current?.kind === 'range' ? current : undefined;
 		const next = {
@@ -378,6 +382,7 @@
 					? `≥ ${limitText(range.min)}`
 					: t('filter.minPlaceholder')}
 				value={current?.kind === 'range' ? limit(current.min) : undefined}
+				read={readShown}
 				onchange={(n) => setRange('min', n)}
 			/>
 			<span class="dash">–</span>
@@ -387,6 +392,7 @@
 					? `≤ ${limitText(range.max)}`
 					: t('filter.maxPlaceholder')}
 				value={current?.kind === 'range' ? limit(current.max) : undefined}
+				read={readShown}
 				onchange={(n) => setRange('max', n)}
 			/>
 		</div>

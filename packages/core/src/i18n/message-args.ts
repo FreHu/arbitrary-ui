@@ -1345,6 +1345,8 @@ export interface MessageArgs {
 	'table.calculatedHere': never;
 	'table.cardsPerRow': never;
 	'table.cardsPerRowTitle': never;
+	'table.cellsNoDates': { column: string | number; count: number; example: string | number; n: string | number };
+	'table.cellsNoNumbers': { asked: 'chart' | 'filter' | 'total'; column: string | number; count: number; example: string | number; n: string | number };
 	'table.chartTitle': never;
 	'table.checkDiffers': { value: string | number };
 	'table.checkFails': { formula: string | number };

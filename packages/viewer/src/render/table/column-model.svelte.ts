@@ -126,6 +126,7 @@ import {
 	type PinSide
 } from './table-columns';
 import { signedChange, type Comparison } from './comparison';
+import { readLimit } from '@arbitrary-ui/core/infer/asked-figures';
 import { isUnread } from '@arbitrary-ui/core/infer/values/numerals';
 import { fieldKind, type FieldKind } from '../field-kinds';
 import { aggregateLabel, type Delta } from './table-view';
@@ -1405,6 +1406,20 @@ export class ColumnModel {
 		const times = this.#types(c)?.scale?.times;
 		return typeof times === 'number' ? { multiplier: times } : undefined;
 	};
+
+	/** Reads a limit typed for a column (readLimit), in the numbers of the file. */
+	readLimit = (c: ColumnKey, typed: string) =>
+		readLimit(
+			typed,
+			this.rows,
+			c,
+			{
+				reads: this.readsOf(c),
+				options: this.columnOptions.get(c),
+				scale: this.limitsBy(c)
+			},
+			this.#host.settings.format
+		);
 
 	/** Gives what reads a column's cells as they show, for the figures over it. */
 	readsOf = (c: ColumnKey): ColumnReads => {

@@ -1810,6 +1810,7 @@
 			{labelOf}
 			formatted={(c, v) => cm.formatted(c, v).text}
 			{mixedMoney}
+			readLimit={cm.readLimit}
 			edgeText={distributionEdge}
 			onfilter={(c, f) => filters.set(c, f)}
 			onclosed={refocus}

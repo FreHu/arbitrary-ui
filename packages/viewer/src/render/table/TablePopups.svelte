@@ -15,6 +15,7 @@
 		labelOf,
 		formatted,
 		mixedMoney,
+		readLimit,
 		edgeText,
 		onfilter,
 		onclosed
@@ -26,6 +27,8 @@
 		formatted: (c: ColumnKey, v: unknown) => string;
 		/** Tells whether the column's amounts are in more than one currency: no bars then. */
 		mixedMoney: (c: ColumnKey) => boolean;
+		/** Reads a limit typed as the column's cells show one, in the file's numbers. */
+		readLimit: (c: ColumnKey, typed: string) => number | undefined;
 		/** Writes a bar's edge: an amount as shown in its column, a time as its day. */
 		edgeText: (c: ColumnKey, ...edge: Parameters<EdgeText>) => string;
 		/** Sets the column's filter, or clears it. */
@@ -78,6 +81,7 @@
 		values={filters.choices.values}
 		range={filters.choices.range}
 		limits={filters.choices.limits}
+		readLimit={(typed) => readLimit(c, typed)}
 		days={filters.choices.days}
 		unique={filters.choices.unique}
 		empties={filters.choices.empties}

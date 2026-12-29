@@ -1,25 +1,25 @@
 <script lang="ts">
-	import {
-		numberText,
-		readTypedNumber
-	} from '@arbitrary-ui/core/infer/values/typed-edit';
+	import { numberText } from '@arbitrary-ui/core/infer/values/typed-edit';
 	import { settings } from '../context';
 
 	/**
 	 * Takes a number as text, with the reader's locale's decimal separator (`1,5` in Czech) or a dot, as
 	 * the date fields take days in the locale's order: a native number field follows the browser's
-	 * language. Text that reads as no number leaves the value as it was and is marked.
+	 * language. `read` reads what is typed, a unit with it. Text it can't read is marked, and is no value: `1h` on
+	 * the way to `1h 30 min` never leaves the 1 behind.
 	 */
 	let {
 		value,
 		label,
 		placeholder,
+		read: readTyped,
 		onchange
 	}: {
 		value: number | undefined;
 		label: string;
 		placeholder?: string;
-		/** `undefined` once the field is emptied. */
+		read: (typed: string) => number | undefined;
+		/** `undefined` once the field is emptied, or holds what can't be read. */
 		onchange: (n: number | undefined) => void;
 	} = $props();
 
@@ -33,14 +33,11 @@
 		text = value === undefined ? '' : numberText(value, locale);
 	});
 
-	const read = $derived(
-		text.trim() ? readTypedNumber(text, locale) : undefined
-	);
+	const read = $derived(text.trim() ? readTyped(text) : undefined);
 
 	function typed(next: string) {
 		text = next;
-		const n = next.trim() ? readTypedNumber(next, locale) : undefined;
-		if (next.trim() && n === undefined) return;
+		const n = next.trim() ? readTyped(next) : undefined;
 		shown = n;
 		onchange(n);
 	}

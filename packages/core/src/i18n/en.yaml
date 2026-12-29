@@ -2650,6 +2650,12 @@ table:
   optionNoColumn: 'The “{option}” option: this table has no column “{name}”'
   # The same with the closest column there is.
   optionNoColumnHint: 'The “{option}” option: this table has no column “{name}”. Did you mean “{suggestion}”?'
+  # Chip above a table, and a warning of the command line: a total, a filter by numbers or a chart ({asked}) was asked of
+  # the column, and these cells look like numbers but aren't read as any. {column} is its heading, {example} one of the
+  # cells as written, e.g. €50/mo.
+  cellsNoNumbers: '{asked, select, filter {The filter on} chart {The chart of} total {The total of} other {}} “{column}” leaves out {count, plural, one {{n} cell that begins with a number but isn’t} other {{n} cells that begin with a number but aren’t}} read as one, such as “{example}”'
+  # The same for a filter by day, whose column writes some dates another way than the rest.
+  cellsNoDates: 'The filter on “{column}” leaves out {count, plural, one {{n} cell that isn’t} other {{n} cells that aren’t}} read as a date, such as “{example}”'
   # Tooltip of the choose-columns toolbar button while some columns are hidden. {columns} lists
   # their headings, e.g. Hidden: Fax and Error.
   chooseColumnsHidden: 'Hidden: {columns}'

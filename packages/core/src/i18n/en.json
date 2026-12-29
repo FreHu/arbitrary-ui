@@ -1081,6 +1081,8 @@
 	"table.chooseColumns": "Choose columns",
 	"table.optionNoColumn": "The “{option}” option: this table has no column “{name}”",
 	"table.optionNoColumnHint": "The “{option}” option: this table has no column “{name}”. Did you mean “{suggestion}”?",
+	"table.cellsNoNumbers": "{asked, select, filter {The filter on} chart {The chart of} total {The total of} other {}} “{column}” leaves out {count, plural, one {{n} cell that begins with a number but isn’t} other {{n} cells that begin with a number but aren’t}} read as one, such as “{example}”",
+	"table.cellsNoDates": "The filter on “{column}” leaves out {count, plural, one {{n} cell that isn’t} other {{n} cells that aren’t}} read as a date, such as “{example}”",
 	"table.chooseColumnsHidden": "Hidden: {columns}",
 	"table.chooseColumnsWithHidden": "{count, plural, other {Choose columns, {n} hidden}}",
 	"table.convertedColumn": "{column} ({currency})",

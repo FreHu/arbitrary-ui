@@ -28,3 +28,29 @@ describe('filtering durations written as text', () => {
 		await expect.poll(() => document.body.textContent).toContain('≥ 1 h');
 	});
 });
+
+it('a limit is typed as the cells show one, and what can’t be read is no limit', async () => {
+	await show(steps);
+	await userEvent.click(heading('Took').querySelector('.au-th-filter')!);
+	const field = page.getByRole('textbox', { name: t('filter.atLeast') });
+	await userEvent.click(field);
+	await userEvent.keyboard('1x');
+	await expect.element(field).toHaveAttribute('aria-invalid', 'true');
+	await userEvent.keyboard('{Backspace}h{Enter}');
+	await expect.poll(shown).toEqual(['1.5 h', '2 h']);
+
+	await userEvent.click(heading('Took').querySelector('.au-th-filter')!);
+	await userEvent.fill(field, '1x');
+	await userEvent.keyboard('{Enter}');
+	await expect.poll(shown).toHaveLength(4);
+});
+
+it('a total asked of a text column says above the table why there is none', async () => {
+	await show(
+		['€50/mo', '€95/mo', 'free'].map((rate, id) => ({ id, rate })),
+		{ rate: { aggregate: 'sum' } }
+	);
+	await expect
+		.element(page.getByText('leaves out 2 cells', { exact: false }))
+		.toBeVisible();
+});

@@ -5,6 +5,7 @@ import { SvelteSet } from 'svelte/reactivity';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { ColumnFilter } from '@arbitrary-ui/core/infer/filters';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
+import { measureParts } from '@arbitrary-ui/core/infer/aui-options';
 import {
 	columnKey,
 	isComparedColumn,
@@ -15,6 +16,7 @@ import {
 } from '@arbitrary-ui/core/infer/shape';
 import {
 	aggregate,
+	rangeReader,
 	amountReader,
 	readsOver,
 	compareValues,
@@ -34,6 +36,8 @@ import {
 	type TreeGroup,
 	type TreeNode
 } from '@arbitrary-ui/core/infer/shapes/tree';
+import { cellsUnread } from '@arbitrary-ui/core/infer/asked-figures';
+import { shownTimes } from '@arbitrary-ui/core/infer/values/shown-time';
 import { currencyOf } from '@arbitrary-ui/core/infer/values/money';
 import type { ColumnModel } from './column-model.svelte';
 import { sameWhileEqual } from '../../document/view-choices.svelte';
@@ -554,12 +558,54 @@ export class RowView {
 			}));
 			return [
 				...options,
+				...this.unanswered,
 				...cm.formulaProblems.map(worded),
 				...before,
 				...differing
 			].filter((p) => p.text);
 		}
 	);
+
+	/**
+	 * Says why a total, a range filter or a chart asked of a column gives nothing for cells that begin with a number: how
+	 * many aren't read as one, or as a date, and one of them. A total that counts some says so beside itself.
+	 */
+	readonly unanswered = $derived.by(() => {
+		const cm = this.#host.columns;
+		const rows = itemsUnder(cm.rows) ?? cm.rows;
+		const { measure, groupBy } = this.#host.fieldOptions() ?? {};
+		const charted = groupBy && measure && measureParts(measure).column;
+		return cm.available.flatMap((c) => {
+			const options = cm.columnOptions.get(c);
+			const f = this.filters.active.get(c);
+			const dated = f?.kind === 'dates' && !!(f.from ?? f.to);
+			const fn = cm.aggregateOf(c) ?? (c === charted ? 'sum' : undefined);
+			let asked: 'filter' | 'chart' | 'total' | undefined;
+			if (f?.kind === 'range' && (f.min ?? f.max) !== undefined)
+				asked = 'filter';
+			else if (fn && aggregate(rows, c, fn, cm.readsOf(c)) === undefined)
+				asked = c === charted ? 'chart' : 'total';
+			// What a file's reading leaves undecided, its own warning says.
+			if (cm.baseOptions.get(c)?.unread) asked = undefined;
+			const read = dated
+				? shownTimes(c, this.#host.settings.format, options)
+				: rangeReader(cm.readsOf(c));
+			const unread = asked || dated ? cellsUnread(rows, c, read) : [];
+			const [example] = unread;
+			const count = unread.length;
+			const said = {
+				column: cm.labelOf(c),
+				count,
+				n: this.#host.count(count),
+				example
+			};
+			let text = '';
+			if (dated && count) text = t('table.cellsNoDates', said);
+			else if (asked && count)
+				text = t('table.cellsNoNumbers', { ...said, asked });
+			return text ? [{ name: c, offers: 'option' as const, text }] : [];
+		});
+	});
 
 	/**
 	 * Lists what went wrong with the table's formulas for the chips above it: not the one being written,
