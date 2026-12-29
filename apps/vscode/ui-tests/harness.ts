@@ -228,6 +228,8 @@ async function start(name: string, opts: Options): Promise<Started> {
 			'--skip-welcome',
 			'--skip-release-notes',
 			'--disable-gpu-sandbox',
+			// Neither a container's root nor GitHub's Ubuntu lets it have one.
+			...(process.platform === 'linux' ? ['--no-sandbox'] : []),
 			'--force-device-scale-factor=1',
 			'--new-window',
 			// The extension's own log at its finest: `failed` prints a test's part of it.
@@ -240,7 +242,18 @@ async function start(name: string, opts: Options): Promise<Started> {
 		w.evaluate((win, size) => {
 			win.unmaximize();
 			win.setContentSize(size.width, size.height);
-			win.center();
+			// Beyond the screen's edge and without the keyboard: whoever works here isn't disturbed. A window minimized
+			// draws nothing and drops keys, so every test after it would wait in vain.
+			const away = () => {
+				win.setPosition(-3 * size.width, 0);
+				win.blur();
+			};
+			win.setSkipTaskbar(true);
+			win.on('minimize', () => {
+				win.showInactive();
+				away();
+			});
+			away();
 		}, WINDOW)
 	);
 	await page.locator('.monaco-workbench').waitFor();
@@ -444,6 +457,13 @@ export async function jsonOnceHolding(path: string, text: string) {
  */
 export async function answerSaveDialog(page: Page, path?: string) {
 	const input = page.locator('.quick-input-widget input');
+	// The box of the list picked from just before is the same one: it is the dialog's once it suggests a path.
+	await page.waitForFunction(() =>
+		/[\\/]/.test(
+			document.querySelector<HTMLInputElement>('.quick-input-widget input')
+				?.value ?? ''
+		)
+	);
 	await input.waitFor();
 	if (path === undefined) {
 		await page.keyboard.press('Escape');
@@ -455,11 +475,37 @@ export async function answerSaveDialog(page: Page, path?: string) {
 	await input.waitFor({ state: 'hidden' });
 }
 
+/**
+ * Presses a key that opens VS Code's input, F1 or Ctrl+P, and gives the input. As a preview opens or closes, the
+ * keyboard now and then ends on the frame VS Code puts around it, which takes keys and does nothing with them until
+ * a click. Nobody clicks here, so the workbench gets the keyboard back, and the key is pressed again.
+ */
+async function inputOn(page: Page, key: string) {
+	const input = page.locator('.quick-input-widget input');
+	for (let tries = 0; tries < 2; tries++) {
+		await page.keyboard.press(key);
+		const opened = await input.waitFor({ timeout: 3000 }).then(
+			() => true,
+			() => false
+		);
+		if (opened) return input;
+		console.log(`  ${key} opened nothing: the keyboard goes back to VS Code`);
+		// Into the preview and out again: the workbench takes itself to have the keyboard, so a click there moves nothing.
+		await page.evaluate(() => {
+			document.querySelector<HTMLElement>('iframe.webview.ready')?.focus();
+			document
+				.querySelector<HTMLElement>('.explorer-folders-view .monaco-list')
+				?.focus();
+		});
+	}
+	await page.keyboard.press(key);
+	await input.waitFor();
+	return input;
+}
+
 /** Runs a command by its label in the Command Palette, e.g. "Open Arbitrary UI to the Side"; its category ("View: ") may be left out. */
 export async function runCommand(page: Page, label: string) {
-	await page.keyboard.press('F1');
-	const input = page.locator('.quick-input-widget input');
-	await input.waitFor();
+	const input = await inputOn(page, 'F1');
 	await input.fill(`>${label}`);
 	await page
 		.locator('.quick-input-list .monaco-list-row', {
@@ -499,9 +545,7 @@ export async function openWithArbitraryUi(
  */
 export async function openFile(page: Page, path: string) {
 	const fileName = path.slice(path.lastIndexOf('/') + 1);
-	await page.keyboard.press('Control+P');
-	const input = page.locator('.quick-input-widget input');
-	await input.waitFor();
+	const input = await inputOn(page, 'Control+P');
 	await input.fill(path);
 	// By its exact name: `orders.json` also finds `orders.aui.json`, sometimes first.
 	// Arrow keys, not a click: the list re-sorts as results come in, under the pointer.

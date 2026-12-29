@@ -1,0 +1,54 @@
+# Runs the VS Code UI tests on Linux. Started by hand, on any branch pushed here: nothing waits for it, and a
+# release doesn't need it.
+#
+# Runs what `npm run test:vscode -- --docker` runs on your own machine, without the container: that is there to
+# keep windows off a desktop and to stand in for this machine.
+name: VS Code UI tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      files:
+        description: Files to run, such as "editing typing" (empty = all)
+        type: string
+        required: false
+
+run-name: VS Code UI tests, ${{ inputs.files || 'all' }}
+
+permissions:
+  contents: read
+
+jobs:
+  ui-tests:
+    name: UI tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: ./.github/actions/install
+      # Opens the pages the export tests save. Its system packages are most of what VS Code needs too.
+      - run: npx playwright install --with-deps chromium
+      # Bash as named here fails the step when the tests fail, not only when `tee` does.
+      - name: Run the tests
+        shell: bash
+        env:
+          FILES: ${{ inputs.files }}
+        run: |
+          set -f
+          mkdir -p screenshots/vscode-ui-tests
+          xvfb-run -a -s '-screen 0 1600x1000x24' npm run test:vscode -- ${FILES:---all} 2>&1 | tee screenshots/vscode-ui-tests/log.txt
+      # A picture of the window as each test failed, and the log, which has VS Code's own errors.
+      - name: Upload the pictures and the log
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vscode-ui-tests
+          path: screenshots/vscode-ui-tests
+          retention-days: 14
+          overwrite: true

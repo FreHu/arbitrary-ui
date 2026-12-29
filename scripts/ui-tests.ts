@@ -5,14 +5,19 @@
  *   npm run test:vscode -- editing typing
  *   npm run test:vscode -- editing --test-name-pattern="Ctrl.Z"
  *   npm run test:vscode -- --all
+ *   npm run test:vscode -- --docker editing      on Linux in a container, with no window on the screen
  */
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { pickedUiTests, uiTests } from './lib/ui-tests.ts';
+import { uiTestsInDocker } from './lib/ui-tests-docker.ts';
+
+const args = process.argv.slice(2);
+const inDocker = args.includes('--docker');
 
 const files = uiTests();
 const { picked, unknown, flags } = pickedUiTests(
-	process.argv.slice(2),
+	args.filter((a) => a !== '--docker'),
 	files.map((f) => f.name)
 );
 if (!picked.length || unknown.length) {
@@ -25,6 +30,8 @@ if (!picked.length || unknown.length) {
 		console.log(`  ${name.padEnd(width)}  ${covers ?? ''}`);
 	process.exit(1);
 }
+
+if (inDocker) process.exit(uiTestsInDocker([...picked, ...flags]));
 
 /** Runs npm in the extension's folder, and stops with its exit code where it fails. */
 function npm(...args: string[]) {

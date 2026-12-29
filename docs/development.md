@@ -298,7 +298,12 @@ npm run package:vscode   # apps/vscode/vsix/arbitrary-ui-vscode-<version>.vsix
 ```sh
 npm run test:vscode                      # says what each file of tests covers
 npm run test:vscode -- editing typing    # builds, then runs those files in a real VS Code
+npm run test:vscode -- --docker compare  # the same on Linux in a container, with no window on your screen
 ```
+
+`--docker` needs Docker running. The first run downloads VS Code for Linux (360 MB) and Chromium into a volume. Pictures of failed tests go to `screenshots/vscode-ui-tests-docker/`. Without `--docker`, the window sits beyond the screen's edge, as a minimized one drops keys and hangs the tests.
+
+On GitHub, start the **VS Code UI tests** workflow by hand: `gh workflow run vscode.yml -R FreHu/arbitrary-ui-next -f files="editing typing"`, or without `-f` for all of them. A failed run offers the pictures and the log to download. No push starts it, and a release doesn't wait for it.
 
 They cover only what VS Code itself does: opening beside a file, following it, and pointing between editor and preview. The viewer's behavior belongs in component specs.
 
