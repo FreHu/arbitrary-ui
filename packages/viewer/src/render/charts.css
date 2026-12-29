@@ -72,6 +72,11 @@
 		font-variant-numeric: tabular-nums;
 	}
 
+	/* A line of an axis laid out around an <svg>, as its labels are: the chart gives its place and size. */
+	.axis-line {
+		background-color: var(--color-line-strong);
+	}
+
 	/* The line over a chart's plot: its title, then its legend. */
 	.chart-caption {
 		display: flex;

@@ -302,7 +302,7 @@
 >
 	<div class="chart-header">
 		<span class="chart-title">{title}</span>
-		<span>
+		<span class="chart-about">
 			{#if !nothing}
 				· {t('count.items', { count: points.length, n: count(points.length) })}
 			{/if}

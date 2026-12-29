@@ -173,7 +173,7 @@
 	{#if nested}
 		<!-- Where the plot is in the tree: the top, then each group opened; a click goes back there. -->
 		<nav
-			class="au-treemap-path trail"
+			class="au-treemap-path chart-about trail"
 			aria-label={t('chart.treemapPath')}
 		>
 			<button

@@ -219,9 +219,11 @@ Search the code for a class to see it in use. A modifier (`.on`, `.compact`) is 
 | `.chart-plot`                            | The area a chart draws in, when its figure isn't a `.chart`                               |
 | `.chart-header`                          | The line over a chart a table opened: its title, counts, controls and close button; wraps |
 | `.chart-title`                           | The chart's name in its caption                                                           |
+| `.chart-about`                           | What a chart says beside its title (a count, how to read it), which its image has too     |
 | `.legend`, `.legend-item`                | What each color stands for                                                                |
 | `.swatch`, `.swatch.dot`, `.swatch.line` | A series' color (set inline): a square, a dot, a stroke                                   |
 | `.axis-label`                            | The small numbers and names along an axis, in tabular figures                             |
+| `.axis-line`                             | A line of an axis laid out around the SVG, as `.axis-label` is                            |
 | `.axis`                                  | Text along an axis inside a chart's SVG: muted, 10px, tabular figures                     |
 | `.chart-svg`                             | A chart's SVG as a block whose marks may draw past its edge                               |
 | `.chart-caption`                         | The line of words over a chart's plot                                                     |

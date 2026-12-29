@@ -146,7 +146,9 @@
 >
 	<figcaption class={['chart-header caption', { closable: !!onclose }]}>
 		<span class="chart-title">{title}</span>
-		{#if !axesInTitle}· {rowLabel} × {columnLabel}{/if}
+		{#if !axesInTitle}
+			<span class="chart-about">· {rowLabel} × {columnLabel}</span>
+		{/if}
 		{#if onclose}
 			<ChartCloseButton
 				{title}
@@ -297,7 +299,7 @@
 					{outline.key}
 				</span>
 			{/if}
-			{#if note}<span>{note}</span>{/if}
+			{#if note}<span class="small-note">{note}</span>{/if}
 		</div>
 	{/if}
 </figure>

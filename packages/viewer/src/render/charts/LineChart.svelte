@@ -173,6 +173,7 @@
 			onpointerdown={(e) => points.length && on(e).onpointerdown(e)}
 			onpointerleave={(e) => points.length && on(e).onpointerleave(e)}
 		>
+			<span class="axis-line baseline"></span>
 			<svg
 				class="lines"
 				viewBox="0 0 100 100"
@@ -234,7 +235,7 @@
 		>
 			{#each axis.ticks as tick (tick.at)}
 				<span
-					class="tick"
+					class="axis-line tick"
 					style:left="{across(tick.at)}%"
 				></span>
 				<span
@@ -306,7 +307,12 @@
 		.plot {
 			position: relative;
 			height: 12rem;
-			border-bottom: 1px solid var(--color-line-strong);
+		}
+		.baseline {
+			position: absolute;
+			inset-inline: 0;
+			bottom: 0;
+			height: 1px;
 		}
 		.lines {
 			position: absolute;
@@ -371,7 +377,6 @@
 			bottom: 100%;
 			width: 1px;
 			height: 0.25rem;
-			background-color: var(--color-line-strong);
 		}
 		.clickable {
 			cursor: pointer;

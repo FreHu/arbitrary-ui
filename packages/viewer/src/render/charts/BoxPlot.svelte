@@ -101,7 +101,7 @@
 >
 	<figcaption class="caption">
 		<span class="chart-title">{title}</span>
-		<span class="key">{t('chart.boxPlotKey')}</span>
+		<span class="key chart-about">{t('chart.boxPlotKey')}</span>
 	</figcaption>
 	<div
 		class="plot"

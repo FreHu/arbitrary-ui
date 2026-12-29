@@ -7,6 +7,8 @@ const PROPERTIES = [
 	'stroke',
 	'stroke-width',
 	'stroke-dasharray',
+	'stroke-linecap',
+	'stroke-linejoin',
 	'font-family',
 	'font-size',
 	'font-weight',

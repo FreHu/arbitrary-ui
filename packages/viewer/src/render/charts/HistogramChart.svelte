@@ -139,7 +139,7 @@
 >
 	<div class="chart-header header">
 		<span class="chart-title">{title}</span>
-		<span>
+		<span class="chart-about">
 			· {t('chart.values', { count: total, n: count(total) })}
 		</span>
 		{#if onclose}
