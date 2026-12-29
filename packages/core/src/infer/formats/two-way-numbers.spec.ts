@@ -41,10 +41,15 @@ describe.each(Object.entries(FORMATS))('%s', (name, read) => {
 		// One comma could be a measurement among whole numbers.
 		expect(
 			read(beside(['North'], 'Zone', ['12,345', '7', '980', '1']))
-		).toEqual(['12,345', '7', '980', '1']);
+		).toEqual(['12,345', 7, 980, 1]);
 		// A plain number of a thousand and up: no comma marks thousands here.
 		const plain = ['12,345', '6,420', '7', '1500'];
-		expect(read(beside(['North'], 'Zone', plain))).toEqual(plain);
+		expect(read(beside(['North'], 'Zone', plain))).toEqual([
+			'12,345',
+			'6,420',
+			7,
+			1500
+		]);
 	});
 
 	it('reads thousands where commas stand in every number of a thousand and up, and in none below', () => {
@@ -129,4 +134,41 @@ it('XML, YAML and JSON keep it as text', () => {
 		expect(JSON.stringify(parseResponse(text, name).value), name).not.toContain(
 			'6.42'
 		);
+});
+
+describe('a comma-separated file', () => {
+	const read = (rows: string[][]) =>
+		delimited(
+			rows.map((r) => r.map((c) => (c.includes(',') ? `"${c}"` : c))),
+			','
+		);
+
+	it('reads 1,120 as thousands where another column shows what its comma is', () => {
+		const own = ['1,120', '3,300', '2,040'];
+		expect(read(beside(['2,400.50'], 'Revenue', own))).toEqual([
+			1120, 3300, 2040
+		]);
+		expect(read(beside(['x'], 'Zone', own))).toEqual(own);
+	});
+
+	it('keeps a list of two numbers as text', () => {
+		expect(read(beside(['2,400.50'], 'Revenue', ['1,5', '2,25']))).toEqual([
+			'1,5',
+			'2,25'
+		]);
+		// A file whose decimals have commas quotes them.
+		expect(read(beside(['1.234,50'], 'Summe', ['1,5', '2,25']))).toEqual([
+			1.5, 2.25
+		]);
+	});
+
+	it('reads the numbers beside a cell that is none', () => {
+		const own = ['10.50', '12.25', '40 (est.)', '1,300.00'];
+		expect(read(beside(['x'], 'Zone', own))).toEqual([
+			10.5,
+			12.25,
+			'40 (est.)',
+			1300
+		]);
+	});
 });

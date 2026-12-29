@@ -1360,9 +1360,10 @@ export type WrittenOptions = {
 export type FieldOptions = Omit<WrittenOptions, 'label' | 'values'> & {
 	/**
 	 * Says the column's texts that look like numbers don't read as the file writes them: they count as no
-	 * number. Set by the reading of the text (typedRows, readStrings), never written in an aui file.
+	 * number. `two-ways`: only those that could be two numbers don't, as nothing states how the file writes. Set by
+	 * the reading of the text (typedRows, readStrings), never written in an aui file.
 	 */
-	unread?: true;
+	unread?: true | 'two-ways';
 	/**
 	 * Says how the column's texts were read, by the file's locale or a decimal separator of its own, so what names
 	 * its values as written finds them (withWordsRead). Set as `unread` is.

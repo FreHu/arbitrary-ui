@@ -15,9 +15,9 @@ import { rememberTexts } from './texts-as-written';
 import {
 	readSourceColumn,
 	sourceReader,
-	type DecimalMark,
-	type UnreadCells
+	type DecimalMark
 } from './values/source-locale';
+import type { UnreadCells } from './values/numerals';
 import { copyKeepingWritten, rememberSources } from './values/written-digits';
 
 /** Says how the texts of a file write numbers and dates (ReadOptions). */

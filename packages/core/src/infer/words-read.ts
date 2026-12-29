@@ -62,7 +62,7 @@ export function withWordsRead(o: FieldOptions): FieldOptions {
 	const { reading, values, tones, icons, filter } = o;
 	if (!reading || !(values || tones || icons || filter)) return o;
 	const key = `${reading.locale} ${reading.decimal} ${o.unread}`;
-	const read = (text: string) => readText(text, reading, o.unread);
+	const read = (text: string) => readText(text, reading, !!o.unread);
 	return {
 		...o,
 		...(values && { values: once(values, key, () => keyed(values, read)) }),

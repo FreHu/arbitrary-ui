@@ -13,7 +13,7 @@ import {
 	numberRepeats,
 	type ReadOptions
 } from '../infer/formats/csv';
-import { isUnreadNumber } from '../infer/values/numerals';
+import { isUnread } from '../infer/values/numerals';
 import { t } from '../i18n/language.svelte';
 import { isLogName } from '../infer/formats/logs';
 import { readsAsText } from '../infer/wire';
@@ -401,7 +401,7 @@ function numbersAlike(
 			for (const r of text) {
 				const v = r[key];
 				if (typeof v !== 'string' || !NUMBER.test(v)) continue;
-				if (unread && isUnreadNumber(v)) continue;
+				if (isUnread(v, unread)) continue;
 				r[key] = Number(v);
 				rememberSpelling(r, key, v, r[key]);
 			}

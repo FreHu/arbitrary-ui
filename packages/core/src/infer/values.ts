@@ -95,7 +95,7 @@ import {
 	PRICE_WORDS
 } from './values/markets';
 import { addressKey, isAddress, namesNoAddress } from './values/ip';
-import { isUnreadNumber, localNumbers } from './values/numerals';
+import { groupedNumber, isUnread } from './values/numerals';
 import {
 	decimalPlacesIn,
 	writtenAt,
@@ -430,10 +430,6 @@ const WARN = new Set(
 
 /** Matches a percentage written into the text: `12.5%`, `12.5 %` or `12.5％`. */
 export const PERCENT_STRING = /^(-?\d+(?:\.\d+)?)\s*[%％]$/;
-/** Matches grouped numbers (`1,234.56`, `1.234,56`, `1,234,567`), never the ambiguous `1,234` or `1.234`, which stay text. */
-export const GROUPED_NUMBER =
-	/^-?\d{1,3}(?:[,.]\d{3}){2,}(?:[.,]\d+)?$|^-?\d{1,3}(?:[,.]\d{3})+(?:[.,]\d+)$/;
-
 /** Matches what markdown shows otherwise than as written: several lines, code, a link, a tag, emphasis of a word (not a `*.md`), a heading, a list. */
 const MARKDOWN_MARK =
 	/[`\n]|\]\(|\]\[|https?:|<[a-z/!]|~~|__|(?<![\p{L}\p{N}*_/])[*_]{1,3}[\p{L}\p{N}[]|^\s*(?:#{1,6}|[-*+>]|\d+[.)])\s/iu;
@@ -1542,7 +1538,7 @@ function guess(
 		});
 		if (claimed) return claimed;
 		// A number written otherwise than its file is stated to write them, or one that could be two: as written.
-		if (fieldOptions?.unread && isUnreadNumber(s))
+		if (isUnread(s, fieldOptions?.unread))
 			return {
 				kind: 'plain',
 				text: s,
@@ -1627,18 +1623,16 @@ function guess(
 			};
 		if (COLOR_RE.test(s) && (!DIGITS_HEX.test(s) || any(COLOR_WORDS)))
 			return { kind: 'color', text: s };
-		if (!PLAIN_LAST.has(last) && GROUPED_NUMBER.test(s)) {
-			const [n] = localNumbers([s]) ?? [];
-			if (n !== undefined) {
-				if (namesAmount(words, fieldOptions))
-					return formatMoney(n, words, parent, o, s, fieldOptions);
-				return {
-					kind: 'number',
-					text: formatNumber(n, o, fieldOptions),
-					title: s,
-					align: 'right'
-				};
-			}
+		const grouped = PLAIN_LAST.has(last) ? undefined : groupedNumber(s);
+		if (grouped !== undefined) {
+			if (namesAmount(words, fieldOptions))
+				return formatMoney(grouped, words, parent, o, s, fieldOptions);
+			return {
+				kind: 'number',
+				text: formatNumber(grouped, o, fieldOptions),
+				title: s,
+				align: 'right'
+			};
 		}
 		if (
 			(any(MONEY_ANY) || any(PRICE_WORDS))

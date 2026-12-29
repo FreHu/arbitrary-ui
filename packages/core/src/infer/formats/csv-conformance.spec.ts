@@ -994,11 +994,11 @@ describe('missing values', () => {
 		});
 	});
 
-	it('a column of numbers with an empty text in it is text; one with a missing value still numbers', () => {
+	it('a column of numbers with an empty text or a missing value in it is still numbers', () => {
 		expect(parseDelimited('a,b\n1,""\n,2\n3,4\n').rows).toEqual([
 			{ a: 1, b: '' },
-			{ b: '2' },
-			{ a: 3, b: '4' }
+			{ b: 2 },
+			{ a: 3, b: 4 }
 		]);
 	});
 

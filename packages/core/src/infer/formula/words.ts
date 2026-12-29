@@ -8,7 +8,7 @@ import { formatCount } from '../../i18n/intl';
 import type { FormulaNote } from './check';
 import type { FormulaError } from './compile';
 import type { FormulaProblem } from './table';
-import { bothReadings } from '../values/numerals';
+import { readAmount } from '../values/numerals';
 import { unitLabel } from '../values/units';
 import type { FormulaFault } from './values';
 
@@ -98,15 +98,20 @@ export function noteText(n: FormulaNote, locale?: string): string {
  * that gave it. One cut short, or a list whose items hold it, can't be written out.
  */
 function twoWaysText(value: string, field?: string): string {
-	const readings = bothReadings(value);
-	if (!readings)
-		return /^-?[1-9]\d{0,2}\.\d{3}$/.test(value)
-			? t('formula.dotTwoWays', {
-					value,
-					whole: value.replace('.', ''),
-					decimal: String(Number(value))
-				})
-			: t('formula.numberUnread', { value });
+	const amount = readAmount(value);
+	if (amount?.twoWays === undefined)
+		return t('formula.numberUnread', { value });
+	const mark = amount.group!;
+	const readings = {
+		whole: value.replace(mark, ''),
+		decimal: value.replace(mark, '.')
+	};
+	if (amount.group === '.')
+		return t('formula.dotTwoWays', {
+			value,
+			...readings,
+			decimal: String(amount.twoWays)
+		});
 	const both = { value, ...readings };
 	if (!field || field.includes('…') || field.includes('['))
 		return t('formula.twoWaysInside', both);

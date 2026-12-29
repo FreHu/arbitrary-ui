@@ -6,7 +6,14 @@ import { escapeRegExp } from '../guards';
 import { keyWords } from '../keys';
 import { isDateText } from './date-text';
 import { isAddress } from './ip';
-import { asciiDigits, CODE, looksLikeAmount, READ_PERCENT } from './numerals';
+import {
+	asciiDigits,
+	CODE,
+	digitsBy,
+	isAmountText,
+	READ_PERCENT,
+	type UnreadCells
+} from './numerals';
 import { isoOfParts } from './numeric-dates';
 import { SOURCE_LOCALE_FACTS, type LocaleFacts } from './source-locales';
 
@@ -21,8 +28,8 @@ export interface SourceWriting {
 
 /** Reads one cell's text; each gives undefined for text the file wouldn't write so. */
 export interface SourceReader {
-	/** Gives a number as its digits, with a dot before the decimals: `1.234,50` as `1234.50`. */
-	number(cell: string): string | undefined;
+	/** Gives a number, or a `percent`age's, as its digits, with a dot before the decimals: `1.234,50` as `1234.50`. */
+	number(cell: string, percent?: boolean): string | undefined;
 	/** Gives a date as ISO text; unset where only the decimal separator is stated, which says nothing of dates. */
 	date?(cell: string): string | undefined;
 	/** Lists the locale's words for yes and no, and for true and false, in small letters. */
@@ -127,15 +134,6 @@ const WORDS: Readonly<Record<string, readonly (readonly [string, string])[]>> =
 
 /** Matches the spaces a locale groups digits by or puts in a date, all taken as one kind. */
 const SPACE = '[ \\u00a0\\u202f\\u2009]';
-/** Matches the apostrophes a locale groups digits by, taken as one kind. */
-const APOSTROPHE = "['’]";
-
-/** Gives the pattern of a separator, with its kin: any space for a space, either apostrophe for one. */
-function separatorPattern(s: string): string {
-	if (/^\s$/.test(s)) return SPACE;
-	return s === "'" || s === '’' ? APOSTROPHE : escapeRegExp(s);
-}
-
 /** Tells whether a text needs no asciiDigits: most don't, and it costs more than the rest of the reading. */
 const isAscii = (s: string) => {
 	for (let i = 0; i < s.length; i++) if (s.charCodeAt(i) > 127) return false;
@@ -153,24 +151,8 @@ function numberReader({
 		mark = decimal;
 		groups = [decimal === ',' ? '.' : ',', ' ', "'"];
 	}
-	const twos = own?.twos;
-	const grouped = groups.map(separatorPattern).map(
-		(g) =>
-			// One kind of separator through a number: `1.234 567` is written by nobody.
-			`[1-9]\\d{0,2}(?:${g}\\d{3}){1,4}${twos ? `|[1-9]\\d?(?:${g}\\d{2}){1,4}${g}\\d{3}` : ''}`
-	);
-	const fits = new RegExp(
-		`^-?(?:${[...grouped, '0', '[1-9]\\d{0,14}'].join('|')})(?:${escapeRegExp(mark)}\\d{1,300})?$`
-	);
-	const PLAIN = /^-?(?:0|[1-9]\d{0,14})$/;
-	return (cell) => {
-		if (PLAIN.test(cell)) return cell;
-		const text = isAscii(cell) ? cell : asciiDigits(cell);
-		if (!fits.test(text)) return undefined;
-		const at = text.lastIndexOf(mark);
-		const whole = (at < 0 ? text : text.slice(0, at)).replace(/[^\d-]/g, '');
-		return at < 0 ? whole : `${whole}.${text.slice(at + mark.length)}`;
-	};
+	const marks = { decimal: mark, groups, twos: !!own?.twos };
+	return (cell, percent) => digitsBy(cell, marks, percent);
 }
 
 /** Gives the pattern of what a locale writes between the parts of a date: its spaces and commas may be left out. */
@@ -341,13 +323,6 @@ export function sourceReader(writing: SourceWriting): SourceReader {
 	return reader;
 }
 
-/** Says what of a column doesn't read as its file writes: the first such cell, and how many there are. */
-export interface UnreadCells {
-	index: number;
-	text: string;
-	count: number;
-}
-
 /** Holds a column read as its file writes it. */
 export interface SourceColumn {
 	/** Holds each cell's value: a number, ISO text for a date, `9.5%`, true or false; one that doesn't fit as written. */
@@ -365,7 +340,6 @@ const SHORT_YEAR = /^(\d{1,2})([./])(\d{1,2})\2\d{2}(?:\s.*)?$/;
 /** Matches one with a word where a month's name would be: `1 April 2024`, `April 1, 2024`. */
 const WORD_DATE =
 	/^(?:\d{1,2}\.?\s+)?(\p{L}{3,})\.?\s+(?:\d{1,2},?\s+)?\d{4}$/u;
-const PERCENT = /\s?%$/;
 /** Matches digits in groups of three apart by spaces, nine at least, as phone numbers are written. */
 const PHONE = /^\d{3}(?:\s\d{3}){2,}$/;
 
@@ -417,11 +391,9 @@ function readCell(
 	if (date !== undefined) return ['date', date];
 	if (reader.date && looksLikeDate(cell)) return ['odd'];
 	if (!numbers) return ['text'];
-	const share = cell.endsWith('%')
-		? reader.number(cell.replace(PERCENT, ''))
-		: undefined;
+	const share = reader.number(cell, true);
 	if (share !== undefined) return ['percent', `${share}%`];
-	return looksLikeAmount(cell) ? ['odd'] : ['text'];
+	return isAmountText(cell) ? ['odd'] : ['text'];
 }
 
 const HAS_DIGIT = /\p{Nd}/u;

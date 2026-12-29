@@ -58,7 +58,7 @@ import {
 	type ColumnType
 } from '../column-type';
 import { compareDigits, isDigits } from '../text-order';
-import { isUnreadNumber } from '../values/numerals';
+import { isUnread } from '../values/numerals';
 import {
 	asData,
 	asMoney,
@@ -369,7 +369,7 @@ function cellReader(
 		if (!mayWriteAmount(v)) return v;
 		const amount = texts.read(v, cells);
 		if (!amount)
-			return options?.unread && isUnreadNumber(v)
+			return isUnread(v, options?.unread)
 				? new Reading(v, undefined, { adds: false })
 				: v;
 		const { n, span, calendar, percent, currency } = amount;

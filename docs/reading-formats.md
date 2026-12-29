@@ -30,7 +30,8 @@ What is read as what:
 
 - **Codes stay as written**, such as ZIP codes and IDs. So do columns whose heading ends in `version`, `ver`, `revision`, `rev`, `release` or `code`.
 - **IP addresses are never numbers**, whatever the file's regional format. IPv4, IPv6 and ranges such as `10.0.0.0/8` are [a type of their own](aui-file.md#ip-addresses), sorted by address.
-- **A comma or a dot in a number**: where a column could be thousands or decimals, such as `6,420`, another column settles it. `1,234.50` or `€41,850` makes it thousands, `12,5` a decimal. So does the column itself: `28,893`, `10,435` and `188` are thousands, as only the numbers above a thousand have a comma. The same goes for tables in markdown.
+- **Each number is read by itself**, in a column where most cells are amounts: `12.50` and `1,234.50` are numbers beside `40 (est.)`, which stays text and counts in no total. Beside a code such as `007` or a version such as `1.2.3`, plain digits stay text too.
+- **A comma or a dot in a number**: where a cell could be thousands or decimals, such as `6,420`, another column settles it. `1,234.50` or `€41,850` makes it thousands, `12,5` a decimal. So does the column itself: `28,893`, `10,435` and `188` are thousands, as only the numbers above a thousand have a comma. The same goes for tables in markdown. In a comma-separated file, `"1,5"` is a list of two numbers unless another column shows decimals with a comma, such as `1.234,50`.
 - **Dates**: with dots, the day comes first. With slashes, one date that reads only one way, such as `15/03/2024`, settles the whole column. In a column with AM and PM where none does, the month comes first.
 - **An empty cell is a missing value.** Words such as `NULL` and `N/A` are too, in columns of numbers, dates or true and false.
 - **A row of labels under the headings**, as in census exports, becomes the columns' descriptions, shown on hover.

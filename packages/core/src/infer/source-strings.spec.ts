@@ -215,7 +215,7 @@ describe('thousands with a dot alone, with no locale stated', () => {
 	});
 
 	it('stay so beside whole numbers, which count', () => {
-		expect(values(file('1.420', '950', '12'))).toEqual(['1.420', '950', '12']);
+		expect(values(file('1.420', '950', '12'))).toEqual(['1.420', 950, 12]);
 		const { comments, value } = parseResponse(file('1.420', '950'), 'a.csv');
 		const rows = (value as Record<string, unknown>[]).map((cells, key) => ({
 			key,

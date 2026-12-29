@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { localNumbers, separatorsIn } from './numerals';
+import { cellNumbers, separatorsIn } from './numerals';
+
+/** Reads a column none of whose neighbors says anything: its numbers, or undefined where some cell stays text. */
+const localNumbers = (cells: string[]) => {
+	const { values } = cellNumbers(cells, () => ({})) ?? {};
+	return values?.every((v) => typeof v === 'number') ? values : undefined;
+};
 
 const VALUES = [0, 7, 12, -1234.5, 0.25, 100000, 1234567.891, -98765432.1];
 
@@ -48,8 +54,39 @@ describe('localNumbers', () => {
 		expect(localNumbers(['110 00', '602 00'])).toBeUndefined();
 		expect(localNumbers(['1.2.2026', '12.03.2026'])).toBeUndefined();
 		expect(localNumbers(['007', '1 234'])).toBeUndefined();
-		// Mixed ways of writing them.
-		expect(localNumbers(['1.234,5', '1,234.5'])).toBeUndefined();
+	});
+
+	it('reads each cell that reads one way, whatever the others are', () => {
+		expect(localNumbers(['1.234,5', '1,234.5'])).toEqual([1234.5, 1234.5]);
+		const values = (cells: string[]) =>
+			cellNumbers(cells, () => ({}), { commas: true })?.values;
+		expect(values(['12', '1,234.50', '40 (est.)'])).toEqual([
+			12,
+			1234.5,
+			'40 (est.)'
+		]);
+		// Its comma is thousands in one cell and before decimals in another: the third could be either.
+		expect(cellNumbers(['1.234,5', '1,234.5', '1,120'], () => ({}))).toEqual({
+			values: [1234.5, 1234.5, '1,120'],
+			unread: { index: 2, text: '1,120', count: 1 }
+		});
+	});
+
+	it.each([
+		['a code', ['12', '15', '007']],
+		['a version', ['1.10', '1.9', '1.2.3']],
+		['an address', ['10', '12', '10.0.0.1']],
+		['mostly text', ['12', 'x', 'y']]
+	])('leaves plain digits text beside %s', (_, cells) => {
+		expect(cellNumbers(cells, () => ({}))).toBeUndefined();
+	});
+
+	it('leaves what a number doesn’t keep as written', () => {
+		const cells = ['$9.50', '5%', '+3', '(1.50)', "'2.50", '1E5', '7'];
+		expect(cellNumbers(cells, () => ({}))?.values).toEqual([
+			...cells.slice(0, -1),
+			7
+		]);
 	});
 });
 

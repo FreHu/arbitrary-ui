@@ -25,7 +25,7 @@ const RIGHT = [
 		label: 'P',
 		aggregate: 'sum',
 		value: 1430,
-		text: '1,430',
+		text: '1,430.00',
 		leftOut: 1
 	}
 ];

@@ -13,12 +13,7 @@ import {
 	numberInFile
 } from './values/multiplier';
 import { unitConverter, unitKind, type Converter } from './values/unit-table';
-import {
-	formatValue,
-	GROUPED_NUMBER,
-	PERCENT_STRING,
-	type Kind
-} from './values';
+import { formatValue, PERCENT_STRING, type Kind } from './values';
 import { parseDuration } from './values/durations';
 import { columnUnit } from './values/column-unit';
 import {
@@ -34,7 +29,7 @@ import {
 import { PRICE_WORDS } from './values/markets';
 import { cellLook, withLook } from './values/cell-looks';
 import { isAddress, isDottedVersion, namesNoAddress } from './values/ip';
-import { isUnreadNumber, localNumbers } from './values/numerals';
+import { groupedNumber, isUnread } from './values/numerals';
 import { dateReader, mayWriteDate } from './values/dates';
 import { MISSING_WORDS } from './missing-words';
 import { wordsOf } from './keys';
@@ -97,14 +92,12 @@ function written(
 ): [Writing, ShownAmount] | undefined {
 	if (!mayWriteAmount(s)) return undefined;
 	// A length written in ISO 8601 reads in any locale; digits that don't read as the file writes them are text.
-	if (s.charCodeAt(0) < 80 && !(fieldOptions?.unread && isUnreadNumber(s))) {
+	if (s.charCodeAt(0) < 80 && !isUnread(s, fieldOptions?.unread)) {
 		if (NUMERIC_STRING.test(s)) return ['digits', { n: Number(s) }];
 		const percent = PERCENT_STRING.exec(s);
 		if (percent) return ['percent', { n: Number(percent[1]), percent: true }];
-		if (GROUPED_NUMBER.test(s)) {
-			const n = localNumbers([s])?.[0];
-			return n === undefined ? undefined : ['grouped', { n }];
-		}
+		const n = groupedNumber(s);
+		if (n !== undefined) return ['grouped', { n }];
 	}
 	const span = parseDuration(s, true, { twoPart: fieldOptions?.sourceClock });
 	return (
@@ -374,7 +367,7 @@ export function cellAmounts(
 	const priced = words.some((w) => PRICE_WORDS.has(w));
 	/** Reads a text as the amount it writes, whatever scale its key states. */
 	const written = (text: string, cells: Record<string, unknown>) => {
-		if (ofColumn?.unread && isUnreadNumber(text)) return undefined;
+		if (isUnread(text, ofColumn?.unread)) return undefined;
 		const n = amountIn(text);
 		if (n !== undefined || !mayWriteAmount(text)) return n;
 		const amount = textsOf(rows, column, ofColumn).read(text, cells);
@@ -525,21 +518,21 @@ export function textAmounts(
 ): TextAmounts | undefined {
 	const { counts, filled, read } = textsOf(rows, column, fieldOptions);
 	const { span, percent, grouped } = counts;
-	const unread = !!fieldOptions?.unread;
+	const unread = fieldOptions?.unread;
 	// A multiplier scales numbers, and leaves a cell of text as written: its amount is taken unscaled.
 	const unscaled =
 		multiplierOf(fieldOptions) !== undefined
 		&& counts.numbers > 0
 		&& counts.objects + counts.digits + grouped + span + percent > 0;
 	if (!span && !percent && !grouped && !unread && !unscaled) return undefined;
-	const strict = unread || unscaled;
+	const strict = !!unread || unscaled;
 	const stated = toStated(column, fieldOptions);
 	const none = {};
 	type Kinds = Record<TextAmounts['kind'], number>;
 	/** Gives a cell's amount, and what it counts: numbers, or what a text states where the column has no unit for it. */
 	const amountOf = (v: unknown): [TextAmounts['kind'], number] | undefined => {
 		const text = typeof v === 'string';
-		if (unread && text && isUnreadNumber(v)) return undefined;
+		if (text && isUnread(v, unread)) return undefined;
 		const n = amountIn(v);
 		if (n !== undefined) return ['number', n];
 		const amount = text ? read(v, none) : undefined;

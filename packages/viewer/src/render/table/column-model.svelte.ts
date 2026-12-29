@@ -125,7 +125,7 @@ import {
 	type PinSide
 } from './table-columns';
 import { signedChange, type Comparison } from './comparison';
-import { isUnreadNumber } from '@arbitrary-ui/core/infer/values/numerals';
+import { isUnread } from '@arbitrary-ui/core/infer/values/numerals';
 import { fieldKind, type FieldKind } from '../field-kinds';
 import { aggregateLabel, type Delta } from './table-view';
 import { mixesCurrencies } from './table-figures';
@@ -1409,7 +1409,7 @@ export class ColumnModel {
 			const unread = this.columnOptions.get(c)?.unread;
 			const r = unread
 				? this.rows.find(({ cells: { [c]: v } }) => {
-						return typeof v === 'string' && isUnreadNumber(v);
+						return typeof v === 'string' && isUnread(v, unread);
 					})
 				: this.#types(c)?.typical;
 			return r ? this.formatted(c, r.cells[c], r.cells) : undefined;

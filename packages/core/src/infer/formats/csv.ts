@@ -14,9 +14,11 @@ import { humanizeKey, mayNameDay, namesWrittenAsIs } from '../keys';
 import { numericDates } from '../values/numeric-dates';
 import { isFilled, MISSING_WORDS } from '../missing-words';
 import {
-	localNumbers,
+	amountOfCell,
+	cellNumbers,
 	separatorsIn,
-	type Separators
+	type Separators,
+	type UnreadCells
 } from '../values/numerals';
 import { recordOf } from '../record';
 import { rememberHeader } from '../header-columns';
@@ -32,8 +34,7 @@ import {
 	readSourceColumn,
 	sourceReader,
 	type SourceReader,
-	type SourceWriting,
-	type UnreadCells
+	type SourceWriting
 } from '../values/source-locale';
 import { otherSeparators, type OtherSeparator } from './csv-separator';
 import {
@@ -45,10 +46,10 @@ import {
 } from '../values/written-digits';
 
 /**
- * Holds CSV and TSV as rows of objects keyed by the header. Every cell arrives as text, so each column
- * converts as a whole and only when all its values agree: numbers that are plainly numbers (not
- * `007`, a ZIP code, a 20-digit ID, versions or codes like `7412.20`), `true`/`false`, dates
- * written as digits (`15.03.2024`) as ISO ones. ISO dates and JSON in a cell stay text: the
+ * Holds CSV and TSV as rows of objects keyed by the header. Every cell arrives as text. In a column
+ * where most are amounts, each that is plainly a number converts (not `007`, a ZIP code, a 20-digit ID, versions
+ * or codes like `7412.20`). `true`/`false`, and dates written as digits (`15.03.2024`) as ISO ones, convert only
+ * where the whole column agrees. ISO dates and JSON in a cell stay text: the
  * renderer reads those already. An empty cell is a missing value: no field, not a written `null`.
  */
 export interface Delimited extends TypedRows {
@@ -1095,20 +1096,6 @@ export function summaryAtStart(body: string[][], delimiter: string): boolean {
 	});
 }
 
-/** Matches a currency's sign before an amount, after its minus, or after the amount. */
-const CURRENCY_SIGN = /^(-?)[$€£¥]\s?|\s?[$€£¥]$/;
-
-/** Reads a cell as a number, as a column of numbers reads it (`1,5` where commas don't separate fields, `1,225`); else undefined. */
-function numberOf(written: string, delimiter: string): number | undefined {
-	if (NUMBER.test(written)) return Number(written);
-	// An amount written with its currency's sign: `-$4960.00`, `12,40 €`.
-	const cell = written.replace(CURRENCY_SIGN, '$1');
-	if (NUMBER.test(cell)) return Number(cell);
-	if (delimiter !== ',' && COMMA_DECIMAL.test(cell))
-		return Number(cell.replace(',', '.'));
-	return localNumbers([cell], { commaDecimal: delimiter !== ',' })?.[0];
-}
-
 /**
  * Reads the notes after a table (notesAtEnd) as Delimited.notes holds them: a text a line, or, where a
  * line gives a code and its meaning, every line's cells under their column letters.
@@ -1129,18 +1116,22 @@ function freeKey(taken: ReadonlySet<string>, base: string): string {
 	return key;
 }
 
+/** Reads a cell alone as a number, an amount with its currency's sign too: `-$4960.00`, `12,40 €`. */
+const numberOf = (written: string, delimiter: string): number | undefined =>
+	NUMBER.test(written)
+		? Number(written)
+		: amountOfCell(written, delimiter === ',');
+
 /** Matches a whole number a header may name a column by, as a year: `2023`. */
 const YEAR = /^(19|20)\d\d$|^2100$/;
 
 /** Tells whether a cell is a number; `1,5` too where the delimiter isn't a comma. */
 const isNumber = (c: string, delimiter: string) =>
-	NUMBER.test(c) || (delimiter !== ',' && COMMA_DECIMAL.test(c));
+	numberOf(c, delimiter) !== undefined;
 
-/** Tells whether a column's filled cells all read as numbers, as typing it reads them: grouped digits (`1 004,40`) too. */
+/** Tells whether a column's filled cells all read as numbers. */
 const areNumbers = (filled: string[], delimiter: string) =>
-	filled.length > 0
-	&& (filled.every((c) => isNumber(c, delimiter))
-		|| !!localNumbers(filled, { commaDecimal: delimiter !== ',' }));
+	filled.length > 0 && filled.every((c) => isNumber(c, delimiter));
 
 /**
  * Tells whether a CSV's first row is data, not a header, from `rows`: the first row and some after
@@ -1856,8 +1847,7 @@ export function typedRows(
 	const separators = () =>
 		(found ??= separatorsIn(
 			cells.filter((_, i) => !asWritten[i]).map((c) => c.filled),
-			words,
-			{ people: delimiter === '|' }
+			{ missing: words, ...partedBy(delimiter) }
 		));
 	const unread: NonNullable<TypedRows['unread']> = {};
 	const readings: NonNullable<TypedRows['readings']> = {};
@@ -1943,8 +1933,11 @@ function writtenDecimals(
 	let i = 0;
 	for (const v of typed) {
 		if (v === undefined) continue;
+		const cell = filled[i++];
+		// Beside numbers, a text is no number of the column's.
+		if (typeof v === 'string') continue;
 		if (typeof v !== 'number') return undefined;
-		const n = digitCount(filled[i++]) - String(Math.trunc(Math.abs(v))).length;
+		const n = digitCount(cell) - String(Math.trunc(Math.abs(v))).length;
 		if (n < 1 || (d !== undefined && n !== d)) return undefined;
 		d = n;
 	}
@@ -1971,6 +1964,12 @@ function digitCount(s: string): number {
  */
 export const readsAsProse = (header: string) => /[^\w.:@#$-]/.test(header);
 
+/** Says which texts of a column with unread cells aren't read: more of them where the file's writing is stated. */
+const unreadBy = ({ writing }: UnreadByName[string]) =>
+	writing.locale === undefined && writing.decimal === undefined
+		? 'two-ways'
+		: true;
+
 /**
  * Builds the options a table's own text states, for its rows at `rows`: each heading in `asWritten` as its label,
  * each column's written decimals as its `sourceDecimals`.
@@ -1995,7 +1994,8 @@ export function tableOptions(
 		if (decimals[name] !== undefined)
 			fieldOptions.sourceDecimals = decimals[name];
 		if (descriptions?.[name]) fieldOptions.description = descriptions[name];
-		if (unread && Object.hasOwn(unread, name)) fieldOptions.unread = true;
+		if (unread && Object.hasOwn(unread, name))
+			fieldOptions.unread = unreadBy(unread[name]);
 		if (readings && Object.hasOwn(readings, name))
 			fieldOptions.reading = readings[name];
 		if (Object.keys(fieldOptions).length)
@@ -2028,7 +2028,7 @@ export function valueOptionsOf(
 		...Object.keys(readings)
 	]))
 		options[pathPattern(at(name))] = {
-			...(Object.hasOwn(unread, name) && { unread: true }),
+			...(Object.hasOwn(unread, name) && { unread: unreadBy(unread[name]) }),
 			...(Object.hasOwn(readings, name) && { reading: readings[name] })
 		};
 	return {
@@ -2185,8 +2185,6 @@ export function numberRepeats(
 export const numberTitles = (titles: readonly string[]): string[] =>
 	numberRepeats(titles, (title, n) => `${title} ${n}`);
 
-const COMMA_DECIMAL = /^-?(0|[1-9]\d{0,14}),\d{1,300}$/;
-
 /** Reads each filled cell of `trimmed` with `f`, in place; blanks stay missing. */
 function eachFilled(
 	trimmed: unknown[],
@@ -2197,57 +2195,34 @@ function eachFilled(
 	return trimmed;
 }
 
-/** Matches a number with one comma or dot and three digits after it, thousands or decimals: `6,420`. */
-const TWO_WAYS = {
-	',': /^-?[1-9]\d{0,2},\d{3}$/,
-	'.': /^-?[1-9]\d{0,2}\.\d{3}$/
+/** Matches a number whose one dot could group its thousands: `1.420`. */
+const DOT_TWO_WAYS = /^-?[1-9]\d{0,2}\.\d{3}$/;
+
+/** Tells whether the first cell with a dot could be thousands: most columns are ruled out there. */
+const mayGroupByDot = (filled: string[]) => {
+	const first = filled.find((c) => c.includes('.'));
+	return first !== undefined && DOT_TWO_WAYS.test(first);
 };
 
-/** Tells whether the first cell with a `separator` could be thousands or a decimal: most columns are ruled out there. */
-const firstReadsTwoWays = (filled: string[], separator: ',' | '.') => {
-	const first = filled.find((c) => c.includes(separator));
-	return first !== undefined && TWO_WAYS[separator].test(first);
-};
-
-const mayGroupByDot = (filled: string[]) => firstReadsTwoWays(filled, '.');
-
-/** Tells whether what the rest of the table says of its commas could matter to a column. */
-const mayReadTwoWays = (filled: string[]) =>
-	firstReadsTwoWays(filled, ',') || firstReadsTwoWays(filled, '.');
+/** Says what the separator of a table's cells tells of the numbers in them. */
+export const partedBy = (delimiter: string) => ({
+	commas: delimiter === ',',
+	semicolons: delimiter === ';',
+	people: delimiter === '|'
+});
 
 /**
- * Reads a column as numbers, dates or true and false when every filled cell reads as one; else
- * undefined, `trimmed` untouched. `asWritten`: no numbers. `dated`: dates written as digits are read. Read, `trimmed` may hold the values.
+ * Reads a column as dates or as true and false when every filled cell reads as one; else undefined, `trimmed`
+ * untouched. `dated`: dates written as digits are read. Read, `trimmed` may hold the values.
  */
 function typedColumn(
 	{ trimmed, filled }: Pick<Cells, 'trimmed' | 'filled'>,
-	delimiter: string,
-	asWritten: boolean,
-	dated: boolean,
-	separators: () => Separators
+	dated: boolean
 ): unknown[] | undefined {
-	if (!asWritten) {
-		const dotGroups = mayGroupByDot(filled) && separators().dot === 'group';
-		const numbers =
-			!dotGroups && readAll(trimmed, (c) => (NUMBER.test(c) ? Number(c) : NO));
-		if (numbers) return numbers;
-		// A comma decimal only where commas don't separate the fields.
-		const commaDecimal = delimiter !== ',';
-		const local = localNumbers(filled, {
-			commaDecimal,
-			...(mayReadTwoWays(filled) && { separators: separators() })
-		});
-		if (local) {
-			let i = 0;
-			return eachFilled(trimmed, () => local[i++]);
-		}
-	}
-	if (dated) {
-		const dates = numericDates(filled);
-		if (dates) {
-			let i = 0;
-			return eachFilled(trimmed, () => dates[i++]);
-		}
+	const dates = dated && numericDates(filled);
+	if (dates) {
+		let i = 0;
+		return eachFilled(trimmed, () => dates[i++]);
 	}
 	return readAll(trimmed, (c) =>
 		BOOLEAN.test(c) ? c.toLowerCase() === 'true' : NO
@@ -2255,13 +2230,12 @@ function typedColumn(
 }
 
 /**
- * Types column `i` of `body` as a whole (see Delimited); overwrites `cells.trimmed`. A column that
- * reads as numbers, dates or true and false once the cells in `missing` are left out reads so, those
- * cells missing; one with nothing else stays text (`NA` is Namibia too). A column given a
+ * Types column `i` of `body` (see Delimited); overwrites `cells.trimmed`. Numbers are read cell by cell
+ * (cellNumbers), dates or true and false as a whole. The cells in `missing` are then missing; a column
+ * with nothing else stays text (`NA` is Namibia too). A column given a
  * `separator` is lists of text, whatever its cells look like. Returns the values, and the filled
- * cells they were read from. `source` reads the cells as the file is stated to write them; without it, numbers
- * that read two ways (`1.420`) in a file of semicolons stay text (`unread`): programs write semicolons where the
- * comma is their decimal separator.
+ * cells they were read from. `source` reads the cells as the file is stated to write them; without it, those
+ * that could be two numbers and that nothing settles stay text (`unread`).
  */
 function convert(
 	{ trimmed, filled, padded }: Cells,
@@ -2311,78 +2285,49 @@ function convert(
 		asWritten = true;
 		dated &&= !source.dates;
 	}
-	const byDot =
-		!asWritten && delimiter === ';'
-			? undecided(trimmed, filled, missing, '.')
-			: undefined;
-	if (byDot && separators().dot === undefined)
-		return { values: trimmed, filled, unread: byDot };
+	const known = missing.size
+		? () => filled.filter((c) => !missing.has(c))
+		: () => filled;
+	if (!asWritten) {
+		const parted = partedBy(delimiter);
+		// Read as they are, nearly every column of numbers is done here; not one of `1.420`, where a dot may group.
+		const plain =
+			!(
+				mayGroupByDot(filled)
+				&& (parted.semicolons || separators().dot === 'group')
+			) && readAll(trimmed, (c) => (NUMBER.test(c) ? Number(c) : NO));
+		if (plain) return { values: plain, filled };
+		const read = cellNumbers(trimmed, separators, { missing, ...parted });
+		if (read)
+			return {
+				values: padded
+					? read.values.map((v, r) => (typeof v === 'string' ? body[r][i] : v))
+					: read.values,
+				filled: known(),
+				...(read.unread && { unread: read.unread })
+			};
+	}
 	// Written over only where a reading succeeds: a failed one leaves `trimmed` for the next.
-	const typed = typedColumn(
-		{ trimmed, filled },
-		delimiter,
-		asWritten,
-		dated,
-		separators
-	);
+	const typed = typedColumn({ trimmed, filled }, dated);
 	if (typed) return { values: typed, filled };
-	const known = missing.size ? filled.filter((c) => !missing.has(c)) : filled;
-	if (known.length && known.length < filled.length) {
+	const others = known();
+	if (others.length && others.length < filled.length) {
 		const blanked = trimmed.map((c) =>
 			typeof c === 'string' && missing.has(c) ? undefined : c
 		);
-		const values = typedColumn(
-			{ trimmed: blanked, filled: known },
-			delimiter,
-			asWritten,
-			dated,
-			separators
-		);
-		if (values) return { values, filled: known };
+		const values = typedColumn({ trimmed: blanked, filled: others }, dated);
+		if (values) return { values, filled: others };
 		// ISO dates stay text, which the renderer reads as dates: the words among them are missing too.
-		if (known.every(isDateText)) return { values: blanked, filled: known };
+		if (others.every(isDateText)) return { values: blanked, filled: others };
 		// Text quoted, the words not, as R's write.csv writes them: the words are missing, `"NA"` Namibia.
 		const words = quotedAt && unquotedWords(trimmed, missing, quotedAt);
 		if (words)
 			return {
 				values: textColumn({ trimmed: words, padded }, body, i),
-				filled: known
+				filled: others
 			};
 	}
-	const byComma = asWritten
-		? undefined
-		: undecided(trimmed, filled, missing, ',');
-	return {
-		values: textColumn({ trimmed, padded }, body, i),
-		filled,
-		...(byComma && { unread: byComma })
-	};
-}
-
-/** Matches a whole number, which reads one way. */
-const WHOLE = /^-?(?:0|[1-9]\d*)$/;
-
-/**
- * Tells what of a column could be thousands or decimals, where all its numbers with a `mark` have three digits after it
- * and the others are whole: `1.420` beside `950`. Undefined for any other column.
- */
-function undecided(
-	trimmed: readonly unknown[],
-	filled: readonly string[],
-	missing: ReadonlySet<string>,
-	mark: ',' | '.'
-): UnreadCells | undefined {
-	let text: string | undefined;
-	let count = 0;
-	for (const c of filled) {
-		if (TWO_WAYS[mark].test(c)) {
-			text ??= c;
-			count++;
-		} else if (!WHOLE.test(c) && !missing.has(c)) return undefined;
-	}
-	return text === undefined
-		? undefined
-		: { index: trimmed.indexOf(text), text, count };
+	return { values: textColumn({ trimmed, padded }, body, i), filled };
 }
 
 /**
