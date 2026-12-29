@@ -211,7 +211,7 @@
 	"app.textSize": "Text size",
 	"app.textSizeTitle": "Everything in the preview grows or shrinks with it, the tables and charts too.",
 	"app.textSizeSmall": "Small",
-	"app.textSizeDefault": "Default",
+	"app.textSizeMedium": "Medium",
 	"app.textSizeLarge": "Large",
 	"app.textSizeLarger": "Larger",
 	"app.pageWidth": "Page width",

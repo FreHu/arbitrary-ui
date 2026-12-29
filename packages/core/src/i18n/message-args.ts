@@ -238,9 +238,9 @@ export interface MessageArgs {
 	'app.startersIntro': never;
 	'app.tabCss': never;
 	'app.textSize': never;
-	'app.textSizeDefault': never;
 	'app.textSizeLarge': never;
 	'app.textSizeLarger': never;
+	'app.textSizeMedium': never;
 	'app.textSizeSmall': never;
 	'app.textSizeTitle': never;
 	'app.theme': never;

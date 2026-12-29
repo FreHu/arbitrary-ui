@@ -183,7 +183,7 @@
 					class="form-control"
 				>
 					<option value="small">{t('app.textSizeSmall')}</option>
-					<option value="default">{t('app.textSizeDefault')}</option>
+					<option value="default">{t('app.textSizeMedium')}</option>
 					<option value="large">{t('app.textSizeLarge')}</option>
 					<option value="larger">{t('app.textSizeLarger')}</option>
 				</select>

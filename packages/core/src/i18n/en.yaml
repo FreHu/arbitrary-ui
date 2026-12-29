@@ -484,7 +484,7 @@ app:
   textSizeTitle: 'Everything in the preview grows or shrinks with it, the tables and charts too.'
   # Options in that dropdown, smallest to largest.
   textSizeSmall: 'Small'
-  textSizeDefault: 'Default'
+  textSizeMedium: 'Medium'
   textSizeLarge: 'Large'
   textSizeLarger: 'Larger'
   # Label above the dropdown in the display settings that picks how wide a markdown page runs.

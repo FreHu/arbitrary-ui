@@ -486,7 +486,7 @@ app:
   textSizeTitle: 'S ňou sa zväčší alebo zmenší všetko v náhľade, aj tabuľky a grafy.'
   # Options in that dropdown, smallest to largest.
   textSizeSmall: 'Malá'
-  textSizeDefault: 'Predvolená'
+  textSizeMedium: 'Stredná'
   textSizeLarge: 'Veľká'
   textSizeLarger: 'Väčšia'
   pageWidth: 'Šírka stránky'

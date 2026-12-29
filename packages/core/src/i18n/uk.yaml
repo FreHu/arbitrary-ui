@@ -483,7 +483,7 @@ app:
   textSizeTitle: 'З ним більшає чи меншає все в перегляді, і таблиці, і графіки.'
   # Options in that dropdown, smallest to largest.
   textSizeSmall: 'Малий'
-  textSizeDefault: 'Типовий'
+  textSizeMedium: 'Середній'
   textSizeLarge: 'Великий'
   textSizeLarger: 'Більший'
   pageWidth: 'Ширина сторінки'
