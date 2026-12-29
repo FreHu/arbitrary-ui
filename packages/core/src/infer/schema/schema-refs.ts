@@ -1,4 +1,5 @@
 // Resolves JSON Schema $ref targets.
+import { dereference, type Schema } from '@cfworker/json-schema';
 import { setOwn } from '../record';
 import {
 	folderPrefix,
@@ -147,10 +148,20 @@ function besideWeb(from: string, path: string): string | undefined {
 /** Lists the keywords whose values are data, not schemas. */
 const HOLDS_DATA = new Set(['examples', 'example', 'default', 'const', 'enum']);
 
+/** Lists the keywords that hold schemas by name: below them a key is a field's, a pattern or a definition's, no keyword. */
+export const BY_NAME = new Set([
+	'properties',
+	'patternProperties',
+	'dependentSchemas',
+	'dependencies',
+	'$defs',
+	'definitions'
+]);
+
 /** Finds the schemas inside `doc`, itself among them, that say their own address (`$id`, draft 4's `id`). */
 function idsIn(doc: unknown): Map<string, unknown> {
 	const out = new Map<string, unknown>();
-	const walk = (v: unknown, depth: number) => {
+	const walk = (v: unknown, depth: number, named = false) => {
 		if (depth > 64) return;
 		if (Array.isArray(v)) for (const x of v) walk(x, depth + 1);
 		if (!isPlainObject(v)) return;
@@ -158,7 +169,8 @@ function idsIn(doc: unknown): Map<string, unknown> {
 		const url = typeof id === 'string' ? webAddress(id) : undefined;
 		if (url && !out.has(url)) out.set(url, v);
 		for (const [k, x] of Object.entries(v))
-			if (!HOLDS_DATA.has(k)) walk(x, depth + 1);
+			if (named || !HOLDS_DATA.has(k))
+				walk(x, depth + 1, !named && BY_NAME.has(k));
 	};
 	walk(doc, 0);
 	return out;
@@ -206,59 +218,66 @@ export function refsLeftOut(
 	schema: string,
 	files: Record<string, string>
 ): string[] {
-	const parsed = parsedFiles({ '': schema, ...files });
+	const parsed = Object.fromEntries(
+		settled(Object.entries(parsedFiles({ '': schema, ...files })))
+	);
 	const ids = new Set(
 		Object.values(parsed).flatMap((d) => [...idsIn(d).keys()])
 	);
 	const out = new Set<string>();
-	for (const [from, doc] of Object.entries(parsed))
+	for (const doc of Object.values(parsed))
 		mapRefs(doc, (ref) => {
-			const c = canonicalRef(from, ref);
-			const file = (c ?? ref).split('#')[0];
+			const file = ref.split('#')[0];
 			if (file && !Object.hasOwn(files, file) && !ids.has(file)) out.add(file);
 			return ref;
 		});
 	return [...out];
 }
 
-/** Copies `v` with each `$ref` as `ref` gives it, left out where that gives undefined. */
+/** Copies `v` with each `$ref` as `ref` gives it for the node that has it, left out where that gives undefined. */
 function mapRefs(
 	v: unknown,
-	ref: (ref: string) => string | undefined,
-	depth = 0
+	ref: (ref: string, node: object) => string | undefined,
+	depth = 0,
+	/** Says how the keys here read: as keywords, as names (BY_NAME), or as a document's that is no schema. */
+	keys: 'keywords' | 'names' | 'data' = 'keywords'
 ): unknown {
 	if (depth > 64) return v;
-	if (Array.isArray(v)) return v.map((x) => mapRefs(x, ref, depth + 1));
+	if (Array.isArray(v))
+		return v.map((x) =>
+			mapRefs(x, ref, depth + 1, keys === 'data' ? keys : 'keywords')
+		);
 	if (!isPlainObject(v)) return v;
 	return Object.fromEntries(
 		Object.entries(v).flatMap(([k, x]) => {
-			if (k !== '$ref' || typeof x !== 'string')
-				return [[k, mapRefs(x, ref, depth + 1)]];
-			const to = ref(x);
+			if (k !== '$ref' || typeof x !== 'string') {
+				if (keys === 'keywords' && HOLDS_DATA.has(k)) return [[k, x]];
+				let next = keys;
+				if (keys === 'names') next = 'keywords';
+				else if (keys === 'keywords' && BY_NAME.has(k)) next = 'names';
+				return [[k, mapRefs(x, ref, depth + 1, next)]];
+			}
+			const to = ref(x, v);
 			return to === undefined ? [] : [[k, to]];
 		})
 	);
 }
 
 /**
- * Copies `doc` (the file at `from`) without the `$ref`s that reach nothing: a missing file, a pointer to
+ * Copies a document of schemaDocs without the `$ref`s that reach nothing: a missing file, a pointer to
  * nowhere. A validator then checks nothing there, rather than failing on them. The others are written as
- * `write` gives the canonical one.
+ * `write` gives them.
  */
 export const withoutDeadRefs = (
 	v: unknown,
-	from: string,
 	target: (ref: string) => unknown,
 	write: (canonical: string) => string
 ): unknown =>
-	mapRefs(v, (ref) => {
-		const c = canonicalRef(from, ref);
-		return c === undefined || target(c) === undefined ? undefined : write(c);
-	});
+	mapRefs(v, (ref) => (target(ref) === undefined ? undefined : write(ref)));
 
-/** Copies `doc` with each `$ref` canonical (canonicalRef), so it resolves the same from any file. */
+/** Copies a document with each `$ref` canonical (canonicalRef), so it resolves the same from any file. */
 export const withCanonicalRefs = (v: unknown, from: string): unknown =>
-	mapRefs(v, (ref) => canonicalRef(from, ref) ?? ref);
+	mapRefs(v, (ref) => canonicalRef(from, ref) ?? ref, 0, 'data');
 
 /**
  * Gives a schema and the files beside it with every `$ref` canonical, and what a canonical
@@ -267,10 +286,13 @@ export const withCanonicalRefs = (v: unknown, from: string): unknown =>
 export function schemaDocs(
 	schema: unknown,
 	files: Record<string, unknown> = {}
-): { root: unknown; target: (ref: string) => unknown } {
-	const docs = new Map<string, unknown>([['', withCanonicalRefs(schema, '')]]);
-	for (const [path, doc] of Object.entries(files))
-		docs.set(path, withCanonicalRefs(doc, path));
+): {
+	root: unknown;
+	/** Holds the schema (`''`) and each file, by path or address, and each schema they hold that has an address. */
+	docs: ReadonlyMap<string, unknown>;
+	target: (ref: string) => unknown;
+} {
+	const docs = settled([['', schema], ...Object.entries(files)]);
 	// What says its own address is found by it: the schema itself, and those a file holds.
 	for (const doc of [...docs.values()])
 		for (const [id, node] of idsIn(doc)) if (!docs.has(id)) docs.set(id, node);
@@ -279,7 +301,99 @@ export function schemaDocs(
 		if (hash < 0) return undefined;
 		return pointer(docs.get(ref.slice(0, hash)), `#${ref.slice(hash + 1)}`);
 	};
-	return { root: docs.get(''), target };
+	return { root: docs.get(''), docs, target };
+}
+
+/** Registers a file no address is known of, so that a schema's relative `$id` has one to go by. */
+const NOWHERE = 'https://schema.invalid/';
+
+/** Tells whether a schema names itself, or one it holds, for a `$ref` to find it by the name rather than its place. */
+function namesParts(v: unknown, depth = 0): boolean {
+	if (depth > 64) return false;
+	if (Array.isArray(v)) return v.some((x) => namesParts(x, depth + 1));
+	return (
+		isPlainObject(v)
+		&& (['$id', 'id', '$anchor', '$dynamicAnchor'].some(
+			(k) => typeof v[k] === 'string'
+		)
+			|| Object.values(v).some((x) => namesParts(x, depth + 1)))
+	);
+}
+
+/**
+ * Copies each document (by its file, `''` the schema's own) with its `$ref`s canonical: by its file's path from
+ * the schema's folder, else by the names the schemas give themselves, as JSON Schema says (`$anchor`, an `$id`
+ * inside another's). Inside a part with an `$id` of its own the names come first: `#/$defs/x` is that part's.
+ */
+function settled(files: Iterable<[string, unknown]>): Map<string, unknown> {
+	const docs = new Map(
+		[...files].map(([file, doc]) => [file, mapRefs(doc, (ref) => ref)])
+	);
+	const named = [...docs.values()].some((d) => namesParts(d))
+		? namedRefs(docs)
+		: undefined;
+	const out = new Map<string, unknown>();
+	for (const [file, doc] of docs)
+		out.set(
+			file,
+			mapRefs(doc, (ref, node) => {
+				const byPath = canonicalRef(file, ref);
+				const byName = named?.(node);
+				if (!byName) return byPath ?? ref;
+				if (byName.inPart || byPath === undefined) return byName.ref;
+				const hash = byPath.indexOf('#');
+				const at = docs.get(byPath.slice(0, hash));
+				return pointer(at, byPath.slice(hash)) === undefined
+					? byName.ref
+					: byPath;
+			})
+		);
+	return out;
+}
+
+type Registered = Schema & {
+	__absolute_ref__?: string;
+	__absolute_uri__?: string;
+};
+
+/**
+ * Finds what a node's `$ref` names among `docs`, as a canonical reference, and whether the node is in a part
+ * with an `$id` of its own. Undefined where two parts have one name.
+ */
+function namedRefs(docs: ReadonlyMap<string, unknown>) {
+	const lookup = Object.create(null) as Record<string, Schema | boolean>;
+	const places = new Map<object, string>();
+	const place = (v: unknown, at: string) => {
+		if (typeof v !== 'object' || v === null || places.has(v)) return;
+		places.set(v, at);
+		for (const [k, x] of Object.entries(v)) place(x, at + pointerOf([k]));
+	};
+	try {
+		for (const [file, doc] of docs) {
+			if (!isPlainObject(doc)) continue;
+			dereference(doc, lookup, new URL(file, NOWHERE));
+			place(doc, `${file}#`);
+		}
+	} catch {
+		return undefined;
+	}
+	const roots = new Set<unknown>(docs.values());
+	return (node: object) => {
+		const { __absolute_ref__: to, __absolute_uri__: own } = node as Registered;
+		if (!to) return undefined;
+		const [address, fragment = ''] = to.split('#');
+		const whole = !fragment || fragment.startsWith('/');
+		const at = places.get(Object(lookup[whole ? address : to]) as object);
+		if (at === undefined) return undefined;
+		const rest = whole ? canonicalFragment(`#${fragment}`) : '';
+		const hash = at.indexOf('#');
+		const ref =
+			at.slice(0, hash + 1) + at.slice(hash + 1).replace(/%/g, '%25') + rest;
+		const found = pointer(docs.get(at.slice(0, hash)), ref.slice(hash));
+		return found === undefined
+			? undefined
+			: { ref, inPart: !roots.has(lookup[(own ?? '').split('#')[0]]) };
+	};
 }
 
 function pointer(root: unknown, ref: string): unknown {

@@ -15,17 +15,25 @@ import {
 	messageOf,
 	pointerOf,
 	pointerSegments,
-	valueAt,
-	valueAtPointer
+	valueAt
 } from '../guards';
-import { setOwn } from '../record';
+import { stringify } from '../json';
+import { own, setOwn } from '../record';
 import type { Path } from '../aui';
-import { schemaDocs, webAddress, withoutDeadRefs } from './schema-refs';
+import {
+	BY_NAME,
+	schemaDocs,
+	webAddress,
+	withoutDeadRefs
+} from './schema-refs';
 
 export interface SchemaError {
 	/** Locates the value that fails; for a missing required field, where it would be. */
 	path: Path;
-	/** Names the keyword it fails: `type`, `minimum`, `required`; `false` for a field the schema allows no room for. */
+	/**
+	 * Names the keyword it fails: `type`, `minimum`, `required` (also for a field another one asks for);
+	 * `propertyNames` for a field whose name isn't allowed, `false` for one the schema has no room for.
+	 */
 	keyword: string;
 	/** Gives what the keyword says there: the type, the limit, the allowed values, the pattern. */
 	expected?: unknown;
@@ -58,7 +66,6 @@ const WRAPPERS = new Set([
 	'additionalProperties',
 	'unevaluatedProperties',
 	'unevaluatedItems',
-	'propertyNames',
 	'dependentSchemas',
 	'dependencies',
 	'$ref',
@@ -70,10 +77,19 @@ const WRAPPERS = new Set([
 	'else'
 ]);
 
-/** Matches keywords that try subschemas: the tries' errors are theirs, not the value's. */
-const TRIES = /\/(?:anyOf|oneOf)\/\d+(?:\/|$)|\/(?:not|contains|if)(?:\/|$)/;
+/**
+ * Lists keywords that try subschemas: the tries' errors are theirs, not the value's, and the keyword has one of
+ * its own. An `if` tells of none of its tries.
+ */
+const TRIES = new Set(['anyOf', 'oneOf', 'not', 'contains', 'propertyNames']);
 
-/** Finds the draft the schema names in `$schema`; 2020-12 when it names none. */
+/** Lists keywords that hold a list of schemas, `items` in the drafts before 2020-12. */
+const LISTED = new Set(['allOf', 'anyOf', 'oneOf', 'prefixItems', 'items']);
+
+/** Matches an exclusive bound written as a flag beside the bound, as draft 4 and OpenAPI 3.0 do. */
+const FLAGGED_BOUND = /"exclusiveM(?:in|ax)imum":(?:true|false)/;
+
+/** Finds the draft the schema names in `$schema`; where it names none, 2020-12, or 4 by how it writes a bound. */
 function draftOf(schema: unknown): SchemaDraft {
 	const s =
 		isPlainObject(schema) && typeof schema.$schema === 'string'
@@ -82,6 +98,7 @@ function draftOf(schema: unknown): SchemaDraft {
 	if (/draft-0?4/.test(s)) return '4';
 	if (/draft-0?[67]/.test(s)) return '7';
 	if (s.includes('2019-09')) return '2019-09';
+	if (!s && FLAGGED_BOUND.test(stringify(schema))) return '4';
 	return '2020-12';
 }
 
@@ -106,23 +123,75 @@ function typeName(v: unknown): string {
 	return typeof v;
 }
 
-/** Finds the schema node at a keyword location's parent, following each `$ref` the location passes through. */
-function nodeAt(
-	location: string,
-	root: unknown,
-	target: (ref: string) => unknown
-): Record<string, unknown> | undefined {
-	let at = root;
-	for (const seg of pointerSegments(location)?.slice(0, -1) ?? []) {
-		if (seg === '$ref' && isPlainObject(at) && typeof at.$ref === 'string')
-			at = target(at.$ref);
-		else {
-			const hit = valueAtPointer(at, [seg]);
-			if (!hit) return undefined;
-			at = hit.value;
+/** Describes where in the schema an error is from. */
+interface Origin {
+	/** Holds the schema whose keyword fails; undefined where a dynamic reference leaves open which it is. */
+	node: Record<string, unknown> | undefined;
+	/** Says the keyword is inside something only tried (TRIES). */
+	tried: boolean;
+	/** Holds the location of the schema that calls a value unknown (`unevaluatedProperties`), where this is that error. */
+	unknownTo: string | undefined;
+}
+
+/**
+ * Reads a keyword's location from the root, telling keywords from names on the way (a field may be called
+ * `not`) and following each reference it passes through.
+ */
+function originOf(unit: OutputUnit, { root, docs, target }: Checker): Origin {
+	const segments = pointerSegments(unit.keywordLocation) ?? [];
+	// A `false` has no keyword: its location is the schema's own.
+	if (unit.keyword !== 'false') segments.pop();
+	let at: unknown = root;
+	let tried = false;
+	for (let i = 0; i < segments.length; i++) {
+		const keyword = segments[i];
+		const node = isPlainObject(at) ? at : {};
+		if (keyword === '$ref') {
+			at = typeof node.$ref === 'string' ? target(node.$ref) : undefined;
+			continue;
+		}
+		if (keyword === '$dynamicRef' || keyword === '$recursiveRef') {
+			at = dynamicTarget(node[keyword], docs);
+			continue;
+		}
+		tried ||= TRIES.has(keyword);
+		at = own(node, keyword);
+		const next = segments[i + 1];
+		if (
+			next !== undefined
+			&& (BY_NAME.has(keyword) || (LISTED.has(keyword) && /^\d+$/.test(next)))
+		) {
+			at = own((at ?? {}) as Record<string, unknown>, next);
+			i++;
 		}
 	}
-	return isPlainObject(at) ? at : undefined;
+	const unevaluated = UNEVALUATED.exec(unit.keywordLocation)?.[0];
+	return {
+		node: isPlainObject(at) ? at : undefined,
+		tried,
+		unknownTo: unevaluated && unit.keywordLocation.slice(0, -unevaluated.length)
+	};
+}
+
+/** Finds the one schema a dynamic reference can mean; undefined where there are several, as which depends on the way there. */
+function dynamicTarget(
+	ref: unknown,
+	docs: ReadonlyMap<string, unknown>
+): unknown {
+	const name = typeof ref === 'string' ? ref.split('#')[1] : undefined;
+	if (name === undefined) return undefined;
+	const found = new Set<unknown>();
+	const walk = (v: unknown, depth: number) => {
+		if (typeof v !== 'object' || v === null || depth > 64) return;
+		if (own(v as Record<string, unknown>, '$dynamicAnchor') === name)
+			found.add(v);
+		for (const x of Object.values(v)) walk(x, depth + 1);
+	};
+	const files = new Set(docs.values());
+	// `$recursiveRef: "#"`: the whole schema.
+	if (!name) return docs.size === 1 ? docs.get('') : undefined;
+	for (const doc of files) walk(doc, 0);
+	return found.size === 1 ? [...found][0] : undefined;
 }
 
 export interface Checker {
@@ -132,6 +201,7 @@ export interface Checker {
 	lookup: Record<string, Schema | boolean>;
 	/** Holds the schema and what its canonical references point to (schemaDocs). */
 	root: unknown;
+	docs: ReadonlyMap<string, unknown>;
 	target: (ref: string) => unknown;
 	/** Checks `value` against `under`, a node of `schema`; `shortCircuit` stops at the first error, for a yes or no. */
 	check(
@@ -191,7 +261,12 @@ function checkerFor(given: unknown, files: Record<string, unknown>): Checker {
 	const schema = asNumbers(given);
 	if (!isPlainObject(schema) && typeof schema !== 'boolean')
 		throw new Error('It is not a JSON Schema: an object or true/false.');
-	const { root, target } = schemaDocs(schema, files);
+	const { root, docs, target } = schemaDocs(
+		schema,
+		Object.fromEntries(
+			Object.entries(files).map(([path, doc]) => [path, asNumbers(doc)])
+		)
+	);
 	const itself = isPlainObject(schema)
 		? webAddress(String(schema.$id ?? schema.id))
 		: undefined;
@@ -202,24 +277,27 @@ function checkerFor(given: unknown, files: Record<string, unknown>): Checker {
 		const at = !file || file === itself ? ROOT : new URL(file, BASE).href;
 		return hash === ref.length - 1 ? at : at + ref.slice(hash);
 	};
-	const live = (doc: unknown, from: string, id: string) =>
+	const live = (doc: unknown, id: string) =>
 		isPlainObject(doc)
 			? ({
-					...(withoutDeadRefs(doc, from, target, registered) as object),
+					...(withoutDeadRefs(doc, target, registered) as object),
 					$id: id
 				} as Schema)
 			: (doc as boolean);
 	const draft = draftOf(schema);
 	// Throws on two files claiming one URI.
-	const top = live(schema, '', ROOT);
+	const top = live(root, ROOT);
 	const lookup = dereference(top);
-	for (const [path, doc] of Object.entries(files))
+	for (const path of Object.keys(files)) {
+		const doc = docs.get(path);
 		if (isPlainObject(doc))
-			dereference(live(asNumbers(doc), path, new URL(path, BASE).href), lookup);
+			dereference(live(doc, new URL(path, BASE).href), lookup);
+	}
 	return {
 		schema: top,
 		lookup,
 		root,
+		docs,
 		target,
 		// A document with no bigint is checked as it is; one with them, as a copy with numbers.
 		check: (value, under = top, shortCircuit = false) => {
@@ -256,54 +334,135 @@ export function validate(
 			unchecked: messageOf(e)
 		};
 	}
-	const { root, target } = checker;
 	const errors: SchemaError[] = [];
 	let total = 0;
 	/** Holds where each failing value is, as the checker writes a place. */
 	const places = new Set<string>();
-	/** Counts how many of an object's missing required fields have had their error. */
+	/** Holds the missing fields told of: `required` and another field may both ask for one. */
+	const missing = new Set<string>();
+	/** Counts how many of an object's missing fields a keyword has told of. */
 	const missingSeen = new Map<string, number>();
-	for (const u of units) {
-		if (WRAPPERS.has(u.keyword) || TRIES.test(u.keywordLocation)) continue;
+	/** Holds each keyword's origin, an array's items sharing theirs, and those of each `false`, which has its schema's location. */
+	const origins = new Map<string, Origin>();
+	const falses = new Map<string, Origin>();
+	const add = (at: string, error: () => SchemaError) => {
 		total++;
-		const missingField = u.keyword === 'required';
-		if (!missingField) places.add(u.instanceLocation);
-		if (errors.length >= max && !missingField) continue;
-		const node = nodeAt(u.keywordLocation, root, target);
-		const path = pathOf(u.instanceLocation, value);
-		if (missingField) {
-			// One error per missing field, in the order `required` lists them: each goes where its field would be.
+		places.add(at);
+		if (errors.length < max) errors.push(error());
+	};
+	/** Holds the last error told of, for what it makes of a field that counts as unknown only since. */
+	let last: OutputUnit | undefined;
+	for (const [i, u] of units.entries()) {
+		const at = u.instanceLocation;
+		const key = u.keywordLocation;
+		const known = u.keyword === 'false' ? falses : origins;
+		let origin = known.get(key);
+		if (!origin) known.set(key, (origin = originOf(u, checker)));
+		if (origin.tried) continue;
+		if (u.keyword !== 'dependencies' && WRAPPERS.has(u.keyword)) continue;
+		const { node } = origin;
+		const asks = ASKS_FOR[u.keyword]?.(u, node);
+		if (asks) {
+			// One error per missing field, in the order the schema lists them: each goes where its field would be.
+			const path = pathOf(at, value);
 			const instance = valueAt(value, path);
-			const missing = (
-				Array.isArray(node?.required) ? node.required : []
-			).filter(
-				(k): k is string =>
-					typeof k === 'string' && !(isPlainObject(instance) && k in instance)
-			);
-			const key = `${u.instanceLocation} ${u.keywordLocation}`;
-			const n = missingSeen.get(key) ?? 0;
-			missingSeen.set(key, n + 1);
-			places.add(
-				missing[n] === undefined
-					? u.instanceLocation
-					: u.instanceLocation + pointerOf([missing[n]])
-			);
-			if (errors.length >= max) continue;
-			errors.push({
-				path: missing[n] === undefined ? path : [...path, missing[n]],
+			const left = asks(isPlainObject(instance) ? instance : {});
+			const n = missingSeen.get(`${at} ${key}`) ?? 0;
+			missingSeen.set(`${at} ${key}`, n + 1);
+			const field = left[n];
+			const place = field === undefined ? at : at + pointerOf([field]);
+			if (missing.has(place)) continue;
+			missing.add(place);
+			last = u;
+			add(place, () => ({
+				path: field === undefined ? path : [...path, field],
 				keyword: 'required'
-			});
+			}));
 			continue;
 		}
-		const e: SchemaError = { path, keyword: u.keyword };
-		if (node && u.keyword in node) e.expected = node[u.keyword];
-		// Draft 4 writes an exclusive bound as a flag beside it: the error is the exclusive one.
-		const flag = { minimum: 'exclusiveMinimum', maximum: 'exclusiveMaximum' }[
-			u.keyword
-		];
-		if (flag && node?.[flag] === true) e.keyword = flag;
-		if (u.keyword === 'type') e.actual = typeName(valueAt(value, path));
-		errors.push(e);
+		if (WRAPPERS.has(u.keyword)) continue;
+		if (u.keyword === 'propertyNames') {
+			last = u;
+			// The name's own errors follow, at the field.
+			const field = units[i + 1].instanceLocation;
+			add(field, () => ({
+				path: pathOf(field, value),
+				keyword: 'propertyNames',
+				expected: node?.propertyNames
+			}));
+			continue;
+		}
+		if (origin.unknownTo === undefined) last = u;
+		else if (last && unknownOnlySince(last, u, origin.unknownTo)) continue;
+		add(at, () => {
+			const path = pathOf(at, value);
+			const e: SchemaError = { path, keyword: u.keyword };
+			if (node && u.keyword in node) e.expected = node[u.keyword];
+			// Draft 4 writes an exclusive bound as a flag beside it: the error is the exclusive one.
+			const flag = { minimum: 'exclusiveMinimum', maximum: 'exclusiveMaximum' }[
+				u.keyword
+			];
+			if (flag && node?.[flag] === true) e.keyword = flag;
+			if (u.keyword === 'type') e.actual = typeName(valueAt(value, path));
+			return e;
+		});
 	}
 	return { errors, total, values: places.size };
+}
+
+type Fields = Record<string, unknown>;
+
+const missingOf = (names: unknown, fields: Fields): string[] =>
+	(Array.isArray(names) ? names : []).filter(
+		(k): k is string => typeof k === 'string' && !Object.hasOwn(fields, k)
+	);
+
+/** Lists what the fields an object has ask for beside them (`dependentRequired`) and it leaves out. */
+const missingBeside = (asked: unknown, fields: Fields): string[] =>
+	isPlainObject(asked)
+		? Object.entries(asked).flatMap(([k, names]) =>
+				Object.hasOwn(fields, k) ? missingOf(names, fields) : []
+			)
+		: [];
+
+/** Gives, for a keyword that asks for fields, the ones an object leaves out, one error of the checker's for each. */
+const ASKS_FOR: Partial<
+	Record<
+		string,
+		(
+			u: OutputUnit,
+			node: Fields | undefined
+		) => ((fields: Fields) => string[]) | undefined
+	>
+> = {
+	required: (_, node) => (fields) => missingOf(node?.required, fields),
+	dependentRequired: (_, node) => (fields) =>
+		missingBeside(node?.dependentRequired, fields),
+	// Up to draft 7 it asks for fields, or for a schema, whose own errors follow.
+	dependencies: (u, node) =>
+		u.error.endsWith('does not match dependant schema.')
+			? undefined
+			: (fields) => missingBeside(node?.dependencies, fields)
+};
+
+/** Matches the location of an error only a field no other rule knows can have. */
+const UNEVALUATED = /\/unevaluated(?:Properties|Items)$/;
+
+/**
+ * Tells whether `u` calls a value unknown only because of the error `last`: a rule that fails says nothing of the
+ * fields it names, so each of them would be told of as one the schema doesn't have.
+ */
+function unknownOnlySince(
+	last: OutputUnit,
+	u: OutputUnit,
+	schema: string
+): boolean {
+	const holder = u.instanceLocation.slice(
+		0,
+		u.instanceLocation.lastIndexOf('/')
+	);
+	return (
+		last.keywordLocation.startsWith(`${schema}/`)
+		&& `${last.instanceLocation}/`.startsWith(`${holder}/`)
+	);
 }

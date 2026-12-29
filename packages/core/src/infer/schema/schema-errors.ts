@@ -1,6 +1,7 @@
 // Words a schema error (validate.ts) in the reader's language: what the schema expects at the value.
 import { listOf, t } from '../../i18n/language.svelte';
 import type { SchemaError } from './validate';
+import { isPlainObject } from '../guards';
 import { stringify } from '../json';
 
 /** Limits the allowed values named; past it, the list ends in "…". */
@@ -55,6 +56,7 @@ export function schemaErrorText(e: SchemaError): string {
 	const x = e.expected;
 	switch (e.keyword) {
 		case 'type':
+			if (x === undefined) break;
 			return t('schemaError.type', {
 				expected: listOf(
 					(Array.isArray(x) ? x : [x]).map(typeName),
@@ -80,6 +82,17 @@ export function schemaErrorText(e: SchemaError): string {
 			if (typeof x === 'number')
 				return t('schemaError.multipleOf', { step: x });
 			break;
+		case 'contains':
+			// A rule that is a value, or some, is said by them.
+			if (isPlainObject(x) && 'const' in x)
+				return t('schemaError.containsValue', { allowed: allowed([x.const]) });
+			if (isPlainObject(x) && Array.isArray(x.enum))
+				return t('schemaError.containsValue', { allowed: allowed(x.enum) });
+			return t('schemaError.contains');
+		case 'propertyNames':
+			return t('schemaError.propertyNames');
+		case 'minContains':
+		case 'maxContains':
 		case 'minLength':
 		case 'maxLength':
 		case 'minItems':

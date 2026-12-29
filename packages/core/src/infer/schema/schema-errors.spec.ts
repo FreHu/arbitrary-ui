@@ -88,8 +88,39 @@ describe('schemaErrorText', () => {
 	});
 
 	it('a rule it has no words for is named', () => {
-		expect(textsOf({ a: 1 }, { dependentRequired: { a: ['b'] } })).toEqual([
-			t('schemaError.other', { keyword: 'dependentRequired' })
+		expect(schemaErrorText({ path: [], keyword: 'typeOf' })).toBe(
+			t('schemaError.other', { keyword: 'typeOf' })
+		);
+	});
+
+	it('says what a rule about a list’s items, a name or a ruled out value is broken by', () => {
+		const schema = {
+			properties: {
+				kind: { not: { const: 'x' } },
+				tags: { contains: { const: 'b' } },
+				sizes: { contains: { minimum: 5 } },
+				few: { contains: { type: 'string' }, minContains: 2 },
+				many: { contains: { type: 'string' }, maxContains: 1 },
+				named: { propertyNames: { pattern: '^a' } }
+			}
+		};
+		const data = {
+			kind: 'x',
+			tags: ['a'],
+			sizes: [1],
+			few: ['a', 1],
+			many: ['a', 'b'],
+			named: { b: 1 }
+		};
+		expect(textsOf(data, schema)).toEqual([
+			t('schemaError.not'),
+			t('schemaError.containsValue', {
+				allowed: t('common.quoted', { value: 'b' })
+			}),
+			t('schemaError.contains'),
+			t('schemaError.minContains', { count: 2 }),
+			t('schemaError.maxContains', { count: 1 }),
+			t('schemaError.propertyNames')
 		]);
 	});
 });

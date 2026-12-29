@@ -387,7 +387,7 @@ Each script says at its top what it takes. In a script of your own, wait for a t
 - **A patch reaches only the files it changes.** A package whose `browser` field names another file, such as a minified copy, needs a resolver that points at the patched one.
 - **Propose each patch upstream**, and drop it once upstream ships it. `json-p3`'s stays: upstream's behavior is intended.
 
-What each patch does, and why: `hyparquet` in [packages/parquet/AGENTS.md](../packages/parquet/AGENTS.md), `json-p3` in [packages/core/AGENTS.md](../packages/core/AGENTS.md), Vitest's Playwright provider in [testing.md](testing.md#when-the-specs-fail-and-the-code-is-right).
+What each patch does, and why: `hyparquet` in [packages/parquet/AGENTS.md](../packages/parquet/AGENTS.md), `json-p3` and `@cfworker/json-schema` in [packages/core/AGENTS.md](../packages/core/AGENTS.md), Vitest's Playwright provider in [testing.md](testing.md#when-the-specs-fail-and-the-code-is-right).
 
 ## Two TypeScripts
 

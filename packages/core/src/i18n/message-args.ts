@@ -1182,14 +1182,18 @@ export interface MessageArgs {
 	'plain.tokenStart': { date: string | number };
 	'plain.wrongPlaceholders': { count: number; n: string | number };
 	'schemaError.anyOf': never;
+	'schemaError.contains': never;
+	'schemaError.containsValue': { allowed: string | number };
 	'schemaError.enum': { allowed: string | number };
 	'schemaError.exclusiveMaximum': { limit: number };
 	'schemaError.exclusiveMinimum': { limit: number };
 	'schemaError.format': { format: string | number };
+	'schemaError.maxContains': { count: number };
 	'schemaError.maxItems': { count: number };
 	'schemaError.maxLength': { count: number };
 	'schemaError.maxProperties': { count: number };
 	'schemaError.maximum': { limit: number };
+	'schemaError.minContains': { count: number };
 	'schemaError.minItems': { count: number };
 	'schemaError.minLength': { count: number };
 	'schemaError.minProperties': { count: number };
@@ -1202,6 +1206,7 @@ export interface MessageArgs {
 	'schemaError.oneOf': never;
 	'schemaError.other': { keyword: string | number };
 	'schemaError.pattern': { pattern: string | number };
+	'schemaError.propertyNames': never;
 	'schemaError.required': never;
 	'schemaError.type': { actual: string | number; expected: string | number };
 	'schemaError.typeArray': never;

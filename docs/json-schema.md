@@ -83,6 +83,11 @@ Give each form a `title`: it names the tab. Without one, the tab is named by the
 
 A value that breaks the schema has a red flag, and hovering it says what the schema expects. A missing required field is named on the table's heading or the object's title. An exported page checks its data too, each embedded file against its own schema. Where scripts don't run, the page says how many values break it, or that they aren't marked if a mask hides some of the data.
 
+Schemas of draft 4, 6, 7, 2019-09 and 2020-12 are checked. Some rules aren't, and nothing says so where one is broken:
+
+- **Formats for international names and addresses**: `idn-email`, `idn-hostname`, `iri` and `iri-reference`.
+- **A `$ref` that reaches nothing**, such as a definition that isn't there.
+
 A schema that isn't valid JSON is left out, and a note says so. Nothing is marked then, even if the data is wrong.
 
 ## The schema over the structure

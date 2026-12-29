@@ -1972,12 +1972,21 @@ sharedSchema:
 schemaError:
   # The value matches none of the alternatives the schema lists for it.
   anyOf: 'Matches none of the forms the schema allows here.'
+  # A list none of whose items matches what the schema says one of them must ("contains").
+  contains: 'The schema expects an item here that matches its rule, and none does.'
+  # The same where the rule is a value, or one of several. {allowed} lists them, e.g. “P” or “S”.
+  containsValue: 'The schema expects {allowed} among the items.'
   # {allowed} lists the allowed values, e.g. “P” or “S”.
   enum: 'The schema allows only {allowed} here.'
   exclusiveMaximum: 'The schema expects less than {limit, number}.'
   exclusiveMinimum: 'The schema expects more than {limit, number}.'
   # {format} is the format's name in the schema, e.g. date-time or email.
   format: 'The schema expects “{format}” here.'
+  # A list with too many items that match a rule of the schema's ("maxContains"), and below with too few.
+  maxContains: |-
+    The schema allows at most {count, plural,
+      one {# item}
+      other {# items}} here to match its rule.
   maxItems: |-
     The schema allows at most {count, plural,
       one {# item}
@@ -1991,6 +2000,10 @@ schemaError:
       one {# field}
       other {# fields}}.
   maximum: 'The schema expects at most {limit, number}.'
+  minContains: |-
+    The schema expects at least {count, plural,
+      one {# item}
+      other {# items}} here to match its rule.
   minItems: |-
     The schema expects at least {count, plural,
       one {# item}
@@ -2023,10 +2036,12 @@ schemaError:
   not: 'The schema rules this value out.'
   # The value matches none, or more than one, of alternatives of which it must match exactly one.
   oneOf: 'Should match exactly one of the forms the schema allows here.'
-  # Any other rule. {keyword} is the rule's name in the schema, e.g. dependentRequired.
+  # A rule we have no words for. {keyword} is its name in the schema.
   other: "Breaks the schema's “{keyword}” rule."
   # {pattern} is a regular expression, shown as written.
   pattern: "Doesn't match the pattern the schema gives: {pattern}."
+  # A field whose name breaks a rule the schema has for names.
+  propertyNames: "The schema doesn't allow a field of this name."
   # A field the data leaves out though the schema requires it; shown where it would be.
   required: 'Missing: the schema requires it.'
   # {expected} and {actual} are kinds of value, e.g. The schema expects a number here, not text.
