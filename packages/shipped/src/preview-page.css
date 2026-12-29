@@ -23,7 +23,7 @@
    its canvas, so they show on the theme's background as they do on the viewer's own. A theme
    picked in arbitraryUi.theme sets its own canvas over it (`:where` weighs nothing). */
 :where(:root, .au-root) {
-	--color-canvas: var(--vscode-editor-background);
+	--color-canvas: var(--vscode-editor-background, Canvas);
 }
 
 /* A markdown file's page (the top line marks it `markdown`): its settings, search and outline

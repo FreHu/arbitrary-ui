@@ -66,7 +66,7 @@ function createComponents(React: ReactLike) {
 					padding: '16px',
 					fontSize: '12px',
 					lineHeight: '18px',
-					color: 'var(--dsw-alias-label-secondary)'
+					color: 'var(--dsw-alias-label-secondary, inherit)'
 				}
 			},
 			text

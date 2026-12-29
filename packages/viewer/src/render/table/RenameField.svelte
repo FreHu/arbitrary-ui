@@ -534,7 +534,7 @@
 				padding-inline: calc(0.375rem + 1px);
 				box-sizing: border-box;
 				white-space: normal;
-				font-weight: var(--weight-normal);
+				font-weight: 400;
 			}
 		}
 		.problem {

@@ -183,7 +183,7 @@
 			bottom: 0;
 			width: 1px;
 			margin-inline-start: -0.5px;
-			background-color: var(--color-text);
+			background-color: var(--color-ink);
 			opacity: 0.35;
 			pointer-events: none;
 			&.median {
@@ -229,7 +229,7 @@
 		@media (hover: hover) {
 			.segment:hover,
 			.bin:not(:disabled):hover .all {
-				outline: 1px solid var(--color-text);
+				outline: 1px solid var(--color-ink);
 				outline-offset: -1px;
 			}
 		}
