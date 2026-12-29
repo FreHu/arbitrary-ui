@@ -588,6 +588,7 @@
 	"group.aggregateOf": "{aggregate} {column}",
 	"group.bar": "Bar",
 	"group.bucketedColumn": "{column} ({bucket})",
+	"group.noDate": "No date",
 	"group.byBucket": "{bucket, select,\n  day {By day}\n  week {By week}\n  month {By month}\n  quarter {By quarter}\n  year {By year}\n  other {By year}}",
 	"group.chartMeasure": "Chart measure",
 	"group.withoutValue": "no value for {groups}",

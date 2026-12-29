@@ -19,6 +19,7 @@ import { chartSvg, svgPng } from '../charts/chart-image';
 import { reportOf } from '../../report';
 import {
 	closeMenu,
+	bodyRows,
 	downloadChoices,
 	auiOf,
 	pointer,
@@ -639,6 +640,14 @@ describe('clicking a grouped chart filters the table to its rows', () => {
 		await show(rows, auiOf(JSON.stringify({ $: options })));
 		const bars = () => document.querySelectorAll('figure.au-bars .seg');
 		await expect.poll(() => bars().length).toBe(3);
+		// The group says what is true of both, in the table and under its bar.
+		const none = t('group.noDate');
+		expect(
+			bodyRows().at(-1)?.querySelector('[data-key="date"]')?.textContent?.trim()
+		).toBe(none);
+		expect(document.querySelector('figure.au-bars')?.textContent).toContain(
+			none
+		);
 		bars()[2].dispatchEvent(new MouseEvent('click', { bubbles: true }));
 		await expect
 			.poll(() => document.querySelector('figure.au-bars'))

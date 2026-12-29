@@ -3,6 +3,7 @@
  * functions that the table (RowView, GroupedTable) and the agents' report (report.ts) both call,
  * so the report quotes what the page shows.
  */
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import {
 	bucketLabel,
 	periodKey,
@@ -279,7 +280,8 @@ export function groupedRows(
 				const time = timeOf(v);
 				return time === undefined ? undefined : periodKey(time, bucket);
 			},
-			label: (k) => bucketLabel(k, bucket, format.locale)
+			label: (k) => bucketLabel(k, bucket, format.locale),
+			none: t('group.noDate')
 		}
 	);
 }

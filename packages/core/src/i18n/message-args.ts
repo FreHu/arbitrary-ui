@@ -900,6 +900,7 @@ export interface MessageArgs {
 	'group.groupedBy': never;
 	'group.line': never;
 	'group.noChart': never;
+	'group.noDate': never;
 	'group.noStacking': never;
 	'group.other': { count: string | number };
 	'group.otherHolds': { count: number; n: string | number; names: string | number };

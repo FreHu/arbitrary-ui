@@ -1471,6 +1471,9 @@ group:
   # column, e.g. Created (month).
   # {bucket} is the calendar unit, named by the browser in the UI's language: "quarter", "čtvrtletí"
   bucketedColumn: '{column} ({bucket})'
+  # The group of the items without a date, where dates are grouped by month or another period: an empty cell, or
+  # a text such as "on delivery". In the table and under its bar in a chart.
+  noDate: 'No date'
   # Option in a drop-down that groups dates. {bucket} is the calendar unit the dates are grouped
   # into, e.g. By month.
   byBucket: |-

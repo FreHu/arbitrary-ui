@@ -1340,6 +1340,8 @@ export function groupRows(
 	by?: {
 		key: (v: unknown) => string | undefined;
 		label: (key: string) => string;
+		/** Names the group of what is in no period: empty cells and texts that are no date. */
+		none: string;
 	}
 ): { columns: ColumnKey[]; rows: Row[] } {
 	const groups = new Map<string, Row[]>();
@@ -1368,7 +1370,7 @@ export function groupRows(
 	);
 	const valueOf = (k: string, members: Row[]) => {
 		if (!by) return members[0].cells[column] ?? null;
-		return k ? by.label(k) : null;
+		return k ? by.label(k) : by.none;
 	};
 	const out: Row[] = entries.map(([k, members]) => {
 		const cells: Record<string, unknown> = {

@@ -69,14 +69,15 @@ describe('date buckets', () => {
 				const d = toDate(v);
 				return d && bucketKey(d, 'month', 'UTC');
 			},
-			label: (k) => bucketLabel(k, 'month', 'en-US')
+			label: (k) => bucketLabel(k, 'month', 'en-US'),
+			none: 'No date'
 		});
 		expect(
 			g.rows.map((r) => [r.cells.createdAt, r.cells[GROUP_COUNT]])
 		).toEqual([
 			['Jan 2026', 1],
 			['Mar 2026', 2],
-			[null, 1]
+			['No date', 1]
 		]);
 	});
 });
