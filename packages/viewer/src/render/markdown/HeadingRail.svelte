@@ -11,7 +11,6 @@
 		headings,
 		dashes,
 		listed,
-		all = listed,
 		current = -1,
 		title = -1,
 		pathOf,
@@ -21,10 +20,8 @@
 		headings: MarkdownHeading[];
 		/** Lists the dashes: a heading, by its place in `headings`, and where it sits, from 0 (the file's start) to 1. */
 		dashes: { heading: number; at: number }[];
-		/** Picks which the popup lists, by their place in `headings`, with nothing typed in its filter. */
+		/** Picks which the popup lists and its filter searches, by their place in `headings`. */
 		listed: number[];
-		/** Picks which its filter searches. */
-		all?: number[];
 		/** Holds the heading being read, by its place in `headings`. */
 		current?: number;
 		/** Holds the document's title, listed first. */
@@ -158,7 +155,6 @@
 		<HeadingList
 			{headings}
 			{listed}
-			{all}
 			{current}
 			{pointed}
 			{title}

@@ -8,14 +8,12 @@
 	 */
 	let {
 		tone,
-		mono = false,
 		centered = false,
 		class: extra = '',
 		actions,
 		children
 	}: {
 		tone: 'error' | 'warn' | 'note';
-		mono?: boolean;
 		/** Centers the words and buttons on one line, where a row of several lines aligns them to the top. */
 		centered?: boolean;
 		class?: string;
@@ -26,10 +24,7 @@
 </script>
 
 <div
-	class={[
-		`banner ${tone} screen-only ${extra}`,
-		{ mono, row: actions, centered }
-	]}
+	class={[`banner ${tone} screen-only ${extra}`, { row: actions, centered }]}
 	role={tone === 'error' ? 'alert' : 'status'}
 >
 	{#if actions}
@@ -43,9 +38,6 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
-		.mono {
-			font-family: var(--font-mono);
-		}
 		.row {
 			display: flex;
 			align-items: flex-start;

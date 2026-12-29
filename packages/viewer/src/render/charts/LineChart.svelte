@@ -16,7 +16,6 @@
 	import '../palette.css';
 	import { stackRows } from './csv-item';
 	import ChartMenu from './ChartMenu.svelte';
-	import type { MenuItem } from '../menu';
 
 	let {
 		stack,
@@ -24,7 +23,6 @@
 		locale,
 		title,
 		format,
-		menu,
 		onpick
 	}: {
 		/** Holds periods in time order; a line per series, not stacked. A bar without a `span` is on no line. */
@@ -35,8 +33,6 @@
 		locale?: string;
 		title: string;
 		format: (n: number) => string;
-		/** Adds the caller's own lines above the right-click menu's image and CSV. */
-		menu?: () => MenuItem[];
 		/** Filters the table to the rows in the clicked period. */
 		onpick?: (period: number) => void;
 	} = $props();
@@ -139,7 +135,6 @@
 	for={figure}
 	{title}
 	rows={csvRows}
-	items={menu}
 />
 
 <figure

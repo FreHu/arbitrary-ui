@@ -14,7 +14,6 @@
 	 */
 	let {
 		settings,
-		addedLanguages = [],
 		savesView = false,
 		omit = [],
 		hostSettings,
@@ -28,8 +27,6 @@
 		 */
 		omit?: readonly HostSetting[];
 		settings: DisplaySettings;
-		/** Lists languages the host has beyond the bundled ones (the reader's own `xx.ui.json` files). */
-		addedLanguages?: string[];
 		/** The host writes table changes into options, so it offers to do so at once. */
 		savesView?: boolean;
 		/** Sets the button's classes, to match the host's other buttons. */
@@ -69,7 +66,6 @@
 	>
 		<DisplaySettingsFields
 			{settings}
-			{addedLanguages}
 			{savesView}
 			{omit}
 			{hostSettings}

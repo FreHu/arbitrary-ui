@@ -19,7 +19,6 @@
 	import { textWidth } from './chart-rows.svelte';
 	import ChartMenu from './ChartMenu.svelte';
 	import ChartTip from './ChartTip.svelte';
-	import type { MenuItem } from '../menu';
 	import { seriesVar, tailStart } from './palette';
 	import '../palette.css';
 
@@ -29,18 +28,16 @@
 	 * The biggest take the palette's colors, the rest its neutral one. Cells with cells of their own
 	 * (a tree's groups) show those inside them, under a strip with their name, and open on a click
 	 * (Enter), a path above going back up. Right-click to take it along as an image or its values as
-	 * CSV; `menu` adds the caller's own lines above those.
+	 * CSV.
 	 */
 	let {
 		cells: given,
 		title,
-		menu: extra,
 		onclose,
 		onpick
 	}: {
 		cells: TreemapNode[];
 		title: string;
-		menu?: () => MenuItem[];
 		/** Closes it, where the table opened it: a close button in its header. */
 		onclose?: () => void;
 		/** Filters the table to the rows behind the clicked leaf cell. */
@@ -317,7 +314,6 @@
 	for={figure}
 	{title}
 	rows={csvRows}
-	items={() => [...(extra?.() ?? [])]}
 />
 
 <style>

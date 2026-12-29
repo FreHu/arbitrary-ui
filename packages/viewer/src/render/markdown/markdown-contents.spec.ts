@@ -83,16 +83,15 @@ describe('the dashes on an outline’s rail', () => {
 describe("a heading list's filter", () => {
 	const md = long(12);
 	const headings = headingsOf(md);
-	const all = contentsOf(headingsOf(md));
-	const listed = [0, 1];
+	const listed = contentsOf(headingsOf(md));
 
 	it('shows what is listed while nothing is typed, blanks aside', () => {
-		expect(headingRows(headings, listed, all, '')).toBe(listed);
-		expect(headingRows(headings, listed, all, '   ')).toBe(listed);
+		expect(headingRows(headings, listed, '')).toBe(listed);
+		expect(headingRows(headings, listed, '   ')).toBe(listed);
 	});
 
-	it('keeps the headings holding the query, deeper ones too', () => {
-		const rows = headingRows(headings, listed, all, 'fixed in 1');
+	it('keeps the headings holding the query', () => {
+		const rows = headingRows(headings, listed, 'fixed in 1');
 		expect(rows.map((i) => headings[i].text)).toEqual([
 			'Fixed in 1',
 			'Fixed in 10',
@@ -103,12 +102,12 @@ describe("a heading list's filter", () => {
 
 	it('ignores case and accents', () => {
 		const accented = headingsOf('# Přehled\n\n## Žofie\n');
-		expect(headingRows(accented, [], [0, 1], 'ZOFIE')).toEqual([1]);
-		expect(headingRows(accented, [], [0, 1], 'prehled')).toEqual([0]);
+		expect(headingRows(accented, [0, 1], 'ZOFIE')).toEqual([1]);
+		expect(headingRows(accented, [0, 1], 'prehled')).toEqual([0]);
 	});
 
 	it('finds nothing for words no heading holds', () => {
-		expect(headingRows(headings, listed, all, 'nothing like it')).toEqual([]);
+		expect(headingRows(headings, listed, 'nothing like it')).toEqual([]);
 	});
 });
 

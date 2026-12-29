@@ -14,7 +14,6 @@
 	let {
 		headings,
 		listed,
-		all = listed,
 		current = -1,
 		pointed,
 		title = -1,
@@ -23,10 +22,8 @@
 		label
 	}: {
 		headings: MarkdownHeading[];
-		/** Picks which to list, by their place in `headings`, with nothing typed in the box. */
+		/** Picks which to list, by their place in `headings`; the box filters them. */
 		listed: number[];
-		/** Picks which the box filters, by their place in `headings`. */
-		all?: number[];
 		/** Holds the document's title, by its place in `headings`: listed first, at the top level's indent. */
 		title?: number;
 		/** Holds the one marked as being read, by its place in `headings`. */
@@ -41,8 +38,8 @@
 	} = $props();
 
 	let query = $state('');
-	const rows = $derived(headingRows(headings, listed, all, query));
-	const top = $derived(topLevel(headings, all, title));
+	const rows = $derived(headingRows(headings, listed, query));
+	const top = $derived(topLevel(headings, listed, title));
 
 	let list = $state<HTMLElement>();
 	/**

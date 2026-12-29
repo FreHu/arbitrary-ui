@@ -7,7 +7,6 @@
 		description,
 		previewTitle,
 		previewDescription,
-		previewImageAlt = 'Arbitrary UI: Interactive docs from any data — an orders.json table with histograms, currencies and status pills beside a synced grouped bar chart',
 		path
 	}: {
 		/** Sets the browser tab's and the search result's. */
@@ -16,11 +15,13 @@
 		/** Sets a link preview's, which may be shorter than the search result's. */
 		previewTitle: string;
 		previewDescription: string;
-		/** Describes og.png for link previews and screen readers. */
-		previewImageAlt?: string;
 		/** Holds the page's path under the site, without the leading slash: '' or 'business'. */
 		path: string;
 	} = $props();
+
+	/** Describes og.png for link previews and screen readers. */
+	const PREVIEW_IMAGE_ALT =
+		'Arbitrary UI: Interactive docs from any data — an orders.json table with histograms, currencies and status pills beside a synced grouped bar chart';
 
 	const url = $derived(`${SITE}${path}`);
 </script>
@@ -73,7 +74,7 @@
 	/>
 	<meta
 		property="og:image:alt"
-		content={previewImageAlt}
+		content={PREVIEW_IMAGE_ALT}
 	/>
 	<meta
 		name="twitter:card"
@@ -93,6 +94,6 @@
 	/>
 	<meta
 		name="twitter:image:alt"
-		content={previewImageAlt}
+		content={PREVIEW_IMAGE_ALT}
 	/>
 </svelte:head>

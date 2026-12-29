@@ -138,18 +138,17 @@ export function dashHeadings(
 }
 
 /**
- * Picks the headings a list shows for what is typed in its filter box: those out of `all` whose
- * text holds the query, case and accents aside; with nothing typed, `listed`.
+ * Picks the headings a list shows for what is typed in its filter box: those out of `listed` whose
+ * text holds the query, case and accents aside; with nothing typed, all of them.
  */
 export function headingRows(
 	headings: MarkdownHeading[],
 	listed: number[],
-	all: number[],
 	query: string
 ): number[] {
 	const folded = fold(query.trim());
 	return folded
-		? all.filter((i) => fold(headings[i].text).includes(folded))
+		? listed.filter((i) => fold(headings[i].text).includes(folded))
 		: listed;
 }
 
