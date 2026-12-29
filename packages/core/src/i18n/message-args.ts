@@ -124,7 +124,7 @@ export interface MessageArgs {
 	'app.homeTipInstallDock': never;
 	'app.homeTipInstallMenu': never;
 	'app.homeTipInstallShare': never;
-	'app.homeTipPaste': never;
+	'app.homeTipPaste': { key: string | number };
 	'app.iconsLarge': never;
 	'app.iconsLargeTitle': never;
 	'app.iconsMedium': never;
@@ -433,7 +433,7 @@ export interface MessageArgs {
 	'compare.ignore': never;
 	'compare.ignoreCase': never;
 	'compare.ignoreMenu': never;
-	'compare.ignoreTitle': never;
+	'compare.ignoreTitle': { keeps: 'no' | 'yes' };
 	'compare.keyMissing': { field: string | number; list: string | number };
 	'compare.keyMissingIn': { field: string | number; list: string | number; path: string | number };
 	'compare.keyNoList': { field: string | number };
@@ -984,6 +984,7 @@ export interface MessageArgs {
 	'link.failedBecause': { file: string | number; reason: string | number };
 	'link.folder': { file: string | number };
 	'link.missing': { file: string | number };
+	'link.noFiles': { file: string | number };
 	'link.noFolder': { file: string | number };
 	'link.noHeading': { heading: string | number };
 	'link.notShown': { file: string | number };
@@ -1563,10 +1564,20 @@ export interface MessageArgs {
 	'value.markdownFootnoteBackAgain': { m: string | number; n: string | number };
 	'value.markdownFootnotes': never;
 	'value.markdownHiddenComment': never;
+	'value.markdownHiddenComments': { count: number; n: string | number };
+	'value.markdownHiddenDefinitions': { count: number; n: string | number };
+	'value.markdownHiddenFences': { count: number; n: string | number };
 	'value.markdownHiddenFootnote': never;
+	'value.markdownHiddenFootnotes': { count: number; n: string | number };
+	'value.markdownHiddenHide': { count: number };
 	'value.markdownHiddenHtml': never;
+	'value.markdownHiddenHtmls': { count: number; n: string | number };
 	'value.markdownHiddenLinks': never;
+	'value.markdownHiddenNote': { count: number; what: string | number };
+	'value.markdownHiddenNoteShown': { count: number; what: string | number };
+	'value.markdownHiddenShow': { count: number };
 	'value.markdownHiddenText': never;
+	'value.markdownHiddenTitles': { count: number; n: string | number };
 	'value.markdownHtmlOpen': never;
 	'value.markdownImageMissing': { name: string | number };
 	'value.markdownImageUnreadable': { name: string | number };

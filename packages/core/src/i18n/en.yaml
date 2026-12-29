@@ -171,7 +171,8 @@ app:
   home: 'Home'
   # Tips under the home page's icons, in the background: ways in that nothing else on the page shows.
   homeTipDrop: 'Drop files or a folder anywhere on the page to open them.'
-  homeTipPaste: 'Paste data with Ctrl+V to read it.'
+  # {key} is the keys to press: Ctrl+V, or ⌘V on a Mac.
+  homeTipPaste: 'Paste data with {key} to read it.'
   homeTipInstall: "Install the app from your browser's address bar to open files and folders from your file system."
   # The same place, on an Android phone or tablet: the browser's menu (⋮) installs the app.
   homeTipInstallMenu: "Install the app from your browser's menu to keep it on your home screen."
@@ -921,8 +922,8 @@ compare:
   # Button in a comparison's toolbar (files opened together, a diff of two lists): opens a menu
   # of the differences to leave out (letter case, spaces, list order, small number differences).
   ignore: 'Ignore…'
-  # Tooltip on the 'Ignore…' button.
-  ignoreTitle: "Differences that don't count, such as letter case or the order of lists; Save view keeps them for these files."
+  # Tooltip on the 'Ignore…' button. {keeps} is yes where Save view can write these rules.
+  ignoreTitle: "{keeps, select, yes {Differences that don't count, such as letter case or the order of lists; Save view keeps them.} no {Differences that don't count, such as letter case or the order of lists.} other {}}"
   # Accessible name of the 'Ignore…' menu.
   ignoreMenu: 'Differences to ignore'
   # Checkbox in the 'Ignore…' menu: 'Shipped' and 'SHIPPED' count as the same.
@@ -1036,8 +1037,9 @@ compare:
   # The same, when no item in the file {list} has the field.
   keyMissing: "Items can't be matched by “{field}”: none in {list} has it."
   keyMissingIn: "Items of {path} can't be matched by “{field}”: none in {list} has it."
-  # The same, when the files compared aren't lists. “by” is the option's name: don't translate it.
-  keyNoList: 'Nothing is matched by “{field}”: the compared files are objects, not lists. Set “by” on the field that holds the list.'
+  # The same, when the things compared aren't lists: files, or two values of one file. “by” is the
+  # option's name: don't translate it.
+  keyNoList: 'Nothing is matched by “{field}”: objects are compared, not lists. Set “by” on the field that holds the list.'
   # Sentence after keyRepeated or keyMissing: what the items are matched by instead.
   matchedByField: 'They are matched by “{field}” instead.'
   matchedByValues: 'They are matched by the values they hold instead.'
@@ -1133,10 +1135,11 @@ diff:
   showSame: 'Show unchanged items'
   # Column heading of the column holding each row's status (added, removed, changed, same).
   status: 'Change'
-  # Button: exchanges which file is before and which is after. 'Swap' is a verb.
+  # Button: exchanges what is before and what is after: two files, or two lists of one file.
+  # 'Swap' is a verb.
   swap: 'Swap'
   # Tooltip of the Swap button.
-  swapTitle: 'Compare the other way round: the second file before, the first after.'
+  swapTitle: 'Compare the other way round: before and after change places.'
 
 # Messages in the code editor: problems marked in the text, and what a value under the pointer reads as.
 editor:
@@ -1395,7 +1398,7 @@ filter:
   # Placeholder of the lower-bound number field of a range filter.
   minPlaceholder: 'min'
   # Tooltip of the "missing" entry under "Empty only".
-  missingTitle: 'The item has no such field (shown as —).'
+  missingTitle: 'The item has no such field (shown as ·).'
   # Note under the value list: {n} further values are not listed; the user must search to reach
   # them, e.g. 250 more.
   moreValues: '{count, plural, other {{n} more; search to find them.}}'
@@ -3208,6 +3211,21 @@ value:
   markdownHiddenFootnote: 'Footnote'
   markdownHiddenHtml: 'HTML that shows nothing'
   markdownHiddenText: 'Hidden text'
+  # A quiet note above a markdown file that holds text its page doesn't show, and the same once the reader has it shown.
+  # {what} lists what there is, from the counts below: "3 comments and 1 footnote". {count} counts all of it.
+  markdownHiddenNote: "{what} in this file {count, plural, one {doesn't} other {don't}} show."
+  markdownHiddenNoteShown: '{what} in this file {count, plural, one {is} other {are}} shown dimmed.'
+  # The note's button, and the one that takes them away again.
+  markdownHiddenShow: '{count, plural, one {Show it} other {Show them}}'
+  markdownHiddenHide: '{count, plural, one {Hide it} other {Hide them}}'
+  # What the note counts: comments (<!-- … -->), footnotes nothing refers to, addresses of links that no link uses, titles
+  # of links and images (shown only under the pointer), words after a code block's language, HTML left out of the page.
+  markdownHiddenComments: '{n} {count, plural, one {comment} other {comments}}'
+  markdownHiddenFootnotes: '{n} unused {count, plural, one {footnote} other {footnotes}}'
+  markdownHiddenDefinitions: '{n} unused {count, plural, one {link address} other {link addresses}}'
+  markdownHiddenTitles: '{n} {count, plural, one {title of a link or an image} other {titles of links and images}}'
+  markdownHiddenFences: '{n} {count, plural, one {note on a code block} other {notes on code blocks}}'
+  markdownHiddenHtmls: '{n} {count, plural, one {piece} other {pieces}} of HTML'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
   # row count.
   markdownTable: |-
@@ -3334,8 +3352,9 @@ wire:
   afterGuard: 'after {guard}'
   # Describes a response body sent in HTTP chunked encoding (a transfer format); shown after "JSON".
   httpChunks: 'in HTTP chunks'
-  # Error shown when a Markdown file is opened together with other files. Markdown stays as is.
-  markdownAlone: 'Markdown opens on its own, not in a comparison.'
+  # Why a Markdown file is left out when opened with a data file, or with two or more other texts.
+  # Markdown stays as is.
+  markdownAlone: 'Markdown compares only with one other Markdown, text or code file.'
   # Describes a response made of chunks that each start with a line giving their size; shown after
   # "JSON".
   sizePrefixed: 'size-prefixed chunks'
@@ -3700,6 +3719,8 @@ link:
   outside: '“{file}” lies outside the opened folder, and only what is in it opens.'
   # Under a link in a file opened by itself, not from a folder: there is nothing beside it to open.
   noFolder: "“{file}” isn't in an opened folder: open the folder it's in."
+  # Under a link where only this file's content is at hand, so no other file opens (Orca).
+  noFiles: "“{file}” doesn't open: links to other files don't work here."
   # Under a link to a folder, where folders don't open (the web app).
   folder: "“{file}” is a folder, and folders don't open here."
   # Under a link to a file that is there but that the app doesn't open: a binary file no view reads,

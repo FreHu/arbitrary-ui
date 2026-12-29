@@ -35,7 +35,9 @@
 	bind:this={button}
 	class="au-compare-menu tool-button toggle"
 	aria-expanded={at !== undefined}
-	{@attach tooltip(() => t('compare.ignoreTitle'))}
+	{@attach tooltip(() =>
+		t('compare.ignoreTitle', { keeps: s.savesView ? 'yes' : 'no' })
+	)}
 	onclick={() => (at = at ? undefined : below(button!))}
 >
 	{t('compare.ignore')}

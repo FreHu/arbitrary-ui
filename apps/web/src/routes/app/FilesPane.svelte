@@ -7,6 +7,7 @@
 	 */
 	import type { Snippet } from 'svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { chordText } from '@arbitrary-ui/viewer/render/key-list';
 	import { parseAui } from '@arbitrary-ui/core/infer/aui';
 	import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
@@ -159,7 +160,9 @@
 			<!-- Ways in that nothing else on the page shows: in the background, read once and passed over. -->
 			<ul class="tips">
 				<li class="by-mouse">{t('app.homeTipDrop')}</li>
-				<li class="by-mouse">{t('app.homeTipPaste')}</li>
+				<li class="by-mouse">
+					{t('app.homeTipPaste', { key: chordText('Ctrl+V') })}
+				</li>
 				{const install = $derived(installTip())}
 				{#if install}<li>{t(install)}</li>{/if}
 			</ul>

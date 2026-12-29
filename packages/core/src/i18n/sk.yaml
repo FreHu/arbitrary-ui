@@ -169,7 +169,8 @@ app:
   home: 'Domov'
   # Tips under the home page's icons, in the background: ways in that nothing else on the page shows.
   homeTipDrop: 'Presuňte na stránku súbory alebo priečinok a otvoria sa.'
-  homeTipPaste: 'Vložte dáta pomocou Ctrl+V a zobrazia sa.'
+  # {key} is the keys to press: Ctrl+V, or ⌘V on a Mac.
+  homeTipPaste: 'Vložte dáta pomocou {key} a zobrazia sa.'
   homeTipInstall: 'Nainštalujte si aplikáciu z panela s adresou v prehliadači a otvárajte súbory a priečinky priamo zo svojho počítača.'
   # The same place, on an Android phone or tablet: the browser's menu (⋮) installs the app.
   homeTipInstallMenu: 'Nainštalujte si aplikáciu z menu prehliadača a budete ju mať na ploche.'
@@ -914,8 +915,8 @@ compare:
   # Button in a comparison's toolbar (files opened together, a diff of two lists): opens a menu
   # of the differences to leave out (letter case, spaces, list order, small number differences).
   ignore: 'Nevšímať si…'
-  # Tooltip on the 'Ignore…' button.
-  ignoreTitle: 'Rozdiely, ktoré sa nerátajú, napríklad veľkosť písmen alebo poradie v zoznamoch; Uložiť zobrazenie ich pri týchto súboroch ponechá.'
+  # Tooltip on the 'Ignore…' button. {keeps} is yes where Save view can write these rules.
+  ignoreTitle: '{keeps, select, yes {Rozdiely, ktoré sa nerátajú, napríklad veľkosť písmen alebo poradie v zoznamoch; Uložiť zobrazenie ich ponechá.} no {Rozdiely, ktoré sa nerátajú, napríklad veľkosť písmen alebo poradie v zoznamoch.} other {}}'
   # Accessible name of the 'Ignore…' menu.
   ignoreMenu: 'Rozdiely, ktorých si nevšímať'
   # Checkbox in the 'Ignore…' menu: 'Shipped' and 'SHIPPED' count as the same.
@@ -1039,8 +1040,9 @@ compare:
   # The same, when no item in the file {list} has the field.
   keyMissing: 'Položky sa nedajú spárovať podľa „{field}“: v súbore {list} toto pole žiadna nemá.'
   keyMissingIn: 'Položky v {path} sa nedajú spárovať podľa „{field}“: v súbore {list} toto pole žiadna nemá.'
-  # The same, when the files compared aren't lists. “by” is the option's name: don't translate it.
-  keyNoList: 'Podľa „{field}“ sa nič nepáruje: porovnávané súbory sú objekty, nie zoznamy. Nastavte „by“ pri poli, ktoré zoznam obsahuje.'
+  # The same, when the things compared aren't lists: files, or two values of one file. “by” is the
+  # option's name: don't translate it.
+  keyNoList: 'Podľa „{field}“ sa nič nepáruje: porovnávajú sa objekty, nie zoznamy. Nastavte „by“ pri poli, ktoré zoznam obsahuje.'
   # Sentence after keyRepeated or keyMissing: what the items are matched by instead.
   matchedByField: 'Namiesto toho sa párujú podľa „{field}“.'
   matchedByValues: 'Namiesto toho sa párujú podľa svojich hodnôt.'
@@ -1141,10 +1143,11 @@ diff:
   showSame: 'Zobraziť nezmenené položky'
   # Column heading of the column holding each row's status (added, removed, changed, same).
   status: 'Zmena'
-  # Button: exchanges which file is before and which is after. 'Swap' is a verb.
+  # Button: exchanges what is before and what is after: two files, or two lists of one file.
+  # 'Swap' is a verb.
   swap: 'Vymeniť'
   # Tooltip of the Swap button.
-  swapTitle: 'Porovnať opačne: druhý súbor ako predchádzajúci, prvý ako nový.'
+  swapTitle: 'Porovnať opačne: predchádzajúci a nový stav si vymenia miesta.'
 
 # Messages in the code editor: problems marked in the text, and what a value under the pointer reads as.
 editor:
@@ -1401,7 +1404,7 @@ filter:
   # Placeholder of the lower-bound number field of a range filter.
   minPlaceholder: 'min'
   # Tooltip of the "missing" entry under "Empty only".
-  missingTitle: 'Položka také pole nemá (zobrazené ako —).'
+  missingTitle: 'Položka také pole nemá (zobrazené ako ·).'
   # Note under the value list: {n} further values are not listed; the user must search to reach
   # them, e.g. 250 more.
   moreValues: |-
@@ -3317,8 +3320,9 @@ wire:
   afterGuard: 'za {guard}'
   # Describes a response body sent in HTTP chunked encoding (a transfer format); shown after "JSON".
   httpChunks: 'v blokoch HTTP'
-  # Error shown when a Markdown file is opened together with other files. Markdown stays as is.
-  markdownAlone: 'Markdown sa otvára samostatne, nie v porovnaní.'
+  # Why a Markdown file is left out when opened with a data file, or with two or more other texts.
+  # Markdown stays as is.
+  markdownAlone: 'Markdown sa porovnáva len s jedným ďalším súborom: Markdownom, textom alebo kódom.'
   # Describes a response made of chunks that each start with a line giving their size; shown after
   # "JSON".
   sizePrefixed: 'bloky s predponou veľkosti'
@@ -3688,6 +3692,8 @@ link:
   outside: '„{file}“ leží mimo otvoreného priečinka a otvorí sa len to, čo je v ňom.'
   # Under a link in a file opened by itself, not from a folder: there is nothing beside it to open.
   noFolder: '„{file}“ nie je v otvorenom priečinku: otvorte priečinok, v ktorom je.'
+  # Under a link where only this file's content is at hand, so no other file opens (Orca).
+  noFiles: '„{file}“ sa neotvorí: odkazy na iné súbory tu nefungujú.'
   # Under a link to a folder, where folders don't open (the web app).
   folder: '„{file}“ je priečinok a priečinky sa tu neotvárajú.'
   # Under a link to a file that is there but that the app doesn't open: a binary file no view reads,

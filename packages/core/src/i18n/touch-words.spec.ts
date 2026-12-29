@@ -47,8 +47,6 @@ describe('the words under a finger', () => {
 			.filter(([, message]) => key.test(withoutKeys(message)))
 			.map(([id]) => id);
 		expect(named).toEqual([
-			// Hidden under a finger, where it shows.
-			'app.homeTipPaste',
 			// The Chrome extension's, which no phone runs.
 			'extension.picking',
 			// A phone's keyboard has Enter.

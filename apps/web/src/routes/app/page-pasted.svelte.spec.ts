@@ -2,6 +2,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { cleanup } from 'vitest-browser-svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { chordText } from '@arbitrary-ui/viewer/render/key-list';
 import { listEntries } from '#web/workspace/store.ts';
 import {
 	freshFolder,
@@ -442,7 +443,11 @@ describe('data pasted or picked', { timeout: 60_000 }, () => {
 	it('the home page tips how to open data and has no search; data pasted on the page opens', async () => {
 		await openFolderApp();
 		await expect.element(page.getByText(t('app.homeTipDrop'))).toBeVisible();
-		await expect.element(page.getByText(t('app.homeTipPaste'))).toBeVisible();
+		await expect
+			.element(
+				page.getByText(t('app.homeTipPaste', { key: chordText('Ctrl+V') }))
+			)
+			.toBeVisible();
 		expect(document.querySelector('.au-status-find')).toBeNull();
 		pasteText('[{"city":"Ostrava"}]');
 		await expect.element(page.getByText('Ostrava')).toBeVisible();

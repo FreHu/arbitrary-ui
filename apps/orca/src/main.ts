@@ -245,7 +245,7 @@ async function start() {
 							? new Blob([current.content.bytes])
 							: undefined
 					),
-				openLink: () => Promise.resolve({ noFolder: true }),
+				openLink: () => Promise.resolve({ noFiles: true }),
 				fillsWindow: true,
 				// On the toolbar.
 				opensSearch: true,

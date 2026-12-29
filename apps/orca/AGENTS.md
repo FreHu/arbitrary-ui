@@ -18,7 +18,7 @@ Orca plugin: a sandboxed custom editor (`sandboxed-ui`) that shows a data file w
 
 - **The page names the file's type, not Orca.** Orca gives a text editor no name and no `fileType`; an editor of bytes gets its suffix as `fileType`, which `main.ts` prefers. A type the viewer reads by name (markdown, YAML, TOML, CSV, XML, a plugin's text file) needs its own entry in `pages`.
 - **Bytes open too** (Parquet, workbooks, sounds, GIF; seen in Orca 1.4.314). They are read only: `applyEdit` takes text. The editor installs every plugin (`@arbitrary-ui/shipped/install`). `vite.config.ts` still swaps exifr, which reads photos, for `src/no-exif.ts`, and chardet, which guesses a text's encoding, for `src/no-chardet.ts`: no suffix in `plugin-source.json` needs them. Adding a photo format (JPEG, HEIC) means dropping the exifr swap. A lazy `import()` keeps nothing out: the editor is one IIFE file, which inlines it.
-- **Nothing beside the file.** The frame gets no path: no `readBeside`, no aui file, no embeds. `openLink` answers `noFolder`.
+- **Nothing beside the file.** The frame gets no path: no `readBeside`, no aui file, no embeds. `openLink` answers `noFiles`.
 - **New access needs a new approval** in Orca: a capability, or a new file type. Say so when adding one.
 
 ## Testing

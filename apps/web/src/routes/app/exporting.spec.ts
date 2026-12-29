@@ -102,6 +102,34 @@ describe('Exporting', () => {
 		expect(saved).toHaveBeenCalledTimes(2);
 	});
 
+	it('says a schema was written beside the data only once the file holds it', async () => {
+		// A file opened by itself has no place for a schema until the reader picks one.
+		const opened = (saved: 'saved' | 'needs-pick') => {
+			const saveSidecar = vi.fn(() => Promise.resolve(saved));
+			const ws = { current: { id: 'a' }, saveSidecar };
+			return {
+				ex: new Exporting(
+					ws as unknown as Workspace,
+					() => doc(),
+					() => {}
+				),
+				saveSidecar
+			};
+		};
+
+		const unplaced = opened('needs-pick');
+		await unplaced.ex.makeSchemaInTab();
+		expect(unplaced.ex.schemaMade).toBeUndefined();
+
+		const placed = opened('saved');
+		await placed.ex.makeSchemaInTab();
+		expect(placed.saveSidecar).toHaveBeenCalledWith(
+			'schema',
+			expect.any(String)
+		);
+		expect(placed.ex.schemaMade).toMatchObject({ went: 'beside' });
+	});
+
 	it('writes the schema beside the open file and hands it to the page', async () => {
 		const saveSidecar = vi.fn(() => Promise.resolve('saved' as const));
 		const ws = {

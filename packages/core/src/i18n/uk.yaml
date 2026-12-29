@@ -167,7 +167,8 @@ app:
   home: 'Home'
   # Tips under the home page's icons, in the background: ways in that nothing else on the page shows.
   homeTipDrop: 'Перетягніть на сторінку файли або теку, щоб відкрити їх.'
-  homeTipPaste: 'Вставте дані через Ctrl+V, щоб їх переглянути.'
+  # {key} is the keys to press: Ctrl+V, or ⌘V on a Mac.
+  homeTipPaste: 'Вставте дані через {key}, щоб їх переглянути.'
   homeTipInstall: 'Установіть застосунок з адресного рядка браузера, щоб відкривати файли й теки просто зі свого комп’ютера.'
   # The same place, on an Android phone or tablet: the browser's menu (⋮) installs the app.
   homeTipInstallMenu: 'Установіть застосунок з меню браузера, щоб він був на головному екрані.'
@@ -917,8 +918,8 @@ compare:
   # Button in a comparison's toolbar (files opened together, a diff of two lists): opens a menu
   # of the differences to leave out (letter case, spaces, list order, small number differences).
   ignore: 'Не зважати на…'
-  # Tooltip on the 'Ignore…' button.
-  ignoreTitle: 'Відмінності, які не враховуються, як-от регістр літер чи порядок у списках; «Зберегти вигляд» залишить їх для цих файлів.'
+  # Tooltip on the 'Ignore…' button. {keeps} is yes where Save view can write these rules.
+  ignoreTitle: '{keeps, select, yes {Відмінності, які не враховуються, як-от регістр літер чи порядок у списках; «Зберегти вигляд» залишить їх.} no {Відмінності, які не враховуються, як-от регістр літер чи порядок у списках.} other {}}'
   # Accessible name of the 'Ignore…' menu.
   ignoreMenu: 'Відмінності, на які не зважати'
   # Checkbox in the 'Ignore…' menu: 'Shipped' and 'SHIPPED' count as the same.
@@ -1042,8 +1043,9 @@ compare:
   # The same, when no item in the file {list} has the field.
   keyMissing: 'Елементи не можна зіставити за «{field}»: у файлі {list} цього поля не має жоден.'
   keyMissingIn: 'Елементи в {path} не можна зіставити за «{field}»: у файлі {list} цього поля не має жоден.'
-  # The same, when the files compared aren't lists. “by” is the option's name: don't translate it.
-  keyNoList: 'За «{field}» нічого не зіставляється: порівнювані файли — об’єкти, а не списки. Задайте «by» для поля, що містить список.'
+  # The same, when the things compared aren't lists: files, or two values of one file. “by” is the
+  # option's name: don't translate it.
+  keyNoList: 'За «{field}» нічого не зіставляється: порівнюються об’єкти, а не списки. Задайте «by» для поля, що містить список.'
   # Sentence after keyRepeated or keyMissing: what the items are matched by instead.
   matchedByField: 'Натомість їх зіставлено за «{field}».'
   matchedByValues: 'Натомість їх зіставлено за їхніми значеннями.'
@@ -1150,10 +1152,11 @@ diff:
   showSame: 'Показати незмінені елементи'
   # Column heading of the column holding each row's status (added, removed, changed, same).
   status: 'Зміна'
-  # Button: exchanges which file is before and which is after. 'Swap' is a verb.
+  # Button: exchanges what is before and what is after: two files, or two lists of one file.
+  # 'Swap' is a verb.
   swap: 'Поміняти місцями'
   # Tooltip of the Swap button.
-  swapTitle: 'Порівняти навпаки: другий файл як попередній, перший як новий.'
+  swapTitle: 'Порівняти навпаки: попередній і новий стан міняються місцями.'
 
 # Messages in the code editor: problems marked in the text, and what a value under the pointer reads as.
 editor:
@@ -1410,7 +1413,7 @@ filter:
   # Placeholder of the lower-bound number field of a range filter.
   minPlaceholder: 'мін.'
   # Tooltip of the "missing" entry under "Empty only".
-  missingTitle: 'Елемент не має такого поля (показано як —).'
+  missingTitle: 'Елемент не має такого поля (показано як ·).'
   # Note under the value list: {n} further values are not listed; the user must search to reach
   # them, e.g. 250 more.
   moreValues: |-
@@ -3329,8 +3332,9 @@ wire:
   afterGuard: 'після {guard}'
   # Describes a response body sent in HTTP chunked encoding (a transfer format); shown after "JSON".
   httpChunks: 'у блоках HTTP'
-  # Error shown when a Markdown file is opened together with other files. Markdown stays as is.
-  markdownAlone: 'markdown відкривається окремо, не в порівнянні.'
+  # Why a Markdown file is left out when opened with a data file, or with two or more other texts.
+  # Markdown stays as is.
+  markdownAlone: 'markdown порівнюється лише з одним іншим файлом: markdown, текстом або кодом.'
   # Describes a response made of chunks that each start with a line giving their size; shown after
   # "JSON".
   sizePrefixed: 'блоки з префіксом розміру'
@@ -3703,6 +3707,8 @@ link:
   outside: '«{file}» лежить поза відкритою текою, а відкривається лише те, що в ній.'
   # Under a link in a file opened by itself, not from a folder: there is nothing beside it to open.
   noFolder: '«{file}» немає у відкритій теці: відкрийте теку, у якій він лежить.'
+  # Under a link where only this file's content is at hand, so no other file opens (Orca).
+  noFiles: '«{file}» не відкриється: посилання на інші файли тут не працюють.'
   # Under a link to a folder, where folders don't open (the web app).
   folder: '«{file}» — це тека, а теки тут не відкриваються.'
   # Under a link to a file that is there but that the app doesn't open: a binary file no view reads,

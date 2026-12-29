@@ -2,6 +2,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { chordText } from '@arbitrary-ui/viewer/render/key-list';
 import Page from './+page.svelte';
 import { madeUpToken } from '@arbitrary-ui/core/infer/token-testing';
 import { KEPT_TEXT } from './kept-text';
@@ -289,7 +290,9 @@ describe('on a touch screen or a phone', { timeout: 60_000 }, () => {
 			.element(page.getByText(t('app.homeTipDrop')))
 			.not.toBeVisible();
 		await expect
-			.element(page.getByText(t('app.homeTipPaste')))
+			.element(
+				page.getByText(t('app.homeTipPaste', { key: chordText('Ctrl+V') }))
+			)
 			.not.toBeVisible();
 		await expect
 			.element(page.getByRole('link', { name: t('app.paste') }))

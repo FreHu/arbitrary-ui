@@ -209,15 +209,20 @@ export class Exporting {
 		const made = checkedSchemaFile(work);
 		inBackground(this.#sayMasks(d));
 		this.#schemaSaved(made.text);
-		// The reader watched the tab fill: a bar would only repeat it, unless it has values to point at.
-		if (!onDisk && !made.breaks.length && !made.more) {
+		// Written here, ahead of the tab's own save, to know whether a file holds it: one opened by itself has
+		// no place for a schema until the reader picks it, which the tab offers.
+		const saved = onDisk && (await this.#ws.saveSidecar('schema', made.text));
+		const written = saved === 'saved' || saved === 'unchanged';
+		// The reader watched the tab fill: a bar would only repeat it, unless a file was written or it has
+		// values to point at.
+		if (!written && !made.breaks.length && !made.more) {
 			this.schemaMade = undefined;
 			return;
 		}
 		this.schemaMade = {
 			...made,
 			name,
-			went: onDisk ? 'beside' : 'tab',
+			went: written ? 'beside' : 'tab',
 			of: work.name
 		};
 	}
