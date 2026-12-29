@@ -299,6 +299,8 @@ Every build of the web app, the extensions, the command line and the plugins run
 
 A package whose license isn't on the script's allowlist fails the build. The list holds permissive licenses (such as MIT, BSD and Apache 2.0). Copyleft and non-commercial ones are not on it.
 
+Every workflow installs with dependencies' install scripts off, so none of them runs on a runner that can publish. A dependency's code still runs when the build or a publishing tool loads it.
+
 ## License
 
 Arbitrary UI is source-available. Using the official builds is free for everyone, companies included. A company that hosts its own copy or builds the viewer into its own tools needs a license. The terms are in [LICENSE.md](../LICENSE.md), and what a license covers is on [the licensing page](https://ui.arbitrary.one/business#licensing).
