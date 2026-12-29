@@ -252,17 +252,18 @@ class CalloutKind extends WidgetType {
 			? [...GITHUB_KINDS]
 			: [this.type, ...GITHUB_KINDS];
 		for (const kind of kinds) {
-			const known = calloutKind(kind).known;
-			pick.append(
-				new Option(
-					known
-						? this.names.calloutTitle(calloutKind(kind).kind)
-						: kind.charAt(0).toUpperCase() + kind.slice(1),
-					kind,
-					false,
-					kind.toLowerCase() === lower
-				)
+			const { kind: drawn, known } = calloutKind(kind);
+			const option = new Option(
+				known
+					? this.names.calloutTitle(drawn)
+					: kind.charAt(0).toUpperCase() + kind.slice(1),
+				kind,
+				false,
+				kind.toLowerCase() === lower
 			);
+			option.className = 'au-callout-option';
+			option.dataset.callout = drawn;
+			pick.append(option);
 		}
 		// The keyboard stays with the list while it is open; picked, it goes back to the text.
 		pick.addEventListener('change', () => {
@@ -942,7 +943,8 @@ const reads = EditorView.theme({
 		verticalAlign: 'baseline'
 	},
 	'.cm-lp-callout-kind select': {
-		appearance: 'none',
+		minWidth: '0',
+		minHeight: '0',
 		padding: '0',
 		border: 'none',
 		borderRadius: 'var(--radius-sm)',
@@ -987,6 +989,7 @@ const reads = EditorView.theme({
 		whiteSpace: 'nowrap'
 	},
 	'.cm-completionMatchedText': { textDecoration: 'none', fontWeight: '600' },
+	'.cm-lp-callout-kind select::picker-icon': { display: 'none' },
 	'.cm-lp-callout-kind select:hover, .cm-lp-callout-kind select:focus-visible':
 		{
 			background: 'color-mix(in oklab, var(--callout) 12%, transparent)',

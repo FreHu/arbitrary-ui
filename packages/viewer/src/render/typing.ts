@@ -6,9 +6,9 @@
 export const eventTarget = (e: Event): EventTarget | null =>
 	e.composedPath()[0] ?? e.target;
 
-/** Matches what takes typed text, or picks by it; a checkbox takes only Space. */
+/** Matches what takes typed text, or picks by it: in a select's open list the keyboard is on an option. A checkbox takes only Space. */
 const TYPED_IN =
-	'input:not([type=checkbox], [type=radio], [type=button]), textarea, select, [role=textbox]';
+	'input:not([type=checkbox], [type=radio], [type=button]), textarea, select, option, [role=textbox]';
 
 /** Tells whether `el` takes typed text: a field, a list to pick from, an editor's text, a locked one's too. */
 export const takesTyping = (el: EventTarget | null | undefined): boolean =>

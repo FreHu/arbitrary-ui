@@ -118,20 +118,21 @@
 			outline: none;
 		}
 	}
-	/* A select among the buttons, as tall and drawn like them; its list opens in the page's colors. */
+	/* A select among the buttons, as tall and drawn like them. */
 	.tool-select {
 		background-color: transparent;
 	}
 	/* Where the browser can't draw the list (no customizable select), it opens in the page's colors. */
 	@supports not (appearance: base-select) {
-		.tool-select > * {
+		select > * {
 			background-color: var(--color-surface);
 			color: var(--color-ink);
 		}
 	}
-	/* A select's list drawn by the page, as the other popups are: a rounded panel, rounded choices, the chosen one accented. */
+	/* Every select's list is drawn by the page, as the other popups are: a rounded panel, rounded choices, the chosen
+	   one accented. No class asks for it: left to the browser, a list may open white on a dark page. */
 	@supports (appearance: base-select) {
-		select:is(.tool-select, .form-control) {
+		select {
 			appearance: base-select;
 			/* The text and the arrow sit in the middle of the box, whatever its height. */
 			align-items: center;
@@ -167,6 +168,7 @@
 				background-color: transparent;
 				color: var(--color-ink);
 				font-size: var(--text-xs);
+				font-weight: 400;
 				line-height: var(--text-xs--line-height);
 				cursor: pointer;
 				/* The tint marks the choice the keys are on, as the pointer's: no ring around it too,
