@@ -2,7 +2,7 @@ import { untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import { onEscape } from './floating';
 import { focusedQuietly } from './quiet-focus';
-import { shadowOf } from './shadow';
+import { keyboardAt, shadowOf } from './shadow';
 import { onWindowResize, visiblePart } from './viewport';
 
 /** Sets how long a pointer rests on an element, and the page rests from scrolling, before its tooltip shows. */
@@ -17,7 +17,7 @@ const SLOP = 10;
 const ACTS =
 	'a[href], button, input, select, textarea, summary, label, [role=button], [role=link], [role=menuitem], [role=tab], [role=option], [role=checkbox], [role=switch], [role=slider]';
 const GAP = 6;
-/** Selects elements whose list opens below them, where their tooltip goes above. */
+/** Selects elements whose list or suggestions may open below them, where their tooltip goes above. */
 const FIELDS = 'select, input, textarea';
 const EDGE = 8;
 
@@ -172,9 +172,15 @@ export function addTooltip(
 			: undefined;
 	}
 
+	/** Tells whether a select's list is open: the keyboard is in it. It opens on either side, and a tooltip would lie over it. */
+	function picking() {
+		const at = keyboardAt(node);
+		return !!at?.matches('option') && node.contains(at);
+	}
+
 	function show() {
 		clearTimeout(timer);
-		if (tip || !node.isConnected) return;
+		if (tip || !node.isConnected || picking()) return;
 		const shown = words();
 		if (!shown) return;
 		tip = document.createElement('div');
@@ -333,8 +339,9 @@ export function addTooltip(
 		else show();
 	}
 	// The keyboard, not a click: a clicked button gets focus too, but no focus ring. A clicked field
-	// or select does count (Chrome shows its ring), so it opens above, clear of its list.
+	// does count (Chrome shows its ring), so it opens above, clear of its suggestions.
 	function onfocusin(e: FocusEvent) {
+		if (picking()) return hide();
 		const t = e.target as Element;
 		if (!focusedQuietly(t) && t.matches(':focus-visible')) show();
 	}

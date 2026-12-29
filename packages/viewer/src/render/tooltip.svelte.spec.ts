@@ -249,26 +249,44 @@ describe('a tooltip', () => {
 		touch(away, 'pointerup', 40);
 	});
 
-	it('a select’s opens above it, clear of the list that opens below', async () => {
-		const select = document.body.appendChild(document.createElement('select'));
-		select.append(new Option('10'), new Option('15'));
-		const action = addTooltip(select, 'Items per page');
-		cleanup.push(() => {
-			action.destroy();
-			select.remove();
-		});
-		// Room above it, as on a page.
-		select.style.cssText = 'position: fixed; top: 200px; left: 20px';
-		await userEvent.click(select);
-		await expect
-			.poll(() => document.querySelector('[role=tooltip]'), SLOW)
-			.not.toBeNull();
-		const tip = document.querySelector('[role=tooltip]')!;
-		expect(tip.getBoundingClientRect().bottom).toBeLessThanOrEqual(
-			select.getBoundingClientRect().top
-		);
-		await userEvent.keyboard('{Escape}');
-	});
+	it.each(['select', 'label'])(
+		'a select’s shows above it, and goes while its list is open, on either side: on a %s',
+		async (on) => {
+			const label = document.body.appendChild(document.createElement('label'));
+			const select = label.appendChild(document.createElement('select'));
+			select.append(new Option('10'), new Option('15'));
+			const action = addTooltip(
+				on === 'select' ? select : label,
+				'Items per page'
+			);
+			cleanup.push(() => {
+				action.destroy();
+				label.remove();
+			});
+			const tip = () => document.querySelector('[role=tooltip]');
+			const rests = () => new Promise((r) => setTimeout(r, 2 * DELAY));
+			// Room for its list below, then only above.
+			for (const top of ['200px', `${innerHeight - 40}px`]) {
+				label.style.cssText = `position: fixed; top: ${top}; left: 20px`;
+				await userEvent.tab();
+				select.focus();
+				await expect.poll(tip, SLOW).not.toBeNull();
+				expect(tip()!.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+					select.getBoundingClientRect().top
+				);
+				await userEvent.keyboard(' ');
+				await expect.poll(() => select.matches(':open')).toBe(true);
+				expect(tip()).toBeNull();
+				await userEvent.keyboard('{ArrowDown}');
+				await userEvent.hover(select.options[0]);
+				await rests();
+				expect(select.matches(':open')).toBe(true);
+				expect(tip()).toBeNull();
+				await userEvent.keyboard('{Escape}');
+				select.blur();
+			}
+		}
+	);
 
 	it('opens on the part of the page a pinch zoomed in to', () => {
 		const seen = { left: innerWidth / 2, width: innerWidth / 2 };
