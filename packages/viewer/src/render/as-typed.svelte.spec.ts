@@ -10,9 +10,7 @@ const CSV = 'sku,price,note\nA-1,10.50,red\nB-2,20.00,blue\n';
 const MD = '# Party\n\nBring cake.\n\nLast words.\n';
 
 const field = () =>
-	document.querySelector<HTMLInputElement>(
-		'td .rename input, td .rename textarea'
-	);
+	document.querySelector<HTMLInputElement>('td .rename .field');
 const prose = () =>
 	document.querySelector<HTMLElement>('.au-prose-field .cm-content');
 

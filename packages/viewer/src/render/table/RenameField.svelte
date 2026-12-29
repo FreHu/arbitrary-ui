@@ -66,16 +66,21 @@
 	let leaves: (() => void) | undefined;
 	/** Marks the field closed: the blur its removal sends saves nothing. */
 	let closed = false;
-	let input = $state<HTMLInputElement | HTMLTextAreaElement>();
+	let input = $state<HTMLTextAreaElement>();
 	let box = $state<HTMLElement>();
 	/** Marks a field over a cell whose text is aligned to its end: it grows toward the start. */
 	let end = $state(false);
+	/** Marks a field over a cell whose value is on several lines: as wide as the cell, it breaks them where the value did. */
+	let wrapped = $state(false);
+	/** Holds the field's height, which its cell keeps room for. */
+	let height = $state(0);
 
 	onMount(() => {
 		const cell = ed.over ? box?.closest('td, th') : undefined;
 		if (cell) {
 			const align = getComputedStyle(cell).textAlign;
 			end = align === 'right' || align === 'end';
+			wrapped = wraps(cell);
 		}
 		if (input) takeFocus(input);
 		const [start, stop] = ed.draft?.caret ?? ed.select ?? [0, value.length];
@@ -107,6 +112,25 @@
 			closed = true;
 		};
 	});
+
+	/** Measures the field over a cell. Not by an observer: the room it makes sets off the table's own. */
+	const measure = () => (height = (ed.over && input?.offsetHeight) || 0);
+	$effect(() => {
+		void [value, wrapped];
+		measure();
+	});
+
+	/** Tells whether a cell's value, which comes after the field, is on several lines. */
+	function wraps(cell: Element) {
+		const value = document.createRange();
+		value.selectNodeContents(cell);
+		if (box) value.setStartAfter(box);
+		const tops = [...value.getClientRects()]
+			.filter((r) => r.width)
+			.map((r) => r.top);
+		const line = parseFloat(getComputedStyle(cell).lineHeight);
+		return Math.max(...tops) - Math.min(...tops) > line / 2;
+	}
 
 	/** Gives what is typed as it would be saved: a long text keeps the space and the empty lines around it, as they are part of it. */
 	const typed = () => (ed.below ? value : value.trim());
@@ -256,6 +280,18 @@
 		return undefined;
 	}
 
+	/** Pastes several lines as one, where the value takes no line break. */
+	function onpaste(e: ClipboardEvent) {
+		const text = e.clipboardData?.getData('text/plain') ?? '';
+		if (ed.below || !/[\r\n]/.test(text)) return;
+		e.preventDefault();
+		document.execCommand(
+			'insertText',
+			false,
+			text.trim().replace(/\s*[\r\n]+\s*/g, ' ')
+		);
+	}
+
 	/** Starts a new line at the caret, where the field takes one, as typing it would: Ctrl+Z takes it back. */
 	function newLine(e: KeyboardEvent): boolean {
 		if (!ed.below || e.key !== 'Enter' || !(e.altKey || e.ctrlKey))
@@ -348,12 +384,14 @@
 		});
 	}
 
-	/** Holds what both kinds of field share. */
 	const shared = $derived({
 		'aria-label': ed.label,
 		'aria-invalid': problem !== undefined,
 		'aria-describedby': problem || ed.hint ? problemId : undefined,
+		onpaste,
 		oninput: () => {
+			// Dropped or dictated: a line break the value doesn't take.
+			if (!ed.below && value.includes('\n')) value = value.replace(/\n+/g, ' ');
 			problem = undefined;
 			keep();
 			typedChanged();
@@ -372,14 +410,23 @@
 <svelte:window
 	onpointerdowncapture={press}
 	onmousedowncapture={press}
+	onresize={measure}
 />
 
+{#if ed.over}
+	<!-- Takes no width, and makes the cell as tall as the field over it. -->
+	<span
+		class="room"
+		style:height="{height}px"
+	></span>
+{/if}
 <span
 	bind:this={box}
 	class={[
 		'rename',
 		{
 			over: ed.over,
+			wrapped,
 			below: ed.below,
 			among: ed.among,
 			naming: ed.heading,
@@ -387,21 +434,13 @@
 		}
 	]}
 >
-	{#if ed.below}
-		<textarea
-			bind:this={input}
-			bind:value
-			class="form-control field"
-			rows="3"
-			{...shared}></textarea>
-	{:else}
-		<input
-			bind:this={input}
-			bind:value
-			class="form-control field"
-			{...shared}
-		/>
-	{/if}
+	<textarea
+		bind:this={input}
+		bind:value
+		class="form-control field"
+		rows="1"
+		enterkeyhint={ed.below ? undefined : 'done'}
+		{...shared}></textarea>
 	{#if ed.below && !problem}
 		<span class="hint keys-only">
 			{t('table.editNewLine', { key: chordText('Alt+Enter') })}
@@ -443,17 +482,30 @@
 			gap: 0.25rem;
 			min-width: 0;
 		}
+		/* On its own, beside its label: room for a value before one is typed. */
+		.rename:not(.over, .below, .among, .naming) {
+			min-width: min(12rem, 100%);
+		}
 		.field {
 			width: 100%;
 			min-width: 6rem;
 			padding: 0.125rem 0.375rem;
 			font: inherit;
+			letter-spacing: inherit;
 			text-align: inherit;
+			text-wrap: inherit;
+			white-space: pre-wrap;
+			overflow-wrap: anywhere;
+			/* As tall as its text, up to most of the screen. */
+			max-height: 70vh;
+			resize: none;
+			field-sizing: content;
 		}
 		/* Laid over the cell, whose content stays under it, so the column keeps its width. The box
-		   takes the cell's padding: the field starts where the value does, as wide as what it holds,
-		   and reaches over the cells beside it. It covers the cell, a wrapped value's other lines too.
-		   The table puts the cell in position (.au-editing-cell). */
+		   takes the cell's padding: the field starts where the value does, and wraps at the cell's
+		   width. A cell too narrow for a few words has the field reach over the ones beside it. It
+		   covers the cell, a wrapped value's other lines too. The table puts the cell in position
+		   (.au-editing-cell). */
 		.rename.over {
 			position: absolute;
 			inset: 0;
@@ -470,24 +522,29 @@
 			justify-content: flex-end;
 		}
 		.over .field {
+			--cell: calc(100% + 2 * var(--edge));
 			flex: none;
 			margin-block-start: calc(-0.125rem - 1px);
 			margin-inline: calc(-1 * var(--edge));
 			width: auto;
-			min-width: calc(100% + 2 * var(--edge));
-			max-width: min(40rem, 80vw);
-			field-sizing: content;
+			min-width: var(--cell);
+			max-width: max(var(--cell), 10rem);
 		}
-		/* As wide as the row below the cell and as tall as the text, up to most of the screen. Its text
-		   lies where the opened text did. */
+		.over.wrapped .field {
+			width: var(--cell);
+			max-width: none;
+		}
+		.room {
+			float: inline-start;
+			width: 0;
+			/* The field's own padding and border, which lie in the cell's. */
+			margin-block-end: calc(-0.25rem - 2px);
+		}
+		/* As wide as the row below the cell. Its text lies where the opened text did. */
 		.below .field {
 			margin-inline: calc(-0.375rem - 1px);
 			width: calc(100% + 0.75rem + 2px);
-			max-height: 70vh;
 			resize: vertical;
-			field-sizing: content;
-			line-height: inherit;
-			white-space: pre-wrap;
 		}
 		/* In the value's place, the text where it was: the lines around it stay. */
 		.among {
@@ -499,7 +556,6 @@
 			width: auto;
 			max-width: min(40rem, 100% + 0.75rem + 2px);
 			align-self: flex-start;
-			field-sizing: content;
 		}
 		.hint {
 			font-size: var(--text-xs);
@@ -507,7 +563,8 @@
 			color: var(--color-muted);
 			text-align: start;
 		}
-		:is(.over, .among:not(.below)) :is(.hint, .problem) {
+		/* Over what comes after, which stays where it is. */
+		:is(.over, .among) :is(.hint, .problem) {
 			position: absolute;
 			z-index: 1;
 			inset-block-start: calc(100% + 0.375rem);
@@ -527,6 +584,8 @@
 			margin-inline-start: calc(-0.375rem - 1px);
 			.field {
 				min-width: 10rem;
+				/* What is typed doesn't widen the column. */
+				contain: inline-size;
 			}
 			:is(.hint, .problem) {
 				width: 0;

@@ -8,7 +8,7 @@ import { writeTyped } from './open-fields';
 const LONG = 'A long note that goes on. '.repeat(8).trim();
 
 const field = () =>
-	document.querySelector<HTMLInputElement>('.rename input, .rename textarea');
+	document.querySelector<HTMLTextAreaElement>('.rename .field');
 const prose = () =>
 	document.querySelector<HTMLElement>('.au-prose-field .cm-content');
 

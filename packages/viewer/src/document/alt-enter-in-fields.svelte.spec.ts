@@ -112,7 +112,7 @@ describe('Alt+Enter', () => {
 		await userEvent.click(
 			cell('note').querySelector('.au-open-below') ?? cell('note')
 		);
-		if (!document.querySelector('.rename textarea'))
+		if (!document.querySelector('.rename.below'))
 			await userEvent.click(page.getByText(LONG).last());
 		await expect.poll(() => document.activeElement?.tagName).toBe('TEXTAREA');
 		await userEvent.keyboard(

@@ -138,6 +138,7 @@ Only the value you change is rewritten. Comments and layout in the file stay as 
 - **Type dates and numbers the way you write them**, with a unit or a percent sign where the page shows one. They are written in the file's own spelling. A date with dots, such as `7.2.2024`, [is read day first](#filters). A time typed with a date counts on the clock the page shows. Where the file writes the value another way, F2 shows it as written there.
 - **A list of numbers on one line**, such as `[ 1, 2, 3 ]`, opens whole. Change, add, move or take out numbers, with a comma between them.
 - **Anything else over a number in JSON becomes text**, and a message says so.
+- **A field breaks its lines where the value did** and grows as you type. The rows below move down for it.
 - **Alt+Enter** starts a new line in a long text.
 
 ### Items and columns

@@ -10,7 +10,8 @@ import { rightClick } from './table-testing';
 const CSV = 'sku,price\nA-1,10\nB-2,20\n';
 const cell = (key: string) =>
 	document.querySelector<HTMLElement>(`tbody td[data-key="${key}"]`);
-const field = () => document.querySelector<HTMLInputElement>('.rename input');
+const field = () =>
+	document.querySelector<HTMLTextAreaElement>('.rename .field');
 /** Opens the first price's field and types 77 in it. */
 async function typing77() {
 	const shown = editing(CSV);

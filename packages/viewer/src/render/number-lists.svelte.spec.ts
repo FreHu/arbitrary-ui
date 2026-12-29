@@ -6,7 +6,7 @@ import { draftHost, editing } from '../document/value-edits-testing';
 import './layout.css';
 
 const field = () =>
-	document.querySelector<HTMLInputElement>('.rename input, .rename textarea');
+	document.querySelector<HTMLTextAreaElement>('.rename .field');
 
 /** Clicks the middle of a digit shown in a list of numbers, the nth list on the page. */
 async function clickDigit(digit: string, nth = 0) {

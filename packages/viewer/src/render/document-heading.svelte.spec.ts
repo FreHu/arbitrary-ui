@@ -44,6 +44,22 @@ describe('the document’s heading', () => {
 			.toHaveFocus();
 	});
 
+	it('on several lines, opens as a field that breaks them where it did', async () => {
+		await headed(
+			'What the shelf holds, counted by hand each month. '.repeat(6)
+		);
+		await page.viewport(500, 800);
+		const heading = () => document.querySelector('.au-heading')!;
+		const before = heading().getBoundingClientRect().height;
+		await userEvent.click(page.getByRole('heading').getByRole('button'));
+		await expect.element(field()).toBeVisible();
+		const el = field().element();
+		expect(el.scrollHeight).toBeLessThanOrEqual(el.clientHeight);
+		expect(
+			Math.abs(heading().getBoundingClientRect().height - before)
+		).toBeLessThanOrEqual(1);
+	});
+
 	it('F2 opens it from the keyboard, Esc drops what was typed', async () => {
 		const { edits } = await headed('Stock');
 		(title('Stock').getByRole('button').element() as HTMLElement).focus();

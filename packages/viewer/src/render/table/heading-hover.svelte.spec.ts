@@ -8,7 +8,7 @@ const CSV = 'sku,price\nA-1,10\nB-2,20\n';
 const th = (key: string) =>
 	document.querySelector<HTMLElement>(`.au-table th[data-key="${key}"]`)!;
 const field = (key: string) =>
-	th(key).querySelector<HTMLInputElement>('.rename input');
+	th(key).querySelector<HTMLTextAreaElement>('.rename .field');
 const order = () =>
 	[...document.querySelectorAll('.au-table td[data-key=sku]')].map((td) =>
 		td.textContent?.trim()

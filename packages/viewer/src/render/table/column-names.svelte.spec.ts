@@ -19,10 +19,10 @@ const cell = (row: number, key: string) =>
 	document.querySelectorAll<HTMLElement>(`tbody td[data-key="${key}"]`)[row];
 const headings = () =>
 	[...document.querySelectorAll('.au-table thead th')].map((th) =>
-		th.querySelector('input:not([type])') ? '?' : th.textContent?.trim()
+		th.querySelector('.rename .field') ? '?' : th.textContent?.trim()
 	);
 const field = () =>
-	document.querySelector<HTMLInputElement>('thead th input:not([type])');
+	document.querySelector<HTMLTextAreaElement>('thead th .rename .field');
 const focused = () => document.activeElement as HTMLElement;
 /** Gives the column and row of the cell whose field has the keyboard. */
 const inCell = () => {

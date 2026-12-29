@@ -126,9 +126,7 @@ const soon = <T>(get: () => T) => expect.poll(get, { interval: 4 });
 
 /** Types into whatever field is open and writes it, as a reader would go on. */
 async function typeIn(target: Element) {
-	const input = target.querySelector<HTMLInputElement>(
-		'.rename input, .rename textarea'
-	);
+	const input = target.querySelector<HTMLInputElement>('.rename .field');
 	if (input) {
 		input.value = `${input.value}7`;
 		input.dispatchEvent(new Event('input', { bubbles: true }));

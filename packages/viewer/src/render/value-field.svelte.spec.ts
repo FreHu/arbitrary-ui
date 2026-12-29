@@ -4,7 +4,8 @@ import { page, userEvent } from 'vitest/browser';
 import { editing } from '../document/value-edits-testing';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const field = () => document.querySelector<HTMLInputElement>('.rename input');
+const field = () =>
+	document.querySelector<HTMLTextAreaElement>('.rename .field');
 
 async function click(find: () => HTMLElement | null | undefined) {
 	await expect.poll(find).toBeTruthy();

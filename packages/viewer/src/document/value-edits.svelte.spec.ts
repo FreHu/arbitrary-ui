@@ -281,7 +281,7 @@ describe('editing a table’s cell', () => {
 			.toBe(true);
 		for (const column of ['Order', 'Email', 'Total', 'Tags', 'Metadata']) {
 			cell(1, column).click();
-			await expect.poll(() => document.activeElement?.tagName).toBe('INPUT');
+			await expect.poll(() => document.activeElement?.tagName).toBe('TEXTAREA');
 			expect(widths(), column).toBe(last);
 			await userEvent.keyboard('{Escape}');
 		}
@@ -801,7 +801,7 @@ describe('changing a table’s rows and columns', () => {
 				await expect
 					.poll(() => inRow('D-4')?.contains(document.activeElement))
 					.toBe(true);
-				await expect.poll(() => inField().tagName).toBe('INPUT');
+				await expect.poll(() => inField().tagName).toBe('TEXTAREA');
 				await userEvent.keyboard('7{Enter}');
 				await expect.poll(() => host.text).toMatch(/D-4,7(\.00)?,/);
 			}
@@ -1346,7 +1346,7 @@ describe('editing a markdown file’s text', () => {
 			const { host } = await opened();
 			cell(0, 'A').click();
 			for (const word of ['one', 'two', 'three', 'four', 'five', 'six']) {
-				await pollClock(() => document.activeElement?.tagName).toBe('INPUT');
+				await pollClock(() => document.activeElement?.tagName).toBe('TEXTAREA');
 				await userEvent.keyboard(word);
 				await userEvent.keyboard('{Tab}');
 			}
@@ -1500,7 +1500,7 @@ describe('editing a markdown file’s text', () => {
 			const { host, leave } = await typing();
 			leave(() => cell(0, 'Price'));
 			await expect.poll(() => host.text).toBe(typed);
-			await expect.poll(() => document.activeElement?.tagName).toBe('INPUT');
+			await expect.poll(() => document.activeElement?.tagName).toBe('TEXTAREA');
 			await userEvent.keyboard('12{Enter}');
 			await expect
 				.poll(() => host.text)

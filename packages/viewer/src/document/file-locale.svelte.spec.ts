@@ -133,7 +133,7 @@ describe('a change of a cell', () => {
 		await expect.poll(() => bodyRows().length).toBeGreaterThan(row);
 		const td = bodyRows()[row].querySelector(`td[data-key="${key}"]`)!;
 		await userEvent.dblClick(td);
-		await expect.poll(() => document.activeElement?.tagName).toBe('INPUT');
+		await expect.poll(() => document.activeElement?.tagName).toBe('TEXTAREA');
 		await userEvent.keyboard(`{Control>}a{/Control}${to}{Enter}`);
 	}
 	const german = { auiOptions: { $: { sourceLocale: 'de-DE' } } };
