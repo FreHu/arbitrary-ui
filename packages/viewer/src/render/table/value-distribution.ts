@@ -176,23 +176,3 @@ export function binFigures(
 		.map((l) => l.join(' · '))
 		.join('\n');
 }
-
-/**
- * Places the quartiles over the bars, 0 to 1 across the value distribution, the median strongest: the distribution reads
- * as a box plot too. Each bar is as wide as the next, so a value sits in its bar's share of the width.
- */
-export function quartileTicks(bins: Bins): { at: number; median: boolean }[] {
-	const { edges, summary: s } = bins;
-	const bars = edges.length - 1;
-	const at = (v: number) => {
-		let i = 0;
-		while (i < bars - 1 && v >= edges[i + 1]) i++;
-		const width = edges[i + 1] - edges[i] || 1;
-		return (i + Math.min(1, Math.max(0, (v - edges[i]) / width))) / bars;
-	};
-	return [
-		{ at: at(s.q1), median: false },
-		{ at: at(s.median), median: true },
-		{ at: at(s.q3), median: false }
-	];
-}

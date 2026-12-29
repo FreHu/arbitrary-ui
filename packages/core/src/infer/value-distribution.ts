@@ -102,8 +102,8 @@ export type ValueDistribution =
 			/** Marks whole numbers in whole-number bins: bin `i` holds `edges[i]` to `edges[i + 1] - 1`. */
 			discrete: boolean;
 			/**
-			 * Sums up the same rows the bars count: what hovering the value distribution says (median, spread), and
-			 * where its ticks mark the quartiles. Dates as times on the clock their cells show (shownTimes), as the edges.
+			 * Sums up the same rows the bars count: what hovering the value distribution says (median, spread).
+			 * Dates as times on the clock their cells show (shownTimes), as the edges.
 			 */
 			summary: Summary;
 	  };

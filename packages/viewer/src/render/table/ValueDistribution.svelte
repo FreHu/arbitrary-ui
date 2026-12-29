@@ -10,7 +10,6 @@
 		binFigures,
 		binText,
 		type EdgeText,
-		quartileTicks,
 		shareColors,
 		shareText,
 		type DistributionPick
@@ -61,9 +60,6 @@
 		distribution.kind === 'bins'
 			? binFigures(distribution, edgeText, count)
 			: ''
-	);
-	const ticks = $derived(
-		distribution.kind === 'bins' ? quartileTicks(distribution) : []
 	);
 </script>
 
@@ -143,12 +139,6 @@
 				</span>
 			</button>
 		{/each}
-		{#each ticks as tick, i (i)}
-			<span
-				class={['tick', { median: tick.median }]}
-				style:left="{tick.at * 100}%"
-			></span>
-		{/each}
 	{/if}
 </div>
 
@@ -170,26 +160,9 @@
 			border-radius: 2px;
 			font-weight: normal;
 			&.bins {
-				position: relative;
 				height: 0.875rem;
 				align-items: flex-end;
 				border-radius: 0;
-			}
-		}
-		/* The quartiles over the bars, the median stronger: a box plot drawn into the value distribution. Clicks pass through. */
-		.tick {
-			position: absolute;
-			top: 0;
-			bottom: 0;
-			width: 1px;
-			margin-inline-start: -0.5px;
-			background-color: var(--color-ink);
-			opacity: 0.35;
-			pointer-events: none;
-			&.median {
-				width: 2px;
-				margin-inline-start: -1px;
-				opacity: 0.8;
 			}
 		}
 		.segment {

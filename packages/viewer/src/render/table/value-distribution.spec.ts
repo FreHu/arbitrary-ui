@@ -9,7 +9,6 @@ import {
 	binFigures,
 	binText,
 	chipTone,
-	quartileTicks,
 	shareColors,
 	shareText,
 	toneColor
@@ -177,21 +176,5 @@ describe('binFigures', () => {
 		expect(lines[1]).toMatch(
 			/^Earliest 2026-01-01 · Median .+ · Latest 2026-01-20$/
 		);
-	});
-});
-
-describe('quartileTicks', () => {
-	it('places the quartiles across the value distribution, the median marked', () => {
-		const ticks = quartileTicks(bins(ONE_TO_TWENTY));
-		expect(ticks.map((k) => k.median)).toEqual([false, true, false]);
-		const at = ticks.map((k) => k.at);
-		expect(at).toEqual([...at].sort((a, b) => a - b));
-		expect(at[0]).toBeGreaterThan(0);
-		expect(at[2]).toBeLessThan(1);
-	});
-	it('keeps a value past the last edge inside the distribution', () => {
-		const s = bins(ONE_TO_TWENTY);
-		const ticks = quartileTicks({ ...s, summary: { ...s.summary, q3: 1e9 } });
-		expect(ticks[2].at).toBe(1);
 	});
 });

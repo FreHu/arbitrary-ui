@@ -1238,7 +1238,7 @@ describe('value distribution', () => {
 	});
 
 	// What the figures say, for numbers and dates, is value-distribution.spec.ts's: here, that a bar shows them.
-	it('a column of numbers says how they spread on hover, and marks its quartiles; dates their median', async () => {
+	it('a column of numbers says how they spread on hover; dates their median', async () => {
 		await show(
 			Array.from({ length: 20 }, (_, i) => ({
 				score: i + 1,
@@ -1251,14 +1251,6 @@ describe('value distribution', () => {
 			t('table.distributionBin', { from: '0', to: '4', n: '4' })
 		);
 		expect(count).toBe(figure('count', '20'));
-		const ticks = [
-			...document.querySelectorAll<HTMLElement>(
-				'th[data-key="score"] .au-value-distribution .tick'
-			)
-		];
-		expect(ticks).toHaveLength(3);
-		expect(ticks.filter((t) => t.classList.contains('median'))).toHaveLength(1);
-
 		const dates = distribution('day', '.bin')[0].dataset.tooltip!.split('\n');
 		expect(dates[2]).toMatch(/^Earliest .+ · Median .+ · Latest .+$/);
 	});
