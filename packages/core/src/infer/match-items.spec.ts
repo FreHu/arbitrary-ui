@@ -231,7 +231,7 @@ describe('a stated key that can’t be used', () => {
 				{ $: { compare: { by: 'sku' } } }
 			)!.keyNotes
 		).toEqual([
-			'Nothing is matched by “sku”: the compared files are objects, not lists. Set “by” on the field that holds the list.'
+			'Nothing is matched by “sku”: objects are compared, not lists. Set “by” on the field that holds the list.'
 		]);
 	});
 });
