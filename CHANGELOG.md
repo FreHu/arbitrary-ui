@@ -1,5 +1,79 @@
 # Changelog
 
+## [Unreleased]
+
+You can now edit nearly any markdown file, and far less is left out without a word.
+
+### Editing
+
+- Markdown files with HTML, comments, badges, or masked fields (outside the mask itself) can now be edited.
+- With **Edit** on, hidden parts between blocks show as dimmed lines you can edit.
+- Opening a markdown block keeps the page still and dims markdown syntax like `**`.
+- **Add a column after this one…** and **Rename the column in the file…** use their field instead of opening a separate one.
+- A number list like `[ 1, 2, 3 ]` opens as one field.
+- An unclosed code fence or `$$` block closes automatically when you save.
+- Wrapped table cells stay wrapped while you edit, and rows grow as you type.
+- **VS Code:** `F1`, `Ctrl+P`, and `Ctrl+Shift+P` work inside table fields without losing focus.
+
+### Reading markdown
+
+- Text in angle brackets like `List<int>` shows as written instead of disappearing.
+- Images beside text or other images sit in a row and wrap.
+- Hidden text in markdown (like html comments) is counted above the page; **Show them** reveals it dimmed.
+- Invalid front matter shows as written under its error and line number.
+
+### Numbers and money
+
+- Amounts like `$9.50` stay as written and count in totals, filters, charts, and sorts.
+- Grouped numbers like `1,120` count in CSV and markdown cells everywhere.
+- An odd cell no longer changes other numbers in the column, so `1.10` stays `1.10`.
+- Ambiguous prices like `$45.125` wait for a decimal separator to be chosen instead of totaling.
+- Averages show one extra decimal, so `$10`, `$20.50`, and `$5.25` average `$11.917`.
+- Range filters accept values like `1h`, and figures show how many cells were skipped.
+- Groups with mixed currencies like `€64.00 · $26.00` never copy as one combined sum.
+- Number and date formats (user display setting or the file's) show more options and can be searched.
+
+### Less left out without a word
+
+- Excel files show formulas without saved results dimmed, such as `=B2*C2`. Aui does not evaluate them or convert to its own formula.
+- Compared tables list one-sided columns beside the counts, such as `Column IBAN removed`.
+- **Download**, **Items as…**, and exported plain text include columns hidden automatically.
+- Options and formulas warn on missing fields like `sum(lines[].prce)` with the closest match.
+- **One item for each** counts items left without a row above the table.
+- JSON Schema validation now reports broken `not`, `contains`, `dependencies`, `dependentRequired`, and `propertyNames` rules.
+- Saved chart images keep axis dates, values, titles, counts, and notes like `First 40 of 55`.
+
+### Web images and your data
+
+With a site allowed, a file's formulas or styles could send it values from your data without asking. These edge cases matter only if you opened a hostile crafted aui file with a link template - unlikely given the current user numbers.
+
+- Addresses built from your data by formulas ask first, even when their site is allowed.
+- Pictures loaded by a file's own CSS ask first, even when their site is allowed.
+
+### Command line
+
+- Commands stop after 60 seconds unless you change it with `--time-limit`.
+- `report` adds `timeZone` information to the output when figures depend on the local clock.
+
+### Smaller changes and fixes
+
+- A final row labeled `Total` with every cell filled counts as a totals row.
+- Items without a date group as **No date** in tables, charts, and `report`.
+- **Text size** in **Settings** reads "Small, Medium, Large, Larger", not "Small, Default, Large, Larger"
+
+#### Fixes
+
+- Weekday filters like `{ "weekday": 7 }` keep date-only columns.
+- `.log` files starting with `[INFO]` open as logs instead of failing as JSON.
+- Values like `lint:markdown` stay text instead of becoming markdown.
+- Text ending in a file name like `taken again, with og.png` stays text.
+- Paths and repositories like `git@github.com:a/b.git` no longer become email links.
+- The outline list opens beside its rail on wide headings.
+- Callout and panel dropdowns match the page theme.
+- Pressing `E` in an open dropdown leaves **Edit** on.
+- `Alt+Enter` in a field starts a new line instead of jumping to text.
+- Renaming a markdown block to a name already in use is refused.
+
 ## [0.22.0] - 2026-12-28
 
 ### Formulas and cents
