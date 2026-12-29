@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.23.0] - 2026-12-29
 
 You can now edit nearly any markdown file, and far less is left out without a word.
 
