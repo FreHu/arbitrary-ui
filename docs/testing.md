@@ -115,6 +115,8 @@ For a million orders, `npm run big-orders` (or `-- 300k`) writes them as JSON an
 | Paging a large table, and scrolling it unpaged                | `measure.ts page`, `measure.ts scroll`                                                      |
 | A million rows, core alone                                    | `measure-million.ts`                                                                        |
 | Where opening a file spends its time, by package and function | `profile-open.ts` (`--paths` adds the calls that lead to a function)                        |
+| Where the main thread goes while a large CSV opens            | `profile-csv-load.ts`, beside `measure.ts open --format csv`                                |
+| Where a sort of a wide table spends its time                  | `profile-wide-sort.ts`, beside `measure-wide-sort.ts`                                       |
 | Which components re-render in a step                          | `svelte-trace.ts` (`.claude/skills/svelte-devtools/SKILL.md`)                               |
 | Scrolling and sorting a wide table                            | `measure-wide-scroll.ts`, `measure-wide-sort.ts`                                            |
 | A right-click menu                                            | `measure-menu-open.ts`                                                                      |
