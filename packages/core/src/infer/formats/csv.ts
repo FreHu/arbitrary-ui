@@ -897,12 +897,19 @@ export function notesAtEnd(
 	return undefined;
 }
 
+/** Matches what a row of totals is named by, in its first cell: "Total", "Grand total:", "Subtotal EUR". */
+const TOTAL_NAME =
+	/^(?:(?:grand|sub)[ -]?)?totals?(?![\p{L}\p{N}])|^(?:sum|celkem|součet|spolu|celkom|súčet|разом|всього|усього|summe|gesamt|gesamtsumme|insgesamt|totale|razem|suma)(?![\p{L}\p{N}])/iu;
+
+/** Tells whether a row's first cell names it as a total. */
+const namedTotal = (row: string[]) => TOTAL_NAME.test(row[0]?.trim() ?? '');
+
 /** Sets how many rows at a table's end may be its totals: a subtotal, a total and a grand total. */
 const MOST_TOTALS = 3;
 
 /**
  * Tells, from the table's last line alone, whether it may be a totals row (totalsAtEnd): a number in
- * it, and a cell left empty. Most tables end otherwise, and then nothing else is read.
+ * it, and a cell left empty or a total's name first. Most tables end otherwise, and then nothing else is read.
  */
 function mayEndInTotals(input: string, delimiter: string): boolean {
 	const end = input.trimEnd().length;
@@ -912,16 +919,17 @@ function mayEndInTotals(input: string, delimiter: string): boolean {
 	return (
 		!!cells
 		&& cells.some((c) => numberOf(c.trim(), delimiter) !== undefined)
-		&& cells.some((c) => !c.trim())
+		&& (cells.some((c) => !c.trim()) || namedTotal(cells))
 	);
 }
 
 /**
  * Counts the totals rows a table ends with, as Google Analytics and broker exports write them: rows
- * that leave a cell empty that every item fills, and whose number in some column is the sum of the
- * items' above it, three of them at least not 0 (`1` and `2` over a `3` in an id column add up too).
- * A total is confirmed by its sum only: a word such as `Total` proves nothing, and a row read as
- * totals that isn't one would leave the page's sums.
+ * that leave a cell empty that every item fills, or are named as a total (namedTotal), and whose number in some
+ * column is the sum of the items' above it, three of them at least not 0 (`1` and `2` over a `3` in an id column
+ * add up too). A total is confirmed by its sum only: a word such as `Total` proves nothing, and a row read as
+ * totals that isn't one would leave the page's sums. One that fills every cell may be an item of that name, so
+ * its other numbers have to be such as an average of the column's (inPlace).
  * Columns that are averages (a rate, a mean price) needn't add up. Several rows count where each of
  * them adds up the same items: a subtotal and a total.
  */
@@ -935,10 +943,13 @@ export function totalsAtEnd(body: string[][], delimiter: string): number {
 		let fewer = true;
 		// An item as sparse as a total stops it: most tables stop at their first row.
 		for (let r = 0; r < items && fewer; r++) fewer = filledIn(body[r]) > most;
-		if (!fewer) continue;
-		let all = true;
-		for (let r = items; r < body.length && all; r++)
-			all = addsUp(body[r], body, items, delimiter);
+		const rows = body.slice(items);
+		if (!fewer && !rows.every(namedTotal)) continue;
+		const all = rows.every(
+			(row) =>
+				addsUp(row, body, items, delimiter)
+				&& (fewer || inPlace(row, body, items, delimiter))
+		);
 		if (all) return k;
 	}
 	return 0;
@@ -966,6 +977,33 @@ function addsUp(
 			numberOf(cell.trim(), delimiter) !== undefined
 			&& isSum(cell, columnSum(body, 0, items, c, delimiter), delimiter)
 	);
+}
+
+/**
+ * Tells whether each number in `row` is its column's sum over the first `items` rows of `body`, or lies among
+ * the column's numbers, as an average does.
+ */
+function inPlace(
+	row: string[],
+	body: string[][],
+	items: number,
+	delimiter: string
+): boolean {
+	return row.every((cell, c) => {
+		const n = numberOf(cell.trim(), delimiter);
+		if (n === undefined) return true;
+		if (isSum(cell, columnSum(body, 0, items, c, delimiter), delimiter))
+			return true;
+		let below = false;
+		let above = false;
+		for (let r = 0; r < items; r++) {
+			const v = numberOf((body[r][c] ?? '').trim(), delimiter);
+			if (v === undefined) continue;
+			below ||= v <= n;
+			above ||= v >= n;
+		}
+		return below && above;
+	});
 }
 
 /**

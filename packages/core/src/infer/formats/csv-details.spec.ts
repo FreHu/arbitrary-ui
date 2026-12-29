@@ -229,6 +229,46 @@ describe('a CSV with totals after its table', () => {
 		expect(doc.totals).toHaveLength(2);
 	});
 
+	it.each([
+		[
+			'Product,Units,Revenue\nLamp,120,2400\nMug,300,1500\nChair,40,3600\nTotal,460,7500\n',
+			1
+		],
+		['item,n\na,5\nb,6\nc,7\nTotal,18\n', 1],
+		['item,n,rate\na,5,10%\nb,6,20%\nc,7,60%\nGrand total:,18,32%\n', 1],
+		['item,n\na,5\nb,6\nc,7\nSubtotal,18\nTotal,18\n', 2],
+		['položka,ks\na,5\nb,6\nc,7\nSpolu,18\n', 1]
+	])(
+		'reads a row named as a total that fills every cell as one: %j',
+		(text, count) => {
+			const doc = parseResponse(text, 'a.csv').value as Record<
+				string,
+				unknown[]
+			>;
+			expect(doc.rows).toHaveLength(3);
+			expect(doc.totals).toHaveLength(count);
+		}
+	);
+
+	it.each([
+		['adds up fewer than three', 'item,n\na,5\nb,6\nTotal,11\n', 3],
+		[
+			'repeats the one row above that isn’t 0',
+			'item,n\na,0\nb,0\nc,7\nTotal,7\n',
+			4
+		],
+		[
+			'adds up in one column and is out of place in another',
+			'team,won,points\nAjax,1,30\nBrno,2,40\nCork,3,50\nTotal,6,90\n',
+			4
+		],
+		['doesn’t add up', 'brand,n\nShell,5\nBP,6\nEni,7\nTotal,9\n', 4],
+		['isn’t named as one', 'item,n\na,5\nb,6\nc,7\nd,18\n', 4],
+		['has the word further on', 'item,n\na,5\nb,6\nc,7\nColgate Total,18\n', 4]
+	])('keeps a last row as an item that %s', (_, text, rows) => {
+		expect(parseResponse(text, 'a.csv').value).toHaveLength(rows);
+	});
+
 	it('adds up amounts written with their currency’s sign, as a broker writes its total', () => {
 		const text =
 			'"Date","Action","Amount"\n"03/10/2025","Sell","$2000.00"\n'
