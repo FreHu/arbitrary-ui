@@ -1,6 +1,7 @@
 // Reads a value as shown in the page's table: whether it shows as a table at all, and the columns its
 // options add (pulled-up fields, then converted money, then formulas), as ColumnModel builds them.
 // What reads a document the way the page does (the report, the data copy with added fields) starts here.
+import { oneOfSeveral } from './column-names';
 import { placeCellLooks } from './place-cell-looks';
 import { entriesInOrder } from './values/key-order';
 import {
@@ -187,6 +188,7 @@ export function shownTable(
 	/** Gives the formulas' clock: `today()`, `now()`, and the display time zone. */
 	clock?: FormulaOptions
 ): ShownTable | undefined {
+	const formulas = { ...clock, only: !oneOfSeveral(path) };
 	const fieldOptions = optionsAt(path);
 	const views = viewsOf(value, {
 		key,
@@ -218,7 +220,7 @@ export function shownTable(
 				columns,
 				fieldOptions.compute,
 				(c, ...below) => optionsAt([...path, EACH, c, ...below]),
-				clock
+				formulas
 			)
 		: undefined;
 	const all = computed
@@ -231,7 +233,7 @@ export function shownTable(
 				fieldOptions.check,
 				(c) => optionsAt([...path, EACH, c]),
 				{
-					...clock,
+					...formulas,
 					types: computed?.types
 				}
 			)
@@ -249,7 +251,7 @@ export function shownTable(
 		formulaProblems: [
 			...(computed?.problems ?? []),
 			...(checked?.problems ?? []),
-			...linkProblems(all, (c) => optionsAt([...path, EACH, c]))
+			...linkProblems(all, (c) => optionsAt([...path, EACH, c]), converted.rows)
 		]
 	};
 }

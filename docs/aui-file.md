@@ -240,6 +240,7 @@ Computed, nested and converted columns aren't in the data file. `arbitrary-ui ad
 - **Text from a template**: `fill('{name}, {city}', row)`.
 - **A field of mixed kinds**: `kindOf(content) == 'list' ? join(content[].text) : content`. The kinds are `text`, `number`, `boolean`, `day`, `moment`, `duration`, `money`, `list`, `record` and `empty`. It gives the type the cell has, so digits in a text column are `text`, and so are versions and IP addresses ([below](#types-in-a-formula)).
 - **A field that is `null` or absent** is `empty` in both cases. `has(row, 'skipped')` is true only when the item has the field.
+- **A field nothing in the data has** is taken for a mistake: `sum(lines[].prce)` gives nothing, and the page says which field isn't there. To use one that may come later, ask for it first: `sum(lines[].(has(@, 'discount') ? discount : 0))`.
 
 `arbitrary-ui expr` tries a formula on a file and lists the items it fails for.
 

@@ -3,11 +3,11 @@
 // throws: nothing on stdout looks like an answer that isn't one.
 import {
 	closestName,
-	unknownNames,
 	unknownNameText,
 	type UnknownName
 } from '@arbitrary-ui/core/infer/closest-name';
 import type { FormulaError } from '@arbitrary-ui/core/infer/formula/compile';
+import { unknownFields } from '@arbitrary-ui/core/infer/formula/fields-read';
 import {
 	workOut,
 	type FormulaProblem
@@ -59,11 +59,11 @@ export function evalRootFormula(
 		typeof value === 'object' && value !== null && !isList
 			? Object.keys(value)
 			: [];
-	const unknown = unknownNames(compiled.reads, new Set(fields));
+	const unknown = unknownFields(formula, [value], new Set(fields));
 	if (unknown.length)
 		throw new Error(
 			unknownText('expr', 'field', unknown, '$')
-				+ (isList
+				+ (isList && !unknown[0].name.startsWith('@')
 					? ` The data is a list: read its items through @, as in @[].${unknown[0].name}.`
 					: '')
 		);

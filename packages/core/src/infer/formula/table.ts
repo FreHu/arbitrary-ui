@@ -79,7 +79,8 @@ import {
 	typed
 } from './values';
 import { oneLine, shorten } from '../shorten';
-import { unknownNames, type UnknownName } from '../closest-name';
+import type { UnknownName } from '../closest-name';
+import { itemsIn, unknownFields } from './fields-read';
 
 /** Describes what went wrong with one formula: unusable as a whole, or failing for some items. */
 export interface FormulaProblem {
@@ -101,7 +102,7 @@ export interface FormulaProblem {
 	/** Says it ran past its time budget and stopped. */
 	stopped: boolean;
 	/**
-	 * Lists the fields it reads that no column of the table has, each with the closest column: it ran,
+	 * Lists the fields it reads that nothing in the table has, each with the closest one (unknownFields): it ran,
 	 * but gives nothing from them. Absent when it reads none.
 	 */
 	unknown?: UnknownName[];
@@ -112,6 +113,11 @@ export interface FormulaProblem {
 export interface FormulaOptions extends CompileOptions {
 	/** Holds how long each formula may run over the table, in ms. */
 	budgetMs?: number;
+	/**
+	 * Says the table is the only one its options are for: a formula that reads a field nothing in it has then gives
+	 * nothing, where a sum would give 0. In one of several, such as each order's lines, another may have the field.
+	 */
+	only?: boolean;
 }
 
 /** Says what the column of a formula holds, as columnType does of a column of the file. */
@@ -656,20 +662,25 @@ function compileProblem(
 	};
 }
 
+/** Gives a formula that is empty for every item, in place of one that reads what isn't there. */
+const givesNothing = (f: Formula): Formula => ({
+	...f,
+	run: () => null,
+	windows: []
+});
+
 /**
  * Says for how many items a formula that ran failed, with the first of them, and the fields it reads
- * that `known` lacks; undefined when it failed for none and reads only known fields.
+ * that aren't there (`unknown`); undefined when it failed for none and reads only known fields.
  */
 function runProblem(
 	name: string,
 	text: string,
 	rows: readonly Row[],
 	run: { errors: Map<number, FormulaFault>; stopped: boolean },
-	reads: readonly string[],
-	known: ReadonlySet<string>,
+	unknown: readonly UnknownName[],
 	lostUnit?: LostUnit
 ): FormulaProblem | undefined {
-	const unknown = unknownNames(reads, known);
 	const lost = lostUnit && {
 		part: shorten(
 			oneLine(text.slice(lostUnit.part.start, lostUnit.part.end)),
@@ -687,7 +698,7 @@ function runProblem(
 		...(first && { example: { key: rows[first[0]].key, fault: first[1] } }),
 		alike: first ? countAlike(run.errors.values(), first[1]) : 0,
 		stopped: run.stopped,
-		...(unknown.length && { unknown }),
+		...(unknown.length && { unknown: [...unknown] }),
 		...(lost && { lost })
 	};
 }
@@ -818,7 +829,12 @@ export function computeColumns(
 		const { formula, plan } = compileKnowing(text, o, inputsOf);
 		const f = 'error' in formula ? first : formula;
 		asOf ??= f.asOf;
-		const run = computeColumn(inputs, f, o.budgetMs);
+		const unknown = unknownFields(text, itemsIn(out), known);
+		const run = computeColumn(
+			inputs,
+			o.only && unknown.length ? givesNothing(f) : f,
+			o.budgetMs
+		);
 		const { type, amounts } = resultOf(run, plan, rows, inputs, inputsOf);
 		const own = given(name);
 		const mask = own?.mask;
@@ -869,15 +885,7 @@ export function computeColumns(
 					}
 		);
 		reads.set(name, f.reads);
-		const problem = runProblem(
-			name,
-			text,
-			rows,
-			run,
-			f.reads,
-			known,
-			plan?.lost
-		);
+		const problem = runProblem(name, text, out, run, unknown, plan?.lost);
 		if (problem) problems.push(problem);
 		known.add(name);
 	}
@@ -892,12 +900,13 @@ export function computeColumns(
 }
 
 /**
- * Finds the columns whose `link` formula reads a field no column has: it gives no link for any item.
- * A formula that doesn't compile is left out, as reading the aui file already says why.
+ * Finds the columns whose `link` formula reads a field nothing in the table has: it gives no link for any item.
+ * Without `rows`, only the columns themselves are looked at. A formula that doesn't compile is left out, as reading the aui file already says why.
  */
 export function linkProblems(
 	columns: readonly string[],
-	optionsFor: OptionsFor
+	optionsFor: OptionsFor,
+	rows: readonly Row[] = []
 ): FormulaProblem[] {
 	const known = new Set(columns);
 	return columns.flatMap((name) => {
@@ -905,7 +914,7 @@ export function linkProblems(
 		if (typeof formula !== 'string') return [];
 		const f = compileLink(formula);
 		if ('error' in f) return [];
-		const unknown = unknownNames(f.reads, known);
+		const unknown = unknownFields(formula, itemsIn(rows), known);
 		return unknown.length
 			? [
 					{
@@ -951,7 +960,7 @@ export interface FormulaTrial {
 	options?: FieldOptions;
 	/** Lists the fields it reads. */
 	reads: string[];
-	/** Lists the fields it reads that no column has, each with the closest column; absent when none. */
+	/** Lists the fields it reads that nothing in the table has, each with the closest one; absent when none. */
 	unknown?: UnknownName[];
 	/** Gives its value for the first items it didn't fail for, as data holds it; with `every`, for all, `null` where it failed. */
 	values: { key: RowKey; value: unknown }[];
@@ -1019,7 +1028,7 @@ export function tryFormula(
 	for (let i = 0; i < rows.length && (o.every || values.length < first); i++)
 		if (o.every || !run.errors.has(i))
 			values.push({ key: rows[i].key, value: amounts.said[i] });
-	const unknown = unknownNames(f.reads, new Set(columns));
+	const unknown = unknownFields(text, itemsIn(rows), new Set(columns));
 	const { kind, counted, options } = type;
 	const multiplier = scaleSaid(amounts);
 	return {
@@ -1258,7 +1267,12 @@ export function checkColumns(
 			problems.push(compileProblem(name, text, f, 'no_column'));
 			continue;
 		}
-		const run = computeColumn(read(), f, o.budgetMs);
+		const unknown = unknownFields(text, itemsIn(rows), known);
+		const run = computeColumn(
+			read(),
+			o.only && unknown.length ? givesNothing(f) : f,
+			o.budgetMs
+		);
 		const differ = new Map<RowKey, unknown>();
 		const filled = new Set<RowKey>();
 		// On a column of true and false, true or false is what the cell should hold.
@@ -1326,15 +1340,7 @@ export function checkColumns(
 				differ.set(rows[i].key, asWrittenIn(inWords, given, hasUnit));
 		});
 		checks.set(name, { formula: text, condition, differ, filled });
-		const problem = runProblem(
-			name,
-			text,
-			rows,
-			run,
-			f.reads,
-			known,
-			plan?.lost
-		);
+		const problem = runProblem(name, text, rows, run, unknown, plan?.lost);
 		if (problem) problems.push(problem);
 	}
 	return { rows: out ?? rows, checks, problems };

@@ -394,6 +394,22 @@ describe('a formula that reads a field no column has', () => {
 		]);
 	});
 
+	it('gives nothing in the only table of its options, where a sum would give 0', () => {
+		const orders = rows({ lines: [{ price: 1 }] }, { lines: [] });
+		const total = (only: boolean) =>
+			computeColumns(orders, ['lines'], { total: 'sum(lines[].prce)' }, none, {
+				only
+			});
+		expect(total(true).rows.map((r) => r.cells.total)).toEqual([
+			undefined,
+			undefined
+		]);
+		expect(total(true).problems[0].unknown).toEqual([
+			{ name: 'lines[].prce', suggestion: 'lines[].price' }
+		]);
+		expect(total(false).rows.map((r) => r.cells.total)).toEqual([0, 0]);
+	});
+
 	it('is a problem of the check option too', () => {
 		const run = checkColumns(statement, columns, { Amount: 'ammount' }, none);
 		expect(run.problems[0].unknown).toEqual([
