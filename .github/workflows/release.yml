@@ -41,7 +41,7 @@ env:
 # No job here restores a dependency cache, which another run could have written: what these jobs
 # build and publish is what people install.
 jobs:
-  # Runs the repository's code and its dependencies' install scripts, so it can't write anywhere.
+  # Runs the repository's code and its dependencies', so it can't write anywhere.
   build:
     name: Build
     runs-on: ubuntu-latest
@@ -76,7 +76,7 @@ jobs:
           node-version: 24
           package-manager-cache: false
       # Before the check: release.ts imports fflate.
-      - run: npm ci
+      - uses: ./.github/actions/install
       - name: Tag matches every artifact's version and the changelog
         run: node scripts/release.ts check "$TAG"
       - run: node scripts/release.ts pack
@@ -170,7 +170,7 @@ jobs:
           node-version: 24
           package-manager-cache: false
       # For vsce, at the version the lockfile holds.
-      - run: npm ci
+      - uses: ./.github/actions/install
       - name: Take the file from the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -218,7 +218,7 @@ jobs:
           payload=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL" | jq -r '.value' | cut -d. -f2 | tr '_-' '/+')
           while [ $(( ${#payload} % 4 )) -ne 0 ]; do payload="$payload="; done
           echo "$payload" | base64 -d | jq '{repository_owner, repository_owner_id, repository, repository_id, workflow_ref, environment}'
-          npm install -g ovsx@1.4.0
+          npm install -g --ignore-scripts ovsx@1.4.0
           ovsx publish --trusted-publishing --skip-duplicate "release/arbitrary-ui-vscode-${TAG#v}.vsix"
 
   # npm never takes a version twice, so a re-run skips one it has. The tarball's path starts with ./

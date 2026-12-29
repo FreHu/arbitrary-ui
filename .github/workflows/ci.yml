@@ -48,7 +48,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/install
       # Orca installs the plugin committed in a release tag, which was built on the maintainer's
       # machine: it has to be exactly what this commit builds.
       - name: The committed Orca plugin is this commit's build
@@ -81,7 +81,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/install
       # ESLint's cache, as above. A type-aware rule can keep an old verdict on a file
       # whose types changed in another, which is why a tag starts from nothing.
       - name: Restore the lint caches
@@ -107,7 +107,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/install
       # The huge example isn't committed; the specs that test large data read it.
       - run: npm run examples
       - run: npm run test:node
@@ -126,7 +126,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/install
       - run: npx playwright install --with-deps chromium
       - run: npm run check:export
       # The tag runs under the policy its docs give.
@@ -150,7 +150,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/install
       # The huge example isn't committed; the specs that test large data read it.
       - run: npm run examples
       - run: npx playwright install --with-deps chromium

@@ -1,0 +1,24 @@
+# How every workflow installs: the lockfile's packages with their install scripts off, then this
+# repository's own, which --ignore-scripts turns off too. A dependency's script would run on a runner
+# that may publish. scripts/repo/install-scripts.spec.ts lists the dependencies that have one.
+name: Install
+description: Installs the locked packages without running their install scripts, then runs this repository's own.
+
+inputs:
+  working-directory:
+    description: Folder of the checkout to install
+    default: .
+
+runs:
+  using: composite
+  steps:
+    - run: npm ci --ignore-scripts
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+    # The root's postinstall (patches), then each workspace's prepare (the web app's `svelte-kit
+    # sync`, without which lint's rules that read its types report nothing).
+    - run: |
+        npm run postinstall --if-present
+        npm run prepare --workspaces --if-present
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}

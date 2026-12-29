@@ -50,8 +50,9 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - run: npm ci
-        working-directory: app
+      - uses: ./checks/.github/actions/install
+        with:
+          working-directory: app
       - run: npm run build:cli
         working-directory: app
       - run: npm run build
