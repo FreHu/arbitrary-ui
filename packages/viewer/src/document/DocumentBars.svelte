@@ -56,7 +56,6 @@
 		edits,
 		saveView,
 		auiFiles,
-		onopenaui,
 		notices,
 		inMenu = false
 	}: {
@@ -90,8 +89,6 @@
 		saveView?: SaveView;
 		/** Lists the aui files options come from: named above the document when more than one does. */
 		auiFiles?: readonly AuiFileUsed[];
-		/** Opens one of `auiFiles`, at its `files` entry when it names one; unset, the names are text. */
-		onopenaui?: (file: AuiFileUsed) => void;
 		/** Renders the host's own strips, under the document's. */
 		notices?: Snippet;
 		/** Tells that the host's View button (ViewMenu) names the aui files: no strip here does. */
@@ -118,34 +115,21 @@
 		)
 	);
 
-	/** Marks where a file's name sits in the note, so the name can be a button inside a translated sentence. */
-	const MARK = String.fromCharCode(0xe000);
-
-	/**
-	 * Words the note naming the aui files, split into its text and the files named in it, in the
-	 * order the sentence puts them.
-	 */
-	function auiFilesNote(
-		files: readonly AuiFileUsed[]
-	): (string | AuiFileUsed)[] {
-		const sentence = t('app.auiFilesUsed', {
+	/** Words the note naming the aui files the options come from, each with how many it sets. */
+	const auiFilesNote = (files: readonly AuiFileUsed[]) =>
+		t('app.auiFilesUsed', {
 			files: formatList(
 				locale,
 				'conjunction',
-				files.map((f, i) =>
+				files.map((f) =>
 					t('app.auiFileUsed', {
-						file: `${MARK}${i}${MARK}`,
+						file: f.file,
 						n: formatCount(f.options, locale),
 						count: f.options
 					})
 				)
 			)
 		});
-		return sentence
-			.split(MARK)
-			.map((s, i) => (i % 2 ? files[Number(s)] : s))
-			.filter((s) => s !== '');
-	}
 
 	// A short wait gathers a drag or several clicks into one save.
 	debounced(
@@ -233,16 +217,7 @@
 		class="au-aui-files banner note screen-only"
 		role="status"
 	>
-		{#each auiFilesNote(auiFiles) as part, i (i)}
-			{#if typeof part === 'string'}{part}{:else if onopenaui}<button
-					type="button"
-					class="link"
-					title={t('common.openFile', { file: part.file })}
-					onclick={() => onopenaui(part)}
-				>
-					{part.file}
-				</button>{:else}{part.file}{/if}
-		{/each}
+		{auiFilesNote(auiFiles)}
 	</p>
 {/if}
 {@render notices?.()}

@@ -2091,7 +2091,6 @@
 				edits={viewEdits}
 				{saveView}
 				auiFiles={auiFilesShown}
-				onopenaui={(f) => inBackground(openAui(f))}
 				inMenu
 			>
 				{#snippet notices()}

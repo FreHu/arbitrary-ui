@@ -276,7 +276,6 @@
 	{edits}
 	{saveView}
 	auiFiles={doc.auiFiles}
-	onopenaui={doc.openAui}
 	inMenu={!!host.viewStatus}
 >
 	{#snippet notices()}
