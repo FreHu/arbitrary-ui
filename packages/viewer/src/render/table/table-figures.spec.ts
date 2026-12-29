@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
-import { commonFields } from '@arbitrary-ui/core/infer/table';
-import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
+import { aggregate, commonFields } from '@arbitrary-ui/core/infer/table';
+import { parseAui, type FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import {
 	formatValue,
 	type FormatOptions
@@ -12,6 +12,7 @@ import {
 	groupFiguresPerCurrency,
 	totalText
 } from './table-figures';
+import { reportOf } from '../../report';
 import { mixedCurrencyOrders } from '../currency-testing';
 
 const FORMAT: FormatOptions = { locale: 'en-US', timeZone: 'UTC' };
@@ -72,6 +73,66 @@ describe('totalText', () => {
 		);
 		expect(text).toBe('€30.00');
 		expect(each).toBeUndefined();
+	});
+
+	describe('an average has one decimal more than the values', () => {
+		const average = (values: number[], options?: FieldOptions) => {
+			const rows = rowsOf(values.map((n) => ({ amount: n })));
+			const mean = aggregate(rows, amount, 'avg', {});
+			return totalText(amount, 'avg', mean, rows, {}, {}, FORMAT, options).text;
+		};
+		it.each<[string, number[], FieldOptions | undefined, string]>([
+			['money', [10, 20.5, 5.25], { currency: 'USD' }, '$11.917'],
+			['whole amounts of money', [10, 20, 5], { currency: 'USD' }, '$11.67'],
+			['yen', [100, 200, 200], { currency: 'JPY' }, '¥166.7'],
+			[
+				'prices below a cent',
+				[0.0001, 0.0002, 0.0002],
+				{ currency: 'USD' },
+				'$0.00017'
+			],
+			[
+				'one cent in 3,000 items',
+				[0.01, ...Array<number>(2999).fill(0)],
+				{ currency: 'USD' },
+				'$0.000003'
+			],
+			['plain numbers', [10, 20.5, 5.25], undefined, '11.917'],
+			['one that ends', [10, 20.5, 5.25, 3], { currency: 'USD' }, '$9.688'],
+			[
+				'stated decimals',
+				[10, 20.5, 5.25],
+				{ currency: 'USD', decimals: 1 },
+				'$11.9'
+			]
+		])('%s', (_, values, options, text) => {
+			expect(average(values, options)).toBe(text);
+		});
+
+		it('but a sum keeps the decimals of an amount written as text', () => {
+			const { auiOptions } = parseAui('{ "wait": { "aggregate": "sum" } }');
+			const items = [10, 5, '2.25'].map((wait, id) => ({ id, wait }));
+			expect(reportOf(items, auiOptions, FORMAT)[0].totals[0].text).toBe(
+				'17.25'
+			);
+		});
+
+		it('in a group too', () => {
+			const rows = rowsOf(
+				[10, 20.5, 5.25].map((n) => ({ city: 'Brno', amount: n }))
+			);
+			const [group] = groupedRows(
+				rows,
+				columnKey('city'),
+				[[amount, 'avg']],
+				undefined,
+				FORMAT,
+				undefined,
+				() => ({}),
+				() => ({ currency: 'USD' })
+			).rows;
+			expect(group.cells.amount).toBe(11.917);
+		});
 	});
 
 	it('scales every figure as a multiplier scales the cells', () => {

@@ -171,7 +171,8 @@
 			b,
 			s.format,
 			optionsOf(group),
-			readsOf
+			readsOf,
+			optionsOf
 		);
 		const names: Record<string, string> = {
 			[GROUP_ROWS]: t('common.items')

@@ -686,13 +686,39 @@ describe('formatValue numbers', () => {
 			formatDerived(key, n, { value: n, parent }, parent, EN_UTC, options).text
 		).toBe(text);
 	});
-	it('a figure keeps the digits a cell would show, and an average three', () => {
+	it.each<[string, number | string, FieldOptions, string]>([
+		['share', 0.15, { sourceUnit: 'fraction' }, '15%'],
+		['share', 15, { sourceUnit: 'percent' }, '15%'],
+		['share', 1.5, { sourceUnit: 'fraction' }, '150%'],
+		['share', '0.15', { sourceUnit: 'fraction' }, '15%'],
+		['share', 0.15, { sourceUnit: 'fraction', format: 'number' }, '0.15']
+	])('a unit of percentages alone shows one: %s %s %j', (key, n, o, text) => {
+		expect(formatValue(key, n, { [key]: n }, EN_UTC, o).text).toBe(text);
+	});
+	it('a figure reads as a cell does, and an average has one decimal more than the values', () => {
 		const derived = (n: number, sample: number) =>
-			formatDerived('x', n, { value: sample, parent: {} }, {}, EN_UTC).text;
+			formatDerived(
+				'x',
+				n,
+				{
+					value: sample,
+					parent: {},
+					numeric: true
+				},
+				{},
+				EN_UTC
+			).text;
 		expect(derived(0.0003, 0.0001)).toBe('0.0003');
-		expect(derived(38.666666666666664, 9)).toBe('38.667');
-		// Thirds of a small number: as fine as the numbers it is an average of.
-		expect(derived(0.00016666666666666666, 0.0001)).toBe('0.0002');
+		// The lowest of a column of long decimals, and their sum.
+		expect(derived(0.000412345, 0.000412345)).toBe('0.000412');
+		expect(derived(0.241646912, 0.000412345)).toBe('0.241647');
+		expect(derived(38.666666666666664, 9)).toBe('38.7');
+		expect(derived(38.666666666666664, 9.25)).toBe('38.667');
+		expect(derived(0.080546304, 0.000412345)).toBe('0.080546');
+		// Thirds of a small number: one decimal finer than the numbers it is an average of.
+		expect(derived(0.00016666666666666666, 0.0001)).toBe('0.00017');
+		// One item of 3,000: never 0.
+		expect(derived(1 / 3000, 1)).toBe('0.0003');
 	});
 	it("a file's stated media type wins over its name, for a file name only", () => {
 		const doc = {

@@ -875,6 +875,10 @@ function percentScale(
 	return Math.abs(n) > 1 ? 'percent' : undefined;
 }
 
+/** Tells whether the options say a number counts as a percentage, though none names a format. */
+const statesPercent = (o: FieldOptions | undefined) =>
+	o?.sourceUnit === 'fraction' || o?.sourceUnit === 'percent';
+
 /** Formats a percentage on its scale; one whose scale its value can't tell shows as written, marked. */
 function percentOf(
 	n: number,
@@ -901,6 +905,8 @@ export interface Sample {
 	options?: FieldOptions;
 	/** Finds the column's number with the most decimals, for a figure that adds them up. */
 	precise?: () => Omit<Sample, 'precise'> | undefined;
+	/** Tells that no cell states its amount as text, so the decimals of the numbers are those of every cell. */
+	numeric?: boolean;
 	/** Gives the share, 0 to 1, of the column's numbers `is` holds for, each given with its row. */
 	share?: (is: (n: number, parent: unknown) => boolean) => number;
 }
@@ -910,8 +916,71 @@ const isEndless = (n: number) =>
 	!Number.isInteger(n) && !/0(?:e|$)/.test(Math.abs(n).toPrecision(15));
 
 /**
+ * Rounds a figure over a column of numbers or money to one decimal more than the values have, as a median or a
+ * deviation is, or to its first digit where that would leave 0. Only a division leaves more: a sum has no more
+ * decimals than the values, and the lowest is one of them. `settled` is how the column's cells read.
+ */
+function roundedFigure(
+	key: string,
+	figure: number,
+	sample: Sample,
+	settled: Formatted | undefined,
+	fieldOptions: FieldOptions | undefined
+): number {
+	const like = sample.numeric ? (sample.precise?.() ?? sample) : undefined;
+	const money = moneyOf(like?.value);
+	const value = money?.amount ?? numericOf(like?.value);
+	if (
+		value === undefined
+		|| fieldOptions?.decimals !== undefined
+		|| !(
+			settled?.kind === 'money'
+			|| (settled?.kind === 'number' && !settled.stated)
+		)
+	)
+		return figure;
+	const whole = (n: number) =>
+		settled.kind === 'money' && !money
+			? wholeAmount(
+					shownNumber(n, fieldOptions),
+					wordsOf(key, fieldOptions),
+					like?.parent,
+					fieldOptions
+				)
+			: { amount: shownNumber(n, fieldOptions), currency: money?.currency };
+	const { amount, currency } = whole(figure);
+	const own = ownDecimals(whole(value).amount);
+	if (ownDecimals(amount) <= own) return figure;
+	const digits = Math.max(
+		own + 1,
+		-Math.floor(Math.log10(Math.abs(amount))),
+		settled.kind === 'money' ? minorDigits(currency) : 0
+	);
+	// Back in the unit the cells count in: cents, say.
+	return Number(
+		(Number(amount.toFixed(digits)) * (figure / amount)).toPrecision(15)
+	);
+}
+
+/** Rounds a group's average of a column as its footer does (roundedFigure), for a cell that shows every digit it is given. */
+export const roundedAverage = (
+	key: string,
+	average: number,
+	sample: Sample,
+	o: FormatOptions,
+	fieldOptions: FieldOptions | undefined
+): number =>
+	roundedFigure(
+		key,
+		average,
+		sample,
+		formatValue(key, sample.value, sample.parent, o, fieldOptions),
+		fieldOptions
+	);
+
+/**
  * Writes a figure of plain numbers with the digits its cells would show, six at most. One that doesn't end
- * there, as an average seldom does, gets three, or as many as `like`, one of the numbers, has.
+ * there, as a chart's tick may not, gets three, or as many as `like`, one of the numbers, has.
  */
 function figureText(
 	n: number,
@@ -920,15 +989,11 @@ function figureText(
 	fieldOptions: FieldOptions | undefined
 ): string {
 	if (n !== 0 && Math.abs(n) < 1e-6) return formatNumber(n, o, undefined);
-	let digits = 6;
-	if (ownDecimals(n) > 6 || isEndless(n)) {
-		const own = ownDecimals(like());
-		// A number that doesn't end itself, such as a ratio, says nothing of how many mean something.
-		digits = own > 6 ? 3 : Math.max(3, own);
-	}
 	return numberFormat(o.locale, {
 		...groupingOf(fieldOptions),
-		maximumFractionDigits: digits
+		maximumFractionDigits: isEndless(n)
+			? Math.min(6, Math.max(3, ownDecimals(like())))
+			: 6
 	}).format(n);
 }
 
@@ -951,13 +1016,11 @@ export function formatDerived(
 	const own =
 		sample && !sample.options && cellLook(sample.parent, key, ofColumn);
 	const given = own ? withLook(ofColumn, own) : (sample?.options ?? ofColumn);
-	const n = shownNumber(figure, given);
 	/** Holds the options for `n`, which has the multiplier in it: 1 where one is stated, so the key's scale isn't asked. */
 	const fieldOptions = given && {
 		...given,
 		multiplier: given.multiplier === undefined ? undefined : 1
 	};
-	const raw = String(n);
 	const words = wordsOf(key, given);
 	const settled =
 		sample
@@ -966,6 +1029,11 @@ export function formatDerived(
 			|| moneyOf(sample.value))
 			? formatValue(key, sample.value, sample.parent, o, given)
 			: undefined;
+	const rounded = sample
+		? roundedFigure(key, figure, sample, settled, given)
+		: figure;
+	const n = shownNumber(rounded, given);
+	const raw = String(n);
 	// A length written as text says its own unit: a figure over such cells counts in milliseconds, unless the
 	// column's numbers count in another (textAmounts).
 	if (
@@ -987,6 +1055,8 @@ export function formatDerived(
 			digits!,
 			digitsFor(given, words, precise.parent, precise.value) ?? 0
 		);
+	if (digits !== undefined && rounded !== figure)
+		digits = Math.max(digits, Math.min(6, ownDecimals(n)));
 	const decimals = fieldOptions?.decimals ?? digits;
 	// What a file's format writes around its numbers, it writes around their total.
 	if (settled && numberLook(given?.look))
@@ -1423,6 +1493,7 @@ function guess(
 		if (share) return share;
 		const duration = numberAsDuration(n, words, o, fieldOptions);
 		if (duration) return duration;
+		if (statesPercent(fieldOptions)) return percentOf(n, raw, o, fieldOptions);
 		if (namesAmount(words, fieldOptions))
 			return formatMoney(
 				n,
@@ -1526,7 +1597,10 @@ function guess(
 			if (!PLAIN_LAST.has(last) && !namesRecord(words, n)) {
 				const measured =
 					bitrateOf(n, s, words, o, fieldOptions)
-					?? fractionOrBytes(n, s, words, o);
+					?? fractionOrBytes(n, s, words, o)
+					?? (statesPercent(fieldOptions)
+						? percentOf(n, s, o, fieldOptions)
+						: undefined);
 				if (measured) return measured;
 			}
 		}

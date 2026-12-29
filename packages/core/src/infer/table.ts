@@ -1087,6 +1087,7 @@ export function totalSampleOf(
 	return (
 		first && {
 			...first,
+			numeric: !reads.amounts,
 			precise: () => {
 				let best: Row | undefined;
 				let most = 0;

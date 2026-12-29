@@ -18,6 +18,7 @@ import {
 } from '@arbitrary-ui/core/infer/filters';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { order } from '@arbitrary-ui/core/infer/guards';
+import { setOwn } from '@arbitrary-ui/core/infer/record';
 import { currencyIn, moneyOf } from '@arbitrary-ui/core/infer/values/money';
 import {
 	columnKey,
@@ -41,6 +42,7 @@ import {
 import {
 	formatDerived,
 	formatValue,
+	roundedAverage,
 	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
 
@@ -258,7 +260,7 @@ export function groupBucket(
 
 /**
  * Groups the rows by `group`'s value, or when there is a `bucket` by the period its cells show.
- * `fieldOptions`: the group column's. `readsOf`: what reads a column's cells.
+ * `fieldOptions`: the group column's. `readsOf`: what reads a column's cells. `optionsOf`: each column's options.
  */
 export function groupedRows(
 	rows: Row[],
@@ -267,10 +269,11 @@ export function groupedRows(
 	bucket: DateBucket | undefined,
 	format: FormatOptions,
 	fieldOptions: FieldOptions | undefined,
-	readsOf: (c: ColumnKey) => ColumnReads
+	readsOf: (c: ColumnKey) => ColumnReads,
+	optionsOf: (c: ColumnKey) => FieldOptions | undefined = () => undefined
 ) {
 	const timeOf = shownTimes(group, format, fieldOptions);
-	return groupRows(
+	const out = groupRows(
 		rows,
 		group,
 		aggs,
@@ -284,6 +287,20 @@ export function groupedRows(
 			none: t('group.noDate')
 		}
 	);
+	for (const [c, fn] of aggs) {
+		if (fn !== 'avg' || c === group) continue;
+		for (const row of out.rows) {
+			const v = row.cells[c];
+			const money = moneyOf(v);
+			const mean = money ? money.amount : v;
+			const sample = totalSampleOf(itemsOfGroup(row), c, readsOf(c));
+			if (typeof mean !== 'number' || !sample) continue;
+			const shown = roundedAverage(c, mean, sample, format, optionsOf(c));
+			if (shown !== mean)
+				setOwn(row.cells, c, money ? { ...money, amount: shown } : shown);
+		}
+	}
+	return out;
 }
 
 /** Says how a table's columns show: their options, and what reads their cells. */
