@@ -130,7 +130,7 @@ const view = mountViewer(element, {
 	auiOptions: {},
 	format: {},
 	theme: '',
-	css: '',
+	css: '', // the CSS that came with the data; your own goes in hostCss
 	language: 'en',
 	brand: { text: 'Acme Inspector', link: 'https://acme.example/' }, // or false
 	licenseKey: 'aui1.eyJsaWNlbnNlZSI6…'

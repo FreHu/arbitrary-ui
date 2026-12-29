@@ -51,9 +51,12 @@ export interface ViewerSettings {
 	missing?: readonly string[];
 	/** Holds how the reader wants tables paged; unset, each table's own default and both controls. */
 	paging?: Paging;
-	/** Holds a theme's CSS, then the file's own. */
+	/** Holds a theme's CSS, one the reader chose. */
 	theme: string;
+	/** Holds the CSS that comes with the document: what it names on the web waits for the reader's answer, whatever sites they allowed. */
 	css: string;
+	/** Holds the CSS of whoever shows the document, after the document's own: the page around the tag, `--css`. It loads from the sites allowed. */
+	hostCss?: string;
 	/** Holds the UI's language, and catalogs beyond the bundled ones. */
 	language: string;
 	catalogs?: Record<string, Catalog>;

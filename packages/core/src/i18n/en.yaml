@@ -3463,6 +3463,9 @@ webMedia:
   # {sites} lists the sites that would get them. One of the addresses follows on its own line. The answer holds for
   # the whole document, for images and sounds.
   built: 'Some web addresses here contain values from this file, and {sites} would get them. Your answer covers all such addresses in this document. For example:'
+  # In the same place, when the CSS file that came with the data loads images: a rule can load one only where the
+  # data holds a certain text. {sites} lists the sites, {count} how many they are.
+  styles: "This file's own styles load pictures from {sites}. Which ones load can tell {count, plural, one {that site} other {those sites}} what is in the file."
   # Button in the dialog before a sound plays, when its address holds such values.
   builtOnce: 'Load them in this document'
   # Button beside the note on a page's images: shows them on this page.

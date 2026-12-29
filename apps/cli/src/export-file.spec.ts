@@ -168,7 +168,9 @@ describe('exportFile', () => {
 			);
 			expect(doc.auiOptions.status).toEqual({ label: 'Status', hidden: true });
 			expect(doc.title).toBe('Q3 orders');
-			expect(doc.css).toBe('td { color: red }\ntd { color: blue }');
+			// Apart: what the CSS beside the data names on the web waits for the reader, `--css` follows their sites.
+			expect(doc.css).toBe('td { color: red }');
+			expect(doc.hostCss).toBe('td { color: blue }');
 		});
 	});
 

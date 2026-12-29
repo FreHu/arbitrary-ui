@@ -34,6 +34,7 @@
 	import { EmbedCheck } from './embed-check.svelte';
 	import SchemaUnchecked from '../SchemaUnchecked.svelte';
 	import { scopedCss } from '../web-css';
+	import { enclosingWebImages } from '../web-images.svelte';
 	import { styleParent } from '../shadow';
 	import { embedShift, opensWithHeading } from './markdown-contents';
 	import MarkdownData from './MarkdownData.svelte';
@@ -139,16 +140,24 @@
 	);
 	/** Names this embed for its CSS, which reaches only inside it. */
 	const uid = $props.id();
+	const images = enclosingWebImages();
+	const sheet = $derived(
+		beside?.css?.trim()
+			? scopedCss(
+					`.au-markdown-embed[data-au-embed="${uid}"]`,
+					beside.css,
+					images?.stylesFrom ?? []
+				)
+			: undefined
+	);
+	images?.hold(() =>
+		(sheet?.blocked ?? []).map((url) => ({ url, styles: true }))
+	);
 	$effect(() => {
-		const css = beside?.css;
-		if (!css?.trim() || !figure) return;
+		if (!sheet || !figure) return;
 		const el = document.createElement('style');
 		el.dataset.arbitraryUi = 'embed';
-		el.textContent = scopedCss(
-			`.au-markdown-embed[data-au-embed="${uid}"]`,
-			css,
-			s.webMedia?.sites ?? []
-		).css;
+		el.textContent = sheet.css;
 		styleParent(figure).append(el);
 		return () => el.remove();
 	});

@@ -6,6 +6,8 @@ CSS beside a data file styles that file: `orders.css` for `orders.json`. A [them
 
 In the web app, open the folder that holds both files, or write in the CSS tab beside the data. Your rules reach only this file's preview. `&` stands for the preview itself.
 
+An image your CSS loads from the web shows only after the reader agrees, once per document, even where they allowed its site. [security.md](security.md#css-that-comes-with-a-file) says why. A `data:` address in the CSS shows at once.
+
 > [!WARNING]
 > **CSS doesn't remove data.** A value hidden with `display: none`, covered or blurred is still in the file, in copies and in an exported page, and search finds it. To keep a field's values out of what you send, use the [`mask`](aui-file.md#what-a-field-is-called-and-whether-it-shows) option.
 

@@ -171,6 +171,7 @@
 		format = {},
 		theme = '',
 		css = '',
+		hostCss = '',
 		reveal,
 		schemaOptions,
 		schema,
@@ -230,7 +231,10 @@
 		format?: FormatOptions;
 		/** Holds a theme's CSS, applied before the file's own. */
 		theme?: string;
+		/** Holds the CSS that comes with the document. */
 		css?: string;
+		/** Holds the CSS of whoever shows the document, after the document's own (ViewerSettings). */
+		hostCss?: string;
 		/** Gives a path to bring into view and flash. */
 		reveal?: Reveal;
 		/** Holds what the document's JSON Schema says, under `options`. */
@@ -1311,27 +1315,31 @@
 		return () => cancelAnimationFrame(id);
 	});
 
-	// Applies the theme, then the file's own CSS: later in the page, so the file's wins a tie. Both are
+	// Applies the theme, then the file's own CSS: later in the page, so the file's wins a tie. All are
 	// nested under this preview's own root, so bare selectors reach only this preview, not another
 	// viewer on the same page (the web app's Files pane is one). textContent (not
 	// innerHTML) means a stray </style> can't escape into markup. What they'd load from the web
-	// waits for the reader's sites, or their answer to the page's offer, which counts it.
+	// waits for the reader's sites, or their answer to the page's offer, which counts it. What the file's own
+	// CSS would load waits for the answer, whatever sites are allowed (WebImages.stylesFrom).
 	const pageSheets = $derived.by(() => {
 		const sites = images.sitesWith(webMedia?.sites ?? []);
 		return (
 			[
-				['theme', theme],
-				['custom', css]
+				['theme', theme, sites],
+				['custom', css, images.stylesFrom],
+				['host', hostCss, sites]
 			] as const
 		)
 			.filter(([, text]) => text.trim())
-			.map(([kind, text]) => ({
+			.map(([kind, text, from]) => ({
 				kind,
-				...scopedCss(rootScope(rootId), text, sites)
+				...scopedCss(rootScope(rootId), text, from)
 			}));
 	});
 	images.hold(() =>
-		pageSheets.flatMap((s) => s.blocked.map((url) => ({ url })))
+		pageSheets.flatMap(({ kind, blocked }) =>
+			blocked.map((url) => ({ url, styles: kind === 'custom' }))
+		)
 	);
 	$effect(() => {
 		const sheets = pageSheets.map(({ kind, css: text }) => {

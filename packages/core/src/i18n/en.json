@@ -1371,6 +1371,7 @@
 	"webMedia.removeSite": "Remove {site}",
 	"webMedia.imagesOffer": "{count, plural,\n  one {{n} image from the web isn't shown.}\n  other {{n} images from the web aren't shown.}}",
 	"webMedia.built": "Some web addresses here contain values from this file, and {sites} would get them. Your answer covers all such addresses in this document. For example:",
+	"webMedia.styles": "This file's own styles load pictures from {sites}. Which ones load can tell {count, plural, one {that site} other {those sites}} what is in the file.",
 	"webMedia.builtOnce": "Load them in this document",
 	"webMedia.imagesShow": "{count, plural, one {Show it} other {Show them}}",
 	"webMedia.imagesFromSite": "From {site}…",

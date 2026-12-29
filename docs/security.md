@@ -78,7 +78,11 @@ If your browser sends third-party cookies, the site gets its own cookie back. A 
 
 #### CSS that comes with a file
 
-CSS beside the data, a theme, and CSS given to the command line or the tag follow the same rule. The viewer takes out every address on a site you haven't allowed, however it is written, and applies the rest ([`web-css.ts`](../packages/viewer/src/render/web-css.ts), `web-css.spec.ts` and `web-css.svelte.spec.ts`).
+The viewer takes out every web address that may not load, however it is written, and applies the rest of the CSS ([`web-css.ts`](../packages/viewer/src/render/web-css.ts), `web-css.spec.ts` and `web-css.svelte.spec.ts`).
+
+- **CSS beside the data waits for your answer**, even when you allowed its site or every site. A rule can load an image only where the data holds a certain text, so the request itself tells what is in the file. The note above the page names the sites. Your answer holds for that document alone, and covers the files a markdown document embeds. An exported page asks its own reader.
+- **What you write in the web app's CSS tab waits too**: the tab also shows the CSS beside the data, and the app doesn't tell the two apart.
+- **A theme you choose, `--css` and the tag's `css` property load from the sites allowed.** They come from you or from the page around the tag. A theme can tell a site the same things, so choose one you trust.
 
 In the web app and VS Code, a font never loads from the web, even once you allow every site: `font-src` refuses it.
 

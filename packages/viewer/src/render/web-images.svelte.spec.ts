@@ -153,9 +153,8 @@ describe("the page's offer of images from the web", () => {
 		const sheet = () =>
 			document.querySelector('style[data-arbitrary-ui="custom"]')?.textContent
 			?? '';
-		await expect
-			.element(page.getByRole('button', { name: `From ${OTHER_SITE}…` }))
-			.toBeVisible();
+		// No button for its site: allowing a site doesn't cover the file's own CSS.
+		await expect.poll(answers).toEqual(['Show it']);
 		expect(sheet()).not.toContain(mark);
 		await page.getByRole('button', { name: 'Show it' }).click();
 		await expect.poll(sheet).toContain(`${mark}.png`);

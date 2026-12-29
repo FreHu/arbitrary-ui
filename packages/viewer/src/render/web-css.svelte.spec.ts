@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
+import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import { render } from 'vitest-browser-svelte';
 import Preview from './Preview.svelte';
 import { cssForPage, scopedCss } from './web-css';
@@ -54,7 +56,7 @@ async function settled(mark: string) {
 }
 
 describe("a file's CSS and the web", () => {
-	it('loads nothing from the web while web media is unset or off, and all of it once on', async () => {
+	it('loads nothing from the web, whatever sites are allowed, until the reader agrees, and then all of it', async () => {
 		const mark = `css${Date.now()}`;
 		const css = fileCss(mark);
 		const fromWeb = () =>
@@ -77,10 +79,79 @@ describe("a file's CSS and the web", () => {
 		expect(sheet?.textContent).not.toContain(OTHER);
 
 		await rerender({ webMedia: webMedia(true) });
+		await settled(mark);
+		expect(fromWeb()).toEqual([]);
+
+		await page.getByRole('button', { name: 'Show them' }).click();
 		for (const form of REMOTE)
 			await expect
 				.poll(() => requested(`${mark}-${form}`), { timeout: 3000 })
 				.not.toEqual([]);
+	});
+
+	/** Writes a rule that loads an image only where the data holds `secret`. */
+	const probe = (mark: string, secret: string) =>
+		`a[href*="${secret}"] { background-image: url(${WEB}/${mark}-${secret}.png); color: red; }`;
+	const value = [{ link: 'https://shop.test/SECRET-1' }];
+	const offers = () => [...document.querySelectorAll('.au-web-images')];
+
+	it('can’t tell a site what the data holds, and says why it waits', async () => {
+		const mark = `probe${Date.now()}`;
+		await render(Preview, {
+			value,
+			css: probe(mark, 'SECRET-1') + probe(mark, 'SECRET-2'),
+			webMedia: webMedia(true)
+		});
+		await expect.poll(() => offers().length).toBe(1);
+		await new Promise((r) => setTimeout(r, 200));
+		expect(requested(mark)).toEqual([]);
+		expect(offers()[0].textContent).toContain(
+			`own styles load pictures from ${OTHER}:${location.port}. Which ones load can tell that site`
+		);
+		// The rest of the rule applies meanwhile.
+		const link = document.querySelector('a[href*="SECRET-1"]')!;
+		expect(getComputedStyle(link).color).toBe('rgb(255, 0, 0)');
+		await page.getByRole('button', { name: 'Show them' }).click();
+		await expect
+			.poll(() => requested(mark))
+			.toEqual([`${WEB}/${mark}-SECRET-1.png`]);
+		expect(offers()).toEqual([]);
+	});
+
+	it('loads from an allowed site in a theme and in the host’s own CSS', async () => {
+		const mark = `host${Date.now()}`;
+		await render(Preview, {
+			value,
+			theme: `background-image: url(${WEB}/${mark}-theme.png);`,
+			hostCss: probe(mark, 'SECRET-1'),
+			webMedia: webMedia(true)
+		});
+		await expect
+			.poll(() => requested(mark).sort())
+			.toEqual([`${WEB}/${mark}-SECRET-1.png`, `${WEB}/${mark}-theme.png`]);
+		expect(offers()).toEqual([]);
+	});
+
+	it('waits in a file a markdown document embeds, in the page’s one offer', async () => {
+		const mark = `embed${Date.now()}`;
+		const files: Record<string, string> = {
+			'data.json': JSON.stringify(value),
+			'data.css': probe(mark, 'SECRET-1')
+		};
+		await render(Preview, {
+			value: parseMarkdown('# Hi\n\n[Data](data.json "embed")\n'),
+			css: `background-image: url(${WEB}/${mark}-own.png);`,
+			localFile: (path: string) =>
+				Promise.resolve(path in files ? new Blob([files[path]]) : undefined),
+			webMedia: webMedia(true)
+		});
+		await expect.poll(() => offers()[0]?.textContent).toContain('2 images');
+		expect(offers()).toHaveLength(1);
+		expect(requested(mark)).toEqual([]);
+		await page.getByRole('button', { name: 'Show them' }).click();
+		await expect
+			.poll(() => requested(mark).sort())
+			.toEqual([`${WEB}/${mark}-SECRET-1.png`, `${WEB}/${mark}-own.png`]);
 	});
 });
 

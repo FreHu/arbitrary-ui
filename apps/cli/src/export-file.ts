@@ -759,7 +759,6 @@ export async function exportFile(
 	const { name, dir, parsed, auiOptions, schemaOptions, schema, schemaRefs } =
 		read;
 	const warnings = [...read.warnings];
-	const css = [read.css, o.css].filter((c) => c?.trim()).join('\n');
 
 	// Finds where the data as written breaks the schema: the page flags it, its plain copy counts it, and
 	// the caller hears it here. A JSON-lines log's levels are numbers there, not the names the page shows.
@@ -814,7 +813,8 @@ export async function exportFile(
 				keys: o.keys ?? 'labels'
 			},
 			theme: themeCss(o.theme, dir, warnings),
-			css,
+			css: read.css ?? '',
+			hostCss: o.css,
 			language: o.language,
 			catalogs: { [o.language]: resolvedCatalog(o.language) },
 			colorScheme: o.colorScheme,

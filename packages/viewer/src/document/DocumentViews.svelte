@@ -212,6 +212,7 @@
 		paging={settings.paging}
 		theme={settings.theme}
 		css={settings.css}
+		hostCss={settings.hostCss}
 		{reveal}
 		{markPaths}
 		{log}

@@ -454,7 +454,12 @@ export async function exportParts(
 	// Found in what the page shows, masked: a file a mask hides the name of stays behind.
 	const { files, ...carriedSaid } = folder?.files.length
 		? await carriedFiles(
-				[...stringsIn(value), ...stringsIn(doc.auiOptions), doc.css],
+				[
+					...stringsIn(value),
+					...stringsIn(doc.auiOptions),
+					doc.css,
+					doc.hostCss ?? ''
+				],
 				folder.files,
 				folder.read,
 				{

@@ -5,6 +5,7 @@ import {
 	siteChoices,
 	type SiteChoices
 } from '@arbitrary-ui/core/infer/web-sites';
+import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { mount, unmount } from 'svelte';
 import { isBuilt, type AddressSettings } from './built-address';
 import type { RenderSettings, WebMedia } from './context';
@@ -36,6 +37,23 @@ export const offersWeb = (m: WebMedia | undefined) => !!m && !m.blocked;
 /** Tells whether every site's media loads without asking. */
 export const allowsEveryWeb = (m: WebMedia | undefined) =>
 	!!m && allowsEverySite(m.sites);
+
+/** Caps the sites a sentence names one by one. */
+const MAX_NAMED = 3;
+
+/** Names the sites `addresses` are on for a sentence, the first few and how many more, and counts them. */
+export function sitesNamed(addresses: readonly string[]): {
+	names: string;
+	count: number;
+} {
+	const all = [...new Set(addresses.map((a) => siteOf(a) ?? a))];
+	const more = all.length - MAX_NAMED;
+	const named =
+		more > 0
+			? [...all.slice(0, MAX_NAMED), t('common.nMore', { n: more })]
+			: all;
+	return { names: listOf(named, 'conjunction'), count: all.length };
+}
 
 /**
  * Finds the domain one registers for a host (`bbc.co.uk` for `www.bbc.co.uk`), from the Public Suffix

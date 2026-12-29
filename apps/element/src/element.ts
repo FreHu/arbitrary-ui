@@ -492,7 +492,8 @@ export class ArbitraryUiElement extends HTMLElement {
 			},
 			...(missing && { missing }),
 			theme: scoped(builtInTheme(attr('theme') ?? '')?.css ?? ''),
-			css: scoped(this.#css),
+			css: '',
+			hostCss: scoped(this.#css),
 			language,
 			colorScheme: (['dark', 'light'] as const).find((s) =>
 				this.hasAttribute(s)

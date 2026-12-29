@@ -1674,6 +1674,7 @@ export interface MessageArgs {
 	'webMedia.settingTitle': never;
 	'webMedia.siteBody': { count: number; host: string | number; n: string | number };
 	'webMedia.sitesTitle': never;
+	'webMedia.styles': { count: number; sites: string | number };
 	'webMedia.title': { host: string | number };
 	'wire.afterGuard': { guard: string | number };
 	'wire.httpChunks': never;

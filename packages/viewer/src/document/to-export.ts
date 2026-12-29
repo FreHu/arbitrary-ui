@@ -99,6 +99,7 @@ export function documentToExport({
 			paging: doc.paging,
 			theme: doc.theme,
 			css: doc.css,
+			hostCss: doc.hostCss,
 			language: doc.language,
 			// The page shows in its reader's light or dark, and fonts.
 			fonts: 'system'

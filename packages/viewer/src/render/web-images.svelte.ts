@@ -16,12 +16,18 @@ export class WebImageAnswers {
 	readonly sites = new SvelteSet<string>();
 	/** The reader let what has a built address load (built-address.ts), images and sounds, in this document. */
 	built = $state(false);
+	/** The reader let the CSS that comes with this document load from the web. */
+	styles = $state(false);
 }
 
-/** Describes an image that waits: its address, and whether a formula built it (built-address.ts). */
+/**
+ * Describes an image that waits: its address, whether a formula built it (built-address.ts), and whether
+ * the document's own CSS names it.
+ */
 export interface WaitingImage {
 	url: string;
 	built?: boolean;
+	styles?: boolean;
 }
 
 /**
@@ -53,7 +59,20 @@ export class WebImages {
 		this.#answers().built = true;
 	}
 
-	/** Shows all of the document's images, but those with a built address: allowBuilt. */
+	/**
+	 * Lists the sites the document's own CSS loads from: every one after the reader's answer, none before,
+	 * whatever they allowed. Its selectors see the data, so which of its images load tells what is in it.
+	 */
+	get stylesFrom(): WebSites {
+		return this.#answers().styles ? [EVERY_SITE] : [];
+	}
+
+	/** Lets the document's own CSS load from the web in this document. */
+	allowStyles() {
+		this.#answers().styles = true;
+	}
+
+	/** Shows all of the document's images, but those that need allowBuilt or allowStyles. */
 	showAll() {
 		this.#answers().shown = true;
 	}
@@ -67,18 +86,23 @@ export class WebImages {
 
 	/** Lists the addresses waiting that stand in the data, one per image. */
 	get written() {
-		return this.#urls(false);
+		return this.#urls((w) => !w.built && !w.styles);
 	}
 
 	/** Lists the addresses waiting that a formula built, one per image. */
 	get built() {
-		return this.#urls(true);
+		return this.#urls((w) => !!w.built);
 	}
 
-	#urls(built: boolean) {
+	/** Lists the addresses waiting that the document's own CSS names. */
+	get styles() {
+		return this.#urls((w) => !!w.styles);
+	}
+
+	#urls(which: (w: WaitingImage) => boolean) {
 		return [...this.#waiting.values()]
 			.flat()
-			.filter((w) => !!w.built === built)
+			.filter(which)
 			.map((w) => w.url);
 	}
 
