@@ -1,7 +1,7 @@
 // Reads dates written as digits, in the order a spreadsheet's locale writes them: `15.03.2024`,
 // `15. 3. 2024`, `15/03/2024 14:30`, `15-03-2024`, `3/15/2024`. A cell alone can't say which part
-// is the month in `03/04/2024`, so a column reads only when one order fits every cell, as
-// localNumbers does for `1,234`. Dots are day first wherever they are used. A column with AM or PM that
+// is the month in `03/04/2024`, so a column reads only when one order fits every cell.
+// Dots are day first wherever they are used. A column with AM or PM that
 // fits both orders reads month first, as the United States writes both.
 import { twoDigits } from '../guards';
 

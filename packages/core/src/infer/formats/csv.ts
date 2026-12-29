@@ -1929,7 +1929,7 @@ export function typedRows(
  * Finds the digits after the decimal point every cell of a column read as numbers is written with, when
  * they all have the same and some: `1004.40`, `148.00` are 2; `12.5` beside `3.25`, or whole
  * numbers, none. Counted as the digits a cell has past its number's whole part, which holds for
- * every convention localNumbers reads (`1 004,40`, `1,004.40`) and isn't fooled by a group's.
+ * every way cellNumbers reads (`1 004,40`, `1,004.40`) and isn't fooled by a group's.
  */
 function writtenDecimals(
 	filled: string[],

@@ -68,8 +68,9 @@ describe('words for no value, on the page about what tools get wrong', () => {
 		expect(nepal).not.toHaveProperty('Population (millions)');
 	});
 
-	it('takes the reader’s words: without NA, the columns it is in stay text', () => {
+	it('takes the reader’s words: without NA, it is a text beside the numbers', () => {
 		const [namibia] = rows(['NULL']);
-		expect(namibia['Population (millions)']).toBe('3.0');
+		expect(namibia['Population (millions)']).toBe(3);
+		expect(rows(['NULL'])[2]['Population (millions)']).toBe('NA');
 	});
 });

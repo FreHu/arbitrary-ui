@@ -64,7 +64,7 @@ describe('the file’s locale', () => {
 		pick(status, 'German (DE)');
 		await expect
 			.poll(() => cells('amount'))
-			.toEqual(['1,420.5', '2,305', '9.50', '12']);
+			.toEqual(['1,420.50', '2,305.00', '9.50', '12.00']);
 		expect(cells('day')[0]).toBe('Feb 1, 2024');
 		await expect
 			.poll(edits)
