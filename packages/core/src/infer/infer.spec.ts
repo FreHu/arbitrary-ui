@@ -803,6 +803,16 @@ describe('formatValue strings', () => {
 	])('%s: %s is %s', (key, value, kind) => {
 		expect(fmt(key, value).kind).toBe(kind);
 	});
+	it('a path or a repository with an @ is no address', () => {
+		for (const s of [
+			'../../node_modules/@types/trusted-types/index.d.ts',
+			'git@github.com:nodejs/postject.git',
+			'pkg:npm/@vscode/ripgrep.js',
+			'C:\\me@work\\notes.txt'
+		])
+			expect(fmt('repository', s).kind, s).not.toBe('email');
+		expect(fmt('x', 'ann.b+shop@mail.example.com').kind).toBe('email');
+	});
 	it('a mailto link reads as its address', () => {
 		expect(fmt('contact', 'mailto:ann@example.com')).toMatchObject({
 			kind: 'email',

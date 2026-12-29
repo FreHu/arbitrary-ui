@@ -434,7 +434,8 @@ export const PERCENT_STRING = /^(-?\d+(?:\.\d+)?)\s*[%％]$/;
 export const GROUPED_NUMBER =
 	/^-?\d{1,3}(?:[,.]\d{3}){2,}(?:[.,]\d+)?$|^-?\d{1,3}(?:[,.]\d{3})+(?:[.,]\d+)$/;
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
+/** Matches an e-mail address that is all of a text, not a path or a repository (`git@github.com:a/b.js`). */
+const EMAIL_RE = /^(?:mailto:)?[^\s@/\\:]+@[^\s@/\\:]+\.[a-z]{2,}$/i;
 /** Matches colors: `#f80`, `#ff8800cc`, `rgb(255 136 0)`, `hsl(32, 100%, 50%)`, `oklch(0.75 0.18 60 / 50%)`. */
 const COLOR_RE = (() => {
 	const hex = '#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})';
