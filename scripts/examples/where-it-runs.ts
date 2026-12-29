@@ -30,7 +30,8 @@ const hostPage = (id: string, text: string): Example => {
 export const COMMAND_LINE_COMMANDS = [
 	'npx arbitrary-ui export orders.csv --open',
 	'npx arbitrary-ui report orders.csv',
-	'npx arbitrary-ui select orders.csv "$[?@.status == \'refunded\']"',
+	// In single quotes, with none inside: bash, zsh and PowerShell all pass it on as it is.
+	"npx arbitrary-ui select orders.csv '$[?@.items > 2]'",
 	'npx arbitrary-ui expr orders.csv "amount / items"',
 	'npx arbitrary-ui infer-schema orders.csv -o orders.schema.json'
 ];
@@ -42,8 +43,8 @@ To show a data file to a person, or to answer a question about its numbers, use 
 arbitrary-ui command line (\`npx arbitrary-ui --help\`):
 
 - \`arbitrary-ui export <file>\` writes one HTML page that opens offline. Export first
-  with no options, look at it, and add options in \`<file>.aui.json\` only for what it
-  gets wrong.
+  with no options, look at it, and add options only for what it gets wrong, in an aui
+  file beside it: \`orders.aui.json\` for \`orders.csv\`.
 - \`arbitrary-ui report <file>\` prints the totals and groups the page shows, as JSON.
   Quote its numbers; never add up rows yourself.
 - \`arbitrary-ui select <file> '<jsonpath>'\` and \`search <file> <text>\` read a part.
