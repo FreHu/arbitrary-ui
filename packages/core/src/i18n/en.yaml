@@ -338,10 +338,10 @@ app:
   # Item in the same menu: opens a field for the heading shown in big letters above the document, which
   # is also an exported page's title. The same whether the document has one yet or not.
   documentHeading: 'Document heading…'
-  # Group in the same menu that opens in place: which country's way of writing numbers and dates the file
-  # uses. Its items are languages with an example each: German (Germany), 1.420,50 · 15.3.2024.
+  # Item in the same menu that opens a list: which country's way of writing numbers and dates the file
+  # uses. The list has languages with an example each: German (Germany), 1.420,50 · 15.3.2024.
   fileLocale: 'Numbers and dates in the file'
-  # The first of them, ticked until one is picked: each column is worked out from its own values.
+  # The first line of that list, ticked until one is picked: each column is worked out from its own values.
   fileLocaleGuessed: 'Worked out from the file'
   # Heading in that menu, above the aui files the options come from.
   optionsFrom: 'Options from'
@@ -2417,6 +2417,13 @@ settings:
   dataFormat: 'Number and date format'
   # Option in the number and date format dropdown: format like the chosen UI language does.
   formatsAsLanguage: 'Same as the language'
+  # Placeholder and screen-reader name of the search box above the list of number and date formats. It finds a
+  # format by its language, its country, or a number as the format writes it.
+  formatSearch: 'Language, country or 1.234,5'
+  # Shown under that search box when no format matches.
+  formatNone: 'No matching formats'
+  # Screen-reader name of the check mark at the format in use.
+  formatCurrent: 'Current format'
   # Tooltip on that dropdown: what it sets, and what overrides it.
   pageSizeTitle: 'How many items a table starts with on a page, unless configured otherwise.'
   # Label above the dropdown that chooses how many of a table's first items are read to judge its columns (1,000 to 100,000).

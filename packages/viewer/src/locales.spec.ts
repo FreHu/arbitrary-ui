@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { LANGUAGES } from '@arbitrary-ui/core/i18n/index';
-import { DATA_LOCALES, UI_LANGUAGES } from './locales';
+import { settingsFormats, UI_LANGUAGES } from './locales';
+
+const DATA_LOCALES = settingsFormats();
 
 describe('the two locale lists', () => {
 	it('offers Chinese for numbers and dates before the words are translated', () => {

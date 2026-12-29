@@ -72,11 +72,17 @@ function dateWords(locale: string | undefined): DateWords {
 		const parts = dateFormat(locale, { ...o, timeZone: 'UTC' }).formatToParts(
 			at
 		);
+		let before = '';
 		for (const p of parts) {
 			const said = tokens(fold(p.value)).filter((w) => !/\d/.test(w));
 			// A month written with its number (`3月`) names it by the number: the rest is filler.
-			if (p.type === 'month' && !/\d/.test(p.value)) names.add(said.join(' '));
-			else for (const w of said) filler.add(w);
+			if (p.type === 'month' && !/\d/.test(p.value)) {
+				names.add(said.join(' '));
+				// Hebrew joins its "in" to the month: `3 במרץ 2026`.
+				if (/\p{L}$/u.test(before))
+					names.add([tokens(before).at(-1), said.join(' ')].join(''));
+			} else for (const w of said) filler.add(w);
+			before = fold(p.value);
 		}
 	};
 	const months = Array.from({ length: 12 }, (_, m) => {

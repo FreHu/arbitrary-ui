@@ -67,6 +67,16 @@ function factsOf(locale: string): LocaleFacts {
 	} as LocaleFacts;
 }
 
+/** Writes 1420.50 and March 15, 2024 as a file in the locale does, for a browser that can't write the locale itself. */
+export function sourceExample(locale: string): { number: string; day: string } {
+	const { decimal, groups } = marksOf({ locale });
+	const day = factsOf(locale)
+		.dates[0].replace('{d}', '15')
+		.replace('{m}', '03')
+		.replace('{y}', '2024');
+	return { number: `1${groups[0] ?? ''}420${decimal}50`, day };
+}
+
 /**
  * Lists each language's words for yes and no, and those Excel writes for true and false in it. A language whose
  * words aren't certain is left out: its words stay text.

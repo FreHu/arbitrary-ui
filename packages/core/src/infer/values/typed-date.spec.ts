@@ -1,3 +1,4 @@
+import { knownLocales } from './source-locale';
 import { describe, expect, it } from 'vitest';
 import { dateFormat } from '../../i18n/intl';
 import { bucketLabel } from '../shapes/buckets';
@@ -102,22 +103,10 @@ describe('typed dates', () => {
 		expect(readTypedDay('2026.11.25', 'sk-SK', 2026)).toBe('2026-11-25');
 	});
 
-	// The locales dates can be shown in (the viewer's DATA_LOCALES), which core can't import.
+	// The locales dates can be shown in (the viewer's settingsFormats), which core can't import.
 	const LOCALES = [
-		'en-US',
-		'en-GB',
-		'de-DE',
-		'fr-FR',
-		'cs-CZ',
-		'sk-SK',
-		'pl-PL',
-		'uk-UA',
-		'ja-JP',
-		'ar-EG',
-		'hi-IN',
-		'zh-CN',
-		'zh-TW',
-		'zh-HK'
+		...knownLocales().filter((tag) => tag.includes('-')),
+		'ar-EG'
 	];
 	const DAYS = ['2026-03-03', '2026-09-30', '2026-12-25', '2027-01-07'];
 

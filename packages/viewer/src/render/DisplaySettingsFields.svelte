@@ -3,7 +3,7 @@
 	import { fallbackChain } from '@arbitrary-ui/core/i18n/index';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
-	import { DATA_LOCALES, UI_LANGUAGES } from '../locales';
+	import { browserFormats, settingsFormats, UI_LANGUAGES } from '../locales';
 	import {
 		DEFAULT_THEME,
 		PAGE_SIZE_CHOICES,
@@ -17,7 +17,11 @@
 		type Badge,
 		type Theme
 	} from '../themes/index';
+	import { below } from './floating';
+	import { formatName, formatRows, isSameFormat } from './format-list';
+	import FormatPicker from './FormatPicker.svelte';
 	import { tooltip } from './tooltip.svelte.ts';
+	import IconChevronDown from '~icons/lucide/chevron-down';
 	import IconLanguages from '~icons/lucide/languages';
 	import IconPalette from '~icons/lucide/palette';
 	import IconSave from '~icons/lucide/save';
@@ -81,13 +85,20 @@
 			if (!UI_LANGUAGES.some((x) => fallbackChain(x).includes(l))) add(l);
 		return offered;
 	});
-	/** Lists the formats the picker offers, and one a host set that isn't among them. */
-	const locales = $derived(
-		settings.pickedLocale
-			&& !(DATA_LOCALES as readonly string[]).includes(settings.pickedLocale)
-			? [...DATA_LOCALES, settings.pickedLocale]
-			: DATA_LOCALES
-	);
+	const id = $props.id();
+	const formats = settingsFormats();
+	/** Names the format picked, as its line in the picker does. */
+	const formatPicked = $derived.by(() => {
+		const { pickedLocale } = settings;
+		if (!pickedLocale) return t('settings.formatsAsLanguage');
+		const row = formatRows([...new Set([...formats, pickedLocale])]).find((r) =>
+			isSameFormat(r.tag, pickedLocale)
+		);
+		return row ? formatName(row) : pickedLocale;
+	});
+	/** Holds where the picker of formats opens; undefined while it's closed. */
+	let pickingAt = $state<{ x: number; y: number }>();
+	let formatButton = $state<HTMLButtonElement>();
 	/** Lists the themes as the picker groups them: built in, then the host's own groups. */
 	const themeGroups = $derived([
 		{ label: t('app.builtInThemes'), themes: builtInThemes },
@@ -229,18 +240,44 @@
 				</label>
 			{/if}
 			<label class="field small-label">
-				{t('settings.dataFormat')}
-				<select
-					bind:value={settings.pickedLocale}
-					class="form-control"
+				<span id="{id}-format">{t('settings.dataFormat')}</span>
+				<!-- Drawn as the selects beside it: its list has a search, which theirs can't. -->
+				<button
+					bind:this={formatButton}
+					type="button"
+					class="form-control format"
+					aria-labelledby="{id}-format {id}-format-picked"
+					aria-haspopup="dialog"
+					aria-expanded={pickingAt !== undefined}
+					onclick={() =>
+						(pickingAt = pickingAt ? undefined : below(formatButton!))}
 				>
-					<option value="">{t('settings.formatsAsLanguage')}</option>
-					{#each locales as id (id)}<option value={id}>
-							{endonym(id)}
-						</option>{/each}
-				</select>
+					<span
+						id="{id}-format-picked"
+						class="format-name"
+					>
+						{formatPicked}
+					</span>
+					<IconChevronDown
+						class="chevron"
+						aria-hidden="true"
+					/>
+				</button>
 			</label>
 		</div>
+		{#if pickingAt}
+			<FormatPicker
+				{...pickingAt}
+				anchor={formatButton}
+				label={t('settings.dataFormat')}
+				none={t('settings.formatsAsLanguage')}
+				{formats}
+				top={browserFormats(formats, navigator.languages)}
+				current={settings.pickedLocale || undefined}
+				onpick={(tag) => (settings.pickedLocale = tag ?? '')}
+				onclose={() => (pickingAt = undefined)}
+			/>
+		{/if}
 		<!-- How dates read: their time zone, then exact or relative, on one line. -->
 		<div class="pair">
 			<label class="field small-label">
@@ -478,6 +515,30 @@
 				font-weight: 400;
 				color: var(--color-ink);
 			}
+		}
+		.format {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 0.25rem;
+			min-width: 0;
+			font-weight: 400;
+			color: var(--color-ink);
+			text-align: start;
+			& :global(.chevron) {
+				flex: none;
+				width: 1rem;
+				height: 1rem;
+				transition: rotate 0.15s;
+			}
+			&[aria-expanded='true'] :global(.chevron) {
+				rotate: 180deg;
+			}
+		}
+		.format-name {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
 		}
 		/* Two related picks side by side, each half, where there is room for both (a settings page), one above
 		   the other where there isn't (VS Code's popup). One alone takes the line. */

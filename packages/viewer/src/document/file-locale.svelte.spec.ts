@@ -1,9 +1,8 @@
-// The locale a file writes its numbers and dates in: picked in the menu beside Save view, told where a cell
+// The locale a file writes its numbers and dates in: told where a cell
 // doesn't fit, and kept to when a cell is changed.
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import '../render/layout.css';
@@ -16,7 +15,6 @@ import {
 } from '../render/table-testing';
 import Viewer from '../Viewer.svelte';
 import { viewerDoc as doc } from './doc-testing';
-import { fileLocaleItem, localeExample } from './file-locale';
 import { editing } from './value-edits-testing';
 import { ViewStatus } from './view-status.svelte';
 
@@ -46,22 +44,13 @@ const cells = (key: string) =>
 		td.textContent?.trim()
 	);
 
-/** Picks a line of the group in the menu beside Save view, as a host's View button shows it. */
-function pick(status: ViewStatus, label: string) {
-	const group = fileLocaleItem(status.fileLocale!);
-	const items = 'group' in group ? group.items : [];
-	const item = items.find((i) => 'onclick' in i && i.label === label);
-	if (item && 'onclick' in item) item.onclick();
-	else throw new Error(`no ${label} in the menu`);
-}
-
 const strip = () => document.querySelector('.au-unread')?.textContent ?? '';
 
 describe('the file’s locale', () => {
-	it('is picked from a list, reads the file again at once, and is saved', async () => {
+	it('is stated, reads the file again at once, and is saved', async () => {
 		const { edits, status } = await show(GERMAN, 'sales.csv');
 		expect(strip()).toBe('');
-		pick(status, 'German (DE)');
+		status.fileLocale!.set('de-DE');
 		await expect
 			.poll(() => cells('amount'))
 			.toEqual(['1,420.5', '2,305', '9.50', '12']);
@@ -71,16 +60,16 @@ describe('the file’s locale', () => {
 			.toEqual([{ pattern: '$', option: 'sourceLocale', value: 'de-DE' }]);
 		expect(strip()).toContain('German (Germany)');
 		expect(strip()).toContain('amount: 9.50');
-		pick(status, t('app.fileLocaleGuessed'));
+		status.fileLocale!.set(undefined);
 		await expect.poll(strip).toBe('');
 	});
 
-	it('stated in the aui file is taken off by the first line of the list', async () => {
+	it('stated in the aui file is taken off', async () => {
 		const { edits, status } = await show(GERMAN, 'sales.csv', {
 			$: { sourceLocale: 'de-DE' }
 		});
 		expect(strip()).toContain('amount: 9.50');
-		pick(status, t('app.fileLocaleGuessed'));
+		status.fileLocale!.set(undefined);
 		await expect.poll(strip).toBe('');
 		await expect
 			.poll(edits)
@@ -97,19 +86,9 @@ describe('the file’s locale', () => {
 			);
 		const paid = ['Bezahlt', 'Bezahlt', 'Bezahlt'];
 		await expect.poll(chips).toEqual(paid);
-		pick(status, 'German (DE)');
+		status.fileLocale!.set('de-DE');
 		await expect.poll(() => cells('day')[0]).toBe('Feb 1, 2024');
 		expect(chips()).toEqual(paid);
-	});
-
-	it('lists each with an example, the one stated among them', () => {
-		expect(localeExample('de-DE')).toBe('1.420,50 · 15.3.2024');
-		expect(localeExample('en-US')).toBe('1,420.50 · 3/15/2024');
-		const item = fileLocaleItem({ current: 'sl-SI', set: () => {} });
-		const names = 'items' in item ? item.items : [];
-		expect(names).toContainEqual(
-			expect.objectContaining({ label: 'Slovenian', checked: true })
-		);
 	});
 });
 

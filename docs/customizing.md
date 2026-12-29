@@ -16,7 +16,7 @@ You change how a data file shows with files beside it, so the view travels with 
 
 **Language**, on the web app's Settings page, sets it. VS Code's preview follows VS Code. English, Czech, Slovak and Ukrainian are built in.
 
-**Number and date format** beside it sets how numbers and dates are written, and the order text sorts in. In VS Code it is in the preview's display settings.
+**Number and date format** beside it sets how numbers and dates are written, and the order text sorts in. Search its list by language, country, or a number such as `1.234,5`. In VS Code it is in the preview's display settings.
 
 To add a language:
 

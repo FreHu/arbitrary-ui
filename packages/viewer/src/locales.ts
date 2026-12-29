@@ -1,3 +1,5 @@
+import { knownLocales } from '@arbitrary-ui/core/infer/values/source-locale';
+
 /**
  * The UI's language is the words; numbers and dates are another choice, because a reader may want
  * English words over Chinese data. The two lists are separate for that reason.
@@ -16,48 +18,44 @@ export const UI_LANGUAGES = [
 ] as const;
 
 /**
- * Lists the locales numbers and dates can be written in, translated or not. Chinese is here before the UI is:
- * an English reader over Chinese data wants 1,234.5万 and 2024年3月5日, not 1.2M and Mar 5, 2024.
- * It comes in three: the mainland (zh-CN), Taiwan (zh-TW) and Hong Kong (zh-HK), which differ in
- * currency symbols, hour cycle, compact units and sort order.
+ * Lists the formats numbers and dates are written in, one per language and country: what the settings offer for
+ * the page and the document's menu for its file. A file can be stated in each of them.
  */
-export const DATA_LOCALES = [
-	'en-US',
-	'en-GB',
-	'de-DE',
-	'fr-FR',
-	'cs-CZ',
-	'sk-SK',
-	'pl-PL',
-	'uk-UA',
-	'ja-JP',
-	'ar-EG',
-	'hi-IN',
-	'zh-CN',
-	'zh-TW',
-	'zh-HK'
-] as const;
+export const FORMATS: readonly string[] = knownLocales().filter((tag) =>
+	tag.includes('-')
+);
 
-/** Lists the locales offered for how a file writes its numbers and dates. An aui file names any other. */
-export const SOURCE_LOCALES = [
-	'en-US',
-	'en-GB',
-	'de-DE',
-	'de-CH',
-	'fr-FR',
-	'es-ES',
-	'it-IT',
-	'nl-NL',
-	'pt-BR',
-	'pl-PL',
-	'cs-CZ',
-	'sk-SK',
-	'hu-HU',
-	'uk-UA',
-	'sv-SE',
-	'da-DK',
-	'nb-NO',
-	'fi-FI',
-	'tr-TR',
-	'ja-JP'
-] as const;
+/** Lists the formats only the settings offer: a page can be written in them, and no file is read by them. */
+const PAGE_ONLY = ['ar-EG'];
+
+/** Tells whether this browser can write numbers and dates in a format: each leaves out other languages. */
+export const isWritable = (tag: string): boolean => {
+	try {
+		return (
+			Intl.NumberFormat.supportedLocalesOf([tag]).length > 0
+			&& Intl.DateTimeFormat.supportedLocalesOf([tag]).length > 0
+		);
+	} catch {
+		return false;
+	}
+};
+
+/** Lists the formats the settings offer for the page. */
+export const settingsFormats = (): string[] =>
+	[...FORMATS, ...PAGE_ONLY].filter(isWritable);
+
+/** Lists the formats of the browser's languages that are among `offered`; a language alone counts as in its main country. */
+export function browserFormats(
+	offered: readonly string[],
+	languages: readonly string[]
+): string[] {
+	const found = languages.flatMap((tag) => {
+		try {
+			const { language, region } = new Intl.Locale(tag).maximize();
+			return `${language}-${region}`;
+		} catch {
+			return [];
+		}
+	});
+	return [...new Set(found)].filter((tag) => offered.includes(tag));
+}

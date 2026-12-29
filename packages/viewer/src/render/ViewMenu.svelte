@@ -1,12 +1,16 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import IconChevronDown from '~icons/lucide/chevron-down';
 	import IconSave from '~icons/lucide/save';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
-	import { fileLocaleItem } from '../document/file-locale';
+	import { FORMATS } from '../locales';
 	import type { ViewStatus } from '../document/view-status.svelte';
 	import ContextMenu from './ContextMenu.svelte';
 	import { below } from './floating';
+	import { formatName, formatRows, isSameFormat } from './format-list';
+	import FormatPicker from './FormatPicker.svelte';
+	import { inBackground } from './in-background';
 	import type { MenuItem } from './menu';
 	import { tooltip } from './tooltip.svelte.ts';
 
@@ -34,7 +38,24 @@
 	/** Holds where the menu opens; undefined while it's closed. */
 	let at = $state<{ x: number; y: number }>();
 	let arrow = $state<HTMLButtonElement>();
-	const open = () => (at = at ? undefined : below(arrow!));
+	/** Holds where the picker of the file's format opens; undefined while it's closed. */
+	let pickingAt = $state<{ x: number; y: number }>();
+	function open() {
+		if (pickingAt) pickingAt = undefined;
+		else at = at ? undefined : below(arrow!);
+	}
+	/** Opens the picker in the menu's place, once that is closed and has given the keyboard back to its button. */
+	const pickFormat = () =>
+		inBackground(tick().then(() => (pickingAt = below(arrow!))));
+	/** Names the format the file is stated in; undefined where it is worked out. */
+	const stated = $derived.by(() => {
+		const current = status.fileLocale?.current;
+		if (!current) return undefined;
+		const row = formatRows([...new Set([...FORMATS, current])]).find((r) =>
+			isSameFormat(r.tag, current)
+		);
+		return row && formatName(row);
+	});
 
 	const blocked = $derived(status.invalid || !status.save);
 	/** Says where Save view writes, that it asks which file first, or why it can't. */
@@ -89,7 +110,9 @@
 			disabled: !status.editHeading,
 			onclick: () => status.editHeading?.()
 		},
-		...(status.fileLocale ? [fileLocaleItem(status.fileLocale)] : []),
+		...(status.fileLocale
+			? [{ label: t('app.fileLocale'), note: stated, onclick: pickFormat }]
+			: []),
 		...(status.auiFiles.length
 			? [
 					{ separator: true } as const,
@@ -125,7 +148,7 @@
 		class={['arrow', buttonClass]}
 		aria-label={t('app.viewMenu')}
 		aria-haspopup="menu"
-		aria-expanded={at !== undefined}
+		aria-expanded={at !== undefined || pickingAt !== undefined}
 		onclick={open}
 	>
 		<IconChevronDown
@@ -142,6 +165,19 @@
 		{items}
 		label={t('app.viewMenu')}
 		onclose={() => (at = undefined)}
+	/>
+{/if}
+{#if pickingAt && status.fileLocale}
+	{const file = $derived(status.fileLocale)}
+	<FormatPicker
+		{...pickingAt}
+		anchor={arrow}
+		label={t('app.fileLocale')}
+		none={t('app.fileLocaleGuessed')}
+		formats={FORMATS}
+		current={file.current}
+		onpick={file.set}
+		onclose={() => (pickingAt = undefined)}
 	/>
 {/if}
 

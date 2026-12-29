@@ -1252,6 +1252,9 @@ export interface MessageArgs {
 	'settings.dataFormat': never;
 	'settings.exportSystemFonts': never;
 	'settings.exportSystemFontsTitle': never;
+	'settings.formatCurrent': never;
+	'settings.formatNone': never;
+	'settings.formatSearch': never;
 	'settings.formatsAsLanguage': never;
 	'settings.missingWords': never;
 	'settings.missingWordsTitle': never;

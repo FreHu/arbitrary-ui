@@ -93,6 +93,8 @@ To write options yourself, open the editor's tabs for the aui file, CSS and sche
 
 **Settings** has the theme, language, number and date format, text size, and the words that mean no value in a table, such as `NULL`.
 
+**Number and date format** opens a list with a search. It finds a format by its language, its country, its tag (`de-CH`), or by a number or date as you know it: `1'234` finds the Swiss formats. The list has what your browser can write, with its own languages first.
+
 ## Export
 
 **Export** saves what you see as one HTML page. It opens offline in any browser, and still sorts, filters and charts. An app that runs no JavaScript, such as a file preview on a phone, shows its text and the first items of each table. The arrow beside it has the other choices:

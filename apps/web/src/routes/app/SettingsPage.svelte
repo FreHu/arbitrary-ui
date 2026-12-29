@@ -231,7 +231,7 @@
 		.hint {
 			color: var(--color-muted);
 		}
-		.settings-page :global(.field select) {
+		.settings-page :global(.field :is(select, button.form-control)) {
 			width: 100%;
 			font-size: inherit;
 			line-height: inherit;

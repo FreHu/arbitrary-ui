@@ -166,7 +166,7 @@ Without it, each column is worked out from its own values, and one that could be
 - **`values`, `tones`, `icons` and `filter`** take a value as the file writes it: `"filter": ["ja"]`. Formulas get what was read: `paid`, not `paid == 'ja'`.
 - **Copies of the file** keep the text as written. A column that `compute` adds is written as the file writes its own in a CSV, `2841,5` or `16.03.2024`, and is a plain number in every other format. So the copy reads the same with the same aui file.
 - **It never changes how values show.** That is the reader's choice.
-- **To pick it by clicking**, open **Numbers and dates in the file** in the menu beside **Save view**. **Decimal separator** is in the column's settings.
+- **To pick it by clicking**, open **Numbers and dates in the file** in the menu beside **Save view**. Its list has every format with a country, and finds one by language, country, or a number as the file writes it, such as `1.234,5`. **Decimal separator** is in the column's settings.
 - **Files compared** are each read by their own aui file.
 
 `sourceDecimalSeparator` applies where its key points: `$.us[].price` leaves the `price` in other tables alone.

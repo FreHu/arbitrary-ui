@@ -192,7 +192,8 @@ describe('display settings kept by the host', () => {
 		await expect
 			.element(menu.getByRole('combobox', { name: t('common.itemsPerPage') }))
 			.toBeVisible();
-		expect(menu.getByRole('combobox').elements()).toHaveLength(9);
+		// The number and date format's is a button: its list has a search.
+		expect(menu.getByRole('combobox').elements()).toHaveLength(8);
 		expect(menu.getByRole('checkbox').elements()).toHaveLength(0);
 	});
 });
