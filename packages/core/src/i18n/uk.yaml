@@ -835,6 +835,11 @@ chart:
   # Screen-reader description of a scatter chart. {title} is its heading, {count} the number of
   # dots, {x} and {y} the column names on the horizontal and vertical axes.
   scatterLabel: '{title}: {count, plural, one {# елемент} few {# елементи} many {# елементів} other {# елемента}}, {x} по горизонталі, {y} по вертикалі'
+  # In place of a chart of groups: the options name a column to add up that the table doesn't have.
+  # {column} is the name as written, e.g. amuont.
+  measureNoColumn: 'Немає що показати: у таблиці немає стовпця «{column}». Виберіть інший стовпець для підсумовування.'
+  # The same for a column that holds no numbers. {column} is its heading.
+  measureNoNumbers: 'Немає що показати: у стовпці «{column}» немає чисел. Виберіть інший стовпець для підсумовування.'
   # In place of a scatter chart with no dot to draw: the options name a column the table doesn't have.
   # {column} is the name as the options write it.
   scatterNoColumn: 'Немає що показати: у таблиці немає стовпця «{column}».'
@@ -1098,6 +1103,11 @@ diff:
       few {{n} очікувані}
       many {{n} очікуваних}
       other {{n} очікуваної}}
+  # Beside the counts above a diff, where the second file has several columns the first lacks (for one,
+  # patch.columnAdded): {columns} are their headings, e.g. Color, Size and 3 more.
+  columnsAdded: 'Додано стовпці {columns}'
+  # The same for columns only the first file has.
+  columnsRemoved: 'Вилучено стовпці {columns}'
   # Column heading for a column only the second file has. {column} is the heading, e.g. Color
   # (added).
   columnAdded: '{column} (додано)'
@@ -1142,6 +1152,8 @@ diff:
   matchedBy: 'Зіставляти елементи за'
   # Message shown when the two files have no differing rows.
   noChanges: 'Відмінностей немає.'
+  # The same, where a column was added or removed, which the line above says.
+  noOtherChanges: 'Інших відмінностей немає.'
   # Status label of a row that exists only in the first file.
   removed: 'вилучено'
   # Status label of a row identical in both files.
@@ -1478,6 +1490,9 @@ group:
   # column, e.g. Created (month).
   # {bucket} is the calendar unit, named by the browser in the UI's language: "quarter", "čtvrtletí"
   bucketedColumn: '{column} ({bucket})'
+  # The group of the items without a date, where dates are grouped by month or another period: an empty cell, or
+  # a text such as "on delivery". In the table and under its bar in a chart.
+  noDate: 'Без дати'
   # Option in a drop-down that groups dates. {bucket} is the calendar unit the dates are grouped
   # into, e.g. By month.
   byBucket: |-
@@ -1588,6 +1603,11 @@ aui:
   errorUnsupportedValue: '"{pattern}".{option}: непідтримуване значення {value}.'
   # The same for the "mask" option, which then hides the value whole. The words in quotes are its values.
   errorUnsupportedMask: '"{pattern}".mask: непідтримуване значення {value}, тому все значення приховано. Використайте "redact", "ends", "prefix" або "email".'
+  # Above a document: its aui file has options for something the document doesn't have. {pattern} is the key
+  # they are under: a field's name, or a path such as $.orders[].total.
+  keyUnused: 'У файлі aui є параметри для «{pattern}», але тут немає нічого з такою назвою чи в такому місці.'
+  # The same with the closest name or path that is there.
+  keyUnusedHint: 'У файлі aui є параметри для «{pattern}», але тут немає нічого з такою назвою чи в такому місці. Можливо, ви мали на увазі «{suggestion}»?'
   # Above a document, and once an export of it is saved: its aui file masks something the document doesn't have.
   # {pattern} is the key the mask is under: a field's name, or a path such as $.blocks.sales[].email.
   maskUnused: 'Маска на «{pattern}» нічого не приховує: тут немає нічого з такою назвою чи в такому місці.'
@@ -1986,12 +2006,23 @@ sharedSchema:
 schemaError:
   # The value matches none of the alternatives the schema lists for it.
   anyOf: 'Не відповідає жодному з варіантів, які тут дозволяє схема.'
+  # A list none of whose items matches what the schema says one of them must ("contains").
+  contains: 'Схема очікує тут елемент, що відповідає її правилу, а жоден не відповідає.'
+  # The same where the rule is a value, or one of several. {allowed} lists them, e.g. “P” or “S”.
+  containsValue: 'Схема очікує, що серед елементів буде {allowed}.'
   # {allowed} lists the allowed values, e.g. “P” or “S”.
   enum: 'Схема дозволяє тут лише {allowed}.'
   exclusiveMaximum: 'Схема очікує менше ніж {limit, number}.'
   exclusiveMinimum: 'Схема очікує більше ніж {limit, number}.'
   # {format} is the format's name in the schema, e.g. date-time or email.
   format: 'Схема очікує тут формат «{format}».'
+  # A list with too many items that match a rule of the schema's ("maxContains"), and below with too few.
+  maxContains: |-
+    Схема дозволяє тут щонайбільше {count, plural,
+      one {# елемент, що відповідає}
+      few {# елементи, що відповідають}
+      many {# елементів, що відповідають}
+      other {# елемента, що відповідає}} її правилу.
   maxItems: |-
     Схема дозволяє щонайбільше {count, plural,
       one {# елемент}
@@ -2011,6 +2042,12 @@ schemaError:
       many {# полів}
       other {# поля}}.
   maximum: 'Схема очікує щонайбільше {limit, number}.'
+  minContains: |-
+    Схема очікує тут щонайменше {count, plural,
+      one {# елемент, що відповідає}
+      few {# елементи, що відповідають}
+      many {# елементів, що відповідають}
+      other {# елемента, що відповідає}} її правилу.
   minItems: |-
     Схема очікує щонайменше {count, plural,
       one {# елемент}
@@ -2055,6 +2092,8 @@ schemaError:
   other: 'Порушує правило схеми «{keyword}».'
   # {pattern} is a regular expression, shown as written.
   pattern: 'Не відповідає шаблону зі схеми: {pattern}.'
+  # A field whose name breaks a rule the schema has for names.
+  propertyNames: 'Схема не дозволяє поле з такою назвою.'
   # A field the data leaves out though the schema requires it; shown where it would be.
   required: 'Бракує: схема його вимагає.'
   # {expected} and {actual} are kinds of value, e.g. The schema expects a number here, not text.
@@ -2398,6 +2437,13 @@ settings:
   dataFormat: 'Формат чисел і дат'
   # Option in the number and date format dropdown: format like the chosen UI language does.
   formatsAsLanguage: 'Як у мові інтерфейсу'
+  # Placeholder and screen-reader name of the search box above the list of number and date formats. It finds a
+  # format by its language, its country, or a number as the format writes it.
+  formatSearch: 'Мова, країна або 1.234,5'
+  # Shown under that search box when no format matches.
+  formatNone: 'Немає відповідних форматів'
+  # Screen-reader name of the check mark at the format in use.
+  formatCurrent: 'Поточний формат'
   # Tooltip on that dropdown: what it sets, and what overrides it.
   pageSizeTitle: 'Скільки елементів таблиця показує на сторінці спочатку, якщо не налаштовано інакше.'
   # Label above the dropdown that chooses how many of a table's first items are read to judge its columns (1,000 to 100,000).
@@ -2549,6 +2595,9 @@ table:
   addColumnAfter: 'Додати стовпець після цього…'
   renameColumn: 'Перейменувати стовпець у файлі…'
   deleteColumn: 'Видалити стовпець'
+  # Under the field in a column's heading where its name in the data file is changed, when the aui file gives the
+  # column a label, which the heading shows otherwise and the change leaves alone. {label} is the label.
+  renameColumnLabeled: 'Це змінює назву у файлі, а не підпис «{label}».'
   # Tooltips of a value that can't be changed while the reader edits values in place, saying why.
   # A column worked out by a formula (the "compute" option).
   editComputed: 'Обчислено за формулою, у файлі цього не записано. Змініть значення, з яких воно береться.'
@@ -2556,6 +2605,12 @@ table:
   editConverted: 'Перераховано з іншого стовпця, у файлі цього не записано.'
   # A cell or a field holding a list or a record, shown as chips or a summary.
   editSeveral: 'Містить кілька значень, які тут поки що не можна змінити.'
+  # Under the field a list of numbers opens in ("1, 2, 3"), where something typed in it isn't a number.
+  editNumbers: 'Введіть числа через кому, наприклад 1, 2.5, 3.'
+  # The same where the field was emptied.
+  editNumbersEmpty: 'Введіть хоча б одне число або скасуйте (Esc).'
+  # Names a list of numbers that has no name of its own to a screen reader: "Change List of numbers".
+  numberList: 'Список чисел'
   # Hint under such a field when it holds a date or a number the way the reader writes one, not as
   # written in the file: the F2 key swaps the field to the text as written there.
   editAsWritten: 'F2 покаже, як це записано у файлі'
@@ -2616,6 +2671,17 @@ table:
   calculatedHere: 'Обчислюваний стовпець'
   # Screen-reader name of the toolbar icon button that opens a menu to show or hide columns.
   chooseColumns: 'Вибрати стовпці'
+  # Chip above a table: the aui file has an option that names a column the table doesn't have. {option} is
+  # the option as written, e.g. sort or scatter.x: keep it as it is. {name} is the column as written.
+  optionNoColumn: 'Параметр «{option}»: у цій таблиці немає стовпця «{name}»'
+  # The same with the closest column there is.
+  optionNoColumnHint: 'Параметр «{option}»: у цій таблиці немає стовпця «{name}». Можливо, ви мали на увазі «{suggestion}»?'
+  # Chip above a table, and a warning of the command line: a total, a filter by numbers or a chart ({asked}) was asked of
+  # the column, and these cells look like numbers but aren't read as any. {column} is its heading, {example} one of the
+  # cells as written, e.g. €50/mo.
+  cellsNoNumbers: '{asked, select, filter {Фільтр стовпця} chart {Діаграма стовпця} total {Підсумок стовпця} other {}} «{column}» пропускає {count, plural, one {{n} клітинку, що починається з числа, але не читається як число} few {{n} клітинки, що починаються з числа, але не читаються як числа} many {{n} клітинок, що починаються з числа, але не читаються як числа} other {{n} клітинки, що починаються з числа, але не читаються як числа}}, наприклад «{example}»'
+  # The same for a filter by day, whose column writes some dates another way than the rest.
+  cellsNoDates: 'Фільтр стовпця «{column}» пропускає {count, plural, one {{n} клітинку, що не читається як дата} few {{n} клітинки, що не читаються як дата} many {{n} клітинок, що не читаються як дата} other {{n} клітинки, що не читаються як дата}}, наприклад «{example}»'
   # Tooltip of the choose-columns toolbar button while some columns are hidden. {columns} lists
   # their headings, e.g. Hidden: Fax and Error.
   chooseColumnsHidden: 'Приховано: {columns}'
@@ -2820,6 +2886,9 @@ table:
   printedColumns: 'Стовпці на папері: {shown} з {total}; решта не вміщається по ширині сторінки.'
   # Search result count: {matched} rows match out of {total} rows, e.g. 12 of 1,200.
   searchMatches: '{matched} з {total}'
+  # After that count: how many of the matches are in columns the app hid by itself, as few items fill them. The
+  # button beside it lists those columns.
+  searchHidden: '{count, plural, other {{n} у прихованих стовпцях}}'
   # Search result count while a big table is still being searched: {matched} rows found so far
   # out of {total}, and how much of the search is done, e.g. 12 of 1,200 · searching 40%.
   searchingMatches: '{matched} з {total} · шукаю {percent, number, percent}'
@@ -2919,6 +2988,21 @@ table:
   restoreSize: 'Відновити розмір'
   # Line above a table whose lists became items: names the lists, each a button back to it.
   splitItems: 'Елемент для кожного об’єкта'
+  # At the end of that line: how many items have no row, as their list is empty or missing. {list} is the list
+  # as the data names it, e.g. 2 items without lines aren't shown.
+  splitWithout: |-
+    {count, plural,
+      one {{n} елемент без {list} не показано}
+      few {{n} елементи без {list} не показано}
+      many {{n} елементів без {list} не показано}
+      other {{n} елемента без {list} не показано}}
+  # The same for what such a list holds that has no fields, a text or a number among the items.
+  splitPlain: |-
+    {count, plural,
+      one {{n} значення в {list} не має полів, тож не показано}
+      few {{n} значення в {list} не мають полів, тож не показано}
+      many {{n} значень в {list} не мають полів, тож не показано}
+      other {{n} значення в {list} не має полів, тож не показано}}
   # Tooltip on a list named in that line: goes back to one item for each of it.
   splitBackTitle: 'Назад до елемента для кожного об’єкта з {name}'
 
@@ -2958,6 +3042,8 @@ value:
   listItem: 'Елемент {n}'
   # Tooltip of a value that can't be changed in place: a mask (the "mask" option) hides it or part of it.
   editMasked: 'Приховано маскою, тож тут це значення не можна змінити. Щоб змінити, приберіть маску.'
+  # Tooltip of a markdown file's front matter, which is edited whole, where a mask hides one of its values.
+  frontMatterEditMasked: 'Одне зі значень тут приховує маска, тож змінити це не можна. Щоб змінити, приберіть маску.'
   # Caption of an accessibility tree. ARIA (the web accessibility standard) stays as is; {n} is a
   # node count.
   ariaCaption: |-
@@ -2998,6 +3084,9 @@ value:
   # Tooltip on a number that shows only as written, and on the mark on its column's heading: `1.420` in a CSV
   # of semicolons could be 1420 or 1.42, or the file's locale writes its numbers another way.
   numberUnclear: 'Невідомо, який знак відділяє дробову частину, тому значення показано як записано й воно не вважається числом. Це вирішує «Десятковий роздільник» у налаштуваннях стовпця.'
+  # Tooltip on the heading of a column converted to another currency, whose amounts are written with a sign several
+  # countries use. {sign} is that sign, such as $. "currency" is the option's name and stays as is.
+  currencyUnclear: '{sign} позначає кілька валют, тому суми з цим знаком не конвертуються. Виберіть валюту в налаштуваннях вихідного стовпця або задайте «currency» у файлі aui.'
   # Tooltip on a duration written as two numbers with a colon (2:15), and on the mark on its column's
   # heading: it could be hours and minutes or minutes and seconds.
   clockUnclear: 'Години й хвилини чи хвилини й секунди? Показано як записано.'
@@ -3201,7 +3290,35 @@ value:
   markdownEmpty: 'Цей файл порожній. Увімкніть редагування (E), щоб писати в нього.'
   markdownInsertPlaceholder: 'Пишіть або введіть / для блоку'
   markdownBlockNameHint: 'Можливості у файлі aui звертаються до цього блоку за назвою, як $.blocks.назва. Перейменування перейменовує і їх.'
+  # Said under the field for a block's name when another block, or a file shown in the page, has the name typed.
+  markdownBlockNameTaken: 'У файлі вже є блок з назвою «{name}»'
   markdownEditBroke: 'З цим текстом решта файлу читалася б інакше. Змініть його або скасуйте (Esc).'
+  # What a click says on text of a markdown file that can't be edited in its place: an HTML tag above it, or its own,
+  # has no closing tag, so where it ends isn't known.
+  markdownHtmlOpen: 'Один з HTML-тегів тут не закрито, тому змінити це не можна. Закрийте його в тексті файлу.'
+  # Names a dim line of a markdown file's text, for screen readers. While editing it shows what the page draws nothing
+  # for: a comment (<!-- … -->), definitions of links ([docs]: https://…), a footnote's text, HTML, or something else.
+  markdownHiddenComment: 'Коментар'
+  markdownHiddenLinks: 'Визначення посилань'
+  markdownHiddenFootnote: 'Виноска'
+  markdownHiddenHtml: 'HTML, що нічого не показує'
+  markdownHiddenText: 'Прихований текст'
+  # A quiet note above a markdown file that holds text its page doesn't show, and the same once the reader has it shown.
+  # {what} lists what there is, from the counts below: "3 comments and 1 footnote". {count} counts all of it.
+  markdownHiddenNote: '{count, plural, other {У цьому файлі не показано}}: {what}.'
+  markdownHiddenNoteShown: '{count, plural, other {У цьому файлі сірим показано}}: {what}.'
+  # The note's button, and the one that takes them away again.
+  markdownHiddenShow: '{count, plural, =1 {Показати це} other {Показати їх}}'
+  markdownHiddenHide: '{count, plural, =1 {Сховати це} other {Сховати їх}}'
+  # What the note counts: comments (<!-- … -->), footnotes nothing refers to, addresses of links that no link uses, titles
+  # of links and images (shown only under the pointer), words after a code block's language, HTML left out of the page.
+  markdownHiddenComments: '{n} {count, plural, one {коментар} few {коментарі} many {коментарів} other {коментаря}}'
+  markdownHiddenFootnotes: '{n} {count, plural, one {невикористана виноска} few {невикористані виноски} many {невикористаних виносок} other {невикористаної виноски}}'
+  markdownHiddenDefinitions: '{n} {count, plural, one {невикористана адреса посилання} few {невикористані адреси посилань} many {невикористаних адрес посилань} other {невикористаної адреси посилання}}'
+  markdownHiddenTitles: '{n} {count, plural, one {підказка посилання чи зображення} few {підказки посилань і зображень} many {підказок посилань і зображень} other {підказки посилань і зображень}}'
+  markdownHiddenFences: '{n} {count, plural, one {примітка до блоку коду} few {примітки до блоків коду} many {приміток до блоків коду} other {примітки до блоків коду}}'
+  markdownHiddenCells: '{n} {count, plural, one {клітинка} few {клітинки} many {клітинок} other {клітинки}} за останнім стовпцем таблиці'
+  markdownHiddenHtmls: '{n} {count, plural, one {фрагмент} few {фрагменти} many {фрагментів} other {фрагмента}} HTML'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
   # row count.
   markdownTable: |-
@@ -3334,7 +3451,7 @@ wire:
   httpChunks: 'у блоках HTTP'
   # Why a Markdown file is left out when opened with a data file, or with two or more other texts.
   # Markdown stays as is.
-  markdownAlone: 'markdown порівнюється лише з одним іншим файлом: markdown, текстом або кодом.'
+  markdownAlone: 'Markdown порівнюється лише з одним іншим файлом: Markdown, текстом або кодом.'
   # Describes a response made of chunks that each start with a line giving their size; shown after
   # "JSON".
   sizePrefixed: 'блоки з префіксом розміру'
@@ -3377,6 +3494,15 @@ webMedia:
       few {{n} зображення з інтернету не показано.}
       many {{n} зображень з інтернету не показано.}
       other {{n} зображення з інтернету не показано.}}
+  # After either of those, when some of the addresses are made of values from the file, such as a customer's name.
+  # {sites} lists the sites that would get them. One of the addresses follows on its own line. The answer holds for
+  # the whole document, for images and sounds.
+  built: 'Деякі вебадреси тут містять значення з цього файлу, і ці значення було б надіслано на {sites}. Ваша відповідь стосується всіх таких адрес у цьому документі. Наприклад:'
+  # In the same place, when the CSS file that came with the data loads images: a rule can load one only where the
+  # data holds a certain text. {sites} lists the sites, {count} how many they are.
+  styles: 'Власні стилі цього файлу завантажують зображення з {sites}. З того, які з них завантажаться, {count, plural, =1 {цей сайт може} other {ці сайти можуть}} дізнатися, що є у файлі.'
+  # Button in the dialog before a sound plays, when its address holds such values.
+  builtOnce: 'Завантажити їх у цьому документі'
   # Button beside it: shows them on this page.
   imagesShow: '{count, plural, one {Показати його} other {Показати їх}}'
   # Another button beside it, one per site the images come from: asks about that site's images.
@@ -3481,6 +3607,15 @@ document:
       other {{n} незакритих лапок у клітинках; кожен рядок показано так, як його записано:}}
   # A row named in a warning about quotes, by the line of the file its quote is on. {line} is the line number, e.g. 502.
   quoteLine: 'рядок {line}'
+  # Notice above a workbook written by a program that doesn't work formulas out: some cells hold a formula
+  # (=B2*C2) and no result. {count} is how many, {n} the same number formatted.
+  noResults: |-
+    {count, plural,
+      =1 {{n} формула не має збереженого результату. Клітинка показує формулу, і підсумки її не враховують. Щоб додати результат, відкрийте файл в Excel і збережіть його.}
+      one {{n} формула не має збереженого результату. Клітинки показують формули, і підсумки їх не враховують. Щоб додати результати, відкрийте файл в Excel і збережіть його.}
+      few {{n} формули не мають збереженого результату. Клітинки показують формули, і підсумки їх не враховують. Щоб додати результати, відкрийте файл в Excel і збережіть його.}
+      many {{n} формул не мають збереженого результату. Клітинки показують формули, і підсумки їх не враховують. Щоб додати результати, відкрийте файл в Excel і збережіть його.}
+      other {{n} формули не мають збереженого результату. Клітинки показують формули, і підсумки їх не враховують. Щоб додати результати, відкрийте файл в Excel і збережіть його.}}
   # Notice above a workbook: what it holds that isn't on the page. A list follows it: sheets by name
   # (sheetLeftOut), then counts (charts, pictures, textBoxes, comments).
   notShown: 'З цієї книги не показано:'
@@ -3590,7 +3725,7 @@ document:
   csvAsCellsNoRows: 'Показано як клітинки, а не як таблицю: у файлі немає рядків, а його заголовок має менше двох полів.'
   # Warning above a markdown file shown as its plain text: reading its formatting took too long, and
   # doing it in the page would have frozen the page.
-  markdownAsText: 'Показано як текст: верстка цього markdown триває надто довго, і сторінка зависла б.'
+  markdownAsText: 'Показано як текст: верстка цього Markdown триває надто довго, і сторінка зависла б.'
   # Note above a decoded JSON Web Token (JWT), such as an access token: what the file is. JSON Web Token
   # stays as is. One of tokenExpires, tokenExpired, tokenStarts or tokenNoExpiry follows, then
   # tokenUnchecked or tokenUnsigned.
