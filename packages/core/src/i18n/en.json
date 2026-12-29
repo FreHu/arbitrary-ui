@@ -1145,6 +1145,7 @@
 	"table.printedItems": "Items on paper: the first {shown} of {total}.",
 	"table.printedColumns": "Columns on paper: {shown} of {total}; the rest don't fit across the page.",
 	"table.searchMatches": "{matched} of {total}",
+	"table.searchHidden": "{count, plural, other {{n} in hidden columns}}",
 	"table.searchingMatches": "{matched} of {total} · searching {percent, number, percent}",
 	"table.searchStopped": "{matched} of {total} · stopped at {percent, number, percent}",
 	"table.searchPlaceholder": "{count, plural,\n  one {Search {n} item…}\n  other {Search {n} items…}}",

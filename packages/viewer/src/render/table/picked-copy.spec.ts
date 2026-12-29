@@ -1,6 +1,10 @@
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Label } from '@arbitrary-ui/core/infer/keys';
-import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
+import {
+	columnKey,
+	type ColumnKey,
+	type Row
+} from '@arbitrary-ui/core/infer/shape';
 import type { ColumnKind } from '@arbitrary-ui/core/infer/table';
 import { EN_UTC } from '@arbitrary-ui/core/infer/infer-testing';
 import { formatValue, type Formatted } from '@arbitrary-ui/core/infer/values';
@@ -51,18 +55,22 @@ const shown = (of: Row[], columns = COLUMNS) =>
 		leaving: (rows) => rows
 	});
 
+const HIDDEN = columnKey('hidden');
+const TABLE = {
+	columns: COLUMNS,
+	itemColumns: [NAME, HIDDEN, PRICE, QTY],
+	labelOf: (c: ColumnKey) => HEADERS[COLUMNS.indexOf(c)] ?? 'Hidden',
+	leaving: (of: Row[]) => of
+};
+
 describe('what picking takes', () => {
-	it('takes the picked columns in the table’s order, with their headings, else every one', () => {
-		expect(
-			pickedColumns(new Set([QTY, NAME]), COLUMNS, HEADERS, (of) => of)
-		).toEqual({
+	it('takes the picked columns in the table’s order, with their headings, else every one of an item', () => {
+		expect(pickedColumns(new Set([QTY, NAME]), TABLE)).toEqual({
 			columns: [NAME, QTY],
 			headers: ['Name', 'Qty'],
 			leaving: expect.any(Function) as unknown
 		});
-		expect(
-			pickedColumns(new Set(), COLUMNS, HEADERS, (of) => of).columns
-		).toEqual(COLUMNS);
+		expect(pickedColumns(new Set(), TABLE).columns).toEqual(TABLE.itemColumns);
 	});
 
 	it('takes the picked rows, else every match once columns are picked', () => {
@@ -119,13 +127,8 @@ describe('copies', () => {
 	});
 
 	it('holds TSV of the values as written beside an HTML table as shown', () => {
-		const block = pickedColumns(
-			new Set([NAME, PRICE]),
-			COLUMNS,
-			HEADERS,
-			(of) => of
-		);
-		const copy = copied([ROWS[0]], block, (of) => shown(of, block.columns));
+		const block = pickedColumns(new Set([NAME, PRICE]), TABLE);
+		const copy = copied([ROWS[0]], block, shown);
 		expect(copy.text).toBe('Name\tPrice\nPen\t1.5\n');
 		expect(copy.html).toContain('<table');
 		expect(copy.html).toContain('Pen');
@@ -133,14 +136,9 @@ describe('copies', () => {
 
 	it('copies as each format the menu offers, JSON with null for a missing value', () => {
 		const copyText = vi.fn();
-		const block = pickedColumns(
-			new Set([NAME, QTY]),
-			COLUMNS,
-			HEADERS,
-			(of) => of
-		);
+		const block = pickedColumns(new Set([NAME, QTY]), TABLE);
 		const items = copyAsItems([row(5, { name: 'Pen' })], block, {
-			shown: (of) => shown(of, block.columns),
+			shown,
 			copyTable: vi.fn(),
 			copyText
 		});

@@ -36,22 +36,28 @@ export interface PickedColumns {
 	leaving: Leaving;
 }
 
+/** Describes what a copy needs of a table's columns (ColumnModel). */
+export interface CopiedFrom {
+	/** Lists the columns shown. */
+	columns: ColumnKey[];
+	/** Lists those a whole item has: the ones shown, and the ones the app hides by itself. */
+	itemColumns: ColumnKey[];
+	labelOf: (c: ColumnKey) => Label;
+	leaving: Leaving;
+}
+
 /** Gives rows as they leave the table. */
 export type Leaving = (of: Row[]) => Row[];
 
-/** Lists the columns copying takes while picking: the picked ones as shown, else every one shown. */
+/** Lists the columns copying takes while picking: the picked ones as shown, else every one of an item. */
 export function pickedColumns(
 	picked: ReadonlySet<ColumnKey>,
-	columns: ColumnKey[],
-	headers: Label[],
-	leaving: Leaving
+	{ columns, itemColumns, labelOf, leaving }: CopiedFrom
 ): PickedColumns {
-	const taken = picked.size ? columns.filter((c) => picked.has(c)) : columns;
-	return {
-		columns: taken,
-		headers: taken.map((c) => headers[columns.indexOf(c)]),
-		leaving
-	};
+	const taken = picked.size
+		? columns.filter((c) => picked.has(c))
+		: itemColumns;
+	return { columns: taken, headers: taken.map(labelOf), leaving };
 }
 
 /** Lists the rows copying takes while picking: the picked ones, else, with columns picked, every match. */
@@ -173,11 +179,11 @@ export function shownCells(
 export function copied(
 	of: Row[],
 	picked: PickedColumns,
-	shown: (of: Row[]) => ShownCell[][]
+	shown: (of: Row[], columns: ColumnKey[]) => ShownCell[][]
 ): Copied {
 	return {
 		text: toTsv(picked.columns, picked.headers, picked.leaving(of)),
-		html: toHtmlTable(picked.headers, shown(of))
+		html: toHtmlTable(picked.headers, shown(of, picked.columns))
 	};
 }
 
@@ -205,7 +211,7 @@ export function copyAsItems(
 	picked: PickedColumns,
 	o: {
 		whole?: boolean;
-		shown: (of: Row[]) => ShownCell[][];
+		shown: (of: Row[], columns: ColumnKey[]) => ShownCell[][];
 		copyTable: (copy: Copied) => void;
 		copyText: (text: string) => void;
 	}
@@ -226,7 +232,7 @@ export function copyAsItems(
 		{ label: 'TSV', onclick: copy(() => toTsv(columns, headers, written())) },
 		{
 			label: 'Markdown',
-			onclick: copy(() => toMarkdownTable(headers, o.shown(of)))
+			onclick: copy(() => toMarkdownTable(headers, o.shown(of, columns)))
 		},
 		{
 			label: t('table.copyMarkdownAsWritten'),
@@ -247,7 +253,7 @@ export function copyAsItems(
 		},
 		{
 			label: 'HTML',
-			onclick: copy(() => toHtmlTable(headers, o.shown(of)))
+			onclick: copy(() => toHtmlTable(headers, o.shown(of, columns)))
 		}
 	]);
 }

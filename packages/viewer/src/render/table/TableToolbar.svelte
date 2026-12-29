@@ -155,6 +155,28 @@
 	</button>
 {/snippet}
 
+{#snippet columnsButton()}
+	<button
+		class={[`${ICON_BUTTON} tool`, { on: menus.panelOpen }]}
+		aria-pressed={menus.panelOpen}
+		onclick={() => menus.togglePanel()}
+		aria-label={cm.hiddenCount
+			? t('table.chooseColumnsWithHidden', {
+					count: cm.hiddenCount,
+					n: fmtCount(cm.hiddenCount)
+				})
+			: t('table.chooseColumns')}
+		{@attach tooltip(() => hiddenTitle)}
+	>
+		<IconColumns aria-hidden="true" />
+		{#if cm.hiddenCount}
+			<span class="hidden-count">
+				{fmtCount(cm.hiddenCount)}
+			</span>
+		{/if}
+	</button>
+{/snippet}
+
 {#snippet modes()}
 	<!-- Code is in the … menu: the switch keeps to the ways of showing the items. -->
 	<TableModes
@@ -219,6 +241,16 @@
 			>
 				{searchReadout}
 			</span>
+			{#if rv.hiddenMatches}
+				<span class="matches readout">
+					{t('table.searchHidden', {
+						count: rv.hiddenMatches,
+						n: fmtCount(rv.hiddenMatches)
+					})}
+				</span>
+			{/if}
+			<!-- What matches may be in one of them. -->
+			{#if cm.hiddenCount}{@render columnsButton()}{/if}
 			<!-- Whatever was found: said for some words alone, it would tell that a masked value holds them. -->
 			{#if s.masks && rv.query.trim()}
 				<span class="au-find-note matches readout">{t('find.masked')}</span>
@@ -242,27 +274,7 @@
 				<IconSearch aria-hidden="true" />
 			</button>
 			<!-- One column (a list of values) has nothing to choose between. -->
-			{#if cm.available.length > 1}
-				<button
-					class={[`${ICON_BUTTON} tool`, { on: menus.panelOpen }]}
-					aria-pressed={menus.panelOpen}
-					onclick={() => menus.togglePanel()}
-					aria-label={cm.hiddenCount
-						? t('table.chooseColumnsWithHidden', {
-								count: cm.hiddenCount,
-								n: fmtCount(cm.hiddenCount)
-							})
-						: t('table.chooseColumns')}
-					{@attach tooltip(() => hiddenTitle)}
-				>
-					<IconColumns aria-hidden="true" />
-					{#if cm.hiddenCount}
-						<span class="hidden-count">
-							{fmtCount(cm.hiddenCount)}
-						</span>
-					{/if}
-				</button>
-			{/if}
+			{#if cm.available.length > 1}{@render columnsButton()}{/if}
 			{#if menus.chartChoices.length}
 				<button
 					class="{ICON_BUTTON} tool chart-button"

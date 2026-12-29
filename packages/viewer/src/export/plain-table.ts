@@ -178,7 +178,9 @@ export function aboveTableHtml(
 	const { columns: cm, rows: rv } = state;
 	const total = cm.rows.length;
 	const left = total - kept.length;
-	const hidden = cm.hiddenCount;
+	const hidden = cm.available.filter(
+		(c) => cm.isHidden(c) && !shown.includes(c)
+	).length;
 	const chips = () =>
 		[...rv.filters.shown].map(([c, f]) =>
 			t('table.filterChip', {
@@ -261,7 +263,9 @@ export function plainTable(
 	try {
 		const { columns: cm, rows: rv } = state;
 		// Each read once: outside a page, a derived value is worked out again on every read.
-		const { columns, numeric, headers, columnOptions } = cm;
+		const { columns: drawn, itemColumns: columns, columnOptions } = cm;
+		const headers = columns.map(cm.labelOf);
+		const numeric = columns.map(cm.isNumeric);
 		const { sorted, totals, stated } = rv;
 		const out = new Set<LeftOut>();
 		const groups = shownGroups(state, s.format);
@@ -327,13 +331,15 @@ export function plainTable(
 			foot: [
 				...(totals
 					? [
-							columns.map((c, i) => {
-								const total = totals[i];
+							columns.map((c) => {
+								const total = totals[drawn.indexOf(c)];
 								return totalLine(total, total ? cm.aggLabel(total.fn, c) : '');
 							})
 						]
 					: []),
-				...(stated ?? []).map((line) => line.map((x) => x?.text ?? ''))
+				...(stated ?? []).map((line) =>
+					columns.map((c) => line[drawn.indexOf(c)]?.text ?? '')
+				)
 			],
 			out
 		});

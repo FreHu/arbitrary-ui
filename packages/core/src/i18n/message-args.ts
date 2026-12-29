@@ -1456,6 +1456,7 @@ export interface MessageArgs {
 	'table.restoreSize': never;
 	'table.restoreSizeTitle': never;
 	'table.rootValue': never;
+	'table.searchHidden': { count: number; n: string | number };
 	'table.searchItems': never;
 	'table.searchMatches': { matched: string | number; total: string | number };
 	'table.searchPlaceholder': { count: number; n: string | number };

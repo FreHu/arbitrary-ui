@@ -67,14 +67,19 @@ describe('the plain copy of a table', () => {
 		expect(plain([seen], { format })).toContain('Nov 20, 2026');
 	});
 
-	it('keeps the rare columns of a log, as the page does', () => {
+	it('keeps the columns the page hides as few rows fill them, and says so of one an option hides', () => {
 		const lines = Array.from({ length: 100 }, (_, n) => ({
 			n,
 			msg: 'ok',
 			...(n === 42 && { err: 'timeout' })
 		}));
 		expect(plain(lines, { log: true })).toContain('timeout');
-		expect(plain(lines)).not.toContain('timeout');
+		const said = t('plain.hiddenColumns', { count: 1, n: '1' });
+		expect(plain(lines)).toContain('timeout');
+		expect(plain(lines)).not.toContain(said);
+		const hidden = plain(lines, { auiOptions: { err: { hidden: true } } });
+		expect(hidden).not.toContain('timeout');
+		expect(hidden).toContain(said);
 	});
 
 	it('holds the first 100 rows, and says of how many', () => {

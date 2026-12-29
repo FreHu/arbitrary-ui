@@ -656,9 +656,11 @@
 		return small ? 'fit' : 'fit roomy';
 	});
 
+	/** Lists the columns a copy of whole items takes (picked-copy.ts). */
+	const wholeItems = $derived(picking.pickedColumns(new Set(), cm));
 	/** Turns the given rows into CSV; by default every row matching the search, in the current sort. */
 	const csvText = (of: Row[] = rv.sorted) =>
-		toCsv(cm.columns, cm.headers, cm.leaving(of));
+		toCsv(wholeItems.columns, wholeItems.headers, cm.leaving(of));
 
 	function downloadCsv(of: Row[] = rv.sorted) {
 		downloadCsvFile('table.csv', csvText(of));
@@ -666,7 +668,11 @@
 
 	/** Lists the columns copying takes while picking (picked-copy.ts). */
 	const pickedColumns = $derived(
-		picking.pickedColumns(sel.columns, cm.columns, cm.headers, cm.leaving)
+		sel.columns.size ? picking.pickedColumns(sel.columns, cm) : wholeItems
+	);
+	/** Lists the columns picked cells are in: with items picked alone, every one shown. */
+	const cellColumns = $derived(
+		sel.columns.size ? pickedColumns.columns : cm.columns
 	);
 	/** Lists the rows copying takes while picking. */
 	const pickedRows = $derived(
@@ -678,7 +684,7 @@
 	/** Sums up the picked cells, as a spreadsheet's status bar does; undefined while nothing is picked. */
 	const pickFigures = $derived(
 		sel.rows.length || sel.columns.size
-			? picking.pickFigures(pickedRows, pickedColumns.columns, {
+			? picking.pickFigures(pickedRows, cellColumns, {
 					kindOf,
 					optionsOf: (c) => cm.columnOptions.get(c),
 					readsOf: cm.readsOf,
@@ -691,10 +697,10 @@
 	/** Lists the rows a copy takes: the picked ones, else the keyboard's row. */
 	const copyRows = () => picking.copyRows(pickedRows, sel.activeRow);
 
-	/** Lists the rows' cells in the picked columns as they show, for an HTML or Markdown table. */
-	const shownCells = (of: Row[]) =>
-		picking.shownCells(of, pickedColumns.columns, {
-			numeric: (c) => !!cm.numeric[cm.columns.indexOf(c)],
+	/** Lists the rows' cells in `columns` as they show, for an HTML or Markdown table. */
+	const shownCells = (of: Row[], columns: ColumnKey[]) =>
+		picking.shownCells(of, columns, {
+			numeric: cm.isNumeric,
 			formatted: (c, v, cells) => cm.formatted(c, v, cells),
 			locale: s.format.locale,
 			leaving: cm.leaving
@@ -713,9 +719,7 @@
 	const copyAsItems = (all: boolean) =>
 		picking.copyAsItems(
 			all ? rv.sorted : copyRows(),
-			all
-				? { columns: cm.columns, headers: cm.headers, leaving: cm.leaving }
-				: pickedColumns,
+			all ? wholeItems : pickedColumns,
 			{
 				whole: all,
 				shown: shownCells,

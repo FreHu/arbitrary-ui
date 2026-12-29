@@ -2823,6 +2823,9 @@ table:
   printedColumns: "Columns on paper: {shown} of {total}; the rest don't fit across the page."
   # Search result count: {matched} rows match out of {total} rows, e.g. 12 of 1,200.
   searchMatches: '{matched} of {total}'
+  # After that count: how many of the matches are in columns the app hid by itself, as few items fill them. The
+  # button beside it lists those columns.
+  searchHidden: '{count, plural, other {{n} in hidden columns}}'
   # Search result count while a big table is still being searched: {matched} rows found so far
   # out of {total}, and how much of the search is done, e.g. 12 of 1,200 · searching 40%.
   searchingMatches: '{matched} of {total} · searching {percent, number, percent}'

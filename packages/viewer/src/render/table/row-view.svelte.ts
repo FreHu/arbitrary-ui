@@ -453,7 +453,7 @@ export class RowView {
 	readonly searched = $derived.by(() =>
 		this.#search.results(
 			this.#host.columns.rows,
-			this.#host.columns.columns,
+			this.#host.columns.itemColumns,
 			this.#searchedFor,
 			this.#host.settings.format,
 			// What the table shows with its options: a renamed value is found by its name.
@@ -461,6 +461,26 @@ export class RowView {
 			this.#host.columns.nestedOptions
 		)
 	);
+
+	/** Looks for the same words, among the rows found, in the columns the app hides by itself. */
+	readonly #hiddenSearch = new TableSearch();
+
+	/** Counts the matches in columns the app hides by itself, which nothing on the page would show; 0 while searching. */
+	readonly hiddenMatches = $derived.by(() => {
+		const cm = this.#host.columns;
+		const hidden = cm.available.filter(cm.hiddenByApp);
+		const { rows, progress } = this.searched;
+		if (!hidden.length || progress !== undefined || !this.#searchedFor.trim())
+			return 0;
+		return this.#hiddenSearch.results(
+			rows,
+			hidden,
+			this.#searchedFor,
+			this.#host.settings.format,
+			cm.columnOptions,
+			cm.nestedOptions
+		).rows.length;
+	});
 
 	/** Stops the search still going through the rows; what it found so far stays. */
 	stopSearch() {
@@ -470,6 +490,7 @@ export class RowView {
 	/** Lets the search's worker go, with the table that drew these rows. */
 	dispose() {
 		this.#search.stop();
+		this.#hiddenSearch.stop();
 	}
 
 	/** Lists what went wrong with the table's formulas, worded, each with its column's name: the one being written too. */

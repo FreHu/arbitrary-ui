@@ -807,6 +807,10 @@ export class ColumnModel {
 	isHidden = (c: ColumnKey) =>
 		this.columnOptions.get(c)?.hidden ?? this.startsHidden(c);
 
+	/** Tells whether the app hides a column by itself, no option asking for it: the reader may not know of it. */
+	hiddenByApp = (c: ColumnKey) =>
+		this.columnOptions.get(c)?.hidden === undefined && this.startsHidden(c);
+
 	/** Hides or shows a column: an option only where that differs from how the column starts. */
 	setHidden = (c: ColumnKey, hidden: boolean) =>
 		this.setColumnOption(
@@ -940,6 +944,20 @@ export class ColumnModel {
 			];
 		})
 	);
+
+	/**
+	 * Lists the columns a copy of whole items takes: every one shown, and those the app hides by itself, each after
+	 * the one it follows in the file.
+	 */
+	readonly itemColumns = $derived.by((): ColumnKey[] => {
+		if (!this.available.some(this.hiddenByApp)) return this.columns;
+		const out = [...this.columns];
+		let after = -1;
+		for (const c of this.available)
+			if (this.hiddenByApp(c)) out.splice(++after, 0, c);
+			else if (out.includes(c)) after = out.indexOf(c);
+		return out;
+	});
 
 	readonly details = $derived(this.columns.filter(this.isDetail));
 	/** Tells whether every shown column sits below its row, so each row reads as a card of fields. */
@@ -1352,11 +1370,10 @@ export class ColumnModel {
 		};
 	};
 
+	/** Tells whether a column holds amounts. */
+	isNumeric = (c: ColumnKey): boolean => this.#types(c)?.numeric ?? false;
 	/** Decides, per shown column, whether it holds amounts: right-aligned, colored, charted. */
-	readonly numeric = $derived.by(() => {
-		const types = this.#types;
-		return this.columns.map((c) => types(c)?.numeric ?? false);
-	});
+	readonly numeric = $derived(this.columns.map(this.isNumeric));
 
 	/** Formats a value of each shown column that is as most are, or its first that isn't read, for unclear and unclearFix. */
 	readonly #firstFormatted = $derived(

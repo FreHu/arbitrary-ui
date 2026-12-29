@@ -106,7 +106,7 @@ They match differently, so one can find what the other doesn't:
 | **Numbers**         | in part: `4` finds 14     | only whole: `4` finds 4, not 14                |
 | **Dates**           | in part                   | by a whole word, such as `Mar`, `15` or `2026` |
 | **True and false**  | found as written          | not found: use the column's filter             |
-| **Hidden columns**  | found                     | not found                                      |
+| **Hidden columns**  | found                     | found if hidden only as few items fill them   |
 | **Formula columns** | not found                 | found                                          |
 
 Both ignore case and accents. Both find a value as written in the file and as shown on the page.
