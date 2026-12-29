@@ -114,6 +114,26 @@ describe('an image whose address a formula builds', () => {
 		await expect.poll(() => loaded().sort()).toEqual(['?md=S-1', '?md=S-2']);
 	});
 
+	it('asks again for a site the answer didn’t name', async () => {
+		const other = location.hostname === '127.0.0.1' ? 'localhost' : '127.0.0.1';
+		const elsewhere = ICON.replace(location.hostname, other);
+		const at = (base: string) => ({
+			$: { compute: { pic: `'${base}?d=' + token` } },
+			pic: { format: 'image' }
+		});
+		const rows = [{ user: 'ana', token: 'S-1' }];
+		const { rerender } = await show(rows, at(ICON), EVERY);
+		await expect.poll(offer).not.toBeNull();
+		await showThem();
+		await expect.poll(loaded).toEqual(['?d=S-1']);
+		await rerender({
+			auiOptions: parseAui(JSON.stringify(at(elsewhere)), 'en').auiOptions
+		});
+		await expect.poll(() => offer()?.textContent).toContain(other);
+		expect(offer()?.textContent).not.toContain(location.host);
+		expect(document.querySelector(`img[src*="${other}"]`)).toBeNull();
+	});
+
 	it('waits in a file a markdown document embeds, whose own images don’t', async () => {
 		await show(
 			parseMarkdown('# Hi\n\n[People](people.json "embed")\n'),

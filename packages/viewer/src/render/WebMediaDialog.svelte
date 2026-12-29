@@ -14,12 +14,16 @@
 	 */
 	let {
 		host,
+		site,
 		choices,
 		onPage,
 		built,
 		onanswer
 	}: {
+		/** Names the site or sites asked about. */
 		host: string;
+		/** Names the site of the sound or the images asked for. */
+		site: string;
 		/** Offers to keep allowing the site, and its domain: unset where the host keeps no list. */
 		choices?: SiteChoices;
 		/** Counts the site's images waiting on the page (`n` formatted), when the question is about those. */
@@ -57,8 +61,8 @@
 	<p class="question-body">
 		{t('webMedia.privacy')}
 		{onPage === undefined
-			? t('webMedia.body', { host })
-			: t('webMedia.siteBody', { host, ...onPage })}
+			? t('webMedia.body', { host: site })
+			: t('webMedia.siteBody', { host: site, ...onPage })}
 	</p>
 	{#if built}
 		<div class="question-body"><BuiltAddresses addresses={built} /></div>

@@ -23,6 +23,7 @@
 	import Waveform from './Waveform.svelte';
 	import { settings } from '@arbitrary-ui/viewer/render/context';
 	import { mayLoad } from '@arbitrary-ui/viewer/render/web-media';
+	import { isBuilt } from '@arbitrary-ui/viewer/render/built-address';
 	import { enclosingWebImages } from '@arbitrary-ui/viewer/render/web-images.svelte.ts';
 	import { AsyncValue } from '@arbitrary-ui/viewer/render/async-value.svelte.ts';
 	import { FileBeside } from '@arbitrary-ui/viewer/render/file-beside.svelte.ts';
@@ -111,6 +112,12 @@
 	);
 	const peaks = $derived(drawn.current);
 	const onWeb = $derived(!sound.inline && !sound.local);
+	// Known to the page while it shows: one question then names the sites of all its sounds.
+	images?.hold(() =>
+		onWeb && isBuilt(s, sound.src)
+			? [{ url: sound.src, built: true, sound: true }]
+			: []
+	);
 	/** Marks a sound on the web the reader agreed to load: until then the <audio> has nothing to fetch. */
 	let webAllowed = $state(false);
 	/** Picks what the <audio> plays: the sound itself, the copy read from beside the data, or nothing yet. */

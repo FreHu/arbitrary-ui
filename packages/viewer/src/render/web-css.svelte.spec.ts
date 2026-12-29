@@ -118,6 +118,24 @@ describe("a file's CSS and the web", () => {
 		expect(offers()).toEqual([]);
 	});
 
+	it('waits again for a site the answer didn’t name', async () => {
+		const mark = `later${Date.now()}`;
+		const { rerender } = await render(Preview, {
+			value,
+			css: probe(mark, 'SECRET-1'),
+			webMedia: webMedia(true)
+		});
+		await page.getByRole('button', { name: 'Show it' }).click();
+		await expect.poll(() => requested(mark)).toHaveLength(1);
+		await rerender({
+			css: `${probe(mark, 'SECRET-1')} color: red; background-image: url(https://later.test/${mark}-x.png);`
+		});
+		await expect.poll(() => offers().length).toBe(1);
+		expect(offers()[0].textContent).toContain('from later.test.');
+		expect(offers()[0].textContent).not.toContain(OTHER);
+		expect(requested(`${mark}-x`)).toEqual([]);
+	});
+
 	it('loads from an allowed site in a theme and in the host’s own CSS', async () => {
 		const mark = `host${Date.now()}`;
 		await render(Preview, {

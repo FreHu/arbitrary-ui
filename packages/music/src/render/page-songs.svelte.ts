@@ -2,6 +2,7 @@ import { onDestroy } from 'svelte';
 import { keyWords } from '@arbitrary-ui/core/infer/keys';
 import type { RenderSettings } from '@arbitrary-ui/viewer/render/context';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
+import { isBuilt } from '@arbitrary-ui/viewer/render/built-address';
 import {
 	enclosingWebImages,
 	type WebImages
@@ -70,6 +71,12 @@ export class PageSongs {
 		this.#soundKey = soundKey;
 		this.#s = s;
 		this.#images = enclosingWebImages();
+		// All of them, the ones on other pages too: the player goes on from one to the next by itself.
+		this.#images?.hold(() =>
+			this.sounds
+				.filter(({ song }) => song.onWeb && isBuilt(s, song.src))
+				.map(({ song }) => ({ url: song.src, built: true, sound: true }))
+		);
 		// Without a status bar to stop them from, the songs stop with their page.
 		onDestroy(() => {
 			if (this.mine && !player.shownIn) player.stop();

@@ -68,7 +68,7 @@ Data often links to images, sounds and videos on the web. Loading one tells its 
 
 A request carries the address and nothing else from the file. **The address can hold your data, though:** a formula in an aui file can build one from the file's values.
 
-- **An image, sound or video at such an address waits for your answer**, even when you allowed its site or every site ([`built-address.ts`](../packages/viewer/src/render/built-address.ts), `built-address.svelte.spec.ts`). The question names the sites and shows one of the addresses. Your answer covers every such address in that document, and isn't kept.
+- **An image, sound or video at such an address waits for your answer**, even when you allowed its site or every site ([`built-address.ts`](../packages/viewer/src/render/built-address.ts), `built-address.svelte.spec.ts`). The question names every site that waits on the page and shows one of the addresses. Your answer covers those sites in that document, and isn't kept. A site that turns up later, such as on another page of a table, asks again.
 - **A link sends its address when you click it.** Its tooltip shows the whole address if a formula built it.
 - **An address that stands in the data counts as written**, also when a formula only passes it on. The aui file can then choose which one loads.
 
@@ -80,7 +80,7 @@ If your browser sends third-party cookies, the site gets its own cookie back. A 
 
 The viewer takes out every web address that may not load, however it is written, and applies the rest of the CSS ([`web-css.ts`](../packages/viewer/src/render/web-css.ts), `web-css.spec.ts` and `web-css.svelte.spec.ts`).
 
-- **CSS beside the data waits for your answer**, even when you allowed its site or every site. A rule can load an image only where the data holds a certain text, so the request itself tells what is in the file. The note above the page names the sites. Your answer holds for that document alone, and covers the files a markdown document embeds. An exported page asks its own reader.
+- **CSS beside the data waits for your answer**, even when you allowed its site or every site. A rule can load an image only where the data holds a certain text, so the request itself tells what is in the file. The note above the page names the sites, those in the CSS of embedded files too. Your answer covers those sites in that document alone. A site that turns up later asks again. An exported page asks its own reader.
 - **What you write in the web app's CSS tab waits too**: the tab also shows the CSS beside the data, and the app doesn't tell the two apart.
 - **A theme you choose, `--css` and the tag's `css` property load from the sites allowed.** They come from you or from the page around the tag. A theme can tell a site the same things, so choose one you trust.
 

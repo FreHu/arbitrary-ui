@@ -146,7 +146,7 @@
 			? scopedCss(
 					`.au-markdown-embed[data-au-embed="${uid}"]`,
 					beside.css,
-					images?.stylesFrom ?? []
+					images?.stylesLoad ?? []
 				)
 			: undefined
 	);

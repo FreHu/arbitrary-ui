@@ -525,6 +525,68 @@ describe('an audio link with web media on', () => {
 		expect(document.querySelector('dialog')).toBeNull();
 	});
 
+	/** Shows sounds at the addresses the formulas in `compute` build, with every site allowed. */
+	const showBuilt = (rows: object[], compute: Record<string, string>) =>
+		render(Preview, {
+			value: rows,
+			auiOptions: parseAui(
+				JSON.stringify({
+					$: { compute, pageSize: 10 },
+					...Object.fromEntries(
+						Object.keys(compute).map((k) => [k, { format: 'audio' }])
+					)
+				}),
+				'en'
+			).auiOptions,
+			webMedia: { sites: ['*'] }
+		});
+	const asks = () => document.querySelector('dialog')?.textContent;
+	const agree = () =>
+		page.getByRole('button', { name: appT('webMedia.builtOnce') }).click();
+
+	it('names every site the page’s sounds would send values to, and asks once', async () => {
+		await showBuilt([{ user: 'a', token: 'S-1' }], {
+			song: "'https://one.example.com/a.mp3?d=' + token",
+			other: "'https://two.example.com/a.mp3?d=' + token"
+		});
+		const plays = page.getByRole('button', { name: t('music.play') });
+		await plays.first().click();
+		await expect
+			.poll(asks)
+			.toContain('sends those values to one.example.com and two.example.com.');
+		await agree();
+		await plays.last().click();
+		await expect
+			.poll(() => src()[1].getAttribute('src'))
+			.toBe('https://two.example.com/a.mp3?d=S-1');
+		expect(document.querySelector('dialog')).toBeNull();
+	});
+
+	it('asks again for a site that turns up later, naming that one alone', async () => {
+		// The eleventh row, on the second page, is on a site of its own.
+		const rows = Array.from({ length: 11 }, (_, i) => ({
+			token: `S-${i}`,
+			host: i < 10 ? 'one' : 'two'
+		}));
+		await showBuilt(rows, {
+			song: "'https://' + host + '.example.com/a.mp3?d=' + token"
+		});
+		const plays = page.getByRole('button', { name: t('music.play') });
+		await plays.first().click();
+		await expect.poll(asks).toContain('one.example.com');
+		expect(asks()).not.toContain('two.example.com');
+		await agree();
+		await page
+			.getByRole('button', { name: appT('table.nextPage') })
+			.first()
+			.click();
+		await expect.poll(() => src().length).toBe(1);
+		await plays.first().click();
+		await expect.poll(asks).toContain('two.example.com');
+		expect(asks()).not.toContain('one.example.com');
+		expect(src()[0].getAttribute('src')).toBeNull();
+	});
+
 	it('in a host that asks in its own window, asks there and not in the page', async () => {
 		const asked: string[] = [];
 		const webMedia = {

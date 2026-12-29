@@ -3468,8 +3468,8 @@ webMedia:
       other {{n} images from the web aren't shown.}}
   # After either of those, when some of the addresses are made of values from the file, such as a customer's name.
   # {sites} lists the sites that would get them. One of the addresses follows on its own line. The answer holds for
-  # the whole document, for images and sounds.
-  built: 'Some web addresses here contain values from this file. Loading them sends those values to {sites}. Your answer covers all such addresses in this document. For example:'
+  # those sites, {count} of them, in this document alone.
+  built: 'Some web addresses here contain values from this file. Loading them sends those values to {sites}. Your answer covers only {count, plural, one {this site} other {these sites}}, in this document. For example:'
   # In the same place, when the CSS file that came with the data loads images: a rule can load one only where the
   # data holds a certain text. {sites} lists the sites, {count} how many they are.
   styles: 'The CSS that comes with this file loads images from {sites}. Which images load can show {count, plural, one {that site} other {those sites}} what is in the file.'

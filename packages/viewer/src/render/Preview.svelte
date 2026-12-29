@@ -1320,13 +1320,13 @@
 	// viewer on the same page (the web app's Files pane is one). textContent (not
 	// innerHTML) means a stray </style> can't escape into markup. What they'd load from the web
 	// waits for the reader's sites, or their answer to the page's offer, which counts it. What the file's own
-	// CSS would load waits for the answer, whatever sites are allowed (WebImages.stylesFrom).
+	// CSS would load waits for the answer, whatever sites are allowed (WebImages.stylesLoad).
 	const pageSheets = $derived.by(() => {
 		const sites = images.sitesWith(webMedia?.sites ?? []);
 		return (
 			[
 				['theme', theme, sites],
-				['custom', css, images.stylesFrom],
+				['custom', css, images.stylesLoad],
 				['host', hostCss, sites]
 			] as const
 		)

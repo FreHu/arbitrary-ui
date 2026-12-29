@@ -21,8 +21,12 @@
 	const written = $derived(
 		images.shown || allowsEveryWeb(s.webMedia) ? [] : images.written
 	);
-	const built = $derived(images.builtAllowed ? [] : images.built);
-	/** Lists what the document's own CSS names: nothing once the reader let it load. */
+	const built = $derived(images.built);
+	/** Lists what the answer covers: the page's sounds too, so that playing one doesn't ask again. */
+	const builtNamed = $derived(
+		built.length ? [...built, ...images.builtSounds] : []
+	);
+	/** Lists what the document's own CSS names on sites the reader hasn't let it load from. */
 	const styles = $derived(images.styles);
 	const styleSites = $derived(sitesNamed(styles));
 	const count = $derived(written.length + built.length + styles.length);
@@ -44,12 +48,11 @@
 
 	/** Shows what the offer counts: the text above the button said what goes out with it. */
 	function showAll() {
-		const [all, values, css] = [written, built, styles].map(
-			(l) => l.length > 0
-		);
+		// Read first: each answer changes what waits.
+		const [all, values, css] = [written.length > 0, builtNamed, styles];
 		if (all) images.showAll();
-		if (values) images.allowBuilt();
-		if (css) images.allowStyles();
+		images.allowBuilt(values);
+		images.allowStyles(css);
 	}
 </script>
 
@@ -60,14 +63,14 @@
 	>
 		<p>{t('webMedia.privacy')} {t('webMedia.imagesOffer', { count, n })}</p>
 		{#if styles.length}
-			<p>
+			<p class="sites">
 				{t('webMedia.styles', {
 					sites: styleSites.names,
 					count: styleSites.count
 				})}
 			</p>
 		{/if}
-		{#if built.length}<BuiltAddresses addresses={built} />{/if}
+		{#if builtNamed.length}<BuiltAddresses addresses={builtNamed} />{/if}
 		<div class="answers">
 			<button
 				class="secondary-button"
@@ -90,6 +93,12 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
+		/* Every site is named, and data in the names can make them many: the button stays in reach. */
+		.sites {
+			max-height: 8rem;
+			overflow-y: auto;
+			overflow-wrap: anywhere;
+		}
 		.answers {
 			display: flex;
 			flex-wrap: wrap;

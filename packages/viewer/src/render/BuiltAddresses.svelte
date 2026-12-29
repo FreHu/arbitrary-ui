@@ -8,20 +8,29 @@
 	 */
 	let { addresses }: { addresses: readonly string[] } = $props();
 
+	const sites = $derived(sitesNamed(addresses));
 	/** Holds the first address as the browser would send it. */
 	const example = $derived(
 		URL.canParse(addresses[0]) ? new URL(addresses[0]).href : addresses[0]
 	);
 </script>
 
-<p class="au-built-addresses">
-	{t('webMedia.built', { sites: sitesNamed(addresses).names })}
+<div class="au-built-addresses">
+	<p class="sites">
+		{t('webMedia.built', { sites: sites.names, count: sites.count })}
+	</p>
 	<code class="example">{example}</code>
-</p>
+</div>
 
 <style>
 	@layer reset, base, components;
 	@layer components {
+		/* Every site is named, and data in the names can make them many: the buttons stay in reach. */
+		.sites {
+			max-height: 8rem;
+			overflow-y: auto;
+			overflow-wrap: anywhere;
+		}
 		.example {
 			display: block;
 			max-height: 6rem;

@@ -3481,8 +3481,8 @@ webMedia:
       other {{n} obrázků z webu se nezobrazuje.}}
   # After either of those, when some of the addresses are made of values from the file, such as a customer's name.
   # {sites} lists the sites that would get them. One of the addresses follows on its own line. The answer holds for
-  # the whole document, for images and sounds.
-  built: 'Některé webové adresy tady obsahují hodnoty z tohoto souboru. Jejich načtením se tyto hodnoty odešlou na {sites}. Vaše odpověď platí pro všechny takové adresy v tomto dokumentu. Například:'
+  # those sites, {count} of them, in this document alone.
+  built: 'Některé webové adresy tady obsahují hodnoty z tohoto souboru. Jejich načtením se tyto hodnoty odešlou na {sites}. Vaše odpověď platí jen pro {count, plural, one {tento web} other {tyto weby}} a jen v tomto dokumentu. Například:'
   # In the same place, when the CSS file that came with the data loads images: a rule can load one only where the
   # data holds a certain text. {sites} lists the sites, {count} how many they are.
   styles: 'CSS, které patří k tomuto souboru, načítá obrázky z {sites}. Podle toho, které obrázky se načtou, {count, plural, one {může ten web} other {mohou ty weby}} zjistit, co je v souboru.'

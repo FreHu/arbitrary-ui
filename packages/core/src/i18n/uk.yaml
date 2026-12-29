@@ -3496,8 +3496,8 @@ webMedia:
       other {{n} зображення з інтернету не показано.}}
   # After either of those, when some of the addresses are made of values from the file, such as a customer's name.
   # {sites} lists the sites that would get them. One of the addresses follows on its own line. The answer holds for
-  # the whole document, for images and sounds.
-  built: 'Деякі вебадреси тут містять значення з цього файлу. Під час їх завантаження ці значення надсилаються на {sites}. Ваша відповідь стосується всіх таких адрес у цьому документі. Наприклад:'
+  # those sites, {count} of them, in this document alone.
+  built: 'Деякі вебадреси тут містять значення з цього файлу. Під час їх завантаження ці значення надсилаються на {sites}. Ваша відповідь стосується лише {count, plural, =1 {цього сайту} other {цих сайтів}} і лише в цьому документі. Наприклад:'
   # In the same place, when the CSS file that came with the data loads images: a rule can load one only where the
   # data holds a certain text. {sites} lists the sites, {count} how many they are.
   styles: 'CSS, що йде з цим файлом, завантажує зображення з {sites}. З того, які зображення завантажаться, {count, plural, =1 {цей сайт може} other {ці сайти можуть}} дізнатися, що є у файлі.'

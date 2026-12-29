@@ -4,6 +4,12 @@ import {
 	type WebSites
 } from '@arbitrary-ui/core/infer/web-sites';
 
+/** Says where CSS may load from: a list of sites, or an answer per address. */
+export type LoadsFrom = WebSites | ((url: string) => boolean);
+
+const mayLoadFrom = (from: LoadsFrom, url: string) =>
+	typeof from === 'function' ? from(url) : allowsSite(from, url);
+
 /**
  * Writes the selector of one preview's root, which its theme and its file's CSS nest under: the
  * shared `.au-root` would reach every viewer on the page (the web app's Files pane among them).
@@ -21,9 +27,10 @@ export const cssForPage = (css: string, sites: WebSites): string =>
 /** Returns cssForPage's CSS, and the addresses it took out, each once: what the page may offer to load. */
 export function pageCss(
 	css: string,
-	sites: WebSites
+	sites: LoadsFrom
 ): { css: string; blocked: string[] } {
-	if (allowsEverySite(sites) || !css.trim()) return { css, blocked: [] };
+	if (!css.trim() || (typeof sites !== 'function' && allowsEverySite(sites)))
+		return { css, blocked: [] };
 	const sheet = new CSSStyleSheet();
 	// Drops @import: a constructed sheet has none.
 	sheet.replaceSync(css);
@@ -41,7 +48,7 @@ export function pageCss(
 export function scopedCss(
 	scope: string,
 	css: string,
-	sites: WebSites
+	sites: LoadsFrom
 ): { css: string; blocked: string[] } {
 	const sheet = new CSSStyleSheet();
 	sheet.replaceSync(`${scope} {\n${css}\n}`);
@@ -49,7 +56,7 @@ export function scopedCss(
 }
 
 /** Takes out of `sheet` what loads from a site that isn't allowed, and returns those addresses, each once. */
-function stripBlocked(sheet: CSSStyleSheet, sites: WebSites): string[] {
+function stripBlocked(sheet: CSSStyleSheet, sites: LoadsFrom): string[] {
 	const out = new Set<string>();
 	const blocked = (text: string) => {
 		const found = addressesIn(text)
@@ -96,7 +103,7 @@ function stripDeclarations(style: CSSStyleDeclaration, blocked: Blocked) {
  * Returns the full address when the page would fetch `address` from another site than its own (http or
  * https), one the reader hasn't allowed; else undefined.
  */
-function blockedUrl(address: string, sites: WebSites): string | undefined {
+function blockedUrl(address: string, sites: LoadsFrom): string | undefined {
 	let url: URL;
 	try {
 		url = new URL(address.trim(), document.baseURI);
@@ -105,7 +112,7 @@ function blockedUrl(address: string, sites: WebSites): string | undefined {
 	}
 	return (url.protocol === 'http:' || url.protocol === 'https:')
 		&& url.origin !== new URL(document.baseURI).origin
-		&& !allowsSite(sites, url.href)
+		&& !mayLoadFrom(sites, url.href)
 		? url.href
 		: undefined;
 }

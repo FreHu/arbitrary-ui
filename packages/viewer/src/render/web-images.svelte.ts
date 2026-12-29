@@ -14,20 +14,25 @@ export class WebImageAnswers {
 	shown = $state(false);
 	/** Holds the sites whose images the reader let load in this document only. */
 	readonly sites = new SvelteSet<string>();
-	/** The reader let what has a built address load (built-address.ts), images and sounds, in this document. */
-	built = $state(false);
-	/** The reader let the CSS that comes with this document load from the web. */
-	styles = $state(false);
+	/** Holds the sites the reader let built addresses (built-address.ts) load from in this document, images and sounds. */
+	readonly built = new SvelteSet<string>();
+	/** Holds the sites the reader let the CSS that comes with this document load from. */
+	readonly styles = new SvelteSet<string>();
 }
+
+/** Names the site an answer is kept under: the address itself where it has none. */
+export const siteKey = (url: string) => siteOf(url) ?? url;
 
 /**
  * Describes an image that waits: its address, whether a formula built it (built-address.ts), and whether
- * the document's own CSS names it.
+ * the document's own CSS names it. A `sound` at a built address is listed too, for a question to name its
+ * site with the others: it is asked about when it plays, not offered.
  */
 export interface WaitingImage {
 	url: string;
 	built?: boolean;
 	styles?: boolean;
+	sound?: boolean;
 }
 
 /**
@@ -49,27 +54,25 @@ export class WebImages {
 		return this.#answers().shown;
 	}
 
-	/** Tells whether the reader let what has a built address load in this document. */
-	get builtAllowed() {
-		return this.#answers().built;
+	/** Tells whether the reader let the built address `url` load: a question named its site. */
+	builtAllowed(url: string) {
+		return this.#answers().built.has(siteKey(url));
 	}
 
-	/** Lets everything with a built address load in this document. */
-	allowBuilt() {
-		this.#answers().built = true;
+	/** Lets built addresses load in this document from the sites of `urls`, those the question named. */
+	allowBuilt(urls: readonly string[]) {
+		for (const url of urls) this.#answers().built.add(siteKey(url));
 	}
 
 	/**
-	 * Lists the sites the document's own CSS loads from: every one after the reader's answer, none before,
-	 * whatever they allowed. Its selectors see the data, so which of its images load tells what is in it.
+	 * Tells whether the document's own CSS may load `url`: only once a question named its site, whatever sites
+	 * the reader allowed. Its selectors see the data, so which of its images load tells what is in it.
 	 */
-	get stylesFrom(): WebSites {
-		return this.#answers().styles ? [EVERY_SITE] : [];
-	}
+	stylesLoad = (url: string) => this.#answers().styles.has(siteKey(url));
 
-	/** Lets the document's own CSS load from the web in this document. */
-	allowStyles() {
-		this.#answers().styles = true;
+	/** Lets the document's own CSS load in this document from the sites of `urls`, those the question named. */
+	allowStyles(urls: readonly string[]) {
+		for (const url of urls) this.#answers().styles.add(siteKey(url));
 	}
 
 	/** Shows all of the document's images, but those that need allowBuilt or allowStyles. */
@@ -91,7 +94,14 @@ export class WebImages {
 
 	/** Lists the addresses waiting that a formula built, one per image. */
 	get built() {
-		return this.#urls((w) => !!w.built);
+		return this.#urls(
+			(w) => !!w.built && !w.sound && !this.builtAllowed(w.url)
+		);
+	}
+
+	/** Lists the built addresses of the page's sounds on sites no question named yet. */
+	get builtSounds() {
+		return this.#urls((w) => !!w.sound && !this.builtAllowed(w.url));
 	}
 
 	/** Lists the addresses waiting that the document's own CSS names. */
@@ -121,7 +131,7 @@ export class WebImages {
 
 	/** Tells whether the reader let the image at `url` load on this page. */
 	shows({ url, built }: WaitingImage) {
-		if (built) return this.builtAllowed;
+		if (built) return this.builtAllowed(url);
 		if (this.shown) return true;
 		const site = siteOf(url);
 		return !!site && this.#answers().sites.has(site);

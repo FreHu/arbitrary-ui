@@ -1373,7 +1373,7 @@
 	"webMedia.sitesTitle": "Povolené weby",
 	"webMedia.removeSite": "Odebrat {site}",
 	"webMedia.imagesOffer": "{count, plural,\n  one {{n} obrázek z webu se nezobrazuje.}\n  few {{n} obrázky z webu se nezobrazují.}\n  other {{n} obrázků z webu se nezobrazuje.}}",
-	"webMedia.built": "Některé webové adresy tady obsahují hodnoty z tohoto souboru. Jejich načtením se tyto hodnoty odešlou na {sites}. Vaše odpověď platí pro všechny takové adresy v tomto dokumentu. Například:",
+	"webMedia.built": "Některé webové adresy tady obsahují hodnoty z tohoto souboru. Jejich načtením se tyto hodnoty odešlou na {sites}. Vaše odpověď platí jen pro {count, plural, one {tento web} other {tyto weby}} a jen v tomto dokumentu. Například:",
 	"webMedia.styles": "CSS, které patří k tomuto souboru, načítá obrázky z {sites}. Podle toho, které obrázky se načtou, {count, plural, one {může ten web} other {mohou ty weby}} zjistit, co je v souboru.",
 	"webMedia.builtOnce": "Načíst tyto adresy v tomto dokumentu",
 	"webMedia.imagesShow": "{count, plural, one {Zobrazit ho} other {Zobrazit je}}",

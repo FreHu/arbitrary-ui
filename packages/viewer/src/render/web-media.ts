@@ -1,4 +1,3 @@
-import { siteOf } from '@arbitrary-ui/core/infer/values/links';
 import {
 	allowsEverySite,
 	allowsSite,
@@ -9,7 +8,11 @@ import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { mount, unmount } from 'svelte';
 import { isBuilt, type AddressSettings } from './built-address';
 import type { RenderSettings, WebMedia } from './context';
-import type { WaitingImage, WebImages } from './web-images.svelte';
+import {
+	siteKey,
+	type WaitingImage,
+	type WebImages
+} from './web-images.svelte';
 import WebMediaDialog from './WebMediaDialog.svelte';
 import { activeElement, viewerRootOf } from './active-element';
 
@@ -38,20 +41,18 @@ export const offersWeb = (m: WebMedia | undefined) => !!m && !m.blocked;
 export const allowsEveryWeb = (m: WebMedia | undefined) =>
 	!!m && allowsEverySite(m.sites);
 
-/** Caps the sites a sentence names one by one. */
-const MAX_NAMED = 3;
-
-/** Names the sites `addresses` are on for a sentence, the first few and how many more, and counts them. */
-export function sitesNamed(addresses: readonly string[]): {
-	names: string;
-	count: number;
-} {
-	const all = [...new Set(addresses.map((a) => siteOf(a) ?? a))];
-	const more = all.length - MAX_NAMED;
+/**
+ * Names the sites `addresses` are on for a sentence, and counts them. Each one: a yes covers those named, and
+ * no others. A title, with the sentence below it, names the first `max` and how many more.
+ */
+export function sitesNamed(
+	addresses: readonly string[],
+	max = Infinity
+): { names: string; count: number } {
+	const all = [...new Set(addresses.map(siteKey))];
+	const more = all.length - max;
 	const named =
-		more > 0
-			? [...all.slice(0, MAX_NAMED), t('common.nMore', { n: more })]
-			: all;
+		more > 0 ? [...all.slice(0, max), t('common.nMore', { n: more })] : all;
 	return { names: listOf(named, 'conjunction'), count: all.length };
 }
 
@@ -74,9 +75,9 @@ export async function domainFinder(): Promise<(host: string) => string | null> {
  * failed. With `onPage`, it asks about that many images from `url`'s site waiting on the page, not
  * `url` alone: "once" then means those.
  *
- * An address a formula built holds values of the file, so no list lets it load: the question says so, once
- * per document, and the answer, kept in the page's `images`, holds for everything built there. It is asked on
- * the page in every host: nothing about it is kept.
+ * An address a formula built holds values of the file, so no list lets it load: the question says so and
+ * names the sites of everything built that waits on the page (`images`). The answer holds for those sites in
+ * this document; another one asks again. It is asked on the page in every host: nothing about it is kept.
  */
 export async function mayLoad(
 	s: Pick<RenderSettings, 'webMedia'> & AddressSettings,
@@ -94,10 +95,14 @@ export async function mayLoad(
 	const media = s.webMedia;
 	if (media?.blocked) return true;
 	if (isBuilt(s, url)) {
-		if (images?.builtAllowed) return true;
-		const built = [url, ...(images?.built ?? [])];
+		if (images?.builtAllowed(url)) return true;
+		// Read before the question: what turns up while it is open wasn't named.
+		const built = [
+			url,
+			...(images ? [...images.built, ...images.builtSounds] : [])
+		];
 		const yes = (await ask(near, { url, built })) !== 'no';
-		if (yes) images?.allowBuilt();
+		if (yes) images?.allowBuilt(built);
 		return yes;
 	}
 	if (allowsWeb(media, url)) return true;
@@ -134,7 +139,8 @@ function ask(
 		const dialog = mount(WebMediaDialog, {
 			target,
 			props: {
-				host: siteOf(url) ?? url,
+				host: about.built ? sitesNamed(about.built, 3).names : siteKey(url),
+				site: siteKey(url),
 				...about,
 				onanswer: (a: WebMediaAnswer) => {
 					resolve(a);

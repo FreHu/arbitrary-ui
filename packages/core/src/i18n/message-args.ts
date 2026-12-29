@@ -1665,7 +1665,7 @@ export interface MessageArgs {
 	'webMedia.alwaysNote': never;
 	'webMedia.alwaysSite': { site: string | number };
 	'webMedia.body': { host: string | number };
-	'webMedia.built': { sites: string | number };
+	'webMedia.built': { count: number; sites: string | number };
 	'webMedia.builtOnce': never;
 	'webMedia.imagesFromSite': { site: string | number };
 	'webMedia.imagesOffer': { count: number; n: string | number };
