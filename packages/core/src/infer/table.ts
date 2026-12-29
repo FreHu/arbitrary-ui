@@ -1087,7 +1087,23 @@ export function totalSampleOf(
 	return (
 		first && {
 			...first,
-			numeric: !reads.amounts,
+			finest: () => {
+				const texts = reads.amounts;
+				if (texts && texts.kind !== 'number') return undefined;
+				let best: Sample | undefined;
+				let most = -1;
+				for (const { cells } of kind ? rows.filter(kind) : rows) {
+					const v = cells[column];
+					const n = moneyOf(v)?.amount ?? (texts ? texts.read(v) : amountIn(v));
+					if (n === undefined) continue;
+					const d = ownDecimals(n);
+					if (d > most) {
+						most = d;
+						best = { value: moneyOf(v) ? v : n, parent: cells };
+					}
+				}
+				return best;
+			},
 			precise: () => {
 				let best: Row | undefined;
 				let most = 0;

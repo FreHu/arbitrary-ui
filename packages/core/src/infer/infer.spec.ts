@@ -703,7 +703,7 @@ describe('formatValue numbers', () => {
 				{
 					value: sample,
 					parent: {},
-					numeric: true
+					finest: () => ({ value: sample, parent: {} })
 				},
 				{},
 				EN_UTC

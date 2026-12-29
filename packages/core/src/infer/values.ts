@@ -901,8 +901,11 @@ export interface Sample {
 	options?: FieldOptions;
 	/** Finds the column's number with the most decimals, for a figure that adds them up. */
 	precise?: () => Omit<Sample, 'precise'> | undefined;
-	/** Tells that no cell states its amount as text, so the decimals of the numbers are those of every cell. */
-	numeric?: boolean;
+	/**
+	 * Finds the amount with the most decimals of all the column's, whole ones too, one written `1,045.50` as its
+	 * number. None where texts state a unit of their own.
+	 */
+	finest?: () => Omit<Sample, 'finest'> | undefined;
 	/** Gives the share, 0 to 1, of the column's numbers `is` holds for, each given with its row. */
 	share?: (is: (n: number, parent: unknown) => boolean) => number;
 }
@@ -923,7 +926,7 @@ function roundedFigure(
 	settled: Formatted | undefined,
 	fieldOptions: FieldOptions | undefined
 ): number {
-	const like = sample.numeric ? (sample.precise?.() ?? sample) : undefined;
+	const like = sample.finest?.();
 	const money = moneyOf(like?.value);
 	const value = money?.amount ?? numericOf(like?.value);
 	if (

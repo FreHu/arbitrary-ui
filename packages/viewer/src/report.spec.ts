@@ -132,7 +132,8 @@ describe('reportOf', () => {
 			)[0].totals[0].text;
 		expect(text('sum')).toBe('3.875');
 		expect(text('max')).toBe('2.375');
-		expect(text('avg')).toBe('1.292');
+		// An average has one decimal more.
+		expect(text('avg')).toBe('1.2917');
 	});
 
 	it('translations are listed with what they lack and get wrong, wherever they sit', () => {
@@ -663,7 +664,7 @@ describe('a formula that converts between units by hand', () => {
 	);
 
 	it.each([
-		['(end - start) / wait', '3.333'],
+		['(end - start) / wait', '3.333333'],
 		['(end - start) / pause', '5,000'],
 		['wait / wait2', '4.5'],
 		['wait / pause', '9,000']
