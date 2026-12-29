@@ -30,7 +30,7 @@ It opens `.xlsx` and `.xlsm` files (macros aren't read). An `.xls`, `.xlsb` or `
 - **A formula without a saved result shows itself**, dimmed: `=B2*C2`. Scripts often write such files.
   - We don't calculate it. Totals leave it out and say so. Filters, sorting, charts, formulas and copies treat the cell as empty.
   - Two workbooks compared show both formulas where they differ. A formula that only moved to another row with its item is the same: `=B2*C2` in row 2 and `=B3*C3` in row 3.
-  - A line above the workbook counts these formulas, and every command warns about them. To add the results, open the file in Excel and save it.
+  - A line above the workbook counts these formulas, and every command warns about them. To add the results, open the file in a spreadsheet program and save it.
 
 Your own aui file wins over the workbook's formats, and so does a schema's ([reading-formats.md](../../docs/reading-formats.md#number-formats-in-a-workbook)).
 

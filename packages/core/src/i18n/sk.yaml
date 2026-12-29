@@ -3283,7 +3283,7 @@ value:
   markdownEditBroke: 'S týmto textom by sa zvyšok súboru čítal inak. Zmeňte ho alebo úpravu zrušte (Esc).'
   # What a click says on text of a markdown file that can't be edited in its place: an HTML tag above it, or its own,
   # has no closing tag, so where it ends isn't known.
-  markdownHtmlOpen: 'Niektorý HTML tag tu nie je uzavretý, takže sa to nedá zmeniť. Uzavrite ho v texte súboru.'
+  markdownHtmlOpen: 'Niektorý HTML tag nie je uzavretý, takže sa to tu nedá zmeniť. Uzavrite ho v texte súboru.'
   # Names a dim line of a markdown file's text, for screen readers. While editing it shows what the page draws nothing
   # for: a comment (<!-- … -->), definitions of links ([docs]: https://…), a footnote's text, HTML, or something else.
   markdownHiddenComment: 'Komentár'
@@ -3292,8 +3292,8 @@ value:
   markdownHiddenHtml: 'HTML, ktoré nič nezobrazí'
   markdownHiddenText: 'Skrytý text'
   # A quiet note above a markdown file that holds text its page doesn't show, and the same once the reader has it shown.
-  # {what} lists what there is, from the counts below: "3 comments and 1 footnote". {count} counts all of it.
-  markdownHiddenNote: '{count, plural, other {V tomto súbore nie je zobrazené}}: {what}.'
+  # {what} lists what there is, from the counts below: "3 comments and 1 footnote". {count}, in the shown one, counts all of it.
+  markdownHiddenNote: 'Z tohto súboru sa nezobrazuje: {what}.'
   markdownHiddenNoteShown: '{count, plural, other {V tomto súbore je sivým písmom zobrazené}}: {what}.'
   # The note's button, and the one that takes them away again.
   markdownHiddenShow: '{count, plural, one {Zobraziť to} other {Zobraziť ich}}'
@@ -3482,12 +3482,12 @@ webMedia:
   # After either of those, when some of the addresses are made of values from the file, such as a customer's name.
   # {sites} lists the sites that would get them. One of the addresses follows on its own line. The answer holds for
   # the whole document, for images and sounds.
-  built: 'Niektoré webové adresy tu obsahujú hodnoty z tohto súboru a tieto hodnoty by sa odoslali na {sites}. Vaša odpoveď platí pre všetky takéto adresy v tomto dokumente. Napríklad:'
+  built: 'Niektoré webové adresy tu obsahujú hodnoty z tohto súboru. Ich načítaním sa tieto hodnoty odošlú na {sites}. Vaša odpoveď platí pre všetky takéto adresy v tomto dokumente. Napríklad:'
   # In the same place, when the CSS file that came with the data loads images: a rule can load one only where the
   # data holds a certain text. {sites} lists the sites, {count} how many they are.
-  styles: 'Vlastné štýly tohto súboru načítavajú obrázky z {sites}. Podľa toho, ktoré sa načítajú, {count, plural, one {môže ten web} other {môžu tie weby}} zistiť, čo je v súbore.'
+  styles: 'CSS, ktoré patrí k tomuto súboru, načítava obrázky z {sites}. Podľa toho, ktoré obrázky sa načítajú, {count, plural, one {môže ten web} other {môžu tie weby}} zistiť, čo je v súbore.'
   # Button in the dialog before a sound plays, when its address holds such values.
-  builtOnce: 'Načítať ich v tomto dokumente'
+  builtOnce: 'Načítať tieto adresy v tomto dokumente'
   # Button beside it: shows them on this page.
   imagesShow: '{count, plural, one {Zobraziť ho} other {Zobraziť ich}}'
   # Another button beside it, one per site the images come from: asks about that site's images.
@@ -3596,9 +3596,9 @@ document:
   # (=B2*C2) and no result. {count} is how many, {n} the same number formatted.
   noResults: |-
     {count, plural,
-      one {{n} vzorec nemá uložený výsledok. Bunka ukazuje vzorec a súčty ho nerátajú. Výsledok doplníte tak, že súbor otvoríte v Exceli a uložíte.}
-      few {{n} vzorce nemajú uložený výsledok. Bunky ukazujú vzorce a súčty ich nerátajú. Výsledky doplníte tak, že súbor otvoríte v Exceli a uložíte.}
-      other {{n} vzorcov nemá uložený výsledok. Bunky ukazujú vzorce a súčty ich nerátajú. Výsledky doplníte tak, že súbor otvoríte v Exceli a uložíte.}}
+      one {{n} vzorec nemá uložený výsledok. Bunka ukazuje vzorec a súčty ho nerátajú. Výsledok doplníte tak, že súbor otvoríte v tabuľkovom programe a uložíte.}
+      few {{n} vzorce nemajú uložený výsledok. Bunky ukazujú vzorce a súčty ich nerátajú. Výsledky doplníte tak, že súbor otvoríte v tabuľkovom programe a uložíte.}
+      other {{n} vzorcov nemá uložený výsledok. Bunky ukazujú vzorce a súčty ich nerátajú. Výsledky doplníte tak, že súbor otvoríte v tabuľkovom programe a uložíte.}}
   # Notice above a workbook: what it holds that isn't on the page. A list follows it: sheets by name
   # (sheetLeftOut), then counts (charts, pictures, textBoxes, comments).
   notShown: 'Z tohto zošita sa nezobrazuje:'

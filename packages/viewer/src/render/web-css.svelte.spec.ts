@@ -106,7 +106,7 @@ describe("a file's CSS and the web", () => {
 		await new Promise((r) => setTimeout(r, 200));
 		expect(requested(mark)).toEqual([]);
 		expect(offers()[0].textContent).toContain(
-			`own styles load pictures from ${OTHER}:${location.port}. Which ones load can tell that site`
+			`The CSS that comes with this file loads images from ${OTHER}:${location.port}. Which images load can show that site`
 		);
 		// The rest of the rule applies meanwhile.
 		const link = document.querySelector('a[href*="SECRET-1"]')!;

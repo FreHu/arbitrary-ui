@@ -91,7 +91,7 @@ describe('a formula without a saved result', () => {
 		const { read } = await shown(orders);
 		expect(read.leftOut).toEqual({ sheets: [], formulas: 2 });
 		expect(fileWarnings('orders.xlsx', { leftOut: read.leftOut })).toEqual([
-			'orders.xlsx: 2 formulas have no saved results. The cells show the formulas, and totals leave them out. To add the results, open the file in Excel and save it.'
+			'orders.xlsx: 2 formulas have no saved results. The cells show the formulas, and totals leave them out. To add the results, open the file in a spreadsheet program and save it.'
 		]);
 	});
 

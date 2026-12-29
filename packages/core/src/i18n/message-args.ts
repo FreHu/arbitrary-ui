@@ -1599,7 +1599,7 @@ export interface MessageArgs {
 	'value.markdownHiddenHtml': never;
 	'value.markdownHiddenHtmls': { count: number; n: string | number };
 	'value.markdownHiddenLinks': never;
-	'value.markdownHiddenNote': { count: number; what: string | number };
+	'value.markdownHiddenNote': { what: string | number };
 	'value.markdownHiddenNoteShown': { count: number; what: string | number };
 	'value.markdownHiddenShow': { count: number };
 	'value.markdownHiddenText': never;

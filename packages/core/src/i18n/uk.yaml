@@ -3295,7 +3295,7 @@ value:
   markdownEditBroke: 'З цим текстом решта файлу читалася б інакше. Змініть його або скасуйте (Esc).'
   # What a click says on text of a markdown file that can't be edited in its place: an HTML tag above it, or its own,
   # has no closing tag, so where it ends isn't known.
-  markdownHtmlOpen: 'Один з HTML-тегів тут не закрито, тому змінити це не можна. Закрийте його в тексті файлу.'
+  markdownHtmlOpen: 'Один з HTML-тегів не закрито, тож тут це не можна змінити. Закрийте його в тексті файлу.'
   # Names a dim line of a markdown file's text, for screen readers. While editing it shows what the page draws nothing
   # for: a comment (<!-- … -->), definitions of links ([docs]: https://…), a footnote's text, HTML, or something else.
   markdownHiddenComment: 'Коментар'
@@ -3304,8 +3304,8 @@ value:
   markdownHiddenHtml: 'HTML, що нічого не показує'
   markdownHiddenText: 'Прихований текст'
   # A quiet note above a markdown file that holds text its page doesn't show, and the same once the reader has it shown.
-  # {what} lists what there is, from the counts below: "3 comments and 1 footnote". {count} counts all of it.
-  markdownHiddenNote: '{count, plural, other {У цьому файлі не показано}}: {what}.'
+  # {what} lists what there is, from the counts below: "3 comments and 1 footnote". {count}, in the shown one, counts all of it.
+  markdownHiddenNote: 'З цього файлу не показано: {what}.'
   markdownHiddenNoteShown: '{count, plural, other {У цьому файлі сірим показано}}: {what}.'
   # The note's button, and the one that takes them away again.
   markdownHiddenShow: '{count, plural, =1 {Показати це} other {Показати їх}}'
@@ -3497,12 +3497,12 @@ webMedia:
   # After either of those, when some of the addresses are made of values from the file, such as a customer's name.
   # {sites} lists the sites that would get them. One of the addresses follows on its own line. The answer holds for
   # the whole document, for images and sounds.
-  built: 'Деякі вебадреси тут містять значення з цього файлу, і ці значення було б надіслано на {sites}. Ваша відповідь стосується всіх таких адрес у цьому документі. Наприклад:'
+  built: 'Деякі вебадреси тут містять значення з цього файлу. Під час їх завантаження ці значення надсилаються на {sites}. Ваша відповідь стосується всіх таких адрес у цьому документі. Наприклад:'
   # In the same place, when the CSS file that came with the data loads images: a rule can load one only where the
   # data holds a certain text. {sites} lists the sites, {count} how many they are.
-  styles: 'Власні стилі цього файлу завантажують зображення з {sites}. З того, які з них завантажаться, {count, plural, =1 {цей сайт може} other {ці сайти можуть}} дізнатися, що є у файлі.'
+  styles: 'CSS, що йде з цим файлом, завантажує зображення з {sites}. З того, які зображення завантажаться, {count, plural, =1 {цей сайт може} other {ці сайти можуть}} дізнатися, що є у файлі.'
   # Button in the dialog before a sound plays, when its address holds such values.
-  builtOnce: 'Завантажити їх у цьому документі'
+  builtOnce: 'Завантажити ці адреси в цьому документі'
   # Button beside it: shows them on this page.
   imagesShow: '{count, plural, one {Показати його} other {Показати їх}}'
   # Another button beside it, one per site the images come from: asks about that site's images.
@@ -3611,11 +3611,11 @@ document:
   # (=B2*C2) and no result. {count} is how many, {n} the same number formatted.
   noResults: |-
     {count, plural,
-      =1 {{n} формула не має збереженого результату. Клітинка показує формулу, і підсумки її не враховують. Щоб додати результат, відкрийте файл в Excel і збережіть його.}
-      one {{n} формула не має збереженого результату. Клітинки показують формули, і підсумки їх не враховують. Щоб додати результати, відкрийте файл в Excel і збережіть його.}
-      few {{n} формули не мають збереженого результату. Клітинки показують формули, і підсумки їх не враховують. Щоб додати результати, відкрийте файл в Excel і збережіть його.}
-      many {{n} формул не мають збереженого результату. Клітинки показують формули, і підсумки їх не враховують. Щоб додати результати, відкрийте файл в Excel і збережіть його.}
-      other {{n} формули не мають збереженого результату. Клітинки показують формули, і підсумки їх не враховують. Щоб додати результати, відкрийте файл в Excel і збережіть його.}}
+      =1 {{n} формула не має збереженого результату. Клітинка показує формулу, і підсумки її не враховують. Щоб додати результат, відкрийте файл у табличному редакторі і збережіть його.}
+      one {{n} формула не має збереженого результату. Клітинки показують формули, і підсумки їх не враховують. Щоб додати результати, відкрийте файл у табличному редакторі і збережіть його.}
+      few {{n} формули не мають збереженого результату. Клітинки показують формули, і підсумки їх не враховують. Щоб додати результати, відкрийте файл у табличному редакторі і збережіть його.}
+      many {{n} формул не мають збереженого результату. Клітинки показують формули, і підсумки їх не враховують. Щоб додати результати, відкрийте файл у табличному редакторі і збережіть його.}
+      other {{n} формули не мають збереженого результату. Клітинки показують формули, і підсумки їх не враховують. Щоб додати результати, відкрийте файл у табличному редакторі і збережіть його.}}
   # Notice above a workbook: what it holds that isn't on the page. A list follows it: sheets by name
   # (sheetLeftOut), then counts (charts, pictures, textBoxes, comments).
   notShown: 'З цієї книги не показано:'

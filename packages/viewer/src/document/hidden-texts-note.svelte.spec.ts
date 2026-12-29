@@ -40,7 +40,7 @@ describe('the note on hidden texts', () => {
 	it('counts them, and shows each where it stands', async () => {
 		await read();
 		expect(note()?.textContent).toContain(
-			"3 comments, 1 unused link address, 1 title of a link or an image, and 1 note on a code block in this file don't show."
+			'Not shown from this file: 3 comments, 1 unused link address, 1 title of a link or an image, and 1 note on a code block.'
 		);
 		expect(shown()).toEqual([]);
 		await show().click();
@@ -81,7 +81,7 @@ describe('the note on hidden texts', () => {
 		await show().click();
 		await expect.poll(() => shown().length).toBe(6);
 		viewer.update({ name: 'b.md', text: '# B\n\n<!-- other -->\n' });
-		await expect.poll(() => note()?.textContent).toContain('1 comment in');
+		await expect.poll(() => note()?.textContent).toContain('1 comment.');
 		expect(shown()).toEqual([]);
 	});
 

@@ -55,7 +55,7 @@
 		<p>
 			{shown
 				? t('value.markdownHiddenNoteShown', { what, count })
-				: t('value.markdownHiddenNote', { what, count })}
+				: t('value.markdownHiddenNote', { what })}
 		</p>
 		<button
 			class="secondary-button"
