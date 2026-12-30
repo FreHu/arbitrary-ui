@@ -343,6 +343,23 @@ export function sortRows(
 	locale?: string,
 	title?: string
 ): Row[] {
+	if (reads.units) {
+		const { units, ...plain } = reads;
+		// 4 ms before 2 s: by the numbers in one unit, those that don't convert a block for each.
+		const own = new Map(
+			inOneUnit(rows, column, reads).map((r, i) => [r, rows[i]])
+		);
+		const unitOf = units.all ? undefined : (r: Row) => units(r.cells)?.unit;
+		return sortRows(
+			[...own.keys()],
+			column,
+			dir,
+			plain,
+			unitOf,
+			locale,
+			title
+		).map((r) => own.get(r)!);
+	}
 	const sign = dir === 'asc' ? 1 : -1;
 	const values = rows.map((r) => r.cells[column]);
 	const filled: number[] = [];
@@ -849,6 +866,15 @@ export const amountReader = ({ amounts }: ColumnReads): ReadNumber =>
 /** Gives what reads the number a range filter goes by, of a column read by `reads`. */
 export const rangeReader = ({ amounts }: ColumnReads): ReadNumber =>
 	amounts?.within ?? amountIn;
+
+/** Gives what reads the number a range filter goes by from a row, in the unit its column's figures count in. */
+export const rowNumber = (column: string, reads: ColumnReads) => {
+	const read = rangeReader(reads);
+	return ({ cells }: Pick<Row, 'cells'>): number | undefined => {
+		const n = read(cells[column]);
+		return n === undefined ? n : (reads.units?.(cells)?.convert(n) ?? n);
+	};
+};
 
 /** Gives rows with column `column`'s numbers in the unit its figures count in: 2,000 for the 2 of a row in seconds. */
 export function inOneUnit(

@@ -33,7 +33,9 @@ import {
 	type ColumnKind,
 	rangeReader,
 	sampleOf,
-	type ColumnReads
+	type ColumnReads,
+	inOneUnit,
+	rowNumber
 } from '@arbitrary-ui/core/infer/table';
 import { shownNumber } from '@arbitrary-ui/core/infer/values/multiplier';
 import {
@@ -201,11 +203,12 @@ export class ColumnFilters {
 				: [];
 		let range: Extent | undefined;
 		let days: { min: string; max: string } | undefined;
+		const reads = this.#host.readsOf(c);
 		if (span === 'measure')
 			range = numericRange(
-				pool,
+				reads.units ? inOneUnit(pool, c, reads) : pool,
 				c,
-				counted ? itemCount : rangeReader(this.#host.readsOf(c))
+				counted ? itemCount : rangeReader(reads)
 			);
 		if (span === 'date') {
 			const timeOf = shownTimes(
@@ -317,7 +320,7 @@ export class ColumnFilters {
 			};
 		// A bigint is matched as the exact value it is below: a range of doubles would take its neighbours too.
 		if (kind === 'measure' && typeof cell !== 'bigint') {
-			const n = rangeReader(this.#host.readsOf(column))(cell);
+			const n = rowNumber(column, this.#host.readsOf(column))({ cells });
 			if (n === undefined) return line;
 			return {
 				...line,
@@ -386,8 +389,10 @@ export class ColumnFilters {
 		// Of a column of lengths written as text, the file has no number a limit could be: it reads as they do.
 		// Over two kinds, which the filter keeps each by its own number, a limit is a plain number.
 		const reads = this.#host.readsOf(c);
+		const beside = reads.units?.all;
 		const sample =
-			f.kind === 'range' && reads.amounts && labelsUnit(reads.amounts)
+			f.kind === 'range'
+			&& (beside ?? (reads.amounts && labelsUnit(reads.amounts)))
 				? sampleOf(rows, c, reads)
 				: undefined;
 		return describeFilter(
@@ -395,7 +400,14 @@ export class ColumnFilters {
 			// As its cells show it: a limit of 1234 on a column written in thousands reads 1,234,000.
 			(n) =>
 				sample
-					? formatDerived(c, n, sample, undefined, format, options).text
+					? formatDerived(
+							c,
+							n,
+							sample,
+							undefined,
+							format,
+							beside ? beside.options(options) : options
+						).text
 					: formatCount(shownNumber(n, this.#host.limitsBy(c)), format.locale),
 			(bound) => momentLabel(bound, format.locale),
 			(key) => {

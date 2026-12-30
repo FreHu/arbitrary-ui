@@ -2,7 +2,8 @@
 // "kg"`. A figure over such a column brings the units with an exact ratio to one (4 ms and 2 s are 2,004 ms), and has one
 // for each of the others, as money has for each currency.
 import type { FieldOptions } from '../aui';
-import { isEmpty } from '../guards';
+import { SOURCE_UNITS } from '../aui-options';
+import { isEmpty, isOneOf } from '../guards';
 import { keyWords, wordsOf } from '../keys';
 import type { Row } from '../shape';
 import { columnUnit } from './column-unit';
@@ -21,6 +22,8 @@ export interface UnitBeside {
 	unit: string;
 	/** Turns the row's number into that unit. */
 	convert: Converter;
+	/** Turns a number in that unit into the row's own. */
+	back: Converter;
 	/** Gives the options that write a figure in the unit, from the column's own. */
 	options: (own: FieldOptions | undefined) => FieldOptions;
 	/** Holds what to write after the figure, for a unit no option knows: `tbsp`. */
@@ -28,9 +31,11 @@ export interface UnitBeside {
 }
 
 /** Gives the unit a row states for a column's number; undefined for a row that states none. */
-export type UnitReader = (
-	cells: Record<string, unknown>
-) => UnitBeside | undefined;
+export interface UnitReader {
+	(cells: Record<string, unknown>): UnitBeside | undefined;
+	/** Holds the unit every number of the column counts in, once brought to it; undefined where they need several. */
+	all?: UnitBeside;
+}
 
 /** Lists what a field that states the unit of its record is called, as its words joined. */
 const UNIT_FIELDS = new Set([
@@ -103,13 +108,14 @@ function statedBy(text: string): Stated {
 	});
 	if (word === undefined)
 		return { unit: text, label: text, options: as('figure') };
-	if (word === 'percent')
-		return {
-			unit: word,
-			options: (own) => ({ ...own, format: 'percent', sourceUnit: 'percent' })
-		};
 	const name = `figure_${word}`;
-	return { unit: columnUnit(name, undefined)?.unit ?? word, options: as(name) };
+	const unit = columnUnit(name, undefined)?.unit ?? word;
+	if (!isOneOf(SOURCE_UNITS, unit)) return { unit, options: as(name) };
+	const kind = unitKind(unit);
+	let format: FieldOptions['format'];
+	if (kind === 'time') format = 'duration';
+	else if (kind === 'percent') format = 'percent';
+	return { unit, options: (own) => ({ ...own, format, sourceUnit: unit }) };
 }
 
 /**
@@ -147,16 +153,29 @@ export function unitsBeside(
 		if (kind)
 			for (const other of stated.values())
 				if ((unitRatio(to.unit, other.unit) ?? 0) > 1) to = other;
-		const convert =
-			to.unit === own.unit ? undefined : unitConverter(own.unit, to.unit);
-		units.set(text, { ...to, convert: convert ?? ((n) => n) });
+		const between = (from: string, into: string): Converter =>
+			(from === into ? undefined : unitConverter(from, into)) ?? ((n) => n);
+		units.set(text, {
+			...to,
+			convert: between(own.unit, to.unit),
+			back: between(to.unit, own.unit)
+		});
 	}
-	return (cells) => {
+	const read: UnitReader = (cells) => {
 		const v = cells[field];
 		return typeof v !== 'string' || currencyIn(column, cells, options)
 			? undefined
 			: units.get(v.trim());
 	};
+	const parts = new Map<string | undefined, UnitBeside | undefined>();
+	for (const { cells } of rows) {
+		if (isEmpty(cells[column])) continue;
+		const unit = read(cells);
+		parts.set(unit?.unit, unit);
+		if (parts.size > 1) return read;
+	}
+	read.all = [...parts.values()][0];
+	return read;
 }
 
 /** Splits rows by the unit their column's figures count in, in the order they come; rows that state none last. */

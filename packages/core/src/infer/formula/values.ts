@@ -107,17 +107,19 @@ export class Reading {
 	readonly #adds: boolean;
 	readonly #percent: boolean;
 	readonly #states: boolean;
+	readonly #inUnit: boolean;
 	constructor(
 		text: string,
 		/** Unset for digits that don't read as their file writes numbers: a text, refused where a number is needed. */
 		value: Amount | undefined,
-		{ adds = true, percent = false, states = false } = {}
+		{ adds = true, percent = false, states = false, inUnit = false } = {}
 	) {
 		this.#text = text;
 		this.#value = value;
 		this.#adds = adds;
 		this.#percent = percent;
 		this.#states = states;
+		this.#inUnit = inUnit;
 	}
 	// Getters, not fields: a formula reading `took.text` finds none.
 	get text() {
@@ -132,6 +134,10 @@ export class Reading {
 	/** Says the text writes its currency itself (`$9.50`): it is that money whatever it meets, as a money object is. */
 	get states() {
 		return this.#states;
+	}
+	/** Says it is a number brought to its column's unit, 2000 for the 2 of a row in seconds: the text is the 2. */
+	get inUnit() {
+		return this.#inUnit;
 	}
 	/** Says the text is a percentage whose number counts hundredths: 20 for `20%`. */
 	get percent() {
@@ -444,7 +450,7 @@ export const textIn = (v: unknown): string | undefined => {
 		if (v.per) return v.date.iso;
 		return typeof v.given === 'string' ? v.given : undefined;
 	}
-	return v instanceof Reading ? v.text : undefined;
+	return v instanceof Reading && !v.inUnit ? v.text : undefined;
 };
 
 /** Tells whether two texts that read two ways, or one and a number, meet: which number is meant isn't known. */
@@ -682,7 +688,7 @@ export function asData(v: unknown): unknown {
 	// A Unix time goes on as the time it is: nothing says of a formula's column how its numbers count.
 	if (v instanceof DateReading) return v.per ? v.date.iso : v.given;
 	// As the data has it: the text, or the number an option shows as text.
-	if (v instanceof Reading) return v.adds ? v.text : v.value;
+	if (v instanceof Reading) return v.adds && !v.inUnit ? v.text : v.value;
 	if (Array.isArray(v)) return v.map(asData);
 	return v;
 }

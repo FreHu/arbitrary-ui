@@ -200,7 +200,7 @@ Set these on a column:
 - **`detail`**: `true` shows the column on a line below each row, for long text. `"closed"` shows that line closed, for text you read only now and then, such as a stack trace.
 - **`filter`**: what the column opens filtered to. The reader can change it.
   - **Values**: `["paid", "shipped"]`, or all but these: `{ "except": ["Vienna"] }`. `null` stands for empty cells. A column of objects goes by the text its cells show, so by the field its `title` names.
-  - **Numbers**: `{ "min": 100, "max": 500 }`, or either alone. Durations written as text, such as `PT45M`, count in milliseconds, or in the column's `sourceUnit`.
+  - **Numbers**: `{ "min": 100, "max": 500 }`, or either alone. Durations written as text, such as `PT45M`, count in milliseconds, or in the column's `sourceUnit`. Where a field beside each number states its unit (`value` and `unit`), limits count in the smallest unit of the column: with `ms` and `s` in it, `"min": 1000` is one second.
   - **Dates**: `{ "from": "2026-03-01", "to": "2026-03-31" }`, or either alone. A bound may have a time: `"2026-03-01T08:00"`.
   - **Time of the week**: `{ "weekday": 1, "hour": 3 }`, or either alone. 1 is Monday.
   - **Text**: `{ "contains": ["X-"] }` ignores case and accents. `{ "equals": ["ORD-1"] }` ignores case.
@@ -314,7 +314,7 @@ A formula converts units of time, bitrates and percentages, where the whole colu
 
 The result counts in the finer unit, milliseconds here. Set `sourceUnit` on the formula's column to get another: with `"s"`, its value is 6.
 
-A column states its unit by `sourceUnit`, `"format": "bytes"` or its name, such as `durationMs`, `weightKg` or `Wait (ms)`. A column or a written number without a unit is taken as written, so `wait + 500` adds 500.
+A column states its unit by `sourceUnit`, `"format": "bytes"` or its name, such as `durationMs`, `weightKg` or `Wait (ms)`. A field beside each number can state it too, as `unit` does beside `value`. Where those units convert, the formula counts in the smallest: with 4 ms and 2 s, `value * 2` gives 8 ms and 4 s. A column or a written number without a unit is taken as written, so `wait + 500` adds 500.
 
 Units without one exact factor fail, and the message names both: kilograms and pounds, °C and °F, a time and a size. So does a column with a `multiplier` beside another unit.
 

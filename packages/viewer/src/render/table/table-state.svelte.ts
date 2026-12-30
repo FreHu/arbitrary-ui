@@ -1,4 +1,5 @@
 // Table state (ColumnModel + RowView), decoupled from rendering.
+import type { ColumnReads } from '@arbitrary-ui/core/infer/table';
 import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 import {
@@ -44,6 +45,8 @@ export interface TableInput {
 	comparison?: () => Comparison | undefined;
 	/** Tells whether the host asks this table's tree to start open (RenderSettings.treeOpen). */
 	treeOpen?: () => boolean;
+	/** Gives what reads the cells of a grouped view's items, for the totals over them. */
+	itemReads?: () => ((c: ColumnKey) => ColumnReads) | undefined;
 }
 
 /** Holds a table's state: its options as shown, its columns and the rows it shows, with their totals. */
@@ -132,6 +135,7 @@ export class TableState {
 			comparison: () => this.columns.comparison,
 			settings: s,
 			treeOpen: input.treeOpen,
+			itemReads: input.itemReads,
 			count: (n) => formatCount(n, s.format.locale),
 			stated: () => {
 				// The file's own totals for a CSV's table (RenderSettings.tables).

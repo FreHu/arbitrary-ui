@@ -1508,6 +1508,7 @@ export interface MessageArgs {
 	'table.selectionKeys': never;
 	'table.showItems': never;
 	'table.sortedByCurrency': never;
+	'table.sortedByUnit': never;
 	'table.sortsTies': never;
 	'table.sourceLanguage': never;
 	'table.sourceLanguageTitle': never;

@@ -51,7 +51,8 @@
 		toCsv,
 		amountReader,
 		readsOver,
-		sampleOf
+		sampleOf,
+		type ColumnReads
 	} from '@arbitrary-ui/core/infer/table';
 	import {
 		groupSegments,
@@ -175,6 +176,7 @@
 		labels,
 		groupable = true,
 		columnOverrides,
+		itemReads,
 		pivot = false,
 		segments,
 		comparison,
@@ -206,6 +208,8 @@
 		groupable?: boolean;
 		/** Layers options over the resolved ones, e.g. a grouped view's already-converted sums. */
 		columnOverrides?: Record<string, FieldOptions>;
+		/** Gives what reads the cells of a grouped view's items, for the totals over them. */
+		itemReads?: (c: ColumnKey) => ColumnReads;
 		/** Rows are key paths and columns e.g. languages: absent cells are "missing", the footer counts coverage. */
 		pivot?: PivotKind | false;
 		/** Pivot only: holds each row key's path segments, for showing keys as a tree. */
@@ -302,6 +306,7 @@
 		scope,
 		gathered: !!untrack(() => gathered),
 		overrides: () => columnOverrides,
+		itemReads: () => itemReads,
 		pivot: () => pivot,
 		labels: () => labels,
 		segments: () => segments,
@@ -1245,7 +1250,7 @@
 			|| summarizing
 			|| cm.rows.length < STRIP_MIN_ROWS
 			|| (byDefault
-				&& !cm.columns.some((c) => !mixedMoney(c) && filters.distributionOf(c)))
+				&& !cm.columns.some((c) => !rv.mixes(c) && filters.distributionOf(c)))
 		)
 			return undefined;
 		const on = distributionsShown;
@@ -1275,7 +1280,8 @@
 		step: DateStep = 'day',
 		to?: number
 	): string {
-		const { amounts } = cm.readsOf(c);
+		const { amounts, units } = cm.readsOf(c);
+		const own = cm.columnOptions.get(c);
 		if (!dates)
 			return formatDerived(
 				c,
@@ -1286,7 +1292,7 @@
 					: sampleOf(cm.rows, c, cm.readsOf(c)),
 				undefined,
 				s.format,
-				cm.columnOptions.get(c)
+				units?.all ? units.all.options(own) : own
 			).text;
 		if (step === 'day' && to === undefined)
 			return bucketLabel(edgeDay(n), 'day', s.format.locale);
@@ -1915,7 +1921,7 @@
 			{filters}
 			{labelOf}
 			formatted={(c, v) => cm.formatted(c, v).text}
-			{mixedMoney}
+			mixes={rv.mixes}
 			readLimit={cm.readLimit}
 			edgeText={distributionEdge}
 			onfilter={(c, f) => filters.set(c, f)}

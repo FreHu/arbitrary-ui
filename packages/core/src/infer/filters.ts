@@ -18,7 +18,8 @@ import {
 	valueText,
 	scaledAmount,
 	type ColumnKind,
-	type ValueText
+	type ValueText,
+	rowNumber
 } from './table';
 import { columnType } from './column-type';
 import { shownTimes, type TimeReader } from './values/shown-time';
@@ -317,6 +318,19 @@ export function sameFilter(
 	return plain(a) === plain(b);
 }
 
+/** Gives what reads a column's numbers for a range: from its cell, or from the row where a field beside it states the unit. */
+function rangeOf(
+	rows: Row[],
+	column: string,
+	options: FieldOptions | undefined
+) {
+	const { reads } = columnType(rows, column, options);
+	return {
+		within: reads.amounts?.within,
+		ofRow: reads.units && rowNumber(column, reads)
+	};
+}
+
 /**
  * Keeps the rows every filter keeps. `optionsOf` gives a column's options, which can say how its dates
  * are written and which field names its objects.
@@ -337,9 +351,7 @@ export function applyFilters<C extends string>(
 				f.kind === 'dates'
 					? shownTimes(c, { timeZone }, optionsOf?.(c))
 					: undefined,
-				f.kind === 'range'
-					? columnType(rows, c, optionsOf?.(c)).reads.amounts?.within
-					: undefined,
+				f.kind === 'range' ? rangeOf(rows, c, optionsOf?.(c)) : undefined,
 				keyIn(optionsOf?.(c)?.title, locale)
 			] as const
 	);
@@ -350,10 +362,12 @@ export function applyFilters<C extends string>(
 			.map(([c]) => [c, duplicateKeys(rows, c)])
 	);
 	return rows.filter((r) =>
-		list.every(([c, f, timeOf, amountOf, keyOf]) => {
+		list.every(([c, f, timeOf, range, keyOf]) => {
 			const v = r.cells[c];
 			if (f.kind === 'duplicates')
 				return !isEmpty(v) && dupes.get(c)!.has(valueText(v));
+			const ofRow = range?.ofRow;
+			const amountOf = ofRow ? () => ofRow(r) : range?.within;
 			if (matchesFilter(v, f, timeZone, timeOf, amountOf, keyOf)) return true;
 			// Text is looked for as the file writes it too.
 			const written = f.kind === 'match' && sourceAt(r.cells, c)?.text;

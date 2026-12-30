@@ -33,10 +33,12 @@ export function readLimit(
 	const money =
 		formatValue(key, value, cells, format, options).kind === 'money';
 	const unit = reads.amounts?.unit;
+	const beside = reads.units?.all;
 	// Money, and texts, say their unit themselves, whatever the column is called.
 	let own: FieldOptions | undefined;
 	if (money)
 		own = { format: 'money', currency: currencyIn(key, cells, options) };
+	else if (beside) own = beside.options(undefined);
 	else if (unit)
 		own = { format: unit === 'ms' ? 'duration' : 'percent', sourceUnit: unit };
 	if (!own && typeof value !== 'number') return undefined;

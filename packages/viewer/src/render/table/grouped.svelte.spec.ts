@@ -48,6 +48,32 @@ const tooltip = (chart: string) =>
 		.trim();
 
 describe('grouped tables', () => {
+	it.each([
+		['a unit each', ['ms', 's', 's'], '3.5 s'],
+		['units mixed in every group', ['ms', 's', 'ms'], '2.5 s']
+	])(
+		'of numbers with their unit beside them, %s: the footer adds the items up in one unit',
+		async (_, [a, b, c], sum) => {
+			const rows = [
+				{ team: 'x', value: 500, unit: a },
+				{ team: 'y', value: 2, unit: b },
+				{ team: 'y', value: 1, unit: c }
+			];
+			await show(
+				rows,
+				auiOf(
+					JSON.stringify({
+						$: { groupBy: 'team' },
+						value: { aggregate: 'sum' }
+					})
+				)
+			);
+			await expect
+				.poll(() => document.querySelector('tfoot')?.textContent)
+				.toContain(sum);
+		}
+	);
+
 	it("a group's rows read as a formatted count of rows, whatever the data's columns are called", async () => {
 		const rows = Array.from({ length: 1200 }, (_, i) => ({
 			city: i < 1100 ? 'Prague' : 'Brno',

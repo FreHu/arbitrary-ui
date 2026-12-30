@@ -14,7 +14,7 @@
 		filters,
 		labelOf,
 		formatted,
-		mixedMoney,
+		mixes,
 		readLimit,
 		edgeText,
 		onfilter,
@@ -26,7 +26,7 @@
 		/** Writes a value as the column shows it. */
 		formatted: (c: ColumnKey, v: unknown) => string;
 		/** Tells whether the column's amounts are in more than one currency: no bars then. */
-		mixedMoney: (c: ColumnKey) => boolean;
+		mixes: (c: ColumnKey) => boolean;
 		/** Reads a limit typed as the column's cells show one, in the file's numbers. */
 		readLimit: (c: ColumnKey, typed: string) => number | undefined;
 		/** Writes a bar's edge: an amount as shown in its column, a time as its day. */
@@ -86,7 +86,7 @@
 		unique={filters.choices.unique}
 		empties={filters.choices.empties}
 		format={(v) => (isPrimitive(v.sample) ? formatted(c, v.sample) : v.key)}
-		bins={spread?.kind === 'bins' && !mixedMoney(c) ? spread : undefined}
+		bins={spread?.kind === 'bins' && !mixes(c) ? spread : undefined}
 		edgeText={(...edge) => edgeText(c, ...edge)}
 		current={filters.active.get(c)}
 		onchange={(f) => onfilter(c, f)}

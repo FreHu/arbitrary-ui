@@ -50,6 +50,10 @@ function typeOf(v: unknown): unknown {
 	return v instanceof Reading && !v.adds ? v.text : typed(v);
 }
 
+/** Writes a value for `string` and `join`: a number brought to its column's unit as its cell has it. */
+const writtenText = (v: unknown) =>
+	textOf(v instanceof Reading && v.inUnit ? v : handedOn(v));
+
 /** Works a function out; `asWritten` as `compare` takes it. */
 type Impl = (args: unknown[], clock: Clock, asWritten?: boolean) => unknown;
 
@@ -279,7 +283,7 @@ export const LIBRARY: Record<string, Impl> = {
 		if (!isPlainObject(item)) return s;
 		return fillTemplate(s, asGiven(item), texts);
 	}),
-	string: ([v]) => (v === null || v === undefined ? null : textOf(handedOn(v))),
+	string: ([v]) => (v === null || v === undefined ? null : writtenText(v)),
 	round: onNumber('round', (n, [places]) =>
 		roundTo(n, isBlank(places) ? 0 : count('round', places))
 	),
@@ -300,7 +304,7 @@ export const LIBRARY: Record<string, Impl> = {
 	join: onList((items, [separator]) =>
 		items
 			.filter((v) => !isBlank(v))
-			.map((v) => textOf(handedOn(v)))
+			.map((v) => writtenText(v))
 			.join(isBlank(separator) ? ', ' : textArg('join', separator))
 	),
 	any: onList((items) => items.length > 0),

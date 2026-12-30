@@ -45,7 +45,7 @@ import { flaggedCount, pivotDiffs, type Comparison } from './comparison';
 import type { RenderSettings } from '../context';
 import { ColumnFilters } from './filters.svelte';
 import { TableSearch } from './table-search.svelte';
-import { filtersFromOptions, totalText } from './table-figures';
+import { filtersFromOptions, totalText, mixesUnits } from './table-figures';
 import { Paged } from './paged.svelte';
 import { choiceUnless } from '../../document/view-choices.svelte';
 import {
@@ -150,6 +150,8 @@ export interface RowViewHost {
 	settings: RenderSettings;
 	/** Tells whether the host asks this table's tree to start open (RenderSettings.treeOpen). */
 	treeOpen?: () => boolean;
+	/** Gives what reads the cells of a grouped table's items: its own rows hold their figures. */
+	itemReads?: () => ((c: ColumnKey) => ColumnReads) | undefined;
 	/** Writes a count in the reader's language. */
 	count: (n: number) => string;
 	/** Gives the totals rows the file writes after this table, a CSV's (RenderSettings.tables); none, undefined. */
@@ -659,6 +661,13 @@ export class RowView {
 	mixedMoney = (c: ColumnKey) =>
 		this.#host.columns.mixedMoney(c, this.filtered);
 
+	/** Tells whether the filtered rows state units beside column `c`'s numbers that don't convert into one. */
+	mixedUnits = (c: ColumnKey) =>
+		mixesUnits(c, this.filtered, this.#host.columns.readsOf(c));
+
+	/** Tells whether column `c`'s numbers can't share one scale: in several currencies, or units. */
+	mixes = (c: ColumnKey) => this.mixedMoney(c) || this.mixedUnits(c);
+
 	/** Holds a diff's matching rows from each side, for totals that compare. */
 	readonly #sides = $derived.by(() => {
 		const comparison = this.#host.comparison();
@@ -696,7 +705,9 @@ export class RowView {
 			const fromItems = items?.some((r) => c in r.cells);
 			const over = fromItems ? items! : (sides?.after ?? filtered);
 			const shared = fromItems ? itemsShared! : shownShared;
-			const reads = readsOver(cm.readsOf(c), over);
+			const readsOf =
+				(fromItems ? this.#host.itemReads?.() : undefined) ?? cm.readsOf;
+			const reads = readsOver(readsOf(c), over);
 			const v = aggregate(over, c, fn, reads);
 			if (v === undefined) {
 				// A percentile over too few values says how many it needs.

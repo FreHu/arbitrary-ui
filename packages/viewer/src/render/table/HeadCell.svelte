@@ -254,12 +254,17 @@
 							{count(sortAt + 1)}
 						</span>
 					{/if}
-					{#if rv.mixedMoney(c)}
+					{#if rv.mixes(c)}
+						{const by = $derived(
+							rv.mixedMoney(c)
+								? t('table.sortedByCurrency')
+								: t('table.sortedByUnit')
+						)}
 						<span
 							class="au-sorted-by-currency"
 							role="img"
-							{@attach tooltip(() => t('table.sortedByCurrency'))}
-							aria-label={t('table.sortedByCurrency')}
+							{@attach tooltip(() => by)}
+							aria-label={by}
 						>
 							<IconTriangleAlert
 								class="currency-warning line-icon"
@@ -296,8 +301,8 @@
 				</button>
 			</span>{/if}
 	</span>
-	<!-- Amounts in several currencies get no bars: 1,000 CZK and 1,000 USD aren't the same height. -->
-	{#if distributions && !isNew && !rv.mixedMoney(c)}
+	<!-- Amounts in several currencies or units get no bars: 1,000 CZK and 1,000 USD aren't the same height. -->
+	{#if distributions && !isNew && !rv.mixes(c)}
 		{const counted = $derived(filters.distributionOf(c))}
 		{#if counted}
 			<ValueDistribution

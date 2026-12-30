@@ -12,6 +12,7 @@ import {
 	numberColumnsOf
 } from './render/table/group-charts';
 import { unitSplit } from './render/table/table-figures';
+import { settingsApart, TableState } from './render/table/table-state.svelte';
 
 type Item = Record<string, unknown>;
 const report = (items: Item[], options: object) => {
@@ -147,4 +148,72 @@ it('the column summary has a row for each unit, its numbers brought to it', () =
 		['°F', [70]]
 	]);
 	expect(split([4, 'Sales'], [2, 'HR'])).toBeUndefined();
+});
+
+describe('the table over units of time beside its numbers', () => {
+	const FORMAT = { locale: 'en-US', timeZone: 'UTC' };
+	const c = columnKey('value');
+	const stateOf = (of: Item[], options: object, sort?: 'asc' | 'desc') =>
+		new TableState({
+			rows: () => of.map((cells, key) => ({ key, cells })),
+			columns: () => Object.keys(of[0]).map(columnKey),
+			options: () => (sort ? { sort: [{ by: c, dir: sort }] } : undefined),
+			path: () => [],
+			settings: settingsApart({
+				auiOptions: parseAui(JSON.stringify(options)).auiOptions,
+				format: FORMAT,
+				ids: new Map()
+			})
+		});
+	const TIMES = items(
+		'value',
+		'unit',
+		[4, 'ms'],
+		[2, 's'],
+		[1, 'min'],
+		[500, 'ms'],
+		[null, 's']
+	);
+	const written = (state: TableState) =>
+		state.rows.sorted.map((r) => `${r.cells.value} ${r.cells.unit}`);
+
+	it('sorts by length, the cells as they were', () => {
+		expect(written(stateOf(TIMES, {}, 'asc'))).toEqual([
+			'4 ms',
+			'500 ms',
+			'2 s',
+			'1 min',
+			'null s'
+		]);
+		expect(written(stateOf(TIMES, {}, 'desc'))[0]).toBe('1 min');
+	});
+
+	it('sorts units that do not convert in a block each', () => {
+		const of = items('value', 'unit', [30, '°C'], [70, '°F'], [21, '°C']);
+		expect(written(stateOf(of, {}, 'asc'))).toEqual([
+			'21 °C',
+			'30 °C',
+			'70 °F'
+		]);
+	});
+
+	it('filters by a limit in the unit its total counts in', () => {
+		const filter = { min: 500, max: 2000 };
+		const state = stateOf(TIMES, { value: { filter } });
+		expect(state.rows.filtered.map((r) => r.cells.value)).toEqual([2, 500]);
+	});
+
+	it('reads a limit typed with a unit, and words it with one', () => {
+		const state = stateOf(TIMES, { value: { filter: { min: 1000 } } });
+		expect(state.columns.readLimit(c, '2 s')).toBe(2000);
+		const f = state.rows.filters.active.get(c)!;
+		expect(state.rows.filters.describe(c, f)).toContain('1 s');
+	});
+
+	it('spreads them in one unit, and gives unlike ones no bars', () => {
+		const spread = stateOf(TIMES, {}).rows.filters.distributionOf(c);
+		expect(spread).toMatchObject({ kind: 'bins', summary: { max: 60_000 } });
+		const unlike = items('value', 'unit', [30, '°C'], [70, '°F']);
+		expect(stateOf(unlike, {}).rows.mixes(c)).toBe(true);
+	});
 });

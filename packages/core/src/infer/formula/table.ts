@@ -3,6 +3,7 @@
 // can't run adds no column; an item it fails for gets an empty cell; a field it reads that no column
 // has gives nothing. Each is a problem to report, never a table that breaks. Its `check` option
 // holds a formula per column the table has: what that column should hold (checkColumns).
+import type { UnitBeside, UnitReader } from '../values/unit-beside';
 import { copyKeepingWritten } from '../values/written-digits';
 import type { FieldOptions } from '../aui';
 import { isFiniteNumber, NUMBER } from '../guards';
@@ -162,6 +163,37 @@ type OptionsFor = (
 /** Gives the type of a column, or of a field inside its values. */
 type TypeOf = (column: string, ...below: string[]) => ColumnType;
 
+/** Holds what reads the unit beside each number, by the type of a column whose numbers are brought to one unit. */
+const UNITS = new WeakMap<ColumnType, UnitReader>();
+
+/** Gives a column's type; where fields beside its numbers state units that convert into one, as if its options stated that one. */
+function typeInUnit(
+	rows: readonly Row[],
+	column: string,
+	options: FieldOptions | undefined
+): ColumnType {
+	const type = columnType(rows, column, options);
+	const { units } = type.reads;
+	if (!units?.all || units.all.label !== undefined) return type;
+	const known = columnType(rows, column, units.all.options(options));
+	UNITS.set(known, units);
+	return known;
+}
+
+/** Brings what a cell was read as to its column's unit, from the one its row states. */
+function inUnitOf(
+	v: unknown,
+	read: unknown,
+	unit: UnitBeside | undefined
+): unknown {
+	const n = unit && countOf(read);
+	if (n === undefined) return read;
+	const brought = unit!.convert(n);
+	return brought === n
+		? read
+		: new Reading(String(v), brought, { inUnit: true });
+}
+
 /**
  * Builds what gives the types of a table's columns, each told once (columnType). One a formula gave is told from its
  * cells and the options its formula hands on, its own name saying nothing of what it holds. `all`: the rows with those
@@ -180,14 +212,14 @@ function typesOf(
 			const type = types?.get(column);
 			return type
 				? columnType(all(), column, { as: '', ...type.options, ...options })
-				: columnType(rows, column, options);
+				: typeInUnit(rows, column, options);
 		}
 		const key = [column, ...below].join('\u0000');
 		let type = nested.get(key);
 		if (!type)
 			nested.set(
 				key,
-				(type = columnType(
+				(type = typeInUnit(
 					rowsBelow(types?.has(column) ? all() : rows, column, below),
 					fieldName(column, below),
 					options
@@ -341,7 +373,16 @@ const countsHundredths = (name: string, options: FieldOptions | undefined) =>
  * with `format`. A text in a column that states its unit counts in that unit, as its numbers do. A date not
  * written in ISO 8601 is the day or the moment its cell shows (DateReading).
  */
-function cellReader(
+function cellReader(name: string, type: ColumnType): CellReader {
+	const units = UNITS.get(type);
+	const read = ownReader(name, type);
+	return units
+		? (v, cells, row) => inUnitOf(v, read(v, cells, row), units(cells))
+		: read;
+}
+
+/** Builds what reads a column's cells (cellReader), each number in the unit its row has it in. */
+function ownReader(
 	name: string,
 	{ options, texts, dates, money, scale }: ColumnType
 ): CellReader {
@@ -579,13 +620,14 @@ function columnReader(
 		money
 		|| options?.format === 'text'
 		|| type.datesInNumbers
+		|| UNITS.has(type)
 		|| texts.statesCurrency
 		|| filled > numbers + objects + booleans + lists + records;
 	if (!moments && !zoned && !asCells) return undefined;
 	const shown = cellReader(column, type);
 	return {
 		column,
-		remade: moments || money || zoned,
+		remade: moments || money || zoned || UNITS.has(type),
 		read(v, cells) {
 			if (isFiniteNumber(v)) {
 				const at = moments ? toDate(v) : undefined;
@@ -1345,6 +1387,7 @@ export function checkColumns(
 		};
 		const joins = checkUnits(name, text, held, gives);
 		const asWritten = inputsOf.asWritten(name);
+		const units = UNITS.get(typeOf(name));
 		const inWords = writtenUnit(typeOf(name));
 		const hasUnit = gives !== undefined;
 		const toMs =
@@ -1359,7 +1402,10 @@ export function checkColumns(
 			const counts = gave instanceof Reading ? typed(gave) : worked;
 			if (joins?.fault && countOf(counts) !== undefined)
 				run.errors.set(i, joins.fault);
-			const given = joins?.convert ? converted(counts, joins.convert) : worked;
+			const inHeld = joins?.convert ? converted(counts, joins.convert) : worked;
+			// Held against the cell, and written beside it, in the unit its own row states.
+			const own = units?.(rows[i].cells);
+			const given = own ? converted(inHeld, own.back) : inHeld;
 			if (given === null || run.errors.has(i)) return;
 			if (condition) {
 				if (given === false) differ.set(rows[i].key, false);
@@ -1377,7 +1423,7 @@ export function checkColumns(
 				!sameAsWritten(written, given)
 				&& !agrees(
 					read()[i].cells[name],
-					joins?.convert ? given : gave,
+					joins?.convert ? inHeld : gave,
 					hasUnit,
 					toMs,
 					asWritten

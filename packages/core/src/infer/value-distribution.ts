@@ -20,7 +20,7 @@ import type { Row } from './shape';
 import {
 	histogram,
 	itemCount,
-	rangeReader,
+	rowNumber,
 	type ColumnKind,
 	type ValueText
 } from './table';
@@ -137,11 +137,11 @@ export function valueDistribution(
 	const kept = keeps ?? (() => true);
 	if (kind === 'measure' || kind === 'date') {
 		const dates = kind === 'date';
-		const read = dates
-			? shownTimes(c, { timeZone }, options)
-			: rangeReader(columnType(all, c, options).reads);
+		const timeOf = dates ? shownTimes(c, { timeZone }, options) : undefined;
+		const numberOf = rowNumber(c, columnType(all, c, options).reads);
+		const read = (r: Row) => (timeOf ? timeOf(r.cells[c]) : numberOf(r));
 		const values = pool.flatMap((r) => {
-			const n = read(r.cells[c]);
+			const n = read(r);
 			return n === undefined || !Number.isFinite(n)
 				? []
 				: [{ n, kept: kept(r) }];
@@ -156,10 +156,7 @@ export function valueDistribution(
 			points.map((p) => p.n),
 			MAX_BINS
 		);
-		const summary = summarize(
-			pool.map((r) => r.cells[c]),
-			read
-		);
+		const summary = summarize(pool, (r) => read(r as Row));
 		if (!h || !summary) return undefined;
 		const keptCounts = new Array<number>(h.counts.length).fill(0);
 		for (const p of points) if (p.kept) keptCounts[binOf(h.edges, p.n)]++;

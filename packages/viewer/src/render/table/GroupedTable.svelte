@@ -380,6 +380,15 @@
 	 */
 	const barred = $derived({
 		...overrides,
+		// Its cells hold the figures in one unit already, whatever unit a group's items state.
+		...Object.fromEntries(
+			columns.flatMap((c) => {
+				const unit = readsOf(c).units?.all;
+				return unit
+					? [[c, { ...overrides[c], ...unit.options(optionsOf(c)) }]]
+					: [];
+			})
+		),
 		[GROUP_ROWS]: { scale: 'bar' as const, ...overrides[GROUP_ROWS] },
 		...Object.fromEntries(
 			measures
@@ -389,7 +398,14 @@
 						&& !mixedMoney(m.key)
 						&& !mixesUnits(m.key, filtered, readsOf(m.key))
 				)
-				.map((m) => [m.key, { scale: 'bar' as const, ...overrides[m.key] }])
+				.map((m) => [
+					m.key,
+					{
+						scale: 'bar' as const,
+						...overrides[m.key],
+						...readsOf(m.key).units?.all?.options(optionsOf(m.key))
+					}
+				])
 		)
 	});
 
@@ -538,6 +554,7 @@
 		figureOf={currencyFigure}
 		groupable={false}
 		columnOverrides={barred}
+		itemReads={readsOf}
 		{depth}
 		{nested}
 		belowToolbar={grouping}
