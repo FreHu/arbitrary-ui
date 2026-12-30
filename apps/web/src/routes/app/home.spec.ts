@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Opened } from '#web/workspace/workspace.svelte.ts';
+import { formatValue } from '@arbitrary-ui/core/infer/values';
 import { HOME_TILES, homeOptions, homeRows, isHomeTile } from './home';
 
 /** Builds an opened entry; the home page reads only its id, kind, name and whether it may be read. */
@@ -27,6 +28,22 @@ describe('the home page', () => {
 		opened('d', 'folder', 'music', { access: 'prompt' }),
 		opened('e', 'folder', 'usb', { failed: 'gone', gone: true })
 	];
+
+	it('shows no tile’s id in its tooltip', () => {
+		const { path } = homeOptions(entries);
+		for (const row of homeRows(entries, true)) {
+			const tile = formatValue(
+				'path',
+				row.path,
+				row,
+				{ namesAlone: true },
+				path
+			);
+			expect(tile.text).toBe(path.values![row.path]);
+			expect(tile.href).toBeTruthy();
+			expect(tile.title).toBeUndefined();
+		}
+	});
 
 	it('keys each tile by what it opens, two folders of one name two tiles; the app’s own last, apart', () => {
 		const rows = homeRows(entries, true);

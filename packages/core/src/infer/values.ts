@@ -248,7 +248,7 @@ export interface FormatOptions {
 	/** Chooses headings as readable labels ("Order Number") or the property names ("orderNumber"). */
 	keys?: 'labels' | 'names';
 	/**
-	 * Shows a wording the `values` option gives several values alone, without the value after it: for a
+	 * Shows a wording the `values` option gives alone, without the value after it or in a link's tooltip: for a
 	 * host's view of its own things, whose values are ids no reader knows (two folders of one name).
 	 */
 	namesAlone?: boolean;
@@ -689,6 +689,8 @@ export function formatValue(
 	// A link's tooltip says where it goes, instead.
 	let tooltip = link ? link.title : title;
 	if (!link && title === text) tooltip = undefined;
+	// "Open {id}" would name an id no reader knows; the link's text says what it opens.
+	if (link && named !== undefined && o.namesAlone) tooltip = undefined;
 	const hidden = fieldOptions?.look?.hidden ?? signed?.hidden;
 	// Negative money is red however its format marks it: `$30 down` as `-$30`.
 	const inRed = f.kind === 'money' && signed && (value as number) < 0;
