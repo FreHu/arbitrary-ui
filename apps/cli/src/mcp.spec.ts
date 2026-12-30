@@ -20,7 +20,7 @@ interface Answer {
 }
 
 /** Speaks to the server as a chat app does. */
-async function connected() {
+async function connected(shows = true, env: NodeJS.ProcessEnv = {}) {
 	const [app, server] = InMemoryTransport.createLinkedPair();
 	const waiting = new Map<number, (a: Answer['result']) => void>();
 	app.onmessage = (m) => {
@@ -29,7 +29,7 @@ async function connected() {
 	};
 	await app.start();
 	const files = new ShownFiles(join(folder.dir, 'views'));
-	await mcpServer('1.2.3', () => '<p>page', files).connect(server);
+	await mcpServer('1.2.3', () => '<p>page', files, env).connect(server);
 	let next = 1;
 	const ask = (method: string, params: object) =>
 		new Promise<Answer['result']>((resolve, reject) => {
@@ -39,7 +39,9 @@ async function connected() {
 		});
 	await ask('initialize', {
 		protocolVersion: '2025-06-18',
-		capabilities: {},
+		capabilities: shows
+			? { extensions: { 'io.modelcontextprotocol/ui': {} } }
+			: {},
 		clientInfo: { name: 'spec', version: '1' }
 	});
 	await app.send({ jsonrpc: '2.0', method: 'notifications/initialized' });
@@ -81,4 +83,16 @@ it('answers a file that isn’t there as an error', async () => {
 		arguments: { path: join(folder.dir, 'no.json') }
 	});
 	expect(shown.isError).toBe(true);
+});
+
+it('sends the agent to a page in the browser where the app shows none', async () => {
+	const file = folder.write({ 'a.json': '[1]' });
+	const call = { name: 'show_file', arguments: { path: file } };
+	const terminal = await (await connected(false))('tools/call', call);
+	expect(terminal.content[0].text).toMatch(/export ".*a\.json" --open/);
+	// Claude Code says nothing of it in a chat of Orca's, which shows them.
+	const orca = await connected(false, { ORCA_CHAT_SCRATCH_DIR: '/x' });
+	expect((await orca('tools/call', call)).content[0].text).toMatch(
+		/^The user sees a\.json/
+	);
 });

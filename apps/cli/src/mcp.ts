@@ -10,13 +10,22 @@ import {
 	WITH_ANSWER,
 	WRITE_TOOL
 } from '@arbitrary-ui/chat/protocol';
-import { McpServer, ResourceTemplate } from '@modelcontextprotocol/server';
+import {
+	CLIENT_CAPABILITIES_META_KEY,
+	McpServer,
+	ResourceTemplate,
+	type ClientCapabilities,
+	type ServerContext
+} from '@modelcontextprotocol/server';
 import * as z from 'zod';
 import { ShownFiles } from './shown-files';
 
 /** Names the extension of the protocol that shows pages in a chat, and the type of such a page. */
 const APPS = 'io.modelcontextprotocol/ui';
 const PAGE_TYPE = 'text/html;profile=mcp-app';
+
+/** Names what Orca sets for the programs of its chats, which show pages though Claude Code there doesn't say so. */
+const ORCA_CHAT = 'ORCA_CHAT_SCRATCH_DIR';
 
 const answer = (value: unknown) => ({
 	content: [
@@ -42,16 +51,31 @@ const EDIT = z.object({
 	end: z.number().int().min(0)
 });
 
-/** Builds the server. `page` gives the page's HTML. */
+/**
+ * Builds the server. `page` gives the page's HTML. An app that doesn't show pages gets the same tools, as one may not
+ * say that it does; the agent is then told what to do where nothing shows.
+ */
 export function mcpServer(
 	version: string,
 	page: () => string,
-	files = new ShownFiles()
+	files = new ShownFiles(),
+	env: NodeJS.ProcessEnv = process.env
 ): McpServer {
 	const server = new McpServer(
 		{ name: 'arbitrary-ui', version },
 		{ capabilities: { extensions: { [APPS]: {} } } }
 	);
+	/** Tells whether the app shows pages: it says so with each call, or by the protocol before 2026-07-28 at the start. */
+	const showsPages = ({ mcpReq }: ServerContext) => {
+		// Its type leaves the key out.
+		const each = mcpReq.envelope as
+			| Record<string, ClientCapabilities | undefined>
+			| undefined;
+		const said =
+			each?.[CLIENT_CAPABILITIES_META_KEY]
+			?? server.server.getClientCapabilities();
+		return !!said?.extensions?.[APPS] || !!env[ORCA_CHAT];
+	};
 	server.registerTool(
 		'show_file',
 		{
@@ -64,11 +88,15 @@ export function mcpServer(
 			annotations: { readOnlyHint: true, openWorldHint: false },
 			_meta: ofPage(true)
 		},
-		async ({ path }) => {
+		async ({ path }, context) => {
 			try {
 				const { view, first } = await files.open(path);
 				return {
-					...answer(`The user sees ${first.name}. (view ${view})`),
+					...answer(
+						showsPages(context)
+							? `The user sees ${first.name}. (view ${view})`
+							: `This app did not say that it shows pages, so the user probably sees nothing, as in a terminal. Show the file as a page in the browser instead: arbitrary-ui export "${first.path}" --open (view ${view})`
+					),
 					// For the page alone: a host that hands it on spares the page a read it may ask about.
 					...(first.parts === 1 && { _meta: { [WITH_ANSWER]: first } })
 				};

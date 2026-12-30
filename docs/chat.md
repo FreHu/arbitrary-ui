@@ -30,7 +30,7 @@ claude mcp add --scope user arbitrary-ui -- npx -y arbitrary-ui mcp
 }
 ```
 
-**Another chat app:** add a server that runs `npx -y arbitrary-ui mcp` over stdio. In a terminal, and in Claude Code's extension for VS Code, no page shows. There, ask for a page instead: [`arbitrary-ui export`](cli.md#exporting-a-page).
+**Another chat app:** add a server that runs `npx -y arbitrary-ui mcp` over stdio. In a terminal, and in Claude Code's extension for VS Code, no page shows: the agent is told to open one in your browser instead ([`arbitrary-ui export`](cli.md#exporting-a-page)).
 
 Then start a new chat and ask, for one: "Show me orders.csv".
 

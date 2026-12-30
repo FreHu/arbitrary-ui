@@ -18,6 +18,7 @@ Run `arbitrary-ui report <file>` first, without options. It lists each table's `
 | ------------------------------------------- | ----------------------------------------------- |
 | How many, how much, which group is biggest? | `arbitrary-ui report <file> --options '<json>'` |
 | What changed between these two files?       | `arbitrary-ui diff <a> <b>`                     |
+| Show me this file; let me edit it           | the tool `show_file`, if you have it: see below |
 | A page to look at, or to send someone       | a markdown page, exported: see 3 below          |
 | Where is this id or error?                  | `arbitrary-ui search <file> <text>`             |
 | What does this part hold?                   | `arbitrary-ui select <file> '<jsonpath>'`       |
@@ -32,6 +33,8 @@ arbitrary-ui report invoices.csv --options '{"$": {"groupBy": "customer"}, "stat
 - Money in several currencies is totalled per currency (`{ "EUR": 12840.5, "CZK": 98300 }`), never added together. Say so when you quote it.
 - **Read every `warning:` on stderr.** An ignored option is a mistake to fix: the numbers are then not the ones asked for. A damaged file (a CSV row with too many values) can make numbers wrong: say so when you quote them.
 - In a diff, what differs on every call (a request id, a timestamp) or only in order isn't a change: leave it out with `compare` rules, and don't report it as one.
+
+**To show the user a file as it is**, call the tool `show_file` of the MCP server `arbitrary-ui` with its absolute path, if you have that tool. The file opens in the chat, where they can sort, filter and change it, and it costs you no reading. Its answer says when the app shows no pages: then, and without the tool, run `arbitrary-ui export <file> --open`. For a view you worked out (grouped, filtered, totalled) or something to send, make a page as below.
 
 ## 3. A page: words, then the data
 

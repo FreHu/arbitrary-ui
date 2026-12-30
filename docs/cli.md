@@ -485,6 +485,7 @@ arbitrary-ui command line (`npx arbitrary-ui --help`):
 - Read every `warning:` it prints: the file is damaged, or an option does nothing (it names the closest field).
 ```
 
+- **In a chat app that shows pages**, the agent can show a file in the conversation, where you can change it: [chat.md](chat.md).
 - **Take a number from `report`**, never from adding up what you read.
 - **Get a field's path** by searching for its name. `$.orders[0].email` becomes the query `$.orders[*].email`.
 - **Have a schema of the data already**, such as an API's? Pass it with `--schema` before you write any options.
