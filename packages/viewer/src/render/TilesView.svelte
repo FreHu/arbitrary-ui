@@ -30,6 +30,7 @@
 	import { titleRank } from '@arbitrary-ui/core/infer/title-rank';
 	import ContextMenu from './ContextMenu.svelte';
 	import { countFormatter, optionsAt, settings } from './context';
+	import { viewLabel } from './view-label';
 	import { Paged } from './table/paged.svelte';
 	import Pager from './table/Pager.svelte';
 	import type { MenuItem } from './menu';
@@ -310,7 +311,7 @@
 		bind:this={grid}
 		role={cursorOn ? 'listbox' : undefined}
 		aria-multiselectable={sel.on || undefined}
-		aria-label={sel.on ? t('table.selectItems') : undefined}
+		aria-label={sel.on ? t('table.selectItems') : viewLabel(s, path)}
 		aria-activedescendant={cursorOn && sel.activeRow
 			? `${tileId}-${sel.activeRow.key}`
 			: undefined}

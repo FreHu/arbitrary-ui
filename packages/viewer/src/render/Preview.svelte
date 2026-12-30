@@ -168,6 +168,7 @@
 		onmasknotes,
 		maskWarning,
 		format = {},
+		name,
 		theme = '',
 		css = '',
 		hostCss = '',
@@ -229,6 +230,8 @@
 		/** Hears of the masks that hide nothing, in place of the notes above the document (ViewerHost.maskWarning). */
 		maskWarning?: ViewerHost['maskWarning'];
 		format?: FormatOptions;
+		/** Names the document for a screen reader, on the table or the tiles it shows as. */
+		name?: string;
 		/** Holds a theme's CSS, applied before the file's own. */
 		theme?: string;
 		/** Holds the CSS that comes with the document. */
@@ -640,6 +643,9 @@
 		},
 		get root() {
 			return doc.value;
+		},
+		get name() {
+			return name;
 		},
 		get ids() {
 			return doc.ids;

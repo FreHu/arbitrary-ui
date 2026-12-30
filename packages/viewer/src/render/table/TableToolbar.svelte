@@ -55,6 +55,7 @@
 		treemapOn = $bindable(),
 		onfilteropen,
 		onfilterremove,
+		onfiltersgone,
 		note
 	}: {
 		/** Shows every tool; unset, only the way to cards and code. */
@@ -96,6 +97,8 @@
 		treemapOn: boolean;
 		onfilteropen: (e: MouseEvent, column: ColumnKey) => void;
 		onfilterremove: (column: ColumnKey) => void;
+		/** Takes the keyboard once the last filter's chip, which had it, is gone. */
+		onfiltersgone: () => void;
 		note?: ToolbarNote;
 	} = $props();
 
@@ -389,6 +392,7 @@
 			describe={(c, f) => filters.describe(c, f)}
 			onopen={onfilteropen}
 			onremove={onfilterremove}
+			onemptied={onfiltersgone}
 			problems={menus.formulaProblems()}
 		/>
 		{@render noteText()}

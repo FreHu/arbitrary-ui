@@ -311,6 +311,7 @@
 >
 	<ValueViewer
 		{value}
+		name={doc.name}
 		{settings}
 		reveal={shown}
 		markPaths

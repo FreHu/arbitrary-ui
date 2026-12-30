@@ -44,6 +44,7 @@
 <button
 	bind:this={button}
 	class="au-copy-differences copy {BUTTON}"
+	aria-haspopup="menu"
 	aria-expanded={at !== undefined}
 	{@attach tooltip(() => t('patch.copyTitle'))}
 	onclick={() => (at = at ? undefined : below(button!))}

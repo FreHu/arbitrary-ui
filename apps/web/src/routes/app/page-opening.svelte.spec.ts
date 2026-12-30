@@ -143,6 +143,13 @@ describe('a file opened once, after a reload', () => {
 			await expect.element(page.getByText('Brno')).toBeVisible();
 			await named('orders.json');
 			await expect.poll(printedName).toBe('orders');
+			// The browser's tab names it too, and an editor what it edits.
+			await expect
+				.poll(() => document.title.trim())
+				.toBe('orders.json · Arbitrary UI');
+			expect(
+				document.querySelector('.cm-content')?.getAttribute('aria-label')
+			).toBe(`${t('app.data')} · orders.json`);
 		}
 		// Another text has no name of it.
 		pasteText('[{"city":"Praha"}]');

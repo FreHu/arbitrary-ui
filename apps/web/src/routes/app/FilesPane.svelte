@@ -135,6 +135,7 @@
 		     don't take stops here, so the browser never opens the relative link in a new tab. -->
 		<Preview
 			value={listing.rows}
+			name={folders.trail.at(-1)?.name ?? t('common.files')}
 			maximizable={false}
 			{auiOptions}
 			actionTiles={onShow.id === HOME_FOLDER ? isHomeTile : undefined}

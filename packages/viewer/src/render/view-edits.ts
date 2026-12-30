@@ -26,7 +26,7 @@ export const everyRowPath = (path: Path): Path =>
 	);
 
 /** Tells whether a path is in a markdown file's table or data block: `['blocks', 3, 'value', …]`. */
-const isBlockPath = (path: Path) =>
+export const isBlockPath = (path: Path) =>
 	path[0] === 'blocks'
 	&& typeof path[1] === 'number'
 	&& (path[2] === 'value' || path[2] === 'rows');

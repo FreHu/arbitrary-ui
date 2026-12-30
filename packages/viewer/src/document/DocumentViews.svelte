@@ -48,6 +48,7 @@
 	 */
 	let {
 		value,
+		name,
 		path,
 		settings,
 		reveal,
@@ -88,6 +89,8 @@
 		 * read neither options nor theme, and `reveal` and `markPaths` reach only the outline.
 		 */
 		view?: DocumentView;
+		/** Names the document for a screen reader (see Preview). */
+		name?: string;
 		/** Opens a file a link names (see ViewerHost.openLink). */
 		openLink?: OpenLink;
 		/** Goes to a markdown heading picked in the outline, by its path (see MarkdownOutline). */
@@ -202,6 +205,7 @@
 	</div>
 {:else}<Preview
 		{value}
+		{name}
 		{path}
 		auiOptions={settings.auiOptions}
 		rulesFrom={settings.rulesFrom}

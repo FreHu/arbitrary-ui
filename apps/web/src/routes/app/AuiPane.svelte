@@ -17,6 +17,7 @@
 	let {
 		text = $bindable(),
 		editor = $bindable(),
+		label,
 		dark,
 		measureKey,
 		reference,
@@ -30,6 +31,8 @@
 		text: string;
 		/** Holds the editor, for the tab's Reformat button. */
 		editor?: CodeEditor;
+		/** Names the editor: the aui file. */
+		label?: string;
 		dark: boolean;
 		measureKey: string;
 		/** Shows the reference beside the options. */
@@ -77,6 +80,7 @@
 			bind:this={editor}
 			share="aui"
 			bind:value={text}
+			{label}
 			{dark}
 			{measureKey}
 			uri={AUI_URI}

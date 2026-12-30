@@ -1340,6 +1340,13 @@
 	const headerTrail = $derived(
 		folders.settingsOpen || !documentOpen ? folders.trail : folders.docTrail
 	);
+	/** Names what the page shows, for the tab's title: the document, the settings or the folder; Home has none. */
+	const pageName = $derived.by(() => {
+		if (documentOpen && !folders.settingsOpen) return shown.shownName;
+		return folders.settingsOpen || folders.onShow?.id !== HOME_FOLDER
+			? folders.trail.at(-1)?.name
+			: undefined;
+	});
 	/** Runs the find over the folder in the Files pane: its rows. */
 	const filesFind = new DocumentFind();
 	$effect(() => {
@@ -1910,7 +1917,11 @@
 	}
 </script>
 
-<svelte:head><title>{onDisk.dirty ? '• ' : ''}Arbitrary UI</title></svelte:head>
+<svelte:head>
+	<title>
+		{onDisk.dirty ? '• ' : ''}{pageName ? `${pageName} · ` : ''}Arbitrary UI
+	</title>
+</svelte:head>
 
 {#snippet nothingInFile(cls?: string)}
 	<p class={['empty', cls]}>
@@ -1935,6 +1946,13 @@
 {/snippet}
 
 {#snippet editorPane(pane: Editors, cls: string)}
+	{const tabName = (tb: (typeof TABS)[number]) =>
+		tb.id === 'aui' ? shown.auiName : t(tb.label)}
+	<!-- Names an editor by its tab and the file, as the tab alone doesn't say whose data it is. -->
+	{const editorName = (id: Tab) =>
+		[tabName(TABS.find((tb) => tb.id === id)!), id !== 'aui' && shown.shownName]
+			.filter(Boolean)
+			.join(' · ')}
 	<section
 		class="pane screen-only {cls}"
 		aria-label={t('app.editors')}
@@ -1944,7 +1962,7 @@
 			tabs={TABS.filter((tb) => !(madeFromFiles && tb.id === 'data')).map(
 				(tb) => ({
 					id: tb.id,
-					label: tb.id === 'aui' ? shown.auiName : t(tb.label),
+					label: tabName(tb),
 					...(tb.id === 'aui' && { title: t('app.auiTabTitle') }),
 					badge: tabBadge[tb.id]
 				})
@@ -2019,6 +2037,7 @@
 						bind:this={pane.of.data}
 						share="data"
 						bind:value={shown.text}
+						label={editorName('data')}
 						opened={shown}
 						{dark}
 						measureKey="{display.theme} {fonts}"
@@ -2037,6 +2056,7 @@
 				{:else if id === 'aui'}
 					<AuiPane
 						bind:text={shown.written.aui}
+						label={editorName('aui')}
 						bind:editor={pane.of.aui}
 						suggest={suggestKeys}
 						starters={() => auiStarters(dataShape())}
@@ -2052,6 +2072,7 @@
 						bind:this={pane.of.css}
 						share="css"
 						bind:value={shown.written.css}
+						label={editorName('css')}
 						{dark}
 						measureKey="{display.theme} {fonts}"
 						language="css"
@@ -2074,6 +2095,7 @@
 							bind:this={pane.of.schema}
 							share="schema"
 							bind:value={shown.written.schema}
+							label={editorName('schema')}
 							{dark}
 							measureKey="{display.theme} {fonts}"
 							language="json"
@@ -2277,6 +2299,7 @@
 			     the content stays where the padding puts it. -->
 			<Preview
 				value={parsed.value}
+				name={shown.shownName}
 				maximizable={false}
 				onviewedits={viewEdits.take}
 				onschemaerrors={(e) => (shown.schemaErrors = e)}

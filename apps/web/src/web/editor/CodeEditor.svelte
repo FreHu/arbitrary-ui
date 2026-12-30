@@ -77,6 +77,7 @@
 
 	let {
 		value = $bindable(''),
+		label,
 		dark = false,
 		measureKey,
 		language = 'json',
@@ -91,6 +92,8 @@
 		readOnlyAbove = READ_ONLY_ABOVE
 	}: {
 		value?: string;
+		/** Names the field for a screen reader: what is edited in it. */
+		label?: string;
 		/**
 		 * Names the document `value` is the text of. Text of another one starts at its top; a change to
 		 * the same one keeps the cursor and the scroll. Unset, every new text starts at the top.
@@ -337,7 +340,10 @@
 				darkSlot.of(EditorView.darkTheme.of(dark)),
 				readOnlySlot.of(readOnly ? readOnlyExt(false) : []),
 				// Focusable by itself, not only as editable: a text locked while being edited keeps the keyboard.
-				EditorView.contentAttributes.of({ tabindex: '0' }),
+				EditorView.contentAttributes.of(() => ({
+					tabindex: '0',
+					...(label && { 'aria-label': label })
+				})),
 				suggest || marks || explain
 					? pageHelp(() => ({
 							suggest,

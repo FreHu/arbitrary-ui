@@ -33,6 +33,7 @@
 	let {
 		c,
 		i,
+		colIndex,
 		cm,
 		rv,
 		sel,
@@ -50,6 +51,8 @@
 		c: ColumnKey;
 		/** Holds the column's place among the table's columns. */
 		i: number;
+		/** Gives its place among all the columns, from 1, where only some are drawn. */
+		colIndex?: number;
 		cm: ColumnModel;
 		rv: RowView;
 		sel: RowSelection;
@@ -112,6 +115,7 @@
 	oncontextmenu={isNew ? undefined : (e) => menus.columnMenu(e, c)}
 	{@attach hoverKey('F2', rename)}
 	dir={cm.numeric[i] ? undefined : 'auto'}
+	aria-colindex={colIndex}
 	aria-sort={rv.activeSort?.column === c
 		? ARIA_SORT[rv.activeSort.dir]
 		: undefined}
@@ -281,6 +285,7 @@
 								})
 							: t('filter.title', { column: cm.headers[i] })
 					)}
+					aria-haspopup="dialog"
 					aria-label={t('filter.title', { column: cm.headers[i] })}
 					onclick={(e) => onfilter(e, c)}
 				>

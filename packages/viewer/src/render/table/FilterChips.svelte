@@ -4,6 +4,8 @@
 	import type { ColumnKey } from '@arbitrary-ui/core/infer/shape';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { FormulaProblemChip } from './table-menus.svelte';
+	import { tick } from 'svelte';
+	import { inBackground } from '../in-background';
 	import { tooltip } from '../tooltip.svelte.ts';
 
 	/**
@@ -16,6 +18,7 @@
 		describe,
 		onopen,
 		onremove,
+		onemptied,
 		problems = []
 	}: {
 		filters: ReadonlyMap<ColumnKey, ColumnFilter>;
@@ -23,9 +26,25 @@
 		describe: (c: ColumnKey, f: ColumnFilter) => string;
 		onopen: (e: MouseEvent, c: ColumnKey) => void;
 		onremove: (c: ColumnKey) => void;
+		/** Takes the keyboard once the last chip it removed is gone. */
+		onemptied?: () => void;
 		/** Lists what went wrong with the table's formulas, worded, each with what opens its formula. */
 		problems?: FormulaProblemChip[];
 	} = $props();
+
+	/** Holds each chip's ✕, in their order. */
+	const crosses: HTMLButtonElement[] = $state([]);
+
+	/** Drops the filter on `c`, the chip at `i`. From the keyboard, the next chip's ✕ has the focus then, or the one before. */
+	async function remove(e: MouseEvent, c: ColumnKey, i: number) {
+		onremove(c);
+		// A click with the mouse leaves nobody's place lost.
+		if (e.detail) return;
+		await tick();
+		const next = crosses[Math.min(i, filters.size - 1)];
+		if (next) next.focus();
+		else onemptied?.();
+	}
 </script>
 
 {#each problems as problem (problem.text)}
@@ -48,7 +67,7 @@
 	</span>
 {/each}
 
-{#each filters as [c, f] (c)}
+{#each filters as [c, f], i (c)}
 	<span class="chip">
 		<button
 			class="open"
@@ -57,9 +76,10 @@
 			{t('table.filterChip', { column: labelOf(c), filter: describe(c, f) })}
 		</button>
 		<button
+			bind:this={crosses[i]}
 			class="remove screen-only"
 			aria-label={t('table.removeFilter', { column: labelOf(c) })}
-			onclick={() => onremove(c)}
+			onclick={(e) => inBackground(remove(e, c, i))}
 		>
 			<IconX
 				class="icon"

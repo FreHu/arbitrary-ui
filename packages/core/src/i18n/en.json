@@ -1233,6 +1233,7 @@
 	"value.bitrateUnitUnclear": "No unit given: bits or kilobits per second? Pick the “Unit” in the column settings, or set “sourceUnit” to bps, kbps or Mbps in the aui file.",
 	"value.dateUnitUnclear": "Can't read this as a date in seconds or milliseconds. Pick the “Unit” in the column settings, or set “sourceUnit” in the aui file.",
 	"value.dateImpossible": "There is no such date or time, so this shows as written and isn't counted as a date.",
+	"value.nullSaid": "null, no value",
 	"value.emptyList": "Empty list",
 	"value.emptyObject": "Empty object",
 	"value.encodedBase64Json": "base64 JSON",

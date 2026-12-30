@@ -151,6 +151,7 @@ The browser asks before the app may read a folder or write a file, for each one,
 - **The files and folders you opened**, as the browser's references to them, not their text.
 - **The last text you pasted or typed**, or the text of the last file you opened where the browser can't open it again, with its options, CSS, schema and view ([`kept-text.ts`](../apps/web/src/routes/app/kept-text.ts), `kept-text.spec.ts`). A text that is an access token (JWT) alone isn't kept, nor is a comparison with one. One inside other data, such as a login's response, is kept with it.
 - **Which remembered files you compared last**, with the choices you made in the view, such as a filter's values ([`kept-comparison.ts`](../apps/web/src/routes/app/kept-comparison.ts), `page-compared.svelte.spec.ts`). Forgetting one of the files removes it.
+- **The name of what you open**, in the browser's own history, as the page's title and, for a file in a folder you opened, its address. A browser that syncs its history sends it along.
 - **Your settings**, the sites you allowed, and a license key on a self-hosted copy.
 - **A short record of what you clicked before the page froze**, shown to you on the next load. It is never sent.
 

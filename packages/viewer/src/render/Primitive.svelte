@@ -421,7 +421,14 @@
 			{depth}
 		/>
 	{:else if f.kind === 'null'}
-		<span class="au-null">{f.text}</span>
+		<!-- The text "null" reads the same: only its look says it is none. -->
+		<span
+			class="au-null"
+			role={value === null ? 'img' : undefined}
+			aria-label={value === null ? t('value.nullSaid') : undefined}
+		>
+			{f.text}
+		</span>
 	{:else if f.kind === 'boolean'}
 		{const yes = $derived(!!f.yes)}
 		<!-- A mark reads faster down a column than words; the words stay for copying and screen readers. -->

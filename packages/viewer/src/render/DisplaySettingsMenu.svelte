@@ -41,6 +41,7 @@
 <button
 	bind:this={button}
 	class={['toggle', buttonClass]}
+	aria-haspopup="dialog"
 	aria-expanded={at !== undefined}
 	{@attach tooltip(() => t('app.displaySettings'))}
 	onclick={() => (at = at ? undefined : below(button!))}

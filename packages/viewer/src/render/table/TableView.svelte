@@ -13,6 +13,7 @@
 <script lang="ts">
 	import { inBackground, startInBackground } from '../in-background';
 	import { bringIntoView } from '../bring-into-view';
+	import { viewLabel } from '../view-label';
 	import { tooltip } from '../tooltip.svelte.ts';
 	import { changeButton } from '../Changeable.svelte';
 	import { CellEditing } from './cell-editing.svelte';
@@ -892,6 +893,40 @@
 		void rv.visible;
 		if (windowed) untrack(() => win.update());
 	});
+	/** Says the page or the window draws only some of the lines, so a screen reader is told how many there are. */
+	const drawnInPart = $derived(windowed || rv.pageCount > 1);
+	/** Gives the place among all rows, the heading the first, of the line drawn at `slot`. */
+	const rowIndex = (slot: number) =>
+		drawnInPart
+			? (windowed ? win.start : rv.current * rv.pageSize) + slot + 2
+			: undefined;
+	/** Counts the columns before the data's: the checkboxes and the numbers. */
+	const besideColumns = $derived((sel.on ? 1 : 0) + (showIndex ? 1 : 0));
+	/** Gives each column's place among all, where only those near the view are drawn. */
+	const colIndexes = $derived(
+		strip.windowed
+			? new Map(cm.columns.map((c, i) => [c, i + 1 + besideColumns]))
+			: undefined
+	);
+
+	/**
+	 * Holds what a screen reader is told once a filter or another page changed which items show. Not for a search,
+	 * which says its own count, nor while the arrows move the cursor, which names the row it reached.
+	 */
+	let said = $state('');
+	let saidOf: { filters: unknown; query: string; page: number } | undefined;
+	$effect(() => {
+		const now = { filters: filters.shown, query: rv.query, page: rv.current };
+		const was = saidOf;
+		saidOf = now;
+		if (!was || was.query !== now.query) return;
+		if (was.filters === now.filters && (was.page === now.page || cursorOn))
+			return;
+		said = untrack(() =>
+			rv.lines.length ? rv.rangeText : t('find.noMatches')
+		);
+	});
+
 	/** Names a line for an unpaged table's window: a group by its id, a row by its key. */
 	const lineKey = (line: TreeNode) =>
 		line.kind === 'group' ? `g:${line.id}` : `r:${String(line.row.key)}`;
@@ -1268,6 +1303,11 @@
 		filters.set(column, undefined);
 	}
 
+	/** Gives the table the focus of a button that goes with its own press, from the keyboard. */
+	const keepFocus = (e: MouseEvent) => {
+		if (!e.detail) sel.focus();
+	};
+
 	/** Removes every filter that narrows the rows: the empty table's Clear filters. */
 	function clearFilters() {
 		for (const c of [...filters.shown.keys()]) filters.set(c, undefined);
@@ -1378,6 +1418,7 @@
 				describe={(c, f) => filters.describe(c, f)}
 				onopen={openFilterUnder}
 				onremove={removeFilter}
+				onemptied={() => sel.focus()}
 				problems={menus.formulaProblems()}
 			/>
 		</GroupedTable>
@@ -1464,6 +1505,7 @@
 					bind:treemapOn
 					onfilteropen={openFilterUnder}
 					onfilterremove={removeFilter}
+					onfiltersgone={() => sel.focus()}
 					{note}
 				/>
 			{/if}
@@ -1543,6 +1585,11 @@
 					onmouseup={editing.clicks.mouseup}
 					onmouseover={(e) => sel.dragOver(e)}
 					role={cursorOn ? 'grid' : undefined}
+					aria-label={viewLabel(s, path)}
+					aria-rowcount={drawnInPart ? rv.lines.length + 1 : undefined}
+					aria-colcount={colIndexes
+						? cm.columns.length + besideColumns
+						: undefined}
 					aria-multiselectable={sel.on || undefined}
 					aria-activedescendant={cursorOn && sel.activeRow
 						? rowId(sel.activeRow.key)
@@ -1565,6 +1612,7 @@
 					{/if}
 					<thead class="head">
 						<tr
+							aria-rowindex={drawnInPart ? 1 : undefined}
 							bind:this={pins.headRow}
 							bind:offsetHeight={namesHeight}
 						>
@@ -1607,6 +1655,7 @@
 								<HeadCell
 									{c}
 									{i}
+									colIndex={colIndexes?.get(c)}
 									{cm}
 									{rv}
 									{sel}
@@ -1678,6 +1727,7 @@
 							{#if line.kind === 'group'}
 								{const subtotals = $derived(rv.groupTotals(line))}
 								<tr
+									aria-rowindex={rowIndex(slot)}
 									class={[
 										'au-group',
 										{ 'au-differs': line.flagged + line.wrong > 0 }
@@ -1698,7 +1748,7 @@
 									{/if}
 								</tr>
 							{:else}
-								{@render dataRow(line)}
+								{@render dataRow(line, slot)}
 							{/if}
 						{:else}
 							<tr>
@@ -1712,7 +1762,10 @@
 											{#if rv.query}
 												<button
 													class="secondary-button"
-													onclick={closeSearch}
+													onclick={(e) => {
+														closeSearch();
+														keepFocus(e);
+													}}
 												>
 													{t('common.clearSearch')}
 												</button>
@@ -1720,7 +1773,10 @@
 											{#if filters.shown.size}
 												<button
 													class="secondary-button"
-													onclick={clearFilters}
+													onclick={(e) => {
+														clearFilters();
+														keepFocus(e);
+													}}
 												>
 													{t('table.clearFiltersButton')}
 												</button>
@@ -1827,6 +1883,13 @@
 				</div>{/if}
 		</div>
 	{/if}
+
+	<p
+		class="au-table-said sr-only"
+		aria-live="polite"
+	>
+		{said}
+	</p>
 
 	<!-- Inside the block, so they move with it when it's maximized and open above the overlay. -->
 	<!-- Made only while one is open: a table nested in a cell pays nothing for its popups until then. -->
@@ -1990,7 +2053,7 @@
 	</tr>
 {/snippet}
 
-{#snippet dataRow(line: TreeNode & { kind: 'leaf' })}
+{#snippet dataRow(line: TreeNode & { kind: 'leaf' }, slot: number)}
 	{const row = $derived(line.row)}
 	{const detailed = $derived(
 		cm.details.filter((c) => editing.detailShown(row, c))
@@ -2007,6 +2070,7 @@
 			}
 		]}
 		data-depth={line.depth}
+		aria-rowindex={rowIndex(slot)}
 		aria-current={openRow === String(row.key) ? 'true' : undefined}
 		data-row={row.key}
 		data-path={pivot || placeOf ? undefined : pathAttr(s, [...path, row.key])}
@@ -2089,6 +2153,7 @@
 			<td
 				data-key={c}
 				data-path={f.dataPath}
+				aria-colindex={colIndexes?.get(c)}
 				{@attach tooltip(
 					() =>
 						[

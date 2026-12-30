@@ -191,6 +191,8 @@ export interface RenderSettings {
 	/** Lists the options the document's own aui file sets: what one names that isn't here is said. Unset where nobody can fix it. */
 	readonly ownKeys?: OwnKeys;
 	readonly format: FormatOptions;
+	/** Names the document, for the table or the tiles it shows as (viewLabel). */
+	readonly name?: string;
 	/** Holds the whole document, for `$ref` pointers to resolve against. */
 	readonly root: unknown;
 	/** Holds the values of the file an embed shows, in the embed: `root` is the document's around it. */

@@ -34,6 +34,7 @@
 <button
 	bind:this={button}
 	class="au-compare-menu tool-button toggle"
+	aria-haspopup="dialog"
 	aria-expanded={at !== undefined}
 	{@attach tooltip(() =>
 		t('compare.ignoreTitle', { keeps: s.savesView ? 'yes' : 'no' })
