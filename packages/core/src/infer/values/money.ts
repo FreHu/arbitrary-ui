@@ -232,46 +232,70 @@ export const namesAmount = (
 	|| !!fieldOptions?.currency;
 
 /**
- * Lists Stripe's objects, by their `object` field: Stripe documents every amount on them as an
- * integer in the currency's smallest unit (2000 is $20.00).
+ * Lists how the IDs of Stripe's objects with amounts start, by their `object` field: `ch_3PaX…`. Stripe documents every
+ * amount on them as an integer in the currency's smallest unit (2000 is $20.00).
  */
-const STRIPE_OBJECTS = new Set([
-	'charge',
-	'payment_intent',
-	'price',
-	'plan',
-	'invoice',
-	'invoiceitem',
-	'line_item',
-	'refund',
-	'payout',
-	'balance_transaction',
-	'checkout.session',
-	'credit_note',
-	'application_fee',
-	'transfer',
-	'topup',
-	'coupon'
-]);
-
-/** Matches the ID of one of those objects: `ch_3PaX…`. A plan's or a coupon's may be the seller's own word. */
-const STRIPE_ID =
-	/^(?:ch|py|pi|price|plan|in|ii|il|li|re|pyr|po|txn|cs|cn|fee|tr|tu)_[A-Za-z0-9]/;
+const STRIPE_IDS = new Map(
+	Object.entries({
+		application_fee: 'fee',
+		balance_transaction: 'txn',
+		charge: 'ch|py',
+		'checkout.session': 'cs',
+		'climate.order': 'climorder',
+		credit_note: 'cn',
+		customer: 'cus',
+		customer_balance_transaction: 'cbtxn',
+		customer_cash_balance_transaction: 'ccsbtxn',
+		dispute: 'dp|du',
+		fee_refund: 'fr',
+		'financial_connections.transaction': 'fctxn',
+		invoice: 'in',
+		invoiceitem: 'ii',
+		'issuing.authorization': 'iauth',
+		'issuing.dispute': 'idp',
+		'issuing.settlement': 'ise',
+		'issuing.transaction': 'ipi',
+		item: 'li',
+		line_item: 'il|li',
+		payment_intent: 'pi',
+		payment_link: 'plink',
+		payout: 'po',
+		plan: 'plan|price',
+		price: 'price',
+		quote: 'qt',
+		refund: 're|pyr',
+		source: 'src',
+		source_transaction: 'srctxn',
+		'tax.calculation': 'taxcalc',
+		topup: 'tu',
+		transfer: 'tr',
+		transfer_reversal: 'trr',
+		'treasury.credit_reversal': 'credrev',
+		'treasury.debit_reversal': 'debrev',
+		'treasury.inbound_transfer': 'ibt',
+		'treasury.outbound_payment': 'obp',
+		'treasury.outbound_transfer': 'obt',
+		'treasury.received_credit': 'rc',
+		'treasury.received_debit': 'rd',
+		'treasury.transaction': 'trxn'
+	}).map(([kind, starts]) => [kind, new RegExp(`^(?:${starts})_[A-Za-z0-9]`)])
+);
 
 /** Marks the fields a table's Stripe objects share (commonFields): their IDs, which say they are Stripe's, differ. */
 export const FROM_STRIPE = Symbol('from Stripe');
 
 /**
- * Tells whether an item is one of Stripe's objects with amounts. `object: "price"` alone may be anyone's, so an ID as
- * Stripe writes it or its `livemode` field has to be there too: each of its objects with a currency has one.
+ * Tells whether an item is one of Stripe's objects. `object: "price"` alone may be anyone's, so its `livemode` field has
+ * to be there too, which a kind Stripe adds later has as well, or an ID as Stripe writes that kind's: a refund, a
+ * checkout's line and a few others come without `livemode`.
  */
 export function isStripeObject(item: unknown): boolean {
 	if (!isPlainObject(item) || typeof item.object !== 'string') return false;
-	if (!STRIPE_OBJECTS.has(item.object)) return false;
 	return (
 		FROM_STRIPE in item
 		|| typeof item.livemode === 'boolean'
-		|| (typeof item.id === 'string' && STRIPE_ID.test(item.id))
+		|| (typeof item.id === 'string'
+			&& !!STRIPE_IDS.get(item.object)?.test(item.id))
 	);
 }
 

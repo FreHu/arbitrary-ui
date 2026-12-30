@@ -556,6 +556,31 @@ describe('formatValue numbers', () => {
 		expect(text({})).toBe('€2,000.00');
 		expect(text({ id: 'desk-12' })).toBe('€2,000.00');
 	});
+	it.each([
+		['amount', { object: 'dispute', livemode: true }],
+		['amount_total', { object: 'quote', livemode: false }],
+		['balance', { object: 'customer', livemode: true }],
+		// A kind not listed here is Stripe's by its livemode.
+		['amount', { object: 'treasury.some_new_kind', livemode: true }],
+		// These come without livemode, so by their ID.
+		['amount_total', { object: 'item', id: 'li_1Pgc73B7' }],
+		['amount', { object: 'transfer_reversal', id: 'trr_1Pgc7BB7' }],
+		['amount', { object: 'fee_refund', id: 'fr_1Pgc70B7' }],
+		['amount', { object: 'dispute', id: 'dp_1Pgc71B7' }]
+	])("money: Stripe's %s of %j is in cents", (key, item) => {
+		expect(fmt(key, 2000, { ...item, currency: 'usd' }).text).toBe('$20.00');
+	});
+	it.each([
+		{ object: 'item', id: 'li-7' },
+		{ object: 'item', id: 'ch_1Pgc73B7' },
+		{ object: 'desk', id: 'li_1Pgc73B7' },
+		{ livemode: true },
+		{ object: 'toString', id: 'li_1Pgc73B7' }
+	])("money: %j isn't Stripe's", (item) => {
+		expect(fmt('amount', 2000, { ...item, currency: 'usd' }).text).toBe(
+			'$2,000.00'
+		);
+	});
 	it("money: an amount keeps the digits it has, and a code the browser can't format stays a code", () => {
 		// An LLM call's cost.
 		expect(fmt('response_cost', 0.000135).text).toBe('0.000135');
