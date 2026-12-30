@@ -362,7 +362,7 @@ Set these on the table.
 
 - **`groupBy`**: the column to group the table by. The next four need it.
 - **`chart`**: `bar`, `column` (vertical bars), `line` (over dates), `pie`, `treemap` or `boxPlot`. A `treemap` also works with `tree` instead of `groupBy`, sized by the column you total.
-- **`measure`**: the number column the chart adds up per group. Without it, the chart counts items. For one of several currencies: `{ "column": "amount", "currency": "EUR" }`.
+- **`measure`**: the number column the chart adds up per group. Without it, the chart counts items. For one of several currencies: `{ "column": "amount", "currency": "EUR" }`. For one of several units that fields beside the numbers state: `{ "column": "weight", "unit": "kg" }`.
 - **`split`**: a column to stack each bar by, with 2 to 12 different values.
 - **`period`**: what a group of dates spans: `day`, `week`, `month`, `quarter`, `year`, or `exact` for each date apart. Without it, it is picked to fit the data.
 

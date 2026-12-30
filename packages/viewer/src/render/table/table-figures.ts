@@ -41,10 +41,14 @@ import {
 	type Aggregate,
 	type ColumnKind,
 	type ColumnReads,
-	type LeftOut
+	type LeftOut,
+	sampleOf
 } from '@arbitrary-ui/core/infer/table';
-import { unitLabel } from '@arbitrary-ui/core/infer/values/units';
-import { byUnit } from '@arbitrary-ui/core/infer/values/unit-beside';
+import {
+	byUnit,
+	unitName,
+	type UnitBeside
+} from '@arbitrary-ui/core/infer/values/unit-beside';
 import {
 	formatDerived,
 	formatValue,
@@ -170,17 +174,56 @@ export function unitSplit(
 	c: ColumnKey,
 	of: Row[],
 	reads: ColumnReads
-): { currency: string; rows: Row[] }[] | undefined {
+): Part[] | undefined {
 	const { units } = reads;
 	if (!units) return undefined;
 	const rows = inOneUnit(of, c, reads);
-	const names = new Set(byUnit(of, c, units).map((p) => p.unit?.unit ?? ''));
-	if (names.size < 2) return [{ currency: '', rows }];
-	return [...names].map((unit) => ({
-		currency: unit && unitLabel(unit),
+	const parts = byUnit(of, c, units);
+	if (parts.length < 2) return [{ currency: '', rows, unit: parts[0]?.unit }];
+	return parts.map(({ unit }) => ({
+		currency: unitName(unit),
 		// An empty cell counts among those of its row's unit.
-		rows: rows.filter((r) => (units(r.cells)?.unit ?? '') === unit)
+		rows: rows.filter((r) => units(r.cells)?.unit === unit?.unit),
+		unit
 	}));
+}
+
+/** Holds rows whose amounts of a column share a currency, or a unit their numbers are brought to. */
+interface Part {
+	/** Names the currency or the unit; empty where there is one alone, or none. */
+	currency: string;
+	rows: Row[];
+	unit?: UnitBeside;
+}
+
+/** Splits rows into those one scale can hold: by currency, or by the unit beside each number, brought to it. */
+export const chartParts = (
+	c: ColumnKey,
+	rows: Row[],
+	reads: ColumnReads,
+	mixedMoney: boolean,
+	fieldOptions: FieldOptions | undefined
+): Part[] =>
+	unitSplit(c, rows, reads)
+	?? (mixedMoney
+		? byCurrency(rows, c, fieldOptions)
+		: [{ currency: '', rows }]);
+
+/** Builds what writes a figure over a part's rows as their column's cells show, with the unit beside them. */
+export function figureWriter(
+	c: ColumnKey,
+	{ rows, unit }: Pick<Part, 'rows' | 'unit'>,
+	reads: ColumnReads,
+	format: FormatOptions,
+	fieldOptions: FieldOptions | undefined
+): (n: number) => string {
+	const options = unit ? unit.options(fieldOptions) : fieldOptions;
+	const shared = commonFields(rows);
+	const sample = sampleOf(rows, c, reads);
+	return (n) => {
+		const { text } = formatDerived(c, n, sample, shared, format, options);
+		return unit?.label === undefined ? text : `${text} ${unit.label}`;
+	};
 }
 
 /** Holds a total as text, and what it counts in. */

@@ -22,20 +22,18 @@ import {
 	type ColumnKind,
 	amountReader,
 	readsOver,
-	sampleOf,
 	type ColumnReads
 } from '@arbitrary-ui/core/infer/table';
 import {
 	formatValue,
-	type FormatOptions,
-	formatDerived
+	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
 import {
 	holdsTimes,
 	weekHourCounts
 } from '@arbitrary-ui/core/infer/shapes/week-hours';
 import { scatterPoints, timesIn, whyNoDots } from '../charts/scatter-points';
-import { byCurrency } from './table-figures';
+import { chartParts, figureWriter } from './table-figures';
 import { captionCounted } from './table-view';
 
 /** Describes what a table hands its charts: its rows and columns, and how it names and shows them. */
@@ -381,7 +379,7 @@ export class TableChartState {
 
 	/**
 	 * Counts the distribution of one numeric column over the rows matching the search: one histogram per
-	 * currency where its amounts are in several, as €100 and ¥100 don't share a bin.
+	 * currency or unit where its amounts are in several, as €100 and ¥100 don't share a bin.
 	 */
 	readonly hist = $derived.by(() => {
 		const h = this.#host;
@@ -390,15 +388,12 @@ export class TableChartState {
 		const filtered = h.filtered();
 		const fieldOptions = h.optionsForColumn(c);
 		const column = inSentence(h.labelOf(c));
-		const parts = h.mixedMoney(c)
-			? byCurrency(filtered, c, fieldOptions)
-			: [{ currency: '', rows: filtered }];
 		const reads = h.readsOf(c);
-		return parts.flatMap(({ currency, rows }) => {
+		return this.#partsOf(c, filtered).flatMap((part) => {
+			const { currency, rows } = part;
 			const read = amountReader(readsOver(reads, rows));
 			const data = histogram(rows.flatMap((r) => read(r.cells[c]) ?? []));
 			if (!data) return [];
-			const shared = commonFields(rows);
 			return [
 				{
 					key: currency,
@@ -412,15 +407,7 @@ export class TableChartState {
 						leftOutOf(rows, c, 'sum', reads),
 						h.count
 					),
-					format: (n: number) =>
-						formatDerived(
-							c,
-							n,
-							sampleOf(rows, c, reads),
-							shared,
-							h.format(),
-							fieldOptions
-						).text
+					format: figureWriter(c, part, reads, h.format(), fieldOptions)
 				}
 			];
 		});
@@ -441,24 +428,29 @@ export class TableChartState {
 			: [];
 	});
 
-	/** Splits `rows` by the currency column `c`'s amounts are in, where they are in several. */
-	#inCurrencies(c: ColumnKey, rows: Row[]) {
-		return this.#host.mixedMoney(c)
-			? byCurrency(rows, c, this.#host.optionsForColumn(c))
-			: [{ currency: '', rows }];
+	/** Splits `rows` into those whose amounts of column `c` one scale can hold. */
+	#partsOf(c: ColumnKey, rows: Row[]) {
+		const h = this.#host;
+		return chartParts(
+			c,
+			rows,
+			h.readsOf(c),
+			h.mixedMoney(c),
+			h.optionsForColumn(c)
+		);
 	}
 
 	/**
-	 * Lays the rows matching the search out as dots: one plot per currency where an axis holds amounts
+	 * Lays the rows matching the search out as dots: one plot per currency or unit where an axis holds amounts
 	 * in several, as €100 and ¥100 don't share a scale.
 	 */
 	readonly scatter = $derived.by(() => {
 		const sc = this.scatterOf;
 		if (!sc) return [];
 		const timeOf = this.#timeOf(sc.x);
-		return this.#inCurrencies(sc.x, this.#host.filtered()).flatMap((px) =>
-			this.#inCurrencies(sc.y, px.rows).map((py) =>
-				this.#scatterPart(sc, py.rows, px.currency, py.currency, timeOf)
+		return this.#partsOf(sc.x, this.#host.filtered()).flatMap((px) =>
+			this.#partsOf(sc.y, px.rows).map((py) =>
+				this.#scatterPart(sc, py.rows, px, py, timeOf)
 			)
 		);
 	});
@@ -501,25 +493,31 @@ export class TableChartState {
 	}
 
 	/**
-	 * Builds one plot of `rows`, its axes' amounts in currencies `cx` and `cy` (empty: one, or none).
+	 * Builds one plot of `rows`, its axes' amounts in the currencies or units of `px` and `py`.
 	 * With `timeOf`, dates go across.
 	 */
 	#scatterPart(
 		sc: Scatter,
 		rows: Row[],
-		cx: string,
-		cy: string,
+		px: ReturnType<typeof chartParts>[number],
+		py: ReturnType<typeof chartParts>[number],
 		timeOf?: (r: Row) => number | undefined
 	) {
 		const h = this.#host;
+		const [cx, cy] = [px.currency, py.currency];
 		const color =
 			sc.color && this.colorColumns.includes(sc.color) ? sc.color : undefined;
 		const shared = commonFields(rows);
 		const named = (label: string, currency: string) =>
 			currency ? t('table.inCurrency', { measure: label, currency }) : label;
+		// A plain lookup: nothing watches it change.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		const own = new Map(h.filtered().map((r) => [r.key, r]));
 		const { points, series } = scatterPoints(rows, sc.x, sc.y, {
 			amountsOf: this.#amountsOf,
-			labelOf: (r) => summarize(r.cells, h.fieldOptions()?.title),
+			// Named by the row as it is: its numbers here may be in another unit.
+			labelOf: (r) =>
+				summarize((own.get(r.key) ?? r).cells, h.fieldOptions()?.title),
 			colorOf: color
 				? (r) =>
 						formatValue(
@@ -536,15 +534,14 @@ export class TableChartState {
 		const filled = rows.filter(
 			(r) => holdsValue(r.cells[sc.x]) && holdsValue(r.cells[sc.y])
 		).length;
-		const fmt = (c: ColumnKey) => (n: number) =>
-			formatDerived(
+		const fmt = (c: ColumnKey, { unit }: typeof px) =>
+			figureWriter(
 				c,
-				n,
-				sampleOf(rows, c, h.readsOf(c)),
-				shared,
+				{ rows, unit },
+				h.readsOf(c),
 				h.format(),
 				h.optionsForColumn(c)
-			).text;
+			);
 		return {
 			key: `${cx}\u0000${cy}`,
 			title: captionCounted(
@@ -572,8 +569,8 @@ export class TableChartState {
 			color,
 			quadrants: sc.quadrants,
 			split: sc.split,
-			formatX: fmt(sc.x),
-			formatY: fmt(sc.y)
+			formatX: fmt(sc.x, px),
+			formatY: fmt(sc.y, py)
 		};
 	}
 }

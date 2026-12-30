@@ -609,12 +609,16 @@ export interface ParsedAui {
 	invalid?: boolean;
 }
 
-/** Writes a measure in the aui file's notation: its column, or `{ column, currency }` for one currency's amounts. */
+/** Writes a measure in the aui file's notation: its column, or `{ column, currency }` or `{ column, unit }` for the amounts in one alone. */
 export function writtenMeasure(
 	measure: string
-): string | { column: string; currency: string } {
-	const { column, currency } = measureParts(measure);
-	return currency === undefined ? column : { column, currency };
+):
+	| string
+	| { column: string; currency: string }
+	| { column: string; unit: string } {
+	const { column, currency, unit } = measureParts(measure);
+	if (currency !== undefined) return { column, currency };
+	return unit === undefined ? column : { column, unit };
 }
 
 /**

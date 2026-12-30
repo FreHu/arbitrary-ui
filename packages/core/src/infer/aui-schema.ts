@@ -767,10 +767,19 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 							'Takes only the amounts in this currency, for example "EUR".'
 					}
 				}
+			},
+			{
+				properties: {
+					column: { description: 'The number column.' },
+					unit: {
+						description:
+							'Takes only the numbers in this unit, for example "kg", where a field beside each number states it.'
+					}
+				}
 			}
 		],
 		description:
-			'Names the number column whose sum per group the chart shows, whether or not the table totals it. Set it on the table, with "groupBy". Without it, the chart counts items. For "boxPlot", it names the number column whose values the box plots show. For a column of amounts in several currencies, you can take one currency\'s amounts alone: { "column": "amount", "currency": "EUR" }.'
+			'Names the number column whose sum per group the chart shows, whether or not the table totals it. Set it on the table, with "groupBy". Without it, the chart counts items. For "boxPlot", it names the number column whose values the box plots show. For a column of amounts in several currencies, you can take one currency\'s amounts alone: { "column": "amount", "currency": "EUR" }. For numbers whose unit a field beside them states, take one unit: { "column": "weight", "unit": "kg" }.'
 	},
 	split: {
 		description:

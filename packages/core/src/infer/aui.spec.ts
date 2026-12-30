@@ -526,8 +526,13 @@ describe('sort and filter options', () => {
 			currency: 'EUR'
 		});
 		expect(writtenMeasure('amount')).toBe('amount');
+		const inKg = one('measure', { column: 'weight', unit: 'kg' }).auiOptions.x
+			.measure!;
+		expect(measureParts(inKg)).toEqual({ column: 'weight', unit: 'kg' });
+		expect(writtenMeasure(inKg)).toEqual({ column: 'weight', unit: 'kg' });
 		for (const bad of [
 			{ column: 'amount' },
+			{ column: 'amount', currency: 'EUR', unit: 'kg' },
 			{ column: '', currency: 'EUR' },
 			{ column: 'amount', currency: 'EUR', dir: 'asc' },
 			3

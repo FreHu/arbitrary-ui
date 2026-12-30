@@ -15,6 +15,7 @@ import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 import { sumOfAmounts } from '@arbitrary-ui/core/infer/exact-sum';
 import {
 	currencyMeasure,
+	unitMeasure,
 	type ChartKind,
 	type FieldOptions
 } from '@arbitrary-ui/core/infer/aui';
@@ -36,7 +37,9 @@ import {
 	leftOutOf,
 	totalSampleOf,
 	type Aggregate,
-	type ColumnReads
+	type ColumnReads,
+	inOneUnit,
+	rowNumber
 } from '@arbitrary-ui/core/infer/table';
 import {
 	formatDerived,
@@ -49,7 +52,8 @@ import { foldSlices, type Slice } from '../charts/pie-slices';
 import { byCurrency } from './table-figures';
 import {
 	byUnit,
-	type UnitBeside
+	type UnitBeside,
+	unitName
 } from '@arbitrary-ui/core/infer/values/unit-beside';
 import { captionCounted } from './table-view';
 
@@ -85,6 +89,8 @@ export interface Measured {
 	label: string;
 	column: ColumnKey;
 	currency?: string;
+	/** Names the unit its numbers alone are measured in, where fields beside them state several; empty for those of none. */
+	unit?: string;
 	shared: Record<string, unknown>;
 }
 
@@ -96,7 +102,7 @@ interface Splits {
 	/** Holds one of each measured column's numbers, which its figures are written like (formatDerived). */
 	samples: Map<ColumnKey, Sample | undefined>;
 	/** Holds the unit a measured column's figures count in, where the rows state it beside their numbers. */
-	units: Map<ColumnKey, UnitBeside | undefined>;
+	units: Map<string, UnitBeside | undefined>;
 	byColumn: Map<
 		ColumnKey,
 		{ currency: string; shared: Record<string, unknown> }[] | undefined
@@ -151,15 +157,38 @@ const readsIn = (i: GroupChartInputs, m: Measured): ColumnReads => {
 		: { ...reads, looks: { fieldOptions: reads.looks.fieldOptions } };
 };
 
-/** Finds the unit all of column `c`'s numbers on show count in, where fields beside them state it; undefined for several. */
-function unitFor(i: GroupChartInputs, c: ColumnKey): UnitBeside | undefined {
+/** Finds the unit a measure's numbers on show count in, where fields beside them state it. */
+function unitFor(i: GroupChartInputs, m: Measured): UnitBeside | undefined {
 	const { units } = currencySplits(i);
-	if (!units.has(c)) {
-		const read = readsOf(i, c).units;
-		const parts = read ? byUnit(i.filtered, c, read) : [];
-		units.set(c, parts.length === 1 ? parts[0].unit : undefined);
+	if (!units.has(m.key)) {
+		const parts = unitParts(i, m.column);
+		const part =
+			m.unit === undefined && parts.length === 1
+				? parts[0]
+				: parts.find((p) => unitName(p.unit) === m.unit);
+		units.set(m.key, part?.unit);
 	}
-	return units.get(c);
+	return units.get(m.key);
+}
+
+/** Splits the rows on show by the unit beside column `c`'s numbers; none for a column of no such numbers. */
+function unitParts(i: GroupChartInputs, c: ColumnKey) {
+	const { units } = readsOf(i, c);
+	return units ? byUnit(i.filtered, c, units) : [];
+}
+
+/** Tells which items a measure is over: those in its currency, or its unit, if it has one. */
+function measures(
+	i: GroupChartInputs,
+	m: Measured
+): (cells: Record<string, unknown>) => boolean {
+	if (m.unit !== undefined) {
+		const { units } = readsOf(i, m.column);
+		return (cells) => unitName(units?.(cells)) === m.unit;
+	}
+	if (m.currency === undefined) return () => true;
+	const options = i.optionsOf(m.column);
+	return (cells) => currencyIn(m.column, cells, options) === m.currency;
 }
 
 /** Reads an amount of column `c` as its cell shows it. */
@@ -217,6 +246,20 @@ function measuredOf(
 ): Measured[] {
 	const { shared, parts } = splitOf(i, c);
 	const plain = i.labelOf(c);
+	const inUnits = unitParts(i, c);
+	if (inUnits.length > 1)
+		return inUnits.map(({ unit, rows }): Measured => {
+			const name = unitName(unit);
+			return {
+				key: name ? unitMeasure(c, name) : c,
+				label: name
+					? t('table.inCurrency', { measure: label(plain), currency: name })
+					: label(plain),
+				column: c,
+				unit: name,
+				shared: commonFields(rows)
+			};
+		});
 	if (!parts) return [{ key: c, label: label(plain), column: c, shared }];
 	return parts.map((p): Measured =>
 		p.currency
@@ -318,12 +361,7 @@ export function membersOf(
 	m: Measured
 ): Record<string, unknown>[] {
 	const members = r.cells[GROUP_ROWS] as Record<string, unknown>[];
-	return m.currency === undefined
-		? members
-		: members.filter(
-				(cells) =>
-					currencyIn(m.column, cells, i.optionsOf(m.column)) === m.currency
-			);
+	return members.filter(measures(i, m));
 }
 
 /**
@@ -334,7 +372,7 @@ export function measureOf(i: GroupChartInputs, r: Row, m: Measured): number {
 	const key = m.column;
 	if (key === GROUP_COUNT) return Number(r.cells[key]);
 	const { amounts, looks, ...others } = readsIn(i, m);
-	if (unitFor(i, key)) {
+	if (unitFor(i, m)) {
 		const rows = membersOf(i, r, m).map((cells, n) => ({ key: n, cells }));
 		const sum = aggregate(rows, key, 'sum', { amounts, looks, ...others });
 		return Number(sum ?? (rows.length ? NaN : 0));
@@ -344,6 +382,7 @@ export function measureOf(i: GroupChartInputs, r: Row, m: Measured): number {
 		!amounts
 		&& !looks?.counts
 		&& m.currency === undefined
+		&& m.unit === undefined
 		&& i.aggregateOf(key) === 'sum'
 	)
 		return amountOf(i, key, r.cells[key]) ?? NaN;
@@ -367,14 +406,14 @@ export function measureText(
 	cells: unknown
 ): string {
 	if (m.column === GROUP_COUNT) return i.count(n);
-	const label = unitFor(i, m.column)?.label;
+	const label = unitFor(i, m)?.label;
 	const text = Number.isNaN(n)
 		? '—'
 		: formatDerived(
 				m.column,
 				n,
 				sampleFor(i, m.column),
-				m.currency === undefined ? cells : m.shared,
+				m.currency === undefined && m.unit === undefined ? cells : m.shared,
 				i.format,
 				statedIn(i, m)
 			).text;
@@ -387,7 +426,7 @@ export function measureText(
  */
 function statedIn(i: GroupChartInputs, m: Measured): FieldOptions | undefined {
 	const options = i.optionsOf(m.column);
-	const unit = unitFor(i, m.column);
+	const unit = unitFor(i, m);
 	if (unit) return unit.options(options);
 	const stated = i.filtered.find((r) =>
 		statesCurrency(r.cells[m.column], options)
@@ -445,13 +484,8 @@ const NAMED = 3;
  */
 function counted(i: GroupChartInputs, m: Measured, title: string): string {
 	if (m.column === GROUP_COUNT) return title;
-	const rows =
-		m.currency === undefined
-			? i.filtered
-			: i.filtered.filter(
-					(r) =>
-						currencyIn(m.column, r.cells, i.optionsOf(m.column)) === m.currency
-				);
+	const over = measures(i, m);
+	const rows = i.filtered.filter((r) => over(r.cells));
 	const caption = captionCounted(
 		title,
 		leftOutOf(rows, m.column, 'sum', readsIn(i, m)),
@@ -475,9 +509,13 @@ function counted(i: GroupChartInputs, m: Measured, title: string): string {
 /** Draws each group's spread of one number column: periods in time order, categories by median. */
 export function spreadChartOf(i: GroupChartInputs, column: Measured) {
 	const c = column.column;
+	const reads = readsOf(i, c);
+	const inUnit = reads.units && rowNumber(c, reads);
 	const groups = i.groups.flatMap((r) => {
 		const s = spread(
-			countedIn(i, r, column).flatMap((m) => amountOf(i, c, m[c]) ?? [])
+			countedIn(i, r, column).flatMap(
+				(m) => (inUnit ? inUnit({ cells: m }) : amountOf(i, c, m[c])) ?? []
+			)
 		);
 		return s
 			? [{ label: groupLabel(i, r), key: groupFilterKey(i, r), spread: s }]
@@ -554,6 +592,22 @@ export function splitsOf(i: GroupChartInputs, measure: Measured): ColumnKey[] {
 	);
 }
 
+/** Gives items with column `c`'s numbers in the unit its figures count in, where fields beside them state one. */
+function brought(
+	i: GroupChartInputs,
+	items: Record<string, unknown>[],
+	c: ColumnKey
+) {
+	const reads = readsOf(i, c);
+	return reads.units
+		? inOneUnit(
+				items.map((cells, key) => ({ key, cells })),
+				c,
+				reads
+			).map((r) => r.cells)
+		: items;
+}
+
 /** Stacks the measure per group, split by a column or not, for bars or lines. */
 export function barsOf(
 	i: GroupChartInputs,
@@ -565,7 +619,7 @@ export function barsOf(
 		? stackBars(
 				i.groups.map((r) => ({
 					...groupMark(i, r),
-					members: membersOf(i, r, m)
+					members: brought(i, membersOf(i, r, m), m.column)
 				})),
 				sp,
 				m.column === GROUP_COUNT ? undefined : m.column,

@@ -477,33 +477,44 @@ const CURRENCY_OF_MEASURE = '\u0000';
 export const currencyMeasure = (column: string, currency: string) =>
 	columnKey(`${column}${CURRENCY_OF_MEASURE}${currency}`);
 
-/** Splits a measure's key into its column and, for one currency's amounts, that currency. */
+/** Separates a measure's column from its unit, as CURRENCY_OF_MEASURE does its currency. */
+const UNIT_OF_MEASURE = '\u0001';
+
+/** Names the measure of column `column`'s numbers in `unit` alone, where fields beside them state several. */
+export const unitMeasure = (column: string, unit: string) =>
+	columnKey(`${column}${UNIT_OF_MEASURE}${unit}`);
+
+/** Splits a measure's key into its column and, for the amounts in one currency or unit alone, which. */
 export function measureParts(measure: string): {
 	column: ColumnKey;
 	currency?: string;
+	unit?: string;
 } {
-	const at = measure.indexOf(CURRENCY_OF_MEASURE);
-	return at < 0
-		? { column: columnKey(measure) }
-		: {
+	for (const [mark, name] of [
+		[CURRENCY_OF_MEASURE, 'currency'],
+		[UNIT_OF_MEASURE, 'unit']
+	]) {
+		const at = measure.indexOf(mark);
+		if (at >= 0)
+			return {
 				column: columnKey(measure.slice(0, at)),
-				currency: measure.slice(at + 1)
+				[name]: measure.slice(at + 1)
 			};
+	}
+	return { column: columnKey(measure) };
 }
 
-/** Reads `measure`: a column, or `{ column, currency }` for its amounts in that currency alone. */
+/** Reads `measure`: a column, or `{ column, currency }` or `{ column, unit }` for its amounts in that one alone. */
 function parseMeasure(v: unknown): ColumnKey | undefined {
 	if (typeof v === 'string') return v ? columnKey(v) : undefined;
-	if (
-		!isPlainObject(v)
-		|| typeof v.column !== 'string'
-		|| !v.column
-		|| typeof v.currency !== 'string'
-		|| !v.currency
-		|| !Object.keys(v).every((k) => k === 'column' || k === 'currency')
-	)
-		return undefined;
-	return currencyMeasure(v.column, v.currency);
+	if (!isPlainObject(v) || Object.keys(v).length !== 2) return undefined;
+	const { column, currency, unit } = v;
+	if (typeof column !== 'string' || !column) return undefined;
+	if (typeof currency === 'string' && currency)
+		return currencyMeasure(column, currency);
+	return typeof unit === 'string' && unit
+		? unitMeasure(column, unit)
+		: undefined;
 }
 
 export const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -1266,7 +1277,7 @@ export const OPTIONS = {
 	chart: oneOf(CHARTS),
 	/**
 	 * Picks the number column the chart sums per group; a row count without one. A spread's number column.
-	 * One currency's amounts alone are a key of its own (`currencyMeasure`).
+	 * One currency's amounts alone are a key of its own (`currencyMeasure`), and so are those in one unit (`unitMeasure`).
 	 */
 	measure: custom(
 		parseMeasure,
@@ -1278,11 +1289,21 @@ export const OPTIONS = {
 					additionalProperties: false,
 					required: ['column', 'currency'],
 					properties: { column: nonEmptyText, currency: nonEmptyText }
+				},
+				{
+					type: 'object',
+					additionalProperties: false,
+					required: ['column', 'unit'],
+					properties: { column: nonEmptyText, unit: nonEmptyText }
 				}
 			]
 		}),
 		{
-			valid: ['revenue', { column: 'amount', currency: 'EUR' }],
+			valid: [
+				'revenue',
+				{ column: 'amount', currency: 'EUR' },
+				{ column: 'weight', unit: 'kg' }
+			],
 			invalid: ['', { column: 'amount' }, { column: '', currency: 'EUR' }, 5]
 		}
 	),

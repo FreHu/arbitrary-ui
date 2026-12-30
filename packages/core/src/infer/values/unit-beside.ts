@@ -1,6 +1,7 @@
 // Reads the unit a field beside a number states for it, row by row: `value: 4, unit: "ms"`, `weight: 72.5, weightUnit:
 // "kg"`. A figure over such a column brings the units with an exact ratio to one (4 ms and 2 s are 2,004 ms), and has one
 // for each of the others, as money has for each currency.
+import { unitLabel } from './units';
 import type { FieldOptions, SourceUnit } from '../aui';
 import { isEmpty } from '../guards';
 import { keyWords, wordsOf } from '../keys';
@@ -193,6 +194,10 @@ export function unitsBeside(
 	read.all = [...parts.values()][0];
 	return read;
 }
+
+/** Names a unit as a reader writes it, `kg`; empty for none. */
+export const unitName = (unit: UnitBeside | undefined): string =>
+	unit ? (unit.label ?? unitLabel(unit.unit)) : '';
 
 /** Splits rows by the unit their column's figures count in, in the order they come; rows that state none last. */
 export function byUnit(

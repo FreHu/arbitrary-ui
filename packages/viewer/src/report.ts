@@ -2,6 +2,7 @@
 // its options ask for and its groups with the chart's measure. Each table is a TableState, the state the
 // page's TableView draws, read instead of drawn; the groups are GroupedTable's, through the same functions
 // (table-figures.ts). So an agent that quotes these numbers quotes what the page shows.
+import { unitName } from '@arbitrary-ui/core/infer/values/unit-beside';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import {
 	columnKinds,
@@ -185,7 +186,7 @@ export interface ReportTable {
 		 * Says what each group's `measure` is: `count`, the column summed, or `{ column, currency }` for
 		 * its amounts in one currency alone, as the options write it.
 		 */
-		measure: string | { column: string; currency: string };
+		measure: ReturnType<typeof writtenMeasure>;
 		list: ReportGroup[];
 	};
 }
@@ -1038,7 +1039,7 @@ function groupsOf(
 	);
 	const measure = fieldOptions.measure ?? GROUP_COUNT;
 	const byCount = measure === GROUP_COUNT;
-	const { column, currency } = measureParts(measure);
+	const { column, currency, unit } = measureParts(measure);
 	const columnOptions = o.optionsOf(column);
 	// A chart has one scale, so each group's figure is of its kind; without one, of the group's own.
 	const measured =
@@ -1054,6 +1055,11 @@ function groupsOf(
 				)
 			: undefined;
 	const reads = measured ?? o.readsOf(column);
+	/** Tells whether the measure counts an item: one in its currency or unit alone, if it names one. */
+	const inMeasure = (cells: Record<string, unknown>) =>
+		(currency === undefined
+			|| currencyIn(column, cells, columnOptions) === currency)
+		&& (unit === undefined || unitName(reads.units?.(cells)) === unit);
 	return {
 		by: group,
 		label: o.labelOf(group),
@@ -1065,12 +1071,7 @@ function groupsOf(
 				(cells, i) => ({ key: i, cells })
 			);
 			// One currency's measure sums the members in that currency alone, as the chart does.
-			const summed =
-				currency === undefined
-					? members
-					: members.filter(
-							(m) => currencyIn(column, m.cells, columnOptions) === currency
-						);
+			const summed = members.filter((m) => inMeasure(m.cells));
 			const v = r.cells[group];
 			// A period's group holds its label (see groupRows); the rows with no date, null.
 			const periodLabel = typeof v === 'string' ? v : '';

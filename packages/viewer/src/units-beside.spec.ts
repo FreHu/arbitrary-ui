@@ -1,7 +1,8 @@
 // Holds a table's figures over numbers whose unit a field beside them states.
+import { TableChartState } from './render/table/table-charts.svelte';
 import { describe, expect, it } from 'vitest';
 import { parseAui } from '@arbitrary-ui/core/infer/aui';
-import { columnKey } from '@arbitrary-ui/core/infer/shape';
+import { columnKey, type ColumnKey } from '@arbitrary-ui/core/infer/shape';
 import { columnType } from '@arbitrary-ui/core/infer/column-type';
 import { chartInputsOf } from './group-charts-testing';
 import { reportOf } from './report';
@@ -9,9 +10,15 @@ import {
 	measureOf,
 	measuresOf,
 	measureText,
-	numberColumnsOf
+	numberColumnsOf,
+	barsOf,
+	spreadChartOf
 } from './render/table/group-charts';
-import { unitSplit } from './render/table/table-figures';
+import {
+	unitSplit,
+	chartParts,
+	figureWriter
+} from './render/table/table-figures';
 import { settingsApart, TableState } from './render/table/table-state.svelte';
 
 type Item = Record<string, unknown>;
@@ -217,3 +224,133 @@ describe('the table over units of time beside its numbers', () => {
 		expect(stateOf(unlike, {}).rows.mixes(c)).toBe(true);
 	});
 });
+
+describe('charts of numbers with their unit beside them', () => {
+	const FORMAT = { locale: 'en-US', timeZone: 'UTC' };
+	const [value, load] = ['value', 'load'].map(columnKey);
+	const stateOf = (of: Item[]) =>
+		new TableState({
+			rows: () => of.map((cells, key) => ({ key, cells })),
+			columns: () => Object.keys(of[0]).map(columnKey),
+			options: () => undefined,
+			path: () => [],
+			settings: settingsApart({
+				auiOptions: {},
+				format: FORMAT,
+				ids: new Map()
+			})
+		});
+	/** Gives the parts a chart draws of a column: what each is called, its numbers, and how it writes `n`. */
+	const partsOf = (of: Item[], n: number) => {
+		const { columns, rows } = stateOf(of);
+		const reads = columns.readsOf(value);
+		return chartParts(value, rows.filtered, reads, false, undefined).map(
+			(p) => [
+				p.currency,
+				p.rows.map((r) => r.cells.value),
+				figureWriter(value, p, reads, FORMAT, undefined)(n)
+			]
+		);
+	};
+
+	it('a histogram and an axis count times in one unit', () => {
+		const of = items('value', 'unit', [4, 'ms'], [2, 's']);
+		expect(partsOf(of, 1500)).toEqual([['', [4, 2000], '1.5 s']]);
+	});
+
+	it('and have a plot for each unit that does not convert', () => {
+		const of = items('value', 'unit', [5, 'kg'], [7, 'lb'], [3, 'tbsp']);
+		expect(partsOf(of, 6)).toEqual([
+			['kg', [5], '6 kg'],
+			['lb', [7], '6 lb'],
+			['tbsp', [3], '6 tbsp']
+		]);
+	});
+
+	it('dots keep the names of their rows', () => {
+		const of = [
+			{ value: 4, unit: 'ms', load: 1 },
+			{ value: 2, unit: 's', load: 3 }
+		];
+		const [plot] = scattersOf(stateOf(of), value, load);
+		expect(plot.points.map((p) => [p.x, p.y])).toEqual([
+			[4, 1],
+			[2000, 3]
+		]);
+		expect(plot.points[1].label).not.toContain('2000');
+		expect(plot.formatX(2000)).toBe('2 s');
+	});
+
+	const chart = (...of: [string, number, string][]) => {
+		const list = of.map(([part, v, unit]) => ({ part, value: v, unit }));
+		return chartInputsOf(list, { auiOptions: {}, format: FORMAT });
+	};
+	it('box plots spread times in one unit', () => {
+		const i = chart(['a', 4, 'ms'], ['a', 2, 's'], ['b', 1, 's']);
+		const { groups, format } = spreadChartOf(i, numberColumnsOf(i)[0]);
+		expect(groups.map((g) => [g.label, g.spread.median])).toEqual([
+			['a', 1002],
+			['b', 1000]
+		]);
+		expect(format(1000)).toBe('1 s');
+	});
+
+	it('bars split by a column add up times in one unit', () => {
+		const i = chart(['a', 4, 'ms'], ['a', 2, 's'], ['b', 1, 's']);
+		const m = numberColumnsOf(i)[0];
+		const { stack } = barsOf(i, m, columnKey('unit'), 'bar');
+		expect(stack.bars.map((b) => b.total)).toEqual([2004, 1000]);
+	});
+
+	it('groups in units that do not convert are measured one unit at a time', () => {
+		const i = chart(['a', 5, 'kg'], ['a', 9, 'lb'], ['b', 7, 'lb']);
+		const list = numberColumnsOf(i);
+		expect(list.map((m) => [m.label, m.unit])).toEqual([
+			['value in kg', 'kg'],
+			['value in lb', 'lb']
+		]);
+		expect(list.map((m) => i.groups.map((r) => measureOf(i, r, m)))).toEqual([
+			[5, 0],
+			[9, 7]
+		]);
+		expect(measureText(i, list[1], 9, {})).toBe('9 lb');
+		expect(spreadChartOf(i, list[0]).groups.map((g) => g.label)).toEqual(['a']);
+	});
+
+	it('the report gives a measure in the unit the options pick', () => {
+		const of = items('value', 'unit', [5, 'kg'], [7, 'lb'], [2, 'kg']);
+		const measure = { column: 'value', unit: 'kg' };
+		const { groups } = report(of, {
+			$: { groupBy: 'team', chart: 'bar', measure }
+		});
+		expect(groups!.measure).toEqual(measure);
+		expect(groups!.list.map((g) => [g.label, g.measure.text]).sort()).toEqual([
+			['a', '5 kg'],
+			['b', '2 kg']
+		]);
+	});
+});
+
+/** Lays a table out as a scatter of two columns. */
+function scattersOf(state: TableState, x: ColumnKey, y: ColumnKey) {
+	const { columns, rows } = state;
+	return new TableChartState({
+		fieldOptions: () => ({ scatter: { x, y } }),
+		input: () => rows.filtered,
+		rows: () => rows.filtered,
+		filtered: () => rows.filtered,
+		columns: () => columns.columns,
+		kindOf: columns.kindOf,
+		offersOf: columns.offersOf,
+		labelOf: columns.labelOf,
+		optionsForColumn: (c) => columns.columnOptions.get(c),
+		format: () => ({ locale: 'en-US', timeZone: 'UTC' }),
+		count: String,
+		mixedMoney: rows.mixedMoney,
+		setScatter: () => {},
+		setGraph: () => {},
+		isDateColumn: columns.isDateColumn,
+		readsOf: columns.readsOf,
+		setWeekHours: () => {}
+	}).scatter;
+}
