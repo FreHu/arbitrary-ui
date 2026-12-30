@@ -46,8 +46,6 @@ export function weekHourOf(
 			if (hour >= HOURS) return undefined;
 			const day = new Date(0);
 			day.setUTCFullYear(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-			// February 30 names no day: Date would roll it into March.
-			if (day.getUTCDate() !== Number(m[3])) return undefined;
 			return { weekday: day.getUTCDay() || 7, hour };
 		}
 		const ms = msDateMoment(v);

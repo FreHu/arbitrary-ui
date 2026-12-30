@@ -29,6 +29,7 @@ Sorting, filtering, hiding a column and other changes to the view last until you
 Values show as what they are: money, dates, statuses, links, colors. A number whose name ends in a unit, such as `distance_km`, shows that unit. JSON inside a string, base64 and tokens are decoded.
 
 - **A column read as the wrong thing?** Right-click its heading, open **Settings** and pick a **Format**.
+- **A date that doesn't exist**, such as `2026-02-30`, shows as written with a warning mark. It isn't counted as a date.
 - **Codes written in digits**, such as an HTTP status, are counted, never summed.
 - **Nothing loads from the web until you agree.** A link stays a link, and an image on a website waits for your click.
 - **Characters that could fool you are marked**: invisible ones, ones that reverse the text, and a Cyrillic or Greek letter inside a Latin word. Copying still copies them.

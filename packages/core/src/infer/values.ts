@@ -206,8 +206,8 @@ export interface Formatted {
 	/** Names the option that would say what an unclear value means, and the values it takes. */
 	unclearFix?: UnclearFix;
 	/**
-	 * The value came damaged, and `text` is what could be read of it (the start of base64 JSON
-	 * a tool cut short): why, for a warning mark beside it.
+	 * Says what is wrong with the value, for a warning mark beside it: it came damaged, and `text` is what could be
+	 * read of it (the start of base64 JSON a tool cut short), or it is a date the calendar lacks.
 	 */
 	warning?: string;
 	/** Says the sender hid the row or column the value is in: it shows faded, and says so. */

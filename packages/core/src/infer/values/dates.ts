@@ -400,11 +400,23 @@ const isEpoch = (n: number) => (n >= 1e8 && n < 4e9) || (n >= 1e11 && n < 4e12);
 const epochMoment = (n: number): ReadDate | undefined =>
 	isEpoch(n) ? momentAt(n < 4e9 ? n * 1000 : n) : undefined;
 
+/** Tells whether the day an ISO 8601 text starts with is in the calendar: February 30 isn't. Its month is checked by Date. */
+function isRealDay(s: string): boolean {
+	const day = Number(s.slice(8, 10));
+	if (day <= 28) return true;
+	const month = Number(s.slice(5, 7));
+	if (month !== 2) return day <= ([4, 6, 9, 11].includes(month) ? 30 : 31);
+	const year = Number(s.slice(0, 4));
+	return day === 29 && year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+}
+
 /**
- * Turns an ISO 8601 date or date-time into a Date. A date alone is its start, and a date-time without an
- * offset its wall clock, both in UTC: the same for every reader, and shown in UTC as written.
+ * Turns an ISO 8601 date or date-time into a Date, an invalid one where the calendar lacks its day: Date would roll
+ * February 30 into March. A date alone is its start, and a date-time without an offset its wall clock, both in UTC:
+ * the same for every reader, and shown in UTC as written.
  */
 function isoDate(s: string): Date {
+	if (!isRealDay(s)) return new Date(NaN);
 	if (s.length === 10) return new Date(`${s}T00:00:00Z`);
 	return new Date(NAIVE_TIME.test(s) ? `${s.replace(' ', 'T')}Z` : s);
 }
@@ -676,7 +688,7 @@ export function numberAsMoment(
 
 /**
  * Reads a string as a date: an ISO month or week, a Chinese date, an ISO date or date-time,
- * Microsoft's `/Date(ms)/`.
+ * Microsoft's `/Date(ms)/`. One that names no real date or time shows as written, with a warning.
  */
 export function stringAsDate(
 	s: string,
@@ -686,7 +698,27 @@ export function stringAsDate(
 	const period = parsePeriod(s);
 	if (period) return periodText(period, s, o);
 	const date = readDateString(s, fieldOptions);
-	return date && dateText(date, s, o, fieldOptions?.dateFormat);
+	if (date) return dateText(date, s, o, fieldOptions?.dateFormat);
+	return writesNoSuchDate(s)
+		? { kind: 'plain', text: s, warning: t('value.dateImpossible') }
+		: undefined;
+}
+
+/** Matches the year, month and day a text of either form starts with: `2026-02-30`, `2026年2月30日`. */
+const DAY_PARTS = /^([12]\d{3})(?:-(\d{2})-(\d{2})|年(\d{1,2})月(\d{1,2})日)/;
+
+/**
+ * Tells whether a text readDateString doesn't read is written as a date all the same: February 30, a day before its
+ * month (`2026-13-02`), 25 o'clock. Not one with a number no day or month has, an ID (`1234-56-78`) or a date
+ * never set (`0000-00-00`).
+ */
+function writesNoSuchDate(s: string): boolean {
+	if (!mayWriteDate(s) || !(ISO_DATE.test(s) || CHINESE_DATE.test(s)))
+		return false;
+	const m = DAY_PARTS.exec(s);
+	if (!m) return false;
+	const [month, day] = [Number(m[2] ?? m[4]), Number(m[3] ?? m[5])];
+	return month >= 1 && month <= 31 && day >= 1 && day <= 31;
 }
 
 /**

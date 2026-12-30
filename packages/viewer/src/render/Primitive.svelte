@@ -397,7 +397,8 @@
 		<!-- A markdown table's cell, as written: `**GitLens**` bold, a link a link. -->
 		<Markdown text={markup} />
 	{:else if f.warning}
-		<!-- What could be read of a value that came damaged: a mark says so, its tooltip how. -->
+		<!-- A value with something wrong: a mark says so, its tooltip what. In fixed width, what is left of one that came
+		     damaged. -->
 		<span class="au-damaged">
 			<span
 				class="warning"
@@ -410,7 +411,7 @@
 					aria-hidden="true"
 				/>
 			</span>
-			<span class="mono damaged-text">{f.text}</span>
+			<span class={['damaged-text', { mono: f.text !== value }]}>{f.text}</span>
 		</span>
 	{:else if key === '$ref' && typeof value === 'string'}
 		<!-- A $ref beside other fields (JSON Schema allows a description next to it). -->

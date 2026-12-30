@@ -99,7 +99,7 @@ A look that depends on a value, such as a chip's color for `cancelled`, is the a
 | `.au-repeated`                                      | A key written more than once in its object. The mark is its `::after`                            |
 | `.au-key-note`                                      | A key the browser extension has a warning about. The mark is its `::after`                       |
 | `.au-readonly`                                      | A value that can't be changed, while you edit                                                    |
-| `.au-damaged`                                       | What could be read of a damaged value                                                            |
+| `.au-damaged`                                       | A value with something wrong and its warning mark: a damaged one, or a date that doesn't exist   |
 | `.au-cut-value`, `.au-cut-mark`                     | The value where a cut-off file stops, and the mark beside it                                     |
 | `.au-hidden-char`, `.au-odd-space`, `.au-lookalike` | An invisible character (its name in `data-abbr`), an unusual space, a letter from another script |
 | `.au-missing`                                       | In a comparison, the icon where one side has no value                                            |

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { parseAui } from '../aui';
 import { at, EN_UTC, keysOf, rowsOf } from '../infer-testing';
 import { formatValue } from '../values';
-import { relativeTime, toDate } from './dates';
+import { t } from '../../i18n/language.svelte';
+import { isoMoment, relativeTime, toDate } from './dates';
 import { isDateText } from './date-text';
 import { sortRows } from '../table';
 
@@ -89,6 +90,62 @@ describe('date styles', () => {
 		expect(
 			parseAui('{"createdAt": {"dateFormat": "fuzzy"}}').errors
 		).toHaveLength(1);
+	});
+});
+
+describe('a day the calendar lacks', () => {
+	it.each([
+		'2026-02-30',
+		'2026-02-29',
+		'2026-04-31',
+		'2026-02-30T10:00',
+		'2026-02-30 10:00:00',
+		'2026-02-30T10:00:00Z',
+		'2026-02-30T10:00:00+02:00',
+		// A day written before its month, and an hour no day has.
+		'2026-13-02',
+		'2026-02-28T25:00:00Z'
+	])('%s stays as written, and is no date', (s) => {
+		const marked = { kind: 'plain', text: s, warning: t('value.dateImpossible') };
+		expect(formatValue('at', s, undefined, o)).toEqual(marked);
+		for (const options of [
+			{ format: 'date' },
+			{ sourceZone: 'Europe/Prague' }
+		] as const)
+			expect(formatValue('at', s, undefined, o, options)).toEqual(marked);
+		expect(toDate(s)).toBe(undefined);
+		expect(isoMoment(s)).toBe(undefined);
+	});
+	it('one in Chinese is marked too', () => {
+		expect(formatValue('at', '2026年2月30日', undefined, o)).toEqual({
+			kind: 'plain',
+			text: '2026年2月30日',
+			warning: t('value.dateImpossible')
+		});
+	});
+	it.each([
+		// A date never set, as MySQL writes it, and an ID.
+		'0000-00-00',
+		'1234-56-78',
+		'2026年',
+		'unpaid'
+	])('%s is only text, with no mark', (s) => {
+		expect(formatValue('at', s, undefined, o).warning).toBe(undefined);
+	});
+	it('as text, it has no mark', () => {
+		expect(
+			formatValue('at', '2026-02-30', undefined, o, { format: 'text' }).warning
+		).toBe(undefined);
+	});
+	it.each([
+		['2028-02-29', '2028-02-29T00:00:00.000Z'],
+		['2026-01-31T23:59:59Z', '2026-01-31T23:59:59.000Z'],
+		// The day written is real, though the moment falls on another in UTC.
+		['2026-03-01T00:30:00+02:00', '2026-02-28T22:30:00.000Z'],
+		// ISO 8601 writes the end of a day so.
+		['2026-02-28T24:00:00Z', '2026-03-01T00:00:00.000Z']
+	])('%s is one', (s, iso) => {
+		expect(toDate(s)?.toISOString()).toBe(iso);
 	});
 });
 

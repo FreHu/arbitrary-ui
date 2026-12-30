@@ -1557,6 +1557,7 @@ export interface MessageArgs {
 	'value.cutValue': never;
 	'value.damagedImage': { format: string | number };
 	'value.damagedImageTitle': never;
+	'value.dateImpossible': never;
 	'value.dateUnitUnclear': never;
 	'value.decodedInCode': never;
 	'value.durationUnitUnclear': never;

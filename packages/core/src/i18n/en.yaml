@@ -3058,6 +3058,8 @@ value:
   # Tooltip on a number a date option can't read as a moment, and on the mark on its column's heading.
   # "sourceUnit" is the option's name and stays as is.
   dateUnitUnclear: "Can't read this as a date in seconds or milliseconds. Pick the “Unit” in the column settings, or set “sourceUnit” in the aui file."
+  # Tooltip on the warning mark beside a date or a date and time that can't be: 2026-02-30, or 25:00.
+  dateImpossible: "There is no such date or time, so this shows as written and isn't counted as a date."
   # Tooltip on the marker for an array with no items.
   emptyList: 'Empty list'
   # Tooltip on the marker for an object with no fields.
