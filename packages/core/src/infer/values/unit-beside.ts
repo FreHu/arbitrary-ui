@@ -10,9 +10,9 @@ import { columnUnit } from './column-unit';
 import { unitWord } from './heading-unit';
 import { currencyIn } from './money';
 import {
+	meetingUnit,
 	unitConverter,
 	unitKind,
-	unitRatio,
 	type Converter
 } from './unit-table';
 
@@ -61,10 +61,9 @@ const MEASURED = new Set([
 /** Lists the units that are kept apart and written as the file has them: no option formats them, and MB may be 1000 or 1024. */
 const LABELS = new Set([
 	...['B', 'KB', 'kB', 'MB', 'GB', 'TB', 'PB', 'KiB', 'MiB', 'GiB', 'TiB'],
-	...['mg', 'mcg', '\u00b5g', '\u03bcg', 't', 'cl', 'cL', 'dl', 'dL'],
-	...['m2', 'm²', 'm3', 'm³', 'km2', 'km²', 'gal'],
-	...['cup', 'cups', 'tbsp', 'tsp', 'pcs', 'pc', 'K', 'Hz', 'kHz', 'MHz'],
-	...['GHz', 'W', 'kW', 'MW', 'Wh', 'kWh', 'MWh', 'V', 'mV', 'A', 'mA'],
+	'gal',
+	...['cup', 'cups', 'tbsp', 'tsp', 'pcs', 'pc'],
+	...['W', 'kW', 'MW', 'Wh', 'kWh', 'MWh', 'V', 'mV', 'A', 'mA'],
 	...['J', 'kJ', 'kcal', 'Pa', 'hPa', 'kPa', 'bar', 'psi', 'mmHg', 'mm[Hg]'],
 	...['mmol/L', 'mg/dL', 'g/L', 'g/dL', 'bpm', 'rpm', 'bps', 'bp']
 ]);
@@ -165,11 +164,10 @@ export function unitsBeside(
 	const units = new Map<string, UnitBeside>();
 	for (const [text, own] of stated) {
 		const kind = unitKind(own.unit);
-		// The finest of its kind in the column, as a formula's sum counts: whichever rows a figure is over.
-		let to = own;
-		if (kind)
-			for (const other of stated.values())
-				if ((unitRatio(to.unit, other.unit) ?? 0) > 1) to = other;
+		// As a formula's sum counts (meetingUnit), of all the column's units of its kind: whichever rows a figure is over.
+		const alike = [...stated.values()].filter((s) => unitKind(s.unit) === kind);
+		const met = kind && meetingUnit(alike.map((s) => s.unit));
+		const to = alike.find((s) => s.unit === met) ?? own;
 		const between = (from: string, into: string): Converter =>
 			(from === into ? undefined : unitConverter(from, into)) ?? ((n) => n);
 		units.set(text, {

@@ -14,6 +14,7 @@ import {
 } from '../values/money';
 import { certain, multiplierOf } from '../values/multiplier';
 import { unitKind } from '../values/unit-table';
+import { wordOfUnit } from '../values/units';
 import { scaleAt } from './by-hand';
 import type { Meaning } from './meaning';
 import type { ResultKind } from './run';
@@ -187,7 +188,13 @@ export function unitOptions(
 	// These units show by the format alone. Past a product it may be an amount: 1200 times a rate.
 	const shows = unitKind(unit);
 	const byFormat = shows === 'percent' || shows === 'bytes';
+	// A unit no option names shows as in a column whose name ends in it.
+	const word =
+		sure && by === undefined && shows && shows !== 'time' && !byFormat
+			? wordOfUnit(unit)
+			: undefined;
 	return {
+		...(word !== undefined && { as: `figure_${word}` }),
 		...(isOneOf(SOURCE_UNITS, unit) && { sourceUnit: unit }),
 		...(sure
 			&& by === undefined

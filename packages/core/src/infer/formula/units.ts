@@ -11,6 +11,7 @@ import { namesMoment } from '../values/dates';
 import { SPAN_ANY, statedTimeUnit } from '../values/durations';
 import { multiplierOf } from '../values/multiplier';
 import {
+	meetingUnit,
 	unitConverter,
 	unitKind,
 	unitRatio,
@@ -84,7 +85,13 @@ const STEPS: Record<UnitKind, readonly number[]> = {
 	time: unitSteps('time'),
 	percent: unitSteps('percent'),
 	bitrate: SIZE_STEPS,
-	bytes: SIZE_STEPS
+	bytes: SIZE_STEPS,
+	mass: unitSteps('mass'),
+	length: unitSteps('length'),
+	area: unitSteps('area'),
+	volume: unitSteps('volume'),
+	speed: unitSteps('speed'),
+	frequency: unitSteps('frequency')
 };
 
 /** Names what a column's numbers measure, its unit known or not; undefined where nothing says. */
@@ -145,9 +152,12 @@ export const converts = (
 	scope: readonly string[],
 	inputs: FormulaInputs
 ) =>
-	fieldsIn(node, scope).some((path) =>
-		field(inputs, path).steps?.some((step) => isStep(n, step))
-	);
+	fieldsIn(node, scope).some((path) => {
+		const { options, steps } = field(inputs, path);
+		const named = columnUnit(nameOf(path), options)?.unit;
+		const kind = named === undefined ? undefined : unitKind(named);
+		return (steps ?? (kind && STEPS[kind]))?.some((step) => isStep(n, step));
+	});
 
 /** Describes what the numbers of a formula's part count in. */
 export interface Counted {
@@ -266,12 +276,10 @@ function msOf({ unit, dated, scaled }: Counted): Bring['ms'] {
  * column can say what it counts in: nanoseconds and seconds meet in microseconds.
  */
 function finestUnit(units: readonly string[]): string {
-	const smallest = (of: readonly string[]) =>
-		of.reduce((a, b) => (unitRatio(b, a)! < 1 ? b : a));
-	const least = smallest(units);
-	return isOneOf(SOURCE_UNITS, least)
-		? least
-		: smallest(SOURCE_UNITS.filter((u) => (unitRatio(u, least) ?? 0) > 1));
+	const least = meetingUnit(units);
+	if (isOneOf(SOURCE_UNITS, least)) return least;
+	const nameable = SOURCE_UNITS.filter((u) => (unitRatio(u, least) ?? 0) > 1);
+	return nameable.length ? meetingUnit(nameable) : least;
 }
 
 const isCounted = (p: CountedPart): p is Counted => typeof p === 'object';

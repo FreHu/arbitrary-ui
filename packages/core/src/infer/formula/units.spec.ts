@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { resolveOptions, type AuiOptions } from '../aui';
 import { EACH } from '../guards';
 import { detectShape } from '../shape';
+import { formatValue } from '../values';
 import { checkColumns, computeColumns, tryFormula } from './table';
 import { FormulaFault, type FaultCode } from './values';
 import { faultText } from './words';
@@ -140,7 +141,6 @@ describe('two units in one formula', () => {
 		['max(wait, size)', '“wait” is in ms and “size” in bytes'],
 		['avg([wait, size])', '“wait” is in ms and “size” in bytes'],
 		["team == 'x' ? wait : size", '“wait” is in ms and “size” in bytes'],
-		['weightKg + weightLb', '“weightKg” is in kg and “weightLb” in lb'],
 		['tempC + tempF', '“tempC” is in °C and “tempF” in °F'],
 		// The cells show 4,000 s, and a formula reads 4.
 		['scaled + wait', '“scaled” is in s and “wait” in ms']
@@ -200,6 +200,7 @@ describe('two units in one formula', () => {
 
 	it.each([
 		['wait + pause', 'ms'],
+		['weightLb + weightKg', 'kilogram'],
 		['durationMs + pauseSeconds', 'ms'],
 		['pct + bpv', 'bp'],
 		['fileSize + size', 'bytes'],
@@ -221,14 +222,14 @@ describe('units a heading states in brackets', () => {
 		{
 			'Wait (ms)': 4000,
 			'Pause [s]': 2,
-			'Weight (kg)': 2,
-			'Weight (lb)': 3
+			'Temp (°C)': 20,
+			'Temp (°F)': 68
 		},
 		{
 			'Wait (ms)': 1000,
 			'Pause [s]': 3,
-			'Weight (kg)': 2,
-			'Weight (lb)': 3
+			'Temp (°C)': 20,
+			'Temp (°F)': 68
 		}
 	];
 	const tried = (formula: string) => {
@@ -241,7 +242,44 @@ describe('units a heading states in brackets', () => {
 		expect(values.map((v) => v.value)).toEqual([6000, 4000]);
 	});
 	it('are refused where no exact factor is known', () => {
-		expect(tried('`Weight (kg)` + `Weight (lb)`').failures).toHaveLength(2);
+		expect(tried('`Temp (°C)` + `Temp (°F)`').failures).toHaveLength(2);
+	});
+});
+
+describe('weights and lengths in a formula', () => {
+	const BOX = {
+		box_kg: 5,
+		bag_lb: 7,
+		weight_g: 500,
+		way_km: 2,
+		width_m: 50
+	};
+	const columnOf = (formula: string) => {
+		const shape = detectShape([BOX, { ...BOX }]);
+		if (shape.kind !== 'table') throw new Error(shape.kind);
+		const { rows, columns } = shape;
+		const done = computeColumns(rows, columns, { x: formula }, () => undefined);
+		const { x } = done.rows[0].cells;
+		return formatValue(
+			'x',
+			x,
+			{},
+			{ locale: 'en-US' },
+			done.types.get('x')!.options
+		).text;
+	};
+	it.each([
+		['box_kg + bag_lb', '8.18 kg'],
+		['bag_lb + box_kg', '8.18 kg'],
+		['box_kg + weight_g', '5,500 g'],
+		['way_km - width_m', '1,950 m'],
+		['box_kg + box_kg', '10 kg'],
+		['max(box_kg, bag_lb)', '5 kg']
+	])('%s shows as %s', (formula, text) => {
+		expect(columnOf(formula)).toBe(text);
+	});
+	it('leaves one converted by hand alone', () => {
+		expect(columnOf('box_kg * 1000 + weight_g')).toBe('5,500');
 	});
 });
 
@@ -332,10 +370,10 @@ describe('a check in another unit than its column', () => {
 	});
 
 	it('fails where no exact factor is known, instead of marking every cell', () => {
-		const run = check('weightLb', 'weightKg');
-		expect(run.checks.get('weightLb')!.differ.size).toBe(0);
+		const run = check('tempF', 'tempC');
+		expect(run.checks.get('tempF')!.differ.size).toBe(0);
 		expect(run.problems.map((p) => faultText(p.example!.fault))).toEqual([
-			'“weightLb” is in lb and “weightKg” in kg'
+			'“tempF” is in °F and “tempC” in °C'
 		]);
 	});
 });

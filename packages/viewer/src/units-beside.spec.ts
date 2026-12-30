@@ -58,7 +58,11 @@ describe('a total of numbers with their unit beside them', () => {
 	});
 
 	it.each([
-		['weight', 'weightUnit', [10, 'kg'], [5, 'lb'], '10 kg · 5 lb'],
+		['weight', 'weightUnit', [10, 'kg'], [5, 'lb'], '12.27 kg'],
+		['weight', 'weightUnit', [5, 'kg'], [500, 'g'], '5,500 g'],
+		['distance', 'unit', [2, 'km'], [50, 'm'], '2,050 m'],
+		['speed', 'unit', [10, 'm/s'], [4, 'km/h'], '40 km/h'],
+		['value', 'unit', [5, 'kWh'], [2, 'Wh'], '5 kWh · 2 Wh'],
 		['quantity', 'uom', [2, 'cups'], [3, 'tbsp'], '2 cups · 3 tbsp'],
 		['amount', 'unit', [500, 'MB'], [2, 'GB'], '500 MB · 2 GB'],
 		['value', 'unit', [5, 'kg'], [7, 'boxes'], '5 kg · 7 boxes'],
@@ -259,10 +263,10 @@ describe('charts of numbers with their unit beside them', () => {
 	});
 
 	it('and have a plot for each unit that does not convert', () => {
-		const of = items('value', 'unit', [5, 'kg'], [7, 'lb'], [3, 'tbsp']);
+		const of = items('value', 'unit', [5, 'kg'], [7, '°C'], [3, 'tbsp']);
 		expect(partsOf(of, 6)).toEqual([
 			['kg', [5], '6 kg'],
-			['lb', [7], '6 lb'],
+			['°C', [7], '6°C'],
 			['tbsp', [3], '6 tbsp']
 		]);
 	});
@@ -303,30 +307,30 @@ describe('charts of numbers with their unit beside them', () => {
 	});
 
 	it('groups in units that do not convert are measured one unit at a time', () => {
-		const i = chart(['a', 5, 'kg'], ['a', 9, 'lb'], ['b', 7, 'lb']);
+		const i = chart(['a', 5, '°C'], ['a', 9, '°F'], ['b', 7, '°F']);
 		const list = numberColumnsOf(i);
 		expect(list.map((m) => [m.label, m.unit])).toEqual([
-			['value in kg', 'kg'],
-			['value in lb', 'lb']
+			['value in °C', '°C'],
+			['value in °F', '°F']
 		]);
 		expect(list.map((m) => i.groups.map((r) => measureOf(i, r, m)))).toEqual([
 			[5, 0],
 			[9, 7]
 		]);
-		expect(measureText(i, list[1], 9, {})).toBe('9 lb');
+		expect(measureText(i, list[1], 9, {})).toBe('9°F');
 		expect(spreadChartOf(i, list[0]).groups.map((g) => g.label)).toEqual(['a']);
 	});
 
 	it('the report gives a measure in the unit the options pick', () => {
-		const of = items('value', 'unit', [5, 'kg'], [7, 'lb'], [2, 'kg']);
-		const measure = { column: 'value', unit: 'kg' };
+		const of = items('value', 'unit', [5, '°C'], [7, '°F'], [2, '°C']);
+		const measure = { column: 'value', unit: '°C' };
 		const { groups } = report(of, {
 			$: { groupBy: 'team', chart: 'bar', measure }
 		});
 		expect(groups!.measure).toEqual(measure);
 		expect(groups!.list.map((g) => [g.label, g.measure.text]).sort()).toEqual([
-			['a', '5 kg'],
-			['b', '2 kg']
+			['a', '5°C'],
+			['b', '2°C']
 		]);
 	});
 });

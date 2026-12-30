@@ -306,17 +306,17 @@ A copy with added columns holds whole amounts, with their currency where the ite
 
 ##### Units in a formula
 
-A formula converts units of time, bitrates and percentages, where the whole column states its unit:
+A formula converts units of time, weight, length, area, volume, speed and frequency, bitrates and percentages, where the whole column states its unit:
 
 - **Two columns**: `wait + pause` with 4000 ms and 2 s gives 6 s, and so does `PT4S` with 2 s. So do comparisons, `min`, `max`, `avg`, `%` and `? :`.
 - **A written time**: `wait > 2s`, `wait in [4s, 9s]`.
 - **Dates**: `end - start > wait`, `start + wait`.
 
-The result counts in the finer unit, milliseconds here. Set `sourceUnit` on the formula's column to get another: with `"s"`, its value is 6.
+The result counts in the smaller unit, milliseconds here, and in a metric one where metric meets imperial: `box_kg + bag_lb` is in kilograms. Set `sourceUnit` on the formula's column to get another: with `"s"`, its value is 6.
 
-A column states its unit by `sourceUnit`, `"format": "bytes"` or its name, such as `durationMs`, `weightKg` or `Wait (ms)`. A field beside each number can state it too, as `unit` does beside `value`. Where those units convert, the formula counts in the smallest: with 4 ms and 2 s, `value * 2` gives 8 ms and 4 s. A column or a written number without a unit is taken as written, so `wait + 500` adds 500.
+A column states its unit by `sourceUnit`, `"format": "bytes"` or its name, such as `durationMs`, `weightKg` or `Wait (ms)`. A field beside each number can state it too, as `unit` does beside `value`. Where those units convert, the formula counts in one of them, picked the same way: with 4 ms and 2 s, `value * 2` gives 8 ms and 4 s. A column or a written number without a unit is taken as written, so `wait + 500` adds 500.
 
-Units without one exact factor fail, and the message names both: kilograms and pounds, °C and °F, a time and a size. So does a column with a `multiplier` beside another unit.
+Units without one exact factor fail, and the message names both: °C and °F, a time and a size. So does a column with a `multiplier` beside another unit.
 
 > [!WARNING]
 > `*` and `/` never convert units: `wait / pause` divides 4000 by 2. After `*` or `/` by a column, a sum adds the numbers as written too, as in `retries * wait + pause`. Convert one side yourself: `retries * wait / 1000 + pause`. Where a product of a column named for its unit, such as `durationMs * 2`, meets another unit, a note says that it counts as a plain number.

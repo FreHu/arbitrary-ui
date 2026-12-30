@@ -36,6 +36,36 @@ const EXACT = new Map<string, string>([
 	['ºF', 'fahrenheit'],
 	['℉', 'fahrenheit'],
 	['°', 'degrees'],
+	['mg', 'mg'],
+	['mcg', 'mcg'],
+	['\u00b5g', 'micrograms'],
+	['\u03bcg', 'micrograms'],
+	['nm', 'nanometers'],
+	['\u00b5m', 'micrometers'],
+	['\u03bcm', 'micrometers'],
+	['dm', 'decimeters'],
+	['mm2', 'mm²'],
+	['mm²', 'mm²'],
+	['cm2', 'cm²'],
+	['cm²', 'cm²'],
+	['m2', 'm²'],
+	['m^2', 'm²'],
+	['m²', 'm²'],
+	['km2', 'km²'],
+	['km²', 'km²'],
+	['cm3', 'cm³'],
+	['cm³', 'cm³'],
+	['m3', 'm³'],
+	['m^3', 'm³'],
+	['m³', 'm³'],
+	['cl', 'centiliters'],
+	['cL', 'centiliters'],
+	['dl', 'deciliters'],
+	['dL', 'deciliters'],
+	['Hz', 'hz'],
+	['kHz', 'khz'],
+	['MHz', 'mhz'],
+	['GHz', 'ghz'],
 	['€', 'eur'],
 	['£', 'gbp']
 ]);
@@ -49,7 +79,9 @@ const ANY_CASE = new Map<string, string>(
 		...['liters', 'litres', 'milliliters', 'mph', 'kmh', 'kph'],
 		...['celsius', 'fahrenheit', 'degrees', 'percent', 'bytes'],
 		...['milliseconds', 'microseconds', 'nanoseconds', 'seconds', 'secs'],
-		...['minutes', 'mins', 'hours', 'hrs', 'days']
+		...['minutes', 'mins', 'hours', 'hrs', 'days'],
+		...['milligrams', 'micrograms', 'tonnes', 'tonne', 'sqm', 'sqkm'],
+		...['micrometers', 'microns', 'nanometers', 'hertz', 'kelvin']
 	].map((w) => [w, w] as const)
 )
 	.set('km/h', 'kmh')
@@ -57,7 +89,7 @@ const ANY_CASE = new Map<string, string>(
 	.set('usec', 'usec');
 
 /** Lists letters that are a unit only after a word that says what is measured, which the reader of a name checks. */
-const AFTER_MEASURE = new Set(['m', 'l', 'L', 'C', 'F']);
+const AFTER_MEASURE = new Set(['m', 'l', 'L', 'C', 'F', 'K', 't']);
 
 /** Matches a name after which `h` and `d` are times: elsewhere `(h)` may be a home match, `(d)` a draw. */
 const TIMED =
@@ -124,6 +156,13 @@ const ALONE = new Map<string, string>([
 	['liter', 'liters'],
 	['litre', 'liters'],
 	['C', 'celsius'],
+	['K', 'kelvin'],
+	['t', 'tonnes'],
+	['milligram', 'milligrams'],
+	['mg', 'mg'],
+	['khz', 'khz'],
+	['mhz', 'mhz'],
+	['ghz', 'ghz'],
 	['F', 'fahrenheit']
 ]);
 
