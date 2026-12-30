@@ -11,8 +11,17 @@ body {
 /* The outline and the structure fill a height and scroll inside it. */
 .pane-root {
 	--au-viewer-height: 32rem;
-	/* In full screen the window has one: the rest of it, less the line about unsaved changes. */
+	/* In full screen the window has one. */
 	:root[data-display-mode='fullscreen'] & {
-		--au-viewer-height: calc(100vh - var(--toolbar-height) - 3rem);
+		--au-viewer-height: calc(100vh - var(--toolbar-height));
 	}
+}
+
+/* The toolbar takes a second line where unsaved changes and the buttons don't fit one, or something went wrong. */
+.webview-top-line {
+	height: auto;
+	min-height: var(--toolbar-height);
+	flex-wrap: wrap;
+	gap: 0.25rem 0.5rem;
+	padding-block: 0.25rem;
 }

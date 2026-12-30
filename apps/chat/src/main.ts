@@ -14,11 +14,11 @@ import { EDITING_KEY } from '@arbitrary-ui/viewer/render/edit-mode.svelte.ts';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { browserFormat } from '@arbitrary-ui/viewer/settings.svelte.ts';
 import type { TextChange, ViewerDoc } from '@arbitrary-ui/viewer/types';
-import { mount } from 'svelte';
 import '@arbitrary-ui/shipped/install';
 import '@arbitrary-ui/shipped/preview-page.css';
 import './chat.css';
 import { ChatFile } from './chat-file.svelte.ts';
+import { FullScreen } from './full-screen.svelte.ts';
 import { Host } from './host';
 import { WITH_ANSWER, type FirstPart } from './protocol';
 import Unsaved from './Unsaved.svelte';
@@ -43,6 +43,7 @@ const host = new Host({
 		}
 		if (c.locale) language = c.locale;
 	},
+	filled: (on) => (fullScreen.filled = on),
 	opened(text, meta) {
 		const view = VIEW.exec(text)?.[1];
 		if (view)
@@ -52,6 +53,7 @@ const host = new Host({
 	}
 });
 const file = new ChatFile(host, show);
+const fullScreen = new FullScreen((on) => inBackground(host.fill(on)));
 
 async function writeText(c: TextChange): Promise<string | undefined> {
 	const why = await file.change(c);
@@ -127,12 +129,12 @@ async function start() {
 			file.editing = value === 'on';
 			if (!file.editing) inBackground(file.save());
 		});
-		toolbar = mountToolbar(settings, () => viewer);
-		const under = document.createElement('div');
-		app.after(under);
-		mount(Unsaved, {
-			target: under,
-			props: { file, onundo: step(false), onredo: step(true) }
+		toolbar = mountToolbar(settings, () => viewer, {
+			tools: fullScreen,
+			before: {
+				component: Unsaved,
+				props: { file, onundo: step(false), onredo: step(true) }
+			}
 		});
 	});
 	// A click in the chat takes what is typed, as a click beside the field does.

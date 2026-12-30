@@ -6,7 +6,7 @@ import { DOCUMENT_VIEWS, VIEW_KEY } from '../render/views';
 import type { NotEditable } from '../render/edit-mode.svelte.ts';
 import { DisplaySettings, type SettingsStore } from '../settings.svelte.ts';
 import type { ViewerDoc } from '../types';
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync, mount, unmount, type Component } from 'svelte';
 import Toolbar from './Toolbar.svelte';
 import { ViewStatus } from '../document/view-status.svelte.ts';
 import type { WhatsNew } from '../changelog/whats-new.svelte.ts';
@@ -47,6 +47,25 @@ export interface ToolbarOptions {
 	savesView?: boolean;
 	/** Offers Export, which saves through the page's saver (useSaver). */
 	exports?: ToolbarExports;
+	/** Has the toolbar hold the document's outline button, and one that fills the host's window where it can. */
+	tools?: ToolbarTools;
+	/** Shows the host's own part of the line, before the buttons. */
+	before?: ToolbarPart;
+}
+
+/** Holds a component a host shows on the toolbar, with its props. */
+export interface ToolbarPart {
+	// Each host's own: the toolbar only passes them on.
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	component: Component<any>;
+	props: Record<string, unknown>;
+}
+
+/** Holds what a toolbar with the document's buttons needs of its host. */
+export interface ToolbarTools {
+	/** Tells whether the page fills the window; undefined where the host can't have it do so. */
+	readonly filled: boolean | undefined;
+	fill(on: boolean): void;
 }
 
 /**
@@ -56,7 +75,15 @@ export interface ToolbarOptions {
 export function mountToolbar(
 	store: SettingsStore,
 	viewer: () => ReturnType<typeof mountOwnViewer> | undefined,
-	{ log, whatsNew, target, savesView, exports }: ToolbarOptions = {}
+	{
+		log,
+		whatsNew,
+		target,
+		savesView,
+		exports,
+		tools,
+		before
+	}: ToolbarOptions = {}
 ): MountedToolbar {
 	let chosen: Partial<ViewerDoc> = {};
 	let markdown = false;
@@ -69,6 +96,8 @@ export function mountToolbar(
 					document.getElementById('app')
 				)
 			: undefined;
+	// A box of its own would be as tall as the line, which then had nowhere to stay at the top of.
+	if (inserted) inserted.style.display = 'contents';
 	const container = target ?? inserted!;
 	const toolbar = mount(Toolbar, {
 		target: container,
@@ -85,7 +114,9 @@ export function mountToolbar(
 			status,
 			whatsNew,
 			savesView,
-			exports
+			exports,
+			tools,
+			before
 		}
 	});
 	flushSync();

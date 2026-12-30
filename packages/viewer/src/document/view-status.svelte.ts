@@ -12,6 +12,10 @@ import type { SaveView, ViewEdits } from './view-edits.svelte';
 export class ViewStatus {
 	/** Holds the toolbar's search, which every view of the document marks and follows; unset, each view has its own. */
 	find = $state.raw<DocumentFind>();
+	/** Says the toolbar holds the document's Maximize and outline buttons: the viewer then shows none in its corner. */
+	holdsTools = $state(false);
+	/** Tells whether the document is a markdown page with an outline to show or hide. */
+	outlined = $state(false);
 	/** Tells whether that search is open: closed, its words don't go on to the next document. */
 	searching = $state(false);
 	/** Tells whether the reader changed the view and it isn't saved yet. */

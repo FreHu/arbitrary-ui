@@ -106,6 +106,17 @@ it('keeps its buttons in place, and one search, from view to view', async () => 
 	}
 });
 
+it('stays at the top as a long document scrolls', async () => {
+	await page.viewport(700, 500);
+	const fields = Array.from({ length: 80 }, (_, i) => [`field${i}`, i]);
+	shown('long.json', JSON.stringify(Object.fromEntries(fields)));
+	await expect.element(page.getByText('Field79')).toBeInTheDocument();
+	document.documentElement.scrollTo(0, 800);
+	await expect.poll(() => scrollY).toBeGreaterThan(500);
+	const line = document.querySelector('.top-line')!.getBoundingClientRect();
+	expect(line.top).toBe(0);
+});
+
 it('takes its words to the next document only while it is open', async () => {
 	const viewer = shown('a.json', '[{"name":"Jan"}]');
 	const box = page.getByRole('searchbox');

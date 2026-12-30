@@ -1,7 +1,10 @@
-<!-- @component The line under the document: what isn't saved or went wrong, and what can be done about it. -->
+<!-- @component The chat's part of the toolbar: what isn't saved or went wrong, and what can be done about it. -->
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { reasonOf } from '@arbitrary-ui/core/infer/guards';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
+	import IconRedo from '~icons/lucide/redo-2';
+	import IconUndo from '~icons/lucide/undo-2';
 	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 	import type { ChatFile, Trouble } from './chat-file.svelte.ts';
 
@@ -48,6 +51,48 @@
 	});
 </script>
 
+<div class="unsaved">
+	<span
+		class={['status', { waits: count > 0 }]}
+		role="status"
+	>
+		{status}
+	</span>
+	{#if !file.saving}
+		{#if count}
+			<button
+				class="form-control top-button"
+				onclick={() => inBackground(file.save())}
+			>
+				{t('chat.save')}
+			</button>
+			<button
+				class="form-control top-button"
+				onclick={() => inBackground(file.discard())}
+			>
+				{t('chat.discard')}
+			</button>
+		{/if}
+		{#if editing}
+			<button
+				class="form-control tool-icon-button top-button"
+				onclick={onundo}
+				aria-label={t('chat.undo')}
+				{@attach tooltip(() => t('chat.undo'))}
+			>
+				<IconUndo aria-hidden="true" />
+			</button>
+			<button
+				class="form-control tool-icon-button top-button"
+				onclick={onredo}
+				aria-label={t('chat.redo')}
+				{@attach tooltip(() => t('chat.redo'))}
+			>
+				<IconRedo aria-hidden="true" />
+			</button>
+		{/if}
+	{/if}
+</div>
 {#if file.trouble}
 	<p
 		class="trouble"
@@ -56,67 +101,32 @@
 		{wordsOf(file.trouble)}
 	</p>
 {/if}
-{#if status || editing}
-	<div class="bar">
-		<span
-			class={{ unsaved: count > 0 }}
-			role="status"
-		>
-			{status}
-		</span>
-		{#if !file.saving}
-			{#if count}
-				<button
-					class="form-control"
-					onclick={() => inBackground(file.save())}
-				>
-					{t('chat.save')}
-				</button>
-				<button
-					class="form-control"
-					onclick={() => inBackground(file.discard())}
-				>
-					{t('chat.discard')}
-				</button>
-			{/if}
-			{#if editing}
-				<button
-					class="form-control"
-					onclick={onundo}
-				>
-					{t('chat.undo')}
-				</button>
-				<button
-					class="form-control"
-					onclick={onredo}
-				>
-					{t('chat.redo')}
-				</button>
-			{/if}
-		{/if}
-	</div>
-{/if}
 
 <style>
-	.trouble {
-		margin: 0;
-		padding: 0.5rem 1rem;
-		color: var(--color-muted);
-	}
-	.bar {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem;
-		padding: 0 1rem 0.75rem;
-		font-size: var(--text-xs);
-		color: var(--color-muted);
-	}
 	.unsaved {
-		color: var(--color-ink);
-		font-weight: 600;
+		display: flex;
+		min-width: 0;
+		align-items: center;
+		gap: 0.375rem;
+		margin-right: auto;
 	}
-	button {
-		padding: 0.125rem 0.5rem;
+	.status {
+		overflow: hidden;
+		font-size: var(--text-xs);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		color: var(--color-muted);
+		&.waits {
+			color: var(--color-ink);
+			font-weight: 600;
+		}
+	}
+	/* A line of its own, under the buttons. */
+	.trouble {
+		order: 1;
+		flex: 0 0 100%;
+		margin: 0;
+		font-size: var(--text-sm);
+		color: var(--color-ink-soft);
 	}
 </style>

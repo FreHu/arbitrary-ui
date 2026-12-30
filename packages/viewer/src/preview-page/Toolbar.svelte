@@ -19,7 +19,9 @@
 	import type { ViewerDoc } from '../types';
 	import IconSearch from '~icons/lucide/search';
 	import ExportTool from './ExportTool.svelte';
-	import type { ToolbarExports } from './toolbar';
+	import type { ToolbarExports, ToolbarPart, ToolbarTools } from './toolbar';
+	import MaximizeButton from '../render/MaximizeButton.svelte';
+	import OutlineButton from '../render/diagram/OutlineButton.svelte';
 	import WhatsNewField from '../changelog/WhatsNewField.svelte';
 	import type { WhatsNew } from '../changelog/whats-new.svelte.ts';
 
@@ -38,8 +40,14 @@
 		status,
 		whatsNew,
 		savesView = false,
-		exports
+		exports,
+		tools,
+		before
 	}: {
+		/** Holds what the document's outline button and Maximize need of the host; unset, they are in the document's corner. */
+		tools?: ToolbarTools;
+		/** Shows the host's own part of the line, before the buttons. */
+		before?: ToolbarPart;
 		/** Offers Export, with what it takes from the host. */
 		exports?: ToolbarExports;
 		/** Offers **Save view changes automatically**, and hands it to the viewer. */
@@ -80,7 +88,10 @@
 				? (bar.closest('.au-page') ?? document.body).contains(focused)
 				: !shadowOf(bar)
 	});
-	untrack(() => (status.find = find));
+	untrack(() => {
+		status.find = find;
+		status.holdsTools = !!tools;
+	});
 	$effect(() => {
 		status.searching = search.open;
 	});
@@ -150,6 +161,7 @@
 	bind:this={bar}
 	class={['top-line webview-top-line', { markdown }]}
 >
+	{#if before}<before.component {...before.props} />{/if}
 	<!-- The search takes the buttons' place while it is open, as a table's does. They stay, hidden: E still works. -->
 	<div
 		class="buttons"
@@ -206,6 +218,20 @@
 		/>
 		{@render displaySettings()}
 	{/if}
+	{#if tools && status.outlined}
+		<OutlineButton
+			class="form-control tool-icon-button top-button outline-tool"
+		/>
+	{/if}
+	{#if tools && tools.filled !== undefined}
+		<MaximizeButton
+			maximized={tools.filled}
+			onclick={() => tools.fill(!tools.filled)}
+			title={t('common.maximize')}
+			restoreTitle={t('table.restoreSize')}
+			class="form-control tool-icon-button top-button"
+		/>
+	{/if}
 {/snippet}
 
 <style>
@@ -235,6 +261,10 @@
 			@media (width >= 40rem) {
 				gap: 0.5rem;
 			}
+		}
+		.top-line :global(.outline-tool[aria-pressed='true']) {
+			border-color: var(--color-accent-solid);
+			background-color: var(--color-accent-soft);
 		}
 		/* As wide as the line, up to a width to read across, its close button where the buttons end. */
 		.top-line > :global(.search) {

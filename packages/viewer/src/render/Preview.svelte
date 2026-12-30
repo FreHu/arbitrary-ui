@@ -87,15 +87,14 @@
 	import type { ViewerHost } from '../types';
 	import DocumentHeading from './DocumentHeading.svelte';
 	import DocumentSearch from './find/DocumentSearch.svelte';
+	import OutlineButton from './diagram/OutlineButton.svelte';
 	import MaximizeButton from './MaximizeButton.svelte';
 	import { hasContents } from './markdown/markdown-contents';
 	import {
-		outline,
 		OutlineFound,
 		setOutlineFound
 	} from './diagram/outline-shown.svelte';
-	import { answerAt, tooltip } from './tooltip.svelte.ts';
-	import IconTableOfContents from '~icons/lucide/table-of-contents';
+	import { answerAt } from './tooltip.svelte.ts';
 	import IconSettings from '~icons/lucide/sliders-horizontal';
 	import IconEye from '~icons/lucide/eye';
 	import IconEyeOff from '~icons/lucide/eye-off';
@@ -185,6 +184,7 @@
 		log = false,
 		tables,
 		ownSearch = true,
+		onoutlined,
 		find,
 		maximizable = true,
 		searchOpener = true,
@@ -264,6 +264,11 @@
 		tables?: readonly TablePart[];
 		/** Shows the preview's own search box; off where its host finds across several views. */
 		ownSearch?: boolean;
+		/**
+		 * Hears whether the document is a markdown page with an outline, for a host whose toolbar has the button that
+		 * shows or hides it; unset, the button is in the corner.
+		 */
+		onoutlined?: (on: boolean) => void;
 		/** Holds the find its host runs across several views (ownSearch off): the preview marks its words. */
 		find?: DocumentFind;
 		/**
@@ -508,6 +513,12 @@
 		doc.value instanceof MarkdownDoc
 			&& (hasContents(markdownHeadings(doc.value)) || outlineFound.has)
 	);
+	const outlineHere = $derived(outlined && !onoutlined);
+	$effect(() => {
+		if (!onoutlined) return;
+		onoutlined(outlined);
+		return () => onoutlined(false);
+	});
 	/** Holds the field the value is, for what a field's name tells (`tags` as chips). */
 	const key = $derived(
 		typeof shownPath.at(-1) === 'string'
@@ -1363,22 +1374,7 @@
 			class="code-tool"
 		/>
 	{/if}
-	{#if outlined}
-		<button
-			class="code-tool"
-			aria-label={t('document.outline')}
-			aria-pressed={outline.shown}
-			{@attach tooltip(() =>
-				outline.shown ? t('document.outlineHide') : t('document.outlineShow')
-			)}
-			onclick={() => (outline.shown = !outline.shown)}
-		>
-			<IconTableOfContents
-				class="icon"
-				aria-hidden="true"
-			/>
-		</button>
-	{/if}
+	{#if outlineHere}<OutlineButton class="code-tool" />{/if}
 {/snippet}
 
 <svelte:window
@@ -1418,11 +1414,11 @@
 				masks={masksAny}
 				onreveal={revealFound}
 				onfind={(f) => (ownFind = f)}
-				tools={maximizable || outlined ? docTools : undefined}
+				tools={maximizable || outlineHere ? docTools : undefined}
 				opener={searchOpener}
 				opens={openSearch}
 			/>
-		{:else if maximizable || outlined}
+		{:else if maximizable || outlineHere}
 			<div class="au-doc-tools corner-tools screen-only">
 				{@render docTools()}
 			</div>

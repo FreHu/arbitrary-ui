@@ -328,7 +328,10 @@
 		filesBeside={host.filesBeside}
 		webMedia={doc.webMedia}
 		{imageAnswers}
-		maximizable={!host.fillsWindow}
+		maximizable={!host.fillsWindow && !host.viewStatus?.holdsTools}
+		onoutlined={host.viewStatus?.holdsTools
+			? (on) => (host.viewStatus!.outlined = on)
+			: undefined}
 		fills={host.fillsWindow}
 		{find}
 		onsearchable={(s) => find?.setDocument(s.value, s.source, s.scope, s.masks)}

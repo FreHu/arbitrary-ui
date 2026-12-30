@@ -38,7 +38,7 @@ Then start a new chat and ask, for one: "Show me orders.csv".
 
 Turn on **Edit** (the pencil) and change what you like: [which files can be changed, and how](viewer.md).
 
-- **Nothing reaches the file until you save.** The line under the document counts your changes, with **Save** and **Discard**. Turning Edit off saves too.
+- **Nothing reaches the file until you save.** The toolbar counts your changes, with **Save** and **Discard** beside the count. Turning Edit off saves too.
 - **The chat may ask before it saves.** It asks once, however many values you changed, and shows each with its line. Orca's **Allow for this session** counts only once.
 - **If another program changed the file meanwhile,** both changes are kept. Where both changed the same line, nothing is saved and you are told which line.
 

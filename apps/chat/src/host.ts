@@ -6,6 +6,12 @@ import type { Saver } from '@arbitrary-ui/viewer/render/download';
 /** Names the version of MCP Apps this page speaks. */
 const PROTOCOL = '2026-01-26';
 
+/**
+ * Caps the page's height in the conversation, in px: past it the page scrolls inside, so its toolbar stays in sight. In a
+ * taller frame the toolbar scrolls away with the conversation.
+ */
+const MAX_HEIGHT = 720;
+
 export interface HostContext {
 	theme?: 'light' | 'dark';
 	locale?: string;
@@ -34,6 +40,8 @@ export interface Heard {
 	opened(text: string, meta: Record<string, unknown>): void;
 	/** Takes the reader's theme and language, at the start and as they change. */
 	context(c: HostContext): void;
+	/** Takes whether the page is in full screen; undefined where the chat app has none. */
+	filled(on: boolean | undefined): void;
 }
 
 const textOf = ({ content }: ToolResult) =>
@@ -149,13 +157,18 @@ export class Host {
 	#setMode(mode: string) {
 		this.#mode = mode;
 		document.documentElement.dataset.displayMode = mode;
+		this.#heard.filled(
+			this.#modes.includes('fullscreen') ? mode === 'fullscreen' : undefined
+		);
 	}
 
 	#context(c: HostContext) {
 		if (c.availableDisplayModes) this.#modes = c.availableDisplayModes;
 		this.#heard.context(c);
-		if (!c.displayMode || c.displayMode === this.#mode) return;
-		this.#setMode(c.displayMode);
+		const was = this.#mode;
+		this.#setMode(c.displayMode ?? was);
+		if (this.#mode === was) return;
+		this.#filledByPart = false;
 		// The reader left full screen with the app's own button: what was maximized goes back too.
 		if (this.#mode === 'inline' && maximized())
 			dispatchEvent(
@@ -170,13 +183,19 @@ export class Host {
 			method: 'ui/notifications/size-changed',
 			params: {
 				width: innerWidth,
-				height: Math.ceil(document.body.getBoundingClientRect().height)
+				height: Math.min(
+					MAX_HEIGHT,
+					Math.ceil(document.body.getBoundingClientRect().height)
+				)
 			}
 		});
 	};
 
-	/** Asks for full screen while a part of the page is maximized, and for the page's own place after. */
-	async #fill(on: boolean) {
+	/** Tells whether the page is in full screen only as a part of it was maximized: restored, the page goes back too. */
+	#filledByPart = false;
+
+	/** Asks for full screen, or for the page's own place in the chat. */
+	async fill(on: boolean) {
 		const mode = on ? 'fullscreen' : 'inline';
 		if (this.#modes.includes('fullscreen') && mode !== this.#mode)
 			try {
@@ -227,7 +246,9 @@ export class Host {
 			const now = !!maximized();
 			if (now === filled) return;
 			filled = now;
-			inBackground(this.#fill(now));
+			if (!now && !this.#filledByPart) return this.#sendSize();
+			this.#filledByPart = now && this.#mode === 'inline';
+			inBackground(this.fill(now));
 		}).observe(document.body, { childList: true });
 		await ready();
 		this.#post({ method: 'ui/notifications/initialized', params: {} });

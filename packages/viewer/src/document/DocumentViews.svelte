@@ -67,6 +67,7 @@
 		keyNotes,
 		spellings,
 		maximizable = true,
+		onoutlined,
 		find,
 		onsearchable,
 		searchOpener = true,
@@ -99,6 +100,8 @@
 		find?: DocumentFind;
 		/** Hands over what of the document that search may search: what the view shows. */
 		onsearchable?: (searchable: Searchable) => void;
+		/** Hears whether there is an outline to show or hide (see Preview). */
+		onoutlined?: (on: boolean) => void;
 		/** Shows the search's own button (see Preview). */
 		searchOpener?: boolean;
 		/** Each new one opens the search (see Preview). */
@@ -227,6 +230,7 @@
 		{webMedia}
 		{imageAnswers}
 		{maximizable}
+		{onoutlined}
 		ownSearch={!find}
 		{find}
 		{onsearchable}

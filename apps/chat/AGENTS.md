@@ -8,7 +8,7 @@ The page an agent's chat shows a data file in (MCP Apps). `arbitrary-ui mcp` car
 - `src/host.ts`: the chat app's side, JSON-RPC over `postMessage`.
 - `src/chat-file.svelte.ts`: the file, the changes not saved, and saving them. No DOM: its spec runs in Node over a fake chat app.
 - `src/draft.ts`: the changes between two texts, one per value, and where they go in a newer text. `src/described.ts` words them.
-- `src/Unsaved.svelte`: the line under the document.
+- `src/Unsaved.svelte`: the start of the toolbar, with what isn't saved and what went wrong. `src/full-screen.svelte.ts` is behind its Maximize button.
 - `page.ts`: puts the built script and stylesheet into one HTML text.
 
 ## Rules here
@@ -20,7 +20,7 @@ The page an agent's chat shows a data file in (MCP Apps). `arbitrary-ui mcp` car
 - **Nothing of the file goes to the agent but what the reader saved**, and of a file with masks only the lines. The file goes to the page in `_meta` or a page's own call, never in `content` or `structuredContent`.
 - **The page stays under 3 MiB**, Orca's cap, script and stylesheet gzipped. That is why the bundled fonts and exifr are left out.
 - **No workers**: chat apps forbid them. The viewer does the work on the page instead.
-- **The body's height is the frame's.** Nothing may take the window's height, or the frame grows without end.
+- **The body's height is the frame's**, up to a cap (`MAX_HEIGHT` in `host.ts`): past it the page scrolls inside, so its toolbar stays in sight. Nothing may take the window's height, or the frame grows without end.
 
 ## Testing
 
