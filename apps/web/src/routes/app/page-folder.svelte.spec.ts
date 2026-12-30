@@ -106,13 +106,18 @@ describe('a folder', { timeout: 60_000 }, () => {
 			.toBeVisible();
 	});
 
+	/** Makes an empty file in the folder on show, from its toolbar. */
+	async function makeFile(name: string) {
+		await page.getByRole('button', { name: t('folders.newFile') }).click();
+		const file = await nameDialog(t('folders.createFile'));
+		await file.field.fill(name);
+		await file.use.click();
+	}
+
 	it('makes a file and a folder in the folder on show, asking their names: the folder, empty, a row of its own', async () => {
 		await rememberFolder(FILES);
 		await openFolderApp({ folder: 'page-spec' });
-		await page.getByRole('button', { name: t('folders.newFile') }).click();
-		const file = await nameDialog(t('folders.createFile'));
-		await file.field.fill('made.json');
-		await file.use.click();
+		await makeFile('made.json');
 		await expect
 			.element(page.getByRole('link', { name: 'made.json' }))
 			.toBeVisible();
@@ -127,6 +132,21 @@ describe('a folder', { timeout: 60_000 }, () => {
 				)
 			)
 			.toContain('drafts');
+	});
+
+	it('opens a file made here in the editor, ready to type, and one that was empty already with a word', async () => {
+		await rememberFolder({ ...FILES, 'nothing.csv': '' });
+		await openFolderApp({ folder: 'page-spec' });
+		await page.getByRole('link', { name: 'nothing.csv' }).click();
+		await expect.element(page.getByText(t('files.empty'))).toBeVisible();
+		expect(
+			document.querySelector('.cm-content')?.checkVisibility()
+		).toBeFalsy();
+		await makeFile('made.json');
+		await page.getByRole('link', { name: 'made.json' }).click();
+		await expect
+			.poll(() => document.activeElement?.classList.contains('cm-content'))
+			.toBe(true);
 	});
 
 	it('says under the field a new file’s name that is taken or not allowed; Escape makes nothing and gives the focus back', async () => {

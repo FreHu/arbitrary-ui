@@ -378,6 +378,8 @@ app:
   dropFiles: 'Drop files or folders to open them · several files are combined for comparison.'
   # Screen-reader name of the group of editor tabs (Data, the aui file, CSS, Schema).
   editors: 'Editors'
+  # Link after files.empty: opens the text editor on that file, to write in it.
+  openEditor: 'Open the editor'
   # Placeholder in a pane showing the document (the preview, the outline, the structure) when none is open. An example is one of the sample documents on the home page.
   empty: 'Open a file, drop one here, or pick an example.'
   # Option in the date style dropdown: dates shown in full, e.g. 12 March 2025.
@@ -1320,6 +1322,8 @@ extension:
 files:
   # File type description in the browser's open-file dialog.
   pickerData: 'Data files'
+  # Shown in place of a file with nothing in it.
+  empty: 'This file is empty.'
   # What a file opens as when its bytes are a kind no reader here takes (an Excel 97–2003 workbook,
   # an OpenDocument spreadsheet, a Word document). {format} is its extension in capitals: XLS, ODS.
   notRead: "{format} files aren't read here."

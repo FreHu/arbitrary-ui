@@ -271,8 +271,7 @@
 	const area = new MainArea(
 		{
 			wide: () => wide,
-			documentOpen: () => parsed.hasValue,
-			emptyFile: () => emptyFile,
+			documentOpen: () => parsed.hasValue || emptyFile,
 			madeFromFiles: () => madeFromFiles
 		},
 		address
@@ -381,8 +380,8 @@
 		shown.aboutOpened !== undefined && shown.text === shown.aboutOpened
 	);
 	/**
-	 * Says a file is open and empty: there is nothing to show but its text, and nothing to do but write
-	 * it. Not a markdown file: its preview takes the writing (Edit, Add text here).
+	 * Says a file is open and empty, which the panes say in place of a document. Not a markdown file: its preview
+	 * says so itself, and takes the writing (Edit, Add text here).
 	 */
 	const emptyFile = $derived(
 		(!!ws.current || shown.opened.length > 0)
@@ -399,7 +398,13 @@
 	function showOpenDocument() {
 		area.showDocument();
 		inFiles = false;
+		// Made here a moment ago, to be written.
+		if (emptyFile && ws.current && ws.wasMade(ws.current)) writeInEmpty();
 	}
+	/** Opens the editor on an empty file, ready to type. */
+	const writeInEmpty = startInBackground(() =>
+		selectInEditor({ start: 0, end: 0 })
+	);
 	/** Names the panel `kind` and says what its buttons do; it can't move on a phone, which shows one pane. */
 	const controlsOf = (kind: PanelKind) => ({
 		name: t(PANEL_LABEL[kind]),
@@ -1320,10 +1325,12 @@
 	let inFiles = $state(true);
 	/** Says the reader is at Files: in use last, or the only pane showing something. */
 	const atFiles = $derived(
-		filesShown && (inFiles || !documentShown || !parsed.hasValue)
+		filesShown && (inFiles || !documentShown || !(parsed.hasValue || emptyFile))
 	);
 	/** Says a pane shows an open document: the top bar names it, and Files carries its own path. */
-	const documentOpen = $derived(documentShown && parsed.hasValue);
+	const documentOpen = $derived(
+		documentShown && (parsed.hasValue || emptyFile)
+	);
 	/**
 	 * Picks the path in the top bar: the settings page's while it shows; the open document's while a
 	 * pane shows one (empty for one from no folder: its name then); else where Files is. A click in
@@ -1904,6 +1911,28 @@
 
 <svelte:head><title>{onDisk.dirty ? '• ' : ''}Arbitrary UI</title></svelte:head>
 
+{#snippet nothingInFile(cls?: string)}
+	<p class={['empty', cls]}>
+		<span>{t('files.empty')}</span>
+		{#if !area.shown.includes('editor')}
+			<button
+				class="link"
+				onclick={writeInEmpty}
+			>
+				{t('app.openEditor')}
+			</button>
+		{/if}
+	</p>
+{/snippet}
+
+{#snippet nothingShown(cls?: string)}
+	{#if emptyFile}
+		{@render nothingInFile(cls)}
+	{:else}
+		<p class={['empty', cls]}>{t('app.empty')}</p>
+	{/if}
+{/snippet}
+
 {#snippet editorPane(pane: Editors, cls: string)}
 	<section
 		class="pane screen-only {cls}"
@@ -2289,10 +2318,10 @@
 			/>
 			{#snippet empty()}
 				<!-- A reader who skips a slow restore gets the hint after all. -->
-				{#if !awaiting || !restoring}
-					<p class="empty">
-						{t('app.empty')}
-					</p>
+				{#if emptyFile}
+					{@render nothingInFile()}
+				{:else if !awaiting || !restoring}
+					<p class="empty">{t('app.empty')}</p>
 				{/if}
 			{/snippet}
 		</DocumentBody>
@@ -2508,7 +2537,7 @@
 					<IconGitCompare aria-hidden="true" />
 				</button>
 			{/if}
-			{#if documentOpen && area.view.page === 'preview'}
+			{#if documentOpen && parsed.hasValue && area.view.page === 'preview'}
 				<EditToggle
 					mode={editMode}
 					blocked={notEditable}
@@ -2664,7 +2693,7 @@
 								onshowonly={showOnlyPart}
 							/>
 						{:else}
-							<p class="empty">{t('app.empty')}</p>
+							{@render nothingShown()}
 						{/if}
 					</section>
 				{:else if pane === 'structure'}
@@ -2686,7 +2715,7 @@
 								onshowonly={showOnlyPart}
 							/>
 						{:else}
-							<p class="empty padded">{t('app.empty')}</p>
+							{@render nothingShown('padded')}
 						{/if}
 					</section>
 				{/if}

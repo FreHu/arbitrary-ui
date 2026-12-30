@@ -147,6 +147,7 @@ export interface MessageArgs {
 	'app.noDocument': never;
 	'app.notCompared': never;
 	'app.openAlone': never;
+	'app.openEditor': never;
 	'app.openFiles': never;
 	'app.openedGone': { kind: 'file' | 'folder'; name: string | number };
 	'app.openedNotAllowed': { kind: 'file' | 'folder'; name: string | number };
@@ -672,6 +673,7 @@ export interface MessageArgs {
 	'fieldSettings.scope': { list: string | number };
 	'fieldSettings.scopeAny': never;
 	'files.editBlocked': { name: string | number };
+	'files.empty': never;
 	'files.noTables': { sheets: string | number };
 	'files.notRead': { format: string | number };
 	'files.notReadSheet': { format: string | number };

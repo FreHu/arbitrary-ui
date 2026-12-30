@@ -576,9 +576,8 @@ describe('the data editor', { timeout: 60_000 }, () => {
 });
 
 describe('an empty file', { timeout: 60_000 }, () => {
-	it('opens in the editor in the preview’s place, which comes back with the next file', async () => {
+	it('opens in the preview, named, saying it is empty, with a way to write in it', async () => {
 		await openApp({ panes: 'none,preview' });
-		const panes = () => new URLSearchParams(location.search).get('panes') ?? '';
 		const shown = () =>
 			[...document.querySelectorAll('.main > section.pane')]
 				.filter((s) => s.checkVisibility())
@@ -588,24 +587,35 @@ describe('an empty file', { timeout: 60_000 }, () => {
 		openFiles({ 'a.json': '{"x":1}' });
 		await expect.poll(printedName).toBe('a');
 		await expect.poll(document_).toEqual([t('app.preview')]);
-		// The address names the layout only once the remembered folders have listed; until then it
-		// holds the one the visit came with, though Files shows already.
-		const onScreen = () =>
-			`${shown().includes('Files') ? 'files' : 'none'},preview`;
-		await expect.poll(() => panes() === onScreen()).toBe(true);
-		const kept = panes();
 		openFiles({ 'empty.csv': '' });
 		await expect.poll(printedName).toBe('empty');
-		await expect.poll(document_).toEqual([t('app.editors')]);
-		// The reader's layout is theirs still: only what shows changed.
-		expect(panes()).toBe(kept);
-		openFiles({ 'b.json': '{"x":2}' });
-		await expect.poll(printedName).toBe('b');
 		await expect.poll(document_).toEqual([t('app.preview')]);
+		const says = page.getByText(t('files.empty'));
+		await expect.element(says).toBeVisible();
+		await expect
+			.element(page.getByRole('banner').getByText('empty.csv'))
+			.toBeVisible();
+		await page.getByRole('button', { name: t('app.openEditor') }).click();
+		await expect.poll(document_).toContain(t('app.editors'));
+		await expect
+			.poll(() => document.activeElement?.classList.contains('cm-content'))
+			.toBe(true);
+		await userEvent.keyboard('id,city');
+		await userEvent.keyboard('{Enter}1,Brno{Enter}2,Plzen');
+		// What is typed shows beside the editor, which stays.
+		await expect
+			.poll(() =>
+				[...document.querySelectorAll('.au-table td')].map((c) =>
+					c.textContent?.trim()
+				)
+			)
+			.toEqual(['1', 'Brno', '2', 'Plzen']);
+		await expect.poll(document_).toContain(t('app.editors'));
+		await expect.element(says).not.toBeInTheDocument();
 		// An empty markdown file is written in the preview: it stays, saying how to start.
 		openFiles({ 'notes.md': '' });
 		await expect.poll(printedName).toBe('notes');
-		await expect.poll(document_).toEqual([t('app.preview')]);
+		await expect.poll(document_).toContain(t('app.preview'));
 		await expect
 			.element(page.getByText(t('value.markdownEmpty')))
 			.toBeVisible();

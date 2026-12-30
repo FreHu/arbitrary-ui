@@ -22,7 +22,6 @@ function opened(search: string) {
 			{
 				wide: () => true,
 				documentOpen: () => true,
-				emptyFile: () => false,
 				madeFromFiles: () => false
 			},
 			readAddress(search)

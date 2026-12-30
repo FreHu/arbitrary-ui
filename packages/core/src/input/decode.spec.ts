@@ -1,5 +1,14 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+	afterAll,
+	beforeAll,
+	describe,
+	expect,
+	it,
+	onTestFinished,
+	vi
+} from 'vitest';
 import { decodeBytes, readAs, readFile, readFiles, sampleLine } from './decode';
+import { t } from '../i18n/language.svelte';
 import { install, uninstall } from '../plugins';
 import { UnreadableFile } from './unreadable';
 
@@ -170,6 +179,28 @@ describe('readFiles', () => {
 		expect(unreadable).toEqual([
 			{ name: 'gone.json', error: 'The requested file could not be read.' }
 		]);
+	});
+});
+
+describe('an empty file of a kind read from its bytes', () => {
+	it('opens as its name, size and type, saying it is empty, its reader never asked', async () => {
+		const document = vi.fn();
+		const type = {
+			extensions: ['.blob'],
+			mime: 'application/octet-stream',
+			document
+		};
+		install({ name: 'blobs', files: [type] });
+		onTestFinished(() => uninstall('blobs'));
+		const read = await readFile(new File([], 'a.blob'));
+		expect(JSON.parse(read.decoded.text)).toEqual({
+			file: 'a.blob',
+			fileSize: 0,
+			format: 'BLOB',
+			error: t('files.empty')
+		});
+		expect(read.error).toBe(t('files.empty'));
+		expect(document).not.toHaveBeenCalled();
 	});
 });
 

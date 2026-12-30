@@ -9,7 +9,6 @@ import {
 	showsDocument,
 	storedLayout,
 	withDocument,
-	withEditorForEmpty,
 	withFiles,
 	withPane,
 	type LinkedLayout,
@@ -36,10 +35,8 @@ const round = (n: number) => String(Math.round(n * 10) / 10);
 export interface AreaHost {
 	/** Says the window has room for panes side by side; a phone shows one at a time. */
 	wide: () => boolean;
-	/** Says a document is open and reads: there is something to go back to from Files. */
+	/** Says a document is open, and reads or is empty: there is something to go back to from Files. */
 	documentOpen: () => boolean;
-	/** Says a file is open and empty: there is nothing to show but its text. */
-	emptyFile: () => boolean;
 	/** Says the document was made from files and is only a preview: its text means nothing to edit. */
 	madeFromFiles: () => boolean;
 }
@@ -86,7 +83,6 @@ export class MainArea {
 		const panes: [Pane, Pane] = wide ? this.#panes : [this.view.page, 'none'];
 		const files = panes.includes('files');
 		if (files && !wide) return panes;
-		if (this.#host.emptyFile()) return withEditorForEmpty(panes);
 		if (!this.#host.madeFromFiles()) return panes;
 		if (!files) return ['none', 'preview'];
 		return panes.map((p) => (p === 'files' ? p : 'preview')) as [Pane, Pane];
@@ -233,7 +229,7 @@ export class MainArea {
 	}
 	/** Shows or closes a panel, at its own dock. On a phone it takes the page's place, and gives it back. */
 	toggle(kind: PanelKind) {
-		// Files with nothing open, or an empty file's text, is the page itself: it has nothing to close.
+		// Files with nothing open is the page itself: it has nothing to close.
 		const isPage =
 			kind === this.view.page
 			&& (this.#host.wide() || !this.#host.documentOpen());

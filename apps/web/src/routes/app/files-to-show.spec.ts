@@ -194,6 +194,30 @@ describe('filesToShow', () => {
 		});
 	});
 
+	it('names every file where several open and all are empty, leaving what shows', () => {
+		const empty = (name: string) => ({ name, error: t('files.empty') });
+		for (const names of [
+			['a.csv', 'b.json'],
+			['a.csv', 'b.csv'],
+			['a.json', 'b.xml', 'c.md']
+		]) {
+			const s = filesToShow(
+				names.map((n) => file(n, n === 'b.csv' ? ' \n' : ''))
+			);
+			expect(s.skipped).toEqual(names.map(empty));
+			expect(s).not.toHaveProperty('content');
+		}
+	});
+
+	it('says a file is empty, not what its reader makes of that, and shows the others', () => {
+		expect(
+			filesToShow([file('a.json', ''), file('b.json', '{"id":1}')])
+		).toMatchObject({
+			content: { text: '{"id":1}' },
+			skipped: [{ name: 'a.json', error: t('files.empty') }]
+		});
+	});
+
 	it('leaves what shows when none reads, saying why', () => {
 		const nothing = filesToShow([], skippedOne);
 		expect(nothing.skipped).toBe(skippedOne);

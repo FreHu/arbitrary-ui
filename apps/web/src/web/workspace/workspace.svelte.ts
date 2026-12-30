@@ -179,6 +179,8 @@ export function readsOnce(files: readonly { name: string }[]): boolean {
 	);
 }
 
+const madeKey = (id: string, path = '') => `${id}\0${path}`;
+
 export const isCurrent = (v: unknown): v is Current =>
 	typeof v === 'object'
 	&& v !== null
@@ -640,6 +642,13 @@ export class Workspace {
 		}
 	}
 
+	/** Holds the files created here on this visit, by madeKey. */
+	// Not state: asked once as a file opens.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	readonly #made = new Set<string>();
+	/** Says the file `at` was created here on this visit: it is empty to be written. */
+	wasMade = ({ id, path }: Current) => this.#made.has(madeKey(id, path));
+
 	/**
 	 * Creates an empty file or folder called `name` in `dir` of the folder `id`, and returns its
 	 * path. Refuses (`taken`) a name already there.
@@ -656,6 +665,7 @@ export class Workspace {
 		if (kind === 'file') await at.getFileHandle(name, { create: true });
 		else await at.getDirectoryHandle(name, { create: true });
 		const path = joinPath(dir, name);
+		if (kind === 'file') this.#made.add(madeKey(id, path));
 		await this.#relist(id, dir, kind === 'folder' ? path : undefined);
 		return path;
 	}

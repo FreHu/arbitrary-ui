@@ -10,7 +10,6 @@ function areaOf(
 	is: {
 		wide?: boolean;
 		documentOpen?: boolean;
-		emptyFile?: boolean;
 		madeFromFiles?: boolean;
 	} = {},
 	linked: LinkedLayout = {}
@@ -19,7 +18,6 @@ function areaOf(
 		{
 			wide: () => is.wide ?? true,
 			documentOpen: () => is.documentOpen ?? true,
-			emptyFile: () => !!is.emptyFile,
 			madeFromFiles: () => !!is.madeFromFiles
 		},
 		{ panes, stacked: false, ...linked }
@@ -242,13 +240,9 @@ describe('the dock', () => {
 });
 
 describe('what the document asks for', () => {
-	it('an empty file shows its text, a document made from files only its preview', () => {
+	it('a document made from files shows only its preview', () => {
 		const shown = (panes: [Pane, Pane], is: Parameters<typeof areaOf>[1]) =>
 			shows(areaOf(panes, is));
-		expect(shown(['files', 'preview'], { emptyFile: true })).toEqual([
-			'files',
-			'editor'
-		]);
 		expect(shown(['files', 'editor'], { madeFromFiles: true })).toEqual([
 			'files',
 			'preview'
@@ -259,14 +253,14 @@ describe('what the document asks for', () => {
 	});
 
 	it('on a phone takes turns with Files, as any document does', () => {
-		for (const is of [{ emptyFile: true }, { madeFromFiles: true }]) {
-			const area = areaOf(['none', 'preview'], { wide: false, ...is });
-			const document = shows(area);
-			expect(document).toEqual([is.emptyFile ? 'editor' : 'preview']);
-			area.showFiles();
-			expect(shows(area)).toEqual(['files']);
-			area.showDocument();
-			expect(shows(area)).toEqual(document);
-		}
+		const area = areaOf(['none', 'preview'], {
+			wide: false,
+			madeFromFiles: true
+		});
+		expect(shows(area)).toEqual(['preview']);
+		area.showFiles();
+		expect(shows(area)).toEqual(['files']);
+		area.showDocument();
+		expect(shows(area)).toEqual(['preview']);
 	});
 });

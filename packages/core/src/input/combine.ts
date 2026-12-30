@@ -544,7 +544,10 @@ function combineData(
 				...keepingSpellings(() => parseFile(f, readingOf(f)))
 			});
 		} catch (e) {
-			skipped.push({ name: f.name, error: messageOf(e) });
+			skipped.push({
+				name: f.name,
+				error: f.text.trim() ? messageOf(e) : t('files.empty')
+			});
 		}
 	}
 	// A file's companion beside it (`song.lrc` with `song.mp3`) joins its document.

@@ -293,6 +293,8 @@ export async function readFile(
 			: undefined;
 		let opened: Awaited<ReturnType<typeof type.document>>;
 		try {
+			// Its reader would call it damaged, or a kind it doesn't know.
+			if (!file.size) throw new UnreadableFile(t('files.empty'));
 			opened = await type.document(file.name, bytes, end, facts);
 			const { document, leftOut } = openedParts(opened);
 			if (leftOut?.sheets.length && Object.keys(document).length === 0)

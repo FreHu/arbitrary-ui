@@ -129,11 +129,19 @@ export function filesToShow(
 			aboutOpened: ''
 		};
 	}
+	// One empty file opens as itself, which says so; several make nothing to show, or a comparison of nothing.
+	if (files.length > 1 && files.every((f) => !f.text.trim()))
+		return {
+			misnamed,
+			skipped: [
+				...unreadable,
+				...files.map(({ name }) => ({ name, error: t('files.empty') }))
+			]
+		};
 	const isOption = optionsAmong(all.map((f) => f.name));
 	const inputs = [...files, ...all.filter((f) => isOption(f.name))];
 	const c = openTogether(inputs, { inOrder });
 	const skipped = [...unreadable, ...c.skipped];
-	// One empty file opens as itself, to be written in; several make nothing to show.
 	const oneEmpty = files.length === 1 && files[0].text === '';
 	if (!c.text && !oneEmpty) return { misnamed, skipped };
 	const compared = c.sources.length > 1;
