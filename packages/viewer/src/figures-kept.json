@@ -36,7 +36,7 @@
 			"median": "$19.99"
 		},
 		"changed": "average",
-		"now": { "avg": "$48.497" }
+		"now": { "avg": "$48.50" }
 	},
 	{
 		"what": "prices as text",
@@ -312,7 +312,7 @@
 			"median": "€10.00"
 		},
 		"changed": "average",
-		"now": { "avg": "€11.917" }
+		"now": { "avg": "€11.92" }
 	},
 	{
 		"what": "yen",

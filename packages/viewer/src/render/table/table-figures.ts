@@ -18,7 +18,6 @@ import {
 } from '@arbitrary-ui/core/infer/filters';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { isEmpty, order } from '@arbitrary-ui/core/infer/guards';
-import { setOwn } from '@arbitrary-ui/core/infer/record';
 import {
 	currencyIn,
 	moneyOf,
@@ -46,7 +45,6 @@ import {
 import {
 	formatDerived,
 	formatValue,
-	roundedAverage,
 	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
 
@@ -264,7 +262,8 @@ export function groupBucket(
 
 /**
  * Groups the rows by `group`'s value, or when there is a `bucket` by the period its cells show.
- * `fieldOptions`: the group column's. `readsOf`: what reads a column's cells. `optionsOf`: each column's options.
+ * `fieldOptions`: the group column's. `readsOf`: what reads a column's cells. Its figures are exact: groupAverageText
+ * rounds one to show.
  */
 export function groupedRows(
 	rows: Row[],
@@ -273,11 +272,10 @@ export function groupedRows(
 	bucket: DateBucket | undefined,
 	format: FormatOptions,
 	fieldOptions: FieldOptions | undefined,
-	readsOf: (c: ColumnKey) => ColumnReads,
-	optionsOf: (c: ColumnKey) => FieldOptions | undefined = () => undefined
+	readsOf: (c: ColumnKey) => ColumnReads
 ) {
 	const timeOf = shownTimes(group, format, fieldOptions);
-	const out = groupRows(
+	return groupRows(
 		rows,
 		group,
 		aggs,
@@ -291,20 +289,6 @@ export function groupedRows(
 			none: t('group.noDate')
 		}
 	);
-	for (const [c, fn] of aggs) {
-		if (fn !== 'avg' || c === group) continue;
-		for (const row of out.rows) {
-			const v = row.cells[c];
-			const money = moneyOf(v);
-			const mean = money ? money.amount : v;
-			const sample = totalSampleOf(itemsOfGroup(row), c, readsOf(c));
-			if (typeof mean !== 'number' || !sample) continue;
-			const shown = roundedAverage(c, mean, sample, format, optionsOf(c));
-			if (shown !== mean)
-				setOwn(row.cells, c, money ? { ...money, amount: shown } : shown);
-		}
-	}
-	return out;
 }
 
 /** Says how a table's columns show: their options, and what reads their cells. */
@@ -320,6 +304,42 @@ const itemsOfGroup = (group: Row): Row[] =>
 		key: i,
 		cells
 	}));
+
+/** Lists the totals a division may leave more decimals in than the values have. */
+const DIVIDED: ReadonlySet<Aggregate> = new Set([
+	'avg',
+	'median',
+	'stdev',
+	'p90',
+	'p95',
+	'p99'
+]);
+
+/**
+ * Writes a group's average of a column, or another figure a division gives, rounded as the footer rounds it. Undefined
+ * for any other figure, and for one over no amounts.
+ */
+export function groupAverageText(
+	group: Row,
+	c: ColumnKey,
+	fn: Aggregate,
+	{ format, optionsOf, readsOf }: ColumnLook
+): string | undefined {
+	const cell = group.cells[c];
+	const v = moneyOf(cell)?.amount ?? cell;
+	if (!DIVIDED.has(fn) || typeof v !== 'number') return undefined;
+	const items = itemsOfGroup(group);
+	return totalText(
+		c,
+		fn,
+		v,
+		items,
+		readsOf(c),
+		commonFields(items),
+		format,
+		optionsOf(c)
+	).text;
+}
 
 /**
  * Finds, by group (groupedRows' rows) and column, what each figure leaves out of its group's cells, with

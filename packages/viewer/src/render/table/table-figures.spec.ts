@@ -8,6 +8,7 @@ import {
 } from '@arbitrary-ui/core/infer/values';
 import {
 	byCurrency,
+	groupAverageText,
 	groupedRows,
 	groupFiguresPerCurrency,
 	totalText
@@ -75,16 +76,20 @@ describe('totalText', () => {
 		expect(each).toBeUndefined();
 	});
 
-	describe('an average has one decimal more than the values', () => {
+	describe('an average has one decimal more than the values, of money the decimals they have', () => {
 		const average = (values: number[], options?: FieldOptions) => {
 			const rows = rowsOf(values.map((n) => ({ amount: n })));
 			const mean = aggregate(rows, amount, 'avg', {});
 			return totalText(amount, 'avg', mean, rows, {}, {}, FORMAT, options).text;
 		};
 		it.each<[string, number[], FieldOptions | undefined, string]>([
-			['money', [10, 20.5, 5.25], { currency: 'USD' }, '$11.917'],
+			['money', [10, 20.5, 5.25], { currency: 'USD' }, '$11.92'],
 			['whole amounts of money', [10, 20, 5], { currency: 'USD' }, '$11.67'],
-			['yen', [100, 200, 200], { currency: 'JPY' }, '¥166.7'],
+			['yen', [100, 200, 200], { currency: 'JPY' }, '¥167'],
+			['dinars', [1, 2, 2], { currency: 'KWD' }, 'KWD 1.667'],
+			['prices of three decimals', [1.459, 1.461, 1.456], { currency: 'EUR' }, '€1.459'],
+			['less than one', [0.01, 0.01, 0.02], { currency: 'EUR' }, '€0.013'],
+			['a loss', [-10, -20.5, -5.25], { currency: 'USD' }, '-$11.92'],
 			[
 				'prices below a cent',
 				[0.0001, 0.0002, 0.0002],
@@ -98,7 +103,7 @@ describe('totalText', () => {
 				'$0.000003'
 			],
 			['plain numbers', [10, 20.5, 5.25], undefined, '11.917'],
-			['one that ends', [10, 20.5, 5.25, 3], { currency: 'USD' }, '$9.688'],
+			['one that ends', [10, 20.5, 5.25, 3], { currency: 'USD' }, '$9.69'],
 			[
 				'stated decimals',
 				[10, 20.5, 5.25],
@@ -117,7 +122,17 @@ describe('totalText', () => {
 			);
 		});
 
-		it('in a group too', () => {
+		it('and so has a median of money, and a deviation', () => {
+			const rows = rowsOf([10.01, 10.02, 30, 40].map((n) => ({ amount: n })));
+			const text = (fn: 'median' | 'stdev') =>
+				totalText(amount, fn, aggregate(rows, amount, fn, {}), rows, {}, {}, FORMAT, {
+					currency: 'USD'
+				}).text;
+			expect(text('median')).toBe('$20.01');
+			expect(text('stdev')).toMatch(/^\$\d+\.\d\d$/);
+		});
+
+		it('in a group it is exact, for a sort and a copy, and shown rounded', () => {
 			const rows = rowsOf(
 				[10, 20.5, 5.25].map((n) => ({ city: 'Brno', amount: n }))
 			);
@@ -128,10 +143,16 @@ describe('totalText', () => {
 				undefined,
 				FORMAT,
 				undefined,
-				() => ({}),
-				() => ({ currency: 'USD' })
+				() => ({})
 			).rows;
-			expect(group.cells.amount).toBe(11.917);
+			expect(group.cells.amount).toBe(35.75 / 3);
+			expect(
+				groupAverageText(group, amount, 'avg', {
+					format: FORMAT,
+					readsOf: () => ({}),
+					optionsOf: () => ({ currency: 'USD' })
+				})
+			).toBe('$11.92');
 		});
 	});
 

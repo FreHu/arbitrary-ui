@@ -927,8 +927,9 @@ const isEndless = (n: number) =>
 	!Number.isInteger(n) && !/0(?:e|$)/.test(Math.abs(n).toPrecision(15));
 
 /**
- * Rounds a figure over a column of numbers or money to one decimal more than the values have, as a median or a
- * deviation is, or to its first digit where that would leave 0. Only a division leaves more: a sum has no more
+ * Rounds a figure over a column of numbers to one decimal more than the values have, as a median or a deviation is,
+ * or to its first digit where that would leave 0. Money of 1 or more keeps to the decimals of its values, its
+ * currency's at least: €598.86, as €598.864 could be read as thousands. Only a division leaves more: a sum has no more
  * decimals than the values, and the lowest is one of them. `settled` is how the column's cells read.
  */
 function roundedFigure(
@@ -962,32 +963,17 @@ function roundedFigure(
 	const { amount, currency } = whole(figure);
 	const own = ownDecimals(whole(value).amount);
 	if (ownDecimals(amount) <= own) return figure;
+	const isMoney = settled.kind === 'money';
 	const digits = Math.max(
-		own + 1,
+		isMoney && Math.abs(amount) >= 1 ? own : own + 1,
 		-Math.floor(Math.log10(Math.abs(amount))),
-		settled.kind === 'money' ? minorDigits(currency) : 0
+		isMoney ? minorDigits(currency) : 0
 	);
 	// Back in the unit the cells count in: cents, say.
 	return Number(
 		(Number(amount.toFixed(digits)) * (figure / amount)).toPrecision(15)
 	);
 }
-
-/** Rounds a group's average of a column as its footer does (roundedFigure), for a cell that shows every digit it is given. */
-export const roundedAverage = (
-	key: string,
-	average: number,
-	sample: Sample,
-	o: FormatOptions,
-	fieldOptions: FieldOptions | undefined
-): number =>
-	roundedFigure(
-		key,
-		average,
-		sample,
-		formatValue(key, sample.value, sample.parent, o, fieldOptions),
-		fieldOptions
-	);
 
 /**
  * Writes a figure of plain numbers with the digits its cells would show, six at most. One that doesn't end

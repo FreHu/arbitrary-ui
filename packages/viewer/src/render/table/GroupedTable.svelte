@@ -65,6 +65,7 @@
 	import TableView from './TableView.svelte';
 	import {
 		aggregatedColumns,
+		groupAverageText,
 		groupBucket,
 		groupedRows,
 		groupFiguresLeftOut,
@@ -171,8 +172,7 @@
 			b,
 			s.format,
 			optionsOf(group),
-			readsOf,
-			optionsOf
+			readsOf
 		);
 		const names: Record<string, string> = {
 			[GROUP_ROWS]: t('common.items')
@@ -202,6 +202,7 @@
 		}
 		return {
 			...g,
+			aggregates: new Map(aggs.filter(([c]) => c !== group)),
 			labels: names,
 			calculated,
 			leftOut: groupFiguresLeftOut(
@@ -270,7 +271,10 @@
 	const currencyFigure = (r: Row, c: ColumnKey) =>
 		grouped.perCurrency.get(r.key)?.get(c);
 
-	/** Gives a group's figure as text where its cell says too little: cells left out, amounts in several currencies. */
+	/**
+	 * Gives a group's figure as text where its cell says too little (cells left out, amounts in several currencies) or
+	 * too much: every digit of an average.
+	 */
 	const figureText = (r: Row, c: ColumnKey) => {
 		const short = grouped.leftOut.get(r.key)?.get(c);
 		if (short)
@@ -279,9 +283,13 @@
 				title: totalTitle(short, aggLabel(short.fn, c), count)
 			};
 		const figure = currencyFigure(r, c);
-		return figure?.several
-			? { text: figure.text, title: t('table.mixedCurrenciesTotal') }
-			: undefined;
+		if (figure?.several)
+			return { text: figure.text, title: t('table.mixedCurrenciesTotal') };
+		const fn = grouped.aggregates.get(c);
+		const text =
+			fn
+			&& groupAverageText(r, c, fn, { format: s.format, optionsOf, readsOf });
+		return text ? { text } : undefined;
 	};
 
 	/** Holds the column the chart adds up, without the currency picked of it. */
