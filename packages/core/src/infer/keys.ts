@@ -125,9 +125,9 @@ const KEPT_DOT = '\u0000';
 /** Splits a key like keyWords does, with the key's capitals kept; its namespace prefix too with `keepPrefix`. */
 const writtenWords = (key: string, keepPrefix = false) =>
 	(keepPrefix ? key : withoutPrefix(key))
-		.replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+		.replace(/([\p{Ll}\d])(\p{Lu})/gu, '$1 $2')
 		// `HTTPStatus` splits before `St`; a plural acronym (`SKUs`, `URLs`) doesn't split before its `s`.
-		.replace(/([A-Z]+)([A-Z](?:s[a-z]|[a-rt-z]))/g, '$1 $2')
+		.replace(/(\p{Lu}+)(\p{Lu}(?:s\p{Ll}|(?!s)\p{Ll}))/gu, '$1 $2')
 		.replace(
 			DOTTED_NUMBER,
 			(_, before: string, n: string) => before + n.replaceAll('.', KEPT_DOT)
@@ -137,7 +137,7 @@ const writtenWords = (key: string, keepPrefix = false) =>
 		.map((w) => w.replaceAll(KEPT_DOT, '.'));
 
 /** Matches two capitals or more and no lower case but a plural `s`: `CZK` in `priceCZK`, `SKU` in `SKU_code`, `URLs`. */
-const CAPITALS = /^[A-Z\d]*[A-Z][A-Z\d]*[A-Z][A-Z\d]*s?$/;
+const CAPITALS = /^[\p{Lu}\d]*\p{Lu}[\p{Lu}\d]*\p{Lu}[\p{Lu}\d]*s?$/u;
 
 /** Lists joiners that stay lowercase mid-label. `at` and `by` aren't: in keys they name the field. */
 const MINOR = new Set([
@@ -168,7 +168,7 @@ export function humanizeKey(key: string, keepPrefix = false): string {
 	if (/^[_$]/.test(key)) return key;
 	const written = writtenWords(key, keepPrefix);
 	if (written.length === 0) return key;
-	const shouted = !/[a-z]/.test(key);
+	const shouted = !/\p{Ll}/u.test(key);
 	return written
 		.map((as, i) => {
 			const w = as.toLowerCase();
@@ -177,6 +177,8 @@ export function humanizeKey(key: string, keepPrefix = false): string {
 			if (!shouted && CAPITALS.test(as)) return as;
 			if (ACRONYMS.has(w)) return w === 'ids' ? 'IDs' : w.toUpperCase();
 			if (i > 0 && MINOR.has(w)) return w;
+			// Georgian writes no word with one capital at its start.
+			if (/^\p{Script=Georgian}/u.test(w)) return w;
 			return w[0].toUpperCase() + w.slice(1);
 		})
 		.join(' ');
@@ -203,8 +205,9 @@ export function keyLabel(
 
 /** Lowers a label for mid-sentence use ("Sum of order total"): title-cased words lowered, acronyms kept. */
 export function inSentence(label: string): string {
-	return label.replace(/\b[A-Z][a-z]+\b/g, (w) =>
-		SPELLED[w.toLowerCase()] === w ? w : w.toLowerCase()
+	return label.replace(
+		/(?<![\p{L}\p{N}_])\p{Lu}[\p{Ll}\p{M}]+(?![\p{L}\p{N}_])/gu,
+		(w) => (SPELLED[w.toLowerCase()] === w ? w : w.toLowerCase())
 	);
 }
 

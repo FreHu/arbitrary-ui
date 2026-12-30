@@ -306,9 +306,21 @@ describe('written decimals', () => {
 
 describe('headings', () => {
 	it('a header with a space or a sign in it was written for readers', () => {
-		for (const h of ['Value (CZK)', 'Unit price', '% change', 'Größe'])
+		for (const h of ['Value (CZK)', 'Unit price', '% change', 'cena/kus'])
 			expect(readsAsProse(h), h).toBe(true);
-		for (const h of ['unit_price', 'UnitPrice', 'Date', 'SKU_code', 'e-mail'])
+		for (const h of [
+			'unit_price',
+			'UnitPrice',
+			'Date',
+			'SKU_code',
+			'e-mail',
+			// Letters and marks of any script are letters.
+			'číslo',
+			'Größe',
+			'c\u030císlo',
+			'金额',
+			'сумма_заказа'
+		])
 			expect(readsAsProse(h), h).toBe(false);
 	});
 

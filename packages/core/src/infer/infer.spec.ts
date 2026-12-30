@@ -102,6 +102,23 @@ describe('keys', () => {
 		expect(humanizeKey(key)).toBe(label);
 	});
 	it.each([
+		['číslo', 'Číslo'],
+		['číslo_objednávky', 'Číslo Objednávky'],
+		['početŽidlí', 'Počet Židlí'],
+		['cena_KČ', 'Cena KČ'],
+		['ČÍSLO_ÚČTU', 'Číslo Účtu'],
+		['сумма_заказа', 'Сумма Заказа'],
+		['金额', '金额'],
+		// Georgian has capitals, for whole words only.
+		['ფასი', 'ფასი']
+	])('reads %s, not in English letters alone, as %s', (key, label) => {
+		expect(humanizeKey(key)).toBe(label);
+	});
+	it('lowers such a label mid-sentence whole', () => {
+		expect(inSentence('Číslo Objednávky')).toBe('číslo objednávky');
+		expect(inSentence('Cena KČ')).toBe('cena KČ');
+	});
+	it.each([
 		['MAX_RETRIES', 'Max Retries'],
 		['NAME', 'Name'],
 		['ORDER_ID', 'Order ID']

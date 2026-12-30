@@ -1962,10 +1962,11 @@ function digitCount(s: string): number {
 
 /**
  * Decides whether a header is written for readers, not a field name: it has a space or something keys don't hold
- * (`Value (CZK)`, `Unit price`, `% change`), so it shows as written. `unit_price`, `UnitPrice`
- * and `Date` are names, read as keys are.
+ * (`Value (CZK)`, `Unit price`, `% change`), so it shows as written. `unit_price`, `UnitPrice`,
+ * `Date` and `číslo` are names, read as keys are.
  */
-export const readsAsProse = (header: string) => /[^\w.:@#$-]/.test(header);
+export const readsAsProse = (header: string) =>
+	/[^\p{L}\p{M}\p{N}_.:@#$-]/u.test(header);
 
 /** Says which texts of a column with unread cells aren't read: more of them where the file's writing is stated. */
 const unreadBy = ({ writing }: UnreadByName[string]) =>
