@@ -2,7 +2,7 @@ import { existsSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { described } from '@arbitrary-ui/chat/described';
-import type { Edit } from '@arbitrary-ui/chat/protocol';
+import type { Edit, FilePart } from '@arbitrary-ui/chat/protocol';
 import { describe, expect, it } from 'vitest';
 import { TempFolder } from './files-testing';
 import { ShownFiles, viewsFolder } from './shown-files';
@@ -107,6 +107,77 @@ describe('ShownFiles', () => {
 			expect(await files.part({ view, part: 0 })).toEqual({
 				refused: 'closed'
 			});
+	});
+
+	describe('a file the document names', () => {
+		/** Writes a repository with a document in `docs`, and shows it. */
+		async function shownDocs() {
+			const [file] = [
+				folder.write({
+					'repo/docs/guide.md': '![](../media/a.png)',
+					'repo/media/a.png': 'image',
+					'repo/docs/orders.csv': 'a\n1\n',
+					'repo/docs/orders.aui.json': '{}',
+					'repo/.git/config': 'token',
+					'secret.txt': 'secret'
+				})
+			];
+			const files = shown();
+			return { files, ...(await files.open(file)) };
+		}
+		const textOf = (part: FilePart) =>
+			'refused' in part
+				? part.refused
+				: gunzipSync(Buffer.from(part.chunk, 'base64')).toString();
+
+		it('shows from anywhere in its repository, and nothing out of it', async () => {
+			const { files, view } = await shownDocs();
+			const read = (file: string) =>
+				textOf(files.filePart({ view, file, part: 0 }));
+			expect(read('../media/a.png')).toBe('image');
+			expect(read('/media/a.png')).toBe('image');
+			expect(read('orders.csv')).toBe('a\n1\n');
+			for (const file of [
+				'../../secret.txt',
+				'../.git/config',
+				join(folder.dir, 'secret.txt'),
+				'https://example.com/a.png',
+				'../media',
+				'none.png'
+			])
+				expect(read(file), file).toBe('missing');
+		});
+
+		it('shows from its own folder alone where there is no repository', async () => {
+			const file = folder.write({
+				'docs/a.md': '',
+				'docs/in/b.png': 'in',
+				'c.png': 'out'
+			});
+			const files = shown();
+			const { view } = await files.open(file);
+			const read = (file: string) =>
+				textOf(files.filePart({ view, file, part: 0 }));
+			expect(read('in/b.png')).toBe('in');
+			expect(read('../c.png')).toBe('missing');
+		});
+
+		it('comes with what says how it shows, asked for with others', async () => {
+			const { files, view } = await shownDocs();
+			const found = files.filesNamed(view, ['orders.csv', 'none.png']).files;
+			expect(
+				Object.fromEntries(
+					Object.entries(found).map(([k, v]) => [k, textOf(v)])
+				)
+			).toEqual({
+				'orders.csv': 'a\n1\n',
+				'none.png': 'missing',
+				'orders.aui.json': '{}',
+				'orders.css': 'missing',
+				'orders.schema.json': 'missing',
+				'aui.json': 'missing'
+			});
+		});
 	});
 
 	it('changes only UTF-8 text', async () => {

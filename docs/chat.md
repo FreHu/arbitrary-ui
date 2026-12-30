@@ -34,6 +34,12 @@ claude mcp add --scope user arbitrary-ui -- npx -y arbitrary-ui mcp
 
 Then start a new chat and ask, for one: "Show me orders.csv".
 
+## Images and embedded files
+
+A Markdown file shows its images, and the data files it embeds, from anywhere in its git repository. Without a repository, they have to be in its folder or below.
+
+In Claude Desktop they don't load by themselves, as the chat may ask you before each read. Click the button in the toolbar, such as **Load 9 images and files**, and all are read at once. To change an embedded file, ask for that file itself.
+
 ## Changing values
 
 Turn on **Edit** (the pencil) and change what you like: [which files can be changed, and how](viewer.md).

@@ -1697,6 +1697,10 @@
 	"chat.clash": "Not saved: line {line} changed in the file too. Discard your changes to see the file as it is now.",
 	"chat.notSaved": "Not saved: {reason}.",
 	"chat.notRead": "Couldn't read the file: {reason}.",
+	"chat.load": "{count, plural, one {Load {n} image or file} other {Load {n} images and files}}",
+	"chat.loadTitle": "The document shows them. The chat may ask once.",
+	"chat.fileTooLarge": "it is too large to show in the chat",
+	"chat.fileLocked": "another program may be using it",
 	"chat.closed": "This view is too old to use. Ask the agent to show the file again.",
 	"chat.changed": "The file changed while it was read. Ask the agent to show it again.",
 	"chat.unreadable": "The file can't be read. It may have been moved, renamed or locked by another program."

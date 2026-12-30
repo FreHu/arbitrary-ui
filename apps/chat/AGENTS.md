@@ -7,13 +7,14 @@ The page an agent's chat shows a data file in (MCP Apps). `arbitrary-ui mcp` car
 - `src/protocol.ts`: what the page and the server say to each other. The server is in `apps/cli`: `src/mcp.ts` (the tools) and `src/shown-files.ts` (files, parts, saves).
 - `src/host.ts`: the chat app's side, JSON-RPC over `postMessage`.
 - `src/chat-file.svelte.ts`: the file, the changes not saved, and saving them. No DOM: its spec runs in Node over a fake chat app.
+- `src/reader.ts`: reading through the chat app, by itself or with a tool. `src/named-files.svelte.ts`: the images and files the document names.
 - `src/draft.ts`: the changes between two texts, one per value, and where they go in a newer text. `src/described.ts` words them.
 - `src/Unsaved.svelte`: the start of the toolbar, with what isn't saved and what went wrong. `src/full-screen.svelte.ts` is behind its Maximize button.
 - `page.ts`: puts the built script and stylesheet into one HTML text.
 
 ## Rules here
 
-- **Ask the reader as little as possible.** A chat app may ask before each tool call, so changes are saved together, and the page reads through a resource, which none asks about. Claude Desktop serves a page no resource but those the tools name: there it reads through `read_shown_file`, and only what it can't do without.
+- **Ask the reader as little as possible.** A chat app may ask before each tool call, so changes are saved together, and the page reads through a resource, which none asks about. Claude Desktop serves a page no resource but those the tools name: there it reads through `read_shown_file`, only what it can't do without, and all of that with one call: the files a document names wait for a button.
 - **What is asked says what happens.** The arguments of `save_shown_file` begin with the file and the changes in words, as Orca shows only the first lines. The server words the edits again and refuses a description that differs.
 - **An answer may come late.** Orca gives up on a call after five minutes and leaves its question open: allowing it then still saves. The page looks for that (`#sent`).
 - **The server may be gone and come back**, as a chat app stops an idle agent. A view is remembered on disk, and the page asks again until it is answered.

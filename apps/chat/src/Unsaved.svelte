@@ -6,6 +6,7 @@
 	import IconRedo from '~icons/lucide/redo-2';
 	import IconUndo from '~icons/lucide/undo-2';
 	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
+	import type { NamedFiles } from './named-files.svelte.ts';
 	import type { ChatFile, Trouble } from './chat-file.svelte.ts';
 
 	/** Words what went wrong where nothing more is to be told. */
@@ -18,10 +19,13 @@
 
 	const {
 		file,
+		named,
 		onundo,
 		onredo
 	}: {
 		file: ChatFile;
+		/** Holds the files the document names, for a button that loads those that wait. */
+		named: NamedFiles;
 		onundo: () => void;
 		onredo: () => void;
 	} = $props();
@@ -42,6 +46,14 @@
 				return t(PLAIN[trouble.kind]);
 		}
 	}
+	async function load() {
+		file.trouble = undefined;
+		try {
+			await named.load();
+		} catch (error) {
+			file.trouble = { kind: 'notRead', error };
+		}
+	}
 	const status = $derived.by(() => {
 		if (file.saving) return t('chat.saving', counted(count));
 		if (count) return t('chat.unsaved', counted(count));
@@ -58,6 +70,16 @@
 	>
 		{status}
 	</span>
+	{#if named.waiting}
+		<button
+			class="form-control top-button"
+			disabled={named.loading}
+			onclick={() => inBackground(load())}
+			{@attach tooltip(() => t('chat.loadTitle'))}
+		>
+			{t('chat.load', counted(named.waiting))}
+		</button>
+	{/if}
 	{#if !file.saving}
 		{#if count}
 			<button

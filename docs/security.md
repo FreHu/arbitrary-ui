@@ -284,7 +284,7 @@ The script that copies runs among the page's own scripts. So the page can see it
 
 [`arbitrary-ui mcp`](chat.md) runs on your machine, started by your chat app, and talks to that app alone, over stdin and stdout.
 
-- **Reads:** a file the agent names, and the files beside it. It gives the content to the page in the chat, not to the agent ([`mcp.ts`](../apps/cli/src/mcp.ts), `mcp.spec.ts`). The page passes through the chat app, which may keep it in the chat's history.
+- **Reads:** a file the agent names, the files beside it, and the images and files a document names. Those come only from the document's git repository, or from its own folder where there is none ([`shown-files.ts`](../apps/cli/src/shown-files.ts), `shown-files.spec.ts`). It gives the content to the page in the chat, not to the agent ([`mcp.ts`](../apps/cli/src/mcp.ts), `mcp.spec.ts`). The page passes through the chat app, which may keep it in the chat's history.
 - **Tells the agent:** the file's name, and the values you changed and saved. In a file with [masks](aui-file.md#what-a-field-is-called-and-whether-it-shows), only which lines.
 - **Writes:** the values you changed, when you save, into the file shown and no other. A file that changed since it was read is never overwritten unseen ([`shown-files.ts`](../apps/cli/src/shown-files.ts), `shown-files.spec.ts`).
 - **Storage:** which file each view shows, by path, in your user's cache folder, for a month.

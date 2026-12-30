@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { ChatFile } from './chat-file.svelte.ts';
+import { NamedFiles } from './named-files.svelte.ts';
 import Unsaved from './Unsaved.svelte';
 
 const nothing = () => {};
@@ -25,7 +26,12 @@ it('says how many values changed, and what went wrong', async () => {
 		content
 	};
 	file.draft = content;
-	await render(Unsaved, { file, onundo: nothing, onredo: nothing });
+	await render(Unsaved, {
+		file,
+		named: new NamedFiles(file.reader),
+		onundo: nothing,
+		onredo: nothing
+	});
 	await expect.element(page.getByRole('button')).not.toBeInTheDocument();
 
 	file.editing = file.changeable = true;

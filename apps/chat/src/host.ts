@@ -11,6 +11,8 @@ const PROTOCOL = '2026-01-26';
  * taller frame the toolbar scrolls away with the conversation.
  */
 const MAX_HEIGHT = 720;
+/** Caps the reads under way: Orca refuses more than 16 requests at once, saves among them. */
+const READS_AT_ONCE = 8;
 
 export interface HostContext {
 	theme?: 'light' | 'dark';
@@ -89,8 +91,24 @@ export class Host {
 		return JSON.parse(textOf(result)) as T;
 	}
 
+	/** Counts the reads under way, and holds those that wait for one to end. */
+	#reads = 0;
+	readonly #queued: (() => void)[] = [];
+
 	/** Reads one of the server's resources, which no chat app asks the reader about. */
 	async readResource<T>(uri: string): Promise<T> {
+		if (this.#reads >= READS_AT_ONCE)
+			await new Promise<void>((go) => this.#queued.push(go));
+		this.#reads++;
+		try {
+			return await this.#readNow<T>(uri);
+		} finally {
+			this.#reads--;
+			this.#queued.shift()?.();
+		}
+	}
+
+	async #readNow<T>(uri: string): Promise<T> {
 		const { contents } = await this.#ask<{ contents: { text: string }[] }>(
 			'resources/read',
 			{ uri }

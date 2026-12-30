@@ -367,7 +367,11 @@ export interface MessageArgs {
 	'chat.closed': never;
 	'chat.discard': never;
 	'chat.discarded': never;
+	'chat.fileLocked': never;
+	'chat.fileTooLarge': never;
 	'chat.late': never;
+	'chat.load': { count: number; n: string | number };
+	'chat.loadTitle': never;
 	'chat.notRead': { reason: string | number };
 	'chat.notSaved': { reason: string | number };
 	'chat.redo': never;

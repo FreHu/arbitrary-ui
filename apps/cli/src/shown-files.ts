@@ -2,6 +2,7 @@
 // and the edits the page saves. A page names a view, never a path, so it reaches no file but the one shown.
 import { createHash, randomUUID } from 'node:crypto';
 import {
+	existsSync,
 	mkdirSync,
 	readdirSync,
 	readFileSync,
@@ -11,15 +12,25 @@ import {
 	writeFileSync
 } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, relative, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { described } from '@arbitrary-ui/chat/described';
 import type {
+	FilePart,
+	FilePartAsked,
+	NamedFilesAnswer,
 	PartAnswer,
 	PartAsked,
 	Save,
 	SaveAnswer
 } from '@arbitrary-ui/chat/protocol';
+import {
+	folderOf,
+	folderPath,
+	joinPath
+} from '@arbitrary-ui/core/input/folder-path';
+import { FOLDER_AUI, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import {
 	readBeside,
 	readFolderAui,
@@ -32,6 +43,11 @@ const PART = 40_000;
 const MAX_PARTS = 500;
 /** Caps a text that can be changed, in characters: the page compares all of it with each change. */
 const MAX_EDITED = 5_000_000;
+/** Caps a file a document names, in bytes, and what one answer holds of them together, in characters. */
+const MAX_NAMED = 20_000_000;
+const MAX_ANSWER = 8_000_000;
+/** Says how many named files are kept packed, for the parts still to be read of each. */
+const KEPT = 32;
 /** Says how long (ms) a view is remembered. */
 const REMEMBERED = 30 * 24 * 60 * 60 * 1000;
 
@@ -92,12 +108,43 @@ const folderReader = (dir: string): FolderReader => ({
 	}
 });
 
+/**
+ * Finds the folder a document may show files of: its git repository, else its own folder. `.git` is a file in a
+ * worktree.
+ */
+function rootFor(file: string): string {
+	const own = dirname(file);
+	for (let dir = own; ; dir = dirname(dir)) {
+		if (existsSync(join(dir, '.git'))) return dir;
+		if (dir === dirname(dir)) return own;
+	}
+}
+
+/** Finds the file `path` names in the document `file`; undefined where there is none it may show. */
+function namedBy(file: string, path: string): string | undefined {
+	const root = rootFor(file);
+	const dir = relative(root, dirname(file)).split(sep).join('/');
+	const inRoot = folderPath(dir, path);
+	if (!inRoot || inRoot.split('/').includes('.git')) return undefined;
+	try {
+		// A link may lead out of the repository.
+		const full = realpathSync(join(root, inRoot));
+		const inside = full.startsWith(realpathSync(root) + sep);
+		return inside && statSync(full).isFile() ? full : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
 const VIEW = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 export class ShownFiles {
 	readonly #folder: string;
 	/** Holds the version each view is reading, packed, for its parts to be of one. */
 	readonly #reading = new Map<string, { version: string; packed: string }>();
+
+	/** Holds named files read last, packed, by view and path. */
+	readonly #named = new Map<string, { version: string; packed: string }>();
 
 	/** `folder` remembers the views: a chat app stops an idle server, and starts another for the same page. */
 	constructor(folder = viewsFolder()) {
@@ -160,7 +207,7 @@ export class ShownFiles {
 	}
 
 	/** Reads a part of the file a view shows. */
-	async part({ view, part, of, have }: PartAsked): Promise<PartAnswer> {
+	async part({ view, part, of, have, whole }: PartAsked): Promise<PartAnswer> {
 		const file = this.#fileOf(view);
 		if (!file) return { refused: 'closed' };
 		if (part === 0) {
@@ -170,14 +217,81 @@ export class ShownFiles {
 			} catch {
 				return { refused: 'unreadable' };
 			}
-			return read.version === have
-				? { same: true }
-				: this.#first(view, file, read);
+			if (read.version === have) return { same: true };
+			const first = await this.#first(view, file, read);
+			return whole
+				? { ...first, parts: 1, chunk: this.#reading.get(view)!.packed }
+				: first;
 		}
 		const reading = this.#reading.get(view);
 		return reading && reading.version === of
 			? { chunk: reading.packed.slice(part * PART, (part + 1) * PART) }
 			: { refused: 'changed' };
+	}
+
+	/** Reads and packs a file the document names, or gives it as read last for the version `of`. */
+	#pack(view: string, path: string, of?: string) {
+		const key = `${view} ${path}`;
+		const kept = this.#named.get(key);
+		if (kept && kept.version === of) return kept;
+		const shown = this.#fileOf(view);
+		if (!shown) return 'closed';
+		const file = namedBy(shown, path);
+		if (!file) return 'missing';
+		try {
+			if (statSync(file).size > MAX_NAMED) return 'tooLarge';
+			const bytes = readFileSync(file);
+			const read = {
+				version: versionOf(bytes),
+				packed: gzipSync(bytes).toString('base64')
+			};
+			this.#named.delete(key);
+			this.#named.set(key, read);
+			if (this.#named.size > KEPT)
+				this.#named.delete(this.#named.keys().next().value!);
+			return read;
+		} catch {
+			return 'unreadable';
+		}
+	}
+
+	/** Reads a part of a file the document names by `file`, its path as written there. */
+	filePart({ view, file, part, of }: FilePartAsked): FilePart {
+		const read = this.#pack(view, file, of);
+		if (typeof read === 'string') return { refused: read };
+		if (part > 0 && read.version !== of) return { refused: 'changed' };
+		return {
+			version: read.version,
+			parts: Math.max(1, Math.ceil(read.packed.length / PART)),
+			chunk: read.packed.slice(part * PART, (part + 1) * PART)
+		};
+	}
+
+	/**
+	 * Reads files the document names whole, in one answer: the page asks for them so where the reader may have to allow
+	 * each. What says how a data file among them shows comes too, or that there is none, to save asking again.
+	 */
+	filesNamed(view: string, paths: readonly string[]): NamedFilesAnswer {
+		const files: NamedFilesAnswer['files'] = {};
+		let left = MAX_ANSWER;
+		const add = (path: string) => {
+			if (Object.hasOwn(files, path)) return;
+			const read = this.#pack(view, path);
+			if (typeof read === 'string') files[path] = { refused: read };
+			else if (read.packed.length > left) files[path] = { refused: 'tooLarge' };
+			else {
+				left -= read.packed.length;
+				files[path] = { version: read.version, parts: 1, chunk: read.packed };
+			}
+		};
+		for (const path of paths) add(path);
+		for (const path of paths) {
+			if ('refused' in files[path]) continue;
+			const { aui, css, schema } = sidecarNames(baseName(path));
+			for (const name of [aui, css, schema, FOLDER_AUI])
+				add(joinPath(folderOf(path), name));
+		}
+		return { files };
 	}
 
 	/** Makes the edits in the file, all or none, while it is still the version they were made on. */

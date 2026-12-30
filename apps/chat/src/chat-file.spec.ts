@@ -1,15 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChatFile, type FileHost } from './chat-file.svelte.ts';
+import { packed } from './packed-testing';
 import type { PartAnswer, Save, SaveAnswer } from './protocol';
 
 const TEXT = '[\n{"a": 1},\n{"a": 2}\n]';
-
-async function packed(text: string) {
-	const stream = new Blob([text])
-		.stream()
-		.pipeThrough(new CompressionStream('gzip'));
-	return new Uint8Array(await new Response(stream).arrayBuffer()).toBase64();
-}
 
 /** Stands in for the server and the chat app before it. */
 class FakeHost implements FileHost {

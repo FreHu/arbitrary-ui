@@ -4168,6 +4168,12 @@ chat:
   # {reason} is the chat app's or the system's message, in English.
   notSaved: 'Not saved: {reason}.'
   notRead: "Couldn't read the file: {reason}."
+  # Button that loads the images and files the document shows, where the chat app asks before the page reads any.
+  load: '{count, plural, one {Load {n} image or file} other {Load {n} images and files}}'
+  loadTitle: 'The document shows them. The chat may ask once.'
+  # Why one of them isn't shown, inside a sentence that names it: "Couldn't read logo.png: …".
+  fileTooLarge: 'it is too large to show in the chat'
+  fileLocked: 'another program may be using it'
   # The page was opened long ago, and the program behind it no longer knows which file it shows.
   closed: 'This view is too old to use. Ask the agent to show the file again.'
   changed: 'The file changed while it was read. Ask the agent to show it again.'

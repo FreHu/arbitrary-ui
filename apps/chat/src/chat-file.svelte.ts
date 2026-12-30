@@ -6,22 +6,17 @@ import type { TextChange } from '@arbitrary-ui/viewer/types';
 import { described } from './described';
 import { applied, editsBetween, moved, valuesIn } from './draft';
 import {
-	partUri,
-	READ_TOOL,
 	WRITE_TOOL,
 	type Edit,
 	type FirstPart,
-	type PartAnswer,
-	type PartAsked,
 	type Refusal,
 	type Save,
 	type SaveAnswer
 } from './protocol';
+import { accepted, Reader, Refused, type ReadingHost } from './reader';
 
 /** Holds what of the chat app reading and saving needs. */
-export interface FileHost {
-	callTool<T>(name: string, args: object): Promise<T>;
-	readResource<T>(uri: string): Promise<T>;
+export interface FileHost extends ReadingHost {
 	tellAgent(text: string): void;
 }
 
@@ -42,37 +37,12 @@ export type Trouble =
 /** Says why the text took no change, by the viewer's own words for it. */
 export type NotTaken = 'stale' | 'saving';
 
-class Refused extends Error {
-	readonly refusal: Refusal;
-	constructor(refusal: Refusal) {
-		super(refusal);
-		this.refusal = refusal;
-	}
-}
-const accepted = <T extends object>(
-	answer: T
-): Exclude<T, { refused: Refusal }> => {
-	if ('refused' in answer) throw new Refused(answer.refused as Refusal);
-	return answer as Exclude<T, { refused: Refusal }>;
-};
-
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Says how many parts are asked for at once: a chat app takes only so many requests. */
-const AT_ONCE = 8;
 /** Says how long (ms) between looks at a chat app that didn't answer, or a save not allowed yet. */
 const LOOK_AGAIN = 2000;
 /** Caps the changes the agent is told of. */
 const TOLD = 30;
-
-/** Unpacks a file's parts. */
-async function unpacked(base64: string): Promise<Uint8Array<ArrayBuffer>> {
-	const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-	const stream = new Blob([bytes])
-		.stream()
-		.pipeThrough(new DecompressionStream('gzip'));
-	return new Uint8Array(await new Response(stream).arrayBuffer());
-}
 
 export class ChatFile {
 	/** Holds the file as it is on disk, as far as known here. */
@@ -102,12 +72,7 @@ export class ChatFile {
 	readonly #host: FileHost;
 	/** Shows the file, with the draft as its text. */
 	readonly #show: () => Promise<void>;
-	#view = '';
-	/**
-	 * Tells whether the chat app lets the page read by itself. Where it doesn't, reading is a tool call, which it may
-	 * ask the reader about: the page then reads only what it can't do without.
-	 */
-	#readsFreely = true;
+	readonly reader: Reader;
 	/**
 	 * Holds the texts sent to be saved with no answer yet that they were. A chat app stops waiting for the reader's
 	 * approval after some minutes, but approving later still saves.
@@ -117,20 +82,8 @@ export class ChatFile {
 
 	constructor(host: FileHost, show: () => Promise<void>) {
 		this.#host = host;
+		this.reader = new Reader(host);
 		this.#show = show;
-	}
-
-	async #part(asked: Omit<PartAsked, 'view'>): Promise<PartAnswer> {
-		const whole = { view: this.#view, ...asked };
-		if (this.#readsFreely)
-			try {
-				return await this.#host.readResource<PartAnswer>(partUri(whole));
-			} catch (e) {
-				// Claude Desktop's words for a resource no tool names. Any other error is worth asking again.
-				if (!/unavailable/i.test(messageOf(e))) throw e;
-				this.#readsFreely = false;
-			}
-		return this.#host.callTool<PartAnswer>(READ_TOOL, whole);
 	}
 
 	/** Reads the file as it is now, from its first part on where that is at hand; undefined where it is still `have`. */
@@ -138,28 +91,17 @@ export class ChatFile {
 		have?: string,
 		given?: FirstPart
 	): Promise<ShownFile | undefined> {
-		const first: Exclude<PartAnswer, { refused: Refusal }> =
-			given ?? accepted(await this.#part({ part: 0, have }));
-		if (first.parts === undefined) return undefined;
-		const { parts, chunk, ...facts } = first;
-		const chunks = [chunk];
-		while (chunks.length < parts) {
-			const from = chunks.length;
-			const next = Array.from(
-				{ length: Math.min(AT_ONCE, parts - from) },
-				async (_, i) => {
-					const answer = accepted(
-						await this.#part({ part: from + i, of: facts.version })
-					);
-					return 'chunk' in answer ? answer.chunk : '';
-				}
-			);
-			chunks.push(...(await Promise.all(next)));
-		}
-		const bytes = await unpacked(chunks.join(''));
+		const first = given ?? (await this.reader.first(have));
+		if (!first) return undefined;
+		const bytes = await this.reader.rest(first);
+		const { name, path, version, writes, beside } = first;
 		return {
-			...facts,
-			content: facts.writes ? new TextDecoder().decode(bytes) : bytes
+			name,
+			path,
+			version,
+			writes,
+			beside,
+			content: writes ? new TextDecoder().decode(bytes) : bytes
 		};
 	}
 
@@ -170,7 +112,7 @@ export class ChatFile {
 
 	/** Opens the file of `view`, asking again while the chat app can't reach the server: it stops an idle agent. */
 	async open(view: string, given?: FirstPart) {
-		this.#view = view;
+		this.reader.view = view;
 		while (!this.file)
 			try {
 				const file = await this.#read(undefined, given);
@@ -183,6 +125,8 @@ export class ChatFile {
 					return;
 				}
 				this.trouble = { kind: 'notRead', error: e };
+				// Asking again would ask the reader again.
+				if (!this.reader.freely) return;
 				await wait(LOOK_AGAIN);
 			}
 		await this.#show();
@@ -268,7 +212,7 @@ export class ChatFile {
 			for (let tries = 0; tries < 2; tries++) {
 				// Read first where that asks nothing: the reader is then asked only about edits that fit the file.
 				const now =
-					this.#readsFreely || tries
+					this.reader.freely || tries
 						? await this.#read(this.file!.version)
 						: undefined;
 				if (now) {
@@ -284,7 +228,7 @@ export class ChatFile {
 					changes: described(edits),
 					edits,
 					of: file.version,
-					view: this.#view
+					view: this.reader.view
 				};
 				const answer = accepted(
 					await this.#host.callTool<SaveAnswer>(WRITE_TOOL, save)
@@ -311,7 +255,7 @@ export class ChatFile {
 	async #watch() {
 		if (this.#watching) return;
 		this.#watching = true;
-		while (this.#sent.length && this.#readsFreely) {
+		while (this.#sent.length && this.reader.freely) {
 			await wait(LOOK_AGAIN);
 			await this.refresh();
 		}
@@ -340,19 +284,14 @@ export class ChatFile {
 
 	/** Takes in what the agent or an editor changed in the file, where looking asks the reader nothing. */
 	async refresh() {
-		if (this.saving || !this.file || !this.#readsFreely) return;
+		if (this.saving || !this.file || !this.reader.freely) return;
 		const { version } = this.file;
 		let now: ShownFile | undefined;
 		try {
-			const first = await this.#host.readResource<PartAnswer>(
-				partUri({ view: this.#view, part: 0, have: version })
-			);
-			now =
-				'parts' in first && first.parts !== undefined
-					? await this.#read(undefined, first)
-					: undefined;
-		} catch (e) {
-			if (/unavailable/i.test(messageOf(e))) this.#readsFreely = false;
+			const first = await this.reader.peek(version);
+			now = first && (await this.#read(undefined, first));
+		} catch {
+			// Looked again as the reader comes back.
 			return;
 		}
 		// A save that began meanwhile reads for itself.

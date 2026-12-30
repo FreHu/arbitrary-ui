@@ -20,6 +20,7 @@ import './chat.css';
 import { ChatFile } from './chat-file.svelte.ts';
 import { FullScreen } from './full-screen.svelte.ts';
 import { Host } from './host';
+import { NamedFiles } from './named-files.svelte.ts';
 import { WITH_ANSWER, type FirstPart } from './protocol';
 import Unsaved from './Unsaved.svelte';
 
@@ -31,6 +32,8 @@ let language = navigator.language;
 let theme: 'light' | 'dark' = 'dark';
 let viewer: ReturnType<typeof mountOwnViewer> | undefined;
 let toolbar: MountedToolbar;
+/** Names the version of the file shown last. */
+let shown: string | undefined;
 /** Tells whether the reader chose Read all. */
 let whole = false;
 
@@ -53,6 +56,7 @@ const host = new Host({
 	}
 });
 const file = new ChatFile(host, show);
+const named = new NamedFiles(file.reader);
 const fullScreen = new FullScreen((on) => inBackground(host.fill(on)));
 
 async function writeText(c: TextChange): Promise<string | undefined> {
@@ -62,7 +66,9 @@ async function writeText(c: TextChange): Promise<string | undefined> {
 }
 
 async function show() {
-	const { name, path, content, beside } = file.file!;
+	const { name, path, content, beside, version } = file.file!;
+	if (version !== shown) named.forget();
+	shown = version;
 	const isText = typeof content === 'string';
 	const s = await docShown(
 		{ name, text: isText ? file.draft : content },
@@ -93,11 +99,9 @@ async function show() {
 	document.documentElement.lang = resolvedLanguage(language, doc.catalogs);
 	viewer = mountOwnViewer(app, doc, {
 		localFile: (asked) =>
-			Promise.resolve(
-				(asked === name || asked === path) && !isText
-					? new Blob([content])
-					: undefined
-			),
+			(asked === name || asked === path) && !isText
+				? Promise.resolve(new Blob([content]))
+				: named.read(asked),
 		openLink: () => Promise.resolve({ noFiles: true }),
 		viewStatus: toolbar.status,
 		canEdit(on, why) {
@@ -133,7 +137,7 @@ async function start() {
 			tools: fullScreen,
 			before: {
 				component: Unsaved,
-				props: { file, onundo: step(false), onredo: step(true) }
+				props: { file, named, onundo: step(false), onredo: step(true) }
 			}
 		});
 	});

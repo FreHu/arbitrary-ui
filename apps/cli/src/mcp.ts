@@ -4,6 +4,7 @@
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import {
+	FILE_PART_URI,
 	PAGE_URI,
 	PART_URI,
 	READ_TOOL,
@@ -127,22 +128,49 @@ export function mcpServer(
 			]
 		})
 	);
+	server.registerResource(
+		'Part of a file the shown one names',
+		new ResourceTemplate(FILE_PART_URI, { list: undefined }),
+		{ mimeType: 'application/json', description: 'For the page of show_file.' },
+		(uri, { view, file, part, of }) => ({
+			contents: [
+				{
+					uri: uri.href,
+					mimeType: 'application/json',
+					text: stringify(
+						files.filePart({
+							view: String(view),
+							file: Buffer.from(String(file), 'base64url').toString(),
+							part: Number(part),
+							of: String(of)
+						})
+					)
+				}
+			]
+		})
+	);
 	// Claude Desktop serves a page no resource but those the tools name.
 	server.registerTool(
 		READ_TOOL,
 		{
 			title: 'Read the file shown',
-			description: 'For the page of show_file.',
+			description:
+				'For the page of show_file: reads the file again, or the images and files it names.',
 			inputSchema: z.object({
 				view: z.string(),
-				part: z.number().int().min(0),
+				files: z.array(z.string()).optional(),
+				part: z.number().int().min(0).default(0),
 				of: z.string().optional(),
-				have: z.string().optional()
+				have: z.string().optional(),
+				whole: z.boolean().optional()
 			}),
 			annotations: { readOnlyHint: true, openWorldHint: false },
 			_meta: ofPage(false)
 		},
-		async (asked) => answer(await files.part(asked))
+		async ({ files: named, ...asked }) =>
+			answer(
+				named ? files.filesNamed(asked.view, named) : await files.part(asked)
+			)
 	);
 	server.registerTool(
 		WRITE_TOOL,

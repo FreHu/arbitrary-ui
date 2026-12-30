@@ -15,11 +15,41 @@ export interface PartAsked {
 	part: number;
 	of?: string;
 	have?: string;
+	/** Asks for all of it at once, in place of its first part. */
+	whole?: boolean;
 }
 
 /** Builds the address of a part, `-` for what is left out: a page may read a resource unasked, where the host serves it. */
 export const partUri = ({ view, part, of = '-', have = '-' }: PartAsked) =>
 	`ui://arbitrary-ui/view/${view}/${part}/${of}/${have}`;
+/** Says which part to read of a file the document names, by its path as written there. */
+export interface FilePartAsked {
+	view: string;
+	file: string;
+	part: number;
+	of?: string;
+}
+
+/** Builds the address of a part of a named file, whose path may hold any character. */
+export const filePartUri = ({ view, file, part, of = '-' }: FilePartAsked) => {
+	const name = new TextEncoder()
+		.encode(file)
+		.toBase64({ alphabet: 'base64url', omitPadding: true });
+	return `ui://arbitrary-ui/beside/${view}/${name}/${part}/${of}`;
+};
+export const FILE_PART_URI =
+	'ui://arbitrary-ui/beside/{view}/{file}/{part}/{of}';
+
+/** Holds a part of a named file; `missing` where there is none the document may show. */
+export type FilePart =
+	| { version: string; parts: number; chunk: string }
+	| { refused: Refusal | 'missing' | 'tooLarge' };
+
+/** Holds several named files whole, by their paths as asked for, and what is beside each that says how it shows. */
+export interface NamedFilesAnswer {
+	files: Record<string, FilePart>;
+}
+
 export const PART_URI = 'ui://arbitrary-ui/view/{view}/{part}/{of}/{have}';
 
 /** Holds the first part of a file: what it is, what lies beside it, and how many parts its bytes come in, gzipped, as base64. */
