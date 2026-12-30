@@ -216,19 +216,20 @@ describe('what is kept for offline use', () => {
 		await installed;
 		expect(added).toContain('/app');
 		expect(added).toContain('/icon.svg');
-		expect(added.filter((path) => /^\/(hero|phone|dsh)\//.test(path))).toEqual(
-			[]
-		);
+		expect(
+			added.filter((path) => /^\/(hero|phone|chat|dsh)\//.test(path))
+		).toEqual([]);
 	});
 
-	it.each(['/hero/grouped-light.webp', '/phone/table-light.webp'])(
-		'leaves %s to the network',
-		(path) => {
-			expect(ask(path, 'no-cors')).toEqual({});
-			// The file is one the build holds, so only its folder keeps the worker off it.
-			expect(Object.keys(import.meta.glob('../../static/**'))).toContain(
-				`../../static${path}`
-			);
-		}
-	);
+	it.each([
+		'/hero/grouped-light.webp',
+		'/phone/table-light.webp',
+		'/chat/orders-light.webp'
+	])('leaves %s to the network', (path) => {
+		expect(ask(path, 'no-cors')).toEqual({});
+		// The file is one the build holds, so only its folder keeps the worker off it.
+		expect(Object.keys(import.meta.glob('../../static/**'))).toContain(
+			`../../static${path}`
+		);
+	});
 });

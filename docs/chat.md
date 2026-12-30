@@ -2,6 +2,8 @@
 
 Ask an agent to show you a data file, and it opens in the conversation as the page you know from the app: you can sort, filter and search it, and change values. This doc is for you if you work with an agent in a chat window.
 
+![A chat with an agent: asked to show the orders example, it answers with the file as a table of customers, cities, colored statuses and amounts, with buttons to edit, search and save it](media/agent-chat.webp)
+
 The agent doesn't get the file's content from this. It names the file, and the chat shows it.
 
 > [!NOTE]

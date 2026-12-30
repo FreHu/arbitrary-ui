@@ -16,7 +16,7 @@ const PAGE = absolute('app');
  * page isn't, and of the install dialog, and the plugin index DeepSeek Harness reads, which must come from
  * the network.
  */
-const NOT_KEPT = ['hero/', 'phone/', 'dsh/'];
+const NOT_KEPT = ['hero/', 'phone/', 'chat/', 'dsh/'];
 /** Lists the app's page, the bundled code, and the static files. */
 const APP = [
 	PAGE,

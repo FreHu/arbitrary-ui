@@ -17,7 +17,7 @@ Static SvelteKit app (`adapter-static`): site pages (`/`, `/business`, `/privacy
 - The open file, the files beside it and the folders' themes are followed as saved on disk (`file-on-disk.svelte.ts`, about once a second). A new file read beside the data goes through `reader` (`src/web/workspace/folder.ts`), which remembers it for the next check.
 - Every write beside the data goes through `rewrite` (`src/web/workspace/folder.ts`), which reads the file again first: another program may have written there since.
 - Service worker (`src/service-worker/`) has its own `tsconfig.json`.
-- `static/hero/`, `static/phone/` and `static/og.png` are written by scripts (`npm run hero-frames`, `npm run phone-pictures`, `scripts/og-image.ts`), not by hand: docs/development.md, "The site's pictures".
+- `static/hero/`, `static/phone/`, `static/chat/` and `static/og.png` are written by scripts (`npm run hero-frames`, `npm run phone-pictures`, `npm run chat-picture`, `scripts/og-image.ts`), not by hand: docs/development.md, "The site's pictures".
 
 ## Testing
 

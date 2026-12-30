@@ -90,6 +90,8 @@ claude plugin install arbitrary-ui --marketplace FreHu/arbitrary-ui
 - **Files open in the conversation**, where you can change them: in the Code tab of Claude Desktop, and in a Claude chat in Orca. Ask for one in a new chat: "Show me orders.csv".
 - **Claude makes pages and compares files** with the command line, anywhere it runs.
 
+![A chat with an agent: asked to show the orders example, it answers with the file as a table of customers, cities, colored statuses and amounts, with buttons to edit, search and save it](docs/media/agent-chat.webp)
+
 The Chat tab of Claude Desktop, other chat apps, and what to do if nothing shows: [Chat guide](docs/chat.md). Other agents: [CLI guide](docs/cli.md#for-agents).
 
 ## Your data stays yours

@@ -12,12 +12,15 @@
 	import IconLock from '~icons/lucide/lock';
 	import IconBlocks from '~icons/lucide/blocks';
 	import IconPanelLeft from '~icons/lucide/panel-left';
+	import IconMessage from '~icons/lucide/message-square';
 	import IconPuzzle from '~icons/lucide/puzzle';
 	import { onMount } from 'svelte';
 	import { afterLoad, whenNear } from './watch';
 	import Descent from './Descent.svelte';
 	import HeroFrames from './HeroFrames.svelte';
 	import PhonePictures from './PhonePictures.svelte';
+	import SchemePicture from './SchemePicture.svelte';
+	import { CHAT_PICTURE } from './chat-picture';
 	import './house.css';
 	import PageMeta from './PageMeta.svelte';
 	import SiteFooter from './SiteFooter.svelte';
@@ -36,6 +39,8 @@
 		'https://chromewebstore.google.com/detail/arbitrary-ui/kdodmbhblhhlmfemnnealelcagfpmlal';
 	const ORCA_DOC =
 		'https://github.com/FreHu/arbitrary-ui/blob/main/docs/orca.md';
+	const CHAT_DOC =
+		'https://github.com/FreHu/arbitrary-ui/blob/main/docs/chat.md';
 	const DSH_DOC = 'https://github.com/FreHu/arbitrary-ui/blob/main/docs/dsh.md';
 
 	const GITHUB = 'https://github.com/FreHu/arbitrary-ui';
@@ -113,7 +118,7 @@
 			wide: true,
 			// Shows the one-word change it describes, under it.
 			diff: true,
-			text: 'Your agent can drive Arbitrary UI from the command line, a local model too if the data can’t leave the building. It has much less work to do - instead of a whole page, it writes a small file to describe the shape of the results you want. Arbitrary UI does the counting and generates the page. An additional request is a small change to that file, not a new page. Less to get wrong, less waiting and fewer tokens to pay for.'
+			text: 'Your agent can drive Arbitrary UI from the command line, a local model too if the data can’t leave the building. It has much less work to do - instead of a whole page, it writes a small file to describe the shape of the results you want. Arbitrary UI does the counting and generates the page. An additional request is a small change to that file, not a new page. Less to get wrong, less waiting and fewer tokens to pay for. In Claude Desktop, it can also open the file right in your chat, for you to sort and edit.'
 		}
 	];
 
@@ -419,8 +424,8 @@
 						<h2 class="site-heading">Wherever you need it</h2>
 						<p class="site-lead">
 							Browser, phone, desktop: the web app runs on all of them. Your
-							editor, your terminal, your browser, Orca and DeepSeek Harness
-							have one of their own, and so can your own page.
+							editor, your terminal, your browser, your agent’s chat, Orca and
+							DeepSeek Harness have one of their own, and so can your own page.
 						</p>
 					</div>
 					<PhonePictures />
@@ -619,6 +624,44 @@
 								Install in DeepSeek Harness
 							</a>
 						</p>
+					</article>
+					<article class="site-card surface across">
+						<div class="site-card-head">
+							<IconMessage />
+							<h3 class="card-title">Your agent’s chat</h3>
+						</div>
+						<p class="site-card-text">
+							Ask Claude for a file, and it opens right in the conversation:
+							sort it, filter it, fix a value. In Claude Desktop, and in Claude
+							chats in Orca.
+						</p>
+						<ul class="site-points points">
+							<li>
+								Your agent only names the file; opening it here sends it none of
+								what’s inside
+							</li>
+							<li>
+								Save writes all your changes to the file at once, and tells your
+								agent what changed
+							</li>
+						</ul>
+						<p class="host-links">
+							<a
+								href={CHAT_DOC}
+								class="link surface-link"
+							>
+								Set it up
+							</a>
+							<a
+								href="{resolve('/app')}?example=agent-chat"
+								class="link surface-link"
+							>
+								See what it adds
+							</a>
+						</p>
+						<div class="chat-picture">
+							<SchemePicture {...CHAT_PICTURE} />
+						</div>
 					</article>
 				</div>
 			</div>
@@ -880,6 +923,28 @@
 			& > .site-card {
 				display: flex;
 				flex-direction: column;
+			}
+			/* A row of its own, under the rows of three. */
+			& > .across {
+				grid-column: 1 / -1;
+				max-width: none;
+				/* Its words on the left, its picture on the right; the picture last where narrow. */
+				& > .chat-picture {
+					margin-top: 1rem;
+				}
+				@media (width >= 56rem) {
+					display: grid;
+					grid-template-columns: 2fr 3fr;
+					grid-template-rows: auto auto 1fr auto;
+					column-gap: 3rem;
+					& > :not(.chat-picture) {
+						grid-column: 1;
+					}
+					& > .chat-picture {
+						grid-area: 1 / 2 / span 4;
+						margin-top: 0;
+					}
+				}
 			}
 		}
 		/* A card's links at its foot, in a row. */

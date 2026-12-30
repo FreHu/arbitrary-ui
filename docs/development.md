@@ -359,7 +359,7 @@ npm run screenshots -- --publish           # each into the repository, where its
 
 ### The site's pictures
 
-The home page shows pictures, not the live viewer, so that it paints at once. Take them again before a release when the viewer's look changed: the first screen's and [the phone's](#the-phone-pictures).
+The home page shows pictures, not the live viewer, so that it paints at once. Take them again before a release when the viewer's look changed: the first screen's, [the phone's](#the-phone-pictures) and [the chat's](#the-chat-picture).
 
 The first screen's come from two scripts, which need the dev server. Run them in this order, as the second shows the first's picture:
 
@@ -387,6 +387,16 @@ The pictures under **Wherever you need it**, the ones the browser's install dial
 3. Save them in one folder as `table-light.png`, `table-dark.png` and so on.
 4. Run `npm run phone-pictures -- <folder>`. It writes `apps/web/static/phone/` and `docs/media/phone-compare.webp`.
 5. Check that the alt texts in `apps/web/src/routes/phone-pictures.ts` and the README, and the labels in `apps/web/static/manifest.webmanifest`, still describe them.
+
+#### The chat picture
+
+The picture of a file open in an agent's chat is taken by hand too. It is on the home page, in the README and in [chat.md](chat.md).
+
+1. In a Claude chat in Orca, ask for the orders example. Take the window once in light and once in dark.
+2. Crop both to the question, the answer and the whole file, to the same size.
+3. Save them in one folder as `orders-light.png` and `orders-dark.png`.
+4. Run `npm run chat-picture -- <folder>`. It writes `apps/web/static/chat/` and `docs/media/agent-chat.webp`.
+5. Check that the alt texts in `apps/web/src/routes/chat-picture.ts`, the README and chat.md still describe it.
 
 ## Checks against the running app
 
