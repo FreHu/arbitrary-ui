@@ -90,6 +90,18 @@ describe('a CSV of several tables', () => {
 		expect(tables['table 2'].rows[1]).toMatchObject({ 'Net Amount': -1020 });
 	});
 
+	it.each([
+		['a column per date', 'region,2024-01-31,2024-02-29\nEU,5,6\n'],
+		['words alone', 'region,total\nEU,5\n'],
+		['percentiles', 'metric,50%\nlatency,12\n']
+	])('starts a table at a narrower header of %s', (_, second) => {
+		const { tables } = parseResponse(
+			`id,name,city,plan\n1,Ann,Brno,free\n\n${second}`,
+			'a.csv'
+		).value as Tables;
+		expect(tables['table 2'].rows).toHaveLength(1);
+	});
+
 	it('keeps each table where a title written again would take another’s name', () => {
 		const text =
 			'People\nname,n\nAnn,1\n\nPeople\nname,n\nBob,2\n\nPeople 2\nid,city\n1,Brno\n';
@@ -255,6 +267,21 @@ describe('one table, as before', () => {
 		]
 	])('%s', (_, text) => {
 		expect(Array.isArray(parseResponse(text, 'a.csv').value)).toBe(true);
+	});
+
+	const PEOPLE = 'name,email,city\nAnn,ann@example.com,Brno\n\n';
+	it.each([
+		['an email address', 'Bob,bob@example.com\nEve,eve@example.com\n'],
+		['a link', 'Bob,https://example.com/bob\nEve,none\n'],
+		['a date', 'Bob,2024-03-15\nEve,2024-03-16\n'],
+		['a date in digits', 'Bob,15.03.2024\nEve,16.03.2024\n'],
+		['an amount', 'Bob,€9.50\nEve,€3.00\n'],
+		['a number with a comma', 'Bob,"2,566"\nEve,"2,860"\n'],
+		['a last line alone, its other cells left off', 'Bob,none\n']
+	])('short rows after a blank line, by %s in them', (_, more) => {
+		const rows = parseResponse(PEOPLE + more, 'a.csv').value;
+		expect(rows).toHaveLength(1 + more.trim().split('\n').length);
+		expect(rows).toContainEqual(expect.objectContaining({ name: 'Bob' }));
 	});
 
 	it('details before the table stay details', () => {

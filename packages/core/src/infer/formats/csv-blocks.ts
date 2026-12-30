@@ -2,6 +2,9 @@ import Papa from '../../vendor/papaparse/papaparse';
 import type { Path } from '../aui';
 import { NUMBER } from '../guards';
 import { memoLong } from '../memo';
+import { isDateText } from '../values/date-text';
+import { mayBeMoney, writtenAmount } from '../values/numerals';
+import { numericDates } from '../values/numeric-dates';
 import {
 	delimitedLayout,
 	delimiterOf,
@@ -46,7 +49,8 @@ interface Chunk {
  *   Rows after blank lines that aren't a header (data, notes, the same header again) go on the
  *   table before.
  * - A title is a line of one filled cell, words, right above a header.
- * - A header is a line of two cells or more, every one filled, none a number.
+ * - A header is a line of two cells or more, every one filled, none a number. After the first table, one with no
+ *   title also has a line under it, and no cell that is plainly a value (isData).
  *
  * Undefined for a file of one table with no title, and for one with details before its table: those
  * preambleOf reads, and lines of two cells over a wider table, a bank's account above its
@@ -71,6 +75,8 @@ export const blocksOf = memoLong((text: string): Block[] | undefined => {
 		const starts =
 			!!head
 			&& isHeader(head.cells)
+			// Under a title it is one whatever it holds.
+			&& (!blocks.length || !!title || !isData(chunk, head.cells))
 			// A legend's first line (`..,not available`) is no header: it goes on the table before, its notes.
 			&& !isCodedNote(head.cells)
 			// Nor is a line over lines that don't fit under it (BLS's `Series Title: …, …` over its `Area:`).
@@ -239,6 +245,29 @@ function titleOf(chunk: Chunk): Chunk['lines'][number] | undefined {
 /** Tells whether a line reads as a header: two cells or more, each filled, none a number. */
 const isHeader = (cells: string[]) =>
 	cells.length >= 2 && cells.every((c) => !!c.trim() && !NUMBER.test(c.trim()));
+
+/**
+ * Tells whether a line after blank lines is a row of the table before, its last cells left off, though it could be a
+ * header by isHeader: nothing is under it, or a cell holds what names no column. Taken for a header, an address in it
+ * would be a column's name, which no mask covers.
+ */
+const isData = (chunk: Chunk, cells: string[]) => {
+	if (chunk.lines.length < 2) return true;
+	const texts = cells.map((c) => c.trim());
+	const dates = texts.filter((c) => isDateText(c) || numericDates([c]));
+	// Two dates or more are columns of a table by date.
+	return (
+		dates.length === 1
+		|| texts.some((c) => !dates.includes(c) && NAMES_NO_COLUMN.test(c))
+		|| texts.some(
+			(c) => mayBeMoney(c) && !!writtenAmount(c, undefined, () => false)
+		)
+	);
+};
+
+/** Matches an email address, a link, and a number with separators in it (`2,566`): NUMBER has the plain ones. */
+const NAMES_NO_COLUMN =
+	/^(?:[^\s@]+@[^\s@]+\.[^\s@]+|https?:\/\/\S+|[-+]?\d[\d.,'\s]*)$/i;
 
 /**
  * Tells whether a CSV of blocks reads as one table under its title (`{ title, rows }`): one block,

@@ -48,15 +48,27 @@ const HEAD =
 const EMPTY = 'name,email,city\nAnn,,Brno\nCid,,Praha\n';
 const BOB = 'bob.secret@example.com';
 
-describe('a row the reader takes for the header of a table', () => {
+describe('a short row after a blank line, which is one of the table before', () => {
 	it.each([
-		['without rows', `${HEAD}\nBob,${BOB}\n`],
+		['the last one', `${HEAD}\nBob,${BOB}\n`],
 		[
-			'whose column under it is empty',
+			'with a row under it',
 			`name,email,city,n\nAnn,ann@example.com,Brno,1\n\nBob,${BOB},Brno\nEve,,Brno\n`
 		],
-		['where the masks hide nothing else', `${EMPTY}\nBob,${BOB}\n`],
-		['though it starts with the masked name', `${HEAD}\nemail,${BOB}\n`],
+		['the only one with an address', `${EMPTY}\nBob,${BOB}\n`],
+		['that starts with the masked name', `${HEAD}\nemail,${BOB}\n`]
+	])('%s: goes out as CSV with its address masked', async (_, text) => {
+		const file = zipped('a.csv', text);
+		expect(file.name).toBe('a.csv');
+		for (const out of [file.text, await carried('a.csv', text)]) {
+			expect(out).toContain('@example.com');
+			expect(out).not.toContain('bob.secret');
+		}
+	});
+});
+
+describe('a row the reader takes for the header of a table', () => {
+	it.each([
 		['in a [Name] section', `[Header]\nRun,5\n\n[Data]\nBob,${BOB},Brno\n`],
 		[
 			'with rows, in a section further on',
