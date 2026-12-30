@@ -93,7 +93,7 @@ describe('a tree’s group lines', () => {
 			{ amount: 'sum' }
 		);
 		const [, total] = rv.groupTotals(groupIn(rv.tree!, 'shop'))!;
-		expect(total?.perCurrency).toBe(true);
+		expect(total?.per).toBe('currency');
 		expect(total?.text.replace(/\s+/g, ' ')).toBe('CZK 930.00 · €20.00');
 	});
 

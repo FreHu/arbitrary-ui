@@ -9,7 +9,7 @@
 	} from '@arbitrary-ui/core/infer/table';
 	import { columnSummaryRows, SUMMARY_COLUMNS } from './column-summary';
 	import { countFormatter, settings } from '../context';
-	import { currencySplit, totalText } from './table-figures';
+	import { currencySplit, totalText, unitSplit } from './table-figures';
 	import TableView from './TableView.svelte';
 
 	/**
@@ -74,7 +74,8 @@
 				).text,
 			currencies: (c) =>
 				kindOf(c) === 'measure'
-					? currencySplit(c, rows, s.format, optionsOf(c))
+					? (unitSplit(c, rows, readsOf(c))
+						?? currencySplit(c, rows, s.format, optionsOf(c)))
 					: undefined,
 			labelIn: (c, currency) =>
 				t('table.inCurrency', { measure: labelOf(c), currency })

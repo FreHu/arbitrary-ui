@@ -129,7 +129,8 @@ export function pickFigures(
 ): {
 	cells: number;
 	figures: { label: string; text: string }[];
-	mixed?: boolean;
+	/** Says a figure is written once per currency, or per unit. */
+	per?: 'currency' | 'unit';
 } {
 	let cells = 0;
 	for (const r of rows)
@@ -141,7 +142,7 @@ export function pickFigures(
 		return { cells, figures: [] };
 	const shared = commonFields(rows);
 	const reads = o.readsOf(c);
-	let mixed = false;
+	let per: 'currency' | 'unit' | undefined;
 	const figures = (['sum', 'avg', 'min', 'max'] as const).flatMap((fn) => {
 		const v = aggregate(rows, c, fn, reads);
 		if (v === undefined) return [];
@@ -155,10 +156,10 @@ export function pickFigures(
 			o.format,
 			o.optionsOf(c)
 		);
-		mixed ||= !!total.mixed;
+		per ??= total.per;
 		return [{ label: o.label(fn, c), text: total.text }];
 	});
-	return { cells, figures, mixed };
+	return { cells, figures, per };
 }
 
 /**

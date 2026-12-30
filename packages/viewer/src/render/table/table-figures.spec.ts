@@ -285,9 +285,9 @@ describe('groupFiguresPerCurrency', () => {
 			{
 				text: 'CZK 930.00 · €70.00',
 				value: { CZK: 930, EUR: 70 },
-				several: true
+				several: 'currency'
 			},
-			{ text: '€40.00', value: { EUR: 40 }, several: false }
+			{ text: '€40.00', value: { EUR: 40 } }
 		]);
 	});
 

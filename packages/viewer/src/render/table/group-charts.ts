@@ -27,6 +27,7 @@ import {
 } from '@arbitrary-ui/core/infer/values/money';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import {
+	aggregate,
 	amountReader,
 	readsForChart,
 	commonFields,
@@ -46,6 +47,10 @@ import {
 import { spread } from '@arbitrary-ui/core/infer/shapes/spread';
 import { foldSlices, type Slice } from '../charts/pie-slices';
 import { byCurrency } from './table-figures';
+import {
+	byUnit,
+	type UnitBeside
+} from '@arbitrary-ui/core/infer/values/unit-beside';
 import { captionCounted } from './table-view';
 
 /** Holds what a grouped table's charts are drawn from. */
@@ -90,6 +95,8 @@ interface Splits {
 	reads: Map<ColumnKey, ColumnReads>;
 	/** Holds one of each measured column's numbers, which its figures are written like (formatDerived). */
 	samples: Map<ColumnKey, Sample | undefined>;
+	/** Holds the unit a measured column's figures count in, where the rows state it beside their numbers. */
+	units: Map<ColumnKey, UnitBeside | undefined>;
 	byColumn: Map<
 		ColumnKey,
 		{ currency: string; shared: Record<string, unknown> }[] | undefined
@@ -109,6 +116,7 @@ function currencySplits(i: GroupChartInputs): Splits {
 			shared: commonFields(i.filtered),
 			reads: new Map(),
 			samples: new Map(),
+			units: new Map(),
 			byColumn: new Map()
 		};
 		splitsMade.set(i, s);
@@ -142,6 +150,17 @@ const readsIn = (i: GroupChartInputs, m: Measured): ColumnReads => {
 		? reads
 		: { ...reads, looks: { fieldOptions: reads.looks.fieldOptions } };
 };
+
+/** Finds the unit all of column `c`'s numbers on show count in, where fields beside them state it; undefined for several. */
+function unitFor(i: GroupChartInputs, c: ColumnKey): UnitBeside | undefined {
+	const { units } = currencySplits(i);
+	if (!units.has(c)) {
+		const read = readsOf(i, c).units;
+		const parts = read ? byUnit(i.filtered, c, read) : [];
+		units.set(c, parts.length === 1 ? parts[0].unit : undefined);
+	}
+	return units.get(c);
+}
 
 /** Reads an amount of column `c` as its cell shows it. */
 const amountOf = (i: GroupChartInputs, c: ColumnKey, v: unknown) =>
@@ -314,7 +333,12 @@ export function membersOf(
 export function measureOf(i: GroupChartInputs, r: Row, m: Measured): number {
 	const key = m.column;
 	if (key === GROUP_COUNT) return Number(r.cells[key]);
-	const { amounts, looks } = readsIn(i, m);
+	const { amounts, looks, ...others } = readsIn(i, m);
+	if (unitFor(i, key)) {
+		const rows = membersOf(i, r, m).map((cells, n) => ({ key: n, cells }));
+		const sum = aggregate(rows, key, 'sum', { amounts, looks, ...others });
+		return Number(sum ?? (rows.length ? NaN : 0));
+	}
 	// The table's figure is of the kind most of the group's own cells have; the chart has one for all.
 	if (
 		!amounts
@@ -343,7 +367,8 @@ export function measureText(
 	cells: unknown
 ): string {
 	if (m.column === GROUP_COUNT) return i.count(n);
-	return Number.isNaN(n)
+	const label = unitFor(i, m.column)?.label;
+	const text = Number.isNaN(n)
 		? '—'
 		: formatDerived(
 				m.column,
@@ -353,6 +378,7 @@ export function measureText(
 				i.format,
 				statedIn(i, m)
 			).text;
+	return label === undefined ? text : `${text} ${label}`;
 }
 
 /**
@@ -361,6 +387,8 @@ export function measureText(
  */
 function statedIn(i: GroupChartInputs, m: Measured): FieldOptions | undefined {
 	const options = i.optionsOf(m.column);
+	const unit = unitFor(i, m.column);
+	if (unit) return unit.options(options);
 	const stated = i.filtered.find((r) =>
 		statesCurrency(r.cells[m.column], options)
 	);

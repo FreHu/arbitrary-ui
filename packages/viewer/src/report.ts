@@ -957,7 +957,7 @@ function figuresOf(
 					}
 				];
 			if (v === undefined) return [];
-			const { text, mixed } = totalText(
+			const { text, mixed, unit } = totalText(
 				c,
 				fn,
 				v,
@@ -976,6 +976,7 @@ function figuresOf(
 					value: mixed ?? v,
 					text,
 					...(!COUNTS.has(fn) && countsIn(c, of)),
+					...(unit && { unit }),
 					...leftOutBy(of, c, fn, readsOf(c))
 				}
 			];

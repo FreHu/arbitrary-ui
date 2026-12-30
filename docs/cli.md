@@ -247,9 +247,9 @@ It takes the options of `export` that change what is counted or how it reads: `-
 
 - **`shown`** is how many items the filters keep. Totals and groups count only those.
 - **`timeZone`** names the time zone a table's figures go by, where one depends on it. A filter for a year, a group or the latest date reads each time written in UTC on the clock of that zone. So an order from the night of December 31 can count in either year. It is the computer's zone, or the one `--tz` gives. Quote it with the figure.
-- **`value`** is the plain number, before any `multiplier`, and **`text`** the figure as its column's cells show it, with their unit or scale: a `total_cents` of 1999 and 500 has the value 2499 and the text "24.99". Money in several currencies has a total for each: `{ "CZK": 900, "EUR": 50 }`.
+- **`value`** is the plain number, before any `multiplier`, and **`text`** the figure as its column's cells show it, with their unit or scale: a `total_cents` of 1999 and 500 has the value 2499 and the text "24.99". Money in several currencies has a total for each: `{ "CZK": 900, "EUR": 50 }`. So do numbers with units beside them that don't convert: `{ "celsius": 46, "fahrenheit": 70 }`.
 - **`multiplier`** says how much one number of `value` stands for: multiply by it before you quote the number. It is the column's option, or 0.01 for amounts in cents. Where the currencies differ, as yen have no cents, it is given for each: `{ "USD": 0.01, "JPY": 1 }`.
-- **`unit`** names what a `value` counts in, where the column states it: `ms`, `percent`, `bytes`, `kilogram`. A sum of durations written as text, such as `PT45M`, is in `ms`.
+- **`unit`** names what a `value` counts in, where the column or a field beside it states it: `ms`, `percent`, `bytes`, `kilogram`. A sum of durations written as text, such as `PT45M`, is in `ms`.
 - **`leftOut`** is how many filled cells a figure couldn't count, such as `about 20` among numbers. Say so when you quote the figure.
 - **`fields`** lists the values outside the tables by path, such as a period above a CSV's table. `moreFields` counts those left off a long list.
 - **A column marked `made`** is the app's own, so no option or formula can name it.

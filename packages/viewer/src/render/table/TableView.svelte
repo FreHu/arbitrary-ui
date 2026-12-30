@@ -133,6 +133,7 @@
 		countedOf,
 		PIN_INDEX,
 		PIN_SELECT,
+		mixedTitle,
 		totalTitle,
 		treeIndent,
 		type Strip,
@@ -1877,8 +1878,8 @@
 						<p
 							class="pick-figures"
 							aria-live="polite"
-							{@attach tooltip(() =>
-								pickFigures.mixed ? t('table.mixedCurrenciesTotal') : undefined
+							{@attach tooltip(
+								() => pickFigures.per && mixedTitle(pickFigures.per)
 							)}
 						>
 							{[

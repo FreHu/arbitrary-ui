@@ -99,3 +99,37 @@ function wordFor(
 	if (CURRENCIES.has(unit)) return unit.toLowerCase();
 	return EXACT.get(unit) ?? ANY_CASE.get(unit.toLowerCase());
 }
+
+/** Holds the units a field called `unit` states with a letter or a word a heading's brackets leave in doubt. */
+const ALONE = new Map<string, string>([
+	['s', 'seconds'],
+	['sec', 'seconds'],
+	['second', 'seconds'],
+	['min', 'minutes'],
+	['minute', 'minutes'],
+	['h', 'hours'],
+	['hr', 'hours'],
+	['hour', 'hours'],
+	['d', 'days'],
+	['day', 'days'],
+	['millisecond', 'ms'],
+	['g', 'grams'],
+	['gram', 'grams'],
+	['kilogram', 'kilograms'],
+	['m', 'meters'],
+	['meter', 'meters'],
+	['metre', 'meters'],
+	['l', 'liters'],
+	['L', 'liters'],
+	['liter', 'liters'],
+	['litre', 'liters'],
+	['C', 'celsius'],
+	['F', 'fahrenheit']
+]);
+
+/** Gives the word for a unit that stands alone, as in a field called `unit`; undefined for a text that is none for certain. */
+export const unitWord = (text: string): string | undefined =>
+	ALONE.get(text)
+	?? EXACT.get(text)
+	?? ALONE.get(text.length > 2 ? text.toLowerCase() : text)
+	?? ANY_CASE.get(text.toLowerCase());

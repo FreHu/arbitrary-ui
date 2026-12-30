@@ -69,9 +69,10 @@
 		groupBucket,
 		groupedRows,
 		groupFiguresLeftOut,
-		groupFiguresPerCurrency
+		groupFiguresPerCurrency,
+		mixesUnits
 	} from './table-figures';
-	import { countedOf, totalTitle } from './table-view';
+	import { countedOf, mixedTitle, totalTitle } from './table-view';
 
 	/**
 	 * Groups a table by one column: one row per value (or per period of a date column), its
@@ -212,7 +213,9 @@
 			),
 			perCurrency: groupFiguresPerCurrency(
 				g.rows,
-				aggs.filter(([c]) => c !== group && mixedMoney(c)),
+				aggs.filter(
+					([c]) => c !== group && (mixedMoney(c) || readsOf(c).units)
+				),
 				{ format: s.format, optionsOf, readsOf }
 			)
 		};
@@ -284,7 +287,8 @@
 			};
 		const figure = currencyFigure(r, c);
 		if (figure?.several)
-			return { text: figure.text, title: t('table.mixedCurrenciesTotal') };
+			return { text: figure.text, title: mixedTitle(figure.several) };
+		if (figure?.inUnit) return { text: figure.text };
 		const fn = grouped.aggregates.get(c);
 		const text =
 			fn
@@ -379,7 +383,12 @@
 		[GROUP_ROWS]: { scale: 'bar' as const, ...overrides[GROUP_ROWS] },
 		...Object.fromEntries(
 			measures
-				.filter((m) => aggregateOf(m.key) === 'sum' && !mixedMoney(m.key))
+				.filter(
+					(m) =>
+						aggregateOf(m.key) === 'sum'
+						&& !mixedMoney(m.key)
+						&& !mixesUnits(m.key, filtered, readsOf(m.key))
+				)
 				.map((m) => [m.key, { scale: 'bar' as const, ...overrides[m.key] }])
 		)
 	});

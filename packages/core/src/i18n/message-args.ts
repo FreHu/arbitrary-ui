@@ -1463,6 +1463,7 @@ export interface MessageArgs {
 	'table.missingCellTitle': never;
 	'table.missingOnly': { n: string | number };
 	'table.mixedCurrenciesTotal': never;
+	'table.mixedUnitsTotal': never;
 	'table.modeCards': never;
 	'table.modeCardsTitle': never;
 	'table.modeCode': never;

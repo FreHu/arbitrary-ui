@@ -24,7 +24,7 @@ describe('totalTitle', () => {
 
 	it('says a total in several currencies is one per currency', () => {
 		expect(
-			totalTitle({ fn: 'sum', text: '', perCurrency: true }, 'Sum', count)
+			totalTitle({ fn: 'sum', text: '', per: 'currency' }, 'Sum', count)
 		).toBe(t('table.mixedCurrenciesTotal'));
 	});
 

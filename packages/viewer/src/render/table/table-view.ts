@@ -62,8 +62,8 @@ export const LONG_TEXT = 80;
 export interface Total {
 	fn: Aggregate;
 	text: string;
-	/** Marks a money total written once per currency: its rows' amounts are in several, which don't add up. */
-	perCurrency?: boolean;
+	/** Marks a total written once per currency, or per unit: its rows' amounts are in several, which don't add up. */
+	per?: 'currency' | 'unit';
 	/** Describes a sum's or average's filled cells it left out: they aren't amounts ("n/a", "TBD"). */
 	leftOut?: LeftOut;
 	/** Says a percentile has too few values to mean more than the extreme one: how many it needs, how many there are. */
@@ -81,6 +81,10 @@ export const countedOf = (
 		counted: count(out.of - out.count),
 		total: count(out.of)
 	});
+
+/** Says why a total is written once per currency, or per unit. */
+export const mixedTitle = (per: 'currency' | 'unit') =>
+	per === 'unit' ? t('table.mixedUnitsTotal') : t('table.mixedCurrenciesTotal');
 
 /** Adds what a chart leaves out of the column it draws to its caption. */
 export const captionCounted = (
@@ -105,7 +109,7 @@ export function totalTitle(
 			n: count(total.needs.count),
 			count: total.needs.count
 		});
-	if (total.perCurrency) return t('table.mixedCurrenciesTotal');
+	if (total.per) return mixedTitle(total.per);
 	const out = total.leftOut;
 	if (out) {
 		const quoted = out.values.map((value) => t('common.quoted', { value }));

@@ -1,3 +1,4 @@
+import { byUnit, unitsBeside, type UnitReader } from './values/unit-beside';
 import { setOwn } from './record';
 import {
 	extent,
@@ -691,6 +692,8 @@ export interface ColumnReads {
 	};
 	/** Says the column holds IP addresses: they order by their value, before any other text. */
 	addresses?: true;
+	/** Reads the unit a field beside each number states for it, where one does: a figure adds up only alike ones. */
+	units?: UnitReader;
 }
 
 /**
@@ -728,7 +731,13 @@ export function columnReads(
 			// Stated to be dates, its other cells decide no figure.
 			...(amounts && fieldOptions?.format !== 'date' && { beside: amounts })
 		};
+	// Cells that write their unit themselves (`4%`) need none from beside them.
+	const units =
+		amounts && (amounts.mixed || amounts.kind !== 'number')
+			? undefined
+			: unitsBeside(rows, column, fieldOptions);
 	return {
+		...(units && { units }),
 		...(anyCellLooks() && { looks: { fieldOptions } }),
 		...(amounts && { amounts }),
 		...(asWritten && { asWritten: true }),
@@ -841,6 +850,22 @@ export const amountReader = ({ amounts }: ColumnReads): ReadNumber =>
 export const rangeReader = ({ amounts }: ColumnReads): ReadNumber =>
 	amounts?.within ?? amountIn;
 
+/** Gives rows with column `column`'s numbers in the unit its figures count in: 2,000 for the 2 of a row in seconds. */
+export function inOneUnit(
+	rows: Row[],
+	column: string,
+	{ units, amounts }: ColumnReads
+): Row[] {
+	return rows.map((r) => {
+		const v = r.cells[column];
+		const n = amounts?.read(v) ?? amountIn(v);
+		const unit = units?.(r.cells);
+		return n === undefined || !unit
+			? r
+			: { ...r, cells: { ...r.cells, [column]: unit.convert(n) } };
+	});
+}
+
 /**
  * Aggregates one column. Sum/avg use amounts only (numbers, and digits in a string), added as the
  * decimals they're written as (exactTotal): a sum past 2^53 is a bigint, or its text where it has
@@ -853,6 +878,16 @@ export function aggregate(
 	fn: Aggregate,
 	ofColumn: ColumnReads
 ): unknown {
+	if (ofColumn.units && fn !== 'count' && fn !== 'distinct') {
+		const { units, ...reads } = ofColumn;
+		const parts = byUnit(all, column, units);
+		return aggregate(
+			parts.length === 1 ? inOneUnit(all, column, ofColumn) : all,
+			column,
+			fn,
+			reads
+		);
+	}
 	const counted =
 		ofColumn.looks
 		&& fn !== 'count'

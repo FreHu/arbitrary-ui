@@ -714,7 +714,7 @@ export class RowView {
 				};
 			}
 			const old = sides && aggregate(sides.before, c, fn, reads);
-			const { text, mixed } = totalText(
+			const { text, mixed, per } = totalText(
 				c,
 				fn,
 				v,
@@ -735,14 +735,14 @@ export class RowView {
 				sides
 				&& reads.amounts?.kind !== readsOver(reads, sides.before).amounts?.kind;
 			const delta =
-				mixed || reads.dates || unlike
+				mixed || reads.units || reads.dates || unlike
 					? undefined
 					: cm.signed(c, old, v, shared, over);
 			const leftOut = leftOutOf(over, c, fn, reads);
 			return {
 				fn,
 				text,
-				...(mixed && { perCurrency: true }),
+				...(per && { per }),
 				...(leftOut && { leftOut }),
 				delta
 			};
@@ -768,12 +768,12 @@ export class RowView {
 					const v = line[c];
 					if (v === undefined || v === null || v === '') return undefined;
 					const options = cm.columnOptions.get(c);
-					const reads = cm.readsOf(c);
+					const { units, ...reads } = cm.readsOf(c);
 					const shown = (n: unknown) =>
 						totalText(c, 'sum', n, all, reads, shared, format, options).text;
 					if (typeof v !== 'number') return { text: shown(v) };
 					const sum =
-						cm.aggregateOf(c) === 'sum'
+						cm.aggregateOf(c) === 'sum' && !units
 							? aggregate(all, c, 'sum', reads)
 							: undefined;
 					const differs =
@@ -812,7 +812,7 @@ export class RowView {
 			const v = aggregate(rows, c, fn, reads);
 			const leftOut = leftOutOf(rows, c, fn, reads);
 			if (v === undefined) return leftOut && { fn, text: '—', leftOut };
-			const { text, mixed } = totalText(
+			const { text, per } = totalText(
 				c,
 				fn,
 				v,
@@ -825,7 +825,7 @@ export class RowView {
 			return {
 				fn,
 				text,
-				...(mixed && { perCurrency: true }),
+				...(per && { per }),
 				...(leftOut && { leftOut })
 			};
 		});

@@ -33,6 +33,7 @@ import {
 	amountReader,
 	commonFields,
 	groupRows,
+	inOneUnit,
 	GROUP_ROWS,
 	leftOutOf,
 	textDecimalsOf,
@@ -42,6 +43,8 @@ import {
 	type ColumnReads,
 	type LeftOut
 } from '@arbitrary-ui/core/infer/table';
+import { unitLabel } from '@arbitrary-ui/core/infer/values/units';
+import { byUnit } from '@arbitrary-ui/core/infer/values/unit-beside';
 import {
 	formatDerived,
 	formatValue,
@@ -152,6 +155,45 @@ export function byCurrency(
 		.map(([currency, of]) => ({ currency, rows: of }));
 }
 
+/** Tells whether column `c`'s numbers state units beside them that don't convert into one: no bar or shade compares them. */
+export const mixesUnits = (
+	c: ColumnKey,
+	of: Row[],
+	{ units }: ColumnReads
+): boolean => !!units && byUnit(of, c, units).length > 1;
+
+/**
+ * Splits rows whose numbers state their unit beside them by the unit their figures count in, the numbers brought to it;
+ * undefined for a column of no such numbers. All of one unit are one part, which has no name.
+ */
+export function unitSplit(
+	c: ColumnKey,
+	of: Row[],
+	reads: ColumnReads
+): { currency: string; rows: Row[] }[] | undefined {
+	const { units } = reads;
+	if (!units) return undefined;
+	const rows = inOneUnit(of, c, reads);
+	const names = new Set(byUnit(of, c, units).map((p) => p.unit?.unit ?? ''));
+	if (names.size < 2) return [{ currency: '', rows }];
+	return [...names].map((unit) => ({
+		currency: unit && unitLabel(unit),
+		// An empty cell counts among those of its row's unit.
+		rows: rows.filter((r) => (units(r.cells)?.unit ?? '') === unit)
+	}));
+}
+
+/** Holds a total as text, and what it counts in. */
+interface TotalText {
+	text: string;
+	/** Holds each currency's or unit's own total by its name, where the rows' don't add up. */
+	mixed?: Record<string, unknown>;
+	/** Says what `mixed` is by. */
+	per?: 'currency' | 'unit';
+	/** Names the unit the rows state beside their numbers, which the total is in. */
+	unit?: string;
+}
+
 /**
  * Writes a total `v` of column `c` for the footer. `rows` are the rows it is over, `shared`
  * their commonFields, `reads` what reads the column's cells. A money total over rows in several currencies is worked out and written once
@@ -167,9 +209,11 @@ export function totalText(
 	shared: Record<string, unknown>,
 	format: FormatOptions,
 	fieldOptions: FieldOptions | undefined
-): { text: string; mixed?: Record<string, unknown> } {
+): TotalText {
 	if (fn === 'count' || fn === 'distinct')
 		return { text: formatValue('count', v, undefined, format).text };
+	if (reads.units)
+		return unitTotalText(c, fn, v, rows, reads, format, fieldOptions);
 	// Money objects carry their currency, so a figure over them in one currency is in it; as their
 	// cells, it takes only the decimals and the multiplier from the options.
 	const objects = moneyCurrencies(rows, c, fieldOptions);
@@ -239,7 +283,46 @@ export function totalText(
 			).text
 		);
 	}
-	return { text: texts.join(' · '), mixed: value };
+	return { text: texts.join(' · '), mixed: value, per: 'currency' };
+}
+
+/**
+ * Writes a total of a column whose rows each state their unit: in that unit, or one for each where they don't convert
+ * into one another.
+ */
+function unitTotalText(
+	c: ColumnKey,
+	fn: Aggregate,
+	v: unknown,
+	rows: Row[],
+	{ units, ...reads }: ColumnReads,
+	format: FormatOptions,
+	fieldOptions: FieldOptions | undefined
+): TotalText {
+	const parts = byUnit(rows, c, units!);
+	const value: Record<string, unknown> = {};
+	const texts: string[] = [];
+	for (const { unit, rows: of } of parts) {
+		const each =
+			parts.length === 1 ? v : aggregate(of, c, fn, { ...reads, units });
+		if (each === undefined) continue;
+		value[unit?.unit ?? ''] = each;
+		const options = unit ? unit.options(fieldOptions) : fieldOptions;
+		const { text } = totalText(
+			c,
+			fn,
+			each,
+			of,
+			reads,
+			commonFields(of),
+			format,
+			options
+		);
+		texts.push(unit?.label === undefined ? text : `${text} ${unit.label}`);
+	}
+	const text = texts.join(' · ');
+	if (texts.length > 1) return { text, mixed: value, per: 'unit' };
+	return { text, ...(parts[0]?.unit && { unit: parts[0].unit.unit }) };
 }
 
 /**
@@ -385,14 +468,16 @@ export function groupFiguresLeftOut(
 	return out;
 }
 
-/** Holds a group's figure over a column whose amounts are in several currencies. */
+/** Holds a group's figure over a column whose amounts are in several currencies, or state their unit beside them. */
 export interface CurrencyFigure {
 	/** Writes it as the footer does, one per currency: `€64.00 · $26.00`. */
 	text: string;
 	/** Holds each currency's figure by its code. */
 	value: Record<string, unknown>;
-	/** Tells that the group itself has several: its cell holds the raw figure, which adds them up. */
-	several: boolean;
+	/** Tells that the group itself has several, and of what: its cell holds the raw figure, which adds them up. */
+	several?: 'currency' | 'unit';
+	/** Says its number counts in a unit its cell doesn't show. */
+	inUnit?: true;
 }
 
 /**
@@ -417,7 +502,7 @@ export function groupFiguresPerCurrency(
 			const cell = r.cells[c];
 			const v = moneyOf(cell)?.amount ?? cell;
 			if (typeof v !== 'number' && typeof v !== 'string') continue;
-			const { text, mixed } = totalText(
+			const { text, mixed, per, unit } = totalText(
 				c,
 				fn,
 				v,
@@ -436,8 +521,9 @@ export function groupFiguresPerCurrency(
 			if (!figures) out.set(r.key, (figures = new Map()));
 			figures.set(c, {
 				text,
-				value: mixed ?? { [first?.currency ?? '']: v },
-				several: !!mixed
+				value: mixed ?? { [unit ?? first?.currency ?? '']: v },
+				...(per && { several: per }),
+				...(unit && { inUnit: true as const })
 			});
 		}
 	}
