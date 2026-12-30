@@ -16,7 +16,9 @@ const WITH_STOCK =
 const heading = (key: string) =>
 	document.querySelector<HTMLElement>(`.au-table thead th[data-key="${key}"]`);
 const cell = (row: number, key: string) =>
-	document.querySelectorAll<HTMLElement>(`tbody td[data-key="${key}"]`)[row];
+	document.querySelectorAll<HTMLElement>(`tbody .au-td[data-key="${key}"]`)[
+		row
+	];
 const headings = () =>
 	[...document.querySelectorAll('.au-table thead th')].map((th) =>
 		th.querySelector('.rename .field') ? '?' : th.textContent?.trim()
@@ -26,7 +28,7 @@ const field = () =>
 const focused = () => document.activeElement as HTMLElement;
 /** Gives the column and row of the cell whose field has the keyboard. */
 const inCell = () => {
-	const td = focused().closest<HTMLElement>('td[data-key]');
+	const td = focused().closest<HTMLElement>('.au-td[data-key]');
 	return td && [td.dataset.key, td.closest('tr')?.dataset.row];
 };
 
@@ -135,7 +137,7 @@ describe('a new column', () => {
 		const { changes } = editing(CSV);
 		await ask('price');
 		expect(headings()).toEqual(['SKU', 'Price', '?', 'Note']);
-		const cells = document.querySelectorAll('tbody tr:first-child td');
+		const cells = document.querySelectorAll('tbody tr:first-child .au-td');
 		expect(cells).toHaveLength(4);
 		expect(cells[2].textContent?.trim()).toBe(
 			cell(1, 'note').textContent?.trim()

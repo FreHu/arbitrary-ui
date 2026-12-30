@@ -27,8 +27,8 @@ describe('a color scale’s range', () => {
 		{ shop: 'Ostrava', rating: 6 }
 	];
 	const ts = () =>
-		[...document.querySelectorAll('tbody td[data-key="rating"]')].map((td) =>
-			(td as HTMLElement).style.getPropertyValue('--t')
+		[...document.querySelectorAll('tbody .au-td[data-key="rating"]')].map(
+			(td) => (td as HTMLElement).style.getPropertyValue('--t')
 		);
 
 	it('runs over the option’s range, a value past it held at the end', async () => {

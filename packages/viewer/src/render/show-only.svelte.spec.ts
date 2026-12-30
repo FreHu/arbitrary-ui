@@ -20,7 +20,7 @@ const orders = [
 
 /** Finds the cell of column `key` in row `row` of the table. */
 const cellAt = (row: number, key: string) =>
-	document.querySelectorAll(`td[data-key="${key}"]`)[row];
+	document.querySelectorAll(`.au-td[data-key="${key}"]`)[row];
 
 /** Reads the trail above the part shown: its steps, the last the part itself. */
 const trail = () =>

@@ -68,7 +68,7 @@ describe('the size of a table drawn in part', () => {
 		await expect
 			.poll(() => table().querySelector(`th[data-key="${last}"]`))
 			.toBeTruthy();
-		for (const el of table().querySelectorAll('th[data-key], td[data-key]'))
+		for (const el of table().querySelectorAll('th[data-key], .au-td[data-key]'))
 			expect(at(el)).toEqual([
 				(el as HTMLElement).dataset.key,
 				String(columns.indexOf((el as HTMLElement).dataset.key!) + 1)
@@ -114,11 +114,50 @@ describe('null', () => {
 			{ id: 2, note: 'null' }
 		]);
 		const cell = (row: number) =>
-			table().querySelector(`tr[data-row="${row}"] td[data-key="note"]`)!;
+			table().querySelector(`tr[data-row="${row}"] .au-td[data-key="note"]`)!;
 		expect(cell(0).querySelector('.au-null')?.getAttribute('aria-label')).toBe(
 			t('value.nullSaid')
 		);
 		expect(cell(0).textContent.trim()).toBe('null');
 		expect(cell(1).querySelector('[aria-label]')).toBeNull();
+	});
+});
+
+describe('the heading of a row', () => {
+	const headings = () =>
+		[...table().querySelectorAll<HTMLElement>('tbody th[scope="row"]')].map(
+			(th) => th.dataset.key
+		);
+	it('is one cell of each, which looks as the others do', async () => {
+		await shows(orders.slice(0, 3));
+		expect(headings()).toEqual(['id', 'id', 'id']);
+		const look = (key: string) => {
+			const { fontWeight, verticalAlign, paddingLeft, color } =
+				getComputedStyle(table().querySelector(`.au-td[data-key="${key}"]`)!);
+			return { fontWeight, verticalAlign, paddingLeft, color };
+		};
+		expect(look('id')).toEqual(look('city'));
+	});
+	it('is the title option’s column, a pivot’s key and a group', async () => {
+		await shows(orders.slice(0, 3), { $: { title: 'city' } });
+		expect(new Set(headings())).toEqual(new Set(['city']));
+		await render(Preview, {
+			value: orders,
+			auiOptions: parseAui('{"$":{"groupBy":"city"}}').auiOptions
+		});
+		await expect
+			.poll(() =>
+				[...document.querySelectorAll('tbody th[scope="row"]')].map((th) =>
+					th.textContent?.trim()
+				)
+			)
+			.toEqual(expect.arrayContaining(CITIES));
+	});
+	it('is none where no column names the rows', async () => {
+		await shows([
+			{ city: 'Brno', sales: 1 },
+			{ city: 'Brno', sales: 2 }
+		]);
+		expect(headings()).toEqual([]);
 	});
 });

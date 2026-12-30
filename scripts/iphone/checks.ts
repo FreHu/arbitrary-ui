@@ -91,7 +91,7 @@ export async function checkPages(phone: Phone, pages: string, app: string) {
 		until(
 			`${key} reading ${values.join(', ')}`,
 			(key, wanted) =>
-				[...document.querySelectorAll(`tbody td[data-key="${key}"]`)]
+				[...document.querySelectorAll(`tbody .au-td[data-key="${key}"]`)]
 					.map((td) => td.textContent.trim())
 					.join() === wanted,
 			key,
@@ -163,7 +163,7 @@ export async function checkPages(phone: Phone, pages: string, app: string) {
 		async () => {
 			const page = await until('the last column in view', () => {
 				const box = document.querySelector('.au-table-box');
-				const last = box?.querySelector('tbody td[data-key="last"]');
+				const last = box?.querySelector('tbody .au-td[data-key="last"]');
 				if (!box || !last || box.scrollWidth <= box.clientWidth) return false;
 				box.scrollLeft = box.scrollWidth;
 				const { left, right } = last.getBoundingClientRect();

@@ -18,7 +18,7 @@ const sortOf = (text: string) => heading(text).getAttribute('aria-sort');
 
 async function showAsCode() {
 	await expect.poll(() => bodyRows().length).toBeGreaterThan(0);
-	rightClick(bodyRows()[0].querySelector('td')!);
+	rightClick(bodyRows()[0].querySelector('.au-td')!);
 	await page.getByRole('menuitem', { name: 'Show as code' }).click();
 	await expect.poll(code).toBeTruthy();
 }

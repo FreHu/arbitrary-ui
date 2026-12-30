@@ -60,7 +60,7 @@ describe.each(WIDTHS)('a comparison $width px wide', ({ width, stacked }) => {
 				tr.textContent?.includes('CHR-2')
 			);
 		await expect.poll(row).toBeTruthy();
-		const cell = row()!.querySelector('td[data-key="price"]')!;
+		const cell = row()!.querySelector('.au-td[data-key="price"]')!;
 		const right = document
 			.querySelector('.au-table-box')!
 			.getBoundingClientRect().right;
@@ -68,7 +68,7 @@ describe.each(WIDTHS)('a comparison $width px wide', ({ width, stacked }) => {
 		await expect.poll(() => under(was, drawn(cell, '269.00'))).toBe(stacked);
 		expect(drawn(cell, '269.00').right).toBeLessThanOrEqual(right);
 		// An ID stays on its line.
-		const sku = row()!.querySelector('td[data-key="sku"]')!;
+		const sku = row()!.querySelector('.au-td[data-key="sku"]')!;
 		expect(drawn(sku, 'CHR-2').height).toBeLessThan(30);
 	});
 

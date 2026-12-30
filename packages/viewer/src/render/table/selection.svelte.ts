@@ -29,7 +29,7 @@ export interface SelectionHost {
  * column. A cell of a table nested in one of its cells is that table's, not this one's.
  */
 function cellAt(target: EventTarget | null, table: Element | undefined) {
-	const td = (target as Element | null)?.closest?.('td[data-key]');
+	const td = (target as Element | null)?.closest?.('.au-td[data-key]');
 	const tr = td?.closest('tr[data-row]');
 	return td && tr && table && td.closest('table') === table
 		? {
@@ -226,7 +226,7 @@ export class RowSelection {
 				? undefined
 				: this.#rowsNow()[this.#index.get(key) ?? -1];
 		return row && at
-			? { row, column: at.column, cell: target.closest('td')! }
+			? { row, column: at.column, cell: target.closest('.au-td')! }
 			: undefined;
 	}
 

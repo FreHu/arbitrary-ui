@@ -119,7 +119,7 @@ describe('text written right to left', () => {
 		expect(readsRightToLeft(paragraphs()[0])).toBe(true);
 		expect(readsRightToLeft(paragraphs()[1])).toBe(false);
 		// A table at the start of its line shows as a table of the page's own.
-		const td = [...document.querySelectorAll('td')].find((c) =>
+		const td = [...document.querySelectorAll('.au-td')].find((c) =>
 			c.textContent.includes('غرف')
 		)!;
 		expect(readsRightToLeft(td)).toBe(true);

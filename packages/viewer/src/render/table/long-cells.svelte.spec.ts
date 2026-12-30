@@ -220,7 +220,7 @@ describe('long text in a cell', () => {
 			name: /search box.*in full, below/
 		});
 		expect(
-			cell.element().closest('td')!.querySelector('.lines-2')
+			cell.element().closest('.au-td')!.querySelector('.lines-2')
 		).toBeTruthy();
 
 		await cell.click();
@@ -259,7 +259,7 @@ describe('markdown in a cell', () => {
 			{ notes: { format: 'markdown' } }
 		);
 		const cell = page.getByRole('button', { name: /in full, below/ });
-		const glimpse = cell.element().closest('td')!;
+		const glimpse = cell.element().closest('.au-td')!;
 		expect(glimpse.textContent?.trim()).toBe(
 			'[Table · 3 rows]\nPaid to the registered address.'
 		);

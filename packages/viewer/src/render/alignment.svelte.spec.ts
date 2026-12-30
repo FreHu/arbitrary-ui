@@ -179,8 +179,8 @@ describe('a table lines up', () => {
 			expect(body.length).toBe(2);
 			for (const tr of body) {
 				const name =
-					tr.querySelector('td[data-key="name"]')
-					?? [...tr.querySelectorAll('td')].find((td) =>
+					tr.querySelector('.au-td[data-key="name"]')
+					?? [...tr.querySelectorAll('.au-td')].find((td) =>
 						td.textContent?.includes('Ann')
 					)!;
 				off.push(

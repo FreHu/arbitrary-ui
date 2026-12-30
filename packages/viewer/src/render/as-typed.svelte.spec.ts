@@ -10,13 +10,13 @@ const CSV = 'sku,price,note\nA-1,10.50,red\nB-2,20.00,blue\n';
 const MD = '# Party\n\nBring cake.\n\nLast words.\n';
 
 const field = () =>
-	document.querySelector<HTMLInputElement>('td .rename .field');
+	document.querySelector<HTMLInputElement>('.au-td .rename .field');
 const prose = () =>
 	document.querySelector<HTMLElement>('.au-prose-field .cm-content');
 
 async function openCell(column: string, row = 0) {
 	const cell = () =>
-		document.querySelectorAll<HTMLElement>(`td[data-key="${column}"]`)[row];
+		document.querySelectorAll<HTMLElement>(`.au-td[data-key="${column}"]`)[row];
 	await pollClock(cell).toBeTruthy();
 	await page.elementLocator(cell()).click();
 	await pollClock(field).toBeTruthy();
@@ -47,7 +47,7 @@ describe.each([0, 60])('a host that answers after %i ms', (late) => {
 		expect(field()!.value).toBe('green');
 		await userEvent.keyboard('{Enter}');
 		await pollClock(
-			() => document.querySelector('td[data-key="note"]')?.textContent
+			() => document.querySelector('.au-td[data-key="note"]')?.textContent
 		).toContain('green');
 		expect(h.undoes()).toEqual([CSV]);
 	});

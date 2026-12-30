@@ -34,7 +34,7 @@ describe('the report counts what the page shows', () => {
 		const shown = () =>
 			[
 				...document.querySelectorAll(
-					'.au-grouped ~ * tbody td[data-key="date"]'
+					'.au-grouped ~ * tbody .au-td[data-key="date"]'
 				)
 			].map((td) => squash(td.textContent));
 		await expect.poll(shown).toEqual(table.groups!.list.map((g) => g.label));

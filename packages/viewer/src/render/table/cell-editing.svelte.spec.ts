@@ -18,7 +18,7 @@ const LINES = JSON.stringify(
 );
 
 const cell = (row: number, key: string) =>
-	document.querySelectorAll<HTMLElement>(`.au-row > td[data-key="${key}"]`)[
+	document.querySelectorAll<HTMLElement>(`.au-row > .au-td[data-key="${key}"]`)[
 		row
 	];
 const field = () => document.querySelector<HTMLInputElement>('.rename .field');
@@ -69,9 +69,10 @@ describe('with Edit on', () => {
 		const said = () => document.querySelector('.au-toast')?.textContent ?? '';
 		/** Reads the cell the keyboard is on: its row's first cell, and its column. */
 		const at = () =>
-			field()?.closest('td') ?? document.querySelector('td.au-active-cell');
+			field()?.closest('.au-td')
+			?? document.querySelector('.au-td.au-active-cell');
 		const where = () => [
-			at()?.closest('tr')?.querySelector('td')?.textContent?.trim(),
+			at()?.closest('tr')?.querySelector('.au-td')?.textContent?.trim(),
 			at()?.getAttribute('data-key')
 		];
 
@@ -210,7 +211,9 @@ describe('with Edit on', () => {
 		await expect
 			.poll(() => host.text)
 			.toBe('id,name,city\n1,,Paris\n2,Bob,Brno\n');
-		const heads = [...document.querySelectorAll<HTMLElement>('th[data-key]')];
+		const heads = [
+			...document.querySelectorAll<HTMLElement>('thead th[data-key]')
+		];
 		expect(heads.map((h) => h.dataset.key)).toEqual(['id', 'name', 'city']);
 	});
 

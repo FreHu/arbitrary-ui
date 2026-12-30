@@ -23,7 +23,7 @@ describe('a masked column', () => {
 		const table = document.querySelector('.au-table')!;
 		expect(table.textContent).not.toContain('CZ65');
 		expect(
-			table.querySelectorAll('td[data-key="iban"]')[0].textContent?.trim()
+			table.querySelectorAll('.au-td[data-key="iban"]')[0].textContent?.trim()
 		).toBe(REDACTED);
 		await page.getByRole('button', { name: 'Search items' }).click();
 		await userEvent.keyboard('1920');

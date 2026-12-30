@@ -35,7 +35,7 @@ import {
 
 /** Right-clicks a body cell of the column keyed `key`, on the given row. */
 async function openCellMenu(key: string, row = 0) {
-	const td = bodyRows()[row].querySelector(`td[data-key="${key}"]`)!;
+	const td = bodyRows()[row].querySelector(`.au-td[data-key="${key}"]`)!;
 	rightClick(td);
 	await expect.element(page.getByRole('menu')).toBeVisible();
 	await settled();
@@ -48,7 +48,7 @@ const choose = (label: string) =>
 
 const column = (key: string) =>
 	bodyRows().map((r) =>
-		r.querySelector(`td[data-key="${key}"]`)?.textContent?.trim()
+		r.querySelector(`.au-td[data-key="${key}"]`)?.textContent?.trim()
 	);
 
 /** Finds where the text in `el` sits: an empty inline-block as its first child rests on its baseline. */
@@ -467,7 +467,7 @@ describe('the column menu', () => {
 		await choose(t('menu.expand'));
 		const history = [
 			...document.querySelectorAll<HTMLButtonElement>('.au-expand')
-		].find((b) => b.closest('td')?.dataset.key === 'history');
+		].find((b) => b.closest<HTMLElement>('.au-td')?.dataset.key === 'history');
 		expect(history).toBeTruthy();
 		history!.click();
 		await expect
@@ -569,7 +569,7 @@ describe('how a column’s values spread', () => {
 		);
 		const cells = [
 			...document.querySelectorAll<HTMLElement>(
-				'td[data-key="total"]:not(.au-tf)'
+				'.au-td[data-key="total"]:not(.au-tf)'
 			)
 		].map((td) => td.textContent?.trim());
 		expect(cells).toEqual(['€25', '€10']);

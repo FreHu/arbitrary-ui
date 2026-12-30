@@ -16,7 +16,7 @@ const CSV = 'sku,price,note\nA-1,10.50,"big, red"\nB-2,20.00,\nC-3,30.00,x\n';
 
 const cell = (row: number, key: string) =>
 	document.querySelectorAll<HTMLElement>(
-		`.au-table tbody td[data-key="${key}"]`
+		`.au-table tbody .au-td[data-key="${key}"]`
 	)[row];
 const field = (column: string) =>
 	page.getByRole('textbox', { name: t('table.editCell', { column }) });
@@ -457,8 +457,8 @@ describe('a long text', () => {
 	const text = (row: number) =>
 		cell(row, 'note').querySelector<HTMLElement>('.au-text')!;
 	const area = () =>
-		document.querySelector<HTMLTextAreaElement>('td.open-cell textarea');
-	const opened = () => document.querySelectorAll('td.open-cell').length;
+		document.querySelector<HTMLTextAreaElement>('.open-cell textarea');
+	const opened = () => document.querySelectorAll('.open-cell').length;
 	async function open(on: boolean) {
 		const e = editing(doc, 'stock.json', on, {
 			auiOptions: { note: { width: 260 } }
@@ -513,7 +513,7 @@ describe('a long text', () => {
 		await open(true);
 		await userEvent.click(arrow(0)!);
 		await expect.poll(opened).toBe(1);
-		await userEvent.click(document.querySelector('td.open-cell .au-text')!);
+		await userEvent.click(document.querySelector('.open-cell .au-text')!);
 		await expect.poll(area).toBeTruthy();
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(area).toBeNull();

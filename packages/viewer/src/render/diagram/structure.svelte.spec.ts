@@ -235,9 +235,9 @@ describe('DocumentStructure', () => {
 				)
 				.toBeVisible();
 			expect(
-				[...document.querySelectorAll('dialog tbody tr td[data-key="id"]')].map(
-					(c) => c.textContent?.trim()
-				)
+				[
+					...document.querySelectorAll('dialog tbody tr .au-td[data-key="id"]')
+				].map((c) => c.textContent?.trim())
 			).toEqual(['1', '2']);
 
 			await userEvent.keyboard('{Escape}');

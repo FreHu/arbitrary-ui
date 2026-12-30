@@ -185,7 +185,7 @@ describe('a viewer', () => {
 		// Back where the keyboard was: the host's button.
 		expect(document.activeElement).toBe(before);
 
-		await userEvent.click(page.getByRole('cell', { name: 'A-1' }));
+		await userEvent.click(page.getByRole('rowheader', { name: 'A-1' }));
 		await userEvent.keyboard('{Control>}f{/Control}');
 		await expect.element(box).toHaveFocus();
 		await userEvent.keyboard('{Escape}');
@@ -387,9 +387,9 @@ describe('a viewer', () => {
 		// A table to sort: numbers by value, not as text.
 		await userEvent.click(heading('Id').querySelector('button')!);
 		const ids = () =>
-			[...document.querySelectorAll('.au-table tbody tr td:first-child')].map(
-				(td) => td.textContent?.trim()
-			);
+			[
+				...document.querySelectorAll('.au-table tbody tr .au-td:first-child')
+			].map((td) => td.textContent?.trim());
 		await expect.poll(ids).toEqual(['2', '10']);
 		expect(document.body.textContent).toContain('Done.');
 	});
@@ -403,8 +403,10 @@ describe('a viewer', () => {
 		await render(Viewer, { doc: doc(md, { name: 'tools.md' }) });
 		await expect.poll(rows).toBe(3);
 		const cells = () =>
-			[...document.querySelectorAll('.au-table tbody tr td:first-child')].map(
-				(td) => td.innerHTML.replace(/<!--.*?-->/g, '').replace(/\s+/g, ' ')
+			[
+				...document.querySelectorAll('.au-table tbody tr .au-td:first-child')
+			].map((td) =>
+				td.innerHTML.replace(/<!--.*?-->/g, '').replace(/\s+/g, ' ')
 			);
 		expect(cells().join(' ')).toMatch(/<strong>Atom<\/strong>/);
 		expect(document.querySelector('.au-table a')?.getAttribute('href')).toBe(
@@ -414,9 +416,9 @@ describe('a viewer', () => {
 		// Sorted as Atom, Brackets, Zed: not by `**`, `[`.
 		await userEvent.click(heading('Approach').querySelector('button')!);
 		const shown = () =>
-			[...document.querySelectorAll('.au-table tbody tr td:first-child')].map(
-				(td) => td.textContent?.trim()
-			);
+			[
+				...document.querySelectorAll('.au-table tbody tr .au-td:first-child')
+			].map((td) => td.textContent?.trim());
 		await expect.poll(shown).toEqual(['Atom', 'Brackets', 'Zed']);
 	});
 
@@ -537,7 +539,7 @@ describe('a viewer', () => {
 		);
 		await expect.element(page.getByText('6432')).toBeVisible();
 		const marked = [
-			...document.querySelectorAll<HTMLElement>('td.au-repeated')
+			...document.querySelectorAll<HTMLElement>('.au-td.au-repeated')
 		];
 		expect(marked.map((el) => el.textContent?.trim())).toEqual(['6432']);
 	});
@@ -847,7 +849,7 @@ describe('a viewer', () => {
 			})
 		);
 		const titles = () =>
-			[...document.querySelectorAll<HTMLElement>('td.au-invalid')].map(
+			[...document.querySelectorAll<HTMLElement>('.au-td.au-invalid')].map(
 				(td) => td.dataset.tooltip
 			);
 		await expect
@@ -875,7 +877,7 @@ describe('a viewer', () => {
 		const texts = (selector: string) =>
 			[...document.querySelectorAll(selector)].map((c) => c.textContent.trim());
 		expect(texts('.au-table thead th')).toEqual(['Time', 'Level', 'Message']);
-		expect(texts('.au-table tbody td').slice(1)).toEqual([
+		expect(texts('.au-table tbody .au-td').slice(1)).toEqual([
 			'Information',
 			'Order 1042 shipped'
 		]);
@@ -902,7 +904,7 @@ describe('a viewer', () => {
 		await expect.poll(rows).toBe(4);
 		const rowOf = (key: string) =>
 			[...document.querySelectorAll('.au-table tbody tr.au-row')].find((r) =>
-				r.querySelector('td')?.textContent?.includes(key)
+				r.querySelector('.au-td')?.textContent?.includes(key)
 			)!;
 		const headings = [...document.querySelectorAll('.au-table thead th')].map(
 			(th) => th.textContent?.trim()
@@ -915,14 +917,16 @@ describe('a viewer', () => {
 		const both = 'en: Tooltip on the Save button\ncs: Informal on purpose';
 		expect(save.nextElementSibling?.textContent?.trim()).toBe(both);
 		// All of it is written there: the key has no tooltip to repeat it.
-		expect(save.querySelector('td')?.dataset.tooltip).toBeUndefined();
+		expect(
+			save.querySelector<HTMLElement>('.au-td')?.dataset.tooltip
+		).toBeUndefined();
 		// A key without a comment has no note line, and its missing translation is flagged.
 		const quit = rowOf('quit');
 		expect(
 			quit.nextElementSibling?.classList.contains('au-detail') ?? false
 		).toBe(false);
 		expect(
-			quit.querySelectorAll('td')[2].querySelector('.au-missing')
+			quit.querySelectorAll('.au-td')[2].querySelector('.au-missing')
 		).not.toBeNull();
 		// A section's comment shows on its line.
 		expect(

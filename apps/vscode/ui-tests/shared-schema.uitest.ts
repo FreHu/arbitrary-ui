@@ -116,7 +116,7 @@ describe('one schema from several files', () => {
 			);
 			await openFile(page, 'monthly/orders-2026-07.csv');
 			await clickOpenPreview(page);
-			const flagged = preview(page).locator('td.au-invalid');
+			const flagged = preview(page).locator('.au-td.au-invalid');
 			await flagged.first().waitFor({ timeout: 20_000 });
 			assert.deepEqual(
 				await flagged.evaluateAll((cells) =>

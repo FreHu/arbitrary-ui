@@ -63,7 +63,7 @@ describe('the badge of a text in a cell', () => {
 		for (const row of bodyRows()) {
 			const [text, badge] = row.querySelector('.opener')!.children;
 			expect(badge.matches('.badge')).toBe(true);
-			const cell = row.querySelector('td[data-key="body"]')!;
+			const cell = row.querySelector('.au-td[data-key="body"]')!;
 			expect(badge.getBoundingClientRect().left).toBeGreaterThan(
 				text.getBoundingClientRect().right
 			);

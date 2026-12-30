@@ -313,7 +313,7 @@ export class CellEditing {
 		return this.#host
 			.grid()
 			?.querySelector(
-				`:scope > tbody > .au-row[data-row="${CSS.escape(String(row.key))}"] > td[data-key="${CSS.escape(c)}"]`
+				`:scope > tbody > .au-row[data-row="${CSS.escape(String(row.key))}"] > .au-td[data-key="${CSS.escape(c)}"]`
 			);
 	}
 	/** Tells whether a cell opens in the row below: as it is drawn, since a text opens only while it is cut. */
@@ -321,7 +321,7 @@ export class CellEditing {
 		const cell = this.#cellElement(row, c);
 		if (!cell) return this.#host.cells.isComplex(row.cells[c], c);
 		return [...cell.querySelectorAll(`.au-expand, ${SHOWN_ARROW}`)].some(
-			(b) => b.closest('td') === cell
+			(b) => b.closest('.au-td') === cell
 		);
 	}
 

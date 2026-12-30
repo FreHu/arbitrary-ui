@@ -22,7 +22,9 @@ interface Timing {
 }
 
 async function openOnce(page: Page): Promise<Timing> {
-	const cell = page.locator('.au-table tbody td[data-key="customer"]').nth(3);
+	const cell = page
+		.locator('.au-table tbody .au-td[data-key="customer"]')
+		.nth(3);
 	const box = (await cell.boundingBox())!;
 	// Installed and awaited before the click: an evaluate still on its way can lose the race to
 	// the input event.
@@ -77,7 +79,7 @@ await withBrowser(async (browser) => {
 				url: `${APP_URL}?example=${example}`
 			});
 			await page
-				.locator('.au-table tbody td[data-key="customer"]')
+				.locator('.au-table tbody .au-td[data-key="customer"]')
 				.nth(3)
 				.waitFor({ timeout: 60_000 });
 			await throttleCpu(page, slowdown);

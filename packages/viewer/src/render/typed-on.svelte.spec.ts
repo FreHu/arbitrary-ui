@@ -17,7 +17,7 @@ async function click(find: () => HTMLElement | null | undefined) {
 	await page.elementLocator(find()!).click();
 }
 const cell = (column: string) => () =>
-	document.querySelector<HTMLElement>(`td[data-key="${column}"]`);
+	document.querySelector<HTMLElement>(`.au-td[data-key="${column}"]`);
 
 beforeEach(stopClock);
 

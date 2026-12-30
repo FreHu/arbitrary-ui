@@ -12,6 +12,7 @@
 
 <script lang="ts">
 	import { inBackground, startInBackground } from '../in-background';
+	import { rowHeadingOf } from '@arbitrary-ui/core/infer/row-heading';
 	import { bringIntoView } from '../bring-into-view';
 	import { viewLabel } from '../view-label';
 	import { tooltip } from '../tooltip.svelte.ts';
@@ -789,7 +790,7 @@
 			const cut = new Set(
 				[
 					...(grid?.querySelectorAll(
-						`:scope > tbody > .au-row > td[data-key="${CSS.escape(c)}"] > .au-long[data-cut]`
+						`:scope > tbody > .au-row > .au-td[data-key="${CSS.escape(c)}"] > .au-long[data-cut]`
 					) ?? [])
 				].map((el) => el.closest<HTMLElement>('.au-row')!.dataset.row)
 			);
@@ -924,6 +925,20 @@
 			return;
 		said = untrack(() =>
 			rv.lines.length ? rv.rangeText : t('find.noMatches')
+		);
+	});
+
+	/**
+	 * Names the column whose cells head their rows: a pivot's keys, a grouped table's groups, else the one that names
+	 * the items (rowHeadingOf).
+	 */
+	const rowHeading = $derived.by(() => {
+		if (pivot) return KEY_COLUMN;
+		if (gathered) return cm.columns[0];
+		return rowHeadingOf(
+			cm.rows.map((r) => r.cells),
+			cm.columns,
+			fieldOptions?.title
 		);
 	});
 
@@ -1290,7 +1305,7 @@
 	 */
 	function pickFromDistribution(c: ColumnKey, p: DistributionPick) {
 		if (p.kind === 'rest') {
-			const th = box?.querySelector(`th[data-key="${CSS.escape(c)}"]`);
+			const th = box?.querySelector(`thead th[data-key="${CSS.escape(c)}"]`);
 			if (!th) return;
 			const { x, y } = below(th);
 			filters.open(c, x, y);
@@ -1319,7 +1334,7 @@
 	 */
 	async function renderColumn(column: ColumnKey) {
 		const find = () =>
-			box?.querySelector(`th[data-key="${CSS.escape(column)}"]`);
+			box?.querySelector(`thead th[data-key="${CSS.escape(column)}"]`);
 		let th = find();
 		const i = cm.columns.indexOf(column);
 		if (!th && strip.windowed && box && i >= 0) {
@@ -2150,7 +2165,10 @@
 				/>
 			{/snippet}
 			<!-- --value / --t (0 = column min, 1 = max) let custom CSS color-code numbers. -->
-			<td
+			<!-- svelte-ignore a11y_no_static_element_interactions -->
+			<svelte:element
+				this={c === rowHeading ? 'th' : 'td'}
+				scope={c === rowHeading ? 'row' : undefined}
 				data-key={c}
 				data-path={f.dataPath}
 				aria-colindex={colIndexes?.get(c)}
@@ -2429,7 +2447,7 @@
 						/>
 					</span>
 				{/if}
-			</td>
+			</svelte:element>
 		{/snippet}
 		{#each strip.lead as c, i (c)}
 			{@render dataCell(c, i)}
@@ -2908,11 +2926,11 @@
 		}
 		/* Two sides compared: where one is too narrow, a value with spaces wraps rather than be cut. */
 		.two-sides
-			:global(tr.au-row > td :is(.au-date, .au-aligned, .chips, .au-chip)) {
+			:global(tr.au-row > .au-td :is(.au-date, .au-aligned, .chips, .au-chip)) {
 			white-space: normal;
 		}
 		/* A chip that wraps grows with its lines; one that fits keeps its height. */
-		.two-sides :global(tr.au-row > td .au-chip) {
+		.two-sides :global(tr.au-row > .au-td .au-chip) {
 			height: auto;
 			min-height: var(--inline-height);
 			max-width: 100%;

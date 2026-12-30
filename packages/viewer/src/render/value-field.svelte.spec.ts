@@ -23,7 +23,9 @@ describe('in German', () => {
 		const shown = editing(text, 'a.csv', true, de);
 		await click(
 			() =>
-				document.querySelectorAll<HTMLElement>(`td[data-key="${column}"]`)[row]
+				document.querySelectorAll<HTMLElement>(`.au-td[data-key="${column}"]`)[
+					row
+				]
 		);
 		await expect.poll(field).toBeTruthy();
 		const hint = document.querySelector('.rename .hint')?.textContent?.trim();

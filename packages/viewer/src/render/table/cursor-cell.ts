@@ -12,8 +12,8 @@ export function cursorCell(grid: Element): HTMLElement | null {
 	const row = root.getElementById(id);
 	if (!row || !grid.contains(row)) return null;
 	return (
-		row.querySelector<HTMLElement>(':scope > td.au-active-cell')
-		?? row.querySelector<HTMLElement>(':scope > td[data-path]')
+		row.querySelector<HTMLElement>(':scope > .au-active-cell')
+		?? row.querySelector<HTMLElement>(':scope > .au-td[data-path]')
 	);
 }
 

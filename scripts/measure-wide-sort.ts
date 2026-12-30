@@ -27,7 +27,7 @@ await withBrowser(async (browser) => {
 			await painted(page);
 			times.push(Date.now() - start);
 		}
-		const cells = await page.locator('.au-table td').count();
+		const cells = await page.locator('.au-table .au-td').count();
 		console.log(
 			`CPU ÷${slowdown}: ${times.map((t) => `${t} ms`).join(', ')}  (${cells} cells in the table)`
 		);

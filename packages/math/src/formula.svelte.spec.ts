@@ -75,11 +75,11 @@ describe('placeholders with a dollar', () => {
 	);
 
 	it('show, are found and copied with it', async () => {
-		await expect.poll(() => document.querySelector('td')).toBeTruthy();
+		await expect.poll(() => document.querySelector('.au-td')).toBeTruthy();
 		for (const [at, shown] of [
 			['h1', `One ${text}`],
 			['.au-markdown p', `Two ${text}.`],
-			['tbody td[data-key="a"]', text]
+			['tbody .au-td[data-key="a"]', text]
 		])
 			expect(document.querySelector(at)?.textContent?.trim()).toBe(shown);
 

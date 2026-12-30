@@ -10,7 +10,9 @@ const LONG = 'A long note that takes the row below the cell. '.repeat(6).trim();
 const CSV = `sku,note\nA-1,${LONG}\nB-2,x\n`;
 const JSON_TEXT = '{ "name": "Lamp", "sizes": [1, 2, 3], "n": 1 }';
 const cell = (key: string, row = 0) =>
-	document.querySelectorAll<HTMLElement>(`tbody td[data-key="${key}"]`)[row];
+	document.querySelectorAll<HTMLElement>(`tbody .au-td[data-key="${key}"]`)[
+		row
+	];
 const shown = (words: string) => () =>
 	page.getByText(words, { exact: true }).first();
 

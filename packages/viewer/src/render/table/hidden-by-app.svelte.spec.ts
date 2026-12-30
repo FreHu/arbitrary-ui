@@ -75,7 +75,7 @@ describe('a copy of whole items', () => {
 	it('of a block of cells takes what was picked', async () => {
 		const last = await shown();
 		const cells = () =>
-			bodyRows()[1].querySelectorAll<HTMLElement>('td[data-key]');
+			bodyRows()[1].querySelectorAll<HTMLElement>('.au-td[data-key]');
 		// A drag from Order to Total, as the table hears one.
 		for (const [type, i] of [
 			['mousedown', 0],

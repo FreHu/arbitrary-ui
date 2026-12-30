@@ -40,12 +40,12 @@ const payments = [
 
 /** Lists the column's cells as shown, top to bottom. */
 const cells = (key: string) =>
-	[...table().querySelectorAll(`tbody td[data-key="${key}"]`)].map((td) =>
+	[...table().querySelectorAll(`tbody .au-td[data-key="${key}"]`)].map((td) =>
 		td.textContent?.trim()
 	);
 
 const firstCell = (key: string) =>
-	table().querySelector(`tbody td[data-key="${key}"]`)!;
+	table().querySelector(`tbody .au-td[data-key="${key}"]`)!;
 
 /** Names the Auto line of a number column. */
 const autoNumber = () =>

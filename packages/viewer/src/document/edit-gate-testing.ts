@@ -56,7 +56,7 @@ const PAGES = {
 
 /** Selects what the walk goes over: whatever shows a value or takes a click. */
 const PLACES =
-	'td, th, .au-value, .au-item, .detail-value, .au-prose-editable, .front, h1, p, li, input, button, summary, table';
+	'.au-td, th, .au-value, .au-item, .detail-value, .au-prose-editable, .front, h1, p, li, input, button, summary, table';
 /** Matches a control that hands the reader a file or fills the clipboard: neither changes the document. */
 const TAKES_OUT = /download|copy|export|print|png|svg/i;
 
@@ -169,7 +169,7 @@ async function walk(page: keyof typeof PAGES, on: boolean, menus = false) {
 			if ((e.target as Element).closest('a')) e.preventDefault();
 		});
 		const first = () =>
-			['.detail-value', '.au-prose-editable', '.au-table td', '.au-value']
+			['.detail-value', '.au-prose-editable', '.au-table .au-td', '.au-value']
 				.map((css) => shown.target.querySelector(css))
 				.find((el) => el);
 		await soon(first).toBeTruthy();
@@ -238,7 +238,7 @@ async function walk(page: keyof typeof PAGES, on: boolean, menus = false) {
 		await count(`Ctrl+${key}`, shown, () => press(document.body, key, true));
 
 	// Each item of each kind of place's menu, on a page of its own: most change what shows.
-	const kinds = ['td', 'th', '.au-value', '.au-item', 'li', 'p'];
+	const kinds = ['.au-td', 'th', '.au-value', '.au-item', 'li', 'p'];
 	for (const kind of kinds)
 		for (let i = 0, total = 1; i < total && !proven('menu'); i++) {
 			const shown = await open();

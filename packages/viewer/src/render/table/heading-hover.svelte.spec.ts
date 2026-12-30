@@ -10,7 +10,7 @@ const th = (key: string) =>
 const field = (key: string) =>
 	th(key).querySelector<HTMLTextAreaElement>('.rename .field');
 const order = () =>
-	[...document.querySelectorAll('.au-table td[data-key=sku]')].map((td) =>
+	[...document.querySelectorAll('.au-table .au-td[data-key=sku]')].map((td) =>
 		td.textContent?.trim()
 	);
 
@@ -42,7 +42,7 @@ describe('F2 over a heading', () => {
 		document.querySelector<HTMLElement>('.au-table')!.focus();
 		await userEvent.keyboard('{ArrowRight}{F2}');
 		await expect
-			.poll(() => document.querySelector('.au-table td .rename'))
+			.poll(() => document.querySelector('.au-table .au-td .rename'))
 			.toBeTruthy();
 		expect(field('price')).toBeNull();
 	});

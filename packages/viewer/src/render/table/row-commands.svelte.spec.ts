@@ -11,9 +11,9 @@ const files = [
 
 /** Right-clicks the cell showing `text`, as a mouse does. */
 function rightClick(text: string) {
-	const td = [...document.querySelectorAll<HTMLElement>('.au-table td')].find(
-		(c) => c.textContent?.trim() === text
-	)!;
+	const td = [
+		...document.querySelectorAll<HTMLElement>('.au-table .au-td')
+	].find((c) => c.textContent?.trim() === text)!;
 	const r = td.getBoundingClientRect();
 	td.dispatchEvent(
 		new MouseEvent('contextmenu', {

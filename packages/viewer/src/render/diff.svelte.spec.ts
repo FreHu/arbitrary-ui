@@ -54,7 +54,7 @@ describe('what each file says of itself', () => {
 	const cell = (row: string, column: string) =>
 		[...document.querySelectorAll('.au-table tbody tr')]
 			.find((tr) => tr.textContent?.includes(row))
-			?.querySelector(`td[data-key="${column}"]`)?.textContent;
+			?.querySelector(`.au-td[data-key="${column}"]`)?.textContent;
 
 	it('two logs show their levels by name, before and after', async () => {
 		const log = (level: number) =>
@@ -106,7 +106,7 @@ describe('two exports of a table', () => {
 		const deskPrice = () =>
 			[...document.querySelectorAll('tr')]
 				.find((tr) => tr.textContent?.includes('DSK-300'))!
-				.querySelector('td[data-key="price"]')!;
+				.querySelector('.au-td[data-key="price"]')!;
 		expect(deskPrice().classList.contains('au-diff')).toBe(true);
 		expect(deskPrice().querySelector('.au-was')?.textContent).toBe('549.00');
 		expect(deskPrice().querySelector('.au-delta')?.textContent).toBe('−50.00');
@@ -333,7 +333,7 @@ describe('the reader’s choices on a comparison’s table', () => {
 	];
 	const skus = () =>
 		[
-			...document.querySelectorAll('.au-diff-view tbody td[data-key="sku"]')
+			...document.querySelectorAll('.au-diff-view tbody .au-td[data-key="sku"]')
 		].map((td) => td.textContent.trim());
 	const headings = () =>
 		[...document.querySelectorAll<HTMLElement>('.au-diff-view thead th')].map(
@@ -415,7 +415,7 @@ describe('a computed column in a comparison', () => {
 		const cell = (sku: string, key: string) =>
 			[...document.querySelectorAll('.au-diff-view tbody tr')]
 				.find((tr) => tr.textContent?.includes(sku))
-				?.querySelector(`td[data-key="${key}"]`);
+				?.querySelector(`.au-td[data-key="${key}"]`);
 		// Price 10 → 12: the doubled price moved with it, and shows what it was.
 		await expect
 			.poll(() => cell('A', 'double')?.querySelector('.au-was')?.textContent)

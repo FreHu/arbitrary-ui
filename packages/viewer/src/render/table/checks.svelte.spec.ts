@@ -15,7 +15,7 @@ const orders = [
 ];
 
 const totals = () => [
-	...table().querySelectorAll<HTMLElement>('tbody td[data-key="total"]')
+	...table().querySelectorAll<HTMLElement>('tbody .au-td[data-key="total"]')
 ];
 
 const options = (table: Record<string, unknown>) =>

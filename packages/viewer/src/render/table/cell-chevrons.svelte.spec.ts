@@ -24,14 +24,14 @@ const orders = [
 
 /** Finds the buttons that open a cell: one per cell of items or record. */
 const opens = () => [
-	...document.querySelectorAll<HTMLButtonElement>('td button.au-expand')
+	...document.querySelectorAll<HTMLButtonElement>('.au-td button.au-expand')
 ];
 /** Finds the button of the cell in column `key` of the first row whose text includes `row`. */
 const cellButton = (row: string, key: string) =>
 	[...document.querySelectorAll('tr')]
 		.find((tr) => tr.textContent?.includes(row))
 		?.querySelector<HTMLButtonElement>(
-			`td[data-key="${key}"] button.au-expand`
+			`.au-td[data-key="${key}"] button.au-expand`
 		);
 const chevron = (b: Element) => b.querySelector('.au-expand-chevron')!;
 /** Reads how far the chevron has turned, once its turn has ended. */
@@ -47,7 +47,7 @@ describe('the chevron in a cell that opens', () => {
 			expect(chevron(b)).toBeTruthy();
 			expect(chevron(b).getAttribute('aria-hidden')).toBe('true');
 			expect(b.getAttribute('aria-expanded')).toBe('false');
-			expect(b.closest('td')!.querySelectorAll('button')).toHaveLength(1);
+			expect(b.closest('.au-td')!.querySelectorAll('button')).toHaveLength(1);
 		}
 		expect(turn(buttons[0])).toBe('none');
 	});
@@ -65,7 +65,7 @@ describe('the chevron in a cell that opens', () => {
 		await userEvent.click(chevron(b));
 		await expect.poll(() => b.getAttribute('aria-expanded')).toBe('true');
 		await expect.poll(() => turn(b)).toBe('90deg');
-		expect(document.querySelector('td.open-cell')).toBeTruthy();
+		expect(document.querySelector('.open-cell')).toBeTruthy();
 		// Near enough: the turn reads 90deg a moment before it ends, and a box not quite turned is a hair taller.
 		room().forEach((side, i) => expect(side).toBeCloseTo(closed[i], 1));
 
@@ -85,7 +85,7 @@ describe('the chevron in a cell that opens', () => {
 		/** Finds the button that opens group `name`'s items. */
 		const group = (name: string) =>
 			[...document.querySelectorAll('tr')]
-				.find((tr) => tr.querySelector('td')?.textContent?.trim() === name)
+				.find((tr) => tr.querySelector('.au-td')?.textContent?.trim() === name)
 				?.querySelector<HTMLButtonElement>('button.au-expand');
 		const north = group('North')!;
 		expect(chevron(north)).toBeTruthy();
@@ -121,12 +121,12 @@ describe('the chevron in a cell that opens', () => {
 	it('marks a value nested past the depth shown as one that opens', async () => {
 		await showDeeplyNested('end');
 		document
-			.querySelector<HTMLElement>('td[data-key="deep"] button.au-expand')!
+			.querySelector<HTMLElement>('.au-td[data-key="deep"] button.au-expand')!
 			.click();
 		// Opens the sections one level at a time, down to where the depth shown ends.
 		for (let i = 0; i < 40 && !document.querySelector('button.deep'); i++) {
 			const closed = document.querySelector<HTMLElement>(
-				'td.open-cell details:not([open]) > summary'
+				'.open-cell details:not([open]) > summary'
 			);
 			closed?.click();
 			await new Promise((r) => requestAnimationFrame(r));
@@ -167,11 +167,11 @@ describe('the braces and brackets around a cell’s label', () => {
 	])('stand on the line of their text: %s', async (_, on) => {
 		editing(csv, 'orders.csv', on);
 		await expect
-			.poll(() => document.querySelectorAll('td .au-bracket').length)
+			.poll(() => document.querySelectorAll('.au-td .au-bracket').length)
 			.toBe(12);
 		await document.fonts.ready;
 		for (const key of ['meta', 'lines']) {
-			const cell = document.querySelector(`td[data-key="${key}"]`)!;
+			const cell = document.querySelector(`.au-td[data-key="${key}"]`)!;
 			const label = cell.querySelector('.au-bracket')!.parentElement!;
 			expect(label.matches('button')).toBe(!on);
 			const [open, words, close] = [

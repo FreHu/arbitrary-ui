@@ -88,7 +88,9 @@ export default {
 				// Labels to the right of the table, where they cover no values.
 				const worked = await still(page, [
 					{
-						target: { locator: view.locator('td', { hasText: 'CZK 305.06' }) },
+						target: {
+							locator: view.locator('.au-td', { hasText: 'CZK 305.06' })
+						},
 						text: 'worked out at once, in each order’s currency',
 						labelX: 880
 					}

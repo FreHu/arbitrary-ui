@@ -166,12 +166,12 @@ describe('on a touch screen or a phone', { timeout: 60_000 }, () => {
 			.poll(() => box.scrollWidth - box.clientWidth)
 			.toBeLessThanOrEqual(0);
 		// A key under its group steps in little: the room is the values'.
-		const nested = [...table()!.querySelectorAll('tr.au-row > td')].find(
+		const nested = [...table()!.querySelectorAll('tr.au-row > .au-td')].find(
 			(td) => td.textContent?.trim() === 'aud'
 		)!;
 		expect(parseFloat(getComputedStyle(nested).paddingLeft)).toBe(42);
 		// Nothing a cell holds is cut: each value ends within it.
-		for (const cell of table()!.querySelectorAll('tr.au-row > td')) {
+		for (const cell of table()!.querySelectorAll('tr.au-row > .au-td')) {
 			const end = cell.getBoundingClientRect().right;
 			for (const value of cell.querySelectorAll('.au-date, .au-chip'))
 				expect(
@@ -477,7 +477,7 @@ describe('the phone turned', () => {
 
 	/** Opens the note on the first item's city, and types in it. */
 	async function writeNote(text: string) {
-		const cell = document.querySelector('td[data-key="city"]')!;
+		const cell = document.querySelector('.au-td[data-key="city"]')!;
 		const { left, top } = cell.getBoundingClientRect();
 		cell.dispatchEvent(
 			new MouseEvent('contextmenu', {
@@ -545,7 +545,7 @@ describe('the phone turned', () => {
 			.getByRole('button', { name: t('filter.title', { column: 'City' }) })
 			.click();
 		const cities = new Set(
-			[...document.querySelectorAll('td[data-key="city"]')].map(
+			[...document.querySelectorAll('.au-td[data-key="city"]')].map(
 				(td) => td.textContent
 			)
 		).size;
@@ -566,7 +566,9 @@ describe('the phone turned', () => {
 		expect(document.querySelector('.au-filter')).toBeTruthy();
 		onScreen();
 		// Not applied: every item is still there.
-		expect(document.querySelectorAll('td[data-key="city"]')).toHaveLength(12);
+		expect(document.querySelectorAll('.au-td[data-key="city"]')).toHaveLength(
+			12
+		);
 	});
 });
 
@@ -609,7 +611,7 @@ describe.each([
 		await expect.poll(() => box().scrollTop).toBeGreaterThan(0);
 		await new Promise((r) => setTimeout(r, 500));
 		expect(shows(field)).toBe(true);
-		const match = [...box().querySelectorAll('td')].find(
+		const match = [...box().querySelectorAll('.au-td')].find(
 			(td) => td.textContent.trim() === 'Lisbon'
 		)!;
 		expect(shows(match)).toBe(true);
@@ -633,7 +635,7 @@ describe.each([
 				}))
 			)
 		);
-		await expect.poll(() => document.querySelector('td')).toBeTruthy();
+		await expect.poll(() => document.querySelector('.au-td')).toBeTruthy();
 		await page.getByRole('button', { name: t('find.regex') }).click();
 		await userEvent.fill(
 			document.querySelector<HTMLInputElement>('.au-status-find input')!,

@@ -13,7 +13,7 @@ const orders = [
 ];
 
 const cells = () =>
-	[...table().querySelectorAll('tbody td[data-key="status"]')].map((td) =>
+	[...table().querySelectorAll('tbody .au-td[data-key="status"]')].map((td) =>
 		td.textContent?.trim()
 	);
 

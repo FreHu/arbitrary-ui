@@ -65,7 +65,7 @@ describe('schemas and labels beside the data', () => {
 			await step(
 				'"two" is no whole number; 500 is over money.json\'s maximum, reached by $ref'
 			);
-			const flagged = preview(page).locator('td.au-invalid');
+			const flagged = preview(page).locator('.au-td.au-invalid');
 			await flagged.nth(1).waitFor();
 			assert.deepEqual(
 				await flagged.evaluateAll((cells) =>
@@ -115,7 +115,7 @@ describe('schemas and labels beside the data', () => {
 			await openFile(page, 'exports/orders-06.csv');
 			await clickOpenPreview(page);
 			const view = preview(page);
-			const flagged = view.locator('td.au-invalid');
+			const flagged = view.locator('.au-td.au-invalid');
 			await flagged.first().waitFor({ timeout: 20_000 });
 			assert.deepEqual(
 				(await flagged.allInnerTexts()).map((s) => s.trim()),

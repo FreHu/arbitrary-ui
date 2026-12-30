@@ -10,11 +10,11 @@ const LONG = 'a) keep both names b) one everywhere now';
 const field = () =>
 	document.querySelector<HTMLTextAreaElement>('.rename .field')!;
 const cell = (column: string, row = 0) =>
-	document.querySelectorAll<HTMLElement>(`td[data-key="${column}"]`)[row];
+	document.querySelectorAll<HTMLElement>(`.au-td[data-key="${column}"]`)[row];
 const box = (el: Element) => el.getBoundingClientRect();
 /** Lists where every cell and heading is. */
 const places = () =>
-	[...document.querySelectorAll('.au-table :is(td, th)')].map((el) => {
+	[...document.querySelectorAll('.au-table :is(.au-td, th)')].map((el) => {
 		const { x, y, width, height } = box(el);
 		return [x, y, width, height].map((n) => Math.round(n)).join(' ');
 	});

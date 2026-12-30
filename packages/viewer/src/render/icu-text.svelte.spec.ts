@@ -5,7 +5,7 @@ const message = '{count, plural, one {# order} other {# orders}}';
 
 /** Lists the colored pieces of the cell that reads `text`, as `kind text`, its braces and commas left out. */
 const colored = (text: string) => {
-	const cell = [...document.querySelectorAll('td')].find(
+	const cell = [...document.querySelectorAll('.au-td')].find(
 		(td) => td.textContent.trim() === text
 	)!;
 	return [...cell.querySelectorAll('[class*="au-syntax-"]')]
@@ -29,10 +29,10 @@ describe('an ICU message in a cell', () => {
 			'type other',
 			'variable #'
 		]);
-		expect(document.querySelector('td .au-code, td pre')).toBeNull();
+		expect(document.querySelector('.au-td .au-code, td pre')).toBeNull();
 		const span = document.querySelector('.au-syntax-keyword')!;
 		expect(getComputedStyle(span).fontFamily).toBe(
-			getComputedStyle(document.querySelector('td .au-text')!).fontFamily
+			getComputedStyle(document.querySelector('.au-td .au-text')!).fontFamily
 		);
 		const heights = [...document.querySelectorAll('tbody tr')].map((r) =>
 			Math.round(r.getBoundingClientRect().height)

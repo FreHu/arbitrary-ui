@@ -78,7 +78,7 @@ describe('what a reader opens', () => {
 			'state-cell-menu',
 			async () => {
 				rightClick(
-					document.querySelector('.au-table tbody td[data-key="city"]')!
+					document.querySelector('.au-table tbody .au-td[data-key="city"]')!
 				);
 				await expect.element(page.getByRole('menu')).toBeVisible();
 			},

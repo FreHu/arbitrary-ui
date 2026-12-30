@@ -45,7 +45,7 @@ const field = () => document.querySelector<HTMLInputElement>('.rename .field');
 /** Finds a cell of table `n`: the file's own is 0, the block's 1. */
 const cell = (n: number, key: string, row = 0) =>
 	[...document.querySelectorAll('.au-table')][n]?.querySelectorAll<HTMLElement>(
-		`td[data-key="${key}"]`
+		`.au-td[data-key="${key}"]`
 	)[row];
 async function open(at: () => HTMLElement | undefined | null) {
 	await expect.poll(at).toBeTruthy();

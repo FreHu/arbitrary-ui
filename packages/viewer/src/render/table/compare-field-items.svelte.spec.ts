@@ -24,13 +24,13 @@ import {
 async function lineMenu(key: string) {
 	const tr = [...document.querySelectorAll('.au-table tbody tr')].find((r) =>
 		r
-			.querySelector('td')
+			.querySelector('.au-td')
 			?.textContent?.trim()
 			.toLowerCase()
 			.startsWith(key.toLowerCase())
 	);
 	if (!tr) throw new Error(`no line "${key}"`);
-	rightClick(tr.querySelector('td:last-child')!);
+	rightClick(tr.querySelector('.au-td:last-child')!);
 	await expect.element(page.getByRole('menu')).toBeVisible();
 	await settled();
 }
@@ -292,7 +292,7 @@ describe('where a comparison’s rules come from', () => {
 });
 
 describe('what the rules let pass', () => {
-	const passedCells = () => [...document.querySelectorAll('td.au-passed')];
+	const passedCells = () => [...document.querySelectorAll('.au-td.au-passed')];
 	const note = () => document.querySelector('.au-rules-passed');
 
 	it('a pivot: a value within the tolerance shows faintly, says what it differs from, and is counted', async () => {
@@ -309,7 +309,7 @@ describe('what the rules let pass', () => {
 		expect(note()!.textContent.trim()).toBe(
 			t('compare.passedCount', { count: 1, n: '1' })
 		);
-		expect(document.querySelector('td.au-diff')).toBeNull();
+		expect(document.querySelector('.au-td.au-diff')).toBeNull();
 	});
 
 	it('a diff of two lists: an item a rule lets pass is unchanged, counted, and faint once unchanged items show', async () => {
@@ -357,9 +357,11 @@ describe('where a field’s rule applies', () => {
 	async function idMenu(n: number) {
 		const lines = [...document.querySelectorAll('.au-table tbody tr')].filter(
 			(r) =>
-				/(^|›\s*)id$/i.test(r.querySelector('td')?.textContent?.trim() ?? '')
+				/(^|›\s*)id$/i.test(
+					r.querySelector('.au-td')?.textContent?.trim() ?? ''
+				)
 		);
-		rightClick(lines[n].querySelector('td:last-child')!);
+		rightClick(lines[n].querySelector('.au-td:last-child')!);
 		await expect.element(page.getByRole('menu')).toBeVisible();
 		await settled();
 	}
@@ -407,7 +409,7 @@ describe('what a list’s items match by', () => {
 	const choice = (name: string) =>
 		page.getByRole('menuitemradio', { name, exact: true });
 	const openOn = async (value: string) => {
-		const cell = [...document.querySelectorAll('.au-table tbody td')]
+		const cell = [...document.querySelectorAll('.au-table tbody .au-td')]
 			.filter((c) => c.textContent?.trim() === value)
 			.at(-1);
 		rightClick(cell!);
@@ -468,7 +470,7 @@ describe('what a list’s items match by', () => {
 			undefined,
 			{ onviewedits: (e) => (edits = e) }
 		);
-		const cells = [...document.querySelectorAll('.au-table tbody tr td')];
+		const cells = [...document.querySelectorAll('.au-table tbody tr .au-td')];
 		rightClick(cells.at(-1)!);
 		await expect.element(page.getByRole('menu')).toBeVisible();
 		await userEvent.click(choice('Name'));
@@ -514,7 +516,7 @@ describe('a line of a list inside, its items matched by their key', () => {
 		const tr = [...document.querySelectorAll('.au-table tbody tr')].find((r) =>
 			r.textContent?.includes('11')
 		)!;
-		rightClick(tr.querySelector('td:last-child')!);
+		rightClick(tr.querySelector('.au-td:last-child')!);
 		await expect.element(page.getByRole('menu')).toBeVisible();
 		await pick(t('compare.ruleOff'));
 		await expect

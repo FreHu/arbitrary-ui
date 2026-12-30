@@ -146,7 +146,7 @@ describe('markdown', () => {
 			});
 			await expect
 				.poll(() =>
-					[...document.querySelectorAll('tbody td[data-key="doc"] a')].map(
+					[...document.querySelectorAll('tbody .au-td[data-key="doc"] a')].map(
 						(a) => a.getAttribute('href')
 					)
 				)

@@ -86,7 +86,7 @@
 	 */
 	let playedLink = $state(false);
 	/** In a table cell a spectrogram opening under the clip would make the row jump. */
-	const inCell = $derived(!!box?.closest('td'));
+	const inCell = $derived(!!box?.closest('td, th'));
 
 	const s = settings();
 	const images = enclosingWebImages();

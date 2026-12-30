@@ -37,7 +37,7 @@ describe('revealing a path from the editor', () => {
 
 	it('pages a table to the row, opens closed sections, shows list items past the first', async () => {
 		const { rerender } = await render(Preview, { value: doc, markPaths: true });
-		await expect.poll(() => document.querySelector('td')).toBeTruthy();
+		await expect.poll(() => document.querySelector('.au-td')).toBeTruthy();
 
 		await rerender({ reveal: { path: ['orders', 47, 'amount'], seq: 1 } });
 		await expect.poll(flashed).toBe(JSON.stringify(['orders', 47, 'amount']));
@@ -58,13 +58,15 @@ describe('revealing a path from the editor', () => {
 describe('rendered values know where they came from', () => {
 	it('fields, list items, table cells and opened references point back at their text', async () => {
 		await render(Preview, { value: JSON.parse(text), markPaths: true });
-		await expect.poll(() => document.querySelector('td')).toBeTruthy();
+		await expect.poll(() => document.querySelector('.au-td')).toBeTruthy();
 
 		expect(source(document.querySelector('.au-field[data-key="title"]'))).toBe(
 			'"title": "Shop"'
 		);
 		expect(source(document.querySelectorAll('.au-item')[1])).toBe('{ "k": 1 }');
-		const amount = [...document.querySelectorAll('td[data-key="amount"]')][1];
+		const amount = [
+			...document.querySelectorAll('.au-td[data-key="amount"]')
+		][1];
 		expect(source(amount)).toBe('"amount": 7');
 
 		document.querySelector<HTMLButtonElement>('button.au-ref')!.click();
@@ -79,7 +81,7 @@ describe('rendered values know where they came from', () => {
 
 	it('carry no paths where nothing maps them back to text', async () => {
 		await render(Preview, { value: JSON.parse(text) });
-		await expect.poll(() => document.querySelector('td')).toBeTruthy();
+		await expect.poll(() => document.querySelector('.au-td')).toBeTruthy();
 		expect(document.querySelector('[data-path]')).toBeNull();
 	});
 });

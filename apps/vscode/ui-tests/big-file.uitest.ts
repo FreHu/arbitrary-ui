@@ -69,7 +69,7 @@ describe('A file past VS Code’s 50 MB limit', () => {
 			const file = join(folder, 'orders-60mb.csv');
 			const size = (await stat(file)).size;
 			await setEdit(view);
-			await view.locator('td[data-key="amount"]').first().click();
+			await view.locator('.au-td[data-key="amount"]').first().click();
 			const field = view.getByRole('textbox', {
 				name: 'Amount, as written in the file'
 			});
@@ -94,7 +94,7 @@ describe('A file past VS Code’s 50 MB limit', () => {
 			await step(
 				'a longer amount: the 60 MB after it move on by two bytes, its last row as it was'
 			);
-			await view.locator('td[data-key="amount"]').first().click();
+			await view.locator('.au-td[data-key="amount"]').first().click();
 			await field.fill('123.45');
 			await field.press('Enter');
 			await startsWith(
@@ -124,7 +124,7 @@ describe('A file past VS Code’s 50 MB limit', () => {
 			const view = preview(page);
 			await previewShows(view, 'Oslo');
 			await setEdit(view);
-			await view.locator('td[data-key="city"]').first().click();
+			await view.locator('.au-td[data-key="city"]').first().click();
 			await previewShows(
 				view,
 				"Values in a file of this format can't be changed here yet."

@@ -53,7 +53,7 @@ describe('a table shown as code', () => {
 	it('the menu switches it to the file’s text and back, each written as an option', async () => {
 		const edits = await showText(orders);
 		await expect.poll(() => bodyRows().length).toBe(2);
-		rightClick(bodyRows()[0].querySelector('td')!);
+		rightClick(bodyRows()[0].querySelector('.au-td')!);
 		await page.getByRole('menuitem', { name: 'Show as code' }).click();
 		await expect
 			.poll(code)

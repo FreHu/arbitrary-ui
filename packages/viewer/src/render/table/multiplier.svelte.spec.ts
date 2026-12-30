@@ -75,7 +75,7 @@ describe('a column under a multiplier', () => {
 			.poll(
 				() =>
 					new Set(
-						[...document.querySelectorAll<HTMLElement>('td.au-scaled')].map(
+						[...document.querySelectorAll<HTMLElement>('.au-td.au-scaled')].map(
 							(td) => td.style.getPropertyValue('--scale-bg')
 						)
 					).size

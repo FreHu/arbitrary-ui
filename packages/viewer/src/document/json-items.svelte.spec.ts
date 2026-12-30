@@ -35,7 +35,7 @@ const field = () => document.querySelector<HTMLInputElement>('.rename .field');
 const showing = (text: string) =>
 	[
 		...document.querySelectorAll<HTMLElement>(
-			'.au-table td[data-key], .au-table [data-key] > .detail-value'
+			'.au-table .au-td[data-key], .au-table [data-key] > .detail-value'
 		)
 	].findLast((e) => e.textContent.trim() === text);
 const openMenu = async (text: string) => {
@@ -55,10 +55,12 @@ describe('Add item under a JSON list', () => {
 			const first = added('{ "sku": "D-4" }');
 			await expect.poll(() => host.text).toBe(first);
 			await expect
-				.poll(() => field()?.closest('td')?.dataset.key)
+				.poll(() => field()?.closest<HTMLElement>('.au-td')?.dataset.key)
 				.toBe('status');
 			await userEvent.keyboard('open{Tab}');
-			await expect.poll(() => field()?.closest('td')?.dataset.key).toBe('qty');
+			await expect
+				.poll(() => field()?.closest<HTMLElement>('.au-td')?.dataset.key)
+				.toBe('qty');
 			await userEvent.keyboard('4{Enter}');
 			const whole = added('{ "sku": "D-4", "status": "open", "qty": 4 }');
 			await expect.poll(() => host.text).toBe(whole);
@@ -107,7 +109,9 @@ describe('Add item under a JSON list', () => {
 		await addButton().click();
 		await userEvent.keyboard('c{Enter}');
 		await expect.poll(() => host.text).toContain('{"id": "c"}');
-		await expect.poll(() => field()?.closest('td')?.dataset.key).toBe('n');
+		await expect
+			.poll(() => field()?.closest<HTMLElement>('.au-td')?.dataset.key)
+			.toBe('n');
 	});
 
 	it.each([

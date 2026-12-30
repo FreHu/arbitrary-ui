@@ -24,7 +24,7 @@ export default {
 				await runCommand(page, 'View: Close Primary Side Bar');
 				await page.waitForTimeout(1500);
 				const row = (key: string) =>
-					view.locator('tr', { hasText: key }).first().locator('td');
+					view.locator('tr', { hasText: key }).first().locator('.au-td');
 				return still(page, [
 					{
 						target: { locator: row('Dsn').nth(1).locator('.au-missing') },

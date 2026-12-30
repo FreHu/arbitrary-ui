@@ -11,7 +11,7 @@ import '@arbitrary-ui/viewer/render/layout.css';
 const cell = (id: string, key: string) =>
 	[...document.querySelectorAll('.au-diff-view tbody tr')]
 		.find((tr) => tr.textContent?.includes(id))
-		?.querySelector(`td[data-key="${key}"]`);
+		?.querySelector(`.au-td[data-key="${key}"]`);
 const was = (id: string, key: string) =>
 	cell(id, key)?.querySelector('.au-was')?.textContent?.trim();
 

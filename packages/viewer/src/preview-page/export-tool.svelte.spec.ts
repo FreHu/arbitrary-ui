@@ -95,7 +95,7 @@ async function carried(data: Blob): Promise<ExportedDoc> {
 describe('Export on the toolbar', () => {
 	it('saves the page as it shows: a sort, a hidden column and a mask not saved are in it', async () => {
 		const { saved } = await shown();
-		const cell = () => document.querySelector('td[data-key="email"]');
+		const cell = () => document.querySelector('.au-td[data-key="email"]');
 		await expect.poll(cell).toBeTruthy();
 		await userEvent.click(
 			document.querySelector('.au-table th[data-key="n"] button')!
@@ -131,7 +131,7 @@ describe('Export on the toolbar', () => {
 
 	it('is missing where the host has no way to export', async () => {
 		await shown({}, { exports: null });
-		await expect.poll(() => document.querySelector('td')).toBeTruthy();
+		await expect.poll(() => document.querySelector('.au-td')).toBeTruthy();
 		expect(button().elements()).toHaveLength(0);
 	});
 

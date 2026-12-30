@@ -24,9 +24,9 @@ const people = [
 /** Right-clicks the cell of the item \`id\` in the column \`key\`, and waits for the menu. */
 async function cellMenu(id: string, key: string) {
 	const row = [...document.querySelectorAll('.au-table tbody tr')].find((r) =>
-		r.querySelector(`td[data-key="id"]`)?.textContent?.includes(id)
+		r.querySelector(`.au-td[data-key="id"]`)?.textContent?.includes(id)
 	);
-	rightClick(row!.querySelector(`td[data-key="${key}"]`)!);
+	rightClick(row!.querySelector(`.au-td[data-key="${key}"]`)!);
 	await expect.element(page.getByRole('menu')).toBeVisible();
 	await settled();
 }
@@ -57,7 +57,7 @@ describe('notes on items and values', () => {
 
 	it('a note from the aui file shows as a mark on the item’s key, its text on hover', async () => {
 		await expect.poll(() => marks().length).toBe(1);
-		const cell = marks()[0].closest('td')!;
+		const cell = marks()[0].closest('.au-td')!;
 		expect(cell.getAttribute('data-key')).toBe('id');
 		expect(cell.textContent).toContain('E2');
 	});
@@ -116,9 +116,13 @@ describe('a table without a key', () => {
 			onviewedits: () => {}
 		});
 		await expect
-			.poll(() => document.querySelector('.au-table tbody td[data-key="team"]'))
+			.poll(() =>
+				document.querySelector('.au-table tbody .au-td[data-key="team"]')
+			)
 			.toBeTruthy();
-		rightClick(document.querySelector('.au-table tbody td[data-key="team"]')!);
+		rightClick(
+			document.querySelector('.au-table tbody .au-td[data-key="team"]')!
+		);
 		await expect.element(page.getByRole('menu')).toBeVisible();
 		await settled();
 		// The reason sits under the Note line's buttons, which menuLines doesn't read.
@@ -143,7 +147,7 @@ describe('notes on an exported page', () => {
 		});
 		await expect.poll(() => marks().length).toBe(1);
 		rightClick(
-			document.querySelector('.au-table tbody td[data-key="salary"]')!
+			document.querySelector('.au-table tbody .au-td[data-key="salary"]')!
 		);
 		await expect.element(page.getByRole('menu')).toBeVisible();
 		await settled();

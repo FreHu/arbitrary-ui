@@ -44,7 +44,7 @@ describe.each([
 			.toBeGreaterThan(0);
 		await new Promise((r) => setTimeout(r, 500));
 		expect(shows(field())).toBe(true);
-		const match = [...document.querySelectorAll('td')].find(
+		const match = [...document.querySelectorAll('.au-td')].find(
 			(td) => td.textContent?.trim() === 'Lisbon'
 		)!;
 		expect(shows(match)).toBe(true);

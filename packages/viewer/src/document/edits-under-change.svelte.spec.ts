@@ -17,7 +17,8 @@ const rows = () => [
 	...document.querySelectorAll<HTMLElement>('.au-table tbody .au-row')
 ];
 const cell = (row: number, key: string) =>
-	rows()[row]?.querySelector<HTMLElement>(`td[data-key="${key}"]`) ?? undefined;
+	rows()[row]?.querySelector<HTMLElement>(`.au-td[data-key="${key}"]`)
+	?? undefined;
 const input = () =>
 	document.querySelector<HTMLInputElement | HTMLTextAreaElement>(
 		'.rename .field'

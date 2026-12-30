@@ -214,7 +214,7 @@ describe('comparing files, and files saved as UTF-16', () => {
 				.locator('tr', { has: view.getByText('Disposal') })
 				.locator('xpath=ancestor::table//tbody/tr')
 				.nth(2)
-				.locator('td')
+				.locator('.au-td')
 				.first()
 				.click({ modifiers: ['Alt'] });
 

@@ -214,9 +214,9 @@ describe('sparklines', () => {
 	it('a series in a cell draws its line and where it ended', async () => {
 		await show(watch, auiOf(watchOptions));
 		await expect
-			.poll(() => document.querySelectorAll('td .au-sparkline').length)
+			.poll(() => document.querySelectorAll('.au-td .au-sparkline').length)
 			.toBe(8);
-		const first = document.querySelector<HTMLElement>('td .au-sparkline')!;
+		const first = document.querySelector<HTMLElement>('.au-td .au-sparkline')!;
 		expect(first.textContent?.trim()).toMatch(/^€[\d,]+\.\d\d$/);
 		// What the label and tooltip say is sparkline.spec.ts's.
 		expect(first.dataset.tooltip).toContain('€');
@@ -240,7 +240,7 @@ describe('sparklines', () => {
 
 	it('offers Show as sparkline on a column of number lists and toggles it', async () => {
 		await show(watch);
-		expect(document.querySelectorAll('td .au-sparkline')).toHaveLength(0);
+		expect(document.querySelectorAll('.au-td .au-sparkline')).toHaveLength(0);
 		rightClick(heading('Last'));
 		const item = page.getByRole('menuitemradio', {
 			name: t('menu.showAsSparkline')
@@ -248,7 +248,7 @@ describe('sparklines', () => {
 		await expect.element(item).toBeVisible();
 		await item.click();
 		await expect
-			.poll(() => document.querySelectorAll('td .au-sparkline').length)
+			.poll(() => document.querySelectorAll('.au-td .au-sparkline').length)
 			.toBe(8);
 	});
 });
@@ -323,7 +323,7 @@ describe('scatter plot', () => {
 
 	it('follows an option that arrives after the table, as an example’s options do', async () => {
 		const { rerender } = await render(Preview, { value: flats });
-		await expect.poll(() => document.querySelector('td')).toBeTruthy();
+		await expect.poll(() => document.querySelector('.au-td')).toBeTruthy();
 		expect(document.querySelector('figure.au-scatter')).toBe(null);
 		await rerender({ auiOptions: auiOf(flatsOptions) });
 		await expect.poll(caption).toMatch(/^Area \(m²\) against price/);

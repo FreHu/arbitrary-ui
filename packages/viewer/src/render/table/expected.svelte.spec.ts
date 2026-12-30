@@ -31,7 +31,7 @@ const fromSalaryMenu = async (id: string, item: string) => {
 	const row = [...document.querySelectorAll('.au-table tbody tr')].find((r) =>
 		r.textContent?.includes(id)
 	)!;
-	rightClick(row.querySelector('td[data-key="salary"]')!);
+	rightClick(row.querySelector('.au-td[data-key="salary"]')!);
 	await expect.element(page.getByRole('menu')).toBeVisible();
 	await settled();
 	await userEvent.click(
@@ -68,7 +68,7 @@ describe('expected changes in a diff', () => {
 		await expect
 			.poll(() => text())
 			.toContain(t('diff.count.expected', { count: 1, n: '1' }));
-		const cell = document.querySelector('td.au-expected')!;
+		const cell = document.querySelector('.au-td.au-expected')!;
 		expect(cell.closest('tr')!.textContent).toContain('E17');
 		expect(text()).toContain(t('diff.count.changed', { count: 1, n: '1' }));
 	});
@@ -161,9 +161,9 @@ describe('expected changes in files opened together', () => {
 
 	it('a change marked as expected from its line’s menu is kept by its place', async () => {
 		const row = [...document.querySelectorAll('.au-table tbody tr')].find((r) =>
-			/carrier/i.test(r.querySelector('td')?.textContent ?? '')
+			/carrier/i.test(r.querySelector('.au-td')?.textContent ?? '')
 		)!;
-		rightClick(row.querySelector('td:last-child')!);
+		rightClick(row.querySelector('.au-td:last-child')!);
 		await expect.element(page.getByRole('menu')).toBeVisible();
 		await settled();
 		await userEvent.click(

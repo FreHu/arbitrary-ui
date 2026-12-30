@@ -40,7 +40,7 @@ async function show(text: string, name: string, auiOptions: AuiOptions = {}) {
 }
 
 const cells = (key: string) =>
-	[...table().querySelectorAll(`tbody td[data-key="${key}"]`)].map((td) =>
+	[...table().querySelectorAll(`tbody .au-td[data-key="${key}"]`)].map((td) =>
 		td.textContent?.trim()
 	);
 
@@ -110,7 +110,7 @@ describe('a change of a cell', () => {
 	/** Types `to` into the cell of `key` in row `row`. */
 	async function type(row: number, key: string, to: string) {
 		await expect.poll(() => bodyRows().length).toBeGreaterThan(row);
-		const td = bodyRows()[row].querySelector(`td[data-key="${key}"]`)!;
+		const td = bodyRows()[row].querySelector(`.au-td[data-key="${key}"]`)!;
 		await userEvent.dblClick(td);
 		await expect.poll(() => document.activeElement?.tagName).toBe('TEXTAREA');
 		await userEvent.keyboard(`{Control>}a{/Control}${to}{Enter}`);

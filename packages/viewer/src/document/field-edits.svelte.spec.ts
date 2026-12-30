@@ -211,7 +211,7 @@ describe('a value in a list or a table’s item', () => {
 		const { host } = await show(true);
 		document
 			.querySelectorAll<HTMLElement>(
-				'.au-table td[data-key="size"] .au-expand'
+				'.au-table .au-td[data-key="size"] .au-expand'
 			)[1]
 			.click();
 		await expect.poll(() => value('w')).toBeTruthy();
@@ -229,7 +229,7 @@ describe('a value in a list or a table’s item', () => {
 			'{"cz":{"name":"Czechia","vat":21},"sk":{"name":"Slovakia","vat":20},"at":{"name":"Austria","vat":20}}';
 		const { host } = await show(true, text);
 		const vat = document.querySelectorAll<HTMLElement>(
-			'.au-table tbody td[data-key="vat"]'
+			'.au-table tbody .au-td[data-key="vat"]'
 		)[1];
 		await page.elementLocator(vat).click();
 		await userEvent.keyboard('23{Enter}');

@@ -22,7 +22,7 @@ const NORTH = '€64.00 · $26.00';
 const SOUTH = '€14.00 · $7.00';
 
 const prices = () => [
-	...document.querySelectorAll('.au-grouped ~ * tbody td[data-key="price"]')
+	...document.querySelectorAll('.au-grouped ~ * tbody .au-td[data-key="price"]')
 ];
 const showShops = async (rows: object[] = SHOPS, more: object = {}) => {
 	await show(

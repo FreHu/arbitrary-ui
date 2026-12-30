@@ -106,7 +106,7 @@ async function plainProblems(browser: Browser, file: string, rows: string[]) {
 
 const skus = (page: Page) =>
 	page
-		.locator('.au-diff-view tbody td[data-key="sku"]')
+		.locator('.au-diff-view tbody .au-td[data-key="sku"]')
 		.evaluateAll((tds) => tds.map((td) => td.textContent.trim()));
 
 await withDevServer(() => withBrowser(check));

@@ -41,13 +41,13 @@ async function escapeMenuTo(opener: Element | null) {
 
 const city = () =>
 	bodyRows().map((r) =>
-		r.querySelector('td[data-key="city"]')?.textContent?.trim()
+		r.querySelector('.au-td[data-key="city"]')?.textContent?.trim()
 	);
 
 describe('a menu opened with the mouse', () => {
 	it('takes the keyboard itself, no item focused and no tooltip, and the arrows walk it', async () => {
 		await show(orders);
-		const cell = bodyRows()[0].querySelector('td[data-key="city"]')!;
+		const cell = bodyRows()[0].querySelector('.au-td[data-key="city"]')!;
 		// On a clock the test moves: past a tooltip's delay without waiting for it.
 		vi.useFakeTimers({
 			toFake: ['setTimeout', 'clearTimeout', 'Date']

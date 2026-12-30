@@ -7,7 +7,7 @@ import { heading, renderOnce, show, table } from '../table-testing';
 
 const steps = [5, 45, 90, 120].map((m, id) => ({ id, took: `PT${m}M` }));
 const shown = () =>
-	[...table().querySelectorAll('tbody td[data-key="took"]')].map((td) =>
+	[...table().querySelectorAll('tbody .au-td[data-key="took"]')].map((td) =>
 		td.textContent?.trim()
 	);
 

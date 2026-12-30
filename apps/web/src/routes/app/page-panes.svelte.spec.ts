@@ -605,7 +605,7 @@ describe('an empty file', { timeout: 60_000 }, () => {
 		// What is typed shows beside the editor, which stays.
 		await expect
 			.poll(() =>
-				[...document.querySelectorAll('.au-table td')].map((c) =>
+				[...document.querySelectorAll('.au-table .au-td')].map((c) =>
 					c.textContent?.trim()
 				)
 			)

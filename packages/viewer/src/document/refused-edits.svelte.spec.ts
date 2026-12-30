@@ -121,7 +121,7 @@ describe('a value that can’t be changed among others that can', () => {
 		async (command) => {
 			const { host } = editing('sku,qty\nA-1,2\nB-2,3\n');
 			await expect.element(page.getByText('A-1')).toBeVisible();
-			rightClick(document.querySelector('td[data-key="sku"]')!);
+			rightClick(document.querySelector('.au-td[data-key="sku"]')!);
 			await page.getByRole('menuitemradio', { name: t(command) }).click();
 			await expect.poll(field).toBeTruthy();
 			await userEvent.keyboard('{Control>}a{/Control}qty{Enter}');
@@ -169,7 +169,7 @@ describe('the items of a group', () => {
 	const items = () => page.getByText(/3 items/);
 	const inner = (row: number, key: string) =>
 		document.querySelectorAll<HTMLElement>(
-			`.au-table .au-table td[data-key="${key}"]`
+			`.au-table .au-table .au-td[data-key="${key}"]`
 		)[row];
 
 	it('are changed in place, by the keys too', async () => {

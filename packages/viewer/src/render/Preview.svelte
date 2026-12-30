@@ -627,7 +627,7 @@
 		if (!why || e.defaultPrevented || !getSelection()?.isCollapsed) return;
 		if (hasOwnClick(e.target)) return;
 		const at = (e.target as Element).closest(
-			'td[data-key], [data-path], .au-text'
+			'.au-td[data-key], [data-path], .au-text'
 		);
 		if (at && !at.querySelector('.au-table')) answerAt(at, why);
 	}

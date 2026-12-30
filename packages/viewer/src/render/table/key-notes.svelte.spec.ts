@@ -14,7 +14,7 @@ const catalogs = {
 const said = () =>
 	bodyRows()
 		.find((r) => r.matches('.au-row'))!
-		.querySelector<HTMLElement>('td.pinned')!.dataset.tooltip;
+		.querySelector<HTMLElement>('.pinned')!.dataset.tooltip;
 const line = () => table().querySelector('.au-detail');
 
 describe('a key’s description in a comparison', () => {

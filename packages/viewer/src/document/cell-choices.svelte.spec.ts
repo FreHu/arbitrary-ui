@@ -40,7 +40,7 @@ const headings = () =>
 		th.getAttribute('data-key')
 	);
 const cells = (key: string) =>
-	[...table().querySelectorAll(`tbody td[data-key="${key}"]`)].map((td) =>
+	[...table().querySelectorAll(`tbody .au-td[data-key="${key}"]`)].map((td) =>
 		td.textContent?.trim()
 	);
 const header = (value: boolean | undefined) => ({
@@ -109,7 +109,7 @@ describe('the first line of a CSV', () => {
 
 	it('is in the right-click menu of a table too small for a toolbar', async () => {
 		await show('Ann,Brno\nBen,Vienna\nCleo,Graz\n', 'people.csv');
-		rightClick(bodyRows()[0].querySelector('td')!);
+		rightClick(bodyRows()[0].querySelector('.au-td')!);
 		await page
 			.getByRole('menuitemcheckbox', { name: t('table.firstLineIsData') })
 			.click();
@@ -118,7 +118,7 @@ describe('the first line of a CSV', () => {
 
 	it('is no choice of a JSON file', async () => {
 		await show('[{"a": 1, "b": 2}, {"a": 2, "b": 3}]', 'data.json');
-		rightClick(bodyRows()[0].querySelector('td')!);
+		rightClick(bodyRows()[0].querySelector('.au-td')!);
 		await expect.element(page.getByRole('menu')).toBeVisible();
 		expect(document.querySelector('[role=menu]')!.textContent).not.toContain(
 			t('table.firstLineIsData')
@@ -132,7 +132,7 @@ describe('a column whose cells pack a list', () => {
 	const split = t('menu.splitList', { separator: ';' });
 	const line = () => page.getByRole('menuitemradio', { name: split });
 	const chips = () =>
-		table().querySelectorAll('tbody td[data-key="tags"] .au-chip').length;
+		table().querySelectorAll('tbody .au-td[data-key="tags"] .au-chip').length;
 
 	it('splits from its menu, and joins again from the same line', async () => {
 		const edits = await show(TAGS, 'orders.csv');

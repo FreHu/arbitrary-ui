@@ -131,7 +131,7 @@ function washOf(w: (typeof WASHES)[number]): [Rgb, number] {
 	table.innerHTML = `<tbody><tr class="au-row ${w.row}"><td class="au-td ${w.cell}"></td></tr></tbody>`;
 	document.querySelector('.au-root')!.append(table);
 	const c = paint(
-		getComputedStyle(table.querySelector('td')!).getPropertyValue('--wash')
+		getComputedStyle(table.querySelector('.au-td')!).getPropertyValue('--wash')
 	);
 	table.remove();
 	return c;

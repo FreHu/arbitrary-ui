@@ -36,7 +36,7 @@ describe('values changed in the preview', () => {
 	const onDisk = () => held('stock.csv');
 	const price = (row: number) =>
 		document.querySelectorAll<HTMLElement>(
-			'.au-table tbody td[data-key="price"]'
+			'.au-table tbody .au-td[data-key="price"]'
 		)[row];
 
 	/** Has the browser refuse to save stock.csv, as Chrome does in a hidden home folder; finds the message about it. */
@@ -553,7 +553,7 @@ describe('values changed in the preview', () => {
 		});
 		const city = () =>
 			document.querySelector<HTMLElement>(
-				'.au-table tbody td[data-key="city"]'
+				'.au-table tbody .au-td[data-key="city"]'
 			);
 		await expect.poll(city).toBeTruthy();
 		await expect

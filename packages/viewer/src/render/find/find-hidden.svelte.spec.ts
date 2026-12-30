@@ -36,7 +36,7 @@ const sales = [
 /** Finds the line of the grouped table that shows group `name`. */
 const groupLine = (name: string) =>
 	[...document.querySelectorAll<HTMLElement>('tr')].find(
-		(tr) => tr.querySelector('td')?.textContent?.trim() === name
+		(tr) => tr.querySelector('.au-td')?.textContent?.trim() === name
 	);
 /** Tells whether group `name` shows its items. */
 const groupOpen = (name: string) =>

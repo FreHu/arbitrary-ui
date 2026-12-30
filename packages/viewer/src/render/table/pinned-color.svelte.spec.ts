@@ -34,7 +34,7 @@ let canvas = '';
 
 /** Expects the row's pinned cells opaque, and the color of its other cells to a rounding step. */
 function expectOneColor(row: Element) {
-	const cells = [...row.querySelectorAll(':scope > td')];
+	const cells = [...row.querySelectorAll(':scope > :is(td, th)')];
 	const pinned = cells.filter((td) => td.matches('.pinned'));
 	const others = cells.filter((td) => !td.matches('.pinned'));
 	expect(pinned.length).toBeGreaterThan(0);
@@ -86,7 +86,7 @@ describe.each(['light', 'dark'] as const)('a pinned cell, %s', (scheme) => {
 		await show(compared);
 		themed();
 		expectOneColor(leaf());
-		await userEvent.hover(leaf().querySelector('td[data-key="staging"]')!);
+		await userEvent.hover(leaf().querySelector('.au-td[data-key="staging"]')!);
 		await expect.poll(() => leaf().matches(':hover')).toBe(true);
 		expectOneColor(leaf());
 	});

@@ -14,7 +14,7 @@ const ADDED = `${LINES}{"id":4,"from":"Brno","to":"Brno"}\r\n`;
 const cell = (row: number, key: string) =>
 	document
 		.querySelectorAll<HTMLElement>('.au-table tbody .au-row')
-		[row]?.querySelector<HTMLElement>(`td[data-key="${key}"]`) ?? undefined;
+		[row]?.querySelector<HTMLElement>(`.au-td[data-key="${key}"]`) ?? undefined;
 const input = () => document.querySelector<HTMLInputElement>('.rename .field');
 const said = () =>
 	[...document.querySelectorAll('.au-tooltip')].at(-1)?.textContent;

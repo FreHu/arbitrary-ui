@@ -29,7 +29,9 @@ describe.each([
 		});
 		const values = (column: string) =>
 			[
-				...document.querySelectorAll<HTMLElement>(`td[data-key="${column}"]`)
+				...document.querySelectorAll<HTMLElement>(
+					`.au-td[data-key="${column}"]`
+				)
 			].map((td) => td.style.getPropertyValue('--value'));
 		await expect.poll(() => values('total')).toEqual(['12.5', '40']);
 		expect(values('lines')).toEqual(['1', '2']);

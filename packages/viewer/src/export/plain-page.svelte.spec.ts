@@ -126,7 +126,7 @@ describe('the plain copy of a table', () => {
 		const copy = copyOf(orders, options, { duplicates, schema });
 		// Checked in a worker.
 		await expect
-			.poll(() => document.querySelector('td[data-key="qty"].au-invalid'))
+			.poll(() => document.querySelector('.au-td[data-key="qty"].au-invalid'))
 			.toBeTruthy();
 
 		const chips = saidOnPage('.au-table-toolbar .chip .open');
@@ -138,7 +138,7 @@ describe('the plain copy of a table', () => {
 			'.au-repeated': 'Written more than once in one object',
 			'.au-note-mark': 'have notes',
 			'thead .au-derived': 'Calculated, not written in the data: vat.',
-			'td[data-key="qty"].au-invalid': t('plain.schema')
+			'.au-td[data-key="qty"].au-invalid': t('plain.schema')
 		})) {
 			expect(document.querySelector(mark), mark).toBeTruthy();
 			expect(copy.toLowerCase()).toContain(said.toLowerCase());

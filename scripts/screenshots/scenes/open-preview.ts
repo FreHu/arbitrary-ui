@@ -41,7 +41,7 @@ export default {
 					.locator('.au-table thead th', { hasText: 'Customer' })
 					.first();
 				const status = view
-					.locator('.au-table tbody td', { hasText: 'cancelled' })
+					.locator('.au-table tbody .au-td', { hasText: 'cancelled' })
 					.first();
 				const read = await still(page, [
 					{

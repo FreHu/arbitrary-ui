@@ -13,14 +13,14 @@ const long = 'Words of prose, which go on. '.repeat(30).trim();
 
 const td = (row: number, key: string) =>
 	document.querySelectorAll<HTMLElement>(
-		`.au-table tbody td[data-key="${key}"]`
+		`.au-table tbody .au-td[data-key="${key}"]`
 	)[row];
 const arrow = (cell: Element) =>
 	cell.querySelector<HTMLButtonElement>(
 		'[data-cut] > .au-open-below, .au-open-below.au-shown'
 	);
 const below = () =>
-	[...document.querySelectorAll('td.open-cell')].map((e) =>
+	[...document.querySelectorAll('.open-cell')].map((e) =>
 		e.textContent?.trim()
 	);
 /** Finds where a cell's text starts, across the page. */

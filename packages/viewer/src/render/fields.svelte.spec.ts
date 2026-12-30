@@ -137,7 +137,7 @@ describe('a field list', () => {
 			h.textContent?.includes('Minimum')
 		)!;
 		const sort = th.querySelector('.au-th-sort')!.getBoundingClientRect();
-		const cell = document.querySelector('tbody td[data-key="minimum"]')!;
+		const cell = document.querySelector('tbody .au-td[data-key="minimum"]')!;
 		const range = document.createRange();
 		range.selectNodeContents(cell);
 		const number = range.getBoundingClientRect();

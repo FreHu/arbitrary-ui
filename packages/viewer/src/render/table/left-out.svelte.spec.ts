@@ -50,7 +50,9 @@ describe('a figure that leaves cells out', () => {
 		);
 		const cells = () =>
 			[
-				...document.querySelectorAll<HTMLElement>('tbody td[data-key="amount"]')
+				...document.querySelectorAll<HTMLElement>(
+					'tbody .au-td[data-key="amount"]'
+				)
 			].map((c) => c.textContent.trim());
 		await expect.poll(cells).toEqual([`4 · ${counted(1, 2)}`, '22.75']);
 		await expect

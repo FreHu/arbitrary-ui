@@ -28,13 +28,17 @@ describe('a wide table', () => {
 			await expect.poll(headings).toContain('metric_117');
 			expect(headings()).not.toContain('orderId');
 			const rows = table().querySelectorAll('tbody tr');
-			expect(rows[0].querySelector('td[data-key="metric_117"]')).toBeTruthy();
+			expect(
+				rows[0].querySelector('.au-td[data-key="metric_117"]')
+			).toBeTruthy();
 		});
 	});
 
 	it('shows a value found in a column out of view, and one back at the start', async () => {
 		const cell = (row: number, key: string) =>
-			table().querySelector(`td[data-path='${JSON.stringify([row, key])}']`);
+			table().querySelector(
+				`.au-td[data-path='${JSON.stringify([row, key])}']`
+			);
 		/** Tells whether the cell is inside the table's box, side to side. */
 		const inView = (row: number, key: string) => {
 			const box = table().closest('.scroll-box')!.getBoundingClientRect();

@@ -156,6 +156,11 @@
 		text-decoration-line: underline;
 		text-underline-offset: 2px;
 	}
+	/* A cell that heads its row looks as the others do. */
+	th.au-td {
+		font-weight: inherit;
+		text-align: inherit;
+	}
 	.au-td {
 		padding: 0.1875rem 0.75rem;
 		border-bottom-width: 1px;
@@ -208,7 +213,7 @@
 		overflow-wrap: anywhere;
 	}
 	/* A row's detail columns, on a line of their own under it: no line between them. */
-	.au-has-detail > td {
+	.au-has-detail > :is(td, th) {
 		border-bottom-color: transparent;
 	}
 	.au-detail > td {
@@ -1258,7 +1263,7 @@
 
 	/* Chips in a row's cell stay on one line; the table scrolls instead. Under a row (a card's
 	   fields) they wrap, as the line runs the table's whole width. */
-	.au-table-box tr.au-row > td .chips {
+	.au-table-box tr.au-row > :is(td, th) .chips {
 		white-space: nowrap;
 	}
 
@@ -1283,17 +1288,17 @@
 	}
 	/* While values are changed in place, a link in a cell is its text: a click opens the cell's
 	   field instead of following it. */
-	.au-table.au-editing td.au-td a {
+	.au-table.au-editing .au-td a {
 		pointer-events: none;
 		color: inherit;
 		text-decoration: none;
 	}
 	/* While values are changed in place, a cell is a place to type; one that can't be changed (a
 	   computed column's, a list) says so, with why in its tooltip. */
-	.au-table.au-editing td.au-td {
+	.au-table.au-editing .au-td {
 		cursor: text;
 	}
-	.au-table.au-editing td.au-td.au-readonly {
+	.au-table.au-editing .au-td.au-readonly {
 		cursor: not-allowed;
 	}
 	/* The same outside a table: an object's field, a list's item, a value on a card. */
@@ -1370,7 +1375,7 @@
 
 	/* Pivot differences: an accent on the row's key cell, a wash on the cells that disagree.
    A missing translation needs no wash: its badge already marks the cell. */
-	.au-differs > td:first-child {
+	.au-differs > :is(td, th):first-child {
 		box-shadow: inset 3px 0 0 var(--color-changed);
 	}
 	/* Washes are images, not colors, so a pinned cell's solid color stays under them. A
@@ -1395,8 +1400,8 @@
 	.au-wrong-placeholders,
 	.au-passed,
 	.au-expected,
-	.au-selected > td,
-	.au-open > td,
+	.au-selected > :is(td, th),
+	.au-open > :is(td, th),
 	.au-picked-column {
 		background-image:
 			linear-gradient(var(--wash), var(--wash)),
@@ -1447,12 +1452,12 @@
 
 	/* The item the host has open beside the table (a file in a folder's listing): washed as a
    selection is, so you see where you are. */
-	.au-open > td {
+	.au-open > :is(td, th) {
 		--wash: color-mix(in oklab, var(--color-accent) 12%, transparent);
 	}
 	/* Selection mode: selected rows and picked columns washed, the cells where they cross (what
    copying takes) deeper; the keyboard's row outlined. */
-	.au-selected > td,
+	.au-selected > :is(td, th),
 	.au-picked-column {
 		--wash: color-mix(in oklab, var(--color-accent) 12%, transparent);
 	}
@@ -1461,7 +1466,7 @@
 	}
 	/* A block of cells dragged across outside selection mode: only the block shows, no whole rows or
    columns around it. */
-	.au-cell-block .au-selected > td:not(.au-picked-column),
+	.au-cell-block .au-selected > :is(td, th):not(.au-picked-column),
 	.au-cell-block .au-row:not(.au-selected) > .au-picked-column {
 		--wash: transparent;
 	}
@@ -1478,12 +1483,12 @@
 			transparent
 		);
 	}
-	.au-active > td {
+	.au-active > :is(td, th) {
 		box-shadow:
 			inset 0 1px 0 var(--active-line),
 			inset 0 -1px 0 var(--active-line);
 	}
-	.au-active > td:first-child {
+	.au-active > :is(td, th):first-child {
 		box-shadow:
 			inset 2px 0 0 var(--color-accent-solid),
 			inset 0 1px 0 var(--active-line),
@@ -1491,10 +1496,11 @@
 	}
 	/* With a cell of its own boxed, the row needs only its mark: lines along it would frame the
 	   checkbox's narrow cell beside that box. */
-	.au-active:has(> .au-active-cell) > td:not(.au-active-cell) {
+	.au-active:has(> .au-active-cell) > :is(td, th):not(.au-active-cell) {
 		box-shadow: none;
 	}
-	.au-active:has(> .au-active-cell) > td:first-child:not(.au-active-cell) {
+	.au-active:has(> .au-active-cell)
+		> :is(td, th):first-child:not(.au-active-cell) {
 		box-shadow: inset 2px 0 0 var(--color-accent-solid);
 	}
 	/* The keyboard's cell, which Left and Right move: Shift with them picks columns from it. */
@@ -1638,7 +1644,7 @@
 
 	/* Pinned cells stick to their edge over a solid background, so scrolled content passes under
    them; corner cells (header and totals) stay above both. */
-	.au-table-box > table > tbody > tr > td.pinned {
+	.au-table-box > table > tbody > tr > :is(td, th).pinned {
 		position: sticky;
 		z-index: 1;
 		background-color: var(--row-bg, var(--body-bg));
@@ -1647,7 +1653,7 @@
 	.au-table-box > table > tfoot > tr > td.pinned {
 		z-index: 3;
 	}
-	.au-table-box > table > tbody > tr > td.pin-edge-start {
+	.au-table-box > table > tbody > tr > :is(td, th).pin-edge-start {
 		box-shadow: inset -1px 0 0 var(--edge-line);
 	}
 	.au-table-box > table > thead > tr > th.pin-edge-start {
@@ -1660,7 +1666,7 @@
 			inset 0 1px 0 var(--edge-rule, var(--edge-line)),
 			inset -1px 0 0 var(--edge-line);
 	}
-	.au-table-box > table > tbody > tr > td.pin-edge-end {
+	.au-table-box > table > tbody > tr > :is(td, th).pin-edge-end {
 		box-shadow: inset 1px 0 0 var(--edge-line);
 	}
 	.au-table-box > table > thead > tr > th.pin-edge-end {
@@ -1688,7 +1694,7 @@
 		}
 		.au-table-box > table > thead > tr > th,
 		.au-table-box > table > tfoot > tr > td,
-		.au-table-box > table > tbody > tr > td.pinned {
+		.au-table-box > table > tbody > tr > :is(td, th).pinned {
 			position: static;
 		}
 		.au-table-box > table > thead {

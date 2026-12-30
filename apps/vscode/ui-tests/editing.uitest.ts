@@ -260,7 +260,7 @@ describe('editing the data and its options', () => {
 			const file = join(folder, 'table.md');
 
 			await step('fill the first row with Tab');
-			await view.locator('.au-table tbody td').first().click();
+			await view.locator('.au-table tbody .au-td').first().click();
 			for (const [column, word] of [
 				['Sku', 'one'],
 				['Qty', 'two'],
@@ -364,7 +364,7 @@ describe('editing the data and its options', () => {
 		const view = preview(page);
 		await previewShows(view, '20.00');
 		await setEdit(view);
-		await view.locator('td[data-key="price"]').first().click();
+		await view.locator('.au-td[data-key="price"]').first().click();
 		await view.getByRole('textbox', { name: /^Price/ }).waitFor();
 		return {
 			view,
@@ -398,7 +398,7 @@ describe('editing the data and its options', () => {
 				'Esc, another price typed, the tab closed: VS Code asks, Cancel'
 			);
 			await page.keyboard.press('Escape');
-			await view.locator('td[data-key="price"]').first().click();
+			await view.locator('.au-td[data-key="price"]').first().click();
 			await page.keyboard.type('12.50');
 			await dirty.waitFor();
 			const tab = page.locator('.tab', { hasText: 'typed.csv' });
@@ -419,7 +419,7 @@ describe('editing the data and its options', () => {
 			await clickOpenPreview(page);
 			const view = preview(page);
 			await setEdit(view);
-			await view.locator('td[data-key="age"]').first().click();
+			await view.locator('.au-td[data-key="age"]').first().click();
 			await page.keyboard.type('99');
 
 			await step('the preview closed: a message offers what was typed');
@@ -470,7 +470,7 @@ describe('editing the data and its options', () => {
 
 			await step('turn editing on and click the first price');
 			await setEdit(view);
-			await view.locator('td[data-key="price"]').first().click();
+			await view.locator('.au-td[data-key="price"]').first().click();
 			const field = view.getByRole('textbox', {
 				name: 'Price, as written in the file'
 			});
@@ -516,7 +516,7 @@ describe('editing the data and its options', () => {
 
 			await step('delete the first item from its menu');
 			await view
-				.locator('td[data-key="name"]')
+				.locator('.au-td[data-key="name"]')
 				.first()
 				.click({ button: 'right' });
 			await view.getByRole('menuitemradio', { name: 'Delete item' }).click();
@@ -543,7 +543,7 @@ describe('editing the data and its options', () => {
 
 			await step('change the second number of row 3: the first is the same');
 			await setEdit(view);
-			await view.locator('td[data-key="b"]').nth(2).click();
+			await view.locator('.au-td[data-key="b"]').nth(2).click();
 			const field = view.getByRole('textbox', { name: /^B/ });
 			await field.fill('77');
 			await field.press('Enter');
@@ -566,7 +566,7 @@ describe('editing the data and its options', () => {
 			await previewShows(view, 'A-1');
 			const file = join(folder, 'double.csv');
 			const edit = await setEdit(view, false);
-			const cell = view.locator('td[data-key="price"]').first();
+			const cell = view.locator('.au-td[data-key="price"]').first();
 
 			await step('double-click the price: no field opens');
 			await cell.dblclick();
@@ -606,12 +606,12 @@ describe('editing the data and its options', () => {
 			await setEdit(view, false);
 			// A click, not focus(): VS Code takes the keyboard back to the workbench as the editor
 			// opens, and only a click puts it in the webview for good.
-			await view.locator('td[data-key="sku"]').first().click();
+			await view.locator('.au-td[data-key="sku"]').first().click();
 			await page.keyboard.press('e');
 			await view
 				.getByRole('button', { name: 'Edit', exact: true, pressed: true })
 				.waitFor();
-			await view.locator('td[data-key="sku"]').nth(1).click();
+			await view.locator('.au-td[data-key="sku"]').nth(1).click();
 			await view
 				.getByRole('textbox', { name: 'SKU, as written in the file' })
 				.waitFor();
@@ -659,7 +659,7 @@ describe('editing the data and its options', () => {
 
 			/** Changes the price of the item in row `row` to `to`. */
 			async function price(row: number, to: string) {
-				await view.locator('td[data-key="price"]').nth(row).click();
+				await view.locator('.au-td[data-key="price"]').nth(row).click();
 				const field = view.getByRole('textbox', {
 					name: 'Price, as written in the file'
 				});
@@ -701,7 +701,7 @@ describe('editing the data and its options', () => {
 
 			/** Writes `to` as the city of the item in row `row`. */
 			async function city(row: number, to: string) {
-				await view.locator('td[data-key="city"]').nth(row).click();
+				await view.locator('.au-td[data-key="city"]').nth(row).click();
 				const field = view.getByRole('textbox', {
 					name: 'City, as written in the file'
 				});
@@ -805,7 +805,7 @@ describe('editing the data and its options', () => {
 
 			await step('add a note on the first item: the strip offers to save it');
 			await view
-				.locator('td[data-key="Current"]')
+				.locator('.au-td[data-key="Current"]')
 				.first()
 				.click({ button: 'right' });
 			await view.getByRole('menuitemradio', { name: 'This item…' }).click();
@@ -846,7 +846,7 @@ describe('editing the data and its options', () => {
 				'change Brno to Praha in the preview: the editor holds both, still unsaved'
 			);
 			await setEdit(view);
-			await view.locator('td[data-key="city"]').nth(1).click();
+			await view.locator('.au-td[data-key="city"]').nth(1).click();
 			const city = view.getByRole('textbox', {
 				name: 'City, as written in the file'
 			});

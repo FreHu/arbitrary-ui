@@ -24,7 +24,7 @@ const overTime = csvRows(overTimeCsv);
 
 /** Right-clicks a body cell of the column keyed `key` and clicks the menu choice `label`. */
 async function fromCell(key: string, label: string) {
-	const td = bodyRows()[0].querySelector(`td[data-key="${key}"]`)!;
+	const td = bodyRows()[0].querySelector(`.au-td[data-key="${key}"]`)!;
 	rightClick(td);
 	await expect.element(page.getByRole('menu')).toBeVisible();
 	[...document.querySelectorAll<HTMLButtonElement>('[role=menuitemradio]')]
@@ -199,7 +199,9 @@ describe('a table opened in a row', () => {
 	/** Opens or closes the line items of order `at`, a table of several. */
 	const toggleLines = (at: number) =>
 		bodyRows()
-			[at].querySelector<HTMLElement>('td[data-key="lineItems"] .au-expand')!
+			[at].querySelector<HTMLElement>(
+				'.au-td[data-key="lineItems"] .au-expand'
+			)!
 			.click();
 	const several = nested
 		.map((o, i) => (o.lineItems.length > 1 ? i : -1))

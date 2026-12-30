@@ -47,7 +47,7 @@ export default {
 				]);
 
 				const back = view
-					.locator('.au-table tbody td', { hasText: 'ORD-202600170' })
+					.locator('.au-table tbody .au-td', { hasText: 'ORD-202600170' })
 					.first();
 				await back.click({ modifiers: ['Alt'] });
 				const selected = page

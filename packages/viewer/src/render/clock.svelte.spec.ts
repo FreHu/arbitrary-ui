@@ -6,7 +6,7 @@ const rows = [
 	{ id: 1, createdAt: new Date(NOW - 30 * 60_000).toISOString() },
 	{ id: 2, createdAt: new Date(NOW - 2 * 3_600_000).toISOString() }
 ];
-const cell = () => table().querySelector('tbody tr td:nth-child(2)')!;
+const cell = () => table().querySelector('tbody tr .au-td:nth-child(2)')!;
 
 describe('the clock for relative dates', () => {
 	beforeEach(() => {

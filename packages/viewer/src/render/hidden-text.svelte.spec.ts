@@ -23,9 +23,11 @@ describe('characters a reader cannot see', () => {
 		]);
 		await expect.poll(badges).toEqual(['ZWSP', 'RLO']);
 
-		const cell = document.querySelector('.au-hidden-char')!.closest('td, th')!;
+		const cell = document
+			.querySelector('.au-hidden-char')!
+			.closest('.au-td, th')!;
 		expect(cell.tagName).toBe('TH');
-		const spoofCell = [...document.querySelectorAll('td')].find((td) =>
+		const spoofCell = [...document.querySelectorAll('.au-td')].find((td) =>
 			td.querySelector('[data-abbr="RLO"]')
 		)!;
 		// Copying the cell copies what the data holds, not the badge's name.

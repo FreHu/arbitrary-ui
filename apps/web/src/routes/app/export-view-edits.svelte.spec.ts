@@ -82,7 +82,7 @@ describe('exporting a view changed and not saved', () => {
 	it('masks the page by a mask picked in the column settings', async () => {
 		await openCards();
 		await openSettings(
-			document.querySelector('.au-table td[data-key="card"]')!
+			document.querySelector('.au-table .au-td[data-key="card"]')!
 		);
 		await openPanelGroup(t('menu.mask'));
 		await panelClick(t('menu.maskRedact'));

@@ -39,7 +39,7 @@ describe('values in a windows-1252 file', () => {
 				const view = preview(page);
 				await previewShows(view, held);
 				await setEdit(view);
-				await view.locator('td[data-key="name"]').first().click();
+				await view.locator('.au-td[data-key="name"]').first().click();
 				const field = view.getByRole('textbox', {
 					name: 'Name, as written in the file'
 				});

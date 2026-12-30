@@ -215,7 +215,7 @@ describe('<arbitrary-ui>', () => {
 			)
 			.toContain('Code');
 		await expect
-			.poll(() => shadow(el).querySelectorAll('td.au-invalid').length)
+			.poll(() => shadow(el).querySelectorAll('.au-td.au-invalid').length)
 			.toBe(1);
 	});
 

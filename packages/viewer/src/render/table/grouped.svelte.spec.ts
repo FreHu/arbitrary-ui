@@ -38,8 +38,9 @@ const byPeriod = () =>
 	page.getByRole('combobox', { name: t('group.groupDatesBy') });
 /** Reads the groups: one row each, holding the grouped column. */
 const groups = (column: string) =>
-	document.querySelectorAll(`.au-grouped ~ * tbody td[data-key="${column}"]`)
-		.length;
+	document.querySelectorAll(
+		`.au-grouped ~ * tbody .au-td[data-key="${column}"]`
+	).length;
 const tooltip = (chart: string) =>
 	document
 		.querySelector(`${chart} .au-chart-tip`)
@@ -66,7 +67,7 @@ describe('grouped tables', () => {
 		);
 		expect(headings).not.toContain(t('aggregate.count'));
 		const cells = [...document.querySelectorAll('.au-expand')].map((b) =>
-			b.closest('td')!
+			b.closest<HTMLElement>('.au-td')!
 		);
 		expect(cells.every((td) => td.classList.contains('au-scaled'))).toBe(true);
 		const bar = (td: HTMLElement) => td.style.getPropertyValue('--scale-bg');
@@ -80,7 +81,7 @@ describe('grouped tables', () => {
 			{ shop: 'a', total_cents: 2500, tax_cents: 100, currency: 'EUR' }
 		];
 		const cellsOf = (column: string) =>
-			[...document.querySelectorAll(`tbody td[data-key="${column}"]`)].map(
+			[...document.querySelectorAll(`tbody .au-td[data-key="${column}"]`)].map(
 				(td) => td.textContent.trim()
 			);
 		await show(
@@ -114,7 +115,7 @@ describe('grouped tables', () => {
 		);
 		await expect
 			.poll(() =>
-				[...document.querySelectorAll('tbody td[data-key="double"]')].map(
+				[...document.querySelectorAll('tbody .au-td[data-key="double"]')].map(
 					(td) => td.textContent.trim()
 				)
 			)
@@ -133,7 +134,7 @@ describe('grouped tables', () => {
 		const sums = () =>
 			[
 				...document.querySelectorAll<HTMLElement>(
-					'.au-grouped ~ * tbody td[data-key="amount"]'
+					'.au-grouped ~ * tbody .au-td[data-key="amount"]'
 				)
 			].map((td) => ({
 				text: td.textContent?.replace(/\s+/g, ' ').trim(),

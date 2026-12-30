@@ -236,7 +236,9 @@ describe('the forms a schema’s oneOf allows', () => {
 			(d) => d.event.type === 'order.cancelled'
 		);
 		const row = document.querySelectorAll('tbody tr.au-row')[cancelled];
-		row.querySelector<HTMLElement>('td[data-key="event"] .au-expand')!.click();
+		row
+			.querySelector<HTMLElement>('.au-td[data-key="event"] .au-expand')!
+			.click();
 		await expect
 			.poll(() =>
 				[...document.querySelectorAll('.au-variant-none')].map((el) =>
@@ -260,18 +262,18 @@ describe('the forms a schema’s oneOf allows', () => {
 		});
 		await expect
 			.poll(() =>
-				[...document.querySelectorAll('td .au-variant-name')].map((el) =>
+				[...document.querySelectorAll('.au-td .au-variant-name')].map((el) =>
 					el.textContent?.trim()
 				)
 			)
 			.toEqual(['Pay Pal ·']);
 		// The card reads as its `type`, "card": "Card · card" would say it twice.
-		expect(document.querySelector('td .au-expand')?.textContent).toContain(
+		expect(document.querySelector('.au-td .au-expand')?.textContent).toContain(
 			'card'
 		);
 		expect(tabs()).toHaveLength(0);
 		await userEvent.click(
-			document.querySelector<HTMLElement>('td .au-expand')!
+			document.querySelector<HTMLElement>('.au-td .au-expand')!
 		);
 		await expect.poll(() => tabState()[0]).toEqual(['Card', 'true', 'false']);
 	});

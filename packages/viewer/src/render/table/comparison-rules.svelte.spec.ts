@@ -26,8 +26,8 @@ function opened(withRules: boolean) {
 /** Lists the keys of the rows whose cells are marked as differing. */
 const differing = () =>
 	[...document.querySelectorAll('.au-table tbody tr')]
-		.filter((tr) => tr.querySelector('td.au-diff'))
-		.map((tr) => tr.querySelector('td')!.textContent.trim());
+		.filter((tr) => tr.querySelector('.au-td.au-diff'))
+		.map((tr) => tr.querySelector('.au-td')!.textContent.trim());
 
 /** Lists the fields the example's options leave a difference out of. */
 const LEFT_OUT =

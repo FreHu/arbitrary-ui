@@ -128,7 +128,7 @@ describe('opening cells', () => {
 		await expect
 			.poll(() => table().querySelector('td[colspan]')?.textContent)
 			.toMatch(/Minimum\s*0/);
-		expect(ref[0].closest('td')?.textContent?.trim()).toBe('money');
+		expect(ref[0].closest('.au-td')?.textContent?.trim()).toBe('money');
 		expect(text()).toContain(t('value.refNotFound'));
 	});
 
@@ -203,14 +203,14 @@ const rangeOf = (first: string, last: string, total: string) =>
 /** Reads a column's cells on the page shown, as their text. */
 const cells = (key: string) =>
 	bodyRows().map((r) =>
-		r.querySelector(`td[data-key="${key}"]`)?.textContent?.trim()
+		r.querySelector(`.au-td[data-key="${key}"]`)?.textContent?.trim()
 	);
 
 describe('paging', () => {
 	it('the next page starts at its top, clicked from the bottom of the last', async () => {
 		await show(large, auiOf('{ "$": { "pageSize": 100 } }'));
 		const box = document.querySelector<HTMLElement>('.au-table-box')!;
-		const first = () => bodyRows()[0].querySelector('td')?.textContent;
+		const first = () => bodyRows()[0].querySelector('.au-td')?.textContent;
 		box.scrollTop = box.scrollHeight;
 		// Taller than the window, so there is a bottom to be at.
 		expect(box.scrollTop).toBeGreaterThan(0);
@@ -231,14 +231,16 @@ describe('hovering', () => {
 			],
 			auiOf('{ "n": { "scale": "shade" } }')
 		);
-		const cell = bodyRows()[1].querySelector<HTMLElement>('td[data-key="n"]')!;
+		const cell = bodyRows()[1].querySelector<HTMLElement>(
+			'.au-td[data-key="n"]'
+		)!;
 		const before = getComputedStyle(cell).backgroundImage;
 		await userEvent.hover(cell);
 		const after = getComputedStyle(cell).backgroundImage;
 		expect(after).not.toBe(before);
 		// The scale's own image is still the bottom layer.
 		expect(after.endsWith(before)).toBe(true);
-		const other = bodyRows()[0].querySelector('td[data-key="name"]')!;
+		const other = bodyRows()[0].querySelector('.au-td[data-key="name"]')!;
 		expect(getComputedStyle(other).backgroundImage).toBe('none');
 	});
 });
@@ -293,7 +295,7 @@ describe('sorting', () => {
 		await userEvent.click(button);
 		// By the number alone, descending would be a, d, c, b.
 		const ids = bodyRows().map((r) =>
-			r.querySelector('td[data-key="id"]')?.textContent?.trim()
+			r.querySelector('.au-td[data-key="id"]')?.textContent?.trim()
 		);
 		expect(ids).toEqual(['a', 'c', 'd', 'b']);
 		expect(
@@ -362,9 +364,9 @@ describe('sorting', () => {
 		const means = () =>
 			Object.fromEntries(
 				bodyRows().map((r) => [
-					r.querySelector('td[data-key="column"]')?.textContent?.trim(),
+					r.querySelector('.au-td[data-key="column"]')?.textContent?.trim(),
 					r
-						.querySelector('td[data-key="mean"]')
+						.querySelector('.au-td[data-key="mean"]')
 						?.textContent?.replace(/\s+/g, ' ')
 						.trim()
 				])
@@ -388,7 +390,7 @@ describe('sorting', () => {
 	];
 	const ids = () =>
 		bodyRows().map((r) =>
-			r.querySelector('td[data-key="id"]')?.textContent?.trim()
+			r.querySelector('.au-td[data-key="id"]')?.textContent?.trim()
 		);
 	const places = () =>
 		[...table().querySelectorAll('.au-sort-place')].map((p) => p.textContent);
@@ -465,7 +467,7 @@ describe('selecting rows', () => {
 	describe('a block of cells', () => {
 		const data = twelveOrders;
 		const cell = (row: number, key: string) =>
-			bodyRows()[row].querySelector<HTMLElement>(`td[data-key="${key}"]`)!;
+			bodyRows()[row].querySelector<HTMLElement>(`.au-td[data-key="${key}"]`)!;
 		/** Presses Ctrl+C and gives the text it copied. */
 		const copiedOnCtrlC = async () => (await copiesOnCtrlC()).text;
 		/** Presses Ctrl+C and gives what it copied: text, and HTML beside it. */
@@ -682,7 +684,7 @@ describe('selecting rows', () => {
 	it('Copy → Items as… copies every matching item in the format picked: a Markdown table of them all', async () => {
 		await show(twelveOrders);
 		const copies = watchCopies();
-		rightClick(bodyRows()[0].querySelector('td[data-key="city"]')!);
+		rightClick(bodyRows()[0].querySelector('.au-td[data-key="city"]')!);
 		await page
 			.getByRole('menuitemradio', { name: t('menu.copyItemsAs') })
 			.click();
@@ -722,7 +724,9 @@ describe('selecting rows', () => {
 				'\r\n'
 			)
 		);
-		expect(table().querySelectorAll('td.au-picked-column')).toHaveLength(24);
+		expect(table().querySelectorAll('.au-td.au-picked-column')).toHaveLength(
+			24
+		);
 		await expect.element(page.getByText('· 2 columns')).toBeVisible();
 
 		// Shift picks the run from the last column clicked, in place of what was picked.
@@ -883,7 +887,7 @@ describe('filters', () => {
 		const before = bodyRows().length;
 		const status = () =>
 			bodyRows().map(
-				(r) => r.querySelector('td[data-key="status"]')?.textContent
+				(r) => r.querySelector('.au-td[data-key="status"]')?.textContent
 			);
 		const shown = status()[0]!.trim();
 		const onlyShown = async () => {
@@ -1113,7 +1117,7 @@ describe('value distribution', () => {
 			}))
 		);
 		const chipHue = (text: string) =>
-			[...document.querySelectorAll<HTMLElement>('td .au-chip')]
+			[...document.querySelectorAll<HTMLElement>('.au-td .au-chip')]
 				.find((c) => c.textContent?.trim() === text)
 				?.style.getPropertyValue('--h');
 		const segment = (value: string) =>
@@ -1327,10 +1331,11 @@ describe('the summary of every column', () => {
 		const row = (name: string) => {
 			const tr = bodyRows().find(
 				(r) =>
-					r.querySelector('td[data-key="column"]')?.textContent?.trim() === name
+					r.querySelector('.au-td[data-key="column"]')?.textContent?.trim()
+					=== name
 			)!;
 			return (key: string) =>
-				tr.querySelector(`td[data-key="${key}"]`)?.textContent?.trim();
+				tr.querySelector(`.au-td[data-key="${key}"]`)?.textContent?.trim();
 		};
 		const amount = row('Amount');
 		expect(
@@ -1350,7 +1355,9 @@ describe('the summary of every column', () => {
 			heading(t('table.emptyCount')).querySelector('button')!
 		);
 		expect(
-			bodyRows()[0].querySelector('td[data-key="column"]')?.textContent?.trim()
+			bodyRows()[0]
+				.querySelector('.au-td[data-key="column"]')
+				?.textContent?.trim()
 		).toBe('Note');
 
 		await page.getByRole('button', { name: t('table.showItems') }).click();
@@ -1428,7 +1435,7 @@ describe('cells', () => {
 				tags: []
 			}))
 		);
-		const empties = [...table().querySelectorAll('td .au-empty')];
+		const empties = [...table().querySelectorAll('.au-td .au-empty')];
 		expect(empties).toHaveLength(16);
 		expect(new Set(empties.map((e) => e.getAttribute('data-tooltip')))).toEqual(
 			new Set([t('value.emptyObject'), t('value.emptyList')])
@@ -1583,16 +1590,16 @@ describe('a CSV export', () => {
 		const { lists } = cellReading(parseAui(shopOptions).auiOptions);
 		await show(parseResponse(shopCsv, undefined, { lists }).value);
 		expect(range()).toBe(rangeOf('1', '25', '60'));
-		const tags = [...table().querySelectorAll('td[data-key="Tags"]')].find(
+		const tags = [...table().querySelectorAll('.au-td[data-key="Tags"]')].find(
 			(td) => td.querySelectorAll('.au-chip').length === 2
 		);
 		expect(tags).toBeTruthy();
 		const meta = table().querySelector<HTMLButtonElement>(
-			'td[data-key="Metadata"] .au-expand'
+			'.au-td[data-key="Metadata"] .au-expand'
 		);
 		expect(meta?.textContent).toMatch(/source/);
 		expect(
-			[...table().querySelectorAll('td[data-key="Zip"]')].some((td) =>
+			[...table().querySelectorAll('.au-td[data-key="Zip"]')].some((td) =>
 				/^0\d{4}$/.test(td.textContent?.trim() ?? '')
 			)
 		).toBe(true);
@@ -1607,7 +1614,7 @@ describe('a JSON Schema', () => {
 			schemaOptions: schemaOptions(JSON.parse(legacySchema)),
 			auiOptions: { cust: { label: 'Buyer' } }
 		});
-		await expect.poll(() => document.querySelector('td')).toBeTruthy();
+		await expect.poll(() => document.querySelector('.au-td')).toBeTruthy();
 		const headings = [...table().querySelectorAll('thead th')].map((th) =>
 			th.textContent?.trim()
 		);
@@ -1620,13 +1627,15 @@ describe('a JSON Schema', () => {
 		expect(heading('Amount').querySelector('button')?.dataset.tooltip).toBe(
 			'Order total including VAT, in the order currency\namt'
 		);
-		const chips = [...table().querySelectorAll('td[data-key="st"] .au-chip')];
+		const chips = [
+			...table().querySelectorAll('.au-td[data-key="st"] .au-chip')
+		];
 		expect(new Set(chips.map((c) => c.textContent?.trim()))).toEqual(
 			new Set(['Paid', 'Shipped', 'Delivered', 'Cancelled'])
 		);
 		expect(
 			table()
-				.querySelector('td[data-key="chan"] .au-chip')
+				.querySelector('.au-td[data-key="chan"] .au-chip')
 				?.getAttribute('data-tooltip')
 		).toMatch(/^[WST]$/);
 	});

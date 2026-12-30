@@ -145,7 +145,7 @@ describe('a key an input method takes', () => {
 			undefined,
 			{ onviewedits: () => {} }
 		);
-		rightClick(table().querySelector('tbody td[data-key="salary"]')!);
+		rightClick(table().querySelector('tbody .au-td[data-key="salary"]')!);
 		await expect.element(page.getByRole('menu')).toBeVisible();
 		await settled();
 		await userEvent.click(
@@ -310,7 +310,7 @@ describe('a key an input method takes', () => {
 			auiOptions: { $: { columns: [columnKey('sku')] } }
 		});
 		const cell = () =>
-			document.querySelector<HTMLElement>('td[data-key="sku"]');
+			document.querySelector<HTMLElement>('.au-td[data-key="sku"]');
 		await expect.poll(cell).toBeTruthy();
 		await userEvent.click(cell()!);
 		const field = () =>

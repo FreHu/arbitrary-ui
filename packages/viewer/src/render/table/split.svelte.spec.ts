@@ -38,9 +38,9 @@ const headings = () =>
 	);
 /** Reads a column's cells, top to bottom. */
 const column = (key: string) =>
-	[...document.querySelectorAll(`.au-table tbody td[data-key="${key}"]`)].map(
-		(td) => td.textContent?.trim()
-	);
+	[
+		...document.querySelectorAll(`.au-table tbody .au-td[data-key="${key}"]`)
+	].map((td) => td.textContent?.trim());
 /** Reads the line above a split table: its label, then each list. */
 const splitLine = () =>
 	[...document.querySelectorAll('.au-split-line li')].map((li) =>
@@ -141,7 +141,7 @@ describe('a table split into rows', () => {
 		const pathOf = (key: string, row: number) =>
 			JSON.parse(
 				document.querySelectorAll<HTMLElement>(
-					`.au-table tbody td[data-key="${key}"]`
+					`.au-table tbody .au-td[data-key="${key}"]`
 				)[row]?.dataset.path ?? 'null'
 			);
 		await expect

@@ -34,9 +34,9 @@ const read = (cells: Cell[][], name: string, hidden?: number[]) =>
 /** Lists the texts of the table's rows with a cell that differs. */
 const differing = () =>
 	[...document.querySelectorAll('.au-table tr.au-row')]
-		.filter((r) => r.querySelector('td.au-diff'))
+		.filter((r) => r.querySelector('.au-td.au-diff'))
 		.map((r) =>
-			[...r.querySelectorAll('td')].map((c) =>
+			[...r.querySelectorAll('.au-td')].map((c) =>
 				c.textContent.replace(/\s+/g, ' ').trim()
 			)
 		);
@@ -141,8 +141,8 @@ describe('a workbook saved without the results of its formulas', () => {
 			format: FORMAT
 		});
 		const cells = () =>
-			[...document.querySelectorAll('td[data-key="total"] .au-null')].map((c) =>
-				c.textContent.trim()
+			[...document.querySelectorAll('.au-td[data-key="total"] .au-null')].map(
+				(c) => c.textContent.trim()
 			);
 		await expect.poll(cells).toEqual(['=B2*10', '=B3*10']);
 		expect(document.querySelector('.au-table tfoot')?.textContent).toContain(
@@ -278,7 +278,9 @@ describe('rows a query takes out of a sheet', () => {
 		};
 		const texts = () =>
 			[...document.querySelectorAll('.au-table tbody tr.au-row')].map((x) =>
-				[...x.querySelectorAll('td[data-key]')].map((c) => c.textContent.trim())
+				[...x.querySelectorAll('.au-td[data-key]')].map((c) =>
+					c.textContent.trim()
+				)
 			);
 		const shown = await render(Preview, {
 			...props,

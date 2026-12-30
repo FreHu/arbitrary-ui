@@ -44,7 +44,7 @@ const nextPage = () =>
 	page.getByRole('button', { name: 'Next page' }).first().click();
 const arrowOf = (row: Element) =>
 	row.querySelector<HTMLButtonElement>(
-		'td[data-key="note"] [data-cut] > .au-open-below'
+		'.au-td[data-key="note"] [data-cut] > .au-open-below'
 	);
 
 describe('turning a page', () => {
@@ -55,7 +55,7 @@ describe('turning a page', () => {
 		expect(arrowOf(firstRow())!.getAttribute('aria-expanded')).toBe('true');
 		await nextPage();
 		await expect.poll(() => firstRow().textContent).toContain('Short note 3');
-		expect(document.querySelectorAll('td.open-cell')).toHaveLength(0);
+		expect(document.querySelectorAll('.open-cell')).toHaveLength(0);
 	});
 
 	it('a note that fits its two lines offers nothing to open, after one that ran over', async () => {
@@ -80,15 +80,15 @@ describe('turning a page', () => {
 		await show(rows, auiOptions);
 		const open = () =>
 			firstRow().querySelector<HTMLButtonElement>(
-				'td[data-key="order"] button.au-expand'
+				'.au-td[data-key="order"] button.au-expand'
 			)!;
 		await userEvent.click(open());
 		await expect
-			.poll(() => document.querySelectorAll('tbody td.open-cell').length)
+			.poll(() => document.querySelectorAll('tbody .open-cell').length)
 			.toBe(1);
 		await nextPage();
 		await expect.poll(() => firstRow().textContent).toContain('Short note 3');
-		expect(document.querySelectorAll('tbody td.open-cell')).toHaveLength(0);
+		expect(document.querySelectorAll('tbody .open-cell')).toHaveLength(0);
 		expect(open().getAttribute('aria-expanded')).toBe('false');
 	});
 });
@@ -117,7 +117,7 @@ describe('scrolling sideways', () => {
 
 	const box = () => document.querySelector<HTMLElement>('.au-table-box')!;
 	const firstKey = () =>
-		firstRow().querySelector<HTMLElement>('td[data-key]')?.dataset.key;
+		firstRow().querySelector<HTMLElement>('.au-td[data-key]')?.dataset.key;
 	/** Scrolls the table to `left` and waits for its window of columns to move. */
 	async function scrollTo(left: number) {
 		const before = firstKey();

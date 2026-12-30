@@ -145,7 +145,7 @@ describe('typing in a file opened with Arbitrary UI', () => {
 			const view = preview(page);
 			await previewShows(view, '20.00');
 			await setEdit(view);
-			await view.locator('td[data-key="note"]').first().click();
+			await view.locator('.au-td[data-key="note"]').first().click();
 			const field = view.locator('.rename .field');
 			await field.waitFor();
 			await step('typed, Ctrl+S, typed on at once');
@@ -214,7 +214,7 @@ describe('leaving a field for another part of VS Code', () => {
 			file: 'cell.csv',
 			shows: '20.00',
 			opens: (view: FrameLocator) =>
-				view.locator('td[data-key="note"]').first(),
+				view.locator('.au-td[data-key="note"]').first(),
 			field: '.rename .field',
 			written: STOCK.replace('big, red', 'onetwo')
 		},

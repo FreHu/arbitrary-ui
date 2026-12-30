@@ -593,7 +593,10 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await rememberFolder(FILES);
 		await openFolderApp({ folder: 'page-spec' });
 		const row = (name: string) =>
-			page.getByRole('link', { name, exact: true }).element().closest('td')!;
+			page
+				.getByRole('link', { name, exact: true })
+				.element()
+				.closest('.au-td')!;
 		await expect
 			.element(page.getByRole('link', { name: 'cities.json' }))
 			.toBeVisible();

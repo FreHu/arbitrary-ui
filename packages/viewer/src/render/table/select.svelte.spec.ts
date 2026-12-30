@@ -47,7 +47,7 @@ describe('a part selected from a document', () => {
 			format,
 			markPaths: true
 		});
-		await expect.poll(() => document.querySelector('td')).toBeTruthy();
+		await expect.poll(() => document.querySelector('.au-td')).toBeTruthy();
 		expect(text()).toContain('€9.00');
 		expect(text()).not.toContain('sk-12345');
 		expect(pathOf('name')).toEqual(['data', 'products', 0, 'name']);
@@ -65,7 +65,7 @@ describe('the select option', () => {
 			format,
 			markPaths: true
 		});
-		await expect.poll(() => document.querySelector('td')).toBeTruthy();
+		await expect.poll(() => document.querySelector('.au-td')).toBeTruthy();
 		// A query naming one place shows as the path to it, each step widening the view.
 		expect(
 			[...document.querySelectorAll('.au-select-trail li')].map((li) =>
@@ -100,7 +100,7 @@ describe('the select option', () => {
 			}`),
 			format
 		});
-		await expect.poll(() => document.querySelector('td')).toBeTruthy();
+		await expect.poll(() => document.querySelector('.au-td')).toBeTruthy();
 		expect(text()).toContain(long);
 	});
 
@@ -131,7 +131,7 @@ describe('the select option', () => {
 			format,
 			markPaths: true
 		});
-		await expect.poll(() => document.querySelector('td')).toBeTruthy();
+		await expect.poll(() => document.querySelector('.au-td')).toBeTruthy();
 		expect(text()).toContain(
 			t('select.caption', {
 				query: '$..products[?@.price > 1]',
@@ -198,7 +198,7 @@ describe('the select option', () => {
 			auiOptions: auiOf(responseOptions),
 			format
 		});
-		await expect.poll(() => document.querySelector('td')).toBeTruthy();
+		await expect.poll(() => document.querySelector('.au-td')).toBeTruthy();
 		expect(text()).toContain('Products');
 		expect(text()).toContain('Linen Tote Bag');
 		expect(text()).not.toContain('gid://shopify/Product/');

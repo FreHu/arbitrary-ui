@@ -12,7 +12,7 @@ import {
 } from '../table-testing';
 
 const marked = () => [
-	...document.querySelectorAll<HTMLElement>('td.au-wrong-placeholders')
+	...document.querySelectorAll<HTMLElement>('.au-td.au-wrong-placeholders')
 ];
 const sources = () =>
 	[...document.querySelectorAll<HTMLElement>('th.au-source-language')].map(

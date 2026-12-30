@@ -208,7 +208,7 @@ export default {
 				await page.waitForTimeout(800);
 				const after = await still(page, [
 					{
-						target: { locator: edited.locator('td', { hasText: '24.61' }) },
+						target: { locator: edited.locator('.au-td', { hasText: '24.61' }) },
 						text: 'saved in the text, compared at once',
 						box: true
 					},
@@ -217,7 +217,7 @@ export default {
 							locator: editor
 								.locator('tr', { hasText: '#1201' })
 								.first()
-								.locator('td', { hasText: '24.61' })
+								.locator('.au-td', { hasText: '24.61' })
 						},
 						text: 'the table too',
 						box: true
