@@ -7,7 +7,12 @@ import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import { parseJsonString, stringify } from '@arbitrary-ui/core/infer/json';
 import { ViewEdits } from '@arbitrary-ui/viewer/document/view-edits.svelte.ts';
 import { isKeptChoices } from '@arbitrary-ui/viewer/document/view-choices.svelte.ts';
-import type { ShownDoc, ShownInit, Written } from './shown-doc.svelte.ts';
+import type {
+	OpenedAs,
+	ShownDoc,
+	ShownInit,
+	Written
+} from './shown-doc.svelte.ts';
 import {
 	load,
 	loadJson,
@@ -38,13 +43,22 @@ export const MAX_KEPT_CHARS = 2_000_000;
 export interface KeptText {
 	text: string;
 	name?: string;
+	/** Names the files it was opened from, for the page to show. */
+	openedAs?: OpenedAs;
 }
 
 const isKept = (v: unknown): v is KeptText =>
 	typeof v === 'object'
 	&& v !== null
 	&& typeof (v as KeptText).text === 'string'
-	&& ['string', 'undefined'].includes(typeof (v as KeptText).name);
+	&& ['string', 'undefined'].includes(typeof (v as KeptText).name)
+	&& isOpenedAs((v as KeptText).openedAs);
+
+const isOpenedAs = (v: unknown) =>
+	v === undefined
+	|| (isPlainObject(v)
+		&& typeof v.shown === 'string'
+		&& typeof v.title === 'string');
 
 /** Returns the text the last visit kept, dropping what older versions kept under their keys. */
 export function loadKeptText(): KeptText | null {
@@ -80,6 +94,8 @@ export interface Keepable {
 	fromRemembered: boolean;
 	/** Names the file the text reads as, where it has one of its own. */
 	name: string | undefined;
+	/** Names the files it was opened from, where it was. */
+	openedAs?: OpenedAs;
 	/** Holds the files compared, where it is a comparison: a token among them goes unkept, as one alone does. */
 	comparison?: ShownDoc['comparison'];
 }
@@ -97,7 +113,11 @@ export function toKeep(doc: Keepable): KeptText | undefined {
 	if (doc.fromRemembered || doc.text === doc.aboutOpened) return undefined;
 	if (doc.text.length > MAX_KEPT_CHARS) return undefined;
 	if (readToken(doc.text) || hasToken(doc.comparison)) return undefined;
-	return doc.name ? { text: doc.text, name: doc.name } : { text: doc.text };
+	return {
+		text: doc.text,
+		...(doc.name && { name: doc.name }),
+		...(doc.openedAs && { openedAs: doc.openedAs })
+	};
 }
 
 /**

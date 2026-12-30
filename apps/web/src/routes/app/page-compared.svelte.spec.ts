@@ -65,6 +65,9 @@ describe('a comparison after a reload', () => {
 			.toContain('position');
 		await refreshApp(1400);
 		await turnedAndMatched();
+		await expect
+			.element(page.getByRole('banner').getByText('a.csv + b.csv'))
+			.toBeVisible();
 	});
 
 	it('of remembered files opens again, as the reader left it, with nothing of the files kept', async () => {

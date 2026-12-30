@@ -751,7 +751,9 @@ describe('data pasted or picked', { timeout: 60_000 }, () => {
 			.toBeVisible();
 		await expect
 			.poll(() => localStorage.getItem(KEPT_TEXT))
-			.toBe('{"text":"# Plan\\n\\n- one\\n","name":"notes.md"}');
+			.toBe(
+				'{"text":"# Plan\\n\\n- one\\n","name":"notes.md","openedAs":{"shown":"notes.md","title":"notes"}}'
+			);
 		const kept = { ...localStorage };
 		cleanup();
 		await openApp({ layout: 'side', panes: 'files,preview' }, kept);

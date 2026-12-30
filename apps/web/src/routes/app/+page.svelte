@@ -346,6 +346,7 @@
 		// The last visit's text reads as it did: an example edited away as that example's file
 		// (`welcome.md`), a file opened once as that file.
 		editedFrom: (start.text !== null && kept?.name) || undefined,
+		keptAs: (start.text !== null && kept?.openedAs) || undefined,
 		jumpedTo: address.at && { path: address.at, name: undefined },
 		besideExample: startExample
 	});

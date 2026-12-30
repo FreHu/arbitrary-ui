@@ -417,9 +417,12 @@ export class OpenDocument {
 	#keepText() {
 		// The stand-in for a file on its way: what the last visit kept stays.
 		if (this.shown.awaited) return;
-		const { text, aboutOpened, fromRemembered, comparison } = this.shown;
+		const { text, aboutOpened, fromRemembered, comparison, openedAs } =
+			this.shown;
 		const name = this.shown.editedFrom ?? this.shown.openedData?.name;
-		keepText(toKeep({ text, aboutOpened, fromRemembered, comparison, name }));
+		keepText(
+			toKeep({ text, aboutOpened, fromRemembered, comparison, name, openedAs })
+		);
 	}
 
 	/** Puts the example's own options back, the reader's choices in the view gone. */

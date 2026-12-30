@@ -83,6 +83,12 @@ const nothingWritten = (): Written => ({
 	imageAnswers: new WebImageAnswers()
 });
 
+/** Names files opened by picking or dropping: as the header shows them, and as a title or an export is named. */
+export interface OpenedAs {
+	shown: string;
+	title: string;
+}
+
 /** Lists what a document may start with; what it isn't given starts empty. */
 export type ShownInit = Partial<
 	Pick<
@@ -96,6 +102,7 @@ export type ShownInit = Partial<
 		| 'opened'
 		| 'openedFolder'
 		| 'openedName'
+		| 'keptAs'
 		| 'aboutOpened'
 		| 'comparison'
 		| 'compared'
@@ -191,6 +198,8 @@ export class ShownDoc {
 	openedFolder = $state<string>();
 	/** Names the files last opened by picking or dropping, for naming an export. */
 	openedName = $state('');
+	/** Holds the names of the files the text was opened from on the visit before: the files themselves are gone. */
+	keptAs = $state.raw<OpenedAs>();
 	/**
 	 * Holds a document about files picked or dropped (a song, a playlist): it names them, and only
 	 * they can play it, so it isn't kept for the next visit, when they're gone.
@@ -308,7 +317,7 @@ export class ShownDoc {
 		}
 		// The data files alone: the aui file, CSS and schema of one don't name the document.
 		const data = dataFilesAmong(this.opened).map((f) => f.key ?? f.name);
-		return this.openedFolder ?? (namesTogether(data) || undefined);
+		return this.openedFolder ?? (namesTogether(data) || this.keptAs?.shown);
 	});
 	/** Names the document for a title and an export: its file without the extension, the example, the files opened. */
 	docName = $derived.by(
@@ -316,8 +325,14 @@ export class ShownDoc {
 			(this.currentName && fileStem(this.currentName))
 			|| this.#examples.find((e) => e.id === this.exampleId)?.name
 			|| this.openedName
+			|| this.keptAs?.title
 			|| 'Arbitrary UI'
 	);
+	/** Names the files it was opened from, on this visit or the one before, to keep for the next. */
+	get openedAs(): OpenedAs | undefined {
+		if (this.exampleId || !this.openedName) return this.keptAs;
+		return { shown: this.shownName ?? this.openedName, title: this.openedName };
+	}
 	/** Holds the name printed under the document, and carried in an export for its print. */
 	printedName = $derived(this.currentName || this.docName);
 

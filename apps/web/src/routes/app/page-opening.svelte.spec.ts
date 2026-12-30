@@ -125,6 +125,34 @@ describe('files the system opens with the installed app', () => {
 	});
 });
 
+describe('a file opened once, after a reload', () => {
+	const named = (name: string) =>
+		expect
+			.element(page.getByRole('banner').getByText(name, { exact: true }))
+			.toBeVisible();
+
+	it('keeps its name in the header and the title, however often', async () => {
+		await openApp({ layout: 'side', panes: 'files,preview' }, NOTHING_KEPT);
+		openFiles({ 'orders.json': '[{"city":"Brno"}]' });
+		await named('orders.json');
+		for (let i = 0; i < 2; i++) {
+			await expect
+				.poll(() => localStorage.getItem(KEPT_TEXT))
+				.toContain('orders.json');
+			await refreshApp(1400);
+			await expect.element(page.getByText('Brno')).toBeVisible();
+			await named('orders.json');
+			await expect.poll(printedName).toBe('orders');
+		}
+		// Another text has no name of it.
+		pasteText('[{"city":"Praha"}]');
+		await expect.element(page.getByText('Praha')).toBeVisible();
+		await expect
+			.element(page.getByRole('banner').getByText('orders.json'))
+			.not.toBeInTheDocument();
+	});
+});
+
 describe('a visit at an address that names nothing', () => {
 	const LAST = { 'arbitrary-ui:current': '{"id":"f","path":"cities.json"}' };
 	const BARE = { layout: 'side', panes: 'files,preview' };
