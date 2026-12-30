@@ -32,6 +32,7 @@ export const EXAMPLES: Record<Category, readonly string[]> = {
 		'web-app',
 		'vscode',
 		'command-line',
+		'agent-chat',
 		'github-pull-requests',
 		'browser-extension',
 		'orca',

@@ -15,6 +15,7 @@ arbitrary-ui infer-schema orders.json -o orders.schema.json         # a JSON Sch
 arbitrary-ui options orders.json                                    # which options apply, and from where
 arbitrary-ui page saved-page.html                                   # a web page's metadata
 arbitrary-ui schema                                                 # the JSON Schema of an aui file
+arbitrary-ui mcp                                                    # files shown in an agent's chat
 ```
 
 `arbitrary-ui <command> --help` lists all of a command's options.

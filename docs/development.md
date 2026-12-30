@@ -240,6 +240,8 @@ npm run build:cli   # apps/cli/build/cli.mjs, with the export renderer built in
 npm run pack:cli    # the same, and apps/cli/build/arbitrary-ui-<version>.tgz
 ```
 
+The command carries the page that `arbitrary-ui mcp` shows in a chat ([apps/chat](../apps/chat/AGENTS.md)). `npm run build:chat` builds that page alone.
+
 [cli.md](cli.md) says how to use it.
 
 ## The `<arbitrary-ui>` tag

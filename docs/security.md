@@ -280,6 +280,19 @@ The script that copies runs among the page's own scripts. So the page can see it
 
 **A file made to keep it busy doesn't hold up a script forever.** A query in a folder's `aui.json`, or a small markdown file, can be written to take hours. A command stops after 60 seconds of work, unless `--time-limit` says otherwise, and leaves no file half written ([`time-limit.ts`](../apps/cli/src/time-limit.ts), `time-limit.spec.ts`). The limit is for each run, so a script over many files can take that long for each.
 
+### In an agent's chat
+
+[`arbitrary-ui mcp`](chat.md) runs on your machine, started by your chat app, and talks to that app alone, over stdin and stdout.
+
+- **Reads:** a file the agent names, and the files beside it. It gives the content to the page in the chat, not to the agent ([`mcp.ts`](../apps/cli/src/mcp.ts), `mcp.spec.ts`). The page passes through the chat app, which may keep it in the chat's history.
+- **Tells the agent:** the file's name, and the values you changed and saved. In a file with [masks](aui-file.md#what-a-field-is-called-and-whether-it-shows), only which lines.
+- **Writes:** the values you changed, when you save, into the file shown and no other. A file that changed since it was read is never overwritten unseen ([`shown-files.ts`](../apps/cli/src/shown-files.ts), `shown-files.spec.ts`).
+- **Storage:** which file each view shows, by path, in your user's cache folder, for a month.
+- **Network:** none of its own.
+
+> [!WARNING]
+> This keeps nothing from the agent that it can read by itself. An agent with access to your files can open the same file, masks or not.
+
 ## What the hosting provider sees
 
 Cloudflare Pages serves the hosted web app, from https://ui.arbitrary.one/app.

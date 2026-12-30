@@ -1,0 +1,25 @@
+{
+	"name": "@arbitrary-ui/chat",
+	"private": true,
+	"version": "0.0.1",
+	"type": "module",
+	"description": "The page an agent's chat shows a data file in (MCP Apps), which `arbitrary-ui mcp` serves.",
+	"license": "PolyForm-Noncommercial-1.0.0",
+	"exports": {
+		"./*": "./src/*.ts"
+	},
+	"scripts": {
+		"build": "vite build"
+	},
+	"dependencies": {
+		"@arbitrary-ui/core": "*",
+		"@arbitrary-ui/shipped": "*",
+		"@arbitrary-ui/viewer": "*",
+		"diff": "10.0.1"
+	},
+	"devDependencies": {
+		"svelte": "5.63.0",
+		"unplugin-icons": "24.0.1",
+		"vite": "8.4.5"
+	}
+}

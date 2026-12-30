@@ -70,6 +70,7 @@ Every part shows the data the same way: the [Viewer guide](docs/viewer.md) says 
 | **VS Code extension**       | A preview beside the editor, and comparisons of versions.                           | [VS Code extension README](apps/vscode/README.md)    |
 | **Browser extension**       | The data a website loads, shown as the app shows a file.                            | [Browser extension guide](docs/browser-extension.md) |
 | **Command line**            | A file as one offline page, for scripts and agents.                                 | [CLI guide](docs/cli.md)                             |
+| **Agent's chat**            | A data file in the conversation, where you can change it.                           | [Chat guide](docs/chat.md)                           |
 | **Orca plugin**             | A data file in an Orca editor tab.                                                  | [Orca plugin guide](docs/orca.md)                    |
 | **DeepSeek Harness plugin** | A data file in a DeepSeek Harness document tab.                                     | [DeepSeek Harness guide](docs/dsh.md)                |
 | **`<arbitrary-ui>` tag**    | The view in your own web page.                                                      | [Embedding guide](docs/embedding.md)                 |

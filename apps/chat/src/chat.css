@@ -1,0 +1,18 @@
+/* The chat's frame grows with the page, so nothing in it may take the window's height. */
+:root {
+	--au-viewer-height: 0px;
+	/* The viewer mixes its lines and surfaces from this one: it has to be a solid color. */
+	--vscode-editor-background: light-dark(#fff, #09090b);
+}
+body {
+	margin: 0;
+}
+
+/* The outline and the structure fill a height and scroll inside it. */
+.pane-root {
+	--au-viewer-height: 32rem;
+	/* In full screen the window has one: the rest of it, less the line about unsaved changes. */
+	:root[data-display-mode='fullscreen'] & {
+		--au-viewer-height: calc(100vh - var(--toolbar-height) - 3rem);
+	}
+}

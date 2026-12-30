@@ -1,0 +1,84 @@
+import { join } from 'node:path';
+import { InMemoryTransport } from '@modelcontextprotocol/server';
+import { PAGE_URI, WITH_ANSWER } from '@arbitrary-ui/chat/protocol';
+import { expect, it } from 'vitest';
+import { TempFolder } from './files-testing';
+import { mcpServer } from './mcp';
+import { ShownFiles } from './shown-files';
+
+const folder = new TempFolder();
+
+interface Answer {
+	id?: number;
+	result: {
+		tools: { name: string; _meta: { ui: { visibility?: string[] } } }[];
+		contents: { text: string }[];
+		content: { text: string }[];
+		isError?: boolean;
+		_meta?: Record<string, unknown>;
+	};
+}
+
+/** Speaks to the server as a chat app does. */
+async function connected() {
+	const [app, server] = InMemoryTransport.createLinkedPair();
+	const waiting = new Map<number, (a: Answer['result']) => void>();
+	app.onmessage = (m) => {
+		const { id, result } = m as unknown as Answer;
+		if (id !== undefined) waiting.get(id)?.(result);
+	};
+	await app.start();
+	const files = new ShownFiles(join(folder.dir, 'views'));
+	await mcpServer('1.2.3', () => '<p>page', files).connect(server);
+	let next = 1;
+	const ask = (method: string, params: object) =>
+		new Promise<Answer['result']>((resolve, reject) => {
+			const id = next++;
+			waiting.set(id, resolve);
+			app.send({ jsonrpc: '2.0', id, method, params } as never).catch(reject);
+		});
+	await ask('initialize', {
+		protocolVersion: '2025-06-18',
+		capabilities: {},
+		clientInfo: { name: 'spec', version: '1' }
+	});
+	await app.send({ jsonrpc: '2.0', method: 'notifications/initialized' });
+	return ask;
+}
+
+it('offers the agent one tool, and the page the others', async () => {
+	const ask = await connected();
+	const { tools } = await ask('tools/list', {});
+	expect(tools.map((t) => [t.name, t._meta.ui.visibility ?? 'model'])).toEqual([
+		['show_file', 'model'],
+		['read_shown_file', ['app']],
+		['save_shown_file', ['app']]
+	]);
+	const { contents } = await ask('resources/read', { uri: PAGE_URI });
+	expect(contents[0].text).toBe('<p>page');
+});
+
+it('tells the agent that a file shows, not what is in it', async () => {
+	const file = folder.write({ 'a.json': '["secret"]' });
+	const ask = await connected();
+	const shown = await ask('tools/call', {
+		name: 'show_file',
+		arguments: { path: file }
+	});
+	expect(shown.content[0].text).toMatch(/^The user sees a\.json\. \(view /);
+	expect(shown._meta?.[WITH_ANSWER]).toMatchObject({ name: 'a.json' });
+	const view = /view ([\w-]+)/.exec(shown.content[0].text)![1];
+	const { contents } = await ask('resources/read', {
+		uri: `ui://arbitrary-ui/view/${view}/0/-/-`
+	});
+	expect(JSON.parse(contents[0].text)).toMatchObject({ name: 'a.json' });
+});
+
+it('answers a file that isn’t there as an error', async () => {
+	const ask = await connected();
+	const shown = await ask('tools/call', {
+		name: 'show_file',
+		arguments: { path: join(folder.dir, 'no.json') }
+	});
+	expect(shown.isError).toBe(true);
+});

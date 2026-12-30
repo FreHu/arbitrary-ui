@@ -16,6 +16,7 @@ describe('Where it runs', () => {
 			'Web app',
 			'VS Code',
 			'Command line',
+			'Agent chat',
 			'GitHub pull requests',
 			'Browser extension',
 			'Orca',

@@ -1,0 +1,147 @@
+import { existsSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
+import { described } from '@arbitrary-ui/chat/described';
+import type { Edit } from '@arbitrary-ui/chat/protocol';
+import { describe, expect, it } from 'vitest';
+import { TempFolder } from './files-testing';
+import { ShownFiles, viewsFolder } from './shown-files';
+
+const folder = new TempFolder();
+const shown = () => new ShownFiles(join(folder.dir, 'views'));
+const edit = (e: Partial<Edit>): Edit[] => [
+	{ line: 1, was: '', now: '', start: 0, end: 0, ...e }
+];
+
+describe('ShownFiles', () => {
+	it('gives a file whole, with what lies beside it', async () => {
+		const file = folder.write({
+			'a.csv': 'a,b\n1,2\n',
+			'a.aui.json': '{"a": {"label": "A"}}',
+			'aui.json': '{"b": {"hidden": true}}'
+		});
+		const { first } = await shown().open(file);
+		expect(gunzipSync(Buffer.from(first.chunk, 'base64')).toString()).toBe(
+			'a,b\n1,2\n'
+		);
+		expect(first).toMatchObject({ name: 'a.csv', writes: true, parts: 1 });
+		expect(first.beside.auiText).toContain('label');
+		expect(first.beside.folderAui[0].text).toContain('hidden');
+	});
+
+	it('remembers a view for a server started later', async () => {
+		const file = folder.write({ 'a.json': '[1]' });
+		const { view, first } = await shown().open(file);
+		const later = shown();
+		expect(await later.part({ view, part: 0, have: first.version })).toEqual({
+			same: true
+		});
+		expect(
+			later.save({
+				view,
+				file: 'a.json',
+				of: first.version,
+				edits: edit({ was: '1', now: '2', start: 1, end: 2 }),
+				changes: 'line 1: 1 → 2'
+			})
+		).toMatchObject({ written: true });
+		expect(readFileSync(file, 'utf8')).toBe('[2]');
+	});
+
+	it('gives a large file in parts of one version', async () => {
+		const text = Array.from({ length: 20_000 }, () => Math.random()).join('\n');
+		const file = folder.write({ 'a.csv': text });
+		const files = shown();
+		const { view, first } = await files.open(file);
+		expect(first.parts).toBeGreaterThan(2);
+		let packed = first.chunk;
+		for (let part = 1; part < first.parts; part++) {
+			const answer = await files.part({ view, part, of: first.version });
+			if ('chunk' in answer) packed += answer.chunk;
+		}
+		expect(gunzipSync(Buffer.from(packed, 'base64')).toString()).toBe(text);
+		expect(await files.part({ view, part: 1, of: 'another' })).toEqual({
+			refused: 'changed'
+		});
+	});
+
+	it('keeps the byte-order mark and the line ends', async () => {
+		const file = folder.write({ 'a.csv': '\uFEFFa\r\n1\r\n' });
+		const files = shown();
+		const { view, first } = await files.open(file);
+		const edits = edit({ line: 2, was: '1', now: 'é', start: 3, end: 4 });
+		files.save({
+			view,
+			file: 'a.csv',
+			of: first.version,
+			edits,
+			changes: described(edits)
+		});
+		expect(readFileSync(file, 'utf8')).toBe('\uFEFFa\r\né\r\n');
+	});
+
+	it('writes nothing over another version, or that was not allowed', async () => {
+		const file = folder.write({ 'a.json': '[1]' });
+		const files = shown();
+		const { view, first } = await files.open(file);
+		const save = {
+			view,
+			file: 'a.json',
+			of: first.version,
+			edits: edit({ was: '1', now: '2', start: 1, end: 2 }),
+			changes: 'line 1: 1 → 2'
+		};
+		expect(() => files.save({ ...save, changes: 'line 1: 1 → 3' })).toThrow();
+		expect(() => files.save({ ...save, file: 'b.json' })).toThrow();
+		const elsewhere = edit({ was: '1', now: '2', start: 0, end: 1 });
+		expect(() => files.save({ ...save, edits: elsewhere })).toThrow();
+		writeFileSync(file, '[1, 5]');
+		expect(files.save(save)).toEqual({ written: false });
+		expect(readFileSync(file, 'utf8')).toBe('[1, 5]');
+	});
+
+	it('reaches no file by a view that is none', async () => {
+		folder.write({ 'a.json': '[1]', 'views/x': 'x' });
+		const files = shown();
+		for (const view of ['../a.json', 'x', crypto.randomUUID()])
+			expect(await files.part({ view, part: 0 })).toEqual({
+				refused: 'closed'
+			});
+	});
+
+	it('changes only UTF-8 text', async () => {
+		const [latin, binary] = [
+			folder.write({ 'latin.csv': new Uint8Array([0x61, 0x0a, 0xe9]) }),
+			folder.write({ 'b.bin': new Uint8Array([1, 0, 2]) })
+		];
+		for (const file of [latin, binary])
+			expect((await shown().open(file)).first.writes).toBe(false);
+	});
+
+	it('says what it can’t show', async () => {
+		await expect(shown().open(join(folder.dir, 'no.json'))).rejects.toThrow(
+			/There is no file/
+		);
+		await expect(shown().open(folder.dir)).rejects.toThrow(/There is no file/);
+	});
+
+	it('forgets views after a month', async () => {
+		const file = folder.write({ 'a.json': '[1]' });
+		const { view } = await shown().open(file);
+		const path = join(folder.dir, 'views', view);
+		const old = new Date(Date.now() - 40 * 24 * 60 * 60 * 1000);
+		utimesSync(path, old, old);
+		await shown().open(file);
+		expect(existsSync(path)).toBe(false);
+	});
+});
+
+it('keeps the views in the user’s cache folder', () => {
+	expect(viewsFolder({ LOCALAPPDATA: 'L' }, 'win32')).toBe(
+		join('L', 'arbitrary-ui', 'chat-views')
+	);
+	expect(viewsFolder({ XDG_CACHE_HOME: 'X' }, 'linux')).toBe(
+		join('X', 'arbitrary-ui', 'chat-views')
+	);
+	expect(viewsFolder({}, 'darwin')).toContain('Caches');
+});

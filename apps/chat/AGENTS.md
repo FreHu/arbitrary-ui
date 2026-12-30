@@ -1,0 +1,27 @@
+# apps/chat
+
+The page an agent's chat shows a data file in (MCP Apps). `arbitrary-ui mcp` carries it, built in. [docs/chat.md](../../docs/chat.md) says what it does for the reader.
+
+## Where things are
+
+- `src/protocol.ts`: what the page and the server say to each other. The server is in `apps/cli`: `src/mcp.ts` (the tools) and `src/shown-files.ts` (files, parts, saves).
+- `src/host.ts`: the chat app's side, JSON-RPC over `postMessage`.
+- `src/chat-file.svelte.ts`: the file, the changes not saved, and saving them. No DOM: its spec runs in Node over a fake chat app.
+- `src/draft.ts`: the changes between two texts, one per value, and where they go in a newer text. `src/described.ts` words them.
+- `src/Unsaved.svelte`: the line under the document.
+- `page.ts`: puts the built script and stylesheet into one HTML text.
+
+## Rules here
+
+- **Ask the reader as little as possible.** A chat app may ask before each tool call, so changes are saved together, and the page reads through a resource, which none asks about. Claude Desktop serves a page no resource but those the tools name: there it reads through `read_shown_file`, and only what it can't do without.
+- **What is asked says what happens.** The arguments of `save_shown_file` begin with the file and the changes in words, as Orca shows only the first lines. The server words the edits again and refuses a description that differs.
+- **An answer may come late.** Orca gives up on a call after five minutes and leaves its question open: allowing it then still saves. The page looks for that (`#sent`).
+- **The server may be gone and come back**, as a chat app stops an idle agent. A view is remembered on disk, and the page asks again until it is answered.
+- **Nothing of the file goes to the agent but what the reader saved**, and of a file with masks only the lines. The file goes to the page in `_meta` or a page's own call, never in `content` or `structuredContent`.
+- **The page stays under 3 MiB**, Orca's cap, script and stylesheet gzipped. That is why the bundled fonts and exifr are left out.
+- **No workers**: chat apps forbid them. The viewer does the work on the page instead.
+- **The body's height is the frame's.** Nothing may take the window's height, or the frame grows without end.
+
+## Testing
+
+`npx vitest run --project chat`, and `--project cli` for the server. No spec runs the page in a real chat app. To try it, build the command (`npm run build:cli`) and add it to a chat app as `node <repo>/apps/cli/build/cli.mjs mcp`.

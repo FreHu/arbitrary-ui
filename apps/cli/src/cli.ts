@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process';
 import { basename, dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import '@arbitrary-ui/shipped/install-core';
 import { exportParts } from '@arbitrary-ui/viewer/export/page';
 import { folderOf } from './folder-files';
@@ -13,7 +14,7 @@ import {
 	tableWarningsOf
 } from '@arbitrary-ui/viewer/report';
 import type { Brand } from '@arbitrary-ui/viewer/types';
-import { auiSchema, runtime, version } from 'virtual:cli-assets';
+import { auiSchema, chat, runtime, version } from 'virtual:cli-assets';
 import { addedLines, addFieldsFile, droppedLines } from './add-fields-file';
 import { pageSizeWarning, type ExportOptions } from './export-file';
 import { exportWithEmbeds } from './embedded-files';
@@ -25,6 +26,7 @@ import {
 import { applySchemaHint } from './apply-schema';
 import { diffFiles } from './diff-files';
 import { reportFiles } from './report-files';
+import { mcpServer } from './mcp';
 import { optionsOf } from './options-file';
 import { searchFile, selectFile } from './query-file';
 import { setValue } from './set-value';
@@ -741,6 +743,15 @@ async function completionCommand(args: string[]) {
 	process.stdout.write(completionScript(positionals[0]));
 }
 
+/** Serves the chat app that started it, until that closes stdin. */
+async function mcpCommand(args: string[]) {
+	if (parse('mcp', args).positionals.length)
+		throw new Error(
+			`mcp takes no file: the agent names it.\n\n${commandHelp('mcp')}`
+		);
+	serveStdio(() => mcpServer(version, () => chat));
+}
+
 const RUN: Record<Command, (args: string[]) => Promise<void>> = {
 	export: exportCommand,
 	report: reportCommand,
@@ -752,6 +763,7 @@ const RUN: Record<Command, (args: string[]) => Promise<void>> = {
 	'add-fields': addFieldsCommand,
 	set: setCommand,
 	diff: diffCommand,
+	mcp: mcpCommand,
 	schema: async () => void process.stdout.write(auiSchema),
 	'infer-schema': inferSchemaCommand,
 	completion: completionCommand,

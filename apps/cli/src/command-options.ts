@@ -84,6 +84,7 @@ export const COMMAND_OPTIONS = {
 	},
 	set: { ...LIMIT, locale: { type: 'string' } },
 	diff: { ...SOURCE, format: { type: 'string' }, lang: { type: 'string' } },
+	mcp: {},
 	schema: {},
 	'infer-schema': {
 		...OUT,

@@ -125,6 +125,27 @@ A pull request can show the page too: [GitHub pull requests](github-pull-request
 ## More
 
 Every command and option: [docs/cli.md](docs/cli.md).`,
+	'agent-chat': `# An agent's chat
+
+Ask an agent to show you a data file, and it opens in the conversation: a table to sort, filter and search, with values you can change.
+
+## What it adds
+
+- **The file where you talk about it**, with no window to switch to.
+- **Your changes in the file**: turn on Edit, change values, and **Save** writes them all at once. The agent is told what you changed.
+- **No content for the agent**: it names the file, and the page alone gets what is in it. The agent can still open the file itself.
+
+## Getting it
+
+It works in chat apps that show MCP Apps from a program on your machine: Claude chats in Orca, and Claude Desktop. For Claude Code, Orca and the Code tab of Claude Desktop:
+
+\`\`\`sh
+claude mcp add --scope user arbitrary-ui -- npx -y arbitrary-ui mcp
+\`\`\`
+
+## More
+
+Other chat apps, and what happens as you save: [docs/chat.md](docs/chat.md).`,
 	'github-pull-requests': `# GitHub pull requests
 
 A page that \`arbitrary-ui export\` writes opens on a pull request's **Artifacts** tab, where GitHub shows it in a frame that runs its scripts. It draws, sorts and searches there, with no connection and no workers.
@@ -210,6 +231,9 @@ export const vscode = (): Example => hostPage('vscode', PAGES['vscode']);
 export const commandLine = (): Example =>
 	hostPage('command-line', PAGES['command-line']);
 
+export const agentChat = (): Example =>
+	hostPage('agent-chat', PAGES['agent-chat']);
+
 export const githubPullRequests = (): Example =>
 	hostPage('github-pull-requests', PAGES['github-pull-requests']);
 
@@ -261,6 +285,7 @@ export const whereItRuns = (): Example[] => [
 	webApp(),
 	vscode(),
 	commandLine(),
+	agentChat(),
 	githubPullRequests(),
 	browserExtension(),
 	orca(),

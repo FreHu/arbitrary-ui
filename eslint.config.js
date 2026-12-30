@@ -411,6 +411,7 @@ export default defineConfig(
 			'apps/web/src/export/**',
 			'apps/vscode/src/**',
 			'apps/orca/src/**',
+			'apps/chat/src/**',
 			'apps/dsh/src/**',
 			'apps/cli/src/**',
 			'apps/element/src/**'
@@ -431,6 +432,7 @@ export default defineConfig(
 			'apps/web/src/export/**',
 			'apps/vscode/src/webview/**',
 			'apps/orca/src/**',
+			'apps/chat/src/**',
 			'apps/element/src/**'
 		],
 		rules: {

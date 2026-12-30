@@ -21,10 +21,13 @@ function commandsIn(markdown: string): string[] {
 	const blocks = [...markdown.matchAll(/```sh\n([\s\S]*?)```/g)].map(
 		(m) => m[1]
 	);
-	return blocks
-		.flatMap((b) => b.split('\n'))
-		.map((l) => /(?:^|\s)(?:npx )?arbitrary-ui (.*)$/.exec(l.trim())?.[1])
-		.filter((l): l is string => !!l);
+	return (
+		blocks
+			.flatMap((b) => b.split('\n'))
+			// The last on the line: `claude mcp add` names a server so before the command it runs.
+			.map((l) => /^(?:.*\s)?arbitrary-ui (.*)$/.exec(l.trim())?.[1])
+			.filter((l): l is string => !!l)
+	);
 }
 
 describe('the commands the Where it runs pages show', () => {

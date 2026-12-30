@@ -36,6 +36,8 @@ export const HELP = `Usage:
   arbitrary-ui diff <file> <file> [<name>.aui.json] [options]
                                    The differences between two data files, under the
                                    comparison rules of their aui files
+  arbitrary-ui mcp                 Show data files in an agent's chat, and let you change their
+                                   values there. Your chat app starts it (see docs/cli.md)
   arbitrary-ui schema              Print the JSON Schema of an aui file
   arbitrary-ui infer-schema <data file>… [-o <file>] [--comments <schema|stdout|none>]
                                    Write a JSON Schema of the data, inferred from it: types,
@@ -46,7 +48,7 @@ export const HELP = `Usage:
   arbitrary-ui <command> --help    Print that command's help
   arbitrary-ui --version           Print the version
 
-Use - for <data file> to read stdin, in every command but set and diff. The data stays in
+Use - for <data file> to read stdin, in every command but set, diff and mcp. The data stays in
 memory, and nothing beside it is read. JSON, JSON Lines, CSV, XML, TOML and binary files are
 told by their content. For YAML, Markdown and others known by their name, give one:
   --stdin-name <name>    What the data is, such as orders.yaml; also export's title and file name

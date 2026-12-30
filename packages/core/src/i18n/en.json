@@ -1683,5 +1683,21 @@
 	"keys.structureMove": "Move through a box",
 	"keys.structureFollow": "Follow a field to the box it leads to, and back",
 	"keys.structureOpen": "Open or close what the field holds",
-	"keys.structureShow": "Show its first value in the preview"
+	"keys.structureShow": "Show its first value in the preview",
+	"chat.unsaved": "{count, plural, one {{n} change not saved} other {{n} changes not saved}}",
+	"chat.saving": "{count, plural, one {Saving {n} change} other {Saving {n} changes}}. If the chat asks, allow it there.",
+	"chat.saved": "{count, plural, one {{n} change saved} other {{n} changes saved}}",
+	"chat.discarded": "Changes discarded",
+	"chat.save": "Save",
+	"chat.discard": "Discard",
+	"chat.undo": "Undo",
+	"chat.redo": "Redo",
+	"chat.busy": "Your changes are being saved. Try again in a moment.",
+	"chat.late": "The chat stopped waiting for your answer. If it still asks, allow it there, and your changes are saved.",
+	"chat.clash": "Not saved: line {line} changed in the file too. Discard your changes to see the file as it is now.",
+	"chat.notSaved": "Not saved: {reason}.",
+	"chat.notRead": "Couldn't read the file: {reason}.",
+	"chat.closed": "This view is too old to use. Ask the agent to show the file again.",
+	"chat.changed": "The file changed while it was read. Ask the agent to show it again.",
+	"chat.unreadable": "The file can't be read. It may have been moved, renamed or locked by another program."
 }

@@ -7,11 +7,13 @@ import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { auiSchemaJson } from '../../scripts/aui-schema.ts';
 import { appPlugins, nodeBundle } from '../../scripts/vite-common.ts';
+import { chatPage } from '../chat/page.ts';
 import { RUNTIME_FILES } from '../web/src/export/runtime-files.ts';
 import pkg from './package.json' with { type: 'json' };
 import { buildVersion, type Checkout } from './src/build-version.ts';
 
 const RUNTIME_DIR = join(import.meta.dirname, '..', 'web', 'static', 'export');
+const CHAT_DIR = join(import.meta.dirname, '..', 'chat', 'build');
 const ID = 'virtual:cli-assets';
 
 /** Asks git what is being built: the commit, its release tag, whether tracked files changed. */
@@ -35,7 +37,7 @@ function checkout(): Checkout {
 }
 
 /**
- * Provides `virtual:cli-assets`: the renderer an exported page inlines, the options schema, and the
+ * Provides `virtual:cli-assets`: the renderer an exported page inlines, the page a chat shows, the options schema, and the
  * version `--version` prints (buildVersion). The renderer's own notices and SBOM go beside the
  * command's, since its packages ship in it too.
  */
@@ -54,17 +56,28 @@ const cliAssets: Plugin = {
 			js: file(RUNTIME_FILES.js),
 			css: file(RUNTIME_FILES.css)
 		};
+		const chat = (f: string) => {
+			const path = join(CHAT_DIR, f);
+			if (!existsSync(path))
+				this.error(`${path} is missing: run npm run build:chat first.`);
+			return readFileSync(path, 'utf8');
+		};
 		return `export const runtime = ${JSON.stringify(runtime)};
+export const chat = ${JSON.stringify(chatPage(chat('chat.js'), chat('chat.css')))};
 export const auiSchema = ${JSON.stringify(await auiSchemaJson())};
 export const version = ${JSON.stringify(buildVersion(pkg.version, checkout()))};`;
 	},
 	generateBundle() {
 		for (const f of ['THIRD-PARTY-NOTICES.txt', 'sbom.cdx.json'])
-			this.emitFile({
-				type: 'asset',
-				fileName: `export-renderer/${f}`,
-				source: readFileSync(join(RUNTIME_DIR, f), 'utf8')
-			});
+			for (const [folder, dir] of [
+				['export-renderer', RUNTIME_DIR],
+				['chat-page', CHAT_DIR]
+			])
+				this.emitFile({
+					type: 'asset',
+					fileName: `${folder}/${f}`,
+					source: readFileSync(join(dir, f), 'utf8')
+				});
 	}
 };
 
