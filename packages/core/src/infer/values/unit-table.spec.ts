@@ -20,13 +20,19 @@ describe('units of weight, length, area, volume, speed and frequency', () => {
 		[1, 'm³', 'liter', 1000],
 		[36, 'kilometer-per-hour', 'meter-per-second', 10],
 		[60, 'mile-per-hour', 'kilometer-per-hour', 96.56064],
-		[2.4, 'GHz', 'MHz', 2400]
+		[2.4, 'GHz', 'MHz', 2400],
+		[68, 'fahrenheit', 'celsius', 20],
+		[-40, 'celsius', 'fahrenheit', -40],
+		[21.5, 'celsius', 'fahrenheit', 70.7],
+		[0, 'K', 'celsius', -273.15],
+		[20, 'celsius', 'K', 293.15],
+		[32, 'fahrenheit', 'K', 273.15]
 	])('%d %s in %s is %d', (n, from, to, is) => {
 		expect(convert(n, from, to)).toBe(is);
 	});
 
 	it.each([
-		['celsius', 'fahrenheit'],
+		['celsius', 'kilogram'],
 		['kilogram', 'liter'],
 		['nm', 'mile'],
 		['MB', 'GB']
@@ -40,7 +46,10 @@ describe('units of weight, length, area, volume, speed and frequency', () => {
 		[['pound', 'kilogram', 'gram'], 'gram'],
 		[['pound', 'ounce'], 'ounce'],
 		[['mile', 'kilometer'], 'kilometer'],
-		[['ms', 's'], 'ms']
+		[['ms', 's'], 'ms'],
+		[['fahrenheit', 'celsius'], 'celsius'],
+		[['K', 'celsius'], 'celsius'],
+		[['fahrenheit', 'K'], 'K']
 	])('%j meet in %s', (units, unit) => {
 		expect(meetingUnit(units)).toBe(unit);
 		expect(meetingUnit(units.toReversed())).toBe(unit);

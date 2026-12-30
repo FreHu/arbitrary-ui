@@ -1,6 +1,7 @@
 // The one table of units with an exact size: what refuses two units in a formula, converts between
 // them, reads a written `2s` and scales a cell all take a unit's size from here. A unit that isn't in
-// it (°C, MB) has no exact factor the product knows, so it converts into nothing.
+// it (MB) has no exact factor the product knows, so it converts into nothing. Temperatures have a table of their own, as
+// their scales start apart.
 
 import { certain } from './multiplier';
 
@@ -15,7 +16,8 @@ export type UnitKind =
 	| 'area'
 	| 'volume'
 	| 'speed'
-	| 'frequency';
+	| 'frequency'
+	| 'temperature';
 
 /**
  * Holds each unit's size in its kind's smallest unit, in whole numbers, so a step to a smaller unit
@@ -89,11 +91,24 @@ export type TimeUnit = UnitsOf<'time'>;
 
 const isSized = (unit: string): unit is SizedUnit => Object.hasOwn(TABLE, unit);
 
-/** Names what a unit measures; undefined for one without an exact size. */
-export const unitKind = (unit: string): UnitKind | undefined =>
-	isSized(unit) ? TABLE[unit][0] : undefined;
+/** Holds each scale of temperature as degrees Celsius: how many one of its degrees is, and where it starts. */
+const SCALES: Record<
+	string,
+	readonly [times: number, by: number, zero: number]
+> = {
+	celsius: [1, 1, 0],
+	K: [1, 1, 273.15],
+	fahrenheit: [5, 9, 32]
+};
+const isScale = (unit: string) => Object.hasOwn(SCALES, unit);
 
-/** Gives how many of `to` one `from` is; undefined where no exact factor is known. */
+/** Names what a unit measures; undefined for one that converts into no other. */
+export const unitKind = (unit: string): UnitKind | undefined => {
+	if (isScale(unit)) return 'temperature';
+	return isSized(unit) ? TABLE[unit][0] : undefined;
+};
+
+/** Gives how many of `to` one `from` is; undefined where no exact factor is known, as between two scales of temperature. */
 export const unitRatio = (from: string, to: string): number | undefined =>
 	isSized(from) && isSized(to) && TABLE[from][0] === TABLE[to][0]
 		? TABLE[from][1] / TABLE[to][1]
@@ -112,12 +127,16 @@ const IMPERIAL: ReadonlySet<string> = new Set<SizedUnit>([
 	'acre',
 	'mile-per-hour'
 ]);
+/** Lists the scales of temperature, the one figures count in first. */
+const BY_CELSIUS = ['celsius', 'K', 'fahrenheit'];
 
 /**
  * Picks the unit figures over several of one kind count in: the smallest, so the others convert by multiplying, and
  * a metric one where there is any: 5 kg and 500 g are 5,500 g, 5 kg and 7 lb are in kilograms.
  */
 export function meetingUnit(units: readonly string[]): string {
+	const scale = BY_CELSIUS.find((u) => units.includes(u));
+	if (scale) return scale;
 	const metric = units.filter((u) => !IMPERIAL.has(u));
 	return (metric.length ? metric : units).reduce((a, b) =>
 		sizeOf(b) < sizeOf(a) ? b : a
@@ -132,6 +151,12 @@ export type Converter = (n: number) => number;
  * 8.2 h is 29,520,000 ms, not 29,519,999.999999996. Undefined where no exact factor is known.
  */
 export function unitConverter(from: string, to: string): Converter | undefined {
+	if (isScale(from) && isScale(to)) {
+		const [times, by, zero] = SCALES[from];
+		const [timesTo, byTo, zeroTo] = SCALES[to];
+		return (n) =>
+			certain((((n - zero) * times) / by) * (byTo / timesTo) + zeroTo);
+	}
 	const up = unitRatio(from, to);
 	const down = unitRatio(to, from);
 	if (up === undefined || down === undefined) return undefined;

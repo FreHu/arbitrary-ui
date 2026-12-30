@@ -104,7 +104,12 @@ describe('two units in one formula', () => {
 		['elapsedNanos + wait', 4_000_000.5],
 		['retentionInDays + hours', 27],
 		['count(steps[took > row.pause])', 1],
-		['sum(steps[].took) + pause', 6000]
+		['sum(steps[].took) + pause', 6000],
+		// Temperatures compare and differ, but don't add up.
+		['tempC == tempF', true],
+		['max(tempC, tempF)', 20],
+		['avg([tempC, tempF])', 20],
+		['tempC - tempF', 0]
 	])('converts in %s', (formula, value) => {
 		expect(given(formula)).toBe(value);
 	});
@@ -142,6 +147,7 @@ describe('two units in one formula', () => {
 		['avg([wait, size])', '“wait” is in ms and “size” in bytes'],
 		["team == 'x' ? wait : size", '“wait” is in ms and “size” in bytes'],
 		['tempC + tempF', '“tempC” is in °C and “tempF” in °F'],
+		['sum([tempC, tempF])', '“tempC” is in °C and “tempF” in °F'],
 		// The cells show 4,000 s, and a formula reads 4.
 		['scaled + wait', '“scaled” is in s and “wait” in ms']
 	])('refuses %s', (formula, message) => {
@@ -370,10 +376,10 @@ describe('a check in another unit than its column', () => {
 	});
 
 	it('fails where no exact factor is known, instead of marking every cell', () => {
-		const run = check('tempF', 'tempC');
-		expect(run.checks.get('tempF')!.differ.size).toBe(0);
+		const run = check('weightKg', 'tempC');
+		expect(run.checks.get('weightKg')!.differ.size).toBe(0);
 		expect(run.problems.map((p) => faultText(p.example!.fault))).toEqual([
-			'“tempF” is in °F and “tempC” in °C'
+			'“weightKg” is in kg and “tempC” in °C'
 		]);
 	});
 });

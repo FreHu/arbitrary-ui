@@ -49,12 +49,22 @@ describe('a total of numbers with their unit beside them', () => {
 	});
 
 	it('units with no exact ratio have one each', () => {
-		const of = items('value', 'unit', [21, '°C'], [70, '°F'], [25, '°C']);
+		const of = items('value', 'unit', [21, 'kg'], [70, '°C'], [25, 'kg']);
 		expect(total(of, 'value')).toMatchObject({
-			value: { celsius: 46, fahrenheit: 70 },
-			text: '46°C · 70°F'
+			value: { kilogram: 46, celsius: 70 },
+			text: '46 kg · 70°C'
 		});
-		expect(total(of, 'value', 'avg').text).toBe('23°C · 70°F');
+		expect(total(of, 'value', 'avg').text).toBe('23 kg · 70°C');
+	});
+
+	it.each([
+		['avg', '21.67°C'],
+		['max', '25°C'],
+		['min', '20°C'],
+		['range', '5°C']
+	])('%s: temperatures make one figure', (fn, text) => {
+		const of = items('value', 'unit', [20, '°C'], [68, '°F'], [25, '°C']);
+		expect(total(of, 'value', fn).text).toBe(text);
 	});
 
 	it.each([
@@ -154,9 +164,9 @@ it('the column summary has a row for each unit, its numbers brought to it', () =
 		);
 	};
 	expect(split([4, 'ms'], [2, 's'])).toEqual([['', [4, 2000]]]);
-	expect(split([21, '°C'], [70, '°F'], [null, '°C'])).toEqual([
+	expect(split([21, '°C'], [70, 'kg'], [null, '°C'])).toEqual([
 		['°C', [21, null]],
-		['°F', [70]]
+		['kg', [70]]
 	]);
 	expect(split([4, 'Sales'], [2, 'HR'])).toBeUndefined();
 });
@@ -200,11 +210,20 @@ describe('the table over units of time beside its numbers', () => {
 	});
 
 	it('sorts units that do not convert in a block each', () => {
-		const of = items('value', 'unit', [30, '°C'], [70, '°F'], [21, '°C']);
+		const of = items('value', 'unit', [30, 'kg'], [70, 'MB'], [21, 'kg']);
 		expect(written(stateOf(of, {}, 'asc'))).toEqual([
-			'21 °C',
-			'30 °C',
-			'70 °F'
+			'70 MB',
+			'21 kg',
+			'30 kg'
+		]);
+	});
+
+	it('sorts temperatures as one scale', () => {
+		const of = items('value', 'unit', [30, '°C'], [70, '°F'], [20, '°C']);
+		expect(written(stateOf(of, {}, 'asc'))).toEqual([
+			'20 °C',
+			'70 °F',
+			'30 °C'
 		]);
 	});
 
@@ -224,7 +243,7 @@ describe('the table over units of time beside its numbers', () => {
 	it('spreads them in one unit, and gives unlike ones no bars', () => {
 		const spread = stateOf(TIMES, {}).rows.filters.distributionOf(c);
 		expect(spread).toMatchObject({ kind: 'bins', summary: { max: 60_000 } });
-		const unlike = items('value', 'unit', [30, '°C'], [70, '°F']);
+		const unlike = items('value', 'unit', [30, '°C'], [70, 'kg']);
 		expect(stateOf(unlike, {}).rows.mixes(c)).toBe(true);
 	});
 });
@@ -307,22 +326,22 @@ describe('charts of numbers with their unit beside them', () => {
 	});
 
 	it('groups in units that do not convert are measured one unit at a time', () => {
-		const i = chart(['a', 5, '°C'], ['a', 9, '°F'], ['b', 7, '°F']);
+		const i = chart(['a', 5, '°C'], ['a', 9, 'kg'], ['b', 7, 'kg']);
 		const list = numberColumnsOf(i);
 		expect(list.map((m) => [m.label, m.unit])).toEqual([
 			['value in °C', '°C'],
-			['value in °F', '°F']
+			['value in kg', 'kg']
 		]);
 		expect(list.map((m) => i.groups.map((r) => measureOf(i, r, m)))).toEqual([
 			[5, 0],
 			[9, 7]
 		]);
-		expect(measureText(i, list[1], 9, {})).toBe('9°F');
+		expect(measureText(i, list[1], 9, {})).toBe('9 kg');
 		expect(spreadChartOf(i, list[0]).groups.map((g) => g.label)).toEqual(['a']);
 	});
 
 	it('the report gives a measure in the unit the options pick', () => {
-		const of = items('value', 'unit', [5, '°C'], [7, '°F'], [2, '°C']);
+		const of = items('value', 'unit', [5, '°C'], [7, 'kg'], [2, '°C']);
 		const measure = { column: 'value', unit: '°C' };
 		const { groups } = report(of, {
 			$: { groupBy: 'team', chart: 'bar', measure }

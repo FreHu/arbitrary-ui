@@ -91,7 +91,8 @@ const STEPS: Record<UnitKind, readonly number[]> = {
 	area: unitSteps('area'),
 	volume: unitSteps('volume'),
 	speed: unitSteps('speed'),
-	frequency: unitSteps('frequency')
+	frequency: unitSteps('frequency'),
+	temperature: []
 };
 
 /** Names what a column's numbers measure, its unit known or not; undefined where nothing says. */
@@ -635,7 +636,10 @@ class UnitWalk {
 		);
 		if (part && sure.length) this.lost ??= { part, unit: this.dropped(part)! };
 		const units = [...new Set(sure.map((k) => k.unit))];
-		const clash = clashOf(sure);
+		const adds =
+			(node.type === 'binary' && node.op === '+')
+			|| (node.type === 'call' && node.name === 'sum');
+		const clash = clashOf(sure, adds);
 		if (clash) {
 			this.meetings.set(node, { clash });
 			return undefined;
@@ -689,15 +693,22 @@ class UnitWalk {
 	}
 }
 
-/** Finds two parts whose units no exact factor turns into each other, or of which a `multiplier` scales one. */
+/**
+ * Finds two parts whose units don't convert into each other, or of which a `multiplier` scales one. Two scales of
+ * temperature convert to compare, not where a formula `adds` them: 20 °C and 68 °F are no 40 °C.
+ */
 function clashOf(
-	parts: readonly (Counted & { node: Node })[]
+	parts: readonly (Counted & { node: Node })[],
+	adds: boolean
 ): Clash | undefined {
 	for (const [i, a] of parts.entries())
 		for (const b of parts.slice(i + 1))
 			if (
 				a.unit !== b.unit
-				&& (a.scaled || b.scaled || unitRatio(a.unit, b.unit) === undefined)
+				&& (a.scaled
+					|| b.scaled
+					|| !unitConverter(a.unit, b.unit)
+					|| (adds && unitKind(a.unit) === 'temperature'))
 			)
 				return {
 					left: a.node,

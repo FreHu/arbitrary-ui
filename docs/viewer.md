@@ -73,7 +73,7 @@ Open a column's filter from its menu, or click a part of the small chart under i
 
 ### Totals
 
-Pick a **Total** in a column's menu, or one of the figures under **Spread**, such as the median. Money in several currencies gets a total for each. So do numbers whose unit is in a field beside them, such as `value` and `unit`, or `weight` and `weightUnit`: `46°C · 70°F`. Units that convert make one total: 500 ms and 2 s are 2.5 s, 5 kg and 500 g are 5,500 g. Where metric meets imperial, it is metric: 5 kg and 7 lb are 8.18 kg. A sort, a from–to filter and the charts go by the same unit. Where units don't convert, a chart shows one of them at a time, and a histogram or a scatter has a plot for each. A total leaves out values it can't count, such as "about 20" among numbers, and says how many.
+Pick a **Total** in a column's menu, or one of the figures under **Spread**, such as the median. Money in several currencies gets a total for each. So do numbers whose unit is in a field beside them, such as `value` and `unit`, or `weight` and `weightUnit`: `46 kg · 3 L`. Units that convert make one total: 500 ms and 2 s are 2.5 s, 5 kg and 500 g are 5,500 g. Where metric meets imperial, it is metric: 5 kg and 7 lb are 8.18 kg. A sort, a from–to filter and the charts go by the same unit. Where units don't convert, a chart shows one of them at a time, and a histogram or a scatter has a plot for each. A total leaves out values it can't count, such as "about 20" among numbers, and says how many.
 
 ### Formulas
 
