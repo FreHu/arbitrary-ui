@@ -3,6 +3,7 @@
  * mask) from what is known of one field: its options, a value of it, how to set an option. A table's
  * column and an object's field both build theirs here, so the two can't drift apart.
  */
+import { isMeasure } from '@arbitrary-ui/core/infer/values/measures';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { unitsLike, type FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { CLOCK_READINGS } from '@arbitrary-ui/core/infer/values/durations';
@@ -22,7 +23,8 @@ import {
 	maskItem,
 	numberItem,
 	settleItem,
-	textItem
+	textItem,
+	unitItem
 } from './table-menu';
 
 /** Sets one of a field's options, or takes it away with undefined. */
@@ -101,10 +103,28 @@ export function valueSettings(f: ValueField): MenuItem[] {
 			})
 		);
 	const marked = f.fromText && (f.numbers || own?.sourceDecimalSeparator);
+	/** Tells whether the values would ask for a unit without the one stated: a few choices settle it. */
+	const asksUnit = () =>
+		sample !== undefined
+		&& formatted({ ...own, sourceUnit: undefined }).unclearFix?.option
+			=== 'sourceUnit';
 	const unsettled = settleOf(
 		f.unclearFix ?? (sample && formatted(own ?? {}).unclearFix),
-		own
+		own,
+		asksUnit
 	);
+	// Money and dates say what they count.
+	const measured =
+		own?.sourceUnit !== undefined
+		|| (f.numbers && !f.money && !own?.currency && own?.format !== 'percent');
+	if (measured && !stated && unsettled?.option !== 'sourceUnit')
+		items.push(
+			unitItem({
+				current: own?.sourceUnit,
+				preview: sample && formatted({ ...own, sourceUnit: undefined }).text,
+				set: (unit) => set('sourceUnit', unit)
+			})
+		);
 	for (const fix of [
 		...(unsettled && !(marked && unsettled.option === SEPARATOR.option)
 			? [unsettled]
@@ -146,17 +166,23 @@ export function valueSettings(f: ValueField): MenuItem[] {
  */
 function settleOf(
 	fix: UnclearFix | undefined,
-	own: FieldOptions | undefined
+	own: FieldOptions | undefined,
+	asksUnit: () => boolean
 ): UnclearFix | undefined {
 	if (fix) return fix;
 	if (own?.sourceZone) return { option: 'sourceZone' };
 	if (own?.sourceClock)
 		return { option: 'sourceClock', values: CLOCK_READINGS };
-	if (own?.sourceUnit)
-		return { option: 'sourceUnit', values: unitsLike(own.sourceUnit) };
+	const unit = own?.sourceUnit;
+	if (unit && !isMeasure(unit) && (isScaleOfShare(unit) || asksUnit()))
+		return { option: 'sourceUnit', values: unitsLike(unit) };
 	if (own?.sourceDecimalSeparator) return SEPARATOR;
 	return undefined;
 }
+
+/** Tells whether a unit says how a percentage is written, which the Unit group doesn't offer. */
+const isScaleOfShare = (unit: string) =>
+	['fraction', 'percent', 'bp'].includes(unit);
 
 /** Settles which mark stands before a number's decimals. */
 const SEPARATOR: UnclearFix = { option: 'sourceDecimalSeparator' };
@@ -174,7 +200,10 @@ function detectedName(f: ValueField): string | undefined {
 		kind: kind as Exclude<FieldKind, 'other'>
 	});
 	// A unit the name ends in (`distance_km`) shows after each number: Auto says where it came from.
-	const unit = kind === 'number' && f.key ? unitOf(keyWords(f.key)) : undefined;
+	const unit =
+		kind === 'number' && f.key && !f.own?.sourceUnit
+			? unitOf(keyWords(f.key))
+			: undefined;
 	if (!unit) return name;
 	const shown =
 		'label' in unit

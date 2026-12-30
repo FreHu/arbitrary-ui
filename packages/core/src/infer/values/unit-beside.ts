@@ -2,7 +2,8 @@
 // "kg"`. A figure over such a column brings the units with an exact ratio to one (4 ms and 2 s are 2,004 ms), and has one
 // for each of the others, as money has for each currency.
 import { unitLabel } from './units';
-import type { FieldOptions, SourceUnit } from '../aui';
+import type { FieldOptions } from '../aui';
+import type { FormatUnit } from '../aui-options';
 import { isEmpty } from '../guards';
 import { keyWords, wordsOf } from '../keys';
 import type { Row } from '../shape';
@@ -72,7 +73,7 @@ const LABELS = new Set([
 const NO_UNIT = /^(?:counts?|none|number|n\/a|-)$/i;
 
 /** Holds the units `sourceUnit` can name. Their list is in aui-options.ts, which can't be imported here: it reads this file's readers. */
-const SOURCES: Record<SourceUnit, true> = {
+const SOURCES: Record<FormatUnit, true> = {
 	us: true,
 	ms: true,
 	s: true,
@@ -85,7 +86,7 @@ const SOURCES: Record<SourceUnit, true> = {
 	Mbps: true,
 	bp: true
 };
-const isSourceUnit = (unit: string): unit is SourceUnit =>
+const isSourceUnit = (unit: string): unit is FormatUnit =>
 	Object.hasOwn(SOURCES, unit);
 
 /** Holds how many rows are looked at for the field that states the unit. */

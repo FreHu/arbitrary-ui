@@ -2,7 +2,8 @@
 // options or its name state it (column-unit.ts), carried through the parts of the formula. Where two
 // parts meet in different units (a sum, a comparison, the arms of `? :`), the compiler takes from here
 // what to do with their values. Where nothing states a unit, numbers are taken as written.
-import { SOURCE_UNITS, type FieldOptions } from '../aui-options';
+import { isMeasure, statedUnitId } from '../values/measures';
+import { FORMAT_UNITS, type FieldOptions } from '../aui-options';
 import { EACH, isOneOf } from '../guards';
 import { keyWords } from '../keys';
 import { namesBytes, statedBitrate } from '../values/bytes-and-rates';
@@ -100,7 +101,8 @@ function measures(
 	name: string,
 	options: FieldOptions | undefined
 ): UnitKind | undefined {
-	const stated = options?.sourceUnit && unitKind(options.sourceUnit);
+	const stated =
+		options?.sourceUnit && unitKind(statedUnitId(options.sourceUnit));
 	const format = options?.format;
 	const words = keyWords(name);
 	if (stated === 'time' || format === 'duration' || statedTimeUnit(words))
@@ -116,6 +118,7 @@ function momentsIn(
 	name: string,
 	options: FieldOptions | undefined
 ): Counted['dated'] {
+	if (isMeasure(options?.sourceUnit)) return undefined;
 	if (options?.format === 'date' || options?.dateFormat) return 'all';
 	const words = keyWords(name);
 	return namesMoment(words) && !words.some((w) => SPAN_ANY.has(w))
@@ -278,8 +281,8 @@ function msOf({ unit, dated, scaled }: Counted): Bring['ms'] {
  */
 function finestUnit(units: readonly string[]): string {
 	const least = meetingUnit(units);
-	if (isOneOf(SOURCE_UNITS, least)) return least;
-	const nameable = SOURCE_UNITS.filter((u) => (unitRatio(u, least) ?? 0) > 1);
+	if (isOneOf(FORMAT_UNITS, least)) return least;
+	const nameable = FORMAT_UNITS.filter((u) => (unitRatio(u, least) ?? 0) > 1);
 	return nameable.length ? meetingUnit(nameable) : least;
 }
 

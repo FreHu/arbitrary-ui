@@ -711,6 +711,8 @@
 	"menu.clockHours": "Hours and minutes",
 	"menu.clockMinutes": "Minutes and seconds",
 	"menu.unit": "Unit",
+	"menu.unitAuto": "Auto",
+	"menu.unitKind": "{kind, select,\n  time {Time}\n  rate {Data rate}\n  weight {Weight}\n  length {Length}\n  area {Area}\n  volume {Volume}\n  speed {Speed}\n  frequency {Frequency}\n  other {Temperature}}",
 	"menu.unitFraction": "Share of 1",
 	"menu.unitPercent": "Percent",
 	"menu.text": "Text",

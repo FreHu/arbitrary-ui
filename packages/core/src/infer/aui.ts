@@ -32,7 +32,7 @@ import {
 	type FieldOptions,
 	type Mask,
 	type OptionName,
-	type SourceUnit,
+	type FormatUnit,
 	type Tolerance,
 	type Wording,
 	type WrittenOptions
@@ -50,7 +50,7 @@ export function headingLevel(
 }
 
 /** Lists the units a `sourceUnit` can be swapped for: those of the same kind (durations, bitrates…). */
-export function unitsLike(unit: SourceUnit): readonly SourceUnit[] {
+export function unitsLike(unit: FormatUnit): readonly FormatUnit[] {
 	return (
 		[DURATION_UNITS, PERCENT_SCALES, BITRATE_UNITS, BASIS_POINT_UNITS] as const
 	).find((units) => (units as readonly string[]).includes(unit))!;

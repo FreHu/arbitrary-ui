@@ -1768,6 +1768,20 @@ menu:
   clockHours: 'Hours and minutes'
   clockMinutes: 'Minutes and seconds'
   unit: 'Unit'
+  # First choice of a column's Unit: read from the column's name or left out, as opposed to one picked below.
+  unitAuto: 'Auto'
+  # Before the units of one kind in that list: Weight  mg  g  kg …
+  unitKind: |-
+    {kind, select,
+      time {Time}
+      rate {Data rate}
+      weight {Weight}
+      length {Length}
+      area {Area}
+      volume {Volume}
+      speed {Speed}
+      frequency {Frequency}
+      other {Temperature}}
   unitFraction: 'Share of 1'
   unitPercent: 'Percent'
   text: 'Text'

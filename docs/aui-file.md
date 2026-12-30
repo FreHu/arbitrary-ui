@@ -127,12 +127,21 @@ In `values`, `tones`, `icons` and `filter`, a number counts by its value: write 
 
 `sourceUnit` says what unit the data's number is in, not how it shows. A mark on the column's heading tells you a unit is missing: 180 is three minutes in one API and 0.18 s in another. Until you set it, the numbers show as written.
 
-| The number is | `sourceUnit`                  | Example                               |
-| ------------- | ----------------------------- | ------------------------------------- |
-| A duration    | `us`, `ms`, `s`, `min` or `h` | `90` with `"s"` reads 1.5 min         |
-| A percentage  | `fraction` or `percent`       | `0.15` with `"fraction"` reads 15%    |
-| A bitrate     | `bps`, `kbps` or `Mbps`       | `320` with `"kbps"` reads 320 kb/s    |
-| Basis points  | `bp`                          | `30` reads 30 bp, with 0.30% on hover |
+| The number is | `sourceUnit`                                                | Example                               |
+| ------------- | ----------------------------------------------------------- | ------------------------------------- |
+| A duration    | `us`, `ms`, `s`, `min` or `h`                               | `90` with `"s"` reads 1.5 min         |
+| A percentage  | `fraction` or `percent`                                     | `0.15` with `"fraction"` reads 15%    |
+| A bitrate     | `bps`, `kbps` or `Mbps`                                     | `320` with `"kbps"` reads 320 kb/s    |
+| Basis points  | `bp`                                                        | `30` reads 30 bp, with 0.30% on hover |
+| A weight      | `µg`, `mg`, `g`, `kg`, `t`, `oz` or `lb`                    | `5` with `"kg"` reads 5 kg            |
+| A length      | `nm`, `µm`, `mm`, `cm`, `m`, `km`, `in`, `ft`, `yd` or `mi` | `5` with `"km"` reads 5 km            |
+| An area       | `mm²`, `cm²`, `m²`, `ha`, `km²` or `ac`                     | `80` with `"m²"` reads 80 m²          |
+| A volume      | `ml`, `cl`, `dl`, `l`, `cm³` or `m³`                        | `2` with `"l"` reads 2 L              |
+| A speed       | `m/s`, `km/h` or `mph`                                      | `50` with `"km/h"` reads 50 km/h      |
+| A frequency   | `Hz`, `kHz`, `MHz` or `GHz`                                 | `3.2` with `"GHz"` reads 3.2 GHz      |
+| A temperature | `°C`, `°F` or `K`                                           | `21` with `"°C"` reads 21°C           |
+
+A weight, a length or another measure wins over what the name says: `weight_kg` with `"lb"` is in pounds. It says what the numbers are, so it converts none of them. In the app, pick it under **Unit** in a column's settings.
 
 A key that says its unit, such as `durationMs`, `Wait (ms)`, `bitrateKbps` or `basisPoints`, needs none. `pause_s` counts seconds only where another column's name states a time, such as `wait_ms`. `(min)` is not read, as it may be a minimum: write `(minutes)`, or set `sourceUnit`. Neither does a rate that says what it is of, such as `errorRate`: it is read as a fraction.
 

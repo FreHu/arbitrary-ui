@@ -147,16 +147,6 @@ const INTL = new Set([
 	'gallon'
 ]);
 
-/** Holds a word a name can end in for each unit. */
-const WORDS = new Map(
-	Object.entries(UNITS)
-		.reverse()
-		.map(([word, unit]) => [unit, word])
-);
-
-/** Gives a word that names a unit at the end of a name: `kg` for `kilogram`; undefined for one no name states. */
-export const wordOfUnit = (unit: string): string | undefined => WORDS.get(unit);
-
 const asUnit = (unit: string): Unit =>
 	SYMBOLS.has(unit) ? { label: unit } : { intl: unit };
 

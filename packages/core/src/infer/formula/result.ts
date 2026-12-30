@@ -2,7 +2,7 @@
 // kind, its unit, and the options it shows with, which name the column it reads as. Where every value is of that type,
 // the cells hold plain numbers, as the file counts them. Where they aren't, each cell says itself what it is: an
 // amount with its currency, `8%` beside 1200.
-import { SOURCE_UNITS, type FieldOptions } from '../aui-options';
+import { FORMAT_UNITS, type FieldOptions } from '../aui-options';
 import { isOneOf, isPlainObject } from '../guards';
 import { wordsOf } from '../keys';
 import type { Row } from '../shape';
@@ -14,7 +14,7 @@ import {
 } from '../values/money';
 import { certain, multiplierOf } from '../values/multiplier';
 import { unitKind } from '../values/unit-table';
-import { wordOfUnit } from '../values/units';
+import { measureOf } from '../values/measures';
 import { scaleAt } from './by-hand';
 import type { Meaning } from './meaning';
 import type { ResultKind } from './run';
@@ -188,14 +188,10 @@ export function unitOptions(
 	// These units show by the format alone. Past a product it may be an amount: 1200 times a rate.
 	const shows = unitKind(unit);
 	const byFormat = shows === 'percent' || shows === 'bytes';
-	// A unit no option names shows as in a column whose name ends in it.
-	const word =
-		sure && by === undefined && shows && shows !== 'time' && !byFormat
-			? wordOfUnit(unit)
-			: undefined;
+	const measure = sure ? measureOf(unit) : undefined;
 	return {
-		...(word !== undefined && { as: `figure_${word}` }),
-		...(isOneOf(SOURCE_UNITS, unit) && { sourceUnit: unit }),
+		...(isOneOf(FORMAT_UNITS, unit) && { sourceUnit: unit }),
+		...(measure && { sourceUnit: measure }),
 		...(sure
 			&& by === undefined
 			&& unit !== 'bp'

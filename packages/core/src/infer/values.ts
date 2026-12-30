@@ -1,3 +1,4 @@
+import { isMeasure } from './values/measures';
 import { columnUnit } from './values/column-unit';
 import {
 	ariaCount,
@@ -1224,12 +1225,17 @@ function formatAs(
 				}
 			);
 		case 'number':
-			return num(() => ({
-				kind: 'number',
-				text: formatNumber(exact ?? n!, o, fieldOptions),
-				title: raw,
-				align: 'right'
-			}));
+			return num(
+				() =>
+					(isMeasure(fieldOptions.sourceUnit)
+						? inUnit(n!, raw, words, o, fieldOptions, exact)
+						: undefined) ?? {
+						kind: 'number',
+						text: formatNumber(exact ?? n!, o, fieldOptions),
+						title: raw,
+						align: 'right'
+					}
+			);
 		case 'money':
 			return num(() =>
 				formatMoney(n!, words, parent, o, raw, fieldOptions, true, exact)

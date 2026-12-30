@@ -3,6 +3,7 @@
 // can't run adds no column; an item it fails for gets an empty cell; a field it reads that no column
 // has gives nothing. Each is a problem to report, never a table that breaks. Its `check` option
 // holds a formula per column the table has: what that column should hold (checkColumns).
+import { statedUnitId } from '../values/measures';
 import type { UnitBeside, UnitReader } from '../values/unit-beside';
 import { copyKeepingWritten } from '../values/written-digits';
 import type { FieldOptions } from '../aui';
@@ -829,7 +830,7 @@ function ownUnit(
 	result: Counted | undefined,
 	own: FieldOptions | undefined
 ): { counted?: Counted; kind?: ResultKind; convert?: Converter } {
-	const unit = own?.sourceUnit;
+	const unit = own?.sourceUnit && statedUnitId(own.sourceUnit);
 	if (!unit || unit === result?.unit) return { counted: result };
 	if (!result)
 		return kind === 'number' ? { counted: { unit, sure: true } } : {};

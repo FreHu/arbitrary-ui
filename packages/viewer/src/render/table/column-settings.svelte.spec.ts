@@ -152,6 +152,24 @@ describe('the column settings panel', () => {
 		});
 	});
 
+	it('any number column takes a unit, and gives it back', async () => {
+		await openSettings(heading('Amount'));
+		await openPanelGroup(t('menu.unit'));
+		await panelClick('kg');
+		await expect.poll(() => cells('amount')).toEqual(['30.00 kg', '10.00 kg']);
+		expect(edits).toContainEqual({
+			pattern: '$[].amount',
+			option: 'sourceUnit',
+			value: 'kg'
+		});
+		// Number's decimals have an Auto too.
+		const unit = [...settingsPanel()!.querySelectorAll('.field')].find(
+			(f) => f.querySelector('.name')?.textContent?.trim() === t('menu.unit')
+		)!;
+		await userEvent.click(unit.querySelector('.choice-line')!);
+		await expect.poll(() => cells('amount')).toEqual(['30.00', '10.00']);
+	});
+
 	it('a time without a zone offers UTC, and keeps the line once set', async () => {
 		await openSettings(heading('Started'));
 		await panelClick('UTC');

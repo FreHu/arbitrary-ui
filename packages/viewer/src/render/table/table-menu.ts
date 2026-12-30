@@ -3,6 +3,15 @@
  * shows and does, so table-menus.svelte.ts strings them together and the sections can be read (and tested)
  * without the table around them.
  */
+import {
+	MEASURE_UNITS,
+	measureKind,
+	type MeasureKind
+} from '@arbitrary-ui/core/infer/values/measures';
+import {
+	BITRATE_UNITS,
+	DURATION_UNITS
+} from '@arbitrary-ui/core/infer/aui-options';
 import { oneLine, shorten } from '@arbitrary-ui/core/infer/shorten';
 import type { FormulaStart } from './formula-starts';
 import IconSquareFunction from '~icons/lucide/square-function';
@@ -700,6 +709,56 @@ export function settleItem(o: {
 		label: t('menu.unit'),
 		// Units keep their symbols (ms, kbps) in every language; scales are said in words.
 		options: o.fix.values.map((u) => choice(u, words[u] ?? u))
+	};
+}
+
+/** Lists the units a column's numbers can be in, by what they measure. */
+const UNIT_CHOICES: [
+	kind: 'time' | 'rate' | MeasureKind,
+	units: SourceUnit[]
+][] = [
+	['time', [...DURATION_UNITS]],
+	...(
+		[
+			...['weight', 'length', 'area', 'volume'],
+			...['speed', 'frequency', 'temperature']
+		] as MeasureKind[]
+	).map((kind): [MeasureKind, SourceUnit[]] => [
+		kind,
+		MEASURE_UNITS.filter((u) => measureKind(u) === kind)
+	]),
+	['rate', [...BITRATE_UNITS]]
+];
+
+/** Builds the group that says what unit a column's numbers are in, where nothing asks for it. */
+export function unitItem(o: {
+	current: SourceUnit | undefined;
+	/** Shows a value of the column without a unit picked, beside Auto. */
+	preview: string | undefined;
+	set: (unit: SourceUnit | undefined) => void;
+}): MenuItem {
+	return {
+		group: t('menu.unit'),
+		key: 'unit',
+		items: [
+			{
+				label: t('menu.unitAuto'),
+				note: o.preview,
+				checked: o.current === undefined,
+				onclick: () => o.set(undefined)
+			},
+			...UNIT_CHOICES.map(([kind, units]): MenuItem => ({
+				label: t('menu.unitKind', {
+					kind: kind as Exclude<typeof kind, 'temperature'>
+				}),
+				options: units.map((unit) => ({
+					label: unit === 'us' ? 'µs' : unit,
+					checked: o.current === unit,
+					keepOpen: true,
+					onclick: () => o.set(unit)
+				}))
+			}))
+		]
 	};
 }
 

@@ -1,4 +1,5 @@
 // Defines every option of the aui file once: its type, its reader and its JSON Schema rules (aui-option.ts).
+import { MEASURE_UNITS, type MeasureUnit } from './values/measures';
 import { DATE_BUCKETS, type DateBucket } from './shapes/buckets';
 import { setOwn } from './record';
 import type { CellLooks, NumberLook } from './values/cell-looks';
@@ -96,13 +97,22 @@ export type BitrateUnit = (typeof BITRATE_UNITS)[number];
 /** Names what a basis point's number counts: 30 with `bp` is 30 bp, or 0.30%. */
 export const BASIS_POINT_UNITS = ['bp'] as const;
 export type BasisPointUnit = (typeof BASIS_POINT_UNITS)[number];
-export const SOURCE_UNITS = [
+/** Lists the units a format shows a number by: what is worked out in another of their kind counts in one of these. */
+export const FORMAT_UNITS = [
 	...DURATION_UNITS,
 	...PERCENT_SCALES,
 	...BITRATE_UNITS,
 	...BASIS_POINT_UNITS
 ] as const;
-export type SourceUnit = (typeof SOURCE_UNITS)[number];
+export type FormatUnit = (typeof FORMAT_UNITS)[number];
+export type SourceUnit = FormatUnit | MeasureUnit;
+export const SOURCE_UNITS: readonly SourceUnit[] = [
+	...FORMAT_UNITS,
+	...MEASURE_UNITS
+];
+
+/** Reads `sourceUnit`, the Greek mu as the micro sign it looks like. */
+const sourceUnit = oneOf(SOURCE_UNITS);
 
 /** Lists the views an option can name, before plugins add theirs. */
 const VIEWS = [
@@ -813,8 +823,12 @@ export const OPTIONS = {
 	ellipsis: oneOf(ELLIPSES),
 	/** Shows a number as money in this currency. */
 	currency: text(),
-	/** Says what a number counts: a duration's unit, or a percentage's scale. */
-	sourceUnit: oneOf(SOURCE_UNITS),
+	/** Says what a number counts: a duration's unit, a percentage's scale, or a unit of measure. */
+	sourceUnit: {
+		...sourceUnit,
+		read: (v: unknown) =>
+			sourceUnit.read(typeof v === 'string' ? v.replace('\u03bc', '\u00b5') : v)
+	},
 	/** Sets the digits shown after the decimal point. */
 	decimals: whole(0, MAX_DECIMALS),
 	/**

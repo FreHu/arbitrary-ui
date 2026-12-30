@@ -1,5 +1,11 @@
 // Defines the JSON Schema of aui files, which the web app's editor and VS Code validate and complete against:
 // each option's rules from its definition (aui-options.ts), with the words below.
+import {
+	MEASURE_UNITS,
+	measureKind,
+	measureName,
+	type MeasureUnit
+} from './values/measures';
 import { stringify } from './json';
 import { isPlainObject } from './guards';
 import {
@@ -287,7 +293,7 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 	},
 	sourceUnit: {
 		intro:
-			'Says what a number counts, which the data rarely says. Without it, some numbers show as written, with their column heading marked. These are a number under a key that only says `duration`, a percentage of 1 or less, and a bare bitrate.',
+			'Says what a number counts, which the data rarely says. Without it, some numbers show as written, with their column heading marked. These are a number under a key that only says `duration`, a percentage of 1 or less, and a bare bitrate. A weight, a length or another measure shows its unit after the number, and totals and formulas convert it.',
 		each: {
 			us: "A duration in microseconds, as a trace's `ts` and `dur` count. Under a key that names a moment, a date when it is one.",
 			ms: 'A duration in milliseconds',
@@ -299,7 +305,13 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 			bps: "A bitrate in bits per second, as ffprobe's `bit_rate` gives it",
 			kbps: "A bitrate in kilobits per second, as Subsonic's `bitRate` gives it. `320` reads 320 kb/s.",
 			Mbps: 'A bitrate in megabits per second',
-			bp: 'Basis points. `30` reads 30 bp, with 0.30% on hover. Without this unit, a bare `bp` key may mean base pairs, so it shows bp without the percent.'
+			bp: 'Basis points. `30` reads 30 bp, with 0.30% on hover. Without this unit, a bare `bp` key may mean base pairs, so it shows bp without the percent.',
+			...(Object.fromEntries(
+				MEASURE_UNITS.map((u) => [
+					u,
+					`${measureKind(u) === 'area' ? 'An' : 'A'} ${measureKind(u)} in ${measureName(u)}, whatever the name says`
+				])
+			) as Record<MeasureUnit, string>)
 		}
 	},
 	decimals: {

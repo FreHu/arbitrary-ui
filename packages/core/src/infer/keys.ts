@@ -1,3 +1,4 @@
+import { measureWords } from './values/measures';
 import { own } from './record';
 import type { Brand } from './guards';
 import type { FormatOptions } from './values';
@@ -106,9 +107,14 @@ export function keyWords(key: string): readonly string[] {
 	return words;
 }
 
-/** Gives the words that say what column `key` holds: those of the column it reads as, where a formula says one. */
-export const wordsOf = (key: string, options: { as?: string } | undefined) =>
-	keyWords(options?.as ?? key);
+/**
+ * Gives the words that say what column `key` holds: those of the column it reads as, where a formula says one, or of the
+ * unit of measure its options state.
+ */
+export const wordsOf = (
+	key: string,
+	options: { as?: string; sourceUnit?: string } | undefined
+) => measureWords(options?.sourceUnit) ?? keyWords(options?.as ?? key);
 
 /**
  * Remembers keyWords' answers: formatting a value asks for its key's words, so a table asks once per

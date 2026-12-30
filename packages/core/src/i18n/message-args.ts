@@ -1141,7 +1141,9 @@ export interface MessageArgs {
 	'menu.textUnderline': never;
 	'menu.total': never;
 	'menu.unit': never;
+	'menu.unitAuto': never;
 	'menu.unitFraction': never;
+	'menu.unitKind': { kind: 'area' | 'frequency' | 'length' | 'rate' | 'speed' | 'time' | 'volume' | 'weight' };
 	'menu.unitPercent': never;
 	'menu.unpin': never;
 	'menu.weekHours': never;
