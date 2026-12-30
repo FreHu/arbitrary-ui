@@ -134,7 +134,7 @@ In `values`, `tones`, `icons` and `filter`, a number counts by its value: write 
 | A bitrate     | `bps`, `kbps` or `Mbps`       | `320` with `"kbps"` reads 320 kb/s    |
 | Basis points  | `bp`                          | `30` reads 30 bp, with 0.30% on hover |
 
-A key that says its unit, such as `durationMs`, `Wait (ms)`, `bitrateKbps` or `basisPoints`, needs none. `(min)` is not read, as it may be a minimum: write `(minutes)`, or set `sourceUnit`. Neither does a rate that says what it is of, such as `errorRate`: it is read as a fraction.
+A key that says its unit, such as `durationMs`, `Wait (ms)`, `bitrateKbps` or `basisPoints`, needs none. `pause_s` counts seconds only where another column's name states a time, such as `wait_ms`. `(min)` is not read, as it may be a minimum: write `(minutes)`, or set `sourceUnit`. Neither does a rate that says what it is of, such as `errorRate`: it is read as a fraction.
 
 #### IP addresses
 

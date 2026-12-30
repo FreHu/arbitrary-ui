@@ -1,9 +1,8 @@
 // Reads the unit a field beside a number states for it, row by row: `value: 4, unit: "ms"`, `weight: 72.5, weightUnit:
 // "kg"`. A figure over such a column brings the units with an exact ratio to one (4 ms and 2 s are 2,004 ms), and has one
 // for each of the others, as money has for each currency.
-import type { FieldOptions } from '../aui';
-import { SOURCE_UNITS } from '../aui-options';
-import { isEmpty, isOneOf } from '../guards';
+import type { FieldOptions, SourceUnit } from '../aui';
+import { isEmpty } from '../guards';
 import { keyWords, wordsOf } from '../keys';
 import type { Row } from '../shape';
 import { columnUnit } from './column-unit';
@@ -72,6 +71,23 @@ const LABELS = new Set([
 /** Matches what a unit field says of a plain number: CloudWatch's `Count` and `None`. */
 const NO_UNIT = /^(?:counts?|none|number|n\/a|-)$/i;
 
+/** Holds the units `sourceUnit` can name. Their list is in aui-options.ts, which can't be imported here: it reads this file's readers. */
+const SOURCES: Record<SourceUnit, true> = {
+	us: true,
+	ms: true,
+	s: true,
+	min: true,
+	h: true,
+	fraction: true,
+	percent: true,
+	bps: true,
+	kbps: true,
+	Mbps: true,
+	bp: true
+};
+const isSourceUnit = (unit: string): unit is SourceUnit =>
+	Object.hasOwn(SOURCES, unit);
+
 /** Holds how many rows are looked at for the field that states the unit. */
 const LOOKED_AT = 50;
 
@@ -110,7 +126,7 @@ function statedBy(text: string): Stated {
 		return { unit: text, label: text, options: as('figure') };
 	const name = `figure_${word}`;
 	const unit = columnUnit(name, undefined)?.unit ?? word;
-	if (!isOneOf(SOURCE_UNITS, unit)) return { unit, options: as(name) };
+	if (!isSourceUnit(unit)) return { unit, options: as(name) };
 	const kind = unitKind(unit);
 	let format: FieldOptions['format'];
 	if (kind === 'time') format = 'duration';

@@ -5,7 +5,7 @@ import { MAX_SERIES } from './shapes/bars';
 import type { FieldOptions } from './aui';
 import { shownTimes } from './values/shown-time';
 import { DAY_MS, HOUR_MS, MINUTE_MS } from './values/time-units';
-import { extent } from './guards';
+import { isEmpty, extent } from './guards';
 import {
 	isMostlyUnique,
 	keyedBy,
@@ -156,7 +156,11 @@ export function valueDistribution(
 			points.map((p) => p.n),
 			MAX_BINS
 		);
-		const summary = summarize(pool, (r) => read(r as Row));
+		// An empty cell is counted as one; NaN stands for one that holds something else.
+		const summary = summarize(
+			pool.map((r) => (isEmpty(r.cells[c]) ? null : (read(r) ?? NaN))),
+			(n) => n as number
+		);
 		if (!h || !summary) return undefined;
 		const keptCounts = new Array<number>(h.counts.length).fill(0);
 		for (const p of points) if (p.kept) keptCounts[binOf(h.edges, p.n)]++;

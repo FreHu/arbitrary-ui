@@ -18,7 +18,7 @@ import {
 	writtenAt
 } from './values/written-digits';
 
-import { isTwoPartClock, parseClock } from './values/durations';
+import { isTwoPartClock, parseClock, statedTimeUnit } from './values/durations';
 import { stringify } from './json';
 import { oneLine, shorten } from './shorten';
 import {
@@ -38,7 +38,7 @@ import {
 	type Row
 } from './shape';
 import type { FieldOptions } from './aui';
-import { namesWrittenAsIs, wordsOf, type Label } from './keys';
+import { keyWords, namesWrittenAsIs, wordsOf, type Label } from './keys';
 import { formatValue, type FormatOptions, type Sample } from './values';
 import { ownDecimals } from './values/number-format';
 import {
@@ -1289,6 +1289,47 @@ export function percentScaleOf(
 		: fieldOptions;
 }
 
+/** Holds how many rows are looked at for the names of a table's columns. */
+const NAMED_BY = 50;
+/** Lists the letters clothes' sizes end a name in, `stock_s` beside `stock_m`: that `s` is small. */
+const OTHER_SIZES: ReadonlySet<string> = new Set(['xs', 'm', 'l', 'xl', 'xxl']);
+
+/**
+ * Settles a column of numbers whose name ends in `s` as seconds, where another column's name states a unit of time:
+ * `pause_s` beside `wait_ms`. Alone, the letter says too little.
+ */
+function secondsOf(
+	rows: Row[],
+	column: ColumnKey,
+	fieldOptions?: FieldOptions
+): FieldOptions | undefined {
+	if (fieldOptions?.format && fieldOptions.format !== 'duration')
+		return fieldOptions;
+	if (fieldOptions?.sourceUnit || fieldOptions?.currency) return fieldOptions;
+	const words = wordsOf(column, fieldOptions);
+	if (words.length < 2 || words.at(-1) !== 's' || words.includes('size'))
+		return fieldOptions;
+	if (!rows.some((r) => typeof r.cells[column] === 'number'))
+		return fieldOptions;
+	const own = words.slice(0, -1).join(' ');
+	const names = new Set(
+		rows.slice(0, NAMED_BY).flatMap((r) => Object.keys(r.cells))
+	);
+	let timed = false;
+	for (const name of names) {
+		const others = keyWords(name);
+		if (
+			OTHER_SIZES.has(others.at(-1) ?? '')
+			&& others.slice(0, -1).join(' ') === own
+		)
+			return fieldOptions;
+		timed ||= statedTimeUnit(others) !== undefined;
+	}
+	return timed
+		? { ...fieldOptions, format: 'duration', sourceUnit: 's' }
+		: fieldOptions;
+}
+
 /** Settles a column of versions some of which could be IP addresses, `1.2.3.4` beside `1.2.3`, as versions. */
 function versionsOf(
 	rows: Row[],
@@ -1313,6 +1354,15 @@ function versionsOf(
  * table's, so the same column reads one way whatever its first rows hold.
  */
 export const settledOptions = (
+	rows: Row[],
+	column: ColumnKey,
+	o: FormatOptions,
+	fieldOptions?: FieldOptions
+): FieldOptions | undefined =>
+	settledByCells(rows, column, o, secondsOf(rows, column, fieldOptions));
+
+/** Settles what a column's own cells tell of it (settledOptions). */
+const settledByCells = (
 	rows: Row[],
 	column: ColumnKey,
 	o: FormatOptions,
