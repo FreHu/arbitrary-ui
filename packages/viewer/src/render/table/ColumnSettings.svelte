@@ -12,6 +12,18 @@
 
 	/** Holds the groups open in any panel, by key: they stay open across columns and panels. */
 	const openGroups = new SvelteSet<string>();
+	/** Holds the groups closed though they ask for something (`asks`), by key. */
+	const shutGroups = new SvelteSet<string>();
+
+	function toggle(key: string, open: boolean) {
+		if (open) {
+			openGroups.delete(key);
+			shutGroups.add(key);
+		} else {
+			openGroups.add(key);
+			shutGroups.delete(key);
+		}
+	}
 </script>
 
 <script lang="ts">
@@ -58,7 +70,10 @@
 	});
 
 	/** Says what a group is set to while closed: its ticked line with its preview, or each row's pick. */
-	function summary(items: MenuItem[]): { choice: string; preview?: string } {
+	function summary({ items, asks }: Extract<MenuItem, { group: string }>): {
+		choice: string;
+		preview?: string;
+	} {
 		const ticked = items.find(
 			(i): i is Extract<MenuItem, { onclick: () => void }> =>
 				'onclick' in i && !!i.checked
@@ -70,10 +85,12 @@
 				? i.options
 						// Toggles (bold, italic) have no default: each one on is said.
 						.filter((o, at) => o.checked && (at > 0 || o.keepOpen))
-						.map((o) => `${i.label} ${o.label}`)
+						.map((o) => (i.brief ? o.label : `${i.label} ${o.label}`))
 				: []
 		);
-		return { choice: picks.join(' · ') || t('columnSettings.unchanged') };
+		return {
+			choice: picks.join(' · ') || (asks ?? t('columnSettings.unchanged'))
+		};
 	}
 
 	/** Keeps a typed text on Enter or on leaving the field, unless it's unchanged. */
@@ -166,9 +183,11 @@
 		</section>
 	{/if}
 
-	{#each panel.sections as section (section.heading)}
+	{#each panel.sections as section (section.heading ?? '')}
 		<section>
-			<h3 class="section">{section.heading}</h3>
+			{#if section.heading}
+				<h3 class="section">{section.heading}</h3>
+			{/if}
 			{#each section.items as item, i (i)}
 				{@render line(item, false)}
 			{/each}
@@ -178,14 +197,15 @@
 
 {#snippet line(item: MenuItem, inGroup: boolean)}
 	{#if 'group' in item}
-		{const s = $derived(summary(item.items))}
-		{const open = $derived(openGroups.has(item.key))}
+		{const s = $derived(summary(item))}
+		{const open = $derived(
+			openGroups.has(item.key) || (!!item.asks && !shutGroups.has(item.key))
+		)}
 		<div class="field">
 			<button
 				class="summary"
 				aria-expanded={open}
-				onclick={() =>
-					open ? openGroups.delete(item.key) : openGroups.add(item.key)}
+				onclick={() => toggle(item.key, open)}
 			>
 				<span class={['chevron', { open }]}>
 					<IconChevronRight
@@ -399,7 +419,7 @@
 				align-items: stretch;
 			}
 		}
-		.choices .row {
+		.choices :is(.row, .section) {
 			padding-inline: 0.375rem;
 		}
 		.row-label {

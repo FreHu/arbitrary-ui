@@ -629,7 +629,8 @@ export function lookItems(o: {
 	const items: MenuItem[] = [];
 	if (o.range && o.measure)
 		items.push(colorItem(o.range, o.scale, o.setScale, o.span));
-	if (o.date) items.push(datesItem(o.dateFormat, o.setDateFormat));
+	if (o.date)
+		items.push(datesItem({ current: o.dateFormat, set: o.setDateFormat }));
 	if (o.sparkline)
 		items.push({
 			label: t('menu.showAsSparkline'),
@@ -641,7 +642,7 @@ export function lookItems(o: {
 
 /**
  * Builds a column's settings panel: its name and description where its options can be set, then
- * how its values read, then its part in the table. A section with nothing in it goes.
+ * its values, then its part in the table. A section with nothing in it goes.
  */
 export function columnPanel(o: {
 	column: ColumnKey;
@@ -674,7 +675,7 @@ export function columnPanel(o: {
 			set: (text: string) => set('description', text.trim() || undefined)
 		},
 		sections: [
-			{ heading: t('columnSettings.shows'), items: o.shows },
+			{ heading: undefined, items: o.shows },
 			{
 				heading: t('columnSettings.inTable'),
 				items: set

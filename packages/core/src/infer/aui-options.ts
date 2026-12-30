@@ -1392,6 +1392,9 @@ export type WrittenOptions = {
 	[K in OptionName]?: OptionValue<(typeof OPTIONS)[K]>;
 };
 
+/** Names what made the app settle an option: the column's name, or its values. */
+export type SettledBy = 'name' | 'values';
+
 /** Holds rendering options for one field, keyed in AuiOptions by field name or path pattern: its words in one language. */
 export type FieldOptions = Omit<WrittenOptions, 'label' | 'values'> & {
 	/**
@@ -1419,6 +1422,11 @@ export type FieldOptions = Omit<WrittenOptions, 'label' | 'values'> & {
 	maxDecimals?: number;
 	/** Says a year alone among the column's dates is one (1998), its first day. Told by the values (columnType), never written. */
 	years?: true;
+	/**
+	 * Says which of these options the app settled from the column, and by what: they are its reading, not a reader's
+	 * pick. Told with them (settledOptions), never written.
+	 */
+	settledBy?: Partial<Record<keyof FieldOptions, SettledBy>>;
 	/** Holds what the file's number format says that no option here does (NumberLook). Set as `unread` is. */
 	look?: NumberLook;
 	/** Holds how the cells of a sheet show, each its own way (CellLooks). Set as `unread` is, on the sheet. */

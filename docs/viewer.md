@@ -24,11 +24,12 @@ Sorting, filtering, hiding a column and other changes to the view last until you
 
 **Document heading…**, in the menu beside **Save view**, puts a title above the document. An exported page takes its title and file name from it.
 
-## How values read
+## Values
 
 Values show as what they are: money, dates, statuses, links, colors. A number whose name ends in a unit, such as `distance_km`, `Wait (ms)` or `Price [USD]`, shows that unit. JSON inside a string, base64 and tokens are decoded.
 
 - **A column read as the wrong thing?** Right-click its heading, open **Settings** and pick a **Format**.
+- **Settings about units, numbers and dates have up to two parts.** **In the file** says what the data has, such as numbers in kilograms or times written in UTC. It can change a total. **Shown as** changes the look alone, such as the decimals.
 - **A date that doesn't exist**, such as `2026-02-30`, shows as written with a warning mark. It isn't counted as a date.
 - **Codes written in digits**, such as an HTTP status, are counted, never summed.
 - **Nothing loads from the web until you agree.** A link stays a link, and an image on a website waits for your click.

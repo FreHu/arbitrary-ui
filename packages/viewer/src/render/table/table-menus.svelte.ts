@@ -702,7 +702,7 @@ export class TableMenus {
 		) => choices.set(at, option, value ?? null);
 	}
 
-	/** Lists the column's settings for how its values read (value-settings.ts), where #fieldSetter allows them. */
+	/** Lists the settings of the column's values (value-settings.ts), where #fieldSetter allows them. */
 	#fieldItems(column: ColumnKey, row: Row['key'] | undefined): MenuItem[] {
 		const set = this.#fieldSetter(column);
 		if (!set) return [];
@@ -721,6 +721,13 @@ export class TableMenus {
 				&& this.#isOwn(column),
 			// What the heading's mark says, judged on the column's first value, not the sample's.
 			unclearFix: cm.unclearFix[cm.columns.indexOf(column)],
+			unitField: cm.readsOf(column).units?.field,
+			dates: cm.isDateColumn(column)
+				? {
+						current: cm.columnOptions.get(column)?.dateFormat ?? 'auto',
+						set: (style) => cm.setDateFormat(column, style)
+					}
+				: undefined,
 			set,
 			putBack: (option) => cm.putBackColumnOption(column, option)
 		});
@@ -735,7 +742,8 @@ export class TableMenus {
 			scale: cm.scaleOf(column),
 			setScale: (sc) => cm.setScale(column, sc),
 			span: this.#spanSetter(column),
-			date: cm.isDateColumn(column),
+			// With the zone they were written in, where the column's options can be set (#fieldItems).
+			date: cm.isDateColumn(column) && !this.#fieldSetter(column),
 			dateFormat: cm.columnOptions.get(column)?.dateFormat ?? 'auto',
 			setDateFormat: (style) => cm.setDateFormat(column, style),
 			sparkline: this.#sparklineOption(column)

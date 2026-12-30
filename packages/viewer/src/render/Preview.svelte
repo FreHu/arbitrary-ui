@@ -99,7 +99,6 @@
 	import IconEye from '~icons/lucide/eye';
 	import IconEyeOff from '~icons/lucide/eye-off';
 	import { showField, type HiddenIn } from './hidden-fields';
-	import { datesItem } from './table/table-menu';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 	import ContextMenu from './ContextMenu.svelte';
@@ -924,7 +923,6 @@
 			},
 			sections: [
 				{
-					heading: t('columnSettings.shows'),
 					items: [
 						...valueSettings({
 							key,
@@ -938,23 +936,23 @@
 							format,
 							numbers: typeof filled?.value === 'number',
 							money: kind === 'money',
+							dates: dated
+								? {
+										current: own?.dateFormat ?? 'auto',
+										set: (style) =>
+											choices.setUnless(
+												style === 'auto',
+												at,
+												'dateFormat',
+												style,
+												choiceBase(rendering)
+											)
+									}
+								: undefined,
 							set,
 							putBack: (option) =>
 								choices.putBack(at, option, choiceBase(rendering))
 						}),
-						...(dated
-							? [
-									datesItem(own?.dateFormat ?? 'auto', (style) =>
-										choices.setUnless(
-											style === 'auto',
-											at,
-											'dateFormat',
-											style,
-											choiceBase(rendering)
-										)
-									)
-								]
-							: []),
 						...(labelled
 							? [
 									{

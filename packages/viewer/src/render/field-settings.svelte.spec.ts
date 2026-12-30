@@ -268,6 +268,7 @@ describe('a date field’s settings', () => {
 		expect(
 			document.querySelectorAll('.au-side-panel header button')
 		).toHaveLength(1);
+		await openPanelGroup(t('menu.dates'));
 		// Said in one word, explained by its tooltip and to a screen reader.
 		await expect
 			.element(

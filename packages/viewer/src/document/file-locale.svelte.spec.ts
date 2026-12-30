@@ -2,6 +2,7 @@
 // doesn't fit, and kept to when a cell is changed.
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { render } from 'vitest-browser-svelte';
 import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
@@ -10,6 +11,7 @@ import {
 	bodyRows,
 	heading,
 	openSettings,
+	openPanelGroup,
 	panelClick,
 	table
 } from '../render/table-testing';
@@ -97,6 +99,7 @@ it('a column’s decimal separator is set in its settings', async () => {
 	expect(cells('w')).toEqual(['1.420', '2.305', '3.100']);
 	expect(strip()).toContain('w: 1.420 (3 values)');
 	await openSettings(heading('W'));
+	await openPanelGroup(t('menu.number'));
 	await panelClick(',');
 	await expect.poll(() => cells('w')).toEqual(['1,420', '2,305', '3,100']);
 	await expect

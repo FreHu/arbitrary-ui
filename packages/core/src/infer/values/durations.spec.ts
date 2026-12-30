@@ -119,7 +119,10 @@ describe('formatting them', () => {
 		const len = columnKey('length');
 		const rows = rowsOf([{ length: '45:00' }, { length: '1:00:00' }]);
 		const fieldOptions = clockReadingOf(rows, len);
-		expect(fieldOptions).toEqual({ sourceClock: 'm:ss' });
+		expect(fieldOptions).toEqual({
+			sourceClock: 'm:ss',
+			settledBy: { sourceClock: 'values' }
+		});
 		expect(
 			formatValue('length', '45:00', undefined, o, fieldOptions).text
 		).toBe('45 min');

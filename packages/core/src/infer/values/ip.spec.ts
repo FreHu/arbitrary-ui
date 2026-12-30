@@ -121,7 +121,10 @@ describe('a column', () => {
 		const versions = ['1.2.3', '1.2.3.4', '1.10.0.2', '120.0.6099.109'];
 		expect(ordered([...versions].reverse()).sorted).toEqual(versions);
 		const own = settledOptions(rowsOf(versions), columnKey('c'), {});
-		expect(own).toEqual({ format: 'version' });
+		expect(own).toEqual({
+			format: 'version',
+			settledBy: { format: 'values' }
+		});
 		expect(
 			settledOptions(rowsOf([...RIGHT, '1.2.3']), columnKey('c'), {})
 		).toBeUndefined();

@@ -487,7 +487,10 @@ describe('formatValue numbers', () => {
 		const cpu = columnKey('cpu_percent');
 		const rows = rowsOf([{ cpu_percent: 0.4 }, { cpu_percent: 3 }]);
 		const fieldOptions = percentScaleOf(rows, cpu, EN_UTC);
-		expect(fieldOptions).toEqual({ sourceUnit: 'percent' });
+		expect(fieldOptions).toEqual({
+			sourceUnit: 'percent',
+			settledBy: { sourceUnit: 'values' }
+		});
 		expect(
 			formatValue('cpu_percent', 0.4, undefined, EN_UTC, fieldOptions).text
 		).toBe('0.4%');
@@ -506,7 +509,10 @@ describe('formatValue numbers', () => {
 		const odds = columnKey('winProbability');
 		const rows = rowsOf([{ winProbability: 0.8 }, { winProbability: 3.5 }]);
 		const fieldOptions = percentScaleOf(rows, odds, EN_UTC);
-		expect(fieldOptions).toEqual({ format: 'number' });
+		expect(fieldOptions).toEqual({
+			format: 'number',
+			settledBy: { format: 'values' }
+		});
 		expect(
 			formatValue('winProbability', 0.8, undefined, EN_UTC, fieldOptions).text
 		).toBe('0.8');
@@ -1411,7 +1417,10 @@ describe('a number written as text', () => {
 	it('settles a column of fractions by one above 1, as numbers do', () => {
 		const odds = columnKey('probability');
 		const rows = rowsOf([{ probability: '0.8' }, { probability: '3.5' }]);
-		expect(settledOptions(rows, odds, EN_UTC)).toEqual({ format: 'number' });
+		expect(settledOptions(rows, odds, EN_UTC)).toEqual({
+			format: 'number',
+			settledBy: { format: 'values' }
+		});
 	});
 });
 

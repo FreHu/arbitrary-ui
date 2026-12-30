@@ -1704,6 +1704,8 @@ menu:
   dateRelativeTitle: 'How long ago, such as “3 days ago”'
   # Submenu in a date column's menu: choose how dates are displayed. 'Dates' is a noun.
   dates: 'Dates'
+  # Before the styles a date can show in: Auto, Relative, ISO …
+  dateStyle: 'Style'
   # Option in the Dates submenu: show only the time of day, without the date.
   dateTime: 'Time'
   # Option under the Convert heading: show amounts in their own currency.
@@ -1718,11 +1720,9 @@ menu:
   maskHint: 'Exports and copies hold the mask, not the value.'
   format: 'Format'
   formatAuto: 'Auto'
-  # The same, naming what the value is read as without a format. {kind} is a kind's name, e.g. Date and time.
-  formatAutoKind: 'Auto: {kind}'
-  # The kind, for numbers whose unit the column's name states (distance_km): Auto: Number in
-  # kilometers, from its name. {kind} as above, {unit} the unit's name in the reader's language.
-  formatKindInUnit: '{kind} in {unit}, from its name'
+  # The same, naming what the values are read as without a format, and what made it so: Date, from the values.
+  # Money, from the name (of the field). {kind} is a kind's name, e.g. Date and time.
+  formatFrom: '{kind}, from the {from, select, name {name} unit {unit} currency {currency} currencyBeside {currency beside it} beside {field beside it} values {values} other {values}}'
   formatName: |-
     {format, select,
       text {Text}
@@ -1749,11 +1749,10 @@ menu:
   number: 'Number'
   decimals: 'Decimals'
   decimalsAuto: 'Auto'
-  writtenIn: 'Written in'
-  writtenUnits: 'Units'
-  writtenHundredths: 'Hundredths'
-  writtenThousands: 'Thousands'
-  writtenMillions: 'Millions'
+  # What one number of the file stands for: Scale  Auto  ÷100  ×1,000  ×1,000,000. A noun.
+  numberScale: 'Scale'
+  # First choice of Scale: the numbers mean what they say, or what the column's name says (total_cents).
+  numberScaleAuto: 'Auto'
   currency: 'Currency'
   currencyFromData: 'From the data'
   writtenInZone: 'Time zone'
@@ -1768,12 +1767,19 @@ menu:
   clockHours: 'Hours and minutes'
   clockMinutes: 'Minutes and seconds'
   unit: 'Unit'
-  # First choice of a column's Unit: read from the column's name or left out, as opposed to one picked below.
+  # First choice of a column's Unit, for numbers that count something and have none.
+  unitNone: 'None'
+  # The same where the column's name states one, or its values tell: ms, from the name.
+  unitFrom: '{unit}, from the {from, select, name {name} values {values} other {values}}'
+  # The same where another field of each item states it. {field} is that field's name.
+  unitBeside: 'From “{field}”'
+  # The same where the values show in a format with a unit of its own, such as a percentage.
   unitAuto: 'Auto'
   # Before the units of one kind in that list: Weight  mg  g  kg …
   unitKind: |-
     {kind, select,
       time {Time}
+      share {Percentage}
       rate {Data rate}
       weight {Weight}
       length {Length}
@@ -2407,8 +2413,16 @@ columnSettings:
   description: 'Description'
   # Placeholder of the description field.
   descriptionPlaceholder: 'What its values mean'
-  # Heading of the panel’s part on how the column’s values read: format, number, text, mask, colors, dates.
-  shows: 'How values read'
+  # Above a group’s lines that say what the file has: the unit its numbers are in, the zone its times were
+  # written in. As opposed to shownAs.
+  inFile: 'In the file'
+  # Above a group’s lines that say how the values show here, whatever the file has: decimals, a date’s style.
+  shownAs: 'Shown as'
+  # What a closed field says where the file leaves something open and nothing is picked: the unit of a duration,
+  # the zone of its times, whether 1.420 has decimals.
+  unitNotStated: 'Not stated'
+  zoneNotStated: 'Time zone not stated'
+  separatorNotStated: 'Decimal separator not stated'
   # Heading of the panel’s part on the column’s role in its table.
   inTable: 'In the table'
   # What a closed field in the panel says while every choice in it is at its default.

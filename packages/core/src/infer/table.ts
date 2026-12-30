@@ -1,3 +1,4 @@
+import type { SettledBy } from './aui-options';
 import { byUnit, unitsBeside, type UnitReader } from './values/unit-beside';
 import { setOwn } from './record';
 import {
@@ -1218,6 +1219,20 @@ export function totalSampleOf(
 	);
 }
 
+/** Adds to a column's options what the app settled of it, noting that it did and by what (FieldOptions.settledBy). */
+const settledAs = (
+	given: FieldOptions | undefined,
+	settled: FieldOptions,
+	by: SettledBy
+): FieldOptions => ({
+	...given,
+	...settled,
+	settledBy: {
+		...given?.settledBy,
+		...Object.fromEntries(Object.keys(settled).map((o) => [o, by]))
+	}
+});
+
 /**
  * Settles a column of clocks on m:ss by one with hours: "45:00" beside "1:00:00" is how players
  * and YouTube write lengths, adding hours only when there are some: an option for the whole column.
@@ -1236,7 +1251,8 @@ export function clockReadingOf(
 		if (typeof v !== 'string' || !v.includes(':')) continue;
 		twoPart ||= isTwoPartClock(v);
 		withHours ||= parseClock(v) !== undefined;
-		if (twoPart && withHours) return { ...fieldOptions, sourceClock: 'm:ss' };
+		if (twoPart && withHours)
+			return settledAs(fieldOptions, { sourceClock: 'm:ss' }, 'values');
 	}
 	return fieldOptions;
 }
@@ -1283,9 +1299,9 @@ export function percentScaleOf(
 	const big = numberWhere((n) => Math.abs(n) > 1);
 	if (!big) return fieldOptions;
 	if (scaleOf(big) === 'percent')
-		return { ...fieldOptions, sourceUnit: 'percent' };
+		return settledAs(fieldOptions, { sourceUnit: 'percent' }, 'values');
 	return scaleOf(numberWhere((n) => Math.abs(n) <= 1)) === 'fraction'
-		? { ...fieldOptions, format: 'number' }
+		? settledAs(fieldOptions, { format: 'number' }, 'values')
 		: fieldOptions;
 }
 
@@ -1326,7 +1342,15 @@ function secondsOf(
 		timed ||= statedTimeUnit(others) !== undefined;
 	}
 	return timed
-		? { ...fieldOptions, format: 'duration', sourceUnit: 's' }
+		? settledAs(
+				fieldOptions,
+				// A format that was stated stays the reader's.
+				{
+					...(!fieldOptions?.format && { format: 'duration' }),
+					sourceUnit: 's'
+				},
+				'name'
+			)
 		: fieldOptions;
 }
 
@@ -1342,7 +1366,7 @@ function versionsOf(
 		return typeof v === 'string' && isAddress(v);
 	});
 	return mayBe && textsOf(rows, column, fieldOptions).versions
-		? { ...fieldOptions, format: 'version' }
+		? settledAs(fieldOptions, { format: 'version' }, 'values')
 		: fieldOptions;
 }
 

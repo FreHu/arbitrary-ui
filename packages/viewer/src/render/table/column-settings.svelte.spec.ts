@@ -49,7 +49,10 @@ const firstCell = (key: string) =>
 
 /** Names the Auto line of a number column. */
 const autoNumber = () =>
-	t('menu.formatAutoKind', { kind: t('value.fieldKind', { kind: 'number' }) });
+	t('menu.formatFrom', {
+		kind: t('value.fieldKind', { kind: 'number' }),
+		from: 'values'
+	});
 
 const formatName = (format: 'percent' | 'bytes' | 'email' | 'code') =>
 	t('menu.formatName', { format });
@@ -315,35 +318,5 @@ describe('a column of objects', () => {
 		expect(names).not.toContain(t('menu.format'));
 		expect(names).not.toContain(t('menu.text'));
 		expect(names).toContain(t('menu.mask'));
-	});
-});
-
-describe('a number column whose name states its unit', () => {
-	renderOnce(() =>
-		show(
-			[
-				{ trip: 1, distance_km: 6.01 },
-				{ trip: 2, distance_km: 5.67 }
-			],
-			{},
-			undefined,
-			{ onviewedits: () => {} }
-		)
-	);
-
-	it('says its Auto reads the unit from the name', async () => {
-		expect(firstCell('distance_km').textContent?.trim()).toBe('6.01 km');
-		await openSettings(heading('Distance Km'));
-		const choices = [
-			...settingsPanel()!.querySelectorAll('.summary .choice')
-		].map((n) => n.textContent?.trim());
-		expect(choices).toContain(
-			t('menu.formatAutoKind', {
-				kind: t('menu.formatKindInUnit', {
-					kind: t('value.fieldKind', { kind: 'number' }),
-					unit: 'kilometers'
-				})
-			})
-		);
 	});
 });

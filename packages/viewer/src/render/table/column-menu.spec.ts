@@ -510,7 +510,7 @@ describe('columnPanel', () => {
 		open.label?.set('');
 		expect(set).toHaveBeenCalledWith('label', undefined);
 		expect(open.sections.map((s) => s.heading)).toEqual([
-			t('columnSettings.shows'),
+			undefined,
 			t('columnSettings.inTable')
 		]);
 	});
@@ -519,9 +519,7 @@ describe('columnPanel', () => {
 		const closed = panel();
 		expect(closed.label).toBeUndefined();
 		expect(closed.description).toBeUndefined();
-		expect(closed.sections.map((s) => s.heading)).toEqual([
-			t('columnSettings.shows')
-		]);
+		expect(closed.sections.map((s) => s.heading)).toEqual([undefined]);
 	});
 });
 

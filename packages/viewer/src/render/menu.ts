@@ -101,6 +101,8 @@ export type MenuItem =
 			options: MenuOption[];
 			/** Adds a line under the choices, e.g. why some are off. */
 			note?: string;
+			/** Says a pick by itself where the group is closed: `kg`, not `Weight kg`. */
+			brief?: boolean;
 			/** Adds a field after the choices, for a value none of them offers. */
 			input?: MenuInput;
 	  }
@@ -110,6 +112,8 @@ export type MenuItem =
 			/** Identifies the group, unique across the menu, for remembering whether it is open. */
 			key: string;
 			items: MenuItem[];
+			/** Says what the data leaves open that the group settles, for its line while nothing is picked: it starts open. */
+			asks?: string;
 	  };
 
 /**

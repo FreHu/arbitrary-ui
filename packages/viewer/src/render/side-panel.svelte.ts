@@ -29,7 +29,7 @@ export interface SettingsPanel {
 	label?: { value: string; set: (text: string) => void };
 	/** Says what the column means (the `description` option); unset where nothing can save it. */
 	description?: { value: string; set: (text: string) => void };
-	sections: { heading: string; items: MenuItem[] }[];
+	sections: { heading?: string; items: MenuItem[] }[];
 }
 
 /** Describes one column in the panel's list. */

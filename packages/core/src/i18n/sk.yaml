@@ -1723,10 +1723,7 @@ menu:
   maskHint: 'V exportoch a kópiách bude maska, nie skutočná hodnota.'
   format: 'Formát'
   formatAuto: 'Automaticky'
-  formatAutoKind: 'Automaticky: {kind}'
-  # The kind, for numbers whose unit the column's name states (distance_km): Auto: Number in
-  # kilometers, from its name. {kind} as above, {unit} the unit's name in the reader's language.
-  formatKindInUnit: '{kind} ({unit}, podľa názvu)'
+  formatFrom: '{kind}, podľa {from, select, name {názvu} unit {jednotky} currency {meny} currencyBeside {meny v susednom poli} beside {susedného poľa} values {hodnôt} other {hodnôt}}'
   formatName: |-
     {format, select,
       text {Text}
@@ -1753,11 +1750,8 @@ menu:
   number: 'Číslo'
   decimals: 'Desatinné miesta'
   decimalsAuto: 'Auto'
-  writtenIn: 'Zapísané v'
-  writtenUnits: 'Jednotkách'
-  writtenHundredths: 'Stotinách'
-  writtenThousands: 'Tisícoch'
-  writtenMillions: 'Miliónoch'
+  numberScale: 'Mierka'
+  numberScaleAuto: 'Auto'
   currency: 'Mena'
   currencyFromData: 'Z dát'
   writtenInZone: 'Časové pásmo'
@@ -2404,7 +2398,6 @@ columnSettings:
   label: 'Popis'
   description: 'Opis'
   descriptionPlaceholder: 'Čo jeho hodnoty znamenajú'
-  shows: 'Ako sa hodnoty čítajú'
   inTable: 'V tabuľke'
   unchanged: 'Automaticky'
 

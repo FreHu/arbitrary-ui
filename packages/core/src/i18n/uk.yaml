@@ -1733,10 +1733,7 @@ menu:
   maskHint: 'В експорті та копіях буде маска, а не саме значення.'
   format: 'Формат'
   formatAuto: 'Автоматично'
-  formatAutoKind: 'Автоматично: {kind}'
-  # The kind, for numbers whose unit the column's name states (distance_km): Auto: Number in
-  # kilometers, from its name. {kind} as above, {unit} the unit's name in the reader's language.
-  formatKindInUnit: '{kind} ({unit}, за назвою)'
+  formatFrom: '{kind}, за {from, select, name {назвою} unit {одиницею} currency {валютою} currencyBeside {валютою в сусідньому полі} beside {сусіднім полем} values {значеннями} other {значеннями}}'
   formatName: |-
     {format, select,
       text {Текст}
@@ -1763,11 +1760,8 @@ menu:
   number: 'Число'
   decimals: 'Знаки після коми'
   decimalsAuto: 'Авто'
-  writtenIn: 'Записано в'
-  writtenUnits: 'Одиницях'
-  writtenHundredths: 'Сотих'
-  writtenThousands: 'Тисячах'
-  writtenMillions: 'Мільйонах'
+  numberScale: 'Масштаб'
+  numberScaleAuto: 'Авто'
   currency: 'Валюта'
   currencyFromData: 'З даних'
   writtenInZone: 'Часовий пояс'
@@ -2412,7 +2406,6 @@ columnSettings:
   label: 'Підпис'
   description: 'Опис'
   descriptionPlaceholder: 'Що означають його значення'
-  shows: 'Як читаються значення'
   inTable: 'У таблиці'
   unchanged: 'Автоматично'
 

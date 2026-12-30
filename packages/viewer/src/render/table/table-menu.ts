@@ -3,6 +3,7 @@
  * shows and does, so table-menus.svelte.ts strings them together and the sections can be read (and tested)
  * without the table around them.
  */
+import { numberFormat } from '@arbitrary-ui/core/i18n/intl';
 import {
 	MEASURE_UNITS,
 	measureKind,
@@ -10,8 +11,10 @@ import {
 } from '@arbitrary-ui/core/infer/values/measures';
 import {
 	BITRATE_UNITS,
-	DURATION_UNITS
+	DURATION_UNITS,
+	PERCENT_SCALES
 } from '@arbitrary-ui/core/infer/aui-options';
+import { isOneOf } from '@arbitrary-ui/core/infer/guards';
 import { oneLine, shorten } from '@arbitrary-ui/core/infer/shorten';
 import type { FormulaStart } from './formula-starts';
 import IconSquareFunction from '~icons/lucide/square-function';
@@ -468,18 +471,53 @@ export function colorItem(
 	};
 }
 
+/** Says how a date column's cells show, and sets it. */
+export interface DateStyling {
+	current: DateFormat;
+	set: (style: DateFormat) => void;
+}
+
+/** Puts a group's lines under what the file has and what shows; without a line of the first, none needs a heading. */
+const bothHalves = (inFile: MenuItem[], shownAs: MenuItem[]): MenuItem[] =>
+	inFile.length
+		? [
+				{ heading: t('columnSettings.inFile') },
+				...inFile,
+				...(shownAs.length
+					? [{ heading: t('columnSettings.shownAs') }, ...shownAs]
+					: [])
+			]
+		: shownAs;
+
+/** Builds the Dates group: the zone the file's times were written in, where it leaves that open, and their style. */
 export function datesItem(
-	current: DateFormat,
-	set: (style: DateFormat) => void
+	styling: DateStyling | undefined,
+	zone?: MenuItem
 ): MenuItem {
 	return {
-		label: t('menu.dates'),
-		options: DATE_STYLES.map(([style, label]) => ({
-			label: t(label),
-			title: style === 'relative' ? t('menu.dateRelativeTitle') : undefined,
-			checked: current === style,
-			onclick: () => set(style)
-		}))
+		group: t('menu.dates'),
+		key: 'dates',
+		...(zone && { asks: t('columnSettings.zoneNotStated') }),
+		items: bothHalves(
+			zone ? [zone] : [],
+			styling
+				? [
+						{
+							label: t('menu.dateStyle'),
+							brief: true,
+							options: DATE_STYLES.map(([style, label]) => ({
+								label: t(label),
+								title:
+									style === 'relative'
+										? t('menu.dateRelativeTitle')
+										: undefined,
+								checked: styling.current === style,
+								onclick: () => styling.set(style)
+							}))
+						}
+					]
+				: []
+		)
 	};
 }
 
@@ -554,11 +592,9 @@ export function formatItem(o: {
 		group: t('menu.format'),
 		key: 'format',
 		items: [
-			// Auto names what it reads the value as; the value itself is in the cell already.
+			// The default names what the values are read as; the value itself is in the cell already.
 			{
-				label: o.detected
-					? t('menu.formatAutoKind', { kind: o.detected })
-					: t('menu.formatAuto'),
+				label: o.detected ?? t('menu.formatAuto'),
 				checked: o.current === undefined,
 				onclick: () => o.set(undefined)
 			},
@@ -573,21 +609,28 @@ const CODE_LANGUAGES = ['css', 'html', 'xml', 'sql'] as const;
 /** Lists the currencies the Number group offers beside the data's own; others are the aui file's. */
 const CURRENCIES = ['EUR', 'USD', 'GBP', 'JPY'] as const;
 
-/** Lists what a column's numbers may be written in: the multiplier that shows them as meant. */
-const WRITTEN_IN = [
-	[undefined, 'menu.writtenUnits'],
-	[0.01, 'menu.writtenHundredths'],
-	[1000, 'menu.writtenThousands'],
-	[1_000_000, 'menu.writtenMillions']
-] as const;
+/** Lists what a column's numbers may stand for: the multiplier that shows them as meant. */
+const SCALES = [undefined, 0.01, 1000, 1_000_000] as const;
+
+/** Writes a scale as its factor, `×1,000` or `÷100`: in words, hundredths are easily read as hundreds. */
+function scaleName(times: number): string {
+	const factor = (n: number) => numberFormat(undefined, {}).format(n);
+	return times < 1 ? `÷${factor(1 / times)}` : `×${factor(times)}`;
+}
 
 /**
- * Builds the Number group of a column of numbers: decimals, what they're written in, and the currency
- * of money. Each choice's tooltip shows the right-clicked number so.
+ * Builds the Number group of a column of numbers: how the file writes them, the currency of money, and the decimals
+ * they show with. Each choice's tooltip shows the right-clicked number so.
  */
 export function numberItem(o: {
 	own: FieldOptions | undefined;
 	money: boolean;
+	/** Tells whether the values are numbers: a text with a separator stated has that line alone. */
+	numbers: boolean;
+	/** Holds the line for the mark before the file's decimals, where they are read from text. */
+	separator?: MenuItem;
+	/** Says the file leaves that mark open. */
+	asks?: boolean;
 	/** Tells whether the values state their own currency and scale (money objects): only decimals are a choice. */
 	stated?: boolean;
 	/** Gives the right-clicked number shown with these options over the column's; unset, no value to show. */
@@ -601,54 +644,55 @@ export function numberItem(o: {
 	const currencies = [
 		...new Set([...CURRENCIES, ...(o.own?.currency ? [o.own.currency] : [])])
 	];
+	const decimals: MenuItem = {
+		label: t('menu.decimals'),
+		options: [undefined, 0, 1, 2, 3, 4].map((d) => ({
+			label: d === undefined ? t('menu.decimalsAuto') : String(d),
+			title: tip({ decimals: d }),
+			checked: o.own?.decimals === d,
+			onclick: () => o.set('decimals', d)
+		}))
+	};
+	const scale: MenuItem = {
+		label: t('menu.numberScale'),
+		options: SCALES.map((m) => ({
+			label: m === undefined ? t('menu.numberScaleAuto') : scaleName(m),
+			title: tip({ multiplier: m }),
+			checked: o.own?.multiplier === m,
+			onclick: () => o.set('multiplier', m)
+		}))
+	};
+	const currency: MenuItem = {
+		label: t('menu.currency'),
+		options: [
+			{
+				label: t('menu.currencyFromData'),
+				checked: !o.own?.currency,
+				onclick: () => o.set('currency', undefined)
+			},
+			// ISO 4217 codes read the same in every language.
+			...currencies.map((c) => ({
+				label: c,
+				title: tip({ currency: c }),
+				checked: o.own?.currency === c,
+				onclick: () => o.set('currency', c)
+			}))
+		]
+	};
 	return {
 		group: t('menu.number'),
 		key: 'number',
-		items: [
-			{
-				label: t('menu.decimals'),
-				options: [undefined, 0, 1, 2, 3, 4].map((d) => ({
-					label: d === undefined ? t('menu.decimalsAuto') : String(d),
-					title: tip({ decimals: d }),
-					checked: o.own?.decimals === d,
-					onclick: () => o.set('decimals', d)
-				}))
-			},
-			...(o.stated
-				? []
-				: [
-						{
-							label: t('menu.writtenIn'),
-							options: WRITTEN_IN.map(([m, label]) => ({
-								label: t(label),
-								title: tip({ multiplier: m }),
-								checked: o.own?.multiplier === m,
-								onclick: () => o.set('multiplier', m)
-							}))
-						}
-					]),
-			...(!o.stated && (o.money || o.own?.currency)
-				? [
-						{
-							label: t('menu.currency'),
-							options: [
-								{
-									label: t('menu.currencyFromData'),
-									checked: !o.own?.currency,
-									onclick: () => o.set('currency', undefined)
-								},
-								// ISO 4217 codes read the same in every language.
-								...currencies.map((c) => ({
-									label: c,
-									title: tip({ currency: c }),
-									checked: o.own?.currency === c,
-									onclick: () => o.set('currency', c)
-								}))
-							]
-						}
-					]
-				: [])
-		]
+		...(o.asks && { asks: t('columnSettings.separatorNotStated') }),
+		items: bothHalves(
+			[
+				...(o.separator ? [o.separator] : []),
+				...(o.stated || !o.numbers ? [] : [scale]),
+				...(!o.stated && o.numbers && (o.money || o.own?.currency)
+					? [currency]
+					: [])
+			],
+			o.numbers ? [decimals] : []
+		)
 	};
 }
 
@@ -672,6 +716,8 @@ export function settleItem(o: {
 		label,
 		title,
 		checked: o.current === value,
+		// A pick, however early in the line: none of them is a default.
+		keepOpen: true,
 		onclick: () => o.set(o.current === value ? undefined : value)
 	});
 	if (o.fix.option === 'sourceZone') {
@@ -705,8 +751,13 @@ export function settleItem(o: {
 		fraction: t('menu.unitFraction'),
 		percent: t('menu.unitPercent')
 	};
+	const [first] = o.fix.values;
+	let kind: 'time' | 'rate' | 'share' = 'time';
+	if (isOneOf(PERCENT_SCALES, first) || first === 'bp') kind = 'share';
+	else if (isOneOf(BITRATE_UNITS, first)) kind = 'rate';
 	return {
-		label: t('menu.unit'),
+		label: t('menu.unitKind', { kind }),
+		brief: true,
 		// Units keep their symbols (ms, kbps) in every language; scales are said in words.
 		options: o.fix.values.map((u) => choice(u, words[u] ?? u))
 	};
@@ -730,35 +781,44 @@ const UNIT_CHOICES: [
 	['rate', [...BITRATE_UNITS]]
 ];
 
-/** Builds the group that says what unit a column's numbers are in, where nothing asks for it. */
+/** Builds the Unit group: what the file's numbers, or its clocks, count. */
 export function unitItem(o: {
-	current: SourceUnit | undefined;
-	/** Shows a value of the column without a unit picked, beside Auto. */
-	preview: string | undefined;
+	/** Holds the line that settles it, where the file leaves it open: a few choices, in place of all units. */
+	settle: MenuItem | undefined;
+	/** Holds the only choices that fit, under the default: a percentage's two scales, what a clock counts. */
+	only: MenuItem | undefined;
+	/** Holds the unit picked, by the reader or the aui file; unset for one the app settled. */
+	current: string | undefined;
+	/** Names what the numbers count while none is picked: none, or the unit their name states. */
+	byDefault: string;
 	set: (unit: SourceUnit | undefined) => void;
 }): MenuItem {
+	const all = (): MenuItem[] => [
+		{
+			label: o.byDefault,
+			checked: o.current === undefined,
+			onclick: () => o.set(undefined)
+		},
+		...(o.only
+			? [o.only]
+			: UNIT_CHOICES.map(([kind, units]): MenuItem => ({
+					label: t('menu.unitKind', {
+						kind: kind as Exclude<typeof kind, 'temperature'>
+					}),
+					brief: true,
+					options: units.map((unit) => ({
+						label: unit === 'us' ? 'µs' : unit,
+						checked: o.current === unit,
+						keepOpen: true,
+						onclick: () => o.set(unit)
+					}))
+				})))
+	];
 	return {
 		group: t('menu.unit'),
 		key: 'unit',
-		items: [
-			{
-				label: t('menu.unitAuto'),
-				note: o.preview,
-				checked: o.current === undefined,
-				onclick: () => o.set(undefined)
-			},
-			...UNIT_CHOICES.map(([kind, units]): MenuItem => ({
-				label: t('menu.unitKind', {
-					kind: kind as Exclude<typeof kind, 'temperature'>
-				}),
-				options: units.map((unit) => ({
-					label: unit === 'us' ? 'µs' : unit,
-					checked: o.current === unit,
-					keepOpen: true,
-					onclick: () => o.set(unit)
-				}))
-			}))
-		]
+		...(o.settle && { asks: t('columnSettings.unitNotStated') }),
+		items: bothHalves(o.settle ? [o.settle] : all(), [])
 	};
 }
 

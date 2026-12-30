@@ -1,14 +1,16 @@
 /*
- * Builds the settings for how a field's values read (format, number, what an unclear value means, text,
- * mask) from what is known of one field: its options, a value of it, how to set an option. A table's
+ * Builds the settings of a field's values from what is known of one field. Each group is about one thing (the unit, the
+ * number, the dates) and says first what the file has, then what shows. It takes: its options, a value of it, how to set an option. A table's
  * column and an object's field both build theirs here, so the two can't drift apart.
  */
 import { isMeasure } from '@arbitrary-ui/core/infer/values/measures';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import type { MessageArgs } from '@arbitrary-ui/core/i18n/message-args';
+import { PERCENT_SCALES } from '@arbitrary-ui/core/infer/aui-options';
 import { unitsLike, type FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { CLOCK_READINGS } from '@arbitrary-ui/core/infer/values/durations';
-import { unitOf } from '@arbitrary-ui/core/infer/values/units';
-import { keyWords } from '@arbitrary-ui/core/infer/keys';
+import { unitLabel } from '@arbitrary-ui/core/infer/values/units';
+import { columnUnit } from '@arbitrary-ui/core/infer/values/column-unit';
 import { isPrimitive } from '@arbitrary-ui/core/infer/shape';
 import { moneyOf } from '@arbitrary-ui/core/infer/values/money';
 import {
@@ -19,12 +21,14 @@ import {
 import { fieldKind, type FieldKind } from '../field-kinds';
 import type { MenuItem } from '../menu';
 import {
+	datesItem,
 	formatItem,
 	maskItem,
 	numberItem,
 	settleItem,
 	textItem,
-	unitItem
+	unitItem,
+	type DateStyling
 } from './table-menu';
 
 /** Sets one of a field's options, or takes it away with undefined. */
@@ -50,6 +54,10 @@ export interface ValueField {
 	money: boolean;
 	/** Names what would settle an unclear value; unset, read from the sample. */
 	unclearFix?: UnclearFix;
+	/** Names the field that states the unit of each of its numbers, where one does. */
+	unitField?: string;
+	/** Says how its dates show, and sets it; unset where it holds none. */
+	dates?: DateStyling;
 	set: OptionSetter;
 	/** Says its numbers are read from text, so the decimal separator they are written with can be stated. */
 	fromText?: boolean;
@@ -58,11 +66,12 @@ export interface ValueField {
 }
 
 /**
- * Lists the field's settings for how its values read. A field of lists or objects gets no format or
+ * Lists the field's settings of its values. A field of lists or objects gets no format or
  * text style, which can't show a structure, unless one is set; a mask still redacts it.
  */
 export function valueSettings(f: ValueField): MenuItem[] {
 	const { own, sample, set } = f;
+	const picked = pickedOf(own);
 	const formatted = (options: FieldOptions) =>
 		formatValue(f.key, sample!.value, sample!.parent, f.format, options);
 	// Money that states its currency (`{ amount, currency }`) reads as an amount, not a structure,
@@ -71,10 +80,10 @@ export function valueSettings(f: ValueField): MenuItem[] {
 	const structure =
 		sample !== undefined && !isPrimitive(sample.value) && !stated;
 	const items: MenuItem[] = [];
-	if (!structure || own?.format)
+	if (!structure || picked?.format)
 		items.push(
 			formatItem({
-				current: own?.format,
+				current: picked?.format,
 				preview:
 					sample
 					&& ((format) => {
@@ -92,17 +101,6 @@ export function valueSettings(f: ValueField): MenuItem[] {
 				}
 			})
 		);
-	if (f.numbers)
-		items.push(
-			numberItem({
-				own,
-				money: f.money,
-				stated,
-				preview: sample && ((options) => formatted(options).text),
-				set
-			})
-		);
-	const marked = f.fromText && (f.numbers || own?.sourceDecimalSeparator);
 	/** Tells whether the values would ask for a unit without the one stated: a few choices settle it. */
 	const asksUnit = () =>
 		sample !== undefined
@@ -110,37 +108,65 @@ export function valueSettings(f: ValueField): MenuItem[] {
 			=== 'sourceUnit';
 	const unsettled = settleOf(
 		f.unclearFix ?? (sample && formatted(own ?? {}).unclearFix),
-		own,
+		picked,
 		asksUnit
 	);
+	/** Builds the line that settles what the values leave open, where it is one of `options`. */
+	const settling = (...options: UnclearFix['option'][]) =>
+		unsettled && options.includes(unsettled.option)
+			? settle(unsettled)
+			: undefined;
+	const settle = (fix: UnclearFix) =>
+		settleItem({
+			fix,
+			current: picked?.[fix.option],
+			zone:
+				f.format.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+			set: (value) =>
+				value === undefined ? f.putBack(fix.option) : set(fix.option, value)
+		});
+	const unit = settling('sourceUnit', 'sourceClock');
+	const clocks = own?.settledBy?.sourceClock !== undefined;
+	const percent =
+		sample !== undefined && formatted(own ?? {}).kind === 'percent';
+	let only: MenuItem | undefined;
+	if (clocks) only = settle({ option: 'sourceClock', values: CLOCK_READINGS });
+	else if (percent)
+		only = settle({ option: 'sourceUnit', values: PERCENT_SCALES });
 	// Money and dates say what they count.
 	const measured =
-		own?.sourceUnit !== undefined
+		(own?.sourceUnit ?? only) !== undefined
 		|| (f.numbers && !f.money && !own?.currency && own?.format !== 'percent');
-	if (measured && !stated && unsettled?.option !== 'sourceUnit')
+	if (unit ?? (measured && !stated))
 		items.push(
 			unitItem({
-				current: own?.sourceUnit,
-				preview: sample && formatted({ ...own, sourceUnit: undefined }).text,
-				set: (unit) => set('sourceUnit', unit)
+				settle: unit,
+				only,
+				current: clocks ? picked?.sourceClock : picked?.sourceUnit,
+				byDefault: unitByDefault(f),
+				set: (to) => set('sourceUnit', to)
 			})
 		);
-	for (const fix of [
-		...(unsettled && !(marked && unsettled.option === SEPARATOR.option)
-			? [unsettled]
-			: []),
-		...(marked ? [SEPARATOR] : [])
-	])
+	const asksSeparator = unsettled?.option === SEPARATOR.option;
+	const separator =
+		asksSeparator || (f.fromText && (f.numbers || own?.sourceDecimalSeparator))
+			? settle(SEPARATOR)
+			: undefined;
+	if (f.numbers || separator)
 		items.push(
-			settleItem({
-				fix,
-				current: own?.[fix.option],
-				zone:
-					f.format.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
-				set: (value) =>
-					value === undefined ? f.putBack(fix.option) : set(fix.option, value)
+			numberItem({
+				own,
+				money: f.money,
+				numbers: f.numbers,
+				stated,
+				separator,
+				asks: asksSeparator,
+				preview: sample && ((options) => formatted(options).text),
+				set
 			})
 		);
+	const zone = settling('sourceZone');
+	if (f.dates ?? zone) items.push(datesItem(f.dates, zone));
 	if (!structure || own?.text || own?.ellipsis)
 		items.push(
 			textItem({
@@ -180,6 +206,47 @@ function settleOf(
 	return undefined;
 }
 
+/** Gives a field's options without those the app settled itself: what the reader or the aui file picked. */
+function pickedOf(own: FieldOptions | undefined): FieldOptions | undefined {
+	if (!own?.settledBy) return own;
+	const settled = own.settledBy;
+	return Object.fromEntries(
+		Object.entries(own).filter(([o]) => !(o in settled) && o !== 'settledBy')
+	);
+}
+
+/** Names what a field's numbers count while no unit is picked. */
+function unitByDefault({ key, own, sample, format, unitField }: ValueField) {
+	const { sourceUnit, sourceClock } = own?.settledBy ?? {};
+	if (sourceUnit)
+		return t('menu.unitFrom', {
+			unit:
+				own?.sourceUnit === 'percent'
+					? t('menu.unitPercent')
+					: String(own?.sourceUnit),
+			from: sourceUnit
+		});
+	if (sourceClock)
+		return t('menu.unitFrom', {
+			unit: String(own?.sourceClock),
+			from: sourceClock
+		});
+	const options = { ...own, sourceUnit: undefined };
+	const named = key === undefined ? undefined : columnUnit(key, options);
+	if (named)
+		return t('menu.unitFrom', {
+			unit: named.unit === 'us' ? 'µs' : unitLabel(named.unit),
+			from: 'name'
+		});
+	if (unitField !== undefined)
+		return t('menu.unitBeside', { field: unitField });
+	const plain =
+		!sample
+		|| formatValue(key, sample.value, sample.parent, format, options).kind
+			=== 'number';
+	return t(plain ? 'menu.unitNone' : 'menu.unitAuto');
+}
+
 /** Tells whether a unit says how a percentage is written, which the Unit group doesn't offer. */
 const isScaleOfShare = (unit: string) =>
 	['fraction', 'percent', 'bp'].includes(unit);
@@ -187,35 +254,35 @@ const isScaleOfShare = (unit: string) =>
 /** Settles which mark stands before a number's decimals. */
 const SEPARATOR: UnclearFix = { option: 'sourceDecimalSeparator' };
 
-/** Names the kind a field's value is read as without a format option, as its icon names it: "Date and time". */
-function detectedName(f: ValueField): string | undefined {
-	if (!f.sample) return undefined;
-	const kind = fieldKind(f.key, f.sample.value, f.sample.parent, f.format, {
-		...f.own,
-		format: undefined
-	});
+/** Names the kind a field's value is read as without a format option, and what made it so: "Money, from the name". */
+function detectedName({ key, own, sample, format }: ValueField) {
+	if (!sample) return undefined;
+	const options = { ...own, format: undefined };
+	const read = (
+		name: string | undefined,
+		by: FieldOptions,
+		parent: unknown = sample.parent
+	) => fieldKind(name, sample.value, parent, format, by);
+	const kind = read(key, options);
 	if (!kind) return undefined;
-	// The `other` kind takes the message's own `other` line, which its arguments' type doesn't list.
-	const name = t('value.fieldKind', {
-		kind: kind as Exclude<FieldKind, 'other'>
+	// Read again without the one or the other: what changes the answer made it.
+	let from: MessageArgs['menu.formatFrom']['from'] = 'values';
+	if (
+		own?.sourceUnit
+		&& read(key, { ...options, sourceUnit: undefined }) !== kind
+	)
+		from = own.settledBy?.sourceUnit ?? 'unit';
+	else if (
+		own?.currency
+		&& read(key, { ...options, currency: undefined }) !== kind
+	)
+		from = 'currency';
+	else if (read(key, options, {}) !== kind)
+		from = kind === 'money' ? 'currencyBeside' : 'beside';
+	else if (read(undefined, options) !== kind) from = 'name';
+	return t('menu.formatFrom', {
+		// The `other` kind takes the message's own `other` line, which its arguments' type doesn't list.
+		kind: t('value.fieldKind', { kind: kind as Exclude<FieldKind, 'other'> }),
+		from
 	});
-	// A unit the name ends in (`distance_km`) shows after each number: Auto says where it came from.
-	const unit =
-		kind === 'number' && f.key && !f.own?.sourceUnit
-			? unitOf(keyWords(f.key))
-			: undefined;
-	if (!unit) return name;
-	const shown =
-		'label' in unit
-			? unit.label
-			: new Intl.NumberFormat(f.format.locale, {
-					style: 'unit',
-					unit: unit.intl,
-					unitDisplay: 'long'
-				})
-					.formatToParts(2)
-					.filter((p) => p.type === 'unit')
-					.map((p) => p.value)
-					.join('');
-	return t('menu.formatKindInUnit', { kind: name, unit: shown });
 }

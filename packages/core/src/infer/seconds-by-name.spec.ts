@@ -32,6 +32,14 @@ describe('a name that ends in s', () => {
 		expect(unitOf(name, cells)).toBeUndefined();
 	});
 
+	it('notes that the name said so, not a reader', () => {
+		const cells = { wait_ms: 4, pause_s: 2 };
+		const settled = (own?: FieldOptions) =>
+			columnType(rowsOf(cells), 'pause_s', own).options?.settledBy;
+		expect(settled()).toEqual({ format: 'name', sourceUnit: 'name' });
+		expect(settled({ sourceUnit: 's' })).toBeUndefined();
+	});
+
 	it('leaves what the options say', () => {
 		const cells = { wait_ms: 4, pause_s: 2 };
 		expect(unitOf('pause_s', cells, { sourceUnit: 'min' })).toBe('min');

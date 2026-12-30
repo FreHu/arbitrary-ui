@@ -36,6 +36,8 @@ export interface UnitReader {
 	(cells: Record<string, unknown>): UnitBeside | undefined;
 	/** Holds the unit every number of the column counts in, once brought to it; undefined where they need several. */
 	all?: UnitBeside;
+	/** Names the field the units are read from. */
+	field?: string;
 }
 
 /** Lists what a field that states the unit of its record is called, as its words joined. */
@@ -183,6 +185,7 @@ export function unitsBeside(
 			? undefined
 			: units.get(v.trim());
 	};
+	read.field = field;
 	const parts = new Map<string | undefined, UnitBeside | undefined>();
 	for (const { cells } of rows) {
 		if (isEmpty(cells[column])) continue;
