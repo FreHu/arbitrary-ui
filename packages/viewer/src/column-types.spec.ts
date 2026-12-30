@@ -39,8 +39,8 @@ describe('the scale of a column', () => {
 	it('follows the currency of each row, for minor units', () => {
 		const charge = { object: 'charge' };
 		const items = [
-			{ ...charge, id: 'a', amount: 1999, currency: 'usd' },
-			{ ...charge, id: 'b', amount: 500, currency: 'jpy' }
+			{ ...charge, id: 'ch_a', amount: 1999, currency: 'usd' },
+			{ ...charge, id: 'ch_b', amount: 500, currency: 'jpy' }
 		];
 		const sum = (of: Item[]) =>
 			total(of, { amount: { aggregate: 'sum' } }, 'amount');
@@ -188,9 +188,27 @@ describe('a formula reads a column by its type', () => {
 			leftOut: 1
 		});
 	});
+	it("counts Stripe's forints and krónur in hundredths, in a total and a formula", () => {
+		const items = [
+			{ id: 'ch_a', object: 'charge', amount: 150000, currency: 'huf' },
+			{ id: 'ch_b', object: 'charge', amount: 50000, currency: 'huf' },
+			{ id: 'ch_c', object: 'charge', amount: 500, currency: 'isk' },
+			{ id: 'ch_d', object: 'charge', amount: 500, currency: 'jpy' }
+		];
+		const text = (t: Partial<ReportTotal> | undefined) =>
+			t?.text?.replace(/\s+/g, ' ');
+		const sum = (of: Item[]) =>
+			text(total(of, { amount: { aggregate: 'sum' } }, 'amount'));
+		expect(sum(items.slice(0, 2))).toBe('HUF 2,000');
+		expect(sum(items)).toBe('HUF 2,000 · ISK 5 · ¥500');
+		expect(text(formula(items, 'amount * 2'))).toBe(
+			'HUF 4,000 · ISK 10 · ¥1,000'
+		);
+	});
 	it('scales an amount once where its multiplier is stated', () => {
 		const items = rows('amount', [1999, 500], {
 			object: 'charge',
+			livemode: true,
 			currency: 'usd'
 		});
 		expect(

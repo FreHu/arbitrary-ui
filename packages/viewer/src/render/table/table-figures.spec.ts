@@ -87,7 +87,12 @@ describe('totalText', () => {
 			['whole amounts of money', [10, 20, 5], { currency: 'USD' }, '$11.67'],
 			['yen', [100, 200, 200], { currency: 'JPY' }, '¥167'],
 			['dinars', [1, 2, 2], { currency: 'KWD' }, 'KWD 1.667'],
-			['prices of three decimals', [1.459, 1.461, 1.456], { currency: 'EUR' }, '€1.459'],
+			[
+				'prices of three decimals',
+				[1.459, 1.461, 1.456],
+				{ currency: 'EUR' },
+				'€1.459'
+			],
 			['less than one', [0.01, 0.01, 0.02], { currency: 'EUR' }, '€0.013'],
 			['a loss', [-10, -20.5, -5.25], { currency: 'USD' }, '-$11.92'],
 			[
@@ -125,9 +130,18 @@ describe('totalText', () => {
 		it('and so has a median of money, and a deviation', () => {
 			const rows = rowsOf([10.01, 10.02, 30, 40].map((n) => ({ amount: n })));
 			const text = (fn: 'median' | 'stdev') =>
-				totalText(amount, fn, aggregate(rows, amount, fn, {}), rows, {}, {}, FORMAT, {
-					currency: 'USD'
-				}).text;
+				totalText(
+					amount,
+					fn,
+					aggregate(rows, amount, fn, {}),
+					rows,
+					{},
+					{},
+					FORMAT,
+					{
+						currency: 'USD'
+					}
+				).text;
 			expect(text('median')).toBe('$20.01');
 			expect(text('stdev')).toMatch(/^\$\d+\.\d\d$/);
 		});

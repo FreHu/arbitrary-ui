@@ -134,8 +134,8 @@ describe('converts the amount the cell shows', () => {
 		['total', '12.50'],
 		['total', { amount: 12.5, currency: 'USD' }],
 		['total', { amount: '12.50', currencyCode: 'USD' }],
-		['amount', 1250, { object: 'charge' }],
-		['unit_amount', 1250, { object: 'price', currency: 'usd' }],
+		['amount', 1250, { object: 'charge', livemode: true }],
+		['unit_amount', 1250, { object: 'price', livemode: true, currency: 'usd' }],
 		['total', 0.0125, {}, { multiplier: 1000 }],
 		// A stated multiplier replaces what the name says.
 		['total_cents', 0.0125, {}, { multiplier: 1000 }],
@@ -222,7 +222,7 @@ describe('converts the amount the cell shows', () => {
 		['total_cents', 1250],
 		['amountMinor', 1250],
 		['priceMicros', 12_500_000],
-		['amount', 1250, { object: 'charge' }]
+		['amount', 1250, { object: 'charge', livemode: true }]
 	] as Case[])(
 		'gives whole euros, which the name alone reads as such: %s',
 		(...c) => {

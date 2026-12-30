@@ -103,7 +103,9 @@ describe('an amount beside a plain number', () => {
 			);
 			return failed ? FAILS : written(values[0].value, multiplier);
 		};
-		expect(given('amount', { object: 'charge' })).toEqual(inCents);
+		expect(given('amount', { object: 'charge', livemode: true })).toEqual(
+			inCents
+		);
 		expect(given('total', {})).toEqual(whole);
 	});
 });
@@ -115,6 +117,7 @@ describe('a number of the data picked from beside an amount', () => {
 			const items = [
 				{
 					object: 'coupon',
+					livemode: true,
 					no: false,
 					amount: 2000,
 					[other]: 3000,
@@ -123,6 +126,7 @@ describe('a number of the data picked from beside an amount', () => {
 				},
 				{
 					object: 'coupon',
+					livemode: true,
 					no: false,
 					amount: null,
 					[other]: 3000,
@@ -180,9 +184,27 @@ describe('a column of amounts', () => {
 
 	it('holds no bare number, where an item has no amount to tell by', () => {
 		const items = [
-			{ object: 'charge', paid: true, amount: 2000, currency: 'usd' },
-			{ object: 'charge', paid: false, amount: null, currency: 'eur' },
-			{ object: 'charge', paid: false, amount: 500, currency: 'usd' }
+			{
+				object: 'charge',
+				livemode: true,
+				paid: true,
+				amount: 2000,
+				currency: 'usd'
+			},
+			{
+				object: 'charge',
+				livemode: true,
+				paid: false,
+				amount: null,
+				currency: 'eur'
+			},
+			{
+				object: 'charge',
+				livemode: true,
+				paid: false,
+				amount: 500,
+				currency: 'usd'
+			}
 		];
 		expect(column('paid ? amount : 0', items)).toEqual([
 			'money',
@@ -196,9 +218,27 @@ describe('a column of amounts', () => {
 
 	it('takes the currency and the scale the missing amount would have had', () => {
 		const items = [
-			{ object: 'charge', amount: 2000, amount_EUR: 18, currency: 'usd' },
-			{ object: 'charge', amount: null, amount_EUR: null, currency: 'usd' },
-			{ object: 'charge', amount: null, amount_EUR: null, currency: 'jpy' }
+			{
+				object: 'charge',
+				livemode: true,
+				amount: 2000,
+				amount_EUR: 18,
+				currency: 'usd'
+			},
+			{
+				object: 'charge',
+				livemode: true,
+				amount: null,
+				amount_EUR: null,
+				currency: 'usd'
+			},
+			{
+				object: 'charge',
+				livemode: true,
+				amount: null,
+				amount_EUR: null,
+				currency: 'jpy'
+			}
 		];
 		expect(column('firstOf(amount_EUR, 0)', items)).toEqual([
 			'money',

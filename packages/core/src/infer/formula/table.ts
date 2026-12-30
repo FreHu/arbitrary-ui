@@ -15,6 +15,7 @@ import {
 	toDate,
 	type ReadDate
 } from '../values/dates';
+import { wordsOf } from '../keys';
 import { ISO_DATE } from '../values/date-text';
 import { unitConverter, unitKind, type Converter } from '../values/unit-table';
 import { certain } from '../values/multiplier';
@@ -270,8 +271,11 @@ function inputsFrom(
 function meaningOf(name: string, type: ColumnType): Meaning {
 	const { scale, options, money, unit } = type;
 	const times = scale?.times ?? 1;
+	// By currency where they differ (columnScale): the name says so, or the items are Stripe's.
+	const byCurrency =
+		wordsOf(name, options).at(-1) === 'minor' ? 'minor' : 'stripe';
 	return {
-		scale: typeof times === 'number' ? times : 'minor',
+		scale: typeof times === 'number' ? times : byCurrency,
 		...(scale?.stated && { stated: true }),
 		...(money && { amount: true }),
 		...(unit && { unit: true }),

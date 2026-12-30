@@ -52,6 +52,8 @@ import type { DurationUnit, FieldOptions } from './aui';
 const fmt = (key: string | undefined, v: unknown, parent?: unknown) =>
 	formatValue(key, v, parent, EN_UTC);
 
+const squash = (s: string) => s.replace(/\s+/g, ' ');
+
 describe('keys', () => {
 	it.each([
 		['createdAt', ['created', 'at']],
@@ -505,6 +507,7 @@ describe('formatValue numbers', () => {
 		);
 		// Stripe documents every amount on its objects in the smallest unit.
 		const charge = {
+			id: 'ch_3PaXkL',
 			object: 'charge',
 			amount: 2000,
 			currency: 'usd'
@@ -519,6 +522,39 @@ describe('formatValue numbers', () => {
 		// Without Stripe's object, nothing states it: as before.
 		expect(fmt('amount', 2000, { currency: 'usd' }).text).toBe('$2,000.00');
 		expect(fmt('price_cents', 1999, { currency: 'USD' }).text).toBe('$19.99');
+	});
+	it.each([
+		// Two decimals by ISO 4217, though prices are written without: the browser alone would say none.
+		['huf', 150000, 'HUF 1,500'],
+		['idr', 150000, 'IDR 1,500'],
+		// None by ISO 4217, but Stripe counts in hundredths.
+		['isk', 500, 'ISK 5'],
+		['ugx', 500, 'UGX 5'],
+		// Hundredths by ISO 4217, but none for Stripe.
+		['mga', 500, 'MGA 500'],
+		['kwd', 1500, 'KWD 1.500'],
+		['twd', 80000, 'NT$800.00']
+	])('money: Stripe counts %s its own way', (currency, amount, text) => {
+		const refund = { id: 're_1Pgc7', object: 'refund', amount, currency };
+		expect(squash(fmt('amount', amount, refund).text)).toBe(text);
+	});
+	it.each([
+		['HUF', 150000, 'HUF 1,500'],
+		['ISK', 1500, 'ISK 1,500'],
+		['IQD', 1500000, 'IQD 1,500'],
+		['CLF', 15000, '1.5 CLF']
+	])('money: a minor unit of %s is as ISO 4217 has it', (currency, n, text) => {
+		expect(squash(fmt('amount_minor', n, { currency }).text)).toBe(text);
+	});
+	it("money: an item is Stripe's by its ID or its livemode, not by a common word", () => {
+		const price = { object: 'price', currency: 'eur' };
+		const text = (more: object) =>
+			fmt('unit_amount', 2000, { ...price, ...more }).text;
+		expect(text({ id: 'price_1Pgc7' })).toBe('€20.00');
+		// A coupon's ID may be the seller's word.
+		expect(text({ id: 'SUMMER', livemode: false })).toBe('€20.00');
+		expect(text({})).toBe('€2,000.00');
+		expect(text({ id: 'desk-12' })).toBe('€2,000.00');
 	});
 	it("money: an amount keeps the digits it has, and a code the browser can't format stays a code", () => {
 		// An LLM call's cost.

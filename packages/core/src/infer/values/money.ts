@@ -254,9 +254,78 @@ const STRIPE_OBJECTS = new Set([
 	'coupon'
 ]);
 
+/** Matches the ID of one of those objects: `ch_3PaX…`. A plan's or a coupon's may be the seller's own word. */
+const STRIPE_ID =
+	/^(?:ch|py|pi|price|plan|in|ii|il|li|re|pyr|po|txn|cs|cn|fee|tr|tu)_[A-Za-z0-9]/;
+
+/** Marks the fields a table's Stripe objects share (commonFields): their IDs, which say they are Stripe's, differ. */
+export const FROM_STRIPE = Symbol('from Stripe');
+
+/**
+ * Tells whether an item is one of Stripe's objects with amounts. `object: "price"` alone may be anyone's, so an ID as
+ * Stripe writes it or its `livemode` field has to be there too: each of its objects with a currency has one.
+ */
+export function isStripeObject(item: unknown): boolean {
+	if (!isPlainObject(item) || typeof item.object !== 'string') return false;
+	if (!STRIPE_OBJECTS.has(item.object)) return false;
+	return (
+		FROM_STRIPE in item
+		|| typeof item.livemode === 'boolean'
+		|| (typeof item.id === 'string' && STRIPE_ID.test(item.id))
+	);
+}
+
+/**
+ * Names whose count of smallest units an amount is in: the currency's own (`price_minor`), or Stripe's, which
+ * differs from it.
+ */
+export type MinorUnit = 'minor' | 'stripe';
+
+/**
+ * Lists the currencies whose smallest unit isn't a hundredth, by its decimals, as ISO 4217 has them. `Intl` can't say:
+ * it knows how prices are written, so no fillér for the forint, and browsers differ.
+ */
+const ISO_DECIMALS = decimalsByCode({
+	0: 'BIF CLP DJF GNF ISK JPY KMF KRW PYG RWF UGX UYI VND VUV XAF XOF XPF',
+	3: 'BHD IQD JOD KWD LYD OMR TND',
+	4: 'CLF UYW'
+});
+
+/**
+ * Lists the same for Stripe's API (https://docs.stripe.com/currencies). It counts ISK and UGX in hundredths, though
+ * they have none.
+ */
+const STRIPE_DECIMALS = decimalsByCode({
+	0: 'BIF CLP DJF GNF JPY KMF KRW MGA PYG RWF VND VUV XAF XOF XPF',
+	3: 'BHD JOD KWD OMR TND'
+});
+
+function decimalsByCode(
+	codes: Record<number, string>
+): ReadonlyMap<string, number> {
+	return new Map(
+		Object.entries(codes).flatMap(([decimals, list]) =>
+			list.split(' ').map((code) => [code, Number(decimals)] as const)
+		)
+	);
+}
+
+/** Says how many of a currency's smallest units make one of it: 100 for USD, 1 for JPY; 100 for an unknown one. */
+export function minorPerWhole(
+	currency: string | undefined,
+	unit: MinorUnit
+): number {
+	const code = currency && (SHARED_SIGNS[currency] ?? currency);
+	const known = unit === 'stripe' ? STRIPE_DECIMALS : ISO_DECIMALS;
+	return 10 ** ((code ? known.get(code) : undefined) ?? 2);
+}
+
 const minorUnits = new Map<string, number | undefined>();
 
-/** Gives the digits a currency's minor unit has: 2 for USD, 0 for JPY, 3 for KWD; `fallback` for none or an unknown code. */
+/**
+ * Gives the decimals a currency's amounts are written with: 2 for USD, 0 for JPY, 3 for KWD; `fallback` for none or an
+ * unknown code. What an amount in its smallest unit is divided by is minorPerWhole's.
+ */
 export function minorDigits(
 	currency: string | undefined,
 	fallback = 2
@@ -293,21 +362,15 @@ function amountScale(
 	// Cents are hundredths by the word itself; "minor" needs the currency's own digits.
 	if (CENTS_LAST.has(last)) return { by: 100, as: last };
 	if (last === 'minor' && currency)
-		return { by: 10 ** minorDigits(currency), as: last };
+		return { by: minorPerWhole(currency, 'minor'), as: last };
 	// Stripe has no such field: `amount_EUR` in its object was converted, and holds whole euros.
 	const own =
 		words.length > 1
 		&& (last === 'converted'
 			|| (last.length === 3 && isCurrency(last.toUpperCase())));
-	if (
-		isPlainObject(parent)
-		&& typeof parent.object === 'string'
-		&& STRIPE_OBJECTS.has(parent.object)
-		&& currency
-		&& !own
-	)
+	if (currency && !own && isStripeObject(parent))
 		return {
-			by: 10 ** minorDigits(currency),
+			by: minorPerWhole(currency, 'stripe'),
 			as: 'minor units, as Stripe sends them'
 		};
 	return undefined;
@@ -365,7 +428,10 @@ export function isWholeAmount(
 	parent: unknown
 ): boolean {
 	const currency = currencyFor(words, parent);
-	return !!amountScale(words, parent, currency) || minorDigits(currency) === 0;
+	return (
+		!!amountScale(words, parent, currency)
+		|| (!!currency && minorPerWhole(currency, 'minor') === 1)
+	);
 }
 
 /** Remembers the currencies the browser can format as such; BTC, ETH and the like it can't, and rounds to cents. */

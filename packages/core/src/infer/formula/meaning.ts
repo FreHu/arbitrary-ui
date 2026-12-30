@@ -103,7 +103,8 @@ const KEEPS = new Set([...PICKS, ...ROUNDS]);
 
 /** Finds the scale parts meet in: the finest, so one is multiplied and none loses digits. */
 const finestScale = (scales: readonly Scale[]): Scale =>
-	scales.includes('minor') ? 'minor' : Math.min(...(scales as number[]));
+	scales.find((s) => typeof s === 'string')
+	?? Math.min(...(scales as number[]));
 
 export function planMeaning(
 	node: Node,
@@ -304,10 +305,10 @@ class MeaningWalk {
 			if (x !== y) this.brings.set(node, [to(x, met), to(y, met)]);
 			return giving(1);
 		}
-		if (x !== 'minor' && y !== 'minor')
+		if (typeof x === 'number' && typeof y === 'number')
 			return giving(certain(divided ? x / y : x * y));
 		// The scale of minor units differs by currency: the other side is made whole.
-		const kept = divided || x === 'minor' ? x : y;
+		const kept = divided || typeof x === 'string' ? x : y;
 		this.brings.set(node, x === kept ? [{}, to(y, 1)] : [to(x, 1), {}]);
 		return giving(kept);
 	}

@@ -41,7 +41,7 @@ const WAYS: [string, string, unknown, unknown, Item?][] = [
 	['minor units', 'amountMinor', 1250, 2000],
 	['micros', 'priceMicros', 12_500_000, 20_000_000],
 	['text', 'total', '12.50', '20.00'],
-	['Stripe', 'amount', 1250, 2000, { object: 'charge' }],
+	['Stripe', 'amount', 1250, 2000, { object: 'charge', livemode: true }],
 	[
 		'money objects',
 		'total',
@@ -197,9 +197,9 @@ describe('an amount converted to euros', () => {
 
 	it('totals a missing amount in the currency it would have had, and scales no amount by a number beside it', () => {
 		const charges = [
-			{ object: 'charge', amount: 2000, currency: 'usd' },
-			{ object: 'charge', amount: 1000, currency: 'eur' },
-			{ object: 'charge', amount: 5000, currency: 'pln' }
+			{ object: 'charge', livemode: true, amount: 2000, currency: 'usd' },
+			{ object: 'charge', livemode: true, amount: 1000, currency: 'eur' },
+			{ object: 'charge', livemode: true, amount: 5000, currency: 'pln' }
 		];
 		const [euros] = report(charges, {
 			$: { compute: { euros: 'firstOf(amount_EUR, 0)' } },
@@ -209,8 +209,20 @@ describe('an amount converted to euros', () => {
 		expect(euros).toMatchObject({ value: 28, text: '€28.00' });
 
 		const coupons = [
-			{ object: 'coupon', percent_off: 25, amount_off: null, currency: null },
-			{ object: 'coupon', percent_off: null, amount_off: 500, currency: 'usd' }
+			{
+				object: 'coupon',
+				livemode: true,
+				percent_off: 25,
+				amount_off: null,
+				currency: null
+			},
+			{
+				object: 'coupon',
+				livemode: true,
+				percent_off: null,
+				amount_off: 500,
+				currency: 'usd'
+			}
 		];
 		const options = {
 			$: { compute: { discount: 'firstOf(percent_off, amount_off)' } },

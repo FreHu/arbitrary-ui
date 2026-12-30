@@ -2,17 +2,18 @@
 // scale make it whole (`total_cents / 100`). A share keeps the scale: a percentage takes the hundred (`* 21 / 100`), or
 // nothing is divided by a written ten, hundred or thousand (`* 1.2`). Any other amount divided by one may be whole or
 // not (`/ impressions * 1000 / 100`): it is the number the arithmetic gives, with no currency and no scale.
-import { minorDigits } from '../values/money';
+import { minorPerWhole, type MinorUnit } from '../values/money';
 
-/** Says how much one written number stands for: 0.01 for cents; `minor` for the smallest unit of each row's currency, as yen have no cents. */
-export type Scale = number | 'minor';
+/** Says how much one written number stands for: 0.01 for cents; a MinorUnit for the smallest unit of each row's currency, as yen have no cents. */
+export type Scale = number | MinorUnit;
 
 /** Gives a scale as a number, for an amount in `currency`. */
 export const scaleAt = (scale: Scale, currency: string | undefined): number =>
-	scale === 'minor' ? 10 ** -minorDigits(currency) : scale;
+	typeof scale === 'number' ? scale : 1 / minorPerWhole(currency, scale);
 
 /** Gives the scale people write by hand: two decimal places, whichever currency. */
-const written = (scale: Scale) => (scale === 'minor' ? HUNDREDTH : scale);
+const written = (scale: Scale) =>
+	typeof scale === 'number' ? scale : HUNDREDTH;
 const HUNDREDTH = 0.01;
 
 /** Holds what an amount was multiplied and divided by since its scale was last known. */

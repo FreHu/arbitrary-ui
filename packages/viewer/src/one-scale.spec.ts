@@ -85,7 +85,13 @@ describe('a number beside an amount', () => {
 	});
 	it('of the same item counts as the file does', () => {
 		const items = [2000, 500].map((amount) => ({
-			...{ object: 'charge', amount, currency: 'usd', minimum: 1000 }
+			...{
+				object: 'charge',
+				livemode: true,
+				amount,
+				currency: 'usd',
+				minimum: 1000
+			}
 		}));
 		expect(total(items, 'max(amount, minimum)').text).toBe('$30.00');
 	});

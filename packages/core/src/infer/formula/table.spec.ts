@@ -30,8 +30,14 @@ describe('a time with no zone', () => {
 describe('an amount in cents', () => {
 	// Stripe's amounts: 2000 is $20.00.
 	const charges = rows(
-		{ object: 'charge', amount: 2000, fee: 90, currency: 'usd' },
-		{ object: 'charge', amount: 1000, fee: 0, currency: 'usd' }
+		{
+			object: 'charge',
+			livemode: true,
+			amount: 2000,
+			fee: 90,
+			currency: 'usd'
+		},
+		{ object: 'charge', livemode: true, amount: 1000, fee: 0, currency: 'usd' }
 	);
 	const tried = (formula: string) =>
 		tryFormula(charges, Object.keys(charges[0].cells), formula, none);

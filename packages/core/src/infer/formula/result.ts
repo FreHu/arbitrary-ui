@@ -227,7 +227,7 @@ export function scaleSaid({
 	const by: Record<string, number> = {};
 	for (const v of said)
 		if (isPlainObject(v) && typeof v.currency === 'string')
-			by[v.currency] = scaleAt('minor', v.currency);
+			by[v.currency] = scaleAt(scale, v.currency);
 	const [first, ...others] = Object.values(by);
 	return others.some((s) => s !== first) ? by : first;
 }

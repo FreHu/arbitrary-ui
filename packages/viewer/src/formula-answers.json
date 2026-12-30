@@ -166,6 +166,7 @@
 		"items": [
 			{
 				"object": "charge",
+				"livemode": true,
 				"amount": 1999,
 				"amount_refunded": 500,
 				"minimum": 1000,
@@ -177,6 +178,7 @@
 			},
 			{
 				"object": "charge",
+				"livemode": true,
 				"amount": 2500,
 				"amount_refunded": 500,
 				"minimum": 1000,
@@ -192,6 +194,7 @@
 		"items": [
 			{
 				"object": "charge",
+				"livemode": true,
 				"amount": 1999,
 				"amount_refunded": 500,
 				"minimum": 1000,
@@ -203,6 +206,7 @@
 			},
 			{
 				"object": "charge",
+				"livemode": true,
 				"amount": 2500,
 				"amount_refunded": 500,
 				"minimum": 1000,
@@ -214,6 +218,7 @@
 			},
 			{
 				"object": "charge",
+				"livemode": true,
 				"amount": 1200,
 				"amount_refunded": 500,
 				"minimum": 1000,
@@ -428,6 +433,7 @@
 			{
 				"id": "ch_0",
 				"object": "charge",
+				"livemode": true,
 				"amount": 4900,
 				"amount_refunded": 0,
 				"application_fee_amount": 245,
@@ -442,6 +448,7 @@
 			{
 				"id": "ch_1",
 				"object": "charge",
+				"livemode": true,
 				"amount": 12900,
 				"amount_refunded": 2900,
 				"application_fee_amount": 645,
@@ -456,6 +463,7 @@
 			{
 				"id": "ch_2",
 				"object": "charge",
+				"livemode": true,
 				"amount": 999,
 				"amount_refunded": 999,
 				"application_fee_amount": 50,

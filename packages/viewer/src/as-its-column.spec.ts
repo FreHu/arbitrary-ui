@@ -49,8 +49,8 @@ const COLUMNS: [string, string, unknown[], object?, Item[]?][] = [
 		[2000, 550],
 		undefined,
 		[
-			{ object: 'charge', currency: 'usd' },
-			{ object: 'charge', currency: 'usd' }
+			{ object: 'charge', livemode: true, currency: 'usd' },
+			{ object: 'charge', livemode: true, currency: 'usd' }
 		]
 	],
 	[

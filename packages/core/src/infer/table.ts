@@ -58,7 +58,7 @@ import {
 } from './values/dates';
 import { isDateText, msDateMoment } from './values/date-text';
 import { addressKey, isAddress } from './values/ip';
-import { amountIn, moneyOf } from './values/money';
+import { amountIn, FROM_STRIPE, isStripeObject, moneyOf } from './values/money';
 import { MISSING_WORDS } from './missing-words';
 import {
 	mainKind,
@@ -1284,7 +1284,8 @@ export const settledOptions = (
 
 /**
  * Lists the primitive fields whose value is the same in every row, e.g. a shared `currency`.
- * Used as the "parent" when formatting an aggregate, so sibling options apply only when they hold.
+ * Used as the "parent" when formatting an aggregate, so sibling options apply only when they hold. Rows that are all
+ * Stripe's objects stay known for them.
  */
 export function commonFields(rows: Row[]): Record<string, unknown> {
 	if (rows.length === 0) return {};
@@ -1293,6 +1294,8 @@ export function commonFields(rows: Row[]): Record<string, unknown> {
 		if (!isPrimitive(v)) continue;
 		if (rows.every((r) => r.cells[k] === v)) out[k] = v;
 	}
+	if (out.object !== undefined && rows.every((r) => isStripeObject(r.cells)))
+		Object.assign(out, { [FROM_STRIPE]: true });
 	return out;
 }
 

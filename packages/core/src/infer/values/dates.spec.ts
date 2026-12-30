@@ -106,7 +106,11 @@ describe('a day the calendar lacks', () => {
 		'2026-13-02',
 		'2026-02-28T25:00:00Z'
 	])('%s stays as written, and is no date', (s) => {
-		const marked = { kind: 'plain', text: s, warning: t('value.dateImpossible') };
+		const marked = {
+			kind: 'plain',
+			text: s,
+			warning: t('value.dateImpossible')
+		};
 		expect(formatValue('at', s, undefined, o)).toEqual(marked);
 		for (const options of [
 			{ format: 'date' },

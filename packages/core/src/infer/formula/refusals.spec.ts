@@ -44,8 +44,8 @@ const cents = [
 ];
 const inEuros = cents.map((i) => ({ ...i, ...EUR }));
 const charges = [
-	{ object: 'charge', amount: 2000, seats: 2, currency: 'usd' },
-	{ object: 'charge', amount: 1200, seats: 4, currency: 'jpy' }
+	{ object: 'charge', livemode: true, amount: 2000, seats: 2, currency: 'usd' },
+	{ object: 'charge', livemode: true, amount: 1200, seats: 4, currency: 'jpy' }
 ];
 
 describe('a price per piece added to an amount', () => {
