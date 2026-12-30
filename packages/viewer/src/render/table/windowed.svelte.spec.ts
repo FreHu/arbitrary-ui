@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import wide from '@arbitrary-ui/examples/fixtures/wide-export.json';
 import { renderOnce, show, table } from '../table-testing';
+import { render } from 'vitest-browser-svelte';
+import Preview from '../Preview.svelte';
 
 const headings = () =>
 	[...table().querySelectorAll<HTMLElement>('thead th[data-key]')].map(
@@ -28,6 +30,24 @@ describe('a wide table', () => {
 			const rows = table().querySelectorAll('tbody tr');
 			expect(rows[0].querySelector('td[data-key="metric_117"]')).toBeTruthy();
 		});
+	});
+
+	it('shows a value found in a column out of view, and one back at the start', async () => {
+		const cell = (row: number, key: string) =>
+			table().querySelector(`td[data-path='${JSON.stringify([row, key])}']`);
+		/** Tells whether the cell is inside the table's box, side to side. */
+		const inView = (row: number, key: string) => {
+			const box = table().closest('.scroll-box')!.getBoundingClientRect();
+			const at = cell(row, key)?.getBoundingClientRect();
+			return !!at && at.left >= box.left - 1 && at.right <= box.right + 1;
+		};
+		const { rerender } = await render(Preview, { value: wide });
+		await expect.poll(headings).toContain('orderId');
+		expect(cell(3, 'metric_117')).toBeNull();
+		await rerender({ reveal: { path: [3, 'metric_117'], seq: 1 } });
+		await expect.poll(() => inView(3, 'metric_117')).toBe(true);
+		await rerender({ reveal: { path: [0, 'orderId'], seq: 2 } });
+		await expect.poll(() => inView(0, 'orderId')).toBe(true);
 	});
 
 	it('keeps pinned columns rendered wherever it is scrolled', async () => {

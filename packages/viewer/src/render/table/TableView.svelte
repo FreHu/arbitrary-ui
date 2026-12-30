@@ -986,8 +986,8 @@
 		);
 	});
 
-	// A path to reveal through one of these rows: open the tree's groups above it, page to it, and open
-	// the cell it goes into.
+	// A path to reveal through one of these rows: open the tree's groups above it, page to it, scroll to its column
+	// where that isn't rendered, and open the cell it goes into.
 	$effect(() => {
 		const reveal = s.reveal;
 		if (!reveal) return;
@@ -999,6 +999,7 @@
 			const line = lineIndex.get(row.key);
 			if (line === undefined) return;
 			showLine(line);
+			if (c !== undefined) inBackground(renderColumn(c));
 			if (pivot) return;
 			// A match in a line that starts closed opens it: never counted and left out of sight.
 			if (c !== undefined && cm.isClosedDetail(c))
@@ -1273,15 +1274,15 @@
 	}
 
 	/**
-	 * Scrolls the column's heading into view and returns it. A wide table renders a window of its
-	 * columns: one outside it is scrolled to first, then found once it renders.
+	 * Returns the column's heading. A wide table renders a window of its columns: one outside it is scrolled to
+	 * first, then found once it renders.
 	 */
-	async function revealColumn(column: ColumnKey) {
+	async function renderColumn(column: ColumnKey) {
 		const find = () =>
 			box?.querySelector(`th[data-key="${CSS.escape(column)}"]`);
 		let th = find();
-		if (!th && strip.windowed && box) {
-			const i = cm.columns.indexOf(column);
+		const i = cm.columns.indexOf(column);
+		if (!th && strip.windowed && box && i >= 0) {
 			let x = 0;
 			for (let j = cm.pinnedStartCount; j < i; j++) x += widths.columnWidth(j);
 			box.scrollLeft = x;
@@ -1289,8 +1290,14 @@
 			await tick();
 			th = find();
 		}
-		if (th) bringIntoView(th, 'nearest');
 		return th ?? undefined;
+	}
+
+	/** Scrolls the column's heading into view and returns it. */
+	async function revealColumn(column: ColumnKey) {
+		const th = await renderColumn(column);
+		if (th) bringIntoView(th, 'nearest');
+		return th;
 	}
 </script>
 
