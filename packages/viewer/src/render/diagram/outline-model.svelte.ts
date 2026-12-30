@@ -3,6 +3,8 @@ import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
 import { isBranch, leafText } from '@arbitrary-ui/core/infer/find';
 import { EXPAND_LEVELS } from '../expand-levels';
+import { sourceAt } from '@arbitrary-ui/core/infer/values/written-digits';
+import type { Spellings } from '../../document/read';
 import { toggleIn } from '../table/table-view';
 
 /** Counts the items a list or object shows before "Show more", and how many each click adds. */
@@ -21,7 +23,7 @@ export interface Line {
 	depth: number;
 	key?: string | number;
 	value: unknown;
-	/** Holds the number as written in the text. */
+	/** Holds the value as written in the text, where it reads as another. */
 	spelled?: string;
 	/** Counts entries, for an object or list with any. */
 	size: number;
@@ -35,12 +37,6 @@ export interface More {
 	limit: number;
 	left: number;
 }
-
-/** Tells how the numbers among an object's or list's first `limit` entries are written in the text, by key. */
-export type Spellings = (
-	path: Path,
-	limit: number
-) => Map<string, string> | undefined;
 
 /** Counts the entries an object or list has; 0 for anything else. */
 export function sizeOf(v: unknown) {
@@ -78,6 +74,12 @@ export function pathOf(line: Line): Path {
 		path.push(l.key!);
 	return path.reverse();
 }
+
+/** Writes a line's value: as written in the text where it reads as another, a string in quotes. */
+export const lineText = ({ value, spelled }: Line) =>
+	spelled !== undefined && typeof value !== 'string'
+		? spelled
+		: shownText(spelled ?? value);
 
 /** Writes a value with nothing to open with core's leafText, a string quoted and an empty object or list as in JSON. */
 export function shownText(v: unknown) {
@@ -151,7 +153,7 @@ export class OutlineModel {
 				if (sizeOf(child)) this.open.add(child as object);
 	}
 
-	/** Finds how the numbers of an object's shown entries are written, if any of them is a number. */
+	/** Finds how the values of an object's shown entries are written, if any of them has a value of its own. */
 	#spellingsOf(line: Line, limit: number) {
 		const spellings = this.#spellings();
 		if (!spellings) return undefined;
@@ -161,10 +163,8 @@ export class OutlineModel {
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity
 		if (!byLimit) this.#written.set(o, (byLimit = new Map()));
 		if (!byLimit.has(limit)) {
-			const numbers = firstEntries(o, limit).some(
-				([, v]) => typeof v === 'number' || typeof v === 'bigint'
-			);
-			byLimit.set(limit, numbers ? spellings(pathOf(line), limit) : undefined);
+			const values = firstEntries(o, limit).some(([, v]) => !isBranch(v));
+			byLimit.set(limit, values ? spellings(pathOf(line), limit) : undefined);
 		}
 		return byLimit.get(limit);
 	}
@@ -199,7 +199,7 @@ export class OutlineModel {
 					depth: line.depth + 1,
 					key: k,
 					value: v,
-					spelled: spelled?.get(String(k)),
+					spelled: spelled?.get(String(k)) ?? sourceAt(o, k)?.text,
 					size,
 					opened: size > 0 && this.open.has(v as object)
 				};

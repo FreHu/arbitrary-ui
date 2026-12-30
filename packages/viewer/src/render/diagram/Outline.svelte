@@ -11,6 +11,7 @@
 	import { clampIndex } from '../clamp';
 	import {
 		OutlineModel,
+		lineText,
 		pathOf,
 		shownText,
 		STEP,
@@ -433,7 +434,7 @@
 										</span>
 									{/if}
 									<!-- An empty object or list has nothing to open: a value of its own, `{}` or `[]`. -->
-									{const text = $derived(line.spelled ?? shownText(line.value))}
+									{const text = $derived(lineText(line))}
 									{const cut = $derived(
 										text.length > LONG && !model.full.has(line.id)
 									)}

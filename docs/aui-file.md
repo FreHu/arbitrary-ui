@@ -74,7 +74,7 @@ A markdown file's tables, data blocks and embedded files are under `$.blocks`:
 - **`labelHidden`**: `true` hides the name beside the value, in cards and objects. A table column keeps its heading.
 - **`description`**: what the field means, shown on hover over its name, and at the top of its menu (right-click, or a long press).
 - **`hidden`**: `true` hides the field. A table column stays in the column list, where you can show it again. Columns that few or no items fill start hidden, and so do OData's own fields: `false` shows one. Copies and downloads take these, but not a column you hide.
-- **`mask`**: hides the value itself. Copies, charts, exported pages and the command line get only the mask, and no search or query finds the value. A list or object is redacted whole, and on `"$"` so is the document.
+- **`mask`**: hides the value itself. Copies, charts, exported pages and the command line get only the mask, and no search or query finds the value. A list or object is redacted whole, and on `"$"` so is the document. The outline and the structure show the file itself, masked values too.
   - `"redact"`: `••••••••`, however long the value is
   - `"ends"`: the last few characters, `•••• •••• •••• 4242`
   - `"prefix"`: a secret's kind and first characters, `sk_live_51H…`

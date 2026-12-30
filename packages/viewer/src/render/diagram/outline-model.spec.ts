@@ -5,10 +5,10 @@ import {
 	shownText,
 	STEP,
 	type Line,
-	type More,
-	type Spellings
+	type More
 } from './outline-model.svelte';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
+import { readShown, spellingsOf, type Spellings } from '../../document/read';
 import { EXPAND_LEVELS } from '../expand-levels';
 
 /** Makes a model over `value`, started as the outline starts it. */
@@ -82,9 +82,65 @@ describe('lines', () => {
 		expect(asked).toEqual([[[], STEP]]);
 	});
 
-	it('does not ask for spellings of an object that holds no number', () => {
+	it.each([
+		[
+			'a.csv',
+			'id;day;price\n007;3.2.2026;1,50\n008;14.2.2026;2,75\n',
+			undefined,
+			['007', '3.2.2026', '1,50']
+		],
+		[
+			'a.csv',
+			'day;price\n3.2.2026;1.420,50\n14.2.2026;2,75\n',
+			'cs-CZ',
+			['3.2.2026', '1.420,50']
+		],
+		[
+			'a.json',
+			'[{"day": "3.2.2026", "price": "1 420,50"}]',
+			'cs-CZ',
+			['3.2.2026', '1 420,50']
+		],
+		[
+			'a.csv',
+			'id,when,note\n1,"3/14/2026","say ""hi"""\n2,3/15/2026,N/A\n',
+			undefined,
+			['1', '3/14/2026', 'say "hi"']
+		],
+		[
+			'a.ndjson',
+			'{"n": 1.0, "e": 1e3}\n{"n": 2, "e": 3}\n',
+			undefined,
+			['1.0', '1e3']
+		]
+	])(
+		'shows what was read of %s as it is written',
+		(name, text, locale, own) => {
+			const read = readShown(text, name, { sourceLocale: locale });
+			const m = modelOf(read.value, spellingsOf(read));
+			const shown = m.lines
+				.slice(2, 2 + own.length)
+				.map((l) => (l as Line).spelled ?? String((l as Line).value));
+			expect(shown).toEqual(own);
+		}
+	);
+
+	it('leaves a text that reads as itself alone, whatever quotes, spaces or notes stand around it', () => {
+		const text =
+			'id;day;note\r\n1;3.2.2026;"Asked for ""gift wrap"""\r\n2;14.2.2026;"Two\r\nlines" \r\n3;15.2.2026; John\r\n';
+		const read = readShown(text, 'a.csv', undefined);
+		const rows = read.value as Record<string, unknown>[];
+		const spellings = spellingsOf(read)!;
+		expect(rows.map((_, i) => [...spellings([i], 9)!])).toEqual([
+			[['day', '3.2.2026']],
+			[['day', '14.2.2026']],
+			[['day', '15.2.2026']]
+		]);
+	});
+
+	it('does not ask for spellings of an object that holds no value of its own', () => {
 		let asked = 0;
-		const m = modelOf({ s: 'x' }, () => {
+		const m = modelOf({ s: {} }, () => {
 			asked++;
 			return undefined;
 		});

@@ -11,13 +11,21 @@ import {
 } from '@arbitrary-ui/core/infer/formats/csv';
 import type { LogFormat } from '@arbitrary-ui/core/infer/formats/logs';
 import type { Complexity } from '@arbitrary-ui/core/infer/formats/too-complex';
-import { messageOf } from '@arbitrary-ui/core/infer/guards';
+import { isBranch } from '@arbitrary-ui/core/infer/find';
+import { messageOf, valueAt } from '@arbitrary-ui/core/infer/guards';
 import { readerKindOf } from '@arbitrary-ui/core/infer/file-names';
 import { readingOf, type Parsed } from '@arbitrary-ui/core/infer/wire';
-import type { TextFormat, TextReading } from '@arbitrary-ui/core/infer/locate';
+import {
+	csvValueRanges,
+	valueRange,
+	type TextFormat,
+	type TextRange,
+	type TextReading
+} from '@arbitrary-ui/core/infer/locate';
 import { numberSpellings } from '@arbitrary-ui/core/infer/spelling';
 import type { DocSource } from '../render/doc-source';
 import type { DocumentText } from '../render/context';
+import { firstEntries } from '../render/diagram/outline-model.svelte';
 import { markdownCheck } from '../render/markdown/markdown-check.svelte';
 import { readDocument } from '../source';
 
@@ -145,14 +153,55 @@ export const valueShown = (
 	fromBytes
 });
 
-/** Reads a number as written in the text, for the outline; undefined where the text isn't JSON or YAML. */
-export function spellingsOf(read: DocumentRead) {
-	const from = read.spelledFrom;
-	return (
-		from
-		&& ((path: Path, limit: number) =>
-			numberSpellings(from.text, from.format, path, limit))
-	);
+/**
+ * Tells how the values among an object's or list's first `limit` entries are written in the text, by key, where
+ * they were read as something else: a number of any format, a CSV's date or missing value.
+ */
+export type Spellings = (
+	path: Path,
+	limit: number
+) => Map<string, string> | undefined;
+
+/** Finds how values are written in the text, for the outline; undefined for a format whose text isn't looked through. */
+export function spellingsOf(read: DocumentRead): Spellings | undefined {
+	const { spelledFrom: from, readFrom: text, format } = read;
+	const entriesAt = (path: Path, limit: number) => {
+		const holder = valueAt(read.value, path);
+		return isBranch(holder) ? firstEntries(holder, limit) : [];
+	};
+	const isNumber = (v: unknown) =>
+		typeof v === 'number' || typeof v === 'bigint';
+	if (from)
+		return (path, limit) =>
+			entriesAt(path, limit).some(([, v]) => isNumber(v))
+				? numberSpellings(from.text, from.format, path, limit)
+				: undefined;
+	if (text === undefined || (format !== 'csv' && format !== 'ndjson'))
+		return undefined;
+	const lines = (s: string) => s.replaceAll('\r\n', '\n');
+	// Where a CSV's cells are is worked out once, as the first is asked for.
+	let placeOf: ((path: Path) => TextRange | undefined) | undefined;
+	return (path, limit) => {
+		placeOf ??=
+			format === 'csv'
+				? csvValueRanges(text, read.reading)
+				: (at) => valueRange(text, at, format);
+		const out = new Map<string, string>();
+		for (const [key, value] of entriesAt(path, limit)) {
+			if (isBranch(value) || (format === 'ndjson' && !isNumber(value)))
+				continue;
+			const place = placeOf([...path, key]);
+			if (!place) continue;
+			const there = lines(
+				text.slice(place.start, place.end).replaceAll('""', '"')
+			);
+			// A text found there reads as itself: what else is there is its quotes, spaces or the rest of a note's line.
+			if (typeof value === 'string' && there.includes(lines(value))) continue;
+			const written = there.trim().replace(/^"(.*)"$/s, '$1');
+			if (written && written !== String(value)) out.set(String(key), written);
+		}
+		return out;
+	};
 }
 
 /** Holds what one read of the layer went by: reading the same again gives the same document. */
