@@ -3522,13 +3522,14 @@ document:
   editTitle: 'Edit (E): click a value or a text to change it. Ctrl+Z takes a change back.'
   # The same button's tooltip on a file that can't be changed, where it shows dimmed but still switches the
   # mode for the next file. {why}: a format the app doesn't write (a workbook, YAML), a comparison,
-  # or anything else (a read-only file).
+  # the outline or the structure, or anything else (a read-only file).
   editBlockedOn: |-
     {why, select,
       format {Edit is on, but a file of this format can't be changed here.}
       comparison {Edit is on, but a comparison can't be changed.}
       file {Edit is on, but this file can't be changed here.}
       unwrapped {Edit is on, but this document isn't shown as written in the file, so it can't be changed here.}
+      view {Edit is on. Values are changed in the preview.}
       other {Edit is on, but this can't be changed here.}
     }
   editBlockedOff: |-
@@ -3537,6 +3538,7 @@ document:
       comparison {A comparison can't be changed. Edit (E) turns on for what you open next.}
       file {This file can't be changed here. Edit (E) turns on for the next one.}
       unwrapped {This document isn't shown as written in the file, so it can't be changed here. Edit (E) turns on for the next one.}
+      view {Values are changed in the preview. Edit (E) turns on for it.}
       other {This can't be changed here. Edit (E) turns on for the next one.}
     }
   # Tooltip of the heading above a document, in big letters: a click on it opens it as a field.

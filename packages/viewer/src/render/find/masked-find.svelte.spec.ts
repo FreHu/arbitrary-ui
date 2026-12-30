@@ -109,9 +109,14 @@ describe('a masked value', () => {
 		]);
 	});
 
-	it.each(['preview', 'outline', 'structure'] as const)(
-		'isn’t found by the %s’s own search',
-		async (view) => {
+	it.each([
+		['preview', false],
+		// They show the file itself, masked values too.
+		['outline', true],
+		['structure', true]
+	] as const)(
+		'is found by the %s’s own search only where it shows: %s',
+		async (view, shows) => {
 			await page.viewport(1200, 800);
 			await render(DocumentViews, {
 				value: PEOPLE,
@@ -131,11 +136,13 @@ describe('a masked value', () => {
 			const read = () =>
 				document.querySelector('.au-find-status')?.textContent?.trim();
 			await userEvent.fill(input()!, EMAIL);
-			await expect.poll(read).toBe(t('find.noMatches'));
-			expect(note()).toEqual([said]);
+			await expect
+				.poll(read)
+				[shows ? 'toMatch' : 'toBe'](shows ? /^1/ : t('find.noMatches'));
+			expect(note()).toEqual(shows ? [] : [said]);
 			await userEvent.fill(input()!, 'Bob');
-			await expect.poll(read).not.toBe(t('find.noMatches'));
-			expect(note()).toEqual([said]);
+			await expect.poll(read).toMatch(/^1/);
+			expect(note()).toEqual(shows ? [] : [said]);
 		}
 	);
 

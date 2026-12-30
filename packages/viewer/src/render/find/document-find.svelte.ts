@@ -106,6 +106,8 @@ export interface Searchable {
 	masks: () => boolean;
 	/** Holds the part searched, where the views show only that. */
 	scope?: FindScope;
+	/** Holds text that parses to `value`, cheaper to hand to the worker (see DocSource). */
+	source?: DocSource;
 }
 
 /** Gives a hit its path in the document, and its parts theirs, where the search ran over a part of it. */

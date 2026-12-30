@@ -3,10 +3,8 @@ import { expect, it, onTestFinished } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { viewerDoc } from '@arbitrary-ui/viewer/document/doc-testing';
-import { mountOwnViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
 import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
-import { mountToolbar } from '@arbitrary-ui/viewer/preview-page/toolbar';
-import { storage } from '@arbitrary-ui/viewer/preview-page/toolbar-testing';
+import { mountPage } from '@arbitrary-ui/viewer/preview-page/toolbar-testing';
 import './preview-page.css';
 
 /** Shows the file `name` under its toolbar, as VS Code's webview does. */
@@ -14,28 +12,15 @@ function shown(name: string, text: string, more: Partial<ViewerDoc> = {}) {
 	const app = document.createElement('div');
 	app.id = 'app';
 	document.body.append(app);
-	const at: { viewer?: ReturnType<typeof mountOwnViewer> } = {};
-	const toolbar = mountToolbar(storage(), () => at.viewer);
-	toolbar.showsMarkdown(name.endsWith('.md'));
-	at.viewer = mountOwnViewer(
-		app,
-		viewerDoc(text, {
-			name,
-			...toolbar.chosen,
-			...more
-		}),
-		{
-			fillsWindow: true,
-			opensSearch: true,
-			viewStatus: toolbar.status,
-			canEdit: (on, why) => toolbar.canEdit(on, why)
-		}
-	);
+	const { viewer, destroy } = mountPage(app, (toolbar) => {
+		toolbar.showsMarkdown(name.endsWith('.md'));
+		return viewerDoc(text, { name, ...toolbar.chosen, ...more });
+	});
 	onTestFinished(async () => {
-		await at.viewer?.destroy();
-		await toolbar.destroy();
+		await destroy();
 		app.remove();
 	});
+	return viewer;
 }
 
 const button = (name: string) =>
@@ -49,7 +34,9 @@ it('holds Edit, the search, Show as and the display settings, level with each ot
 	);
 	await expect.element(page.getByText('Jan Horvat')).toBeVisible();
 	const row = [
-		...document.querySelectorAll('.top-line > .buttons > :is(button, select)')
+		...document.querySelectorAll(
+			'.top-line .buttons :is(button, select:not([aria-hidden]))'
+		)
 	];
 	expect(
 		row.map((e) => e.getAttribute('aria-label') ?? e.textContent?.trim())
@@ -73,14 +60,65 @@ it('holds Edit, the search, Show as and the display settings, level with each ot
 	await expect.element(button(t('find.open'))).toHaveFocus();
 });
 
-it('has no search while the outline shows, which has its own', async () => {
-	shown('orders.json', '[{"id":1,"name":"Jan Horvat"}]');
-	await expect.element(button(t('find.open'))).toBeVisible();
-	await page
-		.getByRole('combobox', { name: t('common.showAs') })
-		.selectOptions('outline');
-	await expect.element(page.getByRole('tree')).toBeVisible();
-	await expect.element(button(t('find.open'))).not.toBeInTheDocument();
+it('keeps its buttons in place, and one search, from view to view', async () => {
+	await page.viewport(700, 800);
+	shown(
+		'orders.json',
+		'[{"id":1,"name":"Jan Horvat"},{"id":2,"name":"Ann Horvat"}]'
+	);
+	const search = button(t('find.open'));
+	const picker = page.getByRole('combobox', { name: t('common.showAs') });
+	await expect.element(search).toBeVisible();
+	const left = () => search.element().getBoundingClientRect().left;
+	const first = left();
+	await search.click();
+	const box = page.getByRole('searchbox');
+	await expect.element(box).toHaveFocus();
+	// In the buttons' place, on their line.
+	const line = document.querySelector('.top-line')!.getBoundingClientRect();
+	const at = box.element().closest('[role=search]')!.getBoundingClientRect();
+	expect(at.top).toBeGreaterThanOrEqual(line.top);
+	expect(at.bottom).toBeLessThanOrEqual(line.bottom);
+	await expect.element(picker).not.toBeInTheDocument();
+	await userEvent.keyboard('horvat');
+	const status = () =>
+		document.querySelector('.au-find-status')?.textContent?.trim();
+	await expect.poll(status).toBe(t('find.matchAt', { at: '1', n: '2' }));
+	for (const [view, match] of [
+		['outline', '.au-outline-current'],
+		['structure', '.au-structure-current']
+	]) {
+		await userEvent.keyboard('{Escape}');
+		await picker.selectOptions(view);
+		await expect.poll(() => document.querySelector(match)).toBeTruthy();
+		expect(left()).toBe(first);
+		expect(document.querySelectorAll('input[type=search]')).toHaveLength(0);
+		await expect
+			.element(button(t('document.edit')))
+			.toHaveAttribute(
+				'data-tooltip',
+				t('document.editBlockedOff', { why: 'view' })
+			);
+		(document.activeElement as HTMLElement | null)?.blur();
+		await userEvent.keyboard('{Control>}f{/Control}');
+		await expect.element(box).toHaveValue('horvat');
+		await expect.poll(status).toMatch(/2$/);
+	}
+});
+
+it('takes its words to the next document only while it is open', async () => {
+	const viewer = shown('a.json', '[{"name":"Jan"}]');
+	const box = page.getByRole('searchbox');
+	await button(t('find.open')).click();
+	await userEvent.keyboard('jan');
+	viewer.update({ name: 'b.json', text: '[{"name":"Jana"}]' });
+	await expect.element(page.getByText('Jana')).toBeVisible();
+	await expect.element(box).toHaveValue('jan');
+	await userEvent.keyboard('{Escape}');
+	viewer.update({ name: 'c.json', text: '[{"name":"Janek"}]' });
+	await expect.element(page.getByText('Janek')).toBeVisible();
+	await button(t('find.open')).click();
+	await expect.element(box).toHaveValue('');
 });
 
 it('of a markdown file covers nothing of the outline’s rail, on a narrow page', async () => {

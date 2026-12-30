@@ -160,8 +160,6 @@ function show(doc: ViewerDoc, of: PanelState) {
 			filesBeside: () => filesBeside(),
 			openLink,
 			fillsWindow: true,
-			// On the toolbar.
-			opensSearch: true,
 			viewStatus: toolbar.status,
 			canEdit: (on, why) => {
 				logToHost(`values can be changed: ${on}`);

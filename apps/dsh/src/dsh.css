@@ -30,9 +30,6 @@
 	overflow: auto;
 	--toolbar-height: 2.25rem;
 	--au-viewer-height: 0px;
-	--au-find-over: var(--toolbar-height);
-	--au-find-row: var(--toolbar-height);
-	--au-find-top: 0px;
 }
 
 .au-page.dsh-document > .au-root {

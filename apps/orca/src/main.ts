@@ -247,8 +247,6 @@ async function start() {
 					),
 				openLink: () => Promise.resolve({ noFiles: true }),
 				fillsWindow: true,
-				// On the toolbar.
-				opensSearch: true,
 				viewStatus: toolbar.status,
 				canEdit: (on, why) => toolbar.canEdit(on, why)
 			});

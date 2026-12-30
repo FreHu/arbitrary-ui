@@ -97,7 +97,6 @@ async function show() {
 					: undefined
 			),
 		openLink: () => Promise.resolve({ noFiles: true }),
-		opensSearch: true,
 		viewStatus: toolbar.status,
 		canEdit(on, why) {
 			file.changeable = on;

@@ -13,12 +13,40 @@
 	} = $props();
 </script>
 
-<select
-	bind:value={view}
-	class={selectClass}
-	aria-label={t('common.showAs')}
->
+<!-- As wide as its longest name, whichever is picked: the buttons beside it stay where they are. -->
+<span class="picker">
+	<select
+		bind:value={view}
+		class={selectClass}
+		aria-label={t('common.showAs')}
+	>
+		{#each DOCUMENT_VIEWS as v (v)}
+			<option value={v}>{t(VIEW_LABEL[v])}</option>
+		{/each}
+	</select>
 	{#each DOCUMENT_VIEWS as v (v)}
-		<option value={v}>{t(VIEW_LABEL[v])}</option>
+		<select
+			class="{selectClass} width"
+			aria-hidden="true"
+			tabindex="-1"
+			disabled
+		>
+			<option>{t(VIEW_LABEL[v])}</option>
+		</select>
 	{/each}
-</select>
+</span>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.picker {
+			display: inline-grid;
+			& > * {
+				grid-area: 1 / 1;
+			}
+		}
+		.width {
+			visibility: hidden;
+		}
+	}
+</style>

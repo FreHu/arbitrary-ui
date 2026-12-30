@@ -202,18 +202,21 @@
 			</button>
 		{/if}
 	</div>
-	{#if typed && problem}
-		<p
-			class="problem error-note"
-			role="alert"
-		>
-			{problem}
-		</p>
-	{/if}
-	{#if typed && note}
-		<p class="au-find-note note-line readout">{note}</p>
-	{/if}
-	{#if !list || list.shown}{@render below?.()}{/if}
+	<!-- A box of its own, for a host to lay it over what lies under a box one line tall. -->
+	<div class="under">
+		{#if typed && problem}
+			<p
+				class="problem error-note"
+				role="alert"
+			>
+				{problem}
+			</p>
+		{/if}
+		{#if typed && note}
+			<p class="au-find-note note-line readout">{note}</p>
+		{/if}
+		{#if !list || list.shown}{@render below?.()}{/if}
+	</div>
 </div>
 
 <style>
@@ -223,6 +226,11 @@
 			display: flex;
 			min-height: 0;
 			min-width: 0;
+			flex-direction: column;
+		}
+		.under {
+			display: flex;
+			min-height: 0;
 			flex-direction: column;
 		}
 		.row {

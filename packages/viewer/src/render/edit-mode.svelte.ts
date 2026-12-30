@@ -13,7 +13,13 @@ export const EDITING_KEY = 'arbitrary-ui:editing';
  * otherwise than it is written (a Firestore export's values without their wrapping), or it can't be told more closely
  * (a read-only file, one read in part).
  */
-export type NotEditable = 'format' | 'comparison' | 'unwrapped' | 'file';
+export type NotEditable =
+	| 'format'
+	| 'comparison'
+	| 'unwrapped'
+	| 'file'
+	/** The outline or the structure shows, where nothing is changed in any file. */
+	| 'view';
 
 /** Describes the document shown, by what tells whether its values can be changed in place. */
 export interface EditedAsShown {

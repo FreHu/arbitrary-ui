@@ -5,10 +5,15 @@
 // from it. Without one, nothing offers to save the view, and the aui files are named in a strip.
 import type { AuiFileUsed } from '@arbitrary-ui/core/input/sidecar-options';
 import type { DocumentToExport } from '../export/export-document';
+import type { DocumentFind } from '../render/find/document-find.svelte';
 import type { FileLocale } from './file-locale';
 import type { SaveView, ViewEdits } from './view-edits.svelte';
 
 export class ViewStatus {
+	/** Holds the toolbar's search, which every view of the document marks and follows; unset, each view has its own. */
+	find = $state.raw<DocumentFind>();
+	/** Tells whether that search is open: closed, its words don't go on to the next document. */
+	searching = $state(false);
 	/** Tells whether the reader changed the view and it isn't saved yet. */
 	unsaved = $state(false);
 	/** Names the aui file Save view writes; unset, the host asks for one. */

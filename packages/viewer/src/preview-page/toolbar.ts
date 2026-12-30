@@ -80,7 +80,6 @@ export function mountToolbar(
 				chosen = { ...chosen, ...changes };
 				viewer()?.update(markdown ? { ...changes, view: 'preview' } : changes);
 			},
-			onsearch: () => viewer()?.search(),
 			onfinish: () => viewer()?.finishEdit() ?? Promise.resolve(true),
 			onlog: log,
 			status,

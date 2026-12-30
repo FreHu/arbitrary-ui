@@ -193,6 +193,25 @@
 		shown = { path, seq: (untrack(() => shown)?.seq ?? 0) + 1 };
 	});
 
+	/** Holds the search of the host's toolbar, for whichever view shows. */
+	const find = $derived(host.viewStatus?.find);
+	// Words left in it from the document before would move this one to its first match, with no search to be seen.
+	$effect(() => {
+		void dataName;
+		untrack(() => {
+			if (find && !host.viewStatus?.searching) find.query = '';
+		});
+	});
+	/** Holds the step last followed: one made before this viewer was is of another document. */
+	let followed = untrack(() => find?.current?.seq);
+	$effect(() => {
+		const c = find?.current;
+		if (!c || c.seq === followed) return;
+		followed = c.seq;
+		const { path, occurrence } = c;
+		untrack(() => (shown = { path, occurrence, seq: (shown?.seq ?? 0) + 1 }));
+	});
+
 	const saveView = $derived<SaveView | undefined>(
 		doc.saveView && {
 			save: (edits, how) => doc.saveView?.(edits, how?.always, how?.atOnce),
@@ -311,6 +330,8 @@
 		{imageAnswers}
 		maximizable={!host.fillsWindow}
 		fills={host.fillsWindow}
+		{find}
+		onsearchable={(s) => find?.setDocument(s.value, s.source, s.scope, s.masks)}
 		searchOpener={!host.opensSearch}
 		{openSearch}
 		onviewedits={doc.saveView ? edits.take : undefined}

@@ -533,8 +533,8 @@ export interface MessageArgs {
 	'document.csvAsCells': { count: number; n: string | number };
 	'document.csvAsCellsNoRows': never;
 	'document.edit': never;
-	'document.editBlockedOff': { why: 'comparison' | 'file' | 'format' | 'unwrapped' };
-	'document.editBlockedOn': { why: 'comparison' | 'file' | 'format' | 'unwrapped' };
+	'document.editBlockedOff': { why: 'comparison' | 'file' | 'format' | 'unwrapped' | 'view' };
+	'document.editBlockedOn': { why: 'comparison' | 'file' | 'format' | 'unwrapped' | 'view' };
 	'document.editTitle': never;
 	'document.exportDamaged': never;
 	'document.exportFailed': never;

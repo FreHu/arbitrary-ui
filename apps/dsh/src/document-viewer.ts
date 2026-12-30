@@ -786,8 +786,6 @@ export class DocumentViewer {
 				openLink: this.#openLink,
 				fillsWindow: true,
 				savesAtOnce: true,
-				// On the toolbar.
-				opensSearch: true,
 				viewStatus: this.#toolbar.status,
 				canEdit: (on, why) => this.#toolbar.canEdit(on, why),
 				...this.#hooks.host
@@ -797,10 +795,6 @@ export class DocumentViewer {
 	/** Brings the heading a link named into view. */
 	heading(fragment: string) {
 		this.#viewer?.heading(fragment);
-	}
-
-	search() {
-		this.#viewer?.search();
 	}
 
 	destroy() {

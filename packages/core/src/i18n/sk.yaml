@@ -3535,13 +3535,14 @@ document:
   editTitle: 'Upraviť (E): na hodnotu alebo text stačí kliknúť. Ctrl+Z vráti zmenu späť.'
   # The same button's tooltip on a file that can't be changed, where it shows dimmed but still switches the
   # mode for the next file. {why}: a format the app doesn't write (a workbook, YAML), files being compared,
-  # or anything else (a read-only file).
+  # the outline or the structure, or anything else (a read-only file).
   editBlockedOn: |-
     {why, select,
       format {Úpravy sú zapnuté, ale súbor v tomto formáte sa tu meniť nedá.}
       comparison {Úpravy sú zapnuté, ale porovnanie sa meniť nedá.}
       file {Úpravy sú zapnuté, ale tento súbor sa tu meniť nedá.}
       unwrapped {Úpravy sú zapnuté, ale tento dokument sa nezobrazuje tak, ako je zapísaný v súbore, takže sa tu meniť nedá.}
+      view {Úpravy sú zapnuté. Hodnoty sa menia v náhľade.}
       other {Úpravy sú zapnuté, ale toto sa tu meniť nedá.}
     }
   editBlockedOff: |-
@@ -3550,6 +3551,7 @@ document:
       comparison {Porovnanie sa meniť nedá. Tlačidlom Upraviť (E) zapnete úpravy pre to, čo otvoríte nabudúce.}
       file {Tento súbor sa tu meniť nedá. Tlačidlom Upraviť (E) zapnete úpravy pre ďalší súbor.}
       unwrapped {Tento dokument sa nezobrazuje tak, ako je zapísaný v súbore, takže sa tu meniť nedá. Tlačidlom Upraviť (E) zapnete úpravy pre ďalší súbor.}
+      view {Hodnoty sa menia v náhľade. Tlačidlom Upraviť (E) preň zapnete úpravy.}
       other {Toto sa tu meniť nedá. Tlačidlom Upraviť (E) zapnete úpravy pre ďalší súbor.}
     }
   # Tooltip of the heading above a document, in big letters: a click on it opens it as a field.

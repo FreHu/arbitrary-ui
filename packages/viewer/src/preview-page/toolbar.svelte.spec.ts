@@ -4,10 +4,8 @@ import { describe, expect, it, onTestFinished } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { viewerDoc } from '../document/doc-testing';
-import { mountOwnViewer } from '../mount.svelte';
 import { preloadLive } from '../render/markdown/ProseField.svelte';
-import { mountToolbar } from './toolbar';
-import { storage } from './toolbar-testing';
+import { mountPage, storage } from './toolbar-testing';
 
 const TEXT = 'First here.\n\nSecond one.\n\n| A |\n| - |\n| 1 |\n';
 
@@ -19,24 +17,23 @@ function shown(inShadow: boolean, store = storage()) {
 	const target = document.createElement('div');
 	root.append(target);
 	const host = { text: TEXT };
-	const at: { viewer?: ReturnType<typeof mountOwnViewer> } = {};
-	const toolbar = mountToolbar(store, () => at.viewer, { target });
-	at.viewer = mountOwnViewer(
+	const { viewer, toolbar, destroy } = mountPage(
 		target,
-		viewerDoc(TEXT, {
-			name: 'notes.md',
-			...toolbar.chosen,
-			writeText: (c) => {
-				host.text = c.of.slice(0, c.start) + c.text + c.of.slice(c.end);
-				at.viewer?.update({ text: host.text });
-				return Promise.resolve(undefined);
-			}
-		}),
-		{ fillsWindow: true, canEdit: (on, why) => toolbar.canEdit(on, why) }
+		(toolbar) =>
+			viewerDoc(TEXT, {
+				name: 'notes.md',
+				...toolbar.chosen,
+				writeText: (c) => {
+					host.text = c.of.slice(0, c.start) + c.text + c.of.slice(c.end);
+					viewer.update({ text: host.text });
+					return Promise.resolve(undefined);
+				}
+			}),
+		store,
+		{ target }
 	);
 	onTestFinished(async () => {
-		await at.viewer?.destroy();
-		await toolbar.destroy();
+		await destroy();
 		box.remove();
 	});
 	const find = <T extends Element = HTMLElement>(css: string) =>
@@ -60,8 +57,8 @@ function shown(inShadow: boolean, store = storage()) {
 		find,
 		open,
 		editing,
-		search: () => at.viewer?.search(),
-		viewer: at.viewer,
+		search: () => find(`button[aria-label="${t('find.open')}"]`)?.click(),
+		viewer,
 		toolbar
 	};
 }

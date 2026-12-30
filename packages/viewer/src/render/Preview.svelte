@@ -473,6 +473,11 @@
 	});
 	/** Tells whether masks cover any value of the document. */
 	const masksAny = () => holdsMasked(value, maskOptions, path);
+	/** Holds the value with the masks applied: itself where nothing is masked. */
+	const masked = $derived('value' in shown ? shown.value : undefined);
+	const asRead = $derived(
+		'value' in shownAsRead ? shownAsRead.value : undefined
+	);
 	const searchable = $derived<Searchable>({
 		// While a query runs, or where one fails, nothing masked is at hand yet.
 		value:
@@ -480,7 +485,9 @@
 				? shown.value
 				: maskedValue(value, maskOptions, path),
 		masks: masksAny,
-		scope
+		scope,
+		// The text describes the document as read, which masking left alone.
+		source: masked === asRead && !query ? source : undefined
 	});
 	// Untracked: what the host reads to take it in is no part of this effect.
 	$effect(() => {
@@ -489,11 +496,6 @@
 		untrack(() => onsearchable(s));
 	});
 
-	/** Holds the value with the masks applied: itself where nothing is masked. */
-	const masked = $derived('value' in shown ? shown.value : undefined);
-	const asRead = $derived(
-		'value' in shownAsRead ? shownAsRead.value : undefined
-	);
 	// Wrappers off, `$ref`s resolved, as every host reads a document (as-shown.ts).
 	const doc = $derived(readied(masked));
 	/** Holds the document as `doc` but unmasked, for a mask's preview: made only once something asks. */

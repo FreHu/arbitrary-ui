@@ -3550,13 +3550,14 @@ document:
   editTitle: 'Редагувати (E): клацніть значення або текст. Ctrl+Z скасовує зміну.'
   # The same button's tooltip on a file that can't be changed, where it shows dimmed but still switches the
   # mode for the next file. {why}: a format the app doesn't write (a workbook, YAML), files being compared,
-  # or anything else (a read-only file).
+  # the outline or the structure, or anything else (a read-only file).
   editBlockedOn: |-
     {why, select,
       format {Редагування ввімкнено, але файл у цьому форматі тут не можна змінити.}
       comparison {Редагування ввімкнено, але порівняння змінювати не можна.}
       file {Редагування ввімкнено, але цей файл тут не можна змінити.}
       unwrapped {Редагування ввімкнено, але цей документ показано не так, як він записаний у файлі, тому тут його не можна змінити.}
+      view {Редагування ввімкнено. Значення змінюють у перегляді.}
       other {Редагування ввімкнено, але це тут не можна змінити.}
     }
   editBlockedOff: |-
@@ -3565,6 +3566,7 @@ document:
       comparison {Порівняння змінювати не можна. Редагування (E) увімкнеться для того, що ви відкриєте далі.}
       file {Цей файл тут не можна змінити. Редагування (E) увімкнеться для наступного файлу.}
       unwrapped {Цей документ показано не так, як він записаний у файлі, тому тут його не можна змінити. Редагування (E) увімкнеться для наступного файлу.}
+      view {Значення змінюють у перегляді. Редагування (E) увімкнеться для нього.}
       other {Це тут не можна змінити. Редагування (E) увімкнеться для наступного файлу.}
     }
   # Tooltip of the heading above a document, in big letters: a click on it opens it as a field.

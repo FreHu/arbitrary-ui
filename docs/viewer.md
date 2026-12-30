@@ -99,7 +99,7 @@ Right-click a field of an object to hide it. The same menu brings it back.
 
 There are two searches:
 
-- **Find** (Ctrl+F) shows where something is. It covers the whole document and steps from match to match.
+- **Find** (Ctrl+F) shows where something is. It covers the whole document and steps from match to match. The outline and the structure mark the same matches.
 - **A table's search**, in its toolbar, keeps the items that match and hides the others.
 
 They match differently, so one can find what the other doesn't:
@@ -118,7 +118,7 @@ Both ignore case and accents. Both find a value as written in the file and as sh
 - **To find words in any order** with Find, turn on **Each word anywhere**, the button with a spacebar. `.*` beside it reads the text as a regular expression.
 - **A match can be hidden** by a table's filter or search. The count says so, and the list of matches shows which. Pick one there to clear what hides it.
 
-Neither search looks behind a mask. To find a masked value, search the file's text in an editor.
+Neither search looks behind a mask. To find a masked value, search the file's text in an editor. The outline shows the file itself, so outside the web app its search finds the value too.
 
 ## Changing values
 

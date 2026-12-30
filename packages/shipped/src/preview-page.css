@@ -31,10 +31,6 @@
    outline's rail stands under that button. */
 body:has(.webview-top-line.markdown) {
 	--au-viewer-height: 100vh;
-	/* The search lies over the buttons' row of the line laid over the page's top, and stays there. */
-	--au-find-over: 0px;
-	--au-find-row: 1.625rem;
-	--au-find-top: 1rem;
 	/* The top line's padding at the side: the outline button keeps to it, the line's buttons
 	   end before it. */
 	--top-line-side: 0.625rem;
@@ -121,11 +117,8 @@ body {
 	font-size: inherit;
 }
 
-/* The preview's own line above the document (Toolbar.svelte): the viewer fills the rest. The
-   document's search, opened from it, lies over it (the viewer's DocumentSearch). */
+/* The preview's own line above the document (Toolbar.svelte): the viewer fills the rest. */
 :root {
 	--toolbar-height: 2.25rem;
 	--au-viewer-height: calc(100vh - var(--toolbar-height));
-	--au-find-over: var(--toolbar-height);
-	--au-find-row: var(--toolbar-height);
 }

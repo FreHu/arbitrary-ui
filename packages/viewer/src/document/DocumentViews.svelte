@@ -3,6 +3,7 @@
 	module
 >
 	// Loads views only some documents need when one first shows (lazy.ts).
+	import { untrack } from 'svelte';
 	import { lazy } from '../render/lazy';
 	const DocumentStructure = lazy(
 		() => import('../render/diagram/DocumentStructure.svelte')
@@ -28,9 +29,11 @@
 	import type { DocumentView } from '../render/views';
 	import type { ViewerHost, ViewerSettings } from '../types';
 	import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
-	import { withMaskChoices, type ViewChoices } from './view-choices.svelte';
-	import type { Searchable } from '../render/find/document-find.svelte';
-	import { holdsMasked, masked } from '@arbitrary-ui/core/infer/as-shown';
+	import type { ViewChoices } from './view-choices.svelte';
+	import type {
+		DocumentFind,
+		Searchable
+	} from '../render/find/document-find.svelte';
 	import type { CellChoices } from './cell-choices';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
@@ -64,6 +67,8 @@
 		keyNotes,
 		spellings,
 		maximizable = true,
+		find,
+		onsearchable,
 		searchOpener = true,
 		openSearch,
 		onviewedits,
@@ -90,6 +95,10 @@
 		atHeading?: { fragment: string };
 		/** A button fills the window with the document (see Preview). */
 		maximizable?: boolean;
+		/** Holds the host's search, for the view to mark and follow; unset, each view has its own. */
+		find?: DocumentFind;
+		/** Hands over what of the document that search may search: what the view shows. */
+		onsearchable?: (searchable: Searchable) => void;
 		/** Shows the search's own button (see Preview). */
 		searchOpener?: boolean;
 		/** Each new one opens the search (see Preview). */
@@ -144,15 +153,11 @@
 		class?: string;
 	} = $props();
 
-	/** Holds what the outline's or the structure's own find searches: as the preview shows it, masks applied. */
-	const searchable = $derived.by((): Searchable | undefined => {
-		if (view === 'preview') return undefined;
-		const { auiOptions, schemaOptions } = settings;
-		const options = withMaskChoices(auiOptions, schemaOptions, choices);
-		return {
-			value: masked(value, options, path),
-			masks: () => holdsMasked(value, options, path)
-		};
+	// The outline and the structure show the file, masked values too: what is searched is what they show.
+	$effect(() => {
+		if (view === 'preview' || !onsearchable) return;
+		const s = { value, source, masks: () => false };
+		untrack(() => onsearchable(s));
 	});
 
 	/**
@@ -172,7 +177,7 @@
 	<div class="au-root pane-root {cls}">
 		<Outline
 			{value}
-			{searchable}
+			{find}
 			{reveal}
 			{markPaths}
 			{spellings}
@@ -185,7 +190,7 @@
 	<div class="au-root pane-root {cls}">
 		<DocumentStructure
 			{value}
-			{searchable}
+			{find}
 			locale={settings.format.locale}
 			schema={settings.schema}
 			schemaFiles={settings.schemaFiles}
@@ -222,6 +227,9 @@
 		{webMedia}
 		{imageAnswers}
 		{maximizable}
+		ownSearch={!find}
+		{find}
+		{onsearchable}
 		{searchOpener}
 		{openSearch}
 		{onviewedits}

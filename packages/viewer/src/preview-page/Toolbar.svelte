@@ -10,7 +10,12 @@
 	import type { DisplaySettings, SettingsStore } from '../settings.svelte.ts';
 	import EditToggle from '../render/EditToggle.svelte';
 	import { EditMode, type NotEditable } from '../render/edit-mode.svelte.ts';
-	import { inBackground } from '../render/in-background';
+	import { inBackground, startInBackground } from '../render/in-background';
+	import { shadowOf } from '../render/shadow';
+	import DocumentSearchBox from '../render/find/DocumentSearchBox.svelte';
+	import { DocumentFind } from '../render/find/document-find.svelte.ts';
+	import { OpenSearch } from '../render/find/open-search.svelte.ts';
+	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import type { ViewerDoc } from '../types';
 	import IconSearch from '~icons/lucide/search';
 	import ExportTool from './ExportTool.svelte';
@@ -28,7 +33,6 @@
 		settings,
 		kept,
 		onchange,
-		onsearch,
 		onfinish,
 		onlog,
 		status,
@@ -48,8 +52,6 @@
 		settings: DisplaySettings;
 		kept: SettingsStore;
 		onchange: (changes: Partial<ViewerDoc>) => void;
-		/** Opens the preview's search (the viewer's handle, `search()`). */
-		onsearch: () => void;
 		/** Writes what is typed in the document, before editing goes off (the viewer's handle, `finishEdit()`). */
 		onfinish: () => Promise<boolean>;
 		/** Writes what the toolbar does to the host's log, where the host has one (VS Code's Output). */
@@ -64,6 +66,29 @@
 		markdown = on;
 	}
 	const shown = $derived(markdown ? 'preview' : view);
+
+	/** Runs the search over whichever view shows, its words kept from one to the next. */
+	const find = new DocumentFind();
+	let bar = $state<HTMLElement>();
+	let opener = $state<HTMLButtonElement>();
+	const search = new OpenSearch({
+		box: () => bar,
+		opener: () => opener,
+		// Focus on this page, which may be a pane of someone else's, or on nothing and the page is all there is.
+		isMine: (bar, focused) =>
+			focused
+				? (bar.closest('.au-page') ?? document.body).contains(focused)
+				: !shadowOf(bar)
+	});
+	untrack(() => (status.find = find));
+	$effect(() => {
+		status.searching = search.open;
+	});
+	function onwindowkey(e: KeyboardEvent) {
+		if (!search.asks(e)) return;
+		e.preventDefault();
+		inBackground(search.show());
+	}
 
 	/** Says why the document shown can't be changed in place, as the viewer tells it (canEdit). */
 	let blocked = $state<NotEditable | undefined>('file');
@@ -117,35 +142,48 @@
 	</DisplaySettingsMenu>
 {/snippet}
 
+<svelte:window onkeydown={onwindowkey} />
+
 <!-- `webview-top-line`, `markdown`: preview-page.css keeps a markdown file's line at the top, with the viewer's
      outline button after it. A markdown file's line reads settings, search, outline. -->
-<div class={['top-line webview-top-line', { markdown }]}>
-	<div class="buttons">
+<div
+	bind:this={bar}
+	class={['top-line webview-top-line', { markdown }]}
+>
+	<!-- The search takes the buttons' place while it is open, as a table's does. They stay, hidden: E still works. -->
+	<div
+		class="buttons"
+		hidden={search.open}
+	>
 		{@render buttons()}
 	</div>
+	{#if search.open}
+		<DocumentSearchBox
+			{find}
+			{search}
+			count={(n) => formatCount(n, settings.formatOrBrowser.locale)}
+			class="au-find search"
+		/>
+	{/if}
 </div>
 
 {#snippet buttons()}
 	{#if markdown}{@render displaySettings()}{/if}
-	{#if shown === 'preview'}
-		<EditToggle
-			{mode}
-			{blocked}
-			class="form-control tool-icon-button top-button"
-		/>
-	{/if}
-	<!-- The outline has its own find box, the structure nothing to search. -->
-	{#if shown === 'preview'}
-		<button
-			class="form-control tool-icon-button top-button"
-			onclick={onsearch}
-			aria-label={t('find.open')}
-			{@attach tooltip(() => t('find.openTitle'))}
-		>
-			<IconSearch aria-hidden="true" />
-		</button>
-	{/if}
-	{#if shown === 'preview' && (status.save || status.auiFiles.length)}
+	<EditToggle
+		{mode}
+		blocked={shown === 'preview' ? blocked : 'view'}
+		class="form-control tool-icon-button top-button"
+	/>
+	<button
+		bind:this={opener}
+		class="form-control tool-icon-button top-button"
+		onclick={startInBackground(() => search.show())}
+		aria-label={t('find.open')}
+		{@attach tooltip(() => t('find.openTitle'))}
+	>
+		<IconSearch aria-hidden="true" />
+	</button>
+	{#if status.save || status.auiFiles.length}
 		<ViewMenu
 			{status}
 			locale={settings.formatOrBrowser.locale}
@@ -190,13 +228,36 @@
 				padding-inline: 1rem;
 			}
 		}
-		.buttons {
+		.buttons:not([hidden]) {
 			display: flex;
 			align-items: center;
 			gap: 0.375rem;
 			@media (width >= 40rem) {
 				gap: 0.5rem;
 			}
+		}
+		/* As wide as the line, up to a width to read across, its close button where the buttons end. */
+		.top-line > :global(.search) {
+			position: relative;
+			flex: 0 1 40rem;
+			min-width: 0;
+		}
+		/* What it says and lists lies over the document: the line keeps its height. */
+		.top-line > :global(.search > .au-find-box > .under:has(> *)) {
+			position: absolute;
+			inset: calc(100% + 0.25rem) 0 auto;
+			z-index: 40;
+			max-height: min(24rem, 60vh);
+			padding: 0 0.625rem 0.375rem;
+			border: 1px solid var(--color-line);
+			border-radius: var(--radius-md);
+			background-color: var(--color-surface);
+			font-size: var(--text-sm);
+			box-shadow: var(--shadow-lg);
+		}
+		.top-line > :global(.search .au-find-results) {
+			margin-top: 0;
+			border-top-width: 0;
 		}
 		/* One height for the select and the icon buttons: the select's box, not the browser's. */
 		.top-line :global(.top-button) {
