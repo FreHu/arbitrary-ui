@@ -79,6 +79,19 @@ In VS Code, a CSV export as a table beside its text, and its changes since the l
 
 ![orders.csv as a table top left and as text top right; below, the changed orders as one table, old values struck through. A total edited in the text shows up in the table and as changed in the comparison at once](apps/vscode/media/edit-beside-diff.gif)
 
+## With an agent
+
+In Claude Code, install the plugin. It needs Node 24 or later:
+
+```sh
+claude plugin install arbitrary-ui --marketplace FreHu/arbitrary-ui
+```
+
+- **Files open in the conversation**, where you can change them: in the Code tab of Claude Desktop, and in a Claude chat in Orca. Ask for one in a new chat: "Show me orders.csv".
+- **Claude makes pages and compares files** with the command line, anywhere it runs.
+
+The Chat tab of Claude Desktop, other chat apps, and what to do if nothing shows: [Chat guide](docs/chat.md). Other agents: [CLI guide](docs/cli.md#for-agents).
+
 ## Your data stays yours
 
 Nothing you open is uploaded, and there's no account. External links in the data load only when you ask. The [Security guide](docs/security.md) says what each part reads and what leaves your machine.

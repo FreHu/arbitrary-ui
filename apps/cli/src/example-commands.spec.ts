@@ -24,8 +24,13 @@ function commandsIn(markdown: string): string[] {
 	return (
 		blocks
 			.flatMap((b) => b.split('\n'))
-			// The last on the line: `claude mcp add` names a server so before the command it runs.
-			.map((l) => /^(?:.*\s)?arbitrary-ui (.*)$/.exec(l.trim())?.[1])
+			// Where it is run: `claude plugin install` and `claude mcp add` name a plugin and a server the same.
+			.map(
+				(l) =>
+					/(?:^|\| |\bnpx (?:-y )?)arbitrary-ui(?:@latest)? (.*)$/.exec(
+						l.trim()
+					)?.[1]
+			)
 			.filter((l): l is string => !!l)
 	);
 }

@@ -5,7 +5,7 @@
 		{
 			"name": "arbitrary-ui",
 			"source": "./plugins/arbitrary-ui",
-			"description": "Read, search, count, compare and show data files with the Arbitrary UI command line."
+			"description": "Shows data files in the chat, makes pages of them and compares them, with the Arbitrary UI command line."
 		}
 	]
 }

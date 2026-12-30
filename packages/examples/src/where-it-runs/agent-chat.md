@@ -10,12 +10,12 @@ Ask an agent to show you a data file, and it opens in the conversation: a table 
 
 ## Getting it
 
-It works in chat apps that show MCP Apps from a program on your machine: Claude chats in Orca, and Claude Desktop. For Claude Code, Orca and the Code tab of Claude Desktop:
+It works in chat apps that show MCP Apps from a program on your machine: Claude chats in Orca, and Claude Desktop. For Orca and the Code tab of Claude Desktop, install the Claude Code plugin:
 
 ```sh
-claude mcp add --scope user arbitrary-ui -- npx -y arbitrary-ui mcp
+claude plugin install arbitrary-ui --marketplace FreHu/arbitrary-ui
 ```
 
 ## More
 
-Other chat apps, and what happens as you save: [docs/chat.md](https://github.com/FreHu/arbitrary-ui/blob/main/docs/chat.md).
+Claude Desktop's Chat tab, other chat apps, and what to do if no file shows: [docs/chat.md](https://github.com/FreHu/arbitrary-ui/blob/main/docs/chat.md).

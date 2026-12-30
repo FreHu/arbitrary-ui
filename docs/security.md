@@ -288,7 +288,7 @@ The script that copies runs among the page's own scripts. So the page can see it
 - **Tells the agent:** the file's name, the path of a file you open with a link, and the values you changed and saved. In a file with [masks](aui-file.md#what-a-field-is-called-and-whether-it-shows), only which lines.
 - **Writes:** the values you changed, when you save, into the file shown and no other. That may be one you opened with a link, from the same repository. A file that changed since it was read is never overwritten unseen ([`shown-files.ts`](../apps/cli/src/shown-files.ts), `shown-files.spec.ts`).
 - **Storage:** which file each view shows, by path, in your user's cache folder, for a month.
-- **Network:** none of its own.
+- **Network:** none of its own. `npx`, which starts it in the setup we give, asks npm for the newest version each time. To have it ask nothing, install a version with `npm install -g arbitrary-ui` and set up the command `arbitrary-ui mcp`.
 
 > [!WARNING]
 > This keeps nothing from the agent that it can read by itself. An agent with access to your files can open the same file, masks or not.

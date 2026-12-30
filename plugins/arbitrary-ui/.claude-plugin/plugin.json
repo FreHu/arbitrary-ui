@@ -1,7 +1,13 @@
 {
 	"name": "arbitrary-ui",
-	"description": "Read, search, count, compare and show data files with the Arbitrary UI command line.",
+	"description": "Shows data files in the chat, makes pages of them and compares them, with the Arbitrary UI command line.",
 	"homepage": "https://ui.arbitrary.one/",
 	"repository": "https://github.com/FreHu/arbitrary-ui",
-	"license": "SEE LICENSE IN LICENSE.md"
+	"license": "SEE LICENSE IN LICENSE.md",
+	"mcpServers": {
+		"arbitrary-ui": {
+			"command": "npx",
+			"args": ["-y", "arbitrary-ui@latest", "mcp"]
+		}
+	}
 }

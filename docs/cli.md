@@ -466,7 +466,7 @@ arbitrary-ui page mug.html --url https://shop.test/mug
 
 ## For agents
 
-[The agent skill](../plugins/arbitrary-ui/skills/arbitrary-ui/SKILL.md) says which command answers which question. In Claude Code, install it with `/plugin install arbitrary-ui --marketplace FreHu/arbitrary-ui`. For another agent, copy its folder into the agent's skills folder.
+[The agent skill](../plugins/arbitrary-ui/skills/arbitrary-ui/SKILL.md) says which command answers which question. In Claude Code, install it with `claude plugin install arbitrary-ui --marketplace FreHu/arbitrary-ui`. For another agent, copy its folder into the agent's skills folder.
 
 For an agent without skills, put this in your project's AGENTS.md:
 
@@ -485,7 +485,7 @@ arbitrary-ui command line (`npx arbitrary-ui --help`):
 - Read every `warning:` it prints: the file is damaged, or an option does nothing (it names the closest field).
 ```
 
-- **In a chat app that shows pages**, the agent can show a file in the conversation, where you can change it: [chat.md](chat.md).
+- **In a chat app that shows pages**, the agent can show a file in the conversation, where you can change it. The plugin sets that up too; for other apps, see [chat.md](chat.md#setting-it-up).
 - **Take a number from `report`**, never from adding up what you read.
 - **Get a field's path** by searching for its name. `$.orders[0].email` becomes the query `$.orders[*].email`.
 - **Have a schema of the data already**, such as an API's? Pass it with `--schema` before you write any options.

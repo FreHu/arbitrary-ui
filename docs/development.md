@@ -441,4 +441,4 @@ A build config takes its plugins from `appPlugins` in `scripts/vite-common.ts`, 
 
 ## The agent skill
 
-`plugins/arbitrary-ui/` holds the agent skill for the command line, as a Claude Code plugin. `.claude-plugin/marketplace.json` lists it. [testing.md](testing.md#evals-of-the-agent-skill) says how to run its evals.
+`plugins/arbitrary-ui/` is the Claude Code plugin: the agent skill for the command line, and the server that shows files in a chat ([chat.md](chat.md)). The server's command has to stay the one the docs give (`chat-setup.spec.ts`): Claude Code drops a double by its command. `.claude-plugin/marketplace.json` lists it. [testing.md](testing.md#evals-of-the-agent-skill) says how to run its evals.

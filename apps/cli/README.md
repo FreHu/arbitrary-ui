@@ -14,6 +14,8 @@ npx arbitrary-ui --help                        # every command
 
 Installed with `npm install -g arbitrary-ui`, it is `arbitrary-ui`, or `aui` for short. It needs Node 24 or later, has no dependencies and makes no network requests.
 
+**With an agent:** `claude plugin install arbitrary-ui --marketplace FreHu/arbitrary-ui` lets Claude Code make pages, compare files, and show you a file in the conversation, where you can change it. Which chat apps show files, and [how to set each one up](https://github.com/FreHu/arbitrary-ui/blob/main/docs/chat.md).
+
 Every command and option is in [the command line's doc](https://github.com/FreHu/arbitrary-ui/blob/main/docs/cli.md). What you can set in a page is in [the aui file's doc](https://github.com/FreHu/arbitrary-ui/blob/main/docs/aui-file.md). [The Command line example](https://ui.arbitrary.one/app?example=command-line) shows the commands to start with.
 
 **License:** free for everyone, companies included, in scripts and CI too. Building on Arbitrary UI's code at a company needs a license: [ui.arbitrary.one/business](https://ui.arbitrary.one/business). The license text is in `LICENSE.md`.

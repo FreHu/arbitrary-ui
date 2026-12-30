@@ -11,28 +11,46 @@ The agent doesn't get the file's content from this. It names the file, and the c
 
 You need Node 24 or later, and a chat app that shows MCP Apps from a program on your machine.
 
-**Claude Code**, for all your projects. This also covers Claude chats in Orca and the Code tab of Claude Desktop:
+**Claude chats in Orca and the Code tab of Claude Desktop** both run Claude Code. Install its plugin, for all your projects:
 
 ```sh
-claude mcp add --scope user arbitrary-ui -- npx -y arbitrary-ui mcp
+claude plugin install arbitrary-ui --marketplace FreHu/arbitrary-ui
 ```
 
-**The Chat tab of Claude Desktop** has a list of its own. Under **Settings**, **Developer**, **Edit Config**, open `claude_desktop_config.json`, add this beside what is there, then quit Claude and start it again:
+It also brings [the agent skill](cli.md#for-agents), with which Claude makes pages and compares files. To have the chat alone, add only its server:
+
+```sh
+claude mcp add --scope user arbitrary-ui -- npx -y arbitrary-ui@latest mcp
+```
+
+With both, Claude Code starts the server once, as long as the command is this one.
+
+**The Chat tab of Claude Desktop** has a list of its own. **Settings**, **Developer**, **Edit Config** opens a folder. Open `claude_desktop_config.json` in it with a text editor and add this. If the file has `mcpServers` already, add only the `arbitrary-ui` part inside it.
 
 ```json
 {
 	"mcpServers": {
 		"arbitrary-ui": {
 			"command": "npx",
-			"args": ["-y", "arbitrary-ui", "mcp"]
+			"args": ["-y", "arbitrary-ui@latest", "mcp"]
 		}
 	}
 }
 ```
 
-**Another chat app:** add a server that runs `npx -y arbitrary-ui mcp` over stdio. In a terminal, and in Claude Code's extension for VS Code, no page shows: the agent is told to open one in your browser instead ([`arbitrary-ui export`](cli.md#exporting-a-page)).
+Then quit Claude and start it again. Closing its window isn't enough: on Windows, right-click its icon beside the clock and quit there.
 
-Then start a new chat and ask, for one: "Show me orders.csv".
+**Another chat app:** add a server that runs `npx -y arbitrary-ui@latest mcp` over stdio. In a terminal, and in Claude Code's extension for VS Code, no page shows: the agent is told to open one in your browser instead ([`arbitrary-ui export`](cli.md#exporting-a-page)).
+
+Then start a new chat and ask, for one: "Show me orders.csv". The chat may ask you to allow `show_file` first.
+
+## If no file shows
+
+- **The agent has no tool `show_file`:** start a new chat, as one that was open before doesn't get it. Quit Claude Desktop as above. In Claude Code, `claude mcp list` has to say `Connected` beside `arbitrary-ui` or `plugin:arbitrary-ui:arbitrary-ui`.
+- **The agent has `show_file` twice:** you added the server by hand with another command. Remove that one: `claude mcp remove arbitrary-ui`.
+- **`Unknown command "mcp"`, or a feature described here is missing:** an old version runs. Keep the `@latest` in the lines above: without it, `npx` runs an older copy you installed with `npm install -g`. A new release is used the next time the chat app starts.
+- **The agent opens your browser instead:** this app shows no pages in its chats.
+- **It can't be reached:** run `node --version`. It has to be 24 or later.
 
 ## Very large files
 
