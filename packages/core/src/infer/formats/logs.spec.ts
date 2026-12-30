@@ -165,6 +165,87 @@ describe('parseLog', () => {
 		]);
 	});
 
+	describe('the details a syslog line has in brackets', () => {
+		const rowsOf = (...details: string[]) =>
+			parseLog(
+				details
+					.map((d) => `<34>1 2026-10-27T10:00:00Z web1 shop 71 LOGIN ${d}`)
+					.join('\n')
+			)!.rows;
+		const HEAD = {
+			time: '2026-10-27T10:00:00Z',
+			level: 'critical',
+			host: 'web1',
+			app: 'shop',
+			pid: '71',
+			msgId: 'LOGIN'
+		};
+		it('are fields of their own, after the message', () => {
+			const [first, second] = rowsOf(
+				'[user@32473 email="ann@example.com" id="7"][req ip="192.0.2.1"] signed in',
+				'- signed out'
+			);
+			expect(first).toEqual({
+				...HEAD,
+				message: 'signed in',
+				email: 'ann@example.com',
+				id: '7',
+				ip: '192.0.2.1'
+			});
+			expect(Object.keys(first).slice(-4)).toEqual([
+				'message',
+				'email',
+				'id',
+				'ip'
+			]);
+			expect(second).toEqual({ ...HEAD, message: 'signed out' });
+		});
+		it('have their group before a name taken, or one in two groups, on every line', () => {
+			const rows = rowsOf(
+				'[user host="a" id="1"][order id="2"] x',
+				'[order id="3"] y'
+			);
+			expect(rows[0]).toMatchObject({
+				host: 'web1',
+				'user.host': 'a',
+				'user.id': '1',
+				'order.id': '2'
+			});
+			expect(rows[1]).toEqual({ ...HEAD, message: 'y', 'order.id': '3' });
+		});
+		it('are a list where one group repeats a name, and true for a group alone', () => {
+			expect(
+				rowsOf('[req ip="1.1.1.1" ip="2.2.2.2"][retry] x', '- y')[0]
+			).toEqual({
+				...HEAD,
+				message: 'x',
+				ip: ['1.1.1.1', '2.2.2.2'],
+				retry: true
+			});
+		});
+		it('keep brackets and quotes written in them, as RFC 5424 escapes them', () => {
+			expect(
+				rowsOf(String.raw`[a note="say \"hi\" [1\] c:\\x"] done`, '- y')[0]
+			).toEqual({
+				...HEAD,
+				message: 'done',
+				note: String.raw`say "hi" [1] c:\x`
+			});
+		});
+		it('stay in the message where they are cut short or no such details', () => {
+			for (const rest of ['[user email="ann', '[main] started', '[a b=1] x'])
+				expect(rowsOf(rest, '- y')[0]).toEqual({ ...HEAD, message: rest });
+		});
+	});
+
+	it('the second field of an access log, where it holds something', () => {
+		const line = (ident: string) =>
+			`192.0.2.7 ${ident} ann [30/Dec/2026:10:00:00 +0100] "GET /a HTTP/1.1" 200 512`;
+		const { rows } = parseLog(`${line('bob')}\n${line('-')}`)!;
+		expect(rows.map((r) => r.ident)).toEqual(['bob', undefined]);
+		expect(rows[1]).not.toHaveProperty('ident');
+	});
+
 	it('plain lines: thread and logger taken out, a stack trace kept with its error', () => {
 		const text =
 			'2026-10-27 10:00:00,123 INFO  [main] c.e.App - Started in 2.1 s\n'

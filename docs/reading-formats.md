@@ -79,6 +79,12 @@ In a `.clef` log, the fields show under readable names: `@t` as Time, `@x` as Ex
 
 Two columns are worked out, `message` from the template and `level`, which is Information where the line leaves it out. A query for `@l` doesn't find those lines.
 
+## Details in a syslog line
+
+A syslog line can hold details in brackets before its message: `[user@32473 email="ann@example.com"]`. Each is a column under its own name, here `email`, which a filter, a query or a mask in the aui file uses too.
+
+A name that another column has, or that two groups share, gets its group in front: `user.id` and `order.id`.
+
 ## Units a format states
 
 The times in a browser trace (`traceEvents`) and a CPU profile (`.cpuprofile`) are in microseconds, and show as durations. You don't need to set `sourceUnit` for them.

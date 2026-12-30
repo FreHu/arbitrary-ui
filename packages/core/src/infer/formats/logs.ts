@@ -7,7 +7,8 @@
  *   their names through the options the log states (pinoLevelOptions), and so do Serilog's fields (clef.ts).
  * - logfmt: `time=… level=info msg="request done" status=200` (Heroku, Go).
  * - Common and Combined Log Format: Apache and Nginx access logs.
- * - syslog: RFC 3164 (`Oct 27 10:00:00 web1 sshd[42]: …`) and RFC 5424 (`<34>1 2026-…`).
+ * - syslog: RFC 3164 (`Oct 27 10:00:00 web1 sshd[42]: …`) and RFC 5424 (`<34>1 2026-…`), whose details in
+ *   brackets are fields too.
  * - Plain lines: `2026-10-27 10:00:00,123 ERROR [main] c.e.App - message`, Java, Python, .NET.
  * - A clock time, a source in brackets, a message, as dev tools write them: `2:39:25 AM [vite] …`
  *   (Vite), `[14:02:11] Starting 'build'…` (Gulp).
@@ -87,6 +88,7 @@ export function parseLog(text: string): ParsedLog | undefined {
 		rows.push({ message: l.text });
 		ranges.push({ start: l.start, end: l.end });
 	}
+	if (format === 'syslog') nameDetails(rows);
 	return {
 		format,
 		rows,
@@ -186,6 +188,7 @@ const access: LineReader = (line) => {
 	const out: Record<string, unknown> = {
 		time: accessTime(m[4]),
 		client: m[1],
+		ident: m[2],
 		user: m[3],
 		method,
 		path,
@@ -212,23 +215,89 @@ const SEVERITIES = [
 	'info',
 	'debug'
 ];
-const RFC5424 =
-	/^<(\d{1,3})>1 (\S+) (\S+) (\S+) (\S+) (\S+) (-|\[.*?\](?:\[.*?\])*)(?: (.*))?$/;
+const RFC5424 = /^<(\d{1,3})>1 (\S+) (\S+) (\S+) (\S+) (\S+)(?: (.*))?$/;
+
+/** Holds a detail of a syslog line: `email="ann@example.com"` of the group `user`; without a name, a group that has none. */
+interface Detail {
+	group: string;
+	name?: string;
+	value?: string;
+}
+/** Marks a syslog row's details until every line is read, as what one is called depends on them all (nameDetails). */
+const DETAILS = Symbol('details');
+type SyslogRow = Record<string, unknown> & { [DETAILS]?: Detail[] };
+
+/** Matches a group of details, RFC 5424's structured data: `[user@32473 email="ann@example.com"]`, the number whose it is. */
+const GROUP = /\[([^\s=\]"]+)((?: +[^\s=\]"]+="(?:[^"\\\]]|\\.)*")*) *\]/y;
+const PARAM = /([^\s=\]"]+)="((?:[^"\\\]]|\\.)*)"/g;
+
+/** Splits what follows a line's header into its details and its message; what is no details stays in the message. */
+function detailsOf(rest: string): { details: Detail[]; message: string } {
+	if (rest === '-' || rest.startsWith('- '))
+		return { details: [], message: rest.slice(2) };
+	const details: Detail[] = [];
+	let at = 0;
+	for (;;) {
+		GROUP.lastIndex = at;
+		const m = GROUP.exec(rest);
+		if (!m) break;
+		at = GROUP.lastIndex;
+		const group = m[1].replace(/@[\d.]+$/, '');
+		const params = [...m[2].matchAll(PARAM)];
+		if (!params.length) details.push({ group });
+		for (const [, name, value] of params)
+			details.push({ group, name, value: value.replace(/\\(["\\\]])/g, '$1') });
+	}
+	const whole = at > 0 && (at === rest.length || rest[at] === ' ');
+	// A bracket alone may be the message's own: `[main] started`.
+	return whole && details.some((d) => d.name !== undefined)
+		? { details, message: rest.slice(at + 1) }
+		: { details: [], message: rest };
+}
+
+/**
+ * Puts each row's details in it as fields, named alike on every line: by their own name, with the group before it
+ * (`user.id`) where a field of the line has that name or two groups do. One repeated in its group is a list.
+ */
+function nameDetails(rows: SyslogRow[]) {
+	const groups = new Map<string, Set<string>>();
+	const taken = new Set(rows.flatMap((r) => Object.keys(r)));
+	for (const { group, name } of rows.flatMap((r) => r[DETAILS] ?? []))
+		if (name !== undefined)
+			groups.set(name, (groups.get(name) ?? new Set()).add(group));
+	for (const row of rows) {
+		const details = row[DETAILS];
+		delete row[DETAILS];
+		const found = new Map<string, (string | true)[]>();
+		for (const { group, name, value } of details ?? []) {
+			const plain = name !== undefined && !taken.has(name);
+			const alone = plain && groups.get(name)!.size === 1;
+			const key =
+				alone || name === undefined ? (name ?? group) : `${group}.${name}`;
+			found.set(key, [...(found.get(key) ?? []), value ?? true]);
+		}
+		for (const [key, values] of found)
+			if (!Object.hasOwn(row, key))
+				setOwn(row, key, values.length > 1 ? values : values[0]);
+	}
+}
 const RFC3164 =
 	/^(?:<(\d{1,3})>)?([A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d) (\S+) ([^\s:[]+)(?:\[(\d+)\])?: ?(.*)$/;
 const syslog: LineReader = (line) => {
 	let m = RFC5424.exec(line);
 	if (m) {
-		const out: Record<string, unknown> = {
+		const { details, message } = detailsOf(m[7] ?? '');
+		const out: SyslogRow = {
 			time: m[2],
 			level: SEVERITIES[Number(m[1]) % 8],
 			host: m[3],
 			app: m[4],
 			pid: m[5],
 			msgId: m[6],
-			message: m[8] ?? ''
+			message
 		};
 		for (const [k, v] of Object.entries(out)) if (v === '-') delete out[k];
+		if (details.length) out[DETAILS] = details;
 		return out;
 	}
 	m = RFC3164.exec(line);
