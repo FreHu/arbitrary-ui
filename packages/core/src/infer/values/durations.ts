@@ -6,7 +6,8 @@ import { NUMERIC_STRING } from '../guards';
 import { own } from '../record';
 import { asWritten } from './number-format';
 import { DAY_MS, HOUR_MS, MINUTE_MS } from './time-units';
-import { msIn, type TimeUnit } from './unit-table';
+import { settledNumber } from './numerals';
+import { msIn, unitConverter, type TimeUnit } from './unit-table';
 import { numberFormat } from '../../i18n/intl';
 import { t } from '../../i18n/language.svelte';
 
@@ -52,24 +53,103 @@ export function parseIsoDuration(s: string): TextDuration | undefined {
 		: { ms: sign * ms };
 }
 
+/** Writes microseconds both ways people type them: with the micro sign, and with the Greek mu it looks like. */
+const MICRO_SIGN = '\u00b5s';
+const GREEK_MU = '\u03bcs';
+
 const GO_UNITS: Record<string, number> = {
 	h: HOUR_MS,
 	m: MINUTE_MS,
 	s: 1000,
 	ms: 1,
 	us: 1e-3,
-	µs: 1e-3,
+	[MICRO_SIGN]: 1e-3,
+	[GREEK_MU]: 1e-3,
 	ns: 1e-6
 };
-const GO = /^-?(?:\d+(?:\.\d+)?(?:h|ms|m|s|us|µs|ns))+$/;
+const GO = /^-?(?:\d+(?:\.\d+)?(?:h|ms|m|s|[u\u00b5\u03bc]s|ns))+$/;
 
 /** Parses `1h30m`, `250ms`, `1.5s`: Go's `time.Duration` as text. */
 export function parseGoDuration(s: string): TextDuration | undefined {
 	if (!GO.test(s)) return undefined;
 	let ms = 0;
-	for (const [, n, unit] of s.matchAll(/(\d+(?:\.\d+)?)(h|ms|m|s|us|µs|ns)/g))
+	for (const [, n, unit] of s.matchAll(
+		/(\d+(?:\.\d+)?)(h|ms|m|s|[u\u00b5\u03bc]s|ns)/g
+	))
 		ms += Number(n) * GO_UNITS[unit];
 	return { ms: s.startsWith('-') ? -ms : ms };
+}
+
+/** Holds the unit of time each word written after a number names, in lower case. */
+const TIME_WORDS: Record<string, TimeUnit> = {
+	ns: 'ns',
+	[MICRO_SIGN]: 'us',
+	[GREEK_MU]: 'us',
+	us: 'us',
+	ms: 'ms',
+	msec: 'ms',
+	millisecond: 'ms',
+	milliseconds: 'ms',
+	s: 's',
+	sec: 's',
+	secs: 's',
+	second: 's',
+	seconds: 's',
+	min: 'min',
+	mins: 'min',
+	minute: 'min',
+	minutes: 'min',
+	h: 'h',
+	hr: 'h',
+	hrs: 'h',
+	hour: 'h',
+	hours: 'h',
+	d: 'd',
+	day: 'd',
+	days: 'd',
+	week: 'w',
+	weeks: 'w'
+};
+
+/** Gives the unit of time a word after a number names. `m` is minutes as Go writes them; `M` may be months or millions. */
+export const writtenTimeUnit = (word: string): TimeUnit | undefined =>
+	word === 'm' ? 'min' : own(TIME_WORDS, word.toLowerCase());
+
+/** Matches a number and the word after it. */
+const PART = /(\d(?:[\d\s.,'’]*\d)?)\s*([a-z\u00b5\u03bc]+)\.?\s*/iy;
+
+/**
+ * Adds up a length written as numbers with their units (`4 ms`, `1 h 30 min`), in milliseconds; undefined for any
+ * other text, or where `numberOf` doesn't read a number.
+ */
+export function writtenSpan(
+	text: string,
+	numberOf: (digits: string) => number | undefined
+): number | undefined {
+	const start = /^[-−]?\s*/.exec(text)![0].length;
+	let total = 0;
+	let at = start;
+	while (at < text.length) {
+		PART.lastIndex = at;
+		const m = PART.exec(text);
+		const unit = m ? writtenTimeUnit(m[2]) : undefined;
+		const n = m && unit ? numberOf(m[1]) : undefined;
+		if (!unit || n === undefined) return undefined;
+		total += unitConverter(unit, 'ms')!(n);
+		at = PART.lastIndex;
+	}
+	if (at === start) return undefined;
+	return /^[-−]/.test(text) ? -total : total;
+}
+
+/** Reads the number in a file's `1.5 s`, `2,5 s` or `1,234.5 ms`; undefined for `2,495`, which could be two numbers. */
+const numberInSpan = (digits: string) =>
+	NUMERIC_STRING.test(digits) ? Number(digits) : settledNumber(digits);
+
+/** Parses `4 ms` and `1 hour 30 minutes`: units as people and tools write them, after a space or not. */
+function parseWrittenSpan(s: string): TextDuration | undefined {
+	const ms = writtenSpan(s, numberInSpan);
+	return ms === undefined ? undefined : { ms };
 }
 
 const CLOCK = /^(-)?(?:(\d+)\.)?(\d+):([0-5]\d)(?::([0-5]\d(?:\.\d+)?))?$/;
@@ -113,7 +193,7 @@ export function parseDuration(
 ): TextDuration | undefined {
 	return (
 		parseIsoDuration(s)
-		?? (keyed && go ? parseGoDuration(s) : undefined)
+		?? (keyed && go ? (parseGoDuration(s) ?? parseWrittenSpan(s)) : undefined)
 		?? (keyed ? parseClock(s, twoPart) : undefined)
 	);
 }
@@ -148,6 +228,8 @@ const TIME_LAST: Record<string, TimeUnit> = {
 	micros: 'us',
 	microseconds: 'us',
 	usec: 'us',
+	[MICRO_SIGN]: 'us',
+	[GREEK_MU]: 'us',
 	nanos: 'ns',
 	nanoseconds: 'ns',
 	nsec: 'ns'

@@ -238,7 +238,7 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 				'Shows a percentage. `15` reads 15%. A number of 1 or less, such as `0.15`, shows as written until `"sourceUnit"` says whether it is a fraction.',
 			bytes: 'Shows a number of bytes as KB, MB and so on',
 			duration:
-				'Shows a duration. A number counts in the unit `"sourceUnit"` names, or its key, such as `waitMs`. Without either, it shows as written. An ISO 8601 duration string such as `PT3M` works too.',
+				'Shows a duration. A number counts in the unit `"sourceUnit"` names, or its key, such as `waitMs`. Without either, it shows as written. Text that says its unit works too, such as `4 ms`, `1 h 30 min` or `PT3M`.',
 			date: 'Shows a date, as `"dateFormat"` says. The value is a date string, or a number of Unix seconds or milliseconds.',
 			chip: 'Shows the value as a colored label. `"tones"` sets its color.',
 			boolean:

@@ -96,7 +96,7 @@ A markdown file's tables, data blocks and embedded files are under `$.blocks`:
   - **Numbers**: `number`, `money`, `percent`, `bytes`, `duration`
   - **Others**: `date`, `chip`, `boolean`, `link`, `email`, `image`, `audio`, `color`
 
-  `percent` shows 15 as 15%. A number of 1 or less, and any number under `duration`, needs a [unit](#units-sourceunit). `date` reads ISO 8601 text and Unix seconds or milliseconds. `05/03/2024` stays text, as it is May in one country and March in another.
+  `percent` shows 15 as 15%. A number of 1 or less, and any number under `duration`, needs a [unit](#units-sourceunit). `duration` also reads text that says its unit: `4 ms`, `1 h 30 min`, `1h30m`, `PT45M`. Text such as `2,495 ms` stays as written, as the comma may start decimals. `date` reads ISO 8601 text and Unix seconds or milliseconds. `05/03/2024` stays text, as it is May in one country and March in another.
 
 - **`language`**: the language `"format": "code"` colors, by its file extension: `"ts"`, `"sql"`. `"icu"` colors the placeholders of a message.
 - **`link`**: makes the value a link, to the address a formula gives: `"'https://store.steampowered.com/app/' + appId"`. Formulas are written as for [`compute`](#formulas).

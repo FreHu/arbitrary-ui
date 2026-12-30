@@ -270,6 +270,20 @@ describe('a multiplier', () => {
 	);
 });
 
+describe('times with a space before their unit, in a column set to a duration', () => {
+	const items = ['4 ms', '2 s', '500 ms', '1 h', 'n/a'].map((took, id) => ({
+		id,
+		took
+	}));
+	const own = { format: 'duration', aggregate: 'sum' };
+	it('add up, and a filter keeps those from its limit up', () => {
+		const r = report(items, { took: own });
+		expect(r.totals[0]).toMatchObject({ value: 3_602_504, unit: 'ms' });
+		const kept = report(items, { took: { ...own, filter: { min: 1000 } } });
+		expect(kept.shown).toBe(2);
+	});
+});
+
 describe('a table sorts texts by what they show', () => {
 	const sorted = (column: string, values: string[], own: object = {}) => {
 		const rows: Row[] = values.map((v, key) => ({
@@ -299,6 +313,12 @@ describe('a table sorts texts by what they show', () => {
 			'took',
 			['PT2H', 'PT45M', 'PT90M'],
 			['PT45M', 'PT90M', 'PT2H']
+		],
+		[
+			'times with a space before their unit',
+			'took',
+			['1 h', '2 s', '500 ms'],
+			['500 ms', '2 s', '1 h']
 		],
 		[
 			'grouped numbers',

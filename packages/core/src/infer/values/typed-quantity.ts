@@ -3,24 +3,11 @@
 import type { FieldOptions } from '../aui';
 import { formatValue, type FormatOptions } from '../values';
 import { columnUnit } from './column-unit';
+import { writtenSpan, writtenTimeUnit } from './durations';
 import { certain, multiplierOf, numberInFile } from './multiplier';
 import { readTypedDigits, readTypedNumber } from './typed-edit';
 import { unitConverter } from './unit-table';
 import { keptWhole } from './written-as';
-
-/** Holds the units of time as the page writes them, and as people type them. */
-const TIME: Record<string, string> = {
-	ns: 'ns',
-	µs: 'us',
-	μs: 'us',
-	us: 'us',
-	ms: 'ms',
-	s: 's',
-	sec: 's',
-	min: 'min',
-	h: 'h',
-	d: 'd'
-};
 
 /** Holds the sizes the page writes, which count in thousands. */
 const SIZES = ['b', 'kb', 'mb', 'gb', 'tb', 'pb'];
@@ -60,8 +47,8 @@ export function readTypedQuantity(
 		const unit = columnUnit(key ?? '', options)?.unit ?? '';
 		const [, before, digits = '', after] = AROUND.exec(text) ?? [];
 		const one = !before && readTypedDigits(digits, locale);
-		if (one && TIME[after.trim().toLowerCase()] === unit) return moved(one);
-		const total = milliseconds(text, locale);
+		if (one && writtenTimeUnit(after.trim()) === unit) return moved(one);
+		const total = writtenSpan(text, (d) => readTypedNumber(d, locale));
 		const to = unitConverter('ms', unit);
 		return total === undefined || !to ? undefined : toWrite(to(total));
 	}
@@ -94,22 +81,4 @@ function pointMoved(digits: string, by: number): string {
 	const at = Math.max(0, -by) + whole.length + by;
 	const long = all.padEnd(at, '0');
 	return `${sign}${long.slice(0, at)}.${long.slice(at) || '0'}`;
-}
-
-/** Reads a span written with its units, one after another (`1 h 30 min`), in milliseconds. */
-function milliseconds(text: string, locale: string | undefined) {
-	const minus = /^[-−]/.test(text);
-	const rest = text.replace(/^[-−]\s*/, '');
-	let total = 0;
-	const left = rest.replace(
-		/(\d(?:[\d\s.,'’]*\d)?)\s*([a-zµμ]+)\.?\s*/giu,
-		(_, digits: string, unit: string) => {
-			const to = unitConverter(TIME[unit.toLowerCase()] ?? '', 'ms');
-			const n = readTypedNumber(digits, locale);
-			total += to && n !== undefined ? to(n) : NaN;
-			return '';
-		}
-	);
-	if (left || !rest || Number.isNaN(total)) return undefined;
-	return minus ? -total : total;
 }

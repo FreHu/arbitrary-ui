@@ -37,6 +37,35 @@ describe('durations written as text', () => {
 		expect(parseGoDuration('-2m')?.ms).toBe(-120_000);
 		expect(parseGoDuration('5 m')).toBeUndefined();
 	});
+	it('a number and its unit, a space between them or not', () => {
+		const read = (s: string) => parseDuration(s, true)?.ms;
+		expect(['4 ms', '2 s', '1.5 h', '5 m', '-3 s'].map(read)).toEqual([
+			4, 2000, 5_400_000, 300_000, -3000
+		]);
+		expect(
+			['1 h 30 min', '1m 30s', '2 hours 5 minutes', '1 week', '3 Days'].map(
+				read
+			)
+		).toEqual([5_400_000, 90_000, 7_500_000, 604_800_000, 259_200_000]);
+		expect(['12 sec.', '2,5 s', '1,234.5 ms', '12 500 ms'].map(read)).toEqual([
+			12_000, 2500, 1234.5, 12_500
+		]);
+	});
+	it('no length: another unit, words around it, or a number that could be two', () => {
+		for (const s of ['5 kg', '3 M', '2 s ago', 'in 2 s', '4', 's', '2,495 ms'])
+			expect(parseDuration(s, true), s).toBeUndefined();
+		expect(parseDuration('4 ms', false)).toBeUndefined();
+		expect(parseDuration('12 m', true, { go: false })).toBeUndefined();
+	});
+	it('microseconds with the micro sign, the Greek mu or a u', () => {
+		for (const u of ['\u00b5s', '\u03bcs', 'us']) {
+			expect(parseDuration(`400${u}`, true)?.ms, u).toBeCloseTo(0.4);
+			expect(parseDuration(`400 ${u}`, true)?.ms, u).toBeCloseTo(0.4);
+			expect(parseDuration(`1ms400${u}`, true)?.ms, u).toBeCloseTo(1.4);
+		}
+		for (const key of ['wait_\u00b5s', 'wait_\u03bcs'])
+			expect(formatValue(key, 400, undefined, o).text, key).toBe('400 µs');
+	});
 	it('clocks: h:mm:ss with .NET days, and m:ss only when asked', () => {
 		expect(parseClock('01:23:45')?.ms).toBe(5_025_000);
 		expect(parseClock('1.02:03:04.5')?.ms).toBe(93_784_500);

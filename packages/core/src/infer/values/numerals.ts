@@ -247,6 +247,10 @@ export const bothReadings = (text: string) =>
 			}
 		: undefined;
 
+/** Reads digits however they are grouped (`2,5`, `1,234.5`, `12 500`); undefined for any other text, and one that could be two numbers. */
+export const settledNumber = (text: string): number | undefined =>
+	scan(text) && isBare() && found.twoWays === undefined ? found.n : undefined;
+
 /** Gives the currency beside what `scan` found. */
 const currencyFound = () => found.before.currency ?? found.after.currency;
 
