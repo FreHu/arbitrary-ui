@@ -216,6 +216,35 @@ describe('two units in one formula', () => {
 	});
 });
 
+describe('units a heading states in brackets', () => {
+	const jobs = [
+		{
+			'Wait (ms)': 4000,
+			'Pause [s]': 2,
+			'Weight (kg)': 2,
+			'Weight (lb)': 3
+		},
+		{
+			'Wait (ms)': 1000,
+			'Pause [s]': 3,
+			'Weight (kg)': 2,
+			'Weight (lb)': 3
+		}
+	];
+	const tried = (formula: string) => {
+		const shape = detectShape(jobs);
+		if (shape.kind !== 'table') throw new Error(shape.kind);
+		return tryFormula(shape.rows, shape.columns, formula, () => undefined);
+	};
+	it('convert, as those of a name do', () => {
+		const { values } = tried('`Wait (ms)` + `Pause [s]`');
+		expect(values.map((v) => v.value)).toEqual([6000, 4000]);
+	});
+	it('are refused where no exact factor is known', () => {
+		expect(tried('`Weight (kg)` + `Weight (lb)`').failures).toHaveLength(2);
+	});
+});
+
 describe('the units of computed columns', () => {
 	const computed = (
 		compute: Record<string, string>,

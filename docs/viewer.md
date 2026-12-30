@@ -26,7 +26,7 @@ Sorting, filtering, hiding a column and other changes to the view last until you
 
 ## How values read
 
-Values show as what they are: money, dates, statuses, links, colors. A number whose name ends in a unit, such as `distance_km`, shows that unit. JSON inside a string, base64 and tokens are decoded.
+Values show as what they are: money, dates, statuses, links, colors. A number whose name ends in a unit, such as `distance_km`, `Wait (ms)` or `Price [USD]`, shows that unit. JSON inside a string, base64 and tokens are decoded.
 
 - **A column read as the wrong thing?** Right-click its heading, open **Settings** and pick a **Format**.
 - **A date that doesn't exist**, such as `2026-02-30`, shows as written with a warning mark. It isn't counted as a date.

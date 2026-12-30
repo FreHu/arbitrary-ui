@@ -1,6 +1,7 @@
 import { own } from './record';
 import type { Brand } from './guards';
 import type { FormatOptions } from './values';
+import { headingUnit } from './values/heading-unit';
 const ACRONYMS = new Set([
 	'id',
 	'ids',
@@ -90,12 +91,15 @@ export function prefixNeeded(keys: Iterable<string>): Set<string> {
 
 /**
  * Splits camelCase, PascalCase, snake_case, kebab-case and dotted keys into lowercase words; also
- * XML's and JSON-LD's markers (`@name`, `#text`). A namespace prefix (`dc:creator`) isn't a word.
+ * XML's and JSON-LD's markers (`@name`, `#text`). A namespace prefix (`dc:creator`) isn't a word. A unit in brackets
+ * is the last word, as in a name that ends in it: `Wait (ms)` gives those of `wait_ms`.
  */
 export function keyWords(key: string): readonly string[] {
 	let words = keyWordsCache.get(key);
 	if (!words) {
-		words = writtenWords(key).map((w) => w.toLowerCase());
+		const unit = headingUnit(key);
+		words = writtenWords(unit?.name ?? key).map((w) => w.toLowerCase());
+		if (unit) words = [...words, unit.word];
 		if (keyWordsCache.size >= KEY_WORDS_KEPT) keyWordsCache.clear();
 		keyWordsCache.set(key, words);
 	}

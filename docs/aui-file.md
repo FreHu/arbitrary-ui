@@ -134,7 +134,7 @@ In `values`, `tones`, `icons` and `filter`, a number counts by its value: write 
 | A bitrate     | `bps`, `kbps` or `Mbps`       | `320` with `"kbps"` reads 320 kb/s    |
 | Basis points  | `bp`                          | `30` reads 30 bp, with 0.30% on hover |
 
-A key that says its unit, such as `durationMs`, `bitrateKbps` or `basisPoints`, needs none. Neither does a rate that says what it is of, such as `errorRate`: it is read as a fraction.
+A key that says its unit, such as `durationMs`, `Wait (ms)`, `bitrateKbps` or `basisPoints`, needs none. `(min)` is not read, as it may be a minimum: write `(minutes)`, or set `sourceUnit`. Neither does a rate that says what it is of, such as `errorRate`: it is read as a fraction.
 
 #### IP addresses
 
@@ -314,7 +314,7 @@ A formula converts units of time, bitrates and percentages, where the whole colu
 
 The result counts in the finer unit, milliseconds here. Set `sourceUnit` on the formula's column to get another: with `"s"`, its value is 6.
 
-A column states its unit by `sourceUnit`, `"format": "bytes"` or its name, such as `durationMs` or `weightKg`. A column or a written number without a unit is taken as written, so `wait + 500` adds 500.
+A column states its unit by `sourceUnit`, `"format": "bytes"` or its name, such as `durationMs`, `weightKg` or `Wait (ms)`. A column or a written number without a unit is taken as written, so `wait + 500` adds 500.
 
 Units without one exact factor fail, and the message names both: kilograms and pounds, °C and °F, a time and a size. So does a column with a `multiplier` beside another unit.
 
