@@ -29,6 +29,7 @@ it('says how many values changed, and what went wrong', async () => {
 	await render(Unsaved, {
 		file,
 		named: new NamedFiles(file.reader),
+		onback: nothing,
 		onundo: nothing,
 		onredo: nothing
 	});
@@ -39,7 +40,12 @@ it('says how many values changed, and what went wrong', async () => {
 	await expect
 		.element(page.getByRole('status'))
 		.toHaveTextContent('2 changes not saved');
-	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await page.getByRole('button', { name: 'More options' }).click();
+	await expect
+		.element(page.getByRole('menuitem', { name: 'Discard changes' }))
+		.toBeVisible();
+	await page.getByRole('button', { name: 'More options' }).click();
+	await page.getByRole('button', { name: 'Save (2)' }).click();
 	await expect
 		.element(page.getByRole('alert'))
 		.toHaveTextContent('Not saved: Declined.');

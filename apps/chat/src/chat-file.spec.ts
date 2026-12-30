@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChatFile, type FileHost } from './chat-file.svelte.ts';
 import { packed } from './packed-testing';
-import type { PartAnswer, Save, SaveAnswer } from './protocol';
+import type {
+	FirstPart,
+	Linked,
+	PartAnswer,
+	Save,
+	SaveAnswer
+} from './protocol';
 
 const TEXT = '[\n{"a": 1},\n{"a": 2}\n]';
 
@@ -13,11 +19,16 @@ class FakeHost implements FileHost {
 	/** Makes a call or a read fail, as the chat app does. */
 	fails: { call?: string; read?: string } = {};
 	auiText: string | undefined;
+	/** Refuses the links followed. */
+	links: Linked | undefined;
 	/** Holds a save the reader allows later. */
 	later: Save | undefined;
 
 	async #part(have: string | undefined): Promise<PartAnswer> {
-		if (have === this.text) return { same: true };
+		return have === this.text ? { same: true } : this.#first();
+	}
+
+	async #first(): Promise<FirstPart> {
 		return {
 			name: 'a.json',
 			path: '/data/a.json',
@@ -49,6 +60,11 @@ class FakeHost implements FileHost {
 
 	async readResource<T>(uri: string): Promise<T> {
 		if (this.fails.read) throw new Error(this.fails.read);
+		if (uri.startsWith('ui://arbitrary-ui/link/')) {
+			const first = { ...(await this.#first()), name: 'b.json' };
+			first.path = '/data/b.json';
+			return (this.links ?? { view: 'w', first }) as T;
+		}
 		const have = uri.split('/').slice(6).join('/');
 		return (await this.#part(have === '-' ? undefined : have)) as T;
 	}
@@ -89,6 +105,30 @@ describe('ChatFile', () => {
 		expect(host.calls).toEqual(['save_shown_file']);
 		expect(file.done).toEqual({ kind: 'saved', count: 2 });
 		expect(host.told.at(-1)).toContain('line 2: 1 → 10');
+	});
+
+	it('opens a link in its place, and goes back', async () => {
+		await file.open('v');
+		await change('1', '10');
+		expect(await file.follow('b.json')).toMatchObject({ failed: true });
+		expect(file.file!.name).toBe('a.json');
+		await file.save();
+		expect(await file.follow('b.json')).toEqual({ opened: true });
+		expect([file.file!.name, file.reader.view]).toEqual(['b.json', 'w']);
+		// What was saved in the file left is told still.
+		expect(host.told.at(-1)).toMatch(/1 → 10[^]*now sees \/data\/b.json/);
+		await file.back();
+		expect([file.file!.name, file.reader.view]).toEqual(['a.json', 'v']);
+		expect(file.left).toEqual([]);
+	});
+
+	it('stays where it is when a link opens nothing', async () => {
+		await file.open('v');
+		host.links = { refused: 'missing' };
+		expect(await file.follow('b.json')).toEqual({ missing: true });
+		host.links = { refused: 'tooLarge' };
+		expect(await file.follow('b.json')).toMatchObject({ failed: true });
+		expect([file.file!.name, file.left]).toEqual(['a.json', []]);
 	});
 
 	it('saves beside what another program changed', async () => {

@@ -157,6 +157,7 @@ Search the code for a class to see it in use. A modifier (`.on`, `.compact`) is 
 | `.tool-button.compact`                  | The same, lower and in the surrounding text's size                                                |
 | `.tool-button.on`                       | Pressed, or the chosen one of several; keeps its colors under the pointer                         |
 | `.tool-icon-button`                     | A tool button led by an icon                                                                      |
+| `.split-button`                         | A button and the arrow of its menu, drawn as one: the two are its only children                   |
 | `.tool-select`                          | A select among tool buttons, drawn like them. The page draws every select's list                  |
 | `.quiet-field`                          | A small field in code's type, framed only under the pointer or while typed in                     |
 | `.code-tool`                            | A small button in a code block's corner or the document's; `aria-pressed="true"` accents it       |

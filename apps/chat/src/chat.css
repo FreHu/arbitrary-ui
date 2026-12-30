@@ -25,3 +25,8 @@ body {
 	gap: 0.25rem 0.5rem;
 	padding-block: 0.25rem;
 }
+
+/* A heading a link leads to stops below the toolbar, which covers the top of the page. */
+.au-markdown :is(h1, h2, h3, h4, h5, h6) {
+	scroll-margin-top: calc(var(--toolbar-height) + 0.75rem);
+}

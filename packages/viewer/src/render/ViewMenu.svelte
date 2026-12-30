@@ -131,7 +131,7 @@
 	]);
 </script>
 
-<span class="view-menu">
+<span class="split-button">
 	<button
 		class={[['save', buttonClass], { unsaved: status.unsaved }]}
 		aria-label={status.unsaved ? t('app.saveViewUnsaved') : t('app.saveView')}
@@ -145,16 +145,13 @@
 	</button>
 	<button
 		bind:this={arrow}
-		class={['arrow', buttonClass]}
+		class={buttonClass}
 		aria-label={t('app.viewMenu')}
 		aria-haspopup="menu"
 		aria-expanded={at !== undefined || pickingAt !== undefined}
 		onclick={open}
 	>
-		<IconChevronDown
-			class="icon"
-			aria-hidden="true"
-		/>
+		<IconChevronDown aria-hidden="true" />
 	</button>
 </span>
 {#if at}
@@ -184,28 +181,14 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
-		.view-menu {
-			display: inline-flex;
-		}
-		.save,
-		.arrow {
+		.save {
 			display: inline-flex;
 			align-items: center;
 			justify-content: center;
-		}
-		.save {
-			border-start-end-radius: 0;
-			border-end-end-radius: 0;
-		}
-		.arrow {
-			border-start-start-radius: 0;
-			border-end-start-radius: 0;
-			border-inline-start-width: 0;
-			padding-inline: 0.125rem;
-		}
-		.view-menu :global(.icon) {
-			width: 0.875rem;
-			height: 0.875rem;
+			& :global(.icon) {
+				width: 0.875rem;
+				height: 0.875rem;
+			}
 		}
 		/* Unsaved: the icon amber and filled, so it reads without its color too. */
 		.unsaved :global(.icon) {

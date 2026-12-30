@@ -1,5 +1,6 @@
 // Holds the files a chat shows (`arbitrary-ui mcp`): which file each view is of, its bytes in parts for the page,
-// and the edits the page saves. A page names a view, never a path, so it reaches no file but the one shown.
+// and the edits the page saves. A page names a view, and by a path only what its document may show: files of the same
+// repository.
 import { createHash, randomUUID } from 'node:crypto';
 import {
 	existsSync,
@@ -12,13 +13,15 @@ import {
 	writeFileSync
 } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename, dirname, join, relative, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { described } from '@arbitrary-ui/chat/described';
 import type {
 	FilePart,
 	FilePartAsked,
+	FirstPart,
+	Linked,
 	NamedFilesAnswer,
 	PartAnswer,
 	PartAsked,
@@ -28,9 +31,14 @@ import type {
 import {
 	folderOf,
 	folderPath,
-	joinPath
+	joinPath,
+	linkTarget
 } from '@arbitrary-ui/core/input/folder-path';
-import { FOLDER_AUI, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
+import {
+	FOLDER_AUI,
+	isBinaryFile,
+	sidecarNames
+} from '@arbitrary-ui/core/input/sidecar';
 import {
 	readBeside,
 	readFolderAui,
@@ -120,20 +128,33 @@ function rootFor(file: string): string {
 	}
 }
 
-/** Finds the file `path` names in the document `file`; undefined where there is none it may show. */
-function namedBy(file: string, path: string): string | undefined {
+/** Finds the folder whose files a document may show, and the document's own folder in it. */
+function around(file: string) {
 	const root = rootFor(file);
-	const dir = relative(root, dirname(file)).split(sep).join('/');
-	const inRoot = folderPath(dir, path);
-	if (!inRoot || inRoot.split('/').includes('.git')) return undefined;
+	return { root, dir: relative(root, dirname(file)).split(sep).join('/') };
+}
+
+/** Finds what is at `path` in `root`; undefined where there is nothing a document may show. */
+function foundIn(root: string, path: string): string | undefined {
 	try {
-		// A link may lead out of the repository.
-		const full = realpathSync(join(root, inRoot));
-		const inside = full.startsWith(realpathSync(root) + sep);
-		return inside && statSync(full).isFile() ? full : undefined;
+		// As the disk writes it: a link may lead out of the folder, and `.GIT` or `GIT~1` is `.git` on Windows.
+		const full = realpathSync.native(join(root, path));
+		const parts = relative(realpathSync.native(root), full).split(sep);
+		const inside = parts[0] !== '..' && !isAbsolute(parts.join(sep));
+		return inside && !parts.includes('.git') ? full : undefined;
 	} catch {
 		return undefined;
 	}
+}
+
+/** Finds the file `path` names in the document `file`; undefined where there is none it may show. */
+function namedBy(file: string, path: string): string | undefined {
+	const { root, dir } = around(file);
+	const inRoot = folderPath(dir, path);
+	const full = inRoot && foundIn(root, inRoot);
+	return full && statSync(full, { throwIfNoEntry: false })?.isFile()
+		? full
+		: undefined;
 }
 
 const VIEW = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
@@ -156,17 +177,61 @@ export class ShownFiles {
 		if (!statSync(path, { throwIfNoEntry: false })?.isFile())
 			throw new Error(`There is no file ${path}.`);
 		const file = realpathSync(path);
-		const view = randomUUID();
-		const first = await this.#first(view, file, readShown(file));
-		if (first.parts > MAX_PARTS)
+		const opened = await this.#open(file);
+		if (!opened)
 			throw new Error(
 				`${basename(file)} is too large to show in the chat. Write a page of it instead: arbitrary-ui export "${file}" --open`
 			);
+		return opened;
+	}
+
+	/** Remembers that a new view shows `file`, and reads its first part; undefined for one too large. */
+	async #open(file: string) {
+		const view = randomUUID();
+		const first = await this.#first(view, file, readShown(file));
+		if (first.parts > MAX_PARTS) {
+			this.#reading.delete(view);
+			return undefined;
+		}
 		mkdirSync(this.#folder, { recursive: true, mode: 0o700 });
 		this.#forget();
 		writeFileSync(join(this.#folder, view), file, { mode: 0o600 });
 		return { view, first };
 	}
+
+	/**
+	 * Opens the file a link in the document leads to, in a view of its own: one of the same repository, as it is one
+	 * the page can then change. `whole` gives all of it at once, in place of its first part.
+	 */
+	async openLink(view: string, href: string, whole = false): Promise<Linked> {
+		const shown = this.#fileOf(view);
+		if (!shown) return { refused: 'closed' };
+		const { root, dir } = around(shown);
+		const target = linkTarget(dir, href);
+		if (!target) return { refused: 'missing' };
+		if ('outside' in target) return { refused: 'outside' };
+		const file = foundIn(root, target.path);
+		const stats = file && statSync(file, { throwIfNoEntry: false });
+		if (!stats) return { refused: 'missing' };
+		if (stats.isDirectory()) return { refused: 'folder' };
+		if (isBinaryFile(basename(file))) return { refused: 'notShown' };
+		try {
+			const opened = await this.#open(file);
+			if (!opened) return { refused: 'tooLarge' };
+			return whole
+				? { ...opened, first: this.#whole(opened.view, opened.first) }
+				: opened;
+		} catch {
+			return { refused: 'unreadable' };
+		}
+	}
+
+	/** Gives a first part with the rest of the file in it. */
+	#whole = (view: string, first: FirstPart): FirstPart => ({
+		...first,
+		parts: 1,
+		chunk: this.#reading.get(view)!.packed
+	});
 
 	/** Forgets the views nobody opened for long. */
 	#forget() {
@@ -219,9 +284,7 @@ export class ShownFiles {
 			}
 			if (read.version === have) return { same: true };
 			const first = await this.#first(view, file, read);
-			return whole
-				? { ...first, parts: 1, chunk: this.#reading.get(view)!.packed }
-				: first;
+			return whole ? this.#whole(view, first) : first;
 		}
 		const reading = this.#reading.get(view);
 		return reading && reading.version === of

@@ -30,13 +30,15 @@ export interface FilePartAsked {
 	of?: string;
 }
 
-/** Builds the address of a part of a named file, whose path may hold any character. */
-export const filePartUri = ({ view, file, part, of = '-' }: FilePartAsked) => {
-	const name = new TextEncoder()
-		.encode(file)
+/** Writes a path for an address: it may hold any character. */
+const inUri = (path: string) =>
+	new TextEncoder()
+		.encode(path)
 		.toBase64({ alphabet: 'base64url', omitPadding: true });
-	return `ui://arbitrary-ui/beside/${view}/${name}/${part}/${of}`;
-};
+
+/** Builds the address of a part of a named file. */
+export const filePartUri = ({ view, file, part, of = '-' }: FilePartAsked) =>
+	`ui://arbitrary-ui/beside/${view}/${inUri(file)}/${part}/${of}`;
 export const FILE_PART_URI =
 	'ui://arbitrary-ui/beside/{view}/{file}/{part}/{of}';
 
@@ -44,6 +46,24 @@ export const FILE_PART_URI =
 export type FilePart =
 	| { version: string; parts: number; chunk: string }
 	| { refused: Refusal | 'missing' | 'tooLarge' };
+
+/** Builds the address that opens the file a link in the document leads to, by the link as written there. */
+export const linkUri = (view: string, href: string) =>
+	`ui://arbitrary-ui/link/${view}/${inUri(href)}`;
+export const LINK_URI = 'ui://arbitrary-ui/link/{view}/{href}';
+
+/** Holds the view a link opened and the first part of its file, or says why it opened none. */
+export type Linked =
+	| { view: string; first: FirstPart }
+	| {
+			refused:
+				| Refusal
+				| 'missing'
+				| 'outside'
+				| 'folder'
+				| 'notShown'
+				| 'tooLarge';
+	  };
 
 /** Holds several named files whole, by their paths as asked for, and what is beside each that says how it shows. */
 export interface NamedFilesAnswer {

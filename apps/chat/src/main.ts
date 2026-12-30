@@ -1,5 +1,6 @@
 // Runs the page a chat shows a data file in (MCP Apps): the viewer, its toolbar, and the changes not saved yet.
 // The file comes from `arbitrary-ui mcp`, through the chat app.
+import { urlFragment } from '@arbitrary-ui/core/input/folder-path';
 import { loadLanguage, resolvedLanguage } from '@arbitrary-ui/core/i18n/index';
 import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import { mountOwnViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
@@ -13,6 +14,7 @@ import { useSaver } from '@arbitrary-ui/viewer/render/download';
 import { EDITING_KEY } from '@arbitrary-ui/viewer/render/edit-mode.svelte.ts';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { browserFormat } from '@arbitrary-ui/viewer/settings.svelte.ts';
+import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 import type { TextChange, ViewerDoc } from '@arbitrary-ui/viewer/types';
 import '@arbitrary-ui/shipped/install';
 import '@arbitrary-ui/shipped/preview-page.css';
@@ -32,7 +34,8 @@ let language = navigator.language;
 let theme: 'light' | 'dark' = 'dark';
 let viewer: ReturnType<typeof mountOwnViewer> | undefined;
 let toolbar: MountedToolbar;
-/** Names the version of the file shown last. */
+/** Names the view shown last, and the version of its file. */
+let shownView = '';
 let shown: string | undefined;
 /** Tells whether the reader chose Read all. */
 let whole = false;
@@ -65,7 +68,45 @@ async function writeText(c: TextChange): Promise<string | undefined> {
 	return why && t('table.editStale');
 }
 
+/** Holds how far down each view left by a link was. */
+const scrolled = new Map<string, number>();
+
+/** Opens the file a link in the document leads to, at the heading it names. */
+async function openLink(href: string): Promise<LinkOpened> {
+	const { view } = file.reader;
+	const top = scrollY;
+	if (!(await viewer!.finishEdit()))
+		return { failed: true, reason: t('chat.linkUnsaved') };
+	const answer = await file.follow(href);
+	if (!('opened' in answer)) return answer;
+	if (view !== file.reader.view) {
+		scrolled.set(view, top);
+		scrollTo(0, 0);
+	}
+	const fragment = urlFragment(href);
+	if (fragment) viewer?.heading(fragment);
+	return answer;
+}
+
+async function back() {
+	if (viewer && !(await viewer.finishEdit())) return;
+	await file.back();
+	const top = scrolled.get(file.reader.view) ?? 0;
+	requestAnimationFrame(() => scrollTo(0, top));
+}
+
 async function show() {
+	const { view } = file.reader;
+	if (view !== shownView) {
+		// A viewer of its own for each file: one keeps what was done in it, such as what is open and undone.
+		if (viewer) {
+			named.leave(shownView);
+			await viewer.destroy();
+			viewer = undefined;
+		}
+		whole = false;
+		shownView = view;
+	}
 	const { name, path, content, beside, version } = file.file!;
 	if (version !== shown) named.forget();
 	shown = version;
@@ -76,6 +117,7 @@ async function show() {
 		language,
 		whole
 	);
+	if (view !== file.reader.view) return;
 	if (!s.doc) {
 		file.trouble = { kind: 'notRead', error: s.unreadable.error };
 		return;
@@ -102,7 +144,7 @@ async function show() {
 			(asked === name || asked === path) && !isText
 				? Promise.resolve(new Blob([content]))
 				: named.read(asked),
-		openLink: () => Promise.resolve({ noFiles: true }),
+		openLink,
 		viewStatus: toolbar.status,
 		canEdit(on, why) {
 			file.changeable = on;
@@ -137,7 +179,13 @@ async function start() {
 			tools: fullScreen,
 			before: {
 				component: Unsaved,
-				props: { file, named, onundo: step(false), onredo: step(true) }
+				props: {
+					file,
+					named,
+					onback: () => inBackground(back()),
+					onundo: step(false),
+					onredo: step(true)
+				}
 			}
 		});
 	});

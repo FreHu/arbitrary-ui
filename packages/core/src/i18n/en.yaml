@@ -4147,23 +4147,26 @@ keys:
 
 # The page an agent's chat shows a data file in: the line under the document, about changes made there.
 chat:
-  # Changes to values made here that the file doesn't hold yet. Buttons beside it: save, discard, undo, redo.
+  # Tooltip of the save button, and read out by a screen reader: changes to values made here that the file doesn't hold yet.
   unsaved: '{count, plural, one {{n} change not saved} other {{n} changes not saved}}'
   # While it saves. The chat app may ask the reader to allow it, in the conversation around this page.
   saving: '{count, plural, one {Saving {n} change} other {Saving {n} changes}}. If the chat asks, allow it there.'
   saved: '{count, plural, one {{n} change saved} other {{n} changes saved}}'
   # Shown after the discard button dropped the changes.
   discarded: 'Changes discarded'
-  # Buttons, all verbs.
-  save: 'Save'
-  discard: 'Discard'
+  # Buttons, all verbs. {n} is how many changes to values the save button saves; short, as the toolbar has little room.
+  save: 'Save ({n})'
+  # In the menu beside the save button, and beside `clash`.
+  discard: 'Discard changes'
   undo: 'Undo'
   redo: 'Redo'
+  # The arrow beside the save button, which opens a menu.
+  saveMenu: 'More options'
   # Under a field, when a value is typed while the changes before it are being saved.
   busy: 'Your changes are being saved. Try again in a moment.'
   # The chat app gave up waiting for the reader to allow the save, though its question is still open.
   late: 'The chat stopped waiting for your answer. If it still asks, allow it there, and your changes are saved.'
-  # Another program changed the line of the file the reader changed here. Discard is the button beside it.
+  # Another program changed the line of the file the reader changed here. The discard button follows it.
   clash: 'Not saved: line {line} changed in the file too. Discard your changes to see the file as it is now.'
   # {reason} is the chat app's or the system's message, in English.
   notSaved: 'Not saved: {reason}.'
@@ -4174,6 +4177,10 @@ chat:
   # Why one of them isn't shown, inside a sentence that names it: "Couldn't read logo.png: …".
   fileTooLarge: 'it is too large to show in the chat'
   fileLocked: 'another program may be using it'
+  # Button at the start of the toolbar, after a link in {file} opened another file in its place.
+  back: 'Back to {file}'
+  # Why a link opened no file, inside a sentence that names it: "Couldn't open “setup.md”: …".
+  linkUnsaved: 'save or discard your changes first'
   # The page was opened long ago, and the program behind it no longer knows which file it shows.
   closed: 'This view is too old to use. Ask the agent to show the file again.'
   changed: 'The file changed while it was read. Ask the agent to show it again.'

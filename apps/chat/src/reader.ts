@@ -2,10 +2,12 @@
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import {
 	filePartUri,
+	linkUri,
 	partUri,
 	READ_TOOL,
 	type FilePart,
 	type FirstPart,
+	type Linked,
 	type NamedFilesAnswer,
 	type PartAnswer,
 	type PartAsked,
@@ -95,9 +97,9 @@ export class Reader {
 	}
 
 	/** Reads the parts after `first`, and gives all of them unpacked. */
-	async rest({ parts, chunk, version }: FirstPart) {
+	async rest({ parts, chunk, version }: FirstPart, view = this.view) {
 		const more = Array.from({ length: parts - 1 }, async (_, i) => {
-			const asked = { view: this.view, part: i + 1, of: version };
+			const asked = { view, part: i + 1, of: version };
 			const answer = accepted(
 				(await this.#free<PartAnswer>(partUri(asked)))
 					?? (await this.#host.callTool<PartAnswer>(READ_TOOL, asked))
@@ -122,6 +124,15 @@ export class Reader {
 			})
 		);
 		return { ...first, parts: 1, chunk: [first.chunk, ...more].join('') };
+	}
+
+	/** Opens the file a link in the document leads to, in a view of its own. */
+	async link(href: string): Promise<Linked> {
+		const { view } = this;
+		return (
+			(await this.#free<Linked>(linkUri(view, href)))
+			?? this.#host.callTool<Linked>(READ_TOOL, { view, link: href })
+		);
 	}
 
 	/** Reads several files the document names, with one tool call. */

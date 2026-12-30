@@ -361,6 +361,7 @@ export interface MessageArgs {
 	'chart.widenedValue': { category: string | number; value: string | number };
 	'chart.workingWeek': { days: string | number; hours: string | number };
 	'chart.zoomHint': { key: string | number };
+	'chat.back': { file: string | number };
 	'chat.busy': never;
 	'chat.changed': never;
 	'chat.clash': { line: string | number };
@@ -370,12 +371,14 @@ export interface MessageArgs {
 	'chat.fileLocked': never;
 	'chat.fileTooLarge': never;
 	'chat.late': never;
+	'chat.linkUnsaved': never;
 	'chat.load': { count: number; n: string | number };
 	'chat.loadTitle': never;
 	'chat.notRead': { reason: string | number };
 	'chat.notSaved': { reason: string | number };
 	'chat.redo': never;
-	'chat.save': never;
+	'chat.save': { n: string | number };
+	'chat.saveMenu': never;
 	'chat.saved': { count: number; n: string | number };
 	'chat.saving': { count: number; n: string | number };
 	'chat.undo': never;

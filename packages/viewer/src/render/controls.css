@@ -54,6 +54,27 @@
 		box-shadow: none;
 		translate: var(--control-press-shift, 0) var(--control-press-shift, 0);
 	}
+	/* A button and the arrow of its menu, drawn as one. */
+	.split-button {
+		display: inline-flex;
+		& > :first-child:first-child {
+			border-start-end-radius: 0;
+			border-end-end-radius: 0;
+		}
+		& > :last-child:last-child {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			border-start-start-radius: 0;
+			border-end-start-radius: 0;
+			border-inline-start-width: 0;
+			padding-inline: 0.125rem;
+			& > svg {
+				width: 0.875rem;
+				height: 0.875rem;
+			}
+		}
+	}
 	/* A button led by an icon: a zero-width strut a text line tall keeps it as tall as the others. */
 	.tool-icon-button {
 		display: inline-flex;

@@ -143,6 +143,7 @@ describe('ShownFiles', () => {
 				join(folder.dir, 'secret.txt'),
 				'https://example.com/a.png',
 				'../media',
+				'../.GIT/config',
 				'none.png'
 			])
 				expect(read(file), file).toBe('missing');
@@ -160,6 +161,43 @@ describe('ShownFiles', () => {
 				textOf(files.filePart({ view, file, part: 0 }));
 			expect(read('in/b.png')).toBe('in');
 			expect(read('../c.png')).toBe('missing');
+		});
+
+		it('opens from a link, in a view of its own that can be saved', async () => {
+			const { files, view } = await shownDocs();
+			const linked = await files.openLink(view, 'orders.csv?raw=1#top', true);
+			if ('refused' in linked) throw new Error(linked.refused);
+			const { first } = linked;
+			expect(linked.view).not.toBe(view);
+			expect(first).toMatchObject({ name: 'orders.csv', parts: 1 });
+			expect(
+				files.save({
+					view: linked.view,
+					file: 'orders.csv',
+					of: first.version,
+					edits: edit({ line: 2, was: '1', now: '2', start: 2, end: 3 }),
+					changes: 'line 2: 1 → 2'
+				})
+			).toMatchObject({ written: true });
+		});
+
+		it('opens from a link in its repository alone, and says why not', async () => {
+			const { files, view } = await shownDocs();
+			folder.write({ 'repo/a.zip': '' });
+			for (const [href, refused] of [
+				['../../secret.txt', 'outside'],
+				['../.git/config', 'missing'],
+				['../.GIT/config', 'missing'],
+				['none.md', 'missing'],
+				['https://example.com/a.md', 'missing'],
+				['../media', 'folder'],
+				['/', 'folder'],
+				['../a.zip', 'notShown']
+			])
+				expect(await files.openLink(view, href), href).toEqual({ refused });
+			expect(await files.openLink('none', 'orders.csv')).toEqual({
+				refused: 'closed'
+			});
 		});
 
 		it('comes with what says how it shows, asked for with others', async () => {

@@ -5,6 +5,7 @@ import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import {
 	FILE_PART_URI,
+	LINK_URI,
 	PAGE_URI,
 	PART_URI,
 	READ_TOOL,
@@ -37,6 +38,10 @@ const answer = (value: unknown) => ({
 	]
 });
 const refused = (e: unknown) => ({ ...answer(messageOf(e)), isError: true });
+
+/** Reads a path written in an address (protocol.ts). */
+const pathIn = (part: string | string[]) =>
+	Buffer.from(String(part), 'base64url').toString();
 
 /** Names the page a tool belongs to, under the older key too, and who may call it: the page alone, unless `model`. */
 const ofPage = (model: boolean) => ({
@@ -140,11 +145,25 @@ export function mcpServer(
 					text: stringify(
 						files.filePart({
 							view: String(view),
-							file: Buffer.from(String(file), 'base64url').toString(),
+							file: pathIn(file),
 							part: Number(part),
 							of: String(of)
 						})
 					)
+				}
+			]
+		})
+	);
+	server.registerResource(
+		'File a link leads to',
+		new ResourceTemplate(LINK_URI, { list: undefined }),
+		{ mimeType: 'application/json', description: 'For the page of show_file.' },
+		async (uri, { view, href }) => ({
+			contents: [
+				{
+					uri: uri.href,
+					mimeType: 'application/json',
+					text: stringify(await files.openLink(String(view), pathIn(href)))
 				}
 			]
 		})
@@ -155,10 +174,11 @@ export function mcpServer(
 		{
 			title: 'Read the file shown',
 			description:
-				'For the page of show_file: reads the file again, or the images and files it names.',
+				'For the page of show_file: reads the file again, the images and files it names, or one a link in it leads to.',
 			inputSchema: z.object({
 				view: z.string(),
 				files: z.array(z.string()).optional(),
+				link: z.string().optional(),
 				part: z.number().int().min(0).default(0),
 				of: z.string().optional(),
 				have: z.string().optional(),
@@ -167,10 +187,14 @@ export function mcpServer(
 			annotations: { readOnlyHint: true, openWorldHint: false },
 			_meta: ofPage(false)
 		},
-		async ({ files: named, ...asked }) =>
-			answer(
-				named ? files.filesNamed(asked.view, named) : await files.part(asked)
-			)
+		async ({ files: named, link, ...asked }) => {
+			if (named) return answer(files.filesNamed(asked.view, named));
+			return answer(
+				link === undefined
+					? await files.part(asked)
+					: await files.openLink(asked.view, link, true)
+			);
+		}
 	);
 	server.registerTool(
 		WRITE_TOOL,

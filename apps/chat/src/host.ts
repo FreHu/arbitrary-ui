@@ -228,12 +228,14 @@ export class Host {
 		this.#sendSize();
 	}
 
-	/** Has links open in the reader's browser: the frame may go nowhere. */
+	/** Has web links open in the reader's browser: the frame may go nowhere. */
 	#openLink = (e: MouseEvent) => {
 		const link = e
 			.composedPath()
 			.find((t): t is HTMLAnchorElement => t instanceof HTMLAnchorElement);
-		if (!link || !/^(https?|mailto):/i.test(link.href)) return;
+		// As written: a path to a file beside reads as an address of the chat app's own once resolved.
+		const written = link?.getAttribute('href')?.trim() ?? '';
+		if (!link || !/^(https?:|mailto:|\/\/)/i.test(written)) return;
 		e.preventDefault();
 		inBackground(this.#ask('ui/open-link', { url: link.href }));
 	};

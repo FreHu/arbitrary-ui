@@ -2,9 +2,12 @@
 // chat app may ask about each save, or take seconds to check it.
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { rangeAfter } from '@arbitrary-ui/core/infer/text-shift';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 import type { TextChange } from '@arbitrary-ui/viewer/types';
 import { described } from './described';
 import { applied, editsBetween, moved, valuesIn } from './draft';
+import { WHY } from './named-files.svelte.ts';
 import {
 	WRITE_TOOL,
 	type Edit,
@@ -23,6 +26,12 @@ export interface FileHost extends ReadingHost {
 /** Holds a file as the server read it: its text, where it can be changed, else its bytes. */
 export interface ShownFile extends Omit<FirstPart, 'chunk' | 'parts'> {
 	content: string | Uint8Array<ArrayBuffer>;
+}
+
+/** Holds a file the reader left by a link in it. */
+export interface Left {
+	view: string;
+	file: ShownFile;
 }
 
 /** Says what went wrong, for the page to word: a refusal of the server's, or one of these. */
@@ -57,6 +66,8 @@ export class ChatFile {
 	trouble = $state.raw<Trouble>();
 	/** Says what was done last, until the next change. */
 	done = $state.raw<{ kind: 'saved'; count: number } | { kind: 'discarded' }>();
+	/** Lists the files left by links, for the way back: the last one left comes last. */
+	left = $state.raw<readonly Left[]>([]);
 	/** Lists the changes not saved. */
 	readonly edits = $derived.by(() => {
 		const { file } = this;
@@ -92,8 +103,12 @@ export class ChatFile {
 		given?: FirstPart
 	): Promise<ShownFile | undefined> {
 		const first = given ?? (await this.reader.first(have));
-		if (!first) return undefined;
-		const bytes = await this.reader.rest(first);
+		return first && this.#whole(first);
+	}
+
+	/** Reads what of a file its first part leaves out. */
+	async #whole(first: FirstPart, view?: string): Promise<ShownFile> {
+		const bytes = await this.reader.rest(first, view);
 		const { name, path, version, writes, beside } = first;
 		return {
 			name,
@@ -132,6 +147,71 @@ export class ChatFile {
 		await this.#show();
 	}
 
+	/** Shows another file in place of this one. */
+	async #goTo({ view, file }: Left) {
+		this.reader.view = view;
+		this.#sent = [];
+		this.trouble = this.done = undefined;
+		this.#take(file);
+		await this.#show();
+		this.#host.tellAgent(
+			`${this.#toldSaved}The user now sees ${file.path} in the chat.`
+		);
+	}
+
+	/**
+	 * Opens the file a link in this one leads to, in its place. Changes not saved keep this one open: they would be
+	 * out of sight.
+	 */
+	async follow(href: string): Promise<LinkOpened> {
+		const unsaved = () =>
+			this.edits.length
+				? { failed: true as const, reason: t('chat.linkUnsaved') }
+				: undefined;
+		const kept = unsaved();
+		if (kept) return kept;
+		const from = this.reader.view;
+		try {
+			const linked = await this.reader.link(href);
+			if ('refused' in linked)
+				switch (linked.refused) {
+					case 'missing':
+						return { missing: true };
+					case 'outside':
+						return { outside: true };
+					case 'folder':
+						return { folder: true };
+					case 'notShown':
+						return { notShown: true };
+					default:
+						return { failed: true, reason: t(WHY[linked.refused]) };
+				}
+			const file = await this.#whole(linked.first, linked.view);
+			// The chat app may have asked the reader first, who went on meanwhile.
+			if (from !== this.reader.view) return { opened: true };
+			const changed = unsaved();
+			if (changed) return changed;
+			if (file.path === this.file!.path) return { opened: true };
+			this.left = [...this.left, { view: from, file: this.file! }];
+			await this.#goTo({ view: linked.view, file });
+			return { opened: true };
+		} catch (e) {
+			return {
+				failed: true,
+				reason: e instanceof Refused ? t(WHY[e.refusal]) : messageOf(e)
+			};
+		}
+	}
+
+	/** Goes back to the file left last, as it was read, and looks for newer where that asks nothing. */
+	async back() {
+		const last = this.left.at(-1);
+		if (!last || this.edits.length) return;
+		this.left = this.left.slice(0, -1);
+		await this.#goTo(last);
+		await this.refresh();
+	}
+
 	/** Takes a change into the draft; says why it can't. */
 	async change(c: TextChange): Promise<NotTaken | undefined> {
 		if (this.saving) return 'saving';
@@ -149,6 +229,9 @@ export class ChatFile {
 		return undefined;
 	}
 
+	/** Holds what the agent was told of the last save: what it is told next takes its place. */
+	#toldSaved = '';
+
 	/** Tells the agent what was saved: by line alone in a file with masks, as an added or removed item holds masked values too. */
 	#tellSaved(edits: readonly Edit[]) {
 		const { path, beside } = this.file!;
@@ -159,11 +242,11 @@ export class ChatFile {
 		].some((text) => text?.includes('"mask"'));
 		const told = edits.slice(0, TOLD);
 		const more = edits.length > TOLD ? `\nand ${edits.length - TOLD} more` : '';
-		this.#host.tellAgent(
-			masks
-				? `The user edited ${path} in the chat and saved it. Changed lines: ${told.map((e) => e.line).join(', ')}${more}. The file has masked fields, so the values are not told.`
-				: `The user edited ${path} in the chat and saved it:\n${described(told, 80, '\n')}${more}`
-		);
+		const text = masks
+			? `The user edited ${path} in the chat and saved it. Changed lines: ${told.map((e) => e.line).join(', ')}${more}. The file has masked fields, so the values are not told.`
+			: `The user edited ${path} in the chat and saved it:\n${described(told, 80, '\n')}${more}`;
+		this.#toldSaved = `${text}\n`;
+		this.#host.tellAgent(text);
 	}
 
 	/** Takes `now`, which holds what was sent, as the file; what the draft changed after that stays unsaved. */

@@ -34,17 +34,29 @@ claude mcp add --scope user arbitrary-ui -- npx -y arbitrary-ui mcp
 
 Then start a new chat and ask, for one: "Show me orders.csv".
 
+## Very large files
+
+A file that is over 15 MB once zipped doesn't show: a CSV reaches that at roughly 60 MB. The agent is told to [export a page](cli.md#exporting-a-page) instead, which opens in your browser.
+
 ## Images and embedded files
 
 A Markdown file shows its images, and the data files it embeds, from anywhere in its git repository. Without a repository, they have to be in its folder or below.
 
 In Claude Desktop they don't load by themselves, as the chat may ask you before each read. Click the button in the toolbar, such as **Load 9 images and files**, and all are read at once. To change an embedded file, ask for that file itself.
 
+## Links to other files
+
+A link to another file of the same repository opens it in place of the document, at the heading the link names. The arrow at the start of the toolbar goes back.
+
+- **You can change the file a link opened**, as any other. Save or discard your changes before you go on to the next file.
+- **Links out of the repository don't open**, nor do links to folders. Without a repository, only files in the document's folder or below open.
+- **The agent is told which file you went to**, so "change the second heading" means the file you see.
+
 ## Changing values
 
 Turn on **Edit** (the pencil) and change what you like: [which files can be changed, and how](viewer.md).
 
-- **Nothing reaches the file until you save.** The toolbar counts your changes, with **Save** and **Discard** beside the count. Turning Edit off saves too.
+- **Nothing reaches the file until you save.** **Save** in the toolbar counts your changes, and the menu beside it can discard them. Turning Edit off saves too.
 - **The chat may ask before it saves.** It asks once, however many values you changed, and shows each with its line. Orca's **Allow for this session** counts only once.
 - **If another program changed the file meanwhile,** both changes are kept. Where both changed the same line, nothing is saved and you are told which line.
 
