@@ -329,6 +329,10 @@ describe('an exported page', () => {
 		expect(
 			header.compareDocumentPosition(doc) & Node.DOCUMENT_POSITION_FOLLOWING
 		).toBeTruthy();
+		// On screen the heading takes no room, its box's padding included.
+		expect(doc.getBoundingClientRect().top).toBe(
+			doc.parentElement!.getBoundingClientRect().top
+		);
 	});
 });
 

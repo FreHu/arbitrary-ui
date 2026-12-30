@@ -150,9 +150,13 @@
 				}
 			}
 		}
-		/* Sits above the document, where the viewer's padding would put its first line. */
+		/* Sits above the document, where the viewer's padding would put its first line. On paper only: on
+		   screen its padding would push the document down. */
 		.printed-name {
 			padding: 1rem 0.625rem 0;
+			@media screen {
+				display: none;
+			}
 		}
 		@media (width >= 48rem) {
 			:global(.au-root.viewer-root),
