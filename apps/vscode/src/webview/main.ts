@@ -434,6 +434,7 @@ function showShown(
 			...(readWhole && { readWhole }),
 			// Set either way: the viewer keeps what an update leaves out, the document before's.
 			writeText: writable ? writeText : undefined,
+			savesOver: m.type === 'doc' && m.savesOver,
 			asTyped: m.type === 'doc' && m.asTyped ? { settled } : undefined,
 			renamed: writable
 				? (r) =>

@@ -25,9 +25,19 @@ export function numbersTyped(typed: string): string[] | 'empty' | 'other' {
 	return numbers.every((n) => NUMBER.test(n)) ? numbers : 'other';
 }
 
-/** Finds the JSON that holds the list at `path`, in a file or a markdown file's block, and its place there. */
+/** Finds the JSON that holds the list at `path`, in a file, a record of JSON lines or a markdown file's block, and its place there. */
 function jsonAround(text: string, path: Path, format: TextFormat) {
 	if (format === 'json') return { start: 0, end: text.length, at: path };
+	if (format === 'ndjson') {
+		const record = jsonNodeAt(text, path.slice(0, 1), format);
+		return (
+			record && {
+				start: record.offset,
+				end: record.offset + record.length,
+				at: path.slice(1)
+			}
+		);
+	}
 	if (format !== 'markdown' || path[0] !== 'blocks' || path[2] !== 'value')
 		return undefined;
 	const fence = fenceCode(text, Number(path[1]));

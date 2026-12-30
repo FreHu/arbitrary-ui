@@ -204,6 +204,11 @@ export interface ViewerDoc extends ViewerSettings {
 	 */
 	writeText?: (change: TextChange) => Promise<string | undefined>;
 	/**
+	 * Says that saving writes the whole text over the file, and so over the lines another program added since it was
+	 * read. Values of JSON lines, which programs add to while you read them, then can't be changed in place.
+	 */
+	savesOver?: boolean;
+	/**
 	 * Has what is typed in a field go into the text as the reader pauses (TextChange's `live`), for a host whose
 	 * document is unsaved from then on, as in a text editor. The host gives the viewer no new text for those
 	 * changes: the page stays as it is around the field. `settled` says that the last one stays as it is, the field

@@ -50,12 +50,8 @@ describe('the format a copy with added columns is written in', () => {
 		const read = readDocument(text, name, {}, false);
 		const copy = copyWithAddedFields(text, name, {})!;
 		const own = copy.name === name.replace('.', '.with-fields.');
-		expect(
-			copiedAs({
-				format: read.textFormat,
-				log: read.parsed.log,
-				value: read.value
-			})
-		).toBe(own ? undefined : copy.format);
+		expect(copiedAs({ format: read.textFormat, value: read.value })).toBe(
+			own ? undefined : copy.format
+		);
 	});
 });

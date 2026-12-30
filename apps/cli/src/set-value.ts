@@ -118,7 +118,12 @@ export async function setValue(
 		throw new Error(`${name}: couldn't read it.`, { cause: e });
 	}
 	const at = placeNamed(query) ?? oneMatch(parsed.value, query, name);
-	const edit = editValue(text, at, to, formatOf(parsed), name, reading);
+	const format = formatOf(parsed);
+	// Writing moves the rest of the file: what another program adds to its lines meanwhile would be lost.
+	const edit =
+		format === 'ndjson'
+			? { refused: 'format' as const }
+			: editValue(text, at, to, format, name, reading);
 	if (edit.refused) throw new Error(`set: ${name}: ${WHY[edit.refused]}`);
 	const now = edit.text.slice(edit.range.start, edit.range.end);
 	const shown = {
@@ -126,7 +131,7 @@ export async function setValue(
 		was: edit.was,
 		now,
 		...((edit.toText?.was === 'numbers'
-			|| numberTurnsText(text, at, to, formatOf(parsed), reading)) && {
+			|| numberTurnsText(text, at, to, format, reading)) && {
 			numberToText: true as const
 		}),
 		...(edit.toText?.was === 'dates' && { dateToText: true as const }),

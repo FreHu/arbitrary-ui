@@ -4,7 +4,7 @@
 import type { Node as JsonNode } from 'jsonc-parser';
 import type { Path } from './aui';
 import { stringify } from './json';
-import { jsonNodeAt, type TextRange } from './locate';
+import { jsonNodeAt, type JsonFormat, type TextRange } from './locate';
 
 /** Holds one replacement in a text, by where it goes. */
 export interface Change extends TextRange {
@@ -157,9 +157,13 @@ export function jsonScalar(
 }
 
 /** Finds the list the object that holds `path` is an item of; undefined where it is in none. */
-export function listAround(text: string, path: Path): JsonNode | undefined {
+export function listAround(
+	text: string,
+	path: Path,
+	format?: JsonFormat
+): JsonNode | undefined {
 	const list =
-		path.length < 2 ? undefined : jsonNodeAt(text, path.slice(0, -2));
+		path.length < 2 ? undefined : jsonNodeAt(text, path.slice(0, -2), format);
 	return list?.type === 'array' ? list : undefined;
 }
 
@@ -182,12 +186,13 @@ function neighborWith(
 export function fieldAdded(
 	text: string,
 	path: Path,
-	to: string
+	to: string,
+	format?: JsonFormat
 ): Change[] | undefined {
 	const key = path.at(-1);
-	const object = jsonNodeAt(text, path.slice(0, -1));
+	const object = jsonNodeAt(text, path.slice(0, -1), format);
 	if (typeof key !== 'string' || object?.type !== 'object') return undefined;
-	const list = listAround(text, path);
+	const list = listAround(text, path, format);
 	const { children: fields = [] } = object;
 	const by = `${stringify(key)}${colonOf(text, fields[0])}${jsonScalar(to, list, key)}`;
 	// An object with no fields: the one field, a space each side of it.

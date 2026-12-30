@@ -27,6 +27,8 @@ export interface EditedAsShown {
 	fromBytes: boolean;
 	/** Tells whether several files are compared in it. */
 	compared?: boolean;
+	/** Tells whether the host saves over what another program added to the file (ViewerDoc.savesOver). */
+	savesOver?: boolean;
 }
 
 /** Says why nothing of the document can be changed in place; undefined where something can. */
@@ -36,11 +38,15 @@ export function notEditableIn({
 	value,
 	format,
 	fromBytes,
-	compared
+	compared,
+	savesOver
 }: EditedAsShown): NotEditable | undefined {
 	if (compared) return 'comparison';
 	// A plain text file is one text, which no field here changes.
-	const written = editsInPlace(format) && typeof value !== 'string';
+	const written =
+		editsInPlace(format)
+		&& typeof value !== 'string'
+		&& !(savesOver && format === 'ndjson');
 	if (fromBytes || (hasValue && !written)) return 'format';
 	if (!writes || !hasValue) return 'file';
 	return isUnwrapped(value) ? 'unwrapped' : undefined;

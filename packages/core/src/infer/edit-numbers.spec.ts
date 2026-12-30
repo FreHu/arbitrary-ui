@@ -76,3 +76,12 @@ describe('a list of numbers changed whole', () => {
 		expect(isNumberList([1, '2'])).toBe(false);
 	});
 });
+
+it('a list of numbers in a JSON lines record is changed whole', () => {
+	const text = '{"id":1,"n":[1, 2.50]}\r\n{"id":2,"n":[3,4]}\r\n';
+	expect(writtenNumbers(text, [0, 'n'], 'ndjson')).toBe('1, 2.50');
+	expect(editNumbers(text, [1, 'n'], ['3', '4', '5'], 'ndjson').text).toBe(
+		text.replace('[3,4]', '[3,4,5]')
+	);
+	expect(editNumbers(text, [1, 'id'], ['3'], 'ndjson').refused).toBe('place');
+});

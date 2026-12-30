@@ -254,9 +254,10 @@ describe('Exporting', () => {
 		expect(over({ format: 'xml' }).choices.hints.fields).toBe(
 			t('app.exportFieldsAsJson', { format: 'XML' })
 		);
-		expect(over({ format: 'log', log: 'plain' }).choices.hints.fields).toBe(
+		expect(over({ format: 'log' }).choices.hints.fields).toBe(
 			t('app.exportFieldsAsLines')
 		);
+		expect(over({ format: 'ndjson' }).choices.hints).toEqual({});
 		const masked = (name: string, auiOptions: AuiOptions = masks) =>
 			work({ name, auiOptions });
 		expect(
@@ -264,7 +265,7 @@ describe('Exporting', () => {
 		).toEqual({});
 		for (const d of [
 			{ format: 'xml', work: masked('a.xml') },
-			{ format: 'log', log: 'plain', work: masked('a.log') },
+			{ format: 'log', work: masked('a.log') },
 			{ format: 'csv', work: masked('a.csv', { $: { mask: 'redact' } }) }
 		] satisfies Partial<DocumentToExport>[])
 			expect(over(d).choices.hints.files).toBe(t('app.exportZipAsJson'));

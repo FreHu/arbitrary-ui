@@ -32,9 +32,9 @@ describe('a click on a value of a document that can’t be changed', () => {
 	it.each<[string, string, string, string, NotEditable]>([
 		['YAML', 'a.yaml', 'city: Brno\ndays: 3\n', 'Brno', 'format'],
 		[
-			'JSON lines',
-			'a.ndjson',
-			'{"city":"Brno"}\n{"city":"Oslo"}\n',
+			'a log that isn’t JSON lines',
+			'a.log',
+			'level=info city=Brno\nlevel=info city=Oslo\n',
 			'Oslo',
 			'format'
 		],
@@ -52,6 +52,22 @@ describe('a click on a value of a document that can’t be changed', () => {
 				t(why === 'unwrapped' ? 'table.editUnwrapped' : 'table.editFormat')
 			);
 		expect(told).toBe(why);
+	});
+
+	it('of JSON lines says why where the host saves over lines added since', async () => {
+		let told: NotEditable | undefined;
+		const { changes } = editing(
+			'{"city":"Brno"}\n{"city":"Oslo"}\n',
+			'a.ndjson',
+			true,
+			{ savesOver: true },
+			undefined,
+			{ canEdit: (_, w) => (told = w) }
+		);
+		await click('Oslo');
+		await expect.poll(said).toBe(t('table.editFormat'));
+		expect(told).toBe('format');
+		expect(changes).toEqual([]);
 	});
 
 	it('says nothing with Edit off', async () => {

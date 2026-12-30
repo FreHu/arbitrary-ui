@@ -21,6 +21,7 @@
 	import DocumentBars from '@arbitrary-ui/viewer/document/DocumentBars.svelte';
 	import DocumentBody from '@arbitrary-ui/viewer/document/DocumentBody.svelte';
 	import DocumentViews from '@arbitrary-ui/viewer/document/DocumentViews.svelte';
+	import { isLog } from '@arbitrary-ui/core/infer/locate';
 	import { spellingsOf } from '@arbitrary-ui/viewer/document/read';
 	import { markdownCheck } from '@arbitrary-ui/viewer/render/markdown/markdown-check.svelte.ts';
 	import { schemaLeftOut } from '@arbitrary-ui/core/input/schema-note';
@@ -346,7 +347,7 @@
 					value={summary.read.value}
 					settings={documentSettings}
 					{view}
-					log={summary.read.format === 'log'}
+					log={isLog(summary.read.format)}
 					tables={summary.read.tables}
 					source={summary.read.source}
 					text={summary.read.text}

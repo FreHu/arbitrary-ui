@@ -26,6 +26,7 @@ import {
 	recordNames,
 	type Bracketed
 } from './formats/csv-bracketed';
+import { GUARD, SIZE } from './formats/json-lines';
 import { isPlainObject } from './guards';
 import {
 	parseLog,
@@ -67,12 +68,6 @@ import { testReportOptions } from './formats/test-reports';
 import { looksToml, readToml, tomlComments } from './formats/toml';
 import type { TextFormat, TextReading } from './locate';
 import { keepingSpellings } from './values/written-digits';
-
-/** Matches guards some APIs put before JSON so a <script> tag can't run it: Google's `)]}'`, `for(;;);`, `while(1);`. */
-const GUARD =
-	/^\s*(?:\)\]\}'|for\s*\(\s*;\s*;\s*\)\s*;|while\s*\(\s*1\s*\)\s*;)/;
-/** Matches a chunk size: hex in HTTP chunked encoding (Reddit), decimal in Google's batchexecute. */
-const SIZE = /^[0-9a-f]+$/i;
 
 export interface Parsed {
 	value: unknown;

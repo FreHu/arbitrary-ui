@@ -3,7 +3,7 @@
 // file beside the data; the preview following saves, unsaved editors and the aui file's own
 // checking.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import type { Page } from 'playwright';
@@ -30,6 +30,8 @@ const STOCK = 'sku,price,note\r\nA-1,10.50,"big, red"\r\nB-2,20.00,\r\n';
 
 /** Holds a table whose lines end in two ways: VS Code holds it with one of them. */
 const MIXED = 'id,a,b\n1,5,5\n2,5,5\r\n3,5,5\r\n4,5,5\r\n';
+
+const RUNS = '{"id":1,"city":"Oslo"}\n\n{"id": 2, "city": "Brno"}\n{"id":3}\n';
 
 const COUNT =
 	'# Count\n\nCount every shelf **today**.\n\n- [ ] Shelf 1\n- [ ] Shelf 2\n';
@@ -62,6 +64,7 @@ describe('editing the data and its options', () => {
 			'crew.json': '[{"name":"Ann"}]',
 			'stock.csv': STOCK,
 			'goods.csv': STOCK,
+			'runs.ndjson': RUNS,
 			'double.csv': STOCK,
 			'mixed.csv': MIXED,
 			'prices.csv': 'sku,price,qty\nA-1,10,2\nB-2,20,1\n',
@@ -684,6 +687,69 @@ describe('editing the data and its options', () => {
 			await page
 				.locator('.tab.dirty', { hasText: 'goods.csv' })
 				.waitFor({ state: 'detached' });
+		}));
+
+	test('a value of JSON lines is changed, and lines another program adds are never saved over', () =>
+		vs.run('json-lines', async ({ page, folder, step, replaceText }) => {
+			const file = join(folder, 'runs.ndjson');
+			await step('open runs.ndjson and its preview, editing on');
+			await openFile(page, 'runs.ndjson');
+			await runCommand(page, 'Open Arbitrary UI to the Side');
+			const view = preview(page);
+			await previewShows(view, 'Brno');
+			await setEdit(view);
+
+			/** Writes `to` as the city of the item in row `row`. */
+			async function city(row: number, to: string) {
+				await view.locator('td[data-key="city"]').nth(row).click();
+				const field = view.getByRole('textbox', {
+					name: 'City, as written in the file'
+				});
+				await field.fill(to);
+				await field.press('Enter');
+				await previewShows(view, to);
+			}
+
+			await step('fill in the city the last line leaves out: saved at once');
+			await city(2, 'Graz');
+			const filled = RUNS.replace('{"id":3}', '{"id":3, "city":"Graz"}');
+			await fileHolds(file, filled);
+
+			await step('a line added by another program shows; a change keeps it');
+			appendFileSync(file, '{"id":4,"city":"Wien"}\n');
+			await previewShows(view, 'Wien');
+			await city(1, 'Praha');
+			const changed = `${filled.replace('Brno', 'Praha')}{"id":4,"city":"Wien"}\n`;
+			await fileHolds(file, changed);
+
+			await step(
+				'type in the editor, unsaved: a change in the preview joins it'
+			);
+			const tab = page.locator('.tab', { hasText: 'runs.ndjson' }).first();
+			await tab.click();
+			await replaceText(`${changed}{"id":9,"city":"Kyiv"}\n`);
+			await previewShows(view, 'Kyiv');
+			const unsaved = page.locator('.tab.dirty', { hasText: 'runs.ndjson' });
+			await unsaved.waitFor();
+			await city(0, 'Lima');
+
+			await step(
+				'a line is added meanwhile: Ctrl+S is refused, the line stays'
+			);
+			appendFileSync(file, '{"id":5,"city":"Rome"}\n');
+			await tab.click();
+			await page.keyboard.press('Control+s');
+			await page
+				.getByText(/content of the file is newer/)
+				.first()
+				.waitFor();
+			assert.equal(
+				readFileSync(file, 'utf8'),
+				`${changed}{"id":5,"city":"Rome"}\n`
+			);
+			await unsaved.waitFor();
+			await runCommand(page, 'File: Revert File');
+			await previewShows(view, 'Rome');
 		}));
 
 	test('a column renamed in the preview keeps its options: the aui file names it by its new name', () =>

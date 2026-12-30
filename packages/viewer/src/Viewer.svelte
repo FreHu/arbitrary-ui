@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { WebImageAnswers } from './render/web-images.svelte';
 	import { stringify } from '@arbitrary-ui/core/infer/json';
-	import { locate, pathAt } from '@arbitrary-ui/core/infer/locate';
+	import { isLog, locate, pathAt } from '@arbitrary-ui/core/infer/locate';
 	import { cellReading, type Path } from '@arbitrary-ui/core/infer/aui';
 	import {
 		ownSchema,
@@ -137,7 +137,8 @@
 			hasValue: read.hasValue,
 			value,
 			format: textFormat,
-			fromBytes: !!read.fromBytes
+			fromBytes: !!read.fromBytes,
+			savesOver: doc.savesOver
 		})
 	);
 	const editable = $derived(!notEditable);
@@ -294,7 +295,7 @@
 		{settings}
 		reveal={shown}
 		markPaths
-		log={textFormat === 'log'}
+		log={isLog(textFormat)}
 		tables={read.tables}
 		source={read.source}
 		text={read.text}

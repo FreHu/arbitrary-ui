@@ -267,3 +267,12 @@ describe('setValue under a mask', () => {
 		});
 	});
 });
+
+it('JSON lines aren’t changed: another program may add lines as the file is written', async () => {
+	const text = '{"a":1}\n{"a":2}\n';
+	const path = file('runs.ndjson', text);
+	await expect(setValue(path, '$[0].a', '3')).rejects.toThrow(
+		"values of this format can't be changed yet"
+	);
+	expect(readFileSync(path, 'utf8')).toBe(text);
+});

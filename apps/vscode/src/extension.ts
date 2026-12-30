@@ -1722,6 +1722,8 @@ class Following extends Panel {
 			webMediaSites: webMediaSites(),
 			...(onDisk(uri) !== uri && { readOnly: true as const }),
 			...(this.holdsText && { asTyped: true as const }),
+			// Past the limit there is no text document, whose save VS Code refuses over a newer file.
+			...(text.length > SYNC_LIMIT && { savesOver: true as const }),
 			state: { kind: 'follow', uri: uri.toString() }
 		};
 	}

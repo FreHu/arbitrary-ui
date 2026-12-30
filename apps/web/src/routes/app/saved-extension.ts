@@ -8,6 +8,7 @@ export const SAVED_EXTENSION: Record<TextFormat, string> = {
 	yaml: 'yaml',
 	toml: 'toml',
 	csv: 'csv',
+	ndjson: 'log',
 	log: 'log',
 	markdown: 'md',
 	xml: 'xml',

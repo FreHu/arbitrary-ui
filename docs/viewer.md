@@ -122,7 +122,7 @@ Neither search looks behind a mask. To find a masked value, search the file's te
 
 ## Changing values
 
-You can change CSV, TSV, JSON and markdown files in place, in the web app and in editors. When the change reaches the file depends on where you are: see [the web app](web-app.md#changing-values) or [VS Code](../apps/vscode/README.md#edit-values-in-place).
+You can change CSV, TSV, JSON and markdown files in place, in the web app and in editors. In editors you can change JSON lines too. When the change reaches the file depends on where you are: see [the web app](web-app.md#changing-values) or [VS Code](../apps/vscode/README.md#edit-values-in-place).
 
 - **Turn on Edit** first: the pencil, or E. With it off, nothing you do on the page changes the file. It stays as you left it, from file to file and the next time. On a file that can't be changed, the pencil is dimmed, and a click on a value says why.
 - **Click what you want to change**: a table's cell, an object's field, a value on a card, or a markdown file's text. A click on a link changes the link.
@@ -147,6 +147,8 @@ Only the value you change is rewritten. Comments and layout in the file stay as 
 Under a table from a CSV file, a markdown table or a JSON list, **Add item** shows once **Edit** is on. The new item shows even where a filter would leave it out, and you go on in its next cell. **Delete item** is at the top of an item's right-click menu.
 
 In JSON, a new item is laid out as the ones before it and holds only the fields you fill in. Deleting an item takes the comment on its line along. An empty list, or a list with a single item, shows no table: add to it in the file's text.
+
+In JSON lines you can change values and fill in a field an item leaves out. Add and delete items in the file's text.
 
 In a CSV file or a markdown table, the same menu adds, renames and deletes columns. You type the name in the column's heading. A new column shows at once, empty, and goes into the file when you give it a name: Enter, Tab or a click elsewhere writes it, and Esc or an empty name drops it.
 

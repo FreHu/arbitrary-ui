@@ -539,6 +539,35 @@ describe('values changed in the preview', () => {
 		await expect.poll(() => document.querySelector('.au-editing')).toBeNull();
 	});
 
+	it('aren’t those of JSON lines: Save would write over lines added since the file was read', async () => {
+		await openApp({}, NOTHING_KEPT);
+		const edit = page.getByRole('button', {
+			name: t('document.edit'),
+			exact: true
+		});
+		openFiles({ 'a.json': '[{"x":1}]' });
+		await expect.element(edit).toBeVisible();
+		await edit.click();
+		openFiles({
+			'runs.ndjson': '{"id":1,"city":"Brno"}\n{"id":2,"city":"Oslo"}\n'
+		});
+		const city = () =>
+			document.querySelector<HTMLElement>(
+				'.au-table tbody td[data-key="city"]'
+			);
+		await expect.poll(city).toBeTruthy();
+		await expect
+			.poll(() => (edit.element() as HTMLElement).dataset.tooltip)
+			.toBe(t('document.editBlockedOn', { why: 'format' }));
+		city()!.click();
+		await expect
+			.poll(
+				() => [...document.querySelectorAll('.au-tooltip')].at(-1)?.textContent
+			)
+			.toBe(t('table.editFormat'));
+		expect(document.querySelector('.rename .field')).toBeNull();
+	});
+
 	it('go on where the last visit left them, and say at the first change that the browser won’t save', async () => {
 		await rememberFolder({ 'stock.csv': STOCK });
 		await openApp(

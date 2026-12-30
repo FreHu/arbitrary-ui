@@ -27,8 +27,7 @@ import {
 	copiedAs,
 	copyWithAddedFields
 } from '@arbitrary-ui/core/infer/data-copy';
-import type { LogFormat } from '@arbitrary-ui/core/infer/formats/logs';
-import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
+import { isLog, type TextFormat } from '@arbitrary-ui/core/infer/locate';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import type { InputFile } from '@arbitrary-ui/core/input/combine';
 import type { ReadFile } from '@arbitrary-ui/core/input/decode';
@@ -106,8 +105,6 @@ export interface DocumentToExport {
 	textFile?: TextFile;
 	/** Names that file once its text was typed over: `work` then holds the typed JSON. */
 	editedFrom?: string;
-	/** Says which format a log is in. */
-	log?: LogFormat;
 	/** Says the data holds only the first items of its file, read in part. */
 	part?: DocumentPart;
 	/** Holds why the document doesn't read: nothing is exported then. */
@@ -278,7 +275,7 @@ async function pageExport(
 				d.comparison
 				&& comparedReads(d.comparison, d.settings.auiOptions.$?.view),
 			...part,
-			log: d.format === 'log',
+			log: isLog(d.format),
 			...(d.part && { part: d.part }),
 			catalogs: { [language]: resolvedCatalog(language, host.catalogs) }
 		},
@@ -497,7 +494,7 @@ function filesHint(d: DocumentToExport) {
 	return !/\.json$/i.test(work.name)
 		&& !(work.value instanceof MarkdownDoc)
 		&& (NOT_WRITTEN.has(d.format)
-			|| (d.format === 'log' && d.log !== 'json')
+			|| d.format === 'log'
 			|| wholeMasked(work.auiOptions))
 		&& holdsMasked(work.value, work.auiOptions)
 		? t('app.exportZipAsJson')
@@ -509,12 +506,12 @@ const NOT_WRITTEN: ReadonlySet<TextFormat> = new Set(['xml', 'toml', 'jwt']);
 
 /** Says why the copy with added columns is off, or which other format it is written in. */
 function fieldsHint(d: DocumentToExport) {
-	const { work, original, editedFrom, format, log } = d;
+	const { work, original, editedFrom, format } = d;
 	if (original) return t('app.exportFieldsNotWritten');
 	if (typeof work.value === 'string') return t('app.exportFieldsText');
 	if (editedFrom) return t('app.exportFieldsEdited');
 	if (!canCopyWithAddedFields(work.name)) return undefined;
-	const to = copiedAs({ format, log, value: work.value });
+	const to = copiedAs({ format, value: work.value });
 	if (to === 'ndjson') return t('app.exportFieldsAsLines');
 	return to && t('app.exportFieldsAsJson', { format: format.toUpperCase() });
 }

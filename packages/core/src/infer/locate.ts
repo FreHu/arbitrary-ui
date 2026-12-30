@@ -27,6 +27,7 @@ import {
 	bracketedPathAt
 } from './formats/csv-bracketed';
 import { gridOf, gridPathAt, gridPlace, readsAsGrid } from './formats/csv-grid';
+import { jsonLinesTree } from './formats/json-lines';
 import { parseLog } from './formats/logs';
 import { locateToken, tokenPathAt } from './formats/token';
 import { fenceCode, markdownLayout } from './markdown';
@@ -47,10 +48,23 @@ export type TextFormat =
 	| 'yaml'
 	| 'toml'
 	| 'csv'
+	/** JSON lines, a record per line. In a markdown file's block they are a `log`, as any other log is. */
+	| 'ndjson'
 	| 'log'
 	| 'markdown'
 	| 'xml'
 	| 'jwt';
+
+/** Names the formats laid out as JSON, a JSON lines text as the list of its records. */
+export type JsonFormat = 'json' | 'ndjson';
+
+/** Tells whether values of `format` are written as JSON. */
+export const isJson = (format: TextFormat): format is JsonFormat =>
+	format === 'json' || format === 'ndjson';
+
+/** Tells whether a text of `format` reads as a log's rows, JSON lines among them. */
+export const isLog = (format: TextFormat) =>
+	format === 'log' || format === 'ndjson';
 
 /**
  * Says how a text was read where its format leaves a choice, so a place is found, and a changed text read
@@ -90,6 +104,8 @@ export function locate(
 	if (format === 'log') return logRows(text)[Number(path[0])];
 	if (format === 'jwt') return locateToken(text, path);
 	if (format === 'toml') return locateToml(text, path);
+	if (format === 'ndjson')
+		return path.length ? locateRecord(text, path) : undefined;
 	return format === 'yaml' ? locateYaml(text, path) : locateJson(text, path);
 }
 
@@ -155,6 +171,9 @@ export function valueRange(
 	if (format === 'markdown') return markdownValueRange(text, path);
 	let r: TextRange | undefined;
 	if (format === 'json') r = exactJson(text, path);
+	// A record is its fields, each changed by itself.
+	else if (format === 'ndjson')
+		r = path.length > 1 ? exactJson(text, path, format) : undefined;
 	else if (format === 'yaml') r = exactYaml(text, path);
 	else if (format === 'csv') return csvValueRanges(text, reading)(path);
 	return r && unquoted(text, r);
@@ -550,6 +569,7 @@ export function pathAt(
 		const row = logRows(text).findIndex((r) => offset <= r.end);
 		return row < 0 ? [] : [row];
 	}
+	if (format === 'ndjson') return recordPathAt(text, offset);
 	return format === 'yaml'
 		? yamlPathAt(text, offset)
 		: jsonPathAt(text, offset);
@@ -564,6 +584,20 @@ function jsonPathAt(text: string, offset: number): Path {
 	return at.path.at(-1) === '' && !at.previousNode
 		? at.path.slice(0, -1)
 		: at.path;
+}
+
+/** Finds the path at `offset` in JSON lines: the record's number, then the path in its line. */
+function recordPathAt(text: string, offset: number): Path {
+	const records = jsonTree(text, 'ndjson')?.children;
+	if (!records) return pathAt(text, offset, 'log');
+	const row = records.findIndex((r) => offset <= r.offset + r.length);
+	if (row < 0) return [];
+	const { type, offset: start, length } = records[row];
+	if (type !== 'object' || offset < start) return [row];
+	return [
+		row,
+		...jsonPathAt(text.slice(start, start + length), offset - start)
+	];
 }
 
 function yamlPathAt(text: string, offset: number): Path {
@@ -602,21 +636,35 @@ function yamlPathAt(text: string, offset: number): Path {
 }
 
 /** Remembers the JSON text last located in, parsed: many paths in one text parse it once. */
-let lastJson: { text: string; root: JsonNode | undefined } | undefined;
-function jsonTree(text: string) {
-	if (lastJson?.text !== text)
+let lastJson:
+	| { text: string; format: JsonFormat; root: JsonNode | undefined }
+	| undefined;
+function jsonTree(text: string, format: JsonFormat = 'json') {
+	if (lastJson?.text !== text || lastJson.format !== format)
 		lastJson = {
 			text,
-			root: parseTree(text, [], {
-				allowTrailingComma: true,
-				disallowComments: false
-			})
+			format,
+			root:
+				format === 'ndjson'
+					? jsonLinesTree(text)
+					: parseTree(text, [], {
+							allowTrailingComma: true,
+							disallowComments: false
+						})
 		};
 	return lastJson.root;
 }
 
-function locateJson(text: string, path: Path): TextRange | undefined {
-	const root = jsonTree(text);
+/** Finds a record of JSON lines, or what is at `path` in it; its line alone where lines and records count differently. */
+const locateRecord = (text: string, path: Path): TextRange | undefined =>
+	locateJson(text, path, 'ndjson') ?? locate(text, path, 'log');
+
+function locateJson(
+	text: string,
+	path: Path,
+	format?: JsonFormat
+): TextRange | undefined {
+	const root = jsonTree(text, format);
 	if (!root) return undefined;
 	let node: JsonNode = root;
 	let field: JsonNode | undefined;
@@ -808,14 +856,22 @@ function exactRange(
 }
 
 /** Finds the JSON value at `path` in the text's tree; undefined where the text hasn't all of the path. */
-export function jsonNodeAt(text: string, path: Path): JsonNode | undefined {
-	let node = jsonTree(text);
+export function jsonNodeAt(
+	text: string,
+	path: Path,
+	format?: JsonFormat
+): JsonNode | undefined {
+	let node = jsonTree(text, format);
 	for (const segment of path) node &&= jsonChild(node, segment)?.[0];
 	return node;
 }
 
-function exactJson(text: string, path: Path): TextRange | undefined {
-	const node = jsonNodeAt(text, path);
+function exactJson(
+	text: string,
+	path: Path,
+	format?: JsonFormat
+): TextRange | undefined {
+	const node = jsonNodeAt(text, path, format);
 	return node && { start: node.offset, end: node.offset + node.length };
 }
 

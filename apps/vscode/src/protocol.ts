@@ -58,6 +58,8 @@ export interface DocMessage {
 	readOnly?: true;
 	/** Says the file is changed as the reader types (`writeText`'s `live`): its own tab, whose document is their draft. */
 	asTyped?: true;
+	/** Says a change is written into the file itself, over what is added to it meanwhile (ViewerDoc's `savesOver`). */
+	savesOver?: true;
 	/** Says when the file last changed, in ms; 0 where unknown (an untitled one). An image's document shows it. */
 	modified: number;
 	/** Holds its aui file beside it, `name.aui.json`, if there is one. */

@@ -112,7 +112,8 @@ export function formatOf(r: Parsed): TextFormat {
 	if (r.xml) return 'xml';
 	if (r.csv) return 'csv';
 	if (r.token) return 'jwt';
-	return r.log ? 'log' : 'json';
+	if (r.log) return r.log === 'json' ? 'ndjson' : 'log';
+	return 'json';
 }
 
 /**

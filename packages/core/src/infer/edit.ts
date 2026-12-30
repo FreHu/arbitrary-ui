@@ -1,5 +1,5 @@
 // Changes one value in a document's text: the cell of a CSV or a markdown table, a value of a JSON
-// file, or one of those inside a markdown file's block of data. The text stays the document: only
+// file or of a JSON lines record, or one of those inside a markdown file's block of data. The text stays the document: only
 // the value's own characters change, in its format's spelling (a CSV field quoted where it must be),
 // and the text is read again to prove that nothing else in the document moved.
 import type { Path } from './aui';
@@ -22,8 +22,10 @@ import {
 	type Change
 } from './json-layout';
 import {
+	isJson,
 	tableCells,
 	valueRange,
+	type JsonFormat,
 	type TextFormat,
 	type TextReading,
 	type TextRange
@@ -33,7 +35,7 @@ import { parseResponse } from './wire';
 
 /**
  * Says why a value can't be changed in the text:
- * - `format`: values of this format aren't written yet (YAML, TOML, XML, a log);
+ * - `format`: values of this format aren't written yet (YAML, TOML, XML, a log that isn't JSON lines);
  * - `place`: the text holds no such value by itself, and has no place to write one (a computed column, a column the header lacks, JSON inside a string);
  * - `broke`: with the change the text would read as another document (rows or fields gone or added);
  * - `totals`: it would, as a CSV's last row is told from its items by adding them up alone, and no longer would;
@@ -81,14 +83,17 @@ function jsonWrite(
 	text: string,
 	r: TextRange,
 	path: Path,
-	written: string
+	written: string,
+	format: JsonFormat
 ): [TextRange, string] {
 	// Inside a string's quotes: the text, escaped as JSON escapes it.
 	if (quoted(text, r)) return [r, stringify(written).slice(1, -1)];
 	// A number, true, false or null stays bare when the new value is one too; anything else is a string. A null is
 	// of no kind itself: the others of its column tell.
 	const list =
-		text.slice(r.start, r.end) === 'null' ? listAround(text, path) : undefined;
+		text.slice(r.start, r.end) === 'null'
+			? listAround(text, path, format)
+			: undefined;
 	return [r, jsonScalar(written, list, path.at(-1))];
 }
 
@@ -118,8 +123,9 @@ export function numberTurnsText(
 			)
 		);
 	}
-	const r =
-		format === 'json' ? valueRange(text, path, format, reading) : undefined;
+	const r = isJson(format)
+		? valueRange(text, path, format, reading)
+		: undefined;
 	return (
 		!!r
 		&& !quoted(text, r)
@@ -164,7 +170,7 @@ export function writtenValue(
 		);
 	}
 	const r =
-		format === 'json' || format === 'csv' || format === 'markdown'
+		isJson(format) || format === 'csv' || format === 'markdown'
 			? valueRange(text, path, format, reading)
 			: undefined;
 	// Nothing written there: empty where a value can be written, as editValue finds out.
@@ -177,7 +183,7 @@ export function writtenValue(
 		return path.length === 5 ? held.replaceAll('\\|', '|') : undefined;
 	// A row, a list or an object is its values, and so is one written inside a text.
 	const isText = quoted(text, r);
-	if (format === 'json' && !isText && /^[[{]/.test(held)) return undefined;
+	if (isJson(format) && !isText && /^[[{]/.test(held)) return undefined;
 	// So is a CSV's line, but for a detail before the table: its name leads to its one value.
 	if (
 		format === 'csv'
@@ -186,7 +192,7 @@ export function writtenValue(
 	)
 		return undefined;
 	if (!isText) return held;
-	if (format !== 'json') return held.replaceAll('""', '"');
+	if (!isJson(format)) return held.replaceAll('""', '"');
 	const said = JSON.parse(`"${held}"`) as string;
 	return unwrap(said) === said ? said : undefined;
 }
@@ -296,8 +302,13 @@ function csvAdded(
 }
 
 /** Writes a field an object of a JSON file lacks (fieldAdded). Refused where what holds it isn't an object written in the text. */
-function jsonAdded(text: string, path: Path, to: string): TextEdit {
-	const changes = fieldAdded(text, path, to);
+function jsonAdded(
+	text: string,
+	path: Path,
+	to: string,
+	format: JsonFormat
+): TextEdit {
+	const changes = fieldAdded(text, path, to, format);
 	return changes ? withChanges(text, changes) : { refused: 'place' };
 }
 
@@ -355,9 +366,10 @@ export function inFence(
 	};
 }
 
-/** Lists the formats whose values are changed in place: JSON, CSV, and markdown's tables and blocks of those. */
+/** Lists the formats whose values are changed in place: JSON, JSON lines, CSV, and markdown's tables and blocks of those. */
 const EDITED_FORMATS: ReadonlySet<TextFormat> = new Set([
 	'json',
+	'ndjson',
 	'csv',
 	'markdown'
 ]);
@@ -388,18 +400,17 @@ function written(
 	const r = valueRange(text, path, format, reading);
 	// Nothing written there: a field the row or the object leaves out is written anew.
 	if (!r)
-		return format === 'json'
-			? jsonAdded(text, path, to)
+		return isJson(format)
+			? jsonAdded(text, path, to, format)
 			: csvAdded(text, path, to, reading.header);
-	const [range, by] =
-		format === 'json'
-			? jsonWrite(text, r, path, to)
-			: csvWrite(
-					text,
-					r,
-					to,
-					delimitedLayout(text, { rows: 1 }, reading.header).delimiter
-				);
+	const [range, by] = isJson(format)
+		? jsonWrite(text, r, path, to, format)
+		: csvWrite(
+				text,
+				r,
+				to,
+				delimitedLayout(text, { rows: 1 }, reading.header).delimiter
+			);
 	return spliced(text, range, by);
 }
 
@@ -554,7 +565,7 @@ export function editValue(
 	if (!sameLayout(before, after, path))
 		return { refused: summed ? 'totals' : 'broke' };
 	// A field written anew must be where the reader looks for it: of a key an object writes twice, the last counts.
-	const added = held === undefined && format === 'json';
+	const added = held === undefined && isJson(format);
 	if (added && valueAt(queried(after), path) === undefined)
 		return { refused: 'broke' };
 	const toText = madeText(queried(before), queried(after), path);

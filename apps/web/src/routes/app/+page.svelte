@@ -135,6 +135,7 @@
 	import { resolve } from '$app/paths';
 	import Logo from '@arbitrary-ui/viewer/render/Logo.svelte';
 	import {
+		isLog,
 		locate,
 		pathAt,
 		type TextFormat,
@@ -1422,7 +1423,9 @@
 			value: parsed.value,
 			format: parsed.format,
 			fromBytes: !!shown.fromBytes,
-			compared: !!shown.comparison
+			compared: !!shown.comparison,
+			// Save writes the whole text over the file, whatever was added to it since.
+			savesOver: true
 		})
 	);
 	const canEdit = $derived(!notEditable);
@@ -1661,7 +1664,9 @@
 		parsed.read.fromBytes ? undefined : shown.fromBytes?.file?.name
 	);
 	const exportName = $derived.by(() => {
-		const name = shown.dataName ?? `${shown.docName}.${parsed.format}`;
+		const name =
+			shown.dataName
+			?? `${shown.docName}.${parsed.log ? 'log' : parsed.format}`;
 		return editedFrom ? `${dataStem(name)}.json` : name;
 	});
 	/**
@@ -1711,7 +1716,6 @@
 			original: parsed.read.fromBytes ? shown.fromBytes?.file : undefined,
 			textFile: readAsText ? textRead() : undefined,
 			editedFrom,
-			log: parsed.log,
 			maskNotes: maskNotes.of === shown ? maskNotes.notes : [],
 			title: pageTitle(exportOptions, shown.docName),
 			printedName: shown.printedName,
@@ -2229,7 +2233,7 @@
 				canEdit={canEdit ? valueEdits : undefined}
 				notEditable={editing ? notEditable : undefined}
 				markPaths
-				log={parsed.format === 'log'}
+				log={isLog(parsed.format)}
 				tables={parsed.tables}
 				ownSearch={false}
 				{find}

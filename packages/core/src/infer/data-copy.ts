@@ -27,7 +27,6 @@ import {
 import { dayOrderIn, sourceReader, sourceText } from './values/source-locale';
 import { dayWrittenAs } from './values/written-as';
 import type { TextFormat, TextReading } from './locate';
-import type { LogFormat } from './formats/logs';
 import { asInFile, parseJson, stringify } from './json';
 import { logItems } from './formats/logs';
 import { isMarkdownName } from './markdown';
@@ -78,15 +77,13 @@ export const canCopyWithAddedFields = (name: string) =>
  */
 export function copiedAs({
 	format,
-	log,
 	value
 }: {
 	format: TextFormat;
-	log?: LogFormat;
 	value: unknown;
 }): 'json' | 'ndjson' | undefined {
 	if (format === 'xml' || format === 'toml' || format === 'jwt') return 'json';
-	if (format === 'log') return log === 'json' ? undefined : 'ndjson';
+	if (format === 'log') return 'ndjson';
 	// Several tables read as one object, which a CSV can't be written from.
 	if (format === 'csv') return Array.isArray(value) ? undefined : 'json';
 	return undefined;

@@ -6,6 +6,7 @@ import { open, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import {
+	explorerMenu,
 	openWithArbitraryUi,
 	preview,
 	previewShows,
@@ -47,10 +48,15 @@ async function startsWith(file: string, text: string) {
 }
 
 const CSV = orders(60);
+const RUN =
+	'{"id":1,"city":"Oslo","note":"a line as a program adds it to its log"}\n';
+const RUNS = RUN.repeat(Math.ceil((60 * 1024 * 1024) / RUN.length));
 const LARGE = 'Arbitrary UI (large files, saves each change at once)';
 
 describe('A file past VS Code’s 50 MB limit', () => {
-	const vs = session('big-file', { files: { 'orders-60mb.csv': CSV } });
+	const vs = session('big-file', {
+		files: { 'orders-60mb.csv': CSV, 'runs-60mb.ndjson': RUNS }
+	});
 
 	test('a 60 MB CSV opens from Open With… in the editor for large files, and a cell changed there is saved at once', () =>
 		vs.run('big-csv', async ({ page, folder, step }) => {
@@ -105,5 +111,24 @@ describe('A file past VS Code’s 50 MB limit', () => {
 			} finally {
 				await last.close();
 			}
+		}));
+
+	test('60 MB of JSON lines can’t be changed: a program may add lines while the file is written', () =>
+		vs.run('big-json-lines', async ({ page, step }) => {
+			await step('open runs-60mb.ndjson, editing on, and click a city');
+			await explorerMenu(
+				page,
+				'runs-60mb.ndjson',
+				'Open Arbitrary UI to the Side'
+			);
+			const view = preview(page);
+			await previewShows(view, 'Oslo');
+			await setEdit(view);
+			await view.locator('td[data-key="city"]').first().click();
+			await previewShows(
+				view,
+				"Values in a file of this format can't be changed here yet."
+			);
+			assert.equal(await view.locator('.rename .field').count(), 0);
 		}));
 });
