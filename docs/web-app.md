@@ -30,7 +30,7 @@ Elsewhere, a dropped folder opens once, up to 200 files and 4 levels of folders.
 
 ### What a visit opens
 
-The app opens what you had open last. If the browser no longer allows reading that file, Home shows **Reopen**: click it, and the browser asks.
+The app opens what you had open last, a comparison included. If the browser no longer allows reading the files, Home shows **Reopen**: click it, and the browser asks.
 
 ## The page and its panel
 

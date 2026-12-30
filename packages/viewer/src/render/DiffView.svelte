@@ -79,11 +79,6 @@
 	const s = settings();
 	const lists = $derived(listsAsShown(given, path, s.schemaOptions));
 	const count = countFormatter();
-	/** The reader turned it round: the second list is before, the first after. */
-	let reversed = $state(false);
-	const [beforeName, before, afterName, after] = $derived(
-		reversed ? [lists[2], lists[3], lists[0], lists[1]] : lists
-	);
 
 	const rules = new ComparisonRules({
 		settings: s,
@@ -92,6 +87,11 @@
 		sides: 2,
 		values: () => [...lists[1], ...lists[3]]
 	});
+	/** The reader turned it round: the second list is before, the first after. */
+	const reversed = $derived(!!rules.view.reversed);
+	const [beforeName, before, afterName, after] = $derived(
+		reversed ? [lists[2], lists[3], lists[0], lists[1]] : lists
+	);
 	/** The lists are one in two languages: a title is another in each. */
 	const languages = $derived(
 		comparesLanguages({ [lists[0]]: lists[1], [lists[2]]: lists[3] })
@@ -104,10 +104,10 @@
 	 * Holds the way to match that is no key, as the reader picked it: no option says that. A key picked
 	 * is the comparison's `compare.by`, a choice Save view writes; without either, the best key matches.
 	 */
-	let without = $state<typeof POSITION | typeof VALUES>();
 	const how = $derived.by(() => {
-		if (without === POSITION) return null;
-		return without === VALUES ? BY_VALUES : undefined;
+		const { match } = rules.view;
+		if (match === 'position') return null;
+		return match === 'values' ? BY_VALUES : undefined;
 	});
 	const diff = $derived(
 		diffRows(before, after, how, rules.rules, rules.expected, languages)
@@ -118,8 +118,12 @@
 	);
 	/** Matches the rows by the field `by`, or by what they hold or their position. */
 	function matchBy(by: string) {
-		without = by === POSITION || by === VALUES ? by : undefined;
-		if (!without) rules.set('by', by);
+		if (by === POSITION) rules.look({ match: 'position' });
+		else if (by === VALUES) rules.look({ match: 'values' });
+		else {
+			rules.look({ match: undefined });
+			rules.set('by', by);
+		}
 	}
 	/** Holds the lists as the reader compares them, for what the comparison says beside its table. */
 	const sides = $derived<ComparedSides<readonly unknown[]>>({
@@ -247,7 +251,7 @@
 			class="swap {BUTTON}"
 			{@attach tooltip(() => t('diff.swapTitle'))}
 			aria-pressed={reversed}
-			onclick={() => (reversed = !reversed)}
+			onclick={() => rules.look({ reversed: !reversed })}
 		>
 			<IconArrowLeftRight
 				class="icon"

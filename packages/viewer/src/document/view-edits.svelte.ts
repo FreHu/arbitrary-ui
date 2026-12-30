@@ -1,5 +1,9 @@
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
-import { ViewChoices, type Choice } from './view-choices.svelte';
+import {
+	ViewChoices,
+	type Choice,
+	type KeptChoices
+} from './view-choices.svelte';
 
 /** Describes how a host keeps what the reader changed in the view (Save view), for one that can. */
 export interface SaveView {
@@ -27,7 +31,7 @@ export class ViewEdits {
 	run = $state(0);
 
 	/** Starts with `choices`: the ones a visit before left (toJSON). */
-	constructor(choices: readonly Choice[] = []) {
+	constructor(choices: KeptChoices | readonly Choice[] = []) {
 		this.choices = new ViewChoices(choices);
 	}
 
@@ -38,7 +42,7 @@ export class ViewEdits {
 
 	/** Gives the choices to keep for the next visit. */
 	toJSON() {
-		return this.choices.list;
+		return this.choices.kept;
 	}
 
 	discard() {

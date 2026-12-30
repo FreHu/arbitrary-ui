@@ -41,6 +41,7 @@ import { load, remove, save } from '@arbitrary-ui/core/input/storage';
 import { formatList } from '@arbitrary-ui/core/i18n/intl';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { WebImageAnswers } from '@arbitrary-ui/viewer/render/web-images.svelte.ts';
+import { ViewEdits } from '@arbitrary-ui/viewer/document/view-edits.svelte.ts';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import {
 	typedUnwritten,
@@ -59,6 +60,7 @@ import type { Answer } from './ask.svelte.ts';
 import { sayExampleFailed } from './example-error.ts';
 import { FileOnDisk, type Unfit } from './file-on-disk.svelte.ts';
 import { filesToShow } from './files-to-show.ts';
+import type { KeptComparison } from './kept-comparison.ts';
 import {
 	keep,
 	keepText,
@@ -99,6 +101,8 @@ interface OpenedHow {
 	sides?: Side[];
 	/** Leaves what shows where they make no comparison: a side that doesn't read. */
 	onlyCompared?: boolean;
+	/** Holds what the reader chose in the view on the visit before. */
+	viewEdits?: ViewEdits;
 	/** Holds the text to show in place of the one the files make: the reader's own, typed over it. */
 	typed?: string;
 	/** Holds the open file's text whose unsaved changes the reader let go already, not to ask about them twice. */
@@ -625,6 +629,7 @@ export class OpenDocument {
 			remembered = compared,
 			sides = again?.sides,
 			onlyCompared,
+			viewEdits,
 			typed,
 			left
 		}: OpenedHow = {}
@@ -650,9 +655,10 @@ export class OpenDocument {
 		}
 		if (this.#unsaved(left) && !(await this.#mayLeave())) return false;
 		again?.readBesideAgain(contentOf(s.content));
-		const written =
-			again?.written
-			?? (compared && { imageAnswers: this.#answersFor(compared) });
+		const written = again?.written ?? {
+			...(compared && { imageAnswers: this.#answersFor(compared) }),
+			...(viewEdits && { viewEdits })
+		};
 		const next = this.#make({
 			...contentOf(s.content, written),
 			compared: again?.compared ?? compared ?? [],
@@ -885,6 +891,64 @@ export class OpenDocument {
 				}),
 				onlyCompared: true,
 				left
+			}
+		);
+	}
+
+	/**
+	 * Opens the comparison shown last again for the visit itself, as bringBack does a file. False where one of its
+	 * files couldn't be read.
+	 */
+	async bringBackComparison(kept: KeptComparison): Promise<boolean> {
+		const wanted = () => this.leftToVisit;
+		if (!wanted()) return false;
+		const opened = await this.#openKept(kept, wanted);
+		if (opened) this.#showsForVisit();
+		return opened;
+	}
+
+	/** Opens the comparison shown last again, from the reader's click. */
+	openKeptComparison(kept: KeptComparison): Promise<boolean> {
+		return this.#forReader(() => this.#openKept(kept, () => true));
+	}
+
+	async #openKept(
+		{ files, inOrder, byRules, viewEdits }: KeptComparison,
+		wanted: () => boolean
+	): Promise<boolean> {
+		const sides = await Promise.all(
+			files.map(async (at) => {
+				const side = await this.#sideOf(at);
+				return {
+					...side,
+					read: await allWhole(side.read, this.#ws.textLocale)
+				};
+			})
+		);
+		const rules = byRules ? await this.#ws.readRules(files) : undefined;
+		// One gone since makes another comparison of the rest.
+		if (dataOf(sides).length !== files.length || !wanted()) return false;
+		const read = inOrder
+			? filesOf(sides, undefined)
+			: sides.flatMap((s) => s.read);
+		return this.#openRead(
+			{
+				read: [...read, ...(rules?.read ?? [])],
+				unreadable: [
+					...sides.flatMap((s) => s.unreadable ?? []),
+					...(rules?.unreadable ?? [])
+				],
+				// Two files of a folder each bring its `aui.json`.
+				folderAui: sides
+					.flatMap((s) => s.folderAui ?? [])
+					.filter((a, i, all) => all.findIndex((b) => b.path === a.path) === i),
+				inOrder
+			},
+			{
+				remembered: files,
+				...(byRules && { compared: files }),
+				onlyCompared: true,
+				viewEdits: new ViewEdits(viewEdits)
 			}
 		);
 	}

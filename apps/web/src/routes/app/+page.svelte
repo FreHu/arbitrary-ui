@@ -38,7 +38,14 @@
 	import { PANEL_KINDS, PANEL_LABEL, type PanelKind } from './panel-layout.ts';
 	import { MainArea } from './main-area.svelte.ts';
 	import { OpenDocument } from './open-document.svelte.ts';
+	import { namesTogether } from './files-to-show.ts';
 	import { loadKeptText, loadKeptWritten } from './kept-text.ts';
+	import {
+		comparisonToKeep,
+		forgetComparison,
+		keepComparison,
+		loadKeptComparison
+	} from './kept-comparison.ts';
 	import { fitsBeside, type ShownInit } from './shown-doc.svelte.ts';
 	import { keepTabShows, tabShowed } from './tab-shows.ts';
 	import { showOnly } from '@arbitrary-ui/viewer/document/show-only';
@@ -234,6 +241,8 @@
 	const kept = loadKeptText();
 	/** Holds what the reader wrote on that text. */
 	const keptWritten = kept && loadKeptWritten();
+	/** Holds the remembered files compared last. */
+	const keptComparison = loadKeptComparison();
 	/** Says what the visit opens first: what the address links to, else what showed last. */
 	const start = visitStart(
 		address,
@@ -241,6 +250,7 @@
 		{
 			text: kept?.text ?? null,
 			exampleId: load(STORE.example),
+			comparison: !!keptComparison,
 			tabShowed: tabShowed()
 		},
 		allExamples
@@ -494,6 +504,33 @@
 	// The file open last time opens again, read fresh from disk, when the browser still allows it.
 	// Read before the effect below runs, which clears it while nothing is open yet.
 	const lastFile = loadJson(STORE.current, isCurrent, null);
+	/** Holds what the visit opens again by itself: the comparison shown last, else the file. */
+	const last = (():
+		| {
+				at: Current[];
+				name: () => string;
+				bringBack: () => Promise<boolean>;
+				open: () => Promise<boolean | undefined>;
+		  }
+		| undefined => {
+		const kept = start.reopensComparison && keptComparison;
+		if (kept)
+			return {
+				at: kept.files,
+				name: () => namesTogether(kept.files.map(nameOfRemembered)),
+				bringBack: () => od.bringBackComparison(kept),
+				open: () => od.openKeptComparison(kept)
+			};
+		if (!lastFile || !start.reopensLast) return undefined;
+		return {
+			at: [lastFile],
+			name: () => nameOfRemembered(lastFile),
+			bringBack: () => od.bringBack(lastFile),
+			open: () => od.openFile(lastFile)
+		};
+	})();
+	const nameOfRemembered = (at: Current) =>
+		at.path ? baseName(at.path) : (ws.openedOf(at.id)?.entry.name ?? '');
 	// Until the last visit's folders and file are back, say so rather than show nothing opened.
 	let restoring = $state(true);
 	/** Offers to go on without what's still restoring, once it has taken long enough to be stuck. */
@@ -531,9 +568,7 @@
 		document.addEventListener('paste', onPaste);
 		// A refresh that showed a document shows it again, at any width: Home is listed in Files, and
 		// doesn't come over it.
-		const again =
-			start.showedDocument
-			&& (!!start.text?.trim() || (!!lastFile && start.reopensLast));
+		const again = start.showedDocument && (!!start.text?.trim() || !!last);
 		if (again) showOpenDocument();
 		// The home page shows at once; the opened folders join it as they list.
 		if (start.home) folders.showHome(!again);
@@ -573,10 +608,10 @@
 					else await folders.showPlace(address.place, wanted);
 				}
 				// A link's file that can't open yet leaves the page as a visit without it opens.
-				if (lastFile && start.reopensLast && !ws.current && !shown.exampleId) {
-					await reopenLast(lastFile);
-					// The file a refresh showed doesn't open, or the browser asks first: Home says so.
-					if (again && !ws.current && od.leftToVisit && !start.text?.trim())
+				if (last && !ws.current && !shown.exampleId) {
+					const opened = await reopenLast(last);
+					// What a refresh showed doesn't open, or the browser asks first: Home says so.
+					if (again && !opened && od.leftToVisit && !start.text?.trim())
 						showFilesPane();
 				}
 				if (od.leftToVisit) linkWait.wait(waiting);
@@ -595,10 +630,14 @@
 		};
 	});
 	/**
-	 * Holds the remembered file shown last, on a visit whose browser asks before the page reads it
-	 * again: Home offers it, and the click asks and opens it. Ends when something else opens.
+	 * Holds the remembered file shown last, or files compared, on a visit whose browser asks before the page reads
+	 * them again: Home offers them, and the click asks and opens them. Ends when something else opens.
 	 */
-	let reopenOffer = $state.raw<{ at: Current; name: string; over: unknown }>();
+	let reopenOffer = $state.raw<{
+		last: NonNullable<typeof last>;
+		name: string;
+		over: unknown;
+	}>();
 	$effect(() => {
 		if (reopenOffer && shown !== reopenOffer.over) reopenOffer = undefined;
 	});
@@ -607,49 +646,54 @@
 	const bringBack = async (at: Current) => void (await od.bringBack(at));
 
 	/**
-	 * Opens `at`, the remembered file shown last, where the browser still lets the page read it; offers
-	 * it for a click where it asks first. One forgotten, deleted or moved since opens nothing, unsaid:
-	 * Files shows it as gone.
+	 * Opens what showed last, a remembered file or files compared, where the browser still lets the page read it;
+	 * offers it for a click where it asks first. One forgotten, deleted or moved since opens nothing, unsaid:
+	 * Files shows it as gone. True where it opened.
 	 */
-	async function reopenLast(at: Current) {
-		if (!od.leftToVisit) return;
-		const o = ws.openedOf(at.id);
-		if (o?.access === 'prompt')
-			reopenOffer = {
-				at,
-				name: at.path ? baseName(at.path) : o.entry.name,
-				over: shown
-			};
-		else if (o?.access === 'granted') await bringBack(at).catch(() => {});
+	async function reopenLast(was: NonNullable<typeof last>): Promise<boolean> {
+		if (!od.leftToVisit) return false;
+		const access = was.at.map(({ id }) => ws.openedOf(id)?.access);
+		if (access.every((a) => a === 'granted'))
+			return was.bringBack().catch(() => false);
+		if (access.every((a) => a === 'granted' || a === 'prompt'))
+			reopenOffer = { last: was, name: was.name(), over: shown };
+		return false;
 	}
 
 	// The last file forgotten (or the folder it is in) is no longer offered, nor opened on a later visit.
 	ws.onForgotten((id) => {
-		if (loadJson(STORE.current, isCurrent, null)?.id !== id) return;
-		reopenOffer = undefined;
-		remove(STORE.current);
+		if (reopenOffer?.last.at.some((c) => c.id === id)) reopenOffer = undefined;
+		if (loadKeptComparison()?.files.some((c) => c.id === id))
+			forgetComparison();
+		if (loadJson(STORE.current, isCurrent, null)?.id === id)
+			remove(STORE.current);
 	});
 
-	/** Asks the browser to read the offered file again, from the reader's click, and opens it. */
+	/** Asks the browser to read what is offered again, from the reader's click, and opens it. */
 	async function takeReopenOffer() {
 		const offer = reopenOffer;
 		if (!offer) return;
-		const view = await ws.reconnect(offer.at.id);
-		const why = view && whyClosed(view);
-		if (why) {
-			toast(why, undefined, { tone: 'warn' });
-			return;
+		for (const id of new Set(offer.last.at.map((c) => c.id))) {
+			const view = await ws.reconnect(id);
+			const why = view && whyClosed(view);
+			if (why) {
+				toast(why, undefined, { tone: 'warn' });
+				return;
+			}
 		}
-		if (await od.openFile(offer.at).catch(() => false)) reopenOffer = undefined;
+		if (await offer.last.open().catch(() => false)) reopenOffer = undefined;
 	}
 
 	/** Holds the document the visit started with: until another opens, the last file stays remembered. */
 	let startedWith = od.shown;
-	// Remembers the remembered file shown, for the next visit to open again; it stays until another
-	// document opens in its place, or it is forgotten (closed).
+	// Remembers the remembered file shown, or files compared, for the next visit to open again; it stays until
+	// another document opens in its place, or it is forgotten (closed).
 	$effect(() => {
+		const compared = comparisonToKeep(shown);
 		if (ws.current) save(STORE.current, stringify(ws.current));
 		else if (shown !== startedWith) remove(STORE.current);
+		if (compared) keepComparison(compared);
+		else if (ws.current || shown !== startedWith) forgetComparison();
 	});
 	// Remembers whether this tab shows Home or a document, so a refresh on Home stays there. Not while
 	// the visit is still coming back, or offers its last file: that would read as a choice of Home.

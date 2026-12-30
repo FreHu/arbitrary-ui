@@ -1,4 +1,3 @@
-import { SvelteMap } from 'svelte/reactivity';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import {
 	compareRules,
@@ -17,7 +16,11 @@ import {
 	type Path,
 	type Tolerance
 } from '@arbitrary-ui/core/infer/aui';
-import { choiceBase, ViewChoices } from '../../document/view-choices.svelte';
+import {
+	choiceBase,
+	ViewChoices,
+	type ComparisonView
+} from '../../document/view-choices.svelte';
 import type { RenderSettings } from '../context';
 
 /** Names the rules the reader can turn on and off from a comparison's menu. */
@@ -51,6 +54,16 @@ export class ComparisonRules {
 
 	constructor(o: ComparisonHost) {
 		this.#o = o;
+	}
+
+	/** Says how the reader looks at the comparison, where no option says it. */
+	get view(): ComparisonView {
+		return this.#choices.comparisonAt(this.#o.path());
+	}
+
+	/** Changes how the reader looks at the comparison; `undefined` puts a part back. */
+	look(change: ComparisonView) {
+		this.#choices.lookAt(this.#o.path(), change);
 	}
 
 	/** Holds the rules on the comparison itself, as the options shown say. */
@@ -91,11 +104,12 @@ export class ComparisonRules {
 	/** Holds, per field name, whether its rules go on the name (anywhere) or on the path the reader is at. */
 	scopes = $state<Record<string, 'anywhere' | 'here'>>({});
 
-	/**
-	 * Holds what the reader picked for lists that is no field, by the lists' path inside a side: for this view
-	 * only, as no option says it.
-	 */
-	readonly #matchedBy = new SvelteMap<string, MatchBy>();
+	/** Holds what the reader picked for lists that is no field, by the lists' path inside a side. */
+	readonly #matchedBy: ReadonlyMap<string, MatchBy> = $derived(
+		// Made anew with each change, never changed itself.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		new Map<string, MatchBy>(Object.entries(this.view.lists ?? {}))
+	);
 
 	/** Tells whether some list's items match by something the reader picked that is no field. */
 	get matchesOtherwise(): boolean {
@@ -114,10 +128,15 @@ export class ComparisonRules {
 	) {
 		const lists = listPattern(path);
 		if (typeof by === 'string') {
-			this.#matchedBy.set(lists, by);
+			this.look({ lists: { ...this.view.lists, [lists]: by } });
 			return;
 		}
-		this.#matchedBy.delete(lists);
+		if (this.#matchedBy.has(lists))
+			this.look({
+				lists: Object.fromEntries(
+					[...this.#matchedBy].filter(([at]) => at !== lists)
+				)
+			});
 		if (key === undefined) {
 			this.set('by', by?.field);
 			return;

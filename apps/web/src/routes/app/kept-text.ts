@@ -6,9 +6,9 @@ import { readToken } from '@arbitrary-ui/core/infer/formats/token';
 import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import { parseJsonString, stringify } from '@arbitrary-ui/core/infer/json';
 import { ViewEdits } from '@arbitrary-ui/viewer/document/view-edits.svelte.ts';
+import { isKeptChoices } from '@arbitrary-ui/viewer/document/view-choices.svelte.ts';
 import type { ShownDoc, ShownInit, Written } from './shown-doc.svelte.ts';
 import {
-	arrayOf,
 	load,
 	loadJson,
 	remove,
@@ -138,7 +138,7 @@ const isWritten = (v: unknown): v is KeptWritten =>
 	isPlainObject(v)
 	&& isPlainObject(v.written)
 	&& isPlainObject(v.auiAround)
-	&& arrayOf(isPlainObject)(v.written.viewEdits ?? []);
+	&& isKeptChoices(v.written.viewEdits ?? []);
 
 /** Holds what KEPT_WRITTEN reads as where nothing is kept there. */
 const NOTHING_WRITTEN: KeptWritten = { written: {}, auiAround: {} };

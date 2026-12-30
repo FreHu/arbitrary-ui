@@ -13,6 +13,8 @@ import {
 } from '@arbitrary-ui/core/infer/aui';
 import { withAuiEdits, type AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import { renameColumnInAui } from '@arbitrary-ui/core/infer/aui-rename';
+import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
+import type { MatchBy } from '@arbitrary-ui/core/infer/compare';
 import { auiEdit, everyRowPattern } from '../render/view-edits';
 
 /**
@@ -27,6 +29,39 @@ export interface Choice<O extends keyof FieldOptions = keyof FieldOptions> {
 	/** Names the aui file's key it goes on as written, a bare field name, in place of a pattern of `path`. */
 	readonly key?: string;
 }
+
+/** Holds how the reader looks at a comparison where no option says it: kept with their choices, never saved. */
+export interface ComparisonView {
+	/** Says it is turned round: the second side is before, the first after. */
+	readonly reversed?: boolean;
+	/** Says what its items match by, where that is no field. */
+	readonly match?: MatchBy;
+	/** Says the same of the lists inside its sides, by their path there (listPattern). */
+	readonly lists?: Readonly<Record<string, MatchBy>>;
+}
+
+/** Holds what the reader chose in the view, to keep for later. */
+export interface KeptChoices {
+	readonly choices: readonly Choice[];
+	readonly comparisons?: readonly (readonly [
+		pattern: string,
+		view: ComparisonView
+	])[];
+}
+
+/** Tells whether what storage held is choices kept; a version before comparisons were kept wrote the list alone. */
+export const isKeptChoices = (v: unknown): v is KeptChoices | Choice[] => {
+	const isList = (l: unknown) => Array.isArray(l) && l.every(isPlainObject);
+	if (!isPlainObject(v)) return isList(v);
+	const { choices, comparisons = [] } = v;
+	return (
+		isList(choices)
+		&& Array.isArray(comparisons)
+		&& comparisons.every(
+			(c) => Array.isArray(c) && typeof c[0] === 'string' && isPlainObject(c[1])
+		)
+	);
+};
 
 /** Holds the options the reader's choices are laid over: the file's, and the schema's under them. */
 export interface ChoiceBase {
@@ -63,6 +98,9 @@ export class ViewChoices {
 	/** Holds the choices of tables Save view can't write, by scope and pattern. */
 	readonly #unsaved = new SvelteMap<string, Partial<FieldOptions>>();
 
+	/** Holds how the reader looks at each comparison, by its pattern. */
+	readonly #comparisons = new SvelteMap<string, ComparisonView>();
+
 	/** Remembers the choices `cover` set others over, by the same keys as #saved. Nothing shows them. */
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	readonly #covered = new Map<string, unknown>();
@@ -84,7 +122,7 @@ export class ViewChoices {
 	}
 
 	/** Starts with `choices`: what Back to a comparison brings with it. */
-	constructor(choices: readonly Choice[] = []) {
+	constructor(choices: KeptChoices | readonly Choice[] = []) {
 		this.reset(choices);
 	}
 
@@ -238,6 +276,24 @@ export class ViewChoices {
 			this.#saved.set(keyOf(patternOf(c.path, c), c.option), c);
 	}
 
+	/** Says how the reader looks at the comparison at `at`. */
+	comparisonAt(at: Path): ComparisonView {
+		return this.#comparisons.get(pathPattern(at)) ?? {};
+	}
+
+	/** Changes how the reader looks at the comparison at `at`; `undefined` puts a part back. */
+	lookAt(at: Path, change: ComparisonView) {
+		this.#comparisons.set(pathPattern(at), {
+			...this.comparisonAt(at),
+			...change
+		});
+	}
+
+	/** Gives all that is kept for later. */
+	get kept(): KeptChoices {
+		return { choices: this.list, comparisons: [...this.#comparisons] };
+	}
+
 	/** Lists the choices Save view can write, in the order they were first made. */
 	get list(): Choice[] {
 		return [...this.#saved.values()];
@@ -253,8 +309,13 @@ export class ViewChoices {
 	}
 
 	/** Forgets every choice, or starts again with `choices`. */
-	reset(choices: readonly Choice[] = []) {
+	reset(kept: KeptChoices | readonly Choice[] = []) {
+		const { choices, comparisons = [] } =
+			'choices' in kept ? kept : { choices: kept };
 		this.#replaceAll(choices);
+		this.#comparisons.clear();
+		for (const [pattern, view] of comparisons)
+			this.#comparisons.set(pattern, view);
 		this.#unsaved.clear();
 		this.#covered.clear();
 	}

@@ -8,6 +8,7 @@ import { columnKey } from '@arbitrary-ui/core/infer/shape';
 import {
 	choiceEdits,
 	shownOptions,
+	isKeptChoices,
 	ViewChoices,
 	type ChoiceBase
 } from './view-choices.svelte';
@@ -183,5 +184,36 @@ describe('the reader’s choices, as options shown and as edits', () => {
 		expect(trip(back, { auiOptions: {} }).edits).toEqual([
 			{ pattern: '$.orders', option: 'pageSize', value: 25 }
 		]);
+	});
+
+	it('keeps how a comparison is looked at, which Save view never writes', () => {
+		const choices = new ViewChoices();
+		choices.lookAt([], { reversed: true });
+		choices.lookAt([], { match: 'position' });
+		expect(choices.list).toEqual([]);
+		const kept: unknown = JSON.parse(JSON.stringify(choices.kept));
+		if (!isKeptChoices(kept)) throw new Error('not read as kept');
+		const back = new ViewChoices(kept);
+		expect(back.comparisonAt([])).toEqual({
+			reversed: true,
+			match: 'position'
+		});
+		expect(back.comparisonAt(['lines'])).toEqual({});
+		back.reset();
+		expect(back.comparisonAt([])).toEqual({});
+	});
+
+	it('reads the list a version before kept, and nothing else', () => {
+		expect(isKeptChoices([{ path: [], option: 'sort', value: null }])).toBe(
+			true
+		);
+		for (const v of [
+			null,
+			'x',
+			[1],
+			{ choices: 1 },
+			{ choices: [], comparisons: ['$'] }
+		])
+			expect(isKeptChoices(v)).toBe(false);
 	});
 });

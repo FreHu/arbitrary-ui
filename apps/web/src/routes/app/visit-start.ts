@@ -9,6 +9,8 @@ export interface Kept {
 	text: string | null;
 	/** Names the example shown last. */
 	exampleId: string | null;
+	/** Says remembered files compared showed last (kept-comparison.ts). */
+	comparison?: boolean;
 	/**
 	 * Holds what this tab showed when it was left (tab-shows.ts): the load is a refresh, or the
 	 * browser restoring the tab, not a new visit.
@@ -47,6 +49,8 @@ export interface VisitStart {
 	 * where the browser still allows it, else offered for a click. A refresh on Home stays on Home.
 	 */
 	reopensLast: boolean;
+	/** Opens the comparison of remembered files shown last again, as reopensLast; a refresh does beside a folder too. */
+	reopensComparison: boolean;
 }
 
 /** Decides what a visit at `address` opens, from what the browser `kept` and the examples there are. */
@@ -73,6 +77,17 @@ export function visitStart(
 			?? (text === null ? (keptExample ?? examples[0]) : keptExample));
 	const home =
 		!linkedExample && !linkedFile && !address.place && !handedOff && !devFile;
+	const reopens =
+		!(home && kept.tabShowed === 'home')
+		&& !handedOff
+		&& !linkedExample
+		&& !devFile;
+	const reopensComparison =
+		reopens
+		&& !!kept.comparison
+		// A file's own address names it, and the folder it is in; nothing names files compared.
+		&& !linkedFile
+		&& (!address.place || kept.tabShowed === 'document');
 	return {
 		linkedFile,
 		text,
@@ -80,16 +95,12 @@ export function visitStart(
 		handedOff,
 		home,
 		showedDocument: home && !address.settings && kept.tabShowed === 'document',
-		loadsExample: !!example && !home && !devFile,
+		loadsExample: !!example && !home && !devFile && !reopensComparison,
 		// Files' folder, beside whatever document the address names.
 		showsPlace: !!address.place && !handedOff,
 		showsExampleFolder:
 			!!linkedExample && !address.place && !handedOff && !devFile,
-		reopensLast:
-			!(home && kept.tabShowed === 'home')
-			&& !address.place
-			&& !handedOff
-			&& !linkedExample
-			&& !devFile
+		reopensLast: reopens && !address.place,
+		reopensComparison
 	};
 }
