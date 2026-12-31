@@ -383,7 +383,7 @@
 		"@types/vscode": "1.107.0",
 		"@vscode/test-electron": "4.0.0",
 		"@vscode/vsce": "4.1.1",
-		"hyparquet-writer": "0.18.10",
+		"hyparquet-writer": "0.18.13",
 		"svelte": "5.64.0",
 		"unplugin-icons": "24.0.1",
 		"vite": "8.4.6"

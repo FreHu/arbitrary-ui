@@ -1,5 +1,5 @@
 diff --git a/node_modules/hyparquet/src/convert.js b/node_modules/hyparquet/src/convert.js
-index 3fd944e..1de1ddc 100644
+index 7433e5e..4e17420 100644
 --- a/node_modules/hyparquet/src/convert.js
 +++ b/node_modules/hyparquet/src/convert.js
 @@ -101,8 +101,9 @@ export function convert(data, columnDecoder) {
@@ -27,7 +27,7 @@ index 3fd944e..1de1ddc 100644
          // Large scales can overflow the divisor while the result is still representable.
          arr[i] = scale > 308 ? parseDecimal(data[i]) * 10 ** -scale : parseDecimal(data[i]) / factor
        } else {
-@@ -203,7 +208,17 @@ export function decimalScale(element) {
+@@ -204,7 +209,17 @@ export function decimalScale(element) {
   * @returns {number}
   */
  export function parseDecimal(bytes) {
@@ -46,7 +46,7 @@ index 3fd944e..1de1ddc 100644
  
    let value = 0n
    for (const byte of bytes) {
-@@ -216,7 +231,7 @@ export function parseDecimal(bytes) {
+@@ -217,7 +232,7 @@ export function parseDecimal(bytes) {
      value -= 2n ** BigInt(bits)
    }
  
@@ -56,7 +56,7 @@ index 3fd944e..1de1ddc 100644
  
  /**
 diff --git a/node_modules/hyparquet/src/metadata.js b/node_modules/hyparquet/src/metadata.js
-index ba5f15a..cea770a 100644
+index 2daff36..23d10f9 100644
 --- a/node_modules/hyparquet/src/metadata.js
 +++ b/node_modules/hyparquet/src/metadata.js
 @@ -1,5 +1,5 @@
@@ -66,10 +66,10 @@ index ba5f15a..cea770a 100644
  import { getSchemaPath } from './schema.js'
  import { deserializeTCompactProtocol } from './thrift.js'
  import { markGeoColumns } from './geoparquet.js'
-@@ -330,6 +330,13 @@ export function convertMetadata(value, schema, parsers) {
+@@ -332,6 +332,13 @@ export function convertMetadata(value, schema, parsers) {
+   const view = new DataView(value.buffer, value.byteOffset, value.byteLength)
    if (type === 'FLOAT' && view.byteLength === 4) return view.getFloat32(0, true)
    if (type === 'DOUBLE' && view.byteLength === 8) return view.getFloat64(0, true)
-   const decimal = converted_type === 'DECIMAL' || logical_type?.type === 'DECIMAL'
 +  // an optional parser gets the exact unscaled integer, which a double can't hold past 15 digits
 +  if (decimal && parsers.decimalFromUnscaled) {
 +    const unscaled = type === 'INT32' && view.byteLength === 4 ? BigInt(view.getInt32(0, true))
