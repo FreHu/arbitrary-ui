@@ -2,6 +2,7 @@
 // browser's private file system gives, which are the kind a real drop hands over in Chromium.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openDrop, takeDrop, type Dropped } from './drop';
+import type { Current } from './workspace.svelte.ts';
 import { entryOf, handbook } from './drop-testing';
 import { readText } from './folder';
 import { freshFolder, writeFile as file } from './opfs-testing';
@@ -82,6 +83,25 @@ describe('a drop in a browser that keeps what is dropped', () => {
 		expect(ws.opened.map((o) => o.entry.name)).toEqual(
 			expect.arrayContaining(['sub', 'a.json', 'b.json'])
 		);
+	});
+
+	it('keeps files dropped with their aui files and rules file, which go by them', async () => {
+		const files = [
+			await file(root, 'a.json', '[1]'),
+			await file(root, 'b.json', '[2]'),
+			await file(root, 'a.aui.json', '{"x":{}}'),
+			await file(root, 'rules.aui.json', '{"y":{}}')
+		];
+		const ws = new Workspace();
+		await ws.init();
+		const held: File[] = [];
+		for (const h of files) held.push(await h.getFile());
+		const drop = takeDrop({ ...dropOf(...files), files: held }, true);
+		const opens = await openDrop(ws, drop);
+		const { compare } = opens as { compare: Current[] };
+		expect(compare).toHaveLength(2);
+		expect(ws.rulesFor(compare)?.name).toBe('rules.aui.json');
+		expect(ws.openedOf(compare[0].id)?.entry.aui?.name).toBe('a.aui.json');
 	});
 
 	it('reads files once, as before, when one of them is no data file', async () => {

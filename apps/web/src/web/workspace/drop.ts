@@ -88,11 +88,7 @@ export async function openDrop(
 	const files = handles.filter(
 		(h): h is FileSystemFileHandle => h.kind === 'file'
 	);
-	if (
-		!dirs.length
-		&& (files.length < drop.files.length
-			|| files.some((f) => !isDataFile(f.name)))
-	)
+	if (!dirs.length && (files.length < drop.files.length || readsOnce(files)))
 		return { once: drop.files, folders: [] };
 	const folders = [];
 	for (const d of dirs) folders.push(await ws.addFolder(d));
