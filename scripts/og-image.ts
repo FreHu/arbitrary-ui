@@ -27,6 +27,10 @@ await withBrowser(async (browser) => {
 	});
 	await page.waitForLoadState('load');
 	await page.evaluate(() => document.fonts.ready);
+	// Hides the dots under the frame: nobody can click them in a picture.
+	await page.addStyleTag({
+		content: '.frames .progress { display: none !important; }'
+	});
 	await page.screenshot({ path: OUT, scale: 'device' });
 });
 console.log(`wrote ${OUT}, ${Math.round(statSync(OUT).size / 1024)} KB`);

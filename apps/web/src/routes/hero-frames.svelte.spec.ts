@@ -1,7 +1,7 @@
 // The hero's dots show their frame: a click or the arrow keys pick one and stop the stepping, while
 // a click on the picture or the link under it goes to the live demo.
 import { describe, expect, it } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { cdp, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import HeroFrames from './HeroFrames.svelte';
 import { HERO_FRAMES, STILL } from './hero-frames';
@@ -47,5 +47,29 @@ describe('the hero’s dots', () => {
 		await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
 		await expect.poll(current).toBe(ORDER.at(-1)!.caption);
 		expect(shown()).toBe(ORDER.at(-1)!.alt);
+	});
+
+	it('show every frame to a reader who asked for less motion, without a fade', async () => {
+		await page.viewport(1300, 900);
+		const session = cdp() as unknown as {
+			send: (method: string, params: object) => Promise<unknown>;
+		};
+		const motion = (value: string) =>
+			session.send('Emulation.setEmulatedMedia', {
+				features: [{ name: 'prefers-reduced-motion', value }]
+			});
+		await motion('reduce');
+		try {
+			await render(HeroFrames);
+			await expect
+				.element(page.getByRole('button', { name: ORDER[1].caption }))
+				.toBeVisible();
+			await userEvent.click(dots()[1]);
+			await expect.poll(shown).toBe(ORDER[1].alt);
+			const step = document.querySelector('.step.shown')!;
+			expect(getComputedStyle(step).transitionDuration).toBe('0s');
+		} finally {
+			await motion('');
+		}
 	});
 });

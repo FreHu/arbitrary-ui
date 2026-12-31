@@ -1,9 +1,10 @@
 <script lang="ts">
 	// Shows the product at work in the home page's first screen: a window stepping through one price
 	// list as it opens, sorted, grouped with a chart, and compared with last month's. Pictures, not
-	// the viewer, so the first paint waits for nothing. The grouped one with its chart shows first;
-	// a phone, or a reader who asked for less motion, sees only it. A click on the picture, or the link
-	// under it, goes to the live demo; a dot shows its frame and stops the stepping.
+	// the viewer, so the first paint waits for nothing. The grouped one with its chart shows first,
+	// and a phone sees only it. For a reader who asked for less motion, the frames change only by the
+	// dots, without a fade. A click on the picture, or the link under it, goes to the live demo; a dot
+	// shows its frame and stops the stepping.
 	import { onMount, untrack } from 'svelte';
 	import {
 		FRAME,
@@ -34,8 +35,10 @@
 		`/hero/${name}-${scheme}.webp 1x, /hero/${name}-${scheme}@2x.webp 2x`;
 
 	let index = $state(0);
-	/** Tells whether the frames step on: a wide window, and motion not turned down. */
-	let cycling = $state(false);
+	/** Tells whether the window is wide enough for every frame, not only the first. */
+	let wide = $state(false);
+	/** Tells whether the reader asked for less motion: the frames then don't step by themselves. */
+	let still = $state(false);
 	/**
 	 * Holds the page's light or dark where it differs from the system's: the toggle in the header
 	 * set it. Unset, the pictures follow the system's, which the browser knows before any script
@@ -58,7 +61,7 @@
 	 */
 	let mounted = $state(1);
 	$effect(() => {
-		if (cycling && loaded)
+		if (wide && loaded)
 			mounted = Math.max(
 				untrack(() => mounted),
 				Math.min(ORDER.length, index + 2)
@@ -89,16 +92,20 @@
 	}
 
 	onMount(() => {
-		const motion = matchMedia(
-			'(width >= 48rem) and (prefers-reduced-motion: no-preference)'
-		);
-		const follow = () => (cycling = motion.matches);
+		const phone = matchMedia(PHONE);
+		const motion = matchMedia('(prefers-reduced-motion: reduce)');
+		const follow = () => {
+			wide = !phone.matches;
+			still = motion.matches;
+		};
 		follow();
+		phone.addEventListener('change', follow);
 		motion.addEventListener('change', follow);
 		const unwatch = watchForcedScheme((scheme) => (forced = scheme));
 		const unload = afterLoad(() => (loaded = true));
 		const unsee = root ? watchSeen(root, (yes) => (seen = yes)) : undefined;
 		return () => {
+			phone.removeEventListener('change', follow);
 			motion.removeEventListener('change', follow);
 			unwatch();
 			unload();
@@ -107,7 +114,8 @@
 	});
 
 	$effect(() => {
-		if (!cycling || !loaded || hovered || focused || !seen || picked) return;
+		if (!wide || still || !loaded) return;
+		if (hovered || focused || !seen || picked) return;
 		// Read here, not only in the timer: each step starts the next one's timer.
 		const next = (index + 1) % ORDER.length;
 		const timer = setTimeout(() => (index = next), STEP_MS);
@@ -282,6 +290,9 @@
 				grid-area: 1 / 1;
 				opacity: 0;
 				transition: opacity 0.5s;
+				@media (prefers-reduced-motion: reduce) {
+					transition: none;
+				}
 				&.shown {
 					opacity: 1;
 				}
@@ -292,8 +303,8 @@
 			width: 100%;
 			height: auto;
 		}
-		/* No steps to count where the still shows alone: on a phone, or with motion turned down. */
-		@media (width < 48rem), (prefers-reduced-motion: reduce) {
+		/* No steps to count on a phone, where the first frame shows alone. */
+		@media (width < 48rem) {
 			.frames .progress {
 				display: none;
 			}
