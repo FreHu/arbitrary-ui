@@ -1,6 +1,6 @@
 /*
- * Decides what a table's menus offer: a column's right-click menu, its filter's footer, its settings
- * panel, the toolbar's … menu, a tree's group line. Each takes what the table knows of the column
+ * Decides what a table's menus offer: a column's right-click menu, its filter's footer, how its
+ * values look, the toolbar's … menu, a tree's group line. Each takes what the table knows of the column
  * and the callbacks that change it, and puts the sections of table-menu.ts together; nothing here
  * reads the table itself.
  */
@@ -122,7 +122,7 @@ export function columnSections(o: {
 	objectLists: () => boolean;
 	/** Removes the column, added from the menu; unset for the data's own. */
 	remove?: () => void;
-	/** Opens the column's settings beside the table: the Column row's last button. */
+	/** Opens the column's settings beside the table: the Column row's last button; unset where it has none (hasSettings). */
 	settings?: () => void;
 	/** Opens the formula of a computed column; unset for any other. */
 	formula?: () => void;
@@ -638,67 +638,6 @@ export function lookItems(o: {
 			onclick: o.sparkline.toggle
 		});
 	return items;
-}
-
-/**
- * Builds a column's settings panel: its name and description where its options can be set, then
- * its values, then its part in the table. A section with nothing in it goes.
- */
-export function columnPanel(o: {
-	column: ColumnKey;
-	label: string;
-	kind: FieldKind | undefined;
-	/** Sets the column's options; unset where ownsFieldOptions says no. */
-	set: OptionSetter | undefined;
-	description: string | undefined;
-	shows: MenuItem[];
-	/** Holds whether the column names the table's items (the `title` option), and how to change it. */
-	namesItems: { on: boolean; toggle: () => void };
-	/**
-	 * Holds whether the column's label shows beside its value (the `labelHidden` option hides it);
-	 * unset where it has no label beside its value, as a column under its header.
-	 */
-	labelShown?: boolean;
-}) {
-	const { set } = o;
-	const shown = o.labelShown;
-	return {
-		column: o.column,
-		title: o.label,
-		kind: o.kind,
-		label: set && {
-			value: o.label,
-			set: (text: string) => set('label', text || undefined)
-		},
-		description: set && {
-			value: o.description ?? '',
-			set: (text: string) => set('description', text.trim() || undefined)
-		},
-		sections: [
-			{ heading: undefined, items: o.shows },
-			{
-				heading: t('columnSettings.inTable'),
-				items: set
-					? [
-							{
-								label: t('menu.namesItems'),
-								checked: o.namesItems.on,
-								onclick: o.namesItems.toggle
-							},
-							...(shown === undefined
-								? []
-								: [
-										{
-											label: t('menu.showLabel'),
-											checked: shown,
-											onclick: () => set('labelHidden', shown || undefined)
-										}
-									])
-						]
-					: []
-			}
-		].filter((section) => section.items.length)
-	};
 }
 
 /** Renames a column's values and colors its chips, by each value's key as written. */

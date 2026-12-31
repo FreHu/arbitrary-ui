@@ -13,7 +13,6 @@ import {
 	chartItems,
 	columnMenuItems,
 	columnOffers,
-	columnPanel,
 	columnSections,
 	filterFooter,
 	moreItems,
@@ -492,38 +491,6 @@ describe('ownsFieldOptions', () => {
 		expect(owns(PRICE, { added: true })).toBe(false);
 		expect(owns(PRICE, { converted: true })).toBe(false);
 		expect(owns(PRICE, { calculated: true })).toBe(false);
-	});
-});
-
-describe('columnPanel', () => {
-	const panel = (set?: () => void) =>
-		columnPanel({
-			column: PRICE,
-			label: 'Price',
-			kind: 'number',
-			set,
-			description: undefined,
-			shows: [{ label: 'Format', onclick: nothing }],
-			namesItems: { on: false, toggle: nothing }
-		});
-
-	it('names and describes the column, and lets it name the items, where its options can be set', () => {
-		const set = vi.fn();
-		const open = panel(set);
-		expect(open.description?.value).toBe('');
-		open.label?.set('');
-		expect(set).toHaveBeenCalledWith('label', undefined);
-		expect(open.sections.map((s) => s.heading)).toEqual([
-			undefined,
-			t('columnSettings.inTable')
-		]);
-	});
-
-	it('shows how its values read alone where they cannot', () => {
-		const closed = panel();
-		expect(closed.label).toBeUndefined();
-		expect(closed.description).toBeUndefined();
-		expect(closed.sections.map((s) => s.heading)).toEqual([undefined]);
 	});
 });
 

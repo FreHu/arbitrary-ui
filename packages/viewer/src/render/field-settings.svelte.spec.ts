@@ -302,6 +302,49 @@ describe('a date field’s settings', () => {
 	});
 });
 
+describe('what a field’s settings offer', () => {
+	/** Lists the panel's groups of the first field named `key`, each with what it is set to. */
+	async function groupsOf(parent: Record<string, unknown>, key: string) {
+		await showDocument({ part: parent, total: 1 }, () => {});
+		await fieldMenu(key);
+		await userEvent.click(
+			page.getByRole('menuitem', { name: t('fieldSettings.open') })
+		);
+		await expect.poll(settingsPanel).toBeTruthy();
+		return new Map(
+			[...settingsPanel()!.querySelectorAll('.summary')].map((g) => [
+				g.querySelector('.name')?.textContent?.trim(),
+				g.querySelector('.choice')?.textContent?.trim()
+			])
+		);
+	}
+
+	it('a date in seconds has its dates, and no unit or decimals', async () => {
+		const groups = await groupsOf(
+			{ created_at: 1_772_359_200, by: 'Eva' },
+			'created_at'
+		);
+		expect(groups.has(t('menu.dates'))).toBe(true);
+		expect(groups.has(t('menu.unit'))).toBe(false);
+		expect(groups.has(t('menu.number'))).toBe(false);
+	});
+
+	it('names the field beside it that states its unit', async () => {
+		const groups = await groupsOf({ weight: 5, unit: 'kg' }, 'weight');
+		expect(groups.get(t('menu.unit'))).toBe(
+			t('menu.unitBeside', { field: 'unit' })
+		);
+	});
+
+	it('money that states its currency takes decimals', async () => {
+		const groups = await groupsOf(
+			{ price: { amount: 3, currency: 'EUR' }, by: 'Eva' },
+			'price'
+		);
+		expect(groups.has(t('menu.number'))).toBe(true);
+	});
+});
+
 describe('where nothing can save the view', () => {
 	it('hidden fields go without a line; an object of them alone says so', async () => {
 		await showDocument(

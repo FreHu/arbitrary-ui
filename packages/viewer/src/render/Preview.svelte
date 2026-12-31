@@ -56,10 +56,7 @@
 	import { selectShown } from './table/select-shown';
 	import { t, uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { everyRowPath } from './view-edits';
-	import {
-		formatValue,
-		type FormatOptions
-	} from '@arbitrary-ui/core/infer/values';
+	import { type FormatOptions } from '@arbitrary-ui/core/infer/values';
 	import { isOpenApi } from '@arbitrary-ui/core/infer/formats/openapi';
 	import {
 		MarkdownDoc,
@@ -101,7 +98,8 @@
 	import IconEyeOff from '~icons/lucide/eye-off';
 	import { showField, type HiddenIn } from './hidden-fields';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
-	import { isEmpty } from '@arbitrary-ui/core/infer/guards';
+	import { columnType } from '@arbitrary-ui/core/infer/column-type';
+	import { isEmpty, isPlainObject } from '@arbitrary-ui/core/infer/guards';
 	import ContextMenu from './ContextMenu.svelte';
 	import SidePanel from './SidePanel.svelte';
 	import {
@@ -113,7 +111,11 @@
 	} from './side-panel.svelte';
 	import { fieldKind } from './field-kinds';
 	import type { MenuItem } from './menu';
-	import { valueSettings, type OptionSetter } from './table/value-settings';
+	import {
+		fieldChoices,
+		hasSettings,
+		type FieldSettings
+	} from './table/field-panel';
 	import {
 		maximize,
 		restoreOnEscape,
@@ -840,10 +842,6 @@
 			? t('fieldSettings.scope', { list: labelAt(list, k) })
 			: t('fieldSettings.scopeAny');
 	}
-	/** Makes the setter of the field's options, for every item of the list it is in, kept until Save view writes them. */
-	function fieldSetter(at: Path): OptionSetter {
-		return (option, value) => choices.set(at, option, value ?? null);
-	}
 	const fieldMenuItems = $derived.by((): MenuItem[] => {
 		const m = fieldMenuAt;
 		if (!m) return [];
@@ -857,14 +855,18 @@
 		if (object) return [title, ...shownAgain];
 		return [
 			title,
-			{
-				label: t('fieldSettings.open'),
-				icon: IconSettings,
-				onclick: () => {
-					fieldPanelAt = { path: m.path, beside };
-					panel.show(fieldSource);
-				}
-			},
+			...(hasSettings(settingsFor(m.path, beside))
+				? [
+						{
+							label: t('fieldSettings.open'),
+							icon: IconSettings,
+							onclick: () => {
+								fieldPanelAt = { path: m.path, beside };
+								panel.show(fieldSource);
+							}
+						}
+					]
+				: []),
 			{
 				label: t('menu.hide'),
 				icon: IconEyeOff,
@@ -880,97 +882,43 @@
 			...shownAgain
 		];
 	});
-	/** Builds the settings panel of a field that is no column: its name, and how its values read. */
-	const fieldPanel = $derived.by(() => {
-		const opened = fieldPanelAt;
-		if (!opened) return undefined;
-		const at = opened.path;
+	/** Describes a field that is no column to its settings panel (field-panel.ts), `beside` saying its name shows beside its value. */
+	function settingsFor(at: Path, beside?: boolean): FieldSettings {
 		const shown = shownAt(at);
 		const filled = shown && !isEmpty(shown.value) ? shown : undefined;
 		const own = optionsAt(rendering, at);
-		const last = at.at(-1);
-		const key = typeof last === 'string' ? last : undefined;
-		const set = fieldSetter(at);
-		const kind =
-			filled && fieldKind(key, filled.value, filled.parent, format, own);
-		const written = rendering.unmasked?.(at);
-		const dated =
-			own?.dateFormat !== undefined
-			|| (filled
-				&& formatValue(key, filled.value, filled.parent, format, own).kind
-					=== 'date');
-		// A value shown as a heading takes its name's place already.
-		const labelled = opened.beside && !headingLevel(own);
-		const labelShown = !own?.labelHidden;
+		const key = String(at.at(-1));
 		return {
-			column: pathKey(at),
+			id: pathKey(at),
 			title: fieldTitle(at),
 			subtitle: fieldScope(at),
-			kind,
-			label:
-				key === undefined
-					? undefined
-					: {
-							value: labelAt(at, key),
-							set: (text: string) => set('label', text || undefined)
-						},
-			description: {
-				value: own?.description ?? '',
-				set: (text: string) => set('description', text.trim() || undefined)
+			label: labelAt(at, key),
+			kind: filled && fieldKind(key, filled.value, filled.parent, format, own),
+			own,
+			choices: fieldChoices(rendering, at),
+			values: () => {
+				const written = rendering.unmasked?.(at);
+				const cells = isPlainObject(shown?.parent) ? shown.parent : {};
+				return {
+					key,
+					// The type a column of this one value has.
+					type: columnType([{ key: 0, cells }], key, own),
+					sample: filled,
+					writtenSample:
+						(typeof written === 'string' && written !== '')
+						|| typeof written === 'number'
+							? written
+							: undefined,
+					format
+				};
 			},
-			sections: [
-				{
-					items: [
-						...valueSettings({
-							key,
-							own,
-							sample: filled,
-							writtenSample:
-								(typeof written === 'string' && written !== '')
-								|| typeof written === 'number'
-									? written
-									: undefined,
-							format,
-							numbers: typeof filled?.value === 'number',
-							money: kind === 'money',
-							dates: dated
-								? {
-										current: own?.dateFormat ?? 'auto',
-										set: (style) =>
-											choices.setUnless(
-												style === 'auto',
-												at,
-												'dateFormat',
-												style,
-												choiceBase(rendering)
-											)
-									}
-								: undefined,
-							set,
-							putBack: (option) =>
-								choices.putBack(at, option, choiceBase(rendering))
-						}),
-						...(labelled
-							? [
-									{
-										label: t('menu.showLabel'),
-										checked: labelShown,
-										onclick: () =>
-											choices.setUnless(
-												!labelShown,
-												at,
-												'labelHidden',
-												labelShown,
-												choiceBase(rendering)
-											)
-									}
-								]
-							: [])
-					]
-				}
-			]
+			// A value shown as a heading takes its name's place already.
+			labelled: !!beside && !headingLevel(own)
 		};
-	});
+	}
+	const fieldPanel = $derived(
+		fieldPanelAt && settingsFor(fieldPanelAt.path, fieldPanelAt.beside)
+	);
 	// Scrollbars show on the box under the pointer only, across the page (scrollbars.ts).
 	$effect(showScrollbarsOnHover);
 

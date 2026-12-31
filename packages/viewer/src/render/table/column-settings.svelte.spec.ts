@@ -4,8 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
+import { KEY_COLUMN } from '@arbitrary-ui/core/infer/shape';
 import {
 	auiOf,
+	closeMenu,
 	heading,
 	menuLines,
 	openPanelGroup,
@@ -16,6 +18,7 @@ import {
 	rightClick,
 	settingsPanel,
 	show,
+	sidePanel,
 	table
 } from '../table-testing';
 
@@ -319,4 +322,59 @@ describe('a column of objects', () => {
 		expect(names).not.toContain(t('menu.text'));
 		expect(names).toContain(t('menu.mask'));
 	});
+});
+
+describe('where nothing can save the view', () => {
+	const settingsButton = () =>
+		page.getByRole('menuitemradio', { name: t('common.settings') });
+	const inList = (label: string) =>
+		[...sidePanel()!.querySelectorAll<HTMLButtonElement>('.pick')].find((b) =>
+			b.textContent?.includes(label)
+		)!;
+	renderOnce(() => show(payments));
+
+	it('a column with nothing to set has no Settings; one with its colors has them, and them alone', async () => {
+		rightClick(heading('Card'));
+		await expect.element(page.getByRole('menu')).toBeVisible();
+		expect(settingsButton().elements()).toHaveLength(0);
+		await closeMenu();
+		await openSettings(heading('Amount'));
+		expect(settingsPanel()!.querySelectorAll('.summary')).toHaveLength(0);
+		expect(settingsPanel()!.textContent).toContain(t('menu.color'));
+		expect(settingsPanel()!.textContent).not.toContain(
+			t('columnSettings.label')
+		);
+		await userEvent.keyboard('{Escape}');
+	});
+
+	it('the list of columns opens no empty settings', async () => {
+		await openSettings(heading('Amount'));
+		await userEvent.click(inList('Card'), { force: true });
+		expect(inList('Card').getAttribute('aria-disabled')).toBe('true');
+		expect(settingsPanel()).toBeNull();
+		await userEvent.click(inList('Amount'));
+		await expect.poll(settingsPanel).toBeTruthy();
+	});
+});
+
+it('the column of a table’s keys, which no option names, has no Settings where the view can be saved', async () => {
+	await show(
+		{
+			brno: { name: 'Brno', open: true },
+			graz: { name: 'Graz', open: false },
+			wien: { name: 'Wien', open: true }
+		},
+		{},
+		undefined,
+		{ onviewedits: () => {} }
+	);
+	const keys = [...table().querySelectorAll('thead th')].find(
+		(th) => th.getAttribute('data-key') === KEY_COLUMN
+	);
+	rightClick(keys!);
+	await expect.element(page.getByRole('menu')).toBeVisible();
+	expect(
+		page.getByRole('menuitemradio', { name: t('common.settings') }).elements()
+	).toHaveLength(0);
+	await closeMenu();
 });

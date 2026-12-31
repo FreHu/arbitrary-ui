@@ -5,6 +5,7 @@
 import { createContext } from 'svelte';
 import type { FieldKind } from './field-kinds';
 import type { MenuItem } from './menu';
+import type { FieldSettings } from './table/field-panel';
 
 /**
  * Holds the narrowest viewer the panel sits beside the document in, in rem: the panel's 22, a gap,
@@ -18,7 +19,7 @@ export const PANEL_BESIDE_REM = 53;
  */
 export const PANEL_ANCHOR_ROOM_REM = 8;
 
-/** Describes a column's settings as the panel lays them out (see ColumnSettings). */
+/** Describes a field's settings as the panel lays them out (see ColumnSettings). Only settingsPanel builds one. */
 export interface SettingsPanel {
 	column: string;
 	title: string;
@@ -43,6 +44,8 @@ export interface PanelColumn {
 	pinned?: 'start' | 'end';
 	/** Marks a column shown on a line below each row, out of the columns. */
 	detail: boolean;
+	/** Tells whether it has settings to open (hasSettings). */
+	settings: boolean;
 }
 
 /** Holds what a table, or a field, shows in the panel, and what the panel can do to it. */
@@ -61,8 +64,8 @@ export interface PanelSource {
 	move?: (key: string, to: number) => void;
 	/** Opens a column's settings below the list. */
 	select?: (key: string) => void;
-	/** Gives the open column's settings; undefined while none is open. */
-	settings: () => SettingsPanel | undefined;
+	/** Describes the column, or the field, whose settings are open; undefined while none is. */
+	settings: () => FieldSettings | undefined;
 	/** Closes the column's settings, leaving the list. */
 	closeSettings: () => void;
 }

@@ -1391,6 +1391,9 @@ export class ColumnModel {
 		};
 	});
 
+	/** Gives the type of a column, for its settings panel; undefined for one the table doesn't have. */
+	typeOf = (c: ColumnKey): ColumnType | undefined => this.#types(c);
+
 	kindOf = (c: ColumnKey): ColumnKind => this.#types(c)?.kind ?? 'other';
 
 	/** Lists what totals, a range filter and charts can count in a column, the kind of most cells first. */

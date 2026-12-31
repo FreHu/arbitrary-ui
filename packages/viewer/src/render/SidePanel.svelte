@@ -13,13 +13,15 @@
 	import FieldIcon from './FieldIcon.svelte';
 	import ColumnSettings from './table/ColumnSettings.svelte';
 	import type { PanelColumn, SidePanel } from './side-panel.svelte';
+	import { settingsPanel } from './table/field-panel';
 	import { composing } from './typing';
 
 	let { panel }: { panel: SidePanel } = $props();
 
 	const source = $derived(panel.source);
 	const columns = $derived(source?.columns?.() ?? []);
-	const settings = $derived(source?.settings());
+	const opened = $derived(source?.settings());
+	const settings = $derived(opened && settingsPanel(opened));
 	const showAll = $derived(source?.showAll?.());
 
 	/** Holds the column being dragged, and the place it would land. */
@@ -134,9 +136,12 @@
 								/>
 								<button
 									class="pick"
-									aria-expanded={settings?.column === c.key}
+									aria-expanded={c.settings
+										? settings?.column === c.key
+										: undefined}
+									aria-disabled={!c.settings}
 									onclick={() =>
-										settings?.column === c.key
+										!c.settings || settings?.column === c.key
 											? source.closeSettings()
 											: source.select?.(c.key)}
 									onkeydown={(e) => step(e, c, at)}
@@ -283,6 +288,10 @@
 			padding: 0.25rem 0.375rem;
 			border-radius: var(--radius-md);
 			text-align: start;
+			/* Nothing to open: Alt+↑ and Alt+↓ still move the column from here. */
+			&[aria-disabled='true'] {
+				cursor: default;
+			}
 		}
 		.label {
 			flex: 1;

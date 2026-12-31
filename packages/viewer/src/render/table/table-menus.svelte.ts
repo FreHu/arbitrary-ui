@@ -34,7 +34,6 @@ import {
 	chartItems,
 	columnMenuItems,
 	columnOffers,
-	columnPanel,
 	columnSections,
 	filterFooter,
 	groupItems,
@@ -82,7 +81,7 @@ import {
 	type DetailLine,
 	type Uniqueness
 } from './table-menu';
-import { valueSettings } from './value-settings';
+import { fieldChoices, hasSettings, type FieldSettings } from './field-panel';
 
 /**
  * Puts what changes the file on a line of its own right under the menu's title: with Edit on, that is what the reader
@@ -273,7 +272,8 @@ export class TableMenus {
 						shown: !hidden,
 						last: !hidden && shown <= 1,
 						pinned: cm.pinSide(c),
-						detail: cm.isDetail(c)
+						detail: cm.isDetail(c),
+						settings: hasSettings(this.#settingsFor(c))
 					};
 				});
 			},
@@ -284,7 +284,7 @@ export class TableMenus {
 			showAll: () =>
 				cm.hiddenCount || cm.cards ? () => this.#showAllColumns() : undefined,
 			select: (c) => (this.settingsOf = { column: columnKey(c) }),
-			settings: () => this.settingsPanel,
+			settings: () => this.#openSettings,
 			closeSettings: () => (this.settingsOf = undefined)
 		};
 		// A table that goes away takes its panel with it.
@@ -513,34 +513,56 @@ export class TableMenus {
 		};
 	}
 
-	readonly settingsPanel = $derived.by(() => {
-		if (!this.settingsOf) return undefined;
-		const { column, row } = this.settingsOf;
-		const { columns: cm } = this.#host;
-		if (!cm.available.includes(column)) return undefined;
-		const title = this.#host.fieldOptions()?.title;
-		return columnPanel({
-			column,
-			label: cm.labelOf(column),
-			kind: cm.fieldKindOf(column),
-			set: this.#fieldSetter(column),
-			description: cm.columnOptions.get(column)?.description,
-			shows: [...this.#fieldItems(column, row), ...this.#columnLooks(column)],
-			// A label shows beside the value only in cards and among several details.
-			labelShown:
-				cm.isDetail(column) && (cm.cards || cm.details.length > 1)
-					? !cm.columnOptions.get(column)?.labelHidden
-					: undefined,
-			namesItems: {
-				on: title === column,
-				toggle: () =>
-					this.#optionSetter(this.#host.path())(
-						'title',
-						title === column ? undefined : column
-					)
-			}
-		});
+	/** Describes the column whose settings are open. */
+	readonly #openSettings = $derived.by(() => {
+		const opened = this.settingsOf;
+		return opened && this.#host.columns.available.includes(opened.column)
+			? this.#settingsFor(opened.column, opened.row)
+			: undefined;
 	});
+
+	/** Describes a column to its settings panel (field-panel.ts), its previews from `row` where one is given. */
+	#settingsFor(column: ColumnKey, row?: Row['key']): FieldSettings {
+		const h = this.#host;
+		const cm = h.columns;
+		const title = h.fieldOptions()?.title;
+		const label = cm.labelOf(column);
+		return {
+			id: column,
+			title: label,
+			label,
+			kind: cm.fieldKindOf(column),
+			own: cm.columnOptions.get(column),
+			choices: this.#choicesOf(column),
+			values: () => {
+				const shown = this.#formatSample(column, row);
+				return {
+					key: column,
+					type: cm.typeOf(column),
+					sample: shown && { value: shown.value, parent: shown.cells },
+					writtenSample: this.#maskSample(column, row),
+					format: h.settings.format,
+					fromText: !!h.settings.cells?.splits(h.path()) && this.#isOwn(column),
+					// What the heading's mark says, judged on the column's first value, not the sample's.
+					unclearFix: cm.unclearFix[cm.columns.indexOf(column)]
+				};
+			},
+			// Beside the value only in cards and among several details.
+			labelled: cm.isDetail(column) && (cm.cards || cm.details.length > 1),
+			column: {
+				looks: () => this.#columnLooks(column),
+				namesItems: {
+					on: title === column,
+					toggle: () =>
+						h.settings.choices?.set(
+							h.path(),
+							'title',
+							title === column ? null : column
+						)
+				}
+			}
+		};
+	}
 
 	/** Opens a column's menu where it was right-clicked; the table's own where no column was. */
 	columnMenu = (
@@ -673,11 +695,11 @@ export class TableMenus {
 		});
 	}
 
-	/** Makes the setter of the column's field options from its menu, where ownsFieldOptions allows one. */
-	#fieldSetter(column: ColumnKey) {
-		const { choices, savesView } = this.#host.settings;
-		return choices && savesView && this.#isOwn(column)
-			? this.#optionSetter([...this.#host.path(), EACH, column])
+	/** Makes what sets the column's field options, where ownsFieldOptions allows it and the view can be saved. */
+	#choicesOf(column: ColumnKey) {
+		const h = this.#host;
+		return this.#isOwn(column)
+			? fieldChoices(h.settings, [...h.path(), EACH, column])
 			: undefined;
 	}
 
@@ -694,46 +716,6 @@ export class TableMenus {
 		});
 	}
 
-	/** Makes the setter of options at `at` (a column of every row, or the table), kept until Save view writes them. */
-	#optionSetter(at: Path) {
-		const choices = this.#host.settings.choices!;
-		return <O extends keyof FieldOptions>(
-			option: O,
-			value: FieldOptions[O] | undefined
-		) => choices.set(at, option, value ?? null);
-	}
-
-	/** Lists the settings of the column's values (value-settings.ts), where #fieldSetter allows them. */
-	#fieldItems(column: ColumnKey, row: Row['key'] | undefined): MenuItem[] {
-		const set = this.#fieldSetter(column);
-		if (!set) return [];
-		const cm = this.#host.columns;
-		const shown = this.#formatSample(column, row);
-		return valueSettings({
-			key: column,
-			own: cm.columnOptions.get(column),
-			sample: shown && { value: shown.value, parent: shown.cells },
-			writtenSample: this.#maskSample(column, row),
-			format: this.#host.settings.format,
-			numbers: !!this.#chartsNumbers(column),
-			money: cm.fieldKindOf(column) === 'money',
-			fromText:
-				!!this.#host.settings.cells?.splits(this.#host.path())
-				&& this.#isOwn(column),
-			// What the heading's mark says, judged on the column's first value, not the sample's.
-			unclearFix: cm.unclearFix[cm.columns.indexOf(column)],
-			unitField: cm.readsOf(column).units?.field,
-			dates: cm.isDateColumn(column)
-				? {
-						current: cm.columnOptions.get(column)?.dateFormat ?? 'auto',
-						set: (style) => cm.setDateFormat(column, style)
-					}
-				: undefined,
-			set,
-			putBack: (option) => cm.putBackColumnOption(column, option)
-		});
-	}
-
 	/** Lists how the column's values look in the table: its colors, dates' style and sparklines. */
 	#columnLooks(column: ColumnKey) {
 		const cm = this.#host.columns;
@@ -743,8 +725,8 @@ export class TableMenus {
 			scale: cm.scaleOf(column),
 			setScale: (sc) => cm.setScale(column, sc),
 			span: this.#spanSetter(column),
-			// With the zone they were written in, where the column's options can be set (#fieldItems).
-			date: cm.isDateColumn(column) && !this.#fieldSetter(column),
+			// With the zone they were written in, where the column's options can be set (settingsPanel).
+			date: cm.isDateColumn(column) && !this.#choicesOf(column),
 			dateFormat: cm.columnOptions.get(column)?.dateFormat ?? 'auto',
 			setDateFormat: (style) => cm.setDateFormat(column, style),
 			sparkline: this.#sparklineOption(column)
@@ -829,9 +811,9 @@ export class TableMenus {
 		};
 	}
 
-	/** Lets the column's filter rename its values and color its chips, where #fieldSetter allows them. */
+	/** Lets the column's filter rename its values and color its chips, where #choicesOf allows them. */
 	namingOf(column: ColumnKey): ValueNaming | undefined {
-		const set = this.#fieldSetter(column);
+		const set = this.#choicesOf(column)?.set;
 		const cm = this.#host.columns;
 		return (
 			set
@@ -839,9 +821,9 @@ export class TableMenus {
 		);
 	}
 
-	/** Makes the Color line's range field, where #fieldSetter allows it: numbers bare, so typing them back reads them. */
+	/** Makes the Color line's range field, where #choicesOf allows it: numbers bare, so typing them back reads them. */
 	#spanSetter(column: ColumnKey) {
-		const set = this.#fieldSetter(column);
+		const set = this.#choicesOf(column)?.set;
 		if (!set) return undefined;
 		return {
 			current: this.#host.columns.columnOptions.get(column)?.range,
@@ -901,11 +883,11 @@ export class TableMenus {
 
 	/**
 	 * Makes the edit that renames a column from its heading, as the `label` option: empty text gives the
-	 * name back. None where #fieldSetter allows no options.
+	 * name back. None where #choicesOf allows no options.
 	 */
 	renameEdit(c: ColumnKey): RowEdit | undefined {
 		if (this.#host.columns.isFormula(c)) return this.#formulaRename(c);
-		const set = this.#fieldSetter(c);
+		const set = this.#choicesOf(c)?.set;
 		if (!set) return undefined;
 		const label = this.#host.columns.labelOf(c);
 		return {
@@ -1127,8 +1109,12 @@ export class TableMenus {
 			},
 			filter: h.rows.filters.menuLine(column, cell, cells),
 			compare: h.compareItems()?.(column, row) ?? [],
-			sections: this.#sectionsOf(column, facts, () =>
-				this.openPanel(column, row)
+			sections: this.#sectionsOf(
+				column,
+				facts,
+				hasSettings(this.#settingsFor(column))
+					? () => this.openPanel(column, row)
+					: undefined
 			),
 			notes: this.#rowNotes(column, row),
 			addable: cm.addableFields(column),
