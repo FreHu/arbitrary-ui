@@ -20,6 +20,7 @@ import {
 	type Row
 } from '@arbitrary-ui/core/infer/shape';
 import { pivotComparison, pivotDiffs, segmentsOf } from './comparison';
+import { random } from '@arbitrary-ui/core/infer/infer-testing';
 
 /** Reads options as an aui file holds them. */
 const options = (aui: Record<string, unknown>): AuiOptions => {
@@ -197,19 +198,13 @@ describe('inputs that told the page and diff apart', () => {
 	});
 });
 
-/** Makes the same random numbers from the same seed (mulberry32). */
-function random(seed: number) {
-	let a = seed;
-	const next = () => {
-		a = (a + 0x6d2b79f5) | 0;
-		let x = Math.imul(a ^ (a >>> 15), 1 | a);
-		x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
-		return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
-	};
+/** Draws whole numbers and picks from a list, the same from the same seed. */
+function dice(seed: number) {
+	const next = random(seed);
 	const below = (n: number) => Math.floor(next() * n);
 	return { below, pick: <T>(from: readonly T[]) => from[below(from.length)] };
 }
-type Random = ReturnType<typeof random>;
+type Random = ReturnType<typeof dice>;
 
 // Texts and numbers never read alike: on the page `1` and `"1"` agree and in a patch they don't, on purpose.
 const VALUES = [0, 1, 2, 3.5, -7, 'x', 'y', 'red', true, false, null];
@@ -301,7 +296,7 @@ describe('random pairs', () => {
 		(name) => {
 			const auiOptions = options(RULES[name]);
 			for (let seed = 1; seed <= 1000; seed++) {
-				const r = random(seed);
+				const r = dice(seed);
 				const before = anyObject(r, 0);
 				const after = changed(r, before, 0);
 				// Named as languages, the same two are matched as one thing translated.
@@ -319,7 +314,7 @@ describe('random pairs', () => {
 
 	it('of three files: the page marks a field where diff lists one between any two of them', () => {
 		for (let seed = 1; seed <= 1000; seed++) {
-			const r = random(seed);
+			const r = dice(seed);
 			const a = anyObject(r, 0);
 			const value: Files = { a, b: changed(r, a, 0), c: changed(r, a, 0) };
 			// A third file can give an item another name or place, so only the fields at the top are the same.
@@ -344,7 +339,7 @@ describe('random pairs', () => {
 			auiOptions.$ = { ...auiOptions.$, view: 'diff' };
 			const rules = compareRules(auiOptions, [], auiOptions.$, 2);
 			for (let seed = 1; seed <= 500; seed++) {
-				const r = random(seed);
+				const r = dice(seed);
 				const before = Array.from({ length: 1 + r.below(4) }, (_, i) => ({
 					id: i + 1,
 					...anyObject(r, 1)

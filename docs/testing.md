@@ -51,6 +51,7 @@ Code that only specs use goes beside the code it serves, in `*-testing.ts`, `*-t
 - `packages/viewer/src/render/clock-testing.ts` stops the clock and moves it, for code that waits: a pause in typing, a slow host. A Playwright click may hang while the clock stands.
 - `packages/core/src/infer/binary-testing.ts` builds a binary file part by part.
 - `apps/cli/src/files-testing.ts` gives each spec a fresh folder.
+- `packages/core/src/infer/infer-testing.ts` draws seeded random numbers (`random`), so a failure repeats.
 
 - **Find elements by role and name**: `getByRole('button', { name: 'Export', exact: true })`. It also checks that a screen reader can name them. The web app's own controls carry an id too (`#export`), for where a name is ambiguous. The viewer's elements carry none, because a page can show several viewers.
 - **A plugin's specs install it themselves**: `install(plugin)`, or `withPlugin(plugin)` in rendering specs. Where it matters, check the app without it too (`uninstall`).

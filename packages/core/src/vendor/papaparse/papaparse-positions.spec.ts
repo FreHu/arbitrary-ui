@@ -4,6 +4,7 @@
  */
 import { expect, it } from 'vitest';
 import Papa, { type ParseConfig, type QuotedRow } from './papaparse';
+import { random } from '../../infer/infer-testing';
 
 const ALPHABET = [
 	'a',
@@ -75,14 +76,12 @@ it.each<[string, ParseConfig<QuotedRow>]>([
 ])(
 	'places every field of 5,000 random texts where its cell is written, %s',
 	(_, config) => {
-		let seed = 777;
-		const random = () =>
-			(seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
+		const next = random(777);
 		const found: unknown[] = [];
 		for (let i = 0; i < 5000 && found.length < 5; i++) {
 			let input = '';
-			for (let n = Math.floor(random() * 30); n > 0; n--)
-				input += ALPHABET[Math.floor(random() * ALPHABET.length)];
+			for (let n = Math.floor(next() * 30); n > 0; n--)
+				input += ALPHABET[Math.floor(next() * ALPHABET.length)];
 			const rows: QuotedRow[] = [];
 			Papa.parse<QuotedRow>(input, {
 				...config,

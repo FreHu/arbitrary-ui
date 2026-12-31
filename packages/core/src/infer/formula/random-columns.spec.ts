@@ -5,12 +5,11 @@ import {
 	KINDS_WRITTEN,
 	NAMES,
 	pick,
-	random,
 	whole,
 	WRITES,
 	type Written
 } from '../columns-testing';
-import { rowsOf } from '../infer-testing';
+import { rowsOf, random } from '../infer-testing';
 import { tryFormula } from './table';
 
 type Item = Record<string, unknown>;

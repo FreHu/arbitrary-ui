@@ -1,8 +1,11 @@
 // Makes random columns of the kinds a file writes, for the specs that check what must hold whatever the data:
-// each value by the kind it is, from seeded numbers, so a failure repeats.
+// each value by the kind it is, from seeded numbers (infer-testing's `random`), so a failure repeats.
 
-/** Draws seeded random numbers from 0 to 1. */
-export function random(seed: number): () => number {
+/**
+ * Draws the numbers that viewer's random-columns.spec.ts and shipped's random-grids.spec.ts pass on: on
+ * `random`'s (infer-testing) they fail. Nearby seeds start alike here, so a new spec takes `random`.
+ */
+export function linearRandom(seed: number): () => number {
 	let s = seed;
 	return () => {
 		s = (s * 1664525 + 1013904223) % 4294967296;

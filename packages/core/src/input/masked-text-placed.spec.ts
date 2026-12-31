@@ -8,6 +8,7 @@ import { parseResponse } from '../infer/wire';
 import { HiddenValues } from './hidden-values';
 import { maskedFile, masksOf } from './masked-file';
 import { workFiles } from './work-files';
+import { random } from '../infer/infer-testing';
 
 const EMAIL: AuiOptions = { email: { mask: 'email' } };
 
@@ -172,16 +173,15 @@ describe('text the masks hide nothing in', () => {
 
 /** Picks from a seed, and makes texts found nowhere else. */
 class Made {
-	#seed: number;
+	#random: () => number;
 	#made = 0;
 
 	constructor(seed: number) {
-		this.#seed = seed;
+		this.#random = random(seed);
 	}
 
 	int(n: number) {
-		this.#seed = (Math.imul(this.#seed, 1103515245) + 12345) >>> 0;
-		return (this.#seed >>> 8) % n;
+		return Math.floor(this.#random() * n);
 	}
 
 	pick<T>(of: readonly T[]): T {

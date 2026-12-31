@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { QualityMeter, verdict, type QualityAnalysis } from './quality';
 import type { SoundFormat } from './sound-format';
-
-/** Makes a seeded random, so a failure repeats. */
-function seeded(seed: number) {
-	return () => {
-		seed = (seed * 1664525 + 1013904223) >>> 0;
-		return seed / 2 ** 32;
-	};
-}
+import { random } from '@arbitrary-ui/core/infer/infer-testing';
 
 /**
  * Builds flat content from 50 Hz up to `top`, as random-phase sines 25 Hz apart, peaking near 0.5;
@@ -20,7 +13,7 @@ function content(
 	top: number,
 	above?: { db: number; to: number }
 ): Float32Array {
-	const r = seeded(7);
+	const r = random(7);
 	const n = Math.round(rate * seconds);
 	const out = new Float32Array(n);
 	const add = (lo: number, hi: number, gain: number) => {

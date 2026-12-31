@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { detectShape, type Row } from './shape';
 import { compareValues, columnReads, sortRows } from './table';
+import { random } from './infer-testing';
 
 /** Sorts one comparison at a time, the order sortRows' ranked keys must match. */
 function reference(rows: Row[], column: string, sign: 1 | -1): Row[] {
@@ -24,14 +25,6 @@ const rowsOf = (values: unknown[]) => {
 	if (shape.kind !== 'table') throw new Error(shape.kind);
 	return shape.rows;
 };
-
-/** Draws seeded random numbers, so a failure repeats. */
-function random(seed: number) {
-	return () => {
-		seed = (seed * 1664525 + 1013904223) % 4294967296;
-		return seed / 4294967296;
-	};
-}
 
 describe('sortRows', () => {
 	it('sorts decimals written as text by their value, and versions as versions', () => {

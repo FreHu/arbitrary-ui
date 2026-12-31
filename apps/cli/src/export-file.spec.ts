@@ -1,5 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -14,7 +13,7 @@ import {
 	type ExportOptions
 } from './export-file';
 import { addFieldsFile } from './add-fields-file';
-import { options, TempFolder } from './files-testing';
+import { options, tempDir, TempFolder } from './files-testing';
 import { dataSchemaFile } from './infer-schema';
 // The command installs the shipped plugins (cli.ts); a workbook needs its file type.
 import '@arbitrary-ui/shipped/install-core';
@@ -143,7 +142,7 @@ describe('exportFile', () => {
 		let path = '';
 		beforeAll(() => {
 			// One folder for both: nothing here writes to it.
-			folder.dir = mkdtempSync(join(tmpdir(), 'arbitrary-ui-cli-'));
+			folder.dir = tempDir();
 			path = write({
 				'orders.json': '[{ "status": "paid" }]',
 				'orders.aui.json': '{ "status": { "label": "State", "hidden": true } }',

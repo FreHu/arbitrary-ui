@@ -9,6 +9,7 @@ import { wavUri } from './wav-for-specs';
 import { QualityCheck } from './quality-check.svelte';
 import { notCheckedText } from './quality-words';
 import { t } from '../i18n/index';
+import { random } from '@arbitrary-ui/core/infer/infer-testing';
 
 install(music);
 
@@ -20,10 +21,9 @@ function wav(top: number): string {
 	const rate = 44100;
 	const n = rate;
 	const s = new Float32Array(n);
-	let seed = 3;
+	const r = random(3);
 	for (let f = 50; f < top; f += 25) {
-		seed = (seed * 1664525 + 1013904223) >>> 0;
-		const phase = (seed / 2 ** 32) * 2 * Math.PI;
+		const phase = r() * 2 * Math.PI;
 		const w = (2 * Math.PI * f) / rate;
 		for (let i = 0; i < n; i++) s[i] += Math.sin(w * i + phase);
 	}

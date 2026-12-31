@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { editValue, type TextEdit } from './edit';
 import { addItem, deleteItem, newItemField } from './edit-items';
 import { parseResponse } from './wire';
+import { random } from './infer-testing';
 
 /** Gives the text an edit leaves, or why it was refused. */
 const result = (e: TextEdit) => e.text ?? e.refused;
@@ -171,15 +172,9 @@ it('names the field a new item starts with: the first that holds plain values', 
 	expect(newItemField([{ a: 1 }, 2])).toBeUndefined();
 });
 
-/** Draws seeded random numbers, so a failure repeats. */
-function random(seed: number) {
-	const next = () =>
-		(seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) / 0x80000000;
-	return <T>(of: readonly T[]): T => of[Math.floor(next() * of.length)];
-}
-
 it('adds to, deletes from and undoes random lists as a parse says, every comment of another item kept', () => {
-	const pick = random(11);
+	const r = random(11);
+	const pick = <T>(of: readonly T[]) => of[Math.floor(r() * of.length)];
 	const chance = (of: number) => pick([...Array(of).keys()]) === 0;
 	for (let round = 0; round < 1500; round++) {
 		const eol = pick(['\n', '\r\n']);

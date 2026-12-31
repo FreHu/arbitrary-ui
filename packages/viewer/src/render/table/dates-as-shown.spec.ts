@@ -8,13 +8,13 @@ import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
 import {
 	DATE_NAMES,
 	DATES_WRITTEN,
-	random,
 	type DateWritten
 } from '@arbitrary-ui/core/infer/columns-testing';
 import { formatValue } from '@arbitrary-ui/core/infer/values';
 import { reportOf } from '../../report';
 import { distributionFilter } from './distribution-filter';
 import { settingsApart, TableState } from './table-state.svelte';
+import { random } from '@arbitrary-ui/core/infer/infer-testing';
 
 const at = columnKey('at');
 const ZONES = ['Europe/Prague', 'America/New_York'];

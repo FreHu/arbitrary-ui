@@ -1,17 +1,26 @@
 // Makes a fresh folder on disk for each spec, and writes data files into it.
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { beforeEach } from 'vitest';
+import { afterAll, beforeEach } from 'vitest';
 import type { ReadOptions } from './export-file';
+
+/** Makes a fresh folder on disk, for the caller to remove. */
+export const tempDir = () => mkdtempSync(join(tmpdir(), 'arbitrary-ui-cli-'));
 
 export class TempFolder {
 	/** Holds where `write` puts files: a new folder before each spec; a spec may point it below. */
 	dir = '';
 
 	constructor() {
+		const made: string[] = [];
 		beforeEach(() => {
-			this.dir = mkdtempSync(join(tmpdir(), 'arbitrary-ui-cli-'));
+			made.push((this.dir = tempDir()));
+		});
+		// After all, not after each: a spec may read what an earlier one wrote.
+		afterAll(() => {
+			for (const dir of made)
+				rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
 		});
 	}
 

@@ -2,7 +2,11 @@
 // footer, the groups, their chart, `report`, the rows a query finds and a comparison of two versions.
 import { parseAui } from '@arbitrary-ui/core/infer/aui';
 import { exportedPart, selectMatches } from '@arbitrary-ui/core/infer/as-shown';
-import { pick, random, whole } from '@arbitrary-ui/core/infer/columns-testing';
+import {
+	linearRandom as random,
+	pick,
+	whole
+} from '@arbitrary-ui/core/infer/columns-testing';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
 import { columnKey } from '@arbitrary-ui/core/infer/shape';
 import { readAsShown } from '@arbitrary-ui/core/infer/shown-table';

@@ -1,7 +1,7 @@
 // Holds an amount converted to another currency to one figure everywhere it shows: the cell, the footer, a group,
 // its chart, a formula, `report`, and a copy of the file opened anew.
 import { describe, expect, it } from 'vitest';
-import { random, whole } from '@arbitrary-ui/core/infer/columns-testing';
+import { whole } from '@arbitrary-ui/core/infer/columns-testing';
 import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
 import { parseAui } from '@arbitrary-ui/core/infer/aui';
 import { copyWithAddedFields } from '@arbitrary-ui/core/infer/data-copy';
@@ -9,6 +9,7 @@ import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { reportOf } from './report';
 import { settingsApart, TableState } from './render/table/table-state.svelte';
+import { random } from '@arbitrary-ui/core/infer/infer-testing';
 
 const FORMAT: FormatOptions = { locale: 'en-US', timeZone: 'UTC' };
 type Item = Record<string, unknown>;

@@ -1,5 +1,3 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { TempFolder } from './files-testing';
@@ -10,17 +8,15 @@ const nested = (open: string, close: string) =>
 	`${open.repeat(10_000)}${close.repeat(10_000)}`;
 
 describe('dataSchemaFile', () => {
+	const folder = new TempFolder();
+
 	it('writes the data’s schema, and tells where the data breaks it', async () => {
 		const rows = Array.from({ length: 1000 }, (_, i) => ({
 			status: ['paid', 'shipped'][i % 2],
 			total: i
 		}));
 		rows[7].status = 'shiped';
-		const path = join(
-			mkdtempSync(join(tmpdir(), 'arbitrary-ui-cli-')),
-			'o.json'
-		);
-		writeFileSync(path, JSON.stringify(rows));
+		const path = folder.write({ 'o.json': JSON.stringify(rows) });
 		const { text, warnings } = await dataSchemaFile(path);
 		expect(JSON.parse(text).items.properties.status.enum).toEqual([
 			'paid',
@@ -31,14 +27,10 @@ describe('dataSchemaFile', () => {
 	});
 
 	it('describes a pino log’s levels as the numbers written, not their names', async () => {
-		const path = join(
-			mkdtempSync(join(tmpdir(), 'arbitrary-ui-cli-')),
-			'app.log'
-		);
-		writeFileSync(
-			path,
-			'{"level":30,"msg":"up"}\n{"level":50,"msg":"down"}\n{"level":40,"msg":"slow"}\n'
-		);
+		const path = folder.write({
+			'app.log':
+				'{"level":30,"msg":"up"}\n{"level":50,"msg":"down"}\n{"level":40,"msg":"slow"}\n'
+		});
 		const { text } = await dataSchemaFile(path, 'none');
 		expect(JSON.parse(text).items.properties.level).toEqual({
 			type: 'integer'
@@ -46,18 +38,15 @@ describe('dataSchemaFile', () => {
 	});
 
 	it('puts what each rule rests on in the schema, lists it by data path, or leaves it out', async () => {
-		const dir = mkdtempSync(join(tmpdir(), 'arbitrary-ui-cli-'));
-		const path = join(dir, 'o.json');
-		writeFileSync(
-			path,
-			JSON.stringify({
+		const path = folder.write({
+			'o.json': JSON.stringify({
 				orders: [
 					{ id: 1, tags: ['a'] },
 					{ id: 2, tags: [] }
 				],
 				locales: { 'cs-CZ': { decimal: ',' }, 'en-US': { decimal: '.' } }
 			})
-		);
+		});
 		const comments = (s: unknown): string[] =>
 			JSON.stringify(s).match(/"\$comment"/g) ?? [];
 
@@ -86,17 +75,17 @@ describe('dataSchemaFile', () => {
 		['objects.json', nested('{"a":[', ']}')],
 		['lists.yaml', nested('[', ']')]
 	])('describes %s, nested by the thousand', async (name, text) => {
-		const path = join(mkdtempSync(join(tmpdir(), 'arbitrary-ui-cli-')), name);
-		writeFileSync(path, text);
+		const path = folder.write({ [name]: text });
 		const made = await dataSchemaFile(path);
 		expect(made.text).toContain("past 64 levels aren't described");
 		expect(made.warnings).toEqual([]);
 	});
 
 	it('reads a CSV file as the app does', async () => {
-		const dir = mkdtempSync(join(tmpdir(), 'arbitrary-ui-cli-'));
-		writeFileSync(join(dir, 'a.csv'), 'id,day\n1,2026-01-02\n2,2026-01-03\n');
-		const { text } = await dataSchemaFile(join(dir, 'a.csv'));
+		const path = folder.write({
+			'a.csv': 'id,day\n1,2026-01-02\n2,2026-01-03\n'
+		});
+		const { text } = await dataSchemaFile(path);
 		expect(JSON.parse(text).items).toMatchObject({
 			properties: {
 				id: { type: 'integer' },
@@ -240,11 +229,13 @@ describe('sharedSchemaFile', () => {
 });
 
 describe('dataSchemaFile of a CSV', () => {
+	const folder = new TempFolder();
+
 	it('reads its cells as the aui file beside it says', async () => {
-		const dir = mkdtempSync(join(tmpdir(), 'arbitrary-ui-cli-'));
-		const path = join(dir, 'sites.csv');
-		writeFileSync(path, '1,google.com\n2,youtube.com\n3,wikipedia.org\n');
-		writeFileSync(join(dir, 'sites.aui.json'), '{ "$": { "header": true } }');
+		const path = folder.write({
+			'sites.csv': '1,google.com\n2,youtube.com\n3,wikipedia.org\n',
+			'sites.aui.json': '{ "$": { "header": true } }'
+		});
 		const { text } = await dataSchemaFile(path);
 		expect(Object.keys(JSON.parse(text).items.properties)).toEqual([
 			'1',

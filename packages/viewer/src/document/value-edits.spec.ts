@@ -6,6 +6,7 @@ import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import type { ValueEditing } from '../render/context';
 import { ValueEdits } from './value-edits.svelte';
+import { random } from '@arbitrary-ui/core/infer/infer-testing';
 
 /** Holds a file open in a viewer, as its host has it. */
 class Open {
@@ -518,9 +519,9 @@ describe('several changes in one write, at random', () => {
 	};
 
 	/** Gives the same numbers below `n` on every run. */
-	const dice = (seed: number) => (n: number) => {
-		seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
-		return (seed >> 8) % n;
+	const dice = (seed: number) => {
+		const r = random(seed);
+		return (n: number) => Math.floor(r() * n);
 	};
 
 	/** Removes, adds, moves or changes `count` items, as an agent would before it writes the file once. */

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { exactSum, placesOf, sumOfAmounts } from './exact-sum';
 import { expectWithin } from '../timing-testing';
+import { random } from './infer-testing';
 
 /** Adds `nums` exactly as decimals through BigInt, and returns the double nearest that total. */
 function reference(nums: number[]): number {
@@ -40,9 +41,7 @@ describe('exactSum', () => {
 	});
 
 	it('gives the exact decimal total of numbers as files write them', () => {
-		let seed = 7;
-		const rnd = () =>
-			(seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+		const rnd = random(7);
 		const misses: string[] = [];
 		for (let trial = 0; trial < 200; trial++) {
 			const mag = 10 ** Math.floor(rnd() * 10 - 4);

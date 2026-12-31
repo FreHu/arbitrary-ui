@@ -3,8 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import type { FieldOptions } from '../aui';
 import { DATE_NAMES, DATES_WRITTEN, NAMES } from '../columns-testing';
-import { pick, random, whole, type DateWritten } from '../columns-testing';
-import { EN_UTC, rowsOf } from '../infer-testing';
+import { pick, whole, type DateWritten } from '../columns-testing';
+import { EN_UTC, rowsOf, random } from '../infer-testing';
 import { formatValue } from '../values';
 import { columnKinds, tryFormula, type FormulaTrial } from './table';
 

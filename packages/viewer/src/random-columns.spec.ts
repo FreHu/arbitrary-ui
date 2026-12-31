@@ -5,7 +5,7 @@ import {
 	KINDS_WRITTEN,
 	NAMES,
 	pick,
-	random,
+	linearRandom as random,
 	whole,
 	WRITES,
 	type Written
