@@ -109,15 +109,13 @@ export function readAddress(search: string): Address {
  */
 export function placeOf(search: string): string {
 	const q = new URLSearchParams(search);
-	return (
-		[...q]
-			// A folder's own top is named only while Files shows: hiding Files is no step.
-			.filter(([k, v]) => PLACE_PARAMS.has(k) && (k !== 'dir' || v !== ''))
-			// How a folder shows (Tree, Flat, icons) is a view of the same place; a playlist isn't.
-			.filter(([k, v]) => k !== 'mode' || !isOneOf(FOLDER_MODES, v))
-			.map(([k, v]) => `${k}=${v}`)
-			.join('&')
-	);
+	return [...q]
+		// A folder's own top is named only while Files shows: hiding Files is no step.
+		.filter(([k, v]) => PLACE_PARAMS.has(k) && (k !== 'dir' || v !== ''))
+		// How a folder shows (Tree, Flat, icons) is a view of the same place; a playlist isn't.
+		.filter(([k, v]) => k !== 'mode' || !isOneOf(FOLDER_MODES, v))
+		.map(([k, v]) => `${k}=${v}`)
+		.join('&');
 }
 
 const STACKED: Record<string, boolean | undefined> = {

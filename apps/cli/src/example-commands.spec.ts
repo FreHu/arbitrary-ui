@@ -21,18 +21,16 @@ function commandsIn(markdown: string): string[] {
 	const blocks = [...markdown.matchAll(/```sh\n([\s\S]*?)```/g)].map(
 		(m) => m[1]
 	);
-	return (
-		blocks
-			.flatMap((b) => b.split('\n'))
-			// Where it is run: `claude plugin install` and `claude mcp add` name a plugin and a server the same.
-			.map(
-				(l) =>
-					/(?:^|\| |\bnpx (?:-y )?)arbitrary-ui(?:@latest)? (.*)$/.exec(
-						l.trim()
-					)?.[1]
-			)
-			.filter((l): l is string => !!l)
-	);
+	return blocks
+		.flatMap((b) => b.split('\n'))
+		// Where it is run: `claude plugin install` and `claude mcp add` name a plugin and a server the same.
+		.map(
+			(l) =>
+				/(?:^|\| |\bnpx (?:-y )?)arbitrary-ui(?:@latest)? (.*)$/.exec(
+					l.trim()
+				)?.[1]
+		)
+		.filter((l): l is string => !!l);
 }
 
 describe('the commands the Where it runs pages show', () => {
