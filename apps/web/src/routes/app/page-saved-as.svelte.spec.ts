@@ -116,6 +116,35 @@ it.each(['people.csv', 'people.txt'])(
 	}
 );
 
+it('keeps it for the file while others open, and the browser asks before the tab closes', async () => {
+	const asksToClose = () => {
+		const leaving = new Event('beforeunload', { cancelable: true });
+		dispatchEvent(leaving);
+		return leaving.defaultPrevented;
+	};
+	saveAs('people.csv');
+	await pasted();
+	expect(asksToClose()).toBe(false);
+	await save();
+	await saved('people.csv');
+	await press(t('app.saveViewUnsaved'));
+	await expect.poll(() => typed()[1]).toContain('sort');
+	const before = typed();
+	pasteText('[{"city":"Brno"},{"city":"Oslo"}]');
+	await expect.element(page.getByText('Brno').first()).toBeVisible();
+	expect(asksToClose()).toBe(true);
+	// Files, whose Home lists it.
+	if (!page.getByRole('link', { name: 'people.csv' }).query())
+		await userEvent.keyboard('{Alt>}1{/Alt}');
+	await page.getByRole('link', { name: 'people.csv' }).click();
+	await expect.poll(() => emails().length).toBe(2);
+	expect(isMasked()).toBe(true);
+	// An editor out of sight takes a text once it shows.
+	await userEvent.keyboard('{Alt>}2{/Alt}');
+	await expect.poll(typed).toEqual(before);
+	expect(await names()).toEqual(['people.csv']);
+});
+
 it('leaves the aui file beside a name in an open folder to the reader', async () => {
 	await rememberFolder(
 		{},

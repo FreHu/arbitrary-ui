@@ -7,7 +7,13 @@ import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { readFile } from '@arbitrary-ui/core/input/decode';
 import { writeFile, writeFiles } from '#web/workspace/opfs-testing.ts';
 import type { OpenDocument } from './open-document.svelte.ts';
-import { allExamples, root, start } from './open-document-testing.svelte.ts';
+import {
+	allExamples,
+	root,
+	start,
+	stop
+} from './open-document-testing.svelte.ts';
+import { ViewEdits } from '@arbitrary-ui/viewer/document/view-edits.svelte.ts';
 import { sideOfShown, sideOfText } from './sides.ts';
 
 describe('a column renamed in the data', () => {
@@ -192,7 +198,7 @@ describe('a document no file holds, saved as a new file', () => {
 		await od.openSaved(at, was);
 		expect(ws.current).toEqual(at);
 		expect(od.shown).not.toBe(was);
-		expect(od.shown.written).toEqual(was.written);
+		expect(JSON.stringify(od.shown.written)).toBe(JSON.stringify(was.written));
 		expect(od.shown.auiRead.file).toEqual(JSON.parse(AUI));
 		// Held as not saved: the tab offers to.
 		await expect.poll(() => od.onDisk.needsPick.aui).toBe(true);
@@ -216,5 +222,112 @@ describe('a document no file holds, saved as a new file', () => {
 			.toEqual({
 				css: '.a {}'
 			});
+	});
+
+	/** Opens a text with `aui` as its options, saved as new.csv; what is set on it before that is `set`'s. */
+	async function savedText(set: (od: OpenDocument) => void) {
+		const started = await start();
+		const { od, ws } = started;
+		await od.openText('email,n\nann,1\nbob,2\n', 'new.csv');
+		set(od);
+		od.shown.applyOptions();
+		await writeFile(root, 'new.csv', od.shown.text);
+		const [at] = await ws.addFiles([await root.getFileHandle('new.csv')]);
+		const was = od.shown;
+		await od.openSaved(at, was);
+		return { ...started, at, was };
+	}
+	const OPTIONS = '{"email":{"mask":"redact"}}';
+
+	it('is kept for the file while others open, until a file beside it holds it', async () => {
+		const { od, ws, at } = await savedText(({ shown: { written } }) => {
+			written.aui = OPTIONS;
+			written.css = '.mine {}';
+			written.schema = '{"title":"Mine"}';
+			written.viewEdits.choices.set(['n'], 'hidden', true);
+		});
+		const { written } = od.shown;
+		const set = JSON.stringify(written);
+		expect(od.unsavedBeside).toBe(true);
+		await od.openFile({ id: 'f', path: 'a.json' });
+		expect(od.shown.written.aui).toContain('Name of a');
+		expect(od.unsavedBeside).toBe(true);
+		await od.openFile(at);
+		expect(JSON.stringify(od.shown.written)).toBe(set);
+		expect(od.shown.auiRead.file).toEqual(JSON.parse(OPTIONS));
+
+		// A file each beside it: from there on, it is as on disk.
+		const beside = { 'new.aui.json': OPTIONS, 'new.css': '.mine {}' };
+		await writeFiles(root, { ...beside, 'new.schema.json': written.schema });
+		const handles = ['new.csv', ...Object.keys(beside), 'new.schema.json'];
+		await ws.addFiles(
+			await Promise.all(handles.map((n) => root.getFileHandle(n)))
+		);
+		await od.openFile(at);
+		await expect.poll(() => od.unsavedBeside).toBe(false);
+		await od.openFile({ id: 'f', path: 'a.json' });
+		await writeFile(root, 'new.css', '.theirs {}');
+		await od.openFile(at);
+		expect(od.shown.written.css).toBe('.theirs {}');
+		expect(od.shown.written.viewEdits.choices.kept).toEqual(
+			new ViewEdits().choices.kept
+		);
+		expect(od.onDisk.besideConflicts.css).toBeUndefined();
+	});
+
+	it('is kept for the file where it was set in the view alone', async () => {
+		const { od, at } = await savedText(({ shown }) =>
+			shown.written.viewEdits.choices.set(['email'], 'mask', 'redact')
+		);
+		const set = JSON.stringify(od.shown.written.viewEdits);
+		expect(set).toContain('redact');
+		await od.openText('[1]');
+		await od.openFile(at);
+		expect(JSON.stringify(od.shown.written.viewEdits)).toBe(set);
+	});
+
+	it('is let go with the file, and with everything', async () => {
+		const set = ({ shown }: OpenDocument) => void (shown.written.aui = OPTIONS);
+		const { od, ws, at } = await savedText(set);
+		await od.openText('[1]');
+		await ws.forget(at.id);
+		expect(od.unsavedBeside).toBe(false);
+		stop();
+		const next = await savedText(set);
+		next.od.closeAll();
+		expect(next.od.unsavedBeside).toBe(false);
+	});
+
+	it('goes on with options half typed as they last read, and with a rename they still owe', async () => {
+		const { od } = await savedText((od) => {
+			const doc = od.shown;
+			doc.written.aui = OPTIONS;
+			doc.applyOptions();
+			doc.written.aui = OPTIONS.slice(0, -1);
+			const was = doc.text;
+			const r = columnRenamed(
+				parseResponse(was, 'new.csv').value,
+				[],
+				'email',
+				'mail'
+			);
+			od.write({ start: 0, end: 5, was: 'email', text: 'mail', of: was });
+			od.renamed(doc, r, renamedLine(was, doc.text, 0));
+		});
+		const mail = { mail: { mask: 'redact' } };
+		expect(od.shown.auiRead.file).toEqual(mail);
+		od.shown.written.aui = OPTIONS;
+		await expect.poll(() => JSON.parse(od.shown.written.aui)).toEqual(mail);
+		expect(od.shown.auiRead.file).toEqual(mail);
+	});
+
+	it('is the file’s own: what is saved or changed there leaves the text as it was', async () => {
+		const { od, was } = await savedText(({ shown }) =>
+			shown.written.viewEdits.choices.set(['email'], 'mask', 'redact')
+		);
+		const set = JSON.stringify(was.written.viewEdits);
+		od.shown.written.viewEdits.discard();
+		expect(JSON.stringify(was.written.viewEdits)).toBe(set);
+		expect(od.shown.written.renames).not.toBe(was.written.renames);
 	});
 });

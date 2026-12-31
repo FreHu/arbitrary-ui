@@ -144,7 +144,10 @@ describe('what opens', () => {
 			const written = od.shown.written as unknown as Record<string, unknown>;
 			for (const f of FIELDS) before[f] = MARK;
 			for (const f of Object.keys(written))
-				if (f !== 'renames') written[f] = BESIDE.includes(f) ? TEXT_MARK : MARK;
+				if (f !== 'renames')
+					written[f] = [...BESIDE, 'auiReadable'].includes(f)
+						? TEXT_MARK
+						: MARK;
 			host.read.mockClear();
 			// What is beside the file before is written as it is left: not here, where it holds marks.
 			ws.saveSidecar = () => Promise.resolve('saved');
@@ -604,8 +607,9 @@ describe('the open file going', () => {
 	});
 });
 
-/** Sets each field of what the reader writes on a document: one added there has no way to set it here until it is written. */
-const WRITE: { [K in keyof Written]: (w: Written) => void } = {
+/** Sets each field of what the reader writes on a document: one added there has no way to set it here until it is written. What a
+ * rename is owed goes once it is followed: open-document-options.svelte.spec.ts. */
+const WRITE: { [K in keyof Omit<Written, 'owed'>]: (w: Written) => void } = {
 	aui: (w) => (w.aui = '{"name": {"label": "Typed"}}'),
 	css: (w) => (w.css = '.typed {}'),
 	schema: (w) => (w.schema = '{"$ref": "defs.json"}'),
@@ -620,7 +624,11 @@ const WRITE: { [K in keyof Written]: (w: Written) => void } = {
 		w.imageAnswers.shown = true;
 		w.imageAnswers.sites.add('example.com');
 	},
-	renames: (w) => (w.renames = Object.assign(new RenamesMade(), { of: 'it' }))
+	renames: (w) => {
+		w.renames = Object.assign(new RenamesMade(), { of: 'it' });
+		w.renames.copy = () => w.renames;
+	},
+	auiReadable: (w) => (w.auiReadable = w.aui)
 };
 
 /** Holds each way the same document shows again: how it opens first, and what shows it again. */

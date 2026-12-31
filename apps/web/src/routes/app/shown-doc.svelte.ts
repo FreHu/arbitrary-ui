@@ -81,6 +81,10 @@ export interface Written extends Record<Sidecar, string> {
 	imageAnswers: WebImageAnswers;
 	/** Remembers the columns and blocks renamed in the data, for its options to follow (ShownDoc.settle). */
 	renames: RenamesMade;
+	/** Holds the options' text as it last read: what shows while more of it is typed. */
+	auiReadable: string;
+	/** Holds the data's text as saved, where its options couldn't follow what it has renamed yet (ShownDoc.settle). */
+	owed: string | undefined;
 }
 
 const nothingWritten = (): Written => ({
@@ -91,7 +95,9 @@ const nothingWritten = (): Written => ({
 	rulesName: undefined,
 	viewEdits: new ViewEdits(),
 	imageAnswers: new WebImageAnswers(),
-	renames: new RenamesMade()
+	renames: new RenamesMade(),
+	auiReadable: '',
+	owed: undefined
 });
 
 /** Names files opened by picking or dropping: as the header shows them, and as a title or an export is named. */
@@ -159,21 +165,30 @@ export const contentOf = (c: Content, written?: Partial<Written>) => ({
 
 /**
  * Gives what is `written` on a text for the file it is saved as, whose files beside it hold `asRead`. One of them
- * stays where the text had none of its kind; another counts as not read, so nothing is written over it unasked.
+ * stays where the text had none of its kind; another counts as not read, so nothing is written over it unasked. What
+ * the file goes on with is its own: the text may still show, as a side of a comparison.
  */
 export function writtenOver(
 	written: Written,
 	asRead: Record<Sidecar, string>
 ): Partial<Written> {
-	const over: Partial<Written> = { ...written };
+	const over: Partial<Written> = {
+		...written,
+		viewEdits: written.viewEdits.copy(),
+		renames: written.renames.copy()
+	};
 	for (const kind of SIDECARS)
 		if (written[kind].trim()) asRead[kind] = '';
-		else {
-			delete over[kind];
-			if (kind === 'schema') delete over.schemaFrom;
-		}
+		else for (const field of GO_WITH[kind]) delete over[field];
 	return over;
 }
+
+/** Lists the fields of Written that say something of each file beside the data, and go where it goes. */
+const GO_WITH: Record<Sidecar, readonly (keyof Written)[]> = {
+	aui: ['aui', 'auiReadable', 'owed', 'renames'],
+	css: ['css'],
+	schema: ['schema', 'schemaFrom']
+};
 
 /** Tells whether `src` may be written as the file `kind` beside the data: half-typed JSON there would break its reader. */
 export function fitsBeside(kind: Sidecar, src: string): boolean {
@@ -304,10 +319,6 @@ export class ShownDoc {
 	auiRead = $state.raw(readAui(''));
 	/** Remembers the options text `auiRead` was read from: the same text again is read once. */
 	#auiFrom = '';
-	/** Holds the options' text as it last read: what shows while more of it is typed. */
-	#auiReadable = '';
-	/** Holds the data's text as saved, where its options couldn't follow what it has renamed yet (settle). */
-	owed: string | undefined;
 	/** Counts the renames made and followed, for what goes by them to be told anew. */
 	#renamed = $state(0);
 	/** Gives the options' text as the data goes by it: with what is renamed there and not saved yet. */
@@ -448,11 +459,11 @@ export class ShownDoc {
 	settle(text: string): Renamed[] {
 		const { written } = this;
 		const waiting = this.waiting(text);
-		this.owed = undefined;
+		written.owed = undefined;
 		if (!waiting.renames.length) return [];
 		if (!auiReads(written.aui)) {
-			this.owed = text;
-			return followed(this.#auiReadable, waiting).renames;
+			written.owed = text;
+			return followed(written.auiReadable, waiting).renames;
 		}
 		written.renames.saved(text);
 		written.aui = followed(written.aui, waiting).text;
@@ -469,10 +480,11 @@ export class ShownDoc {
 
 	/** Reads the options the preview shows, by the data's names; half-typed JSON keeps the last that parsed. */
 	applyOptions() {
-		const { aui } = this.written;
-		const reads = aui === this.#auiReadable || !readAui(aui).invalid;
-		if (reads) this.#auiReadable = aui;
-		const { text } = followed(this.#auiReadable, this.waiting(this.text));
+		const { written } = this;
+		const { aui } = written;
+		const reads = aui === written.auiReadable || !readAui(aui).invalid;
+		if (reads) written.auiReadable = aui;
+		const { text } = followed(written.auiReadable, this.waiting(this.text));
 		const from = reads ? text : `${text}\0${aui}`;
 		if (from === this.#auiFrom) return;
 		this.#auiFrom = from;

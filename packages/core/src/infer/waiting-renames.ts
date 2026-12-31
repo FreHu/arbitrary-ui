@@ -117,6 +117,15 @@ export class RenamesMade {
 	/** Holds the lines of the text the last rename left. */
 	#lines: readonly string[] = [];
 
+	/** Gives a copy that goes on by itself, for the same text held in another place. */
+	copy(): RenamesMade {
+		const copy = new RenamesMade();
+		copy.#steps.push(...this.#steps);
+		copy.#inAui = this.#inAui;
+		copy.#lines = this.#lines;
+		return copy;
+	}
+
 	/** Takes note of a rename the page made by changing `line`, which gave the file `text`. */
 	add(r: Renamed, line: RenamedLine, text: string) {
 		const lines = linesOf(text);

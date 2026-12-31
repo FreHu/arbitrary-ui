@@ -146,14 +146,17 @@ export const writtenToKeep = (
 				written: {
 					...doc.written,
 					imageAnswers: undefined,
-					renames: undefined
+					renames: undefined,
+					owed: undefined
 				},
 				auiAround: doc.auiAround
 			});
 
 /** Holds what writtenToKeep writes: Written as its JSON has it. */
 interface KeptWritten {
-	written: Partial<Omit<Written, 'viewEdits' | 'imageAnswers' | 'renames'>> & {
+	written: Partial<
+		Omit<Written, 'viewEdits' | 'imageAnswers' | 'renames' | 'owed'>
+	> & {
 		viewEdits?: ReturnType<ViewEdits['toJSON']>;
 	};
 	auiAround: ShownDoc['auiAround'];

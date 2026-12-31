@@ -813,7 +813,7 @@
 	async function closeDocument() {
 		if (!(await od.mayClose())) return false;
 		// Left dirty, it would have the browser ask again as the page reloads, everything forgotten by then.
-		od.close();
+		od.closeAll();
 		return true;
 	}
 
@@ -2449,8 +2449,10 @@
 		if (e.key === EDITING_KEY) inBackground(editMode.reload());
 	}}
 	onbeforeunload={(e) => {
-		// Unsaved changes to a file, or text in an open field: the browser asks before the tab closes or reloads.
-		if (onDisk.dirty || typedUnwritten()) e.preventDefault();
+		// Unsaved changes to a file or to what goes beside it, or text in an open field: the browser asks before the tab
+		// closes or reloads.
+		if (onDisk.dirty || od.unsavedBeside || typedUnwritten())
+			e.preventDefault();
 	}}
 />
 

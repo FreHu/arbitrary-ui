@@ -20,7 +20,7 @@ How each format is read, and what to do when a CSV is read wrong, is in [reading
 
 ## Keeping what you change
 
-Sorting, filtering, hiding a column and other changes to the view last until you open another document. **Save view** keeps them in a settings file beside the data, called the aui file ([aui-file.md](aui-file.md)). Your data isn't touched.
+Sorting, filtering, hiding a column and other changes to the view last until you open another document. (The web app keeps them longer for [a file that has no aui file yet](web-app.md#changing-values).) **Save view** keeps them in a settings file beside the data, called the aui file ([aui-file.md](aui-file.md)). Your data isn't touched.
 
 **Document heading…**, in the menu beside **Save view**, puts a title above the document. An exported page takes its title and file name from it.
 

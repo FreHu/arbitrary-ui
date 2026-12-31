@@ -218,6 +218,14 @@ export class OpenDocument {
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	#imageAnswers = new Map<string, WebImageAnswers>();
 
+	/**
+	 * Holds what is written on each single file opened, by its id, and what the files beside it hold of that: what no file
+	 * holds yet is there again as the file opens again on this visit.
+	 */
+	// Not state: read as a document opens, and as the page is left.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	#onFiles = new Map<string, Pick<ShownDoc, 'written' | 'asRead'>>();
+
 	/** Holds what the pasted text `over` took the place of (before). */
 	#before = $state.raw<{
 		doc: ShownDoc;
@@ -272,9 +280,14 @@ export class OpenDocument {
 			untrack(() => this.#keepText());
 		});
 		// A file deleted here, or the folder it is in forgotten, closes with it.
-		ctx.ws.onClosed(() => this.close());
+		ctx.ws.onClosed(() => {
+			for (const [id, { written }] of this.#onFiles)
+				if (written === this.shown.written) this.#onFiles.delete(id);
+			this.close();
+		});
 		// Files compared together close when one of them, or the folder it is in, is forgotten.
 		ctx.ws.onForgotten((id) => {
+			this.#onFiles.delete(id);
 			if (this.shown.remembered.some((c) => c.id === id)) this.close();
 		});
 	}
@@ -427,15 +440,15 @@ export class OpenDocument {
 	/** Has the aui file follow what the open file, just saved as `text`, has renamed. */
 	async #dataSaved(text: string) {
 		const s = this.shown;
-		s.owed = s.waiting(text).renames.length ? text : undefined;
-		if (s.owed === undefined) return;
+		s.written.owed = s.waiting(text).renames.length ? text : undefined;
+		if (s.written.owed === undefined) return;
 		// One that can't be read now can't be written either, which is said below.
 		await this.#takeAuiOnDisk().catch(console.error);
 		// Another document opened meanwhile: this one's options went to the file as it was left.
 		if (s !== this.shown) return;
 		const { renames } = followed(s.written.aui, s.waiting(text));
 		const unfollowed = this.#settleOwed();
-		if (s.owed !== undefined) {
+		if (s.written.owed !== undefined) {
 			this.#sayUnfollowed(unfollowed, 'invalid');
 			return;
 		}
@@ -454,9 +467,12 @@ export class OpenDocument {
 	/** Has the options follow what the data has renamed and saved, once they read and no other program's text is in question. */
 	#settleOwed(): Renamed[] {
 		const s = this.shown;
-		if (s.owed === undefined || this.onDisk.besideConflicts.aui !== undefined)
+		if (
+			s.written.owed === undefined
+			|| this.onDisk.besideConflicts.aui !== undefined
+		)
 			return [];
-		return s.settle(s.owed);
+		return s.settle(s.written.owed);
 	}
 
 	/** Says which options don't apply to what was renamed: the aui file doesn't read, or can't be saved. */
@@ -668,11 +684,13 @@ export class OpenDocument {
 	): Promise<boolean> {
 		const d = await this.#ws.load(at, () => this.#putAll(), wanted);
 		if (!d) return false;
-		const { asRead } = this.#ws;
+		const asRead = this.#ws.asRead!;
+		const single = at.path === undefined;
+		const own = written ?? (single && this.#unsavedOn(at.id, d));
 		const next = this.#make({
 			...contentOf(d, {
 				imageAnswers: this.#answersFor([at]),
-				...(written && asRead && writtenOver(written, asRead))
+				...(own && writtenOver(own, asRead))
 			}),
 			asRead,
 			skippedFiles: d.unreadable ?? [],
@@ -680,8 +698,28 @@ export class OpenDocument {
 			...extra
 		});
 		next.readFromBytes(d.file);
+		if (single) this.#onFiles.set(at.id, next);
 		this.#replace(next, { fromDisk: d });
 		return true;
+	}
+
+	/** Gives what was written on the single file `id` when it showed last that no file beside it, read now as `d`, holds. */
+	#unsavedOn(id: string, d: Loaded): Written | undefined {
+		const last = this.#onFiles.get(id);
+		if (!last) return undefined;
+		const own = { ...last.written };
+		for (const kind of SIDECARS)
+			if (own[kind] === last.asRead[kind]) own[kind] = '';
+		// With an aui file to go into, changes to the view last until another document opens.
+		if (d.auiText !== undefined) own.viewEdits = new ViewEdits();
+		return own;
+	}
+
+	/** Tells whether options, CSS or a schema of a single file opened on this visit are in no file yet. */
+	get unsavedBeside(): boolean {
+		return [...this.#onFiles.values()].some(({ written, asRead }) =>
+			SIDECARS.some((kind) => written[kind] !== asRead[kind])
+		);
 	}
 
 	/** Shows the open file as read from disk again, when it changed there: the same document. */
@@ -1226,6 +1264,12 @@ export class OpenDocument {
 	showUnlinked(init: ShownInit) {
 		this.#replace(this.#make(init), { shows: false });
 		this.#showsForVisit();
+	}
+
+	/** Closes the document as everything is forgotten: what is in no file yet goes too. */
+	closeAll() {
+		this.close();
+		this.#onFiles.clear();
 	}
 
 	/** Closes the document: nothing shows, and nothing of it is kept for the next visit. */

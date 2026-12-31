@@ -45,6 +45,13 @@ export class ViewEdits {
 		return this.choices.kept;
 	}
 
+	/** Gives a copy that goes on by itself: a change to either leaves the other. */
+	copy(): ViewEdits {
+		const copy = new ViewEdits(this.toJSON());
+		copy.edits = this.edits;
+		return copy;
+	}
+
 	discard() {
 		this.choices.reset();
 		this.run++;
