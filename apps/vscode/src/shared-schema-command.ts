@@ -23,7 +23,8 @@ import {
 } from '@arbitrary-ui/core/input/sidecar';
 import { spaced } from '@arbitrary-ui/core/infer/aui-edit';
 import * as vscode from 'vscode';
-import { exists, fileName, readOrNone, replaceText, same } from './files';
+import { changeAui, warnAt } from './aui-file';
+import { exists, fileName, openAsRead, readOrNone, same } from './files';
 import {
 	NAMED,
 	readForSchema,
@@ -191,9 +192,7 @@ async function offerEntry(files: readonly SchemaInput[], target: vscode.Uri) {
 	const keep = await withOwnSchema(files, folder, schema);
 	const aui = vscode.Uri.joinPath(folder, FOLDER_AUI);
 	const textNow = async () =>
-		(await exists(aui))
-			? (await vscode.workspace.openTextDocument(aui)).getText()
-			: undefined;
+		(await exists(aui)) ? (await openAsRead(aui)).getText() : undefined;
 
 	// Asked again where the file changed while the question was open: what it said may no longer hold.
 	for (;;) {
@@ -291,7 +290,7 @@ async function ask(
 	return answer === only ? byName : first;
 }
 
-/** Writes the entry the reader picked into `aui.json`: into its editor alone where that holds unsaved changes. */
+/** Writes the entry the reader picked into `aui.json`, and says which files it names. */
 async function writeEntry(
 	aui: vscode.Uri,
 	{ text, entry }: EntryOffer,
@@ -299,65 +298,53 @@ async function writeEntry(
 ) {
 	const name = FOLDER_AUI;
 	const { schema } = entry.$;
-	const open = vscode.l10n.t('Open');
-	const say = async (message: string) => {
-		if (
-			(await vscode.window.showInformationMessage(
-				`Arbitrary UI: ${message}`,
-				open
-			)) === open
-		)
-			await vscode.window.showTextDocument(aui, { preview: false });
-	};
 	if (isNew) {
 		if (!(await writeOrSay(aui, text))) return;
-	} else {
-		const doc = await vscode.workspace.openTextDocument(aui);
-		const { isDirty } = doc;
-		const written = await replaceText(doc, text);
-		if (written && isDirty)
-			return say(
-				vscode.l10n.t(
-					'the entry is in {name}, which has unsaved changes. Save it to have the files checked.',
-					{ name }
-				)
-			);
-		if (!written || !(await doc.save()))
-			return warn(
-				vscode.l10n.t("couldn't write the entry into {name}.", { name })
-			);
-	}
-	await say(
-		vscode.l10n.t('{name} names {schema} for {match}.', {
-			name,
-			schema,
-			match: listed([entry.$.match].flat())
-		})
-	);
+	} else if (
+		!(await changeAui(
+			aui,
+			() => text,
+			uneditableWords,
+			`Arbitrary UI: ${vscode.l10n.t("couldn't write the entry into {name}.", { name })}`
+		))
+	)
+		return;
+	const open = vscode.l10n.t('Open');
+	const said = vscode.l10n.t('{name} names {schema} for {match}.', {
+		name,
+		schema,
+		match: listed([entry.$.match].flat())
+	});
+	if (
+		(await vscode.window.showInformationMessage(`Arbitrary UI: ${said}`, open))
+		=== open
+	)
+		await vscode.window.showTextDocument(aui, { preview: false });
 }
 
-/** Says why `aui.json` takes no entry, and opens it where it stops reading. */
-async function sayUneditable(aui: vscode.Uri, why: AuiUneditable) {
-	const doc = await vscode.workspace.openTextDocument(aui);
-	const at = doc.positionAt('parseErrorAt' in why ? why.parseErrorAt : 0);
+/** Words why `aui.json` takes no entry, by the line it stops reading at; undefined where it reads. */
+function uneditableWords(line: number | undefined) {
 	const name = FOLDER_AUI;
-	const open = vscode.l10n.t('Open');
-	const picked = await vscode.window.showWarningMessage(
-		`Arbitrary UI: ${
-			'parseErrorAt' in why
-				? vscode.l10n.t(
-						"couldn't add the schema to {name}: invalid JSON on line {line}. Fix it, then run the command again.",
-						{ name, line: at.line + 1 }
-					)
-				: vscode.l10n.t(
-						"couldn't add the schema to {name}: it isn't a JSON object, or its files setting isn't a list. Fix it, then run the command again.",
-						{ name }
-					)
-		}`,
-		open
+	return `Arbitrary UI: ${
+		line !== undefined
+			? vscode.l10n.t(
+					"couldn't add the schema to {name}: invalid JSON on line {line}. Fix it, then run the command again.",
+					{ name, line }
+				)
+			: vscode.l10n.t(
+					"couldn't add the schema to {name}: it isn't a JSON object, or its files setting isn't a list. Fix it, then run the command again.",
+					{ name }
+				)
+	}`;
+}
+
+/** Says why `aui.json` takes no entry, and offers to open it where it stops reading. */
+async function sayUneditable(aui: vscode.Uri, why: AuiUneditable) {
+	const doc = await openAsRead(aui);
+	const at = doc.positionAt('parseErrorAt' in why ? why.parseErrorAt : 0);
+	await warnAt(
+		doc,
+		uneditableWords('parseErrorAt' in why ? at.line + 1 : undefined),
+		at
 	);
-	if (picked === open)
-		await vscode.window.showTextDocument(doc, {
-			selection: new vscode.Range(at, at)
-		});
 }

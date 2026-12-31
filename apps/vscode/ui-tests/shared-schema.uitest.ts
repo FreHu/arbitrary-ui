@@ -33,6 +33,17 @@ const AUI = `{
 }
 `;
 
+/** Holds an aui.json saved as windows-1252, with letters that read otherwise as UTF-8. */
+const LATIN_AUI = `{
+  "total": { "label": "Umsätze für März" },
+  "$": {
+    "files": [
+      { "$": { "match": "refunds-*.csv" }, "total": {"label": "Gäste"} }
+    ]
+  }
+}
+`;
+
 /** Picks the files `names` of the folder `folder` in the Explorer, and the command from the menu of the last. */
 async function makeSchemaOf(page: Page, folder: string, names: string[]) {
 	// A click on an open folder would close it.
@@ -55,7 +66,11 @@ describe('one schema from several files', () => {
 			'weekly/aui.json': AUI,
 			'weekly/sales-w01.csv': month('1'),
 			'weekly/sales-w02.csv': month('2'),
-			'weekly/sales-w03.csv': month('3')
+			'weekly/sales-w03.csv': month('3'),
+			// shared-schema-code-page. VS Code itself opens it as UTF-8, by its settings.
+			'daily/aui.json': new Uint8Array(Buffer.from(LATIN_AUI, 'latin1')),
+			'daily/day-01.csv': month('1'),
+			'daily/day-02.csv': month('2')
 		}
 	});
 	const question = (page: Page) => page.locator('.monaco-dialog-box');
@@ -168,7 +183,7 @@ describe('one schema from several files', () => {
 			assert.ok(existsSync(join(folder, 'both.schema.json')));
 		}));
 
-	test('writes into the editor of an aui.json with unsaved changes, not past it', () =>
+	test('writes the entry among the unsaved changes of an aui.json, and saves it', () =>
 		vs.run(
 			'shared-schema-unsaved',
 			async ({ page, step, folder, replaceText }) => {
@@ -189,14 +204,13 @@ describe('one schema from several files', () => {
 					.getByRole('button', { name: 'Add to aui.json' })
 					.click();
 				await page
-					.locator('.notification-toast', { hasText: 'has unsaved changes' })
+					.locator('.notification-toast', { hasText: 'sales-w*.csv' })
 					.waitFor();
-				assert.equal(readFileSync(at('aui.json'), 'utf8'), AUI);
 
-				await step('saved, the file holds what was typed and the entry');
-				await openFile(page, 'weekly/aui.json');
-				await page.keyboard.press('Control+S');
-				await page.locator('.tab.active.dirty').waitFor({ state: 'detached' });
+				await step('the file is saved: what was typed, and the entry');
+				await page
+					.locator('.tab.dirty', { hasText: 'aui.json' })
+					.waitFor({ state: 'detached' });
 				assert.deepEqual(JSON.parse(readFileSync(at('aui.json'), 'utf8')), {
 					status: { label: 'State' },
 					$: {
@@ -207,4 +221,26 @@ describe('one schema from several files', () => {
 				});
 			}
 		));
+
+	test('keeps the letters of an aui.json in a Windows code page', () =>
+		vs.run('shared-schema-code-page', async ({ page, step, folder }) => {
+			const at = (name: string) => join(folder, 'daily', name);
+			await step('pick both days, and agree');
+			await makeSchemaOf(page, 'daily', ['day-01.csv', 'day-02.csv']);
+			await answerSaveDialog(page, at('days.schema.json'));
+			await question(page)
+				.getByRole('button', { name: 'Add to aui.json' })
+				.click();
+			await page
+				.locator('.notification-toast', { hasText: 'day-*.csv' })
+				.waitFor();
+
+			await step('the entry is in, the letters are as they were');
+			const entry =
+				'{ "$": { "match": "day-*.csv", "schema": "days.schema.json" } }';
+			assert.equal(
+				readFileSync(at('aui.json'), 'latin1'),
+				LATIN_AUI.replace('"Gäste"} }', () => `"Gäste"} },\n      ${entry}`)
+			);
+		}));
 });

@@ -65,7 +65,6 @@
 	"Add to aui.json": "Pridať do aui.json",
 	"Add for the Selected Files Only": "Pridať len pre vybrané súbory",
 	"Check files like these against {name} from now on?": "Overovať odteraz takéto súbory podľa {name}?",
-	"the entry is in {name}, which has unsaved changes. Save it to have the files checked.": "položka je zapísaná v súbore {name}, ktorý má neuložené zmeny. Uložte ho, aby sa súbory overovali.",
 	"couldn't write the entry into {name}.": "položku sa nepodarilo zapísať do súboru {name}.",
 	"{name} names {schema} for {match}.": "{name} uvádza {schema} pre {match}.",
 	"couldn't add the schema to {name}: invalid JSON on line {line}. Fix it, then run the command again.": "schému sa do súboru {name} nepodarilo pridať: na riadku {line} je neplatný JSON. Opravte ho a spustite príkaz znova.",

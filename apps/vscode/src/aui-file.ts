@@ -1,4 +1,4 @@
-// Changes an aui file the preview writes to, and saves it: a saved view, a rename followed through it.
+// Changes an aui file and saves it: a saved view, a rename followed through it, a schema's entry.
 // Lint keeps the host's edits of aui text here (eslint.config.js).
 import * as vscode from 'vscode';
 import {
@@ -12,18 +12,39 @@ import {
 } from '@arbitrary-ui/core/infer/aui-rename';
 import { exists, fileName, openAsRead, replaceText } from './files';
 
+/** Warns with `words`; with `at`, offers to open `doc` there. */
+export async function warnAt(
+	doc: vscode.TextDocument,
+	words: string,
+	at?: vscode.Position
+): Promise<void> {
+	const open = vscode.l10n.t('Open');
+	const picked = await vscode.window.showWarningMessage(
+		words,
+		...(at ? [open] : [])
+	);
+	if (at && picked === open)
+		await vscode.window.showTextDocument(doc, {
+			selection: new vscode.Range(at, at)
+		});
+}
+
 /**
  * Changes the text of the aui file at `uri` through `change`, and saves it. What it holds unsaved stays
  * in it and is saved along. The change is an editor edit, so Undo takes it back and an open editor
  * shows it. `change` gives undefined where it has nothing to change: the file is then left as it is,
  * unsaved or not. Text that isn't a JSON object is left too, and said in `refusal`'s words, given the
- * line it stops reading at (undefined where it reads but is no object; no words, nothing said).
- * Resolves to true once saved.
+ * line it stops reading at (undefined where it reads but is no object; no words, nothing said). A
+ * write VS Code refuses is said in `refused`'s. Resolves to true once saved.
  */
-async function changeAui(
+export async function changeAui(
 	uri: vscode.Uri,
 	change: (text: string) => string | undefined,
-	refusal: (line: number | undefined) => string | undefined
+	refusal: (line: number | undefined) => string | undefined,
+	refused: string = vscode.l10n.t(
+		"Arbitrary UI: couldn't write the view into {name}.",
+		{ name: fileName(uri) }
+	)
 ): Promise<boolean> {
 	const doc = await openAsRead(uri);
 	const before = doc.getText();
@@ -32,16 +53,7 @@ async function changeAui(
 		const at =
 			'parseErrorAt' in why ? doc.positionAt(why.parseErrorAt) : undefined;
 		const words = refusal(at && at.line + 1);
-		if (words === undefined) return false;
-		const open = vscode.l10n.t('Open');
-		const picked = await vscode.window.showWarningMessage(
-			words,
-			...(at ? [open] : [])
-		);
-		if (at && picked === open)
-			await vscode.window.showTextDocument(doc, {
-				selection: new vscode.Range(at, at)
-			});
+		if (words !== undefined) await warnAt(doc, words, at);
 		return false;
 	}
 	const after = change(before);
@@ -54,11 +66,7 @@ async function changeAui(
 		&& (await doc.save())
 	)
 		return true;
-	vscode.window.showWarningMessage(
-		vscode.l10n.t("Arbitrary UI: couldn't write the view into {name}.", {
-			name: fileName(uri)
-		})
-	);
+	vscode.window.showWarningMessage(refused);
 	return false;
 }
 

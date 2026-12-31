@@ -67,7 +67,6 @@
 	"Add to aui.json": "Add to aui.json",
 	"Add for the Selected Files Only": "Add for the Selected Files Only",
 	"Check files like these against {name} from now on?": "Check files like these against {name} from now on?",
-	"the entry is in {name}, which has unsaved changes. Save it to have the files checked.": "the entry is in {name}, which has unsaved changes. Save it to have the files checked.",
 	"couldn't write the entry into {name}.": "couldn't write the entry into {name}.",
 	"{name} names {schema} for {match}.": "{name} names {schema} for {match}.",
 	"couldn't add the schema to {name}: invalid JSON on line {line}. Fix it, then run the command again.": "couldn't add the schema to {name}: invalid JSON on line {line}. Fix it, then run the command again.",
