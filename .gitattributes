@@ -7,3 +7,7 @@ apps/orca/plugin/** -text linguist-generated=true
 # Damaged on purpose, line ends included (an HTTP chunked body has CRLF around each chunk): stored
 # byte for byte, as `npm run examples` writes them
 packages/examples/src/messy-data/** -text
+# Written by `npm run i18n` from the YAML beside them, and by `npm run aui-options`: collapsed in diffs
+packages/*/src/i18n/*.json linguist-generated=true
+packages/*/src/i18n/message-args.ts linguist-generated=true
+docs/aui-options.csv linguist-generated=true
