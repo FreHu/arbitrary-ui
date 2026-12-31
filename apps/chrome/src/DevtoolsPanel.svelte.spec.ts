@@ -13,6 +13,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { builtInTheme } from '@arbitrary-ui/viewer/themes/index';
+import { settled, table } from '@arbitrary-ui/viewer/render/table-testing';
 import DevtoolsPanel from './DevtoolsPanel.svelte';
 import './panel.css';
 
@@ -125,6 +126,18 @@ describe('the DevTools panel', () => {
 		// The inspected page's own site goes without saying.
 		expect(list()[0]).toBe(
 			`GET /api/orders ${t('count.items', { count: 12, n: '12' })} · 255 B`
+		);
+	});
+
+	it('tells a screen reader nothing when the page loads the same response again', async () => {
+		const net = devtools([orders]);
+		await render(DevtoolsPanel);
+		await expect.poll(() => table()).toBeTruthy();
+		net.finished({ ...orders, startedDateTime: '2026-10-27T10:00:05.000Z' });
+		await expect.poll(() => list()[0]).toContain('×2');
+		await settled();
+		expect(document.querySelector('.au-table-said')?.textContent?.trim()).toBe(
+			''
 		);
 	});
 

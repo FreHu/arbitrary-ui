@@ -402,6 +402,8 @@ export const watchKey = (id: number) => `watch:${id}`;
 
 /** Holds what the list and the page need of a capture, read once. */
 export interface Summary {
+	/** Holds the capture as read: the same one while the page loads the response again, which only counts higher. */
+	capture: Capture;
 	/** Holds the capture's reader, for the viewer to read by too: what was read here isn't read again there. */
 	reader: CaptureReader;
 	/** Counts the items in the response's list: the array itself, or its biggest array field. */
@@ -532,7 +534,7 @@ export function summarize(
 		c.invalidJson === undefined
 			? read.error
 			: t('extension.invalidJsonLd', { message: c.invalidJson });
-	const about = { reader, note: reader.note, error };
+	const about = { capture: c, reader, note: reader.note, error };
 	if (checking || error !== undefined) return { ...about, rows: 0, checking };
 	if (reader.asText) return { ...about, rows: 0, text: true };
 	if (Array.isArray(value) && isPositional(value))

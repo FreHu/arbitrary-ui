@@ -107,34 +107,36 @@
 	let view = $state(oneOf(loadSetting(VIEW_KEY), DOCUMENT_VIEWS, 'preview'));
 	$effect(() => saveSetting(VIEW_KEY, view));
 
-	/** Holds the picked response as the viewer shows it, in the panel's display settings. */
+	/**
+	 * Holds the picked response as the viewer shows it, in the panel's display settings. Made of its summary alone,
+	 * which a repeat leaves as it is: a new document would have its tables say how many items they hold.
+	 */
 	const doc = $derived<ViewerDoc | undefined>(
-		current
-			&& summary && {
-				text: current.text,
-				name: readName(current),
-				reader: summary.reader,
-				keyNotes: current.notes,
-				auiOptions: documentOptions({
-					aui: { file: captureOptions(current) },
-					language: settings.language
-				}).auiOptions,
-				// The panel loads no schema.
-				schemaFrom: { alone: true },
-				view,
-				format: settings.formatOrBrowser,
-				missing: settings.missing,
-				paging: settings.paging,
-				theme: settings.themeCss,
-				css: '',
-				language: settings.language,
-				colorScheme: settings.dark ? 'dark' : 'light',
-				fonts: settings.fonts,
-				textSize: settings.textSize,
-				pageWidth: settings.pageWidth,
-				webMedia: settings.webMedia,
-				brand: false
-			}
+		summary && {
+			text: summary.capture.text,
+			name: readName(summary.capture),
+			reader: summary.reader,
+			keyNotes: summary.capture.notes,
+			auiOptions: documentOptions({
+				aui: { file: captureOptions(summary.capture) },
+				language: settings.language
+			}).auiOptions,
+			// The panel loads no schema.
+			schemaFrom: { alone: true },
+			view,
+			format: settings.formatOrBrowser,
+			missing: settings.missing,
+			paging: settings.paging,
+			theme: settings.themeCss,
+			css: '',
+			language: settings.language,
+			colorScheme: settings.dark ? 'dark' : 'light',
+			fonts: settings.fonts,
+			textSize: settings.textSize,
+			pageWidth: settings.pageWidth,
+			webMedia: settings.webMedia,
+			brand: false
+		}
 	);
 	/** Holds the viewer's own element, which carries its color scheme: the page's html carries the panel's. */
 	let scheme = $state<HTMLElement>();
