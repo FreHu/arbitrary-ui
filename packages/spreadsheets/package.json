@@ -11,6 +11,6 @@
 		"@arbitrary-ui/core": "*",
 		"@arbitrary-ui/viewer": "*",
 		"fflate": "0.8.4",
-		"read-excel-file": "9.3.32"
+		"read-excel-file": "9.3.35"
 	}
 }

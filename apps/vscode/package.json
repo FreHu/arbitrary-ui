@@ -384,9 +384,9 @@
 		"@vscode/test-electron": "4.0.0",
 		"@vscode/vsce": "4.1.1",
 		"hyparquet-writer": "0.18.10",
-		"svelte": "5.63.0",
+		"svelte": "5.64.0",
 		"unplugin-icons": "24.0.1",
-		"vite": "8.4.5"
+		"vite": "8.4.6"
 	},
 	"dependencies": {
 		"tldts": "7.6.10"

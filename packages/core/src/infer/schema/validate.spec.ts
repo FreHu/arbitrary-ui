@@ -5,6 +5,17 @@ const errorsOf = (...args: Parameters<typeof validate>) =>
 	validate(...args).errors;
 
 describe('validate', () => {
+	it.each([
+		['idn-email', 'jana@příklad.cz', 'jana@'],
+		['idn-hostname', 'příklad.cz', '-příklad.cz'],
+		['iri', 'https://příklad.cz/cesta', 'příklad'],
+		['iri-reference', '/cesta/ž', '/a b']
+	])('checks the format %s', (format, right, wrong) => {
+		expect(errorsOf([right, wrong], { items: { format } })).toMatchObject([
+			{ path: [1], keyword: 'format', expected: format }
+		]);
+	});
+
 	it('gives each failing value once, by its path, with what the schema says there', () => {
 		const schema = {
 			items: {

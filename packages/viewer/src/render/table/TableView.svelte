@@ -1390,6 +1390,8 @@
 	}}
 />
 
+<!-- Listens for keys pressed in the table inside. -->
+<!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
 	bind:this={block}
 	class="au-table-block table-block"

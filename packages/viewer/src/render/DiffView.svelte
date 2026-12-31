@@ -239,6 +239,8 @@
 	const labels = $derived(diffLabels(diff, s.format));
 </script>
 
+<!-- Notes where a menu inside opens. -->
+<!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
 	class="au-diff-view diff"
 	oncontextmenucapture={(e) => (menuAt = { x: e.clientX, y: e.clientY })}

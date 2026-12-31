@@ -76,6 +76,8 @@
 	}
 </script>
 
+<!-- Listens for Alt+click and Alt+Enter on the values inside. -->
+<!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
 	class={[cls, { stale: read.error }]}
 	onclickcapture={altClick}

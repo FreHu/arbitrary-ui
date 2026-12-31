@@ -14,8 +14,8 @@
 		"@arbitrary-ui/viewer": "*"
 	},
 	"devDependencies": {
-		"svelte": "5.63.0",
+		"svelte": "5.64.0",
 		"unplugin-icons": "24.0.1",
-		"vite": "8.4.5"
+		"vite": "8.4.6"
 	}
 }

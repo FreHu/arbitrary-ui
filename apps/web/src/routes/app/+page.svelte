@@ -2697,6 +2697,8 @@
 						/>
 					</section>
 				{:else if pane === 'outline'}
+					<!-- Listens for clicks on the controls inside, which take the keyboard themselves. -->
+					<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 					<section
 						class={[`pane screen-only ${SLOT[i]}`, { faded: parsed.error }]}
 						aria-label={t('app.paneOutline')}
@@ -2721,6 +2723,7 @@
 						{/if}
 					</section>
 				{:else if pane === 'structure'}
+					<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 					<section
 						class={[`pane screen-only ${SLOT[i]}`, { faded: parsed.error }]}
 						aria-label={t('common.structure')}

@@ -40,13 +40,13 @@
 		"@codemirror/state": "6.7.6",
 		"@codemirror/view": "6.44.5",
 		"@lezer/highlight": "1.2.5",
-		"@sveltejs/adapter-static": "4.0.1",
-		"@sveltejs/kit": "3.5.3",
+		"@sveltejs/adapter-static": "4.0.3",
+		"@sveltejs/kit": "3.7.1",
 		"@sveltejs/vite-devtools-svelte": "0.11.1",
 		"@sveltejs/vite-plugin-svelte": "7.4.0",
-		"svelte": "5.63.0",
+		"svelte": "5.64.0",
 		"unplugin-icons": "24.0.1",
-		"vite": "8.4.5",
+		"vite": "8.4.6",
 		"vscode-json-languageservice": "5.7.2",
 		"vscode-languageserver-textdocument": "1.0.16"
 	}

@@ -1,8 +1,8 @@
 diff --git a/node_modules/json-p3/dist/json-p3.browser.esm.js b/node_modules/json-p3/dist/json-p3.browser.esm.js
-index 81b579c..7fd7153 100644
+index dce51d2..b73afdd 100644
 --- a/node_modules/json-p3/dist/json-p3.browser.esm.js
 +++ b/node_modules/json-p3/dist/json-p3.browser.esm.js
-@@ -1320,7 +1320,7 @@ function isString(value) {
+@@ -127,7 +127,7 @@ function isString(value) {
    return typeof value === "string";
  }
  function isNumber(value) {
@@ -11,7 +11,7 @@ index 81b579c..7fd7153 100644
  }
  
  // src/path/token.ts
-@@ -3242,7 +3242,7 @@ class StandardParser extends Parser {
+@@ -2338,7 +2338,7 @@ class StandardParser extends Parser {
      if (isNaN(n)) {
        throw new JSONPathSyntaxError(`invalid integer '${value}'`, token, this.source);
      }
@@ -20,7 +20,7 @@ index 81b579c..7fd7153 100644
    }
    parseFloatLiteral() {
      const token = this.next();
-@@ -3275,6 +3275,9 @@ function deepEquals(a, b) {
+@@ -2371,6 +2371,9 @@ function deepEquals(a, b) {
    if (a === b) {
      return true;
    }
@@ -31,10 +31,10 @@ index 81b579c..7fd7153 100644
      if (Array.isArray(b)) {
        if (a.length !== b.length) {
 diff --git a/node_modules/json-p3/dist/json-p3.esm.js b/node_modules/json-p3/dist/json-p3.esm.js
-index 00ad1af..6024bb2 100644
+index dce51d2..b73afdd 100644
 --- a/node_modules/json-p3/dist/json-p3.esm.js
 +++ b/node_modules/json-p3/dist/json-p3.esm.js
-@@ -1320,7 +1320,7 @@ function isString(value) {
+@@ -127,7 +127,7 @@ function isString(value) {
    return typeof value === "string";
  }
  function isNumber(value) {
@@ -43,7 +43,7 @@ index 00ad1af..6024bb2 100644
  }
  
  // src/path/token.ts
-@@ -3242,7 +3242,7 @@ class StandardParser extends Parser {
+@@ -2338,7 +2338,7 @@ class StandardParser extends Parser {
      if (isNaN(n)) {
        throw new JSONPathSyntaxError(`invalid integer '${value}'`, token, this.source);
      }
@@ -52,7 +52,7 @@ index 00ad1af..6024bb2 100644
    }
    parseFloatLiteral() {
      const token = this.next();
-@@ -3275,6 +3275,9 @@ function deepEquals(a, b) {
+@@ -2371,6 +2371,9 @@ function deepEquals(a, b) {
    if (a === b) {
      return true;
    }

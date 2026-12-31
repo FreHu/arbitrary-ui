@@ -1,8 +1,8 @@
 diff --git a/node_modules/@cfworker/json-schema/dist/commonjs/validate.js b/node_modules/@cfworker/json-schema/dist/commonjs/validate.js
-index 838f73a..a09a2b1 100644
+index 7245c59..d95f5f7 100644
 --- a/node_modules/@cfworker/json-schema/dist/commonjs/validate.js
 +++ b/node_modules/@cfworker/json-schema/dist/commonjs/validate.js
-@@ -47,7 +47,7 @@ function validate(instance, schema, draft = '2019-09', lookup = (0, dereference_
+@@ -64,7 +64,7 @@ function evaluate(instance, schema, draft, lookup, options, recursiveAnchor = nu
                  {
                      instanceLocation,
                      keyword: 'false',
@@ -12,10 +12,10 @@ index 838f73a..a09a2b1 100644
                  }
              ]
 diff --git a/node_modules/@cfworker/json-schema/dist/esm/validate.js b/node_modules/@cfworker/json-schema/dist/esm/validate.js
-index 708b38f..5925532 100644
+index 2670399..e9ef8bd 100644
 --- a/node_modules/@cfworker/json-schema/dist/esm/validate.js
 +++ b/node_modules/@cfworker/json-schema/dist/esm/validate.js
-@@ -44,7 +44,7 @@ export function validate(instance, schema, draft = '2019-09', lookup = dereferen
+@@ -59,7 +59,7 @@ export function evaluate(instance, schema, draft, lookup, options, recursiveAnch
                  {
                      instanceLocation,
                      keyword: 'false',
@@ -25,10 +25,10 @@ index 708b38f..5925532 100644
                  }
              ]
 diff --git a/node_modules/@cfworker/json-schema/src/validate.ts b/node_modules/@cfworker/json-schema/src/validate.ts
-index 93954bd..edabd97 100644
+index 5183901..3b68690 100644
 --- a/node_modules/@cfworker/json-schema/src/validate.ts
 +++ b/node_modules/@cfworker/json-schema/src/validate.ts
-@@ -78,7 +78,7 @@ export function validate(
+@@ -148,7 +148,7 @@ export function evaluate(
          {
            instanceLocation,
            keyword: 'false',
