@@ -138,7 +138,7 @@ Only the value you change is rewritten. Comments and layout in the file stay as 
 
 ### Cells
 
-- **Type dates and numbers the way you write them**, with a unit or a percent sign where the page shows one. They are written in the file's own spelling. A date with dots, such as `7.2.2024`, [is read day first](#filters). A time typed with a date counts on the clock the page shows, and goes into the file in the zone the file writes it in. A time the file's spelling can't hold, or one the clock skips as summer time starts, is refused. In an empty cell or a new item, a date is written as most others of its column are, and where those have a time it needs one too. Where the file writes the value another way, F2 shows it as written there.
+- **Type dates and numbers the way you write them**, with a unit or a percent sign where the page shows one. They are written in the file's own spelling. A date with dots, such as `7.2.2024`, [is read day first](#filters). A time typed with a date counts on the clock the page shows, and goes into the file in the zone the file writes it in. A time the file's spelling can't hold, or one the clock skips as summer time starts, is refused. In an empty cell or a new item, a date is written as most others of its column are, and where all of those have a time it needs one too. Where the file writes the value another way, F2 shows it as written there.
 - **A list of numbers on one line**, such as `[ 1, 2, 3 ]`, opens whole. Change, add, move or take out numbers, with a comma between them.
 - **Anything else over a number in JSON becomes text**, and a message says so.
 - **A field breaks its lines where the value did** and grows as you type. The rows below move down for it.

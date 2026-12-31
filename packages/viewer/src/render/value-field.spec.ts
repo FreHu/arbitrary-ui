@@ -138,6 +138,11 @@ describe('a change of a value', () => {
 			const said = await change.field('x', among).save(typed);
 			return said ?? (write.mock.lastCall as unknown[] | undefined)?.[1];
 		}
+		const EVENTS = [
+			'2026-06-14',
+			'2026-06-15T10:00:00Z',
+			'2026-06-16T11:00:00Z'
+		];
 		const Z = '2026-06-01T08:00:12Z';
 		const example = '6/1/2026, 10:00 AM';
 		const missing = t('table.editTimeMissing', { example });
@@ -170,6 +175,27 @@ describe('a change of a value', () => {
 				['2026-06-01T00:00:00', '2026-06-03T00:00:00'],
 				'6/2/2026',
 				'2026-06-02T00:00:00'
+			],
+			[
+				'a day among more texts',
+				['2026-06-14', 'TBD', 'TBD'],
+				'6/20/2026',
+				'2026-06-20'
+			],
+			[
+				'a day after texts',
+				['TBD', 'TBD', 'TBD', '2026-06-14', '2026-06-15'],
+				'6/20/2026',
+				'2026-06-20'
+			],
+			// All-day events beside those with a time.
+			['a day as the days are', EVENTS, '6/20/2026', '2026-06-20'],
+			['a day as the file writes it', EVENTS, '2026-06-20', '2026-06-20'],
+			[
+				'a time as the times are',
+				EVENTS,
+				'6/20/2026 17:00',
+				'2026-06-20T15:00:00Z'
 			],
 			['a day in seconds', [1780272000], '6/2/2026', '1780358400']
 		])('writes it %s', async (_, cells, typed, to, options) =>

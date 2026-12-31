@@ -6,8 +6,9 @@ import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import { isNumberList } from '@arbitrary-ui/core/infer/edit-numbers';
 import { periodKey } from '@arbitrary-ui/core/infer/shapes/buckets';
+import { wordsOf } from '@arbitrary-ui/core/infer/keys';
 import { formatValue } from '@arbitrary-ui/core/infer/values';
-import { toDate } from '@arbitrary-ui/core/infer/values/dates';
+import { dateReader, toDate } from '@arbitrary-ui/core/infer/values/dates';
 import { shownTimes } from '@arbitrary-ui/core/infer/values/shown-time';
 import { DAY_MS } from '@arbitrary-ui/core/infer/values/time-units';
 import { readTypedTime } from '@arbitrary-ui/core/infer/values/typed-date';
@@ -207,6 +208,9 @@ const spelledInFile = (s: RenderSettings, v: ShownValue) =>
 /** Limits how many values of a column are looked at for how it writes one: each is read out of the text. */
 const LOOKED = 8;
 
+/** Describes an empty value by its place in its column. */
+type ColumnPlace = Pick<ShownValue, 'path' | 'key' | 'options' | 'label'>;
+
 /** Changes an empty value as its column writes one. */
 interface ColumnEdit extends TypedEdit {
 	/** Holds one of the column's dates as the reader would type it, where they have a time. */
@@ -214,6 +218,16 @@ interface ColumnEdit extends TypedEdit {
 }
 
 type Sample = { value: unknown; written: string };
+
+/** Holds values of a column that are written one way: days, dates with a time, numbers that don't tell, or texts. */
+type Way = { kind: 'day' | 'time' | 'number' | 'text'; samples: Sample[] };
+
+/** Gives the way most of the values are written, the first of several as common. */
+const commonest = (ways: readonly Way[]) =>
+	ways.reduce<Way | undefined>(
+		(a, b) => (a && a.samples.length >= b.samples.length ? a : b),
+		undefined
+	);
 
 /** Names the spelling a date is written in, alike for all written so: its digits apart from those of a fraction left out. */
 function spellingOf({ value, written }: Sample): string {
@@ -229,10 +243,6 @@ function spellingOf({ value, written }: Sample): string {
 		.replace(/p(?=m$)/, 'a');
 }
 
-/** Tells whether a date has a time of day. */
-const hasTime = ({ value }: Sample) =>
-	typeof value === 'number' || /\d:\d\d/.test(String(value));
-
 /** Tells whether a date is midnight on the file's own clock, as a program writes a day that it holds as a time. */
 const atMidnight = ({ value }: Sample) =>
 	typeof value === 'number'
@@ -242,23 +252,24 @@ const atMidnight = ({ value }: Sample) =>
 /**
  * Gives the way to fill an empty value the way the reader writes one, written as the others of its column are: a day
  * in their order, a time in their zone, a number with their separators. One value alone may not tell (`1.234`, a
- * thousand or a fraction), so further ones are tried; dates go by the spelling most of those looked at have. `raw`:
- * they are dates or numbers and none tells; what is typed is then written as typed.
+ * thousand or a fraction), so further ones are tried; dates go by the spelling most of those looked at have, days
+ * and times each by their own, whatever texts are among them. `raw`: they are dates or numbers and none tells; what
+ * is typed is then written as typed.
  */
 export function likeColumn(
 	s: RenderSettings,
-	v: Pick<ShownValue, 'path' | 'key' | 'options' | 'label'>
+	v: ColumnPlace
 ): { typed?: ColumnEdit; raw?: boolean } {
 	/** Tells whether a number may tell: one with three decimals can be read as thousands too. */
 	const tells = (x: unknown) =>
 		typeof x !== 'number' || !/^-?\d{1,3}\.\d{3}$/.test(String(x));
-	/** Holds the values looked at by how they are written; numbers that don't tell, and texts, are each one way. */
-	const ways = new Map<string, Sample[]>();
-	const most = () =>
-		[...ways].reduce<[string, Sample[]] | undefined>(
-			(a, b) => (a && a[1].length >= b[1].length ? a : b),
-			undefined
-		);
+	const ways = new Map<string, Way>();
+	const readDate = dateReader(wordsOf(v.key ?? '', v.options), v.options);
+	const most = () => {
+		const all = [...ways.values()];
+		const dates = all.some((w) => w.kind === 'day' || w.kind === 'time');
+		return commonest(dates ? all.filter((w) => w.kind !== 'text') : all);
+	};
 	for (const fits of [tells, (x: unknown) => !tells(x)]) {
 		let looked = 0;
 		const samples = s.edit?.columnSamples(
@@ -268,43 +279,70 @@ export function likeColumn(
 		for (const sample of samples ?? []) {
 			const { value, written } = sample;
 			const at = { ...v, value };
-			let way: string;
-			if (showsDate(s, at)) way = `date ${spellingOf(sample)}`;
+			let kind: Way['kind'];
+			if (showsDate(s, at)) kind = readDate(value)?.time ? 'time' : 'day';
 			else {
-				const numbers = [...ways.keys()].every((k) => k === 'number');
+				const numbers = [...ways.values()].every((w) => w.kind === 'number');
 				const typed = numbers ? typedValue(s, at, written) : undefined;
 				if (typed) return { typed: { ...typed, text: '' } };
-				way = typeof value === 'number' ? 'number' : 'text';
+				kind = typeof value === 'number' ? 'number' : 'text';
 			}
-			ways.set(way, [...(ways.get(way) ?? []), sample]);
+			const dated = kind === 'day' || kind === 'time';
+			const name = dated ? `${kind} ${spellingOf(sample)}` : kind;
+			const way = ways.get(name);
+			if (way) way.samples.push(sample);
+			else ways.set(name, { kind, samples: [sample] });
 			if (++looked === LOOKED) break;
 		}
-		const [way, alike] = most() ?? [];
-		const typed = way?.startsWith('date') && dateLike(s, v, alike!);
+		const typed =
+			most()?.kind !== 'number' && datesLike(s, v, [...ways.values()]);
 		if (typed) return { typed };
 	}
-	const way = most()?.[0];
-	return { raw: way !== undefined && way !== 'text' };
+	const kind = most()?.kind;
+	return { raw: kind !== undefined && kind !== 'text' };
 }
 
-/** Gives the way to write a date as `alike` are, all in one spelling; undefined where it has no writer. */
+/**
+ * Gives the way to write a day as the column's days are, and a date with a time as those are; where it has only one of
+ * them, that one takes both. What a spelling has no writer for goes in as typed; undefined where none has one.
+ */
+function datesLike(
+	s: RenderSettings,
+	v: ColumnPlace,
+	ways: readonly Way[]
+): ColumnEdit | undefined {
+	const days = commonest(ways.filter((w) => w.kind === 'day'));
+	const times = commonest(ways.filter((w) => w.kind === 'time'));
+	const day = days && dateLike(s, v, days);
+	const time = times && dateLike(s, v, times);
+	if (!days || !times || (!day && !time)) return day ?? time;
+	const side = (typed: string) =>
+		readTypedTime(typed, s.format.locale) ? time : day;
+	return {
+		text: '',
+		example: time?.example,
+		written: (typed) => side(typed)?.written(typed),
+		refused: (typed) => side(typed)?.refused?.(typed) ?? false
+	};
+}
+
+/** Gives the way to write a date as the values of one way are; undefined where their spelling has no writer. */
 function dateLike(
 	s: RenderSettings,
-	v: Pick<ShownValue, 'path' | 'key' | 'options' | 'label'>,
-	alike: Sample[]
+	v: ColumnPlace,
+	{ kind, samples }: Way
 ): ColumnEdit | undefined {
-	const dayAlone = !alike.some(hasTime) || alike.every(atMidnight);
+	const dayAlone = kind === 'day' || samples.every(atMidnight);
 	const timeOf = shownTimes(v.key ?? '', s.format, v.options);
 	// The shortest tells whether the file pads its numbers: `9:05` shows it doesn't, `10:05` could be either.
-	const shortest = [...alike].sort(
+	const shortest = [...samples].sort(
 		(a, b) => a.written.length - b.written.length
 	);
-	for (const sample of shortest) {
-		const { value, written } = sample;
+	for (const { value, written } of shortest) {
 		const typed = typedValue(s, { ...v, value }, written, { dayAlone });
 		if (!typed) continue;
 		const wall = timeOf(value);
-		if (wall === undefined || !hasTime(sample)) return { ...typed, text: '' };
+		if (wall === undefined || kind === 'day') return { ...typed, text: '' };
 		// A spelling whose day alone has a writer (`1.6.2026 10.30`) would take no time at all.
 		if (typed.refused?.(new Date(wall).toISOString().slice(0, 16))) continue;
 		const example = dateFormat(s.format.locale, {
