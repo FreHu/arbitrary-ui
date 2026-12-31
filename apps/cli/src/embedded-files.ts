@@ -188,10 +188,8 @@ export async function exportWithEmbeds(
 	input: DataInput,
 	o: ExportOptions
 ): Promise<Exported & { holds: string[] }> {
-	const { doc, hidden, warnings, own, fileWarnings } = await exportFile(
-		input,
-		o
-	);
+	const read = await exportFile(input, o);
+	const { doc, hidden, warnings, own, fileWarnings } = read;
 	const embedded = await withEmbeds(doc.value, folderOfInput(input), {
 		own: textIn(bytesOf(input)),
 		locale: o.locale ?? o.language,
@@ -200,6 +198,7 @@ export async function exportWithEmbeds(
 	});
 	hidden.addAll(embedded.hidden);
 	return {
+		...read,
 		hidden,
 		holds: embedded.holds,
 		fileWarnings: [...fileWarnings, ...embedded.fileWarnings],

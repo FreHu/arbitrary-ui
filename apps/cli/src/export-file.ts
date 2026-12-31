@@ -8,12 +8,10 @@ import { unreadDocument } from '@arbitrary-ui/core/input/unread-document';
 import { setOwn } from '@arbitrary-ui/core/infer/record';
 import { readdirSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { loadLanguage, resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
 import {
 	auiReads,
 	layered,
 	readAui,
-	selectQuery,
 	cellReading,
 	pathPattern,
 	type AuiFile,
@@ -38,11 +36,7 @@ import {
 	textsOpened,
 	unmatchedKeys
 } from '@arbitrary-ui/core/infer/unmatched-keys';
-import {
-	exportedPart,
-	masked,
-	selectMatches
-} from '@arbitrary-ui/core/infer/as-shown';
+import { selectMatches } from '@arbitrary-ui/core/infer/as-shown';
 import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
 import { pointAt, type Match } from '@arbitrary-ui/core/infer/jsonpath';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
@@ -89,6 +83,13 @@ import {
 	type OptionSource
 } from '@arbitrary-ui/core/input/sidecar-options';
 import { pageTitle, type PageSource } from '@arbitrary-ui/viewer/export/page';
+import {
+	pageSourceOf,
+	type DocumentToExport,
+	type MadeSource,
+	type PageWork
+} from '@arbitrary-ui/viewer/export/export-page';
+import { formatOf } from '@arbitrary-ui/viewer/source';
 import { toldBy, type FileRead } from '@arbitrary-ui/core/input/file-warnings';
 import {
 	builtInName,
@@ -142,6 +143,10 @@ export interface ExportOptions extends ReadOptions {
 }
 
 export interface Exported {
+	/** Holds the document as the page maker takes it (makePage), with this command's way to run what it needs. */
+	toExport: DocumentToExport;
+	work: PageWork;
+	made: MadeSource;
 	doc: PageSource;
 	/** Holds what masks hide in the document, for the page's options and schemas to list none of it (PageOptions.hidden). */
 	hidden: HiddenValues;
@@ -747,15 +752,16 @@ export async function readDocument(
 	};
 }
 
+/**
+ * Reads the data file as `export` does, into what the page maker takes of it (DocumentToExport) and what the page
+ * holds of it (pageSourceOf), which report and expr count.
+ */
 export async function exportFile(
 	input: DataInput,
 	o: ExportOptions
 ): Promise<Exported> {
-	// The page carries its language's words alone: they must have loaded.
-	await loadLanguage(o.language);
 	const read = await readDocument(input, o, o.locale ?? o.language);
-	const { name, dir, parsed, auiOptions, schemaOptions, schema, schemaRefs } =
-		read;
+	const { name, dir, parsed, schemaOptions, schema, schemaRefs } = read;
 	const warnings = [...read.warnings];
 
 	// Finds where the data as written breaks the schema: the page flags it, its plain copy counts it, and
@@ -764,47 +770,41 @@ export async function exportFile(
 	// A schema that doesn't parse is already a warning.
 	if (found && !found.notJson) warnings.push(...found.lines);
 
-	// Takes --select, else the select option: the page carries only what it finds, masked.
-	const markdown = parsed.value instanceof MarkdownDoc;
-	const query = o.select ?? selectQuery(auiOptions, markdown);
-	if (query !== undefined && markdown)
+	if (o.select !== undefined && parsed.value instanceof MarkdownDoc)
 		throw new Error(
 			`--select: ${name} is markdown, which shows whole: select its parts with arbitrary-ui select.`
 		);
-	const part = exportedPart(
-		parsed.value,
-		auiOptions,
-		[],
-		query === undefined
-			? undefined
-			: queryMatches(
-					parsed.value,
-					query,
-					name,
-					o.select === undefined ? '"$".select' : '--select',
-					auiOptions
-				),
-		schemaOptions
-	);
-
-	const hidden = new HiddenValues();
-	hidden.add(parsed.value, masked(parsed.value, auiOptions));
-	return {
-		hidden,
-		fileWarnings: read.fileWarnings,
-		own: read.own,
-		doc: {
-			title: o.title ?? pageTitle(auiOptions, fileStem(name)),
-			fileName: name,
-			read: read.fileRead,
-			...part,
-			log: !!parsed.log,
+	// --select goes over the select option.
+	const auiOptions =
+		o.select === undefined
+			? read.auiOptions
+			: {
+					...read.auiOptions,
+					$: { ...read.auiOptions.$, select: o.select }
+				};
+	const toExport: DocumentToExport = {
+		work: {
+			name,
+			text: read.text,
+			value: parsed.value,
+			auiOptions,
+			auiText: '',
+			css: read.css ?? '',
+			schema: schema?.text ?? '',
+			schemaFiles: schemaRefs
+		},
+		auiName: sidecarNames(name).aui,
+		title: o.title ?? pageTitle(auiOptions, fileStem(name)),
+		printedName: name,
+		format: formatOf(parsed),
+		read: read.fileRead,
+		underOptions: schemaOptions,
+		settings: {
+			auiOptions,
 			ownOptions: read.ownOptions,
 			schemaOptions,
-			// The schema describes the whole file: the page would flag the part against it.
-			schema: query === undefined ? schema?.text : undefined,
-			schemaChecked: query === undefined ? found?.checked : undefined,
-			schemaFiles: query === undefined ? schemaRefs : undefined,
+			schema: schema?.text,
+			schemaFiles: schemaRefs,
 			format: {
 				locale: o.locale,
 				timeZone: o.timeZone,
@@ -815,12 +815,36 @@ export async function exportFile(
 			css: read.css ?? '',
 			hostCss: o.css,
 			language: o.language,
-			catalogs: { [o.language]: resolvedCatalog(o.language) },
 			colorScheme: o.colorScheme,
 			fonts: o.fonts,
 			brand: o.brand,
 			licensee: o.licensee
-		},
+		}
+	};
+	const work: PageWork = {
+		// Stops the command where a query doesn't parse, or finds nothing.
+		select: (value, query, options) =>
+			Promise.resolve(
+				queryMatches(
+					value,
+					query,
+					name,
+					o.select === undefined ? '"$".select' : '--select',
+					options
+				)
+			),
+		check: () => Promise.resolve(found ? found.checked : {}),
+		locale: o.locale ?? o.language
+	};
+	const made = await pageSourceOf(toExport, work);
+	return {
+		toExport,
+		work,
+		made,
+		hidden: made.hidden,
+		doc: made.source,
+		fileWarnings: read.fileWarnings,
+		own: read.own,
 		warnings
 	};
 }
