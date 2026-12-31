@@ -22,7 +22,11 @@ import {
 	type SaveAnswer
 } from './protocol';
 import { accepted, Reader, Refused, type ReadingHost } from './reader';
-import { followed, netRenames, type Made } from './renames';
+import {
+	followed,
+	NamesGiven,
+	type Made
+} from '@arbitrary-ui/core/infer/waiting-renames';
 
 /** Holds what of the chat app reading and saving needs. */
 export interface FileHost extends ReadingHost {
@@ -88,14 +92,21 @@ export class ChatFile {
 			: [];
 	});
 
-	/**
-	 * Lists the columns and blocks renamed here since the last save, in order. One taken back stays in it, with the
-	 * rename that took it back: a save still to be allowed may hold the first alone.
-	 */
-	#renames = $state.raw<readonly Renamed[]>([]);
-	/** Holds what the renames not saved make of the aui file, and those it has something for. */
+	/** Remembers the names columns and blocks were given here: the draft says which it has. */
+	#names = new NamesGiven();
+	/** Counts the names given and saved, for what goes by them to be told anew. */
+	#given = $state(0);
+	/** Lists the renames the draft has and the aui file doesn't yet. */
+	readonly #waiting = $derived.by(() => {
+		void this.#given;
+		const { file } = this;
+		return file
+			? this.#names.waitingIn(this.draft, file.name, file.beside.auiText)
+			: [];
+	});
+	/** Holds what they make of the aui file, and those it has something for. */
 	readonly #followed = $derived(
-		followed(this.file?.beside.auiText, netRenames(this.#renames))
+		followed(this.file?.beside.auiText, this.#waiting)
 	);
 
 	readonly #host: FileHost;
@@ -103,10 +114,10 @@ export class ChatFile {
 	readonly #show: () => Promise<void>;
 	readonly reader: Reader;
 	/**
-	 * Holds the texts sent to be saved with no answer yet that they were, and how many of the renames each has. A chat
-	 * app stops waiting for the reader's approval after some minutes, but approving later still saves.
+	 * Holds the texts sent to be saved with no answer yet that they were. A chat app stops waiting for the reader's
+	 * approval after some minutes, but approving later still saves.
 	 */
-	#sent: { draft: string; renames: number }[] = [];
+	#sent: string[] = [];
 	#watching = false;
 
 	constructor(host: FileHost, show: () => Promise<void>) {
@@ -146,7 +157,8 @@ export class ChatFile {
 	#take(file: ShownFile) {
 		this.file = file;
 		this.draft = typeof file.content === 'string' ? file.content : '';
-		this.#renames = [];
+		this.#names = new NamesGiven();
+		this.#given++;
 		this.#sent = [];
 	}
 
@@ -245,7 +257,8 @@ export class ChatFile {
 	/** Follows a column or a markdown block a change renamed: its options show under the new name, and are saved so. */
 	async renamed(r: Renamed) {
 		const { text } = this.#followed;
-		this.#renames = [...this.#renames, r];
+		this.#names.add(r);
+		this.#given++;
 		if (this.#followed.text !== text) await this.#show();
 	}
 
@@ -280,23 +293,20 @@ export class ChatFile {
 		this.#host.tellAgent(text);
 	}
 
-	/**
-	 * Takes `now`, which holds what was sent, as the file, with as many of the renames; what was changed after that
-	 * stays unsaved.
-	 */
-	#saved(now: ShownFile, renames: number) {
-		const was = this.file!.content as string;
+	/** Takes `now`, which holds what was sent, as the file; what the draft changed after that stays unsaved. */
+	#saved(now: ShownFile) {
+		const { content, name, beside } = this.file!;
+		const was = content as string;
+		const text = now.content as string;
+		const { auiText } = beside;
 		const { renames: made } = followed(
-			this.file!.beside.auiText,
-			netRenames(this.#renames.slice(0, renames))
+			auiText,
+			this.#names.waitingIn(text, name, auiText)
 		);
-		const edits = editsBetween(
-			was,
-			now.content as string,
-			valuesIn(now.name, was)
-		);
+		this.#names.savedIn(text, name, auiText);
+		this.#given++;
+		const edits = editsBetween(was, text, valuesIn(now.name, was));
 		this.file = now;
-		this.#renames = this.#renames.slice(renames);
 		this.#sent = [];
 		this.trouble = undefined;
 		this.done = { kind: 'saved', count: edits.length };
@@ -309,9 +319,8 @@ export class ChatFile {
 			this.#take(now);
 			return true;
 		}
-		const sent = this.#sent.find(({ draft }) => draft === now.content);
-		if (sent) {
-			this.#saved(now, sent.renames);
+		if (this.#sent.includes(now.content)) {
+			this.#saved(now);
 			return true;
 		}
 		const was = this.file!.content as string;
@@ -350,8 +359,7 @@ export class ChatFile {
 				const { edits, draft } = this;
 				const file = this.file!;
 				if (!edits.length) return;
-				const renames = this.#renames.length;
-				this.#sent.push({ draft, renames });
+				this.#sent.push(draft);
 				const save: Save = {
 					file: file.name,
 					changes: describedSave(
@@ -360,7 +368,7 @@ export class ChatFile {
 						this.#followed.renames
 					),
 					edits,
-					renames: netRenames(this.#renames),
+					renames: this.#waiting,
 					of: file.version,
 					view: this.reader.view
 				};
@@ -371,7 +379,7 @@ export class ChatFile {
 					const { version, auiText = file.beside.auiText } = answer;
 					const beside = { ...file.beside, auiText };
 					const now = { ...file, version, content: draft, beside };
-					return this.#saved(now, renames);
+					return this.#saved(now);
 				}
 				if (answer.cannot !== undefined) {
 					this.trouble = { kind: 'locked', name: answer.cannot };

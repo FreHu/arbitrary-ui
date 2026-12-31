@@ -1,5 +1,5 @@
 import type { Edit } from './protocol';
-import type { Made } from './renames';
+import type { Made } from '@arbitrary-ui/core/infer/waiting-renames';
 
 /** Shortens a text to one line of at most `max` characters. */
 function short(s: string, max = 40) {

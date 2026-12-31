@@ -57,7 +57,11 @@ const EDIT = z.object({
 	end: z.number().int().min(0)
 });
 
-const NAMES = { from: z.string(), to: z.string() };
+const NAMES = {
+	from: z.string(),
+	to: z.string(),
+	keepOld: z.boolean().optional()
+};
 const RENAMED = z.discriminatedUnion('kind', [
 	z.object({
 		kind: z.literal('column'),

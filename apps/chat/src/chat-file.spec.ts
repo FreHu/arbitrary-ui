@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChatFile, type FileHost } from './chat-file.svelte.ts';
 import { describedSave } from './described';
 import { packed } from './packed-testing';
-import { followed } from './renames';
+import { followed } from '@arbitrary-ui/core/infer/waiting-renames';
 import type {
 	FirstPart,
 	Linked,

@@ -6,10 +6,11 @@ import {
 	editAui,
 	type AuiEdit
 } from '@arbitrary-ui/core/infer/aui-edit';
+import type { Renamed } from '@arbitrary-ui/core/infer/aui-rename';
 import {
-	renamedInAui,
-	type Renamed
-} from '@arbitrary-ui/core/infer/aui-rename';
+	followed,
+	type Waiting
+} from '@arbitrary-ui/core/infer/waiting-renames';
 import { exists, fileName, openAsRead, writeDifference } from './files';
 
 /** Warns with `words`; with `at`, offers to open `doc` there. */
@@ -53,7 +54,9 @@ export async function changeAui(
 		const at =
 			'parseErrorAt' in why ? doc.positionAt(why.parseErrorAt) : undefined;
 		const words = refusal(at && at.line + 1);
-		if (words !== undefined) await warnAt(doc, words, at);
+		// Answered whenever the reader does: what waits for the file goes on.
+		if (words !== undefined)
+			warnAt(doc, words, at).then(undefined, (e: unknown) => console.error(e));
 		return false;
 	}
 	const after = change(before);
@@ -70,17 +73,25 @@ export async function changeAui(
 	return false;
 }
 
-/** Writes the view's edits into the aui file at `uri`, made where there is none. Resolves to true once saved. */
+/**
+ * Writes the view's edits into the aui file at `uri`, made where there is none. Resolves to true once saved. `waiting`
+ * lists the renames the unsaved data has over an aui text: the edits go by the new names, and the options then stay
+ * under both, as the data may still be dropped.
+ */
 export async function writeAui(
 	uri: vscode.Uri,
-	edits: AuiEdit[]
+	edits: AuiEdit[],
+	waiting: (auiText: string) => readonly Waiting[] = () => []
 ): Promise<boolean> {
 	if (!(await exists(uri)))
 		await vscode.workspace.fs.writeFile(uri, new Uint8Array());
 	const name = fileName(uri);
 	return changeAui(
 		uri,
-		(text) => editAui(text, edits),
+		(text) => {
+			const both = waiting(text).map((r) => ({ ...r, keepOld: true }));
+			return editAui(followed(text, both).text, edits);
+		},
 		(line) =>
 			line === undefined
 				? vscode.l10n.t(
@@ -95,41 +106,48 @@ export async function writeAui(
 }
 
 /**
- * Follows a column or a markdown block renamed in a data file through its own aui file (core's
- * renamedInAui): the keys and options that name it, and the formulas that read a column. Nothing
- * where there is no aui file, or it names it nowhere.
+ * Follows the columns and markdown blocks `renames` tells of, renamed in a data file, through its own aui file (core's
+ * followed): the keys and options that name them, and the formulas that read a column. Nothing where there is no aui
+ * file, or it names them nowhere.
  */
-export async function renameInAui(aui: vscode.Uri, r: Renamed): Promise<void> {
+export async function renameInAui(
+	aui: vscode.Uri,
+	renames: readonly Waiting[]
+): Promise<void> {
 	if (!(await exists(aui))) return;
-	const { from, to } = r;
 	const name = fileName(aui);
+	const said = (words: (r: Renamed) => string) => renames.map(words).join(' ');
 	await changeAui(
 		aui,
 		(text) => {
-			const after = renamedInAui(text, r);
+			const after = followed(text, renames).text;
 			return after === text ? undefined : after;
 		},
-		(line) => {
+		(line) =>
 			// One that is no object names nothing: nothing of it stops applying.
-			if (line === undefined) return undefined;
-			return r.kind === 'column'
+			line === undefined
+				? undefined
+				: said(({ kind, from, to }) =>
+						kind === 'column'
+							? vscode.l10n.t(
+									'Arbitrary UI: the column is now “{to}”, but {name} has invalid JSON on line {line}, so its options for “{from}” no longer apply. Fix it, then rename “{from}” to “{to}” in it.',
+									{ name, line, from, to }
+								)
+							: vscode.l10n.t(
+									'Arbitrary UI: the block is now “{to}”, but {name} has invalid JSON on line {line}, so its options for “{from}” no longer apply. Fix it, then rename “{from}” to “{to}” in it.',
+									{ name, line, from, to }
+								)
+					),
+		said(({ kind, from, to }) =>
+			kind === 'column'
 				? vscode.l10n.t(
-						'Arbitrary UI: the column is now “{to}”, but {name} has invalid JSON on line {line}, so its options for “{from}” no longer apply. Fix it, then rename “{from}” to “{to}” in it.',
-						{ name, line, from, to }
+						"Arbitrary UI: the column is now “{to}”, but {name} couldn't be saved, so its options for “{from}” don't apply until it is.",
+						{ name, from, to }
 					)
 				: vscode.l10n.t(
-						'Arbitrary UI: the block is now “{to}”, but {name} has invalid JSON on line {line}, so its options for “{from}” no longer apply. Fix it, then rename “{from}” to “{to}” in it.',
-						{ name, line, from, to }
-					);
-		},
-		r.kind === 'column'
-			? vscode.l10n.t(
-					"Arbitrary UI: the column is now “{to}”, but {name} couldn't be saved, so its options for “{from}” don't apply until it is.",
-					{ name, from, to }
-				)
-			: vscode.l10n.t(
-					"Arbitrary UI: the block is now “{to}”, but {name} couldn't be saved, so its options for “{from}” don't apply until it is.",
-					{ name, from, to }
-				)
+						"Arbitrary UI: the block is now “{to}”, but {name} couldn't be saved, so its options for “{from}” don't apply until it is.",
+						{ name, from, to }
+					)
+		)
 	);
 }

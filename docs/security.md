@@ -178,7 +178,7 @@ It starts when you open a preview, or when a CSV or TSV file opens, to color its
 ### Writes
 
 - **The data file**, when you change a value. In the preview beside the text and in files over 50 MB, that is at once. In a tab from **Open With…**, it is when you save.
-- **The aui file beside the data**, on **Save view**, on every change of the view once you turn on **Always save**, and when you rename a column.
+- **The aui file beside the data**, on **Save view**, on every change of the view once you turn on **Always save**, and when you rename a column: with the data file's save, not before.
 - **An aui file you pick**, for the rules of a comparison.
 - **A JSON Schema beside the data**, on **Make JSON Schema from the Data**. It asks before it replaces one. Made from several files, it goes only where you say in the save dialog.
 - **The folder's `aui.json`**, after a schema was made from several files: one entry that names it, and only once you agree to the entry shown. The file is then saved, with any unsaved changes you have in it.

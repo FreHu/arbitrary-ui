@@ -18,8 +18,12 @@ import { gzipSync } from 'node:zlib';
 import { decodeBytes, textIn } from '@arbitrary-ui/core/input/text-in';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { described, describedSave } from '@arbitrary-ui/chat/described';
-import { followed, type Made } from '@arbitrary-ui/chat/renames';
-import type { Renamed } from '@arbitrary-ui/core/infer/aui-rename';
+import {
+	followed,
+	type Made,
+	type Waiting
+} from '@arbitrary-ui/core/infer/waiting-renames';
+
 import { encodeForSave } from '@arbitrary-ui/core/input/fit-encoding';
 import type {
 	FilePart,
@@ -195,7 +199,7 @@ interface AuiFollowed {
 }
 
 /** Follows renames in the aui file of the data file `file`, as it is on disk now. Throws where it can't be read. */
-function auiFollowed(file: string, renames: readonly Renamed[]): AuiFollowed {
+function auiFollowed(file: string, renames: readonly Waiting[]): AuiFollowed {
 	const { aui: name } = sidecarNames(basename(file));
 	const path = join(dirname(file), name);
 	if (!renames.length || !statSync(path, { throwIfNoEntry: false })?.isFile())

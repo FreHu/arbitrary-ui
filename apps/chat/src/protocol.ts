@@ -1,6 +1,6 @@
 // Names what the page and `arbitrary-ui mcp` say to each other through the chat app: tools, addresses, answers.
 import { bytesToBase64 } from '@arbitrary-ui/core/infer/formats/base64';
-import type { Renamed } from '@arbitrary-ui/core/infer/aui-rename';
+import type { Waiting } from '@arbitrary-ui/core/infer/waiting-renames';
 import type { LinkShut } from '@arbitrary-ui/core/input/follow-link';
 import type { Beside, FolderAui } from '@arbitrary-ui/core/input/read-beside';
 
@@ -112,7 +112,7 @@ export interface Save {
 	changes: string;
 	edits: Edit[];
 	/** Lists the columns and blocks the edits rename, for the server to follow in the file's own aui file. */
-	renames: Renamed[];
+	renames: readonly Waiting[];
 	of: string;
 	view: string;
 }

@@ -4,6 +4,7 @@
 //   active, with its sidecars (options, CSS);
 // - a comparison: several files picked in the Explorer, or a folder's, combined into one
 //   document (see combineFiles); one panel per set of files.
+import type { Waiting } from '@arbitrary-ui/core/infer/waiting-renames';
 import { readerKindOf } from '@arbitrary-ui/core/infer/file-names';
 import {
 	plainLineEnds,
@@ -60,7 +61,14 @@ import {
 // Which files are data, and their names' stems: the plugins' file types count.
 import './install-core';
 import { pickedToCompare } from './compared-files';
-import { renameInAui, writeAui } from './aui-file';
+import { writeAui } from './aui-file';
+import {
+	auiShown,
+	dataRenamed,
+	followSaves,
+	settled,
+	waitingOf
+} from './data-renames';
 import { SITE } from '@arbitrary-ui/core/site';
 import * as vscode from 'vscode';
 import { webviewCsp } from './csp';
@@ -167,6 +175,7 @@ export function activate(context: vscode.ExtensionContext) {
 			resolve(document.uri, panel, false)
 	} satisfies vscode.CustomReadonlyEditorProvider;
 	context.subscriptions.push(
+		followSaves(),
 		vscode.workspace.onWillSaveTextDocument((e) => {
 			for (const p of editors) {
 				const written = p.beforeSave(e.document, e.reason);
@@ -764,10 +773,17 @@ abstract class Panel {
 			: `panel ${this.number} “${this.panel.title}”`;
 	}
 
-	/** Writes the reader's view edits into the aui file at `uri`, then sends the preview again. */
-	protected writeView(uri: vscode.Uri, edits: AuiEdit[]) {
+	/**
+	 * Writes the reader's view edits into the aui file at `uri`, then sends the preview again. `waiting` as writeAui
+	 * takes it.
+	 */
+	protected writeView(
+		uri: vscode.Uri,
+		edits: AuiEdit[],
+		waiting?: (auiText: string) => readonly Waiting[]
+	) {
 		// Sent at once: a watcher on an aui file that didn't exist yet took seconds to notice it.
-		void writeAui(uri, edits).then(
+		void writeAui(uri, edits, waiting).then(
 			(saved) => saved && this.sendSoon(),
 			// A folder VS Code can't write to: the file can't be made, opened or saved.
 			(e: unknown) =>
@@ -1454,7 +1470,13 @@ class Following extends Panel {
 			return;
 		}
 		if (m.type === 'renamed') {
-			inBackground(renameInAui(this.sidecars.aui, m.renamed));
+			// An untitled file has no aui file yet.
+			if (!isUntitled(this.uri))
+				inBackground(
+					dataRenamed(this.uri, this.sidecars.aui, m.renamed).then(() =>
+						this.sendSoon()
+					)
+				);
 			return;
 		}
 		if (m.type !== 'saveView') return super.receive(m);
@@ -1462,7 +1484,10 @@ class Following extends Panel {
 			inBackground(this.saveFirst(this.uri, m.edits, m.always));
 		else {
 			if (m.always) saveViewFromNowOn();
-			if (m.edits.length) this.writeView(this.sidecars.aui, m.edits);
+			if (m.edits.length)
+				this.writeView(this.sidecars.aui, m.edits, (auiText) =>
+					waitingOf(this.uri, auiText)
+				);
 			// An option a folder file's `files` entry set goes back into it, by its path from the workspace folder.
 			const root = this.sidecars.folderAui.root;
 			for (const f of m.folders ?? [])
@@ -1648,6 +1673,7 @@ class Following extends Panel {
 
 	protected async message(): Promise<ToWebview | undefined> {
 		const uri = this.uri;
+		await settled(uri);
 		const version = this.document()?.version;
 		const read = await readShown(uri);
 		// Another file was followed meanwhile: its send is due.
@@ -1699,7 +1725,7 @@ class Following extends Panel {
 			text,
 			name: readName(uri),
 			modified,
-			auiText: beside.auiText,
+			auiText: auiShown(uri, beside.auiText),
 			css: beside.css,
 			schema: beside.schema,
 			schemaPath: beside.schemaPath,

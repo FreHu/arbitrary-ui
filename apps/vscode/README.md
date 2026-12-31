@@ -61,6 +61,8 @@ You can change values in CSV, TSV, JSON, JSON lines and markdown files. Turn on 
 
 Ctrl+Z in the preview takes the last change back.
 
+A column you rename keeps its options, such as its label or a mask. They follow it in the aui file when you save the data, and stay as they were if you don't. If you close VS Code before you save, it forgets which column was renamed. Then rename it in the aui file yourself.
+
 In a file that isn't UTF-8, the preview refuses a character the encoding lacks, or writes it as an escape where the format has one. If you type it in VS Code's own editor, VS Code saves it as `?` without asking.
 
 ## Keep the view you made
