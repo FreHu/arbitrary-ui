@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { utcDay, wallTime } from './wall-time';
+import {
+	momentsAt,
+	readMoment,
+	utcDay,
+	wallTime,
+	writeMoment
+} from './wall-time';
 
 const clock = (iso: string, zone?: string) =>
 	new Date(wallTime(Date.parse(iso), zone)).toISOString().slice(0, 19);
@@ -54,6 +60,32 @@ describe('wallTime', () => {
 		for (const zone of ['Asia/Tokyo', 'America/New_York'])
 			for (const ms of [8.64e15, -8.64e15])
 				expect(new Date(wallTime(ms, zone)).getTime()).not.toBeNaN();
+	});
+});
+
+describe('an hour a clock shows twice or skips', () => {
+	const at = (s: string) => Date.parse(`${s}Z`);
+	const iso = (ms: number) => new Date(ms).toISOString().slice(0, 16);
+	// East and west of Greenwich, by an hour and by half of one.
+	it.each([
+		['Europe/Prague', '2026-10-25T02:30', '2026-10-25T00:30', 60],
+		['America/New_York', '2026-11-01T01:30', '2026-11-01T05:30', 60],
+		['Australia/Lord_Howe', '2026-04-05T01:45', '2026-04-04T14:45', 30]
+	])('%s %s is read as the first', (zone, wall, first, apart) => {
+		const second = at(first) + apart * 60_000;
+		expect(iso(readMoment(at(wall), zone))).toBe(first);
+		expect(momentsAt(at(wall), zone)).toEqual([at(first), second]);
+		expect(writeMoment(at(first), zone)).toBe(at(wall));
+		expect(writeMoment(second, zone)).toBeUndefined();
+	});
+	it.each([
+		['Europe/Prague', '2026-03-29T02:30', '2026-03-29T03:30'],
+		['America/New_York', '2026-03-08T02:30', '2026-03-08T03:30'],
+		// The day the island left out.
+		['Pacific/Apia', '2011-12-30T12:00', '2011-12-31T12:00']
+	])('%s %s, skipped, is read as %s', (zone, wall, shows) => {
+		expect(momentsAt(at(wall), zone)).toEqual([]);
+		expect(iso(wallTime(readMoment(at(wall), zone), zone))).toBe(shows);
 	});
 });
 

@@ -10,7 +10,7 @@ import { asWritten } from './number-format';
 import { isoOfParts } from './numeric-dates';
 import { parsePeriod, periodEnd, type Period } from './periods';
 import { DAY_MS } from './time-units';
-import { wallTime } from './wall-time';
+import { readMoment } from './wall-time';
 import { dateFormat, relativeFormat } from '../../i18n/intl';
 import { t } from '../../i18n/language.svelte';
 
@@ -432,13 +432,6 @@ export function isTimeZone(v: unknown): v is string {
 	}
 }
 
-/** Moves a wall clock read as UTC (isoDate) to the moment it names in `zone`, in ms. */
-function inZone(wall: number, zone: string): number {
-	const offset = (ms: number) => wallTime(ms, zone) - ms;
-	// Near a daylight-saving change the offset at the guess is the one that holds.
-	return wall - offset(wall - offset(wall));
-}
-
 /** Turns `20240105`, `20240105143000` or `2024年3月5日` into ISO; returns undefined unless a real day. */
 function isoOfDateLike(s: string, pattern: RegExp): string | undefined {
 	const m = pattern.exec(s);
@@ -465,7 +458,7 @@ function readIso(
 	if (s.length === 10) return { ms, time: false, zoned: false };
 	if (!NAIVE_TIME.test(s)) return momentAt(ms);
 	return fieldOptions?.sourceZone
-		? momentAt(inZone(ms, fieldOptions.sourceZone))
+		? momentAt(readMoment(ms, fieldOptions.sourceZone))
 		: { ms, time: true, zoned: false };
 }
 

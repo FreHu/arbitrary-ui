@@ -259,7 +259,11 @@ function typedValue(
 	}
 	const time = shownTimes(key ?? '', format, options)(value);
 	if (time === undefined) return undefined;
-	const clock = { wall: time, timeZone: format.timeZone };
+	const clock = {
+		wall: time,
+		timeZone: format.timeZone,
+		sourceZone: options?.sourceZone
+	};
 	const year = new Date().getFullYear();
 	const day = periodKey(time, 'day');
 	const was = number ?? written;

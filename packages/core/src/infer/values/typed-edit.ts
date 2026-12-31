@@ -37,6 +37,7 @@ export interface TypedEdit {
  * day and month could be either and no `order` is known.
  *
  * A time typed with the day is one on the `clock` the cell shows, and goes into the cell where its spelling holds it.
+ * Without a `clock` a time is refused.
  */
 export function typedDay(
 	was: string | number,
@@ -70,7 +71,7 @@ export function typedDay(
 			const write = (next: string) => dayWrittenAs(was, on, next, order);
 			const time = readTypedTime(typed, locale);
 			return time
-				? timeWrittenAs(was, to, time, clock, write)
+				? clock && timeWrittenAs(was, to, time, clock, write)
 				: write(dayAfter(on, daysBetween(day, to)));
 		},
 		refused(typed) {

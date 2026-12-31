@@ -116,7 +116,7 @@ A markdown file's tables, data blocks and embedded files are under `$.blocks`:
 - **`header`**, on `$`: whether a CSV file's first line names its columns (`true`) or is data (`false`). Without it, the first line is data when it holds a number in every column of numbers.
 - **`dateFormat`**: `auto`, `date`, `datetime`, `time`, `month` ("Jan 2026"), `iso`, or `relative` ("3 days ago").
 - **`sourceClock`**: what `2:15` counts under a duration, `h:mm` or `m:ss`. Without it, it shows as written.
-- **`sourceZone`**: the time zone that times without an offset were written in, such as `"UTC"` or `"Europe/Prague"`. Without it, they show as written, whatever the reader's time zone.
+- **`sourceZone`**: the time zone that times without an offset were written in, such as `"UTC"` or `"Europe/Prague"`. Without it, they show as written, whatever the reader's time zone. A time in the hour the clock repeats in autumn is the first of the two, and one in the hour it skips in spring reads an hour later.
 - **`sourceLocale`**, on `$`: the regional format of the file's numbers and dates, such as `"de-DE"`. See [The file's regional format](#the-files-regional-format-sourcelocale).
 - **`sourceDecimalSeparator`**, on a column: `","` or `"."`, what stands before its decimals. It wins over the file's regional format.
 - **`values`**: what a value reads as: `{ "P": "Paid" }`. `tones` and `filter` still match the value as written.

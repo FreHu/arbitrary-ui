@@ -99,6 +99,23 @@ describe('a change of a value', () => {
 		}
 	);
 
+	it('writes a time typed on the page’s clock on the one its sourceZone names, or refuses it in words', async () => {
+		const written = '2026-06-01 10:00';
+		const { s: utc, write } = settings(written);
+		const s = { ...utc, format: { ...utc.format, timeZone: 'Europe/Prague' } };
+		const options = { sourceZone: 'America/New_York' };
+		const change = changeOf(s, shown(written, { key: 'starts', options }));
+		if (!('field' in change)) throw new Error('no field');
+		const { save } = change.field('x', among);
+		await save('6/1/2026 17:00');
+		expect(write).toHaveBeenLastCalledWith(['x'], '2026-06-01 11:00');
+		// New York's clock shows 1:30 twice that night, and the file's text says the first.
+		expect(await save('11/1/2026 7:30')).toBe(t('table.editTime'));
+		// Prague's clock skips it.
+		expect(await save('3/29/2026 2:30')).toBe(t('table.editTime'));
+		expect(write).toHaveBeenCalledTimes(1);
+	});
+
 	it('asks where the field goes, as a text only for one', () => {
 		const asked = (value: unknown, written: string) => {
 			const place = vi.fn(among);

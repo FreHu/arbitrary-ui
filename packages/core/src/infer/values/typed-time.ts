@@ -1,8 +1,9 @@
 // Writes a time of day the reader typed with a date into the cell, in the cell's own spelling: they typed it on
-// the clock the page shows, and the cell may hold another zone's. What the spelling has no room for (a time where
-// it holds a day alone, seconds where it ends at minutes) isn't dropped: there is then nothing to write.
+// the clock the page shows, and the cell may hold another zone's: its own, or its column's `sourceZone`. What the
+// spelling has no room for (a time where it holds a day alone, seconds where it ends at minutes) isn't dropped:
+// there is then nothing to write.
 import { DAY_MS as DAY, MINUTE_MS as MINUTE } from './time-units';
-import { momentAt } from './wall-time';
+import { momentsAt, writeMoment } from './wall-time';
 import type { TypedTime } from './typed-date';
 import { dayAfter } from './written-as';
 
@@ -12,6 +13,8 @@ export interface Clock {
 	wall: number;
 	/** Names the zone moments show in; unset, the reader's. */
 	timeZone?: string;
+	/** Names the zone the column's times without one are written in (its `sourceZone` option); unset, they show as written. */
+	sourceZone: string | undefined;
 }
 
 /** Matches the time a cell holds after its day: its parts, and the zone or the half of the day after it. */
@@ -36,7 +39,7 @@ export function timeWrittenAs(
 	was: string | number,
 	day: string,
 	time: TypedTime,
-	clock: Clock | undefined,
+	clock: Clock,
 	writeDay: (day: string) => string | undefined
 ): string | undefined {
 	const { hour, minute, offset } = time;
@@ -59,24 +62,39 @@ export function timeWrittenAs(
 	const typed = Date.parse(day) + (hour * 60 + minute) * MINUTE + second * 1000;
 	const zone = cell?.[10];
 	const zoned = typeof was === 'number' || zone !== undefined;
-	// A zone typed where the cell has none would be lost.
-	if (!zoned && offset !== undefined) return undefined;
-	let moment: number | undefined = typed;
-	if (offset !== undefined) moment -= offset * MINUTE;
-	else if (zoned) moment = momentAt(typed, clock?.timeZone);
-	if (moment === undefined) return undefined;
-	if (typeof was === 'number') return epochAt(was, moment, fraction, writeDay);
-	const at = moment + offsetOf(zone ?? '') * MINUTE;
-	return cell ? cellAt(cell, at, fraction, writeDay) : undefined;
+	const { timeZone, sourceZone } = clock;
+	if (!zoned && sourceZone === undefined)
+		// A zone typed where the cell has none would be lost.
+		return cell && offset === undefined
+			? cellAt(cell, typed, fraction, writeDay)
+			: undefined;
+	const moments =
+		offset === undefined
+			? momentsAt(typed, timeZone)
+			: [typed - offset * MINUTE];
+	if (typeof was === 'number')
+		return moments.length
+			? epochAt(was, moments[0], fraction, writeDay)
+			: undefined;
+	// Of an hour the page's clock shows twice, the cell may hold the second alone.
+	const [at] = moments.flatMap(
+		(ms) =>
+			(zone === undefined
+				? writeMoment(ms, sourceZone!)
+				: ms + offsetOf(zone) * MINUTE) ?? []
+	);
+	return cell && at !== undefined
+		? cellAt(cell, at, fraction, writeDay)
+		: undefined;
 }
 
 /** Gives the seconds to write: those typed, else the cell's own where the time typed is the one it shows. */
 function secondsOf(
 	{ hour, minute, second, fraction }: TypedTime,
-	clock: Clock | undefined,
+	clock: Clock,
 	cellFraction?: string
 ) {
-	if (second !== undefined || !clock) return { second: second ?? 0, fraction };
+	if (second !== undefined) return { second, fraction };
 	const minutes = Math.floor(clock.wall / MINUTE);
 	const same =
 		minutes - Math.floor(clock.wall / DAY) * 1440 === hour * 60 + minute;

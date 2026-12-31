@@ -151,7 +151,8 @@ describe('a time typed with a day', () => {
 	) {
 		const edit = typedDay(was, wall.slice(0, 10), 'sk', 2026, undefined, {
 			wall: Date.parse(`${wall}Z`),
-			timeZone
+			timeZone,
+			sourceZone: undefined
 		})!;
 		return edit.refused!(typed) ? 'refused' : edit.written(typed);
 	}
@@ -214,7 +215,8 @@ describe('a time typed with a day', () => {
 	it('reads afternoon in the reader’s words', () => {
 		const us = typedDay(UTC, '2026-07-12', 'en-US', 2026, undefined, {
 			wall: Date.parse(UTC),
-			timeZone: 'UTC'
+			timeZone: 'UTC',
+			sourceZone: undefined
 		})!;
 		expect(us.written('7/13/2026, 3:30 PM')).toBe('2026-07-13T15:30:00Z');
 		expect(us.written('7/13/2026, 12:05 am')).toBe('2026-07-13T00:05:00Z');

@@ -78,13 +78,36 @@ export function wallTime(ms: number, timeZone = LOCAL_ZONE): number {
 	return Math.min(Math.max(ms + ahead, -DATE_RANGE_MS), DATE_RANGE_MS);
 }
 
+/** Gives the moments `wall` may be on the clock in `timeZone`: by its offset the day before, and the day after. */
+const momentsNear = (wall: number, timeZone?: string) =>
+	[wall - DAY_MS, wall + DAY_MS].map(
+		(near) => wall - (wallTime(near, timeZone) - near)
+	);
+
 /**
- * Finds the moment the clock in `timeZone` (unset, the reader's) shows `wall`, as wallTime gives it; the first of two
- * where the clock goes back over it. Undefined for an hour it skips as summer time starts.
+ * Lists the moments the clock in `timeZone` (unset, the reader's) shows `wall`, as wallTime gives it, earliest first:
+ * two where the clock goes back over it, none for an hour it skips as summer time starts.
  */
-export function momentAt(wall: number, timeZone?: string): number | undefined {
-	return [wall - DAY_MS, wall + DAY_MS]
-		.map((near) => wall - (wallTime(near, timeZone) - near))
-		.sort((a, b) => a - b)
-		.find((ms) => wallTime(ms, timeZone) === wall);
+export function momentsAt(wall: number, timeZone?: string): number[] {
+	const [before, after] = momentsNear(wall, timeZone);
+	const shows = (ms: number) => wallTime(ms, timeZone) === wall;
+	if (before === after) return shows(before) ? [before] : [];
+	return [Math.min(before, after), Math.max(before, after)].filter(shows);
+}
+
+/**
+ * Reads `wall`, a time a file writes on the clock in `timeZone`, as the moment it names. As iCalendar has it
+ * (RFC 5545, 3.3.5): the first of two where the clock goes back over it, and an hour the clock skips by the offset
+ * before the change, 2:30 as 3:30.
+ */
+export const readMoment = (wall: number, timeZone: string): number =>
+	momentsAt(wall, timeZone)[0] ?? momentsNear(wall, timeZone)[0];
+
+/**
+ * Writes a moment as a time on the clock in `timeZone` which readMoment reads back as it; undefined for the second time
+ * the clock shows an hour, which reads as the first.
+ */
+export function writeMoment(ms: number, timeZone: string): number | undefined {
+	const wall = wallTime(ms, timeZone);
+	return readMoment(wall, timeZone) === ms ? wall : undefined;
 }
