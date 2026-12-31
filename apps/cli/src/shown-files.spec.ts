@@ -144,6 +144,7 @@ describe('ShownFiles', () => {
 					table: [],
 					names: [],
 					others: false,
+					taken: false,
 					from: 'a',
 					to: 'cost'
 				}

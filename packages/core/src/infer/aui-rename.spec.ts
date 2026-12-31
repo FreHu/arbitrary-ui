@@ -23,6 +23,7 @@ const renameColumnInAui = (
 		table,
 		names: [],
 		others: false,
+		taken: false,
 		from,
 		to
 	}).text;
@@ -195,13 +196,7 @@ describe('a column renamed in one of two tables', () => {
 			{ '$.blocks.orders[].email': MASK, '$.blocks.people[].email': MASK },
 			false
 		],
-		['one bare key for both', { email: MASK }, true],
-		['one path for every block', { '$.blocks[*].value[].email': MASK }, true],
-		[
-			'a bare key, and one of its own that says something else',
-			{ email: MASK, '$.blocks.orders[].email': { label: 'E' } },
-			true
-		]
+		['one path for every block', { '$.blocks[*].value[].email': MASK }, true]
 	])('keeps the mask of both: %s', (_, aui, kept) => {
 		const { at, value, ...did } = renamed(aui);
 		const second = [1, 2].find((i) =>
@@ -228,10 +223,7 @@ describe('a column renamed in one of two tables', () => {
 		);
 		const [one, two] = at.map((i): Path => ['blocks', i, 'rows']);
 		const bare = renamed({ email: MASK }, text, { table: one });
-		expect(bare.options).toEqual({
-			email: MASK,
-			'$.blocks["#a"][].mail': MASK
-		});
+		expect(bare.options).toEqual({ email: MASK, mail: MASK });
 		const { at: options } = renamed(
 			{ '$.blocks["#a"][].email': MASK, '$.blocks["#b"][].email': MASK },
 			text,
@@ -239,6 +231,57 @@ describe('a column renamed in one of two tables', () => {
 		);
 		expect(options(column(one, 'mail'))).toEqual(MASK);
 		expect(options(column(two, 'email'))).toEqual(MASK);
+	});
+
+	it.each([
+		['the bare key alone', { email: MASK }],
+		[
+			'a key by the heading as well',
+			{ email: MASK, '$.blocks["#a"][].email': { ...MASK, label: 'E' } }
+		]
+	])(
+		'keeps both masked once the heading above the table is another: %s',
+		(_, aui) => {
+			const read = (heading: string) =>
+				parseResponse(`# ${heading}\n\n${PIPES}\n# B\n\n${PIPES}`, 'a.md')
+					.value;
+			const [one, two] = [0, 1, 2, 3, 4]
+				.filter((i) => valueAt(queried(read('A')), ['blocks', i, 'rows']))
+				.map((i): Path => ['blocks', i, 'rows']);
+			const r = columnRenamed(read('A'), one, 'email', 'mail');
+			const options = JSON.parse(
+				followRename(JSON.stringify(aui), r).text
+			) as AuiOptions;
+			const placed = placedOptions(read('Another'), options);
+			expect(resolveOptions(placed, column(one, 'mail'))).toEqual(MASK);
+			expect(resolveOptions(placed, column(two, 'email'))).toEqual(MASK);
+		}
+	);
+
+	it('ties the new key to the table where another has a column of the new name', () => {
+		const label = { label: 'E-mail' };
+		const tied = { email: label, '$.blocks.orders[].mail': label };
+		const other = fence('orders') + fence('people') + fence('post', 'mail,n');
+		expect(renamed({ email: label }, other).options).toEqual(tied);
+		const noRows = `${fence('orders')}${fence('people')}| mail | n |\n| --- | --- |\n`;
+		expect(renamed({ email: label }, noRows).options).toEqual(tied);
+		// A value that reads as the name is no column.
+		const cell = fence('orders') + fence('people').replace('a@x.com', 'mail');
+		expect(renamed({ email: label }, cell).options).toEqual({
+			email: label,
+			mail: label
+		});
+	});
+
+	it('ties the new key to the table where a bare one would read as a path', () => {
+		const { value } = parseResponse(fence('orders') + fence('people'), 'a.md');
+		const r = columnRenamed(value, FIRST, 'email', 'e.mail');
+		expect(
+			JSON.parse(followRename('{"email":{"mask":"redact"}}', r).text)
+		).toEqual({
+			email: MASK,
+			'$.blocks.orders[]["e.mail"]': MASK
+		});
 	});
 
 	it('renames a bare key no other table uses where it stands, comments and all', () => {
@@ -264,7 +307,7 @@ describe('a column renamed in one of two tables', () => {
 		const embed = `${fence('orders')}[People](people.csv "embed")\n`;
 		expect(renamed({ email: MASK }, embed).options).toEqual({
 			email: MASK,
-			'$.blocks.orders[].mail': MASK
+			mail: MASK
 		});
 		const inText = `${fence('orders')}${'```'}json #logs\n[{"body": "{\\"email\\": 1}"}]\n${'```'}\n`;
 		expect(renamed({ email: MASK }, inText).kept).toBe(true);

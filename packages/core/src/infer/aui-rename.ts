@@ -296,6 +296,8 @@ export interface ColumnRenamed {
 	names: readonly string[];
 	/** Tells that the old name is, or may be, used elsewhere in the document too. */
 	others: boolean;
+	/** Tells that another part of the document already has a field of the new name. */
+	taken: boolean;
 	from: string;
 	to: string;
 }
@@ -463,8 +465,9 @@ const reachesIn = (text: string, r: ColumnRenamed) =>
  * - the keys that name the column, by its name or by a path that ends in it;
  * - the table's options that name it: `groupBy`, `sort`, `columns`, `measure` and the like;
  * - the formulas of `compute`, `check` and `link` that read it, and a check on it.
- * A key another table uses too stays as it is, and what it says of this table goes into a key of the table's own. A
- * key under the new name already there is left as it is, the old one too. Text that isn't a JSON object comes back as
+ * A key another table uses too stays as it is, and what it says of this table goes into a key of the table's own. From
+ * a bare name, a column's goes into its new bare name, which holds when the heading a table goes by changes; into one of
+ * the table's own only where another table has a column of that name. A key under the new name already there is left as it is, the old one too. Text that isn't a JSON object comes back as
  * it was.
  */
 function renameColumnInAui(text: string, r: ColumnRenamed): RenameFollowed {
@@ -482,7 +485,11 @@ function renameColumnInAui(text: string, r: ColumnRenamed): RenameFollowed {
 		);
 	const here: Renaming = { from, to, changes: [] };
 	/** Holds what keys that stay say of this table, by the place in it they say it of. */
-	const own: { path: Path; options: Record<string, unknown> }[] = [];
+	const own: {
+		path: Path;
+		bare: boolean;
+		options: Record<string, unknown>;
+	}[] = [];
 	const kept = new Set<string>();
 	/** Gives what `node` says of the table or of a column once the rename is followed, and where it changes. */
 	const followed = (node: JsonNode, ofTable: boolean) => {
@@ -517,10 +524,14 @@ function renameColumnInAui(text: string, r: ColumnRenamed): RenameFollowed {
 			here.changes.push(...followed(node, ofTable).changes);
 			continue;
 		}
-		const say = (path: Path, options: Record<string, unknown>) => {
+		const say = (
+			path: Path,
+			options: Record<string, unknown>,
+			bare = false
+		) => {
 			if (!Object.keys(options).length) return;
 			kept.add(pattern);
-			own.push({ path, options });
+			own.push({ path, bare, options });
 		};
 		if (ofTable) say(table, followed(node, true).said);
 		// A key for each column names none that a key of its own could be for.
@@ -528,17 +539,20 @@ function renameColumnInAui(text: string, r: ColumnRenamed): RenameFollowed {
 		const { said } = followed(node, false);
 		say(
 			[...table, EACH, isColumn ? to : column],
-			isColumn ? { ...(value as object), ...said } : said
+			isColumn ? { ...(value as object), ...said } : said,
+			isColumn && !reach.segments && !r.taken && !parsePattern(to)
 		);
 	}
 	const now = applied(text, here.changes);
 	if (!own.length) return { text: now, kept: false };
 	const after = placedIn(reachesIn(now, r).filter((e) => !kept.has(e.pattern)));
 	const edits = new Map<string, AuiEdit>();
-	for (const { path, options } of own) {
-		const has = path.length ? resolveOptions(after, path) : after.$;
+	for (const { path, bare, options } of own) {
 		const place = names.length ? ['blocks', names[0], ...path.slice(3)] : path;
-		const pattern = pathPattern(place);
+		const pattern = bare ? to : pathPattern(place);
+		// A bare name says it all itself: a path beside it may reach nothing later.
+		const has =
+			bare || !path.length ? after[pattern] : resolveOptions(after, path);
 		for (const [option, value] of Object.entries(options))
 			if (!has || !Object.hasOwn(has, option))
 				edits.set(stringify([pattern, option]), {

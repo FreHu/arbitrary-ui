@@ -258,6 +258,7 @@ export class ViewChoices {
 					table: [],
 					names: [],
 					others: false,
+					taken: false,
 					from,
 					to: now
 				});

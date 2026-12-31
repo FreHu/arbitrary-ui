@@ -240,6 +240,7 @@ describe('ChatFile', () => {
 				table: [],
 				names: [],
 				others: false,
+				taken: false,
 				from,
 				to
 			});
@@ -271,6 +272,7 @@ describe('ChatFile', () => {
 				table: [],
 				names: [],
 				others: true,
+				taken: false,
 				from: 'a',
 				to: 'cost'
 			});
@@ -281,7 +283,7 @@ describe('ChatFile', () => {
 			);
 			expect(JSON.parse(host.auiText!)).toEqual({
 				a: { label: 'Price' },
-				'$[].cost': { label: 'Price' }
+				cost: { label: 'Price' }
 			});
 		});
 

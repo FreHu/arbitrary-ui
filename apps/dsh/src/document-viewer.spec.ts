@@ -222,6 +222,7 @@ const rename = (from: string, to: string) =>
 		table: [],
 		names: [],
 		others: false,
+		taken: false,
 		from,
 		to
 	});

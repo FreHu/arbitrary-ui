@@ -1,5 +1,5 @@
 // Says what a rename of a column needs to know of the document for the aui file to follow it (aui-rename.ts): the names
-// options reach the table by, and whether the column's name is anywhere else in it.
+// options reach the table by, and whether the column's names, old and new, are anywhere else in it.
 import { queried } from './as-shown';
 import type { Path } from './aui';
 import type { Renamed } from './aui-rename';
@@ -8,15 +8,21 @@ import { MarkdownDoc } from './markdown';
 import { namesOfBlock } from './markdown/markdown-options';
 
 /**
- * Tells whether a field called `name` may be anywhere in `root` but in the rows `own`: a field, a text that is one's
- * name (a list of pairs reads as an object), or one in a text that holds JSON.
+ * Tells whether `root` has a field called `name` anywhere but in the rows `own`. With `texts`, one that may be a field
+ * counts too: a text that is its name (a list of pairs reads as an object), or a text that holds JSON with it.
  */
-function named(root: unknown, name: string, own: unknown): boolean {
+function named(
+	root: unknown,
+	name: string,
+	own: unknown,
+	texts: boolean
+): boolean {
 	const left: unknown[] = [root];
 	while (left.length) {
 		const v = left.pop();
 		if (typeof v === 'string') {
-			if (v === name || (/^\s*[[{]/.test(v) && v.includes(name))) return true;
+			if (texts && (v === name || (/^\s*[[{]/.test(v) && v.includes(name))))
+				return true;
 			continue;
 		}
 		if (typeof v !== 'object' || v === null || v === own) continue;
@@ -38,7 +44,9 @@ function dataOf(
 			...value.blocks.map((b) => {
 				// A table may have columns and no rows yet.
 				if (b.kind === 'table')
-					return b.rows === own ? undefined : [b.names, b.rows];
+					return b.rows === own
+						? undefined
+						: [Object.fromEntries(b.names.map((n) => [n, null])), b.rows];
 				return b.kind === 'data' ? b.value : undefined;
 			})
 		],
@@ -64,7 +72,8 @@ export function columnRenamed(
 			value instanceof MarkdownDoc && typeof table[1] === 'number'
 				? namesOfBlock(value, table[1])
 				: [],
-		others: !whole || named(data, from, rows),
+		others: !whole || named(data, from, rows, true),
+		taken: named(data, to, rows, false),
 		from,
 		to
 	};
