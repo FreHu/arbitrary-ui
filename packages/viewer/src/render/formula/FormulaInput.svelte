@@ -31,6 +31,7 @@
 		syntaxText
 	} from '@arbitrary-ui/core/infer/formula/words';
 	import { followField } from '../floating';
+	import { arrowedLine, keepChosenInView } from '../list-walk.svelte';
 	import { composing } from '../typing';
 
 	let {
@@ -201,10 +202,9 @@
 			return;
 		}
 		if (offered) {
-			const n = offered.items.length;
-			if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-				e.preventDefault();
-				active = (active + (e.key === 'ArrowDown' ? 1 : n - 1)) % n;
+			const to = arrowedLine(e, active, offered.items.length);
+			if (to !== undefined) {
+				active = to;
 				return;
 			}
 			if (e.key === 'Enter' || e.key === 'Tab') {
@@ -258,7 +258,7 @@
 		return { left, right: left, top: r.top, bottom };
 	}
 
-	/** Keeps the list at the box, its chosen suggestion in its view. */
+	/** Keeps the list at the box. */
 	function listAtBox(list: HTMLElement) {
 		const follow = untrack(() =>
 			followField(list, box!, { anchor: listAnchor, onleave: close })
@@ -268,13 +268,6 @@
 			void offered;
 			void problem;
 			untrack(follow.place);
-		});
-		$effect(() => {
-			void offered;
-			void active;
-			list
-				.querySelector('[aria-selected="true"]')
-				?.scrollIntoView({ block: 'nearest' });
 		});
 		return follow.destroy;
 	}
@@ -337,6 +330,7 @@
 			popover="manual"
 			onpointerdown={(e) => e.preventDefault()}
 			{@attach listAtBox}
+			{@attach keepChosenInView}
 		>
 			{#each offered.items as item, i (`${item.kind} ${item.label}`)}
 				<!-- svelte-ignore a11y_click_events_have_key_events -->

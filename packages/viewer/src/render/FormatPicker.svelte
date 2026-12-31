@@ -5,7 +5,6 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { fold } from '@arbitrary-ui/core/infer/fold';
 	import IconCheck from '~icons/lucide/check';
-	import { wrapIndex } from './clamp';
 	import { floating } from './floating';
 	import {
 		formatRows,
@@ -13,7 +12,8 @@
 		searchFormats,
 		type FormatRow
 	} from './format-list';
-	import { composing, plainKey } from './typing';
+	import { arrowedLine, keepChosenInView } from './list-walk.svelte';
+	import { composing } from './typing';
 
 	let {
 		x,
@@ -47,7 +47,6 @@
 
 	const id = $props.id();
 	let query = $state('');
-	let list = $state<HTMLElement>();
 
 	const rows = $derived(
 		formatRows(
@@ -76,15 +75,6 @@
 	/** Holds the line the keys are on: the current one as it opens, the best match while searching. */
 	let active = $derived(query.trim() ? 0 : lines.findIndex(isCurrent));
 
-	let opened = false;
-	$effect(() => {
-		void lines;
-		list
-			?.querySelector(`#${CSS.escape(`${id}-${active}`)}`)
-			?.scrollIntoView({ block: opened ? 'nearest' : 'center' });
-		opened = true;
-	});
-
 	function pick(line: FormatRow | undefined) {
 		if (!isCurrent(line)) onpick(line?.tag);
 		onclose();
@@ -97,19 +87,14 @@
 	function onkeydown(e: KeyboardEvent) {
 		e.stopPropagation();
 		if (composing(e)) return;
-		if (e.key === 'Tab') {
+		const to = arrowedLine(e, active, lines.length);
+		if (to !== undefined) active = to;
+		else if (e.key === 'Tab') {
 			e.preventDefault();
 			onclose();
 		} else if (e.key === 'Enter') {
 			e.preventDefault();
 			if (lines.length) pick(lines[active]);
-		} else if (plainKey(e) && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
-			e.preventDefault();
-			if (lines.length)
-				active = wrapIndex(
-					active + (e.key === 'ArrowDown' ? 1 : -1),
-					lines.length
-				);
 		}
 	}
 </script>
@@ -137,12 +122,12 @@
 	/>
 	<!-- Picks without taking the keyboard from the search. -->
 	<ul
-		bind:this={list}
 		id="{id}-list"
 		class="formats"
 		role="listbox"
 		aria-label={label}
 		onpointerdown={(e) => e.preventDefault()}
+		{@attach keepChosenInView}
 	>
 		{#each lines as line, i (line?.tag ?? '')}
 			<!-- svelte-ignore a11y_click_events_have_key_events -->

@@ -5,6 +5,7 @@
 	// the name it had. The arrows walk the list.
 	import { untrack } from 'svelte';
 	import Listbox from '../Listbox.svelte';
+	import { arrowedLine } from '../list-walk.svelte';
 	import { fold } from '@arbitrary-ui/core/infer/fold';
 	import { composing } from '../typing';
 
@@ -56,11 +57,10 @@
 		// Its keys are its own, not the code's.
 		e.stopPropagation();
 		if (composing(e)) return;
-		const n = shown.length;
-		if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-			e.preventDefault();
-			if (!open) return openList();
-			if (n) active = (active + (e.key === 'ArrowDown' ? 1 : n - 1)) % n;
+		const to = arrowedLine(e, active, shown.length);
+		if (to !== undefined) {
+			if (!open) openList();
+			else active = to;
 		} else if (e.key === 'Enter') {
 			e.preventDefault();
 			write(open && shown[active] ? shown[active] : text);

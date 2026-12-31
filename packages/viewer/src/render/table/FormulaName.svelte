@@ -10,6 +10,7 @@
 	import IconPlus from '~icons/lucide/plus';
 	import { inBackground } from '../in-background';
 	import Listbox from '../Listbox.svelte';
+	import { arrowedLine } from '../list-walk.svelte';
 	import { tooltip } from '../tooltip.svelte.ts';
 	import type { FormulaEditing } from './formula-editing.svelte';
 	import { composing } from '../typing';
@@ -71,10 +72,9 @@
 		e.stopPropagation();
 		if (composing(e)) return;
 		if (open) {
-			if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-				e.preventDefault();
-				const n = names.length;
-				active = (active + (e.key === 'ArrowDown' ? 1 : n - 1)) % n;
+			const to = arrowedLine(e, active, names.length);
+			if (to !== undefined) {
+				active = to;
 				return;
 			}
 			if (e.key === 'Enter') {

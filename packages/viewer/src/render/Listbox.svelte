@@ -1,10 +1,11 @@
 <script lang="ts">
 	// Lists a combobox's options at its field, in the top layer (popover), so no scroll box cuts it
 	// off: under it, or above where there is more room, following it as the page scrolls. The arrows
-	// and Enter in the field choose (it says which with `active`), a pointer picks here without taking
-	// the focus away. Its looks are the shared `.listbox` (blocks.css).
+	// and Enter in the field choose (it says which with `active`, kept in view), a pointer picks here
+	// without taking the focus away. Its looks are the shared `.listbox` (blocks.css).
 	import { untrack } from 'svelte';
 	import { followField } from './floating';
+	import { keepChosenInView } from './list-walk.svelte';
 
 	let {
 		id,
@@ -58,6 +59,7 @@
 	popover="manual"
 	onpointerdown={(e) => e.preventDefault()}
 	{@attach atField}
+	{@attach keepChosenInView}
 >
 	{#each options as o, i (i)}
 		<!-- svelte-ignore a11y_click_events_have_key_events -->
