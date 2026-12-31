@@ -78,7 +78,8 @@ export const OWN_PAIRS: [fg: string, bg: string][] = [
 	['warn-ink', 'warn-soft'],
 	['info-ink', 'info-tint'],
 	['changed-ink', 'changed-tint'],
-	['changed-ink', 'changed-soft']
+	['changed-ink', 'changed-soft'],
+	['control-on-color', 'control-on-background']
 ];
 
 /**

@@ -518,6 +518,17 @@ describe('themes that claim a badge', () => {
 					for (const [fg, bg, need] of grid()) check(fg, bg, need);
 					for (const [fg, bg] of OWN_PAIRS)
 						check(fg, { name: bg, rgb: solid(bg) }, TEXT);
+					// The chosen one of several buttons is told apart without color: its fill or its
+					// edge is a mark on the surface.
+					const surface = { name: 'surface', rgb: solid('surface') };
+					const apart = (name: string) => contrast(role(name), surface.rgb);
+					check(
+						apart('control-on-border') > apart('control-on-background')
+							? 'control-on-border'
+							: 'control-on-background',
+						surface,
+						MARK
+					);
 					// Chart colors are marks on the chart's surface. On light, Okabe–Ito's sky blue
 					// and yellow can't reach 3:1; the theme puts them last.
 					const charts = mode === 'light' ? 6 : 8;

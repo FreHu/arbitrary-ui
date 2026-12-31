@@ -15,7 +15,6 @@
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import { FOLDER_MODES, type FolderMode } from '#web/workspace/listing.ts';
 	import type { Folders } from './folders.svelte.ts';
-	import './segments.css';
 
 	let { folders }: { folders: Folders } = $props();
 
@@ -48,7 +47,7 @@
 	{const at = $derived(folders.onShow)}
 	{const tg = $derived(folders.togetherOn)}
 	<div
-		class="folder-modes"
+		class="folder-modes button-group"
 		role="group"
 		aria-label={t('app.folderMode')}
 	>
@@ -56,7 +55,7 @@
 			{const { label, title, icon: Icon } = $derived(LABELS[mode]())}
 			<button
 				id="folder-mode-{mode}"
-				class="segment small-label"
+				class="small-label"
 				aria-pressed={at.mode === mode}
 				aria-label={title ?? (Icon ? label : undefined)}
 				{@attach tooltip(() => title ?? (Icon ? label : undefined))}
@@ -75,7 +74,7 @@
 			{const together = $derived(type.together!)}
 			{const Icon = $derived(iconFor(together.icon))}
 			<button
-				class="segment small-label together-mode"
+				class="small-label together-mode"
 				aria-pressed={tg?.type === type && tg.id === at.id && tg.dir === at.dir}
 				aria-label={together.label(folders.name(at.id))}
 				{@attach tooltip(() => together.title())}
@@ -117,7 +116,6 @@
 	@layer reset, base, components;
 	@layer components {
 		.folder-modes {
-			display: flex;
 			flex-shrink: 0;
 		}
 		.together-mode {

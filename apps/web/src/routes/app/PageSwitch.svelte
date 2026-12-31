@@ -1,7 +1,6 @@
 <!-- Preview / Structure switch (both need full room, so neither is a panel). -->
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import './segments.css';
 
 	let {
 		page,
@@ -15,32 +14,23 @@
 </script>
 
 <div
-	class="page-switch"
+	class="page-switch button-group"
 	role="group"
 	aria-label={t('app.pageShows')}
 	{hidden}
 >
 	<button
-		class="segment small-label reach"
+		class="small-label reach"
 		aria-pressed={page === 'preview'}
 		onclick={() => onpick('preview')}
 	>
 		{t('app.preview')}
 	</button>
 	<button
-		class="segment small-label reach"
+		class="small-label reach"
 		aria-pressed={page === 'structure'}
 		onclick={() => onpick('structure')}
 	>
 		{t('common.structure')}
 	</button>
 </div>
-
-<style>
-	@layer reset, base, components;
-	@layer components {
-		.page-switch {
-			display: flex;
-		}
-	}
-</style>

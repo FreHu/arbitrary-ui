@@ -1397,13 +1397,13 @@
 			{/if}
 			<!-- Which view: the overview, one box per kind of object, or the objects themselves. -->
 			<div
-				class="modes"
+				class="modes button-group"
 				role="group"
 				aria-label={t('common.structure')}
 			>
 				{#each ['overview', 'objects'] as const as m (m)}
 					<button
-						class="zoom-button mode"
+						class="mode"
 						aria-pressed={mode === m}
 						{@attach tooltip(() =>
 							t(
@@ -1622,23 +1622,11 @@
 			opacity: 0.55;
 			font-style: italic;
 		}
-		/* The two views, side by side as one control. */
-		.modes {
-			display: flex;
-			& .mode + .mode {
-				margin-left: -1px;
-			}
-		}
 		.schema-toggle,
 		.go-to,
 		.mode {
 			padding-inline: 0.625rem;
 			font-size: var(--text-xs);
-			/* Pressed stays pressed under the pointer: over the zoom buttons' hover. */
-			&.zoom-button[aria-pressed='true'] {
-				background-color: var(--color-accent-soft);
-				color: var(--color-key);
-			}
 		}
 		.end {
 			margin-left: auto;

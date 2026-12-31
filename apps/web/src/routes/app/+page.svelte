@@ -2914,7 +2914,7 @@
 		   part them, so none reaches sideways; a lone arrow is wider instead. */
 		@media (pointer: coarse) {
 			.tools :global(.header-button),
-			.tools :global(.segment) {
+			.tools :global(.button-group > button) {
 				--au-reach-x: 0px;
 				min-width: 1.5rem;
 			}

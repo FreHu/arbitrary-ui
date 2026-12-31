@@ -72,14 +72,23 @@
 		   own, so a pane's rule for one of its buttons (pressed) wins over their hover. */
 		:where(.zoom) :global(.zoom-button) {
 			padding: 0.375rem;
-			border: 1px solid var(--color-line);
+			border: var(--control-border-width, 1px) solid
+				var(--control-border-color, var(--color-line));
 			border-radius: var(--radius-md);
+			box-shadow: var(--control-shadow, none);
 			background-color: var(--color-surface);
 			color: var(--color-ink-soft);
 			@media (hover: hover) {
 				&:hover {
 					background-color: var(--color-subtle);
 				}
+			}
+			/* A switch that is on. After the hover, so hovering keeps it lit. */
+			&:global([aria-pressed='true']) {
+				border-color: var(--control-on-border);
+				background-color: var(--control-on-background);
+				color: var(--control-on-color);
+				box-shadow: none;
 			}
 		}
 		:where(.zoom) :global(.zoom-button .icon) {

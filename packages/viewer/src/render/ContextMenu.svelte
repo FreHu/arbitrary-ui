@@ -450,7 +450,7 @@
 			}
 			/* Checked stays tinted under the pointer, even when it can't be pressed. */
 			&.tool-button.on:disabled {
-				background-color: var(--color-accent-soft);
+				background-color: var(--control-on-background);
 			}
 		}
 		.choice-label {

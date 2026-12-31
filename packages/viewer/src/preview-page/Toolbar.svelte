@@ -265,8 +265,9 @@
 			}
 		}
 		.top-line :global(.outline-tool[aria-pressed='true']) {
-			border-color: var(--color-accent-solid);
-			background-color: var(--color-accent-soft);
+			border-color: var(--control-on-border);
+			background-color: var(--control-on-background);
+			color: var(--control-on-color);
 		}
 		/* As wide as the line, up to a width to read across, its close button where the buttons end. */
 		.top-line > :global(.search) {

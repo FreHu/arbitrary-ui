@@ -82,7 +82,7 @@
 	--control-shadow: 3px 3px 0 var(--color-line-strong);
 	--control-on-border: var(--color-line-strong);
 	--control-on-background: var(--color-line-strong);
-	--control-on-color: var(--color-ink);
+	--control-on-color: var(--color-white);
 	--scrollbar-thumb: var(--color-line-strong);
 	--scrollbar-thumb-hover: var(--color-muted);
 }

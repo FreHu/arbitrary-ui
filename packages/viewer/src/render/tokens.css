@@ -181,6 +181,11 @@
 			var(--color-accent) 40%,
 			var(--color-surface)
 		);
+		/* The chosen one of several buttons, and a switch that is on: a solid accent edge, which tells
+		   it apart without color, on a soft accent. A theme sets its own. */
+		--control-on-border: var(--color-accent-solid);
+		--control-on-background: var(--color-accent-soft);
+		--control-on-color: var(--color-accent);
 		/* Code inside a line of markdown text: set off by its background and font, in the text's own
 		   color, so it never reads as a link (the accent). */
 		--color-code-background: var(--color-tint);

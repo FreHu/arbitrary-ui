@@ -212,18 +212,19 @@ Start with a few colors on `&`. The others are mixed from them.
 
 When a mixed color isn't what you want, set it yourself:
 
-| Variable                                                             | What it colors                                                                                  |
-| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `--color-surface`                                                    | Tables, cards, menus                                                                            |
-| `--color-subtle`, `--color-tint`                                     | Table headings; hover, chips and code                                                           |
-| `--color-line-faint`, `--color-line`, `--color-line-strong`          | Borders                                                                                         |
-| `--color-ink-soft`, `--color-muted`, `--color-faint`                 | Softer text, secondary text, placeholders and icons                                             |
-| `--color-accent-solid`, `--color-accent-soft`, `--color-accent-line` | Filled controls, selected items, their border                                                   |
-| `--color-code-background`, `--color-code`, `--color-key`             | Code inside a line of text, and keys                                                            |
-| `--color-code-in-field`                                              | The background of code in a markdown text open for editing                                      |
-| `--color-good-tint`, `--color-good-ink`                              | A chip's background and its text. Also for `bad`, `warn` and `info`                             |
-| `--color-bad-soft`, `--color-bad-line`                               | An error's strip and its border. Also for `warn`                                                |
-| `--color-bad-solid`                                                  | An invalid value's flag                                                                         |
-| `--color-changed`                                                    | An item that differs, with `-soft`, `-tint`, `-ink` and `-line`                                 |
-| `--color-added`, `--color-removed`                                   | A number that went up or down, and a value struck out                                           |
-| `--color-syntax-…`                                                   | Colored code: `string`, `number`, `boolean`, `keyword`, `function`, `type`, `variable`, `arrow` |
+| Variable                                                               | What it colors                                                                                  |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `--color-surface`                                                      | Tables, cards, menus                                                                            |
+| `--color-subtle`, `--color-tint`                                       | Table headings; hover, chips and code                                                           |
+| `--color-line-faint`, `--color-line`, `--color-line-strong`            | Borders                                                                                         |
+| `--color-ink-soft`, `--color-muted`, `--color-faint`                   | Softer text, secondary text, placeholders and icons                                             |
+| `--color-accent-solid`, `--color-accent-soft`, `--color-accent-line`   | Filled controls, selected items, their border                                                   |
+| `--control-on-border`, `--control-on-background`, `--control-on-color` | The chosen one of several buttons, and a switch that is on: its edge, fill and text             |
+| `--color-code-background`, `--color-code`, `--color-key`               | Code inside a line of text, and keys                                                            |
+| `--color-code-in-field`                                                | The background of code in a markdown text open for editing                                      |
+| `--color-good-tint`, `--color-good-ink`                                | A chip's background and its text. Also for `bad`, `warn` and `info`                             |
+| `--color-bad-soft`, `--color-bad-line`                                 | An error's strip and its border. Also for `warn`                                                |
+| `--color-bad-solid`                                                    | An invalid value's flag                                                                         |
+| `--color-changed`                                                      | An item that differs, with `-soft`, `-tint`, `-ink` and `-line`                                 |
+| `--color-added`, `--color-removed`                                     | A number that went up or down, and a value struck out                                           |
+| `--color-syntax-…`                                                     | Colored code: `string`, `number`, `boolean`, `keyword`, `function`, `type`, `variable`, `arrow` |

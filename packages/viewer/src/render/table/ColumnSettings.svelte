@@ -436,9 +436,9 @@
 			border: 1px solid var(--color-line);
 			border-radius: var(--radius-sm);
 			&[aria-pressed='true'] {
-				border-color: var(--color-accent-line);
-				background-color: var(--color-accent-soft);
-				color: var(--color-accent);
+				border-color: var(--control-on-border);
+				background-color: var(--control-on-background);
+				color: var(--control-on-color);
 				font-weight: var(--weight-medium);
 			}
 			&:disabled {

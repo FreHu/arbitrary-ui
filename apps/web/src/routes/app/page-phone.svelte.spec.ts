@@ -42,7 +42,7 @@ describe('on a touch screen or a phone', { timeout: 60_000 }, () => {
 			// The header's groups are joined, with no room to part them: as wide as drawn. A button of
 			// the pane right under one takes a few pixels of its height.
 			['.tools .header-button', 24, 40],
-			['.tools .segment', 44],
+			['.tools .button-group > button', 44],
 			['.rail .toggle', 44],
 			['.au-status-find .flag', 32],
 			['.au-status-bar > .icon-button', 38]

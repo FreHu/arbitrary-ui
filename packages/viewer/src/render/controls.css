@@ -48,11 +48,55 @@
 	}
 	/* Pressed, or the chosen one of several. After the hover, so hovering keeps it accented. */
 	.tool-button.on {
-		border-color: var(--control-on-border, var(--color-accent-line));
-		background-color: var(--control-on-background, var(--color-accent-soft));
-		color: var(--control-on-color, var(--color-accent));
+		border-color: var(--control-on-border);
+		background-color: var(--control-on-background);
+		color: var(--control-on-color);
 		box-shadow: none;
 		translate: var(--control-press-shift, 0) var(--control-press-shift, 0);
+	}
+	/* Buttons joined into one control, a choice of one: a folder's modes, Preview or Structure. Each
+	   has its own frame, overlapping its neighbor's, and the row one shadow. The chosen one says
+	   aria-pressed="true". */
+	.button-group {
+		display: flex;
+		box-shadow: var(--control-shadow, none);
+		border-radius: var(--radius-md);
+		& > button {
+			padding: 0.25rem 0.625rem;
+			border: var(--control-border-width, 1px) solid
+				var(--control-border-color, var(--color-line));
+			background-color: var(--color-surface);
+			color: var(--color-ink-soft);
+			& + button {
+				margin-left: calc(-1 * var(--control-border-width, 1px));
+			}
+			&:first-child {
+				border-top-left-radius: var(--radius-md);
+				border-bottom-left-radius: var(--radius-md);
+			}
+			&:last-child {
+				border-top-right-radius: var(--radius-md);
+				border-bottom-right-radius: var(--radius-md);
+			}
+			@media (hover: hover) {
+				&:hover {
+					background-color: var(--color-subtle);
+				}
+			}
+			/* Over its neighbors, which overlap its edges: the chosen edge and the focus ring show
+			   whole. */
+			&[aria-pressed='true'] {
+				position: relative;
+				z-index: 1;
+				border-color: var(--control-on-border);
+				background-color: var(--control-on-background);
+				color: var(--control-on-color);
+			}
+			&:focus-visible {
+				position: relative;
+				z-index: 2;
+			}
+		}
 	}
 	/* A button and the arrow of its menu, drawn as one. */
 	.split-button {

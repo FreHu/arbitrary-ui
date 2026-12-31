@@ -107,6 +107,7 @@ They are in `tokens.css`. A theme sets them on `.au-root`.
 | `--color-white`, `--color-black`                                                                                                                                                                         | `#fff`, `#000`                                                                                                                                                       |
 | `--color-surface`, `-subtle`, `-tint`, `-line-faint`, `-line`, `-line-strong`, `-ink-soft`, `-muted`, `-faint`; `--color-code-background`, `--color-code-in-field`, `--color-code`, `--color-key`        | Neutral roles, mixed from the canvas (or the surface) and the ink                                                                                                    |
 | `--color-accent-solid`, `-accent-soft`, `-accent-line`                                                                                                                                                   | Accent roles, mixed from the accent and the surface                                                                                                                  |
+| `--control-on-border`, `-on-background`, `-on-color`                                                                                                                                                     | The chosen one of several buttons, and a switch that is on. A rule that colors one reads all three (`chosen-look.spec.ts`)                                           |
 | `--color-good-tint`, `-good-ink`; `--color-bad-solid`, `-bad-soft`, `-bad-tint`, `-bad-ink`, `-bad-line`; `--color-warn-soft`, `-warn-tint`, `-warn-ink`, `-warn-line`; `--color-info-tint`, `-info-ink` | Meaning roles, each meaning mixed into the surface or the ink                                                                                                        |
 | `--color-changed`, `-changed-soft`, `-changed-tint`, `-changed-ink`, `-changed-line`, `--color-added`, `--color-removed`                                                                                 | Comparisons                                                                                                                                                          |
 | `--color-syntax-string`, `-number`, `-boolean`                                                                                                                                                           | The outline's values by type; with `-keyword`, `-function`, `-type`, `-variable`, colored code                                                                       |
@@ -151,33 +152,34 @@ Search the code for a class to see it in use. A modifier (`.on`, `.compact`) is 
 
 ### Controls (`controls.css`)
 
-| Class                                   | What it is                                                                                        |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `.tool-button`                          | A bordered button among others; hidden on paper; dimmed while disabled                            |
-| `.tool-button.compact`                  | The same, lower and in the surrounding text's size                                                |
-| `.tool-button.on`                       | Pressed, or the chosen one of several; keeps its colors under the pointer                         |
-| `.tool-icon-button`                     | A tool button led by an icon                                                                      |
-| `.split-button`                         | A button and the arrow of its menu, drawn as one: the two are its only children                   |
-| `.tool-select`                          | A select among tool buttons, drawn like them. The page draws every select's list                  |
-| `.quiet-field`                          | A small field in code's type, framed only under the pointer or while typed in                     |
-| `.code-tool`                            | A small button in a code block's corner or the document's; `aria-pressed="true"` accents it       |
-| `.icon-button`                          | A button with no frame until hovered, mostly an icon alone; `aria-pressed="true"` keeps it tinted |
-| `.thumb-button`                         | A thumbnail with its caption under it, lit under the pointer                                      |
-| `.primary-button`                       | The action a dialog or a page asks for                                                            |
-| `.secondary-button`                     | The action beside it                                                                              |
-| `.menu-item`                            | A choice in a menu, lit under the pointer and the keyboard                                        |
-| `.keys-only`                            | A key to press, or a hint naming one: gone under a finger                                         |
-| `.reach`                                | Under a finger, a 44px target on a button of its own look; tool, code and icon buttons have it    |
-| `.tab`                                  | A tab over a panel, accented while `aria-selected`                                                |
-| `.form-control`                         | A text input, number or select                                                                    |
-| `.field-problem`                        | Why a field doesn't take what is typed, under it                                                  |
-| `.check-label`                          | A label holding its checkbox                                                                      |
-| `.checkbox`                             | A checkbox in the accent                                                                          |
-| `.search-field`                         | A search box's frame, lit while typing; styles the magnifier and the input inside it              |
-| `.link`                                 | A link, or a button that reads as one                                                             |
-| `.url-link`                             | A link the data holds, underlined faintly                                                         |
-| `.chevron`, `.chevron.open`             | The arrow of something that opens; turned while `.open` or while its `<details>` is open          |
-| `.panel`, `.panel-head`, `.panel-title` | A box laid over or beside the page, its heading line kept in sight, and its title                 |
+| Class                                   | What it is                                                                                                        |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `.tool-button`                          | A bordered button among others; hidden on paper; dimmed while disabled                                            |
+| `.tool-button.compact`                  | The same, lower and in the surrounding text's size                                                                |
+| `.tool-button.on`                       | Pressed, or the chosen one of several; keeps its colors under the pointer                                         |
+| `.button-group`                         | Buttons joined into one, a choice of one: the group takes the class, the chosen button says `aria-pressed="true"` |
+| `.tool-icon-button`                     | A tool button led by an icon                                                                                      |
+| `.split-button`                         | A button and the arrow of its menu, drawn as one: the two are its only children                                   |
+| `.tool-select`                          | A select among tool buttons, drawn like them. The page draws every select's list                                  |
+| `.quiet-field`                          | A small field in code's type, framed only under the pointer or while typed in                                     |
+| `.code-tool`                            | A small button in a code block's corner or the document's; `aria-pressed="true"` accents it                       |
+| `.icon-button`                          | A button with no frame until hovered, mostly an icon alone; `aria-pressed="true"` keeps it tinted                 |
+| `.thumb-button`                         | A thumbnail with its caption under it, lit under the pointer                                                      |
+| `.primary-button`                       | The action a dialog or a page asks for                                                                            |
+| `.secondary-button`                     | The action beside it                                                                                              |
+| `.menu-item`                            | A choice in a menu, lit under the pointer and the keyboard                                                        |
+| `.keys-only`                            | A key to press, or a hint naming one: gone under a finger                                                         |
+| `.reach`                                | Under a finger, a 44px target on a button of its own look; tool, code and icon buttons have it                    |
+| `.tab`                                  | A tab over a panel, accented while `aria-selected`                                                                |
+| `.form-control`                         | A text input, number or select                                                                                    |
+| `.field-problem`                        | Why a field doesn't take what is typed, under it                                                                  |
+| `.check-label`                          | A label holding its checkbox                                                                                      |
+| `.checkbox`                             | A checkbox in the accent                                                                                          |
+| `.search-field`                         | A search box's frame, lit while typing; styles the magnifier and the input inside it                              |
+| `.link`                                 | A link, or a button that reads as one                                                                             |
+| `.url-link`                             | A link the data holds, underlined faintly                                                                         |
+| `.chevron`, `.chevron.open`             | The arrow of something that opens; turned while `.open` or while its `<details>` is open                          |
+| `.panel`, `.panel-head`, `.panel-title` | A box laid over or beside the page, its heading line kept in sight, and its title                                 |
 
 ### Boxes and labels (`blocks.css`)
 
