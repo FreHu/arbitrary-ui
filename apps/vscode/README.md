@@ -65,7 +65,7 @@ In a file that isn't UTF-8, the preview refuses a character the encoding lacks, 
 
 ## Keep the view you made
 
-**Save view**, the disk icon at the top of the preview, writes your sorting, filters, hidden columns and charts into an aui file beside the data: `orders.aui.json` for `orders.json`. The data file isn't touched. The icon is amber while something isn't saved, and its arrow has **Always save**.
+**Save view**, the disk icon at the top of the preview, writes your sorting, filters, hidden columns and charts into an aui file beside the data: `orders.aui.json` for `orders.json`. The data file isn't touched. The icon is amber while something isn't saved, and its arrow has **Always save**. If you have unsaved changes in the aui file itself, they're saved along with the view.
 
 **Show as** switches between the preview, an outline, and the structure: how the data is built, as boxes and lines.
 

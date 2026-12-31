@@ -1,0 +1,118 @@
+// Changes an aui file the preview writes to, and saves it: a saved view, a rename followed through it.
+// Lint keeps the host's edits of aui text here (eslint.config.js).
+import * as vscode from 'vscode';
+import {
+	auiUneditable,
+	editAui,
+	type AuiEdit
+} from '@arbitrary-ui/core/infer/aui-edit';
+import {
+	renamedInAui,
+	type Renamed
+} from '@arbitrary-ui/core/infer/aui-rename';
+import { exists, fileName, openAsRead, replaceText } from './files';
+
+/**
+ * Changes the text of the aui file at `uri` through `change`, and saves it. What it holds unsaved stays
+ * in it and is saved along. The change is an editor edit, so Undo takes it back and an open editor
+ * shows it. `change` gives undefined where it has nothing to change: the file is then left as it is,
+ * unsaved or not. Text that isn't a JSON object is left too, and said in `refusal`'s words, given the
+ * line it stops reading at (undefined where it reads but is no object; no words, nothing said).
+ * Resolves to true once saved.
+ */
+async function changeAui(
+	uri: vscode.Uri,
+	change: (text: string) => string | undefined,
+	refusal: (line: number | undefined) => string | undefined
+): Promise<boolean> {
+	const doc = await openAsRead(uri);
+	const before = doc.getText();
+	const why = auiUneditable(before);
+	if (why) {
+		const at =
+			'parseErrorAt' in why ? doc.positionAt(why.parseErrorAt) : undefined;
+		const words = refusal(at && at.line + 1);
+		if (words === undefined) return false;
+		const open = vscode.l10n.t('Open');
+		const picked = await vscode.window.showWarningMessage(
+			words,
+			...(at ? [open] : [])
+		);
+		if (at && picked === open)
+			await vscode.window.showTextDocument(doc, {
+				selection: new vscode.Range(at, at)
+			});
+		return false;
+	}
+	const after = change(before);
+	if (after === undefined) return false;
+	// The file on disk already says it.
+	if (after === before && !doc.isDirty) return true;
+	// VS Code refuses to save over a file that changed on disk since it was read.
+	if (
+		(after === before || (await replaceText(doc, after)))
+		&& (await doc.save())
+	)
+		return true;
+	vscode.window.showWarningMessage(
+		vscode.l10n.t("Arbitrary UI: couldn't write the view into {name}.", {
+			name: fileName(uri)
+		})
+	);
+	return false;
+}
+
+/** Writes the view's edits into the aui file at `uri`, made where there is none. Resolves to true once saved. */
+export async function writeAui(
+	uri: vscode.Uri,
+	edits: AuiEdit[]
+): Promise<boolean> {
+	if (!(await exists(uri)))
+		await vscode.workspace.fs.writeFile(uri, new Uint8Array());
+	const name = fileName(uri);
+	return changeAui(
+		uri,
+		(text) => editAui(text, edits),
+		(line) =>
+			line === undefined
+				? vscode.l10n.t(
+						"Arbitrary UI: couldn't save the view: {name} isn't a JSON object. Fix it, then save again.",
+						{ name }
+					)
+				: vscode.l10n.t(
+						"Arbitrary UI: couldn't save the view because {name} has invalid JSON on line {line}. Fix it, then save again.",
+						{ name, line }
+					)
+	);
+}
+
+/**
+ * Follows a column or a markdown block renamed in a data file through its own aui file (core's
+ * renamedInAui): the keys and options that name it, and the formulas that read a column. Nothing
+ * where there is no aui file, or it names it nowhere.
+ */
+export async function renameInAui(aui: vscode.Uri, r: Renamed): Promise<void> {
+	if (!(await exists(aui))) return;
+	const { from, to } = r;
+	const name = fileName(aui);
+	await changeAui(
+		aui,
+		(text) => {
+			const after = renamedInAui(text, r);
+			return after === text ? undefined : after;
+		},
+		(line) => {
+			// One that is no object names nothing: nothing of it stops applying.
+			if (line === undefined) return undefined;
+			return r.kind === 'column'
+				? vscode.l10n.t(
+						'Arbitrary UI: the column is now “{to}”, but {name} has invalid JSON on line {line}, so its options for “{from}” no longer apply. Fix it, then rename “{from}” to “{to}” in it.',
+						{ name, line, from, to }
+					)
+				: vscode.l10n.t(
+						'Arbitrary UI: the block is now “{to}”, but {name} has invalid JSON on line {line}, so its options for “{from}” no longer apply. Fix it, then rename “{from}” to “{to}” in it.',
+						{ name, line, from, to }
+					);
+		}
+	);
+}

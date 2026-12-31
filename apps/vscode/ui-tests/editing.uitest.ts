@@ -3,10 +3,15 @@
 // file beside the data; the preview following saves, unsaved editors and the aui file's own
 // checking.
 import assert from 'node:assert/strict';
-import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import {
+	appendFileSync,
+	existsSync,
+	readFileSync,
+	writeFileSync
+} from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
-import type { Page } from 'playwright';
+import type { FrameLocator, Page } from 'playwright';
 import {
 	answerSaveDialog,
 	clickOpenPreview,
@@ -45,6 +50,17 @@ const PRICES_AUI = `{
 }
 `;
 
+/** Renames in the file the column whose heading reads `heading` to `to`, through its menu. */
+async function renameColumn(view: FrameLocator, heading: string, to: string) {
+	await view.locator('th', { hasText: heading }).click({ button: 'right' });
+	await view
+		.getByRole('menuitemradio', { name: 'Rename the column in the file…' })
+		.click();
+	const name = view.getByRole('textbox', { name: 'Column name' });
+	await name.fill(to);
+	await name.press('Enter');
+}
+
 describe('editing the data and its options', () => {
 	const vs = session('editing', {
 		// VS Code guesses a new editor's language a moment after text is pasted: JSON pasted as
@@ -70,6 +86,8 @@ describe('editing the data and its options', () => {
 			'prices.csv': 'sku,price,qty\nA-1,10,2\nB-2,20,1\n',
 			'prices.aui.json': PRICES_AUI,
 			'crew.aui.json': '{}',
+			'sales.csv': 'sku,price,qty\nA-1,10,2\nB-2,20,1\n',
+			'sales.aui.json': json({ price: { label: 'Unit price' } }),
 			'review.md':
 				'# Review\n\n| Key | Current | Proposed |\n|---|---|---|\n| `app.a` | one | two |\n| `app.b` | three | four |\n',
 			'count.md': COUNT,
@@ -766,17 +784,7 @@ describe('editing the data and its options', () => {
 
 			await step('turn editing on, rename the column in the file to cost');
 			await setEdit(view);
-			await view
-				.locator('th', { hasText: 'Unit price' })
-				.click({ button: 'right' });
-			await view
-				.getByRole('menuitemradio', { name: 'Rename the column in the file…' })
-				.click();
-			const name = view.getByRole('textbox', {
-				name: 'Column name'
-			});
-			await name.fill('cost');
-			await name.press('Enter');
+			await renameColumn(view, 'Unit price', 'cost');
 
 			await step(
 				'the CSV has the new heading, and the aui file follows: key, sort and formula'
@@ -797,6 +805,82 @@ describe('editing the data and its options', () => {
 			);
 			await previewShows(view, 'Unit price');
 			await previewShows(view, 'Total');
+		}));
+
+	test('an aui file open with unsaved changes takes a rename and a saved view among them, and is saved', () =>
+		vs.run('aui-unsaved', async ({ page, folder, step, replaceText }) => {
+			const csv = join(folder, 'sales.csv');
+			const aui = join(folder, 'sales.aui.json');
+			const tab = page.locator('.tab', { hasText: 'sales.aui.json' });
+			const unsaved = page.locator('.tab.dirty', { hasText: 'sales.aui.json' });
+			const price = { label: 'Unit price' };
+			/** Types `text` into the aui file's editor, and leaves it unsaved. */
+			const typeInAui = async (text: string) => {
+				await tab.click();
+				await replaceText(text);
+				await unsaved.waitFor();
+			};
+
+			await step('open sales.aui.json and give it a heading, unsaved');
+			await openFile(page, 'sales.aui.json');
+			await typeInAui(json({ $: { heading: 'Sales' }, price }));
+
+			await step('open sales.csv and its preview, rename price to cost');
+			await openFile(page, 'sales.csv');
+			await clickOpenPreview(page);
+			const view = preview(page);
+			await previewShows(view, 'Unit price');
+			await setEdit(view);
+			await renameColumn(view, 'Unit price', 'cost');
+
+			await step('the aui file is saved: what was typed, and the new name');
+			assert.deepEqual(await jsonOnceHolding(aui, '"cost"'), {
+				$: { heading: 'Sales' },
+				cost: price
+			});
+			await unsaved.waitFor({ state: 'detached' });
+			await previewShows(view, 'Sales');
+
+			await step('a new heading typed, unsaved; sort by Qty, Save view');
+			await typeInAui(json({ $: { heading: 'Sales 2026' }, cost: price }));
+			await view.getByRole('button', { name: 'Qty', exact: true }).click();
+			await saveView(view);
+			assert.deepEqual(await jsonOnceHolding(aui, '"sort"'), {
+				$: { heading: 'Sales 2026', sort: [{ by: 'qty', dir: 'asc' }] },
+				cost: price
+			});
+			await unsaved.waitFor({ state: 'detached' });
+			await previewShows(view, 'Sales 2026');
+
+			await step('the aui file broken, unsaved: a rename says so, writes none');
+			const saved = readFileSync(aui, 'utf8');
+			await typeInAui('{ "$": ');
+			await renameColumn(view, 'Unit price', 'amount');
+			await fileHolds(csv, 'sku,amount,qty\nA-1,10,2\nB-2,20,1\n');
+			await page
+				.locator('.notification-toast', {
+					hasText: 'its options for “cost” no longer apply'
+				})
+				.filter({ hasText: 'invalid JSON on line 1' })
+				.waitFor();
+			assert.equal(readFileSync(aui, 'utf8'), saved);
+
+			await step(
+				'the file changed on disk too: Save view overwrites nothing, and says so'
+			);
+			await typeInAui(json({ $: { heading: 'Typed here' } }));
+			const elsewhere = json({ $: { heading: 'Written by another program' } });
+			writeFileSync(aui, elsewhere);
+			await previewShows(view, 'Written by another program');
+			await view.getByRole('button', { name: 'SKU', exact: true }).click();
+			await unsavedViewButton(view).click();
+			await page
+				.locator('.notification-toast', {
+					hasText: "couldn't write the view into sales.aui.json"
+				})
+				.waitFor();
+			assert.equal(readFileSync(aui, 'utf8'), elsewhere);
+			await unsaved.waitFor();
 		}));
 
 	test('a note added in the view is saved into the aui file', () =>

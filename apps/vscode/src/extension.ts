@@ -24,16 +24,7 @@ import {
 	isSchemaOfAnother,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
-import {
-	editAui,
-	entryOffset,
-	auiUneditable,
-	type AuiEdit
-} from '@arbitrary-ui/core/infer/aui-edit';
-import {
-	renamedInAui,
-	type Renamed
-} from '@arbitrary-ui/core/infer/aui-rename';
+import { entryOffset, type AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import {
 	namedSchema,
 	SCHEMA_WITHIN
@@ -69,6 +60,7 @@ import {
 // Which files are data, and their names' stems: the plugins' file types count.
 import './install-core';
 import { pickedToCompare } from './compared-files';
+import { renameInAui, writeAui } from './aui-file';
 import { SITE } from '@arbitrary-ui/core/site';
 import * as vscode from 'vscode';
 import { webviewCsp } from './csp';
@@ -81,8 +73,6 @@ import {
 	exists,
 	fileName,
 	fileText,
-	openAsRead,
-	replaceText,
 	writeDifference,
 	same,
 	unsavedText
@@ -1969,42 +1959,6 @@ async function select(uri: vscode.Uri, start: number, end: number) {
 }
 
 /**
- * Follows a column or a markdown block renamed in a data file through its own aui file (core's
- * renamedInAui): the keys and options that name it, and the formulas that read a column. Nothing
- * where there is no aui file, or it names it nowhere. An aui file with unsaved changes is left as it
- * is, and said.
- */
-async function renameInAui(aui: vscode.Uri, r: Renamed) {
-	if (!(await exists(aui))) return;
-	const doc = await openAsRead(aui);
-	const before = doc.getText();
-	const after = renamedInAui(before, r);
-	if (after === before) return;
-	const name = fileName(aui);
-	if (doc.isDirty) {
-		const { from, to } = r;
-		vscode.window.showWarningMessage(
-			r.kind === 'column'
-				? vscode.l10n.t(
-						'Arbitrary UI: {name} has unsaved changes, so it still names the column “{from}”. Save it, then rename “{from}” to “{to}” in it.',
-						{ name, from, to }
-					)
-				: vscode.l10n.t(
-						'Arbitrary UI: {name} has unsaved changes, so it still names the block “{from}”. Save it, then rename “{from}” to “{to}” in it.',
-						{ name, from, to }
-					)
-		);
-		return;
-	}
-	if (!(await replaceText(doc, after)) || !(await doc.save()))
-		vscode.window.showWarningMessage(
-			vscode.l10n.t("Arbitrary UI: couldn't write the view into {name}.", {
-				name
-			})
-		);
-}
-
-/**
  * Gives the file on disk that a document shown from Git stands for (the old side of a diff). Git's
  * address keeps the file's path in its query, so a path worked out beside it reads the same file
  * again: its aui file and schema would be the data's own text. Any other address is its own.
@@ -2233,73 +2187,6 @@ async function readShown(
 /** Takes the start of a file, enough for the schema it names (namedSchema). */
 const head = (text: string | Uint8Array) =>
 	typeof text === 'string' ? text : decodeStart(text, 4 * SCHEMA_WITHIN);
-
-/**
- * Saves to options: makes the edits to the aui file as an editor edit, so Undo takes them back and
- * an open editor shows them, then saves it. A file with unsaved changes of its own is left unsaved:
- * saving would save those too. Returns true once saved.
- */
-async function writeAui(uri: vscode.Uri, edits: AuiEdit[]): Promise<boolean> {
-	if (!(await exists(uri)))
-		await vscode.workspace.fs.writeFile(uri, new Uint8Array());
-	const doc = await openAsRead(uri);
-	const dirty = doc.isDirty;
-	const before = doc.getText();
-	const after = editAui(before, edits);
-	const name = fileName(uri);
-	const why = auiUneditable(before);
-	if (why && 'parseErrorAt' in why) {
-		const at = doc.positionAt(why.parseErrorAt);
-		const open = vscode.l10n.t('Open');
-		inBackground(
-			vscode.window
-				.showWarningMessage(
-					vscode.l10n.t(
-						"Arbitrary UI: couldn't save the view because {name} has invalid JSON on line {line}. Fix it, then save again.",
-						{ name, line: at.line + 1 }
-					),
-					open
-				)
-				.then((picked) =>
-					picked === open
-						? vscode.window.showTextDocument(doc, {
-								selection: new vscode.Range(at, at)
-							})
-						: undefined
-				)
-		);
-		return false;
-	}
-	if (why) {
-		vscode.window.showWarningMessage(
-			vscode.l10n.t(
-				"Arbitrary UI: couldn't save the view: {name} isn't a JSON object. Fix it, then save again.",
-				{ name }
-			)
-		);
-		return false;
-	}
-	// The file already says what the edits would write.
-	if (after === before) return true;
-	if (!(await replaceText(doc, after))) {
-		vscode.window.showWarningMessage(
-			vscode.l10n.t("Arbitrary UI: couldn't write the view into {name}.", {
-				name
-			})
-		);
-		return false;
-	}
-	if (dirty) {
-		vscode.window.showInformationMessage(
-			vscode.l10n.t(
-				'Arbitrary UI: the view is in {name}, which has unsaved changes; save it to see them in the preview.',
-				{ name }
-			)
-		);
-		return false;
-	}
-	return doc.save();
-}
 
 /** Reads a sidecar's text, in the encoding it is in; undefined if it can't be read. */
 async function readText(uri: vscode.Uri): Promise<string | undefined> {

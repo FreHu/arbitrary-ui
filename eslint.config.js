@@ -30,6 +30,14 @@ const exampleLibrary = {
 		'only the web app lists examples: a single-file build would carry them all inlined, and the tag has nowhere to list them.'
 };
 
+/** Keeps a host from putting a change into its text a second way. */
+const oneTextChange = {
+	name: '@arbitrary-ui/core/infer/text-shift',
+	importNames: ['rangeAfter'],
+	message:
+		'Put a TextChange into the text with changedText (core/infer/text-shift.ts).'
+};
+
 /** Lists what core may not import: nothing above it. */
 const aboveCore = [
 	{
@@ -540,14 +548,31 @@ export default defineConfig(
 		rules: {
 			'@typescript-eslint/no-restricted-imports': [
 				'error',
+				{ paths: [oneTextChange] }
+			]
+		}
+	},
+	{
+		// VS Code changes an aui file one way, and saves it (aui-file.ts). Under the same rule name as the
+		// block above, which this one replaces for these files, so it repeats it.
+		files: ['apps/vscode/src/**/*.{ts,svelte}'],
+		ignores: ['apps/vscode/src/aui-file.ts', '**/*.spec.ts'],
+		rules: {
+			'@typescript-eslint/no-restricted-imports': [
+				'error',
 				{
 					paths: [
-						{
-							name: '@arbitrary-ui/core/infer/text-shift',
-							importNames: ['rangeAfter'],
+						oneTextChange,
+						...[
+							['aui-edit', 'editAui'],
+							['aui-rename', 'renamedInAui'],
+							['aui-rename', 'followRename']
+						].map(([file, name]) => ({
+							name: `@arbitrary-ui/core/infer/${file}`,
+							importNames: [name],
 							message:
-								'Put a TextChange into the text with changedText (core/infer/text-shift.ts).'
-						}
+								'Change an aui file through writeAui or renameInAui (aui-file.ts), which save it.'
+						}))
 					]
 				}
 			]
