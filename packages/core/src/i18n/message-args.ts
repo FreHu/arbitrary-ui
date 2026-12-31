@@ -45,6 +45,7 @@ export interface MessageArgs {
 	'app.data': never;
 	'app.dateStyle': never;
 	'app.dateStyleTitle': never;
+	'app.dialogRefused': { name: string | number };
 	'app.discardViewChanges': never;
 	'app.dismiss': never;
 	'app.displaySettings': never;

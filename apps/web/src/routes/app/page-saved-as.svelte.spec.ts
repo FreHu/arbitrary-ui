@@ -57,6 +57,9 @@ function saveAs(...picked: (string | undefined)[]) {
 			if (!name) throw new DOMException('no', 'AbortError');
 			// Emptied as it is picked, as the browser does.
 			await writeFile(dir, name, '');
+			// The page has the focus back before it has the file, and looks at the disk.
+			dispatchEvent(new Event('focus'));
+			await pause();
 			return dir.getFileHandle(name);
 		}
 	});
@@ -210,7 +213,10 @@ it('Save view with the data itself picked says so, and leaves it as it was', asy
 		.toBeVisible();
 	expect(await held('people.csv')).toBe(PEOPLE);
 	expect(await names()).toEqual(['people.csv']);
+	dispatchEvent(new Event('focus'));
+	await pause();
 	expect(emails()).toHaveLength(2);
+	expect(page.getByText(t('app.conflict')).query()).toBeNull();
 	// Still to be saved.
 	await press(t('app.saveViewUnsaved'));
 	await expect.poll(() => held(DIALOG).catch(() => '')).toContain('"sort"');
@@ -337,6 +343,27 @@ it.each([
 		await expect.element(saveButton(t('app.saveView'))).toBeVisible();
 	}
 );
+
+it('an aui file that can’t be written leaves the view unsaved, and the next click writes it once it can', async () => {
+	await openedAlone({}, AUI);
+	vi.spyOn(console, 'error').mockImplementation(() => {});
+	const locked = vi
+		.spyOn(FileSystemFileHandle.prototype, 'createWritable')
+		.mockRejectedValue(
+			new DOMException('locked', 'NoModificationAllowedError')
+		);
+	onTestFinished(() => void vi.restoreAllMocks());
+	await press(t('app.saveViewUnsaved'));
+	await expect.poll(() => locked.mock.calls.length).toBeGreaterThan(0);
+	await pause();
+	await pause();
+	await expect.element(saveButton(t('app.saveViewUnsaved'))).toBeVisible();
+	expect(await held(DIALOG)).toBe(AUI);
+	locked.mockRestore();
+	await press(t('app.saveViewUnsaved'));
+	await expect.poll(() => held(DIALOG)).toContain('"sort"');
+	await expect.element(saveButton(t('app.saveView'))).toBeVisible();
+});
 
 it('options typed for a file without an aui file are unsaved until it has one, and no such file is listed', async () => {
 	const dialogs = saveAs(DIALOG);

@@ -224,14 +224,9 @@ const permission = (entry: Entry, request: boolean) =>
 		? entry.handle.requestPermission({ mode: 'read' })
 		: entry.handle.queryPermission({ mode: 'read' });
 
-/** Deletes the file `h`, through the folder holding it when known, else through the handle where the browser can. */
-async function removeFile(
-	h: FileSystemFileHandle,
-	folder: FileSystemDirectoryHandle | undefined
-) {
-	if (folder) await folder.removeEntry(h.name);
-	else await h.remove?.();
-}
+/** Reads a file whole, as it is on disk now. */
+const bytesOf = async (h: FileSystemFileHandle) =>
+	(await h.getFile()).arrayBuffer();
 
 /** Tells whether `h` may be written, asking the browser when it may not yet: needs a click or key press. */
 async function writable(h: FileSystemHandle) {
@@ -285,6 +280,17 @@ export type BesideSaved =
 	| 'unchanged'
 	| 'needs-pick'
 	| { changed: string };
+
+/** Says what a save dialog asks a place for: a file of the kind, for the remembered files `of`. */
+type AskedPlace = [
+	kind: Sidecar,
+	asked: {
+		suggestedName: string;
+		of: readonly (Entry & { kind: 'file' })[];
+		/** Names the files whose own aui file it can't be. */
+		owners?: readonly string[];
+	}
+];
 
 export class Workspace {
 	/** Holds what the reader opened; raw, as a folder's files can number tens of thousands. */
@@ -1078,75 +1084,90 @@ export class Workspace {
 		const compared = at.flatMap((c) => this.openedOf(c.id)?.entry ?? []);
 		return this.#pickPlace('aui', {
 			suggestedName: 'comparison.aui.json',
-			data: compared.flatMap((e) => (e.kind === 'file' ? [e.handle] : [])),
+			of: compared.filter((e) => e.kind === 'file'),
 			owners: compared.map((e) => e.name)
 		});
 	}
 
+	/** Counts the starts and ends of a save dialog: odd while one is open, or what it emptied isn't back yet. */
+	#dialogs = 0;
+
+	/** Asks as {@link #askPlace} does, the files on disk not looked at meanwhile. */
+	async #pickPlace(...asked: AskedPlace) {
+		this.#dialogs++;
+		try {
+			return await this.#askPlace(...asked);
+		} finally {
+			this.#dialogs++;
+		}
+	}
+
 	/**
 	 * Has the browser ask where a file of `kind` goes: the one way to, for a single file's own and for a comparison's
-	 * rules. It starts beside `data`, the files it is for. The browser empties an existing file as it is picked, before the
-	 * page may look: `data` picked by mistake is put back as it was, and refused in words. The own aui file of one of
-	 * `owners` is refused too. A name without the kind's ending gets it (`rules.json` → `rules.aui.json`), in place of the
-	 * empty file the picker made: beside it when an opened folder holds it, else the browser asks again with that name,
-	 * which keeps an existing file from being replaced unasked.
+	 * rules. It starts beside the files it is for, `of`. The browser empties an existing file as it is picked, before the
+	 * page may look: one remembered with `of` is put back as it was. The data itself is refused in words, and so is the own
+	 * aui file of one of `owners`. A name without the kind's ending gets it (`rules.json` → `rules.aui.json`): beside the
+	 * file picked when an opened folder holds it, else the browser asks again with that name, which keeps an existing file
+	 * from being replaced unasked. The file picked stays, empty: it may be one the browser emptied.
 	 */
-	async #pickPlace(
-		kind: Sidecar,
-		{
-			suggestedName: suggested,
-			data,
-			owners = []
-		}: {
-			suggestedName: string;
-			data: readonly FileSystemFileHandle[];
-			owners?: readonly string[];
-		}
+	async #askPlace(
+		...[kind, { suggestedName: suggested, of, owners = [] }]: AskedPlace
 	): Promise<
 		FileSystemFileHandle | { ownAui: string; of: string } | undefined
 	> {
-		const held: { h: FileSystemFileHandle; bytes: ArrayBuffer }[] = [];
-		for (const h of data)
-			held.push({ h, bytes: await (await h.getFile()).arrayBuffer() });
-		let startIn: FileSystemHandle | undefined = data.at(0);
+		const held: {
+			h: FileSystemFileHandle;
+			bytes: ArrayBuffer;
+			data: boolean;
+		}[] = [];
+		for (const e of of) {
+			held.push({ h: e.handle, bytes: await bytesOf(e.handle), data: true });
+			const beside = Object.values(e.comparisonRules ?? {});
+			for (const h of [e.aui, e.css, e.schema, ...beside]) {
+				// One gone, or not to be read, can't be put back.
+				const bytes = h && (await bytesOf(h).catch(() => undefined));
+				if (bytes) held.push({ h, bytes, data: false });
+			}
+		}
+		let startIn: FileSystemHandle | undefined = of.at(0)?.handle;
 		let suggestedName = suggested;
-		// Holds the empty file the last pick made, kept until the picker no longer starts beside it.
-		let made: FileSystemFileHandle | undefined;
 		for (;;) {
-			let h: FileSystemFileHandle | undefined;
+			let h: FileSystemFileHandle;
 			try {
 				h = await window.showSaveFilePicker({
 					suggestedName,
 					...(startIn && { startIn }),
 					types: [pickerType(kind)]
 				});
-			} catch {
-				// Cancelled.
+			} catch (e) {
+				if (e instanceof DOMException && e.name === 'AbortError')
+					return undefined; // cancelled
+				// Too long after the click.
+				if (
+					e instanceof DOMException
+					&& ['SecurityError', 'NotAllowedError'].includes(e.name)
+				)
+					throw new Refusal(
+						t('app.dialogRefused', { name: of.at(0)?.name ?? suggested }),
+						{ cause: e }
+					);
+				throw e;
 			}
-			if (made && !(h && (await made.isSameEntry(h))))
-				await removeFile(made, undefined);
-			made = undefined;
-			if (!h) return undefined;
-			for (const was of held)
-				if (await was.h.isSameEntry(h)) {
-					await writeFile(h, new Uint8Array(was.bytes));
-					const open = this.#open;
-					if (open && (await open.data.isSameEntry(h)))
-						open.version = versionOf(await h.getFile());
-					throw new Refusal(t('app.pickedIsData', { name: h.name, suggested }));
-				}
+			for (const was of held) {
+				if (!(await was.h.isSameEntry(h))) continue;
+				await writeFile(h, new Uint8Array(was.bytes));
+				if (!was.data) break;
+				const open = this.#open;
+				if (open && (await open.data.isSameEntry(h)))
+					open.version = versionOf(await h.getFile());
+				throw new Refusal(t('app.pickedIsData', { name: h.name, suggested }));
+			}
 			const name = NAMED_AS[kind](h.name);
 			const owner = auiOwner(name, [...owners]);
-			if (!owner && name === h.name) return h;
+			if (owner) return { ownAui: name, of: owner };
+			if (name === h.name) return h;
 			const folder = await this.#folderHolding(h);
-			const empty = (await h.getFile()).size === 0;
-			if (owner || folder) {
-				if (empty) await removeFile(h, folder);
-				return owner
-					? { ownAui: name, of: owner }
-					: folder?.getFileHandle(name, { create: true });
-			}
-			if (empty) made = h;
+			if (folder) return folder.getFileHandle(name, { create: true });
 			startIn = h;
 			suggestedName = name;
 		}
@@ -1386,7 +1407,8 @@ export class Workspace {
 	 * isn't there. The files beside it count as before until the page takes them.
 	 */
 	async changedOnDisk(): Promise<Loaded | 'gone' | undefined> {
-		if (!this.#open || !this.current) return undefined;
+		const dialogs = this.#dialogs;
+		if (!this.#open || !this.current || dialogs % 2) return undefined;
 		let file: File;
 		try {
 			file = await this.#open.data.getFile();
@@ -1400,7 +1422,11 @@ export class Workspace {
 		)
 			return undefined;
 		const { asRead } = this.#open;
-		const read = await this.load(this.current);
+		const read = await this.load(
+			this.current,
+			undefined,
+			() => dialogs === this.#dialogs
+		);
 		if (read && this.#open) this.#open.asRead = asRead;
 		return read;
 	}
@@ -1413,10 +1439,16 @@ export class Workspace {
 	async besideChangedOnDisk(): Promise<Loaded | undefined> {
 		const open = this.#open;
 		const writes = this.#writes;
-		if (!open || this.#writesUnderWay || !(await anyChanged(open.beside)))
-			return undefined;
+		const dialogs = this.#dialogs;
+		if (!open || this.#writesUnderWay || dialogs % 2) return undefined;
+		if (!(await anyChanged(open.beside))) return undefined;
 		const read = await this.#besideAgain(open);
-		if (open !== this.#open || writes !== this.#writes) return undefined;
+		if (
+			open !== this.#open
+			|| writes !== this.#writes
+			|| dialogs !== this.#dialogs
+		)
+			return undefined;
 		open.beside = read.seen;
 		open.disk = { ...open.disk, ...read.disk };
 		return open.disk;
@@ -1724,7 +1756,10 @@ export class Workspace {
 		const h =
 			known && (await writable(known))
 				? known
-				: await this.#pickPlace(kind, { suggestedName, data: [open.data] });
+				: await this.#pickPlace(kind, {
+						suggestedName,
+						of: open.entry.kind === 'file' ? [open.entry] : []
+					});
 		if (!h || !('kind' in h)) return false;
 		if (h === open.entry[kind]) return true;
 		open.entry = { ...open.entry, [kind]: h };

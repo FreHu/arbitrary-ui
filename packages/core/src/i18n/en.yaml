@@ -362,6 +362,9 @@ app:
   # Error after the reader picked the data file itself in the browser's save dialog, as the file for its options, CSS or
   # schema. {name} is that file, e.g. orders.json; {suggested} is a name that fits, e.g. orders.aui.json.
   pickedIsData: '{name} is the data itself, so nothing was saved into it. Save again and pick another name, such as {suggested}.'
+  # Error when the browser refused to open its save dialog, as it does some seconds after a click. {name} is the data file,
+  # which is read before the dialog opens.
+  dialogRefused: "The browser didn't open its save dialog. That happens when reading {name} takes too long after your click. Try again."
   # Item in that menu: saves them, and from now on saves such changes at once for every file.
   saveViewAlways: 'Always save'
   # Checkbox in the settings: the same choice, to turn on or off.

@@ -150,6 +150,7 @@
 	"app.saveViewPickTitle": "Asks which aui file keeps the rules for these files, then writes them there.",
 	"app.rulesFileOwned": "{name} is {data}'s own aui file. Pick another one for the rules of files compared together.",
 	"app.pickedIsData": "{name} is the data itself, so nothing was saved into it. Save again and pick another name, such as {suggested}.",
+	"app.dialogRefused": "The browser didn't open its save dialog. That happens when reading {name} takes too long after your click. Try again.",
 	"app.saveViewAlways": "Always save",
 	"app.saveViewSetting": "Save view changes automatically",
 	"app.saveViewSettingTitle": "Write view changes to the aui file automatically; when off, wait for “Save view”.",

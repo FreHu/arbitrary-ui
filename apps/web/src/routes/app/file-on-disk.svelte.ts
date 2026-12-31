@@ -41,7 +41,7 @@ export interface Unfit {
 export class FileOnDisk {
 	/** Holds the open file's data as on disk, to tell whether the editor holds unsaved edits. */
 	text = $state<string>();
-	/** Marks a single file's options or CSS with nowhere to go until the reader picks a file for them. */
+	/** Marks options, CSS or a schema in no file until the reader clicks: they have no place, or couldn't be written. */
 	needsPick = $state<Partial<Record<Sidecar, boolean>>>({});
 	/** Holds the open file as changed on disk while the editor held unsaved edits. */
 	conflict = $state<Loaded>();
@@ -152,7 +152,13 @@ export class FileOnDisk {
 	async saveBeside(kind: Sidecar, src: string, over?: string) {
 		if (!this.ws.current) return;
 		const opens = this.#opens;
-		const saved = await this.ws.saveSidecar(kind, src, over);
+		const saved = await this.ws
+			.saveSidecar(kind, src, over)
+			.catch((e: unknown) => {
+				// Locked, or read-only: it waits for a click, as one without a place does.
+				if (opens === this.#opens) this.needsPick[kind] = true;
+				throw e;
+			});
 		// Another document opened meanwhile: what the save found is about the one before.
 		if (opens !== this.#opens) return;
 		this.needsPick[kind] = saved === 'needs-pick';

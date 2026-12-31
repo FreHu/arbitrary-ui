@@ -993,7 +993,7 @@ describe('the pickers', () => {
 			);
 			expect(suggested).toEqual([sidecarNames('a.json')[kind], name]);
 			expect(await readText(await root.getFileHandle(name))).toBe('{}');
-			await expect(root.getFileHandle(picked)).rejects.toThrow();
+			expect(await readText(await root.getFileHandle(picked))).toBe('');
 		}
 	);
 
@@ -1220,7 +1220,7 @@ describe('the pickers', () => {
 		return names.sort();
 	}
 
-	it('a rules file named without .aui.json gets it, in place of the empty file the picker made', async () => {
+	it('a rules file named without .aui.json gets it, the file picked left as the browser emptied it', async () => {
 		await compareWithSaveAs(
 			'rules.json',
 			{ inFolder: true },
@@ -1232,6 +1232,7 @@ describe('the pickers', () => {
 				expect(await namesInRoot()).toEqual([
 					'first.json',
 					'rules.aui.json',
+					'rules.json',
 					'second.json'
 				]);
 				expect(
@@ -1254,13 +1255,14 @@ describe('the pickers', () => {
 			).toEqual({ other: { compare: true }, a: { compare: false } });
 			expect(await namesInRoot()).toEqual([
 				'first.json',
+				'rules',
 				'rules.aui.json',
 				'second.json'
 			]);
 		});
 	});
 
-	it('outside a folder opened, a rules file named without .aui.json has the browser ask again with it, the empty file gone', async () => {
+	it('outside a folder opened, a rules file named without .aui.json has the browser ask again with it', async () => {
 		await compareWithSaveAs('rules.json', {}, async (ws, at, suggested) => {
 			expect(
 				await ws.saveComparisonRules(at, '{"a":{"compare":false}}', true)
@@ -1270,12 +1272,13 @@ describe('the pickers', () => {
 			expect(await namesInRoot()).toEqual([
 				'first.json',
 				'rules.aui.json',
+				'rules.json',
 				'second.json'
 			]);
 		});
 	});
 
-	it('cancelling that second ask leaves no empty file behind', async () => {
+	it('cancelling that second ask keeps no rules file', async () => {
 		await compareWithSaveAs(
 			'rules.json',
 			{ cancelAgain: true },
@@ -1283,19 +1286,82 @@ describe('the pickers', () => {
 				expect(
 					await ws.saveComparisonRules(at, '{"a":{"compare":false}}', true)
 				).toBeUndefined();
-				expect(await namesInRoot()).toEqual(['first.json', 'second.json']);
+				expect(await namesInRoot()).toEqual([
+					'first.json',
+					'rules.json',
+					'second.json'
+				]);
 				expect(ws.rulesFor(at)).toBeUndefined();
 			}
 		);
 	});
 
-	it("a rules file named as a compared file's own aui file is refused, and the picker's empty file goes", async () => {
+	it("a rules file named as a compared file's own aui file is refused", async () => {
 		await compareWithSaveAs('first', {}, async (ws, at) => {
 			expect(
 				await ws.saveComparisonRules(at, '{"a":{"compare":false}}', true)
 			).toEqual({ ownAui: 'first.aui.json', of: 'first.json' });
-			expect(await namesInRoot()).toEqual(['first.json', 'second.json']);
+			expect(await namesInRoot()).toEqual([
+				'first',
+				'first.json',
+				'second.json'
+			]);
 			expect(ws.rulesFor(at)).toBeUndefined();
 		});
 	});
+
+	it('a file remembered with the files compared, picked for their rules, holds what it held', async () => {
+		const own = '{"a":{"label":"A"}}';
+		const others = '{"b":{"label":"B"}}';
+		const first = await file(root, 'first.json', '{"a":1}');
+		const second = await file(root, 'second.json', '{"a":2}');
+		const third = await file(root, 'third.json', '{"a":3}');
+		const aui = await file(root, 'first.aui.json', own);
+		const rules = await file(root, 'rules.aui.json', others);
+		const ws = new Workspace();
+		await ws.init();
+		await ws.addFiles([first, third, rules]);
+		const at = await ws.addFiles([first, second, aui]);
+		const saveInto = async (name: string) => {
+			let saved: unknown;
+			// Emptied as it is picked, as the browser does.
+			const showSaveFilePicker = () => file(root, name, '');
+			await withPickers({ showSaveFilePicker }, async () => {
+				saved = await ws.saveComparisonRules(
+					at,
+					'{"a":{"compare":false}}',
+					true
+				);
+			});
+			return saved;
+		};
+		expect(await saveInto('first.aui.json')).toEqual({
+			ownAui: 'first.aui.json',
+			of: 'first.json'
+		});
+		expect(await readText(aui)).toBe(own);
+		await expect(saveInto('second.json')).rejects.toThrow('second.json');
+		expect(await readText(second)).toBe('{"a":2}');
+		expect(await saveInto('rules.aui.json')).toEqual({
+			written: 'rules.aui.json'
+		});
+		expect(JSON.parse(await readText(rules))).toEqual({
+			a: { compare: false },
+			b: { label: 'B' }
+		});
+	});
+
+	it.each(['SecurityError', 'NotAllowedError'])(
+		'a dialog the browser doesn’t open is said, not taken for a cancel: %s',
+		async (name) => {
+			const { ws } = await openedFile('a.json', '{}');
+			const showSaveFilePicker = () =>
+				Promise.reject(new DOMException('no click', name));
+			await withPickers({ showSaveFilePicker }, async () => {
+				await expect(ws.pickSidecar('aui', '{"x":{}}')).rejects.toThrow(
+					t('app.dialogRefused', { name: 'a.json' })
+				);
+			});
+		}
+	);
 });
