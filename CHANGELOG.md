@@ -1,5 +1,51 @@
 # Changelog
 
+## [Unreleased]
+
+### Aui in an agent's chat (local MCP app)
+
+Ask Claude to show you a data file, and it opens in the conversation: tested in Claude Desktop, and in Claude chats in Orca. Files remain interactive and editable inside the chat. Opening it sends the agent only the file's name. What you change and save is reported back to the agent.
+
+```sh
+claude plugin install arbitrary-ui --marketplace FreHu/arbitrary-ui
+```
+
+- The plugin sets up both the chat and the agent skill. For Claude Desktop's Chat tab, see the [chat guide](https://github.com/FreHu/arbitrary-ui/blob/main/docs/chat.md).
+- With **Edit** on, changes wait until you save them all at once. Nothing is saved when the same line has changed in the file since.
+- Images, embedded files, and links to other files in the same repository work in markdown documents.
+- The agent skill has been shortened, and it now leaves simpler tasks that aui can also do to the agent's own scripts, as it doesn't add much value there.
+
+### Units
+
+- Totals, sorts, filters, charts, and formulas read the unit in a field beside each number, so `4 ms` and `2 s` no longer total 6.
+- Weights, lengths, areas, volumes, speeds, frequencies, and temperatures convert, such as kg with lb, or °C with °F.
+- Units in a heading's brackets are recognized, as in `Wait (ms)`.
+- `pause_s` counts as seconds beside a column such as `wait_ms`.
+- Durations with a space, such as `4 ms` or `1 h 30 min`, count like `4ms`.
+- Any number column can be given a unit under **Unit** in **Column settings…**, or with `sourceUnit` in the aui file.
+
+### Everywhere
+
+- **Column settings…** separates what is in the file from how it is shown, and each default shows where it came from, such as `kg, from the name`.
+- Values in JSON lines files can be edited in VS Code, Orca, DeepSeek Harness, and an agent's chat. The web app can't edit them for now.
+- Dates that don't exist, such as `2026-02-30`, stay as written with a warning mark, and no longer overflow to a day in March.
+- Averages of money keep the currency's decimals, so an average reads €598.86, not €598.864.
+- The outline now always shows values as written in the file.
+- Details in square brackets in syslog lines show as columns, and can be searched, filtered, and masked.
+- An empty file opens with a note that it is empty.
+- One search in the toolbar covers the preview, the outline, and the structure.
+- Screen readers announce a table's name and size, which item a cell belongs to, and what is left after filtering.
+- **Fixed:** A short CSV line after a blank one could be read as the heading of a new table. A mask on its column then didn't cover it, so its values could end up in an export.
+- **Fixed:** Stripe amounts in forints showed 100 times too high, and amounts in disputes and other less common Stripe objects were not converted from cents.
+- **Fixed:** Search now scrolls to a match in a column that is out of view.
+- **Fixed:** Accented CSV headings such as `číslo` get a capital letter like the others.
+- **Fixed:** Exported pages no longer start with empty space at the top.
+
+### Web app
+
+- A comparison stays open after a reload, with **Swap** and the way items are matched.
+- **Fixed:** A file opened once keeps its name after a reload.
+
 ## [0.23.0] - 2026-12-29
 
 You can now edit nearly any markdown file, and far less is left out without a word.
