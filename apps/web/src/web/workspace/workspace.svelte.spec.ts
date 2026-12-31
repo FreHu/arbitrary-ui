@@ -971,6 +971,32 @@ describe('the pickers', () => {
 		);
 	});
 
+	it.each([
+		['aui', 'b.json', 'b.aui.json'],
+		['css', 'b', 'b.css'],
+		['schema', 'b.json', 'b.schema.json']
+	] as const)(
+		'a name for the %s picked without its ending, %s, gets it',
+		async (kind, picked, name) => {
+			const { ws } = await openedFile('a.json', '{}');
+			const suggested: (string | undefined)[] = [];
+			await withPickers(
+				{
+					showSaveFilePicker: async (o) => {
+						suggested.push(o?.suggestedName);
+						return file(root, suggested.length > 1 ? name : picked, '');
+					}
+				},
+				async () => {
+					expect(await ws.pickSidecar(kind, '{}')).toBe(true);
+				}
+			);
+			expect(suggested).toEqual([sidecarNames('a.json')[kind], name]);
+			expect(await readText(await root.getFileHandle(name))).toBe('{}');
+			await expect(root.getFileHandle(picked)).rejects.toThrow();
+		}
+	);
+
 	it('a file picked again by itself keeps the files remembered beside it, and takes one picked with it', async () => {
 		await writeFiles(root, {
 			'p.csv': 'a\n1\n',
@@ -1057,9 +1083,10 @@ describe('the pickers', () => {
 		const query = proto.queryPermission;
 		const request = proto.requestPermission;
 		proto.queryPermission = async (d) =>
-			d?.mode === 'readwrite' ? 'prompt' : 'granted';
+			d?.mode === 'readwrite' ? may : 'granted';
+		let may: PermissionState = 'prompt';
 		let answer: PermissionState = 'granted';
-		proto.requestPermission = async () => answer;
+		proto.requestPermission = async () => (may = answer);
 		const picker = async (): Promise<FileSystemFileHandle> => {
 			throw new Error('the save picker opened');
 		};
@@ -1079,6 +1106,7 @@ describe('the pickers', () => {
 			});
 			expect(await readText(auiOptions)).toBe('{"x":{}}');
 			// Refused: then it asks where after all, and the reader cancels.
+			may = 'prompt';
 			answer = 'denied';
 			await withPickers({ showSaveFilePicker: cancelled }, async () => {
 				expect(await ws.pickSidecar('aui', '{"y":{}}')).toBe(false);

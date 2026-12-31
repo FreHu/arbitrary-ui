@@ -538,29 +538,34 @@ export class OpenDocument {
 	/**
 	 * Keeps what the reader changed in the view in the options' text, which goes on as typing does. An option
 	 * a folder's `aui.json` set (`sources`) goes back into it. A comparison's go to its rules file. `ask`,
-	 * from a click, asks where that is, or a single file's aui file, where it isn't known yet. While the data has a rename not saved, the options stay under
-	 * the old name too: the change may still be dropped.
+	 * from a click, asks where that is, or the aui file, and for leave to write it. While the data has a rename not saved,
+	 * the options stay under the old name too: the change may still be dropped.
 	 */
 	saveView(edits: AuiEdit[], sources: AuiSources, ask: boolean) {
 		const s = this.shown;
 		const { own, folders } = s.comparing
 			? { own: edits, folders: [] }
 			: routedEdits(edits, sources);
-		if (own.length)
-			inBackground(
-				this.#editOptions((text) => {
-					const waiting = { ...s.waiting(s.text), every: true };
-					return editAui(followed(text, waiting).text, own);
-				}).then(async () => {
-					// At once: the browser opens its dialog only shortly after the click.
-					if (ask && s === this.shown && this.#ws.auiUnplaced)
-						await this.onDisk.pickBeside('aui', s.written.aui);
-				})
-			);
+		if (own.length) inBackground(this.#saveOwn(s, own, ask));
 		for (const [file, into] of folders)
 			inBackground(this.#saveFolderEdits(s, file, into));
 		// No file is open then: the options hold the edits by now.
 		if (s.comparing) inBackground(this.#saveRules(s, ask));
+	}
+
+	/**
+	 * Puts the view's changes into the options of `doc`, and with `ask` into its aui file. Where that has no place, they
+	 * stay changes to the view, unsaved. The place comes first: a file found there has options the changes go into.
+	 */
+	async #saveOwn(doc: ShownDoc, edits: AuiEdit[], ask: boolean) {
+		const toFile = ask && !!this.#ws.current;
+		if (toFile && !(await this.#ws.placeBesideOpen('aui'))) return;
+		if (doc !== this.shown) return;
+		await this.#editOptions((text) => {
+			const waiting = { ...doc.waiting(doc.text), every: true };
+			return editAui(followed(text, waiting).text, edits);
+		});
+		if (toFile && doc === this.shown) await this.#writeBeside('aui');
 	}
 
 	/** Writes the comparison's rules, its `compare` options, into its rules file: one file keeps the rules of many. */

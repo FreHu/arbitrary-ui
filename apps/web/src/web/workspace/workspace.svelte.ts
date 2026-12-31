@@ -73,6 +73,7 @@ import {
 } from './folder';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import { withRulesOf } from '@arbitrary-ui/core/input/rules-files';
+import { Refusal } from '@arbitrary-ui/core/input/unreadable';
 import type { AuiFile, PartPlace } from '@arbitrary-ui/core/infer/aui';
 import {
 	editableAui,
@@ -1072,22 +1073,43 @@ export class Workspace {
 		return { written: h.name };
 	}
 
+	/** Has the browser ask for a file to keep the rules of the files `at`, not the own aui file of one of them. */
+	#pickRulesFile(at: readonly Current[]) {
+		const compared = at.flatMap((c) => this.openedOf(c.id)?.entry ?? []);
+		return this.#pickPlace('aui', {
+			suggestedName: 'comparison.aui.json',
+			data: compared.flatMap((e) => (e.kind === 'file' ? [e.handle] : [])),
+			owners: compared.map((e) => e.name)
+		});
+	}
+
 	/**
-	 * Has the browser ask for a new file to keep the rules of the files `at`. A name picked without
-	 * `.aui.json` gets it (`rules.json` → `rules.aui.json`), in place of the empty file the picker
-	 * made: beside it when an opened folder holds it, else the browser asks again with that name,
+	 * Has the browser ask where a file of `kind` goes: the one way to, for a single file's own and for a comparison's
+	 * rules. It starts beside `data`, the files it is for. The browser empties an existing file as it is picked, before the
+	 * page may look: `data` picked by mistake is put back as it was, and refused in words. The own aui file of one of
+	 * `owners` is refused too. A name without the kind's ending gets it (`rules.json` → `rules.aui.json`), in place of the
+	 * empty file the picker made: beside it when an opened folder holds it, else the browser asks again with that name,
 	 * which keeps an existing file from being replaced unasked.
 	 */
-	async #pickRulesFile(
-		at: readonly Current[]
+	async #pickPlace(
+		kind: Sidecar,
+		{
+			suggestedName: suggested,
+			data,
+			owners = []
+		}: {
+			suggestedName: string;
+			data: readonly FileSystemFileHandle[];
+			owners?: readonly string[];
+		}
 	): Promise<
 		FileSystemFileHandle | { ownAui: string; of: string } | undefined
 	> {
-		const compared = at.flatMap((c) => this.openedOf(c.id)?.entry ?? []);
-		let startIn: FileSystemHandle | undefined = compared.find(
-			(e) => e.kind === 'file'
-		)?.handle;
-		let suggestedName = 'comparison.aui.json';
+		const held: { h: FileSystemFileHandle; bytes: ArrayBuffer }[] = [];
+		for (const h of data)
+			held.push({ h, bytes: await (await h.getFile()).arrayBuffer() });
+		let startIn: FileSystemHandle | undefined = data.at(0);
+		let suggestedName = suggested;
 		// Holds the empty file the last pick made, kept until the picker no longer starts beside it.
 		let made: FileSystemFileHandle | undefined;
 		for (;;) {
@@ -1096,7 +1118,7 @@ export class Workspace {
 				h = await window.showSaveFilePicker({
 					suggestedName,
 					...(startIn && { startIn }),
-					types: [pickerType('aui')]
+					types: [pickerType(kind)]
 				});
 			} catch {
 				// Cancelled.
@@ -1105,16 +1127,19 @@ export class Workspace {
 				await removeFile(made, undefined);
 			made = undefined;
 			if (!h) return undefined;
-			const name = asAuiName(h.name);
-			const owner = auiOwner(
-				name,
-				compared.map((e) => e.name)
-			);
+			for (const was of held)
+				if (await was.h.isSameEntry(h)) {
+					await writeFile(h, new Uint8Array(was.bytes));
+					const open = this.#open;
+					if (open && (await open.data.isSameEntry(h)))
+						open.version = versionOf(await h.getFile());
+					throw new Refusal(t('app.pickedIsData', { name: h.name, suggested }));
+				}
+			const name = NAMED_AS[kind](h.name);
+			const owner = auiOwner(name, [...owners]);
 			if (!owner && name === h.name) return h;
 			const folder = await this.#folderHolding(h);
-			const empty =
-				(await h.getFile()).size === 0
-				&& !compared.some((e) => e.kind === 'file' && e.name === h.name);
+			const empty = (await h.getFile()).size === 0;
 			if (owner || folder) {
 				if (empty) await removeFile(h, folder);
 				return owner
@@ -1682,50 +1707,63 @@ export class Workspace {
 	}
 
 	/**
-	 * Picks where a single file's aui file, CSS or schema go, beside it by default, and writes there.
-	 * False when the browser may not, or the reader cancelled; a file changed meanwhile stays, as in
-	 * {@link saveSidecar}.
+	 * Has a place for the open file's `kind` that may be written, asking for what is missing, from a click: a folder's or a
+	 * remembered file's permission, else where it goes. One already beside the file in an open folder is found unasked.
+	 * False when the browser may not, or the reader cancelled.
 	 */
-	async pickSidecar(
-		kind: Sidecar,
-		text: string
-	): Promise<boolean | { changed: string }> {
+	async placeBesideOpen(kind: Sidecar): Promise<boolean> {
 		const open = this.#open;
 		if (!open) return false;
-		// In a folder the place is known, and a file picked with the data may only be read: writing it needs
-		// asking, from this click.
-		const at = placeBeside(open, kind);
-		if (at && (await writable('dir' in at ? open.entry.handle : at))) {
-			const saved = await this.#inTurn(() => writeBeside(open, at, kind, text));
-			return typeof saved === 'object' ? saved : true;
-		}
-		if (open.dir) return false;
-		let h: FileSystemFileHandle;
-		try {
-			h = await window.showSaveFilePicker({
-				suggestedName: sidecarNames(open.data.name)[kind],
-				startIn: open.data,
-				types: [pickerType(kind)]
-			});
-		} catch {
-			return false; // cancelled
-		}
+		if (open.dir) return writable(open.entry.handle);
+		const suggestedName = sidecarNames(open.data.name)[kind];
+		const known =
+			open.entry[kind]
+			?? (await this.#besideInFolder(open.data)).find(
+				(h) => h.name === suggestedName
+			);
+		const h =
+			known && (await writable(known))
+				? known
+				: await this.#pickPlace(kind, { suggestedName, data: [open.data] });
+		if (!h || !('kind' in h)) return false;
+		if (h === open.entry[kind]) return true;
 		open.entry = { ...open.entry, [kind]: h };
 		await putEntry($state.snapshot<Entry>(open.entry));
 		this.opened = this.opened.map((o) =>
 			o.entry.id === open.entry.id ? { ...o, entry: open.entry } : o
 		);
-		await this.#inTurn(async () => {
-			await rewrite(h, () => text);
-			open.asRead[kind] = text;
-			open.beside = [
-				...open.beside.filter((s) => s.kind !== kind),
-				{ ...seenAs(h), kind }
-			];
-		});
+		// Not read yet: what it holds isn't written over unseen.
+		open.asRead[kind] = '';
+		open.beside = [
+			...open.beside.filter((s) => s.kind !== kind),
+			{ ...seenAs(h), kind }
+		];
 		return true;
 	}
+
+	/**
+	 * Writes the open file's aui file, CSS or schema where {@link placeBesideOpen} has a place for it. False without one; a
+	 * file that says something else stays, as in {@link saveSidecar}.
+	 */
+	async pickSidecar(
+		kind: Sidecar,
+		text: string
+	): Promise<boolean | { changed: string }> {
+		if (!(await this.placeBesideOpen(kind))) return false;
+		const saved = await this.saveSidecar(kind, text);
+		return typeof saved === 'object' ? saved : saved !== 'needs-pick';
+	}
 }
+
+/** Gives a name picked for a file of each kind the ending the kind goes by. */
+const NAMED_AS: Record<Sidecar, (name: string) => string> = {
+	aui: asAuiName,
+	css: (name) => (/\.css$/i.test(name) ? name : `${name}.css`),
+	schema: (name) =>
+		/\.schema\.json$/i.test(name)
+			? name
+			: `${name.replace(/\.json$/i, '')}.schema.json`
+};
 
 /** Remembers a file picked by itself, not read yet. */
 const seenAs = (h: FileSystemFileHandle): Seen => ({

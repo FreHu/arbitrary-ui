@@ -359,6 +359,9 @@ app:
   # Warning after picking a file to keep a comparison's rules that is the own aui file of one of the
   # files compared. {name} is the name picked, e.g. orders.aui.json; {data} is that file, e.g. orders.json.
   rulesFileOwned: "{name} is {data}'s own aui file. Pick another one for the rules of files compared together."
+  # Error after the reader picked the data file itself in the browser's save dialog, as the file for its options, CSS or
+  # schema. {name} is that file, e.g. orders.json; {suggested} is a name that fits, e.g. orders.aui.json.
+  pickedIsData: '{name} is the data itself, so nothing was saved into it. Save again and pick another name, such as {suggested}.'
   # Item in that menu: saves them, and from now on saves such changes at once for every file.
   saveViewAlways: 'Always save'
   # Checkbox in the settings: the same choice, to turn on or off.

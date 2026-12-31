@@ -178,6 +178,7 @@ export interface MessageArgs {
 	'app.pastedBefore': never;
 	'app.pastedNumber': { n: string | number };
 	'app.pastedOverComparison': never;
+	'app.pickedIsData': { name: string | number; suggested: string | number };
 	'app.preview': never;
 	'app.readAll': never;
 	'app.readAllTitle': { total: string | number };

@@ -49,14 +49,15 @@ function saveAs(...picked: (string | undefined)[]) {
 	suggested = [];
 	Object.defineProperty(window, 'showSaveFilePicker', {
 		configurable: true,
-		value: (options: { suggestedName: string }) => {
+		value: async (options: { suggestedName: string }) => {
 			// The browser opens no dialog without a click a moment before.
 			expect(navigator.userActivation.isActive).toBe(true);
 			suggested.push(options.suggestedName);
 			const name = picked[opened++];
-			return name
-				? dir.getFileHandle(name, { create: true })
-				: Promise.reject(new DOMException('no', 'AbortError'));
+			if (!name) throw new DOMException('no', 'AbortError');
+			// Emptied as it is picked, as the browser does.
+			await writeFile(dir, name, '');
+			return dir.getFileHandle(name);
 		}
 	});
 	onTestFinished(() => {
@@ -163,7 +164,7 @@ it('Save view of a file opened by itself asks once where its aui file goes, then
 	expect(dialogs()).toBe(1);
 });
 
-it('Save view cancelled in the dialog leaves the view in the tab, to be saved from there', async () => {
+it('Save view cancelled in the dialog leaves everything as it was, to be saved still', async () => {
 	const dialogs = saveAs(undefined, DIALOG);
 	await openedAlone();
 	await press(t('app.saveViewUnsaved'));
@@ -171,10 +172,45 @@ it('Save view cancelled in the dialog leaves the view in the tab, to be saved fr
 	await pause();
 	expect(await names()).toEqual(['people.csv']);
 	expect(nameHeading()?.getAttribute('aria-sort')).toBe('ascending');
-	await userEvent.keyboard('{Alt>}2{/Alt}');
-	await expect.poll(() => typed()[1]).toContain('"sort"');
-	await page.getByRole('tab', { name: /aui/i }).first().click();
-	await press(t('app.saveBeside'));
+	await press(t('app.saveViewUnsaved'));
+	await expect.poll(() => held(DIALOG).catch(() => '')).toContain('"sort"');
+});
+
+it('Save view finds the aui file beside a file of an open folder, and puts the view into it', async () => {
+	const dialogs = saveAs();
+	await writeFile(dir, DIALOG, AUI);
+	await rememberFolder(
+		{},
+		{ dir: 'page-saved-as', id: 's', name: 'page-saved-as' }
+	);
+	await writeFile(dir, DIALOG, AUI);
+	await openedAlone();
+	expect(isMasked()).toBe(false);
+	await press(t('app.saveViewUnsaved'));
+	await expect.poll(() => held(DIALOG)).toContain('"sort"');
+	expect(JSON.parse(await held(DIALOG))).toMatchObject(
+		JSON.parse(AUI) as object
+	);
+	expect(dialogs()).toBe(0);
+	await expect.poll(isMasked).toBe(true);
+});
+
+it('Save view with the data itself picked says so, and leaves it as it was', async () => {
+	saveAs('people.csv', DIALOG);
+	await openedAlone();
+	await press(t('app.saveViewUnsaved'));
+	await expect
+		.element(
+			page.getByText(
+				t('app.pickedIsData', { name: 'people.csv', suggested: DIALOG })
+			)
+		)
+		.toBeVisible();
+	expect(await held('people.csv')).toBe(PEOPLE);
+	expect(await names()).toEqual(['people.csv']);
+	expect(emails()).toHaveLength(2);
+	// Still to be saved.
+	await press(t('app.saveViewUnsaved'));
 	await expect.poll(() => held(DIALOG).catch(() => '')).toContain('"sort"');
 });
 
@@ -201,8 +237,6 @@ it('keeps it for the file while others open, and the browser asks before the tab
 	expect(asksToClose()).toBe(false);
 	await save();
 	await saved('people.csv');
-	await press(t('app.saveViewUnsaved'));
-	await expect.poll(() => typed()[1]).toContain('sort');
 	const before = typed();
 	pasteText('[{"city":"Brno"},{"city":"Oslo"}]');
 	await expect.element(page.getByText('Brno').first()).toBeVisible();
