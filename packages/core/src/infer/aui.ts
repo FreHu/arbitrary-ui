@@ -206,6 +206,16 @@ export function nameInMarkdown(key: string, at: readonly Path[]): string {
 	return [IN_MARKDOWN, name, ...all].join('\u0000');
 }
 
+/** Gives a key of the options as the aui file writes it: a bare name without what nameInMarkdown adds. */
+export const writtenKey = (key: string): string =>
+	isInternalKey(key) ? bareName(key)!.name : key;
+
+/** Gives the options set on `written`, a key as the aui file writes it, whatever placedOptions made of it. */
+export const optionsOn = (
+	options: AuiOptions,
+	written: string
+): FieldOptions | undefined => options[keyFor(options, written)];
+
 /** Tells whether `path` is a field a markdown file at `at` holds its data in: its front matter, a block's text, value or rows. */
 function holdsMarkdown(path: Path, at: Path): boolean {
 	const depth = path.length - at.length;
@@ -249,7 +259,7 @@ export function pathPattern(path: Path): string {
 
 /**
  * Finds the key of `options` for the place `pattern` names, whatever its spelling: `$.dist-tags` for
- * `$["dist-tags"]`. `pattern` itself where it is a key there, or none is that place's.
+ * `$["dist-tags"]`, and the key placedOptions made of a bare name. `pattern` itself where it is a key there, or none is that place's.
  */
 export function keyFor(
 	options: Readonly<Record<string, unknown>>,
@@ -257,13 +267,17 @@ export function keyFor(
 ): string {
 	if (Object.hasOwn(options, pattern)) return pattern;
 	const steps = parsePattern(pattern);
+	if (!steps)
+		return (
+			Object.keys(options).find(
+				(key) => isInternalKey(key) && writtenKey(key) === pattern.trim()
+			) ?? pattern
+		);
 	const same = (key: string) => {
 		const own = parsePattern(key);
-		return (
-			own?.length === steps!.length && own.every((s, i) => s === steps![i])
-		);
+		return own?.length === steps.length && own.every((s, i) => s === steps[i]);
 	};
-	return (steps && Object.keys(options).find(same)) ?? pattern;
+	return Object.keys(options).find(same) ?? pattern;
 }
 
 /**
@@ -594,15 +608,27 @@ export function layered(
 	});
 }
 
+/** Holds a key of placed options, and that key as the aui file writes it: each finds nothing where the other is meant. */
+export interface MatchingKey {
+	placed: string;
+	written: string;
+}
+
 /** Lists the keys whose options apply to `path`, as resolveOptions finds them; `"$"` for the root. */
-export function matchingKeys(auiOptions: AuiOptions, path: Path): string[] {
-	if (path.length === 0) return '$' in auiOptions ? ['$'] : [];
-	return Object.keys(auiOptions).filter((pattern) => {
+export function matchingKeys(
+	auiOptions: AuiOptions,
+	path: Path
+): MatchingKey[] {
+	const root = '$';
+	if (path.length === 0)
+		return root in auiOptions ? [{ placed: root, written: root }] : [];
+	const keys = Object.keys(auiOptions).filter((pattern) => {
 		const bare = bareName(pattern);
 		return bare
 			? nameAt(path, bare.markdownAt) === bare.name
 			: matches(parsePattern(pattern)!, path);
 	});
+	return keys.map((placed) => ({ placed, written: writtenKey(placed) }));
 }
 
 /**

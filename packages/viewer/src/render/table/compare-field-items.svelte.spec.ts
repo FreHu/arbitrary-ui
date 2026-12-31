@@ -6,6 +6,7 @@ import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
+import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import first from '@arbitrary-ui/examples/fixtures/api-responses-without-rules/get-order.first-call.json?raw';
 import second from '@arbitrary-ui/examples/fixtures/api-responses-without-rules/get-order.second-call.json?raw';
 import {
@@ -527,5 +528,63 @@ describe('a line of a list inside, its items matched by their key', () => {
 					value: false
 				}) as AuiEdit
 			]);
+	});
+});
+
+describe('a rule on a field called value, in a markdown document', () => {
+	const DOC = [
+		'```json #cmp',
+		'{"first": {"value": "Shipped", "id": "a"}, "second": {"value": "SHIPPED", "id": "b"}}',
+		'```'
+	].join('\n');
+	const PIVOT = { '$.blocks.cmp': { view: 'pivot' } };
+
+	/** Shows the comparison under `aui`, and gives what Save view would write. */
+	async function shown(aui: object) {
+		let edits: readonly AuiEdit[] = [];
+		await show(
+			parseResponse(DOC, 'a.md').value,
+			auiOf(JSON.stringify({ ...PIVOT, ...aui })),
+			undefined,
+			{ onviewedits: (e: readonly AuiEdit[]) => (edits = e) }
+		);
+		return () => edits;
+	}
+	const checked = (name: string) =>
+		expect.poll(() =>
+			page
+				.getByRole('menuitemcheckbox', { name, exact: false })
+				.element()
+				.getAttribute('aria-checked')
+		);
+
+	it('is compared again once the file’s Do not compare is taken off', async () => {
+		const edits = await shown({ value: { compare: false } });
+		await lineMenu('Value');
+		await checked(t('compare.ruleOff')).toBe('true');
+		await pick(t('compare.ruleOff'));
+		await checked(t('compare.ruleOff')).toBe('false');
+		await expect
+			.poll(edits)
+			.toEqual([{ pattern: 'value', option: 'compare', value: undefined }]);
+		await pick(t('compare.ruleOff'));
+		await expect.poll(edits).toEqual([]);
+		await closeMenu();
+	});
+
+	it('comes and goes with its tick, and leaves nothing to save', async () => {
+		const edits = await shown({});
+		await lineMenu('Value');
+		await pick(t('compare.ruleIgnoreCase'));
+		await checked(t('compare.ruleIgnoreCase')).toBe('true');
+		await expect
+			.poll(edits)
+			.toEqual([
+				{ pattern: 'value', option: 'compare', value: { ignoreCase: true } }
+			]);
+		await pick(t('compare.ruleIgnoreCase'));
+		await checked(t('compare.ruleIgnoreCase')).toBe('false');
+		await expect.poll(edits).toEqual([]);
+		await closeMenu();
 	});
 });

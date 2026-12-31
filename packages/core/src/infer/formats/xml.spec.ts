@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchingKeys } from '../aui';
+import { matchingKeys, type Path } from '../aui';
 import { locate, pathAt } from '../locate';
 import { parseResponse } from '../wire';
 import { parseXml } from './xml';
@@ -228,22 +228,17 @@ describe('parseXml', () => {
 			'$.rss.channel["atom:link"]': { hidden: true },
 			'$.rss.channel.item[].guid["#text"]': { format: 'link' }
 		};
+		const keysAt = (path: Path) =>
+			matchingKeys(auiOptions, path).map((k) => k.written);
 		expect(
-			matchingKeys(auiOptions, [
-				'testsuites',
-				'testsuite',
-				0,
-				'testcase',
-				2,
-				'@time'
-			])
+			keysAt(['testsuites', 'testsuite', 0, 'testcase', 2, '@time'])
 		).toEqual(['$.testsuites.testsuite[].testcase[].@time']);
-		expect(matchingKeys(auiOptions, ['rss', 'channel', 'atom:link'])).toEqual([
+		expect(keysAt(['rss', 'channel', 'atom:link'])).toEqual([
 			'$.rss.channel["atom:link"]'
 		]);
-		expect(
-			matchingKeys(auiOptions, ['rss', 'channel', 'item', 1, 'guid', '#text'])
-		).toEqual(['$.rss.channel.item[].guid["#text"]']);
+		expect(keysAt(['rss', 'channel', 'item', 1, 'guid', '#text'])).toEqual([
+			'$.rss.channel.item[].guid["#text"]'
+		]);
 	});
 
 	it('throws on text that is not well-formed', () => {

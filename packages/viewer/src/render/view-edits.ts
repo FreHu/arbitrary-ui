@@ -56,9 +56,9 @@ export function auiEdit(
 			}
 		];
 	return matchingKeys(auiOptions, at)
-		.filter((k) => auiOptions[k]?.[option] !== undefined)
-		.map((pattern) => ({
-			pattern,
+		.filter(({ placed }) => auiOptions[placed]?.[option] !== undefined)
+		.map(({ placed }) => ({
+			pattern: placed,
 			option,
 			value: undefined
 		}));

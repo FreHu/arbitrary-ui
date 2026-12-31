@@ -573,7 +573,7 @@ export function tableWarningsOf(
 			// A markdown file's block goes by its name in the file, by its place in the options.
 			for (const key of new Set([
 				path,
-				...matchingKeys(shown.auiOptions, place.path)
+				...matchingKeys(shown.auiOptions, place.path).map((k) => k.written)
 			])) {
 				const set = own[key];
 				if (!set) continue;

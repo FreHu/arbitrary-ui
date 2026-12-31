@@ -312,6 +312,26 @@ describe('reportOf', () => {
 			{ id: 2, lines: [{ price: 7, gift: true }] }
 		];
 
+		it('says it of a key by a name alone in a markdown document, as the file writes it', () => {
+			const read = (...lists: object[]) =>
+				parseResponse(
+					lists
+						.map((l) => `\`\`\`json\n${JSON.stringify(l)}\n\`\`\`\n`)
+						.join('\n'),
+					'a.md'
+				).value;
+			const list = { value: [{ a: 2, b: 'x' }, { a: 1, b: 'y' }] };
+			const aui = { value: { groupBy: 'nada' } };
+			expect(warned(read(list), aui)).toEqual([
+				expect.stringMatching(/value: groupBy: no column "nada"/)
+			]);
+			expect(warned(read(list, list), aui)).toEqual([
+				expect.stringMatching(
+					/^value: groupBy: no column "nada" in any of its 2 tables/
+				)
+			]);
+		});
+
 		it('says a column no item has, and a field no list has', () => {
 			expect(
 				warned(orders, {

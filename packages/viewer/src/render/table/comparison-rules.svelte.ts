@@ -15,7 +15,8 @@ import {
 	type FieldOptions,
 	type Path,
 	type Tolerance,
-	bareName
+	optionsOn,
+	writtenKey
 } from '@arbitrary-ui/core/infer/aui';
 import {
 	choiceBase,
@@ -78,16 +79,9 @@ export class ComparisonRules {
 		return this.#o.settings.auiOptions;
 	}
 
-	/** Finds the key the options have a field's rule under, by the key as written. */
-	#keyOf = (key: string) =>
-		Object.hasOwn(this.auiOptions, key)
-			? key
-			: (Object.keys(this.auiOptions).find((k) => bareName(k)?.name === key)
-				?? key);
-
 	/** Gives the rule in force on the field `name`, by the key it is set on (a field name or a path). */
 	fieldRule(name: string): false | CompareOption | undefined {
-		return this.auiOptions[this.#keyOf(name)]?.compare;
+		return optionsOn(this.auiOptions, name)?.compare;
 	}
 
 	/** Holds the expected changes, as the options shown say. */
@@ -167,7 +161,7 @@ export class ComparisonRules {
 			'compare',
 			compare === undefined ? null : sortedRule(compare),
 			{
-				key: this.#keyOf(name)
+				key: name
 			}
 		);
 	}
@@ -214,11 +208,15 @@ export class ComparisonRules {
 			.filter(
 				([key, o]) => key !== own && key !== '$' && o.compare !== undefined
 			)
-			.map(([key, o]) => ({
-				key: bareName(key)?.name ?? key,
-				compare: o.compare!,
-				unsaved: written(o.compare) !== written(saved[key]?.compare)
-			}));
+			.map(([placed, o]) => {
+				const key = writtenKey(placed);
+				return {
+					key,
+					compare: o.compare!,
+					unsaved:
+						written(o.compare) !== written(optionsOn(saved, key)?.compare)
+				};
+			});
 	});
 
 	/** Counts the rules that are on: the menu's for the whole comparison, and each field's. */

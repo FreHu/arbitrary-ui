@@ -10,6 +10,7 @@ import {
 	nameInMarkdown,
 	parsePattern,
 	pathPattern,
+	writtenKey,
 	type AuiOptions,
 	type Path
 } from '../aui';
@@ -168,8 +169,7 @@ export function blockEditPattern(
 	auiOptions: AuiOptions,
 	doc: MarkdownDoc
 ): string {
-	const bare = bareName(pattern);
-	if (bare) return bare.name;
+	if (bareName(pattern)) return writtenKey(pattern);
 	for (const [key, at] of namedKeys(auiOptions, doc))
 		if (at === pattern) return key;
 	return pattern in auiOptions ? pattern : nameBlockPattern(pattern, doc);

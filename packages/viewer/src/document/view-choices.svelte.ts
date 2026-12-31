@@ -5,6 +5,7 @@ import {
 	EACH,
 	layered,
 	pathPattern,
+	optionsOn,
 	resolveOptions,
 	writtenMeasure,
 	type AuiOptions,
@@ -212,7 +213,7 @@ export class ViewChoices {
 		const written =
 			where.key === undefined
 				? optionsBefore(base, at)?.[option]
-				: base.auiOptions[where.key]?.[option];
+				: optionsOn(base.auiOptions, where.key)?.[option];
 		const changed =
 			mine !== undefined
 			&& mine !== null
@@ -385,7 +386,7 @@ export function choiceEdits(
 ): AuiEdit[] {
 	return choices.flatMap(({ path, option, value, exact, key }) => {
 		if (key !== undefined) {
-			const written = base.auiOptions[key]?.[option];
+			const written = optionsOn(base.auiOptions, key)?.[option];
 			if (value === null)
 				return written === undefined
 					? []
