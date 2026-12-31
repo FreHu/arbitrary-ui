@@ -692,7 +692,7 @@
 	"menu.maskPrefix": "Keep the start",
 	"menu.maskEmail": "Keep the domain",
 	"menu.maskHint": "Exports and copies hold the mask, not the value.",
-	"menu.maskElsewhere": "This mask is set in the aui file of a file compared or of its folder, or by a path in this comparison's. Take it off there.",
+	"menu.maskElsewhere": "This mask is set in the aui file of a file compared or of its folder, or by a path in this comparison's. Change it there.",
 	"menu.format": "Format",
 	"menu.formatAuto": "Auto",
 	"menu.formatFrom": "{kind}, from the {from, select, name {name} unit {unit} currency {currency} currencyBeside {currency beside it} beside {field beside it} values {values} other {values}}",

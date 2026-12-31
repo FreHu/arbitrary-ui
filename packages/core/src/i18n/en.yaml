@@ -1733,9 +1733,9 @@ menu:
   maskEmail: 'Keep the domain'
   # A line under those masks. Exports are pages, zips and copies with added columns; copies go to the clipboard.
   maskHint: 'Exports and copies hold the mask, not the value.'
-  # A line under those masks in a comparison, where "Don't mask" is off: the mask isn't set in the comparison's own aui
+  # A line under those masks in a comparison, where none can be picked: the mask isn't set in the comparison's own aui
   # file by the field's name, but elsewhere.
-  maskElsewhere: "This mask is set in the aui file of a file compared or of its folder, or by a path in this comparison's. Take it off there."
+  maskElsewhere: "This mask is set in the aui file of a file compared or of its folder, or by a path in this comparison's. Change it there."
   format: 'Format'
   formatAuto: 'Auto'
   # The same, naming what the values are read as without a format, and what made it so: Date, from the values.

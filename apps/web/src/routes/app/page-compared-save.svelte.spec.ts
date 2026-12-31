@@ -323,7 +323,7 @@ describe('Save view on a comparison', () => {
 		expect(document.querySelector('.au-key-unused')).toBeNull();
 	});
 
-	it('doesn’t offer to take off a mask that a compared file’s own aui file sets, and says so', async () => {
+	it('doesn’t offer to change a mask that a compared file’s own aui file sets, and says so', async () => {
 		await compare({
 			[RULES]: {},
 			'a.aui.json': { '$[].city': MASK }
@@ -331,12 +331,12 @@ describe('Save view on a comparison', () => {
 		await expect.poll(isMasked).toBe(true);
 		await openSettings(cityCells()[0]);
 		await openPanelGroup(t('menu.mask'));
-		expect(panelChoices()).toEqual(
-			expect.arrayContaining([
-				expect.stringMatching(/^Don't mask.*\(off\)$/),
-				expect.stringMatching(/^Hide all.*\[x\]$/)
-			])
-		);
+		const kinds = panelChoices(t('menu.mask'));
+		expect(kinds).toHaveLength(5);
+		for (const kind of kinds) expect(kind).toMatch(/\(off\)$/);
+		expect(kinds.filter((c) => c.includes('[x]'))).toEqual([
+			expect.stringMatching(/^Hide all/)
+		]);
 		await expect.element(page.getByText(t('menu.maskElsewhere'))).toBeVisible();
 	});
 });
