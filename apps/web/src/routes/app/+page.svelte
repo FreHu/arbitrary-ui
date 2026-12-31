@@ -1526,14 +1526,19 @@
 		invalid: shown.auiRead.invalid,
 		// With no aui file yet, a click has to say where it goes: the button stays amber until then.
 		atOnce: !!shown.exampleId || (display.savesView && !ws.auiUnplaced),
+		waits: od.optionsWait,
 		save: (edits, how) => {
 			untrack(() => od.saveView(edits, fromSidecars.sources, !how?.atOnce));
 			if (how?.always) display.savesView = true;
 		}
 	});
-	/** Lists the aui files the shown document's options come from; none for an example. */
+	/** Lists the aui files the shown document's options come from; none for an example, nor its own before there is one. */
 	const auiFilesShown = $derived.by(() =>
-		shown.exampleId ? undefined : auiFilesUsed(fromSidecars.sources)
+		shown.exampleId
+			? undefined
+			: auiFilesUsed(fromSidecars.sources).filter(
+					(f) => f.kind !== 'own' || !ws.auiUnplaced
+				)
 	);
 	/** Holds what the header's Save view button shows. */
 	const viewStatus = new ViewStatus();

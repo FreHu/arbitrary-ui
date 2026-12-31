@@ -546,11 +546,20 @@ export class OpenDocument {
 		const { own, folders } = s.comparing
 			? { own: edits, folders: [] }
 			: routedEdits(edits, sources);
-		if (own.length) inBackground(this.#saveOwn(s, own, ask));
+		if (own.length || (ask && this.optionsWait))
+			inBackground(this.#saveOwn(s, own, ask));
 		for (const [file, into] of folders)
 			inBackground(this.#saveFolderEdits(s, file, into));
 		// No file is open then: the options hold the edits by now.
 		if (s.comparing) inBackground(this.#saveRules(s, ask));
+	}
+
+	/** Tells that the open file's options are in no file: its aui file has no place, may not be written, or says something else. */
+	get optionsWait(): boolean {
+		return (
+			!!this.onDisk.needsPick.aui
+			|| this.onDisk.besideConflicts.aui !== undefined
+		);
 	}
 
 	/**

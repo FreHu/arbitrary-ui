@@ -16,6 +16,8 @@ export interface SaveView {
 	file?: string;
 	/** Saves at once, without asking (the reader chose so). */
 	atOnce?: boolean;
+	/** Says options are in no file yet, though the view has no change of its own: Save, from a click, puts them there. */
+	waits?: boolean;
 	/** Marks the aui file as not JSON: nothing can be written into it, so Save is off and nothing saves at once. */
 	invalid?: boolean;
 }

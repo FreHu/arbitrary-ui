@@ -1,6 +1,6 @@
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { EditorView } from '@codemirror/view';
-import { beforeEach, expect, it, onTestFinished } from 'vitest';
+import { beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import {
 	freshFolder,
@@ -127,13 +127,15 @@ it.each(['people.csv', 'people.txt'])(
 
 const DIALOG = 'people.aui.json';
 /** Opens people.csv by itself, sorted. */
-async function openedAlone(kept: Record<string, string> = {}) {
+async function openedAlone(kept: Record<string, string> = {}, aui?: string) {
 	await writeFile(dir, 'people.csv', PEOPLE);
+	if (aui !== undefined) await writeFile(dir, DIALOG, aui);
 	await putEntry({
 		id: 'p',
 		kind: 'file',
 		name: 'people.csv',
 		handle: await dir.getFileHandle('people.csv'),
+		...(aui !== undefined && { aui: await dir.getFileHandle(DIALOG) }),
 		openedAt: 1
 	});
 	await openApp(
@@ -287,4 +289,74 @@ it('stays as it is where the dialog is cancelled', async () => {
 	expect(typed()).toEqual(before);
 	expect(isMasked()).toBe(true);
 	expect(await names()).toEqual([]);
+});
+
+/** Has the browser let the page only read files until it asks, as it does for files picked open; counts the asks. */
+function readOnly() {
+	let may: PermissionState = 'prompt';
+	vi.spyOn(
+		FileSystemFileHandle.prototype,
+		'queryPermission'
+	).mockImplementation((d) =>
+		Promise.resolve(d?.mode === 'readwrite' ? may : 'granted')
+	);
+	const asked = vi
+		.spyOn(FileSystemFileHandle.prototype, 'requestPermission')
+		.mockImplementation(() => {
+			expect(navigator.userActivation.isActive).toBe(true);
+			return Promise.resolve((may = 'granted'));
+		});
+	onTestFinished(() => void vi.restoreAllMocks());
+	return asked;
+}
+/** Gives what the open menu says. */
+const menu = () => document.querySelector('[role="menu"]')?.textContent ?? '';
+const saveButton = (name: string) =>
+	page.getByRole('button', { name, exact: true });
+
+it.each([
+	['Save view', {}],
+	[
+		'Always save, which waits for the click',
+		{ 'arbitrary-ui:saves-view': 'on' }
+	]
+])(
+	'an aui file picked with its data is asked to be written: %s',
+	async (_, kept) => {
+		const dialogs = saveAs();
+		const asked = readOnly();
+		await openedAlone(kept, AUI);
+		await pause();
+		await pause();
+		expect(asked).not.toHaveBeenCalled();
+		expect(await held(DIALOG)).toBe(AUI);
+		await press(t('app.saveViewUnsaved'));
+		await expect.poll(() => held(DIALOG)).toContain('"sort"');
+		expect(asked).toHaveBeenCalledOnce();
+		expect(dialogs()).toBe(0);
+		await expect.element(saveButton(t('app.saveView'))).toBeVisible();
+	}
+);
+
+it('options typed for a file without an aui file are unsaved until it has one, and no such file is listed', async () => {
+	const dialogs = saveAs(DIALOG);
+	await writeFile(dir, 'people.csv', PEOPLE);
+	await openedAlone();
+	await page.getByRole('button', { name: t('app.viewMenu') }).click();
+	await page
+		.getByRole('menuitem', { name: t('app.discardViewChanges') })
+		.click();
+	await expect.element(saveButton(t('app.saveView'))).toBeVisible();
+	await userEvent.keyboard('{Alt>}2{/Alt}');
+	tabs()[1].dispatch({ changes: { from: 0, insert: AUI } });
+	await expect.element(saveButton(t('app.saveViewUnsaved'))).toBeVisible();
+	await page.getByRole('button', { name: t('app.viewMenu') }).click();
+	await expect.poll(menu).toContain(t('app.saveView'));
+	expect(menu()).not.toContain(DIALOG);
+	await page.getByRole('menuitem', { name: t('app.saveView') }).click();
+	await expect.poll(() => held(DIALOG).catch(() => '')).toBe(AUI);
+	expect(dialogs()).toBe(1);
+	await expect.element(saveButton(t('app.saveView'))).toBeVisible();
+	await page.getByRole('button', { name: t('app.viewMenu') }).click();
+	await expect.poll(menu).toContain(DIALOG);
 });

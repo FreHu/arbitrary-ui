@@ -52,7 +52,7 @@ export class ViewStatus {
 
 /**
  * Fills `status` from what the document offers, as DocumentBars would show it: unsaved while the
- * reader changed the view and it doesn't save at once. Call it in an effect, so it follows them.
+ * reader changed the view and it doesn't save at once, or options wait for a file. Call it in an effect, so it follows them.
  */
 export function fillViewStatus(
 	status: ViewStatus,
@@ -66,7 +66,8 @@ export function fillViewStatus(
 ) {
 	const { saveView: view, edits } = from;
 	status.unsaved =
-		!!view && edits.edits.length > 0 && !(view.atOnce && !view.invalid);
+		!!view?.waits
+		|| (!!view && edits.edits.length > 0 && !(view.atOnce && !view.invalid));
 	status.file = view?.file;
 	status.invalid = !!view?.invalid;
 	status.auiFiles = from.auiFiles ?? [];
