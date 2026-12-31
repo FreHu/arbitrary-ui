@@ -118,7 +118,10 @@ What the file holds matters when you send it:
 - **Its text and the first items of each table are in it as plain text too**, hidden in the page wherever JavaScript runs, so system search, mail filters and previews can read them.
 - **A hidden field is still in it.** Hiding only stops showing it.
 - **A value hidden by CSS is still in it**, whether the CSS removes it from view, covers it or blurs it.
-- **The files the document names go with it**: embeds, images, songs, and data files it links to, at or below its folder. An embed too large to show in place is left out. So is a file that can't be written with its values masked, such as a workbook or XML, and the export says so.
+- **The files the document names go with it**: embeds, images, songs, and data files it links to, at or below its folder. The aui file, CSS and schema beside each go along as they are, but for the values a mask hides.
+- **The options that apply to the document itself are in the page as one list**, those its folder's `aui.json` sets included. That holds labels and values set by name for fields the document lacks, not the comments and not the `files` entries for other files. A zip leaves them out.
+- **Of the `aui.json` beside a file that goes with it, only what applies to the files that go is in it**: options for fields they hold, options on `"$"`, and the `files` entries that match them, each naming those files alone. Its comments and what it says of other files stay behind ([`folder-aui-out.ts`](../packages/core/src/input/folder-aui-out.ts)). An option goes in whole, so a label or a `values` list for a field two files share holds what you wrote for both, and a formula or column list on `"$"` names the columns it names.
+- **What can't go is left out, and the export says so.** An embed too large to show in place stays a link. A file that can't be written with its values masked, such as a workbook or XML, doesn't go.
 
 **A token opened alone, or compared, goes into a page decoded, without its signature**, so the page's copy isn't accepted where a signature is checked. Its contents all go in: mask a credential among them, such as an `access_token`. An unsigned token (`alg: none`) can be made again from the page. A token inside other data goes in whole, unless you mask it.
 

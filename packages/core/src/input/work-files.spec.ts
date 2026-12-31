@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseDelimited } from '../infer/formats/csv';
 import { cellReading, type AuiOptions } from '../infer/aui';
-import { parseJson } from '../infer/json';
+import { parseJson, stringify } from '../infer/json';
 import { masked } from '../infer/as-shown';
 import { parseResponse } from '../infer/wire';
 import { combineFiles } from './combine';
@@ -50,8 +50,16 @@ describe('workFiles', () => {
 		]);
 	});
 
-	it('its folder’s aui file goes beside the data as written, so no label is lost to merging it', () => {
-		const folder = '{ "card": { "label": "Karta", "hidden": true } }';
+	it('its folder’s aui file goes beside the data, with no label lost to merging it and nothing for other files', () => {
+		const card = { card: { label: { sk: 'Karta' }, hidden: true } };
+		const folder = `{
+			// Zelda leaves in May
+			"$": { "files": [
+				{ "$": { "match": ["orders.csv", "nda.csv"] }, "name": { "label": "Who" } },
+				{ "$": { "match": "nda.csv" }, "name": { "label": "Client" } }
+			] },
+			"client": { "values": { "1": "Acme Corp" } },
+			${JSON.stringify(card).slice(1)}`;
 		const files = workFiles(
 			doc({
 				auiText: '{ "name": { "label": "Name" } }',
@@ -62,7 +70,18 @@ describe('workFiles', () => {
 		expect(files).toEqual([
 			{ name: 'orders.csv', data: csv },
 			{ name: 'orders.aui.json', data: '{ "name": { "label": "Name" } }' },
-			{ name: 'aui.json', data: folder },
+			{
+				name: 'aui.json',
+				data: `${stringify(
+					{
+						$: {
+							files: [{ $: { match: 'orders.csv' }, name: { label: 'Who' } }]
+						},
+						...card
+					},
+					'\t'
+				)}\n`
+			},
 			{ name: 'common.schema.json', data: '{}' }
 		]);
 	});
@@ -94,10 +113,16 @@ describe('workFiles', () => {
 		).toBeUndefined();
 	});
 
-	it('a folder’s aui file at the top goes beside the data too', () => {
-		expect(
-			names(doc({ folderAui: [{ path: 'tables/aui.json', text: '{}' }] }))
-		).toEqual(['orders.csv', 'aui.json']);
+	it('a folder’s aui file goes where something in it applies, and not at all where nothing does', () => {
+		const beside = (text: string) =>
+			names(doc({ folderAui: [{ path: 'tables/aui.json', text }] }));
+		expect(beside('{ "$": { "view": "table" } }')).toEqual([
+			'orders.csv',
+			'aui.json'
+		]);
+		expect(beside('{ "client": { "label": "Client" } }')).toEqual([
+			'orders.csv'
+		]);
 	});
 });
 

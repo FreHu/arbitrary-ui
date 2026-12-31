@@ -146,31 +146,59 @@ describe('carriedFiles', () => {
 		]);
 	});
 
-	it('carries a folder’s aui.json that applies to a file, without what it says of others', async () => {
-		const files: Record<string, string> = {
-			'may.csv': 'id\n1',
-			'aui.json': JSON.stringify({
-				$: {
-					files: [
-						{ $: { match: 'm*.csv' }, id: { label: 'No.' } },
-						{ $: { match: 'staff.csv' }, name: { tones: { Ann: 'bad' } } }
-					]
-				},
-				id: { decimals: 0 }
-			}),
-			'staff.csv': 'name\nAnn'
+	it('carries of a folder’s aui.json only what applies to the files that go', async () => {
+		/** Gives the `aui.json` that goes with `d/t.csv`, which the document links to. */
+		const carriedAui = async (
+			aui: string,
+			more: Record<string, string> = {}
+		) => {
+			const files: Record<string, string> = {
+				'd/t.csv': 'id,ms\n1,2',
+				'd/aui.json': aui,
+				'd/staff.csv': 'client\nAnn',
+				...more
+			};
+			const { files: carried } = await carriedFiles(
+				['See [T](d/t.csv).'],
+				Object.keys(files),
+				(p) => Promise.resolve(enc.encode(files[p])),
+				doc()
+			);
+			expect(carried.has('d/t.csv')).toBe(true);
+			expect(carried.has('d/staff.csv')).toBe(false);
+			const at = carried.get('d/aui.json');
+			return at && new TextDecoder().decode(at.bytes);
 		};
-		const { files: carried } = await carriedFiles(
-			['[M](may.csv "embed")'],
-			Object.keys(files),
-			(p) => Promise.resolve(enc.encode(files[p])),
-			doc()
-		);
-		expect([...carried.keys()].sort()).toEqual(['aui.json', 'may.csv']);
-		const text = new TextDecoder().decode(carried.get('aui.json')!.bytes);
-		expect(JSON.parse(text)).toEqual({
-			$: { files: [{ $: { match: 'm*.csv' }, id: { label: 'No.' } }] },
-			id: { decimals: 0 }
+		const text = await carriedAui(`{
+			// Zelda Secretname leaves in May
+			"$": { "files": [
+				{ "$": { "match": ["t.csv", "staff.csv"], "header": true }, "client": { "label": "Client NDA" } },
+				{ "$": { "match": "st*.csv" }, "id": { "label": "Staff no." } },
+				{ "$": { "match": "*.csv", "schema": "gone.json" }, "$[].id": { "label": "No." } }
+			], "view": "table" },
+			"client": { "values": { "1": "Acme Corp" } },
+			"$.staff[].id": { "label": "Badge" },
+			"ms": { "sourceUnit": "ms" }
+		}`);
+		expect(JSON.parse(text!)).toEqual({
+			$: {
+				view: 'table',
+				files: [
+					{ $: { match: 't.csv', header: true } },
+					{ $: { match: 't.csv' }, '$[].id': { label: 'No.' } }
+				]
+			},
+			ms: { sourceUnit: 'ms' }
+		});
+		expect(text).not.toMatch(/Zelda|Acme|NDA|staff|gone/i);
+		// Nothing left: no file.
+		const other = '{ "client": { "label": "Client" } }';
+		expect(await carriedAui(other)).toBeUndefined();
+		// What the names of a masked list were is not told either.
+		const masked = '{ "id": { "mask": "redact" }, "ms": { "label": "Took" } }';
+		expect(JSON.parse((await carriedAui(masked))!)).toEqual({
+			id: { mask: 'redact' },
+			ms: { label: 'Took' }
 		});
 	});
 

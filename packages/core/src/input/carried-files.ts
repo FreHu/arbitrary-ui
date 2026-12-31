@@ -3,15 +3,14 @@
 // each text file among them names in turn, each with its masks applied (masked-file.ts). Names are found in the text as written, so a part that reads a file beside the
 // document needs no list of its own here: naming the file is enough.
 import { t } from '../i18n/language.svelte';
-import { auiReads, type AuiOptions } from '../infer/aui';
-import { entriesOf, matchOf, ROOT_KEY } from '../infer/file-settings';
-import { isPlainObject } from '../infer/guards';
+import type { AuiOptions } from '../infer/aui';
 import { namedLeftOut } from '../infer/left-out';
-import { parseJson, stringify } from '../infer/json';
-import { isMarkdownName, MarkdownDoc, parseMarkdown } from '../infer/markdown';
+import { stringify } from '../infer/json';
+import { webAddress } from '../infer/schema/schema-refs';
+import { isMarkdownName, parseMarkdown } from '../infer/markdown';
 import { decodeStart, textIn, type ReadBytes } from './text-in';
 import { baseName, extensionOf } from './file-name';
-import { matchesName } from './file-pattern';
+import { folderAuiFor, type GoingFile } from './folder-aui-out';
 import { folderOf, joinPath } from './folder-path';
 import type { HiddenValues } from './hidden-values';
 import {
@@ -20,6 +19,7 @@ import {
 	masksFor,
 	masksOf,
 	optionsBeside,
+	readData,
 	unusedMasksOf,
 	type CarriedFile,
 	type LeftOutFor
@@ -146,6 +146,8 @@ export interface Carried {
 	left: { path: string; why: LeftOutFor }[];
 	/** Lists the masks the own aui files of the files carried set that hide nothing in them. */
 	unused: UnusedMask[];
+	/** Holds the data files carried that a folder's `aui.json` was cut to, as they go, by path (folderAuiFor). */
+	data?: Map<string, GoingFile>;
 }
 
 /** Holds a file found, while others that name it may still bring masks of theirs. */
@@ -154,6 +156,8 @@ interface Found {
 	masks: Map<string, AuiOptions>;
 	result: CarriedFile | LeftOutFor;
 	unused: UnusedMask[];
+	/** Holds the options that apply to it, for data. */
+	auiOptions?: AuiOptions;
 	/** Lists the files it names or that lie beside it. */
 	names: Set<string>;
 }
@@ -237,11 +241,6 @@ export async function carriedFiles(
 	doc: CarryingDocument
 ): Promise<Carried> {
 	const listed = new Set(files);
-	const embeds = new Set(
-		doc.value instanceof MarkdownDoc
-			? doc.value.blocks.flatMap((b) => (b.kind === 'embed' ? [b.path] : []))
-			: []
-	);
 	const found = new Map<string, Found>();
 	const unread = new Map<string, unknown>();
 	const schemas = new Set<string>();
@@ -286,6 +285,7 @@ export async function carriedFiles(
 		found.set(path, f);
 		const side = sideOf(path, schemas);
 		const own = side ? undefined : await optionsBeside(path, reading);
+		f.auiOptions = own?.auiOptions;
 		if (own?.unknown) f.result = 'settings';
 		else if (own)
 			f.result = await maskedFile(
@@ -303,14 +303,12 @@ export async function carriedFiles(
 		const { aui, schema, css } = sidecarNames(path);
 		for (const beside of side ? [] : [aui, schema, css])
 			if (listed.has(beside)) names.add(beside);
-		// Its folder's options apply to it wherever it is read, and what the document's folder says is told from what
-		// the document does by that file.
+		// Its folder's options apply to it wherever it is read.
 		if (own?.fromFolder) {
 			names.add(joinPath(folderOf(path), FOLDER_AUI));
 			const said = stringsIn(own.auiOptions).join('\n');
 			for (const n of filesNamedIn(said, folderOf(path), files)) names.add(n);
 		}
-		if (embeds.has(path) && listed.has(FOLDER_AUI)) names.add(FOLDER_AUI);
 		const carried = f.result;
 		if (!side) {
 			const start = carried.text
@@ -372,38 +370,41 @@ export async function carriedFiles(
 		out.unused.push(...f.unused);
 		waiting.push(...f.names);
 	}
-	for (const [path, { bytes }] of out.files)
-		if (baseName(path) === FOLDER_AUI)
-			out.files.set(path, forCarried(path, bytes, [...out.files.keys()]));
+	await cutFolderAuis();
 	return out;
-}
 
-/**
- * Leaves out of a folder's `aui.json` the `files` entries for none of its files that go, `carried`: they name
- * others, whose masks aren't known here.
- */
-function forCarried(
-	path: string,
-	bytes: Uint8Array,
-	carried: readonly string[]
-): CarriedFile {
-	const text = textIn(bytes);
-	const raw = auiReads(text) && text.trim() ? parseJson(text) : undefined;
-	const entries = entriesOf(raw);
-	if (!isPlainObject(raw) || !entries.length) return asCarried(bytes);
-	const here = carried
-		.filter((p) => folderOf(p) === folderOf(path) && !AUI_FILE.test(p))
-		.map(baseName);
-	const kept = entries.filter((entry) => {
-		const match = matchOf(entry);
-		return match && here.some((name) => matchesName(match, name));
-	});
-	if (kept.length === entries.length) return asCarried(bytes);
-	const left = {
-		...raw,
-		[ROOT_KEY]: { ...(raw[ROOT_KEY] as object), files: kept }
-	};
-	return asCarried(new TextEncoder().encode(`${stringify(left, '\t')}\n`));
+	/** Has each folder's `aui.json` that goes say only what applies to the files that go from its folder. */
+	async function cutFolderAuis() {
+		const data = new Map<string, GoingFile>();
+		for (const [path, { bytes }] of [...out.files]) {
+			if (baseName(path) !== FOLDER_AUI) continue;
+			const dir = folderOf(path);
+			for (const [name, file] of out.files) {
+				const own = found.get(name)?.auiOptions;
+				if (!own || folderOf(name) !== dir) continue;
+				const read = await readData(name, file.bytes, own, doc.locale, {
+					whole: true
+				});
+				if (read)
+					data.set(name, {
+						name: baseName(name),
+						value: read.value,
+						auiOptions: own
+					});
+			}
+			const here = [...data].flatMap(([name, f]) =>
+				folderOf(name) === dir ? [f] : []
+			);
+			const text = folderAuiFor(
+				textIn(bytes),
+				here,
+				(schema) => !!webAddress(schema) || out.files.has(joinPath(dir, schema))
+			);
+			if (text === undefined) out.files.delete(path);
+			else out.files.set(path, asCarried(new TextEncoder().encode(text)));
+		}
+		if (data.size) out.data = data;
+	}
 }
 
 /** Leaves what lists a masked field's values out of an aui file beside the data. */
