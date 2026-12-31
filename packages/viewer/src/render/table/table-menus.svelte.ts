@@ -52,6 +52,7 @@ import { choiceBase } from '../../document/view-choices.svelte';
 import { untrack } from 'svelte';
 import { samePath, type RenderSettings } from '../context';
 import { likelySeparator } from '@arbitrary-ui/core/infer/list-separator';
+import { filledSample } from '@arbitrary-ui/core/infer/sample.svelte';
 import { below } from '../floating';
 import type { MenuItem, MenuOption } from '../menu';
 import {
@@ -776,7 +777,10 @@ export class TableMenus {
 		const cm = this.#host.columns;
 		const on = cm.columnOptions.get(column)?.view === 'sparkline';
 		const has =
-			on || cm.rows.slice(0, 100).some((r) => isSeries(r.cells[column]));
+			on
+			|| filledSample(cm.rows, column, 100).some((r) =>
+				isSeries(r.cells[column])
+			);
 		if (!has) return undefined;
 		return {
 			on,
@@ -807,7 +811,10 @@ export class TableMenus {
 			return undefined;
 		const set = cm.columnOptions.get(column)?.separator;
 		const separator =
-			set ?? likelySeparator(cm.rows.slice(0, 100).map((r) => r.cells[column]));
+			set
+			?? likelySeparator(
+				filledSample(cm.rows, column, 100).map((r) => r.cells[column])
+			);
 		if (!separator) return undefined;
 		return {
 			separator,
@@ -845,13 +852,13 @@ export class TableMenus {
 
 	/**
 	 * Finds a value of the column as it shows, with its row, for the formats' previews: the right-clicked
-	 * row's, else the first filled one among the first rows shown.
+	 * row's, else the first filled one in the order shown.
 	 */
 	#formatSample(column: ColumnKey, row: Row['key'] | undefined) {
 		const h = this.#host;
 		const rows =
 			row === undefined
-				? h.rows.sorted.slice(0, 50)
+				? filledSample(h.rows.sorted, column, 1)
 				: h.columns.rows.filter((r) => r.key === row);
 		for (const r of rows) {
 			const value = r.cells[column];

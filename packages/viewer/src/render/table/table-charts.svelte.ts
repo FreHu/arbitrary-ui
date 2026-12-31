@@ -8,6 +8,7 @@ import {
 	pairedColumns
 } from '@arbitrary-ui/core/infer/shapes/graph';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
+import { filledSample } from '@arbitrary-ui/core/infer/sample.svelte';
 import { inSentence, type Label } from '@arbitrary-ui/core/infer/keys';
 import {
 	summarize,
@@ -181,10 +182,11 @@ export class TableChartState {
 	 */
 	graphColumns(current: ColumnKey, other: ColumnKey): ColumnKey[] {
 		const h = this.#host;
-		const rows = h.rows().slice(0, SPLIT_SAMPLE);
 		const links = (c: ColumnKey) =>
 			h.kindOf(c) !== 'measure'
-			&& rows.some((r) => ['string', 'number'].includes(typeof r.cells[c]));
+			&& filledSample(h.rows(), c, SPLIT_SAMPLE).some((r) =>
+				['string', 'number'].includes(typeof r.cells[c])
+			);
 		return h
 			.columns()
 			.filter((c) => c === current || (c !== other && links(c)));
@@ -226,16 +228,15 @@ export class TableChartState {
 		this.#host.setWeekHours(column ?? null);
 	}
 
-	/** Builds the column menu's weekday × hour line, for a date column with times of day among its first items. */
+	/** Builds the column menu's weekday × hour line, for a date column with times of day among the first items that fill it. */
 	weekHoursMenu(column: ColumnKey) {
 		const h = this.#host;
 		if (
 			!h.isDateColumn(column)
 			|| !holdsTimes(
-				h
-					.rows()
-					.slice(0, SPLIT_SAMPLE)
-					.map((r) => r.cells[column]),
+				filledSample(h.rows(), column, SPLIT_SAMPLE).map(
+					(r) => r.cells[column]
+				),
 				h.format().timeZone
 			)
 		)

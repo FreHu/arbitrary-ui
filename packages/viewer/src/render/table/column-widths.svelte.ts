@@ -62,6 +62,8 @@ export class ColumnWidths {
 		if (measured !== undefined) return measured;
 		let w = this.#estimated.get(c);
 		if (w === undefined) {
+			// The first rows, not the first that fill the column: a column takes its width from the rows
+			// on show, and is measured once drawn.
 			const sample = untrack(() => cm.rows.slice(0, 50)).map((r) => r.cells[c]);
 			this.#estimated.set(c, (w = estimateWidth(cm.headers[i], sample)));
 		}

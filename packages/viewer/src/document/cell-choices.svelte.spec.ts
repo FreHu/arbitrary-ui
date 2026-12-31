@@ -134,6 +134,16 @@ describe('a column whose cells pack a list', () => {
 	const chips = () =>
 		table().querySelectorAll('tbody .au-td[data-key="tags"] .au-chip').length;
 
+	it('is offered the split where it first fills far down the table', async () => {
+		const rows = Array.from(
+			{ length: 140 },
+			(_, i) => `${i},${i < 120 ? '' : 'gift;priority'}`
+		);
+		await show(`id,tags\n${rows.join('\n')}\n`, 'orders.csv');
+		await openHeadingMenu('Tags');
+		await expect.element(line()).toBeVisible();
+	});
+
 	it('splits from its menu, and joins again from the same line', async () => {
 		const edits = await show(TAGS, 'orders.csv');
 		expect(cells('tags')[0]).toBe('gift;priority');
