@@ -374,6 +374,8 @@ app:
   dropFiles: 'Перетягніть файли або теки сюди, щоб відкрити їх · кілька файлів відкриються для порівняння.'
   # Screen-reader name of the group of editor tabs (Data, the aui file, CSS, Schema).
   editors: 'Редактори'
+  # Link after files.empty: opens the text editor on that file, to write in it.
+  openEditor: 'Відкрити редактор'
   # Placeholder in a pane showing the document (the preview, the outline, the structure) when none is open. An example is one of the sample documents on the home page.
   empty: 'Відкрийте файл, перетягніть його сюди або виберіть приклад.'
   # Option in the date style dropdown: dates shown in full, e.g. 12 March 2025.
@@ -1336,6 +1338,8 @@ extension:
 files:
   # File type description in the browser's open-file dialog.
   pickerData: 'Файли даних'
+  # Shown in place of a file with nothing in it.
+  empty: 'Цей файл порожній.'
   notRead: 'Файли {format} тут не читаються.'
   notReadSheet: 'Файли {format} тут не читаються. Збережіть його як XLSX або CSV, щоб відкрити.'
   # What an Office file encrypted with a password opens as. {kind}: workbook for an Excel file by its name,
@@ -1719,6 +1723,8 @@ menu:
   dateRelativeTitle: 'Як давно це було, напр. «3 дні тому»'
   # Submenu in a date column's menu: choose how dates are displayed. 'Dates' is a noun.
   dates: 'Дати'
+  # Before the styles a date can show in: Auto, Relative, ISO …
+  dateStyle: 'Вигляд'
   # Option in the Dates submenu: show only the time of day, without the date.
   dateTime: 'Час'
   # Option under the Convert heading: show amounts in their own currency.
@@ -1776,6 +1782,27 @@ menu:
   clockHours: 'Години й хвилини'
   clockMinutes: 'Хвилини й секунди'
   unit: 'Одиниця'
+  # First choice of a column's Unit, for numbers that count something and have none.
+  unitNone: 'Немає'
+  # The same where the column's name states one, or its values tell: ms, from the name.
+  unitFrom: '{unit}, за {from, select, name {назвою} values {значеннями} other {значеннями}}'
+  # The same where another field of each item states it. {field} is that field's name.
+  unitBeside: 'За полем «{field}»'
+  # The same where the values show in a format with a unit of its own, such as a percentage.
+  unitAuto: 'Автоматично'
+  # Before the units of one kind in that list: Weight  mg  g  kg …
+  unitKind: |-
+    {kind, select,
+      time {Час}
+      share {Відсотки}
+      rate {Швидкість передавання}
+      weight {Маса}
+      length {Довжина}
+      area {Площа}
+      volume {Об'єм}
+      speed {Швидкість}
+      frequency {Частота}
+      other {Температура}}
   unitFraction: 'Частка від 1'
   unitPercent: 'Відсотки'
   text: 'Текст'
@@ -2406,6 +2433,16 @@ columnSettings:
   label: 'Підпис'
   description: 'Опис'
   descriptionPlaceholder: 'Що означають його значення'
+  # Above a group’s lines that say what the file has: the unit its numbers are in, the zone its times were
+  # written in. As opposed to shownAs.
+  inFile: 'У файлі'
+  # Above a group’s lines that say how the values show here, whatever the file has: decimals, a date’s style.
+  shownAs: 'Показ'
+  # What a closed field says where the file leaves something open and nothing is picked: the unit of a duration,
+  # the zone of its times, whether 1.420 has decimals.
+  unitNotStated: 'Не вказано'
+  zoneNotStated: 'Часовий пояс не вказано'
+  separatorNotStated: 'Десятковий роздільник не вказано'
   inTable: 'У таблиці'
   unchanged: 'Автоматично'
 
@@ -2782,6 +2819,9 @@ table:
   # Tooltip on a footer total of a money column whose rows use different currencies: it shows
   # one total per currency, e.g. CZK 930.00 · €70.00.
   mixedCurrenciesTotal: 'Суми в різних валютах не додаються, тому кожна валюта має власну суму.'
+  # Tooltip on a total of numbers whose rows state different units beside them, which don't convert into
+  # one another: it shows one total per unit, e.g. 46 kg · 3 L.
+  mixedUnitsTotal: 'Значення в різних одиницях не додаються, тому кожна одиниця має власну суму.'
   # Beside a total, a group's total and in a chart's caption, where the column holds cells they can't
   # count, such as “about 20” among numbers: {counted} of the column's {total} filled cells are in the
   # figure, e.g. 2 of 3 counted.
@@ -2807,6 +2847,8 @@ table:
   # Tooltip of a warning icon on the heading of a sorted money column whose rows use different
   # currencies.
   sortedByCurrency: 'Упорядковано за валютою, потім за сумою: суми в різних валютах не порівнюються.'
+  # The same for numbers whose rows state different units beside them, which don't convert into one another.
+  sortedByUnit: 'Упорядковано за одиницею, потім за значенням: значення в різних одиницях не порівнюються.'
   # Screen-reader name and tooltip of the pager button that shows the next page.
   nextPage: 'Наступна сторінка'
   # Label of the differences-only toggle when nothing differs between the compared environments or
@@ -3089,6 +3131,10 @@ value:
   # Tooltip on a number a date option can't read as a moment, and on the mark on its column's heading.
   # "sourceUnit" is the option's name and stays as is.
   dateUnitUnclear: 'Не читається як дата в секундах чи мілісекундах. Виберіть «Одиницю» в налаштуваннях стовпця або задайте «sourceUnit» у файлі aui.'
+  # Tooltip on the warning mark beside a date or a date and time that can't be: 2026-02-30, or 25:00.
+  dateImpossible: 'Такої дати чи часу не існує, тому значення показано як записано й воно не вважається датою.'
+  # What a screen reader says for a null, shown as null: a text that reads "null" is said as it is.
+  nullSaid: 'null, без значення'
   # Tooltip on the marker for an array with no items.
   emptyList: 'Порожній список'
   # Tooltip on the marker for an object with no fields.
@@ -4166,3 +4212,44 @@ keys:
   structureFollow: 'Перейти полем до блоку, на який воно вказує, і назад'
   structureOpen: 'Розгорнути чи згорнути вміст поля'
   structureShow: 'Показати його перше значення в перегляді'
+
+# The page an agent's chat shows a data file in: the line under the document, about changes made there.
+chat:
+  # Tooltip of the save button, and read out by a screen reader: changes to values made here that the file doesn't hold yet.
+  unsaved: '{count, plural, one {{n} незбережена зміна} few {{n} незбережені зміни} many {{n} незбережених змін} other {{n} незбереженої зміни}}'
+  # While it saves. The chat app may ask the reader to allow it, in the conversation around this page.
+  saving: '{count, plural, one {Зберігається {n} зміна} few {Зберігаються {n} зміни} many {Зберігається {n} змін} other {Зберігається {n} зміни}}. Якщо чат запитає, дозвольте це в ньому.'
+  saved: '{count, plural, one {{n} зміну збережено} few {{n} зміни збережено} many {{n} змін збережено} other {{n} зміни збережено}}'
+  # Shown after the discard button dropped the changes.
+  discarded: 'Зміни скасовано'
+  # Buttons, all verbs. {n} is how many changes to values the save button saves; short, as the toolbar has little room.
+  save: 'Зберегти ({n})'
+  # In the menu beside the save button, and beside `clash`.
+  discard: 'Скасувати зміни'
+  undo: 'Відмінити'
+  redo: 'Повторити'
+  # The arrow beside the save button, which opens a menu.
+  saveMenu: 'Інші параметри'
+  # Under a field, when a value is typed while the changes before it are being saved.
+  busy: 'Ваші зміни зберігаються. Спробуйте ще раз за мить.'
+  # The chat app gave up waiting for the reader to allow the save, though its question is still open.
+  late: 'Чат перестав чекати на вашу відповідь. Якщо він досі запитує, дозвольте це в ньому, і зміни буде збережено.'
+  # Another program changed the line of the file the reader changed here. The discard button follows it.
+  clash: 'Не збережено: рядок {line} тим часом змінився й у файлі. Щоб побачити файл таким, який він зараз, скасуйте свої зміни.'
+  # {reason} is the chat app's or the system's message, in English.
+  notSaved: 'Не збережено: {reason}.'
+  notRead: 'Не вдалося прочитати файл: {reason}.'
+  # Button that loads the images and files the document shows, where the chat app asks before the page reads any.
+  load: '{count, plural, one {Завантажити {n} зображення або файл} few {Завантажити {n} зображення й файли} many {Завантажити {n} зображень і файлів} other {Завантажити {n} зображення й файлу}}'
+  loadTitle: 'Документ їх показує. Чат може один раз запитати.'
+  # Why one of them isn't shown, inside a sentence that names it: "Couldn't read logo.png: …".
+  fileTooLarge: 'він завеликий, щоб показати його в чаті'
+  fileLocked: 'можливо, його використовує інша програма'
+  # Button at the start of the toolbar, after a link in {file} opened another file in its place.
+  back: 'Назад до {file}'
+  # Why a link opened no file, inside a sentence that names it: "Couldn't open “setup.md”: …".
+  linkUnsaved: 'спершу збережіть або скасуйте свої зміни'
+  # The page was opened long ago, and the program behind it no longer knows which file it shows.
+  closed: 'Цей перегляд застарів, і користуватися ним уже не можна. Попросіть агента показати файл ще раз.'
+  changed: 'Файл змінився під час читання. Попросіть агента показати його ще раз.'
+  unreadable: 'Файл не читається. Можливо, його перемістили, перейменували або заблокувала інша програма.'

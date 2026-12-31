@@ -376,6 +376,8 @@ app:
   dropFiles: 'Presuňte sem súbory alebo priečinky a otvoria sa · viac súborov sa zobrazí na porovnanie.'
   # Screen-reader name of the group of editor tabs (Data, the aui file, CSS, Schema).
   editors: 'Editory'
+  # Link after files.empty: opens the text editor on that file, to write in it.
+  openEditor: 'Otvoriť editor'
   # Placeholder in a pane showing the document (the preview, the outline, the structure) when none is open. An example is one of the sample documents on the home page.
   empty: 'Otvorte súbor, presuňte ho sem alebo vyberte príklad.'
   # Option in the date style dropdown: dates shown in full, e.g. 12 March 2025.
@@ -1328,6 +1330,8 @@ extension:
 files:
   # File type description in the browser's open-file dialog.
   pickerData: 'Dátové súbory'
+  # Shown in place of a file with nothing in it.
+  empty: 'Tento súbor je prázdny.'
   notRead: 'Súbory {format} sa tu nečítajú.'
   notReadSheet: 'Súbory {format} sa tu nečítajú. Uložte ho ako XLSX alebo CSV a otvorí sa.'
   # What an Office file encrypted with a password opens as. {kind}: workbook for an Excel file by its name,
@@ -1709,6 +1713,8 @@ menu:
   dateRelativeTitle: 'Ako je to dávno, napr. „pred 3 dňami“'
   # Submenu in a date column's menu: choose how dates are displayed. 'Dates' is a noun.
   dates: 'Dátum'
+  # Before the styles a date can show in: Auto, Relative, ISO …
+  dateStyle: 'Štýl'
   # Option in the Dates submenu: show only the time of day, without the date.
   dateTime: 'Čas'
   # Option under the Convert heading: show amounts in their own currency.
@@ -1766,6 +1772,27 @@ menu:
   clockHours: 'Hodiny a minúty'
   clockMinutes: 'Minúty a sekundy'
   unit: 'Jednotka'
+  # First choice of a column's Unit, for numbers that count something and have none.
+  unitNone: 'Žiadna'
+  # The same where the column's name states one, or its values tell: ms, from the name.
+  unitFrom: '{unit}, podľa {from, select, name {názvu} values {hodnôt} other {hodnôt}}'
+  # The same where another field of each item states it. {field} is that field's name.
+  unitBeside: 'Podľa poľa „{field}“'
+  # The same where the values show in a format with a unit of its own, such as a percentage.
+  unitAuto: 'Automaticky'
+  # Before the units of one kind in that list: Weight  mg  g  kg …
+  unitKind: |-
+    {kind, select,
+      time {Čas}
+      share {Percentá}
+      rate {Rýchlosť prenosu}
+      weight {Hmotnosť}
+      length {Dĺžka}
+      area {Plocha}
+      volume {Objem}
+      speed {Rýchlosť}
+      frequency {Frekvencia}
+      other {Teplota}}
   unitFraction: 'Podiel z 1'
   unitPercent: 'Percentá'
   text: 'Text'
@@ -2398,6 +2425,16 @@ columnSettings:
   label: 'Popis'
   description: 'Opis'
   descriptionPlaceholder: 'Čo jeho hodnoty znamenajú'
+  # Above a group’s lines that say what the file has: the unit its numbers are in, the zone its times were
+  # written in. As opposed to shownAs.
+  inFile: 'V súbore'
+  # Above a group’s lines that say how the values show here, whatever the file has: decimals, a date’s style.
+  shownAs: 'Zobrazenie'
+  # What a closed field says where the file leaves something open and nothing is picked: the unit of a duration,
+  # the zone of its times, whether 1.420 has decimals.
+  unitNotStated: 'Neuvedená'
+  zoneNotStated: 'Časové pásmo chýba'
+  separatorNotStated: 'Desatinný oddeľovač nie je jasný'
   inTable: 'V tabuľke'
   unchanged: 'Automaticky'
 
@@ -2770,6 +2807,9 @@ table:
   # Tooltip on a footer total of a money column whose rows use different currencies: it shows
   # one total per currency, e.g. CZK 930.00 · €70.00.
   mixedCurrenciesTotal: 'Sumy v rôznych menách sa nedajú sčítať, a tak má každá mena vlastný súčet.'
+  # Tooltip on a total of numbers whose rows state different units beside them, which don't convert into
+  # one another: it shows one total per unit, e.g. 46 kg · 3 L.
+  mixedUnitsTotal: 'Hodnoty v rôznych jednotkách sa nedajú sčítať, a tak má každá jednotka vlastný súčet.'
   # Beside a total, a group's total and in a chart's caption, where the column holds cells they can't
   # count, such as “about 20” among numbers: {counted} of the column's {total} filled cells are in the
   # figure, e.g. 2 of 3 counted.
@@ -2799,6 +2839,8 @@ table:
   # Tooltip of a warning icon on the heading of a sorted money column whose rows use different
   # currencies.
   sortedByCurrency: 'Zoradené podľa meny, potom podľa sumy: sumy v rôznych menách sa nedajú porovnať.'
+  # The same for numbers whose rows state different units beside them, which don't convert into one another.
+  sortedByUnit: 'Zoradené podľa jednotky, potom podľa hodnoty: hodnoty v rôznych jednotkách sa nedajú porovnať.'
   # Screen-reader name and tooltip of the pager button that shows the next page.
   nextPage: 'Ďalšia stránka'
   # Label of the differences-only toggle when nothing differs between the compared environments or
@@ -3077,6 +3119,10 @@ value:
   # Tooltip on a number a date option can't read as a moment, and on the mark on its column's heading.
   # "sourceUnit" is the option's name and stays as is.
   dateUnitUnclear: 'Nedá sa prečítať ako dátum v sekundách ani milisekundách. Vyberte „Jednotka“ v nastaveniach stĺpca alebo v aui súbore nastavte „sourceUnit“.'
+  # Tooltip on the warning mark beside a date or a date and time that can't be: 2026-02-30, or 25:00.
+  dateImpossible: 'Taký dátum alebo čas neexistuje, preto je zobrazený, ako je zapísaný, a nepočíta sa ako dátum.'
+  # What a screen reader says for a null, shown as null: a text that reads "null" is said as it is.
+  nullSaid: 'null, bez hodnoty'
   # Tooltip on the marker for an array with no items.
   emptyList: 'Prázdny zoznam'
   # Tooltip on the marker for an object with no fields.
@@ -4147,3 +4193,44 @@ keys:
   structureFollow: 'Prejsť po poli do rámčeka, kam vedie, a späť'
   structureOpen: 'Otvoriť alebo zavrieť, čo pole obsahuje'
   structureShow: 'Ukázať jeho prvú hodnotu v náhľade'
+
+# The page an agent's chat shows a data file in: the line under the document, about changes made there.
+chat:
+  # Tooltip of the save button, and read out by a screen reader: changes to values made here that the file doesn't hold yet.
+  unsaved: '{count, plural, one {{n} neuložená zmena} few {{n} neuložené zmeny} many {{n} neuloženej zmeny} other {{n} neuložených zmien}}'
+  # While it saves. The chat app may ask the reader to allow it, in the conversation around this page.
+  saving: '{count, plural, one {Ukladá sa {n} zmena} few {Ukladajú sa {n} zmeny} many {Ukladá sa {n} zmeny} other {Ukladá sa {n} zmien}}. Ak sa chat opýta, povoľte to v ňom.'
+  saved: '{count, plural, one {{n} zmena uložená} few {{n} zmeny uložené} many {{n} zmeny uložených} other {{n} zmien uložených}}'
+  # Shown after the discard button dropped the changes.
+  discarded: 'Zmeny boli zahodené'
+  # Buttons, all verbs. {n} is how many changes to values the save button saves; short, as the toolbar has little room.
+  save: 'Uložiť ({n})'
+  # In the menu beside the save button, and beside `clash`.
+  discard: 'Zahodiť zmeny'
+  undo: 'Vrátiť späť'
+  redo: 'Urobiť znova'
+  # The arrow beside the save button, which opens a menu.
+  saveMenu: 'Ďalšie možnosti'
+  # Under a field, when a value is typed while the changes before it are being saved.
+  busy: 'Vaše zmeny sa práve ukladajú. Skúste to znova o chvíľu.'
+  # The chat app gave up waiting for the reader to allow the save, though its question is still open.
+  late: 'Chat prestal čakať na vašu odpoveď. Ak sa ešte pýta, povoľte to v ňom a zmeny sa uložia.'
+  # Another program changed the line of the file the reader changed here. The discard button follows it.
+  clash: 'Neuložené: riadok {line} sa medzitým zmenil aj v súbore. Ak chcete vidieť súbor v aktuálnom stave, zahoďte svoje zmeny.'
+  # {reason} is the chat app's or the system's message, in English.
+  notSaved: 'Neuložené: {reason}.'
+  notRead: 'Súbor sa nepodarilo prečítať: {reason}.'
+  # Button that loads the images and files the document shows, where the chat app asks before the page reads any.
+  load: '{count, plural, one {Načítať {n} obrázok alebo súbor} few {Načítať {n} obrázky a súbory} many {Načítať {n} obrázka a súboru} other {Načítať {n} obrázkov a súborov}}'
+  loadTitle: 'Dokument ich zobrazuje. Chat sa môže raz opýtať.'
+  # Why one of them isn't shown, inside a sentence that names it: "Couldn't read logo.png: …".
+  fileTooLarge: 'na zobrazenie v chate je príliš veľký'
+  fileLocked: 'možno ho používa iný program'
+  # Button at the start of the toolbar, after a link in {file} opened another file in its place.
+  back: 'Späť na {file}'
+  # Why a link opened no file, inside a sentence that names it: "Couldn't open “setup.md”: …".
+  linkUnsaved: 'najprv uložte alebo zahoďte svoje zmeny'
+  # The page was opened long ago, and the program behind it no longer knows which file it shows.
+  closed: 'Toto zobrazenie je príliš staré a už sa nedá použiť. Požiadajte agenta, aby súbor ukázal znova.'
+  changed: 'Súbor sa počas čítania zmenil. Požiadajte agenta, aby ho ukázal znova.'
+  unreadable: 'Súbor sa nedá prečítať. Možno bol presunutý, premenovaný alebo ho blokuje iný program.'
