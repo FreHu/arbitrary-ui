@@ -7,7 +7,7 @@
 	import { FORMATS } from '../locales';
 	import type { ViewStatus } from '../document/view-status.svelte';
 	import ContextMenu from './ContextMenu.svelte';
-	import { below } from './floating';
+	import { belowEnd } from './floating';
 	import { formatName, formatRows, isSameFormat } from './format-list';
 	import FormatPicker from './FormatPicker.svelte';
 	import { inBackground } from './in-background';
@@ -36,17 +36,17 @@
 	} = $props();
 
 	/** Holds where the menu opens; undefined while it's closed. */
-	let at = $state<{ x: number; y: number }>();
+	let at = $state<ReturnType<typeof belowEnd>>();
 	let arrow = $state<HTMLButtonElement>();
 	/** Holds where the picker of the file's format opens; undefined while it's closed. */
-	let pickingAt = $state<{ x: number; y: number }>();
+	let pickingAt = $state<ReturnType<typeof belowEnd>>();
 	function open() {
 		if (pickingAt) pickingAt = undefined;
-		else at = at ? undefined : below(arrow!);
+		else at = at ? undefined : belowEnd(arrow!);
 	}
 	/** Opens the picker in the menu's place, once that is closed and has given the keyboard back to its button. */
 	const pickFormat = () =>
-		inBackground(tick().then(() => (pickingAt = below(arrow!))));
+		inBackground(tick().then(() => (pickingAt = belowEnd(arrow!))));
 	/** Names the format the file is stated in; undefined where it is worked out. */
 	const stated = $derived.by(() => {
 		const current = status.fileLocale?.current;
@@ -156,8 +156,7 @@
 </span>
 {#if at}
 	<ContextMenu
-		x={at.x}
-		y={at.y}
+		{...at}
 		anchor={arrow}
 		{items}
 		label={t('app.viewMenu')}

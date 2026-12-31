@@ -14,7 +14,7 @@
 	import { tooltip } from './tooltip.svelte.ts';
 	import IconChevronDown from '~icons/lucide/chevron-down';
 	import ContextMenu from './ContextMenu.svelte';
-	import { below } from './floating';
+	import { belowEnd } from './floating';
 
 	let {
 		can,
@@ -91,7 +91,7 @@
 	}
 
 	/** Holds where the menu opens; undefined while it's closed. */
-	let at = $state<{ x: number; y: number }>();
+	let at = $state<ReturnType<typeof belowEnd>>();
 	let arrow = $state<HTMLButtonElement>();
 </script>
 
@@ -120,7 +120,7 @@
 		aria-haspopup="menu"
 		aria-expanded={at !== undefined}
 		{@attach tooltip(() => t('app.exportChoices'))}
-		onclick={() => (at = at ? undefined : below(arrow!))}
+		onclick={() => (at = at ? undefined : belowEnd(arrow!))}
 	>
 		<IconChevronDown aria-hidden="true" />
 	</button>

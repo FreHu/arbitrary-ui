@@ -13,7 +13,7 @@
 		items,
 		onclose,
 		anchor,
-		centered = false,
+		align,
 		focusItself = false,
 		label
 	}: {
@@ -23,8 +23,8 @@
 		onclose: () => void;
 		/** Holds the button that opened it, for a menu a button toggles (see floating). */
 		anchor?: HTMLElement;
-		/** Centers it on x, under what opened it (see floating). */
-		centered?: boolean;
+		/** Says which part of it goes at x (see floating). */
+		align?: 'start' | 'center' | 'end';
 		/** The menu takes the keyboard, not its first item: Enter chooses nothing until an arrow moves (see floating). */
 		focusItself?: boolean;
 		/** Says what the menu is, where no title item names it. */
@@ -111,7 +111,7 @@
 		y,
 		onclose,
 		anchor,
-		centered,
+		align,
 		focus: start(),
 		focusOnlyFromKeyboard: true,
 		focusItself

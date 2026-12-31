@@ -3,7 +3,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { reasonOf } from '@arbitrary-ui/core/infer/guards';
 	import ContextMenu from '@arbitrary-ui/viewer/render/ContextMenu.svelte';
-	import { below } from '@arbitrary-ui/viewer/render/floating';
+	import { belowEnd } from '@arbitrary-ui/viewer/render/floating';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import IconBack from '~icons/lucide/arrow-left';
 	import IconChevronDown from '~icons/lucide/chevron-down';
@@ -39,7 +39,7 @@
 	const count = $derived(file.edits.length);
 	const last = $derived(file.left.at(-1));
 	/** Holds where the save button's menu opens; undefined while it's closed. */
-	let menuAt = $state<{ x: number; y: number }>();
+	let menuAt = $state<ReturnType<typeof belowEnd>>();
 	let arrow = $state<HTMLButtonElement>();
 	const discard = () => inBackground(file.discard());
 	const editing = $derived(file.editing && file.changeable);
@@ -125,7 +125,7 @@
 					aria-label={t('chat.saveMenu')}
 					aria-haspopup="menu"
 					aria-expanded={menuAt !== undefined}
-					onclick={() => (menuAt = menuAt ? undefined : below(arrow!))}
+					onclick={() => (menuAt = menuAt ? undefined : belowEnd(arrow!))}
 				>
 					<IconChevronDown aria-hidden="true" />
 				</button>

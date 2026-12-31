@@ -30,6 +30,12 @@ export function below(anchor: Element): { x: number; y: number } {
 	return { x: r.left, y: r.bottom + 4 };
 }
 
+/** Finds where a split button's menu goes: under it, their right edges in line, `arrow` being its right half. */
+export function belowEnd(arrow: Element) {
+	const r = arrow.getBoundingClientRect();
+	return { x: r.right, y: r.bottom + 4, align: 'end' as const };
+}
+
 /** Narrower than this, a popup is a sheet along the bottom edge: next to a finger it won't fit. */
 const SHEET_BELOW = 640;
 
@@ -48,8 +54,11 @@ export interface FloatingOptions {
 	x: number;
 	y: number;
 	onclose: () => void;
-	/** Centers it on x, under what opened it, rather than starting at x; kept on the screen. */
-	centered?: boolean;
+	/**
+	 * Says which part of it goes at x: its left edge (the default), its middle, under what opened it, or
+	 * its right edge. Kept on the screen all the same.
+	 */
+	align?: 'start' | 'center' | 'end';
 	/** Holds the button that opened it: a tap there toggles it rather than counting as outside. */
 	anchor?: HTMLElement;
 	/**
@@ -180,7 +189,7 @@ export function openFloating(node: HTMLElement, o: FloatingOptions) {
 				node.getBoundingClientRect(),
 				{ left: x, top: y, right: x, bottom: y },
 				room,
-				{ over: true, align: o.centered ? 'center' : 'start' }
+				{ over: true, align: o.align }
 			);
 		Object.assign(node.style, {
 			left: `${spot.left}px`,

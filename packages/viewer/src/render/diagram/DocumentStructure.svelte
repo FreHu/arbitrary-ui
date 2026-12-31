@@ -1024,7 +1024,7 @@
 			x={usedByMenu.x}
 			y={usedByMenu.y}
 			items={usedByMenu.items}
-			centered
+			align="center"
 			onclose={() => (usedByMenu = undefined)}
 		/>
 	{/if}

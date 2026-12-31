@@ -18,6 +18,7 @@
 	let {
 		x,
 		y,
+		align,
 		anchor,
 		label,
 		none,
@@ -29,6 +30,8 @@
 	}: {
 		x: number;
 		y: number;
+		/** Says which part of it goes at x (see floating). */
+		align?: 'start' | 'center' | 'end';
 		/** Holds the button that opened it (see floating). */
 		anchor?: HTMLElement;
 		/** Says what the format is for. */
@@ -105,7 +108,7 @@
 	tabindex="-1"
 	class="au-format-picker popup popup-form picker"
 	{@attach (node) => on(node, 'keydown', onkeydown)}
-	{@attach floating(() => ({ x, y, anchor, onclose, focus: 'input' }))}
+	{@attach floating(() => ({ x, y, align, anchor, onclose, focus: 'input' }))}
 >
 	<input
 		class="form-control popup-field"
