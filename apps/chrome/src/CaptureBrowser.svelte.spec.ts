@@ -8,7 +8,11 @@ import { aliasBomb } from '@arbitrary-ui/core/infer/infer-testing';
 import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 import { VIEW_KEY } from '@arbitrary-ui/viewer/render/views';
-import { tooltipOf } from '@arbitrary-ui/viewer/render/table-testing';
+import {
+	heading,
+	table,
+	tooltipOf
+} from '@arbitrary-ui/viewer/render/table-testing';
 import CaptureBrowser from './CaptureBrowser.svelte';
 import type { Capture } from './capture';
 import './panel.css';
@@ -88,6 +92,20 @@ describe('a captured response', () => {
 		} finally {
 			localStorage.removeItem(VIEW_KEY);
 		}
+	});
+
+	it('keeps the table’s sort while its outline shows', async () => {
+		await show('[{"sku": "A-1", "qty": 2}, {"sku": "B-2", "qty": 5}]');
+		await expect.poll(() => table()).toBeTruthy();
+		heading('Qty').querySelector('button')!.click();
+		const sorted = () => table() && heading('Qty').getAttribute('aria-sort');
+		await expect.poll(sorted).toMatch(/ending/);
+		const was = sorted();
+		const view = page.getByRole('combobox', { name: t('common.showAs') });
+		await view.selectOptions(t('app.paneOutline'));
+		await expect.poll(() => table()).toBeNull();
+		await view.selectOptions(t('app.preview'));
+		await expect.poll(sorted).toBe(was);
 	});
 
 	it('shows a body that doesn’t read as its text, saying why', async () => {

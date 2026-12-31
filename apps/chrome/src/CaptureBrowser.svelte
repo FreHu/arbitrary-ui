@@ -4,7 +4,7 @@
 		tooltip,
 		whenCut
 	} from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import IconExternalLink from '~icons/lucide/external-link';
 	import {
 		load as loadSetting,
@@ -20,6 +20,7 @@
 	import DisplaySettingsMenu from '@arbitrary-ui/viewer/render/DisplaySettingsMenu.svelte';
 	import DocumentBars from '@arbitrary-ui/viewer/document/DocumentBars.svelte';
 	import DocumentBody from '@arbitrary-ui/viewer/document/DocumentBody.svelte';
+	import { ViewEdits } from '@arbitrary-ui/viewer/document/view-edits.svelte.ts';
 	import DocumentViews from '@arbitrary-ui/viewer/document/DocumentViews.svelte';
 	import { isLog } from '@arbitrary-ui/core/infer/locate';
 	import { spellingsOf } from '@arbitrary-ui/viewer/document/read';
@@ -138,6 +139,12 @@
 		theme: settings.themeCss,
 		css: '',
 		language: settings.language
+	});
+
+	/** Holds what the reader chose in the response's view, for as long as it is the one picked. */
+	const edits = $derived.by(() => {
+		void chosen;
+		return new ViewEdits();
 	});
 
 	/** Holds how the picked response is shown, as a pane of the web app shows a document. */
@@ -354,6 +361,7 @@
 					duplicates={summary.read.duplicates}
 					spellings={spellingsOf(summary.read)}
 					keyNotes={current.notes}
+					choices={edits.choices}
 					webMedia={settings.webMedia}
 				/>
 			</DocumentBody>

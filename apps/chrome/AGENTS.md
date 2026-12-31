@@ -14,6 +14,8 @@ Browser extension (side panel + DevTools tab). Loading, permissions, and dev rel
 - `public/` files and `dev-reload.js` are hashed into the watch-mode reload stamp (changing any reloads the whole extension).
 - `public/icons/` are generated from the web app's `static/icon.svg` via `scripts/icons.ts` (128 px store icon has 96 px artwork inside 16 px padding).
 
+- **`CaptureBrowser.svelte` puts the document together itself**, from `DocumentBars`, `DocumentBody` and `DocumentViews`: it reads each response for its list and marks keys with notes, which `Viewer.svelte` takes neither of. What `Viewer.svelte` hands them for the reader's choices (`ViewEdits`) is handed here too.
+
 ## Testing
 
 - Node specs (`capture.spec.ts`, `devtools-log.spec.ts`, `capture-filter.spec.ts`, `capture-labels.spec.ts`, `capture-thrown.spec.ts`) load plain scripts as text against stand-in `window`/`chrome`/`document` objects and verify `manifest.json`.
