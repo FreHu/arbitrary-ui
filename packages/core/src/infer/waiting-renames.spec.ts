@@ -269,6 +269,34 @@ describe('a text that has not all of the renames', () => {
 		before(o, () => expect(o.at('mail')).toEqual(MASK));
 	});
 
+	it.each([
+		['once', ['mail']],
+		['twice', ['mail', 'post']]
+	])(
+		'keeps the mask where a column renamed %s has its first name back, one was deleted, and another is renamed',
+		(_, names) => {
+			const o = new Open('email,n,k\n1,2,3\n', AUI, 'a.csv');
+			let from = 'email';
+			for (const to of names) {
+				o.rename(from, to);
+				from = to;
+			}
+			o.text = 'email,n\n1,2\n';
+			o.rename('n', 'count');
+			before(o, () => expect(o.at('email')).toEqual(MASK));
+			expect(JSON.parse(o.aui)).toEqual(AUI);
+		}
+	);
+
+	it('keeps the mask where options are written for the new name before the save', () => {
+		const o = open().rename('email', 'mail');
+		o.aui = JSON.stringify({ ...AUI, mail: { label: 'Contact' } });
+		before(o, () =>
+			expect(o.at('mail')).toEqual({ ...MASK, label: 'Contact' })
+		);
+		expect(JSON.parse(o.aui)).toEqual({ mail: { ...MASK, label: 'Contact' } });
+	});
+
 	it('is the same renamed there and back', () => {
 		const o = open();
 		o.rename('email', 'mail').rename('mail', 'email');

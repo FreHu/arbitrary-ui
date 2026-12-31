@@ -151,14 +151,40 @@ describe('renameColumnInAui', () => {
 		);
 	});
 
-	it('leaves another table’s options, and a key the new name already has', () => {
+	it('leaves another table’s options', () => {
 		const two =
 			'{ "$.orders": { "groupBy": "status" }, "$.returns": { "groupBy": "status" } }';
 		expect(renameColumnInAui(two, ['orders'], 'status', 'state')).toBe(
 			'{ "$.orders": { "groupBy": "state" }, "$.returns": { "groupBy": "status" } }'
 		);
-		const taken = '{ "price": { "label": "A" }, "unit": { "label": "B" } }';
-		expect(renameColumnInAui(taken, [], 'price', 'unit')).toBe(taken);
+	});
+
+	it.each([
+		['bare keys', 'price', 'unit'],
+		['paths', '$[].price', '$[].unit']
+	])(
+		'makes one key of the old and one the new name has already, whose own options win: %s',
+		(_, from, to) => {
+			const price = { label: 'A', mask: 'redact', link: 'price' };
+			const aui = { [from]: price, [to]: { label: 'B' } };
+			const now = renameColumnInAui(JSON.stringify(aui), [], 'price', 'unit');
+			expect(JSON.parse(now)).toEqual({
+				[to]: { label: 'B', mask: 'redact', link: 'unit' }
+			});
+		}
+	);
+
+	it('takes the old key out alone, the layout and comments around it kept', () => {
+		const mail = '"mail": {\n\t\t"label": "B",\n\t\t"mask": "redact"\n\t}';
+		const email = '"email": { "mask": "redact" }';
+		const given = '"mail": { "label": "B" }';
+		for (const [was, now] of [
+			[`${email},\n\t// Theirs.\n\t${given}`, `// Theirs.\n\t${mail}`],
+			[`${given},\n\t${email}`, mail]
+		])
+			expect(renameColumnInAui(`{\n\t${was}\n}\n`, [], 'email', 'mail')).toBe(
+				`{\n\t${now}\n}\n`
+			);
 	});
 
 	it('gives text that isn’t a JSON object back as it was', () => {

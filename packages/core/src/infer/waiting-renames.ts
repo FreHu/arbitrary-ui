@@ -1,5 +1,6 @@
 // Follows columns and markdown blocks renamed in data that isn't saved yet: a page shows their options under the new
 // name, and the aui file is written once the data is. The chat and VS Code both wait so.
+import { sameAui } from './aui';
 import { readLoosely } from './aui-edit';
 import { addOptions, followRename, type Renamed } from './aui-rename';
 import { isPlainObject } from './guards';
@@ -47,7 +48,11 @@ export function followed<T extends string | undefined>(
 		passed.push(now);
 		now = after;
 	}
-	if (every) now = passed.reduceRight(withOptionsOf, now);
+	if (every) {
+		now = passed.reduceRight(withOptionsOf, now);
+		// Under every name already: only the order would change.
+		if (sameAui(now, text)) return { text, renames: [] };
+	}
 	return { text: now, renames: made };
 }
 
@@ -115,12 +120,27 @@ export class RenamesMade {
 	/** Takes note of a rename the page made by changing `line`, which gave the file `text`. */
 	add(r: Renamed, line: RenamedLine, text: string) {
 		const lines = linesOf(text);
-		const has = this.#had(taken(lines, line) ?? lines);
+		const before = taken(lines, line) ?? lines;
+		const has = this.#had(before);
+		const undone =
+			has === undefined
+				? this.#undoneIn(before.join('\n'))
+				: this.#steps.slice(has);
 		// Undone before this one: the steps go back first, so that each still follows from the last.
-		for (const s of this.#steps.slice(has ?? this.#steps.length).toReversed())
-			this.#steps.push(back(s));
+		for (const s of undone.toReversed()) this.#steps.push(back(s));
 		this.#steps.push({ r, line });
 		this.#lines = lines;
+	}
+
+	/** Lists the steps undone by the names in `text`: their new name is nowhere in it, and the old one is, or was undone too. */
+	#undoneIn(text: string): Step[] {
+		const gone = new Set<string>();
+		return this.#steps.filter(({ r }) => {
+			const undone =
+				!holds(text, r.to) && (gone.has(r.from) || holds(text, r.from));
+			if (undone) gone.add(r.to);
+			return undone;
+		});
 	}
 
 	/** Gives what the aui file has to follow to go by the data's `text`: under each name the text has where it can't tell. */

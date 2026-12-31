@@ -4,7 +4,9 @@
 // has. Another table's options stay: a key that is theirs too is kept, and the column gets one of its own. A markdown block renamed in its fence (` ```csv #sales `) is followed the same way, through the
 // keys that name it. The file's text is kept: only the names change, where they are written.
 import {
+	applyEdits,
 	getNodeValue,
+	modify,
 	parse,
 	parseTree,
 	visit,
@@ -466,8 +468,8 @@ const reachesIn = (text: string, r: ColumnRenamed) =>
  * - the formulas of `compute`, `check` and `link` that read it, and a check on it.
  * A key another table uses too stays as it is, and what it says of this table goes into a key of the table's own. From
  * a bare name, a column's goes into its new bare name, which holds when the heading a table goes by changes; into one of
- * the table's own only where another table has a column of that name. A key under the new name already there is left as it is, the old one too. Text that isn't a JSON object comes back as
- * it was.
+ * the table's own only where another table has a column of that name. Where the new name has a key already, the two
+ * become one: it gets what the old one says and it doesn't. Text that isn't a JSON object comes back as it was.
  */
 function renameColumnInAui(text: string, r: ColumnRenamed): RenameFollowed {
 	const { from, to, table, names } = r;
@@ -500,6 +502,8 @@ function renameColumnInAui(text: string, r: ColumnRenamed): RenameFollowed {
 		options: Record<string, unknown>;
 	}[] = [];
 	const kept = new Set<string>();
+	/** Holds the keys that go into the one their new name has already. */
+	const merged: { was: string; pattern: string; options: object }[] = [];
 	/** Gives what `node` says of the table or of a column once the rename is followed, and where it changes. */
 	const followed = (node: JsonNode, ofTable: boolean) => {
 		const changes: Change[] = [];
@@ -531,9 +535,14 @@ function renameColumnInAui(text: string, r: ColumnRenamed): RenameFollowed {
 			const renamed = ties
 				? tiedTo([...table, EACH, to])
 				: renamedPattern(pattern, from, to);
-			if (isColumn && renamed !== undefined && !keys.has(renamed))
-				replace(here, key, renamed);
-			here.changes.push(...followed(node, ofTable).changes);
+			const { changes, said } = followed(node, ofTable);
+			if (isColumn && renamed !== undefined && keys.has(renamed)) {
+				const options = { ...(value as object), ...said };
+				merged.push({ was: pattern, pattern: renamed, options });
+				continue;
+			}
+			if (isColumn && renamed !== undefined) replace(here, key, renamed);
+			here.changes.push(...changes);
 			continue;
 		}
 		const say = (
@@ -555,7 +564,12 @@ function renameColumnInAui(text: string, r: ColumnRenamed): RenameFollowed {
 			isColumn && !reach.segments && !tied
 		);
 	}
-	const now = applied(text, here.changes);
+	let now = applied(text, here.changes);
+	for (const { was, pattern, options } of merged) {
+		const has = reachesIn(now, r).find((e) => e.pattern === pattern)?.value;
+		now = addOptions(now, [{ pattern, options, has }]);
+		now = withoutKey(now, was);
+	}
 	if (!own.length) return { text: now, kept: false };
 	const after = placedIn(reachesIn(now, r).filter((e) => !kept.has(e.pattern)));
 	const withOwn = addOptions(
@@ -569,6 +583,19 @@ function renameColumnInAui(text: string, r: ColumnRenamed): RenameFollowed {
 		})
 	);
 	return { text: withOwn, kept: withOwn !== now };
+}
+
+/** Takes a key out of an aui file's text, the layout and comments around it as they were. */
+function withoutKey(text: string, key: string): string {
+	const at = properties(parseTree(text, [], { allowTrailingComma: true })).find(
+		(p) => p.key.value === key
+	);
+	if (!at) return text;
+	const end = at.value.offset + at.value.length;
+	const comma = /^\s*,\s*/.exec(text.slice(end))?.[0];
+	return comma
+		? text.slice(0, at.key.offset) + text.slice(end + comma.length)
+		: applyEdits(text, modify(text, [key], undefined, {}));
 }
 
 /**
