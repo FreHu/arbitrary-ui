@@ -180,6 +180,7 @@ export function writtenOver(
 	for (const kind of SIDECARS)
 		if (written[kind].trim()) asRead[kind] = '';
 		else for (const field of GO_WITH[kind]) delete over[field];
+	if (written.viewEdits.empty) delete over.viewEdits;
 	return over;
 }
 

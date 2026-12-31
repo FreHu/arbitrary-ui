@@ -824,6 +824,22 @@ export class Workspace {
 		this.current = at;
 	}
 
+	/** Finds the single file `at` is: itself, or for a file of a folder the one of `ids` that is the same on disk. */
+	async singleOf(
+		at: Current,
+		ids: Iterable<string>
+	): Promise<string | undefined> {
+		if (at.path === undefined) return at.id;
+		const f = await this.#fileOf(at.id, at.path);
+		if (!f) return undefined;
+		for (const id of ids) {
+			const e = this.openedOf(id)?.entry;
+			if (e?.kind === 'file' && (await e.handle.isSameEntry(f.handle)))
+				return id;
+		}
+		return undefined;
+	}
+
 	/** Remembers the theme and language files as last read. */
 	#themesSeen: Seen[] = [];
 

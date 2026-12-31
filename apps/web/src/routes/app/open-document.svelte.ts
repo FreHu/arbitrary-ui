@@ -220,11 +220,16 @@ export class OpenDocument {
 
 	/**
 	 * Holds what is written on each single file opened, by its id, and what the files beside it hold of that: what no file
-	 * holds yet is there again as the file opens again on this visit.
+	 * holds yet is there again as the file opens again on this visit, by itself or from its folder (`at`).
 	 */
 	// Not state: read as a document opens, and as the page is left.
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
-	#onFiles = new Map<string, Pick<ShownDoc, 'written' | 'asRead'>>();
+	#onFiles = new Map<
+		string,
+		Pick<ShownDoc, 'written' | 'asRead'> & { at: Current }
+	>();
+	/** Counts the files asked for, so one found late doesn't open over the next. */
+	#loads = 0;
 
 	/** Holds what the pasted text `over` took the place of (before). */
 	#before = $state.raw<{
@@ -682,15 +687,19 @@ export class OpenDocument {
 		wanted?: () => boolean,
 		written?: Written
 	): Promise<boolean> {
+		const n = ++this.#loads;
+		// Found before the file is the workspace's open one: what is typed meanwhile still goes beside the one that shows.
+		const id = await this.#ws.singleOf(at, this.#onFiles.keys());
+		if (n !== this.#loads) return false;
 		const d = await this.#ws.load(at, () => this.#putAll(), wanted);
 		if (!d) return false;
 		const asRead = this.#ws.asRead!;
-		const single = at.path === undefined;
-		const own = written ?? (single && this.#unsavedOn(at.id, d));
+		const kept = id === undefined ? undefined : this.#unsavedOn(id, at, d);
 		const next = this.#make({
 			...contentOf(d, {
+				...(kept && writtenOver(kept, asRead)),
 				imageAnswers: this.#answersFor([at]),
-				...(own && writtenOver(own, asRead))
+				...(written && writtenOver(written, asRead))
 			}),
 			asRead,
 			skippedFiles: d.unreadable ?? [],
@@ -698,18 +707,21 @@ export class OpenDocument {
 			...extra
 		});
 		next.readFromBytes(d.file);
-		if (single) this.#onFiles.set(at.id, next);
+		if (id !== undefined)
+			this.#onFiles.set(id, { at, written: next.written, asRead });
 		this.#replace(next, { fromDisk: d });
 		return true;
 	}
 
-	/** Gives what was written on the single file `id` when it showed last that no file beside it, read now as `d`, holds. */
-	#unsavedOn(id: string, d: Loaded): Written | undefined {
+	/** Gives what was written on the single file `id` when it showed last that no file beside `at`, read now as `d`, holds. */
+	#unsavedOn(id: string, at: Current, d: Loaded): Written | undefined {
 		const last = this.#onFiles.get(id);
 		if (!last) return undefined;
 		const own = { ...last.written };
-		for (const kind of SIDECARS)
-			if (own[kind] === last.asRead[kind]) own[kind] = '';
+		// What was written beside it in its folder isn't known where it opens by itself.
+		if (at.path !== undefined || last.at.path === undefined)
+			for (const kind of SIDECARS)
+				if (own[kind] === last.asRead[kind]) own[kind] = '';
 		// With an aui file to go into, changes to the view last until another document opens.
 		if (d.auiText !== undefined) own.viewEdits = new ViewEdits();
 		return own;

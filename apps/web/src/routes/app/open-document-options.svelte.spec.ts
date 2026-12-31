@@ -286,6 +286,62 @@ describe('a document no file holds, saved as a new file', () => {
 		expect(JSON.stringify(od.shown.written.viewEdits)).toBe(set);
 	});
 
+	it.each([
+		['typed in its tab', false],
+		['set in the view', true]
+	])(
+		'is kept for the file opened from its folder too: %s',
+		async (_, inView) => {
+			const { od, at } = await savedText(({ shown: { written } }) => {
+				if (inView) written.viewEdits.choices.set(['email'], 'mask', 'redact');
+				else written.aui = OPTIONS;
+			});
+			const shows = () =>
+				inView
+					? od.shown.written.viewEdits.choices.list.map((c) => c.value)
+					: od.shown.auiRead.file;
+			const set = shows();
+			const inFolder = { id: 'f', path: 'new.csv' };
+			await od.openFile(inFolder);
+			expect(shows()).toEqual(set);
+			// Beside a folder's file, options are written as typed.
+			if (!inView)
+				await expect
+					.poll(async () =>
+						(await (await root.getFileHandle('new.aui.json')).getFile()).text()
+					)
+					.toBe(OPTIONS);
+			await od.openFile({ id: 'f', path: 'a.json' });
+			await od.openFile(at);
+			expect(shows()).toEqual(set);
+		}
+	);
+
+	it.each([
+		['typed in its tab', false],
+		['set in the view', true]
+	])(
+		'is kept where a text with nothing set is saved over the file: %s',
+		async (_, inView) => {
+			const { od, ws, at } = await savedText(({ shown: { written } }) => {
+				if (inView) written.viewEdits.choices.set(['email'], 'mask', 'redact');
+				else written.aui = OPTIONS;
+				written.css = '.kept {}';
+			});
+			const view = JSON.stringify(od.shown.written.viewEdits);
+			await od.openText('email,n\ncat,3\ndan,4\n', 'new.csv');
+			od.shown.written.css = '.newer {}';
+			const doc = od.shown;
+			await writeFile(root, 'new.csv', doc.text);
+			await ws.addFiles([await root.getFileHandle('new.csv')]);
+			await od.openSaved(at, doc);
+			expect(od.shown.text).toContain('cat');
+			expect(od.shown.written.aui).toBe(inView ? '' : OPTIONS);
+			expect(JSON.stringify(od.shown.written.viewEdits)).toBe(view);
+			expect(od.shown.written.css).toBe('.newer {}');
+		}
+	);
+
 	it('is let go with the file, and with everything', async () => {
 		const set = ({ shown }: OpenDocument) => void (shown.written.aui = OPTIONS);
 		const { od, ws, at } = await savedText(set);

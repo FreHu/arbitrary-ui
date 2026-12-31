@@ -45,6 +45,12 @@ export class ViewEdits {
 		return this.choices.kept;
 	}
 
+	/** Tells that the reader chose nothing in the view. */
+	get empty(): boolean {
+		const { choices, comparisons } = this.toJSON();
+		return !choices.length && !comparisons?.length && !this.edits.length;
+	}
+
 	/** Gives a copy that goes on by itself: a change to either leaves the other. */
 	copy(): ViewEdits {
 		const copy = new ViewEdits(this.toJSON());
