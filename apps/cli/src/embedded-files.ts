@@ -17,7 +17,7 @@ import {
 	type EmbedState
 } from '@arbitrary-ui/viewer/render/markdown/markdown-embed';
 import { bytesOf, folderOfInput, type DataInput } from './data-input';
-import { fsReader } from './folder-files';
+import { namedIn } from './folder-files';
 import { sayFileWarnings } from './say-warnings';
 import type { EmbeddedRead } from '@arbitrary-ui/viewer/export/page-warnings';
 import {
@@ -48,7 +48,7 @@ export interface Embedded {
 
 /** Reads a file from `dir` as the viewer's host would; undefined when there's no such file. */
 const fileIn = (dir: string) => async (path: string) => {
-	const bytes = await fsReader(dir).read(path);
+	const bytes = await namedIn(dir)(path);
 	return bytes && new Blob([bytes as Uint8Array<ArrayBuffer>]);
 };
 

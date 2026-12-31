@@ -186,6 +186,7 @@ export class ChatFile {
 					default:
 						return { failed: true, reason: t(WHY[linked.refused]) };
 				}
+			if ('several' in linked) return linked;
 			const file = await this.#whole(linked.first, linked.view);
 			// The chat app may have asked the reader first, who went on meanwhile.
 			if (from !== this.reader.view) return { opened: true };

@@ -1,4 +1,10 @@
-import { existsSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
+import {
+	existsSync,
+	readdirSync,
+	readFileSync,
+	utimesSync,
+	writeFileSync
+} from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { described } from '@arbitrary-ui/chat/described';
@@ -146,11 +152,11 @@ describe('ShownFiles', () => {
 
 		it('shows from anywhere in its repository, and nothing out of it', async () => {
 			const { files, view } = await shownDocs();
-			const read = (file: string) =>
-				textOf(files.filePart({ view, file, part: 0 }));
-			expect(read('../media/a.png')).toBe('image');
-			expect(read('/media/a.png')).toBe('image');
-			expect(read('orders.csv')).toBe('a\n1\n');
+			const read = async (file: string) =>
+				textOf(await files.filePart({ view, file, part: 0 }));
+			expect(await read('../media/a.png')).toBe('image');
+			expect(await read('/media/a.png')).toBe('image');
+			expect(await read('orders.csv')).toBe('a\n1\n');
 			for (const file of [
 				'../../secret.txt',
 				'../.git/config',
@@ -160,7 +166,29 @@ describe('ShownFiles', () => {
 				'../.GIT/config',
 				'none.png'
 			])
-				expect(read(file), file).toBe('missing');
+				expect(await read(file), file).toBe('missing');
+		});
+
+		it('is found in another letter case, on every disk', async () => {
+			const { files, view } = await shownDocs();
+			const read = async (file: string) =>
+				textOf(await files.filePart({ view, file, part: 0 }));
+			expect(await read('../Media/A.png')).toBe('image');
+			expect(await read('Orders.csv')).toBe('a\n1\n');
+			expect(await files.openLink(view, 'Orders.csv')).toMatchObject({
+				first: { name: 'orders.csv' }
+			});
+		});
+
+		it('is several where a link is in the letter case of none', async (ctx) => {
+			const file = folder.write({ 'a.md': '', 'B.csv': 'a\n1\n', 'b.CSV': '' });
+			// This disk doesn't tell case apart: one file is there.
+			if (readdirSync(folder.dir).length < 3) ctx.skip();
+			const files = shown();
+			const { view } = await files.open(file);
+			expect(await files.openLink(view, 'b.csv')).toEqual({
+				several: ['B.csv', 'b.CSV']
+			});
 		});
 
 		it('shows from its own folder alone where there is no repository', async () => {
@@ -171,16 +199,16 @@ describe('ShownFiles', () => {
 			});
 			const files = shown();
 			const { view } = await files.open(file);
-			const read = (file: string) =>
-				textOf(files.filePart({ view, file, part: 0 }));
-			expect(read('in/b.png')).toBe('in');
-			expect(read('../c.png')).toBe('missing');
+			const read = async (file: string) =>
+				textOf(await files.filePart({ view, file, part: 0 }));
+			expect(await read('in/b.png')).toBe('in');
+			expect(await read('../c.png')).toBe('missing');
 		});
 
 		it('opens from a link, in a view of its own that can be saved', async () => {
 			const { files, view } = await shownDocs();
 			const linked = await files.openLink(view, 'orders.csv?raw=1#top', true);
-			if ('refused' in linked) throw new Error(linked.refused);
+			if (!('view' in linked)) throw new Error('opened nothing');
 			const { first } = linked;
 			expect(linked.view).not.toBe(view);
 			expect(first).toMatchObject({ name: 'orders.csv', parts: 1 });
@@ -216,7 +244,10 @@ describe('ShownFiles', () => {
 
 		it('comes with what says how it shows, asked for with others', async () => {
 			const { files, view } = await shownDocs();
-			const found = files.filesNamed(view, ['orders.csv', 'none.png']).files;
+			const { files: found } = await files.filesNamed(view, [
+				'orders.csv',
+				'none.png'
+			]);
 			expect(
 				Object.fromEntries(
 					Object.entries(found).map(([k, v]) => [k, textOf(v)])

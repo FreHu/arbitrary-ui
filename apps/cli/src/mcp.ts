@@ -137,13 +137,13 @@ export function mcpServer(
 		'Part of a file the shown one names',
 		new ResourceTemplate(FILE_PART_URI, { list: undefined }),
 		{ mimeType: 'application/json', description: 'For the page of show_file.' },
-		(uri, { view, file, part, of }) => ({
+		async (uri, { view, file, part, of }) => ({
 			contents: [
 				{
 					uri: uri.href,
 					mimeType: 'application/json',
 					text: stringify(
-						files.filePart({
+						await files.filePart({
 							view: String(view),
 							file: pathIn(file),
 							part: Number(part),
@@ -188,7 +188,7 @@ export function mcpServer(
 			_meta: ofPage(false)
 		},
 		async ({ files: named, link, ...asked }) => {
-			if (named) return answer(files.filesNamed(asked.view, named));
+			if (named) return answer(await files.filesNamed(asked.view, named));
 			return answer(
 				link === undefined
 					? await files.part(asked)

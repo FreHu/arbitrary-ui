@@ -57,6 +57,8 @@ export const LINK_URI = 'ui://arbitrary-ui/link/{view}/{href}';
 /** Holds the view a link opened and the first part of its file, or says why it opened none. */
 export type Linked =
 	| { view: string; first: FirstPart }
+	/** Lists the files it could be, by their paths from the repository's root: it is written in none's letter case. */
+	| { several: string[] }
 	| {
 			refused:
 				| Refusal

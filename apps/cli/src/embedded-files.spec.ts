@@ -43,6 +43,19 @@ describe('exportWithEmbeds', () => {
 		expect(tables[0].totals.map((t) => t.value)).toEqual([240]);
 	});
 
+	it('finds an embedded file in another letter case, on every disk, with its own aui file', async () => {
+		const { tables, warnings } = await reportFile({
+			'docs/notes.md':
+				'[Timings](Timings.csv "embed")\n\n[More](Data/more.csv "embed")\n',
+			'docs/timings.csv': TIMINGS,
+			'docs/timings.aui.json': '{ "$[].ms": { "aggregate": "sum" } }',
+			'docs/data/More.csv': TIMINGS
+		});
+		expect(warnings).toEqual([]);
+		expect(tables.map((t) => t.items)).toEqual([3, 3]);
+		expect(tables[0].totals.map((t) => t.value)).toEqual([240]);
+	});
+
 	it("lays the markdown file's options over the embedded file's", async () => {
 		const { tables } = await reportFile({
 			'notes.md': '[Timings](timings.csv "embed")\n',

@@ -128,6 +128,8 @@ describe('ChatFile', () => {
 		expect(await file.follow('b.json')).toEqual({ missing: true });
 		host.links = { refused: 'tooLarge' };
 		expect(await file.follow('b.json')).toMatchObject({ failed: true });
+		host.links = { several: ['B.json', 'b.JSON'] };
+		expect(await file.follow('b.json')).toEqual(host.links);
 		expect([file.file!.name, file.left]).toEqual(['a.json', []]);
 	});
 

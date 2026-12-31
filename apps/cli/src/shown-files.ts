@@ -31,9 +31,10 @@ import type {
 } from '@arbitrary-ui/chat/protocol';
 import {
 	folderOf,
-	folderPath,
+	inFolder,
 	joinPath,
-	linkTarget
+	linkInFolder,
+	readInFolder
 } from '@arbitrary-ui/core/input/folder-path';
 import {
 	FOLDER_AUI,
@@ -45,7 +46,7 @@ import {
 	readFolderAui,
 	type FolderReader
 } from '@arbitrary-ui/core/input/read-beside';
-import { fsReader } from './folder-files';
+import { fsReader, namesIn } from './folder-files';
 
 /** Caps a part, in characters: Claude Code writes an answer over 50,000 to a file instead of passing it on. */
 const PART = 40_000;
@@ -144,14 +145,28 @@ function foundIn(root: string, path: string): string | undefined {
 	}
 }
 
+/** Lists a folder by its path in `root`, for core's inFolder: only one a document may show files of. */
+const listedIn =
+	(root: string) =>
+	(path: string): Promise<string[] | undefined> => {
+		const full = foundIn(root, path);
+		return full === undefined ? Promise.resolve(undefined) : namesIn(full);
+	};
+
 /** Finds the file `path` names in the document `file`; undefined where there is none it may show. */
-function namedBy(file: string, path: string): string | undefined {
+function namedBy(file: string, path: string): Promise<string | undefined> {
 	const { root, dir } = around(file);
-	const inRoot = folderPath(dir, path);
-	const full = inRoot && foundIn(root, inRoot);
-	return full && statSync(full, { throwIfNoEntry: false })?.isFile()
-		? full
-		: undefined;
+	return readInFolder(
+		dir,
+		path,
+		(p) => {
+			const full = foundIn(root, p);
+			const isFile =
+				full && statSync(full, { throwIfNoEntry: false })?.isFile();
+			return Promise.resolve(isFile ? full : undefined);
+		},
+		listedIn(root)
+	);
 }
 
 const VIEW = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
@@ -204,9 +219,12 @@ export class ShownFiles {
 		const shown = this.#fileOf(view);
 		if (!shown) return { refused: 'closed' };
 		const { root, dir } = around(shown);
-		const target = linkTarget(dir, href);
+		const target = await linkInFolder(dir, href, (p) =>
+			inFolder(p, listedIn(root))
+		);
 		if (!target) return { refused: 'missing' };
 		if ('outside' in target) return { refused: 'outside' };
+		if ('several' in target) return target;
 		const file = foundIn(root, target.path);
 		const stats = file && statSync(file, { throwIfNoEntry: false });
 		if (!stats) return { refused: 'missing' };
@@ -290,13 +308,13 @@ export class ShownFiles {
 	}
 
 	/** Reads and packs a file the document names, or gives it as read last for the version `of`. */
-	#pack(view: string, path: string, of?: string) {
+	async #pack(view: string, path: string, of?: string) {
 		const key = `${view} ${path}`;
 		const kept = this.#named.get(key);
 		if (kept && kept.version === of) return kept;
 		const shown = this.#fileOf(view);
 		if (!shown) return 'closed';
-		const file = namedBy(shown, path);
+		const file = await namedBy(shown, path);
 		if (!file) return 'missing';
 		try {
 			if (statSync(file).size > MAX_NAMED) return 'tooLarge';
@@ -316,8 +334,8 @@ export class ShownFiles {
 	}
 
 	/** Reads a part of a file the document names by `file`, its path as written there. */
-	filePart({ view, file, part, of }: FilePartAsked): FilePart {
-		const read = this.#pack(view, file, of);
+	async filePart({ view, file, part, of }: FilePartAsked): Promise<FilePart> {
+		const read = await this.#pack(view, file, of);
 		if (typeof read === 'string') return { refused: read };
 		if (part > 0 && read.version !== of) return { refused: 'changed' };
 		return {
@@ -331,12 +349,15 @@ export class ShownFiles {
 	 * Reads files the document names whole, in one answer: the page asks for them so where the reader may have to allow
 	 * each. What says how a data file among them shows comes too, or that there is none, to save asking again.
 	 */
-	filesNamed(view: string, paths: readonly string[]): NamedFilesAnswer {
+	async filesNamed(
+		view: string,
+		paths: readonly string[]
+	): Promise<NamedFilesAnswer> {
 		const files: NamedFilesAnswer['files'] = {};
 		let left = MAX_ANSWER;
-		const add = (path: string) => {
+		const add = async (path: string) => {
 			if (Object.hasOwn(files, path)) return;
-			const read = this.#pack(view, path);
+			const read = await this.#pack(view, path);
 			if (typeof read === 'string') files[path] = { refused: read };
 			else if (read.packed.length > left) files[path] = { refused: 'tooLarge' };
 			else {
@@ -344,12 +365,12 @@ export class ShownFiles {
 				files[path] = { version: read.version, parts: 1, chunk: read.packed };
 			}
 		};
-		for (const path of paths) add(path);
+		for (const path of paths) await add(path);
 		for (const path of paths) {
 			if ('refused' in files[path]) continue;
 			const { aui, css, schema } = sidecarNames(baseName(path));
 			for (const name of [aui, css, schema, FOLDER_AUI])
-				add(joinPath(folderOf(path), name));
+				await add(joinPath(folderOf(path), name));
 		}
 		return { files };
 	}
