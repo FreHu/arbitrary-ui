@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.24.0] - 2026-12-31
 
 ### Aui in an agent's chat (local MCP app)
 
