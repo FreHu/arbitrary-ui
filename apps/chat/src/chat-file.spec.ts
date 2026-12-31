@@ -54,10 +54,10 @@ class FakeHost implements FileHost {
 		};
 	}
 
-	write({ of, edits, changes, renames }: Save): SaveAnswer {
+	write({ of, edits, changes, renames, every }: Save): SaveAnswer {
 		this.asked.push(changes);
 		if (of !== this.text) return { written: false };
-		const aui = followed(this.auiText, renames);
+		const aui = followed(this.auiText, { renames, every });
 		if (changes !== describedSave(edits, 'a.aui.json', aui.renames))
 			return {
 				written: false,
@@ -232,18 +232,26 @@ describe('ChatFile', () => {
 	describe('a renamed column', () => {
 		const AUI = '{"a": {"label": "Price"}}';
 		const RENAMED = AUI.replace('"a"', '"cost"');
+		/** Gives the line that a rename changes: the first item's stands in for a heading. */
+		const line = (from: string, to: string) => ({
+			was: `{"${from}": 1},`,
+			now: `{"${to}": 1},`
+		});
 		const rename = async (from: string, to: string) => {
 			await change(`"${from}": 1`, `"${to}": 1`);
 			await change(`"${from}": 2`, `"${to}": 2`);
-			await file.renamed({
-				kind: 'column',
-				table: [],
-				names: [],
-				others: false,
-				taken: false,
-				from,
-				to
-			});
+			await file.renamed(
+				{
+					kind: 'column',
+					table: [],
+					names: [],
+					others: false,
+					taken: false,
+					from,
+					to
+				},
+				line(from, to)
+			);
 		};
 		beforeEach(async () => {
 			host.auiText = AUI;
@@ -267,15 +275,18 @@ describe('ChatFile', () => {
 
 		it('says in what is asked that the old key stays for another table', async () => {
 			await change('"a": 1', '"cost": 1');
-			await file.renamed({
-				kind: 'column',
-				table: [],
-				names: [],
-				others: true,
-				taken: false,
-				from: 'a',
-				to: 'cost'
-			});
+			await file.renamed(
+				{
+					kind: 'column',
+					table: [],
+					names: [],
+					others: true,
+					taken: false,
+					from: 'a',
+					to: 'cost'
+				},
+				line('a', 'cost')
+			);
 			await file.save();
 			expect(host.asked).toHaveLength(1);
 			expect(host.asked[0]).toMatch(

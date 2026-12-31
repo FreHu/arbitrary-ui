@@ -1,6 +1,6 @@
 // Names what the page and `arbitrary-ui mcp` say to each other through the chat app: tools, addresses, answers.
 import { bytesToBase64 } from '@arbitrary-ui/core/infer/formats/base64';
-import type { Waiting } from '@arbitrary-ui/core/infer/waiting-renames';
+import type { ToFollow } from '@arbitrary-ui/core/infer/waiting-renames';
 import type { LinkShut } from '@arbitrary-ui/core/input/follow-link';
 import type { Beside, FolderAui } from '@arbitrary-ui/core/input/read-beside';
 
@@ -106,13 +106,11 @@ export interface Edit {
 }
 
 /** Holds a save. What a chat app asks the reader to allow shows these in order, so the file and the changes come first. */
-export interface Save {
+export interface Save extends ToFollow {
 	file: string;
 	/** Says in words all that is written, in the file and in its aui file (described.ts). */
 	changes: string;
 	edits: Edit[];
-	/** Lists the columns and blocks the edits rename, for the server to follow in the file's own aui file. */
-	renames: readonly Waiting[];
 	of: string;
 	view: string;
 }

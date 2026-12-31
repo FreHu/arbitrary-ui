@@ -378,12 +378,13 @@ function showShown(
 		edits: writable
 			? {
 					write: writeText,
-					renamed: (r) =>
+					renamed: (r, line) =>
 						host.postMessage({
 							type: 'renamed',
 							// A plain copy: a table's path may be a proxy, which a message can't carry.
 							renamed:
-								r.kind === 'column' ? { ...r, table: [...r.table] } : { ...r }
+								r.kind === 'column' ? { ...r, table: [...r.table] } : { ...r },
+							line
 						}),
 					savesOver: !!m.savesOver,
 					asTyped: m.asTyped ? { settled } : undefined

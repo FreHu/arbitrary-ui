@@ -22,6 +22,7 @@ import {
 	type Path
 } from './aui';
 import { editAui, type AuiEdit } from './aui-edit';
+import { isPlainObject } from './guards';
 import { nameInFormula } from './formula/names';
 import { parseFormula, type Node } from './formula/syntax';
 import { stringify } from './json';
@@ -561,21 +562,37 @@ function renameColumnInAui(text: string, r: ColumnRenamed): RenameFollowed {
 	const now = applied(text, here.changes);
 	if (!own.length) return { text: now, kept: false };
 	const after = placedIn(reachesIn(now, r).filter((e) => !kept.has(e.pattern)));
+	const withOwn = addOptions(
+		now,
+		own.map(({ path, bare, options }) => {
+			const pattern = bare ? to : tiedTo(path);
+			// A bare name says it all itself: a path beside it may reach nothing later.
+			const has =
+				bare || !path.length ? after[pattern] : resolveOptions(after, path);
+			return { pattern, options, has };
+		})
+	);
+	return { text: withOwn, kept: withOwn !== now };
+}
+
+/**
+ * Adds options to keys of an aui file's text, those `has` doesn't say already. Of one said twice for a key the last
+ * stands.
+ */
+export function addOptions(
+	text: string,
+	added: readonly { pattern: string; options: object; has: unknown }[]
+): string {
 	const edits = new Map<string, AuiEdit>();
-	for (const { path, bare, options } of own) {
-		const pattern = bare ? to : tiedTo(path);
-		// A bare name says it all itself: a path beside it may reach nothing later.
-		const has =
-			bare || !path.length ? after[pattern] : resolveOptions(after, path);
+	for (const { pattern, options, has } of added)
 		for (const [option, value] of Object.entries(options))
-			if (!has || !Object.hasOwn(has, option))
+			if (!isPlainObject(has) || !Object.hasOwn(has, option))
 				edits.set(stringify([pattern, option]), {
 					pattern,
 					option: option as keyof FieldOptions,
 					value
 				});
-	}
-	return { text: editAui(now, [...edits.values()]), kept: edits.size > 0 };
+	return edits.size ? editAui(text, [...edits.values()]) : text;
 }
 
 /** Orders keys as options are laid over each other: bare names, then paths, the most exact last. */

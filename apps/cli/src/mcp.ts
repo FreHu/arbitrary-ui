@@ -57,11 +57,7 @@ const EDIT = z.object({
 	end: z.number().int().min(0)
 });
 
-const NAMES = {
-	from: z.string(),
-	to: z.string(),
-	keepOld: z.boolean().optional()
-};
+const NAMES = { from: z.string(), to: z.string() };
 const RENAMED = z.discriminatedUnion('kind', [
 	z.object({
 		kind: z.literal('column'),
@@ -224,6 +220,7 @@ export function mcpServer(
 				changes: z.string(),
 				edits: z.array(EDIT).min(1),
 				renames: z.array(RENAMED).default([]),
+				every: z.boolean().optional(),
 				of: z.string(),
 				view: z.string()
 			}),

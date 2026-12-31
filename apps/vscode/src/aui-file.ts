@@ -9,7 +9,7 @@ import {
 import type { Renamed } from '@arbitrary-ui/core/infer/aui-rename';
 import {
 	followed,
-	type Waiting
+	type ToFollow
 } from '@arbitrary-ui/core/infer/waiting-renames';
 import { exists, fileName, openAsRead, writeDifference } from './files';
 
@@ -75,23 +75,20 @@ export async function changeAui(
 
 /**
  * Writes the view's edits into the aui file at `uri`, made where there is none. Resolves to true once saved. `waiting`
- * lists the renames the unsaved data has over an aui text: the edits go by the new names, and the options then stay
- * under both, as the data may still be dropped.
+ * is what the unsaved data has renamed: the edits go by the new names, and the options then stay under the old ones
+ * too, as the data may still be dropped.
  */
 export async function writeAui(
 	uri: vscode.Uri,
 	edits: AuiEdit[],
-	waiting: (auiText: string) => readonly Waiting[] = () => []
+	waiting: ToFollow = { renames: [] }
 ): Promise<boolean> {
 	if (!(await exists(uri)))
 		await vscode.workspace.fs.writeFile(uri, new Uint8Array());
 	const name = fileName(uri);
 	return changeAui(
 		uri,
-		(text) => {
-			const both = waiting(text).map((r) => ({ ...r, keepOld: true }));
-			return editAui(followed(text, both).text, edits);
-		},
+		(text) => editAui(followed(text, { ...waiting, every: true }).text, edits),
 		(line) =>
 			line === undefined
 				? vscode.l10n.t(
@@ -106,21 +103,22 @@ export async function writeAui(
 }
 
 /**
- * Follows the columns and markdown blocks `renames` tells of, renamed in a data file, through its own aui file (core's
+ * Follows the columns and markdown blocks `waiting` tells of, renamed in a data file, through its own aui file (core's
  * followed): the keys and options that name them, and the formulas that read a column. Nothing where there is no aui
  * file, or it names them nowhere.
  */
 export async function renameInAui(
 	aui: vscode.Uri,
-	renames: readonly Waiting[]
+	waiting: ToFollow
 ): Promise<void> {
 	if (!(await exists(aui))) return;
 	const name = fileName(aui);
-	const said = (words: (r: Renamed) => string) => renames.map(words).join(' ');
+	const said = (words: (r: Renamed) => string) =>
+		waiting.renames.map(words).join(' ');
 	await changeAui(
 		aui,
 		(text) => {
-			const after = followed(text, renames).text;
+			const after = followed(text, waiting).text;
 			return after === text ? undefined : after;
 		},
 		(line) =>

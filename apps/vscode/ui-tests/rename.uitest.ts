@@ -25,6 +25,8 @@ const RENAMED = DATA.replace('email', 'mail');
 const AUI = '{\n\t"email": { "mask": "redact", "label": "Contact" }\n}\n';
 const FOLLOWED = AUI.replace('"email"', '"mail"');
 
+const REPORT = `# One\n\n\`\`\`csv\n${DATA}\`\`\`\n\n# Two\n\n\`\`\`csv\n${DATA}\`\`\`\n`;
+
 const files = (...names: string[]) =>
 	Object.fromEntries(
 		names.flatMap((n) => [
@@ -35,7 +37,14 @@ const files = (...names: string[]) =>
 
 describe('a column renamed in an unsaved data file', () => {
 	const vs = session('rename', {
-		files: files('drop', 'keep', 'back', 'beside', 'twice', 'view')
+		files: {
+			...files('drop', 'keep', 'back', 'beside', 'twice', 'view'),
+			'report.md': REPORT,
+			'report.aui.json': AUI,
+			'people.csv': 'name,first\nAnn Lee,Ann\nBo Ray,Bo\n',
+			'people.aui.json':
+				'{"name": {"mask": "redact", "label": "Whole"}, "first": {"label": "Given"}}'
+		}
 	});
 	/** Finds the unsaved tab of `name`. */
 	const unsaved = (page: Page, name: string) =>
@@ -204,5 +213,49 @@ describe('a column renamed in an unsaved data file', () => {
 			await view.locator('.au-td[data-key="email"]').first().waitFor();
 			await previewShows(view, 'Contact');
 			assert.ok(!(await shownText(view)).includes('ann@x.com'));
+		}));
+
+	test('two tables of a report, and two columns that pass a name on, each keep their options', () =>
+		vs.run('rename-several', async ({ page, folder, step }) => {
+			const report = join(folder, 'report.md');
+			await step('rename email in both tables of report.md, and save once');
+			await openWithArbitraryUi(page, 'report.md');
+			const view = preview(page);
+			await previewShows(view, 'Contact');
+			await setEdit(view);
+			for (const name of ['buyer', 'seller']) {
+				await renameColumn(view, 'Contact', name, name === 'seller' ? 1 : 0);
+				await view.locator(`.au-td[data-key="${name}"]`).first().waitFor();
+				await previewShows(view, 'Contact');
+				assert.ok(!(await shownText(view)).includes('@x.com'));
+			}
+			await page.keyboard.press('Control+s');
+			await fileHolds(
+				report,
+				REPORT.replace('email', 'buyer').replace('email', 'seller')
+			);
+			const options = { mask: 'redact', label: 'Contact' };
+			assert.deepEqual(
+				await jsonOnceHolding(join(folder, 'report.aui.json'), '"seller"'),
+				{ seller: options, buyer: options }
+			);
+
+			await step('name to full_name, first to name, saved once');
+			await openWithArbitraryUi(page, 'people.csv');
+			const people = preview(page);
+			await previewShows(people, 'Whole');
+			await renameColumn(people, 'Whole', 'full_name');
+			await people.locator('.au-td[data-key="full_name"]').first().waitFor();
+			await renameColumn(people, 'Given', 'name');
+			await people.locator('.au-td[data-key="name"]').first().waitFor();
+			await previewShows(people, 'Given');
+			await page.keyboard.press('Control+s');
+			assert.deepEqual(
+				await jsonOnceHolding(join(folder, 'people.aui.json'), '"full_name"'),
+				{
+					full_name: { mask: 'redact', label: 'Whole' },
+					name: { label: 'Given' }
+				}
+			);
 		}));
 });

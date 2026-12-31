@@ -21,7 +21,7 @@ import { described, describedSave } from '@arbitrary-ui/chat/described';
 import {
 	followed,
 	type Made,
-	type Waiting
+	type ToFollow
 } from '@arbitrary-ui/core/infer/waiting-renames';
 
 import { encodeForSave } from '@arbitrary-ui/core/input/fit-encoding';
@@ -199,14 +199,17 @@ interface AuiFollowed {
 }
 
 /** Follows renames in the aui file of the data file `file`, as it is on disk now. Throws where it can't be read. */
-function auiFollowed(file: string, renames: readonly Waiting[]): AuiFollowed {
+function auiFollowed(file: string, waiting: ToFollow): AuiFollowed {
 	const { aui: name } = sidecarNames(basename(file));
 	const path = join(dirname(file), name);
-	if (!renames.length || !statSync(path, { throwIfNoEntry: false })?.isFile())
+	if (
+		!waiting.renames.length
+		|| !statSync(path, { throwIfNoEntry: false })?.isFile()
+	)
 		return { name, was: undefined, renames: [] };
 	const before = readFileSync(path);
 	const decoded = decodeBytes(before);
-	const now = followed(decoded.text, renames);
+	const now = followed(decoded.text, waiting);
 	const none = { name, was: decoded.text, renames: now.renames };
 	if (!now.renames.length) return none;
 	const { root, dir } = around(file);
@@ -438,7 +441,15 @@ export class ShownFiles {
 	 * Makes the edits in the file, all or none, while it is still the version they were made on. What they rename is
 	 * renamed in the file's own aui file with them: both files are written, or neither.
 	 */
-	save({ view, file: named, changes, edits, renames, of }: Save): SaveAnswer {
+	save({
+		view,
+		file: named,
+		changes,
+		edits,
+		renames,
+		every,
+		of
+	}: Save): SaveAnswer {
 		const file = this.#fileOf(view);
 		if (!file) return { refused: 'closed' };
 		// The name and the changes in words are what was allowed.
@@ -469,7 +480,7 @@ export class ShownFiles {
 		const bytes = Buffer.from((read.marked ? '\uFEFF' : '') + text);
 		let aui: AuiFollowed;
 		try {
-			aui = auiFollowed(file, renames);
+			aui = auiFollowed(file, { renames, every });
 		} catch {
 			return { written: false, cannot: sidecarNames(named).aui };
 		}

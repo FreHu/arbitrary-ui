@@ -73,6 +73,10 @@ import type { PlainKey } from '@arbitrary-ui/core/i18n/index';
 import { blockNamed } from '@arbitrary-ui/core/infer/markdown/markdown-options';
 import { queried } from '@arbitrary-ui/core/infer/as-shown';
 import { columnRenamed } from '@arbitrary-ui/core/infer/column-renamed';
+import {
+	renamedLine,
+	type RenamedLine
+} from '@arbitrary-ui/core/infer/waiting-renames';
 import { readPath } from '@arbitrary-ui/core/infer/formats/normalize';
 import { isPlainObject, valueAt } from '@arbitrary-ui/core/infer/guards';
 import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
@@ -99,7 +103,7 @@ export interface EditedDocument {
 	/** Has what is typed written as the reader pauses (ViewerDoc.asTyped). */
 	asTyped?: ViewerDoc['asTyped'];
 	/** Tells the host a column or a block was renamed in the text, for it to follow through the aui file. */
-	renamed?: (r: Renamed) => void;
+	renamed?: (r: Renamed, line: RenamedLine) => void;
 }
 
 /** Holds a change's places and texts, without the text it was made on. */
@@ -983,7 +987,7 @@ export class ValueEdits implements ValueEditing {
 			/** Does what follows a change that stays. */
 			const settle = (next: string) => {
 				if (typing) return;
-				if (rename) d.renamed?.(rename);
+				if (rename) d.renamed?.(rename, renamedLine(text, next, at.start));
 				if (land)
 					whole.landing = tableWritten(next, {
 						start: at.start,
@@ -1167,13 +1171,15 @@ export class ValueEdits implements ValueEditing {
 			to.push(made);
 			this.#wroteText(d, applied(text, apply));
 			// A rename taken back is one the other way, for the host to follow as it did the first.
+			const line = renamedLine(text, applied(text, apply), apply.start);
 			if (rename && back)
 				d.renamed?.(
 					rename.kind === 'column'
 						? columnRenamed(d.value, rename.table, rename.to, rename.from)
-						: { ...rename, from: rename.to, to: rename.from }
+						: { ...rename, from: rename.to, to: rename.from },
+					line
 				);
-			else if (rename) d.renamed?.(rename);
+			else if (rename) d.renamed?.(rename, line);
 		});
 
 	undo = () => this.#step(true);

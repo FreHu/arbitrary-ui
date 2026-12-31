@@ -1,20 +1,20 @@
 // Holds a column or block renamed in a data file back from its aui file until the data is saved: the two then follow
 // in one step, and neither does where the change is dropped. VS Code saves, undoes and reverts a file by itself, in any
-// of its editors, so the file's text says which names it has (core's NamesGiven).
+// of its editors, so the file's text says which renames it has (core's RenamesMade).
 import * as vscode from 'vscode';
 import type { Renamed } from '@arbitrary-ui/core/infer/aui-rename';
 import {
 	followed,
-	NamesGiven,
-	type Waiting
+	RenamesMade,
+	type ToFollow,
+	type RenamedLine
 } from '@arbitrary-ui/core/infer/waiting-renames';
 import { renameInAui } from './aui-file';
-import { fileName, fileText } from './files';
 
 /** Holds a data file some column or block of was renamed in, while it is open. */
 interface Renamings {
 	aui: vscode.Uri;
-	names: NamesGiven;
+	made: RenamesMade;
 	/** Ends once the aui file has what the last save gave it. */
 	settled: Promise<void>;
 }
@@ -30,19 +30,17 @@ const documentOf = (uri: vscode.Uri) =>
 		(d) => d.uri.toString() === uri.toString()
 	);
 
-/** Brings the aui file to the names the saved text of `doc` has, after what is written into it already. */
+/** Has the aui file follow what the saved text of `doc` has renamed, after what is written into it already. */
 function settle(doc: vscode.TextDocument): Promise<void> {
 	const file = files.get(doc.uri.toString());
 	if (!file) return Promise.resolve();
 	return (file.settled = file.settled
 		.then(async () => {
-			const auiText = await fileText(file.aui).catch(() => undefined);
-			const data = [doc.getText(), fileName(doc.uri), auiText] as const;
-			const renames = file.names.waitingIn(...data);
-			if (!renames.length) return;
+			const text = doc.getText();
+			const waiting = file.made.waiting(text);
 			// Also where it can't be written: that is said, and the reader's to mend.
-			file.names.savedIn(...data);
-			await renameInAui(file.aui, renames);
+			file.made.saved(text);
+			if (waiting.renames.length) await renameInAui(file.aui, waiting);
 		})
 		.catch((e: unknown) => console.error(e)));
 }
@@ -66,19 +64,20 @@ export const followSaves = (): vscode.Disposable =>
 export async function dataRenamed(
 	uri: vscode.Uri,
 	aui: vscode.Uri,
-	r: Renamed
+	r: Renamed,
+	line: RenamedLine
 ): Promise<void> {
 	const doc = documentOf(uri);
 	// Too large for a text document: written already, and undone by the page alone.
-	if (!doc) return renameInAui(aui, [r]);
+	if (!doc) return renameInAui(aui, { renames: [r] });
 	const key = uri.toString();
 	const file = files.get(key) ?? {
 		aui,
-		names: new NamesGiven(),
+		made: new RenamesMade(),
 		settled: Promise.resolve()
 	};
 	files.set(key, file);
-	file.names.add(r);
+	file.made.add(r, line, doc.getText());
 	if (!doc.isDirty) await settle(doc);
 }
 
@@ -86,20 +85,15 @@ export async function dataRenamed(
 export const settled = (uri: vscode.Uri): Promise<void> =>
 	files.get(uri.toString())?.settled ?? Promise.resolve();
 
-/** Lists the renames the unsaved text of the file at `uri` has and its aui file, which reads `auiText`, doesn't yet. */
-export function waitingOf(
-	uri: vscode.Uri,
-	auiText: string | undefined
-): Waiting[] {
-	const file = files.get(uri.toString());
-	const doc = file && documentOf(uri);
-	return doc?.isDirty
-		? file!.names.waitingIn(doc.getText(), fileName(uri), auiText)
-		: [];
+/** Gives what the aui file of `uri` has to follow to go by the file's unsaved text; nothing once it is saved. */
+export function waitingOf(uri: vscode.Uri): ToFollow {
+	const doc = documentOf(uri);
+	const file = doc?.isDirty && files.get(uri.toString());
+	return file ? file.made.waiting(doc.getText()) : { renames: [] };
 }
 
 /** Gives the text of the aui file as the unsaved text of the file at `uri` goes by it. */
 export const auiShown = (
 	uri: vscode.Uri,
 	auiText: string | undefined
-): string | undefined => followed(auiText, waitingOf(uri, auiText)).text;
+): string | undefined => followed(auiText, waitingOf(uri)).text;

@@ -24,8 +24,9 @@ import {
 import { accepted, Reader, Refused, type ReadingHost } from './reader';
 import {
 	followed,
-	NamesGiven,
-	type Made
+	RenamesMade,
+	type Made,
+	type RenamedLine
 } from '@arbitrary-ui/core/infer/waiting-renames';
 
 /** Holds what of the chat app reading and saving needs. */
@@ -92,17 +93,14 @@ export class ChatFile {
 			: [];
 	});
 
-	/** Remembers the names columns and blocks were given here: the draft says which it has. */
-	#names = new NamesGiven();
-	/** Counts the names given and saved, for what goes by them to be told anew. */
+	/** Remembers what was renamed here: the draft says how much of it it has. */
+	#made = new RenamesMade();
+	/** Counts what was renamed and saved, for what goes by it to be told anew. */
 	#given = $state(0);
-	/** Lists the renames the draft has and the aui file doesn't yet. */
+	/** Holds what the aui file has to follow to go by the draft. */
 	readonly #waiting = $derived.by(() => {
 		void this.#given;
-		const { file } = this;
-		return file
-			? this.#names.waitingIn(this.draft, file.name, file.beside.auiText)
-			: [];
+		return this.#made.waiting(this.draft);
 	});
 	/** Holds what they make of the aui file, and those it has something for. */
 	readonly #followed = $derived(
@@ -157,7 +155,7 @@ export class ChatFile {
 	#take(file: ShownFile) {
 		this.file = file;
 		this.draft = typeof file.content === 'string' ? file.content : '';
-		this.#names = new NamesGiven();
+		this.#made = new RenamesMade();
 		this.#given++;
 		this.#sent = [];
 	}
@@ -255,9 +253,9 @@ export class ChatFile {
 	}
 
 	/** Follows a column or a markdown block a change renamed: its options show under the new name, and are saved so. */
-	async renamed(r: Renamed) {
+	async renamed(r: Renamed, line: RenamedLine) {
 		const { text } = this.#followed;
-		this.#names.add(r);
+		this.#made.add(r, line, this.draft);
 		this.#given++;
 		if (this.#followed.text !== text) await this.#show();
 	}
@@ -295,15 +293,14 @@ export class ChatFile {
 
 	/** Takes `now`, which holds what was sent, as the file; what the draft changed after that stays unsaved. */
 	#saved(now: ShownFile) {
-		const { content, name, beside } = this.file!;
+		const { content, beside } = this.file!;
 		const was = content as string;
 		const text = now.content as string;
-		const { auiText } = beside;
 		const { renames: made } = followed(
-			auiText,
-			this.#names.waitingIn(text, name, auiText)
+			beside.auiText,
+			this.#made.waiting(text)
 		);
-		this.#names.savedIn(text, name, auiText);
+		this.#made.saved(text);
 		this.#given++;
 		const edits = editsBetween(was, text, valuesIn(now.name, was));
 		this.file = now;
@@ -368,7 +365,7 @@ export class ChatFile {
 						this.#followed.renames
 					),
 					edits,
-					renames: this.#waiting,
+					...this.#waiting,
 					of: file.version,
 					view: this.reader.view
 				};

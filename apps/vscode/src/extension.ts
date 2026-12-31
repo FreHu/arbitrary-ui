@@ -4,7 +4,7 @@
 //   active, with its sidecars (options, CSS);
 // - a comparison: several files picked in the Explorer, or a folder's, combined into one
 //   document (see combineFiles); one panel per set of files.
-import type { Waiting } from '@arbitrary-ui/core/infer/waiting-renames';
+import type { ToFollow } from '@arbitrary-ui/core/infer/waiting-renames';
 import { readerKindOf } from '@arbitrary-ui/core/infer/file-names';
 import {
 	plainLineEnds,
@@ -777,11 +777,7 @@ abstract class Panel {
 	 * Writes the reader's view edits into the aui file at `uri`, then sends the preview again. `waiting` as writeAui
 	 * takes it.
 	 */
-	protected writeView(
-		uri: vscode.Uri,
-		edits: AuiEdit[],
-		waiting?: (auiText: string) => readonly Waiting[]
-	) {
+	protected writeView(uri: vscode.Uri, edits: AuiEdit[], waiting?: ToFollow) {
 		// Sent at once: a watcher on an aui file that didn't exist yet took seconds to notice it.
 		void writeAui(uri, edits, waiting).then(
 			(saved) => saved && this.sendSoon(),
@@ -1473,7 +1469,7 @@ class Following extends Panel {
 			// An untitled file has no aui file yet.
 			if (!isUntitled(this.uri))
 				inBackground(
-					dataRenamed(this.uri, this.sidecars.aui, m.renamed).then(() =>
+					dataRenamed(this.uri, this.sidecars.aui, m.renamed, m.line).then(() =>
 						this.sendSoon()
 					)
 				);
@@ -1485,9 +1481,7 @@ class Following extends Panel {
 		else {
 			if (m.always) saveViewFromNowOn();
 			if (m.edits.length)
-				this.writeView(this.sidecars.aui, m.edits, (auiText) =>
-					waitingOf(this.uri, auiText)
-				);
+				this.writeView(this.sidecars.aui, m.edits, waitingOf(this.uri));
 			// An option a folder file's `files` entry set goes back into it, by its path from the workspace folder.
 			const root = this.sidecars.folderAui.root;
 			for (const f of m.folders ?? [])

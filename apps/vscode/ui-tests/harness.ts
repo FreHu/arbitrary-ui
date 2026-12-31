@@ -665,13 +665,17 @@ export async function setEdit(view: FrameLocator, on = true) {
 	return button;
 }
 
-/** Renames in the file the column whose heading reads `heading` to `to`, through its menu. */
+/** Renames in the file the column whose heading reads `heading`, the `nth` of them, to `to`, through its menu. */
 export async function renameColumn(
 	view: FrameLocator,
 	heading: string,
-	to: string
+	to: string,
+	nth = 0
 ) {
-	await view.locator('th', { hasText: heading }).click({ button: 'right' });
+	await view
+		.locator('th', { hasText: heading })
+		.nth(nth)
+		.click({ button: 'right' });
 	await view
 		.getByRole('menuitemradio', { name: 'Rename the column in the file…' })
 		.click();

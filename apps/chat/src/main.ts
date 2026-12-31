@@ -116,7 +116,7 @@ async function show() {
 		edits: isText
 			? {
 					write: writeText,
-					renamed: (r) => inBackground(file.renamed(r)),
+					renamed: (r, line) => inBackground(file.renamed(r, line)),
 					savesOver: false,
 					asTyped: undefined
 				}

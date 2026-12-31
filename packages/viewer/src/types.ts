@@ -5,6 +5,7 @@ import type { OwnKeys } from '@arbitrary-ui/core/infer/column-names';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import type { Renamed } from '@arbitrary-ui/core/infer/aui-rename';
+import type { RenamedLine } from '@arbitrary-ui/core/infer/waiting-renames';
 import type {
 	AuiFileUsed,
 	UnusedMask
@@ -228,7 +229,7 @@ export interface ViewerDoc extends ViewerSettings {
 	 * Says a column or a markdown block was renamed in the document's text, once that is written: for
 	 * the host to follow it through the document's aui file, whose options name it (core's renamedInAui).
 	 */
-	renamed?: (r: Renamed) => void;
+	renamed?: (r: Renamed, line: RenamedLine) => void;
 	/** The reader turned editing on: a click on a table's cell opens it as a field. Needs `writeText`. */
 	editing?: boolean;
 	/** Marks the aui file as not JSON: Save view can't write into it, and nothing saves at once. */

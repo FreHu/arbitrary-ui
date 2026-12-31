@@ -3,6 +3,7 @@ import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import type { TogetherFile } from '@arbitrary-ui/core/input/open-together';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import type { Renamed } from '@arbitrary-ui/core/infer/aui-rename';
+import type { RenamedLine } from '@arbitrary-ui/core/infer/waiting-renames';
 import type { FileProblem } from '@arbitrary-ui/core/input/sidecar-options';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import type { SchemaLoad } from '@arbitrary-ui/core/input/schema-note';
@@ -301,9 +302,9 @@ export type ToHost =
 	| { type: 'typedWritten'; id: number; done: boolean }
 	/**
 	 * A column or a markdown block was renamed in the shown file: the host renames it in the file's
-	 * own aui file too, where options name it.
+	 * own aui file too, where options name it. `line` is the one it changed.
 	 */
-	| { type: 'renamed'; renamed: Renamed }
+	| { type: 'renamed'; renamed: Renamed; line: RenamedLine }
 	/**
 	 * A file the data names by its path from the shown file's folder (`clips/intro.mp3`): its
 	 * bytes, answered by `id`. The webview's policy fetches nothing, so the host reads it.
