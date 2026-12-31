@@ -37,7 +37,7 @@ describe('summarize', () => {
 		expect(summarize([1, 2])!.decimals).toBe(1);
 		expect(summarize([1.5, 2.25])!.decimals).toBe(3);
 		expect(summarize([1.25e-7])!.decimals).toBe(10);
-		expect(summarize([0.1 + 0.2])!.decimals).toBe(10);
+		expect(summarize([0.1 + 0.2])!.decimals).toBe(2);
 	});
 
 	it('needs two values for a standard deviation, and one for anything', () => {

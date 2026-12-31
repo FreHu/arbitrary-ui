@@ -69,6 +69,17 @@ describe('the columns two compared files share', () => {
 		).toEqual({ sourceDecimals: 3 });
 	});
 
+	it('count the decimals of a number JavaScript writes with an exponent, and none of its float noise', () => {
+		const prices = (a: string, b: string) =>
+			compared([
+				'id,price\nA,1.50\nB,2.50\n',
+				`id,price\nA,${a}\nB,${b}\n`
+			]).column('price');
+		expect(prices('1.5', '0.00000012')).toEqual({ sourceDecimals: 8 });
+		expect(prices('1.5', '0.00000000000012')).toEqual({ sourceDecimals: 14 });
+		expect(prices('1', '0.30000000000000004')).toEqual({ sourceDecimals: 2 });
+	});
+
 	it('take a heading from the first file that has one, an aui file’s before a file’s own', () => {
 		expect(
 			compared(['id,unit_price EUR\nA,1\n', 'id,unit_price EUR\nA,2\n'], {

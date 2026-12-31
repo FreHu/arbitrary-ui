@@ -4,6 +4,7 @@ import { keyWords } from '../keys';
 import { columnKey, type ColumnKey, type Row } from '../shape';
 import type { FieldOptions } from '../aui';
 import { maskOne } from './mask-one';
+import { ownDecimals } from './number-format';
 import {
 	currencyIn,
 	currencyOf,
@@ -32,12 +33,7 @@ export interface Conversion {
 const COIN_PLACES = 8;
 
 /** Counts the decimals an amount has, however small it is: 18 for one of 18 decimals. */
-function placesIn(n: number): number {
-	const m = /^-?\d+(?:\.(\d+))?(?:e-(\d+))?$/.exec(
-		String(Number(n.toPrecision(15)))
-	);
-	return m ? (m[1]?.length ?? 0) + Number(m[2] ?? 0) : 0;
-}
+const placesIn = (n: number) => ownDecimals(n, Infinity);
 
 /**
  * Returns an amount in the target currency, or undefined when the row lacks what the conversion needs. It is rounded

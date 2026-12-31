@@ -16,6 +16,7 @@ import {
 import { isPlainObject } from '../infer/guards';
 import { stringify } from '../infer/json';
 import { setOwn } from '../infer/record';
+import { MAX_DECIMALS, ownDecimals } from '../infer/values/number-format';
 import { t } from '../i18n/language.svelte';
 import type { FileProblem } from './sidecar-options';
 
@@ -50,9 +51,6 @@ const MEANING = new Set<OptionName>([
 const READ = new Set<OptionName>(['sourceLocale', 'sourceDecimalSeparator']);
 /** Lists the options that apply when one file sets them, and not when two set them differently. */
 const AGREED = new Set<OptionName>(['format', 'separator']);
-
-/** Counts the decimals a number needs to show whole. */
-const decimalsOf = (n: number) => /\.(\d+)$/.exec(String(n))?.[1].length ?? 0;
 
 /** Lists the values at a pattern's segments below `v`, `*` any key or item, blanks left out. */
 function* valuesAt(v: unknown, segments: readonly string[]): Generator {
@@ -162,7 +160,8 @@ export function sharedColumns(
 						if (d !== undefined) return d;
 						let most = 0;
 						for (const v of valuesAt(tables[i].rows, segments))
-							if (typeof v === 'number') most = Math.max(most, decimalsOf(v));
+							if (typeof v === 'number')
+								most = Math.max(most, ownDecimals(v, MAX_DECIMALS));
 						return most;
 					})
 				);

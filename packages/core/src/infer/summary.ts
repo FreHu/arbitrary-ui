@@ -2,6 +2,7 @@
 // of every column and `arbitrary-ui report` all read them from here, so they agree.
 import { deviation, fsum, quantileSorted } from 'd3-array';
 import { amountOf, isEmpty } from './guards';
+import { ownDecimals } from './values/number-format';
 
 /** Lists the percentiles a summary gives beside the quartiles. */
 export const PERCENTILES = [90, 95, 99] as const;
@@ -30,7 +31,7 @@ export interface Summary {
 	decimals: number;
 }
 
-/** Caps the decimals a figure shows, so a value like 0.30000000000000004 doesn't spell out its error. */
+/** Caps the decimals a figure shows. */
 const MAX_DECIMALS = 10;
 
 /**
@@ -47,13 +48,6 @@ export function valuesFor(p: number): number {
  */
 export function quantileOf(sorted: number[], q: number): number {
 	return quantileSorted(sorted, q)!;
-}
-
-/** Counts the decimals a number is written with, `1.25e-7` as 9. */
-function decimalsOf(n: number): number {
-	const [mantissa, exponent] = String(Math.abs(n)).split('e');
-	const decimals = mantissa.split('.')[1]?.length ?? 0;
-	return Math.max(0, decimals - Number(exponent ?? 0));
 }
 
 /**
@@ -83,7 +77,7 @@ export function summarize(
 	for (const p of PERCENTILES)
 		if (count >= valuesFor(p)) percentiles[p] = quantileOf(sorted, p / 100);
 	let decimals = 0;
-	for (const n of sorted) decimals = Math.max(decimals, decimalsOf(n));
+	for (const n of sorted) decimals = Math.max(decimals, ownDecimals(n));
 	return {
 		count,
 		empty,
