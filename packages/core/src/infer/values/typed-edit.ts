@@ -2,8 +2,7 @@
 // the field starts with the day or the number in the reader's own spelling (`12. 7. 2026`, `10,50`),
 // and what they type is written back in the cell's (`2026-07-12T08:00:00Z`, `10.50`), through
 // written-as.ts. Offered only for a cell whose spelling has a writer; any other is changed as written.
-import { dateFormat } from '../../i18n/intl';
-import { readTypedDay, readTypedTime } from './typed-date';
+import { dayAsTyped, readTypedDay, readTypedTime } from './typed-date';
 import { currencyWritten } from './numerals';
 import { DECIMAL_MARKS, type DecimalMark } from './source-locale';
 import { timeWrittenAs, type Clock } from './typed-time';
@@ -54,13 +53,7 @@ export function typedDay(
 		.map((days) => dayAfter(day, days))
 		.find((d) => dayWrittenAs(was, d, d, order) === String(was));
 	if (on === undefined) return undefined;
-	const [y, m, d] = day.split('-').map(Number);
-	const text = dateFormat(locale, {
-		timeZone: 'UTC',
-		year: 'numeric',
-		month: 'numeric',
-		day: 'numeric'
-	}).format(Date.UTC(y, m - 1, d));
+	const text = dayAsTyped(day, locale);
 	// What the field starts with must read back as the day, or leaving it untouched would change it.
 	if (readTypedDay(text, locale, thisYear) !== day) return undefined;
 	return {

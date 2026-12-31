@@ -3,7 +3,7 @@ import { knownLocales } from './source-locale';
 import { describe, expect, it } from 'vitest';
 import { dateFormat } from '../../i18n/intl';
 import { bucketLabel } from '../shapes/buckets';
-import { dateOrder, readTypedDay, spelledDay, typedDay } from './typed-date';
+import { dateOrder, readTypedDay, spelledDay, dayAsTyped } from './typed-date';
 
 describe('typed dates', () => {
 	it('knows each locale’s order', () => {
@@ -98,10 +98,15 @@ describe('typed dates', () => {
 		expect(readTypedDay('2026.11.25', 'sk-SK', 2026)).toBe('2026-11-25');
 	});
 
-	// The locales dates can be shown in (the viewer's settingsFormats), which core can't import.
+	// Locales whose own calendar isn't the Gregorian one the cells show.
+	const OTHER_CALENDARS = ['th-TH', 'fa-IR', 'ar-SA'];
+	// The locales dates can be shown in (the viewer's settingsFormats), which core can't import, and
+	// two a browser may set. Not th-TH: its short months have dots in them, which don't read yet.
 	const LOCALES = [
 		...knownLocales().filter((tag) => tag.includes('-')),
-		'ar-EG'
+		'ar-EG',
+		'fa-IR',
+		'ar-SA'
 	];
 	const DAYS = ['2026-03-03', '2026-09-30', '2026-12-25', '2027-01-07'];
 
@@ -111,7 +116,7 @@ describe('typed dates', () => {
 				for (const written of [
 					bucketLabel(day, 'day', locale),
 					spelledDay(day, locale),
-					typedDay(day, locale),
+					dayAsTyped(day, locale),
 					dateFormat(locale, {
 						dateStyle: 'long',
 						timeZone: 'UTC'
@@ -123,6 +128,36 @@ describe('typed dates', () => {
 						readTypedDay(written, locale, 2026)
 					]).toEqual([locale, written, day]);
 			}
+	});
+
+	it('writes the year the cells show into the field, whatever calendar the locale has or names', () => {
+		for (const locale of [...OTHER_CALENDARS, 'th-TH-u-ca-buddhist']) {
+			const written = dayAsTyped('2026-11-25', locale);
+			expect([locale, readTypedDay(written, locale, 2026)]).toEqual([
+				locale,
+				'2026-11-25'
+			]);
+		}
+	});
+
+	it('reads a day typed in Persian or Arabic digits', () => {
+		reads(
+			['fa-IR'],
+			[
+				['۲۰۲۶/۱۱/۲۵', '2026-11-25'],
+				['۲۵.۱۱.۲۰۲۶', '2026-11-25'],
+				['۲۵ نوامبر ۲۰۲۶', '2026-11-25']
+			]
+		);
+		reads(
+			['ar-SA', 'ar-EG'],
+			[
+				['٢٥/١١/٢٠٢٦', '2026-11-25'],
+				['٢٥\u200f/١١\u200f/٢٠٢٦', '2026-11-25'],
+				['٢٥/١١', '2026-11-25'],
+				['٢٥ نوفمبر ٢٠٢٦', '2026-11-25']
+			]
+		);
 	});
 
 	it('reads a month written as a word, short or long, in either case', () => {
@@ -165,8 +200,8 @@ describe('typed dates', () => {
 	});
 
 	it('writes a day as the locale types it, and steps across months', () => {
-		expect(typedDay('2026-11-25', 'en-US')).toBe('11/25/2026');
-		expect(readTypedDay(typedDay('2026-03-04', 'sk-SK'), 'sk-SK', 2026)).toBe(
+		expect(dayAsTyped('2026-11-25', 'en-US')).toBe('11/25/2026');
+		expect(readTypedDay(dayAsTyped('2026-03-04', 'sk-SK'), 'sk-SK', 2026)).toBe(
 			'2026-03-04'
 		);
 		expect(dayAfter('2026-12-31', 1)).toBe('2027-01-01');

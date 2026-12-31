@@ -425,7 +425,7 @@ function isoDate(s: string): Date {
 export function isTimeZone(v: unknown): v is string {
 	if (typeof v !== 'string' || !v) return false;
 	try {
-		new Intl.DateTimeFormat('en', { timeZone: v });
+		dateFormat('en', { timeZone: v });
 		return true;
 	} catch {
 		return false;

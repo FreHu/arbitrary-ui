@@ -5,6 +5,7 @@ import { defineConfig, includeIgnoreFile } from 'eslint/config';
 import globals from 'globals';
 import ts from 'typescript-eslint';
 import decodedText from './scripts/eslint/decoded-text.js';
+import intlDates from './scripts/eslint/intl-dates.js';
 import noPromiseHandler from './scripts/eslint/no-promise-handler.js';
 import throughAsShown from './scripts/eslint/through-as-shown.js';
 
@@ -12,6 +13,7 @@ import throughAsShown from './scripts/eslint/through-as-shown.js';
 const local = {
 	rules: {
 		'decoded-text': decodedText,
+		'intl-dates': intlDates,
 		'no-promise-handler': noPromiseHandler,
 		'through-as-shown': throughAsShown
 	}
@@ -301,6 +303,13 @@ export default defineConfig(
 		ignores: ['packages/core/src/infer/as-shown.ts', '**/*.spec.ts'],
 		plugins: { local },
 		rules: { 'local/through-as-shown': 'error' }
+	},
+	{
+		// A date is written in the data's calendar, whatever the reader's locale has: core's dateFormat alone.
+		files: ['{packages,apps}/*/src/**/*.{ts,svelte}'],
+		ignores: ['**/*.spec.ts', 'packages/core/src/i18n/**'],
+		plugins: { local },
+		rules: { 'local/intl-dates': 'error' }
 	},
 	{
 		// A file beside the data is in any encoding the data may be in: core decodes it, for every host.

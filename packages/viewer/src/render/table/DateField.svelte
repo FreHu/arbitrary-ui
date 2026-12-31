@@ -4,8 +4,8 @@
 	import { bucketKey } from '@arbitrary-ui/core/infer/shapes/buckets';
 	import {
 		readTypedDay,
-		spelledDay,
-		typedDay
+		dayAsTyped,
+		spelledDay
 	} from '@arbitrary-ui/core/infer/values/typed-date';
 	import { settings } from '../context';
 	import { steppedDay } from './date-field';
@@ -45,7 +45,7 @@
 	$effect.pre(() => {
 		if (value === shown) return;
 		shown = value;
-		text = value ? typedDay(value, locale) : '';
+		text = value ? dayAsTyped(value, locale) : '';
 	});
 
 	const read = $derived(
@@ -69,7 +69,7 @@
 		const day = steppedDay(e.key, read, { min, max, today });
 		if (!day) return;
 		e.preventDefault();
-		text = typedDay(day, locale);
+		text = dayAsTyped(day, locale);
 		set(day);
 	}
 </script>
@@ -83,7 +83,7 @@
 			autocomplete="off"
 			aria-label={label}
 			aria-invalid={!!text.trim() && !read}
-			placeholder={typedDay(today, locale)}
+			placeholder={dayAsTyped(today, locale)}
 			value={text}
 			oninput={(e) => typed(e.currentTarget.value)}
 			onkeydown={step}
@@ -109,7 +109,7 @@
 			onchange={(e) => {
 				const day = e.currentTarget.value;
 				if (!day) return;
-				text = typedDay(day, locale);
+				text = dayAsTyped(day, locale);
 				set(day);
 			}}
 		/>

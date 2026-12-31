@@ -1,6 +1,7 @@
 // What each function in functions.ts does. A function gets its values worked out; one made for one
 // value never sees a list (the compiler hands it each item). An empty first value gives an empty
 // result, as SQL's functions do, except where the function is about emptiness (`firstOf`, `count`).
+import { dateFormat } from '../../i18n/intl';
 import { DAY_MS } from '../values/time-units';
 import { exactSum } from '../exact-sum';
 import { fold } from '../fold';
@@ -185,7 +186,7 @@ export function dayIn(m: Moment, zone?: string): Day {
 	const key = timeZone ?? '';
 	let f = formatters.get(key);
 	if (!f) {
-		f = new Intl.DateTimeFormat('en-CA', {
+		f = dateFormat('en-CA', {
 			timeZone,
 			year: 'numeric',
 			month: '2-digit',

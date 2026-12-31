@@ -1,6 +1,6 @@
 // Lists the formats numbers and dates are written in for FormatPicker: each by its language and country, with an
 // example, and found by any of its names or by how a number or a date looks.
-import { displayName } from '@arbitrary-ui/core/i18n/intl';
+import { dateFormat, displayName } from '@arbitrary-ui/core/i18n/intl';
 import { uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import { escapeRegExp } from '@arbitrary-ui/core/infer/guards';
 import { fold, hasEveryWord, queryWords } from '@arbitrary-ui/core/infer/fold';
@@ -47,8 +47,7 @@ function exampleOf(tag: string): Pick<FormatRow, 'number' | 'day'> {
 				useGrouping: 'always',
 				numberingSystem: 'latn'
 			}).format(1420.5),
-			day: new Intl.DateTimeFormat(tag, {
-				calendar: 'gregory',
+			day: dateFormat(tag, {
 				numberingSystem: 'latn',
 				timeZone: 'UTC'
 			}).format(Date.UTC(2024, 2, 15))

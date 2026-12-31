@@ -8,6 +8,18 @@ import { asciiDigits } from './numerals';
 
 type Part = 'day' | 'month' | 'year';
 
+/**
+ * Writes a day in digits. States the calendar, over one the locale's tag names: only a Gregorian
+ * year is read back.
+ */
+const IN_DIGITS: Intl.DateTimeFormatOptions = {
+	calendar: 'gregory',
+	year: 'numeric',
+	month: 'numeric',
+	day: 'numeric',
+	timeZone: 'UTC'
+};
+
 /** Remembers each locale's order of day, month and year: Intl is asked once. */
 const orders = new Map<string, Part[]>();
 
@@ -16,11 +28,7 @@ export function dateOrder(locale?: string): Part[] {
 	const key = locale ?? '';
 	let order = orders.get(key);
 	if (!order) {
-		order = new Intl.DateTimeFormat(locale || undefined, {
-			year: 'numeric',
-			month: 'numeric',
-			day: 'numeric'
-		})
+		order = dateFormat(locale || undefined, IN_DIGITS)
 			.formatToParts(new Date(Date.UTC(2026, 10, 25)))
 			.map((p) => p.type)
 			.filter((t): t is Part => t === 'day' || t === 'month' || t === 'year');
@@ -281,14 +289,10 @@ function yearOf(
 }
 
 /** Writes day `iso` (`yyyy-mm-dd`) as `locale` types it in digits: `25. 11. 2026`, `11/25/2026`. */
-export function typedDay(iso: string, locale?: string): string {
-	const [y, m, d] = iso.split('-').map(Number);
-	return new Intl.DateTimeFormat(locale || undefined, {
-		year: 'numeric',
-		month: 'numeric',
-		day: 'numeric',
-		timeZone: 'UTC'
-	}).format(new Date(Date.UTC(y, m - 1, d)));
+export function dayAsTyped(iso: string, locale?: string): string {
+	return dateFormat(locale || undefined, IN_DIGITS).format(
+		new Date(`${iso}T00:00:00Z`)
+	);
 }
 
 /**
@@ -296,7 +300,7 @@ export function typedDay(iso: string, locale?: string): string {
  * day and which the month can't be mistaken.
  */
 export function spelledDay(iso: string, locale?: string): string {
-	return new Intl.DateTimeFormat(locale || undefined, {
+	return dateFormat(locale || undefined, {
 		year: 'numeric',
 		month: 'short',
 		day: 'numeric',
