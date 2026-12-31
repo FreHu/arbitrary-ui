@@ -55,6 +55,9 @@ function dataOf(
 	};
 }
 
+/** Lists the fields a markdown file's data is held in: a bare key of one's name reaches all that is in it. */
+const HOLDERS = new Set(['frontMatter', 'text', 'value', 'rows']);
+
 /** Describes the rename of column `from` of the table at `table` in the document `value`, for the aui file to follow. */
 export function columnRenamed(
 	value: unknown,
@@ -73,7 +76,9 @@ export function columnRenamed(
 				? namesOfBlock(value, table[1])
 				: [],
 		others: !whole || named(data, from, rows, true),
-		taken: named(data, to, rows, false),
+		taken:
+			(value instanceof MarkdownDoc && HOLDERS.has(to))
+			|| named(data, to, rows, false),
 		from,
 		to
 	};

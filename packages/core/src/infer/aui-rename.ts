@@ -296,7 +296,7 @@ export interface ColumnRenamed {
 	names: readonly string[];
 	/** Tells that the old name is, or may be, used elsewhere in the document too. */
 	others: boolean;
-	/** Tells that another part of the document already has a field of the new name. */
+	/** Tells that another part of the document already has a field of the new name, or a markdown file is held in one. */
 	taken: boolean;
 	from: string;
 	to: string;
@@ -484,6 +484,16 @@ function renameColumnInAui(text: string, r: ColumnRenamed): RenameFollowed {
 				&& properties(under(node, 'compute')).some((c) => c.key.value === from)
 		);
 	const here: Renaming = { from, to, changes: [] };
+	/** Writes the key for a place in the table alone. */
+	const tiedTo = (path: Path) =>
+		pathPattern(names.length ? ['blocks', names[0], ...path.slice(3)] : path);
+	// A bare key would reach what else has the name, or read as a path.
+	const tied = r.taken || !!parsePattern(to);
+	// The tied key may be one the column has already: the bare one is then added to it, not written over it.
+	const byPath = all.some(
+		({ reach }) =>
+			reach.segments && (reach.column === from || reach.column === to)
+	);
 	/** Holds what keys that stay say of this table, by the place in it they say it of. */
 	const own: {
 		path: Path;
@@ -517,8 +527,11 @@ function renameColumnInAui(text: string, r: ColumnRenamed): RenameFollowed {
 		const { table: ofTable, column, wide } = reach;
 		if (!ofTable && column === undefined) continue;
 		const isColumn = column === from;
-		if (!wide || !others) {
-			const renamed = renamedPattern(pattern, from, to);
+		const ties = isColumn && !reach.segments && tied;
+		if (!wide || (!others && !(ties && byPath))) {
+			const renamed = ties
+				? tiedTo([...table, EACH, to])
+				: renamedPattern(pattern, from, to);
 			if (isColumn && renamed !== undefined && !keys.has(renamed))
 				replace(here, key, renamed);
 			here.changes.push(...followed(node, ofTable).changes);
@@ -540,7 +553,7 @@ function renameColumnInAui(text: string, r: ColumnRenamed): RenameFollowed {
 		say(
 			[...table, EACH, isColumn ? to : column],
 			isColumn ? { ...(value as object), ...said } : said,
-			isColumn && !reach.segments && !r.taken && !parsePattern(to)
+			isColumn && !reach.segments && !tied
 		);
 	}
 	const now = applied(text, here.changes);
@@ -548,8 +561,7 @@ function renameColumnInAui(text: string, r: ColumnRenamed): RenameFollowed {
 	const after = placedIn(reachesIn(now, r).filter((e) => !kept.has(e.pattern)));
 	const edits = new Map<string, AuiEdit>();
 	for (const { path, bare, options } of own) {
-		const place = names.length ? ['blocks', names[0], ...path.slice(3)] : path;
-		const pattern = bare ? to : pathPattern(place);
+		const pattern = bare ? to : tiedTo(path);
 		// A bare name says it all itself: a path beside it may reach nothing later.
 		const has =
 			bare || !path.length ? after[pattern] : resolveOptions(after, path);

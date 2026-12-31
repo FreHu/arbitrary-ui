@@ -8,7 +8,8 @@ import {
 import { columnRenamed } from './column-renamed';
 import { resolveOptions, type AuiOptions, type Path } from './aui';
 import { EACH, valueAt } from './guards';
-import { placedOptions, queried } from './as-shown';
+import { masked, placedOptions, queried } from './as-shown';
+import type { MarkdownDoc } from './markdown';
 import { parseResponse } from './wire';
 
 /** Renames a column no other table has a name like, in a file whose aui file is its own. */
@@ -273,6 +274,37 @@ describe('a column renamed in one of two tables', () => {
 		});
 	});
 
+	it.each(['value', 'text', 'rows', 'frontMatter'])(
+		'masks the column alone where it takes the name of a field a markdown file is held in: %s',
+		(to) => {
+			for (const second of ['email,n', 'name,n']) {
+				const words = '---\ntitle: T\n---\n\nWords.\n\n';
+				const read = (first: string) =>
+					parseResponse(
+						`${words}${fence('orders', first)}${fence('people', second)}${PIPES.replace('email', 'phone')}`,
+						'a.md'
+					).value as MarkdownDoc;
+				const was = read('email,n');
+				const at = was.blocks.findIndex((b) => b.kind === 'data');
+				const r = columnRenamed(was, ['blocks', at, 'value'], 'email', to);
+				const { text } = followRename('{"email":{"mask":"redact"}}', r);
+				const doc = read(`${to},n`);
+				const options = placedOptions(doc, JSON.parse(text) as AuiOptions);
+				const shown = masked(doc, options) as MarkdownDoc;
+				const hidden = shown.blocks.flatMap((b, i) =>
+					b === doc.blocks[i] ? [] : [i]
+				);
+				const people = doc.blocks.findLastIndex((b) => b.kind === 'data');
+				expect(hidden).toEqual(second === 'email,n' ? [at, people] : [at]);
+				expect(shown.frontMatter).toEqual({ title: 'T' });
+				const rows = valueAt(queried(shown), ['blocks', at, 'value']);
+				expect(rows).toEqual([
+					{ [to]: expect.not.stringContaining('@') as string, n: 1 }
+				]);
+			}
+		}
+	);
+
 	it('ties the new key to the table where a bare one would read as a path', () => {
 		const { value } = parseResponse(fence('orders') + fence('people'), 'a.md');
 		const r = columnRenamed(value, FIRST, 'email', 'e.mail');
@@ -350,6 +382,30 @@ describe('a column renamed in one of two tables', () => {
 		expect(followRename('{"value":{"mask":"redact"}}', r).text).toBe(
 			'{"worth":{"mask":"redact"}}'
 		);
+	});
+
+	it('ties a key renamed where it stands to the table, comments and all', () => {
+		const { value } = parseResponse(fence('orders'), 'a.md');
+		const aui = '{\n\t"email": { "mask": "redact" /* all */ }\n}\n';
+		for (const [to, key] of [
+			['value', '$.blocks.orders[].value'],
+			['e.mail', '$.blocks.orders[][\\"e.mail\\"]']
+		])
+			expect(
+				followRename(aui, columnRenamed(value, FIRST, 'email', to))
+			).toEqual({ text: aui.replace('email', () => key), kept: false });
+	});
+
+	it('ties a bare key into the key the column has by its path', () => {
+		const label = { '$.blocks.orders[].email': { label: 'E' } };
+		const { value } = parseResponse(fence('orders'), 'a.md');
+		const r = columnRenamed(value, FIRST, 'email', 'value');
+		const { text } = followRename(JSON.stringify({ email: MASK, ...label }), r);
+		const options = placedOptions(value, JSON.parse(text) as AuiOptions);
+		expect(resolveOptions(options, column(FIRST, 'value'))).toEqual({
+			...MASK,
+			label: 'E'
+		});
 	});
 
 	it('makes no further change where it is followed again, and none is lost where it is taken back', () => {
