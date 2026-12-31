@@ -2,6 +2,7 @@
 // agent is told, links and downloads, the page's height and full screen.
 import { bytesToBase64 } from '@arbitrary-ui/core/infer/formats/base64';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
+import { opensWebLinks } from '@arbitrary-ui/viewer/preview-page/web-links';
 import type { Saver } from '@arbitrary-ui/viewer/render/download';
 
 /** Names the version of MCP Apps this page speaks. */
@@ -229,18 +230,6 @@ export class Host {
 		this.#sendSize();
 	}
 
-	/** Has web links open in the reader's browser: the frame may go nowhere. */
-	#openLink = (e: MouseEvent) => {
-		const link = e
-			.composedPath()
-			.find((t): t is HTMLAnchorElement => t instanceof HTMLAnchorElement);
-		// As written: a path to a file beside reads as an address of the chat app's own once resolved.
-		const written = link?.getAttribute('href')?.trim() ?? '';
-		if (!link || !/^(https?:|mailto:|\/\/)/i.test(written)) return;
-		e.preventDefault();
-		inBackground(this.#ask('ui/open-link', { url: link.href }));
-	};
-
 	/**
 	 * Starts the exchange: `ready` prepares the page once the reader's theme and language are known, and then the chat
 	 * app says what the tool answered.
@@ -250,7 +239,8 @@ export class Host {
 			const m = e.data as (Message & { jsonrpc?: string }) | undefined;
 			if (e.source === parent && m?.jsonrpc === '2.0') this.#receive(m);
 		});
-		addEventListener('click', this.#openLink, true);
+		// The frame may go nowhere.
+		opensWebLinks((url) => inBackground(this.#ask('ui/open-link', { url })));
 		const { hostContext, hostCapabilities } = await this.#ask<{
 			hostContext?: HostContext;
 			hostCapabilities?: { downloadFile?: object };

@@ -13,6 +13,7 @@ import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { browserFormat } from '@arbitrary-ui/viewer/settings.svelte.ts';
 import { docShown } from '@arbitrary-ui/viewer/preview-page/doc-shown';
 import { mountToolbar } from '@arbitrary-ui/viewer/preview-page/toolbar';
+import { opensWebLinks } from '@arbitrary-ui/viewer/preview-page/web-links';
 import { mount } from 'svelte';
 import WhatsNewDialog from '@arbitrary-ui/viewer/changelog/WhatsNewDialog.svelte';
 import { keptInStorage, type KeptInStorage } from './kept';
@@ -87,28 +88,6 @@ function useTypography(t: Typography) {
 const fileName = () =>
 	`file.${document.documentElement.dataset.fileType ?? 'txt'}`;
 
-/**
- * Opens the web and mail links the page shows through Orca. The frame may navigate only within the
- * plugin's own folder, so a link's own click would do nothing; Orca's `shell.openExternal` opens it
- * in the browser, asking first for a host the reader hasn't allowed. The click is found through
- * shadow roots (composedPath), where the viewer may draw.
- */
-function opensLinksThroughOrca() {
-	addEventListener(
-		'click',
-		(e) => {
-			if (e.defaultPrevented || e.button !== 0) return;
-			const link = e
-				.composedPath()
-				.find((t): t is HTMLAnchorElement => t instanceof HTMLAnchorElement);
-			if (!link?.href || !/^(https?|mailto):/i.test(link.href)) return;
-			e.preventDefault();
-			inBackground(orca.shell.openExternal(link.href));
-		},
-		true
-	);
-}
-
 /** Holds how long (ms) after reading what is kept a tab reads it no more: Orca counts a plugin's messages. */
 const READ_AGAIN = 1000;
 
@@ -125,7 +104,9 @@ function followOtherTabs(store: KeptInStorage, reload: () => void) {
 }
 
 async function start() {
-	opensLinksThroughOrca();
+	// The frame may navigate only within the plugin's own folder, so a link's own click would do
+	// nothing. Orca asks first for a host the reader hasn't allowed.
+	opensWebLinks((url) => inBackground(orca.shell.openExternal(url)));
 	const language = orca.locale.toLowerCase();
 	const name = fileName();
 	const markdown = isMarkdownName(name);
