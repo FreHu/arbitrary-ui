@@ -8,6 +8,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { repoRoot } from './lib/run.ts';
 
 interface Reviewed {
 	package: string;
@@ -26,9 +27,8 @@ interface Advisory {
 	url: string;
 }
 
-const root = join(import.meta.dirname, '..');
 const reviewed = JSON.parse(
-	readFileSync(join(root, 'audit-reviewed.json'), 'utf8')
+	readFileSync(join(repoRoot, 'audit-reviewed.json'), 'utf8')
 ) as Record<string, Reviewed>;
 
 /** Lists the folders with a lockfile: the repository's, and what the release's Open VSX job installs. */
@@ -39,7 +39,7 @@ function audit(folder: string) {
 	// npm audit exits non-zero whenever it finds anything: its JSON says what.
 	// One command line through the shell, which finds npm on Windows too (npm.cmd).
 	const run = spawnSync('npm audit --json', {
-		cwd: join(root, folder),
+		cwd: join(repoRoot, folder),
 		encoding: 'utf8',
 		shell: true
 	});

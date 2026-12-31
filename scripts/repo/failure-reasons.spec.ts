@@ -4,18 +4,18 @@
 import { globSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { repoRoot } from '../lib/run.ts';
 
-const root = path.resolve(import.meta.dirname, '../..');
-const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
+const read = (file: string) => readFileSync(path.join(repoRoot, file), 'utf8');
 
 const sources = globSync('{packages,apps}/*/src/**/*.{ts,svelte}', {
-	cwd: root
+	cwd: repoRoot
 })
 	.map((f) => f.replaceAll('\\', '/'))
 	.filter((f) => !/\.spec\.ts$|\/i18n\/message-args\.ts$/.test(f));
 
 /** Lists the keys of the catalog messages that take a reason. */
-const keys = globSync('packages/*/src/i18n/en.json', { cwd: root }).flatMap(
+const keys = globSync('packages/*/src/i18n/en.json', { cwd: repoRoot }).flatMap(
 	(file) =>
 		Object.entries(JSON.parse(read(file)) as Record<string, string>)
 			.filter(([, message]) => message.includes('{reason}'))

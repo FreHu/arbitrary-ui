@@ -53,10 +53,10 @@ import {
 	githubRepo,
 	releaseStart
 } from './lib/release.ts';
+import { repoRoot } from './lib/run.ts';
 
-const root = join(import.meta.dirname, '..');
-const out = join(root, 'release');
-const changelogFile = join(root, 'CHANGELOG.md');
+const out = join(repoRoot, 'release');
+const changelogFile = join(repoRoot, 'CHANGELOG.md');
 const readChangelog = () => readFileSync(changelogFile, 'utf8');
 /** Names the folder the Orca plugin builds into, which git ignores. */
 const ORCA_BUILD = 'apps/orca/build';
@@ -65,9 +65,9 @@ const ORCA_PLUGIN = 'apps/orca/plugin';
 /** Lists the folders `npm run examples` writes to: the examples package's, and each plugin's own. */
 const EXAMPLES = [
 	'packages/examples/src',
-	...readdirSync(join(root, 'packages'))
+	...readdirSync(join(repoRoot, 'packages'))
 		.map((p) => `packages/${p}/src/examples`)
-		.filter((dir) => existsSync(join(root, dir)))
+		.filter((dir) => existsSync(join(repoRoot, dir)))
 ];
 /** Lists what a release commits: the version, its changelog, DeepSeek Harness's plugin index, the built Orca plugin, and the examples. */
 const RELEASE_FILES = [
@@ -81,12 +81,14 @@ const RELEASE_FILES = [
 
 /** Returns what stops `tag` from being released: a manifest out of step, no changelog entry, or a plugin index without it. */
 function releaseProblems(tag: string): string[] {
-	const problems = tagProblems(tag, readVersions(root));
+	const problems = tagProblems(tag, readVersions(repoRoot));
 	if (!problems.length && !releaseNotes(readChangelog(), tag.slice(1)))
 		problems.push(`CHANGELOG.md has no lines under ## [${tag.slice(1)}]`);
 	if (
 		!problems.length
-		&& !dshVersions(readDshIndex(root)).some((v) => v.version === tag.slice(1))
+		&& !dshVersions(readDshIndex(repoRoot)).some(
+			(v) => v.version === tag.slice(1)
+		)
 	)
 		problems.push(`${DSH_INDEX} doesn't list ${tag.slice(1)}`);
 	return problems;
@@ -98,7 +100,7 @@ function run(command: string, args: string[]) {
 	// line, not arguments it would join unescaped: none of theirs here holds a space. git and gh run
 	// without one, so a commit message keeps its spaces.
 	const options: SpawnSyncOptionsWithStringEncoding = {
-		cwd: root,
+		cwd: repoRoot,
 		stdio: 'inherit',
 		encoding: 'utf8'
 	};
@@ -149,7 +151,7 @@ function setVersion(version: string) {
 		'apps/chrome/public/manifest.json',
 		'apps/orca/plugin-source.json'
 	]) {
-		const manifest = join(root, file);
+		const manifest = join(repoRoot, file);
 		const text = readFileSync(manifest, 'utf8');
 		writeFileSync(
 			manifest,
@@ -161,8 +163,10 @@ function setVersion(version: string) {
 	writeDshIndex();
 	// The committed Orca plugin carries the version in its built manifest: build it again.
 	buildOrca();
-	rmSync(join(root, ORCA_PLUGIN), { recursive: true, force: true });
-	cpSync(join(root, ORCA_BUILD), join(root, ORCA_PLUGIN), { recursive: true });
+	rmSync(join(repoRoot, ORCA_PLUGIN), { recursive: true, force: true });
+	cpSync(join(repoRoot, ORCA_BUILD), join(repoRoot, ORCA_PLUGIN), {
+		recursive: true
+	});
 	const problems = releaseProblems(`v${version}`);
 	if (problems.length) fail(problems);
 	console.log(
@@ -172,16 +176,20 @@ function setVersion(version: string) {
 
 /** Writes DeepSeek Harness's plugin index from the plugin's manifest, whose version it adds when it isn't listed yet. */
 function writeDshIndex() {
-	const index = dshIndex(root, dshVersions(readDshIndex(root)), new Date());
+	const index = dshIndex(
+		repoRoot,
+		dshVersions(readDshIndex(repoRoot)),
+		new Date()
+	);
 	writeFileSync(
-		join(root, DSH_INDEX),
+		join(repoRoot, DSH_INDEX),
 		`${JSON.stringify(index, null, '\t')}\n`
 	);
 }
 
 /** Zips a built extension, `apps/chrome/build/<folder>`, into the release, without anything of development's. */
 function zipExtension(folder: string, zip: string) {
-	const dir = join(root, 'apps/chrome/build', folder);
+	const dir = join(repoRoot, 'apps/chrome/build', folder);
 	const dev = devReloadFiles(dir);
 	if (dev.length)
 		fail([`${folder} has the development reloader in ${dev.join(', ')}`]);
@@ -189,7 +197,7 @@ function zipExtension(folder: string, zip: string) {
 }
 
 function pack() {
-	const version = readVersions(root)['package.json'];
+	const version = readVersions(repoRoot)['package.json'];
 	const problems = releaseProblems(`v${version}`);
 	if (problems.length) fail(problems);
 	rmSync(out, { recursive: true, force: true });
@@ -197,7 +205,7 @@ function pack() {
 
 	run('npm', ['run', 'package:vscode']);
 	copyFileSync(
-		join(root, `apps/vscode/vsix/arbitrary-ui-vscode-${version}.vsix`),
+		join(repoRoot, `apps/vscode/vsix/arbitrary-ui-vscode-${version}.vsix`),
 		join(out, `arbitrary-ui-vscode-${version}.vsix`)
 	);
 
@@ -211,13 +219,13 @@ function pack() {
 
 	run('npm', ['run', 'pack:cli']);
 	copyFileSync(
-		join(root, `apps/cli/build/arbitrary-ui-${version}.tgz`),
+		join(repoRoot, `apps/cli/build/arbitrary-ui-${version}.tgz`),
 		join(out, `arbitrary-ui-cli-${version}.tgz`)
 	);
 
 	run('npm', ['run', 'pack:dsh']);
 	copyFileSync(
-		join(root, `apps/dsh/build/dsh-arbitrary-ui-${version}.tgz`),
+		join(repoRoot, `apps/dsh/build/dsh-arbitrary-ui-${version}.tgz`),
 		join(out, `dsh-arbitrary-ui-${version}.tgz`)
 	);
 
@@ -247,7 +255,7 @@ function notes(tag: string) {
 
 /** Returns git's output, trimmed, and whether it succeeded. */
 function git(...args: string[]) {
-	const done = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+	const done = spawnSync('git', args, { cwd: repoRoot, encoding: 'utf8' });
 	return { ok: done.status === 0, out: (done.stdout ?? '').trim() };
 }
 
@@ -289,7 +297,7 @@ function uncheckedProblems(version: string): string[] {
 			'--jq',
 			'.total_count'
 		],
-		{ cwd: root, encoding: 'utf8' }
+		{ cwd: repoRoot, encoding: 'utf8' }
 	);
 	const what = `${start.sha.slice(0, 8)} (${start.subject})`;
 	if (asked.status !== 0)
@@ -319,7 +327,7 @@ const specsForRelease = () =>
  * `npm run tag`. Pushing the tag and dispatching the release stay separate steps: they are what publish.
  */
 function tag() {
-	const version = readVersions(root)['package.json'];
+	const version = readVersions(repoRoot)['package.json'];
 	const name = `v${version}`;
 	const problems = [...releaseProblems(name), ...uncheckedProblems(version)];
 	// Other sessions' unfinished files may sit in the tree; only the release's own must be committed.
@@ -423,8 +431,8 @@ function buildOrca() {
 function orcaProblems(): string[] {
 	buildOrca();
 	const differences = folderDifferences(
-		join(root, ORCA_PLUGIN),
-		join(root, ORCA_BUILD)
+		join(repoRoot, ORCA_PLUGIN),
+		join(repoRoot, ORCA_BUILD)
 	);
 	const problems = differences.length
 		? [
@@ -433,12 +441,12 @@ function orcaProblems(): string[] {
 			]
 		: [];
 	problems.push(
-		...filesWithNul(join(root, ORCA_BUILD)).map(
+		...filesWithNul(join(repoRoot, ORCA_BUILD)).map(
 			(f) =>
 				`${ORCA_BUILD}/${f} holds a raw NUL character: Orca's directory reads it as binary`
 		)
 	);
-	const version = readVersions(root)['package.json'];
+	const version = readVersions(repoRoot)['package.json'];
 	const listed = catalogFirst();
 	if (listed !== version)
 		problems.push(
@@ -453,7 +461,7 @@ const ORCA_CATALOG = 'orca-catalog.json';
 /** Returns the version orca-catalog.json lists as the newest release, if any. */
 const catalogFirst = (): string | undefined =>
 	(
-		JSON.parse(readFileSync(join(root, ORCA_CATALOG), 'utf8')) as {
+		JSON.parse(readFileSync(join(repoRoot, ORCA_CATALOG), 'utf8')) as {
 			plugins: { releases: { version: string }[] }[];
 		}
 	).plugins[0]?.releases[0]?.version;
@@ -468,7 +476,7 @@ const ORCA_CATALOG_RELEASES = 32;
 function writeOrcaCatalog() {
 	// One command line through a shell, as `run` gives npm: orca is a .cmd file on Windows.
 	const done = spawnSync(`orca plugin release-entry ${ORCA_PLUGIN} --json`, {
-		cwd: root,
+		cwd: repoRoot,
 		encoding: 'utf8',
 		shell: true
 	});
@@ -484,7 +492,7 @@ function writeOrcaCatalog() {
 		]);
 	if (answer.result?.note) fail([answer.result.note]);
 	const manifest = JSON.parse(
-		readFileSync(join(root, ORCA_PLUGIN, 'orca-plugin.json'), 'utf8')
+		readFileSync(join(repoRoot, ORCA_PLUGIN, 'orca-plugin.json'), 'utf8')
 	) as {
 		id: string;
 		description: string;
@@ -498,7 +506,7 @@ function writeOrcaCatalog() {
 		repository: manifest.repository,
 		homepage: manifest.homepage
 	};
-	const file = join(root, ORCA_CATALOG);
+	const file = join(repoRoot, ORCA_CATALOG);
 	// Orca checks each release's images against the files in the working tree, so an earlier release
 	// still listing them fails validation once the images change. Only the newest keeps them.
 	const earlier = (() => {
@@ -565,7 +573,7 @@ function findRun(workflow: string, filter: string[]): string {
 				'--jq',
 				'.[0].databaseId'
 			],
-			{ cwd: root, encoding: 'utf8' }
+			{ cwd: repoRoot, encoding: 'utf8' }
 		).stdout?.trim();
 		if (found) return found;
 		wait(5000);
@@ -580,7 +588,7 @@ function findRun(workflow: string, filter: string[]): string {
  * `-f ovsx-registration-code=<code>`.
  */
 function ship(extra: string[]) {
-	const name = `v${readVersions(root)['package.json']}`;
+	const name = `v${readVersions(repoRoot)['package.json']}`;
 	const sha = git('rev-parse', '-q', '--verify', `refs/tags/${name}^{commit}`);
 	// Before the push: from here on, what is tagged gets published.
 	const problem = shipProblem(

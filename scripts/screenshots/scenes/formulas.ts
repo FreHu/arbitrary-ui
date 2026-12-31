@@ -10,13 +10,11 @@ import {
 	runCommand
 } from '../../../apps/vscode/ui-tests/harness.ts';
 import { inVSCode, still, type Scene } from '../scene.ts';
+import { repoRoot } from '../../lib/run.ts';
 
 /** Reads a table example as written in the repo. */
 const tables = (name: string) =>
-	readFileSync(
-		join(import.meta.dirname, '../../../packages/examples/src/tables', name),
-		'utf8'
-	);
+	readFileSync(join(repoRoot, 'packages/examples/src/tables', name), 'utf8');
 
 /** Types `text` a key at a time, as a person would: the suggestions follow each key. */
 async function typeSlowly(page: Page, text: string) {

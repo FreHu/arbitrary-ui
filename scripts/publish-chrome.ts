@@ -22,6 +22,7 @@
  * The item must exist: the first version, with its listing and privacy answers, is uploaded by hand.
  */
 import { appendFileSync, readFileSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { waitsForReview } from './lib/chrome-store.ts';
 
 const STORE = 'https://chromewebstore.googleapis.com';
@@ -160,7 +161,7 @@ const upload = await call<{ uploadState?: UploadState }>(
 ).catch(endIfInReview);
 let state = upload.uploadState;
 for (let i = 0; state === 'IN_PROGRESS' && i < 60; i++) {
-	await new Promise((r) => setTimeout(r, 5000));
+	await sleep(5000);
 	state = (await status()).lastAsyncUploadState;
 }
 if (state !== 'SUCCEEDED')

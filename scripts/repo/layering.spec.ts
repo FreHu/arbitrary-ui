@@ -2,10 +2,11 @@ import { ESLint, Linter } from 'eslint';
 import { globSync } from 'node:fs';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { repoRoot } from '../lib/run.ts';
 
 const src = (pattern: string) =>
 	globSync(pattern, {
-		cwd: path.resolve(import.meta.dirname, '../../packages/core/src'),
+		cwd: path.resolve(repoRoot, 'packages/core/src'),
 		exclude: (f) => /\.spec\.ts$/.test(f)
 	})
 		.map((f) => f.replaceAll('\\', '/'))
@@ -33,8 +34,7 @@ describe('core', () => {
 // plain parser. Linting through the whole config instead built a TypeScript program per package:
 // seconds of type information that no-restricted-imports never reads.
 describe('lint keeps dependencies running one way', () => {
-	const root = path.resolve(import.meta.dirname, '../..');
-	const eslint = new ESLint({ cwd: root });
+	const eslint = new ESLint({ cwd: repoRoot });
 	const linter = new Linter();
 	const core = 'packages/core/src/infer/keys.ts';
 	const viewer = 'packages/viewer/src/render/canvas.ts';
@@ -53,7 +53,9 @@ describe('lint keeps dependencies running one way', () => {
 			...[core, viewer, music, math, diagrams],
 			...[shipped, examples, web, webview]
 		]) {
-			const config = await eslint.calculateConfigForFile(path.join(root, file));
+			const config = await eslint.calculateConfigForFile(
+				path.join(repoRoot, file)
+			);
 			const entry = config?.rules?.['no-restricted-imports'];
 			if (!entry)
 				throw new Error(`${file}: no no-restricted-imports in the config`);

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkLicenseKey } from '../../packages/core/src/license/key.ts';
 import { signKey, withPublicKey } from '../license-key.ts';
+import { repoRoot } from '../lib/run.ts';
 
 describe('scripts/license-key.ts', () => {
 	it('issues keys that checkLicenseKey accepts with the pair’s public key', async () => {
@@ -31,10 +32,7 @@ describe('scripts/license-key.ts', () => {
 	});
 
 	describe('withPublicKey', () => {
-		const keyModule = join(
-			import.meta.dirname,
-			'../../packages/core/src/license/key.ts'
-		);
+		const keyModule = join(repoRoot, 'packages/core/src/license/key.ts');
 		const SPARE = 'B'.repeat(43);
 		const LATER = 'C'.repeat(43);
 		/** Finds the lines between the list's brackets. */

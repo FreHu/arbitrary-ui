@@ -13,16 +13,16 @@ import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 import { throttleCpu } from './lib/app.ts';
 import { summary } from './lib/stats.ts';
+import { repoRoot } from './lib/run.ts';
 
-const root = join(import.meta.dirname, '..');
 const data =
 	process.argv[2]
-	?? join(root, 'packages/examples/src/fixtures/huge-table.json');
+	?? join(repoRoot, 'packages/examples/src/fixtures/huge-table.json');
 const loaded = process.argv[3] ?? 'of 100,000';
-const out = join(root, '.scratch/claude/export-open');
+const out = join(repoRoot, '.scratch/claude/export-open');
 mkdirSync(out, { recursive: true });
 
-const cli = join(root, 'apps/cli/build/cli.mjs');
+const cli = join(repoRoot, 'apps/cli/build/cli.mjs');
 const pages = {
 	compressed: join(out, 'compressed.html'),
 	readable: join(out, 'readable.html')

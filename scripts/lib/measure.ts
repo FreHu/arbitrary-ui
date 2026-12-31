@@ -1,12 +1,12 @@
 // Runs a measurement scenario: a reader's visit as steps, each timed until the next painted frame,
 // with the page's longest freeze and its memory after it. Writes every run as NDJSON and prints one
 // table, so a run can be compared with an earlier one (`aui diff`) or one host with another.
-import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser, CDPSession, Page } from 'playwright';
 import { longTasks, openApp, painted, throttleCpu } from './app.ts';
 import { summary } from './stats.ts';
+import { git, repoRoot } from './run.ts';
 
 /** Holds what a step acts on. */
 export interface Visit {
@@ -47,10 +47,6 @@ export interface StepRecord {
 	/** Holds the heap V8 had taken from the system before that collection: near the step's peak. */
 	heapReservedMb: number;
 }
-
-const root = join(import.meta.dirname, '..', '..');
-const git = (...args: string[]) =>
-	execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
 
 /** Reads the heap in MB to one decimal: what V8 has reserved, then what survives a forced collection. */
 async function heap(cdp: CDPSession) {
@@ -112,7 +108,7 @@ export async function measureInWebApp(
 
 /** Names the file a run of `scenario` writes, under `.scratch/claude/measure/`. */
 export function outputFile(scenario: string, host: string) {
-	const dir = join(root, '.scratch', 'claude', 'measure', scenario);
+	const dir = join(repoRoot, '.scratch', 'claude', 'measure', scenario);
 	mkdirSync(dir, { recursive: true });
 	const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 	return join(

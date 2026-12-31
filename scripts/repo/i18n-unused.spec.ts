@@ -6,14 +6,13 @@
 import { globSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-
-const root = path.resolve(import.meta.dirname, '../..');
+import { repoRoot } from '../lib/run.ts';
 
 /** Holds every key the UI may show: the English catalogs, one per package that has one. */
 const defined = new Set<string>();
-for (const file of globSync('packages/*/src/i18n/en.json', { cwd: root })) {
+for (const file of globSync('packages/*/src/i18n/en.json', { cwd: repoRoot })) {
 	for (const key of Object.keys(
-		JSON.parse(readFileSync(path.join(root, file), 'utf8'))
+		JSON.parse(readFileSync(path.join(repoRoot, file), 'utf8'))
 	))
 		defined.add(key);
 }
@@ -22,9 +21,9 @@ const slash = (f: string) => f.replaceAll('\\', '/');
 
 /** Lists the code that reads the keys: every package's and app's source, and this repository's scripts. */
 const sourceFiles = [
-	...globSync('packages/*/src/**/*.{ts,svelte,js,mjs}', { cwd: root }),
-	...globSync('apps/*/src/**/*.{ts,svelte,js,mjs}', { cwd: root }),
-	...globSync('scripts/**/*.{ts,js,mjs}', { cwd: root })
+	...globSync('packages/*/src/**/*.{ts,svelte,js,mjs}', { cwd: repoRoot }),
+	...globSync('apps/*/src/**/*.{ts,svelte,js,mjs}', { cwd: repoRoot }),
+	...globSync('scripts/**/*.{ts,js,mjs}', { cwd: repoRoot })
 ]
 	.map(slash)
 	// The catalogs hold every key as data: reading them would make every key look used.
@@ -36,7 +35,7 @@ const sourceFiles = [
 const KEY = /(['"`])([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+)\1/g;
 const used = new Set<string>();
 for (const file of sourceFiles) {
-	const text = readFileSync(path.join(root, file), 'utf8');
+	const text = readFileSync(path.join(repoRoot, file), 'utf8');
 	for (const m of text.matchAll(KEY)) if (defined.has(m[2])) used.add(m[2]);
 }
 

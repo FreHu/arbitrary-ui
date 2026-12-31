@@ -9,20 +9,20 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { repoRoot } from './lib/run.ts';
 
-const root = join(import.meta.dirname, '..');
-const svg = readFileSync(join(root, 'apps/web/static/icon.svg'), 'utf8');
-const extensionIcons = join(root, 'apps/chrome/public/icons');
+const svg = readFileSync(join(repoRoot, 'apps/web/static/icon.svg'), 'utf8');
+const extensionIcons = join(repoRoot, 'apps/chrome/public/icons');
 mkdirSync(extensionIcons, { recursive: true });
 
 /** Lists each PNG: where it goes, its size, and the space around the artwork in it. */
 const PNGS = [
 	...[192, 512].map((size) => ({
-		path: join(root, `apps/web/static/icon-${size}.png`),
+		path: join(repoRoot, `apps/web/static/icon-${size}.png`),
 		size,
 		padding: 0
 	})),
-	{ path: join(root, 'apps/vscode/icon.png'), size: 192, padding: 0 },
+	{ path: join(repoRoot, 'apps/vscode/icon.png'), size: 192, padding: 0 },
 	...[16, 32, 48].map((size) => ({
 		path: join(extensionIcons, `icon-${size}.png`),
 		size,

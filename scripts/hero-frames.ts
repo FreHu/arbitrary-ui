@@ -21,11 +21,14 @@ import {
 	STILL
 } from '../apps/web/src/routes/hero-frames.ts';
 import { encodeImage } from './lib/encode-image.ts';
+import { repoRoot } from './lib/run.ts';
 
 const SITE = process.env.URL ?? 'http://localhost:5317/';
-const root = join(import.meta.dirname, '..');
-const OUT = join(root, 'apps/web/static/hero');
-const EXAMPLE = join(root, 'packages/examples/src/fixtures/price-list-changes');
+const OUT = join(repoRoot, 'apps/web/static/hero');
+const EXAMPLE = join(
+	repoRoot,
+	'packages/examples/src/fixtures/price-list-changes'
+);
 const read = (name: string) => readFileSync(join(EXAMPLE, name), 'utf8');
 const BEFORE = {
 	name: 'price-list.2026-09.csv',

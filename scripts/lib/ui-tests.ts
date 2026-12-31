@@ -1,8 +1,9 @@
 // Finds the VS Code UI tests and what each file of them covers, as its first line says ("// Covers: …").
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { repoRoot } from './run.ts';
 
-const DIR = join(import.meta.dirname, '..', '..', 'apps', 'vscode', 'ui-tests');
+const DIR = join(repoRoot, 'apps', 'vscode', 'ui-tests');
 
 /** Describes one file of UI tests. */
 export interface UiTests {

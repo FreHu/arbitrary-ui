@@ -6,13 +6,14 @@ import { join } from 'node:path';
 import Icons from 'unplugin-icons/vite';
 import type { Plugin, PluginOption, UserConfig } from 'vite';
 import { shippedLicenses } from './licenses.ts';
+import { repoRoot } from './lib/run.ts';
 
 type SvelteCompilerOptions = NonNullable<
 	NonNullable<Parameters<typeof svelte>[0]>['compilerOptions']
 >;
 
 // Spells the path as the file system does: Svelte compares rootDir with Vite's file names as text.
-const repoRoot = realpathSync.native(join(import.meta.dirname, '..'));
+const rootDir = realpathSync.native(repoRoot);
 
 /**
  * Compiles `.svelte` files in runes mode, `compilerOptions` added. The options are all here: no
@@ -28,7 +29,7 @@ export const svelteRunes = (
 	svelte({
 		configFile: false,
 		// Names classes by paths within the repo, so any checkout builds the same bytes.
-		compilerOptions: { runes: true, rootDir: repoRoot, ...compilerOptions },
+		compilerOptions: { runes: true, rootDir, ...compilerOptions },
 		...(asClient && { dynamicCompileOptions: () => ({ generate: 'client' }) })
 	});
 

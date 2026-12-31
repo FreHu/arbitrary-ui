@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { driverMissesIos, pickIphone } from '../iphone/simulator.ts';
 import { summary } from '../iphone/summary.ts';
 import { outcomeOf, UI_TESTS } from '../iphone/ui-tests.ts';
+import { repoRoot } from '../lib/run.ts';
 
 describe('the iPhone check', () => {
 	it('picks the plain iPhone with the newest iOS', () => {
@@ -50,10 +52,7 @@ describe('the iPhone check', () => {
 
 	it('names every UI test', () => {
 		const swift = readFileSync(
-			new URL(
-				'../iphone/ui-tests/PhoneTests/PhoneTests.swift',
-				import.meta.url
-			),
+			join(repoRoot, 'scripts/iphone/ui-tests/PhoneTests/PhoneTests.swift'),
 			'utf8'
 		);
 		const tests = [...swift.matchAll(/func (test\w+)\(/g)].map((m) => m[1]);

@@ -1,17 +1,11 @@
 // Keeps a line for every run of the tests, the lint and the type check: how long it took, on the PC or
 // CI and on which commit, and where the time went. `run-log/runs.ndjson` at the repository's root,
 // ignored by git; `run-log/runs.aui.json` beside it says how Arbitrary UI shows it (docs/testing.md).
-import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { git, repoRoot } from './run.ts';
 
-export const RUN_LOG = join(
-	import.meta.dirname,
-	'..',
-	'..',
-	'run-log',
-	'runs.ndjson'
-);
+export const RUN_LOG = join(repoRoot, 'run-log', 'runs.ndjson');
 
 /** Names what ran: the test suite, the lint, or the type check. */
 export type RunKind = 'test' | 'lint' | 'check';
@@ -63,13 +57,9 @@ export function readRuns(file = RUN_LOG): RunLine[] {
 }
 
 /** Runs git in the repository, or answers '' where it can't (no git, not a checkout). */
-function git(...args: string[]) {
+function gitOrEmpty(...args: string[]) {
 	try {
-		return execFileSync('git', args, {
-			cwd: join(import.meta.dirname, '..', '..'),
-			encoding: 'utf8',
-			stdio: ['ignore', 'pipe', 'ignore']
-		}).trim();
+		return git(...args);
 	} catch {
 		return '';
 	}
@@ -80,8 +70,8 @@ export function runContext(env: NodeJS.ProcessEnv = process.env) {
 	const ci = !!env.CI;
 	return {
 		time: new Date().toISOString(),
-		commit: git('rev-parse', '--short', 'HEAD'),
-		dirty: git('status', '--porcelain').length > 0,
+		commit: gitOrEmpty('rev-parse', '--short', 'HEAD'),
+		dirty: gitOrEmpty('status', '--porcelain').length > 0,
 		machine: ci ? ('ci' as const) : ('pc' as const),
 		...(ci && {
 			runner: [env.RUNNER_OS, env.RUNNER_NAME].filter(Boolean).join(' ') || 'ci'

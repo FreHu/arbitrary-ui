@@ -6,11 +6,11 @@
  */
 import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { repoRoot, runInRepo } from './lib/run.ts';
+import { repoRoot, runOrExit } from './lib/run.ts';
 
 const vsixDir = join(repoRoot, 'apps', 'vscode', 'vsix');
 
-runInRepo('npm run package:vscode');
+runOrExit('npm run package:vscode');
 
 const newest = readdirSync(vsixDir)
 	.filter((f) => f.endsWith('.vsix'))
@@ -21,7 +21,7 @@ if (!newest) {
 	process.exit(1);
 }
 
-runInRepo(`code --install-extension "${newest}" --force`);
+runOrExit(`code --install-extension "${newest}" --force`);
 console.log(
 	`Installed ${newest}. Run "Developer: Reload Window" in open VS Code windows to use it.`
 );

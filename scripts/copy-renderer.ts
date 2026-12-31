@@ -15,15 +15,9 @@ import {
 import { join, resolve } from 'node:path';
 import { RUNTIME_FILES } from '../apps/web/src/export/runtime-files.ts';
 import { withoutFonts } from '../packages/viewer/src/export/fonts.ts';
+import { repoRoot } from './lib/run.ts';
 
-const built = join(
-	import.meta.dirname,
-	'..',
-	'apps',
-	'web',
-	'static',
-	'export'
-);
+const built = join(repoRoot, 'apps', 'web', 'static', 'export');
 const [to] = process.argv.slice(2);
 if (!to) throw new Error('Name the folder to write into');
 const out = resolve(to);

@@ -1,13 +1,12 @@
 import { globSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { repoRoot } from '../lib/run.ts';
 
 // Components color by role (`--color-bad`, `--color-warn-soft`; tokens.css mixes them from a few
 // colors a theme sets), so a theme restyles a meaning and not a hue. tokens.css has no scale of
 // steps: `--color-red-500` or `--color-accent-700` would draw nothing.
 const RAW = /(?<![\w-])--color-[a-z]+-\d+\b/g;
-
-const root = path.resolve(import.meta.dirname, '../..');
 
 /** Lists `file:line: match` for every raw hue in a package's or a host's sources. */
 function rawColors(file: string, text: string): string[] {
@@ -36,14 +35,14 @@ describe('colors', () => {
 		const files = globSync(
 			'{packages,apps}/*/src/**/*.{svelte,ts,css,html,js}',
 			{
-				cwd: root,
+				cwd: repoRoot,
 				exclude: (f) => /\.spec\.ts$|[\\/]node_modules[\\/]/.test(f)
 			}
-		).concat(globSync('apps/chrome/public/*.{js,html}', { cwd: root }));
+		).concat(globSync('apps/chrome/public/*.{js,html}', { cwd: repoRoot }));
 		const found = files.flatMap((f) =>
 			rawColors(
 				f.replaceAll('\\', '/'),
-				readFileSync(path.join(root, f), 'utf8')
+				readFileSync(path.join(repoRoot, f), 'utf8')
 			)
 		);
 		expect(found).toEqual([]);

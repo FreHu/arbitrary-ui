@@ -3,7 +3,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { root, tracked } from './tracked-files';
+import { tracked } from './tracked-files';
+import { repoRoot } from '../lib/run.ts';
 
 const trackedSet = new Set(tracked);
 const folders = new Set(
@@ -57,7 +58,7 @@ function anywhere(dir: string, name: string): boolean {
 }
 
 function missingIn(doc: string): string[] {
-	const text = readFileSync(path.join(root, doc), 'utf8');
+	const text = readFileSync(path.join(repoRoot, doc), 'utf8');
 	const dir = path.posix.dirname(doc) === '.' ? '' : path.posix.dirname(doc);
 	const missing: string[] = [];
 	// Links resolve from the doc, as GitHub and an editor follow them. One that leaves the repository

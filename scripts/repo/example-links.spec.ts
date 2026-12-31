@@ -3,7 +3,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { root, tracked } from './tracked-files';
+import { tracked } from './tracked-files';
+import { repoRoot } from '../lib/run.ts';
 
 /** Lists every example's id: a data file's stem, or a folder example's name, under a package's examples. */
 const ids = new Set(
@@ -26,7 +27,7 @@ const linking = tracked.filter(
 );
 
 const linked = linking.flatMap((f) => {
-	const text = readFileSync(path.join(root, f), 'utf8');
+	const text = readFileSync(path.join(repoRoot, f), 'utf8');
 	return [...text.matchAll(/[?&]example=([a-z0-9-]+)/g)].map(
 		(m) => [f, m[1]] as const
 	);

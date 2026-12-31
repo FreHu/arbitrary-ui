@@ -21,12 +21,14 @@ import {
 	rmSync,
 	writeFileSync
 } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { join } from 'node:path';
 import { chromium, type Browser, type Page, type Request } from 'playwright';
 import { APP_URL, painted } from './lib/app.ts';
 import { messageOf } from '../packages/core/src/infer/guards.ts';
 import { screenshotDir } from './lib/screenshot-dir.ts';
 import { fileStem } from '../packages/core/src/input/file-name.ts';
+import { repoRoot } from './lib/run.ts';
 
 const OUT = screenshotDir('visual');
 const MAX_HEIGHT = 4000;
@@ -87,7 +89,7 @@ const SIDECAR = /(?:(?:^|\.)aui|\.schema)\.json$/;
  * The app's own also has folder examples, a folder of files opened together.
  */
 function listExamples(): [string, string][] {
-	const packages = join(import.meta.dirname, '..', 'packages');
+	const packages = join(repoRoot, 'packages');
 	const roots = [
 		{ dir: join(packages, 'examples', 'src'), folders: true },
 		...readdirSync(packages)
@@ -187,7 +189,7 @@ async function settled(page: Page, net: ReturnType<typeof trackRequests>) {
 			quiet = true;
 			break;
 		}
-		await new Promise((r) => setTimeout(r, 50));
+		await sleep(50);
 	}
 	await page.evaluate(() => document.fonts.ready);
 	await painted(page);

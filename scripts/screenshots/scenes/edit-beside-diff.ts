@@ -6,13 +6,14 @@ import { join } from 'node:path';
 import { openFile, runCommand } from '../../../apps/vscode/ui-tests/harness.ts';
 import type { FrameLocator, Page } from 'playwright';
 import { inVSCode, still, type Scene } from '../scene.ts';
+import { repoRoot } from '../../lib/run.ts';
 
 const NAME = 'edit-beside-diff';
 
 /** Finds the workspace the harness makes for this scene (`start` in the harness). */
 const workspace = join(
-	import.meta.dirname,
-	'../../../.scratch/claude/vscode-ui-tests',
+	repoRoot,
+	'.scratch/claude/vscode-ui-tests',
 	`screenshots-${NAME}`,
 	'workspace'
 );
@@ -52,7 +53,7 @@ function lastWeek(now: string) {
 /** Reads a table example as last committed: the working copy may hold someone's unfinished edit. */
 const committed = (name: string) =>
 	execFileSync('git', ['show', `HEAD:packages/examples/src/tables/${name}`], {
-		cwd: join(import.meta.dirname, '../../..'),
+		cwd: repoRoot,
 		encoding: 'utf8'
 	});
 

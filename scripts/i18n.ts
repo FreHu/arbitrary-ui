@@ -8,8 +8,9 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { messageArgsModule } from '../packages/core/src/i18n/arguments.ts';
 import { catalogFromYaml } from '../packages/core/src/i18n/catalog-yaml.ts';
+import { repoRoot } from './lib/run.ts';
 
-const PACKAGES = join(import.meta.dirname, '..', 'packages');
+const PACKAGES = join(repoRoot, 'packages');
 const dirs = readdirSync(PACKAGES)
 	.map((p) => join(PACKAGES, p, 'src', 'i18n'))
 	.filter((d) => existsSync(join(d, 'en.yaml')));

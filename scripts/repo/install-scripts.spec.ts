@@ -6,9 +6,10 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { root, tracked } from './tracked-files.ts';
+import { tracked } from './tracked-files.ts';
+import { repoRoot } from '../lib/run.ts';
 
-const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
+const read = (file: string) => readFileSync(path.join(repoRoot, file), 'utf8');
 
 /** Lists the dependencies whose install script has been read, and why nothing here needs it to run. */
 const READ: Record<string, string> = {

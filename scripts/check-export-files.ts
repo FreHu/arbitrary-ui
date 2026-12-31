@@ -19,6 +19,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runnerImport } from 'vite';
 import { loadExample, newAppPage, withBrowser } from './lib/app.ts';
+import { repoRoot } from './lib/run.ts';
 
 // Core's names and export, through Vite: they run on Svelte's runes and import without `.ts`.
 const load = async <T>(path: string) =>
@@ -34,7 +35,7 @@ const { FOLDER_AUI } = await load<
 >('./packages/core/src/input/sidecar.ts');
 
 const example = process.argv[2] ?? 'orders-with-options-and-css';
-const examples = join(import.meta.dirname, '..', 'packages/examples/src');
+const examples = join(repoRoot, 'packages/examples/src');
 const dir = mkdtempSync(join(tmpdir(), 'au-export-files-'));
 
 await withBrowser(async (browser) => {

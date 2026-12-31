@@ -3,7 +3,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { root, tracked } from './tracked-files';
+import { tracked } from './tracked-files';
+import { repoRoot } from '../lib/run.ts';
 
 /** Lists each way to write the document, with the files that may name it: who hands it to ValueEdits, and its type. */
 const WAYS: [name: string, way: RegExp, files: string[]][] = [
@@ -28,7 +29,7 @@ describe('the document is written through ValueEdits', () => {
 			(file) =>
 				isSource(file)
 				&& way.test(
-					readFileSync(path.join(root, file), 'utf8').replaceAll(
+					readFileSync(path.join(repoRoot, file), 'utf8').replaceAll(
 						'clipboard.writeText',
 						''
 					)

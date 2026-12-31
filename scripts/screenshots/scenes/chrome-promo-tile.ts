@@ -5,10 +5,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import type { Scene } from '../scene.ts';
+import { repoRoot } from '../../lib/run.ts';
 
 const WIDTH = 440;
 const HEIGHT = 280;
-const root = join(import.meta.dirname, '..', '..', '..');
 
 /** Draws the table: a heading line, then rows whose last cell is a bar, longest first. */
 function table(): string {
@@ -36,7 +36,10 @@ export default {
 	output: 'apps/chrome/store/promo-tile-440x280.png',
 	async record() {
 		// The icon's artwork without its dark square: the tile's gradient is the background.
-		const icon = readFileSync(join(root, 'apps/web/static/icon.svg'), 'utf8')
+		const icon = readFileSync(
+			join(repoRoot, 'apps/web/static/icon.svg'),
+			'utf8'
+		)
 			.replace('viewBox="0 0 512 512"', 'viewBox="64 64 384 384"')
 			.replace(/<rect width="512" height="512"[^>]*\/>/, '');
 		const browser = await chromium.launch();

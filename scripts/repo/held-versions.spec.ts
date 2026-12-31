@@ -2,10 +2,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { repoRoot } from '../lib/run.ts';
 
-const root = path.resolve(import.meta.dirname, '../..');
 const json = (file: string) =>
-	JSON.parse(readFileSync(path.join(root, file), 'utf8')) as Record<
+	JSON.parse(readFileSync(path.join(repoRoot, file), 'utf8')) as Record<
 		string,
 		unknown
 	>;
@@ -44,7 +44,7 @@ describe.each(HELD)('$name, held at $version', (held) => {
 
 	it('is the version its package resolves', () => {
 		// Its own package.json, found as Node looks for the package (its exports don't list the file).
-		const from = createRequire(path.join(root, held.in, 'package.json'));
+		const from = createRequire(path.join(repoRoot, held.in, 'package.json'));
 		const dirs = from.resolve.paths(held.name) ?? [];
 		const at = dirs
 			.map((d) => path.join(d, held.name, 'package.json'))

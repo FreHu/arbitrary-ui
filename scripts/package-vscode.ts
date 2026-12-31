@@ -14,7 +14,6 @@
  * Marketplace shows a README's images only from an https address, not from the VSIX, and VS Code
  * shows the Marketplace's copy. The rewrite also has vsce refuse SVG images and http ones.
  */
-import { spawnSync } from 'node:child_process';
 import {
 	copyFileSync,
 	cpSync,
@@ -26,24 +25,18 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { SITE } from '../packages/core/src/site.ts';
+import { repoRoot, runOrExit } from './lib/run.ts';
 
 const PUBLISHED_NAME = 'arbitrary-ui';
 
-const root = join(import.meta.dirname, '..');
-const app = join(root, 'apps', 'vscode');
+const app = join(repoRoot, 'apps', 'vscode');
 const out = join(app, 'vsix');
 const stage = join(out, 'stage');
-
-function run(commandLine: string, cwd: string) {
-	// Through a shell: `npm` and `npx` are .cmd files on Windows.
-	const done = spawnSync(commandLine, { cwd, stdio: 'inherit', shell: true });
-	if (done.status !== 0) process.exit(done.status ?? 1);
-}
 
 // The host's build writes beside the webview's without emptying the folder: what an earlier version left
 // there would be packed too.
 rmSync(join(app, 'build'), { recursive: true, force: true });
-run('npm run build', app);
+runOrExit('npm run build', app);
 
 rmSync(stage, { recursive: true, force: true });
 mkdirSync(stage, { recursive: true });
@@ -57,8 +50,8 @@ for (const f of readdirSync(app).filter(
 		|| f === '.vscodeignore'
 ))
 	copyFileSync(join(app, f), join(stage, f));
-copyFileSync(join(root, 'CHANGELOG.md'), join(stage, 'CHANGELOG.md'));
-copyFileSync(join(root, 'LICENSE.md'), join(stage, 'LICENSE.md'));
+copyFileSync(join(repoRoot, 'CHANGELOG.md'), join(stage, 'CHANGELOG.md'));
+copyFileSync(join(repoRoot, 'LICENSE.md'), join(stage, 'LICENSE.md'));
 
 // The published name; no scripts (vsce would run vscode:prepublish, a build, in the copy) and no
 // devDependencies (the workspace packages are bundled into build/).
@@ -74,7 +67,7 @@ writeFileSync(
 );
 
 const vsix = join(out, `arbitrary-ui-vscode-${manifest.version}.vsix`);
-run(
+runOrExit(
 	`npx vsce package --no-dependencies --baseImagesUrl ${SITE}vscode/ --allow-missing-repository --out "${vsix}"`,
 	stage
 );

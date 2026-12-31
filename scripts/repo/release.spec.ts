@@ -24,6 +24,7 @@ import {
 	devReloadFiles
 } from '../lib/release.ts';
 import { escapeNuls } from '../vite-common.ts';
+import { repoRoot } from '../lib/run.ts';
 
 const dirs: string[] = [];
 const tempDir = () => {
@@ -113,9 +114,7 @@ it('githubRepo reads a remote’s address, over HTTPS or SSH', () => {
 
 describe('readVersions', () => {
 	it("reads this repository's manifests, all on one version", () => {
-		const versions = Object.values(
-			readVersions(join(import.meta.dirname, '..', '..'))
-		);
+		const versions = Object.values(readVersions(repoRoot));
 		expect(new Set(versions).size).toBe(1);
 	});
 
@@ -123,10 +122,7 @@ describe('readVersions', () => {
 		// A public repository's npm publish carries provenance, which npm refuses unless the
 		// package's repository matches the one that built it.
 		const cli = JSON.parse(
-			readFileSync(
-				join(import.meta.dirname, '..', '..', 'apps/cli/package.json'),
-				'utf8'
-			)
+			readFileSync(join(repoRoot, 'apps/cli/package.json'), 'utf8')
 		) as { repository?: { url?: string } };
 		expect(cli.repository?.url).toBe(
 			'git+https://github.com/FreHu/arbitrary-ui.git'
@@ -135,10 +131,7 @@ describe('readVersions', () => {
 
 	it('names the repository npm checks the DeepSeek Harness plugin against', () => {
 		const dsh = JSON.parse(
-			readFileSync(
-				join(import.meta.dirname, '..', '..', 'apps/dsh/package.json'),
-				'utf8'
-			)
+			readFileSync(join(repoRoot, 'apps/dsh/package.json'), 'utf8')
 		) as { repository?: { url?: string } };
 		expect(dsh.repository?.url).toBe(
 			'git+https://github.com/FreHu/arbitrary-ui.git'
@@ -156,10 +149,7 @@ describe('the release workflow', () => {
 		steps: { uses?: string; with?: Record<string, unknown> }[];
 	}
 	const { jobs } = parse(
-		readFileSync(
-			join(import.meta.dirname, '../../.github/workflows/release.yml'),
-			'utf8'
-		)
+		readFileSync(join(repoRoot, '.github/workflows/release.yml'), 'utf8')
 	) as { jobs: Record<string, Job> };
 	const stores = Object.entries(jobs).filter(
 		([, job]) => job.permissions['id-token'] === 'write'

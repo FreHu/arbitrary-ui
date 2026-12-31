@@ -3,8 +3,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { repoRoot } from '../lib/run.ts';
 
-const plugin = path.resolve(import.meta.dirname, '../../plugins/arbitrary-ui');
+const plugin = path.resolve(repoRoot, 'plugins/arbitrary-ui');
 const skill = path.join(plugin, 'skills/arbitrary-ui');
 const evals = path.join(plugin, 'evals');
 

@@ -1,17 +1,10 @@
-import { execFileSync } from 'node:child_process';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-
-const git = (...args: string[]) =>
-	execFileSync('git', args, {
-		cwd: path.resolve(import.meta.dirname, '../../packages/examples/src'),
-		encoding: 'utf8'
-	});
+import { git } from '../lib/run.ts';
 
 describe('the huge example', () => {
 	it('is gitignored and not committed: npm run examples writes it', () => {
-		const file = 'fixtures/huge-table.json';
-		expect(git('check-ignore', file).trim()).toBe(file);
+		const file = 'packages/examples/src/fixtures/huge-table.json';
+		expect(git('check-ignore', file)).toBe(file);
 		expect(git('ls-files', file)).toBe('');
 	});
 });

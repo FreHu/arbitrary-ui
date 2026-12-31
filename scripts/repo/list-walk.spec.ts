@@ -3,14 +3,15 @@
 import { globSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { repoRoot } from '../lib/run.ts';
 
-const root = path.resolve(import.meta.dirname, '../..');
-
-const comboboxes = globSync('{packages,apps}/*/src/**/*.svelte', { cwd: root })
+const comboboxes = globSync('{packages,apps}/*/src/**/*.svelte', {
+	cwd: repoRoot
+})
 	.map((f) => f.replaceAll('\\', '/'))
 	.map((file) => ({
 		file,
-		text: readFileSync(path.join(root, file), 'utf8')
+		text: readFileSync(path.join(repoRoot, file), 'utf8')
 	}))
 	.filter(({ text }) => text.includes('role="combobox"'));
 

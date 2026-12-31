@@ -2,8 +2,7 @@ import path from 'node:path';
 // TypeScript 6: 7 has another API (docs/development.md, "Two TypeScripts").
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-
-const root = path.resolve(import.meta.dirname, '../..');
+import { repoRoot } from '../lib/run.ts';
 
 /**
  * Lists the packages whose code runs in a browser. With Node's types in their program, `Buffer` or
@@ -42,7 +41,7 @@ function hostFor(options: ts.CompilerOptions): ts.CompilerHost {
 /** Lists every file a tsconfig makes TypeScript load, its dependencies' types included. */
 function loaded(tsconfig: string): string[] {
 	const config = ts.getParsedCommandLineOfConfigFile(
-		path.join(root, tsconfig),
+		path.join(repoRoot, tsconfig),
 		{},
 		{
 			...ts.sys,

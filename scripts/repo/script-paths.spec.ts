@@ -4,9 +4,9 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, it } from 'vitest';
+import { repoRoot } from '../lib/run.ts';
 
-const root = path.resolve(import.meta.dirname, '../..');
-const scripts = path.join(root, 'scripts');
+const scripts = path.join(repoRoot, 'scripts');
 
 /** Lists the scripts' TypeScript files, every folder down. */
 const files = readdirSync(scripts, { recursive: true, encoding: 'utf8' })
@@ -20,8 +20,8 @@ it('every module a script loads by a path written as text is where it says', () 
 	const missing = files.flatMap((file) =>
 		[...readFileSync(file, 'utf8').matchAll(NAMED)]
 			.map((m) => m[1])
-			.filter((p) => !existsSync(path.join(root, p)))
-			.map((p) => `${path.relative(root, file)}: ${p}`)
+			.filter((p) => !existsSync(path.join(repoRoot, p)))
+			.map((p) => `${path.relative(repoRoot, file)}: ${p}`)
 	);
 	expect(missing).toEqual([]);
 });

@@ -1,4 +1,5 @@
 import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -7,16 +8,9 @@ import {
 	type Page,
 	type Worker
 } from 'playwright';
+import { repoRoot } from './run.ts';
 
-export const EXT_DIR = join(
-	import.meta.dirname,
-	'..',
-	'..',
-	'apps',
-	'chrome',
-	'build',
-	'extension'
-);
+export const EXT_DIR = join(repoRoot, 'apps', 'chrome', 'build', 'extension');
 
 export const serviceWorker = async (ctx: BrowserContext) =>
 	ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent('serviceworker'));
@@ -65,7 +59,7 @@ export async function pageScriptsRegistered(worker: Worker) {
 			async () => (await chrome.scripting.getRegisteredContentScripts()).length
 		);
 		if (n) return;
-		await new Promise((r) => setTimeout(r, 100));
+		await sleep(100);
 	}
 	throw new Error('The extension registered no page scripts');
 }

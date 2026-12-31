@@ -4,8 +4,7 @@
 import { globSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-
-const root = path.resolve(import.meta.dirname, '../..');
+import { repoRoot } from '../lib/run.ts';
 
 /** Matches a key read as Enter or Esc: compared, a `case`, or a line of a table of keys. */
 const READS =
@@ -35,13 +34,13 @@ const NOTHING_TYPED: Record<string, string> = {
 };
 
 const reading = globSync('{packages,apps}/*/src/**/*.{ts,svelte}', {
-	cwd: root
+	cwd: repoRoot
 })
 	.map((f) => f.replaceAll('\\', '/'))
 	.filter((f) => !/\.spec\.ts$|testing\.ts$/.test(f))
 	.map((file) => ({
 		file,
-		text: readFileSync(path.join(root, file), 'utf8')
+		text: readFileSync(path.join(repoRoot, file), 'utf8')
 	}))
 	.filter(({ text }) => READS.test(text));
 

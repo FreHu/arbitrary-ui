@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
+import { repoRoot } from './lib/run.ts';
 
 /**
  * Lists the licenses whose terms let us ship a package inside software sold under our own license: each
@@ -140,7 +141,6 @@ const CSS_IMPORT = /@import\s+(?:url\(\s*)?['"]([^'"]+)['"]/g;
  * built into the page's folder, names its notices after itself so it doesn't overwrite the page's.
  */
 export function shippedLicenses({ server = false } = {}): Plugin {
-	const root = join(import.meta.dirname, '..');
 	/** Holds, per build, the files reached through stylesheets' @imports, which Vite inlines before any hook sees them. */
 	const viaCss = new Map<string, Set<string>>();
 	return {
@@ -170,7 +170,7 @@ export function shippedLicenses({ server = false } = {}): Plugin {
 			const add = (file: string) => {
 				const icons = iconCollection(file);
 				const dir = icons
-					? join(root, 'node_modules', '@iconify-json', icons)
+					? join(repoRoot, 'node_modules', '@iconify-json', icons)
 					: packageDir(file);
 				if (dir && existsSync(join(dir, 'package.json'))) dirs.add(dir);
 			};
@@ -200,7 +200,7 @@ export function shippedLicenses({ server = false } = {}): Plugin {
 			this.emitFile({
 				type: 'asset',
 				fileName: worker ? 'sbom.serviceWorker.cdx.json' : 'sbom.cdx.json',
-				source: cycloneDx(sorted, root)
+				source: cycloneDx(sorted, repoRoot)
 			});
 			if (sorted.length)
 				this.emitFile({
@@ -218,7 +218,7 @@ export function shippedLicenses({ server = false } = {}): Plugin {
 			this.emitFile({
 				type: 'asset',
 				fileName: 'LICENSE.md',
-				source: readFileSync(join(root, 'LICENSE.md'), 'utf8')
+				source: readFileSync(join(repoRoot, 'LICENSE.md'), 'utf8')
 			});
 			if (process.env.LICENSES_VERBOSE)
 				console.log(

@@ -6,17 +6,17 @@
  */
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
+import { repoRoot } from './lib/run.ts';
 
-const root = join(import.meta.dirname, '..');
 const knip = spawnSync(
 	process.execPath,
 	[
-		join(root, 'node_modules/knip/bin/knip.js'),
+		join(repoRoot, 'node_modules/knip/bin/knip.js'),
 		'--include-subpath-exports',
 		'--no-progress',
 		'--no-config-hints'
 	],
-	{ cwd: root, stdio: 'inherit' }
+	{ cwd: repoRoot, stdio: 'inherit' }
 );
 // knip exits with 1 for findings, and with 2 when it couldn't look.
 if (knip.status === 1)

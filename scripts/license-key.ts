@@ -42,9 +42,9 @@ import {
 	type LicenseKind,
 	type LicensePayload
 } from '../packages/core/src/license/key.ts';
+import { repoRoot } from './lib/run.ts';
 
-const root = join(import.meta.dirname, '..');
-const keyModule = join(root, 'packages/core/src/license/key.ts');
+const keyModule = join(repoRoot, 'packages/core/src/license/key.ts');
 /** Finds the LICENSE_PUBLIC_KEYS list in key.ts: its opening line, its entries, its closing line. */
 const PUBLIC_KEYS_LIST =
 	/^(export const LICENSE_PUBLIC_KEYS: readonly string\[\] = \[\n)((?:.*\n)*?)(\];)$/m;
@@ -86,7 +86,7 @@ function keygen(path: string | undefined) {
 	if (!path)
 		fail('Usage: node scripts/license-key.ts keygen <private-key.pem>');
 	const target = resolve(path);
-	if (!relative(root, target).startsWith('..'))
+	if (!relative(repoRoot, target).startsWith('..'))
 		fail(
 			`${target} is inside the repository. Keep the private key outside it.`
 		);
@@ -111,7 +111,7 @@ function keygen(path: string | undefined) {
 		`Wrote the private key to ${target}. Move it into your password manager.`
 	);
 	console.log(
-		`Added the public key to LICENSE_PUBLIC_KEYS in ${relative(root, keyModule)}. Commit it, and release: copies of the app accept its keys from that release on.`
+		`Added the public key to LICENSE_PUBLIC_KEYS in ${relative(repoRoot, keyModule)}. Commit it, and release: copies of the app accept its keys from that release on.`
 	);
 }
 

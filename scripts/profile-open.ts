@@ -11,20 +11,23 @@
  * The dev server serves each module as its own file, so a function's name and line are the source's.
  */
 import { writeFileSync } from 'node:fs';
+import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
 import { openApp, painted, tableShown } from './lib/app.ts';
 import { parentsOf, stopProfile, type ProfileNode } from './lib/cpu-profile.ts';
 
-const args = process.argv.slice(2);
-const option = (name: string) => {
-	const i = args.indexOf(name);
-	return i < 0 ? undefined : args.splice(i, 2)[1];
-};
-const top = Number(option('--top') ?? 25);
-const paths = option('--paths')?.split(',') ?? [];
-const readAll = args.includes('--read-all');
-if (readAll) args.splice(args.indexOf('--read-all'), 1);
-const [file, rowsArg] = args;
+const { values, positionals } = parseArgs({
+	allowPositionals: true,
+	options: {
+		top: { type: 'string', default: '25' },
+		paths: { type: 'string' },
+		'read-all': { type: 'boolean' }
+	}
+});
+const top = Number(values.top);
+const paths = values.paths?.split(',') ?? [];
+const readAll = values['read-all'];
+const [file, rowsArg] = positionals;
 const rows = Number(rowsArg);
 if (!file || !rows) {
 	console.error(

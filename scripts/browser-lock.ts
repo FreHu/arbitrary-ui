@@ -12,6 +12,7 @@
  * over. The command's own exit code is passed on.
  */
 import { spawn } from 'cross-spawn';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { existsSync } from 'node:fs';
 import { describe, lockDir, release, take } from './lib/browser-lock.ts';
 
@@ -61,7 +62,7 @@ while (!take(dir, holder)) {
 		console.error(`Waiting for the browser lock, ${describe(dir)}.`);
 		told = Date.now();
 	}
-	await new Promise((r) => setTimeout(r, 2000));
+	await sleep(2000);
 }
 
 // Each argument reaches the command as given, spaces and quotes in it too (`-t "a name"`): no shell

@@ -20,9 +20,9 @@ import {
 	PHONE_PICTURES
 } from '../apps/web/src/routes/phone-pictures.ts';
 import { encodeImage } from './lib/encode-image.ts';
+import { repoRoot } from './lib/run.ts';
 
-const root = join(import.meta.dirname, '..');
-const STATIC = join(root, 'apps/web/static');
+const STATIC = join(repoRoot, 'apps/web/static');
 const OUT = join(STATIC, 'phone');
 const INSTALL = JSON.parse(
 	readFileSync(join(STATIC, 'manifest.webmanifest'), 'utf8')
@@ -50,7 +50,7 @@ try {
 		const { data, width, height } = await encodeImage(page, png, to);
 		writeFileSync(file, data);
 		console.log(
-			`${relative(root, file)} ${width}x${height} (${Math.round(data.length / 1024)} KB)`
+			`${relative(repoRoot, file)} ${width}x${height} (${Math.round(data.length / 1024)} KB)`
 		);
 		return { width, height };
 	};
@@ -90,11 +90,15 @@ try {
 	}
 
 	// The README shows it 360 pixels wide: twice that stays sharp on a dense screen.
-	await write('compare-light', join(root, 'docs/media/phone-compare.webp'), {
-		type: 'image/webp',
-		quality: QUALITY,
-		width: 720
-	});
+	await write(
+		'compare-light',
+		join(repoRoot, 'docs/media/phone-compare.webp'),
+		{
+			type: 'image/webp',
+			quality: QUALITY,
+			width: 720
+		}
+	);
 } finally {
 	await browser.close();
 }

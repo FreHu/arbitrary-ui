@@ -3,15 +3,9 @@
 // and assets before the entry that imports them (swapOrder), and only then do the files the new build
 // lacks go. A page loaded meanwhile gets the old entry with its chunks, or the new one with all of its.
 // Usage: node scripts/replace-dir.ts <built folder> <served folder>; the built folder goes when done.
-import {
-	copyFileSync,
-	existsSync,
-	mkdirSync,
-	readdirSync,
-	renameSync,
-	rmSync
-} from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { copyFileSync, mkdirSync, renameSync, rmSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { filesIn } from './lib/files.ts';
 import { swapOrder } from './lib/swap-order.ts';
 
 const [from, to] = process.argv.slice(2);
@@ -21,14 +15,6 @@ if (!from || !to) {
 	);
 	process.exit(1);
 }
-
-/** Lists a folder's files, by their paths from it. */
-const filesIn = (dir: string): string[] =>
-	existsSync(dir)
-		? readdirSync(dir, { recursive: true, withFileTypes: true })
-				.filter((e) => e.isFile())
-				.map((e) => relative(dir, join(e.parentPath, e.name)))
-		: [];
 
 const built = swapOrder(filesIn(from));
 for (const file of built) {

@@ -19,8 +19,8 @@ import { openCanvasPage } from './screenshots/lib/annotate.mjs';
 import { encodeGif } from './screenshots/lib/gif.mjs';
 import type { Scene } from './screenshots/scene.ts';
 import { screenshotDir } from './lib/screenshot-dir.ts';
+import { repoRoot } from './lib/run.ts';
 
-const root = join(import.meta.dirname, '..');
 const sceneDir = join(import.meta.dirname, 'screenshots', 'scenes');
 const args = process.argv.slice(2);
 const publish = args.includes('--publish');
@@ -60,7 +60,7 @@ for (const name of names) {
 			bytes = await encodeGif(canvas, result);
 		} else bytes = result;
 		const out = publish
-			? join(root, scene.output)
+			? join(repoRoot, scene.output)
 			: join(lookDir, basename(scene.output));
 		mkdirSync(dirname(out), { recursive: true });
 		writeFileSync(out, bytes);

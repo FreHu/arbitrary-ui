@@ -9,6 +9,7 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import vm from 'node:vm';
+import { repoRoot } from './lib/run.ts';
 
 interface Case {
 	description: string;
@@ -92,8 +93,7 @@ const out = {
 	parse: all.parse.filter((t) => runs('parse', t)).map(shaped('parse'))
 };
 const file = join(
-	import.meta.dirname,
-	'..',
+	repoRoot,
 	'packages/core/src/vendor/papaparse/upstream-cases.json'
 );
 writeFileSync(file, `${JSON.stringify(out, null, '\t')}\n`);

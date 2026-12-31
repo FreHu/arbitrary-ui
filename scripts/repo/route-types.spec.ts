@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { root, tracked } from './tracked-files.ts';
+import { tracked } from './tracked-files.ts';
+import { repoRoot } from '../lib/run.ts';
 
 /**
  * Lists what a route file exports without saying its type: a function, or a const with no annotation.
@@ -38,7 +39,7 @@ describe('SvelteKit route files', () => {
 	});
 
 	it.each(routes)('%s says the type of each export', (route) => {
-		const text = readFileSync(path.join(root, route), 'utf8');
+		const text = readFileSync(path.join(repoRoot, route), 'utf8');
 		expect(
 			untypedExports(route, text),
 			"give it one: `load: PageLoad` from './$types', `prerender: PrerenderOption` from '@sveltejs/kit'"

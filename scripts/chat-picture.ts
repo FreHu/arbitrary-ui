@@ -11,8 +11,8 @@ import { dirname, join, resolve } from 'node:path';
 import { CHAT_PICTURE } from '../apps/web/src/routes/chat-picture.ts';
 import { withBrowser } from './lib/app.ts';
 import { encodeImage } from './lib/encode-image.ts';
+import { repoRoot } from './lib/run.ts';
 
-const root = join(import.meta.dirname, '..');
 const from = process.argv[2];
 if (!from) throw new Error('Name the folder with the pictures.');
 
@@ -31,8 +31,8 @@ await withBrowser(async (browser) => {
 				throw new Error(
 					`${scheme} is ${width}x${height}: set CHAT_PICTURE to match.`
 				);
-			mkdirSync(dirname(join(root, file)), { recursive: true });
-			writeFileSync(join(root, file), data);
+			mkdirSync(dirname(join(repoRoot, file)), { recursive: true });
+			writeFileSync(join(repoRoot, file), data);
 			console.log(
 				`${file} ${width}x${height} (${Math.round(data.length / 1024)} KB)`
 			);

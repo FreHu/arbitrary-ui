@@ -13,9 +13,9 @@ import {
 	watchSleep,
 	type RunKind
 } from './lib/run-log.ts';
+import { repoRoot } from './lib/run.ts';
 
-const root = join(import.meta.dirname, '..');
-const bin = (path: string) => join(root, 'node_modules', path);
+const bin = (path: string) => join(repoRoot, 'node_modules', path);
 /**
  * Picks the TypeScript the type check runs on. 7 is about three times as fast; to see whether an error
  * is ours or its, set 6, which the lint runs on (docs/development.md, "Two TypeScripts").
@@ -73,7 +73,7 @@ const STEPS: Record<string, Step[]> = {
 		{
 			name: 'svelte-kit sync',
 			args: [bin('@sveltejs/kit/svelte-kit.js'), 'sync'],
-			cwd: join(root, 'apps/web'),
+			cwd: join(repoRoot, 'apps/web'),
 			before: true
 		},
 		// Everything, as the web app's tsconfig reaches it.
@@ -86,7 +86,7 @@ const STEPS: Record<string, Step[]> = {
 				'--tsconfig',
 				'apps/web/tsconfig.json'
 			],
-			cwd: join(root, 'apps/web')
+			cwd: join(repoRoot, 'apps/web')
 		},
 		// The packages, without Node's types, in one program, so the code they share is checked once.
 		{
@@ -154,7 +154,7 @@ function run(step: Step): Promise<Result> {
 	const start = performance.now();
 	return new Promise((resolve) => {
 		const child = spawn(process.execPath, step.args, {
-			cwd: step.cwd ?? root,
+			cwd: step.cwd ?? repoRoot,
 			env: { ...process.env, FORCE_COLOR: '0' }
 		});
 		let output = '';

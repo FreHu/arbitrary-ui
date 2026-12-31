@@ -6,11 +6,11 @@
  */
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
-import { repoRoot, runInRepo } from './lib/run.ts';
+import { repoRoot, runOrExit } from './lib/run.ts';
 
 const pluginDir = join('apps', 'orca', 'build');
 
-runInRepo('npm run build:orca');
+runOrExit('npm run build:orca');
 
 const load = spawnSync(`orca plugin dev load "${pluginDir}"`, {
 	cwd: repoRoot,
@@ -25,4 +25,4 @@ const output = `${load.stdout ?? ''}\n${load.stderr ?? ''}`;
 const fingerprint = /Fingerprint:\s*(ap1-[0-9a-f]+)/i.exec(output)?.[1];
 if (!fingerprint) process.exit(load.status ?? 1);
 
-runInRepo(`orca plugin dev load "${pluginDir}" --approve ${fingerprint}`);
+runOrExit(`orca plugin dev load "${pluginDir}" --approve ${fingerprint}`);

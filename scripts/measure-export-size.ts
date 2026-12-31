@@ -18,12 +18,11 @@ import { basename, join } from 'node:path';
 import { minifySync } from 'rolldown/utils';
 import { build, type Plugin } from 'vite';
 import { RUNTIME_FILES } from '../apps/web/src/export/runtime-files.ts';
-
-const root = join(import.meta.dirname, '..');
+import { repoRoot } from './lib/run.ts';
 
 /** Prints the bytes of each file's exported page, as CSV: all of it, then by the element that holds them. */
 function pageSizes(files: string[], flags: string[]) {
-	const cli = process.env.CLI ?? join(root, 'apps/cli/build/cli.mjs');
+	const cli = process.env.CLI ?? join(repoRoot, 'apps/cli/build/cli.mjs');
 	console.log('file,page,code,styles,fonts,document,rest');
 	for (const file of files) {
 		const html = execFileSync(
@@ -51,7 +50,7 @@ if (end > 0) {
 	process.exit();
 }
 
-const config = join(root, 'apps', 'web', 'vite.export.config.ts');
+const config = join(repoRoot, 'apps', 'web', 'vite.export.config.ts');
 const outDir = mkdtempSync(join(tmpdir(), 'arbitrary-ui-export-size-'));
 
 /** Holds each module's size in the bundle, minified on its own: close to its share of runtime.js. */

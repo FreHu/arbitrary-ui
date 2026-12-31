@@ -45,6 +45,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, type BrowserContext, type Page } from 'playwright';
+import { answers } from './lib/dev-server.ts';
 import { screenshotDir } from './lib/screenshot-dir.ts';
 import { summary } from './lib/stats.ts';
 
@@ -98,16 +99,6 @@ function checkDevice() {
 	if (ready.length > 1)
 		fail('More than one device attached: set ANDROID_SERIAL to pick one.');
 	return ready[0].match(/model:(\S+)/)?.[1] ?? 'phone';
-}
-
-/** Says whether something answers HTTP at `url` within a few seconds. */
-async function answers(url: string) {
-	try {
-		await fetch(url, { signal: AbortSignal.timeout(3000) });
-		return true;
-	} catch {
-		return false;
-	}
 }
 
 async function connect(ports: number[]) {

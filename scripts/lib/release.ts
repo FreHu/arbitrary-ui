@@ -4,8 +4,9 @@
  * format `packages/core/src/changelog/changelog.ts` reads and writes. `scripts/release.ts` runs
  * them; the release workflow (.github/workflows/release.yml) runs that.
  */
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { filesIn } from './files.ts';
 import { zipSync, type Zippable } from 'fflate';
 import { parseChangelog } from '../../packages/core/src/changelog/changelog.ts';
 
@@ -114,7 +115,7 @@ export const githubRepo = (url: string): string | undefined =>
  * extension. Each entry carries the same date, so the same files make the same zip.
  */
 export function zipFolder(dir: string): Uint8Array {
-	const files: Zippable = filesIn(dir);
+	const files: Zippable = bytesIn(dir);
 	return zipSync(files, { level: 9, mtime: new Date('2020-01-01T00:00:00Z') });
 }
 
@@ -123,7 +124,7 @@ export function zipFolder(dir: string): Uint8Array {
  * it: a release's zip holds none.
  */
 export function devReloadFiles(dir: string): string[] {
-	return Object.entries(filesIn(dir))
+	return Object.entries(bytesIn(dir))
 		.filter(
 			([name, bytes]) =>
 				name.endsWith('dev-reload.js')
@@ -133,17 +134,10 @@ export function devReloadFiles(dir: string): string[] {
 }
 
 /** Reads every file under `dir`, keyed by its path from there with `/` between folders. */
-function filesIn(dir: string): Record<string, Uint8Array> {
-	const files: Record<string, Uint8Array> = {};
-	const walk = (d: string) => {
-		for (const name of readdirSync(d).sort()) {
-			const path = join(d, name);
-			if (statSync(path).isDirectory()) walk(path);
-			else files[relative(dir, path).split(sep).join('/')] = readFileSync(path);
-		}
-	};
-	if (existsSync(dir)) walk(dir);
-	return files;
+function bytesIn(dir: string): Record<string, Uint8Array> {
+	return Object.fromEntries(
+		filesIn(dir).map((file) => [file, readFileSync(join(dir, file))])
+	);
 }
 
 /**
@@ -151,8 +145,8 @@ function filesIn(dir: string): Record<string, Uint8Array> {
  * when the committed Orca plugin is exactly what this commit builds.
  */
 export function folderDifferences(committed: string, built: string): string[] {
-	const was = filesIn(committed);
-	const now = filesIn(built);
+	const was = bytesIn(committed);
+	const now = bytesIn(built);
 	return [...new Set([...Object.keys(was), ...Object.keys(now)])]
 		.sort()
 		.flatMap((f) => {
@@ -172,7 +166,7 @@ const IMAGE = /\.(png|jpe?g|gif|webp|ico)$/i;
  * file as binary and doesn't list the plugin.
  */
 export function filesWithNul(dir: string): string[] {
-	return Object.entries(filesIn(dir))
+	return Object.entries(bytesIn(dir))
 		.filter(([file, bytes]) => !IMAGE.test(file) && bytes.includes(0))
 		.map(([file]) => file);
 }

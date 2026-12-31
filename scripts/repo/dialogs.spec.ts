@@ -4,8 +4,7 @@
 import { globSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-
-const root = path.resolve(import.meta.dirname, '../..');
+import { repoRoot } from '../lib/run.ts';
 
 /** Matches a dialog element written or made, or one opened as a modal. */
 const OPENS = /<dialog[\s>]|\.showModal\(|createElement\(\s*['"]dialog['"]/;
@@ -20,11 +19,11 @@ const OWN_DIALOG: Record<string, string> = {
 
 const opening = globSync(
 	['{packages,apps}/*/src/**/*.{ts,js,svelte,html}', 'apps/*/public/*.js'],
-	{ cwd: root }
+	{ cwd: repoRoot }
 )
 	.map((f) => f.replaceAll('\\', '/'))
 	.filter((f) => !/\.spec\.ts$|testing\.ts$/.test(f))
-	.filter((f) => OPENS.test(readFileSync(path.join(root, f), 'utf8')));
+	.filter((f) => OPENS.test(readFileSync(path.join(repoRoot, f), 'utf8')));
 
 describe('a dialog', () => {
 	it('is told however it is opened', () => {

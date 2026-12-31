@@ -1,13 +1,12 @@
 import { globSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { repoRoot } from '../lib/run.ts';
 
 // `var(--color-text)` with nothing named so draws nothing, and no tool says it: the declaration falls
 // away as the page is drawn. So each `var()` either names a variable we set, or says what to
 // draw without it. That is also what tells a host's variables (`--vscode-…`) and a theme author's from a
 // mistake: we can't count on theirs, so they have a fallback.
-
-const root = path.resolve(import.meta.dirname, '../..');
 
 interface Source {
 	file: string;
@@ -105,12 +104,12 @@ describe('CSS variables', () => {
 				'apps/*/*.html'
 			],
 			{
-				cwd: root,
+				cwd: repoRoot,
 				exclude: (f) => /\.spec\.ts$|-testing\.|[\\/]node_modules[\\/]/.test(f)
 			}
 		).map((f) => ({
 			file: f.replaceAll('\\', '/'),
-			text: readFileSync(path.join(root, f), 'utf8')
+			text: readFileSync(path.join(repoRoot, f), 'utf8')
 		}));
 		expect(sources.length).toBeGreaterThan(0);
 		expect(undefinedVariables(sources)).toEqual([]);

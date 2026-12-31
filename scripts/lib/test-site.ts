@@ -6,9 +6,9 @@
 import { existsSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import type { BrowserContext } from 'playwright';
+import { repoRoot } from './run.ts';
 
-const root = join(import.meta.dirname, '..', '..');
-const SITE_DIR = join(root, 'apps', 'chrome', 'test-site');
+const SITE_DIR = join(repoRoot, 'apps', 'chrome', 'test-site');
 
 /** Names the origin the site answers at; grant it to the extension with `launchExtension({ sites })`. */
 export const TEST_SITE = 'https://orbit-shop.test';
@@ -16,7 +16,7 @@ export const TEST_SITE = 'https://orbit-shop.test';
 /** Maps the site's API paths to the files that answer them, beyond those in test-site/api/. */
 const API: Record<string, string> = {
 	'/api/orders': join(
-		root,
+		repoRoot,
 		'packages',
 		'examples',
 		'src',

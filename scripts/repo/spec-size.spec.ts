@@ -3,7 +3,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, it } from 'vitest';
-import { root, tracked } from './tracked-files.ts';
+import { tracked } from './tracked-files.ts';
+import { repoRoot } from '../lib/run.ts';
 
 /** Sets how many lines a browser spec may have. */
 const LONGEST = 1800;
@@ -13,7 +14,7 @@ it('no browser spec is too long: split one by subject, its helpers in a `…-tes
 		.filter((f) => f.endsWith('.svelte.spec.ts'))
 		.map((f) => ({
 			file: f,
-			lines: readFileSync(path.join(root, f), 'utf8').split('\n').length
+			lines: readFileSync(path.join(repoRoot, f), 'utf8').split('\n').length
 		}))
 		.filter(({ lines }) => lines > LONGEST);
 	expect(long).toEqual([]);

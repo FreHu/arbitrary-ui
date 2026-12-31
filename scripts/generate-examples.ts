@@ -93,8 +93,9 @@ import {
 } from './examples/option-pages.ts';
 import { shopifyProductExport } from './examples/shopify-export.ts';
 import { whereItRuns } from './examples/where-it-runs.ts';
+import { repoRoot } from './lib/run.ts';
 
-const OUT = join(import.meta.dirname, '..', 'packages', 'examples', 'src');
+const OUT = join(repoRoot, 'packages', 'examples', 'src');
 
 /** Lists examples too big for the repository; written locally and gitignored. */
 const HUGE = ['fixtures/huge-table.json'];
@@ -1056,10 +1057,9 @@ for (const e of examples)
 	}
 
 // A plugin's examples, by its own generator.
-for (const pkg of readdirSync(join(import.meta.dirname, '..', 'packages'))) {
+for (const pkg of readdirSync(join(repoRoot, 'packages'))) {
 	const script = join(
-		import.meta.dirname,
-		'..',
+		repoRoot,
 		'packages',
 		pkg,
 		'scripts',

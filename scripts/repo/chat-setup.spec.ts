@@ -3,8 +3,9 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, it } from 'vitest';
-import { root, tracked } from './tracked-files';
+import { tracked } from './tracked-files';
 import plugin from '../../plugins/arbitrary-ui/.claude-plugin/plugin.json';
+import { repoRoot } from '../lib/run.ts';
 
 const { command, args } = plugin.mcpServers['arbitrary-ui'];
 const line = [command, ...args].join(' ');
@@ -21,7 +22,10 @@ it('sets the chat up with one command, everywhere', () => {
 	const found = tracked
 		.filter((f) => /\.(?:md|json|ts)$/.test(f) && !f.includes('.spec.'))
 		.flatMap((f) =>
-			commandsIn(readFileSync(path.join(root, f), 'utf8')).map((c) => [f, c])
+			commandsIn(readFileSync(path.join(repoRoot, f), 'utf8')).map((c) => [
+				f,
+				c
+			])
 		);
 	expect(found.length).toBeGreaterThan(2);
 	expect(found.filter(([, c]) => c !== line)).toEqual([]);

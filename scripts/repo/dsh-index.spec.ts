@@ -1,17 +1,16 @@
 // The plugin index the site serves to DeepSeek Harness, which rejects the whole file when one rule of
 // its format is broken: the reader then finds nothing under Discover.
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { dshIndex, dshVersions, readDshIndex } from '../lib/dsh-index.ts';
+import { repoRoot } from '../lib/run.ts';
 
-const root = join(import.meta.dirname, '..', '..');
-const index = readDshIndex(root);
+const index = readDshIndex(repoRoot);
 const [plugin] = index.plugins;
 const NOW = new Date('2027-01-02T03:04:05.678Z');
 
 describe('the DeepSeek Harness plugin index', () => {
 	it("is what the plugin's manifest and icon give, this version listed", () => {
-		expect(dshIndex(root, dshVersions(index), NOW)).toEqual(index);
+		expect(dshIndex(repoRoot, dshVersions(index), NOW)).toEqual(index);
 	});
 
 	it("keeps to the format's rules", () => {
@@ -50,7 +49,7 @@ describe('the DeepSeek Harness plugin index', () => {
 
 	it('gains a new version first, and the earlier ones stay as they were', () => {
 		const [current, ...earlier] = dshVersions(index);
-		expect(dshVersions(dshIndex(root, earlier, NOW))).toEqual([
+		expect(dshVersions(dshIndex(repoRoot, earlier, NOW))).toEqual([
 			{ ...current, publishTimestamp: 1798859045 },
 			...earlier
 		]);

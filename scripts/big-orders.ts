@@ -7,10 +7,14 @@
  */
 import { existsSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { parseArgs } from 'node:util';
 import { HUGE_TABLE, writeOrdersFile } from './lib/huge-table.ts';
 
-const args = process.argv.slice(2);
-const count = args.find((a) => !a.startsWith('--')) ?? '1m';
+const { values, positionals } = parseArgs({
+	allowPositionals: true,
+	options: { json: { type: 'boolean' }, csv: { type: 'boolean' } }
+});
+const count = positionals[0] ?? '1m';
 const m = /^(\d+(?:\.\d+)?)([km]?)$/i.exec(count);
 if (!m) {
 	console.error(`Not a row count: ${count}. Write it as 250000, 300k or 1m.`);
@@ -19,11 +23,9 @@ if (!m) {
 const rows = Math.round(
 	Number(m[1]) * { '': 1, k: 1e3, m: 1e6 }[m[2].toLowerCase() as '' | 'k' | 'm']
 );
-const formats = (['json', 'csv'] as const).filter(
-	(f) =>
-		args.includes(`--${f}`)
-		|| !args.some((a) => a === '--json' || a === '--csv')
-);
+const BOTH = ['json', 'csv'] as const;
+const asked = BOTH.filter((f) => values[f]);
+const formats = asked.length ? asked : BOTH;
 
 if (!existsSync(HUGE_TABLE)) {
 	console.error(`${HUGE_TABLE} is missing: run \`npm run examples\` first.`);
