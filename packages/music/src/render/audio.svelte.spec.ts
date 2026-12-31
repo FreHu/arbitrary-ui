@@ -453,7 +453,7 @@ describe('an audio link with web media on', () => {
 			.first()
 			.click();
 		await expect.element(page.getByRole('dialog')).toBeVisible();
-		expect(answers()).toEqual([appT('webMedia.once'), appT('common.cancel')]);
+		expect(answers()).toEqual([appT('common.cancel'), appT('webMedia.once')]);
 		await page.getByRole('button', { name: appT('common.cancel') }).click();
 	});
 
@@ -471,10 +471,10 @@ describe('an audio link with web media on', () => {
 		await first.click();
 		await expect.element(page.getByRole('dialog')).toBeVisible();
 		expect(answers()).toEqual([
+			appT('common.cancel'),
 			appT('webMedia.once'),
 			appT('webMedia.alwaysSite', { site: 'cdn.example.com' }),
-			appT('webMedia.alwaysDomain', { domain: 'example.com' }),
-			appT('common.cancel')
+			appT('webMedia.alwaysDomain', { domain: 'example.com' })
 		]);
 		await page
 			.getByRole('button', {
@@ -509,8 +509,8 @@ describe('an audio link with web media on', () => {
 			.toContain('https://cdn.example.com/a.mp3?d=S-1');
 		expect(src()[0].getAttribute('src')).toBeNull();
 		expect(answers()).toEqual([
-			appT('webMedia.builtOnce'),
-			appT('common.cancel')
+			appT('common.cancel'),
+			appT('webMedia.builtOnce')
 		]);
 		await page
 			.getByRole('button', { name: appT('webMedia.builtOnce') })

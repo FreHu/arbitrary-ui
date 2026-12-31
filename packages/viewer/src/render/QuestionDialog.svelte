@@ -7,6 +7,7 @@
 	let {
 		title,
 		body,
+		details,
 		no,
 		yes,
 		children,
@@ -14,9 +15,11 @@
 	}: {
 		title: string;
 		body?: string;
+		/** Draws more of what the question says, under `body`. */
+		details?: Snippet;
 		/** Words the safe answer's button. */
 		no: string;
-		/** Draws the other answer's button, which calls what it is given; none where filling in the field answers. */
+		/** Draws the other answers' buttons, the main one calling what it is given; none where filling in the field answers. */
 		yes?: Snippet<[answer: () => void]>;
 		/** Draws what the question asks to fill in, which takes the focus itself. */
 		children?: Snippet;
@@ -49,6 +52,7 @@
 		{title}
 	</h2>
 	{#if body}<p class="question-body">{body}</p>{/if}
+	{@render details?.()}
 	{@render children?.()}
 	<div class="answers">
 		<!-- svelte-ignore a11y_autofocus -->
@@ -76,8 +80,11 @@
 		}
 		.answers {
 			display: flex;
+			flex-wrap: wrap;
 			justify-content: flex-end;
 			gap: 0.5rem;
+			/* A long site name breaks inside its button on a narrow screen. */
+			overflow-wrap: anywhere;
 		}
 	}
 </style>

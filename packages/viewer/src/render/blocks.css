@@ -59,7 +59,7 @@
 		}
 	}
 
-	/* A modal asking one thing: a heading, what it means, the answers (WebMediaDialog, the web app's delete). */
+	/* A modal asking one thing: a heading, what it means, the answers (QuestionDialog). */
 	.question {
 		width: min(26rem, calc(100vw - 2rem));
 		padding: 1rem;

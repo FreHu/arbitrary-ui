@@ -61,7 +61,7 @@ A Content Security Policy (CSP) is the browser's list of where a page may load f
 
 Data often links to images, sounds and videos on the web. Loading one tells its site that someone opened the file, with your IP address, browser and the time. So the viewer never loads one by itself ([`web-media.ts`](../packages/viewer/src/render/web-media.ts)):
 
-- **An image shows as its link, and a sound asks before it plays.** The question names the site. You can allow it once, always from that site, or always from its domain.
+- **An image shows as its link, and a sound asks before it plays.** The question names the site. You can allow it once, always from that site, or always from its domain. In the viewer's own question, **Cancel** has the focus as it opens, so a stray Enter or Esc loads nothing.
 - **A page with web images offers to show them.** Your answer holds for that document alone.
 - **Load media from every site** is a setting, off by default. The settings also list the sites you allowed.
 - **A document can't change your answer.** In VS Code, a workspace can't either: both of the extension's settings are read from your user settings only (`"scope": "application"` in [`package.json`](../apps/vscode/package.json)).

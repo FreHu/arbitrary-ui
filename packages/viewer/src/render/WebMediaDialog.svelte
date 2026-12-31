@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import {
 		domainEntries,
@@ -7,10 +6,11 @@
 	} from '@arbitrary-ui/core/infer/web-sites';
 	import type { WebMediaAnswer } from './web-media';
 	import BuiltAddresses from './BuiltAddresses.svelte';
+	import QuestionDialog from './QuestionDialog.svelte';
 
 	/**
 	 * Asks before an image, sound or video loads from the web: what loading it tells its site, then
-	 * this one, its site or domain from now on (where the host keeps the list), or nothing.
+	 * nothing, this one, or its site or domain from now on (where the host keeps the list).
 	 */
 	let {
 		host,
@@ -33,44 +33,31 @@
 		onanswer: (a: WebMediaAnswer) => void;
 	} = $props();
 
-	const title = $props.id();
-	let dialog = $state<HTMLDialogElement>();
-	let answered = false;
-	const answer = (a: WebMediaAnswer) => {
-		if (answered) return;
-		answered = true;
-		dialog?.close();
-		onanswer(a);
-	};
-	onMount(() => dialog?.showModal());
+	const body = $derived(
+		[
+			t('webMedia.privacy'),
+			onPage === undefined
+				? t('webMedia.body', { host: site })
+				: t('webMedia.siteBody', { host: site, ...onPage })
+		].join(' ')
+	);
 </script>
 
-<!-- A modal in the top layer: above sticky headers, popups and a maximized table. Esc cancels. -->
-<dialog
-	bind:this={dialog}
-	class="au-web-media modal question"
-	aria-labelledby={title}
-	onclose={() => answer('no')}
+{#snippet addresses()}
+	<div class="question-body"><BuiltAddresses addresses={built!} /></div>
+{/snippet}
+
+<QuestionDialog
+	title={t('webMedia.title', { host })}
+	{body}
+	details={built && addresses}
+	no={t('common.cancel')}
+	onanswer={() => onanswer('no')}
 >
-	<h2
-		id={title}
-		class="question-title"
-	>
-		{t('webMedia.title', { host })}
-	</h2>
-	<p class="question-body">
-		{t('webMedia.privacy')}
-		{onPage === undefined
-			? t('webMedia.body', { host: site })
-			: t('webMedia.siteBody', { host: site, ...onPage })}
-	</p>
-	{#if built}
-		<div class="question-body"><BuiltAddresses addresses={built} /></div>
-	{/if}
-	<div class="answers">
+	{#snippet yes()}
 		<button
-			class="primary-button once"
-			onclick={() => answer('once')}
+			class="primary-button"
+			onclick={() => onanswer('once')}
 		>
 			{#if built}
 				{t('webMedia.builtOnce')}
@@ -81,56 +68,36 @@
 			{/if}
 		</button>
 		{#if choices}
-			<button
-				class="secondary-button"
-				onclick={() => answer([choices.site])}
-			>
-				{t('webMedia.alwaysSite', { site: choices.site })}
-			</button>
-			{#if choices.domain}
+			<div class="always">
 				<button
 					class="secondary-button"
-					onclick={() => answer(domainEntries(choices.domain!))}
+					onclick={() => onanswer([choices.site])}
 				>
-					{t('webMedia.alwaysDomain', { domain: choices.domain })}
+					{t('webMedia.alwaysSite', { site: choices.site })}
 				</button>
-			{/if}
-			<p class="small-note">{t('webMedia.alwaysNote')}</p>
+				{#if choices.domain}
+					<button
+						class="secondary-button"
+						onclick={() => onanswer(domainEntries(choices.domain!))}
+					>
+						{t('webMedia.alwaysDomain', { domain: choices.domain })}
+					</button>
+				{/if}
+				<p class="small-note">{t('webMedia.alwaysNote')}</p>
+			</div>
 		{/if}
-		<button
-			class="cancel"
-			onclick={() => answer('no')}
-		>
-			{t('common.cancel')}
-		</button>
-	</div>
-</dialog>
+	{/snippet}
+</QuestionDialog>
 
 <style>
 	@layer reset, base, components;
 	@layer components {
-		.answers {
+		/* What is remembered stands below the answers for now, each on a line of its own. */
+		.always {
 			display: flex;
+			flex-basis: 100%;
 			flex-direction: column;
 			gap: 0.5rem;
-		}
-		.once {
-			@media (hover: hover) {
-				&:hover {
-					opacity: 0.9;
-				}
-			}
-		}
-		.cancel {
-			align-self: flex-end;
-			padding: 0.375rem 0.75rem;
-			border-radius: var(--radius-md);
-			color: var(--color-ink-soft);
-			@media (hover: hover) {
-				&:hover {
-					background-color: var(--color-tint);
-				}
-			}
 		}
 	}
 </style>

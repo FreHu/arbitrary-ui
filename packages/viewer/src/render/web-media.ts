@@ -143,10 +143,11 @@ function ask(
 				site: siteKey(url),
 				...about,
 				onanswer: (a: WebMediaAnswer) => {
-					resolve(a);
-					// After the click that answered has finished with its button.
+					// After the click that answered has finished with its button. Gone, and the focus back,
+					// before the answer is acted on.
 					queueMicrotask(() => {
 						unmount(dialog);
+						resolve(a);
 					});
 				}
 			}
