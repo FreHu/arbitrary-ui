@@ -67,6 +67,22 @@ function brandLine(attrs: Record<string, string>) {
 	return { el, line, text: () => line()?.textContent?.trim() };
 }
 
+it('keeps nothing in the page’s storage, whatever the reader picks', async () => {
+	localStorage.clear();
+	const el = tag({ view: 'structure' });
+	el.text = JSON.stringify(ORDERS);
+	const objects = () =>
+		[...shadow(el).querySelectorAll('button')].find(
+			(b) => b.textContent?.trim() === t('structure.modeObjects')
+		);
+	await expect.poll(objects).toBeTruthy();
+	objects()!.click();
+	await expect.poll(() => objects()?.getAttribute('aria-pressed')).toBe('true');
+	expect(
+		Object.keys(localStorage).filter((k) => k.includes('arbitrary-ui'))
+	).toEqual([]);
+});
+
 describe('<arbitrary-ui> with orders set as its text', () => {
 	const text = JSON.stringify(ORDERS);
 	let el: ArbitraryUiElement;

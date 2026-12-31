@@ -31,6 +31,7 @@
 	import { notEditableIn } from './render/edit-mode.svelte.ts';
 	import { isSaveKey, typedUnwritten, writeTyped } from './render/open-fields';
 	import { inBackground } from './render/in-background';
+	import { providePicks } from './render/picks.svelte';
 	import { typingIn } from './render/typing';
 
 	/**
@@ -64,6 +65,9 @@
 		/** Points to the element carrying the color scheme and fonts; unset, the page's html (see ValueViewer). */
 		scheme?: HTMLElement;
 	} = $props();
+
+	const kept = untrack(() => host.viewStatus?.picks);
+	if (kept) providePicks(kept);
 
 	/**
 	 * Holds what the reader did in the document: their choices in the view and the changes to take back.

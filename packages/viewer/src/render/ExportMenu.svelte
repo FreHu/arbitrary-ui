@@ -9,7 +9,7 @@
 		type ExportAs
 	} from '../export/export-as.ts';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import * as storage from '@arbitrary-ui/core/input/storage';
+	import { oneOf } from '@arbitrary-ui/core/input/storage';
 	import type { SettingsStore } from '../settings.svelte.ts';
 	import { tooltip } from './tooltip.svelte.ts';
 	import ExportChoices from './ExportChoices.svelte';
@@ -19,15 +19,15 @@
 		hints = {},
 		disabled,
 		offers = EXPORT_AS,
-		store = storage,
+		store,
 		compact = false,
 		class: buttonClass = 'form-control header-button reach',
 		onexport
 	}: {
 		/** Lists the ways this host offers, as the menu orders them. */
 		offers?: readonly ExportAs[];
-		/** Remembers the choice made last: the page's storage, unless the host keeps it. */
-		store?: SettingsStore;
+		/** Remembers the choice made last, where the host keeps its settings. */
+		store: SettingsStore;
 		/** Shows the button as its icon alone, at any width. */
 		compact?: boolean;
 		/** Sets the buttons' classes, to match the host's other buttons. */
@@ -43,7 +43,7 @@
 	const KEY = 'arbitrary-ui:export-as';
 	/** Holds what Export does: the choice made last time. */
 	let picked = $state<ExportAs>(
-		untrack(() => storage.oneOf<ExportAs>(store.load(KEY), offers, 'page'))
+		untrack(() => oneOf<ExportAs>(store.load(KEY), offers, 'page'))
 	);
 	$effect(() => store.save(KEY, picked));
 

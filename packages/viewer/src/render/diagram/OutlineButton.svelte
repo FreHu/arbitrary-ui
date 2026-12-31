@@ -2,7 +2,9 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import IconTableOfContents from '~icons/lucide/table-of-contents';
 	import { tooltip } from '../tooltip.svelte.ts';
-	import { outline } from './outline-shown.svelte';
+	import { outlineShown } from './outline-shown.svelte';
+
+	const outline = outlineShown();
 
 	/** Shows or hides the outline at the edge of a markdown page. */
 	let {

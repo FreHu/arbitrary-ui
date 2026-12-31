@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { auiOf, show, showDeeplyNested } from '../table-testing';
-import { findList } from './find-list.svelte';
+import { PICKS, pagePicks } from '../picks.svelte';
 import { box, current, marked, matchAt, status } from './find-testing';
 import '../layout.css';
 
@@ -153,8 +153,8 @@ const rowsShown = () =>
 	document.querySelectorAll('.au-table tbody tr[data-row]').length;
 
 describe('a find whose match a table’s filter or search hides', () => {
-	beforeEach(() => void (findList.shown = true));
-	afterEach(() => void (findList.shown = false));
+	beforeEach(() => pagePicks.set(PICKS.findList, 'on'));
+	afterEach(() => pagePicks.set(PICKS.findList, 'off'));
 
 	it('marks it hidden, steps past it, counts it, and clears the filter only when asked', async () => {
 		await find(sales, '{ "region": { "filter": ["North"] } }', 'jan');

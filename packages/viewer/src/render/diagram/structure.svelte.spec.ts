@@ -10,6 +10,7 @@ import {
 } from '../table-testing';
 import { page, userEvent } from 'vitest/browser';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { PICKS, pagePicks } from '../picks.svelte';
 import DocumentStructure from './DocumentStructure.svelte';
 import GoToMenu from './GoToMenu.svelte';
 import { orders, ordersSchema as schema } from './diagram-schema-testing';
@@ -514,7 +515,7 @@ describe('DocumentStructure', () => {
 				.trim();
 
 		it('starts off, and lays the schema over the structure when its button is pressed', async () => {
-			localStorage.removeItem('arbitrary-ui:structure-schema');
+			pagePicks.set(PICKS.structureSchema, 'off');
 			await page.viewport(1400, 900);
 			await render(DocumentStructure, { value: orders, schema });
 			await expect
@@ -554,11 +555,11 @@ describe('DocumentStructure', () => {
 				.toEqual([
 					`payment ${t('structure.formNotInData', { name: 'PayPal' })}`
 				]);
-			expect(localStorage.getItem('arbitrary-ui:structure-schema')).toBe('on');
+			expect(pagePicks.get(PICKS.structureSchema)).toBe('on');
 		});
 
 		it('counts a value that breaks two rules once', async () => {
-			localStorage.setItem('arbitrary-ui:structure-schema', 'on');
+			pagePicks.set(PICKS.structureSchema, 'on');
 			await page.viewport(1400, 900);
 			await render(DocumentStructure, {
 				value: [

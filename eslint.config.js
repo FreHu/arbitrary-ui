@@ -279,6 +279,30 @@ export default defineConfig(
 		rules: { 'local/decoded-text': 'error' }
 	},
 	{
+		// The viewer may stand on someone else's page: what a reader picks goes to the store its host gives.
+		files: ['packages/!(core)/src/**/*.{ts,svelte}'],
+		ignores: [
+			'**/*.spec.ts',
+			'**/*-testing.ts',
+			'packages/viewer/src/settings.svelte.ts',
+			'packages/viewer/src/render/browser-setup.ts'
+		],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				...[
+					'ImportDeclaration[source.value=/input\\u002Fstorage(\\.ts)?$/] > ImportSpecifier[imported.name=/^(load|loadJson|save|trySave|remove|removeStarting)$/]',
+					'ImportDeclaration[source.value=/input\\u002Fstorage(\\.ts)?$/] > ImportNamespaceSpecifier',
+					'Identifier[name=/^(localStorage|sessionStorage)$/]'
+				].map((selector) => ({
+					selector,
+					message:
+						'Keep what the reader picks through picks() (viewer/render/picks.svelte.ts): the page’s storage may be someone else’s.'
+				}))
+			]
+		}
+	},
+	{
 		// A value read from a file may hold a BigInt (an integer past 2^53), and JSON.stringify throws on
 		// one. Specs, benchmarks and test helpers write their own fixtures.
 		files: ['{packages,apps}/*/src/**/*.{ts,svelte}'],

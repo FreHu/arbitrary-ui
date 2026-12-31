@@ -162,7 +162,11 @@
 	} from '@arbitrary-ui/core/input/storage';
 	import { pageTitle } from '@arbitrary-ui/viewer/export/page';
 	import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
-	import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
+	import {
+		DisplaySettings,
+		pageStorage
+	} from '@arbitrary-ui/viewer/settings.svelte.ts';
+	import { providePicks } from '@arbitrary-ui/viewer/render/picks.svelte.ts';
 	import { toast } from '@arbitrary-ui/viewer/render/toast';
 	import { License } from '#web/license.svelte.ts';
 	import changelogText from '../../../../../CHANGELOG.md?raw';
@@ -955,6 +959,7 @@
 	 * panels. Made before the first parse, which reads a table's cells by them.
 	 */
 	const display = new DisplaySettings();
+	providePicks(display.picks);
 	display.apply();
 
 	/** Remembers what the last read was of: the document, its text and its name, to read each once. */
@@ -2586,6 +2591,7 @@
 				/>
 			{/if}
 			<ExportMenu
+				store={pageStorage}
 				can={{
 					...exporting.choices.can,
 					schema: exporting.canSchema

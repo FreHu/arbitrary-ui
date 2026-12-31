@@ -12,7 +12,7 @@ import Preview from '../Preview.svelte';
 import { renderOnce, renderView } from '../table-testing';
 import { ValueSearch } from './value-search.svelte';
 import { DocumentFind } from './document-find.svelte';
-import { findList } from './find-list.svelte';
+import { PICKS, pagePicks } from '../picks.svelte';
 import {
 	box,
 	current,
@@ -104,8 +104,8 @@ describe('the find bar as it opens', () => {
 
 describe('searching the whole document', () => {
 	// What these find is in the list of matches.
-	beforeEach(() => void (findList.shown = true));
-	afterEach(() => void (findList.shown = false));
+	beforeEach(() => pagePicks.set(PICKS.findList, 'on'));
+	afterEach(() => pagePicks.set(PICKS.findList, 'off'));
 
 	describe('opened on a document with a label', () => {
 		renderOnce(() => openSearch({ customer: { label: 'Buyer' } }));
@@ -590,8 +590,8 @@ describe('searching the whole document', () => {
 });
 
 describe('each word anywhere', () => {
-	beforeEach(() => void (findList.shown = true));
-	afterEach(() => void (findList.shown = false));
+	beforeEach(() => pagePicks.set(PICKS.findList, 'on'));
+	afterEach(() => pagePicks.set(PICKS.findList, 'off'));
 
 	const wordsButton = () => page.getByRole('button', { name: t('find.words') });
 

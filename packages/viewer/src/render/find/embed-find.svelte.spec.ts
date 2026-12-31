@@ -7,7 +7,7 @@ import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import { schemaOptionsOf } from '@arbitrary-ui/core/infer/schema/schema';
 import { renderView } from '../table-testing';
 import Preview from '../Preview.svelte';
-import { findList } from './find-list.svelte';
+import { PICKS, pagePicks } from '../picks.svelte';
 import { box, marked, matchAt, status } from './find-testing';
 import '../layout.css';
 
@@ -44,7 +44,7 @@ const REPORT = [
 /** Renders the report, with the find open and its list shown; `hold` keeps a file from being read until it settles. */
 async function start(hold: Record<string, Promise<unknown>> = {}) {
 	await page.viewport(1000, 700);
-	findList.shown = true;
+	pagePicks.set(PICKS.findList, 'on');
 	await renderView(Preview, {
 		value: parseMarkdown(REPORT),
 		schemaOptions: schemaOptionsOf('{}'),

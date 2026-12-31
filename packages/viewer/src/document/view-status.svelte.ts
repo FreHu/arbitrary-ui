@@ -5,11 +5,19 @@
 // from it. Without one, nothing offers to save the view, and the aui files are named in a strip.
 import type { AuiFileUsed } from '@arbitrary-ui/core/input/sidecar-options';
 import type { DocumentToExport } from '../export/export-document';
+import type { Picks } from '../render/picks.svelte';
 import type { DocumentFind } from '../render/find/document-find.svelte';
 import type { FileLocale } from './file-locale';
 import type { SaveView, ViewEdits } from './view-edits.svelte';
 
 export class ViewStatus {
+	/** Holds the reader's choices the toolbar's store keeps (DisplaySettings.picks); unset, the viewer keeps none. */
+	readonly picks: Picks | undefined;
+
+	constructor(picks?: Picks) {
+		this.picks = picks;
+	}
+
 	/** Holds the toolbar's search, which every view of the document marks and follows; unset, each view has its own. */
 	find = $state.raw<DocumentFind>();
 	/** Says the toolbar holds the document's Maximize and outline buttons: the viewer then shows none in its corner. */

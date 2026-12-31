@@ -10,6 +10,7 @@
 	import type { DisplaySettings, SettingsStore } from '../settings.svelte.ts';
 	import EditToggle from '../render/EditToggle.svelte';
 	import { EditMode, type NotEditable } from '../render/edit-mode.svelte.ts';
+	import { providePicks } from '../render/picks.svelte.ts';
 	import { inBackground, startInBackground } from '../render/in-background';
 	import { shadowOf } from '../render/shadow';
 	import DocumentSearchBox from '../render/find/DocumentSearchBox.svelte';
@@ -119,6 +120,7 @@
 
 	// Once, as the toolbar mounts: the settings are the same object for its whole life.
 	untrack(() => settings).keep();
+	providePicks(untrack(() => settings).picks);
 	$effect(() => kept.save(VIEW_KEY, view));
 	$effect(() =>
 		onchange({

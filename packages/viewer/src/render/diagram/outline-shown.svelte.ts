@@ -1,9 +1,20 @@
-// Remembers whether a markdown page shows its outline: the reader's choice from the corner's button,
-// kept for the next document they open.
+// Tells whether a markdown page shows its outline: the reader's choice from the corner's button, kept for
+// the next document they open.
 import { createContext } from 'svelte';
+import { PICKS, picks } from '../picks.svelte';
 
-/** Holds whether outlines show; the reader hides them from the document's corner. */
-export const outline = $state({ shown: true });
+/** Gives whether outlines show, for a component to read and change: call it as the component starts. */
+export function outlineShown() {
+	const kept = picks();
+	return {
+		get shown() {
+			return kept.get(PICKS.outline) !== 'off';
+		},
+		set shown(on: boolean) {
+			kept.set(PICKS.outline, on ? 'on' : 'off');
+		}
+	};
+}
 
 /**
  * Holds whether the markdown page showing has an outline once the files it embeds have loaded, for

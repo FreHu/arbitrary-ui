@@ -21,6 +21,7 @@
 	import DocumentBars from '@arbitrary-ui/viewer/document/DocumentBars.svelte';
 	import DocumentBody from '@arbitrary-ui/viewer/document/DocumentBody.svelte';
 	import { ViewEdits } from '@arbitrary-ui/viewer/document/view-edits.svelte.ts';
+	import { providePicks } from '@arbitrary-ui/viewer/render/picks.svelte.ts';
 	import DocumentViews from '@arbitrary-ui/viewer/document/DocumentViews.svelte';
 	import { isLog } from '@arbitrary-ui/core/infer/locate';
 	import { spellingsOf } from '@arbitrary-ui/viewer/document/read';
@@ -141,6 +142,7 @@
 		language: settings.language
 	});
 
+	providePicks(untrack(() => settings).picks);
 	/** Holds what the reader chose in the response's view, for as long as it is the one picked. */
 	const edits = $derived.by(() => {
 		void chosen;

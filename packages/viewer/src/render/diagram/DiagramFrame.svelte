@@ -1,22 +1,3 @@
-<script
-	module
-	lang="ts"
->
-	import {
-		load as loadSetting,
-		save as saveSetting
-	} from '@arbitrary-ui/core/input/storage';
-
-	const HINT_KEY = 'arbitrary-ui:diagram-zoom-hint';
-	/** Remembers that the reader zoomed a diagram's pane once: the hint that says how goes for good. */
-	const hint = $state({ seen: loadSetting(HINT_KEY) === 'seen' });
-	function hintSeen() {
-		if (hint.seen) return;
-		hint.seen = true;
-		saveSetting(HINT_KEY, 'seen');
-	}
-</script>
-
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -35,6 +16,14 @@
 	import { MIN_FIT, PanZoom } from './pan-zoom.svelte';
 	import ZoomBar from './ZoomBar.svelte';
 	import { chordText } from '../key-list';
+	import { PICKS, picks } from '../picks.svelte';
+
+	const kept = picks();
+	const hintOff = $derived(kept.get(PICKS.zoomHint) === 'seen');
+	/** Remembers that the reader zoomed a diagram's pane once. */
+	function hintSeen() {
+		if (!hintOff) kept.set(PICKS.zoomHint, 'seen');
+	}
 
 	/**
 	 * Frames a drawn diagram (a flow from data, a Mermaid chart): its SVG, the ends its lines can have
@@ -295,7 +284,7 @@
 		{/if}
 		<ZoomBar {view}>
 			{#snippet before()}
-				{#if !hint.seen}
+				{#if !hintOff}
 					<span
 						class="hint keys-only"
 						aria-hidden="true"

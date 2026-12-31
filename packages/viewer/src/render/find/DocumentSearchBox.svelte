@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { PICKS, picks } from '../picks.svelte';
 	import { inBackground } from '../in-background';
 	import { rootOf } from '../shadow';
 	import { composing } from '../typing';
 	import DocumentFindBox from './DocumentFindBox.svelte';
 	import type { DocumentFind } from './document-find.svelte';
-	import { findList } from './find-list.svelte';
 	import FindResults from './FindResults.svelte';
 	import type { OpenSearch } from './open-search.svelte';
 
@@ -22,6 +22,13 @@
 		count: (n: number) => string;
 		class?: string;
 	} = $props();
+
+	const kept = picks();
+	/**
+	 * Tells whether the bar lists its matches under the box. Off, the default, it only steps through them, as a
+	 * find bar elsewhere does. One choice for every document.
+	 */
+	const listed = $derived(kept.get(PICKS.findList) === 'on');
 
 	/** Holds its own id, so two documents on a page each name their list. */
 	const results = $props.id();
@@ -53,11 +60,11 @@
 		stoppable
 		onescape={close}
 		onclose={close}
-		ondown={findList.shown ? intoList : undefined}
-		controls={findList.shown && find.found?.hits.length ? results : undefined}
+		ondown={listed ? intoList : undefined}
+		controls={listed && find.found?.hits.length ? results : undefined}
 		list={{
-			shown: findList.shown,
-			toggle: () => (findList.shown = !findList.shown)
+			shown: listed,
+			toggle: () => kept.set(PICKS.findList, listed ? 'off' : 'on')
 		}}
 	>
 		{#snippet below()}

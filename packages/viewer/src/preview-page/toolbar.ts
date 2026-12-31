@@ -88,7 +88,7 @@ export function mountToolbar(
 	let chosen: Partial<ViewerDoc> = {};
 	let markdown = false;
 	const settings = new DisplaySettings(store);
-	const status = new ViewStatus();
+	const status = new ViewStatus(settings.picks);
 	const inserted =
 		target === undefined
 			? document.body.insertBefore(

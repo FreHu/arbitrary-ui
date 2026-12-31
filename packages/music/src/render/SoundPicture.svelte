@@ -4,16 +4,13 @@
 >
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
-	import { load, oneOf, save } from '@arbitrary-ui/core/input/storage';
+	import { oneOf } from '@arbitrary-ui/core/input/storage';
+	import { picks } from '@arbitrary-ui/viewer/render/picks.svelte.ts';
 	import { VISUALS, type VisualKind } from './visuals';
 
 	const KINDS = ['spectrogram', ...VISUALS] as const;
 	type Kind = 'spectrogram' | VisualKind | 'shader';
 	const KEY = 'arbitrary-ui:sound-picture';
-	/** Holds one choice for every player on the page, remembered between visits. */
-	let chosen = $state<Kind>(
-		oneOf(load(KEY), [...KINDS, 'shader'] as const, 'spectrogram')
-	);
 	/** A visualizer the reader wrote was picked on this page, not only remembered from a visit. */
 	let shaderPickedHere = $state(false);
 </script>
@@ -56,6 +53,12 @@
 		time: number;
 	} = $props();
 
+	const kept = picks();
+	/** Holds one choice for every player on the page, remembered between visits. */
+	const chosen = $derived<Kind>(
+		oneOf(kept.get(KEY), [...KINDS, 'shader'] as const, 'spectrogram')
+	);
+
 	const reduceMotion =
 		typeof matchMedia === 'function'
 		&& matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -81,9 +84,8 @@
 	};
 
 	function pick(k: Kind) {
-		chosen = k;
 		if (k === 'shader') shaderPickedHere = true;
-		save(KEY, k);
+		kept.set(KEY, k);
 	}
 
 	let box = $state<HTMLElement>();

@@ -185,7 +185,7 @@ It starts when you open a preview, or when a CSV or TSV file opens, to color its
 - **A file you save from the preview**, such as an exported page, a chart's image or a table's CSV: only where you say in VS Code's save dialog.
 - **A new, empty file**, on **Create it** under a link to a missing file.
 - **Your user settings**, when you answer **Always**: `workbench.editorAssociations` and `workbench.diffEditorAssociations` for a kind of file, `arbitraryUi.webMediaSites` for a site, and `arbitraryUi.saveViewAutomatically` for **Always save**.
-- **VS Code's own storage for extensions**: display settings, which questions you answered, and which aui file keeps a comparison's rules. Settings Sync carries the display settings. Of the data, only the address of a schema loaded from the web is there, with the schema's copy.
+- **VS Code's own storage for extensions**: display settings, what you picked in the preview (such as the outline hidden), which questions you answered, and which aui file keeps a comparison's rules. Settings Sync carries the display settings. Of the data, only the address of a schema loaded from the web is there, with the schema's copy.
 
 By default it changes two things in VS Code: a diff of two images opens in it (`workbench.diffEditorAssociations`), and the preview's editor group is locked, so files open beside it (`workbench.editor.autoLockGroups`). Your own settings win over both.
 

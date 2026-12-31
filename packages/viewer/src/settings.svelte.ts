@@ -24,6 +24,7 @@ import {
 } from './render/context';
 import { builtInThemes, type Theme } from './themes/index';
 import { pageVariables } from './themes/page-variables';
+import { Picks } from './render/picks.svelte';
 import { cssForPage } from './render/web-css';
 import {
 	PAGE_WIDTHS,
@@ -101,7 +102,8 @@ export interface SettingsStore {
 	save(key: string, value: string): void;
 }
 
-const pageStorage: SettingsStore = { load, save };
+/** Keeps in the page's own storage: for a host whose page is its own. */
+export const pageStorage: SettingsStore = { load, save };
 
 export class DisplaySettings {
 	/** Holds light, dark, or following the device. */
@@ -211,11 +213,15 @@ export class DisplaySettings {
 	/** Holds the reader's choice about media on the web, for the viewer. */
 	readonly webMedia: WebMedia;
 
+	/** Holds the reader's other choices in the viewer, in the same store: the host's root component provides them. */
+	readonly picks: Picks;
+
 	readonly #store: SettingsStore;
 
 	/** Takes `store`, where they are kept; unset, the page's own storage. */
 	constructor(store: SettingsStore = pageStorage) {
 		this.#store = store;
+		this.picks = new Picks(store);
 		this.load();
 		// Arrow functions and a captured `this`: the viewer calls these detached.
 		const own = () => this;
@@ -264,6 +270,7 @@ export class DisplaySettings {
 			'5000'
 		);
 		this.missingText = read(STORE.missing) ?? MISSING_WORDS.join(' ');
+		this.picks.reload();
 	}
 
 	/**

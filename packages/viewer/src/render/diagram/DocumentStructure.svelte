@@ -35,10 +35,7 @@
 		declaredFields,
 		schemaAt
 	} from '@arbitrary-ui/core/infer/schema/schema-walk';
-	import {
-		load as loadSetting,
-		save as saveSetting
-	} from '@arbitrary-ui/core/input/storage';
+	import { PICKS, picks } from '../picks.svelte';
 	import { SchemaCheck } from '../schema-check.svelte';
 	import { countByBoxRow } from './diagram-counts';
 	import { fill, headline, summary, valueClass } from './diagram-text';
@@ -143,11 +140,10 @@
 
 	// The data drawn, not its structure: a box per object, opened one at a time, a reference leading
 	// to what it points to. The reader picks which; the choice is kept.
-	const MODE_KEY = 'arbitrary-ui:structure-mode';
-	let mode = $state<'overview' | 'objects'>(
-		loadSetting(MODE_KEY) === 'objects' ? 'objects' : 'overview'
+	const kept = picks();
+	const mode = $derived(
+		kept.get(PICKS.structureMode) === 'objects' ? 'objects' : 'overview'
 	);
-	$effect(() => saveSetting(MODE_KEY, mode));
 	const model = $derived(new DataModel(value));
 	/** Holds the data's boxes drawn, what its "used by"s opened beside each, and those showing every row. */
 	const dataDrawn = new SvelteSet<MergedShape>();
@@ -193,9 +189,7 @@
 	}
 	// The schema laid over the structure, while the reader has it on: what it names, requires and
 	// allows at each box and row, and what its check finds in the data. Off, nothing of it runs.
-	const OVERLAY_KEY = 'arbitrary-ui:structure-schema';
-	let overlay = $state(loadSetting(OVERLAY_KEY) === 'on');
-	$effect(() => saveSetting(OVERLAY_KEY, overlay ? 'on' : 'off'));
+	const overlay = $derived(kept.get(PICKS.structureSchema) === 'on');
 	const hasSchema = $derived(!!schema?.trim());
 	/** Finds what the schema says at a pattern; unset while the overlay is off, or the schema doesn't parse. */
 	const schemaPlace = $derived.by(() => {
@@ -1419,7 +1413,7 @@
 							)
 						)}
 						onclick={() => {
-							mode = m;
+							kept.set(PICKS.structureMode, m);
 							selected = undefined;
 							trail = [];
 						}}
@@ -1452,7 +1446,8 @@
 					class="zoom-button schema-toggle"
 					aria-pressed={overlay}
 					{@attach tooltip(() => t('structure.schemaToggleTitle'))}
-					onclick={() => (overlay = !overlay)}
+					onclick={() =>
+						kept.set(PICKS.structureSchema, overlay ? 'off' : 'on')}
 				>
 					{t('common.schema')}
 				</button>

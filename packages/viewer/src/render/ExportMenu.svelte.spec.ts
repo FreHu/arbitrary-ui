@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { pageStorage } from '../settings.svelte';
 import ExportMenu from './ExportMenu.svelte';
 
 afterEach(() => localStorage.clear());
@@ -14,6 +15,7 @@ describe('Export', () => {
 		const onexport = vi.fn();
 		const can = { files: true, fields: true, schema: true };
 		const first = await render(ExportMenu, {
+			store: pageStorage,
 			can,
 			disabled: false,
 			onexport
@@ -25,6 +27,7 @@ describe('Export', () => {
 		expect(onexport).toHaveBeenLastCalledWith('schema');
 		await first.unmount();
 		await render(ExportMenu, {
+			store: pageStorage,
 			can,
 			disabled: false,
 			onexport
@@ -35,6 +38,7 @@ describe('Export', () => {
 
 	it('says under a choice what this document makes of it, off or on', async () => {
 		await render(ExportMenu, {
+			store: pageStorage,
 			can: { files: false, fields: true, schema: true },
 			hints: { files: 'Not for this file.' },
 			disabled: false,
@@ -50,6 +54,7 @@ describe('Export', () => {
 		localStorage.setItem('arbitrary-ui:export-as', 'schema');
 		const onexport = vi.fn();
 		await render(ExportMenu, {
+			store: pageStorage,
 			can: { files: true, fields: true, schema: false },
 			disabled: false,
 			onexport

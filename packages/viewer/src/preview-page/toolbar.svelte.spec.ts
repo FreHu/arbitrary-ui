@@ -9,6 +9,47 @@ import { mountPage, storage } from './toolbar-testing';
 
 const TEXT = 'First here.\n\nSecond one.\n\n| A |\n| - |\n| 1 |\n';
 
+it('keeps an outline hidden for the next document, in the host’s store alone', async () => {
+	await page.viewport(1400, 900);
+	const text = ['One', 'Two', 'Three', 'Four']
+		.map((h) => `## ${h}\n\n${'Some words. '.repeat(80)}\n`)
+		.join('\n');
+	const button = page.getByRole('button', {
+		name: t('document.outline'),
+		exact: true
+	});
+	/** Opens the document on a page of its own, whose host keeps what is picked in `store`. */
+	const opened = (store: ReturnType<typeof storage>) => {
+		const box = document.createElement('div');
+		document.body.append(box);
+		onTestFinished(() => box.remove());
+		const { destroy } = mountPage(
+			box,
+			(toolbar) => viewerDoc(text, { name: 'a.md', ...toolbar.chosen }),
+			store,
+			{ target: box }
+		);
+		return async () => {
+			await destroy();
+			box.remove();
+		};
+	};
+	const store = storage();
+	let close = opened(store);
+	await button.click();
+	await expect.element(button).toHaveAttribute('aria-pressed', 'false');
+	await close();
+	close = opened(store);
+	await expect.element(button).toHaveAttribute('aria-pressed', 'false');
+	await close();
+	close = opened(storage());
+	await expect.element(button).toHaveAttribute('aria-pressed', 'true');
+	await close();
+	expect(
+		Object.keys(localStorage).filter((k) => k.includes('arbitrary-ui'))
+	).toEqual([]);
+});
+
 /** Shows TEXT in a shadow root, or in the page itself, under its toolbar; the host writes each change at once. */
 function shown(inShadow: boolean, store = storage()) {
 	const box = document.createElement('div');

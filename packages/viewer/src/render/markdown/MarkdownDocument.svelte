@@ -19,7 +19,7 @@
 	import {
 		getOutlineFound,
 		hasOutlineFound,
-		outline
+		outlineShown
 	} from '../diagram/outline-shown.svelte';
 	import { linkTitle } from './markdown-embed';
 	import MarkdownData from './MarkdownData.svelte';
@@ -108,6 +108,7 @@
 			: at('blocks', h.embed, 'value', 'blocks', h.block, 'text', h.part);
 	const rootOf = (block: number) => shownFiles.get(block)?.root;
 
+	const outline = outlineShown();
 	// Tells Preview's corner whether there's an outline to show or hide, embedded files' headings counted.
 	// svelte-ignore state_referenced_locally
 	const found = !embedded && hasOutlineFound() ? getOutlineFound() : undefined;
