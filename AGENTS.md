@@ -18,6 +18,10 @@ Open data file -> read as page: JSON, JSONC, YAML, TOML, CSV, XML, logs, markdow
 - **Local-first.** Opening a file fetches nothing. new feature needing network: off until asked for, says what leaves the machine. what loads today, each host's policy and its spec: [docs/security.md](docs/security.md).
 - **Other products are named only where the code works with them.** "Excel and Google Sheets paste it as cells", "as pyarrow reads it", "Swagger 2.0" belong; comparisons with tools a reader might use instead (what they lack, what they get wrong) don't, in code, docs, examples or catalogs.
   - Except behavior tested on a named product, which stays named: the example **What tools get wrong** shows what Excel did to the values when tried. A generic "a spreadsheet" would claim more than was tested.
+- **One way to do each thing**, above all for rules that decide an answer (masks, dates, options).
+  - existing way doesn't fit (sits in a component, behind an import boundary, lacks the new case): open it up so both places use it, as part of your task. would outgrow the task -> write the second, name both in your report.
+  - your fix is needed in two places: merge them first, fix once. needed in one: report the other.
+  - a merge ends with something that fails on a second way: required field, unexported function, lint rule, spec. line in an `AGENTS.md` only where no check can see it.
 - **Generalize from standards and real data, not one sample.**
   - find the convention (format specs, field-name conventions, real files from public repos), test against several files.
 - **UI tests are vitest browser specs**, not probes against a running dev server. [docs/testing.md](docs/testing.md), before writing or running specs.
