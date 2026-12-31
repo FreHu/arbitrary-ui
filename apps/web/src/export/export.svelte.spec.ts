@@ -2,11 +2,11 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { resolvedCatalog, type Catalog } from '@arbitrary-ui/core/i18n/index';
 import enText from '@arbitrary-ui/core/i18n/en.json?raw';
+import { exportHtml } from '@arbitrary-ui/viewer/export/page-testing';
 import {
 	APP_ID,
 	asExported,
 	dropPlain,
-	exportHtml,
 	CODE_ID,
 	DAMAGED_ID,
 	DOC_ID,

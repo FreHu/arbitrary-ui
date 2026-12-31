@@ -4,7 +4,7 @@ import '@arbitrary-ui/shipped/install-core';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
-import { exportHtml } from '@arbitrary-ui/viewer/export/page';
+import { exportHtml } from '@arbitrary-ui/viewer/export/page-testing';
 import {
 	leaks,
 	maskable,

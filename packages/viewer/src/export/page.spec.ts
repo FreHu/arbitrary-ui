@@ -9,6 +9,7 @@ import {
 } from '@arbitrary-ui/core/infer/markdown';
 import { describe, expect, expectTypeOf, it, onTestFinished, vi } from 'vitest';
 import { plainCopyIn } from './masked-testing';
+import { exportHtml } from './page-testing';
 import {
 	CODE_ID,
 	COLUMNS_TYPE,
@@ -17,7 +18,6 @@ import {
 	carriedFile,
 	docText,
 	exportedValue,
-	exportHtml,
 	FILE_PATH,
 	FILE_TYPE,
 	PACKED_TYPE,

@@ -48,6 +48,22 @@ const oneRename = {
 		'Follow a rename with followed or RenamesMade (core/infer/waiting-renames.ts).'
 };
 
+/** Has every host make a page one way: masks, refusals, the files that go and what is said are decided there. */
+const onePage = [
+	{
+		name: '@arbitrary-ui/viewer/export/page',
+		importNames: ['exportParts'],
+		message:
+			'Make a page with makePage or pageParts (viewer/export/export-page.ts), of a DocumentToExport.'
+	},
+	{
+		name: '@arbitrary-ui/viewer/export/download',
+		importNames: ['downloadPage'],
+		message:
+			'Save a page with exportDocument (viewer/export/export-document.ts), of a DocumentToExport.'
+	}
+];
+
 /** Lists what core may not import: nothing above it. */
 const aboveCore = [
 	{
@@ -565,7 +581,7 @@ export default defineConfig(
 		rules: {
 			'@typescript-eslint/no-restricted-imports': [
 				'error',
-				{ paths: [oneTextChange, oneRename] }
+				{ paths: [oneTextChange, oneRename, ...onePage] }
 			]
 		}
 	},
@@ -590,6 +606,7 @@ export default defineConfig(
 					paths: [
 						oneTextChange,
 						oneRename,
+						...onePage,
 						{
 							name: '@arbitrary-ui/core/infer/aui-edit',
 							importNames: ['editAui'],

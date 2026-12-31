@@ -9,6 +9,7 @@ Single-file Node 24 CLI (`build/cli.mjs`). Usage: [docs/cli.md](../../docs/cli.m
 - Building requires the export renderer built first (`npm run build:export`, which `npm run build:cli` runs).
 - Pipeable output goes to `stdout`; warnings go to `stderr` (`warn`, `say-warnings.ts`). `-o` prints the written path to `stdout`.
 - What is wrong with a data file is said where it is read (`sayFileWarnings`), so a command gets it by reading with `readDocument` or `filesTogether`. A new way to read one says it too.
+- **`export` hands the document to the viewer's page maker** (`src/export-page.ts`), as the app does: a rule about pages goes there, not here. `withEmbeds` reads embeds in as data for the commands that count them (`report`, `expr`, `search`), not for a page.
 - Throw errors with actionable messages; `main`'s catch prints them and exits `1`.
 - Shared option sets in `src/command-options.ts` (`OUT`, `SOURCE`, `READ`, `PAGE`): reuse them for new commands. `readOptions` / `pageOptions` in `src/cli.ts` read them.
 

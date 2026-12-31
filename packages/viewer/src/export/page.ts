@@ -435,13 +435,6 @@ export interface PageOptions {
 	};
 }
 
-/** Builds one self-contained page as one text: see exportParts. */
-export const exportHtml = async (
-	runtime: { js: string; css: string },
-	doc: PageSource,
-	o: PageOptions = {}
-): Promise<string> => (await exportParts(runtime, doc, o)).parts.join('');
-
 /**
  * Builds one self-contained page: the renderer's fonts inline, its styles and code gzipped, the document
  * beside them, packed by column and gzipped too (documentScript), unless `readable`, which leaves it as JSON a text editor can read. The files it carries follow, one

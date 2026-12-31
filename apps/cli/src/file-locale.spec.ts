@@ -1,6 +1,6 @@
 // A file whose locale is stated counts the same wherever it is counted: what the note says is left out is left out.
 import { describe, expect, it } from 'vitest';
-import { exportHtml } from '@arbitrary-ui/viewer/export/page';
+import { exportHtml } from '@arbitrary-ui/viewer/export/page-testing';
 import { readShown } from '@arbitrary-ui/viewer/document/read';
 import { documentReport, formulaTrialOf } from '@arbitrary-ui/viewer/report';
 import { cellReading, EACH, parseAui } from '@arbitrary-ui/core/infer/aui';

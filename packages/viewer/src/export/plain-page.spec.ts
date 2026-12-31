@@ -3,7 +3,7 @@ import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { FileWarning } from '@arbitrary-ui/core/input/file-warnings';
 import { plainCopyIn } from './masked-testing';
-import { exportHtml } from './page';
+import { exportHtml } from './page-testing';
 import { plainPage, type PlainDoc } from './plain-page';
 
 const plain = (value: unknown, more: Partial<PlainDoc> = {}) =>

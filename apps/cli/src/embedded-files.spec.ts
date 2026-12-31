@@ -9,7 +9,7 @@ import {
 	parseMarkdown,
 	type MarkdownDoc
 } from '@arbitrary-ui/core/infer/markdown';
-import { exportHtml } from '@arbitrary-ui/viewer/export/page';
+import { exportHtml } from '@arbitrary-ui/viewer/export/page-testing';
 import { pageParts } from '@arbitrary-ui/viewer/export/export-page';
 import { pageDoc } from '@arbitrary-ui/shipped/warning-samples-testing';
 import { plainCopyIn } from '@arbitrary-ui/viewer/export/masked-testing';

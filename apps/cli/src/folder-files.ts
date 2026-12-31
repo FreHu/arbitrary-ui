@@ -1,5 +1,5 @@
 // Reads folders on disk, for every command. An exported page gets the folder its document is in, as the app gives
-// it the folder it opened: every file at and below it, of which the page carries those its document names (exportParts).
+// it the folder it opened: every file at and below it, of which the page carries those its document names (pageParts).
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { filesBelow } from '@arbitrary-ui/core/input/files-below';

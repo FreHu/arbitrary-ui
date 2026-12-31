@@ -8,7 +8,7 @@ import {
 	TOKEN_SIGNATURE
 } from '@arbitrary-ui/core/infer/token-testing';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { exportHtml } from '@arbitrary-ui/viewer/export/page';
+import { exportHtml } from '@arbitrary-ui/viewer/export/page-testing';
 import {
 	openPanelGroup,
 	openSettings,

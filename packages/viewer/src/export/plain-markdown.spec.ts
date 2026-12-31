@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
-import { exportHtml, type PageOptions } from './page';
+import { exportHtml } from './page-testing';
+import { type PageOptions } from './page';
 import { plainCopyIn } from './masked-testing';
 
 const encoder = new TextEncoder();

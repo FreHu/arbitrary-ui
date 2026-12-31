@@ -13,7 +13,7 @@ import {
 	textsOfFiles,
 	textsOfPage
 } from '@arbitrary-ui/viewer/export/masked-testing';
-import { exportHtml } from '@arbitrary-ui/viewer/export/page';
+import { exportHtml } from '@arbitrary-ui/viewer/export/page-testing';
 import { basename } from 'node:path';
 import { diffFiles } from './diff-files';
 import { TempFolder } from './files-testing';

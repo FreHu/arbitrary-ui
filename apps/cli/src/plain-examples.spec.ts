@@ -6,7 +6,7 @@ import { examples, loadExample } from '@arbitrary-ui/examples';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
 import { plainCopyIn } from '@arbitrary-ui/viewer/export/masked-testing';
-import { exportHtml } from '@arbitrary-ui/viewer/export/page';
+import { exportHtml } from '@arbitrary-ui/viewer/export/page-testing';
 import '@arbitrary-ui/shipped/install-core';
 
 /** Matches what no plain copy may hold: a script, a handler, an address the page would load. */
