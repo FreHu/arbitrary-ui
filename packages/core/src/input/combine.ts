@@ -213,9 +213,9 @@ const indent = (text: string, by: string) =>
  * they're all objects: opening files together means "compare these". Aui files among them aren't
  * data: a data file's own words its part (see partsAui), any other is the document's options, how
  * the files compare among them, given the view it doesn't name. One data file's own is the
- * document's options too. A before goes ahead of its after (inTheirOrder), two texts or two tables by
- * their names otherwise, and a base file first, unless `inOrder` keeps the order given (a diff's old side,
- * then its new one).
+ * document's options too. A before goes ahead of its after, two texts or two tables by their names
+ * otherwise, and a base file first (inTheirOrder), unless `inOrder` keeps the order given (a diff's old
+ * side, then its new one).
  * Files of one plugin type
  * that open together as a list (a gallery, a playlist) are compared instead when `keyed`, each under
  * its key, without the field that names its own file (an image's): that always differs.
@@ -582,14 +582,9 @@ function combineData(
 			[ok[0].value as Row[], ok[0].comments],
 			[ok[1].value as Row[], ok[1].comments]
 		);
-	// A before ahead of its after (`pipeline.before.yaml`, `pipeline.after.yaml`), whatever the
-	// alphabet says; two tables go by name first, as old and new (`prices.2026-09` ahead of
-	// `prices.2026-10`, however they were picked); then a base file (`appsettings.json` beside
-	// `appsettings.Production.json`) first.
-	if (!inOrder) inTheirOrder(ok, { byNames: twoTables });
-	const isBase = (f: InputFile) =>
-		ok.some((g) => g !== f && stem(g.name).startsWith(`${stem(f.name)}.`));
-	if (!inOrder) ok.sort((a, b) => Number(isBase(b)) - Number(isBase(a)));
+	// Two tables go by name, as old and new: `prices.2026-09` ahead of `prices.2026-10`, however they
+	// were picked. Over that, version words and a base file (inTheirOrder).
+	if (!inOrder) inTheirOrder(ok, { byNames: twoTables, base: true });
 	const named = sideKeys(ok);
 	const languages = areNamed(ok) ? undefined : languageParts(ok, named);
 	const partOf = (

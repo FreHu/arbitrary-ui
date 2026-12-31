@@ -300,6 +300,36 @@ describe('combineFiles', () => {
 			expect(c.sources.map((s) => names[s.index])).toEqual([a, b]);
 		}
 	});
+	/** Lists two files' names in the order compared. */
+	const compared = (names: string[], text: string) =>
+		combineFiles(names.map((name) => ({ name, text }))).sources.map(
+			(s) => names[s.index]
+		);
+	it.each([
+		['notes.old.md', 'notes.md', '# Notes\n'],
+		['config.old.json', 'config.json', '{ "a": 1 }'],
+		['report.csv', 'report.new.csv', 'a,b\n1,2\n'],
+		['main.ts', 'main (updated).ts', 'let a;\n'],
+		['orig_settings.yaml', 'settings.yaml', 'a: 1\n'],
+		['old house.md', 'old house.new.md', '# House\n']
+	])('%s goes ahead of %s, named alike but for that word', (a, b, text) => {
+		expect(compared([a, b], text)).toEqual([a, b]);
+		expect(compared([b, a], text)).toEqual([a, b]);
+	});
+	it('one version word orders only two files named alike but for it', () => {
+		// Named otherwise, two texts go by name and two objects as picked.
+		expect(compared(['old house.md', 'garden.md'], '# A\n')).toEqual([
+			'garden.md',
+			'old house.md'
+		]);
+		expect(compared(['old house.json', 'garden.json'], '{}')).toEqual([
+			'old house.json',
+			'garden.json'
+		]);
+		// More than two: the base file stays first.
+		const three = ['config.json', 'config.old.json', 'config.prod.json'];
+		expect(compared(three, '{}')).toEqual(three);
+	});
 	it('in order, the files keep the order given: a diff old side first, whatever the names', () => {
 		const keys = (names: string[], text: string) =>
 			Object.keys(
