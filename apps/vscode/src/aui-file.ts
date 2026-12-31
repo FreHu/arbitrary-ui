@@ -10,7 +10,7 @@ import {
 	renamedInAui,
 	type Renamed
 } from '@arbitrary-ui/core/infer/aui-rename';
-import { exists, fileName, openAsRead, replaceText } from './files';
+import { exists, fileName, openAsRead, writeDifference } from './files';
 
 /** Warns with `words`; with `at`, offers to open `doc` there. */
 export async function warnAt(
@@ -62,7 +62,7 @@ export async function changeAui(
 	if (after === before && !doc.isDirty) return true;
 	// VS Code refuses to save over a file that changed on disk since it was read.
 	if (
-		(after === before || (await replaceText(doc, after)))
+		(after === before || (await writeDifference(doc, after)))
 		&& (await doc.save())
 	)
 		return true;
@@ -121,6 +121,15 @@ export async function renameInAui(aui: vscode.Uri, r: Renamed): Promise<void> {
 						'Arbitrary UI: the block is now “{to}”, but {name} has invalid JSON on line {line}, so its options for “{from}” no longer apply. Fix it, then rename “{from}” to “{to}” in it.',
 						{ name, line, from, to }
 					);
-		}
+		},
+		r.kind === 'column'
+			? vscode.l10n.t(
+					"Arbitrary UI: the column is now “{to}”, but {name} couldn't be saved, so its options for “{from}” don't apply until it is.",
+					{ name, from, to }
+				)
+			: vscode.l10n.t(
+					"Arbitrary UI: the block is now “{to}”, but {name} couldn't be saved, so its options for “{from}” don't apply until it is.",
+					{ name, from, to }
+				)
 	);
 }

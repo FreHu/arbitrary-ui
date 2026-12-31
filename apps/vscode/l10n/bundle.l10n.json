@@ -19,6 +19,8 @@
 	"Copy what I typed": "Copy what I typed",
 	"Arbitrary UI: the preview of {name} closed before what you typed was written, so it isn't in the file.": "Arbitrary UI: the preview of {name} closed before what you typed was written, so it isn't in the file.",
 	"{name} is saved in {encoding}, which has no “{char}”. Click the encoding in the status bar, pick Save with Encoding and UTF-8, then change the value again.": "{name} is saved in {encoding}, which has no “{char}”. Click the encoding in the status bar, pick Save with Encoding and UTF-8, then change the value again.",
+	"Arbitrary UI: the block is now “{to}”, but {name} couldn't be saved, so its options for “{from}” don't apply until it is.": "Arbitrary UI: the block is now “{to}”, but {name} couldn't be saved, so its options for “{from}” don't apply until it is.",
+	"Arbitrary UI: the column is now “{to}”, but {name} couldn't be saved, so its options for “{from}” don't apply until it is.": "Arbitrary UI: the column is now “{to}”, but {name} couldn't be saved, so its options for “{from}” don't apply until it is.",
 	"Arbitrary UI: couldn't write the view into {name}.": "Arbitrary UI: couldn't write the view into {name}.",
 	"Arbitrary UI: couldn't write the view into {name}: {reason}": "Arbitrary UI: couldn't write the view into {name}: {reason}",
 	"Arbitrary UI: open every {ext} file with Arbitrary UI from now on?": "Arbitrary UI: open every {ext} file with Arbitrary UI from now on?",

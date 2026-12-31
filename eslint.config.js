@@ -563,12 +563,6 @@ export default defineConfig(
 				{
 					paths: [
 						oneTextChange,
-						{
-							name: './files',
-							importNames: ['replaceText'],
-							message:
-								'Change an aui file through changeAui (aui-file.ts), which saves it.'
-						},
 						...[
 							['aui-edit', 'editAui'],
 							['aui-rename', 'renamedInAui'],

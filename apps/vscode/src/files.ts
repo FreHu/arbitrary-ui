@@ -54,7 +54,10 @@ export const exists = (uri: vscode.Uri): Promise<boolean> =>
 export const same = (a: vscode.Uri, b: vscode.Uri) =>
 	a.toString() === b.toString();
 
-/** Changes `doc` into `text`, only where the two differ: nothing the reader didn't change is written again. */
+/**
+ * Changes `doc` into `text`, only where the two differ, as one undoable edit: the cursor and the folds stay. Says
+ * whether VS Code took it.
+ */
 export async function writeDifference(
 	doc: vscode.TextDocument,
 	text: string
@@ -74,20 +77,6 @@ export async function writeDifference(
 		doc.uri,
 		new vscode.Range(doc.positionAt(start), doc.positionAt(was.length - end)),
 		text.slice(start, text.length - end)
-	);
-	return vscode.workspace.applyEdit(edit);
-}
-
-/** Replaces the whole text of `doc` with `text`, as one undoable edit; says whether VS Code took it. */
-export function replaceText(
-	doc: vscode.TextDocument,
-	text: string
-): Thenable<boolean> {
-	const edit = new vscode.WorkspaceEdit();
-	edit.replace(
-		doc.uri,
-		new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length)),
-		text
 	);
 	return vscode.workspace.applyEdit(edit);
 }

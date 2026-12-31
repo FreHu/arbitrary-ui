@@ -11,7 +11,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
-import type { FrameLocator, Page } from 'playwright';
+import type { Page } from 'playwright';
 import {
 	answerSaveDialog,
 	clickOpenPreview,
@@ -22,6 +22,7 @@ import {
 	openWithArbitraryUi,
 	preview,
 	previewShows,
+	renameColumn,
 	runCommand,
 	saveView,
 	session,
@@ -49,17 +50,6 @@ const PRICES_AUI = `{
 	"price": { "label": "Unit price" }
 }
 `;
-
-/** Renames in the file the column whose heading reads `heading` to `to`, through its menu. */
-async function renameColumn(view: FrameLocator, heading: string, to: string) {
-	await view.locator('th', { hasText: heading }).click({ button: 'right' });
-	await view
-		.getByRole('menuitemradio', { name: 'Rename the column in the file…' })
-		.click();
-	const name = view.getByRole('textbox', { name: 'Column name' });
-	await name.fill(to);
-	await name.press('Enter');
-}
 
 describe('editing the data and its options', () => {
 	const vs = session('editing', {
@@ -868,7 +858,7 @@ describe('editing the data and its options', () => {
 			await step(
 				'the file changed on disk too: Save view overwrites nothing, and says so'
 			);
-			await typeInAui(json({ $: { heading: 'Typed here' } }));
+			await typeInAui(json({ $: { heading: 'Typed here' }, amount: price }));
 			const elsewhere = json({ $: { heading: 'Written by another program' } });
 			writeFileSync(aui, elsewhere);
 			await previewShows(view, 'Written by another program');
@@ -881,6 +871,19 @@ describe('editing the data and its options', () => {
 				.waitFor();
 			assert.equal(readFileSync(aui, 'utf8'), elsewhere);
 			await unsaved.waitFor();
+
+			await step('a rename then says which options wait for the aui file');
+			await renameColumn(view, 'Amount', 'fee');
+			await fileHolds(csv, 'sku,fee,qty\nA-1,10,2\nB-2,20,1\n');
+			// VS Code shows a few messages at a time, and keeps the rest in its list.
+			await runCommand(page, 'Notifications: Show Notifications');
+			await page
+				.locator('.notifications-center .notification-list-item', {
+					hasText:
+						"sales.aui.json couldn't be saved, so its options for “amount” don't apply until it is"
+				})
+				.waitFor();
+			assert.equal(readFileSync(aui, 'utf8'), elsewhere);
 		}));
 
 	test('a note added in the view is saved into the aui file', () =>

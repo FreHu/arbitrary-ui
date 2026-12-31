@@ -665,6 +665,21 @@ export async function setEdit(view: FrameLocator, on = true) {
 	return button;
 }
 
+/** Renames in the file the column whose heading reads `heading` to `to`, through its menu. */
+export async function renameColumn(
+	view: FrameLocator,
+	heading: string,
+	to: string
+) {
+	await view.locator('th', { hasText: heading }).click({ button: 'right' });
+	await view
+		.getByRole('menuitemradio', { name: 'Rename the column in the file…' })
+		.click();
+	const name = view.getByRole('textbox', { name: 'Column name' });
+	await name.fill(to);
+	await name.press('Enter');
+}
+
 /** Finds the top line's Save view button while the view has changes not saved yet. */
 export const unsavedViewButton = (view: FrameLocator) =>
 	view.getByRole('button', { name: 'Save view, unsaved changes' });
