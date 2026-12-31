@@ -27,6 +27,7 @@ import {
 	type Renamed
 } from '@arbitrary-ui/core/infer/aui-rename';
 import {
+	auiChanges,
 	editableAui,
 	editAui,
 	type AuiEdit
@@ -543,19 +544,24 @@ export class OpenDocument {
 	 */
 	saveView(edits: AuiEdit[], sources: AuiSources, ask: boolean) {
 		const s = this.shown;
-		const { own, folders } = s.comparing
-			? { own: edits, folders: [] }
-			: routedEdits(edits, sources);
+		if (s.comparing) {
+			inBackground(this.#saveRules(s, edits, ask));
+			return;
+		}
+		const { own, folders } = routedEdits(edits, sources);
 		if (own.length || (ask && this.optionsWait))
 			inBackground(this.#saveOwn(s, own, ask));
 		for (const [file, into] of folders)
 			inBackground(this.#saveFolderEdits(s, file, into));
-		// No file is open then: the options hold the edits by now.
-		if (s.comparing) inBackground(this.#saveRules(s, ask));
 	}
 
-	/** Tells that the open file's options are in no file: its aui file has no place, may not be written, or says something else. */
+	/**
+	 * Tells that the options are in no file: the open file's aui file has no place, may not be written, or says something
+	 * else; a comparison's hold what was typed since its rules file was read or written.
+	 */
 	get optionsWait(): boolean {
+		const s = this.shown;
+		if (s.comparing) return s.changesWait || s.written.aui !== s.rulesText;
 		return (
 			!!this.onDisk.needsPick.aui
 			|| this.onDisk.besideConflicts.aui !== undefined
@@ -577,17 +583,28 @@ export class OpenDocument {
 		if (toFile && doc === this.shown) await this.#writeBeside('aui');
 	}
 
-	/** Writes the comparison's rules, its `compare` options, into its rules file: one file keeps the rules of many. */
-	async #saveRules(doc: ShownDoc, ask: boolean) {
-		const r = await this.#ws.saveComparisonRules(
-			doc.compared,
-			doc.written.aui,
-			ask
-		);
-		if (r && 'written' in r) doc.written.rulesName = r.written;
-		else if (r)
+	/**
+	 * Puts what the reader set in the comparison `doc`, in the view and in the options' tab, into its rules file: one file
+	 * keeps the rules of many. Where nothing is written, the changes stay as they are, unsaved.
+	 */
+	async #saveRules(doc: ShownDoc, edits: AuiEdit[], ask: boolean) {
+		const { written } = doc;
+		const typed = written.aui;
+		const all = [...auiChanges(doc.rulesText, typed), ...edits];
+		if (!all.length) return;
+		doc.rulesWait = true;
+		const r = await this.#ws.saveComparisonRules(doc.compared, all, ask);
+		if (r && 'written' in r) {
+			doc.rulesWait = false;
+			written.rulesName = r.written;
+			written.rulesSaved = editAui(typed, edits);
+			// Typed on meanwhile: that stays, to be saved next.
+			if (written.aui === typed) written.aui = written.rulesSaved;
+		} else if (r)
 			toast(
-				t('app.rulesFileOwned', { name: r.ownAui, data: r.of }),
+				'invalid' in r
+					? t('app.saveViewInvalid', { file: r.invalid })
+					: t('app.rulesFileOwned', { name: r.ownAui, data: r.of }),
 				undefined,
 				{ tone: 'warn' }
 			);

@@ -75,6 +75,8 @@ export interface Written extends Record<Sidecar, string> {
 	schemaFrom: { path?: string; files: Record<string, string> };
 	/** Names the aui file that keeps the comparison's rules, once Save view wrote it. */
 	rulesName: string | undefined;
+	/** Holds the options' text of a comparison as Save view last wrote it into that file; unset, as read (ShownDoc.asRead). */
+	rulesSaved: string | undefined;
 	/** Holds what the reader chose in the view (a sort, a hidden column, a mask) and those choices as edits for Save view. */
 	viewEdits: ViewEdits;
 	/** Holds the reader's answers to the offer to show its images from the web: another document asks again. */
@@ -93,6 +95,7 @@ const nothingWritten = (): Written => ({
 	schema: '',
 	schemaFrom: { files: {} },
 	rulesName: undefined,
+	rulesSaved: undefined,
 	viewEdits: new ViewEdits(),
 	imageAnswers: new WebImageAnswers(),
 	renames: new RenamesMade(),
@@ -388,6 +391,16 @@ export class ShownDoc {
 	/** Holds the name printed under the document, and carried in an export for its print. */
 	printedName = $derived(this.currentName || this.docName);
 
+	/** Says the last Save view didn't write the comparison's rules file. */
+	rulesWait = $state(false);
+	/** Says changes to the view wait for a click, though Save view goes by itself. */
+	get changesWait(): boolean {
+		return this.rulesWait && this.written.viewEdits.edits.length > 0;
+	}
+	/** Holds the options' text as the comparison's rules file has it. */
+	get rulesText(): string {
+		return this.written.rulesSaved ?? this.asRead.aui;
+	}
 	/** Says files picked together are compared: Save view writes into their rules file. */
 	get comparing() {
 		return this.compared.length > 1;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	auiChanges,
 	editAui,
 	entryOffset,
 	editableAui,
@@ -363,5 +364,33 @@ describe('withAuiEdits', () => {
 			'$[].email': { mask: 'email' }
 		});
 		expect(before.card).toEqual({ mask: 'redact' });
+	});
+});
+
+describe('auiChanges', () => {
+	const was =
+		'{"$":{"view":"diff"},"a":{"compare":false,"label":"A"},"b":{"compare":false}}';
+	const now =
+		'{"$":{"view":"diff"},"a":{"compare":false,"label":"B","mask":"redact"},"c":{"hidden":true}}';
+
+	it('lists what was set, changed and taken out, and nothing that stayed', () => {
+		expect(auiChanges(was, now)).toEqual([
+			{ pattern: 'a', option: 'label', value: 'B' },
+			{ pattern: 'a', option: 'mask', value: 'redact' },
+			{ pattern: 'b', option: 'compare', value: undefined },
+			{ pattern: 'c', option: 'hidden', value: true }
+		]);
+		expect(auiChanges(was, was)).toEqual([]);
+	});
+
+	it('made in another file, leaves what else that holds', () => {
+		const file =
+			'{"b":{"compare":false,"label":"Kept"},"other":{"compare":false}}';
+		expect(JSON.parse(editAui(file, auiChanges(was, now)))).toEqual({
+			a: { label: 'B', mask: 'redact' },
+			b: { label: 'Kept' },
+			c: { hidden: true },
+			other: { compare: false }
+		});
 	});
 });

@@ -88,7 +88,6 @@ import {
 } from './files';
 import { holdsIn } from './encodings';
 import { pickRulesFile, rememberRules, rememberedRules } from './rules-file';
-import { ruleEdits } from '@arbitrary-ui/core/input/rules-files';
 import { offerSaved, saveFile } from './save-file';
 import { writeDataSchema } from './schema-command';
 import { writeSharedSchema } from './shared-schema-command';
@@ -1891,8 +1890,7 @@ class Comparison extends Panel {
 			await rememberRules(this.state, this.key, picked);
 			this.watchAll();
 		}
-		const rules = ruleEdits(edits);
-		if (rules.length) this.writeView(this.rules, rules);
+		if (edits.length) this.writeView(this.rules, edits);
 	}
 
 	protected async message(): Promise<ToWebview> {

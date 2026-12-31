@@ -10,6 +10,7 @@ import {
 } from '@arbitrary-ui/core/infer/notes';
 import {
 	EACH,
+	parsePattern,
 	type FieldOptions,
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
@@ -81,6 +82,7 @@ import {
 	type DetailLine,
 	type Uniqueness
 } from './table-menu';
+import { sidePattern } from './compare-field-items';
 import { fieldChoices, hasSettings, type FieldSettings } from './field-panel';
 
 /**
@@ -698,9 +700,17 @@ export class TableMenus {
 	/** Makes what sets the column's field options, where ownsFieldOptions allows it and the view can be saved. */
 	#choicesOf(column: ColumnKey) {
 		const h = this.#host;
-		return this.#isOwn(column)
-			? fieldChoices(h.settings, [...h.path(), EACH, column])
-			: undefined;
+		if (!this.#isOwn(column)) return undefined;
+		const name = String(column);
+		// Two lists compared: the field's name masks it in both, or its path in each where the name reads as a path.
+		const masked = parsePattern(name)
+			? sidePattern(h.path(), [EACH, name])
+			: name;
+		return fieldChoices(
+			h.settings,
+			[...h.path(), EACH, column],
+			h.columns.comparison ? masked : undefined
+		);
 	}
 
 	/** Tells whether the column is the data's own, with options of its own (ownsFieldOptions). */

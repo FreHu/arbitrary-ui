@@ -12,7 +12,7 @@ Open the files together, then:
 - **Ignore…** turns on rules for the whole comparison: letter case, spaces at the ends of text, the order of lists, and a tolerance for numbers.
 - **One field's rules** are under **Compare** when you right-click its line, or its column's heading in a diff of two lists.
 
-**Save view** keeps the rules. The first time, it asks which file to keep them in.
+**Save view** keeps the rules, and everything else you set in the comparison, such as a label, a mask or a sort. The first time, it asks which file to keep them in. What that file holds already stays, unless you took it out here. It applies to every comparison you keep in the same file.
 
 Differences a rule lets pass show faintly, and a note above the comparison counts them. The note also says what else isn't compared: comments, the order of keys, and values that read the same, such as `1` and `"1"`. In a diff of two lists, those items count as unchanged: click **show** after that count to see them.
 

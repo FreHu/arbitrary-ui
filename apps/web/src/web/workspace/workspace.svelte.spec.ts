@@ -11,6 +11,7 @@ import {
 	rewrite,
 	type Level
 } from './folder';
+import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import { utf16 } from '@arbitrary-ui/core/infer/binary-testing';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import { freshFolder, writeFile as file, writeFiles } from './opfs-testing';
@@ -847,6 +848,11 @@ async function withPickers(stubs: Partial<Pickers>, run: () => Promise<void>) {
 	}
 }
 
+/** Gives the edit that leaves the field `pattern` out of a comparison. */
+const without = (pattern: string): AuiEdit[] => [
+	{ pattern, option: 'compare', value: false }
+];
+
 const cancelled = () =>
 	Promise.reject(new DOMException('The user aborted a request.', 'AbortError'));
 
@@ -1161,17 +1167,18 @@ describe('the pickers', () => {
 			async () => {
 				const { picked } = await ws.pickFiles();
 				expect(
-					await ws.saveComparisonRules(picked, '{"a":{"compare":false}}', false)
+					await ws.saveComparisonRules(picked, without('a'), false)
 				).toBeUndefined();
 				expect(asked).toBe(0);
 				expect(
-					await ws.saveComparisonRules(picked, '{"a":{"compare":false}}', true)
+					await ws.saveComparisonRules(picked, without('a'), true)
 				).toEqual({ written: 'calls.aui.json' });
 				expect(
-					await ws.saveComparisonRules(picked, '{"b":{"compare":false}}', false)
+					await ws.saveComparisonRules(picked, without('b'), false)
 				).toEqual({ written: 'calls.aui.json' });
 				expect(asked).toBe(1);
 				expect(JSON.parse(await readText(rules))).toEqual({
+					a: { compare: false },
 					b: { compare: false }
 				});
 			}
@@ -1225,9 +1232,9 @@ describe('the pickers', () => {
 			'rules.json',
 			{ inFolder: true },
 			async (ws, at, suggested) => {
-				expect(
-					await ws.saveComparisonRules(at, '{"a":{"compare":false}}', true)
-				).toEqual({ written: 'rules.aui.json' });
+				expect(await ws.saveComparisonRules(at, without('a'), true)).toEqual({
+					written: 'rules.aui.json'
+				});
 				expect(suggested).toEqual(['comparison.aui.json']);
 				expect(await namesInRoot()).toEqual([
 					'first.json',
@@ -1245,14 +1252,21 @@ describe('the pickers', () => {
 	});
 
 	it('a rules file named without .aui.json that already exists keeps the rules of other comparisons', async () => {
-		await file(root, 'rules.aui.json', '{"other":{"compare":true}}');
+		await file(
+			root,
+			'rules.aui.json',
+			'{"other":{"compare":false,"label":"Other"}}'
+		);
 		await compareWithSaveAs('rules', { inFolder: true }, async (ws, at) => {
-			expect(
-				await ws.saveComparisonRules(at, '{"a":{"compare":false}}', true)
-			).toEqual({ written: 'rules.aui.json' });
+			expect(await ws.saveComparisonRules(at, without('a'), true)).toEqual({
+				written: 'rules.aui.json'
+			});
 			expect(
 				JSON.parse(await readText(await root.getFileHandle('rules.aui.json')))
-			).toEqual({ other: { compare: true }, a: { compare: false } });
+			).toEqual({
+				other: { compare: false, label: 'Other' },
+				a: { compare: false }
+			});
 			expect(await namesInRoot()).toEqual([
 				'first.json',
 				'rules',
@@ -1264,9 +1278,9 @@ describe('the pickers', () => {
 
 	it('outside a folder opened, a rules file named without .aui.json has the browser ask again with it', async () => {
 		await compareWithSaveAs('rules.json', {}, async (ws, at, suggested) => {
-			expect(
-				await ws.saveComparisonRules(at, '{"a":{"compare":false}}', true)
-			).toEqual({ written: 'rules.aui.json' });
+			expect(await ws.saveComparisonRules(at, without('a'), true)).toEqual({
+				written: 'rules.aui.json'
+			});
 			// Asking again lets the browser's own prompt guard a rules.aui.json already there.
 			expect(suggested).toEqual(['comparison.aui.json', 'rules.aui.json']);
 			expect(await namesInRoot()).toEqual([
@@ -1284,7 +1298,7 @@ describe('the pickers', () => {
 			{ cancelAgain: true },
 			async (ws, at) => {
 				expect(
-					await ws.saveComparisonRules(at, '{"a":{"compare":false}}', true)
+					await ws.saveComparisonRules(at, without('a'), true)
 				).toBeUndefined();
 				expect(await namesInRoot()).toEqual([
 					'first.json',
@@ -1298,9 +1312,10 @@ describe('the pickers', () => {
 
 	it("a rules file named as a compared file's own aui file is refused", async () => {
 		await compareWithSaveAs('first', {}, async (ws, at) => {
-			expect(
-				await ws.saveComparisonRules(at, '{"a":{"compare":false}}', true)
-			).toEqual({ ownAui: 'first.aui.json', of: 'first.json' });
+			expect(await ws.saveComparisonRules(at, without('a'), true)).toEqual({
+				ownAui: 'first.aui.json',
+				of: 'first.json'
+			});
 			expect(await namesInRoot()).toEqual([
 				'first',
 				'first.json',
@@ -1312,7 +1327,7 @@ describe('the pickers', () => {
 
 	it('a file remembered with the files compared, picked for their rules, holds what it held', async () => {
 		const own = '{"a":{"label":"A"}}';
-		const others = '{"b":{"label":"B"}}';
+		const others = '{"b":{"compare":false}}';
 		const first = await file(root, 'first.json', '{"a":1}');
 		const second = await file(root, 'second.json', '{"a":2}');
 		const third = await file(root, 'third.json', '{"a":3}');
@@ -1327,11 +1342,7 @@ describe('the pickers', () => {
 			// Emptied as it is picked, as the browser does.
 			const showSaveFilePicker = () => file(root, name, '');
 			await withPickers({ showSaveFilePicker }, async () => {
-				saved = await ws.saveComparisonRules(
-					at,
-					'{"a":{"compare":false}}',
-					true
-				);
+				saved = await ws.saveComparisonRules(at, without('a'), true);
 			});
 			return saved;
 		};
@@ -1347,7 +1358,7 @@ describe('the pickers', () => {
 		});
 		expect(JSON.parse(await readText(rules))).toEqual({
 			a: { compare: false },
-			b: { label: 'B' }
+			b: { compare: false }
 		});
 	});
 

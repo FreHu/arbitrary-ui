@@ -92,6 +92,9 @@ describe('comparing files, and files saved as UTF-16', () => {
 			'calls/api-rules.aui.json': '{ "requestId": { "compare": false } }',
 			'deliveries/monday.json': '{ "parcel": "p1", "status": "Late" }',
 			'deliveries/tuesday.json': '{ "parcel": "p2", "status": "LATE" }',
+			'people/may.csv': 'id,email\n1,ann@example.com\n2,bob@example.com\n',
+			'people/june.csv': 'id,email\n1,ann@example.com\n2,eva@example.com\n',
+			'people/people-rules.aui.json': '{ "ean": { "compare": false } }',
 			'labels-old/aui.json': '{ "status": { "label": "State" } }',
 			'labels-old/labels.zip': 'PK',
 			'labels-new/aui.json': '{ "status": { "label": "Status" } }',
@@ -394,6 +397,49 @@ describe('comparing files, and files saved as UTF-16', () => {
 			await view
 				.locator('.au-rules-from', { hasText: 'api-rules.aui.json' })
 				.waitFor();
+		}));
+
+	test('Save view in a comparison keeps a mask too, beside what the rules file holds', () =>
+		vs.run('compare-save-mask', async ({ page, folder, step }) => {
+			await step('pick may.csv and june.csv, Compare in Arbitrary UI');
+			await explorerRow(page, 'people').click();
+			await explorerRow(page, 'may.csv').click();
+			await explorerRow(page, 'june.csv').click({ modifiers: ['Control'] });
+			await explorerRow(page, 'june.csv').click({ button: 'right' });
+			await pickContextMenu(page, 'Compare in Arbitrary UI');
+			const view = preview(page);
+			await previewShows(view, 'eva@example.com');
+
+			await step('Email → Settings → Mask → Hide all: both sides are hidden');
+			await view
+				.locator('.au-td[data-key="email"]')
+				.first()
+				.click({ button: 'right' });
+			await view.getByRole('menuitemradio', { name: 'Settings' }).click();
+			const panel = view.locator('.au-column-settings');
+			await panel.getByRole('button', { name: /^Mask/ }).click();
+			await panel.getByRole('button', { name: /^Hide all/ }).click();
+			await view
+				.getByText('@example.com')
+				.first()
+				.waitFor({ state: 'detached' });
+
+			await step('Save view → people-rules.aui.json: the mask is in it');
+			await page.keyboard.press('Escape');
+			await unsavedViewButton(view).click();
+			await page
+				.locator('.quick-input-widget .monaco-list-row', {
+					hasText: 'people-rules.aui.json'
+				})
+				.click();
+			assert.deepEqual(
+				await jsonOnceHolding(
+					join(folder, 'people', 'people-rules.aui.json'),
+					'mask'
+				),
+				{ ean: { compare: false }, email: { mask: 'redact' } }
+			);
+			await unsavedViewButton(view).waitFor({ state: 'detached' });
 		}));
 
 	test('a new rules file named without .aui.json gets it added', () =>

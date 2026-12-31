@@ -90,7 +90,7 @@ You can change values in a CSV, TSV, JSON or markdown file: turn on **Edit** (th
 
 **Save view**, the disk icon in the header, keeps your sorting, filters and other changes to the view in an aui file beside the data. It is amber while something isn't saved.
 
-For a file you opened by itself, the browser asks where the aui file goes the first time, and offers the right name. After that, **Save view** writes there without asking. If you cancel, the view stays as it is and unsaved. An aui file beside it in a folder you opened is found without asking, and the view goes into it. **Always save** starts once the file has an aui file that the browser lets the app write, so the browser never asks by itself. The icon stays amber until then.
+For a file you opened by itself, the browser asks where the aui file goes the first time, and offers the right name. After that, **Save view** writes there without asking. If you cancel, the view stays as it is and unsaved. An aui file beside it in a folder you opened is found without asking, and the view goes into it. Files you compare keep theirs in [one file for the comparison](comparison-rules.md#setting-rules-by-clicking), and options you type in its tab are written there on **Save view** too, not as you type. **Always save** starts once the file has an aui file that the browser lets the app write, so the browser never asks by itself. The icon stays amber until then.
 
 > [!WARNING]
 > Don't pick an aui file that exists already in that dialog, unless you want to start it over: the browser empties a file as you pick it. To keep what it holds, open the file's folder, or pick both files together with **Open files…**.

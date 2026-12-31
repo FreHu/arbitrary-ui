@@ -29,18 +29,26 @@ export interface FieldChoices {
 	putBack: (option: keyof FieldOptions) => void;
 }
 
-/** Makes what sets the options of the field at `at`; undefined where the view can't be saved. */
+/**
+ * Makes what sets the options of the field at `at`; undefined where the view can't be saved. A mask goes on `maskKey`
+ * where given: a column of two lists compared is in neither at its own path.
+ */
 export function fieldChoices(
 	s: RenderSettings,
-	at: Path
+	at: Path,
+	maskKey?: string
 ): FieldChoices | undefined {
 	const { choices } = s;
 	if (!choices || !s.savesView) return undefined;
+	const where = (option: keyof FieldOptions) =>
+		option === 'mask' ? { key: maskKey } : {};
 	return {
-		set: (option, value) => choices.set(at, option, value ?? null),
+		set: (option, value) =>
+			choices.set(at, option, value ?? null, where(option)),
 		setUnless: (isDefault, option, value) =>
 			choices.setUnless(isDefault, at, option, value, choiceBase(s)),
-		putBack: (option) => choices.putBack(at, option, choiceBase(s))
+		putBack: (option) =>
+			choices.putBack(at, option, choiceBase(s), where(option))
 	};
 }
 

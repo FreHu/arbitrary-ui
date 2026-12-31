@@ -1525,7 +1525,11 @@
 		file: savesInto,
 		invalid: shown.auiRead.invalid,
 		// With no aui file yet, a click has to say where it goes: the button stays amber until then.
-		atOnce: !!shown.exampleId || (display.savesView && !ws.auiUnplaced),
+		atOnce:
+			!!shown.exampleId
+			|| (display.savesView
+				&& !ws.auiUnplaced
+				&& !(shown.comparing && !savesInto)),
 		waits: od.optionsWait,
 		save: (edits, how) => {
 			untrack(() => od.saveView(edits, fromSidecars.sources, !how?.atOnce));
@@ -1537,7 +1541,9 @@
 		shown.exampleId
 			? undefined
 			: auiFilesUsed(fromSidecars.sources).filter(
-					(f) => f.kind !== 'own' || !ws.auiUnplaced
+					(f) =>
+						f.kind !== 'own'
+						|| !(ws.auiUnplaced || (shown.comparing && !savesInto))
 				)
 	);
 	/** Holds what the header's Save view button shows. */

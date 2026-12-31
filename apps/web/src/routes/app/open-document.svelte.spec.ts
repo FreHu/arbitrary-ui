@@ -619,6 +619,7 @@ const WRITE: { [K in keyof Omit<Written, 'owed'>]: (w: Written) => void } = {
 			files: { 'schemas/defs.json': '{}' }
 		}),
 	rulesName: (w) => (w.rulesName = 'calls.aui.json'),
+	rulesSaved: (w) => (w.rulesSaved = '{"name": {"compare": false}}'),
 	viewEdits: (w) => w.viewEdits.choices.set(['name'], 'hidden', true),
 	imageAnswers: (w) => {
 		w.imageAnswers.shown = true;

@@ -72,7 +72,6 @@ import {
 	type Seen
 } from './folder';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
-import { withRulesOf } from '@arbitrary-ui/core/input/rules-files';
 import { Refusal } from '@arbitrary-ui/core/input/unreadable';
 import type { AuiFile, PartPlace } from '@arbitrary-ui/core/infer/aui';
 import {
@@ -1049,16 +1048,21 @@ export class Workspace {
 	}
 
 	/**
-	 * Writes a comparison's rules, the `compare` options of `text`, into the aui file that keeps them. Without one, `ask` (from a
-	 * click) has the browser ask where, starting beside the first file, and remembers it for these
-	 * files; without `ask`, nothing is written. Gives the file's name once written, or `ownAui` when
-	 * the name picked is the own aui file `of` one of the files compared.
+	 * Makes `edits` in the aui file that keeps a comparison's rules, as it is on disk now: what it holds of others stays.
+	 * Without one, `ask` (from a click) has the browser ask where, starting beside the first file, and remembers it for
+	 * these files; without `ask`, nothing is written. Gives the file's name once written, `ownAui` when the name picked is
+	 * the own aui file `of` one of the files compared, or `invalid`, the name of a file that takes no edits.
 	 */
 	async saveComparisonRules(
 		at: readonly Current[],
-		text: string,
+		edits: readonly AuiEdit[],
 		ask: boolean
-	): Promise<{ written: string } | { ownAui: string; of: string } | undefined> {
+	): Promise<
+		| { written: string }
+		| { ownAui: string; of: string }
+		| { invalid: string }
+		| undefined
+	> {
 		let h = this.rulesFor(at);
 		if (!h) {
 			if (!ask) return undefined;
@@ -1073,10 +1077,12 @@ export class Workspace {
 				&& (await h.requestPermission({ mode: 'readwrite' })) === 'granted');
 		if (!granted) return undefined;
 		const rules = h;
-		await this.#inTurn(() =>
-			rewrite(rules, (now) => withRulesOf(now ?? '', text))
+		const { written } = await this.#inTurn(() =>
+			rewrite(rules, (now = '') =>
+				editableAui(now) ? editAui(now, edits) : undefined
+			)
 		);
-		return { written: h.name };
+		return written === undefined ? { invalid: h.name } : { written: h.name };
 	}
 
 	/** Has the browser ask for a file to keep the rules of the files `at`, not the own aui file of one of them. */

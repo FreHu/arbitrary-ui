@@ -243,6 +243,29 @@ export function editAui(
 	return out;
 }
 
+/** Lists the edits that make the options of the text `was` those of `now`: what `now` no longer has goes. */
+export function auiChanges(was: string, now: string): AuiEdit[] {
+	const [before, after] = [was, now].map((text) => {
+		const read = readLoosely(text);
+		return isPlainObject(read) ? read : {};
+	});
+	return [...new Set([...Object.keys(before), ...Object.keys(after)])].flatMap(
+		(pattern) => {
+			const [a, b] = [before, after].map((file) => {
+				const options = Object.hasOwn(file, pattern) ? file[pattern] : {};
+				return isPlainObject(options) ? options : {};
+			});
+			return [...new Set([...Object.keys(a), ...Object.keys(b)])]
+				.filter((option) => stringify(a[option]) !== stringify(b[option]))
+				.map((option) => ({
+					pattern,
+					option: option as keyof FieldOptions,
+					value: b[option]
+				}));
+		}
+	);
+}
+
 /** Holds the longest entry written on one line. */
 const MAX_LINE = 100;
 
