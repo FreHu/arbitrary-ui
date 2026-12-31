@@ -317,7 +317,14 @@
 		</div>
 	{/if}
 	{#if doc && current}
-		{#if summary?.note}
+		{#if summary?.error}
+			<p
+				class="banner error"
+				role="alert"
+			>
+				{summary.error}
+			</p>
+		{:else if summary?.note}
 			<p
 				class="banner note"
 				role="status"

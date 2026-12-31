@@ -49,6 +49,8 @@ function capture(text: string, more: Partial<Capture>): Capture {
 	};
 }
 
+const alerts = () =>
+	[...document.querySelectorAll('[role=alert]')].map((a) => a.textContent);
 const keys = () =>
 	[...table().querySelectorAll('thead th[data-key]')].map((th) =>
 		th.getAttribute('data-key')
@@ -211,8 +213,35 @@ describe('a captured response', () => {
 		await expect.element(page.getByText('B-2')).toBeVisible();
 	});
 
-	it('announces why a JSON-LD block search engines ignore doesn’t show', async () => {
-		await show('{"@type": "Broken",}', { invalidJson: 'trailing comma' });
-		await expect.element(page.getByRole('alert')).toBeVisible();
+	it.each([
+		['a trailing comma', '{"@type": "Broken",}'],
+		['a line break in a text', '{"@type": "Product", "name": "Big\nmug"}'],
+		['an unescaped quote', '{"@type": "Product", "name": "A 5" mug"}'],
+		['HTML entities', '{&quot;@type&quot;: &quot;Product&quot;}'],
+		[
+			'an HTML comment around it',
+			'<!--\n{"@type": "Product", "name": "Mug"}\n-->'
+		],
+		[
+			'a template left unfilled',
+			'{"@type": "Product", "price": {{ product.price }}}'
+		],
+		['a cut end', '{"@type": "Product", "name": "Mug", "offers": {"pri']
+	])(
+		'shows a JSON-LD block with %s as written, under why search engines ignore it',
+		async (_, text) => {
+			await show(text, { invalidJson: 'the reason' });
+			await expect
+				.poll(alerts)
+				.toEqual([expect.stringContaining('the reason')]);
+			await expect
+				.poll(() => document.querySelector('pre.code-block')?.textContent)
+				.toBe(text);
+		}
+	);
+
+	it('says why an empty JSON-LD block is ignored', async () => {
+		await show('', { invalidJson: 'the reason' });
+		await expect.poll(alerts).toEqual([expect.stringContaining('the reason')]);
 	});
 });

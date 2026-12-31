@@ -915,6 +915,22 @@ describe("an HTML page's JSON-LD", () => {
 		expect(pick(list, summaries)).toBe(orders);
 		expect(pick([ld], summaries)).toBe(ld);
 	});
+
+	it("one that isn't JSON opens only when nothing else reads", () => {
+		const all = fromScripts(['{"@type": "Broken",}', ORG, PAGE].map(ldJson));
+		const summaries = new Map(all.map((c) => [c.id, summarize(c)]));
+		expect(pick(all, summaries)?.id).toBe(STRUCTURED_ID);
+		const broken = all.filter((c) => c.invalidJson !== undefined);
+		expect(broken).toHaveLength(1);
+		expect(pick(broken, summaries)).toBe(broken[0]);
+	});
+
+	it('an empty block says so in the list', () => {
+		const [empty] = fromScripts([ldJson(' ')]).filter(
+			(c) => c.invalidJson !== undefined
+		);
+		expect(summarize(empty).error).toBeTruthy();
+	});
 });
 
 // The shape huggingface.co/chat writes: one block per fetch its server made, the body as text.

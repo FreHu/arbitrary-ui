@@ -414,12 +414,13 @@ export interface Summary {
 	checking?: boolean;
 	/** Says what the reader should know about how it shows: a body that doesn't read, shown as text. */
 	note?: string;
+	/** Says why the entry is no data at all, over its text: a JSON-LD block that isn't JSON. */
 	error?: string;
 }
 
 /**
  * Reads a capture as every host reads a text, but for what doesn't read: JSON cut off partway shows as far as it
- * goes, a block picked on the page and any other body as its text.
+ * goes, a JSON-LD block that isn't JSON as its code, a block picked on the page and any other body as its text.
  */
 export class CaptureReader extends DocumentReader {
 	readonly #capture: Capture;
@@ -438,9 +439,15 @@ export class CaptureReader extends DocumentReader {
 		const { invalidJson, picked } = this.#capture;
 		this.note = undefined;
 		this.asText = false;
-		// The app's reader would forgive what search engines don't: the strict parser's verdict stands.
-		if (invalidJson !== undefined)
-			throw new Error(t('extension.invalidJsonLd', { message: invalidJson }));
+		// The app's reader would forgive what search engines don't: the strict parser's verdict stands. The language
+		// is named, as one guessed (HTML, of a block in an HTML comment) would lay the text out its own way.
+		if (invalidJson !== undefined) {
+			this.asText = true;
+			return {
+				...valueShown(this.#capture.text),
+				comments: { $: { format: 'code', language: 'json' } }
+			};
+		}
 		try {
 			const read = super.readAnew(...input);
 			return picked && typeof read.value === 'string'
@@ -520,7 +527,11 @@ export function summarize(
 		name: readName(c),
 		options: { missing, ...cellReading(captureOptions(c)) }
 	});
-	const { value, error, checking } = read;
+	const { value, checking } = read;
+	const error =
+		c.invalidJson === undefined
+			? read.error
+			: t('extension.invalidJsonLd', { message: c.invalidJson });
 	const about = { reader, note: reader.note, error };
 	if (checking || error !== undefined) return { ...about, rows: 0, checking };
 	if (reader.asText) return { ...about, rows: 0, text: true };
@@ -543,7 +554,7 @@ export function rowCount(value: unknown): number {
  * Chooses what the picker should open: the block the person picked last on the page, else the newest
  * list, else the newest response with field names. The page's whole state (`__NEXT_DATA__`, `__NUXT_DATA__`) only when
  * no response or query is worth it, its JSON-LD only when nothing else is there: they describe the
- * page, the responses fill it.
+ * page, the responses fill it. A block that isn't JSON only when nothing reads.
  */
 export function pick(
 	captures: Capture[],
@@ -554,7 +565,10 @@ export function pick(
 	const newest = [...captures].reverse();
 	const best = (list: Capture[]) =>
 		list.find((c) => (summaries.get(c.id)?.rows ?? 0) >= 2)
-		?? list.find((c) => !summaries.get(c.id)?.positional);
+		?? list.find((c) => {
+			const s = summaries.get(c.id);
+			return !s?.positional && s?.error === undefined;
+		});
 	const last = [NEXT_DATA_ID, NUXT_DATA_ID, STRUCTURED_ID, PAGE_HEAD_ID];
 	return (
 		best(newest.filter((c) => !last.includes(c.id)))
@@ -562,6 +576,7 @@ export function pick(
 		?? captures.find((c) => c.id === NUXT_DATA_ID)
 		?? captures.find((c) => c.id === STRUCTURED_ID)
 		?? captures.find((c) => c.id === PAGE_HEAD_ID)
+		?? captures.find((c) => summaries.get(c.id)?.error !== undefined)
 	);
 }
 
