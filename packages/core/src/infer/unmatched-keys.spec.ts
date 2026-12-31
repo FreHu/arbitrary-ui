@@ -174,3 +174,12 @@ describe('a key whose mask hides something', () => {
 		expect(unmatchedKeys(each, doc, {})).toEqual([]);
 	});
 });
+
+it('takes a column of two lists compared as a place, only where they show as one table', () => {
+	const lists = { a: [{ id: 1, city: 'Brno' }], b: [{ id: 1, town: 'Brno' }] };
+	const keys = ['$[].city', '$[].town', '$[].cty', '$[].id.x'];
+	const left = (options: AuiOptions) =>
+		unmatchedKeys(keys, lists, options).map((k) => k.name);
+	expect(left({ $: { view: 'diff' } })).toEqual(['$[].cty', '$[].id.x']);
+	expect(left({ $: { view: 'pivot' } })).toEqual(keys);
+});

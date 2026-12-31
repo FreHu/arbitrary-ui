@@ -10,7 +10,8 @@ import {
 	type Path
 } from './aui';
 import { mapChildren } from './children';
-import { isPlainObject } from './guards';
+import { rowLists } from './diff';
+import { isPlainObject, valueAt } from './guards';
 import { MarkdownDoc } from './markdown';
 import { markdownPlaces } from './markdown/markdown-options';
 import { convertedKey } from './values/convert';
@@ -140,6 +141,24 @@ export function unmatchedKeys(
 	});
 }
 
+/**
+ * Gives the columns of two lists compared where they show as one table (`view: diff`): a column's own options stand at
+ * its place in that table, which is in neither list.
+ */
+function* diffColumnsIn(
+	value: unknown,
+	auiOptions: AuiOptions
+): Generator<Path> {
+	for (const [key, { view }] of Object.entries(auiOptions)) {
+		const at = view === 'diff' && parsePattern(key);
+		const lists = at && rowLists(valueAt(value, at));
+		if (!lists) continue;
+		const rows = [...lists[1], ...lists[3]];
+		for (const name of new Set(rows.flatMap(Object.keys)))
+			yield [...at, 0, name];
+	}
+}
+
 /** Lists the unmatched among keys that all reach into texts of JSON, or none (`texts`). */
 function unmatchedAmong(
 	keys: readonly string[],
@@ -159,6 +178,9 @@ function unmatchedAmong(
 			paths.push({ key, segments, toParent: segments.length === 1 });
 	}
 	for (const name of added) names.delete(name);
+	if (paths.length)
+		for (const column of diffColumnsIn(value, auiOptions))
+			paths = paths.filter((p) => !matches(p.segments, column));
 	const markdownAt = markdownIn(value);
 	let seen = 0;
 	for (const path of placesIn(value, [], texts)) {
