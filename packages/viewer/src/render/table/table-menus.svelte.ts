@@ -720,9 +720,10 @@ export class TableMenus {
 
 	/**
 	 * Finds where a mask on the column goes when the data has no such column at the table's path: on the field's name,
-	 * or on its path in the data where the name reads as a path. Undefined where the column is the data's as shown.
+	 * or on its path in the data where the name reads as a path. Undefined where the column is the data's as shown,
+	 * 'none' where it is no field of the data.
 	 */
-	#maskPlaceOf(column: ColumnKey): MaskPlace | undefined {
+	#maskPlaceOf(column: ColumnKey): MaskPlace | 'none' | undefined {
 		const h = this.#host;
 		const name = String(column);
 		const path = h.path();
@@ -735,10 +736,11 @@ export class TableMenus {
 			};
 		const lists = h.fieldOptions()?.unnest;
 		const [row] = h.columns.rows;
-		if (!lists?.length || !row) return undefined;
+		const place = lists?.length && row && h.placeOf()?.(row.key, column);
+		if (!place) return undefined;
 		const at = [...path, ...unnestPattern(lists), EACH, name];
 		// A column that names what a row sat in is no field, but the list's name: a mask on that would hide all of it.
-		if (h.placeOf()?.(row.key, column)?.length !== at.length) return undefined;
+		if (place.length !== at.length) return 'none';
 		return { key: readsAsPath ? pathPattern(at) : name, at };
 	}
 

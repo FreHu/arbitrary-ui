@@ -33,8 +33,8 @@ export interface FieldChoices {
 	) => void;
 	/** Undoes what the reader set of an option (see ViewChoices.putBack). */
 	putBack: (option: keyof FieldOptions) => void;
-	/** Holds the mask of a column shown away from its data (MaskPlace), which its options in the table don't tell. */
-	maskInData?: MaskInData;
+	/** Holds the mask of a column shown away from its data (MaskPlace), which its options in the table don't tell; 'none' where no mask can hide it. */
+	maskInData?: MaskInData | 'none';
 }
 
 /** Says where a column's mask goes when its table shows it at a path the data doesn't have: two lists compared, lists split into rows. */
@@ -58,20 +58,21 @@ function maskInData(s: RenderSettings, { key, at }: MaskPlace): MaskInData {
 
 /**
  * Makes what sets the options of the field at `at`; undefined where the view can't be saved. A mask goes to
- * `maskPlace` where given, as the data has nothing at `at`.
+ * `maskPlace` where given, as the data has nothing at `at`; 'none' offers no mask.
  */
 export function fieldChoices(
 	s: RenderSettings,
 	at: Path,
-	maskPlace?: MaskPlace
+	maskPlace?: MaskPlace | 'none'
 ): FieldChoices | undefined {
 	const { choices } = s;
 	if (!choices || !s.savesView) return undefined;
+	const place = maskPlace === 'none' ? undefined : maskPlace;
 	const where = (option: keyof FieldOptions) =>
-		option === 'mask' ? { key: maskPlace?.key } : {};
+		option === 'mask' ? { key: place?.key } : {};
 	return {
 		...(maskPlace && {
-			maskInData: maskInData(s, maskPlace)
+			maskInData: place ? maskInData(s, place) : 'none'
 		}),
 		set: (option, value) =>
 			choices.set(at, option, value ?? null, where(option)),

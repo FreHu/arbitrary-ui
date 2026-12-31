@@ -71,8 +71,8 @@ export interface ValueField {
 	/** Says how its dates show, and sets it; unset where it holds none. */
 	dates?: DateStyling;
 	set: OptionSetter;
-	/** Holds its mask where `own` doesn't tell it: the table shows it away from its data. */
-	maskInData?: MaskInData;
+	/** Holds its mask where `own` doesn't tell it: the table shows it away from its data. 'none' offers no mask. */
+	maskInData?: MaskInData | 'none';
 	/** Says its numbers are read from text, so the decimal separator they are written with can be stated. */
 	fromText?: boolean;
 	/** Undoes what the reader set of an option: the file's own value again (see ViewChoices.putBack). */
@@ -190,14 +190,15 @@ export function valueSettings(f: ValueField): MenuItem[] {
 				setEllipsis: (e) => set('ellipsis', e)
 			})
 		);
-	items.push(
-		maskItem({
-			current: f.maskInData ? f.maskInData.current : own?.mask,
-			elsewhere: f.maskInData?.elsewhere,
-			sample: f.writtenSample,
-			set: (mask) => set('mask', mask)
-		})
-	);
+	if (f.maskInData !== 'none')
+		items.push(
+			maskItem({
+				current: f.maskInData ? f.maskInData.current : own?.mask,
+				elsewhere: f.maskInData?.elsewhere,
+				sample: f.writtenSample,
+				set: (mask) => set('mask', mask)
+			})
+		);
 	return items;
 }
 

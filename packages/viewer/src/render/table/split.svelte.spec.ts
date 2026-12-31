@@ -12,6 +12,7 @@ import {
 	panelClick,
 	renderView,
 	rightClick,
+	settingsPanel,
 	show,
 	showReporting
 } from '../table-testing';
@@ -179,6 +180,25 @@ describe('a table split into rows', () => {
 			option: 'mask',
 			value: 'redact'
 		});
+	});
+
+	it('offers no mask on a column that names what a row sat in', async () => {
+		await showReporting(
+			companies,
+			'{ "$": { "unnest": ["departments", "projects"] } }'
+		);
+		const groups = () =>
+			[...settingsPanel()!.querySelectorAll('.summary .name')].map((n) =>
+				n.textContent?.trim()
+			);
+		await openSettings(heading('Budget'));
+		await expect.poll(groups).toContain(t('menu.mask'));
+		await openSettings(heading('Departments'));
+		await expect
+			.poll(() => settingsPanel()?.getAttribute('aria-label'))
+			.toContain('Departments');
+		await expect.poll(groups).toContain(t('menu.format'));
+		expect(groups()).not.toContain(t('menu.mask'));
 	});
 
 	it('hides one whose name reads as a path, at its place in the lists', async () => {
