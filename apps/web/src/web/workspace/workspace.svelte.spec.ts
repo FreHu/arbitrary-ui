@@ -13,7 +13,7 @@ import {
 } from './folder';
 import { utf16 } from '@arbitrary-ui/core/infer/binary-testing';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
-import { freshFolder, writeFile as file } from './opfs-testing';
+import { freshFolder, writeFile as file, writeFiles } from './opfs-testing';
 import {
 	deleteEntry,
 	findEntry,
@@ -969,6 +969,26 @@ describe('the pickers', () => {
 		expect(await readText(await root.getFileHandle('a.aui.json'))).toBe(
 			'{"y":{}}'
 		);
+	});
+
+	it('a file picked again by itself keeps the files remembered beside it, and takes one picked with it', async () => {
+		await writeFiles(root, {
+			'p.csv': 'a\n1\n',
+			'p.aui.json': '{"a":{}}',
+			'p.css': '.a {}'
+		});
+		const data = await root.getFileHandle('p.csv');
+		const aui = await root.getFileHandle('p.aui.json');
+		const css = await root.getFileHandle('p.css');
+		const ws = new Workspace();
+		await ws.init();
+		await ws.addFiles([data, aui]);
+		await ws.addFiles([data]);
+		const [at] = await ws.addFiles([data, css]);
+		expect(await ws.load(at)).toMatchObject({
+			auiText: '{"a":{}}',
+			css: '.a {}'
+		});
 	});
 
 	it('text no file holds saves as a new file where the reader picks, remembered as a file picked is', async () => {

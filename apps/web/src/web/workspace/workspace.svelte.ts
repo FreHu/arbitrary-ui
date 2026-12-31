@@ -885,8 +885,12 @@ export class Workspace {
 		this.opened = [view, ...rest];
 	}
 
+	/** Remembers a file or folder, with what `extra` has for it: a field unset there stays as remembered. */
 	async #remember(at: Handled, extra: EntryFields = {}): Promise<Entry> {
 		const known = await findEntry(at.handle);
+		const given: EntryFields = Object.fromEntries(
+			Object.entries(extra).filter(([, value]) => value !== undefined)
+		);
 		const entry: Entry = {
 			...(known ?? {
 				id: crypto.randomUUID(),
@@ -894,7 +898,7 @@ export class Workspace {
 			}),
 			// The handle just picked, dropped or launched carries the browser's permission; the one kept may not.
 			...at,
-			...extra,
+			...given,
 			openedAt: Date.now()
 		};
 		await putEntry(entry);
