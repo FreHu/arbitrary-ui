@@ -13,7 +13,6 @@ import { DocumentViewer } from './document-viewer';
 import { createKeptStore } from './kept';
 import {
 	callHost,
-	fileAddress,
 	fileNameOf,
 	fileOf,
 	listFiles,
@@ -24,12 +23,9 @@ import {
 	type FileRef,
 	type LoadedDocument
 } from './loader';
-import {
-	embedsBeside,
-	type HostResolved,
-	type ViewerServices
-} from './services';
+import { embedsBeside, type ViewerServices } from './services';
 import { watchBeside, watchFile } from './watch';
+import { openLink, openPage, PAGE_KIND } from './links';
 import { acceptLoaded } from './load-state';
 import type {
 	BetterSidebarService,
@@ -42,7 +38,6 @@ import type {
 } from './types';
 
 const PAGE_ID = `${ID}/page`;
-const PAGE_KIND = 'arbitrary-ui';
 
 /** The context the loading components close over; set by `apply`. */
 let ctxForLoad: DshContext;
@@ -379,36 +374,6 @@ function disposeSeat(value: unknown) {
 	else (value as DshSeat | undefined)?.dispose?.();
 }
 
-function openPage(
-	ctx: DshContext,
-	sessionId: string,
-	path: string,
-	heading?: string
-) {
-	const sidebar = ctx.get('sidebarRight') as
-		| { openResource?: (address: string, options?: unknown) => void }
-		| undefined;
-	if (typeof sidebar?.openResource !== 'function')
-		throw new Error('The right Sidebar is not available');
-	sidebar.openResource(fileAddress(sessionId, path), {
-		kind: PAGE_KIND,
-		...(heading ? { params: { heading } } : {})
-	});
-}
-
-function openFolder(ctx: DshContext, path: string): boolean {
-	const sidebar = ctx.get('sidebarRight') as
-		| { openTab?: (kind: string, options?: unknown) => void }
-		| undefined;
-	if (typeof sidebar?.openTab !== 'function') return false;
-	try {
-		sidebar.openTab('files', { params: { path } });
-		return true;
-	} catch {
-		return false;
-	}
-}
-
 function createServices(ctx: DshContext): ViewerServices {
 	const files = ctx.remote.workspaceFiles;
 	return {
@@ -418,26 +383,7 @@ function createServices(ctx: DshContext): ViewerServices {
 		everyFileBeside: (file, signal) =>
 			listFiles(ctx, file, { every: true }, signal),
 		runtime: () => callHost<{ js: string; css: string }>(ctx, 'runtime', {}),
-		async openLink(file, href, _how, signal) {
-			const resolved = await callHost<HostResolved>(
-				ctx,
-				'link',
-				{ sessionId: file.sessionId, path: file.path, href },
-				signal
-			);
-			if (resolved.kind === 'outside') return { outside: true };
-			if (resolved.kind === 'several') return { several: resolved.paths };
-			if (resolved.kind === 'missing') return { missing: true };
-			if (resolved.kind === 'folder') {
-				const revealed = openFolder(ctx, resolved.path);
-				return revealed ? { folder: true, revealed: true } : { folder: true };
-			}
-			if (resolved.kind === 'file') {
-				openPage(ctx, file.sessionId, resolved.path, resolved.fragment);
-				return { opened: true };
-			}
-			return { failed: true };
-		},
+		openLink: (file, href, _how, signal) => openLink(ctx, file, href, signal),
 		async reload(file, options, signal) {
 			return loadDocument(
 				ctx,

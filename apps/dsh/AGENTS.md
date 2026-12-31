@@ -6,7 +6,7 @@ DeepSeek Harness plugin (`dsh-arbitrary-ui`). [docs/dsh.md](../../docs/dsh.md) s
 
 - `src/client.ts`: registers document previews, Better Sidebar's viewer and actions, and the plugin's own page type; creates the Host RPC services. `src/kept.ts`: the toolbar's picks in the page's storage, an entry per setting, read afresh as other windows write them.
 - `src/document-viewer.ts`: one shadow root per file, the shared toolbar, Edit, Save view, rename, Read all and light/dark scheme.
-- `src/loader.ts`: reads files through `workspaceFiles`, calls the Host for the files beside them, and hands both to `docShown`; `src/services.ts` is the viewer's service interface; `src/resolved.ts` is the link result type.
+- `src/loader.ts`: reads files through `workspaceFiles`, calls the Host for the files beside them, and hands both to `docShown`; `src/services.ts` is the viewer's service interface; `src/links.ts` follows links (core's `followPlace`); `src/resolved.ts` is what the Host answers for a file the document shows.
 - Export: `document-viewer.ts` gives the toolbar the page's code and `folderBeside` (`services.ts`). The page's own download saves the file. `src/masked-exports.spec.ts` runs both halves over files on disk.
 - `src/watch.ts`: follows the data file, and the files beside it (`besidePaths` in `loader.ts`), as they change on disk. A change beside the data reads only those files again.
 - `src/host-files.ts`: file reads, path confinement, sidecar and schema resolution, links, and versioned writes. `src/host.ts`: the owner-only Connection RPC channel (`/arbitrary-ui`). `src/file-types.ts`: definitions taken from the registry.

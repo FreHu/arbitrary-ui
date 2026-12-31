@@ -94,6 +94,7 @@
 		OutlineFound,
 		setOutlineFound
 	} from './diagram/outline-shown.svelte';
+	import type { Created } from '@arbitrary-ui/core/input/follow-link';
 	import { answerAt } from './tooltip.svelte.ts';
 	import IconSettings from '~icons/lucide/sliders-horizontal';
 	import IconEye from '~icons/lucide/eye';
@@ -126,7 +127,6 @@
 		headingIn,
 		linkFromRoot,
 		shutBecause,
-		type Created,
 		type LinkHow,
 		type OpenLink
 	} from './links';

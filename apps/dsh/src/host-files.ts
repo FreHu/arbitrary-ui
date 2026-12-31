@@ -5,7 +5,6 @@ import { MAX_EXPORTED, walkBelow } from '@arbitrary-ui/core/input/walk-below';
 import {
 	folderPath,
 	inFolder,
-	linkInFolder,
 	linkTarget
 } from '@arbitrary-ui/core/input/folder-path';
 import {
@@ -16,6 +15,10 @@ import {
 	type FolderReader
 } from '@arbitrary-ui/core/input/read-beside';
 import { dirname, isAbsolute, join, normalize, relative } from 'node:path';
+import {
+	placeOfLink,
+	type LinkPlace
+} from '@arbitrary-ui/core/input/follow-link';
 import type { ResolvedFile } from './resolved';
 import { decodeUtf8Text, TEXT_LIMIT } from './text';
 
@@ -535,60 +538,25 @@ export async function resolveLink(
 	backend: HostBackend,
 	request: LinkRequest,
 	signal?: AbortSignal
-): Promise<ResolvedFile> {
+): Promise<LinkPlace> {
 	const root = await rootOf(backend, request.sessionId, request.path, signal);
-	let target;
-	try {
-		target = await linkInFolder(root.fileDir, request.href, (path) =>
-			inFolder(path, namesIn(root, signal))
-		);
-	} catch {
-		return { kind: 'notPath' };
-	}
-	if (!target) return { kind: 'notPath' };
-	if ('outside' in target) return { kind: 'outside' };
-	if ('several' in target) return { kind: 'several', paths: target.several };
-	if (target.path === '') {
-		const abs = root.readRoot;
-		return {
-			kind: 'folder',
-			path: root.inside ? '' : abs,
-			absolutePath: abs,
-			...('fragment' in target
-				&& target.fragment !== undefined && { fragment: target.fragment })
-		};
-	}
-	const at = await statAt(root, target.path, signal);
-	if (at?.outside) return { kind: 'outside' };
-	const abs = at?.absolutePath ?? absoluteUnder(root.readRoot, target.path);
-	if (!abs) return { kind: 'notPath' };
-	const pathShown = root.inside ? target.path : abs;
-	if (!at?.info) {
-		return {
-			kind: 'missing',
-			path: pathShown,
-			absolutePath: abs,
-			...('fragment' in target
-				&& target.fragment !== undefined && { fragment: target.fragment })
-		};
-	}
-	if (at.info.type === 'directory')
-		return {
-			kind: 'folder',
-			path: pathShown,
-			absolutePath: abs,
-			...('fragment' in target
-				&& target.fragment !== undefined && { fragment: target.fragment })
-		};
-	if (at.info.type !== 'file') return { kind: 'notPath' };
-	return {
-		kind: 'file',
-		path: pathShown,
-		absolutePath: abs,
-		version: at.info.version,
-		...('fragment' in target
-			&& target.fragment !== undefined && { fragment: target.fragment })
-	};
+	/** Holds where the link's file or folder is, links on the disk followed. */
+	let absolutePath: string | undefined;
+	const place = await placeOfLink(root.fileDir, request.href, {
+		find: (path) => inFolder(path, namesIn(root, signal)),
+		async kindAt(path) {
+			const at = await statAt(root, path, signal);
+			if (at?.outside) return 'outside';
+			absolutePath = at?.absolutePath;
+			if (at?.info?.type === 'directory') return 'folder';
+			return at?.info?.type === 'file' ? 'file' : undefined;
+		}
+	});
+	// The page opens a file outside the workspace by its full path.
+	if (root.inside || !('path' in place) || place.path === undefined)
+		return place;
+	const path = place.path === '' ? root.readRoot : absolutePath;
+	return path === undefined ? { kind: 'missing' } : { ...place, path };
 }
 
 /** Writes a text file only when it still holds `version`, or when absent for a new one. */

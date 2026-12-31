@@ -43,4 +43,4 @@ Turn on **Edit** on the toolbar and click a value ([viewer.md](viewer.md#changin
 
 The aui file, the folder's `aui.json`, CSS, the JSON Schema and a song's lyrics apply, as in the app ([customizing.md](customizing.md)). The page follows each of them as it is saved.
 
-Links and embeds reach files in the Session's workspace. For a file from outside it, or one opened through a linked folder that leads outside, they reach only that file's own folder. What the plugin may read and write is in [security.md](security.md#the-deepseek-harness-plugin).
+Links and embeds reach files in the Session's workspace. For a file from outside it, or one opened through a linked folder that leads outside, they reach only that file's own folder. A link opens a file the viewer shows, in a tab of its own, and a folder in the list of files. Any other file, such as an archive, stays shut, and the page says why. A link to a file that isn't there doesn't offer to make it. What the plugin may read and write is in [security.md](security.md#the-deepseek-harness-plugin).

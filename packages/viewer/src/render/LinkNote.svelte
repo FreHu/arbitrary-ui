@@ -3,7 +3,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { below, onEscape } from './floating';
 	import { inBackground } from './in-background';
-	import type { Created } from './links';
+	import type { Created } from '@arbitrary-ui/core/input/follow-link';
 	import { messageOf, reasonOf } from '@arbitrary-ui/core/infer/guards';
 
 	/**

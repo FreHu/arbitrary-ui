@@ -71,8 +71,6 @@ export interface ViewerServices {
 	}>;
 }
 
-export type { ResolvedFile as HostResolved } from './resolved';
-
 /** Gives an export the files beside `file`. One past the Host's limit is listed and can't be read, so the export names it. */
 export const folderBeside = async (
 	services: Pick<ViewerServices, 'everyFileBeside' | 'localFile'>,

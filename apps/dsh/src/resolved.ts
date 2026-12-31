@@ -1,4 +1,4 @@
-// Where a path written in the data leads, as the Host answers it.
+// Where the path of a file the document shows (an image, a sound, an embed) leads, as the Host answers it.
 export type ResolvedFile =
 	| {
 			kind: 'file';
@@ -6,19 +6,16 @@ export type ResolvedFile =
 			path: string;
 			absolutePath: string;
 			version: string;
-			fragment?: string;
 	  }
 	| {
 			kind: 'missing';
 			path: string;
 			absolutePath: string;
-			fragment?: string;
 	  }
 	| {
 			kind: 'folder';
 			path: string;
 			absolutePath: string;
-			fragment?: string;
 	  }
 	| { kind: 'outside' }
 	| { kind: 'several'; paths: string[] }

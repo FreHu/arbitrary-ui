@@ -281,7 +281,7 @@ export interface ViewerHost {
 	filesBeside?: FilesBeside;
 	/**
 	 * Opens a file a link in the document names by its path (`setup.md#install`), for a host with
-	 * the document's folder; the host resolves it with core's `linkTarget` and says what it did,
+	 * the document's folder; the host follows it with core's `followLink` and says what it did,
 	 * which the viewer tells the reader when the file stayed shut. Without it the browser follows
 	 * the link.
 	 */

@@ -2,6 +2,7 @@ import {
 	headingAnchor,
 	headingAnchors
 } from '@arbitrary-ui/core/infer/markdown/heading-anchors';
+import type { LinkShut } from '@arbitrary-ui/core/input/follow-link';
 import { reasonOf } from '@arbitrary-ui/core/infer/guards';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { shadowOf } from './shadow';
@@ -10,22 +11,8 @@ import { shadowOf } from './shadow';
 export type LinkOpened =
 	/** It shows the file now, scrolled to the link's heading. */
 	| { opened: true }
-	/** Describes a folder: `revealed` where the host showed it in its own list of files, else folders don't open. */
-	| { folder: true; revealed?: boolean }
-	/**
-	 * Describes a file not in the opened folder in any letter case; `create` where the host can write there, which
-	 * makes the file and opens it, resolving to how that went.
-	 */
-	| { missing: true; create?: () => Promise<Created> }
-	/**
-	 * Describes a file not in its own letter case, and in several others (`README.md` and `readme.md`, on a disk
-	 * that tells them apart): their paths from the opened folder's root, for the reader to pick.
-	 */
-	| { several: string[] }
-	/** Marks a path that is there, but not a file the host opens (`backup.zip`). */
-	| { notShown: true }
-	/** The path climbs out of the opened folder. */
-	| { outside: true }
+	/** It leads elsewhere than to a file the host opens (core's followLink). */
+	| LinkShut
 	/** The document wasn't opened from a folder: nothing beside it to open. */
 	| { noFolder: true }
 	/** The host has the document's content alone, and no way to open a folder around it. */
@@ -34,14 +21,8 @@ export type LinkOpened =
 	| { failed: true; reason?: string };
 
 /**
- * Says how making a missing file went: made and opened, the folder not letting the app write, or
- * the browser's error.
- */
-export type Created = { made: true } | { refused: true } | { error: string };
-
-/**
  * Opens what a link in the document names by its path (`setup.md#install`, `../README.md`, `/docs/`)
- * as written in the data: the host resolves it with core's `linkTarget` from the document's folder
+ * as written in the data: the host follows it with core's `followLink` from the document's folder
  * and says what it did.
  */
 export type OpenLink = (

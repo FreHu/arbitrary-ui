@@ -1,5 +1,6 @@
 // Names what the page and `arbitrary-ui mcp` say to each other through the chat app: tools, addresses, answers.
 import { bytesToBase64 } from '@arbitrary-ui/core/infer/formats/base64';
+import type { LinkShut } from '@arbitrary-ui/core/input/follow-link';
 import type { Beside, FolderAui } from '@arbitrary-ui/core/input/read-beside';
 
 /** Names the page, as the tool that shows a file does. */
@@ -57,17 +58,8 @@ export const LINK_URI = 'ui://arbitrary-ui/link/{view}/{href}';
 /** Holds the view a link opened and the first part of its file, or says why it opened none. */
 export type Linked =
 	| { view: string; first: FirstPart }
-	/** Lists the files it could be, by their paths from the repository's root: it is written in none's letter case. */
-	| { several: string[] }
-	| {
-			refused:
-				| Refusal
-				| 'missing'
-				| 'outside'
-				| 'folder'
-				| 'notShown'
-				| 'tooLarge';
-	  };
+	| LinkShut
+	| { refused: Refusal | 'tooLarge' };
 
 /** Holds several named files whole, by their paths as asked for, and what is beside each that says how it shows. */
 export interface NamedFilesAnswer {

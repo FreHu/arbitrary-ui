@@ -124,7 +124,7 @@ describe('ChatFile', () => {
 
 	it('stays where it is when a link opens nothing', async () => {
 		await file.open('v');
-		host.links = { refused: 'missing' };
+		host.links = { missing: true };
 		expect(await file.follow('b.json')).toEqual({ missing: true });
 		host.links = { refused: 'tooLarge' };
 		expect(await file.follow('b.json')).toMatchObject({ failed: true });

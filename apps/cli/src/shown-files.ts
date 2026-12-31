@@ -33,19 +33,15 @@ import {
 	folderOf,
 	inFolder,
 	joinPath,
-	linkInFolder,
 	readInFolder
 } from '@arbitrary-ui/core/input/folder-path';
-import {
-	FOLDER_AUI,
-	isBinaryFile,
-	sidecarNames
-} from '@arbitrary-ui/core/input/sidecar';
+import { FOLDER_AUI, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import {
 	readBeside,
 	readFolderAui,
 	type FolderReader
 } from '@arbitrary-ui/core/input/read-beside';
+import { followLink } from '@arbitrary-ui/core/input/follow-link';
 import { fsReader, namesIn } from './folder-files';
 
 /** Caps a part, in characters: Claude Code writes an answer over 50,000 to a file instead of passing it on. */
@@ -219,26 +215,36 @@ export class ShownFiles {
 		const shown = this.#fileOf(view);
 		if (!shown) return { refused: 'closed' };
 		const { root, dir } = around(shown);
-		const target = await linkInFolder(dir, href, (p) =>
-			inFolder(p, listedIn(root))
+		return followLink<Linked>(
+			dir,
+			href,
+			{
+				find: (path) => inFolder(path, listedIn(root)),
+				kindAt(path) {
+					const file = foundIn(root, path);
+					const stats = file && statSync(file, { throwIfNoEntry: false });
+					if (!stats) return Promise.resolve(undefined);
+					return Promise.resolve(stats.isDirectory() ? 'folder' : 'file');
+				}
+			},
+			{
+				open: async (path) => {
+					try {
+						const opened = await this.#open(foundIn(root, path)!);
+						if (!opened) return { refused: 'tooLarge' };
+						return whole
+							? { ...opened, first: this.#whole(opened.view, opened.first) }
+							: opened;
+					} catch {
+						return { refused: 'unreadable' };
+					}
+				},
+				openOther: 'never',
+				showFolder: 'never',
+				// The chat writes only the file shown.
+				makeMissing: 'never'
+			}
 		);
-		if (!target) return { refused: 'missing' };
-		if ('outside' in target) return { refused: 'outside' };
-		if ('several' in target) return target;
-		const file = foundIn(root, target.path);
-		const stats = file && statSync(file, { throwIfNoEntry: false });
-		if (!stats) return { refused: 'missing' };
-		if (stats.isDirectory()) return { refused: 'folder' };
-		if (isBinaryFile(basename(file))) return { refused: 'notShown' };
-		try {
-			const opened = await this.#open(file);
-			if (!opened) return { refused: 'tooLarge' };
-			return whole
-				? { ...opened, first: this.#whole(opened.view, opened.first) }
-				: opened;
-		} catch {
-			return { refused: 'unreadable' };
-		}
 	}
 
 	/** Gives a first part with the rest of the file in it. */

@@ -174,19 +174,8 @@ export class ChatFile {
 		try {
 			const linked = await this.reader.link(href);
 			if ('refused' in linked)
-				switch (linked.refused) {
-					case 'missing':
-						return { missing: true };
-					case 'outside':
-						return { outside: true };
-					case 'folder':
-						return { folder: true };
-					case 'notShown':
-						return { notShown: true };
-					default:
-						return { failed: true, reason: t(WHY[linked.refused]) };
-				}
-			if ('several' in linked) return linked;
+				return { failed: true, reason: t(WHY[linked.refused]) };
+			if (!('view' in linked)) return linked;
 			const file = await this.#whole(linked.first, linked.view);
 			// The chat app may have asked the reader first, who went on meanwhile.
 			if (from !== this.reader.view) return { opened: true };

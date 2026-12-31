@@ -226,7 +226,7 @@ describe('ShownFiles', () => {
 		it('opens from a link in its repository alone, and says why not', async () => {
 			const { files, view } = await shownDocs();
 			folder.write({ 'repo/a.zip': '' });
-			for (const [href, refused] of [
+			for (const [href, why] of [
 				['../../secret.txt', 'outside'],
 				['../.git/config', 'missing'],
 				['../.GIT/config', 'missing'],
@@ -236,7 +236,7 @@ describe('ShownFiles', () => {
 				['/', 'folder'],
 				['../a.zip', 'notShown']
 			])
-				expect(await files.openLink(view, href), href).toEqual({ refused });
+				expect(await files.openLink(view, href), href).toEqual({ [why]: true });
 			expect(await files.openLink('none', 'orders.csv')).toEqual({
 				refused: 'closed'
 			});

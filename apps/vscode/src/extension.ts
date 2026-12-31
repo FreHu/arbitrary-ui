@@ -19,7 +19,6 @@ import {
 	folderAuiPath,
 	isDataFile,
 	isAuiFile,
-	isBinaryFile,
 	dataFilesAmong,
 	isSchemaName,
 	isSchemaOfAnother,
@@ -39,12 +38,9 @@ import {
 	namedSchema,
 	SCHEMA_WITHIN
 } from '@arbitrary-ui/core/input/named-schema';
-import {
-	inFolder,
-	linkInFolder,
-	readInFolder
-} from '@arbitrary-ui/core/input/folder-path';
+import { inFolder, readInFolder } from '@arbitrary-ui/core/input/folder-path';
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
+import { followLink } from '@arbitrary-ui/core/input/follow-link';
 import { readFile } from '@arbitrary-ui/core/input/decode';
 import { decodeBytes, decodeStart } from '@arbitrary-ui/core/input/text-in';
 import { distinctNames } from '@arbitrary-ui/core/infer/distinct-names';
@@ -1118,7 +1114,7 @@ abstract class Panel {
 	}
 
 	/**
-	 * Opens a link in the shown file to a path (linkTarget), within `within()`: a file opens in a tab of
+	 * Opens a link in the shown file to a path (core's followLink), within `within()`: a file opens in a tab of
 	 * its own at the heading the link names, a folder shows in the Explorer. A missing file is made,
 	 * empty, only when the reader asked (`create`). Answered by `id`, with what became of it.
 	 */
@@ -1126,7 +1122,7 @@ abstract class Panel {
 		this.post({
 			type: 'linkOpened',
 			id,
-			result: await this.followLink(href, create).catch(
+			result: await this.followed(href, create).catch(
 				(e: unknown): LinkAnswer => {
 					console.error(e);
 					return { failed: true, reason: messageOf(e) };
@@ -1135,43 +1131,53 @@ abstract class Panel {
 		});
 	}
 
-	private async followLink(
-		href: string,
-		create?: boolean
-	): Promise<LinkAnswer> {
+	private async followed(href: string, create?: boolean): Promise<LinkAnswer> {
 		const at = this.within();
 		if (!at) return { noFolder: true };
-		const target = await linkInFolder(at.fileDir, href, (p) =>
-			inFolder(p, namesIn(at.root))
+		const uriOf = (path: string) =>
+			path ? vscode.Uri.joinPath(at.root, ...path.split('/')) : at.root;
+		const open = async (path: string, fragment?: string) => {
+			// The file with the link stays open: a tab VS Code opened as a preview would give way to it.
+			if (this.panel.active)
+				await vscode.commands.executeCommand('workbench.action.keepEditor');
+			await openLinked(uriOf(path), fragment, this.panel.viewColumn);
+			return { opened: true as const };
+		};
+		const result = await followLink(
+			at.fileDir,
+			href,
+			{
+				find: (path) => inFolder(path, namesIn(at.root)),
+				kindAt: (path) =>
+					Promise.resolve(vscode.workspace.fs.stat(uriOf(path))).then(
+						({ type }) =>
+							type & vscode.FileType.Directory ? 'folder' : 'file',
+						() => undefined
+					)
+			},
+			{
+				open,
+				// In VS Code's own editor.
+				openOther: open,
+				async showFolder(path) {
+					await vscode.commands.executeCommand('revealInExplorer', uriOf(path));
+					return true;
+				},
+				makeMissing: (path, fragment) => async () => {
+					const uri = uriOf(path);
+					await vscode.workspace.fs.createDirectory(
+						vscode.Uri.joinPath(uri, '..')
+					);
+					await vscode.workspace.fs.writeFile(uri, new Uint8Array());
+					await open(path, fragment);
+					return { made: true };
+				}
+			}
 		);
-		if (!target) return { missing: true };
-		if ('outside' in target) return { outside: true };
-		if ('several' in target) return target;
-		const { path } = target;
-		const uri = path
-			? vscode.Uri.joinPath(at.root, ...path.split('/'))
-			: at.root;
-		let type: vscode.FileType | undefined;
-		try {
-			type = (await vscode.workspace.fs.stat(uri)).type;
-		} catch {
-			type = undefined;
-		}
-		if (type === undefined) {
-			// An empty file of a kind read from its bytes (`song.mp3`, `talk.pdf`) would open broken.
-			const name = path.split('/').at(-1) ?? '';
-			const text = !isBinaryFile(name) && !fileTypeOf(name)?.document;
-			if (!create || !text) return { missing: true, canCreate: text };
-			await vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(uri, '..'));
-			await vscode.workspace.fs.writeFile(uri, new Uint8Array());
-		} else if (type & vscode.FileType.Directory) {
-			await vscode.commands.executeCommand('revealInExplorer', uri);
-			return { folder: true, revealed: true };
-		}
-		// The file with the link stays open: a tab VS Code opened as a preview would give way to it.
-		if (this.panel.active)
-			await vscode.commands.executeCommand('workbench.action.keepEditor');
-		await openLinked(uri, target.fragment, this.panel.viewColumn);
+		if (!('missing' in result)) return result;
+		if (!create || !result.create)
+			return { missing: true, canCreate: !!result.create };
+		await result.create();
 		return { opened: true };
 	}
 

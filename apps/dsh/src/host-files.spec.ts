@@ -272,7 +272,7 @@ describe('the files beside a DSH document', () => {
 				path: 'docs/report.md',
 				href: 'https://example.com/'
 			})
-		).resolves.toEqual({ kind: 'notPath' });
+		).resolves.toEqual({ kind: 'missing' });
 	});
 });
 
