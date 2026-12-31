@@ -4,6 +4,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { activeElement } from '../active-element';
 	import { AsTyped } from '../as-typed';
+	import { followField } from '../floating';
 	import { inBackground } from '../in-background';
 	import { chordText } from '../key-list';
 	import { sayLost } from '../lost-edit';
@@ -72,6 +73,28 @@
 	let end = $state(false);
 	/** Marks a field over a cell whose value is on several lines: as wide as the cell, it breaks them where the value did. */
 	let wrapped = $state(false);
+	/** Says what is said under the field lies over what comes after it, where a table's scroll box would cut it off. */
+	const floats = !!(ed.over || ed.among);
+	/** Keeps this far (px) from the field, whose focus ring lies around it. */
+	const RING = 4;
+
+	/** Shows what is said of the field at it, above everything. */
+	function atField(said: HTMLElement) {
+		const at = input;
+		if (!at || !floats) return;
+		// Its text changes with these.
+		void [plain, problem];
+		const toEnd = end;
+		return untrack(() =>
+			followField(said, at, {
+				anchor: () => {
+					const { left, right, top, bottom } = at.getBoundingClientRect();
+					return { left, right, top: top - RING, bottom: bottom + RING };
+				},
+				end: toEnd
+			})
+		).destroy;
+	}
 	/** Holds the field's height, which its cell keeps room for. */
 	let height = $state(0);
 
@@ -442,12 +465,20 @@
 		enterkeyhint={ed.below ? undefined : 'done'}
 		{...shared}></textarea>
 	{#if ed.below && !problem}
-		<span class="hint keys-only">
+		<span
+			class="hint keys-only"
+			popover={floats ? 'manual' : undefined}
+			{@attach atField}
+		>
 			{t('table.editNewLine', { key: chordText('Alt+Enter') })}
 		</span>
 	{/if}
 	{#if ed.asWritten && !problem}
-		<span class="hint keys-only">
+		<span
+			class="hint keys-only"
+			popover={floats ? 'manual' : undefined}
+			{@attach atField}
+		>
 			{plain ? t('table.editYourWay') : t('table.editAsWritten')}
 		</span>
 	{/if}
@@ -455,18 +486,28 @@
 		<span
 			id={problemId}
 			class="hint"
+			popover={floats ? 'manual' : undefined}
+			{@attach atField}
 		>
 			{ed.hint}
 		</span>
 	{/if}
 	{#if ed.raw && !problem}
-		<span class="hint">{t('table.editRaw')}</span>
+		<span
+			class="hint"
+			popover={floats ? 'manual' : undefined}
+			{@attach atField}
+		>
+			{t('table.editRaw')}
+		</span>
 	{/if}
 	{#if problem}
 		<span
 			id={problemId}
 			class="problem"
 			role="alert"
+			popover={floats ? 'manual' : undefined}
+			{@attach atField}
 		>
 			{problem}
 		</span>
@@ -563,17 +604,16 @@
 			color: var(--color-muted);
 			text-align: start;
 		}
-		/* Over what comes after, which stays where it is. */
+		/* In the top layer, over what comes after, which stays where it is (atField). */
 		:is(.over, .among) :is(.hint, .problem) {
-			position: absolute;
-			z-index: 1;
-			inset-block-start: calc(100% + 0.375rem);
-			inset-inline-start: 0;
+			position: fixed;
 			width: max-content;
-			max-width: 24rem;
+			max-width: min(24rem, calc(100vw - 1rem));
 			padding: 0.125rem 0.375rem;
+			border: 1px solid var(--color-line);
 			border-radius: var(--radius-sm, 0.25rem);
 			background-color: var(--color-canvas);
+			box-shadow: var(--shadow-sm);
 			white-space: normal;
 		}
 		/* In a heading: what is said under the field wraps to its width, so the column stays as wide. */

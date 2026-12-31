@@ -248,14 +248,17 @@ export function openFloating(node: HTMLElement, o: FloatingOptions) {
 	};
 }
 
-/** Says what a field's list is placed by. */
+/** Says what a field's list, or what is said of the field, is placed by. */
 export interface FollowOptions {
 	/** Finds what it goes below or above, as the page is now. */
 	anchor: () => Anchor;
 	/** Lines it up with the anchor's end rather than its start. */
 	end?: boolean;
-	/** Closes the list: its field has left the view, scrolled out of the window or of a pane. */
-	onleave: () => void;
+	/**
+	 * Closes the list: its field has left the view, scrolled out of the window or of a pane. Unset, it hides until
+	 * the field is back.
+	 */
+	onleave?: () => void;
 }
 
 /**
@@ -269,8 +272,11 @@ export function followField(
 	o: FollowOptions
 ) {
 	let side: Spot['side'] | undefined;
+	/** Marks the field out of view, and the list hidden for it. */
+	let away = false;
 	list.popover = 'manual';
 	const place = (moved = false) => {
+		if (away) return;
 		if (!list.matches(':popover-open')) list.showPopover();
 		// Measured at its own height, up to what its style allows; where it is scrolled to stays.
 		const scrolled = list.scrollTop;
@@ -315,7 +321,13 @@ export function followField(
 	});
 	// Sees it through every box that scrolls around it.
 	const leaving = new IntersectionObserver((seen) => {
-		if (!seen.at(-1)!.isIntersecting) o.onleave();
+		const out = !seen.at(-1)!.isIntersecting;
+		if (out && o.onleave) o.onleave();
+		else if (out !== away) {
+			away = out;
+			if (away) list.hidePopover();
+			else place(true);
+		}
 	});
 	leaving.observe(field);
 
