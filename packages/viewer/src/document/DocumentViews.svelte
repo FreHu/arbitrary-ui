@@ -71,8 +71,6 @@
 		onoutlined,
 		find,
 		onsearchable,
-		searchOpener = true,
-		openSearch,
 		onviewedits,
 		choices,
 		cells,
@@ -105,10 +103,6 @@
 		onsearchable?: (searchable: Searchable) => void;
 		/** Hears whether there is an outline to show or hide (see Preview). */
 		onoutlined?: (on: boolean) => void;
-		/** Shows the search's own button (see Preview). */
-		searchOpener?: boolean;
-		/** Each new one opens the search (see Preview). */
-		openSearch?: { seq: number };
 		value: unknown;
 		/** Says where `value` sits in the document it was selected from (see Preview). */
 		path?: Path;
@@ -238,8 +232,6 @@
 		ownSearch={!find}
 		{find}
 		{onsearchable}
-		{searchOpener}
-		{openSearch}
 		{onviewedits}
 		{choices}
 		{cells}

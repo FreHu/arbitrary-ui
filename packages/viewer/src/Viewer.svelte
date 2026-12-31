@@ -46,13 +46,10 @@
 		reveal,
 		revealAt,
 		atHeading,
-		openSearch,
 		scheme
 	}: {
 		/** Brings into view the heading a link named in this file, once it shows. */
 		atHeading?: { fragment: string };
-		/** Each new one opens the document's search (see ViewerHost.opensSearch). */
-		openSearch?: { seq: number };
 		doc: ViewerDoc;
 		host?: ViewerHost;
 		/** Names a path to bring into view and flash, e.g. the editor's cursor. */
@@ -342,8 +339,6 @@
 		fills={host.fillsWindow}
 		{find}
 		onsearchable={(s) => find?.setDocument(s.value, s.source, s.scope, s.masks)}
-		searchOpener={!host.opensSearch}
-		{openSearch}
 		onviewedits={doc.saveView ? edits.take : undefined}
 		choices={edits.choices}
 		{cells}

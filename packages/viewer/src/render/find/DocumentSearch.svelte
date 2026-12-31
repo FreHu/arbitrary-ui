@@ -25,15 +25,12 @@
 		onfind,
 		stallMs,
 		tools,
-		opener: hasOpener = true,
-		opens
+		opener: hasOpener = true
 	}: {
 		/** Adds more buttons for the document, in the corner before the opener. */
 		tools?: Snippet;
-		/** Shows its own button in the corner; off where the host shows one (and opens it with `opens`). */
+		/** Shows its own button in the corner; Ctrl+F opens the search without it too. */
 		opener?: boolean;
-		/** Each new one opens the search. */
-		opens?: { seq: number };
 		value: unknown;
 		/** Holds text that parses to `value`, cheaper to hand to the worker (see DocSource). */
 		source?: DocSource;
@@ -73,15 +70,6 @@
 				? !!root?.contains(focused)
 				: document.querySelector('.au-root') === root;
 		}
-	});
-
-	// Responds only to an ask made after it mounted: a document shown again keeps the host's last ask.
-	let asked = untrack(() => opens?.seq);
-	$effect(() => {
-		const seq = opens?.seq;
-		if (seq === undefined || seq === asked) return;
-		asked = seq;
-		untrack(() => inBackground(search.show()));
 	});
 
 	function onwindowkey(e: KeyboardEvent) {

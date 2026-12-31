@@ -46,7 +46,6 @@ function mountInto(
 	let shown = $state.raw<Reveal>();
 	let at = $state.raw<{ offset: number; seq: number }>();
 	let atHeading = $state.raw<{ fragment: string }>();
-	let searchAsked = $state.raw<{ seq: number }>();
 	// The brand line obeys the license key, worked out again as a check ends.
 	const license = own
 		? undefined
@@ -70,9 +69,6 @@ function mountInto(
 		props: {
 			get doc() {
 				return licensed;
-			},
-			get openSearch() {
-				return searchAsked;
 			},
 			get revealAt() {
 				return at;
@@ -107,10 +103,6 @@ function mountInto(
 		/** Brings the value at a path into view. */
 		reveal(path: Path) {
 			shown = { path, seq: (untrack(() => shown)?.seq ?? 0) + 1 };
-		},
-		/** Opens the document's search, for a host's own button (ViewerHost.opensSearch). */
-		search() {
-			searchAsked = { seq: (untrack(() => searchAsked)?.seq ?? 0) + 1 };
 		},
 		/** Writes what is typed in an open field and closes it; resolves to whether the file took it, or nothing was open. */
 		finishEdit: () => app.finishEdit(),

@@ -138,7 +138,7 @@ const view = mountViewer(element, {
 view.update({ text: newText });
 ```
 
-It returns `update`, `reveal`, `revealAt`, `heading`, `search` and `destroy`. In a Svelte app, render `Viewer.svelte`.
+It returns `update`, `reveal`, `revealAt`, `heading` and `destroy`. In a Svelte app, render `Viewer.svelte`.
 
 In a shadow root of your own, the stylesheet's `:root` has to become your element. `apps/element/src/styles.ts` shows how.
 

@@ -302,12 +302,6 @@ export interface ViewerHost {
 	 */
 	savesAtOnce?: boolean;
 	/**
-	 * The host has its own button for the document's search, on a line of its own above the viewer,
-	 * and opens it with the handle's `search()`: the viewer shows no opener of its own (Ctrl+F still
-	 * opens it). With `fillsWindow` too, the preview keeps no corner and no gutter for its buttons.
-	 */
-	opensSearch?: boolean;
-	/**
 	 * Receives what the host's View button shows (ViewMenu): whether the view is unsaved, the aui
 	 * files the options come from. Set, the viewer doesn't name those files above the document.
 	 */

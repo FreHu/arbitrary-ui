@@ -188,7 +188,6 @@
 		find,
 		maximizable = true,
 		searchOpener = true,
-		openSearch,
 		localFile,
 		filesBeside,
 		webMedia,
@@ -278,10 +277,8 @@
 		 * window shows, or the host fills it its own way (the web app's status bar fills a pane).
 		 */
 		maximizable?: boolean;
-		/** Shows the search's button in the document's corner; off where the host shows its own. */
+		/** Shows the search's button in the document's corner; off where it would only be in the way (a small example). */
 		searchOpener?: boolean;
-		/** Each new one opens the search: the host's own button. */
-		openSearch?: { seq: number };
 		/** Reads files beside the data, so its relative links to sounds and images show them. */
 		localFile?: LocalFile;
 		/** Lists the files beside the data, for `/embed` to offer. */
@@ -1420,7 +1417,6 @@
 				onfind={(f) => (ownFind = f)}
 				tools={maximizable || outlineHere ? docTools : undefined}
 				opener={searchOpener}
-				opens={openSearch}
 			/>
 		{:else if maximizable || outlineHere}
 			<div class="au-doc-tools corner-tools screen-only">
