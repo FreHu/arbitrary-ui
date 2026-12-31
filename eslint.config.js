@@ -78,6 +78,13 @@ const NO_JSON_STRINGIFY = {
 		'Use stringify from @arbitrary-ui/core/infer/json: it writes a BigInt where JSON.stringify throws.'
 };
 
+const NO_JSON_PARSE = {
+	object: 'JSON',
+	property: 'parse',
+	message:
+		'Use parseJson or parseStrictJson from @arbitrary-ui/core/infer/json: JSON.parse rounds integers past 2^53.'
+};
+
 /** Refuses a second memory of what was worked out of a column, whose key forgets what the result goes by. */
 const NO_COLUMN_CACHE = {
 	selector:
@@ -370,6 +377,15 @@ export default defineConfig(
 						'Use activeElement() (viewer/render/active-element) or focusedNear(node) (render/shadow): in a shadow root the document sees only its host.'
 				}
 			]
+		}
+	},
+	{
+		// Where a document's data is read, long IDs stay whole. This block's list replaces the ones
+		// above for these files, none of which has a document to ask for its focus.
+		files: ['packages/core/src/infer/formats/**/*.ts', 'apps/cli/src/**/*.ts'],
+		ignores: ['**/*.spec.ts', '**/*.bench.ts', '**/*-testing.ts'],
+		rules: {
+			'no-restricted-properties': ['error', NO_JSON_STRINGIFY, NO_JSON_PARSE]
 		}
 	},
 	{

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { bytesToBase64 } from './base64';
 import { pageEntries, type PageHead, type PageScript } from './page-data';
 
 const URL = 'https://shop.test/mug';
@@ -224,5 +225,65 @@ describe("a framework's page state", () => {
 
 	it("lists nothing for a Nuxt block that isn't a payload", () => {
 		expect(pageEntries(URL, [json('__NUXT_DATA__', '{"a":1}')])).toEqual([]);
+	});
+});
+
+describe('a number past what a double holds, in what a page carries', () => {
+	const ID = '1234567890123456789';
+	const script = (type: string, id: string, text: string): PageScript => ({
+		attributes: { type, id },
+		text
+	});
+
+	it('stays whole in every entry taken out of the Next.js state', () => {
+		const state = `{ "props": { "pageProps": {
+			"dehydratedState": { "queries": [
+				{ "queryKey": ["order", ${ID}], "state": { "data": { "id": ${ID} } } }
+			] },
+			"__APOLLO_STATE__": { "ROOT_QUERY": { "id": ${ID} } }
+		} } }`;
+		const [, query, apollo] = pageEntries(URL, [
+			script('application/json', '__NEXT_DATA__', state)
+		]);
+		expect(query.text).toBe(`{"id":${ID}}`);
+		expect(query.label).toBe(`order ${ID}`);
+		expect(apollo.text).toContain(ID);
+	});
+
+	it('stays whole where several JSON-LD blocks are joined, a long decimal too', () => {
+		const price = '0.12345678901234567891';
+		const [entry] = pageEntries(URL, [
+			ld(
+				`{ "@context": "https://schema.org", "sku": ${ID}, "price": ${price} }`
+			),
+			ld('{ "@type": "Organization" }')
+		]);
+		expect(entry.text).toContain(`"sku": ${ID}`);
+		expect(entry.text).toContain(`"price": ${price}`);
+	});
+
+	it('leaves a block with a comment broken: search engines read plain JSON', () => {
+		const [entry] = pageEntries(URL, [ld(`{ "sku": ${ID} /* the SKU */ }`)]);
+		expect(entry.kind).toBe('broken-json-ld');
+		expect(entry.error).toBeTruthy();
+	});
+
+	it("stays whole in Nuxt's state, a list of 64-bit integers too", () => {
+		// The second is what devalue writes for `new BigInt64Array([1234567890123456789n])`.
+		const bytes = new Uint8Array(new BigInt64Array([BigInt(ID)]).buffer);
+		const payload = `[{ "data": 1 }, { "order": 2 }, { "id": 3, "ids": 4 }, ${ID},
+			["BigInt64Array", 5], ["ArrayBuffer", "${bytesToBase64(bytes)}"]]`;
+		const [, query] = pageEntries(URL, [
+			script('application/json', '__NUXT_DATA__', payload)
+		]);
+		expect(query.text).toBe(`{"id":${ID},"ids":[${ID}]}`);
+	});
+
+	it("keeps an app's own bigint as text in Nuxt's state", () => {
+		const payload = `[{ "data": 1 }, { "order": 2 }, ["BigInt", "${ID}"]]`;
+		const [, query] = pageEntries(URL, [
+			script('application/json', '__NUXT_DATA__', payload)
+		]);
+		expect(query.text).toBe(`"${ID}"`);
 	});
 });

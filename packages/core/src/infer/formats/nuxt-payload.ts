@@ -4,6 +4,7 @@
 // made plain JSON for the viewer.
 import { unflatten } from 'devalue';
 import { pointerOf } from '../guards';
+import { parseStrictJson } from '../json';
 
 /**
  * Lists the types Nuxt's own reducers write (its `revive-payload` plugins): each wraps one value, which
@@ -26,7 +27,7 @@ function emptyRef(v: unknown): unknown {
 	if (v === '0n') return '0';
 	if (typeof v !== 'string') return v;
 	try {
-		return JSON.parse(v);
+		return parseStrictJson(v);
 	} catch {
 		return v;
 	}
@@ -50,7 +51,7 @@ export interface NuxtPayload {
 export function nuxtPayload(text: string): NuxtPayload | undefined {
 	let flat: unknown;
 	try {
-		flat = JSON.parse(text);
+		flat = parseStrictJson(text);
 	} catch {
 		return undefined;
 	}
@@ -58,6 +59,8 @@ export function nuxtPayload(text: string): NuxtPayload | undefined {
 	const revivers: Record<string, (v: unknown) => unknown> = {};
 	for (const type of NUXT_TYPES)
 		revivers[type] = type.startsWith('Empty') ? emptyRef : (v) => v;
+	// An app's own bigint stays text; a bigint left over is a long integer of the payload's JSON.
+	revivers.BigInt = (v) => String(v);
 	for (let tries = 0; tries <= MAX_OWN_TYPES; tries++) {
 		let value: unknown;
 		try {
@@ -88,7 +91,6 @@ export function nuxtPayload(text: string): NuxtPayload | undefined {
 function plain(root: unknown): unknown {
 	const seen = new Map<object, (string | number)[]>();
 	const walk = (v: unknown, path: (string | number)[]): unknown => {
-		if (typeof v === 'bigint') return v.toString();
 		if (typeof v === 'number') return Number.isFinite(v) ? v : String(v);
 		if (v === undefined) return null;
 		if (v === null || typeof v !== 'object') return v;
@@ -114,7 +116,7 @@ function plain(root: unknown): unknown {
 		if (ArrayBuffer.isView(v))
 			return v instanceof DataView
 				? null
-				: Array.from(v as unknown as ArrayLike<number>, Number);
+				: Array.from(v as unknown as ArrayLike<number | bigint>);
 		if (v instanceof ArrayBuffer) return null;
 		if (Array.isArray(v)) return Array.from(v, (x, i) => walk(x, [...path, i]));
 		const out: Record<string, unknown> = {};

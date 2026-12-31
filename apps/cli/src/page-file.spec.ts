@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { stringify } from '@arbitrary-ui/core/infer/json';
 import { pageReport } from './page-file';
 
 /** Holds a saved product page: head metadata, two JSON-LD blocks (one with a trailing comma), and a drawing whose title isn't the page's. */
@@ -105,5 +106,19 @@ describe('a saved web page, read as the side panel reads a live one', () => {
 		expect(nuxt.apollo).toEqual([
 			{ at: 'state.apollo', cache: { ROOT_QUERY: {} } }
 		]);
+	});
+});
+
+describe('a number past 2^53 in a saved page', () => {
+	it('is printed whole', () => {
+		const ID = '1234567890123456789';
+		const report = pageReport(
+			`<html><body><script type="application/ld+json">{ "sku": ${ID} }</script>
+			<script id="__NEXT_DATA__" type="application/json">{ "id": ${ID} }</script></body></html>`,
+			'https://shop.test/'
+		);
+		expect(stringify(report)).toBe(
+			`{"jsonLd":{"sku":${ID}},"nextData":{"id":${ID}}}`
+		);
 	});
 });

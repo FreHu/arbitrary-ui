@@ -121,8 +121,11 @@ function keepSpelled(
 	return kept;
 }
 
-/** Parses JSON, with the reviver only where the text could hold a number a double can't (keepAsWritten). */
-function plainParse(text: string): unknown {
+/**
+ * Parses JSON as parseJson does, but refuses comments and trailing commas: for text others read as
+ * plain JSON. The reviver runs only where the text could hold a number a double can't (keepAsWritten).
+ */
+export function parseStrictJson(text: string): unknown {
 	if (keepsSpellings())
 		return JSON.parse(text, keepSpelled as Parameters<typeof JSON.parse>[1]);
 	return hasLongNumber(text) || BIG_EXPONENT.test(text)
@@ -183,13 +186,13 @@ export function stripJsonc(text: string): string {
  */
 export function parseJson(text: string): unknown {
 	try {
-		return plainParse(text);
+		return parseStrictJson(text);
 	} catch (e) {
 		// Not even JSONC (a CSV, a log): no need to scan it all for comments to find that out.
 		if (!JSONC_START.test(text)) throw e;
 		const stripped = stripJsonc(text);
 		if (stripped === text) throw e;
-		return plainParse(stripped);
+		return parseStrictJson(stripped);
 	}
 }
 
@@ -365,7 +368,7 @@ export function parseJsonStringFresh(s: string): unknown {
 	if (!((first === '{' && last === '}') || (first === '[' && last === ']')))
 		return undefined;
 	try {
-		const v = plainParse(t);
+		const v = parseStrictJson(t);
 		return typeof v === 'object' && v !== null ? v : undefined;
 	} catch {
 		return undefined;

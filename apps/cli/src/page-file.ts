@@ -9,6 +9,7 @@ import {
 	type PageHead,
 	type PageScript
 } from '@arbitrary-ui/core/infer/formats/page-data';
+import { parseStrictJson } from '@arbitrary-ui/core/infer/json';
 
 /** Describes the parts of parse5's tree this reads. */
 interface HtmlNode {
@@ -82,7 +83,7 @@ export function pageFacts(html: string): {
 /** Reads a text as JSON when it is, else keeps it as written. */
 function data(text: string): unknown {
 	try {
-		return JSON.parse(text);
+		return parseStrictJson(text);
 	} catch {
 		return text;
 	}

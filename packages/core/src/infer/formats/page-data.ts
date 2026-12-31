@@ -5,7 +5,8 @@
 import { t } from '../../i18n/language.svelte';
 import type { AuiOptions, Path } from '../aui';
 import { isPlainObject, messageOf } from '../guards';
-import { stringify } from '../json';
+import { parseStrictJson, stringify } from '../json';
+import { keepWritten } from '../values/written-digits';
 import { nuxtPayload } from './nuxt-payload';
 
 /** Holds one of a page's JSON `<script>` blocks: its attributes as written (`type`, `id`, `data-url`…) and its text. */
@@ -330,7 +331,7 @@ function headNotes(
 
 function parsed(text: string): unknown {
 	try {
-		return JSON.parse(text);
+		return parseStrictJson(text);
 	} catch {
 		return undefined;
 	}
@@ -440,7 +441,7 @@ function structuredEntries(url: string, blocks: PageScript[]): PageEntry[] {
 	const broken: PageEntry[] = [];
 	for (const { text } of blocks) {
 		try {
-			valid.push({ text: text.trim(), value: JSON.parse(text) });
+			valid.push({ text: text.trim(), value: parseStrictJson(text) });
 		} catch (e) {
 			broken.push({
 				kind: 'broken-json-ld',
@@ -490,7 +491,11 @@ function oneGraph(blocks: unknown[]): Record<string, unknown> {
 			if (!isPlainObject(n)) return n;
 			const { '@context': inner, ...rest } = n;
 			const context = inner ?? own;
-			return sameContext(context) ? rest : { '@context': context, ...rest };
+			const node = sameContext(context)
+				? rest
+				: { '@context': context, ...rest };
+			keepWritten(n, node);
+			return node;
 		});
 	});
 	return shared === undefined
