@@ -551,6 +551,8 @@ describe('editing the data and its options', () => {
 			const file = join(folder, 'mixed.csv');
 			const saved = MIXED.replace(/\r?\n/g, '\r\n');
 			await fileHolds(file, saved.replace('3,5,5', '3,5,77'));
+			// The field closes once the page hears of the save: until then, Ctrl+Z is the field's own.
+			await field.waitFor({ state: 'detached' });
 
 			await step('Ctrl+Z in the preview puts it back');
 			await page.keyboard.press('Control+z');
