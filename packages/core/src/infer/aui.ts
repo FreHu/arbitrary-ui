@@ -1,13 +1,6 @@
 import { keySteps } from './plural-forms';
 import { own, setOwn } from './record';
-import {
-	EACH,
-	internalKey,
-	isInternalKey,
-	isPlainObject,
-	messageOf,
-	order
-} from './guards';
+import { EACH, internalKey, isPlainObject, messageOf, order } from './guards';
 import { jsonString, parseJson, stringify } from './json';
 import { jsonErrorAt } from './aui-edit';
 import { t, uiLanguage } from '../i18n/language.svelte';
@@ -153,7 +146,7 @@ const quotedKey = (m: RegExpExecArray) =>
  * A key with dots or brackets in it is quoted, as JSONPath (RFC 9535) writes it: `$.diff['count.added']`.
  */
 export function parsePattern(pattern: string): string[] | undefined {
-	if (isInternalKey(pattern)) return undefined;
+	if (namesInMarkdown(pattern)) return undefined;
 	const s = pattern.trim();
 	const segments: string[] = [];
 	let bracketed = false;
@@ -183,16 +176,18 @@ export interface BareName {
 }
 
 /** Starts a bare name's key in the options of a document with markdown files in it (nameInMarkdown). */
-const IN_MARKDOWN = internalKey('name');
+const IN_MARKDOWN = `${internalKey('name')}\u0000`;
+/** Tells such a key from one that names a column of ours (NOTE_COLUMN), which is a bare name like a field's. */
+const namesInMarkdown = (key: string) => key.startsWith(IN_MARKDOWN);
 const NOWHERE: readonly Path[] = [];
 
 /** Reads a key of the options as a bare name; undefined for a path. */
 export function bareName(key: string): BareName | undefined {
-	if (!isInternalKey(key))
+	if (!namesInMarkdown(key))
 		return parsePattern(key)
 			? undefined
 			: { name: key.trim(), markdownAt: NOWHERE };
-	const [name, ...at] = key.slice(IN_MARKDOWN.length + 1).split('\u0000');
+	const [name, ...at] = key.slice(IN_MARKDOWN.length).split('\u0000');
 	return { name, markdownAt: at.map((p) => patternPath(p)!) };
 }
 
@@ -203,12 +198,12 @@ export function bareName(key: string): BareName | undefined {
 export function nameInMarkdown(key: string, at: readonly Path[]): string {
 	const { name, markdownAt } = bareName(key)!;
 	const all = new Set([...markdownAt, ...at].map(pathPattern));
-	return [IN_MARKDOWN, name, ...all].join('\u0000');
+	return IN_MARKDOWN + [name, ...all].join('\u0000');
 }
 
 /** Gives a key of the options as the aui file writes it: a bare name without what nameInMarkdown adds. */
 export const writtenKey = (key: string): string =>
-	isInternalKey(key) ? bareName(key)!.name : key;
+	namesInMarkdown(key) ? bareName(key)!.name : key;
 
 /** Gives the options set on `written`, a key as the aui file writes it, whatever placedOptions made of it. */
 export const optionsOn = (
@@ -270,7 +265,7 @@ export function keyFor(
 	if (!steps)
 		return (
 			Object.keys(options).find(
-				(key) => isInternalKey(key) && writtenKey(key) === pattern.trim()
+				(key) => namesInMarkdown(key) && writtenKey(key) === pattern.trim()
 			) ?? pattern
 		);
 	const same = (key: string) => {

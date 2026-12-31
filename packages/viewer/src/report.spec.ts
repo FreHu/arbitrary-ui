@@ -320,7 +320,12 @@ describe('reportOf', () => {
 						.join('\n'),
 					'a.md'
 				).value;
-			const list = { value: [{ a: 2, b: 'x' }, { a: 1, b: 'y' }] };
+			const list = {
+				value: [
+					{ a: 2, b: 'x' },
+					{ a: 1, b: 'y' }
+				]
+			};
 			const aui = { value: { groupBy: 'nada' } };
 			expect(warned(read(list), aui)).toEqual([
 				expect.stringMatching(/value: groupBy: no column "nada"/)

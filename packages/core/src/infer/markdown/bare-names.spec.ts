@@ -10,8 +10,10 @@ import {
 	type AuiOptions,
 	type Path
 } from '../aui';
-import { valueAt } from '../guards';
+import { internalKey, valueAt } from '../guards';
 import type { MarkdownDoc } from '../markdown';
+import { KEY_COLUMN, NOTE_COLUMN, VALUE_COLUMN } from '../shape';
+import { GROUP_COUNT, GROUP_ROWS } from '../table';
 import { unmatchedKeys } from '../unmatched-keys';
 import { unusedMasks, withFilesRead } from '../unused-masks';
 import { parseResponse } from '../wire';
@@ -135,6 +137,26 @@ describe.each(NAMES)('a bare %s in a markdown document', (name) => {
 		expect(resolveOptions(own, ['blocks', 0, name])).toEqual(MASK);
 		expect(masked(json, options)).not.toEqual(json);
 	});
+});
+
+it.each([
+	['NOTE_COLUMN', NOTE_COLUMN],
+	['KEY_COLUMN', KEY_COLUMN],
+	['VALUE_COLUMN', VALUE_COLUMN],
+	['GROUP_COUNT', GROUP_COUNT],
+	['GROUP_ROWS', GROUP_ROWS],
+	['one called as a marked key starts', internalKey('name')]
+])('reaches a column of ours by its own name: %s', (_, column) => {
+	const options: AuiOptions = { [column]: { hidden: true } };
+	for (const doc of [{ a: 1 }, read('value')]) {
+		const placed = placedOptions(doc, options);
+		expect(resolveOptions(placed, ['a', EACH, column])).toEqual({
+			hidden: true
+		});
+		expect(matchingKeys(placed, ['a', EACH, column])).toEqual([
+			{ placed: column, written: column }
+		]);
+	}
 });
 
 it('masks what a warning names of a block, by the block’s name or the column’s', () => {
