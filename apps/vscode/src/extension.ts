@@ -31,6 +31,7 @@ import {
 	SCHEMA_WITHIN
 } from '@arbitrary-ui/core/input/named-schema';
 import { inFolder, readInFolder } from '@arbitrary-ui/core/input/folder-path';
+import { inTheirOrder } from '@arbitrary-ui/core/input/file-order';
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import { followLink } from '@arbitrary-ui/core/input/follow-link';
 import { readFile } from '@arbitrary-ui/core/input/decode';
@@ -221,12 +222,14 @@ export function activate(context: vscode.ExtensionContext) {
 					picked.length === 2
 					&& names.every((n) => readerKindOf(n) === 'markdown')
 				) {
+					const sides = picked.map((u, i) => ({ uri: u, name: names[i] }));
+					inTheirOrder(sides);
 					inBackground(
 						vscode.commands.executeCommand(
 							'vscode.diff',
-							picked[0],
-							picked[1],
-							`${names[0]} ↔ ${names[1]}`
+							sides[0].uri,
+							sides[1].uri,
+							`${sides[0].name} ↔ ${sides[1].name}`
 						)
 					);
 					return;

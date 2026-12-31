@@ -72,8 +72,8 @@ describe('comparing files, and files saved as UTF-16', () => {
 			example('comparisons/config-per-environment')
 		],
 		files: {
-			'notes/draft.md': '# Plan\n\nPack on Friday.\n',
-			'notes/final.md': '# Plan\n\nPack on Thursday.\n',
+			'notes/plan-before.md': '# Plan\n\nPack on Friday.\n',
+			'notes/plan-after.md': '# Plan\n\nPack on Thursday.\n',
 			'cities/before.json': '{ "city": "Brno" }',
 			'cities/after.json': utf16('{ "city": "Plzeň" }'),
 			'shop/aui.json': '{ "status": { "label": { "en": "State" } } }',
@@ -130,13 +130,17 @@ describe('comparing files, and files saved as UTF-16', () => {
 		vs.run('compare-markdown', async ({ page, step }) => {
 			await step('pick both notes, right-click → Compare in Arbitrary UI');
 			await explorerRow(page, 'notes').click();
-			await explorerRow(page, 'draft.md').click();
-			await explorerRow(page, 'final.md').click({ modifiers: ['Control'] });
-			await explorerRow(page, 'final.md').click({ button: 'right' });
+			await explorerRow(page, 'plan-after.md').click();
+			await explorerRow(page, 'plan-before.md').click({
+				modifiers: ['Control']
+			});
+			await explorerRow(page, 'plan-before.md').click({ button: 'right' });
 			await pickContextMenu(page, 'Compare in Arbitrary UI');
 
-			await step('a text diff, the first picked on the left');
-			await page.locator('.tab', { hasText: 'draft.md ↔ final.md' }).waitFor();
+			await step('a text diff, the before on the left, though picked second');
+			await page
+				.locator('.tab', { hasText: 'plan-before.md ↔ plan-after.md' })
+				.waitFor();
 			await page.locator('.monaco-diff-editor').first().waitFor();
 		}));
 

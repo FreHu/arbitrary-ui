@@ -52,6 +52,19 @@ describe('a folder of images', () => {
 		]);
 		expect(JSON.parse(c.auiText!)).toEqual({ $: { view: 'gallery' } });
 	});
+
+	it('keeps its images by name, where the names hold words like old and new', () => {
+		const c = combineFiles(
+			['02 old house.jpg', '01 new house.jpg'].map((name) => ({
+				name,
+				text: `{ "image": ${JSON.stringify(name)} }`
+			}))
+		);
+		expect(parseJson(c.text)).toEqual([
+			{ image: '01 new house.jpg' },
+			{ image: '02 old house.jpg' }
+		]);
+	});
 });
 
 describe('the gallery view', () => {

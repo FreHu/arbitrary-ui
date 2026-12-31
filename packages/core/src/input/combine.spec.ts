@@ -281,6 +281,25 @@ describe('combineFiles', () => {
 			'c'
 		]);
 	});
+	it.each([
+		[
+			'two markdown files',
+			'contract-before.md',
+			'contract-after.md',
+			'# Terms\n'
+		],
+		['two code files', 'notes.old.ts', 'notes.new.ts', 'let a;\n'],
+		['two tables', 'z.baseline.json', 'a.latest.json', '[{ "a": 1 }]'],
+		['two objects', 'package.before.json', 'package.after.json', '{ "a": 1 }']
+	])('%s: the earlier goes first, however they are given', (_, a, b, text) => {
+		for (const names of [
+			[a, b],
+			[b, a]
+		]) {
+			const c = combineFiles(names.map((name) => ({ name, text })));
+			expect(c.sources.map((s) => names[s.index])).toEqual([a, b]);
+		}
+	});
 	it('in order, the files keep the order given: a diff old side first, whatever the names', () => {
 		const keys = (names: string[], text: string) =>
 			Object.keys(
