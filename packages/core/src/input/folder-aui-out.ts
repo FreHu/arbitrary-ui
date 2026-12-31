@@ -11,7 +11,7 @@ import {
 import { isPlainObject } from '../infer/guards';
 import { parseJson, stringify } from '../infer/json';
 import { setOwn } from '../infer/record';
-import { usedKeys, type DocumentUsing } from '../infer/used-keys';
+import { onlyHiding, usedKeys, type DocumentUsing } from '../infer/used-keys';
 import { matchesName } from './file-pattern';
 
 /** Describes a file of the folder that goes: its name, what it holds as it goes, and the options that apply to it. */
@@ -23,7 +23,8 @@ export interface GoingFile extends DocumentUsing {
 
 /**
  * Writes the `aui.json` of a folder that holds `text` for the `files` of it that go: the keys one of them has, the
- * `files` entries for them, each naming them alone, and no comments. `hasSchema` tells whether a schema it names goes
+ * `files` entries for them, each naming them alone, and no comments. What hides a field stays whether one of them has it
+ * or not (onlyHiding), in what is for them: the field's name is then all that is told of others. `hasSchema` tells whether a schema it names goes
  * too. Undefined where nothing is left.
  */
 export function folderAuiFor(
@@ -40,7 +41,10 @@ export function folderAuiFor(
 		const schema = schemaOf(options);
 		for (const [key, own] of Object.entries(options)) {
 			if (key !== ROOT_KEY) {
-				if (to.some((f) => usedKeys([key], f).size)) setOwn(out, key, own);
+				const goes = to.some((f) => usedKeys([key], f).size);
+				const left = isPlainObject(own) ? onlyHiding(own) : undefined;
+				const kept = goes ? own : left;
+				if (kept !== undefined) setOwn(out, key, kept);
 				continue;
 			}
 			if (!isPlainObject(own)) continue;

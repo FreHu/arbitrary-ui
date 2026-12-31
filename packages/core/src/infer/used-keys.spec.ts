@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { placedOptions } from './as-shown';
 import type { AuiOptions } from './aui';
 import { parseMarkdown } from './markdown';
-import { usedKeys, type DocumentUsing } from './used-keys';
+import { onlyUsed, usedKeys, type DocumentUsing } from './used-keys';
+import { parseResponse } from './wire';
 import { NOTE_COLUMN } from './shape';
 
 /** Lists the keys of `auiOptions` that `value` has a use for. */
@@ -101,5 +102,104 @@ describe('usedKeys', () => {
 		expect(used(doc, options, { embedded })).toEqual(
 			['ms', 'total', 'a', '$.blocks.t[].ms', '$.blocks.sales[].a'].sort()
 		);
+	});
+
+	it('keeps a column of two lists compared that a file embedded shows', () => {
+		const doc = parseMarkdown('[Two](two.json "embed")\n');
+		const embedded = new Map([
+			[
+				'two.json',
+				{
+					value: { a: [{ sku: 1, n: 1 }], b: [{ sku: 1, n: 2 }] },
+					auiOptions: { '$.blocks[0].value': { view: 'diff' as const } }
+				}
+			]
+		]);
+		expect(
+			used(doc, { '$.blocks.two[].n': L, '$.blocks.two[].x': L }, { embedded })
+		).toEqual(['$.blocks.two[].n']);
+	});
+
+	it('keeps a column of a table with a row per item of its lists, by the place the app gives it', () => {
+		const orders = [
+			{ id: 1, lines: [{ sku: 'a' }] },
+			{ id: 2, lines: [{ sku: 'b' }] }
+		];
+		const options = { '$[].sku': L, '$[].lines': L, '$[].gone': L };
+		expect(used(orders, { $: { unnest: ['lines'] }, ...options })).toEqual([
+			'$',
+			'$[].lines',
+			'$[].sku'
+		]);
+		// As the file states it itself, and further down.
+		const inside = {
+			schemaOptions: { '$.orders': { unnest: ['lines'] } }
+		};
+		expect(
+			used({ orders }, { '$.orders[].sku': L, '$.orders[].no': L }, inside)
+		).toEqual(['$.orders[].sku']);
+	});
+
+	it('keeps a column of objects shown side by side, which is a field of theirs', () => {
+		const texts = { en: { save: 'Save' }, sk: { save: 'Uložiť' } };
+		expect(used(texts, { '$[].sk': L, '$[].de': L, '$[].save': L })).toEqual([
+			'$[].save',
+			'$[].sk'
+		]);
+		expect(used({ all: texts }, { '$.all[].sk': L, '$.all[].de': L })).toEqual([
+			'$.all[].sk'
+		]);
+	});
+
+	it('keeps the columns of a CSV with a header and no rows, or no value in one', () => {
+		const read = (text: string) => {
+			const { value, comments } = parseResponse(text, 't.csv');
+			return used(
+				value,
+				{ id: L, '$[].note': L, gone: L },
+				{ schemaOptions: comments }
+			);
+		};
+		expect(read('id,note\n')).toEqual(['$[].note', 'id']);
+		expect(read('id,note\n1,\n2,\n')).toEqual(['$[].note', 'id']);
+	});
+
+	it('keeps what names a block of an embedded markdown file', () => {
+		const doc = parseMarkdown('[P](p.md "embed")\n');
+		const embedded = new Map([
+			[
+				'p.md',
+				{
+					value: parseMarkdown('# P\n\n```csv #sales\ndeep\n1\n```\n'),
+					auiOptions: {}
+				}
+			]
+		]);
+		expect(
+			used(
+				doc,
+				{
+					'$.blocks.p.blocks.sales[].deep': L,
+					'$.blocks.p.blocks.sales[].no': L,
+					'$.blocks.p.blocks.gone[].deep': L
+				},
+				{ embedded }
+			)
+		).toEqual(['$.blocks.p.blocks.sales[].deep']);
+	});
+});
+
+describe('onlyUsed', () => {
+	it('keeps what hides, whatever it names, and nothing else of an unused key', () => {
+		expect(
+			onlyUsed(
+				{
+					id: L,
+					pay: { label: 'Salary', hidden: true, mask: 'redact' },
+					gone: L
+				},
+				new Set(['id'])
+			)
+		).toEqual({ id: L, pay: { hidden: true, mask: 'redact' } });
 	});
 });

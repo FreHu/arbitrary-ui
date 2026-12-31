@@ -194,6 +194,12 @@ describe('carriedFiles', () => {
 		// Nothing left: no file.
 		const other = '{ "client": { "label": "Client" } }';
 		expect(await carriedAui(other)).toBeUndefined();
+		// What hides stays, with the field's name and nothing else, but not from an entry for other files alone.
+		const hides =
+			'{ "$": { "files": [{ "$": { "match": "staff.csv" }, "pay": { "hidden": true } }] }, "client": { "label": "NDA", "hidden": true, "mask": "redact" } }';
+		expect(JSON.parse((await carriedAui(hides))!)).toEqual({
+			client: { hidden: true, mask: 'redact' }
+		});
 		// What the names of a masked list were is not told either.
 		const masked = '{ "id": { "mask": "redact" }, "ms": { "label": "Took" } }';
 		expect(JSON.parse((await carriedAui(masked))!)).toEqual({

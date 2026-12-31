@@ -21,7 +21,7 @@ import {
 } from './unmatched-keys';
 
 /** Lists the markdown files in a document, each with the path it is at: itself, or the sides of a comparison. */
-function markdownFiles(value: unknown): [Path, MarkdownDoc][] {
+export function markdownFiles(value: unknown): [Path, MarkdownDoc][] {
 	if (value instanceof MarkdownDoc) return [[[], value]];
 	if (!isPlainObject(value)) return [];
 	return Object.entries(value).flatMap(([k, v]): [Path, MarkdownDoc][] =>
@@ -112,15 +112,26 @@ export function reachingNothing(
 	return [...(unread ? [] : missing), ...new Set(left.map((p) => p.pattern))];
 }
 
-/** Writes a pattern at the place of the markdown block it names, for each file that has the block; else as it is. */
-function placedIn(
+/**
+ * Writes a pattern at the place of the markdown block it names, for each file that has the block; else as it is. A
+ * block of a markdown file inside another goes by the name of both: `$.blocks.part.blocks.sales`.
+ */
+export function placedIn(
 	pattern: string,
 	files: readonly [Path, MarkdownDoc][]
 ): string[] {
 	const out = files.flatMap(([at, f]) =>
-		Object.keys(placeBlockOptions({ [pattern]: {} }, f, at)).filter(
-			(k) => k !== pattern
-		)
+		Object.keys(placeBlockOptions({ [pattern]: {} }, f, at))
+			.filter((k) => k !== pattern)
+			.flatMap((placed) => placedIn(placed, markdownInside(f, at)))
 	);
 	return out.length ? out : [pattern];
 }
+
+/** Lists the markdown files read into their places in one at `at`. */
+const markdownInside = (doc: MarkdownDoc, at: Path): [Path, MarkdownDoc][] =>
+	doc.blocks.flatMap((b, i): [Path, MarkdownDoc][] =>
+		b.kind === 'data' && b.value instanceof MarkdownDoc
+			? [[[...at, 'blocks', i, 'value'], b.value]]
+			: []
+	);
