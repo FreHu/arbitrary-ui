@@ -14,6 +14,7 @@ import {
 	type WholeAmount
 } from './money';
 import { certain } from './multiplier';
+import { firstSample } from '../sample.svelte';
 import { cellAmounts } from '../shown-amounts';
 
 /**
@@ -141,7 +142,7 @@ const FX_WORDS = new Set(['exchange', 'fx', 'conversion', 'currency']);
 
 /** Finds a numeric field named like a per-row exchange rate: `exchangeRate`, `fx_rate`, `fx`. */
 export function detectRateField(rows: Row[]): ColumnKey | undefined {
-	const sample = rows.slice(0, 200);
+	const sample = firstSample(rows);
 	const keys = new Set(sample.flatMap((r) => Object.keys(r.cells)));
 	for (const k of keys) {
 		const words = keyWords(k);

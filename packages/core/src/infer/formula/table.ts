@@ -22,6 +22,7 @@ import { ISO_DATE } from '../values/date-text';
 import { unitConverter, unitKind, type Converter } from '../values/unit-table';
 import { certain } from '../values/multiplier';
 import { isEmpty, maskOne } from '../values/mask-one';
+import { filledSample } from '../sample.svelte';
 import { currencyIn, rowCurrency, statesCurrency } from '../values/money';
 import {
 	compileFormula,
@@ -328,12 +329,7 @@ function telling(rows: readonly Row[], columns: readonly string[]): Row[] {
 	const out = new Set(first);
 	for (const c of columns) {
 		if (first.some((r) => !isEmpty(r.cells[c]))) continue;
-		let found = 0;
-		for (let i = TOLD_BY; i < rows.length && found < SAMPLE; i++)
-			if (!isEmpty(rows[i].cells[c])) {
-				out.add(rows[i]);
-				found++;
-			}
+		for (const r of filledSample(rows, c, SAMPLE)) out.add(r);
 	}
 	return [...out];
 }

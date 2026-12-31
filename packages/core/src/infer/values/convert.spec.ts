@@ -303,6 +303,14 @@ describe('a column of amounts finer than a cent', () => {
 });
 
 describe('detection', () => {
+	it('finds a rate field the first rows don’t have', () => {
+		const late = Array.from({ length: 600 }, (_, i) => ({
+			key: i,
+			cells: i < 499 ? {} : { fx_rate: 2 }
+		}));
+		expect(detectRateField(late)).toBe('fx_rate');
+	});
+
 	it('finds rate-named numeric fields and the base currency', () => {
 		expect(detectRateField(rows)).toBe('exchangeRate');
 		expect(detectRateField([{ key: 0, cells: { fx_rate: 2 } }])).toBe(

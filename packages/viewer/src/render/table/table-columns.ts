@@ -21,6 +21,7 @@ import {
 import { formulaAt } from '@arbitrary-ui/core/infer/values/cell-looks';
 import type { Conversion } from '@arbitrary-ui/core/infer/values/convert';
 import { isEmpty } from '@arbitrary-ui/core/infer/guards';
+import { filledSample } from '@arbitrary-ui/core/infer/sample.svelte';
 import {
 	formatValue,
 	languageLabel,
@@ -29,8 +30,8 @@ import {
 import { columnType } from '@arbitrary-ui/core/infer/column-type';
 import { odataColumns } from '@arbitrary-ui/core/infer/formats/odata';
 
-/** Sets how many of the first rows a column's look is judged by. */
-export const SAMPLE_ROWS = 200;
+/** Sets how many of the rows that fill it a column's look is judged by. */
+const LOOK_ROWS = 200;
 
 /**
  * Lists the fields a column can lend the table as columns of their own: an object's fields, and a
@@ -51,7 +52,7 @@ export function addablePaths(
  * occasional long message. One look per column, so they show as text throughout.
  */
 export function mixedChipColumns(
-	sample: Row[],
+	rows: readonly Row[],
 	columns: ColumnKey[],
 	optionsOf: (c: ColumnKey) => FieldOptions | undefined,
 	format: FormatOptions
@@ -60,9 +61,9 @@ export function mixedChipColumns(
 	for (const c of columns) {
 		let chip = false;
 		let text = false;
-		for (const r of sample) {
+		for (const r of filledSample(rows, c, LOOK_ROWS)) {
 			const v = r.cells[c];
-			if (typeof v !== 'string' || v === '') continue;
+			if (typeof v !== 'string') continue;
 			const kind = formatValue(c, v, r.cells, format, optionsOf(c)).kind;
 			if (kind === 'chip') chip = true;
 			else if (kind === 'text' || kind === 'multiline') text = true;

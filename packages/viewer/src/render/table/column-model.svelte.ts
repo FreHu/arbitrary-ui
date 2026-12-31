@@ -121,7 +121,6 @@ import {
 	mixedChipColumns,
 	pinnedToEdges,
 	hiddenAtStart,
-	SAMPLE_ROWS,
 	type OptionsContext,
 	type PinSide
 } from './table-columns';
@@ -724,7 +723,7 @@ export class ColumnModel {
 
 	readonly mixedChips = $derived.by(() =>
 		mixedChipColumns(
-			this.#host.rows().slice(0, SAMPLE_ROWS),
+			this.#host.rows(),
 			this.withAddedColumns,
 			(c) => this.baseOptions.get(c),
 			this.#host.settings.format

@@ -64,6 +64,21 @@ function tableOf(
 	});
 }
 
+describe('a column that first fills far down the table', () => {
+	it('is judged by where it fills: a status with the occasional long message is text', () => {
+		const long =
+			'failed: the card was declined by the issuing bank, try another';
+		const t = tableOf(
+			[...Array<string>(500).fill(''), 'paid', long].map((status, id) => ({
+				id,
+				status
+			}))
+		);
+		expect(t.columns.mixedChips).toEqual(new Set(['status']));
+		t.rows.dispose();
+	});
+});
+
 describe('the page on show', () => {
 	it('goes back to the first when a cell’s menu filters the rows', () => {
 		const cities = ['Brno', 'Praha'];

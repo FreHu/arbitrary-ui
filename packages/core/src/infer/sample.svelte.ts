@@ -1,3 +1,5 @@
+import { isEmpty } from './guards';
+
 /** Sets how many items a guess reads until the reader picks otherwise (display settings). */
 export const DEFAULT_SAMPLE_SIZE = 5000;
 
@@ -16,6 +18,23 @@ export const sampleSize = () => size;
 /** Sets how many items a guess reads: the reader's display setting, kept by the host. */
 export function setSampleSize(n: number) {
 	size = n;
+}
+
+/**
+ * Returns the first `count` rows that fill `column`, sampleSize() of them unless a guess takes fewer:
+ * what a guess about one column reads. A column that starts empty is read from where it fills.
+ */
+export function filledSample<R extends { cells: Record<string, unknown> }>(
+	rows: readonly R[],
+	column: string,
+	count = size
+): R[] {
+	const out: R[] = [];
+	for (const r of rows) {
+		if (out.length >= count) break;
+		if (!isEmpty(r.cells[column])) out.push(r);
+	}
+	return out;
 }
 
 /** Returns the first sampleSize() of `items`: all of them when there are no more. */

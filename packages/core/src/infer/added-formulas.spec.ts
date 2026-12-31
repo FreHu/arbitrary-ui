@@ -98,3 +98,16 @@ describe('formula offers', () => {
 		);
 	});
 });
+
+describe('a list that first fills far down the table', () => {
+	it('gets its totals offered', () => {
+		const late: Row[] = Array.from({ length: 600 }, (_, i) => ({
+			key: i,
+			cells: i < 499 ? {} : { lines: [{ total: i }] }
+		}));
+		expect(listOffers(late, 'lines').map((o) => o.of)).toEqual([
+			'sum',
+			'count'
+		]);
+	});
+});

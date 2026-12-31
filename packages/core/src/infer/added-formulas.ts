@@ -2,6 +2,7 @@
 // since the item before and until another date. Each is written out as the formula `compute` holds,
 // so the reader can open and change it like any other.
 import { amountOf, isPlainObject } from './guards';
+import { filledSample } from './sample.svelte';
 import { nameInFormula } from './formula/names';
 import type { Row } from './shape';
 import { toDate } from './values/dates';
@@ -49,7 +50,7 @@ function itemsIn(cell: unknown): unknown[] | undefined {
 /**
  * Lists what a formula can work out from a column of lists, or of records keyed by id: each amount
  * field's total, each date field's span from the earliest to the latest, and the items' count.
- * Sampled from the first rows.
+ * Sampled from the first rows that fill it.
  */
 export function listOffers(
 	rows: readonly Row[],
@@ -58,7 +59,7 @@ export function listOffers(
 	// Per field: whether every value seen is an amount, and whether every one is a date.
 	const fields = new Map<string, { numeric: boolean; date: boolean }>();
 	let lists = 0;
-	for (const r of rows.slice(0, 200)) {
+	for (const r of filledSample(rows, column)) {
 		const items = itemsIn(r.cells[column]);
 		if (!items) continue;
 		lists++;

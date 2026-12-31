@@ -8,7 +8,7 @@
   - `infer/schema/schema-refs.ts` imports no options or translations (workers import it without UI).
   - `input/file-name.ts`, `license/key.ts` and `changelog/changelog.ts` import nothing (plain Node scripts load them directly).
 - `i18n/touch-words.ts`: under a finger (`pointer: coarse`) `translator` drops the keys a message names: in parentheses, as a later sentence starting with a chord, or as a last `· Esc …` facet. A new message writes its key in one of those places; a key drawn on its own takes the viewer's `.keys-only`.
-- `infer/sample.svelte.ts` holds how many items a guess reads, as `$state` the display settings set (`setSampleSize`). Read `sampleSize()` or `firstSample` inside a `$derived`, so a view follows the setting; a walk reads it once at its start.
+- `infer/sample.svelte.ts` holds how many items a guess reads, as `$state` the display settings set (`setSampleSize`). Read `sampleSize()` or `firstSample` inside a `$derived`, so a view follows the setting; a walk reads it once at its start. A guess about one column reads `filledSample`, never `rows.slice`: a column that first appears far down a log is empty in the first rows.
 - `infer/file-names.ts` is the single source of truth for data file extensions, readers, and picker types (`readerKindOf`, `isDataName`, `pickerTypes`).
 - **Sidecars & companions**:
   - Sidecars (`input/sidecar.ts`, `sidecarNames`, `documentOptions`): our files beside the data (`*.aui.json`, CSS, schema, folder `aui.json`). Users read "the aui file, CSS and schema beside the data"; `--data-only` skips them.

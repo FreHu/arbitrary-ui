@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import {
 	addedKeys,
 	fillAddedColumns,
@@ -10,6 +10,7 @@ import {
 } from './added-columns';
 import { valueAt } from './guards';
 import { rowsOf } from './infer-testing';
+import { DEFAULT_SAMPLE_SIZE, setSampleSize } from './sample.svelte';
 import { formatValue } from './values';
 
 const rows = [
@@ -200,5 +201,48 @@ describe('list addedColumns', () => {
 		expect(listLabel(listPathOf('lineItems[].name')!, name)).toBe(
 			'LineItems · Name'
 		);
+	});
+});
+
+describe('a column that first fills far down the table', () => {
+	/** A log whose `err`, `causes` and keyed `scores` first appear on line 500. */
+	const log = Array.from({ length: 600 }, (_, i) => ({
+		key: i,
+		cells:
+			i < 499
+				? { msg: 'ok' }
+				: {
+						msg: 'failed',
+						err: { code: 'E1', message: 'No route' },
+						causes: [{ name: 'dns' }],
+						scores: { '2.1': { score: 3 } }
+					}
+	}));
+
+	it('lends the table its fields', () => {
+		expect(leafPaths(log, 'err')).toEqual(['err.code', 'err.message']);
+		expect(listPaths(log, 'causes')).toEqual(['causes[].name']);
+	});
+
+	it('splits a path at the keys it holds', () => {
+		expect(addedKeys(log, 'scores', 'scores.2.1.score')).toEqual([
+			'2.1',
+			'score'
+		]);
+	});
+
+	it('is read as far as the reader’s sample goes, from where it fills', () => {
+		onTestFinished(() => setSampleSize(DEFAULT_SAMPLE_SIZE));
+		const late = (i: number, field: string) => ({
+			key: i,
+			cells: { err: i < 499 ? undefined : { [field]: 1 } }
+		});
+		const rows = Array.from({ length: 800 }, (_, i) =>
+			late(i, i < 700 ? 'code' : 'stack')
+		);
+		setSampleSize(100);
+		expect(leafPaths(rows, 'err')).toEqual(['err.code']);
+		setSampleSize(400);
+		expect(leafPaths(rows, 'err')).toEqual(['err.code', 'err.stack']);
 	});
 });

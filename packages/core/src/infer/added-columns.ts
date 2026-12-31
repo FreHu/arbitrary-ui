@@ -11,12 +11,13 @@ import {
 	type Row
 } from './shape';
 import { isEmpty, isPlainObject, valueAt } from './guards';
+import { filledSample } from './sample.svelte';
 import { CURRENCY_KEYS, currencyOf, rowCurrency } from './values/money';
 
 /**
  * Lists the dotted paths of primitive fields inside a column's object values, e.g. `customer.name`,
  * `customer.address.city`, and a nested list's fields as a joined column (`message.content[].text`).
- * Sampled from the first rows; a few levels down, not the whole tree.
+ * Sampled from the first rows that fill it; a few levels down, not the whole tree.
  */
 export function leafPaths(
 	rows: Row[],
@@ -44,7 +45,7 @@ export function leafPaths(
 			else if (isPrimitive(x)) out.add(p);
 		}
 	};
-	for (const r of rows.slice(0, 200)) {
+	for (const r of filledSample(rows, column)) {
 		// A column that is itself a list is listPaths' to lend; an array inside an object is ours.
 		const value = r.cells[column];
 		if (!Array.isArray(value)) walk(value, column, 1);
@@ -102,7 +103,7 @@ export function addedKeys(
 	path: string
 ): string[] {
 	const parts = path.slice(column.length + 1).split('.');
-	for (const r of rows.slice(0, 200)) {
+	for (const r of filledSample(rows, column)) {
 		const keys = keysIn(r.cells[column], parts);
 		if (keys) return keys;
 	}
@@ -193,7 +194,7 @@ function listCell(
 
 /**
  * Lists the fields a column of lists can lend the table, each a column of the items' values joined.
- * Sampled from the first rows. Its totals, counts and spans are formulas (added-formulas.ts).
+ * Sampled from the first rows that fill it. Its totals, counts and spans are formulas (added-formulas.ts).
  */
 export function listPaths(
 	rows: Row[],
@@ -201,7 +202,7 @@ export function listPaths(
 	limit = 30
 ): ColumnKey[] {
 	const fields = new Set<string>();
-	for (const r of rows.slice(0, 200)) {
+	for (const r of filledSample(rows, column)) {
 		const items = r.cells[column];
 		if (!Array.isArray(items)) continue;
 		for (const it of items.slice(0, 20)) {
