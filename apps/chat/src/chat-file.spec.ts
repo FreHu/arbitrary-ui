@@ -19,6 +19,7 @@ class FakeHost implements FileHost {
 	/** Makes a call or a read fail, as the chat app does. */
 	fails: { call?: string; read?: string } = {};
 	auiText: string | undefined;
+	folderAui: string | undefined;
 	/** Refuses the links followed. */
 	links: Linked | undefined;
 	/** Holds a save the reader allows later. */
@@ -34,7 +35,14 @@ class FakeHost implements FileHost {
 			path: '/data/a.json',
 			version: this.text,
 			writes: true,
-			beside: { auiText: this.auiText, schemaFiles: {}, folderAui: [] },
+			beside: {
+				auiText: this.auiText,
+				schemaFiles: {},
+				folderAui:
+					this.folderAui === undefined
+						? []
+						: [{ path: 'aui.json', text: this.folderAui }]
+			},
 			parts: 1,
 			chunk: await packed(this.text)
 		};
@@ -202,12 +210,50 @@ describe('ChatFile', () => {
 		expect(file.trouble).toBeUndefined();
 	});
 
-	it('tells the agent no value of a file with masks', async () => {
-		host.auiText = '{"b": {"mask": "email"}}';
+	/** Saves a change and gives what the agent is told of it. */
+	const toldOfSave = async (own?: unknown, folder?: unknown) => {
+		const text = (o: unknown) =>
+			o === undefined || typeof o === 'string' ? o : JSON.stringify(o);
+		host.auiText = text(own);
+		host.folderAui = text(folder);
 		await file.open('v');
 		await change('1', '4711');
 		await file.save();
-		expect(host.told.at(-1)).toContain('Changed lines: 2');
-		expect(host.told.join('\n')).not.toContain('4711');
+		return host.told.at(-1)!;
+	};
+	const MASKED = { mask: 'email' };
+	const inFolder = (match: string) => ({
+		$: { files: [{ $: { match }, b: MASKED }] }
 	});
+
+	it.each([
+		['its aui file masks a field', 'masked fields', { b: MASKED }],
+		['its folder masks a field', 'masked fields', undefined, { b: MASKED }],
+		[
+			'its folder masks a field of it by name',
+			'masked fields',
+			undefined,
+			inFolder('a.json')
+		],
+		['its aui file doesn’t read', 'does not read', '{"b": {"label": "B"'],
+		['its folder’s aui.json doesn’t read', 'does not read', undefined, '{']
+	])(
+		'tells the agent the lines alone where %s',
+		async (_, why, own, folder?: unknown) => {
+			const told = await toldOfSave(own, folder);
+			expect(told).toContain('Changed lines: 2');
+			expect(told).toContain(why);
+			expect(host.told.join('\n')).not.toContain('4711');
+		}
+	);
+
+	it.each([
+		['a field is called mask', { mask: { label: 'Netmask' } }],
+		['its folder masks another file’s field', {}, inFolder('b.json')]
+	])(
+		'tells the agent the values where %s',
+		async (_, own, folder?: unknown) => {
+			expect(await toldOfSave(own, folder)).toContain('line 2: 1 → 4711');
+		}
+	);
 });

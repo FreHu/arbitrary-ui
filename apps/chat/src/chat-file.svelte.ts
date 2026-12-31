@@ -1,8 +1,11 @@
 // Holds the file a chat shows and the changes made to it here. They are saved together, when the reader says so: a
 // chat app may ask about each save, or take seconds to check it.
+import { auiReads } from '@arbitrary-ui/core/infer/aui';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { rangeAfter } from '@arbitrary-ui/core/infer/text-shift';
-import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { t, uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
+import { masksOf } from '@arbitrary-ui/core/input/masked-file';
+import { besideShown } from '@arbitrary-ui/viewer/preview-page/doc-shown';
 import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 import type { TextChange } from '@arbitrary-ui/viewer/types';
 import { described } from './described';
@@ -222,18 +225,28 @@ export class ChatFile {
 	/** Holds what the agent was told of the last save: what it is told next takes its place. */
 	#toldSaved = '';
 
-	/** Tells the agent what was saved: by line alone in a file with masks, as an added or removed item holds masked values too. */
+	/** Says why the values of the file aren't for the agent; undefined where they are. */
+	#whyNoValues(): string | undefined {
+		const { name, beside } = this.file!;
+		const auiTexts = [beside.auiText, ...beside.folderAui.map((f) => f.text)];
+		if (!auiTexts.every((text) => auiReads(text ?? '')))
+			return 'An aui file of it does not read, so its masks are not known';
+		// A JSON Schema and the text's own comments set no masks.
+		const { auiOptions } = besideShown(name, beside, uiLanguage()).doc;
+		return masksOf(auiOptions) && 'The file has masked fields';
+	}
+
+	/**
+	 * Tells the agent what was saved: by line alone where the file has masks or may have, as an added or removed
+	 * item holds masked values too.
+	 */
 	#tellSaved(edits: readonly Edit[]) {
-		const { path, beside } = this.file!;
-		const masks = [
-			beside.auiText,
-			beside.schema,
-			...beside.folderAui.map((f) => f.text)
-		].some((text) => text?.includes('"mask"'));
+		const { path } = this.file!;
+		const why = this.#whyNoValues();
 		const told = edits.slice(0, TOLD);
 		const more = edits.length > TOLD ? `\nand ${edits.length - TOLD} more` : '';
-		const text = masks
-			? `The user edited ${path} in the chat and saved it. Changed lines: ${told.map((e) => e.line).join(', ')}${more}. The file has masked fields, so the values are not told.`
+		const text = why
+			? `The user edited ${path} in the chat and saved it. Changed lines: ${told.map((e) => e.line).join(', ')}${more}. ${why}, so the values are not told.`
 			: `The user edited ${path} in the chat and saved it:\n${described(told, 80, '\n')}${more}`;
 		this.#toldSaved = `${text}\n`;
 		this.#host.tellAgent(text);
