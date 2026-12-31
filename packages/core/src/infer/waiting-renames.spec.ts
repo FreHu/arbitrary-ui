@@ -79,7 +79,7 @@ function before(open: Open, holds: () => void) {
 	holds();
 	open.save();
 	holds();
-	expect(open.made.waiting(open.text).renames).toEqual([]);
+	expect(open.shown()).toBe(open.aui);
 }
 
 describe('renames made before one save', () => {
@@ -231,6 +231,24 @@ describe('a text that has not all of the renames', () => {
 		o.text = 'mail,n,more\n1,2,3\n';
 		o.rename('mail', 'post');
 		before(o, () => expect(o.at('post')).toEqual(MASK));
+	});
+
+	it('keeps the mask where it is undone past the save, and a column deleted', () => {
+		const o = new Open('email,n,k\n1,2,3\n', AUI, 'a.csv');
+		o.rename('email', 'mail').save();
+		o.text = 'email,n\n1,2\n';
+		expect(o.at('email')).toEqual(MASK);
+		expect(o.save().at('email')).toEqual(MASK);
+	});
+
+	it('keeps the mask where a column was deleted between two renames, and the last undone', () => {
+		const o = new Open('email,n,k\n1,2,3\n', AUI, 'a.csv');
+		o.rename('email', 'mail');
+		o.text = 'mail,n\n1,2\n';
+		const { text } = o;
+		o.rename('n', 'count');
+		o.text = text;
+		before(o, () => expect(o.at('mail')).toEqual(MASK));
 	});
 
 	it('is the same renamed there and back', () => {

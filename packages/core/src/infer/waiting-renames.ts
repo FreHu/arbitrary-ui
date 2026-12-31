@@ -65,10 +65,10 @@ function withOptionsOf(now: string, was: string): string {
 	);
 }
 
-/** Gives the lines as they were before a rename changed `line`. */
+/** Gives the lines as they were before a rename changed `line`; undefined where none reads as it left it. */
 const taken = (lines: readonly string[], { was, now }: RenamedLine) => {
 	const at = lines.indexOf(now);
-	return lines.map((l, i) => (i === at ? was : l));
+	return at < 0 ? undefined : lines.map((l, i) => (i === at ? was : l));
 };
 
 /** Holds a rename as it was made: what was true of the document then (columnRenamed), and the line it changed. */
@@ -105,7 +105,7 @@ export class RenamesMade {
 	/** Takes note of a rename the page made by changing `line`, which gave the file `text`. */
 	add(r: Renamed, line: RenamedLine, text: string) {
 		const lines = linesOf(text);
-		const has = this.#had(taken(lines, line));
+		const has = this.#had(taken(lines, line) ?? lines);
 		// Undone before this one: the steps go back first, so that each still follows from the last.
 		for (const s of this.#steps.slice(has ?? this.#steps.length).toReversed())
 			this.#steps.push(back(s));
@@ -116,11 +116,17 @@ export class RenamesMade {
 	/** Gives what the aui file has to follow to go by the data's `text`: under every name where the text can't tell. */
 	waiting(text: string): ToFollow {
 		const has = this.#steps.length ? this.#had(linesOf(text)) : 0;
-		const all = this.#steps.slice(this.#inAui).map((s) => s.r);
-		if (has === undefined) return { renames: all, every: true };
-		if (has >= this.#inAui) return { renames: all.slice(0, has - this.#inAui) };
-		const undone = this.#steps.slice(has, this.#inAui).toReversed();
-		return { renames: undone.map((s) => back(s).r) };
+		/** Lists the renames from the aui file's step back to the one after `to`. */
+		const undone = (to: number) =>
+			this.#steps
+				.slice(to, this.#inAui)
+				.toReversed()
+				.map((s) => back(s).r);
+		const all = this.#steps.map((s) => s.r);
+		// Those the aui file has too: they may be undone.
+		if (has === undefined)
+			return { renames: [...undone(0), ...all], every: true };
+		return { renames: [...undone(has), ...all.slice(this.#inAui, has)] };
 	}
 
 	/** Takes note that the aui file goes by the data's `text` now. */
@@ -140,10 +146,11 @@ export class RenamesMade {
 				.join('\n');
 		const here = told(lines);
 		const fits: number[] = [];
-		let then: readonly string[] = this.#lines;
-		for (let has = this.#steps.length; has >= 0; has--) {
+		let then: readonly string[] | undefined = this.#lines;
+		// Back to a heading changed otherwise since: what it was before that isn't known.
+		for (let has = this.#steps.length; then; has--) {
 			if (told(then) === here) fits.push(has);
-			if (has) then = taken(then, this.#steps[has - 1].line);
+			then = has ? taken(then, this.#steps[has - 1].line) : undefined;
 		}
 		const far = (n: number) => Math.abs(n - this.#inAui);
 		return fits.sort((a, b) => far(a) - far(b))[0];

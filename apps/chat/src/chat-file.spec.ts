@@ -268,7 +268,7 @@ describe('ChatFile', () => {
 			expect(host.auiText).toBe(RENAMED);
 			expect(file.beside.auiText).toBe(RENAMED);
 			expect(host.told.at(-1)).toContain('a.aui.json: a → cost');
-			await change('1', '10');
+			await change('2', '20');
 			await file.save();
 			expect(host.asked[1]).not.toContain('aui');
 		});
