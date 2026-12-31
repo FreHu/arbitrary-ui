@@ -1,5 +1,5 @@
 // Keyboard navigation for DateField.
-import { addDays } from '@arbitrary-ui/core/infer/values/typed-date';
+import { dayAfter } from '@arbitrary-ui/core/infer/values/written-as';
 
 /**
  * Finds the day Up or Down steps to: a day on from the day typed, else the nearest end of the
@@ -13,6 +13,6 @@ export function steppedDay(
 	if (key !== 'ArrowUp' && key !== 'ArrowDown') return undefined;
 	const by = key === 'ArrowUp' ? 1 : -1;
 	return read
-		? addDays(read, by)
+		? dayAfter(read, by)
 		: ((by > 0 ? ends.min : ends.max) ?? ends.today);
 }

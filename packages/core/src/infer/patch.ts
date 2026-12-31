@@ -2,6 +2,7 @@
 // the second, and as a short Markdown list a person pastes into a ticket. Both list what the page
 // shows as differing: under the comparison's rules (compare.ts), lists of objects matched by their
 // id as a pivot lines them up, a diff's rows by its key.
+import { sharedStart } from './shared-ends';
 import { formatCount } from '../i18n/intl';
 import { t, uiLanguage } from '../i18n/language.svelte';
 import {
@@ -484,9 +485,7 @@ function shownSides(
 		return { before: quoted(c.before, before), after: quoted(c.after, after) };
 	}
 	const [x, y] = [c.before, c.after];
-	let i = 0;
-	while (i < x.length && x[i] === y[i]) i++;
-	const from = Math.max(0, i - SHOWN_BEFORE);
+	const from = Math.max(0, sharedStart(x, y) - SHOWN_BEFORE);
 	const part = (s: string) =>
 		code(`${from ? '…' : ''}${shorten(s.slice(from), SHOWN_LENGTH)}`);
 	return { before: part(x), after: part(y) };

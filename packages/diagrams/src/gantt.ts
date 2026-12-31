@@ -4,9 +4,8 @@
 // wherever the page is read and no daylight-saving change moves a bar. A line it can't read, a date
 // format or axis format it doesn't know, or a task that names a task that isn't there, leaves the block
 // as its code.
+import { DAY_MS, HOUR_MS } from '@arbitrary-ui/core/infer/values/time-units';
 import { mermaidText, sourceLines, titleOf } from './source-lines';
-
-export const DAY = 86_400_000;
 
 /** Names the days the chart skips: `excludes weekends`, a weekday's name, a date; `includes` wins. */
 export interface Exclusions {
@@ -183,11 +182,11 @@ export function addDuration(at: number, value: number, unit: string): number {
 		ms: 1,
 		s: 1000,
 		m: 60_000,
-		h: 3_600_000
+		h: HOUR_MS
 	};
 	if (ms[unit]) return at + value * ms[unit];
 	if (unit === 'd' || unit === 'w')
-		return at + Math.round(value * (unit === 'w' ? 7 : 1)) * DAY;
+		return at + Math.round(value * (unit === 'w' ? 7 : 1)) * DAY_MS;
 	const months = Math.trunc(value) * (unit === 'y' ? 12 : 1);
 	const d = new Date(at);
 	const day = d.getUTCDate();
@@ -212,11 +211,11 @@ function skipDays(
 ): { end: number; drawnEnd: number } | undefined {
 	let drawnEnd = end;
 	let skipped = false;
-	for (let at = start + DAY, n = 0; at <= end; at += DAY, n++) {
+	for (let at = start + DAY_MS, n = 0; at <= end; at += DAY_MS, n++) {
 		if (n > 10_000) return undefined;
 		if (!skipped) drawnEnd = end;
 		skipped = isExcluded(ex, at);
-		if (skipped) end += DAY;
+		if (skipped) end += DAY_MS;
 	}
 	return { end, drawnEnd };
 }
@@ -452,7 +451,7 @@ function endOf(
 	}
 	const date = readDate(r.endText);
 	if (date !== undefined)
-		return { at: inclusive ? date + DAY : date, fixed: true };
+		return { at: inclusive ? date + DAY_MS : date, fixed: true };
 	const d = DURATION.exec(r.endText);
 	if (!d) return null;
 	return { at: addDuration(start, Number(d[1]), d[2]), fixed: false };

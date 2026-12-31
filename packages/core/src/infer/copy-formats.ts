@@ -4,7 +4,10 @@
  * as it shows, not its raw value: what is pasted reads as what was copied. A spreadsheet pasting the
  * HTML takes the value under the text, where the cell gives one.
  */
+import { escapeRegExp } from './guards';
 import { stringify } from './json';
+import { escapeHtml } from './values/escape-html';
+import { DAY_MS } from './values/time-units';
 import { wallTime } from './values/wall-time';
 
 /**
@@ -18,8 +21,6 @@ export interface ShownCell {
 	/** Holds the spreadsheet number format that shows a number `value` as `text` does (numberFormatOf). */
 	format?: string;
 }
-
-const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Writes text around a number as a number format's literal: spaces bare, the rest quoted. */
 function literal(s: string): string {
@@ -73,7 +74,6 @@ export function numberFormatOf(
 
 /** Counts days since 1899-12-30, as Excel and Sheets store a date: the time of day is the fraction. */
 const EPOCH_1899 = Date.UTC(1899, 11, 30);
-const DAY = 86_400_000;
 
 /**
  * Writes what Excel and Sheets read in a pasted cell besides its text, so a number sums and a date sorts
@@ -102,22 +102,13 @@ function spreadsheetValue({ value, format }: ShownCell): {
 		};
 	}
 	if (!value) return { attrs: '' };
-	const serial = (wallTime(value.ms, value.zone) - EPOCH_1899) / DAY;
+	const serial = (wallTime(value.ms, value.zone) - EPOCH_1899) / DAY_MS;
 	const pattern = value.time ? 'yyyy-mm-dd hh:mm' : 'yyyy-mm-dd';
 	return {
 		attrs: ` x:num="${serial}" data-sheets-value='{"1":3,"3":${serial}}' data-sheets-numberformat='{"1":5,"2":"${pattern}","3":1}'`,
 		css: `mso-number-format:'${pattern}'`
 	};
 }
-
-const HTML_ESCAPES: Record<string, string> = {
-	'&': '&amp;',
-	'<': '&lt;',
-	'>': '&gt;',
-	'"': '&quot;'
-};
-
-const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => HTML_ESCAPES[c]);
 
 /** Lines up a cell: numbers right, the rest left, as in the table. */
 const cellStyle = (numeric: boolean) =>

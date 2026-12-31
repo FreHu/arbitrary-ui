@@ -3,13 +3,14 @@
 // host's policy forbids `eval`). What can be refused before any item is refused here: a mistake in
 // the text, an unknown function, a call with the wrong number of values, a pattern that could
 // freeze the page. What fails for one item fails for that item only (`FormulaFault`).
+import { DAY_MS } from '../values/time-units';
 import { chainOf, writtenNumber, type Chain, type Percents } from './paths';
 import { own } from '../record';
 import { keyWords } from '../keys';
 import { currencyFor, rowCurrency } from '../values/money';
 import { exactSum } from '../exact-sum';
 import { certain } from '../values/multiplier';
-import { isPlainObject } from '../guards';
+import { isEmpty, isPlainObject } from '../guards';
 import { oneLine, shorten } from '../shorten';
 import { formulaFunction, takesList, type FormulaFunction } from './functions';
 import type { FixedClock } from './fixed-clock';
@@ -40,7 +41,6 @@ import {
 	DateReading,
 	datesApart,
 	Day,
-	DAY_MS,
 	Duration,
 	FormulaFault,
 	meetTwoWays,
@@ -49,7 +49,6 @@ import {
 	readsTwoWays,
 	textIn,
 	wrongKinds,
-	isBlank,
 	isPercentText,
 	kindOf,
 	Moment,
@@ -223,7 +222,7 @@ export function compileFormula(
 /** Tells whether a value is true or false, or empty; anything else can't be a condition. */
 function condition(v: unknown): boolean | null {
 	if (v === true || v === false) return v;
-	if (isBlank(v)) return null;
+	if (isEmpty(v)) return null;
 	throw new FormulaFault('not_a_condition', { found: kindOf(v) });
 }
 
@@ -423,7 +422,7 @@ class Compiler {
 
 	/** Reads `v`, which the part `node` gave, as a list, or fails naming that part. */
 	#list(v: unknown, node: Node): unknown[] | null {
-		if (isBlank(v)) return null;
+		if (isEmpty(v)) return null;
 		if (!Array.isArray(v))
 			throw new FormulaFault(
 				'not_a_list',
@@ -538,7 +537,7 @@ class Compiler {
 			return (env) => {
 				const list = args[0](env);
 				const currency =
-					Array.isArray(list) && list.every(isBlank) && rowCurrency(env.row);
+					Array.isArray(list) && list.every(isEmpty) && rowCurrency(env.row);
 				return currency ? new Money(0, currency) : impl([list], env);
 			};
 		return (env) =>
@@ -558,7 +557,7 @@ class Compiler {
 		const help = this.#besideMoney(node, list.items[j]);
 		return (values: unknown) => {
 			const [a, b] = [i, j].map((k) => (values as unknown[])[k]);
-			if (isBlank(a) || isBlank(b)) return;
+			if (isEmpty(a) || isEmpty(b)) return;
 			throw wrongKinds(
 				{
 					op: node.name,
@@ -603,7 +602,7 @@ class Compiler {
 			const words = like && keyWords(like.name);
 			const one = (v: unknown, env: Env, all: readonly unknown[]): unknown => {
 				if (Array.isArray(v)) return v.map((x) => one(x, env, all));
-				if (typeof v === 'string' || isBlank(v)) return v;
+				if (typeof v === 'string' || isEmpty(v)) return v;
 				const amount = asMoney(v);
 				if (scale && amount)
 					return new Money(
@@ -861,7 +860,7 @@ class Compiler {
 		const paid = (over: boolean) =>
 			!chain.percents.length && (over ? down : up) > 0;
 		return (a: unknown, b: unknown, env: Env): FormulaFault | undefined => {
-			if (isBlank(a) || isBlank(b)) return undefined;
+			if (isEmpty(a) || isEmpty(b)) return undefined;
 			const [p, q] = [isPercent(a, 0, env), isPercent(b, 1, env)];
 			if (op === '/') return q && !p && !paid(!above) ? refuse(1) : undefined;
 			if (paid(above)) return undefined;
@@ -964,7 +963,7 @@ class Compiler {
 					// Two numbers, the common case, compare on the spot.
 					if (typeof a === 'number' && typeof b === 'number')
 						return order(a - b);
-					if (isBlank(a) || isBlank(b)) return null;
+					if (isEmpty(a) || isEmpty(b)) return null;
 					try {
 						return order(compare(a, b, op, asWritten));
 					} catch (e) {
@@ -995,8 +994,8 @@ class Compiler {
 					if (
 						kinds
 						&& (times ? bare(a) || bare(b) : bare(a) && bare(b))
-						&& !isBlank(a)
-						&& !isBlank(b)
+						&& !isEmpty(a)
+						&& !isEmpty(b)
 					)
 						throw sides(
 							wrongKinds({ op, left: kinds[0], right: kinds[1] }, a, b)
@@ -1100,7 +1099,7 @@ const ORDER = {
 };
 
 function negate(v: unknown): unknown {
-	if (isBlank(v)) return null;
+	if (isEmpty(v)) return null;
 	const t = typed(v);
 	if (typeof t === 'number') return -t;
 	if (t instanceof Duration) return new Duration(-t.ms);
@@ -1123,7 +1122,7 @@ function arithmetic(op: BinaryOp, a: unknown, b: unknown): unknown {
 	}
 	const texts = op === '+' ? joinedText(a, b) : undefined;
 	if (texts !== undefined) return texts;
-	if (isBlank(a) || isBlank(b)) return null;
+	if (isEmpty(a) || isEmpty(b)) return null;
 	if (op === '+' && (typeof a === 'string') !== (typeof b === 'string')) {
 		const text = typeof a === 'string' ? a : (b as string);
 		if (

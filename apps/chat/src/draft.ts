@@ -1,4 +1,5 @@
 // Finds the changes made to a file but not saved, one per value, and whether they still fit the file as it is now.
+import { sharedEnd, sharedStart } from '@arbitrary-ui/core/infer/shared-ends';
 import { delimitedLayout } from '@arbitrary-ui/core/infer/formats/csv';
 import { rangeAfter } from '@arbitrary-ui/core/infer/text-shift';
 import { diffLines } from 'diff/lib/diff/line.js';
@@ -11,12 +12,8 @@ const MAX_DIFFERENT = 5000;
 
 /** Finds the one range two texts differ in, widened to whole words. */
 function changed(was: string, now: string, at: number, line: number): Edit {
-	const shorter = Math.min(was.length, now.length);
-	let start = 0;
-	while (start < shorter && was[start] === now[start]) start++;
-	let tail = 0;
-	while (tail < shorter - start && was.at(-1 - tail) === now.at(-1 - tail))
-		tail++;
+	let start = sharedStart(was, now);
+	let tail = sharedEnd(was, now, Math.min(was.length, now.length) - start);
 	while (start > 0 && !EDGE.test(was[start - 1])) start--;
 	while (tail > 0 && !EDGE.test(was.at(-tail)!)) tail--;
 	const blank = (s: string) => !s.slice(start, s.length - tail).trim();

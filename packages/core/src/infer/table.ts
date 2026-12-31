@@ -61,7 +61,7 @@ import {
 import { isDateText, msDateMoment } from './values/date-text';
 import { addressKey, isAddress } from './values/ip';
 import { amountIn, FROM_STRIPE, isStripeObject, moneyOf } from './values/money';
-import { MISSING_WORDS } from './missing-words';
+import { MISSING } from './missing-words';
 import {
 	mainKind,
 	textAmounts,
@@ -1034,8 +1034,6 @@ export interface LeftOut {
 	/** Counts the distinct values left out beyond `values`. */
 	more: number;
 }
-
-const MISSING = new Set(MISSING_WORDS);
 
 /** Tells whether a cell holds a value: not an empty one, nor a word exporters write for none (`N/A`). */
 export const holdsValue = (v: unknown) =>

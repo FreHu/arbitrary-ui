@@ -1,6 +1,7 @@
 // Works out what one JSON Schema for several files needs, the same for the command line and VS Code: which of
 // the files picked are data, why some can't share one, what to call it, and the `files` entry of their
 // folder's `aui.json` that names it for them. Reads and writes nothing.
+import { sharedStart } from '../infer/shared-ends';
 import { t } from '../i18n/language.svelte';
 import {
 	auiUneditable,
@@ -58,12 +59,8 @@ export function kindsDiffer(
 }
 
 /** Finds how much all of `names` share at their start. */
-function sharedStart(names: readonly string[]): string {
-	const [first] = names;
-	let n = 0;
-	while (n < first.length && names.every((name) => name[n] === first[n])) n++;
-	return first.slice(0, n);
-}
+const startOf = (names: readonly string[]): string =>
+	names.reduce((start, name) => start.slice(0, sharedStart(start, name)));
 
 const reversed = (s: string) => [...s].reverse().join('');
 
@@ -72,9 +69,9 @@ const reversed = (s: string) => [...s].reverse().join('');
  * and June, would miss October.
  */
 function sharedEnds(names: readonly string[]): { start: string; end: string } {
-	const start = sharedStart(names).replace(/\d+$/, '');
+	const start = startOf(names).replace(/\d+$/, '');
 	const rest = names.map((n) => reversed(n.slice(start.length)));
-	return { start, end: reversed(sharedStart(rest)).replace(/^\d+/, '') };
+	return { start, end: reversed(startOf(rest)).replace(/^\d+/, '') };
 }
 
 /** Finds a pattern that matches `names`: what they share. Undefined where they share too little. */

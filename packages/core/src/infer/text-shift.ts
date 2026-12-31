@@ -1,6 +1,7 @@
 // Finds where a place in a text went when the text changed: an edit started on one text is written into
 // another, which an agent or an editor changed meanwhile. Only a place that is certain is given: a guess
 // would write over another row.
+import { sharedEnd, sharedStart } from './shared-ends';
 import type { TextRange } from './locate';
 
 /**
@@ -12,35 +13,6 @@ export interface TextShift {
 	before: number;
 	after: number;
 	by: number;
-}
-
-/** Holds how much two texts are compared at a time, before the characters of the first piece that differs. */
-const PIECE = 4096;
-
-/** Counts the characters `a` and `b` start with alike, up to `most`. */
-function sharedStart(a: string, b: string, most: number): number {
-	let n = 0;
-	while (n + PIECE <= most && a.slice(n, n + PIECE) === b.slice(n, n + PIECE))
-		n += PIECE;
-	while (n < most && a.charCodeAt(n) === b.charCodeAt(n)) n++;
-	return n;
-}
-
-/** Counts the characters `a` and `b` end with alike, up to `most`. */
-function sharedEnd(a: string, b: string, most: number): number {
-	let n = 0;
-	while (
-		n + PIECE <= most
-		&& a.slice(a.length - n - PIECE, a.length - n)
-			=== b.slice(b.length - n - PIECE, b.length - n)
-	)
-		n += PIECE;
-	while (
-		n < most
-		&& a.charCodeAt(a.length - 1 - n) === b.charCodeAt(b.length - 1 - n)
-	)
-		n++;
-	return n;
 }
 
 /** Compares two texts from both ends; undefined where they are the same. */

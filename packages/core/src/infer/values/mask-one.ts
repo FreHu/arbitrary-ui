@@ -51,10 +51,6 @@ function keepEmail(s: string): string {
 	return `${[...s][0]}•••${s.slice(at)}`;
 }
 
-/** Tells whether a value is empty: a mask hides nothing of it. */
-export const isEmpty = (v: unknown) =>
-	v === null || v === undefined || v === '';
-
 /** Matches a mask with the number that tells it from another value's that looks the same (Scope). */
 const NUMBERED = /^(.*[•…].*) \((\d+)\)$/su;
 

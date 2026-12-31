@@ -1,9 +1,10 @@
 // What each function in functions.ts does. A function gets its values worked out; one made for one
 // value never sees a list (the compiler hands it each item). An empty first value gives an empty
 // result, as SQL's functions do, except where the function is about emptiness (`firstOf`, `count`).
+import { DAY_MS } from '../values/time-units';
 import { exactSum } from '../exact-sum';
 import { fold } from '../fold';
-import { isPlainObject } from '../guards';
+import { isEmpty, isPlainObject } from '../guards';
 import { fillTemplate } from '../values/message-template';
 import {
 	asDay,
@@ -15,11 +16,9 @@ import {
 	compare,
 	DateReading,
 	Day,
-	DAY_MS,
 	Duration,
 	FormulaFault,
 	handedOn,
-	isBlank,
 	kindOf,
 	Moment,
 	Money,
@@ -82,7 +81,7 @@ const textArg = (name: string, v: unknown): string => {
 const onNumber =
 	(name: string, f: (n: number, rest: unknown[]) => number): Impl =>
 	([v, ...rest]) => {
-		if (isBlank(v)) return null;
+		if (isEmpty(v)) return null;
 		const t = typed(v);
 		if (t instanceof Money) return new Money(f(t.amount, rest), t.currency);
 		if (typeof t === 'number') return f(t, rest);
@@ -108,7 +107,7 @@ const onList =
 
 /** Adds the filled values of a list: numbers exactly, money of one currency, durations. */
 function total(items: unknown[]): unknown {
-	const filled = items.filter((v) => !isBlank(v));
+	const filled = items.filter((v) => !isEmpty(v));
 	// Amounts written as text beside their currency, all of them money.
 	const money = filled.map(asMoney);
 	const values = money.every(Boolean) ? money : filled.map(typed);
@@ -138,7 +137,7 @@ function total(items: unknown[]): unknown {
 }
 
 function average(items: unknown[]): unknown {
-	const filled = items.filter((v) => !isBlank(v));
+	const filled = items.filter((v) => !isEmpty(v));
 	if (!filled.length) return null;
 	const sum = total(filled);
 	const n = filled.length;
@@ -156,7 +155,7 @@ function extreme(
 ): unknown {
 	let best: unknown = null;
 	for (const v of besideLength(values)) {
-		if (isBlank(v)) continue;
+		if (isEmpty(v)) continue;
 		if (best === null || sign * compare(v, best, op, asWritten) < 0) best = v;
 	}
 	if (best === null) return null;
@@ -214,13 +213,13 @@ function dayOf(name: string, v: unknown, clock: Clock): Day {
 const onDay =
 	(name: string, f: (d: Day, rest: unknown[]) => unknown): Impl =>
 	([v, ...rest], clock) =>
-		isBlank(v) ? null : f(dayOf(name, v, clock), rest);
+		isEmpty(v) ? null : f(dayOf(name, v, clock), rest);
 
 /** Wraps a function of an amount of money; anything else is an error naming `name`. */
 const onMoney =
 	(name: string, f: (m: Money) => unknown): Impl =>
 	([v]) => {
-		if (isBlank(v)) return null;
+		if (isEmpty(v)) return null;
 		const m = asMoney(v);
 		if (!m) throw wrong(name, 'money', v);
 		return f(m);
@@ -285,7 +284,7 @@ export const LIBRARY: Record<string, Impl> = {
 	}),
 	string: ([v]) => (v === null || v === undefined ? null : writtenText(v)),
 	round: onNumber('round', (n, [places]) =>
-		roundTo(n, isBlank(places) ? 0 : count('round', places))
+		roundTo(n, isEmpty(places) ? 0 : count('round', places))
 	),
 	floor: onNumber('floor', Math.floor),
 	ceil: onNumber('ceil', Math.ceil),
@@ -303,20 +302,20 @@ export const LIBRARY: Record<string, Impl> = {
 	),
 	join: onList((items, [separator]) =>
 		items
-			.filter((v) => !isBlank(v))
+			.filter((v) => !isEmpty(v))
 			.map((v) => writtenText(v))
-			.join(isBlank(separator) ? ', ' : textArg('join', separator))
+			.join(isEmpty(separator) ? ', ' : textArg('join', separator))
 	),
 	any: onList((items) => items.length > 0),
 	none: onList((items) => items.length === 0),
-	date: ([v], clock) => (isBlank(v) ? null : dayOf('date', v, clock)),
+	date: ([v], clock) => (isEmpty(v) ? null : dayOf('date', v, clock)),
 	today: (_, clock) => {
 		clock.onzone?.();
 		return clock.today;
 	},
 	now: (_, clock) => clock.now,
 	addDays: ([v, n], clock) => {
-		if (isBlank(v)) return null;
+		if (isEmpty(v)) return null;
 		const m = asMoment(v);
 		if (m) return m.plus(count('addDays', n) * DAY_MS);
 		return new Day(dayOf('addDays', v, clock).n + count('addDays', n));
@@ -334,14 +333,14 @@ export const LIBRARY: Record<string, Impl> = {
 	weekday: onDay('weekday', isoWeekday),
 	firstOf: (args) =>
 		handedOn(
-			pickedFrom(args.find((v) => !isBlank(v)) ?? args.at(-1) ?? null, args)
+			pickedFrom(args.find((v) => !isEmpty(v)) ?? args.at(-1) ?? null, args)
 		),
 	// Names the kind, so a field that holds text on some items and a list on others can be branched on.
 	kindOf: ([v]) => kindOf(typeOf(v)),
 	// Tells a field written empty from one the record lacks, which kindOf calls both `empty`: an XML
 	// element with nothing in it (`<skipped/>`) reads as null.
 	has: ([v, field]) => {
-		if (isBlank(v)) return null;
+		if (isEmpty(v)) return null;
 		if (typeof field !== 'string') throw wrong('has', 'text', field);
 		return (
 			typeof v === 'object' && !Array.isArray(v) && Object.hasOwn(v, field)

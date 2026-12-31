@@ -1,6 +1,7 @@
 // Places a Gantt chart (gantt.ts): a row per task under a column of section names, bars on a time axis
 // whose dates are written in the chart's axis format (d3's time format, in UTC as the dates are read),
 // the days it skips shaded, and the line at today. Pure apart from the text measure it's given.
+import { DAY_MS } from '@arbitrary-ui/core/infer/values/time-units';
 import {
 	utcDay,
 	utcFriday,
@@ -20,7 +21,7 @@ import {
 } from 'd3-time';
 import { utcFormat } from 'd3-time-format';
 import type { Measured } from '@arbitrary-ui/viewer/render/diagram/measure';
-import { DAY, isExcluded, type Gantt, type GanttTask } from './gantt';
+import { isExcluded, type Gantt, type GanttTask } from './gantt';
 
 export interface PlacedBar {
 	task: GanttTask;
@@ -143,14 +144,14 @@ export function placeGantt(
 	const ends = g.tasks.flatMap((t) => [t.end, t.drawnEnd, t.start]);
 	const from = Math.min(...starts);
 	let to = Math.max(...ends, ...g.markers.map((m) => m.at));
-	if (to <= from) to = from + DAY;
+	if (to <= from) to = from + DAY_MS;
 
 	const names = g.sections.map((s) => (s ? measure(s) : undefined));
 	const column = Math.max(0, ...names.map((n) => (n ? n.width + 2 * PAD : 0)));
 	const head = g.title ? TITLE : PAD;
 	const top = head + (g.topAxis ? AXIS : 0) + (g.markers.length ? MARKER : 0);
 	const plotX = column + PAD;
-	const plotWidth = Math.min(960, Math.max(480, ((to - from) / DAY) * 32));
+	const plotWidth = Math.min(960, Math.max(480, ((to - from) / DAY_MS) * 32));
 	const x = (at: number) => plotX + ((at - from) / (to - from)) * plotWidth;
 
 	// Rows: one per task, in the code's order, a section at least as tall as its name.
@@ -219,11 +220,11 @@ export function placeGantt(
 
 	const excluded: PlacedGantt['excluded'] = [];
 	const ex = g.exclusions;
-	if (ex && (to - from) / DAY <= MAX_SHADED_DAYS)
-		for (let day = Math.floor(from / DAY) * DAY; day < to; day += DAY)
+	if (ex && (to - from) / DAY_MS <= MAX_SHADED_DAYS)
+		for (let day = Math.floor(from / DAY_MS) * DAY_MS; day < to; day += DAY_MS)
 			if (isExcluded(ex, day)) {
 				const x1 = x(Math.max(day, from));
-				const x2 = x(Math.min(day + DAY, to));
+				const x2 = x(Math.min(day + DAY_MS, to));
 				const last = excluded.at(-1);
 				if (last && Math.abs(last.x + last.width - x1) < 0.5)
 					last.width = x2 - last.x;

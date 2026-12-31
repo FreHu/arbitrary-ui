@@ -1,14 +1,14 @@
 // Turns a `link` option's formula into a link for one item. Text written in quotes is the link's
 // structure and stays as written; every value from the data is encoded for where it lands (a path,
 // the query, the fragment), so whatever characters it holds, it arrives in the link as written.
-import { hasScheme } from '../guards';
+import { hasScheme, isEmpty } from '../guards';
 import {
 	compileFormula,
 	type CompileOptions,
 	type FormulaError
 } from './compile';
 import { parseFormula, type Node } from './syntax';
-import { Day, isBlank, Money, Moment, textOf } from './values';
+import { Day, Money, Moment, textOf } from './values';
 
 /** Holds one piece of a link: written in quotes, or worked out from the item. */
 interface Piece {
@@ -44,7 +44,7 @@ const joinsText = (n: Node): boolean =>
 
 /** Gives a value as text for a link; undefined for an empty one, a list or a record. */
 function linkText(v: unknown): string | undefined {
-	if (isBlank(v)) return undefined;
+	if (isEmpty(v)) return undefined;
 	if (v instanceof Day || v instanceof Moment || v instanceof Money)
 		return textOf(v);
 	if (typeof v === 'object') return undefined;
@@ -79,7 +79,7 @@ function build(
 		return (cells) => {
 			const c = test(cells);
 			if (c === true) return then(cells);
-			return c === false || isBlank(c) ? otherwise(cells) : null;
+			return c === false || isEmpty(c) ? otherwise(cells) : null;
 		};
 	}
 	const value = data(node, text, reads, clock);

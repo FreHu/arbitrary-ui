@@ -1,5 +1,6 @@
 // Builds .xlsx files, for specs and the example generator: each sheet from its cells written as
 // SpreadsheetML, or from a table of values with a number format per column.
+import { DAY_MS } from '@arbitrary-ui/core/infer/values/time-units';
 import { strToU8, zipSync } from 'fflate';
 import { columnLetter } from './document';
 
@@ -205,7 +206,6 @@ const BUILT_IN: Record<string, number> = {
 	'@': 49
 };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 /** Counts the days from Excel's day 0 (1899-12-30, past its 1900 leap-year bug) to 1970-01-01. */
 const UNIX_EPOCH_SERIAL = 25569;
 

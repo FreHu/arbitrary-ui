@@ -1,6 +1,7 @@
 // Masks a document's values as its `mask` options say, in the value itself rather than in how
 // it's drawn: what's masked is then masked everywhere downstream, in search, copies, charts and
 // exported pages, which carry the document as JSON.
+import { isEmpty } from '../guards';
 import { mapChildren } from '../children';
 import {
 	cutShortBase64Json,
@@ -18,7 +19,7 @@ import {
 	type Mask,
 	type Path
 } from '../aui';
-import { isEmpty, maskOne, REDACTED } from './mask-one';
+import { maskOne, REDACTED } from './mask-one';
 import { unansweredAt, type UnansweredFormula } from './cell-looks';
 import { writtenAt } from './written-digits';
 

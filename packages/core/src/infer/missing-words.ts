@@ -19,7 +19,8 @@ export const MISSING_WORDS: readonly string[] = [
 	'<NA>'
 ];
 
-const MISSING = new Set(MISSING_WORDS);
+/** Holds MISSING_WORDS, to look a word up in. */
+export const MISSING: ReadonlySet<string> = new Set(MISSING_WORDS);
 
 /** Tells whether a cell holds a value: not blank, nor a word for none (MISSING_WORDS). */
 export const isFilled = (cell: string | undefined) => {

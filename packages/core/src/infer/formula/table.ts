@@ -3,11 +3,12 @@
 // can't run adds no column; an item it fails for gets an empty cell; a field it reads that no column
 // has gives nothing. Each is a problem to report, never a table that breaks. Its `check` option
 // holds a formula per column the table has: what that column should hold (checkColumns).
+import { DAY_MS } from '../values/time-units';
 import { statedUnitId } from '../values/measures';
 import type { UnitBeside, UnitReader } from '../values/unit-beside';
 import { copyKeepingWritten } from '../values/written-digits';
 import type { FieldOptions } from '../aui';
-import { isFiniteNumber, NUMBER } from '../guards';
+import { isEmpty, isFiniteNumber, NUMBER } from '../guards';
 import { stringify } from '../json';
 import { columnKey, type ColumnKey, type Row, type RowKey } from '../shape';
 import {
@@ -21,7 +22,7 @@ import { wordsOf } from '../keys';
 import { ISO_DATE } from '../values/date-text';
 import { unitConverter, unitKind, type Converter } from '../values/unit-table';
 import { certain } from '../values/multiplier';
-import { isEmpty, maskOne } from '../values/mask-one';
+import { maskOne } from '../values/mask-one';
 import { filledSample } from '../sample.svelte';
 import { currencyIn, rowCurrency, statesCurrency } from '../values/money';
 import {
@@ -70,7 +71,6 @@ import {
 	countOf,
 	DateReading,
 	Day,
-	DAY_MS,
 	digitOrder,
 	Duration,
 	FormulaFault,

@@ -1,7 +1,7 @@
 // The values a formula works with beyond what the data holds as is: a calendar day, a moment, a
 // duration and an amount of money. Data writes them as text and objects, so a value is read as one
 // where an operation needs it: `'2026-03-04'` is a day for `-` and `<`, and text for `upper()`.
-import { isPlainObject, NUMERIC_STRING } from '../guards';
+import { isEmpty, isPlainObject, NUMERIC_STRING } from '../guards';
 import { compareDigits, compareTexts, isDigits } from '../text-order';
 import { parseDuration } from '../values/durations';
 import { compareAddresses } from '../values/ip';
@@ -11,8 +11,7 @@ import { isoMoment } from '../values/dates';
 import { moneyOf } from '../values/money';
 import { certain } from '../values/multiplier';
 import { ownDecimals } from '../values/number-format';
-
-export const DAY_MS = 86_400_000;
+import { DAY_MS } from '../values/time-units';
 
 /** Holds a calendar day, which names no moment until a time zone is chosen: days since 1970-01-01. */
 export class Day {
@@ -291,10 +290,6 @@ export const unsureText = (v: unknown): string | undefined => {
 	return v instanceof Reading && v.value === undefined ? v.text : undefined;
 };
 
-/** Tells whether a value counts as empty: nothing, null, or empty text. */
-export const isBlank = (v: unknown) =>
-	v === null || v === undefined || v === '';
-
 const DAY_TEXT = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Reads a value as a day where it is one: a Day, or text `yyyy-mm-dd` naming a real day. */
@@ -461,7 +456,7 @@ export const meetTwoWays = (a: unknown, b: unknown): boolean =>
 
 /** Names what a value is, for a message. */
 export function kindOf(v: unknown): string {
-	if (isBlank(v)) return 'empty';
+	if (isEmpty(v)) return 'empty';
 	if (v instanceof Day) return 'day';
 	if (v instanceof Moment) return 'moment';
 	if (v instanceof Duration) return 'duration';
@@ -476,7 +471,7 @@ export function kindOf(v: unknown): string {
 
 /** Decides whether two values are the same: numbers by value, dates by the day or moment, IP addresses however they are written, money by both parts. */
 export function same(a: unknown, b: unknown): boolean {
-	if (isBlank(a) || isBlank(b)) return isBlank(a) && isBlank(b);
+	if (isEmpty(a) || isEmpty(b)) return isEmpty(a) && isEmpty(b);
 	[a, b] = besideLength([a, b]);
 	if (a instanceof DateReading || b instanceof DateReading)
 		return sameDates(a, b);
@@ -663,7 +658,7 @@ export const asGiven = (item: Record<string, unknown>) =>
 
 /** Writes a value as text, for `string()` and joining: numbers and dates as written in data, not formatted. */
 export function textOf(v: unknown): string {
-	if (isBlank(v)) return '';
+	if (isEmpty(v)) return '';
 	if (v instanceof Day || v instanceof Moment) return v.iso;
 	if (v instanceof DateReading && v.per) return v.date.iso;
 	if (v instanceof Duration) return `${v.ms / 1000}s`;

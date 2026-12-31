@@ -4,6 +4,7 @@
 // goes by the one cell: where its spelling isn't one of these, or could be read two ways, it gives
 // nothing, and the edit is made on the text as written instead.
 
+import { DAY_MS } from './time-units';
 import { currencyWritten } from './numerals';
 import type { DecimalMark } from './source-locale';
 
@@ -72,8 +73,6 @@ export function dayOrderOf(was: string, day: string): DayOrder | undefined {
 	if (!last || !parts || parts[1] === parts[2]) return undefined;
 	return Number(last[1]) === parts[2] ? 'dmy' : 'mdy';
 }
-
-const DAY_MS = 86_400_000;
 
 /** Gives the day `days` after `day`, both `yyyy-mm-dd`. */
 export const dayAfter = (day: string, days: number) =>

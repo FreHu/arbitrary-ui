@@ -1,3 +1,4 @@
+import { sharedStart } from './shared-ends';
 import {
 	anyWritten,
 	copyKeepingWritten,
@@ -247,11 +248,7 @@ function sharedPath(keys: string[]): string {
 	const named = keys.filter(Boolean);
 	if (named.length < 2) return '';
 	let common = named[0];
-	for (const k of named) {
-		let i = 0;
-		while (i < common.length && common[i] === k[i]) i++;
-		common = common.slice(0, i);
-	}
+	for (const k of named) common = common.slice(0, sharedStart(common, k));
 	return common.slice(0, common.lastIndexOf('/') + 1);
 }
 

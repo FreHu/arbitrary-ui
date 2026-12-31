@@ -3,7 +3,7 @@
 // readings tells of it: a masked copy that keeps the text as written would hand it out.
 import { columnLetter } from '../column-letters';
 import { isPlainObject } from '../guards';
-import { MISSING_WORDS } from '../missing-words';
+import { MISSING } from '../missing-words';
 import { blocksOf, readsAsOne } from './csv-blocks';
 import { bracketedOf, recordNames } from './csv-bracketed';
 import { gridOf, readsAsGrid } from './csv-grid';
@@ -23,7 +23,6 @@ interface Placed {
 	below: boolean;
 }
 
-const MISSING: ReadonlySet<string> = new Set(MISSING_WORDS);
 const BOM = '\uFEFF';
 
 /**

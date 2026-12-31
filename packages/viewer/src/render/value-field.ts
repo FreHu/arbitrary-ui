@@ -1,6 +1,7 @@
 // Decides what a change asked of a value the page shows does, the same wherever the value shows: in a
 // table's cell, beside an object's label, in a list. It is refused with words, flips, or opens a field.
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import { isNumberList } from '@arbitrary-ui/core/infer/edit-numbers';
 import { periodKey } from '@arbitrary-ui/core/infer/shapes/buckets';
@@ -180,9 +181,6 @@ export function saveTyped(
 		);
 	return write(typed?.written(to) ?? to);
 }
-
-const isEmpty = (value: unknown) =>
-	value === undefined || value === null || value === '';
 
 /** Tells whether a value shows as a date or is a number: what a reader writes another way than the file may. */
 const spelledInFile = (

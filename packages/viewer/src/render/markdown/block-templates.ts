@@ -2,6 +2,7 @@
 // after its keyword: `/table id,name` names a table's columns, `/table 3x2` sizes it, `/code sql`
 // gives a fence its language, `/warning Zone C is full` and `/task Call` give the first line,
 // `/embed data/timings.csv` shows that file in place.
+import { markdownWrite } from '@arbitrary-ui/core/infer/edit';
 import { fileStem } from '@arbitrary-ui/core/input/file-name';
 
 /** Lists the callout kinds GitHub draws (its alerts), in the order it lists them. */
@@ -38,9 +39,6 @@ export type ColumnName = (n: number) => string;
 const MAX_COLUMNS = 20;
 const MAX_ROWS = 50;
 
-/** Writes a table cell's text: a `|` in it is escaped, as it would end the cell. */
-const cell = (text: string) => text.replaceAll('|', '\\|');
-
 /**
  * Writes a table from what follows `/table`: column names split by commas, a size as columns ×
  * rows (`3x2`), a number of columns, or nothing for two. Columns no name was given for are named
@@ -60,11 +58,11 @@ function table(arg: string, column: ColumnName): Written | undefined {
 	const names =
 		given ?? Array.from({ length: columns }, (_, i) => column(i + 1));
 	const empty = `|${'  |'.repeat(columns)}`;
-	const head = `| ${names.map(cell).join(' | ')} |`;
+	const head = `| ${names.map(markdownWrite).join(' | ')} |`;
 	const rule = `|${' --- |'.repeat(columns)}`;
 	const text = [head, rule, ...Array<string>(rows).fill(empty)].join('\n');
 	if (given) return { text, cursor: head.length + rule.length + 4 };
-	return { text, cursor: 2, selectTo: 2 + cell(names[0]).length };
+	return { text, cursor: 2, selectTo: 2 + markdownWrite(names[0]).length };
 }
 
 /**

@@ -1,4 +1,5 @@
 // Finds what an edit changed, from the text before it and after.
+import { sharedEnd, sharedStart } from '../infer/shared-ends';
 
 /**
  * Finds the one range `now` differs from `was` in: from `start`, to `endWas` in `was` and to
@@ -6,20 +7,11 @@
  */
 export function changedRange(was: string, now: string) {
 	const shorter = Math.min(was.length, now.length);
-	let start = 0;
-	while (start < shorter && was.charCodeAt(start) === now.charCodeAt(start))
-		start++;
+	let start = sharedStart(was, now);
 	if (start && was[start - 1] === '\r') start--;
-	let endWas = was.length;
-	let endNow = now.length;
-	while (
-		endWas > start
-		&& endNow > start
-		&& was.charCodeAt(endWas - 1) === now.charCodeAt(endNow - 1)
-	) {
-		endWas--;
-		endNow--;
-	}
+	const tail = sharedEnd(was, now, shorter - start);
+	let endWas = was.length - tail;
+	let endNow = now.length - tail;
 	if (
 		was[endWas] === '\n'
 		&& (was[endWas - 1] === '\r' || now[endNow - 1] === '\r')

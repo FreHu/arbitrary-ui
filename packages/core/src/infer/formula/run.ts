@@ -2,6 +2,8 @@
 // formula that fails for one item fails for that item only; one that runs past its time budget
 // stops, and says so. `since()` reads the item before in time order, so it's worked out over the
 // whole table first.
+import { isEmpty } from '../guards';
+import { DAY_MS } from '../values/time-units';
 import type { Row } from '../shape';
 import type { Formula, SinceWindow } from './compile';
 import {
@@ -10,10 +12,8 @@ import {
 	compare,
 	DateReading,
 	Day,
-	DAY_MS,
 	Duration,
 	FormulaFault,
-	isBlank,
 	kindOf,
 	Moment,
 	Reading,
@@ -61,7 +61,7 @@ export function computeColumn(
 	const run = overRows(rows, formula, budgetMs, (i, v) => {
 		values[i] = asData(v);
 		given[i] = v ?? null;
-		if (isBlank(v)) return;
+		if (isEmpty(v)) return;
 		filled++;
 		// A cell that shows a date goes on as the data has it.
 		if (v instanceof Reading && !(v instanceof DateReading)) handed++;
@@ -86,7 +86,7 @@ export function computeColumn(
 		given.forEach((v, i) => {
 			if (v instanceof DateReading && v.counts)
 				values[i] = asData((given[i] = v.date));
-			if (!isBlank(given[i])) kinds.add(kindOf(asDate(given[i]) ?? given[i]));
+			if (!isEmpty(given[i])) kinds.add(kindOf(asDate(given[i]) ?? given[i]));
 		});
 		kind = counts = kinds.size === 1 ? ([...kinds][0] as ResultKind) : 'any';
 	}
@@ -133,7 +133,7 @@ export function keepRows(
 	const kept: Row[] = [];
 	const run = overRows(rows, formula, budgetMs, (i, v, errors) => {
 		if (v === true) kept.push(rows[i]);
-		else if (v !== false && !isBlank(v))
+		else if (v !== false && !isEmpty(v))
 			errors.set(i, new FormulaFault('not_a_condition', { found: typeof v }));
 	});
 	return { kept, ...run };
@@ -173,7 +173,7 @@ function fillWindow(
 	const at: unknown[] = rows.map((r, i) => {
 		try {
 			const read = w.at(r.cells);
-			if (isBlank(read)) return null;
+			if (isEmpty(read)) return null;
 			const v = asDate(read) ?? typed(read);
 			// Only a day or a moment has a time order: anything else fails this item, not the table.
 			if (!(v instanceof Day) && !(v instanceof Moment))

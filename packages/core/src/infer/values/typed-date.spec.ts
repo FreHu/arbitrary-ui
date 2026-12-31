@@ -1,14 +1,9 @@
+import { dayAfter } from './written-as';
 import { knownLocales } from './source-locale';
 import { describe, expect, it } from 'vitest';
 import { dateFormat } from '../../i18n/intl';
 import { bucketLabel } from '../shapes/buckets';
-import {
-	addDays,
-	dateOrder,
-	readTypedDay,
-	spelledDay,
-	typedDay
-} from './typed-date';
+import { dateOrder, readTypedDay, spelledDay, typedDay } from './typed-date';
 
 describe('typed dates', () => {
 	it('knows each locale’s order', () => {
@@ -174,7 +169,7 @@ describe('typed dates', () => {
 		expect(readTypedDay(typedDay('2026-03-04', 'sk-SK'), 'sk-SK', 2026)).toBe(
 			'2026-03-04'
 		);
-		expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
-		expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
+		expect(dayAfter('2026-12-31', 1)).toBe('2027-01-01');
+		expect(dayAfter('2026-03-01', -1)).toBe('2026-02-28');
 	});
 });

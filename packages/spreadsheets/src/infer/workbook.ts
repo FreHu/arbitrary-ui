@@ -7,6 +7,7 @@
 // The `universal` entry parses on the page's own thread; fflate unzips a workbook over 512 KB in
 // `blob:` workers, which each host's policy allows. The `browser` entry starts a worker of its own
 // from a `blob:` URL.
+import { DAY_MS, HOUR_MS } from '@arbitrary-ui/core/infer/values/time-units';
 import type { LeftOutSheet, NotShown } from '@arbitrary-ui/core/plugins';
 import {
 	listSheets,
@@ -88,12 +89,10 @@ function formatCode(
 	return !code || /^general$/i.test(code) ? null : code;
 }
 
-const DAY = 86_400_000;
-
 /** Turns a count of days into the date it is for Excel, whose 1900 has a February 29, as the reader does. */
 function dateOf(days: number, from1904: boolean): Date {
 	const n = days + (from1904 ? 1462 : 0);
-	return new Date(Math.round((n - (n < 60 ? 25_568 : 25_569)) * DAY));
+	return new Date(Math.round((n - (n < 60 ? 25_568 : 25_569)) * DAY_MS));
 }
 
 /** Counts from where the reader gives a format's code; below, it gives the number alone. */
@@ -112,9 +111,9 @@ const LAST_DATE = Date.UTC(10000, 0, 1);
 
 /** Writes a number of days as a length of time in ISO 8601: 1.5625 is `PT37H30M`. */
 export function isoLength(days: number): string {
-	const ms = Math.round(Math.abs(days) * 86_400_000);
+	const ms = Math.round(Math.abs(days) * DAY_MS);
 	const [h, m, s] = [
-		Math.floor(ms / 3_600_000),
+		Math.floor(ms / HOUR_MS),
 		Math.floor(ms / 60_000) % 60,
 		(ms % 60_000) / 1000
 	];

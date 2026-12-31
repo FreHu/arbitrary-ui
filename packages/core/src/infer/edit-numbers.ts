@@ -3,6 +3,7 @@
 import type { Path } from './aui';
 import { spliced, type TextEdit } from './edit';
 import { isNumeric } from './guards';
+import { JSON_NUMBER } from './json';
 import { numbersWritten } from './json-layout';
 import { jsonNodeAt, type TextFormat } from './locate';
 import { fenceCode } from './markdown';
@@ -10,9 +11,6 @@ import { fenceCode } from './markdown';
 /** Tells whether a value is a list of numbers alone, which is changed whole. */
 export const isNumberList = (v: unknown): v is (number | bigint)[] =>
 	Array.isArray(v) && v.length > 0 && v.every(isNumeric);
-
-/** Matches a number as JSON writes one. */
-const NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][-+]?\d+)?$/;
 
 /**
  * Reads what was typed for a list of numbers, with a comma between them, in the list's brackets or without:
@@ -22,7 +20,7 @@ export function numbersTyped(typed: string): string[] | 'empty' | 'other' {
 	const inner = /^\s*\[([^]*)\]\s*$/.exec(typed)?.[1] ?? typed;
 	if (!inner.trim()) return 'empty';
 	const numbers = inner.split(',').map((n) => n.trim());
-	return numbers.every((n) => NUMBER.test(n)) ? numbers : 'other';
+	return numbers.every((n) => JSON_NUMBER.test(n)) ? numbers : 'other';
 }
 
 /** Finds the JSON that holds the list at `path`, in a file, a record of JSON lines or a markdown file's block, and its place there. */

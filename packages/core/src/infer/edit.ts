@@ -16,7 +16,7 @@ import { isDateText } from './values/date-text';
 import { stringify } from './json';
 import {
 	fieldAdded,
-	JSON_BARE,
+	isJsonBare,
 	jsonScalar,
 	listAround,
 	type Change
@@ -130,7 +130,7 @@ export function numberTurnsText(
 		!!r
 		&& !quoted(text, r)
 		&& JSON_NUMBER.test(text.slice(r.start, r.end))
-		&& !JSON_BARE.test(to.trim())
+		&& !isJsonBare(to.trim())
 	);
 }
 

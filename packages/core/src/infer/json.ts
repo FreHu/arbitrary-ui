@@ -213,7 +213,7 @@ function asWrittenJson(this: unknown, key: string, v: unknown): unknown {
 }
 
 /** Matches a number as JSON may spell it. */
-const JSON_NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/;
+export const JSON_NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/;
 
 /**
  * Writes a number as its file spells it (spellingAt), for `stringify`: `1.50`, and `1e400`, which is

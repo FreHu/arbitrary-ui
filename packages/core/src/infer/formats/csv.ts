@@ -13,7 +13,7 @@ import {
 } from '../aui';
 import { humanizeKey, mayNameDay, namesWrittenAsIs } from '../keys';
 import { numericDates } from '../values/numeric-dates';
-import { isFilled, MISSING_WORDS } from '../missing-words';
+import { isFilled, MISSING, MISSING_WORDS } from '../missing-words';
 import {
 	amountOfCell,
 	cellNumbers,
@@ -1148,7 +1148,7 @@ const areNumbers = (filled: string[], delimiter: string) =>
 export function firstRowIsData(
 	rows: string[][],
 	delimiter: string,
-	missing: ReadonlySet<string> = new Set(MISSING_WORDS)
+	missing: ReadonlySet<string> = MISSING
 ): boolean {
 	const [first, ...below] = rows;
 	if (!first || !below.length) return false;
@@ -1186,7 +1186,7 @@ const headerlessIn = (input: string, delimiter: string) =>
 export function secondRowLabels(
 	rows: string[][],
 	delimiter: string,
-	missing: ReadonlySet<string> = new Set(MISSING_WORDS)
+	missing: ReadonlySet<string> = MISSING
 ): boolean {
 	const [head, second, ...below] = rows;
 	if (!head || !second || below.length < 5 || second.length !== head.length)

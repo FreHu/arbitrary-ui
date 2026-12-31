@@ -38,7 +38,7 @@ import {
 	writtenAmount
 } from './values/numerals';
 import { dateReader, mayWriteDate } from './values/dates';
-import { MISSING_WORDS } from './missing-words';
+import { MISSING } from './missing-words';
 import { wordsOf } from './keys';
 import { perColumn } from './per-column';
 
@@ -121,8 +121,6 @@ function written(
 
 /** Tells digits with a zero before them, which name something: an area code, never an amount. */
 const ZERO_FIRST = /^-?0\d/;
-
-const MISSING: ReadonlySet<string> = new Set(MISSING_WORDS);
 
 /** Holds how many cells written one way are asked what they show as. */
 const ASKED = 64;

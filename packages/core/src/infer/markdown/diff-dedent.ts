@@ -1,3 +1,5 @@
+import { sharedStart } from '../shared-ends';
+
 /**
  * Removes the indentation every changed or context line of a unified diff shares after its marker
  * (`+`, `-`, space), keeping the marker column: a diff pasted from inside a function reads flush.
@@ -74,7 +76,5 @@ const FILE_HEADER =
 
 /** Returns the start `a` and `b` share. */
 function common(a: string, b: string): string {
-	let i = 0;
-	while (i < a.length && i < b.length && a[i] === b[i]) i++;
-	return a.slice(0, i);
+	return a.slice(0, sharedStart(a, b));
 }

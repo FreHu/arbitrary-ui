@@ -303,9 +303,3 @@ export function spelledDay(iso: string, locale?: string): string {
 		timeZone: 'UTC'
 	}).format(new Date(`${iso}T00:00:00Z`));
 }
-
-/** Moves day `iso` by `days`, across months and years. */
-export function addDays(iso: string, days: number): string {
-	const [y, m, d] = iso.split('-').map(Number);
-	return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
-}

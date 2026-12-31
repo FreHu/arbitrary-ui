@@ -3,7 +3,7 @@
 // to change and changes nothing itself: edit.ts and edit-items.ts write them and prove the result.
 import type { Node as JsonNode } from 'jsonc-parser';
 import type { Path } from './aui';
-import { stringify } from './json';
+import { JSON_NUMBER, stringify } from './json';
 import { jsonNodeAt, type JsonFormat, type TextRange } from './locate';
 
 /** Holds one replacement in a text, by where it goes. */
@@ -11,9 +11,9 @@ export interface Change extends TextRange {
 	by: string;
 }
 
-/** Matches what is written bare in a JSON file: a number, true, false or null. */
-export const JSON_BARE =
-	/^(?:-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][-+]?\d+)?|true|false|null)$/;
+/** Tells whether a text is written bare in a JSON file: a number, true, false or null. */
+export const isJsonBare = (s: string) =>
+	JSON_NUMBER.test(s) || /^(?:true|false|null)$/.test(s);
 
 /** Matches spaces and comments. */
 const TRIVIA = /(?:\s|\/\/[^\r\n]*|\/\*[\s\S]*?\*\/)*/y;
@@ -144,7 +144,7 @@ export function jsonScalar(
 	key?: string | number
 ): string {
 	const bare = to.trim();
-	if (!JSON_BARE.test(bare)) return stringify(to);
+	if (!isJsonBare(bare)) return stringify(to);
 	if (list?.type !== 'array' || typeof key !== 'string') return bare;
 	let texts = false;
 	for (const item of list.children ?? []) {

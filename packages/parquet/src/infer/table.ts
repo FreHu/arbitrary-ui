@@ -1,5 +1,6 @@
 // Reads a Parquet file into its rows, as plain JSON values the viewer's tables show. hyparquet and
 // the codecs load when a Parquet file is read: a page that shows none loads none of them.
+import { DAY_MS, HOUR_MS } from '@arbitrary-ui/core/infer/values/time-units';
 import type { FileMetaData, ParquetParsers, SchemaElement } from 'hyparquet';
 import { bytesToBase64 } from '@arbitrary-ui/core/infer/formats/base64';
 import { fileTypes, SNIFF_BYTES } from '@arbitrary-ui/core/plugins';
@@ -13,8 +14,6 @@ import {
 import { decompressor } from './dictionary';
 import { classNames } from './features';
 import { columnSummary, type ColumnSummary } from './summary';
-
-const MS_PER_DAY = 86_400_000;
 
 /** Lists the converted types hyparquet refuses: their columns are read as plain bytes. */
 const UNREAD = new Set(['INTERVAL', 'BSON']);
@@ -40,8 +39,7 @@ const parsers: Partial<ParquetParsers> = {
 	timestampFromMilliseconds: (ms) => instant(ms, 1n),
 	timestampFromMicroseconds: (us) => instant(us, 1000n),
 	timestampFromNanoseconds: (ns) => instant(ns, 1_000_000n),
-	dateFromDays: (days) =>
-		isoTime(days * MS_PER_DAY)?.slice(0, 10) ?? String(days),
+	dateFromDays: (days) => isoTime(days * DAY_MS)?.slice(0, 10) ?? String(days),
 	decimalFromUnscaled: decimal
 };
 
@@ -258,7 +256,7 @@ function duration(b: Uint8Array): string {
 	const days = view.getUint32(4, true);
 	const ms = view.getUint32(8, true);
 	const date = `${months ? `${months}M` : ''}${days ? `${days}D` : ''}`;
-	const h = Math.floor(ms / 3_600_000);
+	const h = Math.floor(ms / HOUR_MS);
 	const m = Math.floor(ms / 60_000) % 60;
 	const s = (ms % 60_000) / 1000;
 	const time = `${h ? `${h}H` : ''}${m ? `${m}M` : ''}${s ? `${s}S` : ''}`;
