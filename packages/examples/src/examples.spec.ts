@@ -90,10 +90,13 @@ describe('examples', () => {
 			{ query: '?raw', import: 'default', eager: true }
 		);
 		const reader = {
-			read: (p: string) =>
-				Promise.resolve(
-					folder[`./options-and-schemas/what-a-json-schema-adds/${p}`]
-				)
+			read: (p: string) => {
+				const text =
+					folder[`./options-and-schemas/what-a-json-schema-adds/${p}`];
+				return Promise.resolve(
+					text === undefined ? undefined : new TextEncoder().encode(text)
+				);
+			}
 		};
 		const invoices = await readBeside(reader, 'invoices.json');
 		expect(Object.keys(invoices.schemaFiles)).toEqual(['common.schema.json']);

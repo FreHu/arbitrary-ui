@@ -2,8 +2,6 @@
 // reads them through its host (loadEmbed): each with its own aui file and schema, the options they
 // state moved under the embed's place. The command line reads the folder the file is in, so it shows what the
 // app shows where it reads that folder too.
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
 import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import {
 	MarkdownDoc,
@@ -19,6 +17,7 @@ import {
 	type EmbedState
 } from '@arbitrary-ui/viewer/render/markdown/markdown-embed';
 import { bytesOf, folderOfInput, type DataInput } from './data-input';
+import { fsReader } from './folder-files';
 import { sayFileWarnings } from './say-warnings';
 import type { EmbeddedRead } from '@arbitrary-ui/viewer/export/page-warnings';
 import {
@@ -28,7 +27,7 @@ import {
 	type Exported,
 	type ExportOptions
 } from './export-file';
-import { textIn } from './text-input';
+import { textIn } from '@arbitrary-ui/core/input/text-in';
 
 export interface Embedded {
 	/** Holds the document with each embed read in as a data block of the same name, at the same place. */
@@ -48,13 +47,9 @@ export interface Embedded {
 }
 
 /** Reads a file from `dir` as the viewer's host would; undefined when there's no such file. */
-const fileIn = (dir: string) => (path: string) => {
-	const full = join(dir, path);
-	return Promise.resolve(
-		existsSync(full) && statSync(full).isFile()
-			? new Blob([readFileSync(full)])
-			: undefined
-	);
+const fileIn = (dir: string) => async (path: string) => {
+	const bytes = await fsReader(dir).read(path);
+	return bytes && new Blob([bytes as Uint8Array<ArrayBuffer>]);
 };
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodeAs, decodeBytes, ENCODINGS } from './decode';
+import { decodeAs, decodeBytes, ENCODINGS } from './text-in';
 import { encodeAs } from './encode';
 import { toHex } from '../infer/binary-testing';
 

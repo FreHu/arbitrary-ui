@@ -7,7 +7,7 @@ import type { AuiOptions } from '../infer/aui';
 import { namedLeftOut } from '../infer/left-out';
 import { stringify } from '../infer/json';
 import { isMarkdownName, parseMarkdown } from '../infer/markdown';
-import { decodeBytes, decodeStart } from './decode';
+import { decodeStart, textIn, type ReadBytes } from './text-in';
 import { baseName, extensionOf } from './file-name';
 import { folderOf, joinPath } from './folder-path';
 import type { HiddenValues } from './hidden-values';
@@ -19,8 +19,7 @@ import {
 	optionsBeside,
 	unusedMasksOf,
 	type CarriedFile,
-	type LeftOutFor,
-	type ReadBytes
+	type LeftOutFor
 } from './masked-file';
 import { AUI_FILE, companionName, FOLDER_AUI, sidecarNames } from './sidecar';
 import { unusedMaskText, type UnusedMask } from './sidecar-options';
@@ -307,7 +306,7 @@ export async function carriedFiles(
 				if (n !== undefined && listed.has(n)) names.add(n);
 		}
 		if (!carried.text || carried.bytes.length > SCANNED_BYTES) return;
-		const { text } = decodeBytes(carried.bytes);
+		const text = textIn(carried.bytes);
 		for (const n of filesNamedIn(text, folderOf(path), files)) names.add(n);
 		// A schema's own files are parts of it.
 		if (side === 'schema') for (const n of names) schemas.add(n);
@@ -364,7 +363,7 @@ function withoutHidden(
 	hidden: HiddenValues
 ): CarriedFile | LeftOutFor {
 	if (!hidden.any) return asCarried(bytes);
-	const { text } = decodeBytes(bytes);
+	const text = textIn(bytes);
 	const left = hidden.inAuiText(text);
 	if (left === undefined) return 'unreadable';
 	return asCarried(left === text ? bytes : new TextEncoder().encode(left));

@@ -5,6 +5,7 @@
 	import { loadsUnasked } from '@arbitrary-ui/viewer/render/web-media';
 	import { isBuilt } from '@arbitrary-ui/viewer/render/built-address';
 	import { enclosingWebImages } from '@arbitrary-ui/viewer/render/web-images.svelte.ts';
+	import { textOfBlob } from '@arbitrary-ui/core/input/text-in';
 	import { formatList } from '@arbitrary-ui/core/i18n/intl';
 	import { t as appT } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { songFile, webSong, webSongTitle } from '../infer/sounds';
@@ -55,7 +56,7 @@
 		const path = shaderPath;
 		if (!path) return undefined;
 		return Promise.resolve(s.localFile?.(path))
-			.then((file) => file?.text())
+			.then((file) => file && textOfBlob(file))
 			.then((code) =>
 				code === undefined
 					? undefined

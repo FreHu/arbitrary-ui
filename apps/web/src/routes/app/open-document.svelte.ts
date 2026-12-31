@@ -11,9 +11,9 @@ import {
 	readAs,
 	readFile,
 	readFiles,
-	uncertain,
 	type ReadFile
 } from '@arbitrary-ui/core/input/decode';
+import { uncertain } from '@arbitrary-ui/core/input/text-in';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import {
 	FOLDER_AUI,

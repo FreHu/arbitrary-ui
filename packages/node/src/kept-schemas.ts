@@ -36,6 +36,7 @@ export class KeptSchemas {
 		if (held) return held;
 		try {
 			const kept = JSON.parse(
+				// eslint-disable-next-line local/decoded-text -- written below, in UTF-8
 				await readFile(this.#fileOf(url), 'utf8')
 			) as Partial<KeptSchema> | null;
 			if (

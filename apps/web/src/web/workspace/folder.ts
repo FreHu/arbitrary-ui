@@ -2,6 +2,7 @@
 // reading and writing the text beside them.
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { bytesOf, textOfBlob } from '@arbitrary-ui/core/input/text-in';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import { baseName, fileStem } from '@arbitrary-ui/core/input/file-name';
 import {
@@ -189,8 +190,9 @@ async function fileIn(
 export const isGone = (e: unknown) =>
 	e instanceof DOMException && e.name === 'NotFoundError';
 
+/** Reads a file's text, in the encoding it is in. */
 export const readText = async (h: FileSystemFileHandle) =>
-	(await h.getFile()).text();
+	textOfBlob(await h.getFile());
 
 /**
  * Builds a file's version: when it was last modified, and its size. The size too, as an append doesn't
@@ -218,17 +220,17 @@ export async function anyChanged(seen: readonly Seen[]): Promise<boolean> {
 	return false;
 }
 
-/** Reads the text of the file `s` finds, and remembers its version; undefined where there is none. */
-export async function readSeen(s: Seen): Promise<string | undefined> {
+/** Reads the bytes of the file `s` finds, and remembers its version; undefined where there is none. */
+export async function readSeen(s: Seen): Promise<Uint8Array | undefined> {
 	s.version = undefined;
 	const f = await (await s.find())?.getFile();
-	// Before its text: one that can't be read is tried again once it changes.
+	// Before its bytes: one that can't be read is tried again once it changes.
 	s.version = f && versionOf(f);
-	return f?.text();
+	return f && bytesOf(f);
 }
 
 /** Reads as readSeen does, one deleted since it was found as none; an error names the file. */
-export async function readSeenOrNone(s: Seen): Promise<string | undefined> {
+export async function readSeenOrNone(s: Seen): Promise<Uint8Array | undefined> {
 	try {
 		return await readSeen(s);
 	} catch (e) {

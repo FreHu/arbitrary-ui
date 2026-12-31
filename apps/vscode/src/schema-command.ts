@@ -18,7 +18,7 @@ import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import { unreadDocument } from '@arbitrary-ui/core/input/unread-document';
 import { Refusal } from '@arbitrary-ui/core/input/unreadable';
 import * as vscode from 'vscode';
-import { exists, fileName, fileText, unsavedText } from './files';
+import { exists, fileName, readOrNone, unsavedText } from './files';
 
 /** Sets how many values that break the new schema are named in the message. */
 export const NAMED = 3;
@@ -36,10 +36,8 @@ async function readData(
 	const file = new File([bytes as Uint8Array<ArrayBuffer>], fileName(uri), {
 		lastModified: (await vscode.workspace.fs.stat(uri)).mtime
 	});
-	const beside = async (name: string) => {
-		const at = vscode.Uri.joinPath(uri, '..', name);
-		return (await exists(at)) ? fileText(at) : undefined;
-	};
+	const beside = (name: string) =>
+		readOrNone(vscode.Uri.joinPath(uri, '..', name));
 	// A schema made from part of a file would miss what the rest holds.
 	const read = await readWithCompanion(file, beside, vscode.env.language, {
 		whole: true
@@ -77,10 +75,7 @@ export async function readForSchema(
 		const { text, readBy } = await readData(uri);
 		const { auiOptions, unknown } = await optionsBeside(
 			fileName(uri),
-			(beside) =>
-				vscode.workspace.fs
-					.readFile(vscode.Uri.joinPath(uri, '..', beside))
-					.then(undefined, () => undefined) as Promise<Uint8Array | undefined>
+			(beside) => readOrNone(vscode.Uri.joinPath(uri, '..', beside))
 		);
 		if (unknown) throw new Refusal(masksUnknown(name));
 		try {

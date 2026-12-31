@@ -21,7 +21,7 @@ import type { NotShown } from '../plugins';
 import { schemaNote, type SchemaLeftOut } from './schema-note';
 import { hiddenText, notShownTexts } from './not-shown';
 import { tokenWorth } from './token-note';
-import { uncertain, type Decoded } from './decode';
+import { uncertain, type Decoded } from './text-in';
 
 /** Counts the places listed before "…and N more". */
 export const SHOWN = 5;

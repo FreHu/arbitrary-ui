@@ -1,6 +1,6 @@
 // Says how a schema made from several files is applied to them: the `files` entry to put in their folder's
 // `aui.json`. Writes nothing itself.
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { schemaInAui } from '@arbitrary-ui/core/input/schema-in-aui';
@@ -10,6 +10,7 @@ import {
 	isDataFile,
 	isSchemaName
 } from '@arbitrary-ui/core/input/sidecar';
+import { textOf } from './text-input';
 
 /**
  * Says how to have the schema written at `schema` check the files at `paths`, and others like them. Undefined
@@ -38,7 +39,7 @@ export function applySchemaHint(
 	// A pattern that takes in other data would check it against a schema that wasn't made from it.
 	const entry = byPattern && !also.length ? byPattern : byName;
 	const file = join(dir, FOLDER_AUI);
-	const there = existsSync(file) ? readFileSync(file, 'utf8') : undefined;
+	const there = textOf(file);
 	if (names.every((n) => schemaInAui(there, n)?.written === from))
 		return undefined;
 	const where =

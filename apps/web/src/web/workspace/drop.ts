@@ -1,6 +1,7 @@
 // Takes in files and folders dropped on the page. Chromium hands them over as handles, which open as
 // Open files… and Open folder do (remembered, saved back to); other browsers only let the page
 // read them, a folder through the older entries API.
+import { textOfBlob } from '@arbitrary-ui/core/input/text-in';
 import { isDataFile, isAuiFile } from '@arbitrary-ui/core/input/sidecar';
 import { GIT_DIR, ignored, readIgnore, type IgnoreFile } from './gitignore.ts';
 import { readsOnce, type Current, type Workspace } from './workspace.svelte.ts';
@@ -181,7 +182,7 @@ export async function readEntries(
 						...rules,
 						readIgnore(
 							at,
-							await (await fileOf(own as FileSystemFileEntry)).text()
+							await textOfBlob(await fileOf(own as FileSystemFileEntry))
 						)
 					]
 				: rules;

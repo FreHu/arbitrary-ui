@@ -68,7 +68,8 @@ import {
 import { keysSet } from '@arbitrary-ui/core/infer/column-names';
 import { readAui } from '@arbitrary-ui/core/infer/aui';
 import { hasEmptyList } from './formula-flags';
-import { textArg, textIn, writtenInPlace } from './text-input';
+import { textIn } from '@arbitrary-ui/core/input/text-in';
+import { textArg, writtenInPlace } from './text-input';
 import { secondsArg, startTimeLimit } from './time-limit';
 import { logItems } from '@arbitrary-ui/core/infer/formats/logs';
 

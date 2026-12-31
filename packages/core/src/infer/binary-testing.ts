@@ -55,3 +55,9 @@ export const box = (
 	const body = bytes(...content);
 	return bytes(u32be(body.length + 8), type, body);
 };
+
+/** Writes a text in UTF-16 with its byte-order mark, as Windows PowerShell's `>` saves it. */
+export const utf16 = (text: string): Uint8Array<ArrayBuffer> => {
+	const codes = Array.from(`\uFEFF${text}`.split(''), (c) => c.charCodeAt(0));
+	return new Uint8Array(codes.flatMap((c) => [c & 0xff, c >> 8]));
+};

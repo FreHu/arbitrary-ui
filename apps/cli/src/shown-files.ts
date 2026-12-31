@@ -15,6 +15,7 @@ import {
 import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { textIn } from '@arbitrary-ui/core/input/text-in';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { described } from '@arbitrary-ui/chat/described';
 import type {
@@ -44,6 +45,7 @@ import {
 	readFolderAui,
 	type FolderReader
 } from '@arbitrary-ui/core/input/read-beside';
+import { fsReader } from './folder-files';
 
 /** Caps a part, in characters: Claude Code writes an answer over 50,000 to a file instead of passing it on. */
 const PART = 40_000;
@@ -105,15 +107,10 @@ function readShown(file: string): Read {
 
 /** Reads the files beside a data file; `../` stays out, as in the app. */
 const folderReader = (dir: string): FolderReader => ({
-	read: (path) => {
-		const full = join(dir, path);
-		const inside = !path.split(/[\\/]/).includes('..');
-		return Promise.resolve(
-			inside && statSync(full, { throwIfNoEntry: false })?.isFile()
-				? readFileSync(full, 'utf8')
-				: undefined
-		);
-	}
+	read: (path) =>
+		path.split(/[\\/]/).includes('..')
+			? Promise.resolve(undefined)
+			: fsReader(dir).read(path)
 });
 
 /**
@@ -247,7 +244,7 @@ export class ShownFiles {
 	#fileOf(view: string): string | undefined {
 		if (!VIEW.test(view)) return undefined;
 		try {
-			return readFileSync(join(this.#folder, view), 'utf8');
+			return textIn(readFileSync(join(this.#folder, view)));
 		} catch {
 			return undefined;
 		}

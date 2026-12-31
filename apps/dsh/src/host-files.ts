@@ -10,6 +10,7 @@ import {
 } from '@arbitrary-ui/core/input/folder-path';
 import {
 	readFolderAui,
+	readText,
 	readSchema,
 	type FolderAui,
 	type FolderReader
@@ -251,7 +252,8 @@ async function readAt(
 	relPath: string,
 	signal?: AbortSignal
 ): Promise<
-	{ text: string; version: string; absolutePath: string } | undefined
+	| { bytes: Uint8Array; text: string; version: string; absolutePath: string }
+	| undefined
 > {
 	const rel = folderPath('', relPath);
 	if (!rel) return undefined;
@@ -264,6 +266,7 @@ async function readAt(
 		const data = await root.fs.readBytes(found.target, signal, TEXT_LIMIT);
 		const { text } = decodeUtf8Text(data, lastSegment(rel));
 		return {
+			bytes: data,
 			text,
 			version: info.version,
 			absolutePath: found.path
@@ -330,7 +333,7 @@ function folderReader(
 			const found = await readAt(root, rel, signal);
 			if (!found) return undefined;
 			versions?.set(rel, found.version);
-			return found.text;
+			return found.bytes;
 		}
 	};
 }
@@ -376,8 +379,8 @@ export async function readBesideFor(
 	const versions = new Map<string, string>();
 	const dataFolder = folderReader(root, root.fileDir, signal, versions);
 	const [auiText, css] = await Promise.all([
-		dataFolder.read(names.aui),
-		dataFolder.read(names.css)
+		readText(dataFolder, names.aui),
+		readText(dataFolder, names.css)
 	]);
 	const rootReader = folderReader(root, '', signal, versions);
 	const folderAui = await readFolderAui(rootReader, [root.workspaceRel]);

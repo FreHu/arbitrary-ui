@@ -31,6 +31,12 @@ export class TempFolder {
 	}
 }
 
+/** Lists the encodings Windows PowerShell saves text in, with what writes each. */
+export const POWERSHELL: [string, (text: string) => Buffer][] = [
+	['UTF-8 with a mark', (text) => Buffer.from(`\uFEFF${text}`, 'utf8')],
+	['UTF-16', (text) => Buffer.from(`\uFEFF${text}`, 'utf16le')]
+];
+
 /** Builds reading options with the sidecars on and the UI in English, and `more` over them. */
 export const options = <O extends ReadOptions>(more: Partial<O> = {}): O =>
 	({

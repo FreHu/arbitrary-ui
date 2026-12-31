@@ -1,7 +1,8 @@
 // Keeps the open file in step with its copy on disk: saving it, reading it again when it changes
 // there, and what the page says about either (unsaved edits, a conflict, a file gone).
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
-import { uncertain, type ReadFile } from '@arbitrary-ui/core/input/decode';
+import { type ReadFile } from '@arbitrary-ui/core/input/decode';
+import { uncertain } from '@arbitrary-ui/core/input/text-in';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';

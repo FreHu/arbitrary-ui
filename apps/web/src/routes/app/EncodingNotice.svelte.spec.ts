@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { decodeBytes } from '@arbitrary-ui/core/input/decode';
+import { decodeBytes } from '@arbitrary-ui/core/input/text-in';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import EncodingNotice from './EncodingNotice.svelte';
 import '@arbitrary-ui/viewer/render/layout.css';

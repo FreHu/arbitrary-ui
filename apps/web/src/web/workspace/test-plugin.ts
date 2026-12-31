@@ -1,3 +1,4 @@
+import { textOfBlob } from '@arbitrary-ui/core/input/text-in';
 import { inPart, type Plugin } from '@arbitrary-ui/core/plugins';
 
 /**
@@ -29,7 +30,7 @@ export const decks: Plugin = {
 			columns: {
 				columns: [{ key: 'slides', label: () => 'Slides' }],
 				read: async (file) => ({
-					slides: (await file.slice(0, 64).text()).split('\n')[0].length
+					slides: (await textOfBlob(file.slice(0, 64))).split('\n')[0].length
 				})
 			}
 		},

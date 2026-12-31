@@ -4,12 +4,14 @@ import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
 	listLevel,
+	readFolderAui,
 	readSidecars,
 	readText,
 	walkBelow,
 	rewrite,
 	type Level
 } from './folder';
+import { utf16 } from '@arbitrary-ui/core/infer/binary-testing';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import { freshFolder, writeFile as file } from './opfs-testing';
 import {
@@ -196,6 +198,24 @@ describe('a folder', () => {
 		expect(await readText(await root.getFileHandle('orders.css'))).toBe(
 			'.au-td { color: red }'
 		);
+	});
+	it.each([
+		['UTF-16', utf16],
+		[
+			'a Windows code page',
+			(text: string) => Uint8Array.from(text, (c) => c.charCodeAt(0))
+		]
+	])('reads an aui file and its folder’s saved in %s', async (_, bytes) => {
+		const text = '{"size":{"label":"Größe für Käufer","mask":true}}';
+		await file(root, 'orders.json', '[]');
+		await file(root, 'orders.aui.json', bytes(text));
+		await file(root, 'aui.json', bytes(text));
+		expect((await readSidecars(root, 'orders.json')).auiText).toBe(text);
+		expect(await readFolderAui(root, 'orders.json')).toEqual([
+			{ path: 'aui.json', text }
+		]);
+		const { was } = await rewrite({ dir: root, name: 'aui.json' }, () => text);
+		expect(was).toBe(text);
 	});
 	it('reads the files its schema’s $refs reach, from the schema’s folder, not out of the data’s', async () => {
 		const schemas = await root.getDirectoryHandle('schemas', { create: true });

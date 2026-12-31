@@ -45,11 +45,8 @@ import {
 	readInFolder
 } from '@arbitrary-ui/core/input/folder-path';
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
-import {
-	decodeBytes,
-	decodeStart,
-	readFile
-} from '@arbitrary-ui/core/input/decode';
+import { readFile } from '@arbitrary-ui/core/input/decode';
+import { decodeBytes, decodeStart } from '@arbitrary-ui/core/input/text-in';
 import { distinctNames } from '@arbitrary-ui/core/infer/distinct-names';
 import { namesApart } from '@arbitrary-ui/core/input/open-together';
 import {
@@ -2304,6 +2301,14 @@ async function readText(uri: vscode.Uri): Promise<string | undefined> {
 	return 'text' in read ? read.text : undefined;
 }
 
+/** Reads a sidecar's bytes, for core to decode (FolderReader); undefined if it can't be read. */
+async function readSidecar(uri: vscode.Uri): Promise<Uint8Array | undefined> {
+	const read = await readSaved(uri);
+	if (!('text' in read)) return undefined;
+	const { text } = read;
+	return typeof text === 'string' ? new TextEncoder().encode(text) : text;
+}
+
 /**
  * Reads a compared file as the web app reads files opened together, or why it can't be read: text in
  * the encoding it is in (a BOM, UTF-8, else the likeliest), a file a plugin opens from its bytes (a
@@ -2434,7 +2439,9 @@ function pathIn(
 const readFolderAuiAt = async (at: FolderAuiAt): Promise<FolderAui[]> =>
 	at.root
 		? readFolderAui(
-				{ read: (path) => readText(vscode.Uri.joinPath(at.root!, path)) },
+				{
+					read: (path) => readSidecar(vscode.Uri.joinPath(at.root!, path))
+				},
 				at.paths
 			)
 		: [];
@@ -2450,18 +2457,18 @@ function folderOf(data: vscode.Uri): FolderReader {
 	};
 }
 
-/** Reads `target`'s text, if it lies in the workspace folder holding `data` (or, outside one, beside it). */
+/** Reads `target`, if it lies in the workspace folder holding `data` (or, outside one, beside it). */
 async function readWithin(
 	data: vscode.Uri,
 	target: vscode.Uri
-): Promise<string | undefined> {
+): Promise<Uint8Array | undefined> {
 	// VS Code matches the folder: paths compared as text differ in a drive letter's case.
 	const folder = vscode.workspace.getWorkspaceFolder(data);
 	const inside = folder
 		? vscode.workspace.getWorkspaceFolder(target)?.uri.toString()
 			=== folder.uri.toString()
 		: same(vscode.Uri.joinPath(target, '..'), vscode.Uri.joinPath(data, '..'));
-	return inside ? readText(target) : undefined;
+	return inside ? readSidecar(target) : undefined;
 }
 
 /** Lists every preview, comparison and file editor open. */

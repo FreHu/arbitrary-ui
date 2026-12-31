@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import type { Decoded, ReadFile } from '@arbitrary-ui/core/input/decode';
+import type { ReadFile } from '@arbitrary-ui/core/input/decode';
+import type { Decoded } from '@arbitrary-ui/core/input/text-in';
 import '@arbitrary-ui/shipped/install-core';
 import { filesToShow, namesTogether } from './files-to-show';
 

@@ -1,11 +1,8 @@
 // Reads text a command is given beside its data (options, CSS, a schema) from its bytes as the data file is
 // read: a byte-order mark says the encoding and is no part of the text.
 import { existsSync, readFileSync } from 'node:fs';
-import { decodeBytes } from '@arbitrary-ui/core/input/decode';
+import { textIn } from '@arbitrary-ui/core/input/text-in';
 import { untimed } from './time-limit';
-
-/** Reads text from its bytes, in the encoding they are in. */
-export const textIn = (bytes: Uint8Array): string => decodeBytes(bytes).text;
 
 /** Reads a file's text; undefined where there is no file at `path`. */
 export const textOf = (path: string): string | undefined =>

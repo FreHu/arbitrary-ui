@@ -9,6 +9,7 @@ import {
 	checkLicenseKey,
 	licensedTo
 } from '@arbitrary-ui/core/license/key';
+import { textIn } from '@arbitrary-ui/core/input/text-in';
 import type { Brand } from '@arbitrary-ui/viewer/types';
 
 /** Names the environment variable that holds the license key. */
@@ -37,7 +38,7 @@ export async function readLicenseKey(
 	const fromEnv = env[LICENSE_KEY_ENV]?.trim();
 	if (fromEnv) return fromEnv;
 	try {
-		return (await readFile(licenseKeyFile(env), 'utf8')).trim() || undefined;
+		return textIn(await readFile(licenseKeyFile(env))).trim() || undefined;
 	} catch {
 		return undefined;
 	}

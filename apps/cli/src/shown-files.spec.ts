@@ -4,7 +4,7 @@ import { gunzipSync } from 'node:zlib';
 import { described } from '@arbitrary-ui/chat/described';
 import type { Edit, FilePart } from '@arbitrary-ui/chat/protocol';
 import { describe, expect, it } from 'vitest';
-import { TempFolder } from './files-testing';
+import { POWERSHELL, TempFolder } from './files-testing';
 import { ShownFiles, viewsFolder } from './shown-files';
 
 const folder = new TempFolder();
@@ -28,6 +28,20 @@ describe('ShownFiles', () => {
 		expect(first.beside.auiText).toContain('label');
 		expect(first.beside.folderAui[0].text).toContain('hidden');
 	});
+
+	it.each(POWERSHELL)(
+		'reads what lies beside a file saved as %s',
+		async (_, bytes) => {
+			const file = folder.write({
+				'a.csv': 'a,b\n1,2\n',
+				'a.aui.json': bytes('{"a": {"mask": true}}'),
+				'aui.json': bytes('{"b": {"hidden": true}}')
+			});
+			const { beside } = (await shown().open(file)).first;
+			expect(beside.auiText).toBe('{"a": {"mask": true}}');
+			expect(beside.folderAui[0].text).toBe('{"b": {"hidden": true}}');
+		}
+	);
 
 	it('remembers a view for a server started later', async () => {
 		const file = folder.write({ 'a.json': '[1]' });

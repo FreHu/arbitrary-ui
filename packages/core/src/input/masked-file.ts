@@ -30,7 +30,8 @@ import {
 	type Parsed
 } from '../infer/wire';
 import { bomEncoding } from './bom';
-import { decodeBytes, readFile } from './decode';
+import { readFile } from './decode';
+import { textIn, type ReadBytes } from './text-in';
 import { baseName, fileStem } from './file-name';
 import { folderOf, joinPath } from './folder-path';
 import type { HiddenValues } from './hidden-values';
@@ -72,9 +73,6 @@ export const isText = (bytes: Uint8Array) =>
 export const asCarried = (bytes: Uint8Array): CarriedFile =>
 	({ bytes, text: isText(bytes) }) as CarriedFile;
 
-/** Reads a file by its path; undefined where there is none. Throws where it can't be read. */
-export type ReadBytes = (path: string) => Promise<Uint8Array | undefined>;
-
 /**
  * Reads the options that apply to the file at `path` opened alone, its own aui file's over its folder's
  * `aui.json`, their words in `language`. `unknown` where one of them isn't JSON; `own` and `folder` hold their
@@ -94,7 +92,7 @@ export async function optionsBeside(
 	const at = (name: string) => joinPath(folderOf(path), name);
 	const textOf = async (p: string) => {
 		const bytes = await read(p);
-		return bytes && decodeBytes(bytes).text;
+		return bytes && textIn(bytes);
 	};
 	const name = baseName(path);
 	const [own, folder] = await Promise.all([

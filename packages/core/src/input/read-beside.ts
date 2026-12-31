@@ -10,14 +10,26 @@ import {
 	type NamedSchema,
 	type NamesSchema
 } from './named-schema';
+import { textIn, type ReadBytes } from './text-in';
 import { FOLDER_AUI, folderAuiPath, sidecarNames } from './sidecar';
 
 /**
  * Reads a folder by `/`-separated paths from it. A file it doesn't have, or a path it won't
- * reach (`../defs.json` from a folder that can't see its parent), reads as undefined.
+ * reach (`../defs.json` from a folder that can't see its parent), reads as undefined. It gives bytes, and
+ * readText makes text of them: a host that decoded for itself would miss an encoding, and an aui file
+ * that doesn't read sets no masks.
  */
 export interface FolderReader {
-	read(path: string): Promise<string | undefined>;
+	read: ReadBytes;
+}
+
+/** Reads the text of a file in `folder`, in the encoding it is in; undefined where there is none. */
+export async function readText(
+	folder: FolderReader,
+	path: string
+): Promise<string | undefined> {
+	const bytes = await folder.read(path);
+	return bytes && textIn(bytes);
 }
 
 export interface Beside {
@@ -57,7 +69,7 @@ export async function readSchema(
 	for (const { path, url, by } of inOrder) {
 		const loaded = url && (await web?.(url));
 		const schema = path
-			? await folder.read(path)
+			? await readText(folder, path)
 			: loaded && schemaFromWeb(loaded, url);
 		const at = path ?? url;
 		if (typeof schema !== 'string' || at === undefined) continue;
@@ -69,7 +81,7 @@ export async function readSchema(
 			schemaBy: by,
 			schemaFiles: await schemaFiles(
 				schema,
-				(p) => folder.read(besideSchema(at, p)),
+				(p) => readText(folder, besideSchema(at, p)),
 				web
 			)
 		};
@@ -107,9 +119,9 @@ export async function readBeside(
 ): Promise<Beside> {
 	const names = sidecarNames(dataName);
 	const [auiText, css, folderAuiText] = await Promise.all([
-		folder.read(names.aui),
-		folder.read(names.css),
-		withSchema && withFolderAui ? folder.read(FOLDER_AUI) : undefined
+		readText(folder, names.aui),
+		readText(folder, names.css),
+		withSchema && withFolderAui ? readText(folder, FOLDER_AUI) : undefined
 	]);
 	const schema = withSchema
 		? await readSchema(
@@ -150,7 +162,7 @@ export async function readFolderAui(
 	];
 	const files = await Promise.all(
 		paths.map(async (path) => {
-			const text = await root.read(path);
+			const text = await readText(root, path);
 			return text === undefined ? [] : [{ path, text }];
 		})
 	);

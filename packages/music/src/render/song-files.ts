@@ -1,3 +1,4 @@
+import { textOfBlob } from '@arbitrary-ui/core/input/text-in';
 import type { LocalFile } from '@arbitrary-ui/viewer/render/context';
 import { isLrc } from '../infer/lrc';
 import { soundDocument } from '../infer/sound-tags';
@@ -53,7 +54,7 @@ export async function readLyrics(
 	path: string
 ): Promise<string | undefined> {
 	const file = await localFile?.(path).catch(() => undefined);
-	const text = file && (await file.text());
+	const text = file && (await textOfBlob(file));
 	return text && isLrc(text) ? text : undefined;
 }
 

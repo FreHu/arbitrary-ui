@@ -8,8 +8,8 @@ import {
 import { parseResponse, type Parsed } from '@arbitrary-ui/core/infer/wire';
 import { optionsBeside } from '@arbitrary-ui/core/input/masked-file';
 import { cellReading, type AuiOptions } from '@arbitrary-ui/core/infer/aui';
-import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
+import { fsReader } from './folder-files';
 import { folderOfInput, nameOf, PipedData, type DataInput } from './data-input';
 import {
 	goesWithData,
@@ -36,9 +36,6 @@ export interface DataSchemaFile {
 	comments: string[];
 }
 
-const bytesAt = (path: string) =>
-	existsSync(path) ? new Uint8Array(readFileSync(path)) : undefined;
-
 /** Holds a data file as read for its schema. */
 interface SchemaInput {
 	/** Names the file in what the command says. */
@@ -59,9 +56,7 @@ async function readForSchema(
 	const { auiOptions, unknown, own } =
 		dir === undefined
 			? { auiOptions: {} as AuiOptions, unknown: false, own: undefined }
-			: await optionsBeside(nameOf(input), (name) =>
-					Promise.resolve(bytesAt(join(dir, name)))
-				);
+			: await optionsBeside(nameOf(input), fsReader(dir).read);
 	if (unknown) throw new Error(masksUnknown(name));
 	let parsed: Parsed;
 	try {

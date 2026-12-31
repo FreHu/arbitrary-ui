@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { box } from '@arbitrary-ui/core/infer/binary-testing';
+import { box, utf16 } from '@arbitrary-ui/core/infer/binary-testing';
 import { soundTags } from '../infer/sound-tags';
-import { tagBytes } from './song-files';
+import { readLyrics, tagBytes } from './song-files';
+
+it('reads lyrics saved as UTF-16', async () => {
+	const lrc = '[00:01.00]Žluťoučký kůň\n[00:02.00]úpěl';
+	const folder = () => Promise.resolve(new Blob([utf16(lrc)]));
+	expect(await readLyrics(folder, 'a.lrc')).toBe(lrc);
+});
 
 describe('tagBytes', () => {
 	it("reads an M4A's tags from its movie box at the end, past the head it reads", async () => {

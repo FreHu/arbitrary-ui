@@ -1,11 +1,8 @@
 <script lang="ts">
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import {
-		ENCODINGS,
-		sampleLine,
-		type ReadFile
-	} from '@arbitrary-ui/core/input/decode';
+	import { sampleLine, type ReadFile } from '@arbitrary-ui/core/input/decode';
+	import { ENCODINGS } from '@arbitrary-ui/core/input/text-in';
 	import { numberFormat } from '@arbitrary-ui/core/i18n/intl';
 	import Banner from './Banner.svelte';
 

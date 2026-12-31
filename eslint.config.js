@@ -4,12 +4,14 @@ import svelte from 'eslint-plugin-svelte';
 import { defineConfig, includeIgnoreFile } from 'eslint/config';
 import globals from 'globals';
 import ts from 'typescript-eslint';
+import decodedText from './scripts/eslint/decoded-text.js';
 import noPromiseHandler from './scripts/eslint/no-promise-handler.js';
 import throughAsShown from './scripts/eslint/through-as-shown.js';
 
 /** Holds the repo's own rules, one plugin object every block that uses them shares. */
 const local = {
 	rules: {
+		'decoded-text': decodedText,
 		'no-promise-handler': noPromiseHandler,
 		'through-as-shown': throughAsShown
 	}
@@ -270,6 +272,13 @@ export default defineConfig(
 		rules: { 'local/through-as-shown': 'error' }
 	},
 	{
+		// A file beside the data is in any encoding the data may be in: core decodes it, for every host.
+		files: ['{packages,apps}/*/src/**/*.{ts,svelte}'],
+		ignores: ['**/*.spec.ts', '**/*-testing.ts'],
+		plugins: { local },
+		rules: { 'local/decoded-text': 'error' }
+	},
+	{
 		// A value read from a file may hold a BigInt (an integer past 2^53), and JSON.stringify throws on
 		// one. Specs, benchmarks and test helpers write their own fixtures.
 		files: ['{packages,apps}/*/src/**/*.{ts,svelte}'],
@@ -315,7 +324,7 @@ export default defineConfig(
 					selector:
 						"NewExpression[callee.name='TextDecoder'][arguments.length=0]",
 					message:
-						'Use decodeBytes from input/decode.ts: a bare TextDecoder reads UTF-16 as broken text.'
+						'Use textIn from input/text-in.ts: a bare TextDecoder reads UTF-16 as broken text.'
 				}
 			]
 		}

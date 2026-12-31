@@ -21,6 +21,7 @@ import {
 	readWithCompanion,
 	type ReadFile
 } from '@arbitrary-ui/core/input/decode';
+import { textIn } from '@arbitrary-ui/core/input/text-in';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import { encodeForSave } from '@arbitrary-ui/core/input/fit-encoding';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
@@ -844,7 +845,8 @@ export class Workspace {
 		const read = async (f: FolderFile) => {
 			const s = seenAs(f.handle);
 			seen.push(s);
-			return (await readSeen(s)) ?? '';
+			const bytes = await readSeen(s);
+			return bytes ? textIn(bytes) : '';
 		};
 		// A file gone since the folder was listed costs only itself.
 		// eslint-disable-next-line no-restricted-syntax
@@ -1213,13 +1215,16 @@ export class Workspace {
 				if (!h) return undefined;
 				const s = { ...seenAs(h), kind };
 				seen.push(s);
-				return readSeen(s).catch((e: unknown) => {
-					unreadable.push({
-						name: h.name,
-						error: messageOf(e)
-					});
-					return undefined;
-				});
+				return readSeen(s).then(
+					(bytes) => bytes && textIn(bytes),
+					(e: unknown) => {
+						unreadable.push({
+							name: h.name,
+							error: messageOf(e)
+						});
+						return undefined;
+					}
+				);
 			};
 			/* eslint-disable no-restricted-syntax -- only the data file itself fails the open */
 			const [file, h, c, sc] = await Promise.all([
@@ -1367,8 +1372,10 @@ export class Workspace {
 		const seen = open.beside.map((s) => ({ ...s }));
 		const disk: Partial<Loaded> = {};
 		for (const s of seen)
-			if (s.kind && (await changedSince(s)))
-				disk[LOADED_AS[s.kind]] = await readSeenOrNone(s);
+			if (s.kind && (await changedSince(s))) {
+				const bytes = await readSeenOrNone(s);
+				disk[LOADED_AS[s.kind]] = bytes && textIn(bytes);
+			}
 		return { seen, disk };
 	}
 

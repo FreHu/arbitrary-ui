@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodeAs } from './decode';
+import { decodeAs } from './text-in';
 import { encodeAs } from './encode';
 import {
 	asUtf8,

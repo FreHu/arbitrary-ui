@@ -3,7 +3,7 @@
 // else the reader decides. Bytes outside the edit stay as they were.
 import { Lexer } from 'yaml';
 import { changedRange } from './changed-range';
-import { decodeAs, type Decoded } from './decode';
+import { decodeAs, type Decoded } from './text-in';
 import { encodeAs, type Encoded } from './encode';
 import { parseResponse } from '../infer/wire';
 

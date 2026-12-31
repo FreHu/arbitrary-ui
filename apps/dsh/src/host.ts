@@ -142,6 +142,7 @@ function backendOf(scope: HostScope): HostBackend {
 /** Reads the code an exported page holds from the package, which its build puts beside this file. */
 async function readRuntime(): Promise<{ js: string; css: string }> {
 	const read = (name: string) =>
+		// eslint-disable-next-line local/decoded-text -- the build's own file, UTF-8
 		readFile(new URL(`./export/${name}`, import.meta.url), 'utf8');
 	const [js, css] = await Promise.all([
 		read('runtime.js'),

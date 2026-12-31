@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import '@arbitrary-ui/shipped/install-core';
 import { carriedFiles } from '@arbitrary-ui/core/input/carried-files';
-import { decodeBytes } from '@arbitrary-ui/core/input/decode';
+import { decodeBytes } from '@arbitrary-ui/core/input/text-in';
 import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import { exportHtml, exportParts } from '@arbitrary-ui/viewer/export/page';

@@ -49,7 +49,7 @@ import {
 	readDocument,
 	type ReadOptions
 } from './export-file';
-import { textIn } from './text-input';
+import { textIn } from '@arbitrary-ui/core/input/text-in';
 
 export interface Selected {
 	/** Holds where the value is, as a JSONPath that finds it alone. */

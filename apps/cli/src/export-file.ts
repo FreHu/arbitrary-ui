@@ -6,7 +6,7 @@ import { readAsStated } from '@arbitrary-ui/core/input/read-as-stated';
 import { isPlainObject, messageOf } from '@arbitrary-ui/core/infer/guards';
 import { unreadDocument } from '@arbitrary-ui/core/input/unread-document';
 import { setOwn } from '@arbitrary-ui/core/infer/record';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { loadLanguage, resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
 import {
@@ -29,6 +29,7 @@ import {
 	type DataInput
 } from './data-input';
 import { hasEmptyList, withFormulaFlags } from './formula-flags';
+import { fsReader } from './folder-files';
 import { textOf } from './text-input';
 import { parseJson, stringify } from '@arbitrary-ui/core/infer/json';
 import { unknownNameText } from '@arbitrary-ui/core/infer/closest-name';
@@ -63,18 +64,16 @@ import {
 	type Parsed
 } from '@arbitrary-ui/core/infer/wire';
 import type { TextReading } from '@arbitrary-ui/core/infer/locate';
-import {
-	readWithCompanion,
-	type Decoded
-} from '@arbitrary-ui/core/input/decode';
+import { readWithCompanion } from '@arbitrary-ui/core/input/decode';
+import { type Decoded, type ReadBytes } from '@arbitrary-ui/core/input/text-in';
 import { sayFileWarnings } from './say-warnings';
 import { schemaLeftOut } from '@arbitrary-ui/core/input/schema-note';
 import { fileStem } from '@arbitrary-ui/core/input/file-name';
 import {
 	readBeside,
 	type Beside,
-	type FolderAui,
-	type FolderReader
+	readText,
+	type FolderAui
 } from '@arbitrary-ui/core/input/read-beside';
 import {
 	FOLDER_AUI,
@@ -410,10 +409,8 @@ export async function readDataFile(
 		lastModified: modifiedAt(input)
 	});
 	const dir = folderOfInput(input);
-	const beside = (name: string) =>
-		Promise.resolve(
-			dir === undefined ? undefined : textOf(join(dir, name)) || undefined
-		);
+	const beside: ReadBytes = (name) =>
+		dir === undefined ? Promise.resolve(undefined) : fsReader(dir).read(name);
 	// An exported page or report holds every item: it has no Read all.
 	const read = await readWithCompanion(file, beside, locale, { whole: true });
 	// A page or report of a file that couldn't be read would only say so: stop instead.
@@ -561,18 +558,6 @@ export function folderAuiOf(paths: readonly string[]): FolderAui[] {
 	);
 }
 
-/** Reads a folder on disk. A `$ref` may reach anywhere the user can read: the command runs as them. */
-export const fsReader = (dir: string): FolderReader => ({
-	read: (p) => Promise.resolve(textOf(join(dir, p)))
-});
-
-/** Reads a file's bytes by its path from `dir`; undefined where there is no such file. */
-const bytesIn = (dir: string) => (path: string) => {
-	const full = join(dir, path);
-	const file = statSync(full, { throwIfNoEntry: false })?.isFile();
-	return Promise.resolve(file ? new Uint8Array(readFileSync(full)) : undefined);
-};
-
 /** Says why nothing is written of a data file that doesn't read, then what its parser says. */
 export const notExported = (name: string, e: unknown, text: string) =>
 	new Error(`${unreadDocument(name, messageOf(e), text)}\n${messageOf(e)}`, {
@@ -625,15 +610,21 @@ export async function readDocument(
 			? undefined
 			: { text: schemaText, dir: dirname(join(dir, schemaPath ?? name)) });
 	const schemaRefs = o.schema
-		? await schemaFiles(o.schema.text, (p) => {
-				return Promise.resolve(textOf(join(o.schema!.dir, p)));
-			})
+		? await schemaFiles(o.schema.text, (p) =>
+				readText(fsReader(o.schema!.dir), p)
+			)
 		: beside.schemaFiles;
 	for (const f of folders) {
 		const files = readdirSync(dirname(f.path));
 		warnings.push(
 			...unusedEntryNotes(f, files),
-			...(await unusedFolderMaskNotes(f, files, bytesIn(dir), name, locale))
+			...(await unusedFolderMaskNotes(
+				f,
+				files,
+				fsReader(dir).read,
+				name,
+				locale
+			))
 		);
 	}
 	/** Lays the options over what a reading of the text states: `said` lists what they say wrong. */

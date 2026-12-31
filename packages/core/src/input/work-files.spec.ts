@@ -78,7 +78,14 @@ describe('workFiles', () => {
 		);
 		const unzipped = new Map(files.map((f) => [f.name, f.data as string]));
 		const read = await readBeside(
-			{ read: (p) => Promise.resolve(unzipped.get(p)) },
+			{
+				read: (p) => {
+					const text = unzipped.get(p);
+					return Promise.resolve(
+						text === undefined ? undefined : new TextEncoder().encode(text)
+					);
+				}
+			},
 			'orders.csv'
 		);
 		expect(read.schema).toBe('{ "title": "Shared" }');

@@ -2,19 +2,13 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { exportFile, type ExportOptions } from './export-file';
-import { options, TempFolder } from './files-testing';
+import { options, POWERSHELL, TempFolder } from './files-testing';
 import { textArg } from './text-input';
 import '@arbitrary-ui/shipped/install-core';
 
 const folder = new TempFolder();
 
-/** Writes `text` in the encodings that start with a byte-order mark. */
-const AS_WRITTEN: [string, (text: string) => Buffer][] = [
-	['UTF-8 with a mark', (text) => Buffer.from(`\uFEFF${text}`, 'utf8')],
-	['UTF-16', (text) => Buffer.from(`\uFEFF${text}`, 'utf16le')]
-];
-
-describe.each(AS_WRITTEN)('files saved as %s', (_, bytes) => {
+describe.each(POWERSHELL)('files saved as %s', (_, bytes) => {
 	it('beside the data are read', async () => {
 		const path = folder.write({ 'orders.json': '[{ "amount": 3 }]' });
 		const files = {

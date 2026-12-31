@@ -1,6 +1,6 @@
 // Answers what the host asks of a file by its address: its name, its text, whether it is there.
 import * as vscode from 'vscode';
-import { decodeBytes } from '@arbitrary-ui/core/input/decode';
+import { decodeBytes, textIn } from '@arbitrary-ui/core/input/text-in';
 import { plainLineEnds } from '@arbitrary-ui/core/infer/text-shift';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 
@@ -17,7 +17,11 @@ export function unsavedText(uri: vscode.Uri): string | undefined {
 
 /** Reads the text of the file on disk, in the encoding it is in. Throws where it can't be read. */
 export const fileText = async (uri: vscode.Uri): Promise<string> =>
-	decodeBytes(await vscode.workspace.fs.readFile(uri)).text;
+	textIn(await vscode.workspace.fs.readFile(uri));
+
+/** Reads the bytes of the file on disk; undefined where it can't be read. */
+export const readOrNone = (uri: vscode.Uri): Promise<Uint8Array | undefined> =>
+	Promise.resolve(vscode.workspace.fs.readFile(uri)).catch(() => undefined);
 
 /**
  * Opens the file to be changed and saved, in the encoding the preview reads it in (fileText). VS Code opens

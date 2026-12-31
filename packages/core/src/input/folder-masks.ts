@@ -7,7 +7,8 @@ import { MarkdownDoc } from '../infer/markdown';
 import { unusedMasks, withFilesRead } from '../infer/unused-masks';
 import { baseName } from './file-name';
 import { matchesName } from './file-pattern';
-import { optionsBeside, readData, type ReadBytes } from './masked-file';
+import type { ReadBytes } from './text-in';
+import { optionsBeside, readData } from './masked-file';
 import type { FolderAui } from './read-beside';
 import { FOLDER_AUI, isDataFile } from './sidecar';
 

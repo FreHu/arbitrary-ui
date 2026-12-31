@@ -2,7 +2,7 @@
 // encoding (the status bar's, `TextDocument.encoding`) and puts a question mark for a character that
 // encoding lacks, without a word.
 import { encodeAs } from '@arbitrary-ui/core/input/encode';
-import { ENCODINGS } from '@arbitrary-ui/core/input/decode';
+import { ENCODINGS } from '@arbitrary-ui/core/input/text-in';
 
 /** Holds the names VS Code has for encodings, where they aren't a browser's without its hyphens. */
 const OTHER_NAMES: Record<string, string> = {

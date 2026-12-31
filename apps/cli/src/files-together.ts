@@ -8,12 +8,12 @@ import {
 import { isAuiFile, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { readAlone } from '@arbitrary-ui/core/input/file-warnings';
+import { readText } from '@arbitrary-ui/core/input/read-beside';
 import { optionsBeside } from '@arbitrary-ui/core/input/masked-file';
 import { sayFileWarnings } from './say-warnings';
-import { textOf } from './text-input';
+import { fsReader } from './folder-files';
 import {
 	folderAuiOf,
-	fsReader,
 	maskWarnings,
 	readDataFile,
 	stopOnUnread
@@ -36,12 +36,7 @@ async function sayFileRead(
 	sidecars: boolean
 ): Promise<string[]> {
 	const { auiOptions } = sidecars
-		? await optionsBeside(name, (p) => {
-				const beside = textOf(join(dirname(path), p));
-				return Promise.resolve(
-					beside === undefined ? undefined : new TextEncoder().encode(beside)
-				);
-			})
+		? await optionsBeside(name, fsReader(dirname(path)).read)
 		: { auiOptions: {} as AuiOptions };
 	return sayFileWarnings(name, {
 		decoded,
@@ -107,7 +102,7 @@ export async function filesTogether(
 			const name = sidecarNames(basename(p)).aui;
 			const path = join(dirname(p), name);
 			if (files.some((f) => f.path === path)) continue;
-			const text = await fsReader(dirname(p)).read(name);
+			const text = await readText(fsReader(dirname(p)), name);
 			if (text !== undefined) files.push({ name, text, path });
 		}
 	stopOnUnread([...files.filter((f) => isAuiFile(f.name)), ...folders]);

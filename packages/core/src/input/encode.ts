@@ -1,5 +1,5 @@
 import { UTF8_BOM } from './bom';
-import type { Decoded } from './decode';
+import type { Decoded } from './text-in';
 
 /** Holds text as bytes, or the first character the encoding has no bytes for. */
 export type Encoded =

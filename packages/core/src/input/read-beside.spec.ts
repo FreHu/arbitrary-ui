@@ -4,7 +4,12 @@ import { readBeside, readFolderAui, type FolderReader } from './read-beside';
 
 /** Builds a folder of the given files, by path; a path with `..` isn't reached. */
 const folder = (files: Record<string, string>): FolderReader => ({
-	read: (p) => Promise.resolve(p.startsWith('..') ? undefined : files[p])
+	read: (p) =>
+		Promise.resolve(
+			p.startsWith('..') || files[p] === undefined
+				? undefined
+				: new TextEncoder().encode(files[p])
+		)
 });
 
 describe('readBeside', () => {

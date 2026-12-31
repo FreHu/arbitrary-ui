@@ -12,8 +12,8 @@ import { runnerImport } from 'vite';
 
 /** Reads core through Vite: its imports leave out the `.ts`, which Node alone can't resolve. */
 const { decodeBytes } = (
-	await runnerImport<typeof import('../packages/core/src/input/decode.ts')>(
-		'./packages/core/src/input/decode.ts',
+	await runnerImport<typeof import('../packages/core/src/input/text-in.ts')>(
+		'./packages/core/src/input/text-in.ts',
 		{
 			configFile: false,
 			plugins: [svelte({ compilerOptions: { runes: true } })]

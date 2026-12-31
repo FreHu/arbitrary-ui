@@ -6,6 +6,7 @@ import {
 } from '@arbitrary-ui/core/infer/schema/refs';
 import { withCanonicalRefs } from '@arbitrary-ui/core/infer/schema/schema-refs';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+import { textOfBlob } from '@arbitrary-ui/core/input/text-in';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import type { LocalFile } from './context';
 import { inBackground } from './in-background';
@@ -44,7 +45,7 @@ function fileAt(localFile: LocalFile, path: string): Read | undefined {
 			(async () => {
 				const blob = await localFile(path);
 				if (!blob) return done(MISSING);
-				const doc = parseResponse(await blob.text(), baseName(path));
+				const doc = parseResponse(await textOfBlob(blob), baseName(path));
 				done({ value: withCanonicalRefs(doc.value, path) });
 			})().catch(() => {
 				// Unread or unparsed: its references stay "another file", as without a folder.

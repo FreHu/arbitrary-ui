@@ -12,7 +12,7 @@ import { queried } from '@arbitrary-ui/core/infer/as-shown';
 import { valueAt } from '@arbitrary-ui/core/infer/guards';
 import { jsonString } from '@arbitrary-ui/core/infer/json';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
-import { decodeBytes } from '@arbitrary-ui/core/input/decode';
+import { decodeBytes } from '@arbitrary-ui/core/input/text-in';
 import { encodeForSave } from '@arbitrary-ui/core/input/fit-encoding';
 import { writeInPlace } from '@arbitrary-ui/node/write-in-place';
 import { formatOf } from '@arbitrary-ui/viewer/source';

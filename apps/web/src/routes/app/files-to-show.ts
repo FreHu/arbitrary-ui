@@ -7,7 +7,8 @@ import {
 	type Together,
 	type TogetherOptions
 } from '@arbitrary-ui/core/input/open-together';
-import { uncertain, type ReadFile } from '@arbitrary-ui/core/input/decode';
+import { type ReadFile } from '@arbitrary-ui/core/input/decode';
+import { uncertain } from '@arbitrary-ui/core/input/text-in';
 import { fileStem } from '@arbitrary-ui/core/input/file-name';
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';

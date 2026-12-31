@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { base64ToBytes } from '@arbitrary-ui/core/infer/formats/base64';
-	import { decodeBytes } from '@arbitrary-ui/core/input/decode';
+	import { decodeBytes } from '@arbitrary-ui/core/input/text-in';
 	import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import { isCaptured, MAX_BYTES, withCapture, type Capture } from './capture';
 	import CaptureBrowser from './CaptureBrowser.svelte';

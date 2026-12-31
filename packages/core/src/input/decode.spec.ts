@@ -7,7 +7,8 @@ import {
 	onTestFinished,
 	vi
 } from 'vitest';
-import { decodeBytes, readAs, readFile, readFiles, sampleLine } from './decode';
+import { readAs, readFile, readFiles, sampleLine } from './decode';
+import { decodeBytes } from './text-in';
 import { t } from '../i18n/language.svelte';
 import { install, uninstall } from '../plugins';
 import { UnreadableFile } from './unreadable';

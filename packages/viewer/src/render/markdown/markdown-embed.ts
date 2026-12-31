@@ -20,7 +20,8 @@ import {
 import { placeBlockOptions } from '@arbitrary-ui/core/infer/markdown/markdown-options';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
 import { parseResponse, type Parsed } from '@arbitrary-ui/core/infer/wire';
-import { decodeBytes, readFile } from '@arbitrary-ui/core/input/decode';
+import { readFile } from '@arbitrary-ui/core/input/decode';
+import { bytesOf } from '@arbitrary-ui/core/input/text-in';
 import { schemaLeftOut } from '@arbitrary-ui/core/input/schema-note';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import type { DocumentPart } from '@arbitrary-ui/core/plugins';
@@ -164,7 +165,7 @@ export async function loadEmbed(
 	const beside = found.auiText ? parseAui(found.auiText).auiOptions : undefined;
 	const alone = await optionsBeside(embed.path, async (path) => {
 		const file = await localFile?.(path).catch(() => undefined);
-		return file && new Uint8Array(await file.arrayBuffer());
+		return file && bytesOf(file);
 	});
 	const masks = masksOf(alone.auiOptions) ?? {};
 	/** Moves the options the file states under its place, with its folder's masks. */
@@ -248,7 +249,7 @@ const besideReader = (
 		const blob = await localFile?.(joinPath(folderOf(path), p)).catch(
 			() => undefined
 		);
-		return blob && decodeBytes(new Uint8Array(await blob.arrayBuffer())).text;
+		return blob && bytesOf(blob);
 	}
 });
 
