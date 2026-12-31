@@ -15,9 +15,12 @@ import {
 import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { textIn } from '@arbitrary-ui/core/input/text-in';
+import { decodeBytes, textIn } from '@arbitrary-ui/core/input/text-in';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
-import { described } from '@arbitrary-ui/chat/described';
+import { described, describedSave } from '@arbitrary-ui/chat/described';
+import { followed } from '@arbitrary-ui/chat/renames';
+import type { Renamed } from '@arbitrary-ui/core/infer/aui-rename';
+import { encodeForSave } from '@arbitrary-ui/core/input/fit-encoding';
 import type {
 	FilePart,
 	FilePartAsked,
@@ -165,6 +168,52 @@ function namedBy(file: string, path: string): Promise<string | undefined> {
 	);
 }
 
+/** Writes a file that holds `before`, and tells whether it could. A disk that fills up may leave it cut short. */
+function wrote(path: string, bytes: Uint8Array, before: Uint8Array): boolean {
+	try {
+		writeFileSync(path, bytes);
+		return true;
+	} catch {
+		try {
+			writeFileSync(path, before);
+		} catch {
+			// Not to be written at all: it is as it was.
+		}
+		return false;
+	}
+}
+
+/** Holds what renames make of the aui file of a data file, which the data file's own name leads to. */
+interface AuiFollowed {
+	name: string;
+	/** Holds its text on disk; undefined where there is none. */
+	was: string | undefined;
+	/** Lists the renames it has something for. */
+	renames: Renamed[];
+	/** Holds what to write, and what to put back; undefined where nothing changes, or it can't be written. */
+	write?: { path: string; text: string; bytes: Uint8Array; before: Buffer };
+}
+
+/** Follows renames in the aui file of the data file `file`, as it is on disk now. Throws where it can't be read. */
+function auiFollowed(file: string, renames: readonly Renamed[]): AuiFollowed {
+	const { aui: name } = sidecarNames(basename(file));
+	const path = join(dirname(file), name);
+	if (!renames.length || !statSync(path, { throwIfNoEntry: false })?.isFile())
+		return { name, was: undefined, renames: [] };
+	const before = readFileSync(path);
+	const decoded = decodeBytes(before);
+	const now = followed(decoded.text, renames);
+	const none = { name, was: decoded.text, renames: now.renames };
+	if (!now.renames.length) return none;
+	const { root, dir } = around(file);
+	// A link may lead out of the repository.
+	const target = foundIn(root, joinPath(dir, name));
+	const { bytes } = encodeForSave(now.text, { name, decoded, bytes: before });
+	return target && bytes
+		? { ...none, write: { path: target, text: now.text, bytes, before } }
+		: none;
+}
+
 const VIEW = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 export class ShownFiles {
@@ -241,7 +290,7 @@ export class ShownFiles {
 				},
 				openOther: 'never',
 				showFolder: 'never',
-				// The chat writes only the file shown.
+				// The chat makes no file: it writes the one shown, and its aui file where there is one.
 				makeMissing: 'never'
 			}
 		);
@@ -381,12 +430,15 @@ export class ShownFiles {
 		return { files };
 	}
 
-	/** Makes the edits in the file, all or none, while it is still the version they were made on. */
-	save({ view, file: named, changes, edits, of }: Save): SaveAnswer {
+	/**
+	 * Makes the edits in the file, all or none, while it is still the version they were made on. What they rename is
+	 * renamed in the file's own aui file with them: both files are written, or neither.
+	 */
+	save({ view, file: named, changes, edits, renames, of }: Save): SaveAnswer {
 		const file = this.#fileOf(view);
 		if (!file) return { refused: 'closed' };
 		// The name and the changes in words are what was allowed.
-		if (named !== basename(file) || changes !== described(edits))
+		if (named !== basename(file) || !changes.endsWith(described(edits)))
 			throw new Error('What was allowed is not what would be saved.');
 		// From here to the write nothing waits, so no other call comes between.
 		let read: Read;
@@ -411,7 +463,30 @@ export class ShownFiles {
 		}
 		text += read.text.slice(at);
 		const bytes = Buffer.from((read.marked ? '\uFEFF' : '') + text);
-		writeFileSync(file, bytes);
-		return { written: true, version: versionOf(bytes) };
+		let aui: AuiFollowed;
+		try {
+			aui = auiFollowed(file, renames);
+		} catch {
+			return { written: false, cannot: sidecarNames(named).aui };
+		}
+		if (changes !== describedSave(edits, aui.name, aui.renames))
+			return { written: false, aui: { text: aui.was } };
+		const { write } = aui;
+		if (
+			aui.renames.length
+			&& !(write && wrote(write.path, write.bytes, write.before))
+		)
+			return { written: false, cannot: aui.name };
+		if (!wrote(file, bytes, read.bytes)) {
+			if (write && !wrote(write.path, write.before, write.bytes))
+				throw new Error(
+					`${named} can't be written, and ${aui.name} already has the new name`
+				);
+			return { written: false, cannot: named };
+		}
+		const version = versionOf(bytes);
+		return write
+			? { written: true, version, auiText: write.text }
+			: { written: true, version };
 	}
 }

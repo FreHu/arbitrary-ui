@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChatFile, type FileHost } from './chat-file.svelte.ts';
+import { describedSave } from './described';
 import { packed } from './packed-testing';
+import { followed } from './renames';
 import type {
 	FirstPart,
 	Linked,
@@ -24,6 +26,10 @@ class FakeHost implements FileHost {
 	links: Linked | undefined;
 	/** Holds a save the reader allows later. */
 	later: Save | undefined;
+	/** Names the file a save can't write. */
+	locked: string | undefined;
+	/** Holds what the reader was asked to allow. */
+	asked: string[] = [];
 
 	async #part(have: string | undefined): Promise<PartAnswer> {
 		return have === this.text ? { same: true } : this.#first();
@@ -48,11 +54,21 @@ class FakeHost implements FileHost {
 		};
 	}
 
-	write({ of, edits }: Save): SaveAnswer {
+	write({ of, edits, changes, renames }: Save): SaveAnswer {
+		this.asked.push(changes);
 		if (of !== this.text) return { written: false };
+		const aui = followed(this.auiText, renames);
+		if (changes !== describedSave(edits, 'a.aui.json', aui.renames))
+			return { written: false, aui: { text: this.auiText } };
+		if (this.locked) return { written: false, cannot: this.locked };
+		this.auiText = aui.text;
 		for (const e of edits.toReversed())
 			this.text = this.text.slice(0, e.start) + e.now + this.text.slice(e.end);
-		return { written: true, version: this.text };
+		return {
+			written: true,
+			version: this.text,
+			...(aui.renames.length && { auiText: aui.text })
+		};
 	}
 
 	async callTool<T>(name: string, args: object): Promise<T> {
@@ -73,7 +89,7 @@ class FakeHost implements FileHost {
 			first.path = '/data/b.json';
 			return (this.links ?? { view: 'w', first }) as T;
 		}
-		const have = uri.split('/').slice(6).join('/');
+		const have = uri.split('/').slice(7).join('/');
 		return (await this.#part(have === '-' ? undefined : have)) as T;
 	}
 
@@ -208,6 +224,101 @@ describe('ChatFile', () => {
 		await opened;
 		expect(file.draft).toBe(TEXT);
 		expect(file.trouble).toBeUndefined();
+	});
+
+	describe('a renamed column', () => {
+		const AUI = '{"a": {"label": "Price"}}';
+		const RENAMED = AUI.replace('"a"', '"cost"');
+		const rename = async (from: string, to: string) => {
+			await change(`"${from}": 1`, `"${to}": 1`);
+			await change(`"${from}": 2`, `"${to}": 2`);
+			await file.renamed({ kind: 'column', table: [], from, to });
+		};
+		beforeEach(async () => {
+			host.auiText = AUI;
+			await file.open('v');
+		});
+
+		it('keeps its options on the page at once, and in the aui file with the save', async () => {
+			await rename('a', 'cost');
+			expect(file.beside.auiText).toBe(RENAMED);
+			expect(host.auiText).toBe(AUI);
+			await file.save();
+			expect(host.calls).toEqual(['save_shown_file']);
+			expect(host.asked[0]).toMatch(/^a\.aui\.json: a → cost; line 2: /);
+			expect(host.auiText).toBe(RENAMED);
+			expect(file.beside.auiText).toBe(RENAMED);
+			expect(host.told.at(-1)).toContain('a.aui.json: a → cost');
+			await change('1', '10');
+			await file.save();
+			expect(host.asked[1]).not.toContain('aui');
+		});
+
+		it('is taken back by undo and by Discard, in both files', async () => {
+			await rename('a', 'cost');
+			await rename('cost', 'a');
+			expect(file.edits).toEqual([]);
+			expect(file.beside.auiText).toBe(AUI);
+			await rename('a', 'cost');
+			await file.discard();
+			expect(file.beside.auiText).toBe(AUI);
+			await change('1', '10');
+			await file.save();
+			expect(host.auiText).toBe(AUI);
+		});
+
+		it('is followed back where undo comes after the save', async () => {
+			await rename('a', 'cost');
+			await file.save();
+			await rename('cost', 'a');
+			await file.save();
+			expect([host.text, host.auiText]).toEqual([TEXT, AUI]);
+		});
+
+		it('asks again where the aui file changed on disk meanwhile', async () => {
+			await rename('a', 'cost');
+			host.auiText = '{"b": {"hidden": true}}';
+			await file.save();
+			expect(host.asked).toHaveLength(2);
+			expect(host.asked[1]).not.toContain('aui');
+			expect(host.auiText).toBe('{"b": {"hidden": true}}');
+			expect(host.text).toContain('cost');
+			expect(file.beside.auiText).toBe(host.auiText);
+		});
+
+		it('stays unsaved where one of the files can’t be written, and says which', async () => {
+			await rename('a', 'cost');
+			host.locked = 'a.aui.json';
+			await file.save();
+			expect(file.trouble).toEqual({ kind: 'locked', name: 'a.aui.json' });
+			expect(file.edits).not.toEqual([]);
+			expect(file.beside.auiText).toBe(RENAMED);
+		});
+
+		it('follows on from a save allowed late', async () => {
+			vi.useFakeTimers({ toFake: ['setTimeout'] });
+			await rename('a', 'cost');
+			host.fails.call = 'mcp_call request timed out';
+			await file.save();
+			await rename('cost', 'price');
+			host.write(host.later!);
+			await vi.advanceTimersByTimeAsync(2000);
+			await vi.waitFor(() => expect(file.trouble).toBeUndefined());
+			expect(host.auiText).toBe(RENAMED);
+			expect(file.beside.auiText).toBe(AUI.replace('"a"', '"price"'));
+		});
+
+		it('is told without its name where the file has masks', async () => {
+			host.auiText = '{"a": {"mask": "email"}}';
+			await file.discard();
+			file = new ChatFile(host, () => Promise.resolve());
+			await file.open('v');
+			await rename('a', 'cost');
+			await file.save();
+			expect(host.auiText).toContain('cost');
+			expect(host.told.at(-1)).toContain('a.aui.json');
+			expect(host.told.at(-1)).not.toContain('cost');
+		});
 	});
 
 	/** Saves a change and gives what the agent is told of it. */

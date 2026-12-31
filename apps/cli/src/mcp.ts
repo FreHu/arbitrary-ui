@@ -57,6 +57,16 @@ const EDIT = z.object({
 	end: z.number().int().min(0)
 });
 
+const NAMES = { from: z.string(), to: z.string() };
+const RENAMED = z.discriminatedUnion('kind', [
+	z.object({
+		kind: z.literal('column'),
+		table: z.array(z.union([z.string(), z.number()])),
+		...NAMES
+	}),
+	z.object({ kind: z.literal('block'), ...NAMES })
+]);
+
 /**
  * Builds the server. `page` gives the page's HTML. An app that doesn't show pages gets the same tools, as one may not
  * say that it does; the agent is then told what to do where nothing shows.
@@ -201,11 +211,12 @@ export function mcpServer(
 		{
 			title: 'Save what the user changed',
 			description:
-				'For the page of show_file: writes the changes the user made in it to the file, all or none.',
+				'For the page of show_file: writes the changes the user made in it to the file, all or none. A column renamed there is renamed in the aui file beside it too.',
 			inputSchema: z.object({
 				file: z.string(),
 				changes: z.string(),
 				edits: z.array(EDIT).min(1),
+				renames: z.array(RENAMED).default([]),
 				of: z.string(),
 				view: z.string()
 			}),

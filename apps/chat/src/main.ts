@@ -91,14 +91,14 @@ async function show() {
 		if (shownView) named.leave(shownView);
 		shownView = view;
 	}
-	const { name, content, beside, version } = file.file!;
+	const { name, content, version } = file.file!;
 	if (version !== shown) named.forget();
 	shown = version;
 	const isText = typeof content === 'string';
 	const read = await page!.read(
 		view,
 		{ name, text: isText ? file.draft : content },
-		beside,
+		file.beside,
 		language
 	);
 	if (!read) return;
@@ -116,7 +116,7 @@ async function show() {
 		edits: isText
 			? {
 					write: writeText,
-					renamed: undefined,
+					renamed: (r) => inBackground(file.renamed(r)),
 					savesOver: false,
 					asTyped: undefined
 				}
@@ -185,6 +185,9 @@ async function start() {
 						file,
 						named,
 						onback: () => inBackground(back()),
+						async onsave() {
+							if (await page?.viewer?.finishEdit()) await file.save();
+						},
 						onundo: step(false),
 						onredo: step(true)
 					}

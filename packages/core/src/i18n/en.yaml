@@ -4209,6 +4209,8 @@ chat:
   late: 'The chat stopped waiting for your answer. If it still asks, allow it there, and your changes are saved.'
   # Another program changed the line of the file the reader changed here. The discard button follows it.
   clash: 'Not saved: line {line} changed in the file too. Discard your changes to see the file as it is now.'
+  # {name} is the data file, or the options file beside it that a renamed column is renamed in too. Neither was written.
+  locked: "Not saved: {name} can't be written. It may be read-only, or open in another program."
   # {reason} is the chat app's or the system's message, in English.
   notSaved: 'Not saved: {reason}.'
   notRead: "Couldn't read the file: {reason}."

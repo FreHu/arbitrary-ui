@@ -1,5 +1,6 @@
 // Names what the page and `arbitrary-ui mcp` say to each other through the chat app: tools, addresses, answers.
 import { bytesToBase64 } from '@arbitrary-ui/core/infer/formats/base64';
+import type { Renamed } from '@arbitrary-ui/core/infer/aui-rename';
 import type { LinkShut } from '@arbitrary-ui/core/input/follow-link';
 import type { Beside, FolderAui } from '@arbitrary-ui/core/input/read-beside';
 
@@ -107,15 +108,23 @@ export interface Edit {
 /** Holds a save. What a chat app asks the reader to allow shows these in order, so the file and the changes come first. */
 export interface Save {
 	file: string;
-	/** Says the edits in words (described.ts). */
+	/** Says in words all that is written, in the file and in its aui file (described.ts). */
 	changes: string;
 	edits: Edit[];
+	/** Lists the columns and blocks the edits rename, for the server to follow in the file's own aui file. */
+	renames: Renamed[];
 	of: string;
 	view: string;
 }
 
-/** Says what became of a save; `written` is false where the file is another version by now. */
+/** Says what became of a save. Where `written` is false, neither the file nor its aui file is. */
 export type SaveAnswer =
-	| { written: true; version: string }
-	| { written: false }
+	/** Gives the aui file's text where the save changed it. */
+	| { written: true; version: string; auiText?: string }
+	/** The file is another version by now. */
+	| { written: false; aui?: undefined; cannot?: undefined }
+	/** The aui file is another by now, and what was allowed no longer says what the renames change in it. */
+	| { written: false; aui: { text?: string }; cannot?: undefined }
+	/** Names the one of the two files that can't be written. */
+	| { written: false; aui?: undefined; cannot: string }
 	| { refused: Refusal };

@@ -30,6 +30,7 @@ it('says how many values changed, and what went wrong', async () => {
 		file,
 		named: new NamedFiles(file.reader),
 		onback: nothing,
+		onsave: () => file.save(),
 		onundo: nothing,
 		onredo: nothing
 	});

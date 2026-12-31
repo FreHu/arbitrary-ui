@@ -375,6 +375,7 @@ export interface MessageArgs {
 	'chat.linkUnsaved': never;
 	'chat.load': { count: number; n: string | number };
 	'chat.loadTitle': never;
+	'chat.locked': { name: string | number };
 	'chat.notRead': { reason: string | number };
 	'chat.notSaved': { reason: string | number };
 	'chat.redo': never;

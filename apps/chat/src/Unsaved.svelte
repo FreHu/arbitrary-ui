@@ -25,6 +25,7 @@
 		file,
 		named,
 		onback,
+		onsave,
 		onundo,
 		onredo
 	}: {
@@ -32,6 +33,8 @@
 		/** Holds the files the document names, for a button that loads those that wait. */
 		named: NamedFiles;
 		onback: () => void;
+		/** Saves once the change being made is in: a rename reaches the aui file's text after the data's. */
+		onsave: () => Promise<void>;
 		onundo: () => void;
 		onredo: () => void;
 	} = $props();
@@ -49,6 +52,8 @@
 		switch (trouble.kind) {
 			case 'clash':
 				return t('chat.clash', { line: trouble.line });
+			case 'locked':
+				return t('chat.locked', { name: trouble.name });
 			case 'notRead':
 				return t('chat.notRead', { reason: reasonOf(trouble.error) });
 			case 'notSaved':
@@ -114,7 +119,7 @@
 			<span class="split-button">
 				<button
 					class="form-control top-button"
-					onclick={() => inBackground(file.save())}
+					onclick={() => inBackground(onsave())}
 					{@attach tooltip(() => t('chat.unsaved', counted(count)))}
 				>
 					{t('chat.save', { n: count.toLocaleString() })}

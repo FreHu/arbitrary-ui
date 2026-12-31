@@ -1,14 +1,16 @@
 // Holds the file a chat shows and the changes made to it here. They are saved together, when the reader says so: a
 // chat app may ask about each save, or take seconds to check it.
 import { auiReads } from '@arbitrary-ui/core/infer/aui';
+import type { Renamed } from '@arbitrary-ui/core/infer/aui-rename';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { changedText } from '@arbitrary-ui/core/infer/text-shift';
 import { t, uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import { masksOf } from '@arbitrary-ui/core/input/masked-file';
+import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import { besideShown } from '@arbitrary-ui/viewer/preview-page/doc-shown';
 import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 import type { TextChange } from '@arbitrary-ui/viewer/types';
-import { described } from './described';
+import { described, describedRenames, describedSave } from './described';
 import { applied, editsBetween, moved, valuesIn } from './draft';
 import { WHY } from './named-files.svelte.ts';
 import {
@@ -20,6 +22,7 @@ import {
 	type SaveAnswer
 } from './protocol';
 import { accepted, Reader, Refused, type ReadingHost } from './reader';
+import { followed, netRenames } from './renames';
 
 /** Holds what of the chat app reading and saving needs. */
 export interface FileHost extends ReadingHost {
@@ -44,6 +47,8 @@ export type Trouble =
 	| { kind: 'late' }
 	/** The file and the reader changed the same line. */
 	| { kind: 'clash'; line: number }
+	/** The file, or its aui file, can't be written: neither is. */
+	| { kind: 'locked'; name: string }
 	| { kind: 'notRead' | 'notSaved'; error: unknown };
 
 /** Says why the text took no change, by the viewer's own words for it. */
@@ -83,21 +88,36 @@ export class ChatFile {
 			: [];
 	});
 
+	/**
+	 * Lists the columns and blocks renamed here since the last save, in order. One taken back stays in it, with the
+	 * rename that took it back: a save still to be allowed may hold the first alone.
+	 */
+	#renames = $state.raw<readonly Renamed[]>([]);
+	/** Holds what the renames not saved make of the aui file, and those it has something for. */
+	readonly #followed = $derived(
+		followed(this.file?.beside.auiText, netRenames(this.#renames))
+	);
+
 	readonly #host: FileHost;
 	/** Shows the file, with the draft as its text. */
 	readonly #show: () => Promise<void>;
 	readonly reader: Reader;
 	/**
-	 * Holds the texts sent to be saved with no answer yet that they were. A chat app stops waiting for the reader's
-	 * approval after some minutes, but approving later still saves.
+	 * Holds the texts sent to be saved with no answer yet that they were, and how many of the renames each has. A chat
+	 * app stops waiting for the reader's approval after some minutes, but approving later still saves.
 	 */
-	#sent: string[] = [];
+	#sent: { draft: string; renames: number }[] = [];
 	#watching = false;
 
 	constructor(host: FileHost, show: () => Promise<void>) {
 		this.#host = host;
 		this.reader = new Reader(host);
 		this.#show = show;
+	}
+
+	/** Gives what lies beside the file, its aui file with the renames not saved yet. */
+	get beside(): ShownFile['beside'] {
+		return { ...this.file!.beside, auiText: this.#followed.text };
 	}
 
 	/** Reads the file as it is now, from its first part on where that is at hand; undefined where it is still `have`. */
@@ -126,6 +146,8 @@ export class ChatFile {
 	#take(file: ShownFile) {
 		this.file = file;
 		this.draft = typeof file.content === 'string' ? file.content : '';
+		this.#renames = [];
+		this.#sent = [];
 	}
 
 	/** Opens the file of `view`, asking again while the chat app can't reach the server: it stops an idle agent. */
@@ -153,7 +175,6 @@ export class ChatFile {
 	/** Shows another file in place of this one. */
 	async #goTo({ view, file }: Left) {
 		this.reader.view = view;
-		this.#sent = [];
 		this.trouble = this.done = undefined;
 		this.#take(file);
 		await this.#show();
@@ -221,6 +242,13 @@ export class ChatFile {
 		return undefined;
 	}
 
+	/** Follows a column or a markdown block a change renamed: its options show under the new name, and are saved so. */
+	async renamed(r: Renamed) {
+		const { text } = this.#followed;
+		this.#renames = [...this.#renames, r];
+		if (this.#followed.text !== text) await this.#show();
+	}
+
 	/** Holds what the agent was told of the last save: what it is told next takes its place. */
 	#toldSaved = '';
 
@@ -239,31 +267,40 @@ export class ChatFile {
 	 * Tells the agent what was saved: by line alone where the file has masks or may have, as an added or removed
 	 * item holds masked values too.
 	 */
-	#tellSaved(edits: readonly Edit[]) {
-		const { path } = this.file!;
+	#tellSaved(edits: readonly Edit[], renames: readonly Renamed[]) {
+		const { name, path } = this.file!;
+		const { aui } = sidecarNames(name);
 		const why = this.#whyNoValues();
 		const told = edits.slice(0, TOLD);
 		const more = edits.length > TOLD ? `\nand ${edits.length - TOLD} more` : '';
 		const text = why
-			? `The user edited ${path} in the chat and saved it. Changed lines: ${told.map((e) => e.line).join(', ')}${more}. ${why}, so the values are not told.`
-			: `The user edited ${path} in the chat and saved it:\n${described(told, 80, '\n')}${more}`;
+			? `The user edited ${path} in the chat and saved it. Changed lines: ${told.map((e) => e.line).join(', ')}${more}. ${why}, so the values are not told.${renames.length ? ` What was renamed there is renamed in ${aui} beside it too.` : ''}`
+			: `The user edited ${path} in the chat and saved it:\n${described(told, 80, '\n')}${more}${renames.length ? `\nRenamed in the aui file beside it too, ${describedRenames(aui, renames)}` : ''}`;
 		this.#toldSaved = `${text}\n`;
 		this.#host.tellAgent(text);
 	}
 
-	/** Takes `now`, which holds what was sent, as the file; what the draft changed after that stays unsaved. */
-	#saved(now: ShownFile) {
+	/**
+	 * Takes `now`, which holds what was sent, as the file, with as many of the renames; what was changed after that
+	 * stays unsaved.
+	 */
+	#saved(now: ShownFile, renames: number) {
 		const was = this.file!.content as string;
+		const { renames: made } = followed(
+			this.file!.beside.auiText,
+			netRenames(this.#renames.slice(0, renames))
+		);
 		const edits = editsBetween(
 			was,
 			now.content as string,
 			valuesIn(now.name, was)
 		);
 		this.file = now;
+		this.#renames = this.#renames.slice(renames);
 		this.#sent = [];
 		this.trouble = undefined;
 		this.done = { kind: 'saved', count: edits.length };
-		this.#tellSaved(edits);
+		this.#tellSaved(edits, made);
 	}
 
 	/** Puts the draft onto the file as it is on disk now; false, leaving the draft as it was, where both changed the same line. */
@@ -272,8 +309,9 @@ export class ChatFile {
 			this.#take(now);
 			return true;
 		}
-		if (this.#sent.includes(now.content)) {
-			this.#saved(now);
+		const sent = this.#sent.find(({ draft }) => draft === now.content);
+		if (sent) {
+			this.#saved(now, sent.renames);
 			return true;
 		}
 		const was = this.file!.content as string;
@@ -282,18 +320,23 @@ export class ChatFile {
 			this.trouble = { kind: 'clash', line: m.clash.line };
 			return false;
 		}
+		// Another program made the same changes: nothing is left to save.
+		if (!m.edits.length) {
+			this.#take(now);
+			return true;
+		}
 		this.file = now;
 		this.draft = applied(now.content, m.edits);
 		return true;
 	}
 
-	/** Saves the changes, all of them or none. */
+	/** Saves the changes, all of them or none, and what they rename in the aui file with them. */
 	async save() {
 		if (this.saving || !this.edits.length) return;
 		this.saving = true;
 		this.trouble = this.done = undefined;
 		try {
-			// Once more where the file changed since it was read.
+			// Once more where the file or its aui file changed since it was read.
 			for (let tries = 0; tries < 2; tries++) {
 				// Read first where that asks nothing: the reader is then asked only about edits that fit the file.
 				const now =
@@ -307,23 +350,38 @@ export class ChatFile {
 				const { edits, draft } = this;
 				const file = this.file!;
 				if (!edits.length) return;
-				this.#sent.push(draft);
+				const renames = this.#renames.length;
+				this.#sent.push({ draft, renames });
 				const save: Save = {
 					file: file.name,
-					changes: described(edits),
+					changes: describedSave(
+						edits,
+						sidecarNames(file.name).aui,
+						this.#followed.renames
+					),
 					edits,
+					renames: netRenames(this.#renames),
 					of: file.version,
 					view: this.reader.view
 				};
 				const answer = accepted(
 					await this.#host.callTool<SaveAnswer>(WRITE_TOOL, save)
 				);
-				if (answer.written)
-					return this.#saved({
-						...file,
-						version: answer.version,
-						content: draft
-					});
+				if (answer.written) {
+					const { version, auiText = file.beside.auiText } = answer;
+					const beside = { ...file.beside, auiText };
+					const now = { ...file, version, content: draft, beside };
+					return this.#saved(now, renames);
+				}
+				if (answer.cannot !== undefined) {
+					this.trouble = { kind: 'locked', name: answer.cannot };
+					return;
+				}
+				if (answer.aui) {
+					const { text: auiText } = answer.aui;
+					this.file = { ...file, beside: { ...file.beside, auiText } };
+					await this.#show();
+				}
 			}
 		} catch (e) {
 			if (e instanceof Refused) this.trouble = { kind: e.refusal };
@@ -360,7 +418,6 @@ export class ChatFile {
 					: { kind: 'notRead', error: e };
 			return;
 		}
-		this.#sent = [];
 		this.#take(this.file);
 		this.done = { kind: 'discarded' };
 		await this.#show();

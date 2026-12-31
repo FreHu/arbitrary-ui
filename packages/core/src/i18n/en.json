@@ -1708,6 +1708,7 @@
 	"chat.busy": "Your changes are being saved. Try again in a moment.",
 	"chat.late": "The chat stopped waiting for your answer. If it still asks, allow it there, and your changes are saved.",
 	"chat.clash": "Not saved: line {line} changed in the file too. Discard your changes to see the file as it is now.",
+	"chat.locked": "Not saved: {name} can't be written. It may be read-only, or open in another program.",
 	"chat.notSaved": "Not saved: {reason}.",
 	"chat.notRead": "Couldn't read the file: {reason}.",
 	"chat.load": "{count, plural, one {Load {n} image or file} other {Load {n} images and files}}",
