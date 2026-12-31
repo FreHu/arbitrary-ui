@@ -1524,7 +1524,8 @@
 	const saveView = $derived<SaveView>({
 		file: savesInto,
 		invalid: shown.auiRead.invalid,
-		atOnce: !!shown.exampleId || display.savesView,
+		// With no aui file yet, a click has to say where it goes: the button stays amber until then.
+		atOnce: !!shown.exampleId || (display.savesView && !ws.auiUnplaced),
 		save: (edits, how) => {
 			untrack(() => od.saveView(edits, fromSidecars.sources, !how?.atOnce));
 			if (how?.always) display.savesView = true;

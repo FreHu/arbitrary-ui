@@ -76,7 +76,7 @@ When another program changes an open file, or a file beside it such as its aui f
 
 You can change values in a CSV, TSV, JSON or markdown file: turn on **Edit** (the pencil, or E) and click one. You can also add and delete a table's items. [viewer.md](viewer.md#changing-values) says how. Files you compare can't be changed this way, nor can JSON lines: saving would write over the lines another program added since you opened the file.
 
-- **Nothing is written until you save**: **Save** in the header, or Ctrl+S. Pasted data asks where to save. The new file opens with everything you set for the data, such as labels, masks and a sort. To keep that beside the file, click **Save view**, then **Save beside the file…** in the editor's tab for the aui file. The tabs for CSS and the schema have the same button.
+- **Nothing is written until you save**: **Save** in the header, or Ctrl+S. Pasted data asks where to save. The new file opens with everything you set for the data, such as labels, masks and a sort. To keep that beside the file, click **Save view**. For CSS and a schema, click **Save beside the file…** in their tab of the editor.
 - **A file opened by itself, outside a folder, keeps what you set on it until it has an aui file.** That lasts while the app is open, also when you open something else in between. **Forget** drops it. The browser asks before you close the tab while options, CSS or a schema aren't in a file yet.
 - **Nothing drops unsaved changes to a file on disk without asking**: not opening something else, **Forget**, **Start over**, reading the file in another encoding, or closing the tab. Text in a field you haven't left yet counts too.
 - **A pasted text is replaced by the next thing you open**, so save it to keep it. Click **Compare with…** first to compare the two instead.
@@ -89,6 +89,8 @@ You can change values in a CSV, TSV, JSON or markdown file: turn on **Edit** (th
 ## Making it yours
 
 **Save view**, the disk icon in the header, keeps your sorting, filters and other changes to the view in an aui file beside the data. It is amber while something isn't saved.
+
+For a file you opened by itself, the browser asks where the aui file goes the first time, and offers the right name. After that, **Save view** writes there without asking. If you cancel, the view stays in the aui file's tab, where **Save beside the file…** asks again. **Always save** starts once the file has an aui file, so the browser never asks by itself.
 
 To write options yourself, open the editor's tabs for the aui file, CSS and schema. **Reference** explains each option. [customizing.md](customizing.md) says what each file is for.
 

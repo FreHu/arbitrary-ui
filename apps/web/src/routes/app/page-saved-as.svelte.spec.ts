@@ -7,7 +7,9 @@ import {
 	writeFile,
 	writeFiles
 } from '#web/workspace/opfs-testing.ts';
+import { putEntry } from '#web/workspace/store.ts';
 import {
+	nameHeading,
 	NOTHING_KEPT,
 	openApp,
 	pasteText,
@@ -37,13 +39,20 @@ const names = async () => {
 	return all.sort();
 };
 
+/** Holds the names the dialogs were given. */
+let suggested: string[] = [];
+
 /** Answers the browser's save dialogs with `name` in the folder, or as cancelled; gives how many opened. */
 function saveAs(...picked: (string | undefined)[]) {
 	const was = Object.getOwnPropertyDescriptor(window, 'showSaveFilePicker');
 	let opened = 0;
+	suggested = [];
 	Object.defineProperty(window, 'showSaveFilePicker', {
 		configurable: true,
-		value: () => {
+		value: (options: { suggestedName: string }) => {
+			// The browser opens no dialog without a click a moment before.
+			expect(navigator.userActivation.isActive).toBe(true);
+			suggested.push(options.suggestedName);
 			const name = picked[opened++];
 			return name
 				? dir.getFileHandle(name, { create: true })
@@ -94,7 +103,7 @@ const sorted = () =>
 	document.querySelector('thead th[aria-sort="ascending"]')?.textContent;
 
 it.each(['people.csv', 'people.txt'])(
-	'opens %s with everything set for the text, and writes it on Save view and from its tab',
+	'opens %s with everything set for the text, and Save view asks where its aui file goes',
 	async (name) => {
 		const dialogs = saveAs(name, 'people.aui.json');
 		await pasted();
@@ -108,13 +117,78 @@ it.each(['people.csv', 'people.txt'])(
 		expect(dialogs()).toBe(1);
 
 		await press(t('app.saveViewUnsaved'));
-		await expect.poll(() => typed()[1]).toContain('sort');
-		await page.getByRole('tab', { name: /aui/i }).first().click();
-		await press(t('app.saveBeside'));
 		await expect.poll(names).toEqual(['people.aui.json', name].sort());
-		await expect.poll(() => held('people.aui.json')).toBe(typed()[1]);
+		await expect.poll(() => held('people.aui.json')).toContain('sort');
+		await expect.poll(() => typed()[1]).toBe(await held('people.aui.json'));
+		expect(dialogs()).toBe(2);
 	}
 );
+
+const DIALOG = 'people.aui.json';
+/** Opens people.csv by itself, sorted. */
+async function openedAlone(kept: Record<string, string> = {}) {
+	await writeFile(dir, 'people.csv', PEOPLE);
+	await putEntry({
+		id: 'p',
+		kind: 'file',
+		name: 'people.csv',
+		handle: await dir.getFileHandle('people.csv'),
+		openedAt: 1
+	});
+	await openApp(
+		{ layout: 'side', panes: 'editor,preview' },
+		{ ...NOTHING_KEPT, ...kept }
+	);
+	await page.getByRole('link', { name: 'people.csv' }).click();
+	await expect.poll(() => emails().length).toBe(2);
+	await sortByName();
+}
+/** Sorts by Name the other way. */
+const sortBack = async () => {
+	nameHeading()!.querySelector('button')!.click();
+	await expect
+		.poll(() => nameHeading()?.getAttribute('aria-sort'))
+		.toBe('descending');
+};
+
+it('Save view of a file opened by itself asks once where its aui file goes, then writes there', async () => {
+	const dialogs = saveAs(DIALOG);
+	await openedAlone();
+	await press(t('app.saveViewUnsaved'));
+	await expect.poll(() => held(DIALOG).catch(() => '')).toContain('"sort"');
+	expect(suggested).toEqual([DIALOG]);
+	await sortBack();
+	await press(t('app.saveViewUnsaved'));
+	await expect.poll(() => held(DIALOG)).toContain('desc');
+	expect(dialogs()).toBe(1);
+});
+
+it('Save view cancelled in the dialog leaves the view in the tab, to be saved from there', async () => {
+	const dialogs = saveAs(undefined, DIALOG);
+	await openedAlone();
+	await press(t('app.saveViewUnsaved'));
+	await expect.poll(dialogs).toBe(1);
+	await pause();
+	expect(await names()).toEqual(['people.csv']);
+	expect(nameHeading()?.getAttribute('aria-sort')).toBe('ascending');
+	await userEvent.keyboard('{Alt>}2{/Alt}');
+	await expect.poll(() => typed()[1]).toContain('"sort"');
+	await page.getByRole('tab', { name: /aui/i }).first().click();
+	await press(t('app.saveBeside'));
+	await expect.poll(() => held(DIALOG).catch(() => '')).toContain('"sort"');
+});
+
+it('Always save opens no dialog by itself: the first Save view does, and changes save at once from there', async () => {
+	const dialogs = saveAs(DIALOG);
+	await openedAlone({ 'arbitrary-ui:saves-view': 'on' });
+	await pause();
+	expect(dialogs()).toBe(0);
+	await press(t('app.saveViewUnsaved'));
+	await expect.poll(() => held(DIALOG).catch(() => '')).toContain('"sort"');
+	await sortBack();
+	await expect.poll(() => held(DIALOG)).toContain('desc');
+	expect(dialogs()).toBe(1);
+});
 
 it('keeps it for the file while others open, and the browser asks before the tab closes', async () => {
 	const asksToClose = () => {
@@ -122,7 +196,7 @@ it('keeps it for the file while others open, and the browser asks before the tab
 		dispatchEvent(leaving);
 		return leaving.defaultPrevented;
 	};
-	saveAs('people.csv');
+	saveAs('people.csv', undefined);
 	await pasted();
 	expect(asksToClose()).toBe(false);
 	await save();

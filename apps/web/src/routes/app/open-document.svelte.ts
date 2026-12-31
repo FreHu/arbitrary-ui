@@ -537,8 +537,8 @@ export class OpenDocument {
 
 	/**
 	 * Keeps what the reader changed in the view in the options' text, which goes on as typing does. An option
-	 * a folder's `aui.json` set (`sources`) goes back into it. A comparison's go to its rules file: `ask`,
-	 * from a click, asks which where there is none yet. While the data has a rename not saved, the options stay under
+	 * a folder's `aui.json` set (`sources`) goes back into it. A comparison's go to its rules file. `ask`,
+	 * from a click, asks where that is, or a single file's aui file, where it isn't known yet. While the data has a rename not saved, the options stay under
 	 * the old name too: the change may still be dropped.
 	 */
 	saveView(edits: AuiEdit[], sources: AuiSources, ask: boolean) {
@@ -551,6 +551,10 @@ export class OpenDocument {
 				this.#editOptions((text) => {
 					const waiting = { ...s.waiting(s.text), every: true };
 					return editAui(followed(text, waiting).text, own);
+				}).then(async () => {
+					// At once: the browser opens its dialog only shortly after the click.
+					if (ask && s === this.shown && this.#ws.auiUnplaced)
+						await this.onDisk.pickBeside('aui', s.written.aui);
 				})
 			);
 		for (const [file, into] of folders)

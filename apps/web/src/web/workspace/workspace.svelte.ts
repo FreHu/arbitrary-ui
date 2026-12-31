@@ -1344,6 +1344,12 @@ export class Workspace {
 		return this.#open?.asRead;
 	}
 
+	/** Tells that the open file is a single one whose aui file isn't known: only the reader's click can say where it goes. */
+	get auiUnplaced(): boolean {
+		const at = this.current;
+		return !!at && at.path === undefined && !this.openedOf(at.id)?.entry.aui;
+	}
+
 	/** Reads the open file's `kind` as it is on disk now. */
 	async besideNow(kind: Sidecar): Promise<string | undefined> {
 		const at = this.#open && placeBeside(this.#open, kind);
