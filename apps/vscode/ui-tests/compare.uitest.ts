@@ -74,6 +74,10 @@ describe('comparing files, and files saved as UTF-16', () => {
 		files: {
 			'notes/plan-before.md': '# Plan\n\nPack on Friday.\n',
 			'notes/plan-after.md': '# Plan\n\nPack on Thursday.\n',
+			'deals/contract.md': '# Contract\n\nPay in May.\n',
+			'deals/contract-v2.md': '# Contract\n\nPay in June.\n',
+			'drafts/before/terms.md': '# Terms\n\nOne year.\n',
+			'drafts/after/terms.md': '# Terms\n\nTwo years.\n',
 			'cities/before.json': '{ "city": "Brno" }',
 			'cities/after.json': utf16('{ "city": "Plzeň" }'),
 			'shop/aui.json': '{ "status": { "label": { "en": "State" } } }',
@@ -142,6 +146,32 @@ describe('comparing files, and files saved as UTF-16', () => {
 				.locator('.tab', { hasText: 'plan-before.md ↔ plan-after.md' })
 				.waitFor();
 			await page.locator('.monaco-diff-editor').first().waitFor();
+
+			await step('two names with no version word stay as picked');
+			await explorerRow(page, 'deals').click();
+			await explorerRow(page, 'contract.md').click();
+			await explorerRow(page, 'contract-v2.md').click({
+				modifiers: ['Control']
+			});
+			await explorerRow(page, 'contract-v2.md').click({ button: 'right' });
+			await pickContextMenu(page, 'Compare in Arbitrary UI');
+			await page
+				.locator('.tab', { hasText: 'contract.md ↔ contract-v2.md' })
+				.waitFor();
+
+			await step('two files of one name go by their folders, and are named so');
+			await explorerRow(page, 'drafts').click();
+			await explorerRow(page, 'after').click();
+			await explorerRow(page, 'before').click();
+			const terms = explorerRow(page, 'terms.md');
+			await terms.nth(1).waitFor();
+			await terms.first().click();
+			await terms.nth(1).click({ modifiers: ['Control'] });
+			await terms.nth(1).click({ button: 'right' });
+			await pickContextMenu(page, 'Compare in Arbitrary UI');
+			await page
+				.locator('.tab', { hasText: 'before/terms.md ↔ after/terms.md' })
+				.waitFor();
 		}));
 
 	test("VS Code's Compare Selected on two images shows one over the other, their details compared", () =>

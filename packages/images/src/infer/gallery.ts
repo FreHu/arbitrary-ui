@@ -8,6 +8,7 @@ import {
 import { formatCount, numberFormat } from '@arbitrary-ui/core/i18n/intl';
 import { distinctNames } from '@arbitrary-ui/core/infer/distinct-names';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
+import { compareNames } from '@arbitrary-ui/core/input/file-order';
 import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
 import { t } from '../i18n/index';
 
@@ -93,8 +94,7 @@ export function galleryOrder(
 ): number[] {
 	const names = imageNames(rows, key);
 	const name = (i: number) => names[i];
-	const byName = (a: number, b: number) =>
-		name(a).localeCompare(name(b), undefined, { numeric: true });
+	const byName = (a: number, b: number) => compareNames(name(a), name(b));
 	const at = (i: number) => {
 		const s = takenOf(rows[i]) ?? modifiedOf(rows[i]);
 		const ms = s === undefined ? NaN : Date.parse(s);

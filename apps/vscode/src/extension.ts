@@ -222,8 +222,12 @@ export function activate(context: vscode.ExtensionContext) {
 					picked.length === 2
 					&& names.every((n) => readerKindOf(n) === 'markdown')
 				) {
-					const sides = picked.map((u, i) => ({ uri: u, name: names[i] }));
-					inTheirOrder(sides);
+					const apart = namesApart(
+						picked.map((u, i) => ({ name: names[i], path: u.path }))
+					);
+					const sides = picked.map((u, i) => ({ uri: u, name: apart[i] }));
+					// As picked, but where a version word says which is the earlier.
+					inTheirOrder(sides, { byNames: false });
 					inBackground(
 						vscode.commands.executeCommand(
 							'vscode.diff',
