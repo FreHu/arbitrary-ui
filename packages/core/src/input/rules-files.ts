@@ -1,20 +1,17 @@
 // Finds the files in a folder that can keep a comparison's rules: aui files that belong to no data
-// file by name and hold `compare` options. Several comparisons can share one.
+// file by name and hold options. Several comparisons can share one.
 import { readAui } from '../infer/aui';
 import { canBeComparisonAui, isAuiFile } from './sidecar';
 
-/** Counts the `compare` options an aui file's text sets: on fields, and on the whole document. */
-const countCompareRules = (text: string) =>
-	Object.values(readAui(text).file).filter(
-		(o) => o !== null && typeof o === 'object' && 'compare' in o
-	).length;
-
-/** Tells whether an aui file's text sets any `compare` option. */
-export const holdsCompareRules = (text: string) => countCompareRules(text) > 0;
+/** Tells whether an aui file's text sets any option. */
+const holdsOptions = (text: string) => {
+	const { file, entries } = readAui(text);
+	return Object.keys(file).length > 0 || !!entries?.length;
+};
 
 /**
  * Lists the names among a folder's `names` that can keep a comparison's rules: aui files no data file
- * there owns by name, not the folder's own `aui.json`, whose text `read` finds holding `compare`.
+ * there owns by name, not the folder's own `aui.json`, whose text `read` finds holding options.
  */
 export async function rulesFileNames(
 	names: readonly string[],
@@ -25,6 +22,6 @@ export async function rulesFileNames(
 	const texts = await Promise.all(candidates.map(read));
 	return candidates.filter((_, i) => {
 		const t = texts[i];
-		return t !== undefined && holdsCompareRules(t);
+		return t !== undefined && holdsOptions(t);
 	});
 }

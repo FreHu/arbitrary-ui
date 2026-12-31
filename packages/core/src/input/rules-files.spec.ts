@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { holdsCompareRules, rulesFileNames } from './rules-files';
+import { rulesFileNames } from './rules-files';
 
 describe('rulesFileNames', () => {
 	const folder: Record<string, string> = {
@@ -10,19 +10,17 @@ describe('rulesFileNames', () => {
 		'labels.aui.json': '{ "id": { "label": "ID" } }',
 		'aui.json': '{ "id": { "compare": false } }'
 	};
-	const read = (n: string) => Promise.resolve(folder[n]);
-
-	it('lists the aui files no data file owns that hold compare options', async () => {
-		expect(await rulesFileNames(Object.keys(folder), read)).toEqual([
-			'api-rules.aui.json'
-		]);
-	});
-
-	it('tells whether a text sets a compare option, on a field or the whole document', () => {
-		expect(holdsCompareRules('{ "$": { "compare": { "trim": true } } }')).toBe(
-			true
-		);
-		expect(holdsCompareRules('{ "id": { "label": "ID" } }')).toBe(false);
-		expect(holdsCompareRules('not json')).toBe(false);
+	it('lists the aui files no data file owns that hold options, a mask or a label alone too', async () => {
+		const more = {
+			...folder,
+			'masks.aui.json': '{ "email": { "mask": "redact" } }',
+			'empty.aui.json': '{}',
+			'broken.aui.json': '{ "id": '
+		};
+		expect(
+			await rulesFileNames(Object.keys(more), (n) =>
+				Promise.resolve(more[n as keyof typeof more])
+			)
+		).toEqual(['api-rules.aui.json', 'labels.aui.json', 'masks.aui.json']);
 	});
 });

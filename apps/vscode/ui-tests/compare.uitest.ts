@@ -94,7 +94,7 @@ describe('comparing files, and files saved as UTF-16', () => {
 			'deliveries/tuesday.json': '{ "parcel": "p2", "status": "LATE" }',
 			'people/may.csv': 'id,email\n1,ann@example.com\n2,bob@example.com\n',
 			'people/june.csv': 'id,email\n1,ann@example.com\n2,eva@example.com\n',
-			'people/people-rules.aui.json': '{ "ean": { "compare": false } }',
+			'people/people-rules.aui.json': '{ "ean": { "label": "Code" } }',
 			'labels-old/aui.json': '{ "status": { "label": "State" } }',
 			'labels-old/labels.zip': 'PK',
 			'labels-new/aui.json': '{ "status": { "label": "Status" } }',
@@ -437,7 +437,7 @@ describe('comparing files, and files saved as UTF-16', () => {
 					join(folder, 'people', 'people-rules.aui.json'),
 					'mask'
 				),
-				{ ean: { compare: false }, email: { mask: 'redact' } }
+				{ ean: { label: 'Code' }, email: { mask: 'redact' } }
 			);
 			await unsavedViewButton(view).waitFor({ state: 'detached' });
 		}));

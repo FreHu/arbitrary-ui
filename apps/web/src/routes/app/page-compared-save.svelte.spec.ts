@@ -3,6 +3,7 @@ import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import {
 	openPanelGroup,
 	openSettings,
+	panelChoices,
 	panelClick
 } from '@arbitrary-ui/viewer/render/table-testing';
 import { EditorView } from '@codemirror/view';
@@ -56,7 +57,7 @@ async function compare(
 		{ ...NOTHING_KEPT, ...kept }
 	);
 	await page.getByRole('link', { name: t('app.openFiles') }).click();
-	await expect.poll(cities).toContain('Plzen');
+	await expect.poll(() => cityCells().length).toBeGreaterThan(0);
 	return dialog;
 }
 
@@ -272,5 +273,70 @@ describe('Save view on a comparison', () => {
 		await expect.element(button(true)).toBeVisible();
 		expect(isMasked()).toBe(true);
 		expect(dialog).not.toHaveBeenCalled();
+	});
+
+	it('into the file of another comparison leaves what that has; the name offered is the pair’s own', async () => {
+		const file = (name: string, text: string) => writeFile(dir, name, text);
+		const [a, b, c, d] = [
+			await file('a.csv', TEXTS.a),
+			await file('b.csv', TEXTS.b),
+			await file('c.csv', TEXTS.a.replaceAll('city', 'town')),
+			await file('d.csv', TEXTS.b.replaceAll('city', 'town'))
+		];
+		const dialog = saveInto([RULES, RULES]);
+		const picker = vi.spyOn(window, 'showOpenFilePicker');
+		const open = async () => {
+			await page.getByRole('link', { name: 'Arbitrary UI' }).click();
+			await page.getByRole('link', { name: t('app.openFiles') }).click();
+		};
+		await openApp({ layout: 'side', panes: 'files,preview' }, NOTHING_KEPT);
+		picker.mockResolvedValue([a, b]);
+		await open();
+		await expect.poll(cities).toContain('Plzen');
+		await maskCities();
+		await button(true).click();
+		await expect.poll(options).toContainEqual(MASK);
+		picker.mockResolvedValue([c, d]);
+		await open();
+		const towns = () => [
+			...document.querySelectorAll('.au-table tbody .au-td[data-key="town"]')
+		];
+		await expect.poll(() => towns().length).toBeGreaterThan(0);
+		await openSettings(towns()[0]);
+		await openPanelGroup(t('menu.mask'));
+		await panelClick(t('menu.maskRedact'));
+		await userEvent.keyboard('{Escape}');
+		await button(true).click();
+		await expect.poll(() => held()).toEqual({ city: MASK, town: MASK });
+		expect(dialog.mock.calls.map(([o]) => o?.suggestedName)).toEqual([
+			'comparison-a-b.aui.json',
+			'comparison-c-d.aui.json'
+		]);
+	});
+
+	it('keeps a label, and the page doesn’t say that it applies to nothing', async () => {
+		await compare({ [RULES]: { '$[].city': { label: 'Town' } } });
+		await expect
+			.poll(() => document.querySelector('thead')?.textContent)
+			.toContain('Town');
+		await pause();
+		expect(document.querySelector('.au-key-unused')).toBeNull();
+	});
+
+	it('doesn’t offer to take off a mask that a compared file’s own aui file sets, and says so', async () => {
+		await compare({
+			[RULES]: {},
+			'a.aui.json': { '$[].city': MASK }
+		});
+		await expect.poll(isMasked).toBe(true);
+		await openSettings(cityCells()[0]);
+		await openPanelGroup(t('menu.mask'));
+		expect(panelChoices()).toEqual(
+			expect.arrayContaining([
+				expect.stringMatching(/^Don't mask.*\(off\)$/),
+				expect.stringMatching(/^Hide all.*\[x\]$/)
+			])
+		);
+		await expect.element(page.getByText(t('menu.maskElsewhere'))).toBeVisible();
 	});
 });

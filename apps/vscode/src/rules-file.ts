@@ -2,7 +2,11 @@
 // remembers it for that set of files: one file can keep the rules of many comparisons.
 import * as vscode from 'vscode';
 import { rulesFileNames } from '@arbitrary-ui/core/input/rules-files';
-import { asAuiName, auiOwner } from '@arbitrary-ui/core/input/sidecar';
+import {
+	asAuiName,
+	auiOwner,
+	rulesNameFor
+} from '@arbitrary-ui/core/input/sidecar';
 import { fileName, fileText } from './files';
 
 /** Names the workspace state that maps a set of compared files to its rules file. */
@@ -57,7 +61,7 @@ async function candidates(files: vscode.Uri[]): Promise<vscode.Uri[]> {
 }
 
 /**
- * Asks which aui file keeps the rules of the compared `files`: one already holding rules in their
+ * Asks which aui file keeps the rules of the compared `files`: one already holding options in their
  * folders, or a new one. Gives none when the question was dismissed or the new name is a compared file's own aui file.
  */
 export async function pickRulesFile(
@@ -84,7 +88,11 @@ export async function pickRulesFile(
 	if (!picked) return undefined;
 	if (picked.uri) return picked.uri;
 	const chosen = await vscode.window.showSaveDialog({
-		defaultUri: vscode.Uri.joinPath(files[0], '..', 'comparison.aui.json'),
+		defaultUri: vscode.Uri.joinPath(
+			files[0],
+			'..',
+			rulesNameFor(files.map(fileName))
+		),
 		filters: { JSON: ['json'] }
 	});
 	if (!chosen) return undefined;

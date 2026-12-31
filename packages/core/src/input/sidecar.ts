@@ -128,6 +128,18 @@ export function comparisonAuiName(
 	return names.find((n) => isOption(n) && canBeComparisonAui(n, data));
 }
 
+/**
+ * Names the aui file to offer for the rules of the files compared, `names`, the same whatever their order:
+ * `comparison-may-june.aui.json`. One of its own keeps another comparison's from being picked by accident.
+ */
+export function rulesNameFor(names: readonly string[]): string {
+	const stems = [...new Set(names.map(dataStem))].sort();
+	const shown = stems.length > 3 ? stems.slice(0, 2) : stems;
+	const more =
+		stems.length > shown.length ? [`and-${stems.length - 2}-more`] : [];
+	return `${['comparison', ...shown, ...more].join('-')}${AUI_SUFFIX}`;
+}
+
 /** Tells whether a file is a JSON Schema by its name: `orders.schema.json`. */
 export const isSchemaName = (name: string) => /\.schema\.json$/i.test(name);
 

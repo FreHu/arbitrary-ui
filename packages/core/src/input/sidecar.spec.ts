@@ -10,6 +10,7 @@ import {
 	isBinaryFile,
 	isDataFile,
 	isSchemaOfAnother,
+	rulesNameFor,
 	sidecarNames
 } from './sidecar';
 
@@ -108,5 +109,16 @@ describe('a file the app can’t show', () => {
 			'yarn.lock'
 		])
 			expect(isBinaryFile(name)).toBe(false);
+	});
+});
+
+describe('rulesNameFor', () => {
+	it.each([
+		[['b.csv', 'a.csv'], 'comparison-a-b.aui.json'],
+		[['a.csv', 'b.csv'], 'comparison-a-b.aui.json'],
+		[['orders.csv', 'orders.json'], 'comparison-orders.aui.json'],
+		[['a.csv', 'b.csv', 'c.csv', 'd.csv'], 'comparison-a-b-and-2-more.aui.json']
+	])('names a rules file by the files compared: %j', (names, name) => {
+		expect(rulesNameFor(names)).toBe(name);
 	});
 });

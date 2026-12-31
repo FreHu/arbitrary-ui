@@ -86,6 +86,7 @@ import {
 	asAuiName,
 	auiOwner,
 	comparisonAuiName,
+	rulesNameFor,
 	catalogLanguage,
 	dataFilesAmong,
 	isAuiFile,
@@ -1094,7 +1095,7 @@ export class Workspace {
 			if (e) of.push(e);
 		}
 		return this.#pickPlace('aui', {
-			suggestedName: 'comparison.aui.json',
+			suggestedName: rulesNameFor(of.map((e) => e.name)),
 			of,
 			owners: of.map((e) => e.name)
 		});
@@ -1137,7 +1138,7 @@ export class Workspace {
 	/**
 	 * Has the browser ask where a file of `kind` goes: the one way to, for a single file's own and for a comparison's
 	 * rules. It starts beside the files it is for, `of`. The browser empties an existing file as it is picked, before the
-	 * page may look: one remembered with `of` is put back as it was. The data itself is refused in words, and so is the own
+	 * page may look: one remembered with `of`, or as any comparison's rules, is put back as it was. The data itself is refused in words, and so is the own
 	 * aui file of one of `owners`. A name without the kind's ending gets it (`rules.json` → `rules.aui.json`): beside the
 	 * file picked when an opened folder holds it, else the browser asks again with that name, which keeps an existing file
 	 * from being replaced unasked. The file picked stays, empty: it may be one the browser emptied.
@@ -1154,12 +1155,15 @@ export class Workspace {
 		}[] = [];
 		for (const e of of) {
 			held.push({ h: e.handle, bytes: await bytesOf(e.handle), data: true });
-			const beside = Object.values(e.comparisonRules ?? {});
-			for (const h of [e.aui, e.css, e.schema, ...beside]) {
-				// One gone, or not to be read, can't be put back.
-				const bytes = h && (await bytesOf(h).catch(() => undefined));
-				if (bytes) held.push({ h, bytes, data: false });
-			}
+		}
+		const rules = this.opened.flatMap((o) =>
+			Object.values(o.entry.comparisonRules ?? {})
+		);
+		const beside = of.flatMap((e) => [e.aui, e.css, e.schema]);
+		for (const h of [...beside, ...rules]) {
+			// One gone, or not to be read, can't be put back.
+			const bytes = h && (await bytesOf(h).catch(() => undefined));
+			if (bytes) held.push({ h, bytes, data: false });
 		}
 		let startIn: FileSystemHandle | undefined = of.at(0)?.handle;
 		let suggestedName = suggested;

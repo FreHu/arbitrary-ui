@@ -1235,7 +1235,7 @@ describe('the pickers', () => {
 				expect(await ws.saveComparisonRules(at, without('a'), true)).toEqual({
 					written: 'rules.aui.json'
 				});
-				expect(suggested).toEqual(['comparison.aui.json']);
+				expect(suggested).toEqual(['comparison-first-second.aui.json']);
 				expect(await namesInRoot()).toEqual([
 					'first.json',
 					'rules.aui.json',
@@ -1282,7 +1282,10 @@ describe('the pickers', () => {
 				written: 'rules.aui.json'
 			});
 			// Asking again lets the browser's own prompt guard a rules.aui.json already there.
-			expect(suggested).toEqual(['comparison.aui.json', 'rules.aui.json']);
+			expect(suggested).toEqual([
+				'comparison-first-second.aui.json',
+				'rules.aui.json'
+			]);
 			expect(await namesInRoot()).toEqual([
 				'first.json',
 				'rules.aui.json',
