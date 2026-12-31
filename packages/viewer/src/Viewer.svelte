@@ -105,7 +105,8 @@
 	});
 
 	// Not state: `read` alone asks it, and it keeps what it showed between reads.
-	const reader = new DocumentReader();
+	const ownReader = new DocumentReader();
+	const reader = $derived(doc.reader ?? ownReader);
 	// Derives it rather than writing state from an effect: an effect writing what the whole document reads
 	// makes Svelte walk every reader of it on each new text. The same text read again gives the same
 	// document, so nothing draws again when only a setting changed.
@@ -327,6 +328,7 @@
 		canEdit={editable ? valueEdits : undefined}
 		notEditable={doc.editing ? notEditable : undefined}
 		duplicates={read.duplicates}
+		keyNotes={doc.keyNotes}
 		{spellings}
 		{scheme}
 		localFile={host.localFile}

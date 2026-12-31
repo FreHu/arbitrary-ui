@@ -2,8 +2,8 @@
 
 ## Rules & gotchas
 
-- **`document/` is the shared document layer** used by `Viewer.svelte` (VS Code, `<arbitrary-ui>`), the web app, and the Chrome extension:
-  - `read.ts`: `DocumentReader` (pure, safe in `$derived`, keeps last good read until another document opens) and `DocumentState` (state wrapper).
+- **`document/` is the shared document layer** used by `Viewer.svelte` (every host but one) and the web app, which has panes. `scripts/repo/one-viewer.spec.ts` fails on another host that puts it together itself:
+  - `read.ts`: `DocumentReader` (pure, safe in `$derived`, keeps last good read until another document opens; a host that read the text already gives its own, `ViewerDoc.reader`) and `DocumentState` (state wrapper).
   - `DocumentBars.svelte` (read errors, CSV warnings, token and framing notes, host notices, `PartBar`, saving the view at once), `DocumentBody.svelte` (faded while broken, Discard, empty, Alt+click), `DocumentViews.svelte` (preview, outline, structure).
   - `view-choices.svelte.ts`: `ViewChoices` per document in `ViewEdits` drives `settings.auiOptions` and Save view edits. Views set choices via `settings.choices` (never local state); choices matching saved options are cleared. Grouped tables, pivots, and nested cell tables use isolated, unsaved scopes.
   - Hosts extend via props and snippets rather than copying.

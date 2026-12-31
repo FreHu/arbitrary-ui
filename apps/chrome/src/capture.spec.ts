@@ -761,7 +761,7 @@ describe('a CSV response’s header parameter', () => {
 		type
 	});
 	const firstRow = (type: string, text: string) =>
-		(summarize(capture(type, text)).read.value as unknown[])[0];
+		(summarize(capture(type, text)).reader.shown.value as unknown[])[0];
 
 	it('reads the type’s header=absent and header=present over the guess', () => {
 		// A header of words over numbers: a header by the guess, data by the type.
@@ -1116,7 +1116,7 @@ describe('summarize', () => {
 			at: 0,
 			count: 1
 		};
-		expect(summarize(xml).read.value).toEqual({
+		expect(summarize(xml).reader.shown.value).toEqual({
 			orders: { order: [{ '@id': 1 }, { '@id': 2 }] }
 		});
 	});
@@ -1134,9 +1134,10 @@ describe('summarize', () => {
 	it('shows a body that doesn’t read as its text, with why as a note', () => {
 		const text = '{"orders": [1, 2,, 3], "total": 6}';
 		const s = summarize(response(text));
-		expect(s).toMatchObject({ rows: 0, text: true, read: { value: text } });
+		expect(s).toMatchObject({ rows: 0, text: true });
+		expect(s.reader.shown.value).toBe(text);
 		expect(s.error).toBeUndefined();
-		expect(s.read.hasValue).toBe(true);
+		expect(s.reader.shown.hasValue).toBe(true);
 		expect(s.note).toMatch(/doesn't read as data/);
 	});
 
@@ -1146,7 +1147,7 @@ describe('summarize', () => {
 				'[{"sku": "A-1", "qty": 2}, {"sku": "B-2", "qty": 5}, {"sku": "C'
 			)
 		);
-		expect(s.read.value).toEqual([
+		expect(s.reader.shown.value).toEqual([
 			{ sku: 'A-1', qty: 2 },
 			{ sku: 'B-2', qty: 5 },
 			{ sku: 'C' }
@@ -1272,7 +1273,7 @@ describe('relay.js, with blocks picked on the page', () => {
 			{ type: 'picking', on: true },
 			{ type: 'picking', on: false }
 		]);
-		expect(summarize(picked[0]).read.value).toEqual([{ a: 1, b: 2 }]);
+		expect(summarize(picked[0]).reader.shown.value).toEqual([{ a: 1, b: 2 }]);
 
 		const later = connect();
 		expect(later[0]).toMatchObject({ type: 'hello', picking: false });
@@ -1356,13 +1357,15 @@ describe('relay.js, with blocks picked on the page', () => {
 		// Its lines as written: no format option, which would join them into one.
 		const asText = summarize({ ...base, picked: true });
 		expect(asText).toMatchObject({ rows: 0, text: true });
-		expect(asText.read.value).toBe(prose);
-		expect(asText.read.comments).toBeUndefined();
+		expect(asText.reader.shown.value).toBe(prose);
+		expect(asText.reader.shown.comments).toBeUndefined();
 		// From a code block or text box: as code, its spacing kept.
 		expect(
-			summarize({ ...base, picked: true, code: true }).read.comments
+			summarize({ ...base, picked: true, code: true }).reader.shown.comments
 		).toEqual({ $: { format: 'code' } });
-		expect(summarize({ ...base, id: 0, method: 'GET' }).read).toMatchObject({
+		expect(
+			summarize({ ...base, id: 0, method: 'GET' }).reader.shown
+		).toMatchObject({
 			value: prose,
 			comments: { $: { format: 'text' } }
 		});
@@ -1374,13 +1377,13 @@ describe('relay.js, with blocks picked on the page', () => {
 				text: 'status,amount\nshipped,12.5\nopen,3'
 			})
 		).toMatchObject({
-			read: { value: [{ status: 'shipped', amount: 12.5 }, {}] }
+			reader: { shown: { value: [{ status: 'shipped', amount: 12.5 }, {}] } }
 		});
 		// YAML only by its name or content type: a block with neither that reads as YAML is still text.
 		const yaml = 'status: shipped\namount: 12.5';
-		expect(summarize({ ...base, picked: true, text: yaml }).read.value).toBe(
-			yaml
-		);
+		expect(
+			summarize({ ...base, picked: true, text: yaml }).reader.shown.value
+		).toBe(yaml);
 		expect(
 			summarize({
 				...base,
@@ -1389,7 +1392,7 @@ describe('relay.js, with blocks picked on the page', () => {
 				url: 'https://shop.test/api/order',
 				text: yaml,
 				type: 'application/yaml; charset=utf-8'
-			}).read.value
+			}).reader.shown.value
 		).toEqual({ status: 'shipped', amount: 12.5 });
 	});
 
@@ -1405,7 +1408,7 @@ describe('relay.js, with blocks picked on the page', () => {
 			type: 'application/toml'
 		};
 		expect(readName(toml)).toBe('settings.toml');
-		expect(summarize(toml).read.value).toEqual({ msrv: '1.80' });
+		expect(summarize(toml).reader.shown.value).toEqual({ msrv: '1.80' });
 		expect(TEXT_DOCUMENT.test('application/toml')).toBe(true);
 	});
 
@@ -1423,9 +1426,9 @@ describe('relay.js, with blocks picked on the page', () => {
 		expect(readName(csv('sku\nA-1\n'))).toBe('export.csv');
 		expect(summarize(csv('sku\nA-1\nA-2\n'))).toMatchObject({
 			rows: 2,
-			read: { value: [{ sku: 'A-1' }, { sku: 'A-2' }] }
+			reader: { shown: { value: [{ sku: 'A-1' }, { sku: 'A-2' }] } }
 		});
-		expect(summarize(csv('{"error":"expired"}')).read.value).toEqual({
+		expect(summarize(csv('{"error":"expired"}')).reader.shown.value).toEqual({
 			error: 'expired'
 		});
 	});
@@ -1445,7 +1448,7 @@ describe('relay.js, with blocks picked on the page', () => {
 		const flat = 'avoid-breaking-exported-api = false\nmsrv = "1.80"\n';
 		const blob = 'https://github.com/o/r/blob/main/clippy.toml';
 		expect(readName(picked(blob, flat))).toBe('clippy.toml');
-		expect(summarize(picked(blob, flat)).read.value).toEqual({
+		expect(summarize(picked(blob, flat)).reader.shown.value).toEqual({
 			'avoid-breaking-exported-api': false,
 			msrv: '1.80'
 		});

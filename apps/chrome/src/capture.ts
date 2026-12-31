@@ -4,14 +4,11 @@ import { isPositional } from '@arbitrary-ui/core/infer/shape';
 import { formatBytes } from '@arbitrary-ui/core/infer/values/bytes-and-rates';
 import { siteOf } from '@arbitrary-ui/core/infer/values/links';
 import {
-	NO_DOCUMENT,
-	readShown,
+	DocumentReader,
 	valueShown,
 	type DocumentRead
 } from '@arbitrary-ui/viewer/document/read';
-import type { MarkdownVerdict } from '@arbitrary-ui/viewer/render/markdown/markdown-check.svelte.ts';
-import type { ReadOptions } from '@arbitrary-ui/core/infer/formats/csv';
-import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
+import { cellReading, type AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { isDataFile } from '@arbitrary-ui/core/input/sidecar';
 import { readerKindOf } from '@arbitrary-ui/core/infer/file-names';
@@ -403,17 +400,16 @@ export const siteName = (page?: string) => siteOf(page) ?? '';
 /** Gives the `chrome.storage.session` key saying a side panel watches tab `id`. background.js builds it too. */
 export const watchKey = (id: number) => `watch:${id}`;
 
+/** Holds what the list and the page need of a capture, read once. */
 export interface Summary {
-	/** Holds what the document layer shows of the response, read as every host reads a text (readShown). */
-	read: DocumentRead;
+	/** Holds the capture's reader, for the viewer to read by too: what was read here isn't read again there. */
+	reader: CaptureReader;
 	/** Counts the items in the response's list: the array itself, or its biggest array field. */
 	rows: number;
 	/** Marks fields given by position, with no names (see isPositional): never opened unasked. */
 	positional?: boolean;
-	/** Marks a picked block that isn't data, shown as the text it is. */
+	/** Marks a body shown as the text it is: a picked block that isn't data, or one that doesn't read. */
 	text?: boolean;
-	/** Holds the options the capture comes with (a JSON-LD block's), over the text's own. */
-	auiOptions?: AuiOptions;
 	/** Marks a long markdown text still being timed (markdownCheck): read once the verdict is in. */
 	checking?: boolean;
 	/** Says what the reader should know about how it shows: a body that doesn't read, shown as text. */
@@ -422,44 +418,67 @@ export interface Summary {
 }
 
 /**
- * Shows a picked block that isn't data: the person picked it, so it was text on the page. From a
- * code block or text box as code, its spacing kept; else with its lines as written.
+ * Reads a capture as every host reads a text, but for what doesn't read: JSON cut off partway shows as far as it
+ * goes, a block picked on the page and any other body as its text.
  */
-const pickedText = (c: Capture): Summary => ({
-	read: {
-		...valueShown(c.text),
-		...(c.code && { comments: { $: { format: 'code' } } })
-	},
-	rows: 0,
-	text: true
-});
+export class CaptureReader extends DocumentReader {
+	readonly #capture: Capture;
+	/** Says which of those the body is, and why. */
+	note: string | undefined;
+	asText = false;
 
-/**
- * Shows a body that doesn't read as its format: JSON cut off partway closed where it stops
- * (repairCutJson), anything else as its text, its spacing kept. The note says which, and why.
- */
-function notRead(text: string, message: string): Summary {
-	const cut = repairCutJson(text);
-	if (cut)
+	constructor(capture: Capture) {
+		super();
+		this.#capture = capture;
+	}
+
+	protected override readAnew(
+		...input: Parameters<DocumentReader['readAnew']>
+	): DocumentRead {
+		const { invalidJson, picked } = this.#capture;
+		this.note = undefined;
+		this.asText = false;
+		// The app's reader would forgive what search engines don't: the strict parser's verdict stands.
+		if (invalidJson !== undefined)
+			throw new Error(t('extension.invalidJsonLd', { message: invalidJson }));
+		try {
+			const read = super.readAnew(...input);
+			return picked && typeof read.value === 'string'
+				? this.#pickedText()
+				: read;
+		} catch (e) {
+			return picked ? this.#pickedText() : this.#notRead(messageOf(e));
+		}
+	}
+
+	/**
+	 * Shows a picked block that isn't data: the person picked it, so it was text on the page. From a
+	 * code block or text box as code, its spacing kept; else with its lines as written.
+	 */
+	#pickedText(): DocumentRead {
+		this.asText = true;
 		return {
-			read: valueShown(cut.value),
-			rows: rowCount(cut.value),
-			note: t('extension.cutOff')
+			...valueShown(this.#capture.text),
+			...(this.#capture.code && { comments: { $: { format: 'code' } } })
 		};
-	return {
-		read: { ...valueShown(text), comments: { $: { format: 'code' } } },
-		rows: 0,
-		text: true,
-		note: t('extension.shownAsText', { message })
-	};
-}
+	}
 
-/** Says why a capture shows nothing: the strip the document layer shows, and the list's line. */
-const unreadable = (error: string): Summary => ({
-	read: { ...NO_DOCUMENT, error },
-	rows: 0,
-	error
-});
+	/**
+	 * Shows a body that doesn't read as its format: JSON cut off partway closed where it stops
+	 * (repairCutJson), anything else as its text, its spacing kept. The note says which, and why.
+	 */
+	#notRead(message: string): DocumentRead {
+		const { text } = this.#capture;
+		const cut = repairCutJson(text);
+		if (cut) {
+			this.note = t('extension.cutOff');
+			return valueShown(cut.value);
+		}
+		this.asText = true;
+		this.note = t('extension.shownAsText', { message });
+		return { ...valueShown(text), comments: { $: { format: 'code' } } };
+	}
+}
 
 /**
  * Reads the `header` parameter RFC 4180 gives a CSV's content type (`text/csv; header=absent`): `absent`
@@ -477,44 +496,37 @@ export function headerParameter(type: string | undefined): boolean | undefined {
 }
 
 /**
- * Reads a capture as every host reads a text (readShown, through readDocument): a file too complex
- * for its parser, and a long markdown text `verdict` finds slow, as their text. While `verdict` is
- * still checking, nothing is read yet.
+ * Gives the options a capture states, as its aui file would: its own, and whether a CSV's first line is a header,
+ * where its content type says so.
+ */
+export function captureOptions(c: Capture): AuiOptions {
+	const header = headerParameter(c.type);
+	return header === undefined
+		? (c.options ?? {})
+		: { ...c.options, $: { ...c.options?.$, header } };
+}
+
+/**
+ * Reads a capture for the list, by the options the viewer reads it by too: `missing`, the reader's words for a
+ * missing value, and what the capture states. While a long markdown text is being timed, nothing is read yet.
  */
 export function summarize(
 	c: Capture,
-	options: ReadOptions = {},
-	verdict: (text: string, name?: string) => MarkdownVerdict = () => 'fine'
+	missing?: readonly string[],
+	reader = new CaptureReader(c)
 ): Summary {
-	// The app's reader would forgive what search engines don't: the strict parser's verdict stands.
-	if (c.invalidJson !== undefined)
-		return unreadable(t('extension.invalidJsonLd', { message: c.invalidJson }));
-	const name = readName(c);
-	const slow = verdict(c.text, name);
-	if (slow === 'checking')
-		return { read: NO_DOCUMENT, rows: 0, checking: true };
-	// A CSV's content type may say whether its first line is a header: it wins over the guess.
-	const header = headerParameter(c.type);
-	try {
-		const read = readShown(
-			c.text,
-			name,
-			header === undefined ? options : { ...options, header },
-			slow === 'slow'
-		);
-		const { value } = read;
-		if (c.picked && typeof value === 'string') return pickedText(c);
-		if (Array.isArray(value) && isPositional(value))
-			return { read, rows: 0, positional: true };
-		return {
-			read,
-			rows: rowCount(value),
-			...(c.options && { auiOptions: c.options })
-		};
-	} catch (e) {
-		if (c.picked) return pickedText(c);
-		return notRead(c.text, messageOf(e));
-	}
+	const read = reader.read({
+		text: c.text,
+		name: readName(c),
+		options: { missing, ...cellReading(captureOptions(c)) }
+	});
+	const { value, error, checking } = read;
+	const about = { reader, note: reader.note, error };
+	if (checking || error !== undefined) return { ...about, rows: 0, checking };
+	if (reader.asText) return { ...about, rows: 0, text: true };
+	if (Array.isArray(value) && isPositional(value))
+		return { ...about, rows: 0, positional: true };
+	return { ...about, rows: rowCount(value) };
 }
 
 /** Counts the rows in a value: `{ data: [...], total }` counts as a list as much as a bare array does. */

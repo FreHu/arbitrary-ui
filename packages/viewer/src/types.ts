@@ -22,6 +22,7 @@ import type {
 } from './render/context';
 import type { OpenLink } from './render/links';
 import type { DocumentView } from './render/views';
+import type { DocumentReader } from './document/read';
 import type { ViewStatus } from './document/view-status.svelte';
 import type { BrandWarning } from './brand-license';
 import type { SchemaLoad } from '@arbitrary-ui/core/input/schema-note';
@@ -153,6 +154,13 @@ export interface ViewerDoc extends ViewerSettings {
 	 * and the cursor still point into `text`.
 	 */
 	value?: unknown;
+	/**
+	 * Reads the text in place of the viewer's own reader, for a host that has read it already (for a list of
+	 * documents): the same text under the same options isn't read twice. Each document needs one of its own.
+	 */
+	reader?: DocumentReader;
+	/** Holds what the host points out about keys, each marked beside its key. */
+	keyNotes?: { path: Path; text: string }[];
 	/** Says `value` holds only the first items of its file (a big Parquet file), for a strip that says so. */
 	part?: DocumentPart;
 	/** Holds the file's own bytes, where `value` was read from them, for an export to hand over. */

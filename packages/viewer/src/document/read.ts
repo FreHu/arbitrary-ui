@@ -283,7 +283,7 @@ export class DocumentReader {
 			return this.#shown.hasValue ? this.#shown : CHECKING;
 		try {
 			return this.#keep(
-				readShown(text, name, input.options, verdict === 'slow'),
+				this.readAnew(text, name, input.options, verdict === 'slow'),
 				input
 			);
 		} catch (e) {
@@ -295,6 +295,14 @@ export class DocumentReader {
 			}
 			return (this.#shown = { ...this.#shown, error });
 		}
+	}
+
+	/**
+	 * Reads a text not read so before; throws where it doesn't read. A host that shows something of its own for
+	 * some texts (a response cut off partway) overrides it, and gives the viewer its reader (ViewerDoc.reader).
+	 */
+	protected readAnew(...input: Parameters<typeof readShown>): DocumentRead {
+		return readShown(...input);
 	}
 
 	#keep(shown: DocumentRead, input: DocumentInput) {

@@ -18,23 +18,17 @@
 	} from '@arbitrary-ui/core/input/handoff';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import DisplaySettingsMenu from '@arbitrary-ui/viewer/render/DisplaySettingsMenu.svelte';
-	import DocumentBars from '@arbitrary-ui/viewer/document/DocumentBars.svelte';
-	import DocumentBody from '@arbitrary-ui/viewer/document/DocumentBody.svelte';
-	import { ViewEdits } from '@arbitrary-ui/viewer/document/view-edits.svelte.ts';
 	import { providePicks } from '@arbitrary-ui/viewer/render/picks.svelte.ts';
-	import DocumentViews from '@arbitrary-ui/viewer/document/DocumentViews.svelte';
-	import { isLog } from '@arbitrary-ui/core/infer/locate';
-	import { spellingsOf } from '@arbitrary-ui/viewer/document/read';
-	import { markdownCheck } from '@arbitrary-ui/viewer/render/markdown/markdown-check.svelte.ts';
-	import { schemaLeftOut } from '@arbitrary-ui/core/input/schema-note';
+	import Viewer from '@arbitrary-ui/viewer/Viewer.svelte';
 	import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
-	import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
+	import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
 	import ViewPicker from '@arbitrary-ui/viewer/render/ViewPicker.svelte';
 	import { DOCUMENT_VIEWS, VIEW_KEY } from '@arbitrary-ui/viewer/render/views';
 	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
 	import { filterCaptures } from './capture-filter';
 	import type { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import {
+		captureOptions,
 		lastPick,
 		pick,
 		readName,
@@ -79,14 +73,12 @@
 			parsed.clear();
 			parsedWith = settings.missingText;
 		}
-		const verdict = (text: string, name?: string) =>
-			markdownCheck.verdict(text, name);
 		// A copy handed out, not state: the derived makes a new one each time.
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity
 		const all = new Map(parsed);
 		for (const c of captures) {
 			if (parsed.has(c.id)) continue;
-			const s = summarize(c, { missing: settings.missing }, verdict);
+			const s = summarize(c, settings.missing);
 			all.set(c.id, s);
 			// A long markdown text still being timed is read again once the verdict is in.
 			if (!s.checking) parsed.set(c.id, s);
@@ -111,47 +103,43 @@
 
 	const current = $derived(captures.find((c) => c.id === chosen));
 	const summary = $derived(current && summaries.get(current.id));
-	const format = $derived(settings.formatOrBrowser);
-	/** Holds the picked response's options: the capture's own as its aui file, over the text's comments. */
-	const options = $derived(
-		documentOptions({
-			aui: summary?.auiOptions && { file: summary.auiOptions },
-			comments: summary?.read.comments,
-			schema: summary?.read.schema,
-			language: settings.language
-		})
-	);
-	/** Tells that the schema the response names isn't applied: the panel loads none. */
-	const schemaLeft = $derived(
-		current
-			&& schemaLeftOut(
-				{ name: current.name, text: current.text },
-				{},
-				{ alone: true }
-			)
-	);
-	/** Holds how the picked response shows, in the panel's display settings. */
-	const documentSettings = $derived<ViewerSettings>({
-		auiOptions: options.auiOptions,
-		schemaOptions: options.schemaOptions,
-		schema: summary?.read.schema,
-		format,
-		paging: settings.paging,
-		theme: settings.themeCss,
-		css: '',
-		language: settings.language
-	});
-
-	providePicks(untrack(() => settings).picks);
-	/** Holds what the reader chose in the response's view, for as long as it is the one picked. */
-	const edits = $derived.by(() => {
-		void chosen;
-		return new ViewEdits();
-	});
-
 	/** Holds how the picked response is shown, as a pane of the web app shows a document. */
 	let view = $state(oneOf(loadSetting(VIEW_KEY), DOCUMENT_VIEWS, 'preview'));
 	$effect(() => saveSetting(VIEW_KEY, view));
+
+	/** Holds the picked response as the viewer shows it, in the panel's display settings. */
+	const doc = $derived<ViewerDoc | undefined>(
+		current
+			&& summary && {
+				text: current.text,
+				name: readName(current),
+				reader: summary.reader,
+				keyNotes: current.notes,
+				auiOptions: documentOptions({
+					aui: { file: captureOptions(current) },
+					language: settings.language
+				}).auiOptions,
+				// The panel loads no schema.
+				schemaFrom: { alone: true },
+				view,
+				format: settings.formatOrBrowser,
+				missing: settings.missing,
+				paging: settings.paging,
+				theme: settings.themeCss,
+				css: '',
+				language: settings.language,
+				colorScheme: settings.dark ? 'dark' : 'light',
+				fonts: settings.fonts,
+				textSize: settings.textSize,
+				pageWidth: settings.pageWidth,
+				webMedia: settings.webMedia,
+				brand: false
+			}
+	);
+	/** Holds the viewer's own element, which carries its color scheme: the page's html carries the panel's. */
+	let scheme = $state<HTMLElement>();
+
+	providePicks(untrack(() => settings).picks);
 
 	/**
 	 * Tells whether the extension is loaded unpacked: the developer's own copy, which may open "Open in app" in a dev server on
@@ -328,46 +316,29 @@
 			</button>
 		</div>
 	{/if}
-	{#if summary && !summary.checking && current}
-		<!-- The document layer every host shows a document through: its strips, then its views. -->
-		<DocumentBars
-			read={summary.read}
-			{format}
-			{schemaLeft}
-		>
-			{#snippet notices()}
-				{#if summary?.note}
-					<p
-						class="banner note"
-						role="status"
-					>
-						{summary?.note}
-					</p>
-				{/if}
-			{/snippet}
-		</DocumentBars>
-		{#key current.id}
-			<DocumentBody
-				read={summary.read}
-				text={current.text}
-				class="captured-document"
+	{#if doc && current}
+		{#if summary?.note}
+			<p
+				class="banner note"
+				role="status"
 			>
-				<DocumentViews
-					value={summary.read.value}
-					settings={documentSettings}
-					{view}
-					log={isLog(summary.read.format)}
-					tables={summary.read.tables}
-					source={summary.read.source}
-					text={summary.read.text}
-					duplicates={summary.read.duplicates}
-					spellings={spellingsOf(summary.read)}
-					keyNotes={current.notes}
-					choices={edits.choices}
-					webMedia={settings.webMedia}
-				/>
-			</DocumentBody>
-		{/key}
+				{summary.note}
+			</p>
+		{/if}
+		<div
+			bind:this={scheme}
+			class="captured-document"
+		>
+			{#if scheme}
+				<!-- A viewer of its own for each response: what was chosen in one isn't the next one's. -->
+				{#key current.id}
+					<Viewer
+						{doc}
+						{scheme}
+					/>
+				{/key}
+			{/if}
+		</div>
 	{/if}
 {:else}
 	{@render empty()}
@@ -464,10 +435,24 @@
 		}
 		/* The outline and the structure fill a height (DocumentViews): the structure's boxes are laid
 		   out on a surface that pans. */
-		:global(.captured-document) {
+		.captured-document {
+			display: flex;
+			flex-direction: column;
+			/* As between the panel's other parts. */
+			gap: 0.75rem;
 			--au-viewer-height: 75vh;
 		}
-		:global(.captured-document > .pane-root) {
+		.captured-document > :global(*) {
+			min-width: 0;
+		}
+		/* The panel's own padding is around it, and a short table takes no more height than it needs. */
+		.captured-document :global(.au-root.viewer-root) {
+			padding: 0;
+		}
+		.captured-document :global(.au-root.viewer-root:not(.pane-root)) {
+			min-height: 0;
+		}
+		.captured-document :global(.pane-root) {
 			min-height: 16rem;
 			overflow: hidden;
 			border: 1px solid var(--color-line);
