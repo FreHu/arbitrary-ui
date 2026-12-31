@@ -83,7 +83,7 @@ Before you start:
 4. If the viewer's look changed, take [the site's pictures](#the-sites-pictures) again.
 5. Have the `orca` command on your PATH.
 
-**`npm run release`** makes two commits, "Release 0.2.0" and "Orca catalog lists 0.2.0". Then it looks for [code nothing uses](#code-nothing-uses), runs what CI leaves out, the time limits and the translations, and tags. If it stops halfway, fix the cause and run it again: it skips what is done. Look at the commits and the tag before you ship.
+**`npm run release`** writes the examples again and makes two commits, "Release 0.2.0", with any example that came out different, and "Orca catalog lists 0.2.0". Then it looks for [code nothing uses](#code-nothing-uses), runs what CI leaves out, the time limits and the translations, and tags. If it stops halfway, fix the cause and run it again: it skips what is done. Look at the commits and the tag before you ship.
 
 **`npm run ship`** pushes, waits for the tag's checks, and runs [the release workflow](../.github/workflows/release.yml) from the tag. Each step is a job in the run's graph:
 
@@ -103,6 +103,7 @@ To run the steps one by one:
 
 ```sh
 node scripts/release.ts version 0.2.0
+npm run examples                        # commit what it changes too
 git add CHANGELOG.md package.json package-lock.json apps/{vscode,chrome,cli,orca,dsh}/package.json apps/chrome/public/manifest.json apps/orca/plugin-source.json apps/orca/plugin apps/web/static/dsh/index.json
 git commit -m "Release 0.2.0"
 node scripts/release.ts orca-catalog    # after the commit: the catalog names it

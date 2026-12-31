@@ -23,7 +23,9 @@ import { createHash } from 'node:crypto';
 import {
 	copyFileSync,
 	cpSync,
+	existsSync,
 	mkdirSync,
+	readdirSync,
 	readFileSync,
 	rmSync,
 	writeFileSync
@@ -60,13 +62,21 @@ const readChangelog = () => readFileSync(changelogFile, 'utf8');
 const ORCA_BUILD = 'apps/orca/build';
 /** Names the built Orca plugin a release commits: Orca's directory installs it from the tag. */
 const ORCA_PLUGIN = 'apps/orca/plugin';
-/** Lists what a release commits: the version, its changelog, DeepSeek Harness's plugin index, and the built Orca plugin. */
+/** Lists the folders `npm run examples` writes to: the examples package's, and each plugin's own. */
+const EXAMPLES = [
+	'packages/examples/src',
+	...readdirSync(join(root, 'packages'))
+		.map((p) => `packages/${p}/src/examples`)
+		.filter((dir) => existsSync(join(root, dir)))
+];
+/** Lists what a release commits: the version, its changelog, DeepSeek Harness's plugin index, the built Orca plugin, and the examples. */
 const RELEASE_FILES = [
 	'CHANGELOG.md',
 	'package-lock.json',
 	...VERSION_FILES,
 	DSH_INDEX,
-	ORCA_PLUGIN
+	ORCA_PLUGIN,
+	...EXAMPLES
 ];
 
 /** Returns what stops `tag` from being released: a manifest out of step, no changelog entry, or a plugin index without it. */
@@ -241,6 +251,10 @@ function git(...args: string[]) {
 	return { ok: done.status === 0, out: (done.stdout ?? '').trim() };
 }
 
+/** Lists the changes under `paths` that aren't committed, as `git status` words them; empty where there are none. */
+const uncommittedIn = (paths: string[]) =>
+	git('status', '--porcelain', '--', ...paths).out;
+
 /**
  * Lists what stops a release of `version` as far as CI knows: the commit it starts from hasn't passed there.
  * Asked at the remote `private` where this checkout has one, else at `origin`.
@@ -309,13 +323,7 @@ function tag() {
 	const name = `v${version}`;
 	const problems = [...releaseProblems(name), ...uncheckedProblems(version)];
 	// Other sessions' unfinished files may sit in the tree; only the release's own must be committed.
-	const uncommitted = git(
-		'status',
-		'--porcelain',
-		'--',
-		...RELEASE_FILES,
-		ORCA_CATALOG
-	).out;
+	const uncommitted = uncommittedIn([...RELEASE_FILES, ORCA_CATALOG]);
 	if (uncommitted) problems.push(`Commit the release first:\n${uncommitted}`);
 	else problems.push(...orcaProblems());
 	if (git('rev-parse', '-q', '--verify', `refs/tags/${name}`).ok)
@@ -327,6 +335,11 @@ function tag() {
 	// CI has the rest, on the commit this starts from and again on the tag. The quickest goes first.
 	run('npm', ['run', 'unused']);
 	run('npm', ['run', 'examples']);
+	const changed = uncommittedIn(EXAMPLES);
+	if (changed)
+		fail([
+			`npm run examples writes other files than the committed ones. Commit them first:\n${changed}`
+		]);
 	process.env.VITE_CHECK_TRANSLATIONS = '1';
 	run('node', [
 		...['scripts/browser-lock.ts', '--wait', '15', '--'],
@@ -369,8 +382,14 @@ function release(version: string) {
 	}
 	const unchecked = uncheckedProblems(version);
 	if (unchecked.length) fail(unchecked);
+	// The release commits what is generated there, so nobody's unfinished work may be among it.
+	const unfinished = uncommittedIn(EXAMPLES);
+	if (unfinished)
+		fail([`Commit or restore the changed examples first:\n${unfinished}`]);
 	// Each step that is done already is skipped, so a release stopped halfway runs again.
 	setVersion(version);
+	// An upgraded dependency may write an example differently, such as a Parquet file.
+	run('npm', ['run', 'examples']);
 	commitIfChanged(`Release ${version}`, RELEASE_FILES);
 	// A release entry pins a commit that holds the plugin, so the catalog follows in a commit of its own.
 	// Run again after that commit, it is done: written again, it would pin the catalog's own commit.
