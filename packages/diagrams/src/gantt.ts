@@ -4,6 +4,7 @@
 // wherever the page is read and no daylight-saving change moves a bar. A line it can't read, a date
 // format or axis format it doesn't know, or a task that names a task that isn't there, leaves the block
 // as its code.
+import { escapeRegExp } from '@arbitrary-ui/core/infer/guards';
 import { DAY_MS, HOUR_MS } from '@arbitrary-ui/core/infer/values/time-units';
 import { mermaidText, sourceLines, titleOf } from './source-lines';
 
@@ -125,7 +126,7 @@ export function dateReader(
 		/\[([^\]]*)\]|YYYY|YY|SSS|MMMM?|MM|M|DD|Do|D|HH|H|mm|m|ss|s|[AaQhSZzXxwY[]|[^AaQhSZzXxwYMDHms[]+/g
 	)) {
 		const token = m[0];
-		if (m[1] !== undefined) pattern += escape(m[1]);
+		if (m[1] !== undefined) pattern += escapeRegExp(m[1]);
 		else if (TOKENS[token]) {
 			order.push(token);
 			pattern += TOKENS[token];
@@ -133,7 +134,7 @@ export function dateReader(
 		// Month names, ordinals, 12-hour times, zones, timestamps: tokens this doesn't read.
 		else if (/^(?:MMMM?|Do|[AaQhSZzXxwY[])$/.test(token)) return undefined;
 		// Any other letter is written as is, as dayjs reads it (`T` in `YYYY-MM-DDTHH:mm`).
-		else pattern += escape(token);
+		else pattern += escapeRegExp(token);
 	}
 	const has = (...t: string[]) => t.some((x) => order.includes(x));
 	const year = has('YYYY', 'YY');
@@ -157,8 +158,6 @@ export function dateReader(
 	};
 	return { read, dateless: !year };
 }
-
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Writes a moment's UTC date as `YYYY-MM-DD`. */
 export const dayOf = (at: number) => new Date(at).toISOString().slice(0, 10);

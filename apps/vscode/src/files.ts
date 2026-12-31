@@ -1,6 +1,7 @@
 // Answers what the host asks of a file by its address: its name, its text, whether it is there.
 import * as vscode from 'vscode';
 import { decodeBytes, textIn } from '@arbitrary-ui/core/input/text-in';
+import { sharedEnd, sharedStart } from '@arbitrary-ui/core/infer/shared-ends';
 import { plainLineEnds } from '@arbitrary-ui/core/infer/text-shift';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 
@@ -61,10 +62,8 @@ export async function writeDifference(
 	const was = doc.getText();
 	if (was === text) return true;
 	const max = Math.min(was.length, text.length);
-	let start = 0;
-	while (start < max && was[start] === text[start]) start++;
-	let end = 0;
-	while (end < max - start && was.at(-1 - end) === text.at(-1 - end)) end++;
+	let start = sharedStart(was, text);
+	let end = sharedEnd(was, text, max - start);
 	// Not between the halves of an emoji or of a line end.
 	const cuts = (i: number) =>
 		/^(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|\r\n)$/.test(was.slice(i - 1, i + 1));

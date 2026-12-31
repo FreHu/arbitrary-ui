@@ -3,6 +3,7 @@
 // heading, as a link; on the lines the cursor is on, they show to be changed. The text stays the
 // one written, character for character: what is saved is what is typed. Loaded only when a block
 // opens (ProseField), as CodeMirror is no small part of a page.
+import { sharedEnd, sharedStart } from '@arbitrary-ui/core/infer/shared-ends';
 import {
 	cursorLineDown,
 	cursorLineUp,
@@ -1020,14 +1021,8 @@ export function pressInList(view: EditorView, key: ListKey, userEvent: string) {
 	const next = key(was);
 	if (!next) return false;
 	const least = Math.min(was.text.length, next.text.length);
-	let from = 0;
-	while (from < least && was.text[from] === next.text[from]) from++;
-	let same = 0;
-	while (
-		same < least - from
-		&& was.text.at(-1 - same) === next.text.at(-1 - same)
-	)
-		same++;
+	const from = sharedStart(was.text, next.text);
+	const same = sharedEnd(was.text, next.text, least - from);
 	view.dispatch({
 		changes: {
 			from,

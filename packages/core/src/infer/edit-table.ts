@@ -19,6 +19,7 @@ import {
 	type TextReading
 } from './locate';
 import { markdownLayout } from './markdown';
+import { sharedEnd, sharedStart } from './shared-ends';
 
 /** Makes the changes in `text`, and says what they span as one edit: from the first character changed to the last. */
 function changed(text: string, changes: Change[]): TextEdit {
@@ -26,15 +27,9 @@ function changed(text: string, changes: Change[]): TextEdit {
 	let out = text;
 	for (const c of [...changes].sort((a, b) => b.start - a.start))
 		out = out.slice(0, c.start) + c.by + out.slice(c.end);
-	let start = 0;
+	const start = sharedStart(text, out);
 	const shorter = Math.min(text.length, out.length);
-	while (start < shorter && text[start] === out[start]) start++;
-	let tail = 0;
-	while (
-		tail < shorter - start
-		&& text[text.length - 1 - tail] === out[out.length - 1 - tail]
-	)
-		tail++;
+	const tail = sharedEnd(text, out, shorter - start);
 	return {
 		text: out,
 		range: { start, end: out.length - tail },

@@ -1409,7 +1409,7 @@ export function checkColumns(
 				return;
 			}
 			const written = rows[i].cells[name];
-			if (written === undefined || written === null || written === '') {
+			if (isEmpty(written)) {
 				out ??= rows.map((r) => ({
 					key: r.key,
 					cells: copyKeepingWritten(r.cells)

@@ -1,3 +1,4 @@
+import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { keepWritten } from '@arbitrary-ui/core/infer/values/written-digits';
 import { untrack } from 'svelte';
@@ -114,11 +115,10 @@ function sortByTotals(
 				? n.row.cells[column]
 				: aggregate(leavesOf(n), column, fn, reads)
 	}));
-	const empty = (v: unknown) => v === undefined || v === null || v === '';
 	return valued
 		.sort((a, b) =>
-			empty(a.v) || empty(b.v)
-				? Number(empty(a.v)) - Number(empty(b.v))
+			isEmpty(a.v) || isEmpty(b.v)
+				? Number(isEmpty(a.v)) - Number(isEmpty(b.v))
 				: sign * compareValues(amount(a.v), amount(b.v))
 		)
 		.map((x) => x.n);
@@ -777,7 +777,7 @@ export class RowView {
 			return lines.map((line) =>
 				cm.columns.map((c) => {
 					const v = line[c];
-					if (v === undefined || v === null || v === '') return undefined;
+					if (isEmpty(v)) return undefined;
 					const options = cm.columnOptions.get(c);
 					const { units, ...reads } = cm.readsOf(c);
 					const shown = (n: unknown) =>

@@ -1,3 +1,5 @@
+import { isEmpty } from './guards';
+
 /** Lists what exports write between the items of a list packed into one cell, in the order it is offered. */
 const SEPARATORS = [';', ',', '|'];
 
@@ -13,7 +15,7 @@ const LONGEST_ITEM = 40;
 export function likelySeparator(cells: readonly unknown[]): string | undefined {
 	const texts: string[] = [];
 	for (const c of cells) {
-		if (c === null || c === undefined || c === '') continue;
+		if (isEmpty(c)) continue;
 		if (typeof c !== 'string') return undefined;
 		texts.push(c);
 	}

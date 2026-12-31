@@ -19,6 +19,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runnerImport } from 'vite';
 import { loadExample, newAppPage, withBrowser } from './lib/app.ts';
+import { filesIn } from './lib/files.ts';
 import { repoRoot } from './lib/run.ts';
 
 // Core's names and export, through Vite: they run on Svelte's runes and import without `.ts`.
@@ -66,14 +67,7 @@ await withBrowser(async (browser) => {
 		execFileSync(tar, ['-xf', file, '-C', out]);
 	}
 
-	const names = readdirSync(out, { recursive: true, withFileTypes: true })
-		.filter((e) => e.isFile())
-		.map((e) =>
-			join(e.parentPath, e.name)
-				.slice(out.length + 1)
-				.replaceAll('\\', '/')
-		)
-		.sort();
+	const names = filesIn(out);
 	console.log(`${download.suggestedFilename()}: ${names.join(', ')}`);
 	const category = readdirSync(examples, { withFileTypes: true })
 		.filter((e) => e.isDirectory())
