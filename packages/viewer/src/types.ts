@@ -227,7 +227,7 @@ export interface ViewerDoc extends ViewerSettings {
 	asTyped?: { settled: () => void };
 	/**
 	 * Says a column or a markdown block was renamed in the document's text, once that is written: for
-	 * the host to follow it through the document's aui file, whose options name it (core's renamedInAui).
+	 * the host to follow it through the document's aui file, whose options name it (core's waiting-renames.ts).
 	 */
 	renamed?: (r: Renamed, line: RenamedLine) => void;
 	/** The reader turned editing on: a click on a table's cell opens it as a field. Needs `writeText`. */

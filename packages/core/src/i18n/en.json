@@ -286,6 +286,8 @@
 	"app.exampleReadFailed": "Couldn't read the example: {reason}. Pick another example.",
 	"app.folderAuiChanged": "Couldn't save the view into {file}: the file changed on disk. Open the file again, then save the view.",
 	"app.folderAuiNotSaved": "Couldn't save the view into {file}: the browser didn't allow writing its folder. Save the view again to be asked.",
+	"app.renameAuiInvalid": "{kind, select, block {The block} column {The column} other {The column}} is now “{to}”, but {name} has invalid JSON. Once you fix it here, its options for “{from}” go to “{to}”.",
+	"app.renameAuiNotSaved": "{kind, select, block {The block} column {The column} other {The column}} is now “{to}”, but {name} couldn't be saved, so its options for “{from}” don't apply until it is.",
 	"app.handoffUnreadable": "The browser extension sent something this version of the app can't read. Update the extension, or use its “Open as text” and paste the text here.",
 	"app.misnamed": "{names}: the file name says one type, the contents another. Opened by its contents.",
 	"app.notCompared": "That file only says how this data shows, so there's nothing to compare. Open it by itself to read it.",

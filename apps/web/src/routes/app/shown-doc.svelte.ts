@@ -1,6 +1,7 @@
 import type { Example } from '@arbitrary-ui/examples';
 import { WebImageAnswers } from '@arbitrary-ui/viewer/render/web-images.svelte.ts';
 import {
+	auiReads,
 	readAui,
 	sameAui,
 	type AuiOptions,
@@ -9,7 +10,14 @@ import {
 import { ViewEdits } from '@arbitrary-ui/viewer/document/view-edits.svelte.ts';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import type { ReadFile } from '@arbitrary-ui/core/input/decode';
+import type { Renamed } from '@arbitrary-ui/core/infer/aui-rename';
 import { stringify } from '@arbitrary-ui/core/infer/json';
+import {
+	followed,
+	RenamesMade,
+	type RenamedLine,
+	type ToFollow
+} from '@arbitrary-ui/core/infer/waiting-renames';
 import { baseName, fileStem } from '@arbitrary-ui/core/input/file-name';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import type {
@@ -57,7 +65,7 @@ export interface ShownContext {
 /**
  * Holds what the reader wrote on a document beyond its data. It goes along whole wherever the document
  * shows again (another encoding, Back, the next visit, which gets its JSON), so what is added here does too.
- * Only the answers on images end with the visit (writtenToKeep).
+ * Only the answers on images and the renames end with the visit (writtenToKeep).
  */
 export interface Written extends Record<Sidecar, string> {
 	/**
@@ -71,6 +79,8 @@ export interface Written extends Record<Sidecar, string> {
 	viewEdits: ViewEdits;
 	/** Holds the reader's answers to the offer to show its images from the web: another document asks again. */
 	imageAnswers: WebImageAnswers;
+	/** Remembers the columns and blocks renamed in the data, for its options to follow (ShownDoc.settle). */
+	renames: RenamesMade;
 }
 
 const nothingWritten = (): Written => ({
@@ -80,7 +90,8 @@ const nothingWritten = (): Written => ({
 	schemaFrom: { files: {} },
 	rulesName: undefined,
 	viewEdits: new ViewEdits(),
-	imageAnswers: new WebImageAnswers()
+	imageAnswers: new WebImageAnswers(),
+	renames: new RenamesMade()
 });
 
 /** Names files opened by picking or dropping: as the header shows them, and as a title or an export is named. */
@@ -275,6 +286,17 @@ export class ShownDoc {
 	auiRead = $state.raw(readAui(''));
 	/** Remembers the options text `auiRead` was read from: the same text again is read once. */
 	#auiFrom = '';
+	/** Holds the options' text as it last read: what shows while more of it is typed. */
+	#auiReadable = '';
+	/** Holds the data's text as saved, where its options couldn't follow what it has renamed yet (settle). */
+	owed: string | undefined;
+	/** Counts the renames made and followed, for what goes by them to be told anew. */
+	#renamed = $state(0);
+	/** Gives the options' text as the data goes by it: with what is renamed there and not saved yet. */
+	readonly auiNow = $derived.by(() => {
+		void this.#renamed;
+		return this.auiFor(this.text);
+	});
 	/** Holds the CSS the preview applies: what arrived at once, the reader's typing after a pause. */
 	appliedCss = $state('');
 
@@ -384,20 +406,62 @@ export class ShownDoc {
 		this.apply();
 	}
 
+	/** Follows a column or a markdown block renamed by changing `line` of the data, which holds the change already. */
+	renamed(r: Renamed, line: RenamedLine) {
+		this.written.renames.add(r, line, this.text);
+		this.#renamed++;
+		this.applyOptions();
+	}
+
+	/** Gives the renames the options have to follow to go by the data's `text`. */
+	waiting(text: string): ToFollow {
+		return this.written.renames.waiting(text);
+	}
+
+	/** Gives the options' text as the data's `text` goes by it. */
+	auiFor(text: string): string {
+		return followed(this.written.aui, this.waiting(text)).text;
+	}
+
+	/**
+	 * Puts what `text`, the data as saved, has renamed into the options' text. Options half typed can't take it: they
+	 * follow once they read. Gives the renames they have something for and don't follow yet.
+	 */
+	settle(text: string): Renamed[] {
+		const { written } = this;
+		const waiting = this.waiting(text);
+		this.owed = undefined;
+		if (!waiting.renames.length) return [];
+		if (!auiReads(written.aui)) {
+			this.owed = text;
+			return followed(this.#auiReadable, waiting).renames;
+		}
+		written.renames.saved(text);
+		written.aui = followed(written.aui, waiting).text;
+		this.#renamed++;
+		this.applyOptions();
+		return [];
+	}
+
 	/** Has the preview follow the options and CSS as their tabs hold them. */
 	apply() {
-		this.applyOptions(this.written.aui);
+		this.applyOptions();
 		this.appliedCss = this.written.css;
 	}
 
-	/** Reads `src` as the options the preview shows; half-typed JSON keeps the last that parsed. */
-	applyOptions(src: string) {
-		if (src === this.#auiFrom) return;
-		this.#auiFrom = src;
-		const next = readAui(src);
-		this.auiRead = next.invalid
-			? { ...next, file: this.auiRead.file, entries: this.auiRead.entries }
-			: next;
+	/** Reads the options the preview shows, by the data's names; half-typed JSON keeps the last that parsed. */
+	applyOptions() {
+		const { aui } = this.written;
+		const reads = aui === this.#auiReadable || !readAui(aui).invalid;
+		if (reads) this.#auiReadable = aui;
+		const { text } = followed(this.#auiReadable, this.waiting(this.text));
+		const from = reads ? text : `${text}\0${aui}`;
+		if (from === this.#auiFrom) return;
+		this.#auiFrom = from;
+		const read = readAui(text);
+		this.auiRead = reads
+			? read
+			: { ...readAui(aui), file: read.file, entries: read.entries };
 	}
 
 	/**

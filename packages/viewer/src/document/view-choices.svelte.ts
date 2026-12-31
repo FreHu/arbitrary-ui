@@ -13,7 +13,7 @@ import {
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
 import { withAuiEdits, type AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
-import { renamedInAui } from '@arbitrary-ui/core/infer/aui-rename';
+import { followed } from '@arbitrary-ui/core/infer/waiting-renames';
 import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import type { MatchBy } from '@arbitrary-ui/core/infer/compare';
 import { auiEdit, everyRowPattern } from '../render/view-edits';
@@ -252,17 +252,17 @@ export class ViewChoices {
 			const ofTable = path.every((k) => k !== EACH && typeof k !== 'number');
 			if (!ofTable || c.value === null || c.value === undefined)
 				return { ...c, path };
-			let text = stringify({ $: { [c.option]: c.value } });
-			for (const [from, now] of names)
-				text = renamedInAui(text, {
+			const { text } = followed(stringify({ $: { [c.option]: c.value } }), {
+				renames: names.map(([from, to]) => ({
 					kind: 'column',
 					table: [],
 					names: [],
 					others: false,
 					taken: false,
 					from,
-					to: now
-				});
+					to
+				}))
+			});
 			const read = JSON.parse(text) as { $: Record<string, unknown> };
 			return { ...c, path, value: read.$[c.option] as Choice['value'] };
 		});

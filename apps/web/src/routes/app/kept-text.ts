@@ -134,7 +134,8 @@ export const keepText = (kept: KeptText | undefined) =>
 
 /**
  * Writes what the reader wrote on `doc`, whole, for the next visit; undefined keeps nothing. The answers on
- * images from the web stay out: a yes given once would load them on a later visit, unasked.
+ * images from the web stay out: a yes given once would load them on a later visit, unasked. So do the renames, which
+ * the options have followed: a text kept here is as good as saved.
  */
 export const writtenToKeep = (
 	doc: Pick<ShownDoc, 'fromRemembered' | 'written' | 'auiAround' | 'comparison'>
@@ -142,13 +143,17 @@ export const writtenToKeep = (
 	doc.fromRemembered || hasToken(doc.comparison)
 		? undefined
 		: stringify({
-				written: { ...doc.written, imageAnswers: undefined },
+				written: {
+					...doc.written,
+					imageAnswers: undefined,
+					renames: undefined
+				},
 				auiAround: doc.auiAround
 			});
 
 /** Holds what writtenToKeep writes: Written as its JSON has it. */
 interface KeptWritten {
-	written: Partial<Omit<Written, 'viewEdits' | 'imageAnswers'>> & {
+	written: Partial<Omit<Written, 'viewEdits' | 'imageAnswers' | 'renames'>> & {
 		viewEdits?: ReturnType<ViewEdits['toJSON']>;
 	};
 	auiAround: ShownDoc['auiAround'];

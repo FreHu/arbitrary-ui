@@ -61,23 +61,25 @@ export function kindOf(value: unknown): Kind | undefined {
 	return isPlainObject(value) ? 'object' : undefined;
 }
 
-/** Writes the options `doc` shows with, the reader's choices in the view among them: a mask set there goes along. */
-function auiTextOf(doc: ShownDoc): string {
-	const { aui, viewEdits } = doc.written;
+/**
+ * Writes the options `doc` shows with, by the names its `data` has: the reader's choices in the view are among them,
+ * so a mask set there goes along.
+ */
+function auiTextOf(doc: ShownDoc, data: string): string {
 	return editAui(
-		doc.auiRead.invalid ? stringify(doc.auiRead.file) : aui,
-		viewEdits.edits
+		doc.auiRead.invalid ? stringify(doc.auiRead.file) : doc.auiFor(data),
+		doc.written.viewEdits.edits
 	);
 }
 
 /** Puts the options `doc` shows with beside its data file, in place of the ones read with it. */
-const withOptionsOf = (doc: ShownDoc, data: ReadFile): Promise<ReadFile[]> =>
-	Promise.all([
+function withOptionsOf(doc: ShownDoc, data: ReadFile): Promise<ReadFile[]> {
+	const aui = auiTextOf(doc, data.decoded.text);
+	return Promise.all([
 		data,
-		...(auiTextOf(doc).trim()
-			? [textFile(sidecarNames(data.name).aui, auiTextOf(doc))]
-			: [])
+		...(aui.trim() ? [textFile(sidecarNames(data.name).aui, aui)] : [])
 	]);
+}
 
 /** Makes a file of `text`. */
 const textFile = (name: string, text: string) =>

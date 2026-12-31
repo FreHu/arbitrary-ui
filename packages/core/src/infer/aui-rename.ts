@@ -316,10 +316,6 @@ export const followRename = (text: string, r: Renamed): RenameFollowed =>
 		? renameColumnInAui(text, r)
 		: { text: renameBlockInAui(text, r.from, r.to), kept: false };
 
-/** Gives the text followRename leaves. */
-export const renamedInAui = (text: string, r: Renamed): string =>
-	followRename(text, r).text;
-
 /** Holds what a rename goes by, and where its changes to the text are gathered. */
 interface Renaming {
 	from: string;

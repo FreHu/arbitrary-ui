@@ -654,6 +654,12 @@ app:
   # Brief message when Save view's changes belong in the folder's aui.json (they came from it) but
   # the browser didn't let the app write the folder. {file} is the file's path, e.g. 2026/aui.json.
   folderAuiNotSaved: "Couldn't save the view into {file}: the browser didn't allow writing its folder. Save the view again to be asked."
+  # Brief message after a column was renamed in the data (or, where {kind} is block, a named data block of a markdown
+  # file), while the aui file's text in its tab is half typed. {name} is the aui file, e.g. orders.aui.json;
+  # {from} and {to} are the old and the new name.
+  renameAuiInvalid: '{kind, select, block {The block} column {The column} other {The column}} is now “{to}”, but {name} has invalid JSON. Once you fix it here, its options for “{from}” go to “{to}”.'
+  # The same, where the aui file couldn't be written.
+  renameAuiNotSaved: "{kind, select, block {The block} column {The column} other {The column}} is now “{to}”, but {name} couldn't be saved, so its options for “{from}” don't apply until it is."
   # Brief message when the browser extension opened the app with a response in a shape it can't read:
   # an older or newer extension. "Open as text" names the extension's button.
   handoffUnreadable: "The browser extension sent something this version of the app can't read. Update the extension, or use its “Open as text” and paste the text here."

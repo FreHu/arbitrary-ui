@@ -21,9 +21,15 @@ import { SIDECARS, Workspace } from '#web/workspace/workspace.svelte.ts';
 import type { Answer } from './ask.svelte.ts';
 import { OpenDocument } from './open-document.svelte.ts';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { readFile } from '@arbitrary-ui/core/input/decode';
 import { madeUpToken } from '@arbitrary-ui/core/infer/token-testing';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
-import { sideOfText } from './sides.ts';
+import { columnRenamed } from '@arbitrary-ui/core/infer/column-renamed';
+import {
+	renamedLine,
+	RenamesMade
+} from '@arbitrary-ui/core/infer/waiting-renames';
+import { sideOfShown, sideOfText } from './sides.ts';
 import { KEPT_WRITTEN, loadKeptWritten } from './kept-text.ts';
 import { ShownDoc, type ShownInit, type Written } from './shown-doc.svelte.ts';
 
@@ -216,7 +222,7 @@ describe('what opens', () => {
 			const written = od.shown.written as unknown as Record<string, unknown>;
 			for (const f of FIELDS) before[f] = MARK;
 			for (const f of Object.keys(written))
-				written[f] = BESIDE.includes(f) ? TEXT_MARK : MARK;
+				if (f !== 'renames') written[f] = BESIDE.includes(f) ? TEXT_MARK : MARK;
 			host.read.mockClear();
 			// What is beside the file before is written as it is left: not here, where it holds marks.
 			ws.saveSidecar = () => Promise.resolve('saved');
@@ -293,7 +299,8 @@ describe('what opens', () => {
 	it('options typed half-way keep the last that parsed, in the same document', async () => {
 		const { od } = await start();
 		await od.openFile({ id: 'f', path: 'a.json' });
-		od.shown.applyOptions('{"name": ');
+		od.shown.written.aui = '{"name": ';
+		od.shown.applyOptions();
 		expect(od.shown.auiRead.invalid).toBeTruthy();
 		expect(od.shown.auiRead.file).toEqual({ name: { label: 'Name of a' } });
 	});
@@ -690,7 +697,8 @@ const WRITE: { [K in keyof Written]: (w: Written) => void } = {
 	imageAnswers: (w) => {
 		w.imageAnswers.shown = true;
 		w.imageAnswers.sites.add('example.com');
-	}
+	},
+	renames: (w) => (w.renames = Object.assign(new RenamesMade(), { of: 'it' }))
 };
 
 /** Holds each way the same document shows again: how it opens first, and what shows it again. */
@@ -795,6 +803,8 @@ describe('a document that shows again keeps everything the reader wrote on it', 
 		const next = await start({ text: '[1]', ...loadKeptWritten() });
 		expect(writtenOn(next.od)).toEqual({
 			...written,
+			// The options have followed them.
+			renames: {},
 			imageAnswers: { shown: false, sites: [] }
 		});
 		expect(next.od.shown.auiRead.file).toEqual({ name: { label: 'Typed' } });
@@ -852,7 +862,7 @@ describe('the open file changed on disk', () => {
 		// Opened by itself: no aui file, CSS or schema until the reader picks one.
 		await od.openFile({ id: 'c.json' });
 		od.shown.written.aui = '{"name": {"label": "Typed"}}';
-		od.shown.applyOptions(od.shown.written.aui);
+		od.shown.applyOptions();
 		od.shown.written.css = '.typed {}';
 		od.shown.written.schema = '{"type": "object"}';
 		await writeFile(root, 'c.json', '{"name": "c, a line longer"}');
@@ -1594,5 +1604,156 @@ describe('files compared, read again', () => {
 		);
 		expect(od.shown.comparison).toBeDefined();
 		expect(od.keepComparison()).toBeUndefined();
+	});
+});
+
+describe('a column renamed in the data', () => {
+	const MASK = { mask: 'redact' };
+	const DATA = 'email,n\nann,1\nbob,2\n';
+	const at = { id: 'f', path: 'd.csv' };
+	const onDisk = async (name: string) =>
+		(await (await root.getFileHandle(name)).getFile()).text();
+	const heldAui = async () => JSON.parse(await onDisk('d.aui.json')) as unknown;
+	const options = (od: OpenDocument) => od.shown.auiRead.file;
+	const toasts = () =>
+		[...document.querySelectorAll('.au-toast')].map((e) => e.textContent);
+
+	/** Renames a column as the preview does. */
+	function rename(od: OpenDocument, from: string, to: string) {
+		const doc = od.shown;
+		const { value } = parseResponse(doc.text, 'd.csv');
+		const start = doc.text.indexOf(from);
+		const was = doc.text;
+		const r = columnRenamed(value, [], from, to);
+		const end = start + from.length;
+		expect(od.write({ start, end, was: from, text: to, of: was })).toBe(
+			undefined
+		);
+		od.renamed(doc, r, renamedLine(was, doc.text, start));
+	}
+
+	/** Opens d.csv with a mask on its email. */
+	async function opened() {
+		await writeFiles(root, {
+			'd.csv': DATA,
+			'd.aui.json': JSON.stringify({ email: MASK })
+		});
+		document.querySelectorAll('.au-toast').forEach((e) => e.remove());
+		const started = await start();
+		await started.od.openFile(at);
+		return started;
+	}
+
+	it('while its options are half typed: they show on, are said not to follow, and do once they read', async () => {
+		const { od } = await opened();
+		od.shown.written.aui = '{"email":{"mask":"redact"},';
+		od.shown.applyOptions();
+		rename(od, 'email', 'mail');
+		expect(options(od)).toEqual({ mail: MASK });
+		await od.onDisk.save();
+		expect(await onDisk('d.csv')).toBe(DATA.replace('email', 'mail'));
+		expect(options(od)).toEqual({ mail: MASK });
+		await expect.poll(toasts).toEqual([
+			t('app.renameAuiInvalid', {
+				kind: 'column',
+				name: 'd.aui.json',
+				from: 'email',
+				to: 'mail'
+			})
+		]);
+		od.shown.written.aui = '{"email":{"mask":"redact"},"n":{"label":"N"}}';
+		await expect.poll(heldAui).toEqual({ mail: MASK, n: { label: 'N' } });
+		expect(options(od)).toEqual({ mail: MASK, n: { label: 'N' } });
+	});
+
+	it('is saved where the aui file can’t be, and says which options don’t apply', async () => {
+		const { od, ws } = await opened();
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		onTestFinished(() => void vi.restoreAllMocks());
+		const { saveSidecar } = ws;
+		ws.saveSidecar = () => Promise.reject(new Error('locked'));
+		rename(od, 'email', 'mail');
+		await od.onDisk.save();
+		expect(await onDisk('d.csv')).toBe(DATA.replace('email', 'mail'));
+		expect(options(od)).toEqual({ mail: MASK });
+		await expect.poll(toasts).toContain(
+			t('app.renameAuiNotSaved', {
+				kind: 'column',
+				name: 'd.aui.json',
+				from: 'email',
+				to: 'mail'
+			})
+		);
+		ws.saveSidecar = saveSidecar;
+	});
+
+	it('goes into the aui file as another program left it', async () => {
+		const { od } = await opened();
+		rename(od, 'email', 'mail');
+		const theirs = { n: { label: 'Theirs' }, email: MASK };
+		await writeFile(root, 'd.aui.json', JSON.stringify(theirs));
+		await od.onDisk.save();
+		await expect.poll(heldAui).toEqual({ n: { label: 'Theirs' }, mail: MASK });
+		expect(od.onDisk.besideConflicts.aui).toBeUndefined();
+	});
+
+	it.each(['mine', 'theirs'] as const)(
+		'waits for the reader’s pick where both typed there: %s',
+		async (choice) => {
+			const { od } = await opened();
+			rename(od, 'email', 'mail');
+			const label = (l: string) => ({ n: { label: l }, email: MASK });
+			await writeFile(root, 'd.aui.json', JSON.stringify(label('Theirs')));
+			od.shown.written.aui = JSON.stringify(label('Mine'));
+			await od.onDisk.save();
+			expect(od.onDisk.besideConflicts.aui).toBeDefined();
+			expect(options(od)).toHaveProperty('mail', MASK);
+			await od.settleBeside('aui', choice);
+			const picked = choice === 'mine' ? 'Mine' : 'Theirs';
+			await expect.poll(heldAui).toEqual({ n: { label: picked }, mail: MASK });
+			expect(options(od)).toEqual({ n: { label: picked }, mail: MASK });
+		}
+	);
+
+	it('is a side of a comparison by the names of the data compared', async () => {
+		const { od } = await opened();
+		rename(od, 'email', 'mail');
+		const auiOf = async (side: ReturnType<typeof sideOfText>) =>
+			JSON.parse((await side).read[1].decoded.text) as unknown;
+		expect(await auiOf(sideOfText(od.shown))).toEqual({ mail: MASK });
+		const file = await readFile(
+			await (await root.getFileHandle('d.csv')).getFile()
+		);
+		expect(await auiOf(sideOfShown(od.shown, { read: [file] }))).toEqual({
+			email: MASK
+		});
+	});
+
+	it('in a file opened once: its options follow at once, and go back as it is read again in another encoding', async () => {
+		const { od } = await start();
+		await od.openFiles([
+			new File([DATA], 'd.csv'),
+			new File([JSON.stringify({ email: MASK })], 'd.aui.json')
+		]);
+		rename(od, 'email', 'mail');
+		expect(JSON.parse(od.shown.written.aui)).toEqual({ mail: MASK });
+		await od.readAs('d.csv', 'windows-1252');
+		expect(od.shown.text).toBe(DATA);
+		expect(options(od)).toEqual({ email: MASK });
+	});
+
+	it('in an example: the options kept for it stay by its own names', async () => {
+		const { od } = await start();
+		const orders = allExamples.find((e) => e.id === 'csv-export')!;
+		await od.openExample(orders);
+		const [first] = od.shown.text.split(/[,;\n]/);
+		od.shown.written.aui = JSON.stringify({ [first]: MASK });
+		await expect
+			.poll(() => localStorage.getItem('arbitrary-ui:example-aui:csv-export'))
+			.toContain(first);
+		rename(od, first, 'given');
+		expect(options(od)).toEqual({ given: MASK });
+		await od.openExample(orders);
+		expect(options(od)).toEqual({ [first]: MASK });
 	});
 });

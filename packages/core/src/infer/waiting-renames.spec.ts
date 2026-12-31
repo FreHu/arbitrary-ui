@@ -260,6 +260,15 @@ describe('a text that has not all of the renames', () => {
 		before(o, () => expect(o.at('mail')).toEqual(MASK));
 	});
 
+	it('leaves the aui file where it is, saved with a heading that is none of its names', () => {
+		const o = open();
+		const { text } = o.rename('email', 'mail').save();
+		o.text = 'email,n\n1,2\n';
+		o.save().text = 'emai,n\n1,2\n';
+		o.save().text = text;
+		before(o, () => expect(o.at('mail')).toEqual(MASK));
+	});
+
 	it('is the same renamed there and back', () => {
 		const o = open();
 		o.rename('email', 'mail').rename('mail', 'email');

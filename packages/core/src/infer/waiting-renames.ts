@@ -148,7 +148,11 @@ export class RenamesMade {
 
 	/** Takes note that the aui file goes by the data's `text` now. */
 	saved(text: string) {
-		this.#inAui = this.#had(linesOf(text)) ?? this.#steps.length;
+		const has = this.#had(linesOf(text));
+		// Where the text can't tell and had nothing to follow, the aui file is as it was.
+		if (has !== undefined) this.#inAui = has;
+		else if (this.waiting(text).renames.length)
+			this.#inAui = this.#steps.length;
 	}
 
 	/** Tells how many steps the text of `lines` has, the nearest to the aui file's; undefined where it fits none. */

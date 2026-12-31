@@ -22,6 +22,8 @@ export interface FileOnDiskHost {
 	showBeside(d: Loaded): void;
 	/** Puts the text as saved in the editor, its cursor kept: a character went as an escape. */
 	saved(text: string): void;
+	/** Has what goes by the data's names follow `text`, once that is on disk. */
+	wrote(text: string): Promise<void>;
 	/** Asks whether to save the file as UTF-8, as its encoding lacks a character; false goes back to the text. */
 	askUtf8(q: Unfit): Promise<boolean>;
 	/** Says which files' encoding was guessed rather than known, after a save. */
@@ -124,6 +126,7 @@ export class FileOnDisk {
 		if (saved === 'refused') return;
 		if (!saved?.file) {
 			this.text = t;
+			await this.host.wrote(t);
 			return;
 		}
 		const { file, written } = saved;
@@ -138,6 +141,7 @@ export class FileOnDisk {
 					count: written.length
 				}
 			: undefined;
+		await this.host.wrote(t);
 	}
 
 	/**

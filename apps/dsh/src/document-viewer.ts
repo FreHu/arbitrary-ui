@@ -5,12 +5,10 @@ import {
 	editAui,
 	type AuiEdit
 } from '@arbitrary-ui/core/infer/aui-edit';
-import {
-	renamedInAui,
-	type Renamed
-} from '@arbitrary-ui/core/infer/aui-rename';
+import type { Renamed } from '@arbitrary-ui/core/infer/aui-rename';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { changedText } from '@arbitrary-ui/core/infer/text-shift';
+import { followed } from '@arbitrary-ui/core/infer/waiting-renames';
 import { routedEdits } from '@arbitrary-ui/core/input/sidecar-options';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import {
@@ -416,7 +414,7 @@ export class DocumentViewer {
 			|| auiUneditable(before)
 		)
 			return;
-		const after = renamedInAui(before, renamed);
+		const after = followed(before, { renames: [renamed] }).text;
 		if (after === before) return;
 		let result: AuiWriteResult;
 		try {
@@ -482,7 +480,7 @@ export class DocumentViewer {
 			|| auiUneditable(before)
 		)
 			return false;
-		const after = renamedInAui(before, renamed);
+		const after = followed(before, { renames: [renamed] }).text;
 		if (after === before) {
 			await this.#adoptFreshSidecars(
 				key,
@@ -530,7 +528,7 @@ export class DocumentViewer {
 		const text = fresh.sidecars.auiText;
 		if (text === undefined || !fresh.sidecars.whole.aui || auiUneditable(text))
 			return false;
-		if (renamedInAui(text, renamed) !== text) return false;
+		if (followed(text, { renames: [renamed] }).text !== text) return false;
 		await this.#adoptFreshSidecars(
 			key,
 			fallback,

@@ -38,6 +38,14 @@ const oneTextChange = {
 		'Put a TextChange into the text with changedText (core/infer/text-shift.ts).'
 };
 
+/** Has a rename in the data followed one way, whenever a host writes the aui file. */
+const oneRename = {
+	name: '@arbitrary-ui/core/infer/aui-rename',
+	importNames: ['followRename'],
+	message:
+		'Follow a rename with followed or RenamesMade (core/infer/waiting-renames.ts).'
+};
+
 /** Lists what core may not import: nothing above it. */
 const aboveCore = [
 	{
@@ -548,7 +556,16 @@ export default defineConfig(
 		rules: {
 			'@typescript-eslint/no-restricted-imports': [
 				'error',
-				{ paths: [oneTextChange] }
+				{ paths: [oneTextChange, oneRename] }
+			]
+		}
+	},
+	{
+		files: ['packages/viewer/src/**/*.{ts,svelte}'],
+		rules: {
+			'@typescript-eslint/no-restricted-imports': [
+				'error',
+				{ paths: [oneRename] }
 			]
 		}
 	},
@@ -563,16 +580,13 @@ export default defineConfig(
 				{
 					paths: [
 						oneTextChange,
-						...[
-							['aui-edit', 'editAui'],
-							['aui-rename', 'renamedInAui'],
-							['aui-rename', 'followRename']
-						].map(([file, name]) => ({
-							name: `@arbitrary-ui/core/infer/${file}`,
-							importNames: [name],
+						oneRename,
+						{
+							name: '@arbitrary-ui/core/infer/aui-edit',
+							importNames: ['editAui'],
 							message:
-								'Change an aui file through writeAui or renameInAui (aui-file.ts), which save it.'
-						}))
+								'Change an aui file through writeAui (aui-file.ts), which saves it.'
+						}
 					]
 				}
 			]

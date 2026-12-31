@@ -23,7 +23,8 @@ import {
 import {
 	renameSideInAui,
 	renameSideInText,
-	rootKeysIn
+	rootKeysIn,
+	type Renamed
 } from '@arbitrary-ui/core/infer/aui-rename';
 import {
 	editableAui,
@@ -36,6 +37,10 @@ import {
 } from '@arbitrary-ui/core/input/sidecar-options';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { changedText } from '@arbitrary-ui/core/infer/text-shift';
+import {
+	followed,
+	type RenamedLine
+} from '@arbitrary-ui/core/infer/waiting-renames';
 import { debounced } from '@arbitrary-ui/core/input/debounced.svelte';
 import { load, remove, save } from '@arbitrary-ui/core/input/storage';
 import { formatList } from '@arbitrary-ui/core/i18n/intl';
@@ -240,6 +245,7 @@ export class OpenDocument {
 			show: (d) => this.reread(d),
 			showBeside: (d) => this.#takeBeside(d),
 			saved: (text) => (this.shown.text = text),
+			wrote: (text) => this.#dataSaved(text),
 			askUtf8: (q) => host.askUtf8(q),
 			guessed: (files) => (this.shown.guessed = files)
 		});
@@ -381,11 +387,10 @@ export class OpenDocument {
 	/** Has the preview follow the tab of `kind`, and puts what it holds where it goes: beside the open file, or with its example. */
 	#put(kind: Sidecar) {
 		const s = this.shown;
+		if (kind === 'aui') this.#settleOwed();
 		s.apply();
 		if (this.#ws.current) {
-			// Half-typed JSON isn't written: it would break what reads the file.
-			if (fitsBeside(kind, s.written[kind]))
-				inBackground(this.onDisk.saveBeside(kind, s.written[kind]));
+			inBackground(this.#writeBeside(kind));
 		} else if (
 			kind === 'aui'
 			&& s.exampleId
@@ -397,6 +402,76 @@ export class OpenDocument {
 		}
 	}
 
+	/** Writes what the tab of `kind` holds beside the open file. Half-typed JSON isn't: it would break what reads the file. */
+	async #writeBeside(kind: Sidecar) {
+		const src = this.shown.written[kind];
+		if (fitsBeside(kind, src)) await this.onDisk.saveBeside(kind, src);
+	}
+
+	/**
+	 * Follows a column or a markdown block renamed in `doc` through its options: with the save of a file on disk, or at
+	 * once where the app keeps the data and its options itself.
+	 */
+	renamed(doc: ShownDoc, r: Renamed, line: RenamedLine) {
+		doc.renamed(r, line);
+		if (doc !== this.shown || this.#ws.current) return;
+		// Edited away from its example first: the options kept for that go by its own names.
+		this.typed();
+		this.#sayUnfollowed(doc.settle(doc.text), 'invalid');
+		// Both texts are kept as one: a reload in between would part them.
+		if (!doc.awaited) keep(KEPT_WRITTEN, writtenToKeep(doc));
+	}
+
+	/** Has the aui file follow what the open file, just saved as `text`, has renamed. */
+	async #dataSaved(text: string) {
+		const s = this.shown;
+		s.owed = s.waiting(text).renames.length ? text : undefined;
+		if (s.owed === undefined) return;
+		// One that can't be read now can't be written either, which is said below.
+		await this.#takeAuiOnDisk().catch(console.error);
+		// Another document opened meanwhile: this one's options went to the file as it was left.
+		if (s !== this.shown) return;
+		const { renames } = followed(s.written.aui, s.waiting(text));
+		const unfollowed = this.#settleOwed();
+		if (s.owed !== undefined) {
+			this.#sayUnfollowed(unfollowed, 'invalid');
+			return;
+		}
+		if (!renames.length) return;
+		const saved = await this.#writeBeside('aui').then(
+			// Options that no file holds yet wait for one to be picked.
+			() => !this.onDisk.needsPick.aui || !s.asRead.aui.trim(),
+			(e: unknown) => {
+				console.error(e);
+				return false;
+			}
+		);
+		if (!saved) this.#sayUnfollowed(renames, 'unsaved');
+	}
+
+	/** Has the options follow what the data has renamed and saved, once they read and no other program's text is in question. */
+	#settleOwed(): Renamed[] {
+		const s = this.shown;
+		if (s.owed === undefined || this.onDisk.besideConflicts.aui !== undefined)
+			return [];
+		return s.settle(s.owed);
+	}
+
+	/** Says which options don't apply to what was renamed: the aui file doesn't read, or can't be saved. */
+	#sayUnfollowed(renames: readonly Renamed[], why: 'invalid' | 'unsaved') {
+		if (!renames.length) return;
+		const name = this.shown.auiName;
+		const words = renames.map(({ kind, from, to }) =>
+			t(why === 'invalid' ? 'app.renameAuiInvalid' : 'app.renameAuiNotSaved', {
+				kind,
+				name,
+				from,
+				to
+			})
+		);
+		toast(words.join(' '), undefined, { ms: 12000, tone: 'warn' });
+	}
+
 	/** Puts away what was typed and still waits for a pause in typing, before another document takes this one's place. */
 	#putAll() {
 		SIDECARS.forEach((kind) => this.#put(kind));
@@ -405,6 +480,9 @@ export class OpenDocument {
 	/** Goes on with the text as typed, once typing pauses: an example changed is no longer it, and the next visit gets it. */
 	typed() {
 		const s = this.shown;
+		// An undo takes a rename back too.
+		if (this.#ws.current) s.applyOptions();
+		else s.settle(s.text);
 		if (s.text) s.awaited = false;
 		if (s.loadedText !== undefined && s.text !== s.loadedText) {
 			s.editedFrom ??= s.exampleFileName;
@@ -437,7 +515,8 @@ export class OpenDocument {
 	/**
 	 * Keeps what the reader changed in the view in the options' text, which goes on as typing does. An option
 	 * a folder's `aui.json` set (`sources`) goes back into it. A comparison's go to its rules file: `ask`,
-	 * from a click, asks which where there is none yet.
+	 * from a click, asks which where there is none yet. While the data has a rename not saved, the options stay under
+	 * the old name too: the change may still be dropped.
 	 */
 	saveView(edits: AuiEdit[], sources: AuiSources, ask: boolean) {
 		const s = this.shown;
@@ -445,7 +524,12 @@ export class OpenDocument {
 			? { own: edits, folders: [] }
 			: routedEdits(edits, sources);
 		if (own.length)
-			inBackground(this.editOptions((text) => editAui(text, own)));
+			inBackground(
+				this.#editOptions((text) => {
+					const waiting = { ...s.waiting(s.text), every: true };
+					return editAui(followed(text, waiting).text, own);
+				})
+			);
 		for (const [file, into] of folders)
 			inBackground(this.#saveFolderEdits(s, file, into));
 		// No file is open then: the options hold the edits by now.
@@ -498,15 +582,20 @@ export class OpenDocument {
 	 * there since it was read comes in first. Not over options typed here that the file lacks, nor from a
 	 * file that doesn't read: writing them asks the reader which stays (FileOnDisk.besideConflicts).
 	 */
-	async editOptions(edit: (text: string) => string) {
+	async #editOptions(edit: (text: string) => string) {
 		const s = this.shown;
-		const untouched = () => s === this.shown && s.written.aui === s.asRead.aui;
-		if (this.#ws.current && untouched()) {
-			const now = await this.#ws.besideNow('aui');
-			if (now !== undefined && untouched() && editableAui(now))
-				s.written.aui = s.asRead.aui = now;
-		}
+		if (this.#ws.current) await this.#takeAuiOnDisk();
 		s.written.aui = edit(s.written.aui);
+	}
+
+	/** Takes the open file's aui file as it is on disk now; where the tab holds options of its own too, the reader picks. */
+	async #takeAuiOnDisk() {
+		const s = this.shown;
+		const now = await this.#ws.besideNow('aui');
+		if (now === undefined || s !== this.shown || now === s.asRead.aui) return;
+		if (s.written.aui !== s.asRead.aui) {
+			if (now !== s.written.aui) this.onDisk.besideConflicts.aui = now;
+		} else if (editableAui(now)) s.written.aui = s.asRead.aui = now;
 	}
 
 	/** Ends a conflict over the file `kind` beside the data: with the reader's text written over the one there, or that one shown. */
@@ -516,6 +605,7 @@ export class OpenDocument {
 		const { written, asRead } = this.shown;
 		if (choice === 'mine' && fitsBeside(kind, written[kind])) {
 			await this.onDisk.saveBeside(kind, written[kind], theirs);
+			this.#put(kind);
 			return;
 		}
 		this.onDisk.besideConflicts[kind] = undefined;

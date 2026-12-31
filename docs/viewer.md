@@ -160,7 +160,7 @@ In a CSV file or a markdown table, the same menu adds, renames and deletes colum
 **Rename the column in the file…** changes the data. To change only the heading you see, set the column's **Label** in its settings instead. A column with a label keeps showing the label.
 
 > [!NOTE]
-> Save the view before you rename a column. A rename updates the file's own aui file, in VS Code and in an agent's chat once the data is saved, but not unsaved view changes, a folder's `aui.json` or comparison rules. Those keep the old name and stop applying to the column.
+> Save the view before you rename a column. A rename updates the file's own aui file once the data is saved, but not unsaved view changes, a folder's `aui.json` or comparison rules. Those keep the old name and stop applying to the column.
 
 ### Markdown text
 

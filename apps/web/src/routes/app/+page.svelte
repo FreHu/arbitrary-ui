@@ -60,7 +60,6 @@
 		notEditableIn
 	} from '@arbitrary-ui/viewer/render/edit-mode.svelte.ts';
 	import { stringify } from '@arbitrary-ui/core/infer/json';
-	import { renamedInAui } from '@arbitrary-ui/core/infer/aui-rename';
 	import { readerKindOf } from '@arbitrary-ui/core/infer/file-names';
 	import { type SaveView } from '@arbitrary-ui/viewer/document/view-edits.svelte.ts';
 	import {
@@ -1509,11 +1508,7 @@
 				if (refusalAsked !== doc) sayIfRefused();
 				return Promise.resolve(od.write(c));
 			},
-			// The options name the column or block: the aui file follows, and is written beside the file as edited.
-			renamed: (r) => {
-				if (doc === od.shown)
-					inBackground(od.editOptions((text) => renamedInAui(text, r)));
-			}
+			renamed: (r, line) => od.renamed(doc, r, line)
 		}));
 	});
 
@@ -1642,7 +1637,7 @@
 				text: shown.text,
 				// Files compared are checked against no schema.
 				...(!shown.auiAround.compared && {
-					auiText: shown.written.aui,
+					auiText: shown.auiNow,
 					folderAuiText: shown.auiAround.folderAui?.[0]?.text
 				})
 			},
@@ -1771,7 +1766,7 @@
 				},
 				value: parsed.value,
 				auiOptions: exportOptions,
-				auiText: shown.written.aui,
+				auiText: shown.auiNow,
 				css: shown.written.css,
 				schema: shown.written.schema,
 				schemaFiles: shown.written.schemaFrom.files,

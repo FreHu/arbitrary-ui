@@ -139,7 +139,7 @@ It is a static site: HTML, JavaScript and CSS, with no server code and no third-
 The browser asks before the app may read a folder or write a file, for each one, and you can take that back in the browser.
 
 - **A data file is written when you save it.**
-- **An aui file, CSS or schema is written as you type it**, into the folder you opened. A column you rename in the data is renamed in its aui file at once.
+- **An aui file, CSS or schema is written as you type it**, into the folder you opened. A column you rename in the data is renamed in its aui file with the data file's save, not before.
 - **Create it**, under a link to a missing file, makes that file, empty.
 
 ### The clipboard

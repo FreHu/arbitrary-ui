@@ -21,6 +21,7 @@ function fileOnDisk(
 		show,
 		showBeside,
 		saved: (t) => (text.now = t),
+		wrote: () => Promise.resolve(),
 		askUtf8: () => Promise.resolve(false),
 		guessed: () => {}
 	});

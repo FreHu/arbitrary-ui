@@ -184,6 +184,8 @@ export interface MessageArgs {
 	'app.readingAll': never;
 	'app.relativeDates': never;
 	'app.reload': never;
+	'app.renameAuiInvalid': { from: string | number; kind: 'block' | 'column'; name: string | number; to: string | number };
+	'app.renameAuiNotSaved': { from: string | number; kind: 'block' | 'column'; name: string | number; to: string | number };
 	'app.reopenLast': { name: string | number };
 	'app.reopenLastButton': { name: string | number };
 	'app.rereadFailed': { name: string | number; reason: string | number };
