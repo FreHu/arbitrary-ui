@@ -62,6 +62,8 @@ const RENAMED = z.discriminatedUnion('kind', [
 	z.object({
 		kind: z.literal('column'),
 		table: z.array(z.union([z.string(), z.number()])),
+		names: z.array(z.string()),
+		others: z.boolean(),
 		...NAMES
 	}),
 	z.object({ kind: z.literal('block'), ...NAMES })

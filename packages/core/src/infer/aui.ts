@@ -106,6 +106,18 @@ export type Path = readonly (string | number)[];
 
 export { EACH };
 
+/**
+ * Tells whether `path` runs through `prefix`. Segments compare as text: a list index is a number in
+ * one place and a string in another.
+ */
+export const pathStartsWith = (path: Path, prefix: Path) =>
+	prefix.length <= path.length
+	&& prefix.every((p, i) => String(p) === String(path[i]));
+
+/** Tells whether two paths name the same place (see pathStartsWith). */
+export const samePath = (a: Path, b: Path) =>
+	a.length === b.length && pathStartsWith(a, b);
+
 interface Rule {
 	/** Stays undefined for a bare field name, which matches at any depth. */
 	segments?: string[];

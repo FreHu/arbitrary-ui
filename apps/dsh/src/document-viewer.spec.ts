@@ -217,7 +217,14 @@ const show = (viewer: Viewer, overrides: Parameters<typeof loaded>[0] = {}) =>
 	viewer.show(loaded(overrides));
 
 const rename = (from: string, to: string) =>
-	captured.doc!.renamed({ kind: 'column', table: [], from, to });
+	captured.doc!.renamed({
+		kind: 'column',
+		table: [],
+		names: [],
+		others: false,
+		from,
+		to
+	});
 
 const optionKeys = () => Object.keys(captured.doc!.auiOptions ?? {}).sort();
 

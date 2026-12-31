@@ -12,7 +12,7 @@ import {
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
 import { withAuiEdits, type AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
-import { renameColumnInAui } from '@arbitrary-ui/core/infer/aui-rename';
+import { renamedInAui } from '@arbitrary-ui/core/infer/aui-rename';
 import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import type { MatchBy } from '@arbitrary-ui/core/infer/compare';
 import { auiEdit, everyRowPattern } from '../render/view-edits';
@@ -253,7 +253,14 @@ export class ViewChoices {
 				return { ...c, path };
 			let text = stringify({ $: { [c.option]: c.value } });
 			for (const [from, now] of names)
-				text = renameColumnInAui(text, [], from, now);
+				text = renamedInAui(text, {
+					kind: 'column',
+					table: [],
+					names: [],
+					others: false,
+					from,
+					to: now
+				});
 			const read = JSON.parse(text) as { $: Record<string, unknown> };
 			return { ...c, path, value: read.$[c.option] as Choice['value'] };
 		});

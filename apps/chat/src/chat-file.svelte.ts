@@ -22,7 +22,7 @@ import {
 	type SaveAnswer
 } from './protocol';
 import { accepted, Reader, Refused, type ReadingHost } from './reader';
-import { followed, netRenames } from './renames';
+import { followed, netRenames, type Made } from './renames';
 
 /** Holds what of the chat app reading and saving needs. */
 export interface FileHost extends ReadingHost {
@@ -267,7 +267,7 @@ export class ChatFile {
 	 * Tells the agent what was saved: by line alone where the file has masks or may have, as an added or removed
 	 * item holds masked values too.
 	 */
-	#tellSaved(edits: readonly Edit[], renames: readonly Renamed[]) {
+	#tellSaved(edits: readonly Edit[], renames: readonly Made[]) {
 		const { name, path } = this.file!;
 		const { aui } = sidecarNames(name);
 		const why = this.#whyNoValues();

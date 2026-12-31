@@ -59,7 +59,10 @@ class FakeHost implements FileHost {
 		if (of !== this.text) return { written: false };
 		const aui = followed(this.auiText, renames);
 		if (changes !== describedSave(edits, 'a.aui.json', aui.renames))
-			return { written: false, aui: { text: this.auiText } };
+			return {
+				written: false,
+				aui: { text: this.auiText }
+			};
 		if (this.locked) return { written: false, cannot: this.locked };
 		this.auiText = aui.text;
 		for (const e of edits.toReversed())
@@ -232,7 +235,14 @@ describe('ChatFile', () => {
 		const rename = async (from: string, to: string) => {
 			await change(`"${from}": 1`, `"${to}": 1`);
 			await change(`"${from}": 2`, `"${to}": 2`);
-			await file.renamed({ kind: 'column', table: [], from, to });
+			await file.renamed({
+				kind: 'column',
+				table: [],
+				names: [],
+				others: false,
+				from,
+				to
+			});
 		};
 		beforeEach(async () => {
 			host.auiText = AUI;
@@ -252,6 +262,27 @@ describe('ChatFile', () => {
 			await change('1', '10');
 			await file.save();
 			expect(host.asked[1]).not.toContain('aui');
+		});
+
+		it('says in what is asked that the old key stays for another table', async () => {
+			await change('"a": 1', '"cost": 1');
+			await file.renamed({
+				kind: 'column',
+				table: [],
+				names: [],
+				others: true,
+				from: 'a',
+				to: 'cost'
+			});
+			await file.save();
+			expect(host.asked).toHaveLength(1);
+			expect(host.asked[0]).toMatch(
+				/^a\.aui\.json: a → cost \(keeps the old too\); /
+			);
+			expect(JSON.parse(host.auiText!)).toEqual({
+				a: { label: 'Price' },
+				'$[].cost': { label: 'Price' }
+			});
 		});
 
 		it('is taken back by undo and by Discard, in both files', async () => {

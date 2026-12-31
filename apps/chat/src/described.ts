@@ -1,5 +1,5 @@
-import type { Renamed } from '@arbitrary-ui/core/infer/aui-rename';
 import type { Edit } from './protocol';
+import type { Made } from './renames';
 
 /** Shortens a text to one line of at most `max` characters. */
 function short(s: string, max = 40) {
@@ -34,15 +34,15 @@ export function described(
 export const describedSave = (
 	edits: readonly Edit[],
 	aui: string,
-	renames: readonly Renamed[]
+	renames: readonly Made[]
 ): string =>
 	[describedRenames(aui, renames), described(edits)].filter(Boolean).join('; ');
 
 /** Describes what is renamed in the aui file `aui`, in words; empty where nothing is. */
 export const describedRenames = (
 	aui: string,
-	renames: readonly Renamed[]
+	renames: readonly Made[]
 ): string =>
 	renames.length
-		? `${aui}: ${renames.map((r) => `${short(r.from)} → ${short(r.to)}`).join(', ')}`
+		? `${aui}: ${renames.map((r) => `${short(r.from)} → ${short(r.to)}${r.kept ? ' (keeps the old too)' : ''}`).join(', ')}`
 		: '';

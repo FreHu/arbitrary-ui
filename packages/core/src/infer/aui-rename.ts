@@ -1,10 +1,26 @@
 // Follows a column renamed in the data through its aui file: the keys that name the column, the
 // table's options that name it (what it groups by, sorts by, charts), and the formulas that read it.
 // Without it a rename in the file leaves the column's label, format and totals on a name no column
-// has. A markdown block renamed in its fence (` ```csv #sales `) is followed the same way, through the
+// has. Another table's options stay: a key that is theirs too is kept, and the column gets one of its own. A markdown block renamed in its fence (` ```csv #sales `) is followed the same way, through the
 // keys that name it. The file's text is kept: only the names change, where they are written.
-import { parseTree, visit, type Node as JsonNode } from 'jsonc-parser';
-import { matchingKeys, parsePattern, type AuiOptions, type Path } from './aui';
+import {
+	getNodeValue,
+	parse,
+	parseTree,
+	visit,
+	type Node as JsonNode
+} from 'jsonc-parser';
+import {
+	EACH,
+	matches,
+	parsePattern,
+	pathPattern,
+	resolveOptions,
+	type AuiOptions,
+	type FieldOptions,
+	type Path
+} from './aui';
+import { editAui, type AuiEdit } from './aui-edit';
 import { nameInFormula } from './formula/names';
 import { parseFormula, type Node } from './formula/syntax';
 import { stringify } from './json';
@@ -269,14 +285,36 @@ function renameKeysInAui(
  * column, or a markdown file's block by its fence's name.
  */
 export type Renamed =
-	| { kind: 'column'; table: Path; from: string; to: string }
+	| ColumnRenamed
 	| { kind: 'block'; from: string; to: string };
 
-/** Follows a rename through the aui file `text`: renameColumnInAui or renameBlockInAui. */
-export const renamedInAui = (text: string, r: Renamed): string =>
+/** Holds a column's rename, with what of the document its options go by (columnRenamed). */
+export interface ColumnRenamed {
+	kind: 'column';
+	table: Path;
+	/** Lists the names options reach the table's markdown block by, besides its place; empty for any other table. */
+	names: readonly string[];
+	/** Tells that the old name is, or may be, used elsewhere in the document too. */
+	others: boolean;
+	from: string;
+	to: string;
+}
+
+/** Holds an aui file's text after a rename; `kept` where an old key stays beside the column's new one. */
+export interface RenameFollowed {
+	text: string;
+	kept: boolean;
+}
+
+/** Follows a rename through the aui file `text`. */
+export const followRename = (text: string, r: Renamed): RenameFollowed =>
 	r.kind === 'column'
-		? renameColumnInAui(text, r.table, r.from, r.to)
-		: renameBlockInAui(text, r.from, r.to);
+		? renameColumnInAui(text, r)
+		: { text: renameBlockInAui(text, r.from, r.to), kept: false };
+
+/** Gives the text followRename leaves. */
+export const renamedInAui = (text: string, r: Renamed): string =>
+	followRename(text, r).text;
 
 /** Holds what a rename goes by, and where its changes to the text are gathered. */
 interface Renaming {
@@ -344,38 +382,176 @@ function renameInOption(
 	}
 }
 
+/** Holds a key of an aui file as a rename reads it: what it reaches in the table renamed. */
+interface Reach {
+	/** Holds its path, a block's name turned into its place; undefined for a bare name. */
+	segments: string[] | undefined;
+	/** Tells that it names the table. */
+	table: boolean;
+	/** Names the column it is for, `*` for each; undefined for none. A bare name may be the table's as well. */
+	column: string | undefined;
+	/** Tells that it may reach another table as well. */
+	wide: boolean;
+}
+
+/** Says what of the table `r` is of the key `pattern` reaches. */
+function reachOf(pattern: string, { table, names }: ColumnRenamed): Reach {
+	const segments = parsePattern(pattern);
+	if (!segments) {
+		const name = pattern.trim();
+		return {
+			segments,
+			table: name === table.at(-1),
+			column: name,
+			wide: true
+		};
+	}
+	if (segments[0] === 'blocks' && names.includes(segments[1])) {
+		const field = String(table[2]);
+		const rest = segments.slice(segments[2] === field ? 3 : 2);
+		segments.splice(
+			0,
+			segments.length,
+			'blocks',
+			String(table[1]),
+			field,
+			...rest
+		);
+	}
+	const above = segments.slice(0, table.length);
+	const depth = segments.length - table.length;
+	const reaches = matches(above, table);
+	return {
+		segments,
+		table: reaches && depth === 0,
+		column: reaches && depth === 2 ? segments.at(-1) : undefined,
+		wide: above.includes('*')
+	};
+}
+
+/** Reads an aui file's keys as options, a block's name turned into its place. */
+function placedIn(
+	entries: readonly { value: unknown; pattern: string; reach: Reach }[]
+): AuiOptions {
+	const out: AuiOptions = {};
+	for (const { value, pattern, reach } of entries) {
+		const key = reach.segments
+			? pathPattern(reach.segments.map((s) => (s === '*' ? EACH : s)))
+			: pattern.trim();
+		out[key] = { ...out[key], ...(value as FieldOptions) };
+	}
+	return out;
+}
+
+/** Reads an aui file's keys, each with its options and what it reaches in the table of `r`. */
+const reachesIn = (text: string, r: ColumnRenamed) =>
+	properties(parseTree(text, [], { allowTrailingComma: true })).map(
+		({ key, value }) => {
+			const pattern = String(key.value);
+			return {
+				key,
+				node: value,
+				value: getNodeValue(value) as unknown,
+				pattern,
+				reach: reachOf(pattern, r)
+			};
+		}
+	);
+
 /**
- * Renames column `from` of the table at `table` to `to` in an aui file's text, and returns the text:
+ * Follows a column renamed in an aui file's text, in what is of its table:
  * - the keys that name the column, by its name or by a path that ends in it;
  * - the table's options that name it: `groupBy`, `sort`, `columns`, `measure` and the like;
  * - the formulas of `compute`, `check` and `link` that read it, and a check on it.
- * A key under the new name already there is left as it is, the old one too. Text that isn't a JSON
- * object comes back as it was.
+ * A key another table uses too stays as it is, and what it says of this table goes into a key of the table's own. A
+ * key under the new name already there is left as it is, the old one too. Text that isn't a JSON object comes back as
+ * it was.
  */
-export function renameColumnInAui(
-	text: string,
-	table: Path,
-	from: string,
-	to: string
-): string {
-	const all = renamable(text, from, to);
-	if (!all) return text;
-	const keyed: AuiOptions = {};
-	for (const p of all) keyed[String(p.key.value)] = {};
-	const tableKeys = new Set(matchingKeys(keyed, table));
-	const r: Renaming = { from, to, changes: [] };
-	for (const { key, value } of all) {
-		const pattern = String(key.value);
-		const renamed = renamedPattern(pattern, from, to);
-		if (renamed !== undefined && !Object.hasOwn(keyed, renamed))
-			replace(r, key, renamed);
-		for (const option of properties(value))
-			renameInOption(
-				r,
-				String(option.key.value),
-				option.value,
-				tableKeys.has(pattern)
-			);
+function renameColumnInAui(text: string, r: ColumnRenamed): RenameFollowed {
+	const { from, to, table, names } = r;
+	if (!renamable(text, from, to)) return { text, kept: false };
+	const all = reachesIn(text, r);
+	const keys = new Set(all.map((e) => e.pattern));
+	// A formula's column has a name the data doesn't.
+	const others =
+		r.others
+		|| all.some(
+			({ node, reach }) =>
+				!reach.table
+				&& properties(under(node, 'compute')).some((c) => c.key.value === from)
+		);
+	const here: Renaming = { from, to, changes: [] };
+	/** Holds what keys that stay say of this table, by the place in it they say it of. */
+	const own: { path: Path; options: Record<string, unknown> }[] = [];
+	const kept = new Set<string>();
+	/** Gives what `node` says of the table or of a column once the rename is followed, and where it changes. */
+	const followed = (node: JsonNode, ofTable: boolean) => {
+		const changes: Change[] = [];
+		const said: Record<string, unknown> = {};
+		for (const { key, value } of properties(node)) {
+			const one: Renaming = { from, to, changes: [] };
+			const name = String(key.value);
+			renameInOption(one, name, value, ofTable);
+			if (!one.changes.length) continue;
+			changes.push(...one.changes);
+			const { offset, length } = value;
+			const within = one.changes.map(({ start, end, by }) => ({
+				start: start - offset,
+				end: end - offset,
+				by
+			}));
+			said[name] = parse(
+				applied(text.slice(offset, offset + length), within)
+			) as unknown;
+		}
+		return { changes, said };
+	};
+	for (const { key, node, value, pattern, reach } of [...all].sort(byReach)) {
+		const { table: ofTable, column, wide } = reach;
+		if (!ofTable && column === undefined) continue;
+		const isColumn = column === from;
+		if (!wide || !others) {
+			const renamed = renamedPattern(pattern, from, to);
+			if (isColumn && renamed !== undefined && !keys.has(renamed))
+				replace(here, key, renamed);
+			here.changes.push(...followed(node, ofTable).changes);
+			continue;
+		}
+		const say = (path: Path, options: Record<string, unknown>) => {
+			if (!Object.keys(options).length) return;
+			kept.add(pattern);
+			own.push({ path, options });
+		};
+		if (ofTable) say(table, followed(node, true).said);
+		// A key for each column names none that a key of its own could be for.
+		if (column === undefined || column === '*') continue;
+		const { said } = followed(node, false);
+		say(
+			[...table, EACH, isColumn ? to : column],
+			isColumn ? { ...(value as object), ...said } : said
+		);
 	}
-	return applied(text, r.changes);
+	const now = applied(text, here.changes);
+	if (!own.length) return { text: now, kept: false };
+	const after = placedIn(reachesIn(now, r).filter((e) => !kept.has(e.pattern)));
+	const edits = new Map<string, AuiEdit>();
+	for (const { path, options } of own) {
+		const has = path.length ? resolveOptions(after, path) : after.$;
+		const place = names.length ? ['blocks', names[0], ...path.slice(3)] : path;
+		const pattern = pathPattern(place);
+		for (const [option, value] of Object.entries(options))
+			if (!has || !Object.hasOwn(has, option))
+				edits.set(stringify([pattern, option]), {
+					pattern,
+					option: option as keyof FieldOptions,
+					value
+				});
+	}
+	return { text: editAui(now, [...edits.values()]), kept: edits.size > 0 };
 }
+
+/** Orders keys as options are laid over each other: bare names, then paths, the most exact last. */
+const byReach = (a: { reach: Reach }, b: { reach: Reach }) =>
+	exactness(a.reach) - exactness(b.reach);
+const exactness = ({ segments }: Reach) =>
+	segments ? segments.filter((s) => s !== '*').length : -1;

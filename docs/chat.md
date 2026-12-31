@@ -78,7 +78,7 @@ Turn on **Edit** (the pencil) and change what you like: [which files can be chan
 
 - **Nothing reaches the file until you save.** **Save** in the toolbar counts your changes, and the menu beside it can discard them. **Ctrl+S** and turning Edit off save too.
 - **The chat may ask before it saves.** It asks once, however many values you changed, and shows each with its line. Orca's **Allow for this session** counts only once.
-- **A column you rename keeps its options**, such as its label and format. They are in the data's aui file, which is saved with your changes: all of it, or nothing.
+- **A column you rename keeps the options in the data's own aui file**, such as its label and format. That file is saved with your changes: all of it, or nothing. [What doesn't follow a rename](viewer.md#changing-values).
 - **If another program changed the file meanwhile,** both changes are kept. Where both changed the same line, nothing is saved and you are told which line.
 
 > [!WARNING]

@@ -18,7 +18,7 @@ import { gzipSync } from 'node:zlib';
 import { decodeBytes, textIn } from '@arbitrary-ui/core/input/text-in';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { described, describedSave } from '@arbitrary-ui/chat/described';
-import { followed } from '@arbitrary-ui/chat/renames';
+import { followed, type Made } from '@arbitrary-ui/chat/renames';
 import type { Renamed } from '@arbitrary-ui/core/infer/aui-rename';
 import { encodeForSave } from '@arbitrary-ui/core/input/fit-encoding';
 import type {
@@ -189,7 +189,7 @@ interface AuiFollowed {
 	/** Holds its text on disk; undefined where there is none. */
 	was: string | undefined;
 	/** Lists the renames it has something for. */
-	renames: Renamed[];
+	renames: Made[];
 	/** Holds what to write, and what to put back; undefined where nothing changes, or it can't be written. */
 	write?: { path: string; text: string; bytes: Uint8Array; before: Buffer };
 }

@@ -139,15 +139,23 @@ describe('ShownFiles', () => {
 			const { view, first } = await files.open(file);
 			const edits = edit({ was: 'a', now: 'cost', start: 0, end: 1 });
 			const renames: Save['renames'] = [
-				{ kind: 'column', table: [], from: 'a', to: 'cost' }
+				{
+					kind: 'column',
+					table: [],
+					names: [],
+					others: false,
+					from: 'a',
+					to: 'cost'
+				}
 			];
+			const made = renames.map((r) => ({ ...r, kept: false }));
 			const save: Save = {
 				view,
 				file: 'a.csv',
 				of: first.version,
 				edits,
 				renames,
-				changes: describedSave(edits, 'a.aui.json', renames)
+				changes: describedSave(edits, 'a.aui.json', made)
 			};
 			const beside = join(folder.dir, 'a.aui.json');
 			return { files, file, save, beside };
@@ -177,7 +185,10 @@ describe('ShownFiles', () => {
 		it('writes neither file where the aui file no longer takes what was allowed', async () => {
 			const { files, file, save, beside } = await renaming();
 			writeFileSync(beside, '{}');
-			expect(files.save(save)).toEqual({ written: false, aui: { text: '{}' } });
+			expect(files.save(save)).toEqual({
+				written: false,
+				aui: { text: '{}' }
+			});
 			expect(readFileSync(file, 'utf8')).toBe(DATA);
 			expect(readFileSync(beside, 'utf8')).toBe('{}');
 		});

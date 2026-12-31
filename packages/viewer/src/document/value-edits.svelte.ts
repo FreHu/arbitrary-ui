@@ -72,6 +72,7 @@ import {
 import type { PlainKey } from '@arbitrary-ui/core/i18n/index';
 import { blockNamed } from '@arbitrary-ui/core/infer/markdown/markdown-options';
 import { queried } from '@arbitrary-ui/core/infer/as-shown';
+import { columnRenamed } from '@arbitrary-ui/core/infer/column-renamed';
 import { readPath } from '@arbitrary-ui/core/infer/formats/normalize';
 import { isPlainObject, valueAt } from '@arbitrary-ui/core/infer/guards';
 import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
@@ -788,7 +789,10 @@ export class ValueEdits implements ValueEditing {
 	renameColumn = (table: Path, column: string, to: string) =>
 		this.#make(
 			(d) => renameColumn(d.text, table, column, to, d.format, d.reading),
-			{ rename: { kind: 'column', table, from: column, to }, taken: to }
+			{
+				rename: columnRenamed(this.#paths().value, table, column, to),
+				taken: to
+			}
 		);
 
 	prose(part: Path): string | undefined {
@@ -1164,7 +1168,11 @@ export class ValueEdits implements ValueEditing {
 			this.#wroteText(d, applied(text, apply));
 			// A rename taken back is one the other way, for the host to follow as it did the first.
 			if (rename && back)
-				d.renamed?.({ ...rename, from: rename.to, to: rename.from });
+				d.renamed?.(
+					rename.kind === 'column'
+						? columnRenamed(d.value, rename.table, rename.to, rename.from)
+						: { ...rename, from: rename.to, to: rename.from }
+				);
 			else if (rename) d.renamed?.(rename);
 		});
 

@@ -9,7 +9,9 @@ import type { CellChoices } from '../document/cell-choices';
 import type { HiddenIn } from './hidden-fields';
 import {
 	layered,
+	pathStartsWith,
 	resolveOptions,
+	samePath,
 	type FieldOptions,
 	type AuiOptions,
 	type Path
@@ -454,17 +456,7 @@ export function missingColumnsTitle(
 		: undefined;
 }
 
-/**
- * Tells whether `path` runs through `prefix`. Segments compare as text: a list index is a number in
- * one place and a string in another.
- */
-export const pathStartsWith = (path: Path, prefix: Path) =>
-	prefix.length <= path.length
-	&& prefix.every((p, i) => String(p) === String(path[i]));
-
-/** Tells whether two paths name the same place (see pathStartsWith). */
-export const samePath = (a: Path, b: Path) =>
-	a.length === b.length && pathStartsWith(a, b);
+export { pathStartsWith, samePath };
 
 /** Lists a CSV's tables right under `path` (RenderSettings.tables), when there are two or more: tabs. */
 export function tablesUnder(

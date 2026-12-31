@@ -58,6 +58,14 @@ function blockNames(doc: MarkdownDoc): BlockNames {
 export const blockNamed = (doc: MarkdownDoc, name: string) =>
 	blockNames(doc).places.get(name);
 
+/** Lists the names options reach the block at place `i` by, the one Save view writes first. */
+export function namesOfBlock(doc: MarkdownDoc, i: number): string[] {
+	const { places, names } = blockNames(doc);
+	const first = names.get(i);
+	const all = [...places].flatMap(([name, at]) => (at === i ? [name] : []));
+	return first === undefined ? all : [...new Set([first, ...all])];
+}
+
 /** Holds the field a block's data sits in: a table's rows, a data block's or an embedded file's value. */
 const fieldOf = (doc: MarkdownDoc, i: number) =>
 	doc.blocks[i]?.kind === 'table' ? 'rows' : 'value';
