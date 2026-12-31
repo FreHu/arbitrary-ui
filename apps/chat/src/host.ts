@@ -1,5 +1,6 @@
 // Talks to the chat app that shows this page (MCP Apps, JSON-RPC over postMessage): calls to the server, what the
 // agent is told, links and downloads, the page's height and full screen.
+import { bytesToBase64 } from '@arbitrary-ui/core/infer/formats/base64';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import type { Saver } from '@arbitrary-ui/viewer/render/download';
 
@@ -138,7 +139,7 @@ export class Host {
 							resource: {
 								uri: `file:///${encodeURIComponent(name)}`,
 								mimeType: data.type || 'application/octet-stream',
-								blob: bytes.toBase64()
+								blob: bytesToBase64(bytes)
 							}
 						}
 					]

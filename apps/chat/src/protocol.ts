@@ -1,4 +1,5 @@
 // Names what the page and `arbitrary-ui mcp` say to each other through the chat app: tools, addresses, answers.
+import { bytesToBase64 } from '@arbitrary-ui/core/infer/formats/base64';
 import type { Beside, FolderAui } from '@arbitrary-ui/core/input/read-beside';
 
 /** Names the page, as the tool that shows a file does. */
@@ -30,11 +31,12 @@ export interface FilePartAsked {
 	of?: string;
 }
 
-/** Writes a path for an address: it may hold any character. */
+/** Writes a path for an address, as base64url: it may hold any character. */
 const inUri = (path: string) =>
-	new TextEncoder()
-		.encode(path)
-		.toBase64({ alphabet: 'base64url', omitPadding: true });
+	bytesToBase64(new TextEncoder().encode(path))
+		.replaceAll('+', '-')
+		.replaceAll('/', '_')
+		.replace(/=+$/, '');
 
 /** Builds the address of a part of a named file. */
 export const filePartUri = ({ view, file, part, of = '-' }: FilePartAsked) =>

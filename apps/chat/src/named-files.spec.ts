@@ -1,3 +1,4 @@
+import { base64ToBytes } from '@arbitrary-ui/core/infer/formats/base64';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { NamedFiles } from './named-files.svelte.ts';
 import { packed } from './packed-testing';
@@ -23,10 +24,11 @@ beforeEach(() => {
 	const reader = new Reader({
 		readResource: async <T>(uri: string) => {
 			if (!serves) throw new Error('Resource unavailable: read_failed');
-			const bytes = Uint8Array.fromBase64(uri.split('/')[5], {
-				alphabet: 'base64url'
-			});
-			const path = new TextDecoder().decode(bytes);
+			const base64 = uri
+				.split('/')[5]
+				.replaceAll('-', '+')
+				.replaceAll('_', '/');
+			const path = new TextDecoder().decode(base64ToBytes(base64));
 			asked.push(path);
 			return (await part(path)) as T;
 		},
