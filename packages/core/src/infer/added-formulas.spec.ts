@@ -111,3 +111,24 @@ describe('a list that first fills far down the table', () => {
 		]);
 	});
 });
+
+describe('an odd value among a list’s items', () => {
+	/** A list per order, its `total` a number but for an empty text and an `N/A`. */
+	const words: Record<number, string> = { 300: '', 301: 'N/A' };
+	const odd: Row[] = Array.from({ length: 600 }, (_, i) => ({
+		key: i,
+		cells: { lines: [{ total: words[i] ?? 3 }] }
+	}));
+
+	it('leaves the field its total', () => {
+		expect(listOffers(odd, 'lines').map((o) => o.of)).toEqual(['sum', 'count']);
+	});
+
+	it('offers none where the field is mostly words', () => {
+		const mostly: Row[] = odd.map((r, i) => ({
+			key: r.key,
+			cells: { lines: [{ total: i < 500 ? 'free' : 3 }] }
+		}));
+		expect(listOffers(mostly, 'lines').map((o) => o.of)).toEqual(['count']);
+	});
+});

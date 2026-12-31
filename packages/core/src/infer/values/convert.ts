@@ -14,6 +14,7 @@ import {
 	type WholeAmount
 } from './money';
 import { certain } from './multiplier';
+import { columnType } from '../column-type';
 import { firstSample } from '../sample.svelte';
 import { cellAmounts } from '../shown-amounts';
 
@@ -140,21 +141,18 @@ export function addConvertedColumns(
 
 const FX_WORDS = new Set(['exchange', 'fx', 'conversion', 'currency']);
 
-/** Finds a numeric field named like a per-row exchange rate: `exchangeRate`, `fx_rate`, `fx`. */
+/**
+ * Finds a field named like a per-row exchange rate (`exchangeRate`, `fx_rate`, `fx`) whose column is amounts
+ * (columnType).
+ */
 export function detectRateField(rows: Row[]): ColumnKey | undefined {
-	const sample = firstSample(rows);
-	const keys = new Set(sample.flatMap((r) => Object.keys(r.cells)));
+	const keys = new Set(firstSample(rows).flatMap((r) => Object.keys(r.cells)));
 	for (const k of keys) {
 		const words = keyWords(k);
 		const named =
 			words.join('') === 'fx'
 			|| (words.includes('rate') && words.some((w) => FX_WORDS.has(w)));
-		if (
-			named
-			&& sample.every(
-				(r) => r.cells[k] == null || typeof r.cells[k] === 'number'
-			)
-		)
+		if (named && columnType(rows, k, undefined).kind === 'measure')
 			return columnKey(k);
 	}
 	return undefined;

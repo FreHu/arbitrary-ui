@@ -8,6 +8,7 @@ import {
 	openHeadingMenu,
 	openPanelGroup,
 	openSettings,
+	panelChoices,
 	settingsPanel,
 	show,
 	showReporting
@@ -40,6 +41,13 @@ describe('a column that first fills far down the table', () => {
 			(b) => b.title
 		);
 		expect(tips).toContain('1,234.50');
+	});
+
+	it('gets a value of its own as the example of its masks', async () => {
+		await showReporting(late(100, 60, () => ({ email: 'ann@example.com' })));
+		await openSettings(heading('Email'));
+		await openPanelGroup(t('menu.mask'));
+		expect(panelChoices().join()).toContain('ann@example.com');
 	});
 
 	it('offers the week by weekday and hour', async () => {

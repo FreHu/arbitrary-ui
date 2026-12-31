@@ -1,11 +1,11 @@
 // Offers the columns a column's menu adds by a formula: a list's total, count and span, a date's time
 // since the item before and until another date. Each is written out as the formula `compute` holds,
 // so the reader can open and change it like any other.
-import { amountOf, isPlainObject } from './guards';
+import { columnType } from './column-type';
+import { isPlainObject } from './guards';
 import { filledSample } from './sample.svelte';
 import { nameInFormula } from './formula/names';
 import type { Row } from './shape';
-import { toDate } from './values/dates';
 
 /** Describes a column a formula would add, before it's named: what it works out, from where. */
 export type FormulaOffer =
@@ -49,15 +49,16 @@ function itemsIn(cell: unknown): unknown[] | undefined {
 
 /**
  * Lists what a formula can work out from a column of lists, or of records keyed by id: each amount
- * field's total, each date field's span from the earliest to the latest, and the items' count.
- * Sampled from the first rows that fill it.
+ * field's total, each date field's span from the earliest to the latest, and the items' count. What a
+ * field is, its items tell as a table's rows tell a column (columnType), sampled from the first rows
+ * that fill the column.
  */
 export function listOffers(
 	rows: readonly Row[],
 	column: string
 ): FormulaOffer[] {
-	// Per field: whether every value seen is an amount, and whether every one is a date.
-	const fields = new Map<string, { numeric: boolean; date: boolean }>();
+	const fields = new Set<string>();
+	const read: Row[] = [];
 	let lists = 0;
 	for (const r of filledSample(rows, column)) {
 		const items = itemsIn(r.cells[column]);
@@ -65,22 +66,17 @@ export function listOffers(
 		lists++;
 		for (const it of items.slice(0, 20)) {
 			if (!isPlainObject(it)) continue;
-			for (const [k, v] of Object.entries(it)) {
-				if (v !== null && typeof v === 'object') continue;
-				const seen = fields.get(k) ?? { numeric: true, date: true };
-				if (v !== null) {
-					seen.numeric &&= amountOf(v) !== undefined;
-					seen.date &&= typeof v === 'string' && !!toDate(v);
-				}
-				fields.set(k, seen);
-			}
+			read.push({ key: read.length, cells: it });
+			for (const [k, v] of Object.entries(it))
+				if (v === null || typeof v !== 'object') fields.add(k);
 		}
 	}
 	if (!lists) return [];
 	const out: FormulaOffer[] = [];
-	for (const [k, { numeric, date }] of fields) {
-		if (numeric) out.push({ of: 'sum', list: [column], field: [k] });
-		if (date) out.push({ of: 'span', list: [column], field: [k] });
+	for (const k of fields) {
+		const { kind } = columnType(filledSample(read, k), k, undefined);
+		if (kind === 'measure') out.push({ of: 'sum', list: [column], field: [k] });
+		if (kind === 'date') out.push({ of: 'span', list: [column], field: [k] });
 	}
 	out.push({ of: 'count', list: [column] });
 	return out;

@@ -869,7 +869,7 @@ export class TableMenus {
 
 	/**
 	 * Finds a value of the column as written in the file, for the masks' previews: the right-clicked row's,
-	 * else the first filled one among the first rows shown.
+	 * else the first filled one in the order shown.
 	 */
 	#maskSample(
 		column: ColumnKey,
@@ -877,7 +877,9 @@ export class TableMenus {
 	): string | number | undefined {
 		const h = this.#host;
 		const keys =
-			row === undefined ? h.rows.sorted.slice(0, 50).map((r) => r.key) : [row];
+			row === undefined
+				? filledSample(h.rows.sorted, column, 50).map((r) => r.key)
+				: [row];
 		for (const key of keys) {
 			const v = h.settings.unmasked?.([...h.path(), key, column]);
 			if ((typeof v === 'string' && v !== '') || typeof v === 'number')

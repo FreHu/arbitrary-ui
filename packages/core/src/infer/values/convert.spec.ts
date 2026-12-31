@@ -303,6 +303,15 @@ describe('a column of amounts finer than a cent', () => {
 });
 
 describe('detection', () => {
+	it('keeps a rate field with an odd value among its numbers', () => {
+		const words: Record<number, string> = { 300: '', 301: 'N/A' };
+		const odd = Array.from({ length: 600 }, (_, i) => ({
+			key: i,
+			cells: { fx_rate: words[i] ?? 1.08 }
+		}));
+		expect(detectRateField(odd)).toBe('fx_rate');
+	});
+
 	it('finds a rate field the first rows don’t have', () => {
 		const late = Array.from({ length: 600 }, (_, i) => ({
 			key: i,
