@@ -1387,7 +1387,7 @@
 	"webMedia.imagesOffer": "{count, plural,\n  one {{n} image from the web isn't shown.}\n  other {{n} images from the web aren't shown.}}",
 	"webMedia.built": "Some web addresses here contain values from this file. Loading them sends those values to {sites}. Your answer covers only {count, plural, one {this site} other {these sites}}, in this document. For example:",
 	"webMedia.styles": "The CSS that comes with this file loads images from {sites}. Which images load can show {count, plural, one {that site} other {those sites}} what is in the file.",
-	"webMedia.builtOnce": "Load these in this document",
+	"webMedia.builtOnce": "Load in this document",
 	"webMedia.imagesShow": "{count, plural, one {Show it} other {Show them}}",
 	"webMedia.imagesFromSite": "From {site}…",
 	"changelog.title": "What's new",

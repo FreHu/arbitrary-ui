@@ -48,6 +48,7 @@
 {/snippet}
 
 <QuestionDialog
+	class="au-web-media"
 	title={t('webMedia.title', { host })}
 	{body}
 	details={built && addresses}
@@ -92,6 +93,12 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
+		/* The answers for now fill their row, each from the width of its words, so that every button of
+		   this question lines up at both edges. */
+		:global(.au-web-media .answers > button) {
+			flex: 1 1 auto;
+		}
+
 		/* What is remembered stands below the answers for now, each on a line of its own. */
 		.always {
 			display: flex;

@@ -3515,7 +3515,7 @@ webMedia:
   # data holds a certain text. {sites} lists the sites, {count} how many they are.
   styles: 'The CSS that comes with this file loads images from {sites}. Which images load can show {count, plural, one {that site} other {those sites}} what is in the file.'
   # Button in the dialog before a sound plays, when its address holds such values.
-  builtOnce: 'Load these in this document'
+  builtOnce: 'Load in this document'
   # Button beside the note on a page's images: shows them on this page.
   imagesShow: '{count, plural, one {Show it} other {Show them}}'
   # Another button beside it, one per site the images come from: asks about that site's images.

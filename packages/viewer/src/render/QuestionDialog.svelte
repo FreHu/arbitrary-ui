@@ -11,6 +11,7 @@
 		no,
 		yes,
 		children,
+		class: dialogClass,
 		onanswer
 	}: {
 		title: string;
@@ -23,6 +24,8 @@
 		yes?: Snippet<[answer: () => void]>;
 		/** Draws what the question asks to fill in, which takes the focus itself. */
 		children?: Snippet;
+		/** Names the dialog for a question's own styles. */
+		class?: string;
 		onanswer: (yes: boolean) => void;
 	} = $props();
 
@@ -41,7 +44,7 @@
 
 <dialog
 	{@attach modal}
-	class="modal question"
+	class={['modal question', dialogClass]}
 	aria-labelledby={heading}
 	onclose={() => onanswer(false)}
 >

@@ -1387,7 +1387,7 @@
 	"webMedia.imagesOffer": "{count, plural,\n  one {{n} obrázok z webu sa nezobrazuje.}\n  few {{n} obrázky z webu sa nezobrazujú.}\n  other {{n} obrázkov z webu sa nezobrazuje.}}",
 	"webMedia.built": "Niektoré webové adresy tu obsahujú hodnoty z tohto súboru. Ich načítaním sa tieto hodnoty odošlú na {sites}. Vaša odpoveď platí len pre {count, plural, one {tento web} other {tieto weby}} a len v tomto dokumente. Napríklad:",
 	"webMedia.styles": "CSS, ktoré patrí k tomuto súboru, načítava obrázky z {sites}. Podľa toho, ktoré obrázky sa načítajú, {count, plural, one {môže ten web} other {môžu tie weby}} zistiť, čo je v súbore.",
-	"webMedia.builtOnce": "Načítať tieto adresy v tomto dokumente",
+	"webMedia.builtOnce": "Načítať v tomto dokumente",
 	"webMedia.imagesShow": "{count, plural, one {Zobraziť ho} other {Zobraziť ich}}",
 	"webMedia.imagesFromSite": "Z {site}…",
 	"changelog.title": "Čo je nové",
