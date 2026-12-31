@@ -69,6 +69,8 @@ inBackground(
 					// The files beside the document it carries, read as its folder would give them.
 					localFile: carriedFile(document),
 					log,
+					// For whoever wrote the aui files, who was told with the export.
+					maskWarning: () => undefined,
 					// The schema check parses the page's own JSON for the value, a far cheaper copy than the
 					// value; not where non-finite numbers were put back after parsing.
 					source:

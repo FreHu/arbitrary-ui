@@ -454,6 +454,8 @@ export async function exportParts(
 	delete doc.dataName;
 	delete doc.embedded;
 	delete doc.listed;
+	// Whoever reads the page can't correct the aui file: what names nothing in it was said with the export.
+	delete doc.ownKeys;
 	// Masked here too, so no host can export a value its options mask. A host hands over the part
 	// it selected, masked (exportedPart); masking that again changes nothing.
 	let value = masked(doc.value, doc.auiOptions, doc.path);
@@ -471,8 +473,7 @@ export async function exportParts(
 		usedKeys(
 			new Set([
 				...Object.keys(doc.auiOptions),
-				...Object.keys(doc.ownOptions ?? {}),
-				...Object.keys(doc.ownKeys ?? {})
+				...Object.keys(doc.ownOptions ?? {})
 			]),
 			{
 				value,
@@ -544,7 +545,6 @@ export async function exportParts(
 		...inPlace?.auiOptions
 	};
 	doc.ownOptions &&= onlyUsed(doc.ownOptions, used);
-	doc.ownKeys &&= onlyUsed(doc.ownKeys, used);
 	const carried = {
 		...withoutHidden({ ...doc, value }, hidden),
 		// Counted in the data as written: a mask may change what breaks in what the page holds.

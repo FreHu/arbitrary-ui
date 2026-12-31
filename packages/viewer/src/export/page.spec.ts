@@ -63,6 +63,15 @@ const readable = { readable: true };
 const inPage = (d: PageSource) => ({ ...d, read: undefined });
 
 describe('exportHtml', () => {
+	it('holds no list of what the aui file sets, which its reader could only be told is wrong', async () => {
+		const html = await exportHtml(
+			{ js: '', css: '' },
+			{ ...doc([{ id: 1 }]), ownKeys: { gone: ['label'] } },
+			{ readable: true }
+		);
+		expect(html).not.toContain('ownKeys');
+	});
+
 	it('declares the language its words are in, not the tag that was asked for', async () => {
 		const page = (extra: Partial<PageSource>) =>
 			exportHtml({ js: '', css: '' }, { ...doc(1), ...extra });
