@@ -1,7 +1,7 @@
 // What a change asked of a value does, wherever the value shows: refused with words, flipped, or a field.
 import { describe, expect, it, vi } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import type { Path } from '@arbitrary-ui/core/infer/aui';
+import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import type { RenderSettings, ValueEditing } from './context';
 import { settingsApart } from './table/table-state.svelte';
 import { changeOf, takesField, type ShownValue } from './value-field';
@@ -114,6 +114,87 @@ describe('a change of a value', () => {
 		// Prague's clock skips it.
 		expect(await save('3/29/2026 2:30')).toBe(t('table.editTime'));
 		expect(write).toHaveBeenCalledTimes(1);
+	});
+
+	describe('of an empty cell in a column of times', () => {
+		/** Types into an empty cell beside `cells`, shown in Prague; gives what is written, or what is said instead. */
+		async function fill(
+			cells: (string | number)[],
+			typed: string,
+			options: FieldOptions = {}
+		) {
+			const { s: utc, write } = settings('');
+			const samples = cells.map((value) => ({ value, written: String(value) }));
+			const s: RenderSettings = {
+				...utc,
+				format: { ...utc.format, timeZone: 'Europe/Prague' },
+				edit: Object.assign(utc.edit!, {
+					columnSamples: (_: Path, fits: (v: unknown) => boolean) =>
+						samples.filter((x) => fits(x.value))
+				})
+			};
+			const change = changeOf(s, shown(null, { key: 'startedAt', options }));
+			if (!('field' in change)) throw new Error('no field');
+			const said = await change.field('x', among).save(typed);
+			return said ?? (write.mock.lastCall as unknown[] | undefined)?.[1];
+		}
+		const Z = '2026-06-01T08:00:12Z';
+		const example = '6/1/2026, 10:00 AM';
+		const missing = t('table.editTimeMissing', { example });
+		const other = t('table.editTimeOther', { example });
+
+		it.each<[string, (string | number)[], string, string, FieldOptions?]>([
+			['in its zone', [Z], '6/2/2026 17:00', '2026-06-02T15:00:00Z'],
+			// The time the sample shows, whose seconds nobody typed.
+			['with no seconds', [Z], '6/2/2026 10:00', '2026-06-02T08:00:00Z'],
+			['as itself', [Z], '2026-06-01T17:00:00Z', '2026-06-01T17:00:00Z'],
+			['as text', [Z], 'TBD', 'TBD'],
+			[
+				'under sourceZone',
+				['2026-06-01 10:00'],
+				'6/2/2026 17:00',
+				'2026-06-02 11:00',
+				{ sourceZone: 'America/New_York' }
+			],
+			['in seconds', [1780300812], '6/2/2026 17:00', '1780412400'],
+			['in milliseconds', [1780300812000], '6/2/2026 17:00', '1780412400000'],
+			[
+				'as most are',
+				['2026-05-30', 'TBD', Z, '2026-06-01T08:00:12.500+02:00', Z, Z],
+				'6/2/2026 17:00',
+				'2026-06-02T15:00:00Z'
+			],
+			// Its other cells hold nothing but days, with midnight after them.
+			[
+				'a day as the others are',
+				['2026-06-01T00:00:00', '2026-06-03T00:00:00'],
+				'6/2/2026',
+				'2026-06-02T00:00:00'
+			],
+			['a day in seconds', [1780272000], '6/2/2026', '1780358400']
+		])('writes it %s', async (_, cells, typed, to, options) =>
+			expect(await fill(cells, typed, options)).toBe(to)
+		);
+
+		it.each<[string, (string | number)[], string, string]>([
+			['a day alone', [Z], '6/2/2026', missing],
+			['a day alone in seconds', [1780300812], '6/2/2026', missing],
+			['an hour the clock skips', [Z], '3/29/2026 2:30', other],
+			[
+				'seconds it has no room for',
+				['2026-06-01T08:00Z'],
+				'6/2/2026 17:00:05',
+				other
+			],
+			[
+				'a time among days',
+				['2026-06-01'],
+				'6/2/2026 17:00',
+				t('table.editTimeColumn')
+			]
+		])('says why it doesn’t write %s', async (_, cells, typed, said) =>
+			expect(await fill(cells, typed)).toBe(said)
+		);
 	});
 
 	it('asks where the field goes, as a text only for one', () => {

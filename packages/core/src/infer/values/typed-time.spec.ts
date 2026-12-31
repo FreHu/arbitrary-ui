@@ -59,7 +59,7 @@ const czech = (ms: number) => {
 
 interface Spelling {
 	name: string;
-	/** Writes a time on the file's clock, whole minutes. */
+	/** Writes a time on the file's clock. */
 	write(ms: number): string | number;
 	/** Reads a cell's text as its file's reader does. */
 	read(text: string): unknown;
@@ -110,7 +110,9 @@ describe('a time typed over a cell', () => {
 			const spelling = pick(SPELLINGS);
 			const shows = shownTimes('at', { timeZone }, options);
 			const zones = [timeZone, sourceZone ?? timeZone];
-			const was = spelling.write(time(zones));
+			// Half of the cells are another row's, whose seconds an empty one doesn't take.
+			const filling = next() < 0.5 ? { dayAlone: false } : undefined;
+			const was = spelling.write(time(zones) + (filling ? 12_000 : 0));
 			const wall = shows(typeof was === 'number' ? was : spelling.read(was))!;
 			const typed = time(zones);
 			const zoned = typeof was === 'number' || /Z|[+-]\d\d:?\d\d$/.test(was);
@@ -128,7 +130,7 @@ describe('a time typed over a cell', () => {
 				'en-US',
 				2026,
 				spelling.order,
-				{ wall, timeZone, sourceZone }
+				{ wall, timeZone, sourceZone, filling }
 			);
 			const to = edit?.written(text);
 			const got = to === undefined ? undefined : shows(spelling.read(to));

@@ -1,12 +1,17 @@
 // Decides what a change asked of a value the page shows does, the same wherever the value shows: in a
 // table's cell, beside an object's label, in a list. It is refused with words, flips, or opens a field.
+import { dateFormat } from '@arbitrary-ui/core/i18n/intl';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import { isNumberList } from '@arbitrary-ui/core/infer/edit-numbers';
 import { periodKey } from '@arbitrary-ui/core/infer/shapes/buckets';
 import { formatValue } from '@arbitrary-ui/core/infer/values';
+import { toDate } from '@arbitrary-ui/core/infer/values/dates';
 import { shownTimes } from '@arbitrary-ui/core/infer/values/shown-time';
+import { DAY_MS } from '@arbitrary-ui/core/infer/values/time-units';
+import { readTypedTime } from '@arbitrary-ui/core/infer/values/typed-date';
+import type { Clock } from '@arbitrary-ui/core/infer/values/typed-time';
 import {
 	typedDay,
 	typedNumber,
@@ -170,70 +175,161 @@ function statedMark(
  * would be lost. `swaps`: F2 shows the value as written in the file.
  */
 export function saveTyped(
-	typed: TypedEdit | undefined,
+	typed: ColumnEdit | undefined,
 	to: string,
 	write: (text: string) => Promise<string | undefined>,
 	swaps = false
 ): Promise<string | undefined> {
-	if (typed?.refused?.(to))
-		return Promise.resolve(
-			t(swaps ? 'table.editTime' : 'table.editTimeColumn')
-		);
+	if (typed?.refused?.(to)) return Promise.resolve(refusal(typed));
 	return write(typed?.written(to) ?? to);
+
+	function refusal({ example }: ColumnEdit) {
+		if (swaps) return t('table.editTime');
+		if (example === undefined) return t('table.editTimeColumn');
+		return readTypedTime(to, undefined)
+			? t('table.editTimeOther', { example })
+			: t('table.editTimeMissing', { example });
+	}
 }
 
-/** Tells whether a value shows as a date or is a number: what a reader writes another way than the file may. */
-const spelledInFile = (
+/** Tells whether a value shows as a date. */
+const showsDate = (
 	{ format }: RenderSettings,
 	{ key, value, parent, options }: ShownValue
 ) =>
-	typeof value === 'number'
-	|| (!isEmpty(value)
-		&& formatValue(key, value, parent, format, options).kind === 'date');
+	!isEmpty(value)
+	&& formatValue(key, value, parent, format, options).kind === 'date';
+
+/** Tells whether a value shows as a date or is a number: what a reader writes another way than the file may. */
+const spelledInFile = (s: RenderSettings, v: ShownValue) =>
+	typeof v.value === 'number' || showsDate(s, v);
 
 /** Limits how many values of a column are looked at for how it writes one: each is read out of the text. */
 const LOOKED = 8;
 
+/** Changes an empty value as its column writes one. */
+interface ColumnEdit extends TypedEdit {
+	/** Holds one of the column's dates as the reader would type it, where they have a time. */
+	example?: string;
+}
+
+type Sample = { value: unknown; written: string };
+
+/** Names the spelling a date is written in, alike for all written so: its digits apart from those of a fraction left out. */
+function spellingOf({ value, written }: Sample): string {
+	if (typeof value === 'number')
+		return toDate(value)?.getTime() === value ? 'milliseconds' : 'seconds';
+	return written
+		.replace(/(:\d\d[.,])(\d+)/, (_, before: string, digits: string) =>
+			before.concat('f'.repeat(digits.length))
+		)
+		.replace(/\d+/g, '0')
+		.replace(/[+-](?=0(:?0)?$)/, '+')
+		.replace(/P(?=M$)/, 'A')
+		.replace(/p(?=m$)/, 'a');
+}
+
+/** Tells whether a date has a time of day. */
+const hasTime = ({ value }: Sample) =>
+	typeof value === 'number' || /\d:\d\d/.test(String(value));
+
+/** Tells whether a date is midnight on the file's own clock, as a program writes a day that it holds as a time. */
+const atMidnight = ({ value }: Sample) =>
+	typeof value === 'number'
+		? Number(toDate(value)) % DAY_MS === 0
+		: /[T ]00:00(:00(\.0+)?)?(Z|[+-][\d:]+)?$/.test(String(value));
+
 /**
  * Gives the way to fill an empty value the way the reader writes one, written as the others of its column are: a day
- * in their order, a number with their separators. One value alone may not tell (`1.234`, a thousand or a fraction),
- * so further ones are tried. `raw`: they are dates or numbers and none tells, or they are moments, whose time of day
- * a day alone doesn't give; what is typed is then written as typed.
+ * in their order, a time in their zone, a number with their separators. One value alone may not tell (`1.234`, a
+ * thousand or a fraction), so further ones are tried; dates go by the spelling most of those looked at have. `raw`:
+ * they are dates or numbers and none tells; what is typed is then written as typed.
  */
 export function likeColumn(
 	s: RenderSettings,
 	v: Pick<ShownValue, 'path' | 'key' | 'options' | 'label'>
-): { typed?: TypedEdit; raw?: boolean } {
+): { typed?: ColumnEdit; raw?: boolean } {
 	/** Tells whether a number may tell: one with three decimals can be read as thousands too. */
 	const tells = (x: unknown) =>
 		typeof x !== 'number' || !/^-?\d{1,3}\.\d{3}$/.test(String(x));
-	let raw = false;
+	/** Holds the values looked at by how they are written; numbers that don't tell, and texts, are each one way. */
+	const ways = new Map<string, Sample[]>();
+	const most = () =>
+		[...ways].reduce<[string, Sample[]] | undefined>(
+			(a, b) => (a && a[1].length >= b[1].length ? a : b),
+			undefined
+		);
 	for (const fits of [tells, (x: unknown) => !tells(x)]) {
 		let looked = 0;
 		const samples = s.edit?.columnSamples(
 			v.path,
 			(x) => !isEmpty(x) && fits(x)
 		);
-		for (const { value, written } of samples ?? []) {
-			const typed = /\d:\d/.test(written)
-				? undefined
-				: typedValue(s, { ...v, value }, written);
-			if (typed) return { typed: { ...typed, text: '' } };
-			raw ||= spelledInFile(s, { ...v, value });
-			if (!raw || ++looked === LOOKED) break;
+		for (const sample of samples ?? []) {
+			const { value, written } = sample;
+			const at = { ...v, value };
+			let way: string;
+			if (showsDate(s, at)) way = `date ${spellingOf(sample)}`;
+			else {
+				const numbers = [...ways.keys()].every((k) => k === 'number');
+				const typed = numbers ? typedValue(s, at, written) : undefined;
+				if (typed) return { typed: { ...typed, text: '' } };
+				way = typeof value === 'number' ? 'number' : 'text';
+			}
+			ways.set(way, [...(ways.get(way) ?? []), sample]);
+			if (++looked === LOOKED) break;
 		}
+		const [way, alike] = most() ?? [];
+		const typed = way?.startsWith('date') && dateLike(s, v, alike!);
+		if (typed) return { typed };
 	}
-	return { raw };
+	const way = most()?.[0];
+	return { raw: way !== undefined && way !== 'text' };
+}
+
+/** Gives the way to write a date as `alike` are, all in one spelling; undefined where it has no writer. */
+function dateLike(
+	s: RenderSettings,
+	v: Pick<ShownValue, 'path' | 'key' | 'options' | 'label'>,
+	alike: Sample[]
+): ColumnEdit | undefined {
+	const dayAlone = !alike.some(hasTime) || alike.every(atMidnight);
+	const timeOf = shownTimes(v.key ?? '', s.format, v.options);
+	// The shortest tells whether the file pads its numbers: `9:05` shows it doesn't, `10:05` could be either.
+	const shortest = [...alike].sort(
+		(a, b) => a.written.length - b.written.length
+	);
+	for (const sample of shortest) {
+		const { value, written } = sample;
+		const typed = typedValue(s, { ...v, value }, written, { dayAlone });
+		if (!typed) continue;
+		const wall = timeOf(value);
+		if (wall === undefined || !hasTime(sample)) return { ...typed, text: '' };
+		// A spelling whose day alone has a writer (`1.6.2026 10.30`) would take no time at all.
+		if (typed.refused?.(new Date(wall).toISOString().slice(0, 16))) continue;
+		const example = dateFormat(s.format.locale, {
+			timeZone: 'UTC',
+			year: 'numeric',
+			month: 'numeric',
+			day: 'numeric',
+			hour: 'numeric',
+			minute: '2-digit'
+		}).format(wall);
+		return { ...typed, text: '', example };
+	}
+	return undefined;
 }
 
 /**
  * Gives the way to change a value as the reader writes such a value, where it shows as a date or is
  * a number and its spelling in the file has a writer. None for any other, which is changed as written.
+ * `filling`: the value is a date of the column an empty one is filled like.
  */
 function typedValue(
 	s: RenderSettings,
 	{ path, key, value, parent, options }: ShownValue,
-	written: string
+	written: string,
+	filling?: Clock['filling']
 ): TypedEdit | undefined {
 	const { format, edit } = s;
 	const shown = formatValue(key, value, parent, format, options);
@@ -262,7 +358,8 @@ function typedValue(
 	const clock = {
 		wall: time,
 		timeZone: format.timeZone,
-		sourceZone: options?.sourceZone
+		sourceZone: options?.sourceZone,
+		filling
 	};
 	const year = new Date().getFullYear();
 	const day = periodKey(time, 'day');

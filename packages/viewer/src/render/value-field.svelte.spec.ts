@@ -38,6 +38,46 @@ describe('in German', () => {
 		const { host } = await typeIn('id,w\n1,1.234\n2,\n3,2.5\n', 1, 'w', '1,5');
 		expect(host.text).toBe('id,w\n1,1.234\n2,1.5\n3,2.5\n');
 	});
+	it('fills an empty cell with a time as its column writes one', async () => {
+		const Z = '2026-07-12T08:00:00Z';
+		const { host } = await typeIn(
+			`id,at\n1,${Z}\n2,\n`,
+			1,
+			'at',
+			'13.7.2026 10:00'
+		);
+		expect(host.text).toBe(`id,at\n1,${Z}\n2,2026-07-13T10:00:00Z\n`);
+	});
+	it.each([
+		[
+			'a.json',
+			'[\n  {"at": "2026-07-12T08:00:00Z", "n": 1},\n  {"at": "2026-07-14T08:00:00Z", "n": 2}\n]\n',
+			'"at": "2026-07-13T10:00:00Z"'
+		],
+		[
+			'b.json',
+			'[\n  {"at": 1783843200, "n": 1},\n  {"at": 1784016000, "n": 2}\n]\n',
+			'"at": 1783936800'
+		],
+		[
+			'a.md',
+			'| at | n |\n| --- | --- |\n| 2026-07-12T08:00:00Z | 1 |\n| 2026-07-14T08:00:00Z | 2 |\n',
+			'| 2026-07-13T10:00:00Z |'
+		]
+	])(
+		'adds an item to %s with a time as the others have it',
+		async (name, text, holds) => {
+			const { host, target } = editing(text, name, true, de);
+			await click(() =>
+				[...target.querySelectorAll<HTMLElement>('button')].find(
+					(b) => b.textContent?.trim() === 'Add item'
+				)
+			);
+			await expect.poll(field).toBeTruthy();
+			await userEvent.keyboard('13.7.2026 10:00{Enter}');
+			await expect.poll(() => host.text).toContain(holds);
+		}
+	);
 	it('says the cell takes the file’s spelling where none tells', async () => {
 		const { hint } = await typeIn(
 			'id,w\n1,1.234\n2,\n3,2.345\n',

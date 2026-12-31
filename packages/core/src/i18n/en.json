@@ -1066,6 +1066,8 @@
 	"table.editRaw": "As written in the file. Type it the same way.",
 	"table.editTime": "The date in the file has no room for this time. Leave the time out, or type the date as written in the file (F2).",
 	"table.editTimeColumn": "The dates in this column have no room for this time. Leave the time out.",
+	"table.editTimeMissing": "The dates in this column have a time. Type one too, as in {example}.",
+	"table.editTimeOther": "This time can't be written the way this column writes its times. Type another, as in {example}.",
 	"table.editTextNow": "“{value}” is text in the file now, not a number.",
 	"table.editEmptyNow": "The value is empty text in the file now, not a number.",
 	"table.editYourWay": "F2 shows it the way you write it",

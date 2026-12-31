@@ -2632,6 +2632,12 @@ table:
   editTime: 'The date in the file has no room for this time. Leave the time out, or type the date as written in the file (F2).'
   # The same for an empty value: the other dates of its column have no time.
   editTimeColumn: 'The dates in this column have no room for this time. Leave the time out.'
+  # The same for an empty value whose column holds dates with times, where a day was typed alone.
+  # {example} is one of the column's values as the reader would type it, such as 6/1/2026, 8:00 AM.
+  editTimeMissing: 'The dates in this column have a time. Type one too, as in {example}.'
+  # The same where the time typed can't be written: the clock skips it as summer time starts, or it has seconds
+  # and the column's times have none. {example} is as above.
+  editTimeOther: "This time can't be written the way this column writes its times. Type another, as in {example}."
   # Brief message at the bottom of the window, once what was typed over a number of a JSON file is written as text:
   # {value} is what was typed.
   editTextNow: '“{value}” is text in the file now, not a number.'

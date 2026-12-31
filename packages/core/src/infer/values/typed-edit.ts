@@ -70,8 +70,9 @@ export function typedDay(
 			if (to === undefined) return undefined;
 			const write = (next: string) => dayWrittenAs(was, on, next, order);
 			const time = readTypedTime(typed, locale);
-			return time
-				? clock && timeWrittenAs(was, to, time, clock, write)
+			if (time) return clock && timeWrittenAs(was, to, time, clock, write);
+			return clock?.filling?.dayAlone === false
+				? undefined
 				: write(dayAfter(on, daysBetween(day, to)));
 		},
 		refused(typed) {

@@ -1446,6 +1446,8 @@ export interface MessageArgs {
 	'table.editTextNow': { value: string | number };
 	'table.editTime': never;
 	'table.editTimeColumn': never;
+	'table.editTimeMissing': { example: string | number };
+	'table.editTimeOther': { example: string | number };
 	'table.editTotals': never;
 	'table.editUnwrapped': never;
 	'table.editYourWay': never;

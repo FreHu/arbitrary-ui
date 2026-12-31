@@ -15,6 +15,11 @@ export interface Clock {
 	timeZone?: string;
 	/** Names the zone the column's times without one are written in (its `sourceZone` option); unset, they show as written. */
 	sourceZone: string | undefined;
+	/**
+	 * Set where an empty cell takes this one's spelling and not its time: seconds nobody typed are zero.
+	 * `dayAlone` says whether a day typed without a time is enough, as in a column of days.
+	 */
+	filling?: { dayAlone: boolean };
 }
 
 /** Matches the time a cell holds after its day: its parts, and the zone or the half of the day after it. */
@@ -94,7 +99,8 @@ function secondsOf(
 	clock: Clock,
 	cellFraction?: string
 ) {
-	if (second !== undefined) return { second, fraction };
+	if (second !== undefined || clock.filling)
+		return { second: second ?? 0, fraction };
 	const minutes = Math.floor(clock.wall / MINUTE);
 	const same =
 		minutes - Math.floor(clock.wall / DAY) * 1440 === hour * 60 + minute;
