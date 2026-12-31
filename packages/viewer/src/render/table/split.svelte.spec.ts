@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { REDACTED } from '@arbitrary-ui/core/infer/values/mask';
 import Preview from '../Preview.svelte';
 import {
 	heading,
 	auiOf,
+	openPanelGroup,
+	openSettings,
+	panelChoices,
+	panelClick,
 	renderView,
 	rightClick,
 	show,
@@ -149,5 +154,53 @@ describe('a table split into rows', () => {
 			.toEqual(['companies', 1, 'departments', 0, 'name']);
 		// Named by the key the table sits under, not "Top level".
 		expect(pathOf('companies', 2)).toEqual(['companies', 1]);
+	});
+
+	/** Picks **Redacted** for a column's mask, from its settings. */
+	async function mask(key: string) {
+		await openSettings(
+			document.querySelector(`.au-table th[data-key="${key}"]`)!
+		);
+		await openPanelGroup(t('menu.mask'));
+		await panelClick(t('menu.maskRedact'));
+	}
+
+	it('hides a column masked from its menu, by the field’s name in the file', async () => {
+		const edits = await showReporting(
+			companies,
+			'{ "$": { "unnest": ["departments", "projects"] } }'
+		);
+		await mask('budget');
+		await expect
+			.poll(() => new Set(column('budget')))
+			.toEqual(new Set([REDACTED]));
+		expect(edits()).toContainEqual({
+			pattern: 'budget',
+			option: 'mask',
+			value: 'redact'
+		});
+	});
+
+	it('hides one whose name reads as a path, at its place in the lists', async () => {
+		const orders = [
+			{ id: 1, lines: [{ 'unit.price': 5 }] },
+			{ id: 2, lines: [{ 'unit.price': 6 }] }
+		];
+		const edits = await showReporting(
+			orders,
+			'{ "$": { "unnest": ["lines"] } }'
+		);
+		await mask('unit.price');
+		await expect
+			.poll(() => new Set(column('unit.price')))
+			.toEqual(new Set([REDACTED]));
+		expect(edits()).toContainEqual({
+			pattern: '$[].lines[]["unit.price"]',
+			option: 'mask',
+			value: 'redact'
+		});
+		expect(panelChoices(t('menu.mask'))).toContainEqual(
+			expect.stringMatching(`^${t('menu.maskRedact')}.*\\[x\\]$`)
+		);
 	});
 });

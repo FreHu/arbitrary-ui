@@ -11,6 +11,7 @@ import {
 import {
 	EACH,
 	parsePattern,
+	pathPattern,
 	type FieldOptions,
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
@@ -46,6 +47,7 @@ import {
 	type ColumnFacts,
 	type ValueNaming
 } from './column-menu';
+import type { PlaceOf } from './cells';
 import type { ColumnModel } from './column-model.svelte';
 import type { FigureOf, Leaving } from './picked-copy';
 import { choiceBase } from '../../document/view-choices.svelte';
@@ -53,6 +55,7 @@ import { untrack } from 'svelte';
 import { samePath, type RenderSettings } from '../context';
 import { likelySeparator } from '@arbitrary-ui/core/infer/list-separator';
 import { filledSample } from '@arbitrary-ui/core/infer/sample.svelte';
+import { unnestPattern } from '@arbitrary-ui/core/infer/unnest';
 import { below } from '../floating';
 import type { MenuItem, MenuOption } from '../menu';
 import {
@@ -83,7 +86,12 @@ import {
 	type Uniqueness
 } from './table-menu';
 import { sidePattern } from './compare-field-items';
-import { fieldChoices, hasSettings, type FieldSettings } from './field-panel';
+import {
+	fieldChoices,
+	hasSettings,
+	type FieldSettings,
+	type MaskPlace
+} from './field-panel';
 
 /**
  * Puts what changes the file on a line of its own right under the menu's title: with Edit on, that is what the reader
@@ -111,6 +119,8 @@ export interface TableMenusHost {
 	count: (n: number) => string;
 	path: () => Path;
 	fieldOptions: () => FieldOptions | undefined;
+	/** Finds where cells sit in the document, for rows gathered from many places. */
+	placeOf: () => PlaceOf | undefined;
 	pivot: () => PivotKind | false | undefined;
 	/** Is false for a grouped view's own table, which shouldn't be grouped again. */
 	groupable: () => boolean;
@@ -701,16 +711,35 @@ export class TableMenus {
 	#choicesOf(column: ColumnKey) {
 		const h = this.#host;
 		if (!this.#isOwn(column)) return undefined;
-		const name = String(column);
-		// Two lists compared: the field's name masks it in both, or its path in each where the name reads as a path.
-		const masked = parsePattern(name)
-			? sidePattern(h.path(), [EACH, name])
-			: name;
 		return fieldChoices(
 			h.settings,
 			[...h.path(), EACH, column],
-			h.columns.comparison ? masked : undefined
+			this.#maskPlaceOf(column)
 		);
+	}
+
+	/**
+	 * Finds where a mask on the column goes when the data has no such column at the table's path: on the field's name,
+	 * or on its path in the data where the name reads as a path. Undefined where the column is the data's as shown.
+	 */
+	#maskPlaceOf(column: ColumnKey): MaskPlace | undefined {
+		const h = this.#host;
+		const name = String(column);
+		const path = h.path();
+		const readsAsPath = !!parsePattern(name);
+		// Two lists compared: at a side, in every row.
+		if (h.columns.comparison)
+			return {
+				key: readsAsPath ? sidePattern(path, [EACH, name]) : name,
+				at: [...path, EACH, EACH, name]
+			};
+		const lists = h.fieldOptions()?.unnest;
+		const [row] = h.columns.rows;
+		if (!lists?.length || !row) return undefined;
+		const at = [...path, ...unnestPattern(lists), EACH, name];
+		// A column that names what a row sat in is no field, but the list's name: a mask on that would hide all of it.
+		if (h.placeOf()?.(row.key, column)?.length !== at.length) return undefined;
+		return { key: readsAsPath ? pathPattern(at) : name, at };
 	}
 
 	/** Tells whether the column is the data's own, with options of its own (ownsFieldOptions). */

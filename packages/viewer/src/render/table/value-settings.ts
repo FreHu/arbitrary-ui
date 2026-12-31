@@ -41,6 +41,14 @@ export type OptionSetter = <O extends keyof FieldOptions>(
 	value: FieldOptions[O] | undefined
 ) => void;
 
+/** Says how a column shown away from its data is masked there. */
+export interface MaskInData {
+	/** Holds the mask in force, the reader's unsaved one included. */
+	current: Mask | undefined;
+	/** Says a file sets it on another key or beside another document, where this can't change it. */
+	elsewhere: boolean;
+}
+
 /** Describes the field whose settings are built. */
 export interface ValueField {
 	/** Names the field, for what its name says of its values (`price_cents`). */
@@ -63,8 +71,8 @@ export interface ValueField {
 	/** Says how its dates show, and sets it; unset where it holds none. */
 	dates?: DateStyling;
 	set: OptionSetter;
-	/** Holds the mask in force where it is set out of `set`'s reach. */
-	maskElsewhere?: Mask;
+	/** Holds its mask where `own` doesn't tell it: the table shows it away from its data. */
+	maskInData?: MaskInData;
 	/** Says its numbers are read from text, so the decimal separator they are written with can be stated. */
 	fromText?: boolean;
 	/** Undoes what the reader set of an option: the file's own value again (see ViewChoices.putBack). */
@@ -184,8 +192,8 @@ export function valueSettings(f: ValueField): MenuItem[] {
 		);
 	items.push(
 		maskItem({
-			current: own?.mask ?? f.maskElsewhere,
-			elsewhere: f.maskElsewhere !== undefined,
+			current: f.maskInData ? f.maskInData.current : own?.mask,
+			elsewhere: f.maskInData?.elsewhere,
 			sample: f.writtenSample,
 			set: (mask) => set('mask', mask)
 		})

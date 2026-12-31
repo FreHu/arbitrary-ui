@@ -557,6 +557,7 @@
 		count: fmtCount,
 		path: () => path,
 		fieldOptions: () => fieldOptions,
+		placeOf: () => placeOf,
 		pivot: () => pivot,
 		groupable: () => groupable,
 		calculated: () => calculated,

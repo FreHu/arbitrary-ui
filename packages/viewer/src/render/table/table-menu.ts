@@ -900,7 +900,7 @@ export function maskItem(o: {
 	current: Mask | undefined;
 	sample: string | number | undefined;
 	set: (mask: Mask | undefined) => void;
-	/** Says the mask in force is set where this can't change it (FieldChoices.maskElsewhere). */
+	/** Says the mask in force is set where this can't change it (FieldChoices.maskInData). */
 	elsewhere?: boolean;
 }): MenuItem {
 	const labels = {

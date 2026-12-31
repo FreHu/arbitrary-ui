@@ -4,21 +4,20 @@
  */
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import {
-	EACH,
 	resolveOptions,
 	writtenKey,
 	type FieldOptions,
-	type Mask,
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
 import type { ColumnType } from '@arbitrary-ui/core/infer/column-type';
 import { choiceBase } from '../../document/view-choices.svelte';
-import type { RenderSettings } from '../context';
+import { optionsAt, type RenderSettings } from '../context';
 import type { FieldKind } from '../field-kinds';
 import type { MenuItem } from '../menu';
 import type { SettingsPanel } from '../side-panel.svelte';
 import {
 	valueSettings,
+	type MaskInData,
 	type OptionSetter,
 	type ValueField
 } from './value-settings';
@@ -34,41 +33,45 @@ export interface FieldChoices {
 	) => void;
 	/** Undoes what the reader set of an option (see ViewChoices.putBack). */
 	putBack: (option: keyof FieldOptions) => void;
-	/** Holds the mask on a column of two lists compared that isn't set on `maskKey` in the comparison's own aui file. */
-	maskElsewhere?: Mask;
+	/** Holds the mask of a column shown away from its data (MaskPlace), which its options in the table don't tell. */
+	maskInData?: MaskInData;
 }
 
-/** Finds the mask in force on a column of two lists compared at `at`, unless the document's own aui file sets it on `key`. */
-function maskElsewhere(
-	{ fileOptions, ownKeys = {} }: RenderSettings,
-	at: Path,
-	key: string
-): Mask | undefined {
-	const isOwn = Object.entries(ownKeys).some(
+/** Says where a column's mask goes when its table shows it at a path the data doesn't have: two lists compared, lists split into rows. */
+export interface MaskPlace {
+	/** Names the column in the aui file so that the mask reaches its data. */
+	key: string;
+	/** Holds where its values sit in the data. */
+	at: Path;
+}
+
+/** Finds the mask on such a column, and whether something other than its key in the document's own aui file sets it. */
+function maskInData(s: RenderSettings, { key, at }: MaskPlace): MaskInData {
+	const isOwn = Object.entries(s.ownKeys ?? {}).some(
 		([k, options]) => writtenKey(k) === key && options.includes('mask')
 	);
-	if (isOwn) return undefined;
-	// In either list: at a side, in every row.
-	const inLists = [...at.slice(0, -1), EACH, ...at.slice(-1)];
-	return resolveOptions(fileOptions, inLists)?.mask;
+	return {
+		current: optionsAt(s, at)?.mask,
+		elsewhere: !isOwn && !!resolveOptions(s.fileOptions, at)?.mask
+	};
 }
 
 /**
- * Makes what sets the options of the field at `at`; undefined where the view can't be saved. A mask goes on `maskKey`
- * where given: a column of two lists compared is in neither at its own path.
+ * Makes what sets the options of the field at `at`; undefined where the view can't be saved. A mask goes to
+ * `maskPlace` where given, as the data has nothing at `at`.
  */
 export function fieldChoices(
 	s: RenderSettings,
 	at: Path,
-	maskKey?: string
+	maskPlace?: MaskPlace
 ): FieldChoices | undefined {
 	const { choices } = s;
 	if (!choices || !s.savesView) return undefined;
 	const where = (option: keyof FieldOptions) =>
-		option === 'mask' ? { key: maskKey } : {};
+		option === 'mask' ? { key: maskPlace?.key } : {};
 	return {
-		...(maskKey !== undefined && {
-			maskElsewhere: maskElsewhere(s, at, maskKey)
+		...(maskPlace && {
+			maskInData: maskInData(s, maskPlace)
 		}),
 		set: (option, value) =>
 			choices.set(at, option, value ?? null, where(option)),
@@ -184,7 +187,7 @@ function valueItems(f: FieldSettings, choices: FieldChoices): MenuItem[] {
 					}
 				: undefined,
 		set: choices.set,
-		maskElsewhere: choices.maskElsewhere,
+		maskInData: choices.maskInData,
 		putBack: choices.putBack
 	});
 }
