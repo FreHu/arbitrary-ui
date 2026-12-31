@@ -25,3 +25,24 @@ export function memoLong<T>(
 		return v;
 	};
 }
+
+/**
+ * Remembers the last call's result alone, for what is read of a whole document: a cursor moving through
+ * unchanged text, or many paths asked of it, read it once. One and no more: a parsed text takes some 20
+ * times its own size, and each edit makes another text. Goes by the text and every other argument; a call
+ * that throws leaves what was kept.
+ */
+export function memoLast<
+	By extends (string | number | boolean | undefined)[],
+	T
+>(fn: (text: string, ...by: By) => T): typeof fn {
+	let last: { by: [string, ...By]; made: T } | undefined;
+	return (...by) => {
+		if (
+			last?.by.length !== by.length
+			|| by.some((arg, i) => arg !== last!.by[i])
+		)
+			last = { by, made: fn(...by) };
+		return last.made;
+	};
+}

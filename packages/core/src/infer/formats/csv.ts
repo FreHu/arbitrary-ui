@@ -1,3 +1,4 @@
+import { memoLast } from '../memo';
 import Papa, { type QuotedRow } from '../../vendor/papaparse/papaparse';
 import { isDateText } from '../values/date-text';
 import { readerKindOf } from '../file-names';
@@ -2454,27 +2455,14 @@ export function rowBounds(text: string) {
 	};
 }
 
-/** Remembers how many totals rows the text last asked about ends with (totalsCount). */
-let lastSplit:
-	| { text: string; header?: boolean; summary: boolean; totals: number }
-	| undefined;
-
 /**
  * Tells what the reading takes out of a table's rows as it does (summaryAtStart, totalsAtEnd): a
  * summary first, how many totals last. Read once per text: each needs every row.
  */
-function splitOf(text: string, header?: boolean) {
-	if (lastSplit?.text !== text || lastSplit.header !== header) {
-		const cells = delimitedCells(text, header);
-		lastSplit = {
-			text,
-			header,
-			summary: !!cells.summary,
-			totals: cells.totals?.length ?? 0
-		};
-	}
-	return lastSplit;
-}
+const splitOf = memoLast((text, header?: boolean) => {
+	const { summary, totals } = delimitedCells(text, header);
+	return { summary: !!summary, totals: totals?.length ?? 0 };
+});
 
 /** Finds where each data row sits in the text, header left out; a quoted line break stays in its row. */
 export const rowRanges = (text: string, hasHeader?: boolean) =>

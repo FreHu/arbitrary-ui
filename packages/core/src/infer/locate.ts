@@ -31,7 +31,7 @@ import { jsonLinesTree } from './formats/json-lines';
 import { parseLog } from './formats/logs';
 import { locateToken, tokenPathAt } from './formats/token';
 import { fenceCode, markdownLayout } from './markdown';
-import { memoLong } from './memo';
+import { memoLast } from './memo';
 import { unaliased, yamlKeyName, yamlPairs } from './formats/yaml-keys';
 import type { Path } from './aui';
 import { locateXml, xmlPathAt } from './formats/xml';
@@ -77,15 +77,10 @@ export type TextReading = Omit<ReadOptions, 'missing'>;
  * Remembers the YAML text last asked about, parsed: a cursor moving through unchanged text walks the same
  * documents rather than parsing a megabyte again on each move (~850 ms, locate.bench.ts).
  */
-const parseYaml = (text: string) => parseAllDocuments(text);
-let lastYaml: { text: string; docs: ReturnType<typeof parseYaml> } | undefined;
-export function yamlDocs(text: string) {
-	if (lastYaml?.text !== text) lastYaml = { text, docs: parseYaml(text) };
-	return lastYaml.docs;
-}
+export const yamlDocs = memoLast((text) => parseAllDocuments(text));
 
 /** Reads a log's rows, by where they sit in the text, once per text, as a cursor or many paths ask. */
-const logRows = memoLong((text: string) => parseLog(text)?.ranges ?? []);
+const logRows = memoLast((text: string) => parseLog(text)?.ranges ?? []);
 
 /**
  * Finds where a value sits in the text it was parsed from: its key and value for an object's field.
@@ -292,33 +287,27 @@ function markdownPathAt(text: string, offset: number): Path {
 	return part < 0 ? ['blocks', i, 'text'] : ['blocks', i, 'text', part];
 }
 
+/** Holds how much of the CSV text last located in was read: through at least `asked` data rows. */
+const csvRead = memoLast<
+	[header?: boolean],
+	{ asked: number; layout?: ReturnType<typeof delimitedLayout> }
+>(() => ({ asked: 0 }));
+
 /**
- * Remembers the CSV text last located in, read through at least `rows` data rows: read again only past what
- * it holds, twice as far each time, so many rows of one text cost one read, not one each.
+ * Lays out a CSV's first `rows` data rows: read again only past what was read of it, twice as far each
+ * time, so many rows of one text cost one read, not one each.
  */
-let lastCsv:
-	| {
-			text: string;
-			header?: boolean;
-			asked: number;
-			layout: ReturnType<typeof delimitedLayout>;
-	  }
-	| undefined;
 function delimitedRows(text: string, rows: number, header?: boolean) {
-	const same = lastCsv?.text === text && lastCsv.header === header;
-	const held =
-		same
-		&& (rows <= lastCsv!.asked || lastCsv!.layout.rows.length < lastCsv!.asked);
-	if (!held) {
-		const asked = Math.max(rows, same ? lastCsv!.asked * 2 : 0);
-		lastCsv = {
-			text,
-			header,
-			asked,
-			layout: delimitedLayout(text, { rows: asked }, header)
-		};
-	}
-	return lastCsv!.layout;
+	const read = csvRead(text, header);
+	if (
+		read.layout
+		&& (rows <= read.asked || read.layout.rows.length < read.asked)
+	)
+		return read.layout;
+	const asked = Math.max(rows, read.asked * 2);
+	read.layout = delimitedLayout(text, { rows: asked }, header);
+	read.asked = asked;
+	return read.layout;
 }
 
 /**
@@ -636,24 +625,14 @@ function yamlPathAt(text: string, offset: number): Path {
 }
 
 /** Remembers the JSON text last located in, parsed: many paths in one text parse it once. */
-let lastJson:
-	| { text: string; format: JsonFormat; root: JsonNode | undefined }
-	| undefined;
-function jsonTree(text: string, format: JsonFormat = 'json') {
-	if (lastJson?.text !== text || lastJson.format !== format)
-		lastJson = {
-			text,
-			format,
-			root:
-				format === 'ndjson'
-					? jsonLinesTree(text)
-					: parseTree(text, [], {
-							allowTrailingComma: true,
-							disallowComments: false
-						})
-		};
-	return lastJson.root;
-}
+const jsonTree = memoLast((text, format: JsonFormat) =>
+	format === 'ndjson'
+		? jsonLinesTree(text)
+		: parseTree(text, [], {
+				allowTrailingComma: true,
+				disallowComments: false
+			})
+);
 
 /** Finds a record of JSON lines, or what is at `path` in it; its line alone where lines and records count differently. */
 const locateRecord = (text: string, path: Path): TextRange | undefined =>
@@ -662,7 +641,7 @@ const locateRecord = (text: string, path: Path): TextRange | undefined =>
 function locateJson(
 	text: string,
 	path: Path,
-	format?: JsonFormat
+	format: JsonFormat = 'json'
 ): TextRange | undefined {
 	const root = jsonTree(text, format);
 	if (!root) return undefined;
@@ -859,7 +838,7 @@ function exactRange(
 export function jsonNodeAt(
 	text: string,
 	path: Path,
-	format?: JsonFormat
+	format: JsonFormat = 'json'
 ): JsonNode | undefined {
 	let node = jsonTree(text, format);
 	for (const segment of path) node &&= jsonChild(node, segment)?.[0];
@@ -869,7 +848,7 @@ export function jsonNodeAt(
 function exactJson(
 	text: string,
 	path: Path,
-	format?: JsonFormat
+	format: JsonFormat = 'json'
 ): TextRange | undefined {
 	const node = jsonNodeAt(text, path, format);
 	return node && { start: node.offset, end: node.offset + node.length };

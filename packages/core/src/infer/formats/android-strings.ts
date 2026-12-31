@@ -1,5 +1,6 @@
 // Reads an Android resource file's texts by their names (`res/values/strings.xml`): the generic XML reader
 // gives a list of `string` elements, and loses where markup sits inside a text.
+import { memoLast } from '../memo';
 import { isLocale, UNNAMED_SOURCE } from '../shape';
 import { pathPattern, type AuiFile, type Path } from '../aui';
 import { joinedKey } from '../plural-forms';
@@ -112,14 +113,11 @@ const isUntranslated = (el: Element) =>
 /** Matches a text that is only a reference to another one: `@string/ok`. */
 const REFERENCE = /^@(?:\w+:)?\w+\/[\w.]+$/;
 
-/** Remembers the file read last: an Alt+click asks for its places again. */
-let last: { text: string; read: AndroidStrings | undefined } | undefined;
-
-/** Reads a resource file's texts; undefined for XML that isn't one. Throws on text that isn't well-formed. */
-export function androidStrings(text: string): AndroidStrings | undefined {
-	if (last?.text !== text) last = { text, read: readStrings(text) };
-	return last.read;
-}
+/**
+ * Reads a resource file's texts, kept for an Alt+click that asks for its places again; undefined for XML that
+ * isn't one. Throws on text that isn't well-formed.
+ */
+export const androidStrings = memoLast(readStrings);
 
 function readStrings(text: string): AndroidStrings | undefined {
 	const root = parseTree(text);

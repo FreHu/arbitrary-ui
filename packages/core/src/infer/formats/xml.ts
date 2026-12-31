@@ -1,5 +1,6 @@
 // XML reader following Goessner's convention (@attr, #text), with no DTD expansion.
 // Repeated sibling names become lists everywhere at that path; elements with attrs/children become objects.
+import { memoLast } from '../memo';
 import { SaxesParser } from 'saxes';
 import { readerKindOf } from '../file-names';
 import { namesWrittenAsIs } from '../keys';
@@ -345,19 +346,11 @@ function xmlComments(root: Element, shape: Shape): AuiOptions {
 	return out;
 }
 
-/** Remembers the text last asked about, read, so a cursor moving through unchanged text doesn't parse it again. */
-let last: { text: string; root: Element; shape: Shape } | undefined;
-function read(text: string) {
-	if (last?.text !== text) {
-		const root = parseTree(text);
-		last = {
-			text,
-			root,
-			shape: shapeOf(root, true)
-		};
-	}
-	return last;
-}
+/** Reads the text last asked about once, so a cursor moving through unchanged text doesn't parse it again. */
+const read = memoLast((text) => {
+	const root = parseTree(text);
+	return { root, shape: shapeOf(root, true) };
+});
 
 /** Finds where an attribute sits in its element's start tag: its name and value. */
 function attributeRange(
