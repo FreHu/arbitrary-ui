@@ -356,6 +356,9 @@ app:
   saveViewInvalid: "{file} isn't valid JSON; fix it first."
   # Tooltip of saveView in a comparison with no aui file for its rules yet: the app asks which one.
   saveViewPickTitle: 'Asks which aui file keeps the rules for these files, then writes them there.'
+  # Says in the menu of saveView, and as its tooltip, why it is off for a comparison: a side is pasted, or a file the
+  # browser let the app read only once. openFiles is the button on the home page, "Open files…".
+  comparisonHasNoFile: "This view can't be saved, as the app can't open every side again from a file. It stays until you open something else. To save it, compare files picked with “Open files…”."
   # Warning after picking a file to keep a comparison's rules that is the own aui file of one of the
   # files compared. {name} is the name picked, e.g. orders.aui.json; {data} is that file, e.g. orders.json.
   rulesFileOwned: "{name} is {data}'s own aui file. Pick another one for the rules of files compared together."

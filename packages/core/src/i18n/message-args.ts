@@ -34,6 +34,7 @@ export interface MessageArgs {
 	'app.compareWithTitle': never;
 	'app.compareWithWhat': never;
 	'app.comparingSides': { sides: string | number };
+	'app.comparisonHasNoFile': never;
 	'app.comparisonNotSaved': never;
 	'app.conflict': never;
 	'app.conflictBeside': { name: string | number };

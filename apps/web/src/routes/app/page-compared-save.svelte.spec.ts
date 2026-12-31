@@ -8,8 +8,16 @@ import {
 import { EditorView } from '@codemirror/view';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import { cleanup } from 'vitest-browser-svelte';
 import { freshFolder, writeFile } from '#web/workspace/opfs-testing.ts';
-import { NOTHING_KEPT, openApp, refreshApp } from './page-testing';
+import { openFiles } from './open-files-testing';
+import {
+	dropOnPage,
+	NOTHING_KEPT,
+	openApp,
+	refreshApp,
+	rememberFolder
+} from './page-testing';
 
 const RULES = 'cities.aui.json';
 const MASK = { mask: 'redact' };
@@ -18,6 +26,16 @@ let dir: FileSystemDirectoryHandle;
 beforeEach(async () => {
 	dir = await freshFolder('compared-save-spec');
 });
+
+/** Answers the browser's save dialogs with `names` in turn, none for Cancel. */
+function saveInto(names: (string | undefined)[]) {
+	onTestFinished(() => void vi.restoreAllMocks());
+	return vi.spyOn(window, 'showSaveFilePicker').mockImplementation(async () => {
+		const name = names.shift();
+		if (!name) throw new DOMException('no', 'AbortError');
+		return writeFile(dir, name, '');
+	});
+}
 
 /** Compares a.csv and b.csv, picked in the browser's own picker with the aui files `beside`; the save dialog gives `saveAs` in turn. */
 async function compare(
@@ -32,14 +50,7 @@ async function compare(
 	for (const [name, aui] of Object.entries(beside))
 		handles.push(await writeFile(dir, name, JSON.stringify(aui)));
 	vi.spyOn(window, 'showOpenFilePicker').mockResolvedValue(handles);
-	const dialog = vi
-		.spyOn(window, 'showSaveFilePicker')
-		.mockImplementation(async () => {
-			const name = saveAs.shift();
-			if (!name) throw new DOMException('no', 'AbortError');
-			return writeFile(dir, name, '');
-		});
-	onTestFinished(() => void vi.restoreAllMocks());
+	const dialog = saveInto(saveAs);
 	await openApp(
 		{ layout: 'side', panes: 'files,preview' },
 		{ ...NOTHING_KEPT, ...kept }
@@ -81,6 +92,15 @@ const held = async (name = RULES) =>
 const options = async () => Object.values(await held().catch(() => ({})));
 const pause = () => new Promise((r) => setTimeout(r, 500));
 
+/** Saves the view, and checks that the mask is in the rules file and there again after a reload. */
+async function keepsMask() {
+	await button(true).click();
+	await expect.poll(options).toContainEqual(MASK);
+	await expect.element(button(false)).toBeVisible();
+	await refreshApp(1400);
+	await expect.poll(isMasked).toBe(true);
+}
+
 describe('Save view on a comparison', () => {
 	it('keeps a mask, there again as the comparison opens again', async () => {
 		await compare({}, [undefined, RULES]);
@@ -89,11 +109,7 @@ describe('Save view on a comparison', () => {
 		await pause();
 		// Cancelled: still to be saved.
 		await expect.element(button(true)).toBeVisible();
-		await button(true).click();
-		await expect.poll(options).toContainEqual(MASK);
-		await expect.element(button(false)).toBeVisible();
-		await refreshApp(1400);
-		await expect.poll(isMasked).toBe(true);
+		await keepsMask();
 	});
 
 	it('leaves what the file holds of other comparisons, and copies nothing of a compared file’s own aui file', async () => {
@@ -168,5 +184,93 @@ describe('Save view on a comparison', () => {
 		await panelClick(t('menu.maskNone'));
 		await expect.poll(options).not.toContainEqual(MASK);
 		expect(dialog).toHaveBeenCalledOnce();
+	});
+
+	const TEXTS = {
+		a: 'id,city\n1,Brno\n2,Ostrava\n',
+		b: 'id,city\n1,Brno\n2,Plzen\n'
+	};
+
+	it('keeps it for files dropped too', async () => {
+		const handles = [
+			await writeFile(dir, 'a.csv', TEXTS.a),
+			await writeFile(dir, 'b.csv', TEXTS.b)
+		];
+		saveInto([RULES]);
+		await openApp({ layout: 'side', panes: 'files,preview' }, NOTHING_KEPT);
+		await dropOnPage(handles);
+		await expect.poll(cities).toContain('Plzen');
+		await maskCities();
+		await keepsMask();
+	});
+
+	it('keeps it for the two files of a folder alone, not for others there', async () => {
+		await rememberFolder(
+			{
+				'a.csv': TEXTS.a,
+				'b.csv': TEXTS.b,
+				'c.csv': TEXTS.a,
+				'd.csv': TEXTS.b
+			},
+			{ dir: 'compared-save-spec', id: 'f', name: 'compared-save-spec' }
+		);
+		const dialog = saveInto([RULES, 'others.aui.json']);
+		/** Opens the app as a visit that showed two files of the folder compared left it. */
+		const comparing = async (...paths: string[]) => {
+			sessionStorage.setItem('arbitrary-ui:tab-shows', 'document');
+			await openApp(
+				{
+					folder: 'compared-save-spec',
+					layout: 'side',
+					panes: 'files,preview'
+				},
+				{
+					'arbitrary-ui:compared': JSON.stringify({
+						files: paths.map((path) => ({ id: 'f', path }))
+					})
+				}
+			);
+			await expect.poll(() => cityCells().length).toBeGreaterThan(0);
+		};
+		await comparing('a.csv', 'b.csv');
+		await maskCities();
+		await button(true).click();
+		await expect.poll(options).toContainEqual(MASK);
+		cleanup();
+		await comparing('a.csv', 'b.csv');
+		await expect.poll(isMasked).toBe(true);
+		cleanup();
+		await comparing('c.csv', 'd.csv');
+		expect(isMasked()).toBe(false);
+		const first = await held();
+		await maskCities();
+		await button(true).click();
+		await expect
+			.poll(async () =>
+				Object.values(await held('others.aui.json').catch(() => ({})))
+			)
+			.toContainEqual(MASK);
+		expect(await held()).toEqual(first);
+		expect(dialog).toHaveBeenCalledTimes(2);
+	});
+
+	it('of files the app can’t open again isn’t offered, stays unsaved, and says why', async () => {
+		const dialog = saveInto([RULES]);
+		await openApp({ layout: 'side', panes: 'files,preview' }, NOTHING_KEPT);
+		openFiles({ 'a.csv': TEXTS.a, 'b.csv': TEXTS.b });
+		await expect.poll(cities).toContain('Plzen');
+		await maskCities();
+		await pause();
+		await button(true).click();
+		await expect
+			.element(page.getByText(t('app.comparisonHasNoFile')))
+			.toBeVisible();
+		await expect
+			.element(page.getByRole('menuitem', { name: t('app.saveView') }))
+			.toBeDisabled();
+		await userEvent.keyboard('{Escape}');
+		await expect.element(button(true)).toBeVisible();
+		expect(isMasked()).toBe(true);
+		expect(dialog).not.toHaveBeenCalled();
 	});
 });

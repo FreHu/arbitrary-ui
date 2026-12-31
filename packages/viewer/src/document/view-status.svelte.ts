@@ -32,6 +32,8 @@ export class ViewStatus {
 	file = $state<string>();
 	/** Tells that the aui file isn't JSON, so nothing can be written into it. */
 	invalid = $state(false);
+	/** Says why no file can keep the view, where none can (SaveView.nowhere). */
+	nowhere = $state<string>();
 	/** Lists the aui files the options come from, with how many options each gives. */
 	auiFiles = $state<readonly AuiFileUsed[]>([]);
 	/** Saves the view; unset where the host can't keep it. */
@@ -70,6 +72,7 @@ export function fillViewStatus(
 		|| (!!view && edits.edits.length > 0 && !(view.atOnce && !view.invalid));
 	status.file = view?.file;
 	status.invalid = !!view?.invalid;
+	status.nowhere = view?.nowhere;
 	status.auiFiles = from.auiFiles ?? [];
 	status.save = view && (() => view.save(edits.edits));
 	status.always = view && (() => view.save(edits.edits, { always: true }));

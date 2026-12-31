@@ -16,6 +16,7 @@ import {
 import { uncertain } from '@arbitrary-ui/core/input/text-in';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import {
+	dataFilesAmong,
 	FOLDER_AUI,
 	loneDataFile,
 	sidecarNames
@@ -101,9 +102,7 @@ import {
 /** Says how files read together open: anew, or `again` as the document they show already. */
 interface OpenedHow {
 	again?: ShownDoc;
-	/** Lists the remembered files they are, where they are compared by their rules file. */
-	compared?: Current[];
-	/** Lists those among them the browser remembers. */
+	/** Lists those among them the browser remembers: where all are, their comparison goes by its rules file. */
 	remembered?: Current[];
 	/** Names the sides, where one has no file. */
 	sides?: Side[];
@@ -544,6 +543,7 @@ export class OpenDocument {
 	 */
 	saveView(edits: AuiEdit[], sources: AuiSources, ask: boolean) {
 		const s = this.shown;
+		if (s.savesNowhere) return;
 		if (s.comparing) {
 			inBackground(this.#saveRules(s, edits, ask));
 			return;
@@ -561,7 +561,8 @@ export class OpenDocument {
 	 */
 	get optionsWait(): boolean {
 		const s = this.shown;
-		if (s.comparing) return s.changesWait || s.written.aui !== s.rulesText;
+		if (s.comparing || s.savesNowhere)
+			return s.changesWait || s.written.aui !== s.rulesText;
 		return (
 			!!this.onDisk.needsPick.aui
 			|| this.onDisk.besideConflicts.aui !== undefined
@@ -803,9 +804,7 @@ export class OpenDocument {
 
 	/**
 	 * Shows files opened or dropped together, as filesToShow decides; where none reads, says why and
-	 * leaves what shows. `remembered`: those the browser remembers; `compared`: where they are compared by their
-	 * rules file. `again`:
-	 * the document they show already, read again: what the reader wrote on it goes along.
+	 * leaves what shows. `remembered`: those the browser remembers. `again`: the document they show already, read again: what the reader wrote on it goes along.
 	 */
 	async openRead(
 		read: ReadFile[],
@@ -824,8 +823,7 @@ export class OpenDocument {
 		filesRead: FilesRead,
 		{
 			again,
-			compared,
-			remembered = compared,
+			remembered = [],
 			sides = again?.sides,
 			onlyCompared,
 			viewEdits,
@@ -833,7 +831,24 @@ export class OpenDocument {
 			left
 		}: OpenedHow = {}
 	): Promise<boolean> {
-		const { read, unreadable, folder, folderAui, inOrder } = filesRead;
+		const { folder, folderAui, inOrder } = filesRead;
+		let { read, unreadable } = filesRead;
+		const data = dataFilesAmong(read);
+		// A folder's files played together are no comparison.
+		const compared =
+			!sides
+			&& folder === undefined
+			&& remembered.length > 1
+			&& remembered.length >= data.length
+				? remembered
+				: undefined;
+		if (!again && compared && this.#ws.rulesFor(compared)) {
+			const rules = await this.#ws.readRules(compared);
+			const isNew = (f: ReadFile) => !read.some((r) => r.name === f.name);
+			read = [...read, ...rules.read.filter(isNew)];
+			unreadable = [...unreadable, ...rules.unreadable];
+			filesRead = { ...filesRead, read, unreadable };
+		}
 		const s = filesToShow(read, unreadable, folder, folderAui, { inOrder });
 		// Opened as what their bytes are, not their names: said, so a wrong name gets fixed.
 		if (s.misnamed.length)
@@ -861,7 +876,7 @@ export class OpenDocument {
 		const next = this.#make({
 			...contentOf(s.content, written),
 			compared: again?.compared ?? compared ?? [],
-			remembered: again?.remembered ?? remembered ?? [],
+			remembered: again?.remembered ?? remembered,
 			filesRead,
 			sides,
 			opened: s.opened,
@@ -907,14 +922,13 @@ export class OpenDocument {
 	}
 
 	/**
-	 * Opens remembered files: one as itself, several together, compared by their rules file unless
-	 * `rules` is false (files dropped).
+	 * Opens remembered files, picked or dropped: one as itself, several together, compared by their rules file.
 	 */
-	openRemembered(picked: Current[], { rules = true } = {}) {
-		return this.#forReader(() => this.#openPicked(picked, rules));
+	openRemembered(picked: Current[]) {
+		return this.#forReader(() => this.#openPicked(picked));
 	}
 
-	async #openPicked(picked: Current[], rules: boolean) {
+	async #openPicked(picked: Current[]) {
 		if (picked.length === 1) {
 			await this.openFile(picked[0]);
 			return;
@@ -934,7 +948,6 @@ export class OpenDocument {
 		if (this.shown !== was) return;
 		await this.openRead(whole, unreadable, undefined, undefined, {
 			remembered: picked,
-			...(rules && { compared: picked }),
 			left
 		});
 	}
@@ -1060,25 +1073,15 @@ export class OpenDocument {
 			? sideNames(whole)
 			: undefined;
 		const remembered = whole.flatMap((s) => s.remembered ?? []);
-		// Single files each: only those have a rules file (Workspace.rulesFor).
-		const byRules =
-			!keys
-			&& remembered.length === dataOf(whole).length
-			&& remembered.every((at) => at.path === undefined);
-		const rules = byRules ? await this.#ws.readRules(remembered) : undefined;
 		return this.#openRead(
 			{
-				read: [...filesOf(whole, keys), ...(rules?.read ?? [])],
-				unreadable: [
-					...whole.flatMap((s) => s.unreadable ?? []),
-					...(rules?.unreadable ?? [])
-				],
+				read: filesOf(whole, keys),
+				unreadable: whole.flatMap((s) => s.unreadable ?? []),
 				folderAui: whole.flatMap((s) => s.folderAui ?? []),
 				inOrder: true
 			},
 			{
 				remembered,
-				...(byRules && { compared: remembered }),
 				...(keys && {
 					sides: dataOf(whole).map(({ side }, i) => ({
 						key: keys[i],
@@ -1112,7 +1115,7 @@ export class OpenDocument {
 	}
 
 	async #openKept(
-		{ files, inOrder, byRules, viewEdits }: KeptComparison,
+		{ files, inOrder, viewEdits }: KeptComparison,
 		wanted: () => boolean
 	): Promise<boolean> {
 		const sides = await Promise.all(
@@ -1124,7 +1127,6 @@ export class OpenDocument {
 				};
 			})
 		);
-		const rules = byRules ? await this.#ws.readRules(files) : undefined;
 		// One gone since makes another comparison of the rest.
 		if (dataOf(sides).length !== files.length || !wanted()) return false;
 		const read = inOrder
@@ -1132,11 +1134,8 @@ export class OpenDocument {
 			: sides.flatMap((s) => s.read);
 		return this.#openRead(
 			{
-				read: [...read, ...(rules?.read ?? [])],
-				unreadable: [
-					...sides.flatMap((s) => s.unreadable ?? []),
-					...(rules?.unreadable ?? [])
-				],
+				read,
+				unreadable: sides.flatMap((s) => s.unreadable ?? []),
 				// Two files of a folder each bring its `aui.json`.
 				folderAui: sides
 					.flatMap((s) => s.folderAui ?? [])
@@ -1145,7 +1144,6 @@ export class OpenDocument {
 			},
 			{
 				remembered: files,
-				...(byRules && { compared: files }),
 				onlyCompared: true,
 				viewEdits: new ViewEdits(viewEdits)
 			}

@@ -401,6 +401,10 @@ export class ShownDoc {
 	get rulesText(): string {
 		return this.written.rulesSaved ?? this.asRead.aui;
 	}
+	/** Says a side of the comparison shown is no file the app can open again, so no file can keep its view. An example's is kept with it. */
+	get savesNowhere(): boolean {
+		return !!this.comparison && !this.comparing && !this.exampleId;
+	}
 	/** Says files picked together are compared: Save view writes into their rules file. */
 	get comparing() {
 		return this.compared.length > 1;

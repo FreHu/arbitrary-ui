@@ -748,8 +748,7 @@
 			// A folder dropped to pick the other side from: which of its files is the reader's to say.
 			if (od.waiting && path !== undefined) folders.show(id, '');
 			else await od.openFile(opens.open);
-		} else if ('compare' in opens)
-			await od.openRemembered(opens.compare, { rules: false });
+		} else if ('compare' in opens) await od.openRemembered(opens.compare);
 		else {
 			const { once, folders, cut } = opens;
 			await od.openFiles(once, folders.length === 1 ? folders[0] : undefined);
@@ -1529,8 +1528,10 @@
 			!!shown.exampleId
 			|| (display.savesView
 				&& !ws.auiUnplaced
+				&& !shown.savesNowhere
 				&& !(shown.comparing && !savesInto)),
 		waits: od.optionsWait,
+		nowhere: shown.savesNowhere ? t('app.comparisonHasNoFile') : undefined,
 		save: (edits, how) => {
 			untrack(() => od.saveView(edits, fromSidecars.sources, !how?.atOnce));
 			if (how?.always) display.savesView = true;

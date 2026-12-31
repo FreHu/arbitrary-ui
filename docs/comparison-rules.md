@@ -14,6 +14,8 @@ Open the files together, then:
 
 **Save view** keeps the rules, and everything else you set in the comparison, such as a label, a mask or a sort. The first time, it asks which file to keep them in. What that file holds already stays, unless you took it out here. It applies to every comparison you keep in the same file.
 
+In the web app, **Save view** is off where a side is pasted, or a file the browser let the app read only once. The icon stays amber, and its menu says why. What you set lasts until you open something else.
+
 Differences a rule lets pass show faintly, and a note above the comparison counts them. The note also says what else isn't compared: comments, the order of keys, and values that read the same, such as `1` and `"1"`. In a diff of two lists, those items count as unchanged: click **show** after that count to see them.
 
 **Copy differences…** copies what still differs, as a Markdown list or a JSON Patch. `arbitrary-ui diff` writes the same ([cli.md](cli.md#the-differences-between-two-files)).

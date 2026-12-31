@@ -72,6 +72,7 @@ import {
 	type Seen
 } from './folder';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
+import { stringify } from '@arbitrary-ui/core/infer/json';
 import { Refusal } from '@arbitrary-ui/core/input/unreadable';
 import type { AuiFile, PartPlace } from '@arbitrary-ui/core/infer/aui';
 import {
@@ -139,10 +140,10 @@ export interface Opened extends Listing {
 	gone?: true;
 }
 
-/** Keys a set of files compared together, the same whatever order they were picked in. */
+/** Keys a set of files compared together, the same whatever order they were picked in; a folder's by their paths in it. */
 const comparedKey = (at: readonly Current[]) =>
 	at
-		.map((c) => c.id)
+		.map((c) => (c.path === undefined ? c.id : stringify([c.id, c.path])))
 		.sort()
 		.join('|');
 
@@ -1086,13 +1087,38 @@ export class Workspace {
 	}
 
 	/** Has the browser ask for a file to keep the rules of the files `at`, not the own aui file of one of them. */
-	#pickRulesFile(at: readonly Current[]) {
-		const compared = at.flatMap((c) => this.openedOf(c.id)?.entry ?? []);
+	async #pickRulesFile(at: readonly Current[]) {
+		const of: (Entry & { kind: 'file' })[] = [];
+		for (const c of at) {
+			const e = await this.#asSingle(c);
+			if (e) of.push(e);
+		}
 		return this.#pickPlace('aui', {
 			suggestedName: 'comparison.aui.json',
-			of: compared.filter((e) => e.kind === 'file'),
-			owners: compared.map((e) => e.name)
+			of,
+			owners: of.map((e) => e.name)
 		});
+	}
+
+	/** Gives a remembered file with its aui file, one of a folder as if it was remembered by itself. */
+	async #asSingle(
+		at: Current
+	): Promise<(Entry & { kind: 'file' }) | undefined> {
+		const e = this.openedOf(at.id)?.entry;
+		if (at.path === undefined) return e?.kind === 'file' ? e : undefined;
+		const f = await this.#fileOf(at.id, at.path);
+		if (!f) return undefined;
+		const aui = await f.dir
+			.getFileHandle(sidecarNames(f.name).aui)
+			.catch(() => undefined);
+		return {
+			id: at.id,
+			kind: 'file',
+			name: f.name,
+			handle: f.handle,
+			openedAt: 0,
+			aui
+		};
 	}
 
 	/** Counts the starts and ends of a save dialog: odd while one is open, or what it emptied isn't back yet. */

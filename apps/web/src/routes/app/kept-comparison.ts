@@ -19,8 +19,6 @@ export interface KeptComparison {
 	files: Current[];
 	/** Keeps the files in this order, not by their names (FilesRead.inOrder). */
 	inOrder?: boolean;
-	/** Says their rules file goes with them (ShownDoc.comparing). */
-	byRules?: boolean;
 	viewEdits?: KeptChoices | Choice[];
 }
 
@@ -41,7 +39,6 @@ export function comparisonToKeep(doc: ShownDoc): KeptComparison | undefined {
 	return {
 		files: remembered,
 		inOrder: filesRead.inOrder,
-		byRules: doc.comparing,
 		viewEdits: doc.written.viewEdits.toJSON()
 	};
 }

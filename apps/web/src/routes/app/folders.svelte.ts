@@ -3,6 +3,7 @@
 // opens as the document, in the preview, while the folder stays where it is. A folder's table is
 // its rows, never text in the editor; what the reader changes in it is kept per folder in this
 // browser. What each kind of folder does is its kind's (folder-kinds.ts, home.ts).
+import { dataFilesAmong } from '@arbitrary-ui/core/input/sidecar';
 import { untrack } from 'svelte';
 import { setOwn } from '@arbitrary-ui/core/infer/record';
 import { stringify } from '@arbitrary-ui/core/infer/json';
@@ -812,7 +813,7 @@ export class Folders implements KindHost {
 			unreadable,
 			undefined,
 			folderAui,
-			filesIn(id, read),
+			filesIn(id, dataFilesAmong(read)),
 			left
 		);
 	}

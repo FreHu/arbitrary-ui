@@ -1489,10 +1489,7 @@ describe('files the browser remembers, shown together', () => {
 	it.each<[string, (od: OpenDocument, ws: Workspace) => Promise<unknown>]>([
 		[
 			'dropped',
-			(od) =>
-				od.openRemembered([{ id: 'a.json' }, { id: 'c.json' }], {
-					rules: false
-				})
+			(od) => od.openRemembered([{ id: 'a.json' }, { id: 'c.json' }])
 		],
 		[
 			'compared in their folder',

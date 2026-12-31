@@ -209,3 +209,19 @@ export const openFolderApp = (
 	query: Record<string, string> = {},
 	kept: Record<string, string> = {}
 ) => openApp(query, { ...NOTHING_KEPT, ...kept });
+
+/** Drops `handles` on the page, as files and folders dragged from the desktop, listing the files among them. */
+export async function dropOnPage(handles: readonly FileSystemHandle[]) {
+	const data = new DataTransfer();
+	for (const h of handles)
+		if (h instanceof FileSystemFileHandle) data.items.add(await h.getFile());
+	const items = handles.map((h) => ({
+		kind: 'file',
+		getAsFileSystemHandle: () => Promise.resolve(h)
+	}));
+	const drop = new Event('drop', { bubbles: true, cancelable: true });
+	Object.defineProperty(drop, 'dataTransfer', {
+		value: { types: ['Files'], items, files: data.files }
+	});
+	dispatchEvent(drop);
+}

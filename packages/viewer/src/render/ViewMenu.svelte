@@ -57,11 +57,14 @@
 		return row && formatName(row);
 	});
 
-	const blocked = $derived(status.invalid || !status.save);
+	const blocked = $derived(
+		status.invalid || status.nowhere !== undefined || !status.save
+	);
 	/** Says where Save view writes, that it asks which file first, or why it can't. */
 	const saveTitle = $derived.by(() => {
 		if (status.invalid)
 			return t('app.saveViewInvalid', { file: status.file ?? '' });
+		if (status.nowhere) return status.nowhere;
 		return status.file
 			? t('app.saveViewTitle', { file: status.file })
 			: t('app.saveViewPickTitle');
@@ -90,6 +93,7 @@
 			disabled: !status.unsaved || blocked,
 			onclick: () => status.save?.()
 		},
+		...(status.nowhere ? [{ hint: status.nowhere }] : []),
 		...(status.always
 			? [
 					{

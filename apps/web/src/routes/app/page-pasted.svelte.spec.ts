@@ -16,6 +16,7 @@ import { madeUpToken } from '@arbitrary-ui/core/infer/token-testing';
 import { KEPT_TEXT, KEPT_WRITTEN } from './kept-text';
 import { touchScreen } from '@arbitrary-ui/viewer/render/touch-testing';
 import {
+	dropOnPage,
 	NOTHING_KEPT,
 	openApp,
 	pasteText,
@@ -365,17 +366,7 @@ describe('data pasted or picked', { timeout: 60_000 }, () => {
 			const dir = await freshFolder('dropped-spec');
 			const folder = await dir.getDirectoryHandle('sub', { create: true });
 			const note = await writeFile(dir, 'note.txt', 'Held at the border');
-			const data = new DataTransfer();
-			data.items.add(await note.getFile());
-			const items = [folder, note].map((h) => ({
-				kind: 'file',
-				getAsFileSystemHandle: () => Promise.resolve(h)
-			}));
-			const drop = new Event('drop', { bubbles: true, cancelable: true });
-			Object.defineProperty(drop, 'dataTransfer', {
-				value: { types: ['Files'], items, files: data.files }
-			});
-			dispatchEvent(drop);
+			await dropOnPage([folder, note]);
 			await expect.element(page.getByText('Held at the border')).toBeVisible();
 		});
 	});

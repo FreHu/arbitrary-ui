@@ -148,6 +148,7 @@
 	"app.saveViewTitle": "Save view changes to {file}",
 	"app.saveViewInvalid": "{file} isn't valid JSON; fix it first.",
 	"app.saveViewPickTitle": "Asks which aui file keeps the rules for these files, then writes them there.",
+	"app.comparisonHasNoFile": "This view can't be saved, as the app can't open every side again from a file. It stays until you open something else. To save it, compare files picked with “Open files…”.",
 	"app.rulesFileOwned": "{name} is {data}'s own aui file. Pick another one for the rules of files compared together.",
 	"app.pickedIsData": "{name} is the data itself, so nothing was saved into it. Save again and pick another name, such as {suggested}.",
 	"app.dialogRefused": "The browser didn't open its save dialog. That happens when reading {name} takes too long after your click. Try again.",
