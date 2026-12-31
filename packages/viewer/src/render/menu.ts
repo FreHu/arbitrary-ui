@@ -57,6 +57,10 @@ export type MenuItem =
 			icon?: Component<SVGAttributes<SVGSVGElement>>;
 			/** Shows a check mark slot; `true` draws the mark. */
 			checked?: boolean;
+			/** Says the checked lines are one choice among them: the menu opens from the keyboard on the chosen one. */
+			radio?: boolean;
+			/** Adds a muted line under the label: what picking it does, or why it can't be. */
+			description?: string;
 			/** Keeps the check mark's place empty, lining an item that isn't a toggle up with toggles beside it. */
 			aligned?: boolean;
 			/** Names the key that does the same, shown beside the label: 'F2', 'Shift+Enter'. */

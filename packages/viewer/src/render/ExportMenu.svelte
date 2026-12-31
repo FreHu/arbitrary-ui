@@ -12,7 +12,9 @@
 	import { oneOf } from '@arbitrary-ui/core/input/storage';
 	import type { SettingsStore } from '../settings.svelte.ts';
 	import { tooltip } from './tooltip.svelte.ts';
-	import ExportChoices from './ExportChoices.svelte';
+	import IconChevronDown from '~icons/lucide/chevron-down';
+	import ContextMenu from './ContextMenu.svelte';
+	import { below } from './floating';
 
 	let {
 		can,
@@ -87,9 +89,13 @@
 		picked = as;
 		onexport(as);
 	}
+
+	/** Holds where the menu opens; undefined while it's closed. */
+	let at = $state<{ x: number; y: number }>();
+	let arrow = $state<HTMLButtonElement>();
 </script>
 
-<div class={['export', { compact }]}>
+<span class={['split-button', { compact }]}>
 	<button
 		id="export"
 		aria-label={choices[next].button}
@@ -106,34 +112,43 @@
 			{choices[next].button}
 		</span>
 	</button>
-	<ExportChoices
-		choices={offers.map((as) => ({
-			id: as,
-			label: choices[as].label,
-			hint: choices[as].hint,
-			disabled: !allowed[as]
-		}))}
-		value={next}
-		onchoose={exportAs}
-		label={t('app.exportChoices')}
-		id="export-as"
+	<button
+		bind:this={arrow}
 		{disabled}
-		class="{buttonClass} export-more"
+		class={buttonClass}
+		aria-label={t('app.exportChoices')}
+		aria-haspopup="menu"
+		aria-expanded={at !== undefined}
+		{@attach tooltip(() => t('app.exportChoices'))}
+		onclick={() => (at = at ? undefined : below(arrow!))}
+	>
+		<IconChevronDown aria-hidden="true" />
+	</button>
+</span>
+{#if at}
+	<ContextMenu
+		{...at}
+		anchor={arrow}
+		label={t('app.exportChoices')}
+		items={offers.map((as) => ({
+			label: choices[as].label,
+			description: choices[as].hint,
+			radio: true,
+			checked: as === next,
+			disabled: !allowed[as],
+			onclick: () => exportAs(as)
+		}))}
+		onclose={() => (at = undefined)}
 	/>
-</div>
+{/if}
 
 <style>
 	@layer reset, base, components;
 	@layer components {
-		.export {
-			display: flex;
-		}
 		.export-now {
 			display: inline-flex;
 			align-items: center;
 			gap: 0.375rem;
-			border-top-right-radius: 0;
-			border-bottom-right-radius: 0;
 		}
 		.export-label {
 			@media (width < 48rem) {
@@ -142,13 +157,6 @@
 			.compact & {
 				display: none;
 			}
-		}
-		.export :global(.export-more) {
-			display: inline-flex;
-			align-items: center;
-			margin-left: -1px;
-			border-top-left-radius: 0;
-			border-bottom-left-radius: 0;
 		}
 	}
 </style>

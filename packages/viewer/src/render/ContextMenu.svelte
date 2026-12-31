@@ -34,6 +34,12 @@
 	/** Matches what the arrow keys walk, and the first of it takes the keyboard on opening from it. */
 	const ITEM = '[role^="menuitem"]:not(:disabled)';
 
+	/** Holds where the keyboard starts: the chosen one of a choice, else the first item. */
+	const start = () =>
+		items.some((i) => 'radio' in i && i.radio && i.checked)
+			? '.item[role="menuitemradio"][aria-checked="true"]'
+			: ITEM;
+
 	/** Holds the groups opened in place: an accordion, not a submenu, so a phone has no levels to fly out. */
 	let expanded = $state<string[]>([]);
 	const isOpen = (key: string) => expanded.includes(key);
@@ -54,6 +60,12 @@
 					]
 				: [{ item, depth }]
 		);
+	}
+
+	/** Names what a line is to a screen reader: a command, a toggle or one of a choice. */
+	function roleOf({ checked, radio }: LabelItem) {
+		if (checked === undefined) return 'menuitem';
+		return radio ? 'menuitemradio' : 'menuitemcheckbox';
 	}
 
 	/** Runs an item, then closes the menu unless the item keeps it open. */
@@ -100,7 +112,7 @@
 		onclose,
 		anchor,
 		centered,
-		focus: ITEM,
+		focus: start(),
 		focusOnlyFromKeyboard: true,
 		focusItself
 	}))}
@@ -108,7 +120,7 @@
 >
 	{#snippet labelItem(item: LabelItem, depth: number)}
 		<button
-			role={item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
+			role={roleOf(item)}
 			aria-checked={item.checked}
 			aria-keyshortcuts={item.shortcut ?? item.key}
 			disabled={item.disabled}
@@ -142,7 +154,14 @@
 					aria-hidden="true"
 				/>
 			{/if}
-			<span class="item-label">{item.label}</span>
+			{#if item.description}
+				<span class="item-words">
+					<span class="item-label">{item.label}</span>
+					<span class="item-description small-note">{item.description}</span>
+				</span>
+			{:else}
+				<span class="item-label">{item.label}</span>
+			{/if}
 			{#if item.note}<span class="item-note">{item.note}</span>{/if}
 			{#if item.shortcut ?? item.key}
 				<!-- aria-keyshortcuts names the key to a screen reader: not again in the label. -->
@@ -518,6 +537,25 @@
 		.check :global(.check-icon) {
 			width: 0.75rem;
 			height: 0.75rem;
+		}
+		/* A label with what it does under it. The words wrap at a width of their own, so that they don't
+		   make the menu as wide as its longest sentence. */
+		.item-words {
+			display: flex;
+			min-width: 0;
+			max-width: 18rem;
+			flex-direction: column;
+			gap: 0.125rem;
+		}
+		.item-words .item-label {
+			font-weight: var(--weight-medium);
+		}
+		.item:has(.item-words) {
+			align-items: baseline;
+			padding-block: 0.5rem;
+		}
+		.item:not(:disabled) .item-words .item-label {
+			color: var(--color-ink);
 		}
 		.item-label {
 			overflow: hidden;

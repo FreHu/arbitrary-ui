@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { pageStorage } from '../settings.svelte';
 import ExportMenu from './ExportMenu.svelte';
@@ -34,6 +34,33 @@ describe('Export', () => {
 		});
 		await exportButton().click();
 		expect(onexport).toHaveBeenLastCalledWith('schema');
+	});
+
+	it('opens from the keyboard on the choice Export makes; arrows skip one that is off', async () => {
+		const onexport = vi.fn();
+		await render(ExportMenu, {
+			store: pageStorage,
+			can: { files: false, fields: true, schema: true },
+			disabled: false,
+			onexport
+		});
+		const item = (name: RegExp) => page.getByRole('menuitemradio', { name });
+		const arrow = page.getByRole('button', { name: 'Export as…' });
+		arrow.element().focus();
+		await userEvent.keyboard('{Enter}');
+		await expect.element(item(/^Interactive page/)).toHaveFocus();
+		await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+		await expect
+			.element(item(/^The data with the added columns/))
+			.toHaveFocus();
+		await userEvent.keyboard('{Enter}');
+		expect(onexport).toHaveBeenLastCalledWith('fields');
+		await expect.element(arrow).toHaveFocus();
+		await userEvent.keyboard('{Enter}');
+		await expect
+			.element(item(/^The data with the added columns/))
+			.toHaveFocus();
+		await userEvent.keyboard('{Escape}');
 	});
 
 	it('says under a choice what this document makes of it, off or on', async () => {
