@@ -83,6 +83,7 @@
 			const under = JSON.parse(place) as Path;
 			const embed = { path: file };
 			if (link) return undefined;
+			const language = uiLanguage();
 			// The host's reader, the document's text and the locale are read as they are now: a host may
 			// pass them anew with each reading of the document.
 			const [localFile, own, locale] = untrack(() => [
@@ -90,7 +91,7 @@
 				s.text?.text,
 				s.format.locale
 			]);
-			return loadEmbed(localFile, embed, under, { own, locale });
+			return loadEmbed(localFile, embed, under, { own, locale, language });
 		},
 		{ report: false }
 	);
@@ -105,7 +106,7 @@
 	const auiOptions = $derived.by(() => {
 		const all =
 			'options' in read && Object.keys(read.options).length
-				? overEmbed(read, s.auiOptions)
+				? overEmbed(read.options, s)
 				: s.auiOptions;
 		return read.kind === 'markdown' ? placedOptions(read.doc, all, path) : all;
 	});
@@ -193,7 +194,7 @@
 		const value = shownDoc ?? shown;
 		if (!('options' in read) || !s.embedded) return;
 		const at = JSON.parse(place) as Path;
-		const brought = read;
+		const brought = read.options;
 		const embedded = {
 			path: at,
 			file,
@@ -202,7 +203,7 @@
 			unusedMasks: read.beside.unusedMasks,
 			titled,
 			get auiOptions() {
-				return embedUnder(brought, s.auiOptions);
+				return embedUnder(brought, s);
 			},
 			schemaOptions: read.beside.schemaOptions
 		};

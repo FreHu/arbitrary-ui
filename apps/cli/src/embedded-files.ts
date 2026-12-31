@@ -24,6 +24,7 @@ import {
 import { bytesOf, folderOfInput, type DataInput } from './data-input';
 import { namedIn } from './folder-files';
 import { sayFileWarnings } from './say-warnings';
+import type { PageSource } from '@arbitrary-ui/viewer/export/page';
 import type { EmbeddedRead } from '@arbitrary-ui/viewer/export/page-warnings';
 import {
 	exportFile,
@@ -62,7 +63,7 @@ const fileIn = (dir: string) => async (path: string) => {
 /**
  * Reads the files a markdown file embeds from `dir`, the folder it is in, each into its embed's place as
  * the data it holds (or the markdown it is, its own embeds left links). Without a folder, all stay links. `value` and nothing else for any other document.
- * `auiOptions` are the document's own, which go over theirs, as the page lays them.
+ * `around` holds the document's own, which go over theirs, as the page lays them; `language` is the one they are read in.
  */
 export async function withEmbeds(
 	value: unknown,
@@ -70,8 +71,14 @@ export async function withEmbeds(
 	{
 		own,
 		locale,
-		auiOptions: document
-	}: { own: string; locale?: string; auiOptions: AuiOptions }
+		language,
+		around
+	}: {
+		own: string;
+		locale?: string;
+		language: string;
+		around: Pick<PageSource, 'auiOptions' | 'ownOptions'>;
+	}
 ): Promise<Embedded> {
 	const hidden = new HiddenValues();
 	if (!(value instanceof MarkdownDoc) || !value.blocks.some(isEmbed))
@@ -87,7 +94,10 @@ export async function withEmbeds(
 		};
 	const localFile =
 		dir === undefined ? () => Promise.resolve(undefined) : fileIn(dir);
-	const placed = placedOptions(value, document);
+	const placed = {
+		auiOptions: placedOptions(value, around.auiOptions),
+		ownOptions: around.ownOptions && placedOptions(value, around.ownOptions)
+	};
 	const auiOptions: AuiOptions = {};
 	const schemaOptions: AuiOptions = {};
 	// By block, so they read in the file's order whichever embed is read first.
@@ -102,6 +112,7 @@ export async function withEmbeds(
 			const read = await loadEmbed(localFile, b, ['blocks', i, 'value'], {
 				own,
 				locale,
+				language,
 				// Every row, as a Parquet file opened alone counts them: report and expr total what they read.
 				whole: true
 			});
@@ -115,7 +126,7 @@ export async function withEmbeds(
 				return b;
 			}
 			if (read.kind === 'data' || read.kind === 'markdown') {
-				Object.assign(auiOptions, embedUnder(read, placed));
+				Object.assign(auiOptions, embedUnder(read.options, placed));
 				Object.assign(schemaOptions, read.beside.schemaOptions);
 				const own = read.kind === 'data' ? read.value : read.doc;
 				// Masked as the file opened alone is; the document's masks go over them, as in the app.
@@ -184,7 +195,8 @@ export async function exportWithEmbeds(
 	const embedded = await withEmbeds(doc.value, folderOfInput(input), {
 		own: textIn(bytesOf(input)),
 		locale: o.locale ?? o.language,
-		auiOptions: doc.auiOptions
+		language: o.language,
+		around: doc
 	});
 	hidden.addAll(embedded.hidden);
 	return {

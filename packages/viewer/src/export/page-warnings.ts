@@ -118,7 +118,11 @@ async function embedReads(
 	value: MarkdownDoc,
 	files: ReadonlyMap<string, CarriedFile>,
 	read: NonNullable<PageOptions['folder']>['read'],
-	{ auiOptions, locale }: { auiOptions: AuiOptions; locale?: string }
+	{
+		auiOptions,
+		locale,
+		language
+	}: { auiOptions: AuiOptions; locale?: string; language: string }
 ): Promise<EmbeddedRead[]> {
 	const blob = (bytes: Uint8Array | undefined) =>
 		bytes && new Blob([bytes as Uint8Array<ArrayBuffer>]);
@@ -126,7 +130,7 @@ async function embedReads(
 	for (const [i, b] of value.blocks.entries()) {
 		if (b.kind !== 'embed' || !files.has(b.path)) continue;
 		const at: Path = ['blocks', i, 'value'];
-		const o = { locale, whole: true };
+		const o = { locale, language, whole: true };
 		const original = await loadEmbed(
 			async (path) => blob(await read(path)),
 			b,
@@ -205,7 +209,8 @@ export async function pageWarnings(
 		value instanceof MarkdownDoc && folder
 			? await embedReads(value, files, folder.read, {
 					auiOptions,
-					locale
+					locale,
+					language
 				})
 			: [];
 	for (const e of embedded) {

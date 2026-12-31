@@ -5,7 +5,6 @@ import {
 	cellReading,
 	EACH,
 	layered,
-	parseAui,
 	resolveOptions,
 	type AuiOptions,
 	type Path
@@ -21,12 +20,12 @@ const host = (files: Files) => (path: string) =>
 const json = (value: unknown) => JSON.stringify(value);
 
 /** Reads the file at `path` as opening it alone does; gives its value and the options at a path in it. */
-function alone(files: Files, path: string) {
+function alone(files: Files, path: string, language = 'en') {
 	const slash = path.lastIndexOf('/') + 1;
 	const [dir, data] = [path.slice(0, slash), path.slice(slash)];
 	const layers = {
 		names: { data },
-		language: 'en',
+		language,
 		aui: files[path.replace(/\.\w+$/, '.aui.json')],
 		folders:
 			`${dir}aui.json` in files
@@ -50,10 +49,17 @@ function alone(files: Files, path: string) {
 }
 
 /** Reads it embedded, under a document whose own options and folder's `aui.json` are these. */
-async function embedded(files: Files, path: string, document: AuiOptions = {}) {
-	const read = await loadEmbed(host(files), { path }, under);
+async function embedded(
+	files: Files,
+	path: string,
+	document: { auiOptions: AuiOptions; ownOptions?: AuiOptions } = {
+		auiOptions: {}
+	},
+	language = 'en'
+) {
+	const read = await loadEmbed(host(files), { path }, under, { language });
 	if (read.kind !== 'data') throw new Error(read.kind);
-	const options = overEmbed(read, document);
+	const options = overEmbed(read.options, document);
 	return {
 		value: read.value,
 		at: (p: Path) => at(read.beside.schemaOptions, options, [...under, ...p])
@@ -131,65 +137,104 @@ describe('a file embedded in a document', () => {
 });
 
 describe('who wins over an embedded file’s options', () => {
-	const files = (own: object, more: Files = {}) => ({
-		'd/t.csv': 'ms\n1\n2\n',
-		't.csv': 'ms\n1\n2\n',
-		'aui.json': json({ ms: { label: 'Folder', sourceUnit: 'ms' } }),
+	const FOLDER = { ms: { label: 'Folder', sourceUnit: 'ms' } };
+	const files = (own: object, folder: object = FOLDER, more: Files = {}) => ({
+		'd/t.csv': 'ms,2024\n1,5\n2,6\n',
+		't.csv': 'ms,2024\n1,5\n2,6\n',
+		'aui.json': json(folder),
 		't.aui.json': json(own),
 		'd/t.aui.json': json(own),
 		...more
 	});
-	/** Gives the options of the document in the root folder: its folder's, with its own laid over. */
-	const document = (own: object = {}) =>
+	/** Gives the options of the document in the root folder: its folder's, with its own laid over, and its own alone. */
+	const document = (
+		own: object = {},
+		folder: object = FOLDER,
+		language = 'en'
+	) =>
 		documentOptions({
 			names: { data: 'report.md' },
-			language: 'en',
+			language,
 			aui: json(own),
-			folders: [{ path: 'aui.json', text: files({})['aui.json'] }]
-		}).auiOptions;
-	const label = async (path: string, own: object, doc: AuiOptions, more = {}) =>
-		(await embedded(files(own, more), path, doc)).at([0, 'ms'])?.label;
+			folders: [{ path: 'aui.json', text: json(folder) }]
+		});
+	const both = ['t.csv', 'd/t.csv'];
 
-	it.each([['t.csv'], ['d/t.csv']])(
+	it.each<[string, object, object, string?]>([
+		['a name', FOLDER, { ms: { label: 'Own' } }],
+		[
+			'an entry that fits the document too',
+			{ $: { files: [{ $: { match: '*' }, ...FOLDER }] } },
+			{ ms: { label: 'Own' } }
+		],
+		[
+			'a label per language',
+			{ ms: { label: { en: 'Folder', sk: 'Priečinok' } } },
+			{ ms: { label: { en: 'Own', sk: 'Vlastný' } } },
+			'sk'
+		],
+		[
+			'values that merge',
+			{ ms: { values: { 1: 'Folder', 2: 'Both' } } },
+			{ ms: { values: { 1: 'Own' } } }
+		]
+	])(
 		'its own aui file over the folder the document is in: %s',
-		async (path) => {
-			expect(await label(path, { ms: { label: 'Own' } }, document())).toBe(
-				'Own'
-			);
+		async (_, folder, own, language = 'en') => {
+			for (const path of both) {
+				const all = files(own, folder);
+				const doc = document(
+					{ ms: { values: { 9: 'Report' } } },
+					folder,
+					language
+				);
+				const read = await embedded(all, path, doc, language);
+				expect(read.at([0, 'ms']), path).toMatchObject(
+					alone(all, path, language).at([0, 'ms'])!
+				);
+			}
 		}
 	);
 
 	it('its own folder’s over the document’s folder', async () => {
 		const more = { 'd/aui.json': json({ ms: { label: 'Below' } }) };
-		expect(await label('d/t.csv', {}, document(), more)).toBe('Below');
+		const all = files({}, FOLDER, more);
+		const read = await embedded(all, 'd/t.csv', document());
+		expect(read.at([0, 'ms'])?.label).toBe('Below');
 	});
 
 	it.each([
 		['by name', { ms: { label: 'Report' } }],
+		['by name, as its folder says it too', { ms: { label: 'Folder' } }],
 		['by its place', { '$.blocks[1].value[].ms': { label: 'Report' } }],
 		[
 			'by its place, every block',
 			{ '$.blocks[*].value[].ms': { label: 'Report' } }
 		]
 	])('the document’s own aui file over all, %s', async (_, own) => {
-		for (const path of ['t.csv', 'd/t.csv']) {
+		const [{ label }] = Object.values(own);
+		for (const path of both) {
 			const doc = document(own);
-			expect(await label(path, { ms: { label: 'Own' } }, doc)).toBe('Report');
+			const over = await embedded(files({ ms: { label: 'Own' } }), path, doc);
+			expect(over.at([0, 'ms'])?.label).toBe(label);
 			// The options it doesn't set stay.
 			const read = await embedded(files({ ms: { decimals: 1 } }), path, doc);
-			expect(read.at([0, 'ms'])).toMatchObject({
-				label: 'Report',
-				decimals: 1
-			});
+			expect(read.at([0, 'ms'])).toMatchObject({ label, decimals: 1 });
 		}
 	});
 
+	it('the document’s own on a column with a number for a name', async () => {
+		const all = files({ 2024: { label: 'Own' } });
+		const doc = document({ 2024: { label: 'Report' } });
+		const read = await embedded(all, 't.csv', doc);
+		expect(read.at([0, '2024'])?.label).toBe('Report');
+	});
+
 	it('a mask of the file stays under the document’s options', async () => {
-		const { auiOptions } = parseAui('{ "ms": { "label": "Report" } }');
 		const read = await embedded(
 			files({ ms: { mask: 'redact' } }),
 			't.csv',
-			auiOptions
+			document({ ms: { label: 'Report' } })
 		);
 		expect(read.at([0, 'ms'])).toMatchObject({
 			label: 'Report',

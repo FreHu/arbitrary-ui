@@ -204,6 +204,7 @@
 		auiOptions={settings.auiOptions}
 		rulesFrom={settings.rulesFrom}
 		ownKeys={settings.ownKeys}
+		ownOptions={settings.ownOptions}
 		schemaOptions={settings.schemaOptions}
 		schema={settings.schema}
 		schemaFiles={settings.schemaFiles}

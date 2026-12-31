@@ -12,11 +12,12 @@ describe('an embedded workbook', () => {
 	it('stays a link past 3 MB: it is read whole, on the page’s thread', async () => {
 		const big = new Blob([new Uint8Array(3_000_001)]);
 		expect(
-			await loadEmbed(() => Promise.resolve(big), { path: 'big.xlsx' }, [
-				'blocks',
-				0,
-				'value'
-			])
+			await loadEmbed(
+				() => Promise.resolve(big),
+				{ path: 'big.xlsx' },
+				['blocks', 0, 'value'],
+				{ language: 'en' }
+			)
 		).toEqual({ kind: 'large', size: 3_000_001, limit: 3_000_000 });
 	});
 
@@ -40,7 +41,8 @@ describe('an embedded workbook', () => {
 		const read = await loadEmbed(
 			(p) => Promise.resolve(files[p]),
 			{ path: 'budget.xlsx' },
-			['blocks', 2, 'value']
+			['blocks', 2, 'value'],
+			{ language: 'en' }
 		);
 		expect(read.kind).toBe('data');
 		if (read.kind !== 'data') return;

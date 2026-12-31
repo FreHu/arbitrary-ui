@@ -3,21 +3,14 @@
 // the options they state moved under the place it shows at. MarkdownEmbed.svelte shows what this finds.
 import {
 	bareName,
-	canonical,
 	cellReading,
 	EACH,
-	inLanguage,
 	layered,
-	optionsOn,
 	parsePattern,
-	readAui,
 	resolveOptions,
-	writtenKey,
 	type AuiOptions,
-	type FieldOptions,
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
-import { uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import { withClefColumns } from '@arbitrary-ui/core/infer/formats/clef';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { toldBy, type FileRead } from '@arbitrary-ui/core/input/file-warnings';
@@ -39,7 +32,6 @@ import type { DocumentPart } from '@arbitrary-ui/core/plugins';
 import { joinPath, folderOf } from '@arbitrary-ui/core/input/folder-path';
 import {
 	readBeside,
-	readText,
 	type FolderReader
 } from '@arbitrary-ui/core/input/read-beside';
 import {
@@ -47,7 +39,6 @@ import {
 	optionsBeside,
 	unusedMasksOf
 } from '@arbitrary-ui/core/input/masked-file';
-import { FOLDER_AUI } from '@arbitrary-ui/core/input/sidecar';
 import {
 	withComments,
 	type UnusedMask
@@ -55,7 +46,7 @@ import {
 import { placeCellLooks } from '@arbitrary-ui/core/infer/place-cell-looks';
 import { schemaOptionsOf } from '@arbitrary-ui/core/infer/schema/schema';
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
-import type { LocalFile } from '../context';
+import type { LocalFile, RenderSettings } from '../context';
 
 /** Matches a block's HTML that opens with a heading, its words apart. */
 const OPENING_HEADING =
@@ -87,36 +78,36 @@ export interface EmbedBeside {
 	masksUnknown: boolean;
 	/** Lists the masks of its own aui file that hide nothing in it. */
 	unusedMasks: UnusedMask[];
-	/** Holds what the `aui.json` of the document's folder says to every file there: no choice of the document's (overEmbed). */
-	documentFolder: AuiOptions;
 }
 
-/** Holds what an embedded file brings, read (loadEmbed). */
-type Brought = {
-	options: AuiOptions;
-	beside: Pick<EmbedBeside, 'documentFolder'>;
-};
+/** Holds the options of the document around an embed: all, and those not its folder's `aui.json`'s (documentOptions). */
+type Around = Pick<RenderSettings, 'auiOptions' | 'ownOptions'>;
 
 /**
  * Lays the document's options over those an embedded file brings, option by option, whichever way the document names
  * the field: by its name, or by its place.
  */
-export const overEmbed = (read: Brought, document: AuiOptions): AuiOptions => ({
-	...document,
-	...embedUnder(read, document)
+export const overEmbed = (options: AuiOptions, around: Around): AuiOptions => ({
+	...around.auiOptions,
+	...embedUnder(options, around)
 });
 
 /**
  * Gives the options an embedded file brings, at its place, with the document's over them. By itself a name in the
- * document loses to them, as a path wins over a name. What the document's folder says to every file is left to that:
- * the file's own aui file wins over it, as opened alone. A field either masks stays masked: what reads the options,
- * such as a schema's marks, must know that its value isn't there.
+ * document loses to them, as a path wins over a name. What the document's folder says of a name is left to that: the
+ * file's own aui file wins over it, as opened alone. A field either masks stays masked: what reads the options, such as
+ * a schema's marks, must know that its value isn't there.
  */
 export function embedUnder(
-	{ options, beside }: Brought,
-	document: AuiOptions
+	options: AuiOptions,
+	{ auiOptions, ownOptions = auiOptions }: Around
 ): AuiOptions {
-	const own = withoutFolder(document, beside.documentFolder);
+	const named = (o: AuiOptions, names: boolean) =>
+		Object.entries(o).filter(([key]) => !!bareName(key) === names);
+	const own = Object.fromEntries([
+		...named(ownOptions, true),
+		...named(auiOptions, false)
+	]);
 	const out: AuiOptions = {};
 	for (const [pattern, brought] of Object.entries(options)) {
 		const over = resolveOptions(own, placeOf(pattern));
@@ -128,29 +119,13 @@ export function embedUnder(
 	return out;
 }
 
-/** Gives the place a path names, `[]` and `[*]` as every item. */
+/** Gives the place a path names, `[]` and `[*]` as every item; a field at its end is told from a place in a list. */
 const placeOf = (pattern: string): Path =>
-	parsePattern(pattern)!.map((s) => {
+	parsePattern(pattern)!.map((s, i, all) => {
 		if (s === '*') return EACH;
-		return /^\d+$/.test(s) ? Number(s) : s;
+		const field = i === all.length - 1 && !pattern.endsWith(`[${s}]`);
+		return /^\d+$/.test(s) && !field ? Number(s) : s;
 	});
-
-/** Leaves out of the document's options on a name those its folder's `aui.json` says just so. */
-function withoutFolder(document: AuiOptions, folder: AuiOptions): AuiOptions {
-	const out: AuiOptions = {};
-	for (const [key, options] of Object.entries(document)) {
-		const said = bareName(key) && optionsOn(folder, writtenKey(key));
-		out[key] = said
-			? Object.fromEntries(
-					Object.entries(options).filter(
-						([option, value]) =>
-							canonical(value) !== canonical(said[option as keyof FieldOptions])
-					)
-				)
-			: options;
-	}
-	return out;
-}
 
 /** Says what became of an embed's file. */
 export type EmbedState =
@@ -190,7 +165,8 @@ export type EmbedState =
  * Reads an embed's file for the place `under` (`['blocks', 3, 'value']`) as opening it alone reads it
  * (readFile): a plugin's file (Parquet, a workbook) as its document, else as text. Undefined bytes from
  * the host mean it isn't there. `own` is the document's own text, which a markdown file embedding
- * itself matches. `whole` reads every row of a file a plugin reads in part (the command line's counts).
+ * itself matches. `language` is the one the document's aui files are
+ * read in. `whole` reads every row of a file a plugin reads in part (the command line's counts).
  */
 export async function loadEmbed(
 	localFile: LocalFile | undefined,
@@ -199,8 +175,9 @@ export async function loadEmbed(
 	{
 		own,
 		locale,
+		language,
 		whole
-	}: { own?: string; locale?: string; whole?: boolean } = {}
+	}: { own?: string; locale?: string; language: string; whole?: boolean }
 ): Promise<Exclude<EmbedState, { kind: 'loading' }>> {
 	let blob: Blob | undefined;
 	try {
@@ -233,15 +210,8 @@ export async function loadEmbed(
 		return file && bytesOf(file);
 	};
 	// Which of its columns read as versions or as lists, and whether it has a header, its aui files say.
-	const alone = await optionsBeside(embed.path, reading);
+	const alone = await optionsBeside(embed.path, reading, language);
 	const beside = alone.auiOptions;
-	const folderText = folderOf(embed.path)
-		? await readText({ read: reading }, FOLDER_AUI)
-		: alone.folder;
-	const documentFolder = inLanguage(
-		readAui(folderText ?? '').file,
-		uiLanguage()
-	);
 	/** Moves the options that apply to it under its place; `stated` is what it states itself. */
 	const placed = (value: unknown, stated: AuiOptions | undefined) =>
 		embedOptions(withClefColumns(beside, stated ?? {}), under, value);
@@ -260,8 +230,7 @@ export async function loadEmbed(
 			),
 			under,
 			value
-		),
-		documentFolder
+		)
 	});
 	if (read.value) {
 		placeCellLooks(read.value, [], read.auiOptions);

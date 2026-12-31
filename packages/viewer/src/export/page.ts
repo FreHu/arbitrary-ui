@@ -489,7 +489,9 @@ export async function exportParts(
 			schema: undefined,
 			schemaFiles: undefined
 		}),
-		...(value instanceof MarkdownDoc && { markdown: true })
+		...(value instanceof MarkdownDoc && { markdown: true }),
+		// For the files it embeds alone.
+		...((whole || !embedsFiles(value)) && { ownOptions: undefined })
 	};
 	const { format } = doc;
 	// The page's data can't change, so neither does the day its formulas read: the exporter's, in the
@@ -543,7 +545,10 @@ export async function exportParts(
 	const plain =
 		plainCopy(
 			{ ...carried, ...said },
-			await embedsRead(carried.value, files, format.locale ?? doc.language),
+			await embedsRead(carried.value, files, {
+				locale: format.locale ?? doc.language,
+				language: doc.language
+			}),
 			checks
 		)
 		?? `<p style="${SENTENCE_STYLE}">${escapeHtml(say('document.exportNeedsScript'))}</p>`;
@@ -592,7 +597,7 @@ const HIDDEN = `:root[data-${RAN}] #${PLAIN_ID}{display:none}`;
 async function embedsRead(
 	value: unknown,
 	files: ReadonlyMap<string, CarriedFile>,
-	locale: string
+	{ locale, language }: { locale: string; language: string }
 ): Promise<PlainEmbeds> {
 	const read = new Map<string, EmbedState>();
 	if (!(value instanceof MarkdownDoc)) return read;
@@ -603,7 +608,7 @@ async function embedsRead(
 	for (const [i, b] of value.blocks.entries()) {
 		if (b.kind !== 'embed') continue;
 		const at = ['blocks', i, 'value'];
-		read.set(embedKey(at), await loadEmbed(file, b, at, { locale }));
+		read.set(embedKey(at), await loadEmbed(file, b, at, { locale, language }));
 	}
 	return read;
 }
@@ -654,12 +659,17 @@ function withEmbedSchemas(
 	);
 }
 
+/** Tells whether a document is a markdown file that embeds others. */
+const embedsFiles = (value: unknown) =>
+	value instanceof MarkdownDoc && value.blocks.some((b) => b.kind === 'embed');
+
 /** Leaves what lists a masked field's values out of the options a page carries. */
 function withoutHidden(doc: ExportedDoc, hidden: HiddenValues): ExportedDoc {
 	if (!hidden.any) return doc;
 	return {
 		...doc,
 		auiOptions: hidden.inOptions(doc.auiOptions),
+		...(doc.ownOptions && { ownOptions: hidden.inOptions(doc.ownOptions) }),
 		...(doc.schemaOptions && {
 			schemaOptions: hidden.inOptions(doc.schemaOptions)
 		})

@@ -188,6 +188,8 @@ export interface ValueEditing {
 
 export interface RenderSettings {
 	readonly auiOptions: AuiOptions;
+	/** Holds `auiOptions` without what the folder's `aui.json` says: over an embedded file's. Unset where that says nothing. */
+	readonly ownOptions?: AuiOptions;
 	/** Holds where a comparison's rules come from: they hide differences, so the comparison says so. */
 	readonly rulesFrom?: RulesFrom;
 	/** Lists the options the document's own aui file sets: what one names that isn't here is said. Unset where nobody can fix it. */

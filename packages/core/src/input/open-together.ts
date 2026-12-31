@@ -108,6 +108,8 @@ export interface Together {
 	optionsIn(language: string, over?: AuiFile): AuiOptions;
 	/** Gives what the files compared state themselves (Combined.stated), in `language`: under every aui file. */
 	statedIn(language: string): AuiOptions | undefined;
+	/** Gives the options without what the folders' `aui.json` say, where they have one (documentOptions' `ownOptions`). */
+	ownIn(language: string): AuiOptions | undefined;
 	/** Finds the file a path of the document leads into (sourceAt). */
 	sourceAt(path: Path): SourceHit | undefined;
 	/** Turns a file's name and a path in it into the document's path (documentPath). */
@@ -232,6 +234,7 @@ export function openTogether(
 		sources,
 		optionsIn: (language, over) =>
 			inLanguage(over ? mergeAui([merged.file, over]) : merged.file, language),
+		ownIn: (language) => merged.own && inLanguage(merged.own, language),
 		statedIn: (language) => c.stated && inLanguage(c.stated, language),
 		sourceAt: (path) => sourceAt(at, files, path),
 		documentPath: (name, path) => documentPath(at, files, name, path)

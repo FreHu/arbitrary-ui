@@ -65,6 +65,7 @@ export function filesShown(
 			text: together.text,
 			...(together.name && { name: together.name }),
 			auiOptions: together.optionsIn(m.language),
+			ownOptions: together.ownIn(m.language),
 			// Always named: the viewer keeps what a change leaves out.
 			fileOptions: together.statedIn(m.language),
 			css: '',

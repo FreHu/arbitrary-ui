@@ -79,6 +79,23 @@ describe('exportWithEmbeds', () => {
 		expect(tables[0].totals).toEqual(alone.totals);
 	});
 
+	it('reads the words of the aui files beside an embedded file in the language asked for', async () => {
+		const words = (en: string, sk: string) =>
+			JSON.stringify({ ms: { label: { en, sk } } });
+		const { doc } = await exportWithEmbeds(
+			folder.write({
+				'notes.md': '[Timings](timings.csv "embed")\n',
+				'timings.csv': TIMINGS,
+				'timings.aui.json': words('Took', 'Trvanie'),
+				'aui.json': words('Time', 'Čas')
+			}),
+			{ ...options<ExportOptions>(), language: 'sk' }
+		);
+		expect(doc.auiOptions['$.blocks[0].value[].ms']).toEqual({
+			label: 'Trvanie'
+		});
+	});
+
 	it("lays the markdown file's options over the embedded file's", async () => {
 		const { tables } = await reportFile({
 			'notes.md': '[Timings](timings.csv "embed")\n',

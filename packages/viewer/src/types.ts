@@ -33,6 +33,8 @@ import type { ComparedFiles, TextFile } from './export/export-document';
 /** Describes how to show a document, whatever its text. */
 export interface ViewerSettings {
 	auiOptions: AuiOptions;
+	/** Holds them without what the folder's `aui.json` says (documentOptions), where that says something. */
+	ownOptions?: AuiOptions;
 	/** Lists the aui files options come from, each with how many it sets (auiFilesUsed): named when more than one. */
 	auiFiles?: readonly AuiFileUsed[];
 	/** Lists the options the document's own aui file sets (ownKeys): one that names nothing here is said. */

@@ -166,6 +166,7 @@
 		auiOptions: givenOptions = {},
 		rulesFrom,
 		ownKeys = {},
+		ownOptions: givenOwn,
 		onmasknotes,
 		maskWarning,
 		format = {},
@@ -225,6 +226,8 @@
 		rulesFrom?: RulesFrom;
 		/** Lists the options the document's own aui file sets (ownKeys). */
 		ownKeys?: OwnKeys;
+		/** Holds the options without what the folder's `aui.json` says, where it says something. */
+		ownOptions?: AuiOptions;
 		/** Hears which of them hide nothing, a sentence each. */
 		onmasknotes?: (notes: readonly string[]) => void;
 		/** Hears of the masks that hide nothing, in place of the notes above the document (ViewerHost.maskWarning). */
@@ -363,6 +366,14 @@
 	/** Holds the options as the views read them: the reader's choices over the file's, before anything saves them. */
 	const shownOptions = $derived(
 		placedOptions(value, withChoices(auiOptions, choiceChanges))
+	);
+	/** Holds them without what the folder's `aui.json` says, for the files a markdown file embeds. */
+	const ownOptions = $derived(
+		givenOwn
+			&& placedOptions(
+				value,
+				withChoices(placedOptions(value, givenOwn), choiceChanges)
+			)
 	);
 	/**
 	 * Holds the mask edits as text, so masking (a walk over the whole document) runs again only when a
@@ -765,6 +776,9 @@
 		},
 		get ownKeys() {
 			return ownPlaced;
+		},
+		get ownOptions() {
+			return ownOptions;
 		}
 	};
 	setSettings(rendering);

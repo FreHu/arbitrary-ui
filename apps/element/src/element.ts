@@ -479,6 +479,7 @@ export class ArbitraryUiElement extends HTMLElement {
 			auiOptions: options.auiOptions,
 			auiFiles: auiFilesUsed(options.sources),
 			ownKeys: ownKeys(options.sources),
+			ownOptions: options.ownOptions,
 			schemaOptions: options.schemaOptions,
 			...(this.#schema && {
 				schema: this.#schema,

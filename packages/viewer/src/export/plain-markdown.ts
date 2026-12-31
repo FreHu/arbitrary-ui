@@ -194,7 +194,7 @@ function embedHtml(c: Context, block: Block<'embed'>, i: number): string {
 			const { beside } = read;
 			const s: RenderSettings = {
 				...c.s,
-				auiOptions: overEmbed(read, c.s.auiOptions),
+				auiOptions: overEmbed(read.options, c.s),
 				schemaOptions: { ...beside.schemaOptions, ...c.s.schemaOptions }
 			};
 			const shown = masked(

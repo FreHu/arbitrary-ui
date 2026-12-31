@@ -126,6 +126,7 @@ async function readValue(input: DataInput, o: ReadOptions) {
 		own: read.own,
 		value,
 		auiOptions,
+		ownOptions: read.ownOptions,
 		schemaOptions: read.schemaOptions,
 		optionsAt: optionsOf(placedOptions(value, auiOptions), read.schemaOptions),
 		markdown,
@@ -166,6 +167,7 @@ async function searchedEmbeds(
 	{
 		value,
 		auiOptions,
+		ownOptions,
 		schemaOptions,
 		own
 	}: Awaited<ReturnType<typeof readValue>>,
@@ -175,7 +177,8 @@ async function searchedEmbeds(
 	const read = await withEmbeds(value, dir, {
 		own: textIn(bytesOf(input)),
 		locale: o.format?.locale ?? o.language,
-		auiOptions
+		language: o.language,
+		around: { auiOptions, ownOptions }
 	});
 	const options = { ...placedOptions(value, auiOptions), ...read.auiOptions };
 	const shown = masked(read.value, options);

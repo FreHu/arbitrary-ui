@@ -71,7 +71,8 @@ describe('the page of awkward types', () => {
 		const read = await loadEmbed(
 			beside,
 			{ path: `awkward-parquet-types/${name}` },
-			['blocks', 1, 'value']
+			['blocks', 1, 'value'],
+			{ language: 'en' }
 		);
 		if (read.kind !== 'data') throw new Error(`${name}: ${read.kind}`);
 		return read;

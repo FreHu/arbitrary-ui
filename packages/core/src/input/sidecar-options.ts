@@ -274,7 +274,13 @@ export function mergedAui(
 	layers: AuiLayers,
 	/** Names the data's own aui file in what it says wrong. */
 	ownName = 'data.aui.json'
-): { file: AuiFile; problems: FileProblem[]; sources: AuiSources } {
+): {
+	file: AuiFile;
+	/** Holds the same without what the folders' files say; unset where there are none. */
+	own?: AuiFile;
+	problems: FileProblem[];
+	sources: AuiSources;
+} {
 	const problems: FileProblem[] = [];
 	const sources: AuiSources = {};
 	const names = layers.dataNames ?? [];
@@ -313,8 +319,8 @@ export function mergedAui(
 		? [{ file: layers.parts, source: { kind: 'parts' } }]
 		: [];
 	recordSources(sources, [...parts, ...own]);
-	const files = [folderFile, ...[...parts, ...own].map((l) => l.file)];
-	const file = mergeAui(files);
+	const nearer = [...parts, ...own].map((l) => l.file);
+	const file = mergeAui([folderFile, ...nearer]);
 	// Alone, a file's own mask wins over its folder's; compared, no file may show what another hides.
 	const settled = layers.compared
 		? mergeAui([
@@ -328,6 +334,9 @@ export function mergedAui(
 		: file;
 	return {
 		file: layers.over ? mergeAui([settled, layers.over]) : settled,
+		own: folders.length
+			? mergeAui([...nearer, ...(layers.over ? [layers.over] : [])])
+			: undefined,
 		problems,
 		sources
 	};
@@ -411,13 +420,18 @@ export interface DocumentLayers extends AuiLayers {
  */
 export function documentOptions(layers: DocumentLayers): {
 	auiOptions: AuiOptions;
+	/**
+	 * Holds the same without what the folder's `aui.json` says, where it has one: what the document itself asks of
+	 * the files it embeds, whose own aui files win over a folder's.
+	 */
+	ownOptions?: AuiOptions;
 	schemaOptions?: AuiOptions;
 	problems: FileProblem[];
 	/** Says where each aui option comes from, by key, then option (mergedAui). */
 	sources: AuiSources;
 } {
 	const names = sidecarNames(layers.names?.data ?? 'data.json');
-	const { file, problems, sources } = mergedAui(
+	const { file, own, problems, sources } = mergedAui(
 		{
 			...layers,
 			dataNames:
@@ -450,6 +464,8 @@ export function documentOptions(layers: DocumentLayers): {
 			...fileOptions,
 			...layers.comments
 		}),
+		// Always named: the viewer keeps what a change leaves out.
+		ownOptions: own && inLanguage(own, layers.language),
 		schemaOptions: withComments(
 			layers.comments,
 			schemaOptionsOf(layers.schema, layers.schemaFiles),

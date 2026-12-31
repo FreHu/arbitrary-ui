@@ -1676,6 +1676,7 @@
 	const settings: ViewerSettings = $derived({
 		auiOptions: shownOptions,
 		ownKeys: ownKeys(fromSidecars.sources),
+		ownOptions: fromSidecars.ownOptions,
 		// An exported comparison says what its rules leave out, as the app does.
 		rulesFrom,
 		schemaOptions: underOptions,
@@ -2325,6 +2326,7 @@
 				{cells}
 				{rulesFrom}
 				ownKeys={settings.ownKeys}
+				ownOptions={settings.ownOptions}
 				onmasknotes={(notes) => (maskNotes = { of: shown, notes })}
 				format={settings.format}
 				paging={settings.paging}

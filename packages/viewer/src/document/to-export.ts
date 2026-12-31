@@ -55,9 +55,9 @@ export function documentToExport({
 	// One that never read goes on, for the export to say why it won't.
 	const error = read.error ?? doc.readError;
 	if (!files || (!read.hasValue && error === undefined)) return undefined;
-	const auiOptions: AuiOptions = edits.length
-		? withAuiEdits(settings.auiOptions, edits)
-		: settings.auiOptions;
+	const withEdits = (options: AuiOptions) =>
+		edits.length ? withAuiEdits(options, edits) : options;
+	const auiOptions = withEdits(settings.auiOptions);
 	const shownName = files.title ?? (doc.name ? fileStem(doc.name) : 'export');
 	const { value } = read;
 	// Text that doesn't read is what the export names the line of.
@@ -90,6 +90,7 @@ export function documentToExport({
 		settings: {
 			auiOptions,
 			ownKeys: doc.ownKeys,
+			ownOptions: doc.ownOptions && withEdits(doc.ownOptions),
 			rulesFrom: doc.rulesFrom,
 			schemaOptions: settings.schemaOptions,
 			schema: settings.schema || undefined,

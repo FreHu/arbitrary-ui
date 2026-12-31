@@ -9,7 +9,16 @@ import {
 import { EMBED_MAX_BYTES } from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { madeUpToken } from '@arbitrary-ui/core/infer/token-testing';
-import { loadEmbed, readerFrom } from './markdown-embed';
+import { loadEmbed as load, readerFrom } from './markdown-embed';
+
+type Load = Parameters<typeof load>;
+/** Reads an embed for a reader of English. */
+const loadEmbed = (
+	host: Load[0],
+	embed: Load[1],
+	under: Load[2],
+	o?: Partial<Load[3]>
+) => load(host, embed, under, { language: 'en', ...o });
 
 /** Makes a host's reader over files by path; one named `broken` fails as a revoked permission would. */
 const folder =

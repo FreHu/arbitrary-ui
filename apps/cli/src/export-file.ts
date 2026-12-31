@@ -518,6 +518,8 @@ export interface ReadDocument {
 	/** Says how the text was read where its format leaves a choice, for finding places in it (readingOf). */
 	reading: TextReading;
 	auiOptions: AuiOptions;
+	/** Holds them without what the folder's aui.json says (documentOptions). */
+	ownOptions?: AuiOptions;
 	/** Says where each of the aui files' options comes from, before --options (mergedAui). */
 	sources: AuiSources;
 	/** Holds the schema an aui file names, where that is the one in use. */
@@ -666,16 +668,20 @@ export async function readDocument(
 					)
 				: o.auiText;
 		const fromFlag: string[] = [];
-		const { auiOptions, schemaOptions, sources, problems } = optionsWith(
-			flagText,
-			fromFlag
-		);
+		const { problems, ...options } = optionsWith(flagText, fromFlag);
 		said.unshift(...problems.map((p) => `${p.name}: ${p.error}`));
 		said.push(...fromFlag);
-		return { auiOptions, schemaOptions, sources, flagText, said };
+		return { ...options, flagText, said };
 	};
-	const { parsed, auiOptions, schemaOptions, sources, flagText, said } =
-		readAsStated(text, readBy, optionsOf, first);
+	const {
+		parsed,
+		auiOptions,
+		ownOptions,
+		schemaOptions,
+		sources,
+		flagText,
+		said
+	} = readAsStated(text, readBy, optionsOf, first);
 	warnings.push(...said);
 	const cells = cellReading(auiOptions);
 	const own = [
@@ -718,6 +724,7 @@ export async function readDocument(
 		parsed,
 		reading: readingOf(parsed, cells),
 		auiOptions,
+		ownOptions,
 		sources,
 		...(beside.schemaBy
 			&& schemaPath !== undefined && {
@@ -792,6 +799,7 @@ export async function exportFile(
 			read: read.fileRead,
 			...part,
 			log: !!parsed.log,
+			ownOptions: read.ownOptions,
 			schemaOptions,
 			// The schema describes the whole file: the page would flag the part against it.
 			schema: query === undefined ? schema?.text : undefined,
