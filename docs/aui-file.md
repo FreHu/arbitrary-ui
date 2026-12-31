@@ -61,7 +61,7 @@ A markdown file's tables, data blocks and embedded files are under `$.blocks`:
 - **Name a data block on its fence.** GitHub doesn't show the name, and the options stay on the block when the text around it changes. A renamed heading loses its options, and a place changes with every paragraph added above.
 - **Two blocks of one name:** the options reach the first. Letter case counts, so `sales` and `Sales` are two names.
 - **Places** start at 0 and count the text between blocks as blocks too.
-- **An embedded file's own aui file** applies too. The document's options win over it.
+- **An embedded file shows as it does opened alone**, with its own aui file and [its folder's `aui.json`](#options-for-a-whole-folder). The document's options win over them, option by option. What the `aui.json` beside the document says of a field by its name isn't the document's own, so the embedded file's aui file wins over that.
 
 ## Options
 
@@ -446,7 +446,7 @@ A total of amounts in different currencies means nothing. `convert` adds a colum
 
 ## Options for a whole folder
 
-An `aui.json` applies to every data file in its folder, but not in the folders inside it. It takes the same keys and options. A data file's own aui file wins over it, option by option.
+An `aui.json` applies to every data file in its folder, also where a markdown file embeds it, but not in the folders inside it. It takes the same keys and options. A data file's own aui file wins over it, option by option.
 
 **Save view** writes to the data file's own aui file, not to the folder's. Only an option that came from a [`files` entry](#options-for-some-files-only) goes back there.
 

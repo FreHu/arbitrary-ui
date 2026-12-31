@@ -1157,10 +1157,10 @@
 	const showing = $derived.by(
 		sameWhileEqual(() => ({
 			options: {
-				// An embedded file's, at the places it shows, under the document's own.
+				// An embedded file's, at the places it shows, with the document's own over them.
 				auiOptions: valueOptions({
-					...embedded.auiOptions,
-					...rendering.auiOptions
+					...rendering.auiOptions,
+					...embedded.auiOptions
 				}),
 				schemaOptions: valueOptions({
 					...embedded.schemaOptions,

@@ -174,9 +174,10 @@ async function searchedEmbeds(
 	const dir = folderOfInput(input);
 	const read = await withEmbeds(value, dir, {
 		own: textIn(bytesOf(input)),
-		locale: o.format?.locale ?? o.language
+		locale: o.format?.locale ?? o.language,
+		auiOptions
 	});
-	const options = { ...read.auiOptions, ...placedOptions(value, auiOptions) };
+	const options = { ...placedOptions(value, auiOptions), ...read.auiOptions };
 	const shown = masked(read.value, options);
 	if (!(shown instanceof MarkdownDoc)) return undefined;
 	const { frontMatter, blocks } = shown;
@@ -206,7 +207,7 @@ async function searchedEmbeds(
 			)
 		],
 		masks: read.hidden.any || holdsMasked(read.value, options),
-		optionsAt: optionsOf(options, schemaOptions),
+		optionsAt: optionsOf(options, { ...read.schemaOptions, ...schemaOptions }),
 		part: {
 			path: [],
 			value: {

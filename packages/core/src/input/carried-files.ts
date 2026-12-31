@@ -3,12 +3,15 @@
 // each text file among them names in turn, each with its masks applied (masked-file.ts). Names are found in the text as written, so a part that reads a file beside the
 // document needs no list of its own here: naming the file is enough.
 import { t } from '../i18n/language.svelte';
-import type { AuiOptions } from '../infer/aui';
+import { auiReads, type AuiOptions } from '../infer/aui';
+import { entriesOf, matchOf, ROOT_KEY } from '../infer/file-settings';
+import { isPlainObject } from '../infer/guards';
 import { namedLeftOut } from '../infer/left-out';
-import { stringify } from '../infer/json';
-import { isMarkdownName, parseMarkdown } from '../infer/markdown';
+import { parseJson, stringify } from '../infer/json';
+import { isMarkdownName, MarkdownDoc, parseMarkdown } from '../infer/markdown';
 import { decodeStart, textIn, type ReadBytes } from './text-in';
 import { baseName, extensionOf } from './file-name';
+import { matchesName } from './file-pattern';
 import { folderOf, joinPath } from './folder-path';
 import type { HiddenValues } from './hidden-values';
 import {
@@ -234,6 +237,11 @@ export async function carriedFiles(
 	doc: CarryingDocument
 ): Promise<Carried> {
 	const listed = new Set(files);
+	const embeds = new Set(
+		doc.value instanceof MarkdownDoc
+			? doc.value.blocks.flatMap((b) => (b.kind === 'embed' ? [b.path] : []))
+			: []
+	);
 	const found = new Map<string, Found>();
 	const unread = new Map<string, unknown>();
 	const schemas = new Set<string>();
@@ -295,6 +303,14 @@ export async function carriedFiles(
 		const { aui, schema, css } = sidecarNames(path);
 		for (const beside of side ? [] : [aui, schema, css])
 			if (listed.has(beside)) names.add(beside);
+		// Its folder's options apply to it wherever it is read, and what the document's folder says is told from what
+		// the document does by that file.
+		if (own?.fromFolder) {
+			names.add(joinPath(folderOf(path), FOLDER_AUI));
+			const said = stringsIn(own.auiOptions).join('\n');
+			for (const n of filesNamedIn(said, folderOf(path), files)) names.add(n);
+		}
+		if (embeds.has(path) && listed.has(FOLDER_AUI)) names.add(FOLDER_AUI);
 		const carried = f.result;
 		if (!side) {
 			const start = carried.text
@@ -306,6 +322,8 @@ export async function carriedFiles(
 				if (n !== undefined && listed.has(n)) names.add(n);
 		}
 		if (!carried.text || carried.bytes.length > SCANNED_BYTES) return;
+		// It names files its folder has, not files this document shows: what applies to a file is looked through with it.
+		if (baseName(path) === FOLDER_AUI) return;
 		const text = textIn(carried.bytes);
 		for (const n of filesNamedIn(text, folderOf(path), files)) names.add(n);
 		// A schema's own files are parts of it.
@@ -354,7 +372,38 @@ export async function carriedFiles(
 		out.unused.push(...f.unused);
 		waiting.push(...f.names);
 	}
+	for (const [path, { bytes }] of out.files)
+		if (baseName(path) === FOLDER_AUI)
+			out.files.set(path, forCarried(path, bytes, [...out.files.keys()]));
 	return out;
+}
+
+/**
+ * Leaves out of a folder's `aui.json` the `files` entries for none of its files that go, `carried`: they name
+ * others, whose masks aren't known here.
+ */
+function forCarried(
+	path: string,
+	bytes: Uint8Array,
+	carried: readonly string[]
+): CarriedFile {
+	const text = textIn(bytes);
+	const raw = auiReads(text) && text.trim() ? parseJson(text) : undefined;
+	const entries = entriesOf(raw);
+	if (!isPlainObject(raw) || !entries.length) return asCarried(bytes);
+	const here = carried
+		.filter((p) => folderOf(p) === folderOf(path) && !AUI_FILE.test(p))
+		.map(baseName);
+	const kept = entries.filter((entry) => {
+		const match = matchOf(entry);
+		return match && here.some((name) => matchesName(match, name));
+	});
+	if (kept.length === entries.length) return asCarried(bytes);
+	const left = {
+		...raw,
+		[ROOT_KEY]: { ...(raw[ROOT_KEY] as object), files: kept }
+	};
+	return asCarried(new TextEncoder().encode(`${stringify(left, '\t')}\n`));
 }
 
 /** Leaves what lists a masked field's values out of an aui file beside the data. */

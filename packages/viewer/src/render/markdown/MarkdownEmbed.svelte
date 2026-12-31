@@ -29,6 +29,7 @@
 	import { AsyncValue } from '../async-value.svelte';
 	import { localFileProblem } from '../local-file-note';
 	import {
+		embedUnder,
 		loadEmbed,
 		overEmbed,
 		readerFrom,
@@ -104,7 +105,7 @@
 	const auiOptions = $derived.by(() => {
 		const all =
 			'options' in read && Object.keys(read.options).length
-				? overEmbed(read.options, s.auiOptions)
+				? overEmbed(read, s.auiOptions)
 				: s.auiOptions;
 		return read.kind === 'markdown' ? placedOptions(read.doc, all, path) : all;
 	});
@@ -192,6 +193,7 @@
 		const value = shownDoc ?? shown;
 		if (!('options' in read) || !s.embedded) return;
 		const at = JSON.parse(place) as Path;
+		const brought = read;
 		const embedded = {
 			path: at,
 			file,
@@ -199,7 +201,9 @@
 			masks: masksOwn,
 			unusedMasks: read.beside.unusedMasks,
 			titled,
-			auiOptions: read.options,
+			get auiOptions() {
+				return embedUnder(brought, s.auiOptions);
+			},
 			schemaOptions: read.beside.schemaOptions
 		};
 		return untrack(() => s.embedded!.add(embedded));

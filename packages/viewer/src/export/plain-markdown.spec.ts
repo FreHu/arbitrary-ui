@@ -104,6 +104,16 @@ describe('the plain copy of a markdown file', () => {
 		expect(html).toContain(t('value.markdownEmbedMissing', { name: 'Gone' }));
 	});
 
+	it('holds an embedded file as opened alone, by the aui.json of its folder', async () => {
+		const html = await plain('[T](d/t.csv "embed")\n', {
+			'd/t.csv': 'load,a|b,n/a\nparse,c,7\n',
+			'd/aui.json':
+				'{ "$": { "files": [{ "$": { "match": "t.csv", "header": false }, "column 3": { "label": "Took" } }] } }'
+		});
+		expect(html).toContain('>Took</th>');
+		expect(html).toContain('<td>load</td>');
+	});
+
 	it('says how many values of an embedded file break its schema', async () => {
 		const text = '[Orders](orders.csv "embed")\n';
 		const files = { 'orders.csv': 'id,total\n1,20\n' };

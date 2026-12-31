@@ -33,17 +33,23 @@ describe('an embedded workbook', () => {
 				rows: [['Chairs', 640]]
 			}
 		]);
+		const files: Record<string, Blob> = {
+			'budget.xlsx': new Blob([bytes]),
+			'aui.json': new Blob(['{ "$.Q1[].Cost": { "label": "Paid" } }'])
+		};
 		const read = await loadEmbed(
-			(p) =>
-				Promise.resolve(p === 'budget.xlsx' ? new Blob([bytes]) : undefined),
+			(p) => Promise.resolve(files[p]),
 			{ path: 'budget.xlsx' },
 			['blocks', 2, 'value']
 		);
 		expect(read.kind).toBe('data');
 		if (read.kind !== 'data') return;
 		expect(Object.keys(read.value as object)).toEqual(['Q1', 'Q2']);
-		expect(
-			Object.keys(read.options).some((k) => k.startsWith('$.blocks[2].value'))
-		).toBe(true);
+		// As opened alone: what the workbook states lies under what the aui.json of its folder says.
+		const states = Object.keys(read.beside.schemaOptions);
+		expect(states.some((k) => k.startsWith('$.blocks[2].value'))).toBe(true);
+		expect(read.options).toEqual({
+			'$.blocks[2].value.Q1[].Cost': { label: 'Paid' }
+		});
 	});
 });

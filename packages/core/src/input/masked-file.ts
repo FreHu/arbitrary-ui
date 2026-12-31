@@ -38,6 +38,7 @@ import { folderOf, joinPath } from './folder-path';
 import type { HiddenValues } from './hidden-values';
 import { FOLDER_AUI, sidecarNames } from './sidecar';
 import {
+	auiFilesUsed,
 	mergedAui,
 	ownKeys,
 	ownMasks,
@@ -77,7 +78,7 @@ export const asCarried = (bytes: Uint8Array): CarriedFile =>
 /**
  * Reads the options that apply to the file at `path` opened alone, its own aui file's over its folder's
  * `aui.json`, their words in `language`. `unknown` where one of them isn't JSON; `own` and `folder` hold their
- * texts, and `ownMasks` the keys its own one masks.
+ * texts, `fromFolder` whether any that applies is the folder's, and `ownMasks` the keys its own one masks.
  */
 export async function optionsBeside(
 	path: string,
@@ -88,6 +89,7 @@ export async function optionsBeside(
 	unknown: boolean;
 	own?: string;
 	folder?: string;
+	fromFolder: boolean;
 	ownMasks: string[];
 }> {
 	const at = (name: string) => joinPath(folderOf(path), name);
@@ -111,6 +113,7 @@ export async function optionsBeside(
 		auiOptions: inLanguage(file, language),
 		...(own !== undefined && { own }),
 		...(folder !== undefined && { folder }),
+		fromFolder: auiFilesUsed(sources).some((f) => f.kind === 'folder'),
 		ownMasks: ownMasks(ownKeys(sources)),
 		unknown: [own, folder].some((text) => text && readAui(text).invalid)
 	};

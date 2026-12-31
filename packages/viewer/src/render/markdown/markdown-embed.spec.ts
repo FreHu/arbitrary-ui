@@ -109,6 +109,22 @@ describe('loadEmbed', () => {
 		});
 	});
 
+	it('brings what its folder says of a markdown file, its block names placed in it', async () => {
+		const read = await loadEmbed(
+			folder({
+				'in/part.md': '# Part\n\n```csv #sales\na,b\n1,2\n```\n',
+				'in/aui.json':
+					'{ "$": { "files": [{ "$": { "match": "*.md" }, "$.blocks.sales[].a": { "label": "A" } }] }, "b": { "label": "B" } }'
+			}),
+			{ path: 'in/part.md' },
+			under
+		);
+		expect('options' in read && read.options).toMatchObject({
+			'$.blocks[1].value.blocks[1].value[].a': { label: 'A' },
+			'$.blocks[1].value.blocks[].value[].b': { label: 'B' }
+		});
+	});
+
 	it('leaves a markdown file that embeds itself a link', async () => {
 		const own = '[Me](me.md "embed")\n';
 		expect(
@@ -207,6 +223,23 @@ describe('loadEmbed, a plugin’s file', () => {
 			options: { '$.blocks[1].value.rows[*].a': { label: 'Amount' } }
 		});
 		expect(seen.at(-1)?.whole).toBeUndefined();
+	});
+
+	it('brings what its folder says of it, over what it states', async () => {
+		const read = await loadEmbed(
+			folder({
+				't.tally': '1,2',
+				'aui.json':
+					'{ "$": { "files": [{ "$": { "match": "*.tally" }, "$.rows[*].a": { "decimals": 1 } }] } }'
+			}),
+			{ path: 't.tally' },
+			under
+		);
+		const at = '$.blocks[1].value.rows[*].a';
+		expect(read).toMatchObject({
+			options: { [at]: { decimals: 1 } },
+			beside: { schemaOptions: { [at]: { label: 'A' } } }
+		});
 	});
 
 	it('says why its plugin couldn’t read it, and how much of a big one shows', async () => {

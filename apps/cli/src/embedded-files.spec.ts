@@ -56,6 +56,29 @@ describe('exportWithEmbeds', () => {
 		expect(tables[0].totals.map((t) => t.value)).toEqual([240]);
 	});
 
+	it('reads an embedded file as its folder says, counting what opening it alone counts', async () => {
+		const files = {
+			'notes.md': '# Notes\n\n[Timings](timings.csv "embed")\n',
+			'timings.csv': 'load,x,n/a\nparse,y,80\ndraw,z,40\n',
+			'aui.json':
+				'{ "$": { "files": [{ "$": { "match": "timings.csv", "header": false }, "column 3": { "aggregate": "sum", "sourceUnit": "ms" } }] } }'
+		};
+		const { tables, warnings } = await reportFile(files);
+		expect(warnings).toEqual([]);
+		const { doc } = await exportWithEmbeds(
+			folder.write(files).replace('notes.md', 'timings.csv'),
+			options<ExportOptions>()
+		);
+		const [alone] = reportOf(
+			doc.value,
+			doc.auiOptions,
+			doc.format,
+			doc.schemaOptions
+		);
+		expect(tables[0].items).toBe(3);
+		expect(tables[0].totals).toEqual(alone.totals);
+	});
+
 	it("lays the markdown file's options over the embedded file's", async () => {
 		const { tables } = await reportFile({
 			'notes.md': '[Timings](timings.csv "embed")\n',
@@ -109,11 +132,14 @@ describe('exportWithEmbeds', () => {
 		);
 		const { tables, warnings } = await reportFile({
 			'notes.md': '# Trips\n\n[Trips](trips.parquet "embed")\n',
-			'trips.parquet': new Uint8Array(trips)
+			'trips.parquet': new Uint8Array(trips),
+			'aui.json': '{ "ended": { "aggregate": "count" } }'
 		});
 		expect(warnings).toEqual([]);
 		const rows = tables.find((t) => t.path === '$.blocks.trips.trips');
 		expect(rows?.items).toBeGreaterThan(1000);
+		// What the aui.json of its folder asks for.
+		expect(rows?.totals.map((t) => t.aggregate)).toContain('count');
 	});
 
 	it('leaves a file that embeds nothing as exportFile reads it', async () => {

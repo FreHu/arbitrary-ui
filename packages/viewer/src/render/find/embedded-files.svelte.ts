@@ -17,8 +17,9 @@ export interface EmbeddedFile {
 	unusedMasks: readonly UnusedMask[];
 	/** Says its own first heading shows in place of the link's caption. */
 	titled: boolean;
-	/** Holds what the file, its aui file and its schema say, by paths in the document. */
-	auiOptions: AuiOptions;
+	/** Holds what the aui files beside the file say, the document's options over them, by paths in the document. */
+	readonly auiOptions: AuiOptions;
+	/** Holds what the file states itself, and its schema. */
 	schemaOptions: AuiOptions;
 }
 

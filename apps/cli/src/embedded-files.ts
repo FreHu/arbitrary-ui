@@ -7,12 +7,17 @@ import {
 	MarkdownDoc,
 	type MarkdownBlock
 } from '@arbitrary-ui/core/infer/markdown';
-import { holdsMasked, masked } from '@arbitrary-ui/core/infer/as-shown';
+import {
+	holdsMasked,
+	masked,
+	placedOptions
+} from '@arbitrary-ui/core/infer/as-shown';
 import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
 import { unusedMaskText } from '@arbitrary-ui/core/input/sidecar-options';
 import { leftOutUnderMasks } from '@arbitrary-ui/core/input/schema-note';
 import { formatBytes } from '@arbitrary-ui/core/infer/values/bytes-and-rates';
 import {
+	embedUnder,
 	loadEmbed,
 	type EmbedState
 } from '@arbitrary-ui/viewer/render/markdown/markdown-embed';
@@ -32,8 +37,10 @@ import { textIn } from '@arbitrary-ui/core/input/text-in';
 export interface Embedded {
 	/** Holds the document with each embed read in as a data block of the same name, at the same place. */
 	value: unknown;
-	/** Holds the options the embedded files and their aui files state, at the embeds' places. */
+	/** Holds what the aui files beside the embedded files say, at the embeds' places, the document's options over them. */
 	auiOptions: AuiOptions;
+	/** Holds what the embedded files state themselves, and their schemas, at the same places. */
+	schemaOptions: AuiOptions;
 	/** Holds what the masks of the embedded files' own aui files hide. */
 	hidden: HiddenValues;
 	/** Lists the embeds that stay links, and why, and the masks of the others' own aui files that hide nothing. */
@@ -55,18 +62,23 @@ const fileIn = (dir: string) => async (path: string) => {
 /**
  * Reads the files a markdown file embeds from `dir`, the folder it is in, each into its embed's place as
  * the data it holds (or the markdown it is, its own embeds left links). Without a folder, all stay links. `value` and nothing else for any other document.
- * The document's own options go over the returned ones, as the page lays them.
+ * `auiOptions` are the document's own, which go over theirs, as the page lays them.
  */
 export async function withEmbeds(
 	value: unknown,
 	dir: string | undefined,
-	{ own, locale }: { own: string; locale?: string }
+	{
+		own,
+		locale,
+		auiOptions: document
+	}: { own: string; locale?: string; auiOptions: AuiOptions }
 ): Promise<Embedded> {
 	const hidden = new HiddenValues();
 	if (!(value instanceof MarkdownDoc) || !value.blocks.some(isEmbed))
 		return {
 			value,
 			auiOptions: {},
+			schemaOptions: {},
 			hidden,
 			warnings: [],
 			holds: [],
@@ -75,7 +87,9 @@ export async function withEmbeds(
 		};
 	const localFile =
 		dir === undefined ? () => Promise.resolve(undefined) : fileIn(dir);
-	let auiOptions: AuiOptions = {};
+	const placed = placedOptions(value, document);
+	const auiOptions: AuiOptions = {};
+	const schemaOptions: AuiOptions = {};
 	// By block, so they read in the file's order whichever embed is read first.
 	const warnings: string[][] = [];
 	const holds: string[] = [];
@@ -101,12 +115,8 @@ export async function withEmbeds(
 				return b;
 			}
 			if (read.kind === 'data' || read.kind === 'markdown') {
-				// The schema's names under the file's own options, as for the file opened alone.
-				auiOptions = {
-					...auiOptions,
-					...read.beside.schemaOptions,
-					...read.options
-				};
+				Object.assign(auiOptions, embedUnder(read, placed));
+				Object.assign(schemaOptions, read.beside.schemaOptions);
 				const own = read.kind === 'data' ? read.value : read.doc;
 				// Masked as the file opened alone is; the document's masks go over them, as in the app.
 				const shown = masked(own, read.beside.masks);
@@ -149,6 +159,7 @@ export async function withEmbeds(
 	return {
 		value: new MarkdownDoc(value.frontMatter, blocks, value.frontMatterError),
 		auiOptions,
+		schemaOptions,
 		hidden,
 		holds,
 		fileWarnings: Object.values(found).flat(),
@@ -172,7 +183,8 @@ export async function exportWithEmbeds(
 	);
 	const embedded = await withEmbeds(doc.value, folderOfInput(input), {
 		own: textIn(bytesOf(input)),
-		locale: o.locale ?? o.language
+		locale: o.locale ?? o.language,
+		auiOptions: doc.auiOptions
 	});
 	hidden.addAll(embedded.hidden);
 	return {
@@ -184,7 +196,10 @@ export async function exportWithEmbeds(
 			...doc,
 			value: embedded.value,
 			embedded: embedded.embedded,
-			auiOptions: { ...embedded.auiOptions, ...doc.auiOptions }
+			auiOptions: { ...doc.auiOptions, ...embedded.auiOptions },
+			...(embedded.value !== doc.value && {
+				schemaOptions: { ...embedded.schemaOptions, ...doc.schemaOptions }
+			})
 		},
 		warnings: [
 			...new Set([
