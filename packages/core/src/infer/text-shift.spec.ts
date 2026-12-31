@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { linePlace, rangeAfter, shiftBetween, textMark } from './text-shift';
+import {
+	changedText,
+	linePlace,
+	rangeAfter,
+	shiftBetween,
+	textMark
+} from './text-shift';
 
 /** Finds where the word `[…]` marks in `from` went in `to`, as the text there with `[…]` around it. */
 function moved(from: string, to: string): string | undefined {
@@ -98,5 +104,25 @@ describe('a text’s mark', () => {
 	it('is another for another text, and the same whatever its line ends', () => {
 		expect(textMark('a,1\nb,2\n')).toBe(textMark('a,1\r\nb,2\n'));
 		expect(textMark('a,1\nb,2\n')).not.toBe(textMark('b,2\na,1\n'));
+	});
+});
+
+describe('changedText', () => {
+	const change = {
+		start: 10,
+		end: 11,
+		text: '20',
+		was: '2',
+		of: '[1,\n {"n":2}]'
+	};
+
+	it('writes the change where its place moved to', () => {
+		expect(changedText(change, change.of)).toBe('[1,\n {"n":20}]');
+		expect(changedText(change, '[0,\n {"n":2}]')).toBe('[0,\n {"n":20}]');
+	});
+
+	it('writes nothing where the place changed, or holds something else', () => {
+		expect(changedText(change, '[1,\n {"n":3}]')).toBeUndefined();
+		expect(changedText({ ...change, was: '3' }, change.of)).toBeUndefined();
 	});
 });

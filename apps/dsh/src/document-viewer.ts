@@ -11,7 +11,7 @@ import {
 } from '@arbitrary-ui/core/infer/aui-rename';
 import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
 import { stringify } from '@arbitrary-ui/core/infer/json';
-import { rangeAfter } from '@arbitrary-ui/core/infer/text-shift';
+import { changedText } from '@arbitrary-ui/core/infer/text-shift';
 import { routedEdits } from '@arbitrary-ui/core/input/sidecar-options';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import {
@@ -350,11 +350,8 @@ export class DocumentViewer {
 		const current = this.#current;
 		if (!current || current.kind !== 'text') return t('table.editRefused');
 		if (!current.whole) return t('table.editRefused');
-		const was = current.text;
-		const at = rangeAfter(change, change.of, was);
-		if (!at) return t('table.editStale');
-		if (was.slice(at.start, at.end) !== change.was) return t('table.editStale');
-		const text = was.slice(0, at.start) + change.text + was.slice(at.end);
+		const text = changedText(change, current.text);
+		if (text === undefined) return t('table.editStale');
 		try {
 			const written = await this.#services.writeText(current, text);
 			const shown = this.#current;

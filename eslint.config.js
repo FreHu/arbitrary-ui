@@ -532,6 +532,28 @@ export default defineConfig(
 		rules: { 'no-restricted-imports': ['error', { patterns: [nodeOnly] }] }
 	},
 	{
+		// A host puts a change into its text one way. The rule under its own name adds to the blocks above,
+		// where a second list of the plain one would replace theirs.
+		files: ['apps/*/src/**/*.{ts,svelte}'],
+		// The chat places many changes at once in a newer text, to say which of them clash.
+		ignores: ['apps/chat/src/draft.ts'],
+		rules: {
+			'@typescript-eslint/no-restricted-imports': [
+				'error',
+				{
+					paths: [
+						{
+							name: '@arbitrary-ui/core/infer/text-shift',
+							importNames: ['rangeAfter'],
+							message:
+								'Put a TextChange into the text with changedText (core/infer/text-shift.ts).'
+						}
+					]
+				}
+			]
+		}
+	},
+	{
 		// What the apps build on takes nothing from them.
 		files: ['packages/shipped/src/**', 'packages/examples/src/**'],
 		rules: {

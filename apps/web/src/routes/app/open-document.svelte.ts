@@ -35,7 +35,7 @@ import {
 	type AuiSources
 } from '@arbitrary-ui/core/input/sidecar-options';
 import { stringify } from '@arbitrary-ui/core/infer/json';
-import { rangeAfter } from '@arbitrary-ui/core/infer/text-shift';
+import { changedText } from '@arbitrary-ui/core/infer/text-shift';
 import { debounced } from '@arbitrary-ui/core/input/debounced.svelte';
 import { load, remove, save } from '@arbitrary-ui/core/input/storage';
 import { formatList } from '@arbitrary-ui/core/i18n/intl';
@@ -1104,9 +1104,9 @@ export class OpenDocument {
 	write(c: TextChange): string | undefined {
 		const s = this.shown;
 		// The editor may be ahead of the preview.
-		const at = rangeAfter(c, c.of, s.text);
-		if (!at) return t('table.editStale');
-		s.text = s.text.slice(0, at.start) + c.text + s.text.slice(at.end);
+		const text = changedText(c, s.text);
+		if (text === undefined) return t('table.editStale');
+		s.text = text;
 		this.#host.read();
 		return undefined;
 	}

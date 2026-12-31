@@ -76,6 +76,19 @@ export function rangeAfter(
 		: undefined;
 }
 
+/**
+ * Puts a change made on the text `of` into `text`, which may be another by now, and returns the new text.
+ * Returns undefined where its place isn't certain (rangeAfter) or doesn't hold `was`: write nothing then.
+ */
+export function changedText(
+	change: PlaceInRow & { text: string; was: string; of: string },
+	text: string
+): string | undefined {
+	const at = rangeAfter(change, change.of, text);
+	if (!at || text.slice(at.start, at.end) !== change.was) return undefined;
+	return text.slice(0, at.start) + change.text + text.slice(at.end);
+}
+
 /** Holds a place as its line, from 0, and the characters before it there: the same whatever ends the lines. */
 export interface LinePlace {
 	line: number;

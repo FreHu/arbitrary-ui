@@ -6,7 +6,7 @@ import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { writeTyped } from '@arbitrary-ui/viewer/render/open-fields';
 import { resolvedLanguage } from '@arbitrary-ui/core/i18n/index';
 import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
-import { rangeAfter } from '@arbitrary-ui/core/infer/text-shift';
+import { changedText } from '@arbitrary-ui/core/infer/text-shift';
 import { mountOwnViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
 import type { TextChange, ViewerDoc } from '@arbitrary-ui/viewer/types';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -168,9 +168,8 @@ async function start() {
 		if (!d || !api || d.content.kind !== 'text') return t('table.editRefused');
 		const was = d.content.text;
 		// Orca may have sent another text since the preview read this one.
-		const at = rangeAfter(c, c.of, was);
-		if (!at) return t('table.editStale');
-		const text = was.slice(0, at.start) + c.text + was.slice(at.end);
+		const text = changedText(c, was);
+		if (text === undefined) return t('table.editStale');
 		const edit = api.applyEdit({
 			baseVersion: d.version,
 			content: { kind: 'text', text }

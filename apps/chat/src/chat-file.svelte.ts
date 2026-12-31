@@ -2,7 +2,7 @@
 // chat app may ask about each save, or take seconds to check it.
 import { auiReads } from '@arbitrary-ui/core/infer/aui';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
-import { rangeAfter } from '@arbitrary-ui/core/infer/text-shift';
+import { changedText } from '@arbitrary-ui/core/infer/text-shift';
 import { t, uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import { masksOf } from '@arbitrary-ui/core/input/masked-file';
 import { besideShown } from '@arbitrary-ui/viewer/preview-page/doc-shown';
@@ -208,10 +208,9 @@ export class ChatFile {
 	/** Takes a change into the draft; says why it can't. */
 	async change(c: TextChange): Promise<NotTaken | undefined> {
 		if (this.saving) return 'saving';
-		const at = rangeAfter(c, c.of, this.draft);
-		if (!at) return 'stale';
-		this.draft =
-			this.draft.slice(0, at.start) + c.text + this.draft.slice(at.end);
+		const draft = changedText(c, this.draft);
+		if (draft === undefined) return 'stale';
+		this.draft = draft;
 		this.done = undefined;
 		await this.#show();
 		this.#host.tellAgent(
