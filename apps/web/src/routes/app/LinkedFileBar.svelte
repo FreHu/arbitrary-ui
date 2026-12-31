@@ -22,10 +22,7 @@
 	const values = $derived({ folder: link.folder, file: link.file });
 </script>
 
-<Banner
-	tone="warn"
-	centered
->
+<Banner tone="warn">
 	{#if problem === 'reconnect'}
 		{t('app.linkReconnect', values)}
 	{:else if problem === 'unknown'}

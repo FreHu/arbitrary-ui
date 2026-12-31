@@ -27,10 +27,7 @@
 </script>
 
 {#if onDisk.conflict}
-	<Banner
-		tone="warn"
-		centered
-	>
+	<Banner tone="warn">
 		{t('app.conflict')}
 		{#snippet actions()}
 			<button onclick={() => onDisk.takeConflict()}>
@@ -46,10 +43,7 @@
 	</Banner>
 {/if}
 {#each SIDECARS.filter((k) => onDisk.besideConflicts[k] !== undefined) as kind (kind)}
-	<Banner
-		tone="warn"
-		centered
-	>
+	<Banner tone="warn">
 		{t('app.conflictBeside', { name: namesBeside[kind] })}
 		{#snippet actions()}
 			<button onclick={() => onsettle(kind, 'theirs')}>

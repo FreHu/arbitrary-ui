@@ -210,7 +210,7 @@ Search the code for a class to see it in use. A modifier (`.on`, `.compact`) is 
 | `.small-note`                                    | Small, muted words about what they sit beside: a count, a byline, a note under a chart                                                       |
 | `.error-note`                                    | A short line saying what went wrong, under what it is about                                                                                  |
 | `.readout`                                       | Small, muted figures beside what they count or time                                                                                          |
-| `.banner-row`                                    | A banner's sentence and the buttons that answer it, in one row                                                                               |
+| `.banner-row`                                    | A banner's `.message` and the `.actions` that answer it, in one row; the buttons go under the words where narrow                             |
 
 ### Charts (`charts.css`)
 

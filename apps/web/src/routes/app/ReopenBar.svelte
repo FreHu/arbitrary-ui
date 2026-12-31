@@ -17,10 +17,7 @@
 	} = $props();
 </script>
 
-<Banner
-	tone="note"
-	centered
->
+<Banner tone="note">
 	{t('app.reopenLast', { name })}
 	{#snippet actions()}
 		<button onclick={onreopen}>

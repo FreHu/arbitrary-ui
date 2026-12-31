@@ -34,10 +34,10 @@
 		frozeLast.crumbs.at(-1)?.what ?? t('app.frozeNoAction')
 	)}
 	<div
-		class="au-freeze-report banner warn screen-only freeze"
+		class="au-freeze-report banner warn screen-only banner-row freeze"
 		role="alert"
 	>
-		<span class="freeze-text">
+		<span class="message">
 			{frozeLast.recoveredAfterMs === undefined
 				? t('app.frozeNever', { time, action })
 				: t('app.frozeRecovered', {
@@ -46,20 +46,22 @@
 						action
 					})}
 		</span>
-		<button
-			class="freeze-action framed"
-			onclick={(e) => {
-				copyText(reportText(frozeLast!), e.currentTarget);
-			}}
-		>
-			{t('app.copyReport')}
-		</button>
-		<button
-			class="freeze-action"
-			onclick={() => (frozeLast = undefined)}
-		>
-			{t('app.dismiss')}
-		</button>
+		<div class="actions">
+			<button
+				class="freeze-action framed"
+				onclick={(e) => {
+					copyText(reportText(frozeLast!), e.currentTarget);
+				}}
+			>
+				{t('app.copyReport')}
+			</button>
+			<button
+				class="freeze-action"
+				onclick={() => (frozeLast = undefined)}
+			>
+				{t('app.dismiss')}
+			</button>
+		</div>
 	</div>
 {/if}
 
@@ -67,16 +69,8 @@
 	@layer reset, base, components;
 	@layer components {
 		.freeze {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			gap: 0.5rem;
 			font-size: var(--text-sm);
 			line-height: var(--text-sm--line-height);
-		}
-		.freeze-text {
-			min-width: 0;
-			flex: 1;
 		}
 		.freeze-action {
 			padding: 0.125rem 0.5rem;

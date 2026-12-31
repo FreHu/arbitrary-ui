@@ -47,40 +47,32 @@
 
 {#if fields.length && !kept}
 	<div
-		class="au-always-differ banner note screen-only bar"
+		class="au-always-differ banner note screen-only banner-row"
 		role="status"
 	>
 		<div class="message">
 			{said.join(' ')}
 		</div>
-		<button
-			class="link apply"
-			onclick={() => rules.leaveOut(fields.map((f) => f.field))}
-		>
-			{t('compare.alwaysDifferApply', { count: fields.length })}
-		</button>
-		<button
-			class="link"
-			onclick={() => (kept = true)}
-		>
-			{t('compare.alwaysDifferKeep')}
-		</button>
+		<div class="actions">
+			<button
+				class="link apply"
+				onclick={() => rules.leaveOut(fields.map((f) => f.field))}
+			>
+				{t('compare.alwaysDifferApply', { count: fields.length })}
+			</button>
+			<button
+				class="link"
+				onclick={() => (kept = true)}
+			>
+				{t('compare.alwaysDifferKeep')}
+			</button>
+		</div>
 	</div>
 {/if}
 
 <style>
 	@layer reset, base, components;
 	@layer components {
-		.bar {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			gap: 0.75rem;
-		}
-		.message {
-			flex: 1;
-			min-width: 12rem;
-		}
 		.apply {
 			font-weight: var(--weight-medium);
 		}

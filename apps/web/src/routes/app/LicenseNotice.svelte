@@ -32,7 +32,6 @@
 {#if shown}
 	<Banner
 		tone="note"
-		centered
 		class="au-license-notice"
 	>
 		{t('license.selfHostedNotice')}

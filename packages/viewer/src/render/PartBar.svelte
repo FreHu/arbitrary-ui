@@ -41,17 +41,19 @@
 		</span>
 	</div>
 	{#if onreadall}
-		<button
-			class="link action read-all screen-only"
-			disabled={reading}
-			{@attach tooltip(() => t('app.readAllTitle', { total: n(part.total) }))}
-			onclick={() => {
-				reading = true;
-				onreadall();
-			}}
-		>
-			{reading ? t('app.readingAll') : t('app.readAll')}
-		</button>
+		<div class="actions">
+			<button
+				class="link read-all screen-only"
+				disabled={reading}
+				{@attach tooltip(() => t('app.readAllTitle', { total: n(part.total) }))}
+				onclick={() => {
+					reading = true;
+					onreadall();
+				}}
+			>
+				{reading ? t('app.readingAll') : t('app.readAll')}
+			</button>
+		</div>
 	{/if}
 </div>
 

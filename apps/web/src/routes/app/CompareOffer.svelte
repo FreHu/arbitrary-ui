@@ -17,10 +17,7 @@
 	} = $props();
 </script>
 
-<Banner
-	tone="note"
-	centered
->
+<Banner tone="note">
 	{t(was === 'text' ? 'app.pastedBefore' : 'app.pastedOverComparison')}
 	{#snippet actions()}
 		<button onclick={ontake}>

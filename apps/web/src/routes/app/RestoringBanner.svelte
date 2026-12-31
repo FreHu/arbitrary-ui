@@ -21,9 +21,20 @@
 	} = $props();
 </script>
 
+{#snippet skip()}
+	<button
+		class="link skip-restore"
+		{@attach tooltip(() => t('app.restoringSkipTitle'))}
+		onclick={onskip}
+	>
+		{t('app.restoringSkip')}
+	</button>
+{/snippet}
+
 <Banner
 	tone="note"
 	class="restoring"
+	actions={onskip && skip}
 >
 	<span class="au-loading">
 		<span
@@ -38,33 +49,17 @@
 				})
 			: t('app.restoring')}
 	</span>
-	{#if onskip}
-		<button
-			class="link skip-restore"
-			{@attach tooltip(() => t('app.restoringSkipTitle'))}
-			onclick={onskip}
-		>
-			{t('app.restoringSkip')}
-		</button>
-	{/if}
 </Banner>
 
 <style>
 	@layer reset, base, components;
 	@layer components {
-		/* What's restoring, and the way on without it at the end of the strip. */
-		:global(.restoring) {
-			display: flex;
+		/* A spinner has no baseline for the button to line up with. */
+		:global(.restoring.banner-row) {
 			align-items: center;
-			gap: 0.75rem;
-			& > .au-loading {
-				flex: 1;
-				min-width: 0;
-			}
-			& > .skip-restore {
-				flex-shrink: 0;
-				font-weight: var(--weight-medium);
-			}
+		}
+		.skip-restore {
+			font-weight: var(--weight-medium);
 		}
 	}
 </style>

@@ -135,23 +135,36 @@
 		}
 	}
 
-	/* A banner's sentence and the buttons that answer it, in one row (Save view, Read all). */
+	/* A banner's words and the buttons that answer them, in one row: `.message`, then `.actions`. The
+	   buttons go under the words where the row would leave those less than 12rem, as on a phone. */
 	.banner-row {
 		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		& .message {
-			flex: 1;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.375rem 0.75rem;
+		& > .message {
+			flex: 1 1 12rem;
 			min-width: 0;
 		}
-		& .action {
-			flex-shrink: 0;
-			&:disabled {
-				opacity: 0.5;
-			}
-			@media (hover: hover) {
-				&:hover:not(:disabled) {
-					text-decoration-line: underline;
+		& > .actions {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: baseline;
+			gap: 0.375rem 1rem;
+			& > button {
+				/* A long file name in a button breaks rather than sticking out. */
+				min-width: 0;
+				overflow-wrap: anywhere;
+				&:disabled {
+					opacity: 0.5;
+				}
+				@media (hover: hover) {
+					&:hover:not(:disabled) {
+						text-decoration-line: underline;
+					}
+				}
+				@media (pointer: coarse) {
+					padding-block: 0.375rem;
 				}
 			}
 		}

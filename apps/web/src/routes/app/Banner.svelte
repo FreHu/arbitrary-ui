@@ -3,19 +3,15 @@
 
 	/**
 	 * Shows a strip above the preview: an error is announced at once, a warning when the reader is idle.
-	 * With `actions`, the words and the buttons share one row: the words take the width left, each button
-	 * keeps its size and underlines on hover.
+	 * With `actions`, the words and the buttons share one row (the `banner-row` class).
 	 */
 	let {
 		tone,
-		centered = false,
 		class: extra = '',
 		actions,
 		children
 	}: {
 		tone: 'error' | 'warn' | 'note';
-		/** Centers the words and buttons on one line, where a row of several lines aligns them to the top. */
-		centered?: boolean;
 		class?: string;
 		/** Holds the buttons that go after the words. */
 		actions?: Snippet;
@@ -24,39 +20,13 @@
 </script>
 
 <div
-	class={[`banner ${tone} screen-only ${extra}`, { row: actions, centered }]}
+	class={[`banner ${tone} screen-only ${extra}`, { 'banner-row': actions }]}
 	role={tone === 'error' ? 'alert' : 'status'}
 >
 	{#if actions}
-		<div class="text">{@render children()}</div>
-		{@render actions()}
+		<div class="message">{@render children()}</div>
+		<div class="actions">{@render actions()}</div>
 	{:else}
 		{@render children()}
 	{/if}
 </div>
-
-<style>
-	@layer reset, base, components;
-	@layer components {
-		.row {
-			display: flex;
-			align-items: flex-start;
-			gap: 0.75rem;
-			&.centered {
-				align-items: center;
-			}
-		}
-		.text {
-			min-width: 0;
-			flex: 1;
-		}
-		.row > :global(button) {
-			flex-shrink: 0;
-			@media (hover: hover) {
-				&:hover {
-					text-decoration-line: underline;
-				}
-			}
-		}
-	}
-</style>
