@@ -1,6 +1,6 @@
 # Songs and notes
 
-Arbitrary UI can also play sound files and sound inside data. The music player is more of a tech demo than something you need to have, but it is a fully featured gimmick competent enough to play your local music library. A folder of music files becomes a playlist, it will display synchronized lyrics, and render MIDI data as a live piano roll.
+Arbitrary UI can also play audio files and audio inside data. The music player is more of a tech demo than something you need to have, but it is a fully featured gimmick competent enough to play your local music library. A folder of music files becomes a playlist, it will display synchronized lyrics, and render MIDI data as a live piano roll.
 
 All of it also works inside markdown documents such as this one.
 
@@ -590,7 +590,7 @@ Four chords, as a MIDI file reads into JSON (Tone.js's format): each note a time
 
 ## Bringing your own
 
-- A sound file (MP3, FLAC, WAV, Ogg, Opus, M4A) opens as a player with its tags, its cover and its lyrics.
+- An audio file (MP3, FLAC, WAV, Ogg, Opus, M4A) opens as a player with its tags, its cover and its lyrics.
 - A folder of songs plays as a playlist.
 - A `.lrc` beside a song gives it lyrics, over the ones in its tags.
 - A `.frag` in a music block is a visualizer of your own: the **CLAUDE.md with a soundtrack** example has one.

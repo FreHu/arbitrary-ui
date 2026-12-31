@@ -193,7 +193,7 @@ The Orca plugin shows a data file in an Orca editor tab, as the app shows it.
 
 ## What it adds
 
-- **An editor for data files**: Parquet files, Excel workbooks and sounds open in it by default. For text files, Orca's own editor stays the default, and you pick **Arbitrary UI** when you open one.
+- **An editor for data files**: Parquet files, Excel workbooks and audio files open in it by default. For text files, Orca's own editor stays the default, and you pick **Arbitrary UI** when you open one.
 - **Edit values in place**: a table's cells, an object's fields, and markdown's text and blocks. The tab saves as with Orca's own editor.
 - **What it can't show**: Orca gives a plugin the file's content alone. So no aui file or CSS beside it applies, and embeds stay links.
 
@@ -210,8 +210,8 @@ The DeepSeek Harness plugin shows data files in a document tab as the app shows 
 
 ## What it adds
 
-- **A document preview** for data and sound files, with **Arbitrary UI** in the viewer menu for markdown, pictures, video and PDF files.
-- **Files beside the data**: aui files, CSS, JSON Schema and sound companions apply, markdown embeds files and pictures, and links open other workspace files.
+- **A document preview** for data and audio files, with **Arbitrary UI** in the viewer menu for markdown, pictures, video and PDF files.
+- **Files beside the data**: aui files, CSS, JSON Schema and audio companions apply, markdown embeds files and pictures, and links open other workspace files.
 - **Edit, Save view and Read all**, with the toolbar's display settings kept for the next file.
 - **Export** saves the view as one page that opens offline.
 

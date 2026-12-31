@@ -20,7 +20,7 @@ The preview follows the active file and what you type, saved or not. It works on
 
 ![The editor title's button opens a preview that shows the orders as a table](media/open-preview.gif)
 
-**Open With… → Arbitrary UI**, in the Explorer, opens a file in a tab of its own instead. It is there for CSV, TSV, markdown, Parquet, Excel, sound and image files. VS Code's own editor stays the default unless you answer **Always** when asked.
+**Open With… → Arbitrary UI**, in the Explorer, opens a file in a tab of its own instead. It is there for CSV, TSV, markdown, Parquet, Excel, audio and image files. VS Code's own editor stays the default unless you answer **Always** when asked.
 
 For a CSV, TSV or markdown file over 50 MB, pick **Arbitrary UI (large files, saves each change at once)**.
 

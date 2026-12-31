@@ -159,7 +159,7 @@ The browser asks before the app may read a folder or write a file, for each one,
 
 ### Installing it
 
-The installed app is offered for data files and sounds in your system's **Open with** ([`manifest.webmanifest`](../apps/web/static/manifest.webmanifest), `manifest.spec.ts`). It gets only the file you open that way. A service worker keeps the app's own files from your first visit on, so the app works offline, installed or not.
+The installed app is offered for data and audio files in your system's **Open with** ([`manifest.webmanifest`](../apps/web/static/manifest.webmanifest), `manifest.spec.ts`). It gets only the file you open that way. A service worker keeps the app's own files from your first visit on, so the app works offline, installed or not.
 
 ## The VS Code extension
 

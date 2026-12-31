@@ -16,9 +16,9 @@ It needs DeepSeek Harness 0.3.0-rc.4 or later, before 0.4.0. To build it yoursel
 
 ## Opening a file with it
 
-- **Data and sound files** open in Arbitrary UI.
+- **Data and audio files** open in Arbitrary UI.
 - **Markdown, pictures, videos and PDFs** open in DeepSeek Harness's own preview. Pick **Arbitrary UI** in the viewer menu.
-- **With Better Sidebar installed**, data, sound and picture files open in its file window too. For any other file, use **Open in Arbitrary UI** in the file tree.
+- **With Better Sidebar installed**, data, audio and picture files open in its file window too. For any other file, use **Open in Arbitrary UI** in the file tree.
 
 A file larger than 32 MiB, or a text file that isn't UTF-8, doesn't open.
 

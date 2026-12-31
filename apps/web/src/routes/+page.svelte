@@ -88,7 +88,7 @@
 		'Parquet',
 		'Logs',
 		'Images',
-		'Sound files',
+		'Audio files',
 		'Video',
 		'PDF'
 	];

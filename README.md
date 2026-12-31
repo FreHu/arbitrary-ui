@@ -102,7 +102,7 @@ Nothing you open is uploaded, and there's no account. External links in the data
 
 Files you keep beside the data decide how it shows: labels, formats, sort and charts in an aui file, your own CSS, a JSON Schema. They travel with the data. See the [Customization guide](docs/customizing.md).
 
-Some formats have their own page: [sound and music](packages/music/README.md), [images](packages/images/README.md), [video](packages/video/README.md), [PDF](packages/pdf/README.md), [spreadsheets](packages/spreadsheets/README.md), [Parquet](packages/parquet/README.md), [formulas](packages/math/README.md), [diagrams](packages/diagrams/README.md).
+Some formats have their own page: [audio and music](packages/music/README.md), [images](packages/images/README.md), [video](packages/video/README.md), [PDF](packages/pdf/README.md), [spreadsheets](packages/spreadsheets/README.md), [Parquet](packages/parquet/README.md), [formulas](packages/math/README.md), [diagrams](packages/diagrams/README.md).
 
 ## Problems and ideas
 

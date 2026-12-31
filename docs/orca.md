@@ -9,7 +9,7 @@ Install **Arbitrary UI** (`frehu.arbitrary-ui`) from Orca's plugin catalog. If t
 ## Opening a file with it
 
 - **Text files**, such as JSON, YAML, CSV, logs and markdown, open in Orca's own editor. Pick **Arbitrary UI** when you open one. GIF images work the same way.
-- **Parquet files, Excel workbooks and sounds** open in Arbitrary UI. You can't change their values.
+- **Parquet files, Excel workbooks and audio files** open in Arbitrary UI. You can't change their values.
 
 A web or mail link in the data opens in your browser. Orca asks first for a site you haven't allowed.
 

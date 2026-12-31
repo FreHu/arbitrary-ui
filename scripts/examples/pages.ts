@@ -82,7 +82,7 @@ This page is a file too: a markdown file, its text written as text and its data 
 - **Logs**: JSON Lines (NDJSON, CLEF), logfmt, web server access logs, syslog.
 - **Test results**: JUnit, TRX, JTL, CTRF, and the JSON of Jest and Vitest.
 - **Markdown**: its tables become tables, and a code block of data shows as that data, as on this page.
-- **Media**: images, sound with its LRC lyrics, video.
+- **Media**: images, audio with its LRC lyrics, video.
 - **Documents**: PDF.
 
 ## Your data stays with you

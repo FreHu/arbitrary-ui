@@ -16,7 +16,7 @@ const NAMES: Record<string, string> = {
 	'.xlsx': 'Excel',
 	// Many formats of one kind: the kind is what a reader looks for.
 	'image/*': 'Images',
-	'audio/*': 'Sound',
+	'audio/*': 'Audio',
 	'video/*': 'Video'
 };
 

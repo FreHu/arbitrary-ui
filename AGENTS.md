@@ -1,6 +1,6 @@
 # arbitrary-ui
 
-Open data file -> read as page: JSON, JSONC, YAML, TOML, CSV, XML, logs, markdown, image + sound files become tables, formatted values, charts, graphs, comparisons.
+Open data file -> read as page: JSON, JSONC, YAML, TOML, CSV, XML, logs, markdown, image + audio files become tables, formatted values, charts, graphs, comparisons.
 
 - hosts: web app, VS Code preview, Orca editor, DeepSeek Harness plugin, browser extension, command line, tag for someone else's page - all show same viewer.
 

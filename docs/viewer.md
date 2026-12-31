@@ -4,7 +4,7 @@ This is what you see and can do with an open file, wherever you open it: in the 
 
 ## What it reads
 
-JSON, YAML, TOML, XML, CSV and TSV, logs, markdown, Excel workbooks, Parquet, and sound, image and video files. The web app also shows PDFs.
+JSON, YAML, TOML, XML, CSV and TSV, logs, markdown, Excel workbooks, Parquet, and audio, image and video files. The web app also shows PDFs.
 
 - **Name YAML files `.yaml` or `.yml`.** YAML pasted without a name shows as text, unless it starts with a `%YAML` line.
 - **A damaged file still opens where it can**, with a warning that names the line. A key written twice shows its last value, marked. An exported page says the same to whoever you send it to. If the page itself arrives damaged, or a browser can't run it, it still shows its text and the first items of each table.
