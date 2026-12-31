@@ -78,6 +78,14 @@ const NO_JSON_STRINGIFY = {
 		'Use stringify from @arbitrary-ui/core/infer/json: it writes a BigInt where JSON.stringify throws.'
 };
 
+/** Refuses a second memory of what was worked out of a column, whose key forgets what the result goes by. */
+const NO_COLUMN_CACHE = {
+	selector:
+		"NewExpression[callee.name='WeakMap'] > TSTypeParameterInstantiation:has(> TSTypeReference.params:last-child[typeName.name='Map']) TSArrayType[elementType.typeName.name='Row']",
+	message:
+		'Remember it with perColumn (core/infer/per-column.ts), whose key has all the result goes by.'
+};
+
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
 	// Working files, ignored by the global git ignore rather than this repo's,
@@ -290,6 +298,7 @@ export default defineConfig(
 		rules: {
 			'no-restricted-syntax': [
 				'error',
+				NO_COLUMN_CACHE,
 				...[
 					'ImportDeclaration[source.value=/input\\u002Fstorage(\\.ts)?$/] > ImportSpecifier[imported.name=/^(load|loadJson|save|trySave|remove|removeStarting)$/]',
 					'ImportDeclaration[source.value=/input\\u002Fstorage(\\.ts)?$/] > ImportNamespaceSpecifier',
@@ -301,6 +310,11 @@ export default defineConfig(
 				}))
 			]
 		}
+	},
+	{
+		files: ['packages/core/src/infer/**'],
+		ignores: ['**/*.spec.ts', 'packages/core/src/infer/per-column.ts'],
+		rules: { 'no-restricted-syntax': ['error', NO_COLUMN_CACHE] }
 	},
 	{
 		// A value read from a file may hold a BigInt (an integer past 2^53), and JSON.stringify throws on

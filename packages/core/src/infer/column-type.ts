@@ -7,11 +7,11 @@
 import type { FieldOptions } from './aui';
 import { EACH, isEmpty, isPlainObject } from './guards';
 import { wordsOf } from './keys';
+import { perColumn } from './per-column';
 import { columnKey, type Row } from './shape';
 import {
 	columnScale,
 	mainKind,
-	perColumn,
 	textsOf,
 	type ColumnTexts
 } from './shown-amounts';
@@ -323,7 +323,8 @@ export class ColumnType {
 
 /** Gives the type of a table's column. */
 export const columnType = perColumn(
-	(rows, column, options) => new ColumnType(rows, column, options)
+	(rows, column, options?: FieldOptions) =>
+		new ColumnType(rows, column, options)
 );
 
 /** Names the field a path ends at: `total` for `lines[].total`. */

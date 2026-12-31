@@ -4,7 +4,6 @@
 // an area code, a ZIP, `6,420`, which reads two ways, and anything forced to text.
 import type { FieldOptions } from './aui';
 import { finiteNumber, isEmpty, NUMERIC_STRING } from './guards';
-import { stringify } from './json';
 import type { Row } from './shape';
 import {
 	certain,
@@ -41,6 +40,7 @@ import {
 import { dateReader, mayWriteDate } from './values/dates';
 import { MISSING_WORDS } from './missing-words';
 import { wordsOf } from './keys';
+import { perColumn } from './per-column';
 
 /**
  * Picks the one kind that stands for cells of several, where a single answer is needed: a total, the scale of a
@@ -338,59 +338,41 @@ export function columnTexts(
 	};
 }
 
-/** Keeps what `make` works out of a table's column, by its rows, which never change in place, then by column and options. */
-export function perColumn<T>(
-	make: (
-		rows: readonly Row[],
-		column: string,
-		options: FieldOptions | undefined
-	) => T
-): typeof make {
-	const known = new WeakMap<readonly Row[], Map<string, T>>();
-	return (rows, column, options) => {
-		let byColumn = known.get(rows);
-		if (!byColumn) known.set(rows, (byColumn = new Map()));
-		const key = `${column}\u0000${stringify(options ?? null)}`;
-		let made = byColumn.get(key);
-		if (made === undefined)
-			byColumn.set(key, (made = make(rows, column, options)));
-		return made;
-	};
-}
-
 /** Adds to a column's options how its amounts with a currency are written, which only its own cells say; as given without any. */
-export const withMoneyMarks = perColumn((rows, column, options) => {
-	if (
-		options?.marks?.money
-		|| !rows.some(
-			({ cells: { [column]: v } }) => typeof v === 'string' && mayBeMoney(v)
+export const withMoneyMarks = perColumn(
+	(rows, column, options?: FieldOptions) => {
+		if (
+			options?.marks?.money
+			|| !rows.some(
+				({ cells: { [column]: v } }) => typeof v === 'string' && mayBeMoney(v)
+			)
 		)
-	)
-		return options;
-	const texts = rows.flatMap(({ cells: { [column]: v } }) =>
-		typeof v === 'string' && mayWriteAmount(v) ? [v] : []
-	);
-	const words = wordsOf(column, options);
-	const money = moneyMarks(
-		texts,
-		options?.format === 'money'
-			|| namesAmount(words, options)
-			|| words.some((w) => PRICE_WORDS.has(w))
-	);
-	if (!money) return options;
-	const marks = { ...options?.marks, money };
-	const undecided =
-		!(money.comma && money.dot)
-		&& texts.some((s) => isUnread(s, { unread: 'two-ways', marks }));
-	return {
-		...options,
-		marks,
-		...(undecided && !options?.unread && { unread: 'two-ways' as const })
-	};
-});
+			return options;
+		const texts = rows.flatMap(({ cells: { [column]: v } }) =>
+			typeof v === 'string' && mayWriteAmount(v) ? [v] : []
+		);
+		const words = wordsOf(column, options);
+		const money = moneyMarks(
+			texts,
+			options?.format === 'money'
+				|| namesAmount(words, options)
+				|| words.some((w) => PRICE_WORDS.has(w))
+		);
+		if (!money) return options;
+		const marks = { ...options?.marks, money };
+		const undecided =
+			!(money.comma && money.dot)
+			&& texts.some((s) => isUnread(s, { unread: 'two-ways', marks }));
+		return {
+			...options,
+			marks,
+			...(undecided && !options?.unread && { unread: 'two-ways' as const })
+		};
+	}
+);
 
 /** Says what column `column` of a table's texts are (columnTexts), worked out once for the same rows and options. */
-export const textsOf = perColumn((rows, column, fieldOptions) =>
+export const textsOf = perColumn((rows, column, fieldOptions?: FieldOptions) =>
 	columnTexts(column, withMoneyMarks(rows, column, fieldOptions), (visit) => {
 		for (const r of rows) visit(r.cells[column], r.cells);
 	})

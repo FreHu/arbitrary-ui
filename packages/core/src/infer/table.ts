@@ -454,6 +454,7 @@ type ReadNumber = (v: unknown) => number | undefined;
 
 /** Holds each column's range per rows and way of reading, so a table that adds or hides a column reads only that one. */
 const ranges = new WeakMap<
+	// eslint-disable-next-line no-restricted-syntax -- goes by a function, which perColumn's key can't hold
 	readonly Row[],
 	Map<ReadNumber, Map<string, Extent | undefined>>
 >();

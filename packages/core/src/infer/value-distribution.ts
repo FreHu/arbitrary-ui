@@ -8,14 +8,14 @@ import { DAY_MS, HOUR_MS, MINUTE_MS } from './values/time-units';
 import { isEmpty, extent } from './guards';
 import {
 	isMostlyUnique,
-	keyedBy,
 	valueCounts,
 	valueKey,
 	type ValueCount
 } from './filters';
 import { columnType } from './column-type';
 import { summarize, type Summary } from './summary';
-import { firstSample } from './sample.svelte';
+import { perColumn } from './per-column';
+import { sampleSize } from './sample.svelte';
 import type { Row } from './shape';
 import {
 	histogram,
@@ -223,12 +223,19 @@ export const edgeDay = (edge: number) =>
 export const edgeMoment = (edge: number, step: DateStep = 'day') =>
 	new Date(edge).toISOString().slice(0, BOUND_LENGTH[step]);
 
-/** Remembers each table's distinct values per column: counted once, not on every filter change. */
-const distinct = new WeakMap<Row[], Map<string, number>>();
+/** Counts the different values among the first `read` rows, once: not on every filter change. */
+const distinctAmong = perColumn(
+	(rows, column, read: number, title?: string, locale?: string) =>
+		new Set(
+			rows
+				.slice(0, read)
+				.map(({ cells: { [column]: v } }) => valueKey(v, title, locale))
+		).size
+);
 
 /**
  * Decides whether column `c` holds identifiers: every value different, or nearly every one. A big
- * table is judged by its first rows (`firstSample`), as the column's menu judges it: unique there
+ * table is judged by its first rows (`sampleSize`), as the column's menu judges it: unique there
  * is probably unique.
  */
 function identifiers(
@@ -237,19 +244,9 @@ function identifiers(
 	title?: string,
 	locale?: string
 ): boolean {
-	let byColumn = distinct.get(rows);
-	if (!byColumn) distinct.set(rows, (byColumn = new Map()));
-	const sample = firstSample(rows);
-	const by = keyedBy(c, title, locale);
-	let n = byColumn.get(by);
-	if (n === undefined) {
-		n = new Set(sample.map((r) => valueKey(r.cells[c], title, locale))).size;
-		byColumn.set(by, n);
-	}
-	return (
-		(sample.length > 1 && n === sample.length)
-		|| isMostlyUnique(n, sample.length)
-	);
+	const read = Math.min(rows.length, sampleSize());
+	const n = distinctAmong(rows, c, read, title, locale);
+	return (read > 1 && n === read) || isMostlyUnique(n, read);
 }
 
 /** Finds the bin `n` falls in; the top edge belongs to the last bin, as in `histogram`. */

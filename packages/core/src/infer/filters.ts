@@ -22,6 +22,7 @@ import {
 	rowNumber
 } from './table';
 import { columnType } from './column-type';
+import { perColumn } from './per-column';
 import { shownTimes, type TimeReader } from './values/shown-time';
 import { sourceAt } from './values/written-digits';
 
@@ -429,10 +430,6 @@ export function valueKey(
 const keyIn = (title?: string, locale?: string) => (v: unknown) =>
 	valueKey(v, title, locale);
 
-/** Keys what is remembered of a column's value keys: by all they are worked out from. */
-export const keyedBy = (column: string, title?: string, locale?: string) =>
-	stringify([column, title, locale, uiLanguage()]);
-
 export interface ValueCount {
 	/** Holds {@link valueKey}, the filter's key; `''` for empty cells. */
 	key: ValueText;
@@ -441,27 +438,12 @@ export interface ValueCount {
 	count: number;
 }
 
-const distinct = new WeakMap<Row[], Map<string, ValueText[]>>();
-
 /** Lists every value key a column holds (see valueKey), counted once per rows array. */
-export function columnValueKeys(
-	rows: Row[],
-	column: string,
-	title?: string,
-	locale?: string
-): ValueText[] {
-	let byColumn = distinct.get(rows);
-	if (!byColumn) distinct.set(rows, (byColumn = new Map()));
-	const by = keyedBy(column, title, locale);
-	let keys = byColumn.get(by);
-	if (!keys) {
-		keys = [
-			...new Set(rows.map((r) => valueKey(r.cells[column], title, locale)))
-		];
-		byColumn.set(by, keys);
-	}
-	return keys;
-}
+export const columnValueKeys = perColumn(
+	(rows, column, title?: string, locale?: string): ValueText[] => [
+		...new Set(rows.map((r) => valueKey(r.cells[column], title, locale)))
+	]
+);
 
 /** Counts the distinct values of a column, most common first; empty cells as one entry. */
 export function valueCounts(

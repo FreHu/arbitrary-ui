@@ -4,7 +4,11 @@ import {
 	KEY_COLUMN,
 	VALUE_COLUMN
 } from '@arbitrary-ui/core/infer/shape';
-import { describe, expect, it, vi } from 'vitest';
+import {
+	DEFAULT_SAMPLE_SIZE,
+	setSampleSize
+} from '@arbitrary-ui/core/infer/sample.svelte';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
 	chartItems,
 	columnMenuItems,
@@ -19,7 +23,7 @@ import {
 	type ColumnFacts
 } from './column-menu';
 import type { MenuItem } from '../menu';
-import { columnItem } from './table-menu';
+import { columnItem, uniqueAmong } from './table-menu';
 import type { ChartChoice } from './table-charts.svelte';
 
 const PRICE = columnKey('price');
@@ -520,6 +524,22 @@ describe('columnPanel', () => {
 		expect(closed.label).toBeUndefined();
 		expect(closed.description).toBeUndefined();
 		expect(closed.sections.map((s) => s.heading)).toEqual([undefined]);
+	});
+});
+
+describe('uniqueAmong', () => {
+	it('reads again when the reader has a guess read more rows', () => {
+		onTestFinished(() => setSampleSize(DEFAULT_SAMPLE_SIZE));
+		const rows = ['a', 'b', 'c', 'a'].map((id, key) => ({
+			key,
+			cells: { id }
+		}));
+		const id = columnKey('id');
+		setSampleSize(3);
+		expect(uniqueAmong(rows, id)).toBe('first');
+		setSampleSize(4);
+		expect(uniqueAmong(rows, id)).toBe(false);
+		expect(uniqueAmong(rows.slice(0, 3), id)).toBe('all');
 	});
 });
 
