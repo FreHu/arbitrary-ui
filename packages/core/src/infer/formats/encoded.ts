@@ -2,6 +2,7 @@ import {
 	base64Bytes,
 	base64DataUri,
 	base64Head,
+	base64ToBinary,
 	base64ToBytes
 } from './base64';
 import { parseJsonString } from '../json';
@@ -12,13 +13,6 @@ import { own } from '../record';
 const BASE64 = /^[A-Za-z0-9+/_-]+={0,2}$/;
 const JWT = /^[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{2,}\.[A-Za-z0-9_-]*$/;
 
-const standard = (s: string) => s.replace(/-/g, '+').replace(/_/g, '/');
-
-/** Runs `atob` on standard or URL-safe base64, giving one character per byte. Throws where atob does. */
-const binaryOf = (s: string): string => atob(standard(s));
-
-const bytesOf = (s: string): Uint8Array => base64ToBytes(standard(s));
-
 /** Decodes standard or URL-safe base64, padded or not, as UTF-8 text. */
 export function decodeBase64(s: string): string | undefined {
 	const bare = s.replace(/=+$/, '');
@@ -28,7 +22,9 @@ export function decodeBase64(s: string): string | undefined {
 			bare.length + ((4 - (bare.length % 4)) % 4),
 			'='
 		);
-		return new TextDecoder('utf-8', { fatal: true }).decode(bytesOf(padded));
+		return new TextDecoder('utf-8', { fatal: true }).decode(
+			base64ToBytes(padded)
+		);
 	} catch {
 		return undefined;
 	}
@@ -49,7 +45,7 @@ const JSON_START = new Set(['e', 'W', 'I', 'C', 'D', '7']);
 function looksLikeJsonStart(s: string): boolean {
 	if (!JSON_START.has(s[0])) return false;
 	try {
-		const head = binaryOf(s.slice(0, 8));
+		const head = base64ToBinary(s.slice(0, 8));
 		// atob gives bytes: a UTF-8 byte-order mark arrives as EF BB BF.
 		const first = head.replace(/^[\s\xEF\xBB\xBF]+/, '')[0];
 		return first === '{' || first === '[';
@@ -91,7 +87,7 @@ export function decodedStart(b64: string): string | undefined {
 	const whole = b64.slice(0, b64.length - (b64.length % 4));
 	try {
 		const text = new TextDecoder()
-			.decode(bytesOf(whole))
+			.decode(base64ToBytes(whole))
 			// A character the cut split in two.
 			.replace(/\uFFFD+$/, '');
 		return text.includes('\uFFFD') ? undefined : text;
@@ -272,7 +268,7 @@ function carriedBytes(s: string): Carried | undefined {
 			head,
 			all: () => {
 				try {
-					return binaryOf(s);
+					return base64ToBinary(s);
 				} catch {
 					return undefined;
 				}

@@ -19,9 +19,16 @@ export function bytesToBase64(bytes: Uint8Array): string {
 	return btoa(binary);
 }
 
-/** Decodes standard base64 into bytes. Throws where `atob` does. */
+/**
+ * Decodes base64, standard or URL-safe (`-` and `_`), into a string of one character per byte. Throws where
+ * `atob` does.
+ */
+export const base64ToBinary = (s: string): string =>
+	atob(s.replace(/-/g, '+').replace(/_/g, '/'));
+
+/** Decodes base64, standard or URL-safe, into bytes. Throws where `atob` does. */
 export function base64ToBytes(s: string): Uint8Array<ArrayBuffer> {
-	const binary = atob(s);
+	const binary = base64ToBinary(s);
 	const bytes = new Uint8Array(binary.length);
 	for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
 	return bytes;

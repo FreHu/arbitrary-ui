@@ -312,6 +312,27 @@ export default defineConfig(
 		}
 	},
 	{
+		// Base64 is written in two spellings, and atob reads one of them.
+		files: ['{packages,apps}/*/src/**/*.{ts,svelte}'],
+		ignores: [
+			'**/*.spec.ts',
+			'**/*-testing.ts',
+			'packages/core/src/infer/formats/base64.ts',
+			// Imports nothing: plain Node scripts load it directly.
+			'packages/core/src/license/key.ts'
+		],
+		rules: {
+			'no-restricted-globals': [
+				'error',
+				{
+					name: 'atob',
+					message:
+						'Use base64ToBytes or base64ToBinary (core/infer/formats/base64.ts), or decodedStart (encoded.ts) for a cut text.'
+				}
+			]
+		}
+	},
+	{
 		files: ['packages/core/src/infer/**'],
 		ignores: ['**/*.spec.ts', 'packages/core/src/infer/per-column.ts'],
 		rules: { 'no-restricted-syntax': ['error', NO_COLUMN_CACHE] }

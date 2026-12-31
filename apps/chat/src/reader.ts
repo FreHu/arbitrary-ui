@@ -1,4 +1,5 @@
 // Reads the file shown, and the files it names, from the server through the chat app.
+import { base64ToBytes } from '@arbitrary-ui/core/infer/formats/base64';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import {
 	filePartUri,
@@ -40,7 +41,7 @@ export const accepted = <T extends object>(
 export async function unpacked(
 	base64: string
 ): Promise<Uint8Array<ArrayBuffer>> {
-	const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+	const bytes = base64ToBytes(base64);
 	const stream = new Blob([bytes])
 		.stream()
 		.pipeThrough(new DecompressionStream('gzip'));
