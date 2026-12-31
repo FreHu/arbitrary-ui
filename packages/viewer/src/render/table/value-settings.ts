@@ -7,7 +7,11 @@ import { isMeasure } from '@arbitrary-ui/core/infer/values/measures';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { MessageArgs } from '@arbitrary-ui/core/i18n/message-args';
 import { PERCENT_SCALES } from '@arbitrary-ui/core/infer/aui-options';
-import { unitsLike, type FieldOptions } from '@arbitrary-ui/core/infer/aui';
+import {
+	unitsLike,
+	type FieldOptions,
+	type Mask
+} from '@arbitrary-ui/core/infer/aui';
 import { CLOCK_READINGS } from '@arbitrary-ui/core/infer/values/durations';
 import { unitLabel } from '@arbitrary-ui/core/infer/values/units';
 import { columnUnit } from '@arbitrary-ui/core/infer/values/column-unit';
@@ -59,6 +63,8 @@ export interface ValueField {
 	/** Says how its dates show, and sets it; unset where it holds none. */
 	dates?: DateStyling;
 	set: OptionSetter;
+	/** Holds the mask in force where it is set out of `set`'s reach. */
+	maskElsewhere?: Mask;
 	/** Says its numbers are read from text, so the decimal separator they are written with can be stated. */
 	fromText?: boolean;
 	/** Undoes what the reader set of an option: the file's own value again (see ViewChoices.putBack). */
@@ -178,7 +184,8 @@ export function valueSettings(f: ValueField): MenuItem[] {
 		);
 	items.push(
 		maskItem({
-			current: own?.mask,
+			current: own?.mask ?? f.maskElsewhere,
+			elsewhere: f.maskElsewhere !== undefined,
 			sample: f.writtenSample,
 			set: (mask) => set('mask', mask)
 		})

@@ -894,12 +894,14 @@ export function textItem(o: {
 /**
  * Builds the Mask group: no mask, then each, the current one ticked. Each shows `sample` (a value as
  * written in the file) masked that way, so the reader picks by what they'll see; no sample, no preview.
- * Under them, that exports keep the mask: said here alone, not at each export.
+ * Under them, that exports keep the mask, and why no mask can't be picked where it is set elsewhere: said here alone, not at each export.
  */
 export function maskItem(o: {
 	current: Mask | undefined;
 	sample: string | number | undefined;
 	set: (mask: Mask | undefined) => void;
+	/** Says the mask in force is set where this can't take it off (FieldChoices.maskElsewhere). */
+	elsewhere?: boolean;
 }): MenuItem {
 	const labels = {
 		redact: t('menu.maskRedact'),
@@ -921,8 +923,9 @@ export function maskItem(o: {
 		group: t('menu.mask'),
 		key: 'mask',
 		items: [
-			line(undefined, t('menu.maskNone')),
+			{ ...line(undefined, t('menu.maskNone')), disabled: o.elsewhere },
 			...MASKS.map((m) => line(m, labels[m])),
+			...(o.elsewhere ? [{ hint: t('menu.maskElsewhere') }] : []),
 			{ hint: t('menu.maskHint') }
 		]
 	};

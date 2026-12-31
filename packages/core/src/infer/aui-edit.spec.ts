@@ -394,3 +394,13 @@ describe('auiChanges', () => {
 		});
 	});
 });
+
+it('takes out what isn’t there by leaving it, the other edits made', () => {
+	const gone = { pattern: 'city', option: 'mask', value: undefined } as const;
+	const label = { pattern: 'id', option: 'label', value: 'ID' } as const;
+	for (const text of ['', '{}', '{"city":{"label":"Town"}}'])
+		expect(JSON.parse(editAui(text, [gone, label]))).toEqual({
+			...(text.includes('city') && { city: { label: 'Town' } }),
+			id: { label: 'ID' }
+		});
+});

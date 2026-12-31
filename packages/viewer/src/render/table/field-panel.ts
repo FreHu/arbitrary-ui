@@ -3,7 +3,14 @@
  * the field (FieldSettings, given to PanelSource); the side panel builds it here, so nobody lays out one of their own.
  */
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
+import {
+	EACH,
+	resolveOptions,
+	writtenKey,
+	type FieldOptions,
+	type Mask,
+	type Path
+} from '@arbitrary-ui/core/infer/aui';
 import type { ColumnType } from '@arbitrary-ui/core/infer/column-type';
 import { choiceBase } from '../../document/view-choices.svelte';
 import type { RenderSettings } from '../context';
@@ -27,6 +34,23 @@ export interface FieldChoices {
 	) => void;
 	/** Undoes what the reader set of an option (see ViewChoices.putBack). */
 	putBack: (option: keyof FieldOptions) => void;
+	/** Holds the mask on a column of two lists compared that isn't set on `maskKey` in the comparison's own aui file. */
+	maskElsewhere?: Mask;
+}
+
+/** Finds the mask in force on a column of two lists compared at `at`, unless the document's own aui file sets it on `key`. */
+function maskElsewhere(
+	{ fileOptions, ownKeys = {} }: RenderSettings,
+	at: Path,
+	key: string
+): Mask | undefined {
+	const isOwn = Object.entries(ownKeys).some(
+		([k, options]) => writtenKey(k) === key && options.includes('mask')
+	);
+	if (isOwn) return undefined;
+	// In either list: at a side, in every row.
+	const inLists = [...at.slice(0, -1), EACH, ...at.slice(-1)];
+	return resolveOptions(fileOptions, inLists)?.mask;
 }
 
 /**
@@ -43,6 +67,9 @@ export function fieldChoices(
 	const where = (option: keyof FieldOptions) =>
 		option === 'mask' ? { key: maskKey } : {};
 	return {
+		...(maskKey !== undefined && {
+			maskElsewhere: maskElsewhere(s, at, maskKey)
+		}),
 		set: (option, value) =>
 			choices.set(at, option, value ?? null, where(option)),
 		setUnless: (isDefault, option, value) =>
@@ -157,6 +184,7 @@ function valueItems(f: FieldSettings, choices: FieldChoices): MenuItem[] {
 					}
 				: undefined,
 		set: choices.set,
+		maskElsewhere: choices.maskElsewhere,
 		putBack: choices.putBack
 	});
 }

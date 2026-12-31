@@ -1109,6 +1109,7 @@ export interface MessageArgs {
 	'menu.histogram': never;
 	'menu.languageGuess': never;
 	'menu.mask': never;
+	'menu.maskElsewhere': never;
 	'menu.maskEmail': never;
 	'menu.maskEnds': never;
 	'menu.maskHint': never;

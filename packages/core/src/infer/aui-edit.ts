@@ -172,8 +172,11 @@ export function editAui(
 	if (!editableAui(text)) return text;
 	let out = text.trim() ? text : '{}\n';
 	const formattingOptions = formattingOf(out);
-	const write = (path: (string | number)[], value: unknown) =>
-		(out = applyEdits(out, modify(out, path, value, { formattingOptions })));
+	const write = (path: (string | number)[], value: unknown) => {
+		// What isn't there can't be taken out.
+		if (value === undefined && written(path) === undefined) return;
+		out = applyEdits(out, modify(out, path, value, { formattingOptions }));
+	};
 	const written = (path: (string | number)[]): unknown =>
 		path.reduce<unknown>(
 			(at, k) =>
