@@ -1,7 +1,6 @@
 // The page `export` writes says every warning its file has, and those of the files it embeds. The pages of
 // the other hosts are held to the same files (shipped's export-warnings.spec.ts).
 import { describe, expect, it } from 'vitest';
-import { exportHtml } from '@arbitrary-ui/viewer/export/page';
 import '@arbitrary-ui/shipped/install-core';
 import {
 	kindsSaid,
@@ -10,6 +9,7 @@ import {
 } from '@arbitrary-ui/shipped/warning-samples-testing';
 import { exportWithEmbeds } from './embedded-files';
 import type { ExportOptions } from './export-file';
+import { exportPage } from './export-page';
 import { options, TempFolder } from './files-testing';
 
 const folder = new TempFolder();
@@ -20,12 +20,10 @@ async function exported(
 	files: Record<string, string | Uint8Array>,
 	more: Partial<ExportOptions> = {}
 ) {
-	const { doc, hidden, fileWarnings } = await exportWithEmbeds(
-		folder.write(files),
-		o(more)
-	);
-	const html = await exportHtml({ js: '', css: '' }, doc, { hidden });
-	return { page: await pageDoc(html), said: fileWarnings };
+	const input = folder.write(files);
+	const { fileWarnings } = await exportWithEmbeds(input, o(more));
+	const { parts } = await exportPage(input, o(more), { js: '', css: '' });
+	return { page: await pageDoc(parts.join('')), said: fileWarnings };
 }
 
 describe('export', () => {

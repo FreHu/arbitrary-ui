@@ -6,18 +6,13 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import '@arbitrary-ui/shipped/install-core';
-import { exportParts } from '@arbitrary-ui/viewer/export/page';
-import { folderOf } from './folder-files';
-import {
-	documentReport,
-	formulaTrialOf,
-	tableWarningsOf
-} from '@arbitrary-ui/viewer/report';
+import { documentReport, formulaTrialOf } from '@arbitrary-ui/viewer/report';
 import type { Brand } from '@arbitrary-ui/viewer/types';
 import { auiSchema, chat, runtime, version } from 'virtual:cli-assets';
 import { addedLines, addFieldsFile, droppedLines } from './add-fields-file';
 import { pageSizeWarning, type ExportOptions } from './export-file';
 import { exportWithEmbeds } from './embedded-files';
+import { exportPage } from './export-page';
 import {
 	dataSchemaFile,
 	sharedSchemaFile,
@@ -43,7 +38,6 @@ import { asksHelp, commandHelp, HELP } from './help';
 import {
 	bytesOf,
 	dataInput,
-	folderOfInput,
 	nameOf,
 	PipedData,
 	type DataInput,
@@ -65,8 +59,6 @@ import {
 	noTableText,
 	zoneText
 } from './eval-formula';
-import { keysSet } from '@arbitrary-ui/core/infer/column-names';
-import { readAui } from '@arbitrary-ui/core/infer/aui';
 import { hasEmptyList } from './formula-flags';
 import { textIn } from '@arbitrary-ui/core/input/text-in';
 import { textArg, writtenInPlace } from './text-input';
@@ -245,27 +237,14 @@ async function exportCommand(args: string[]) {
 		if (licensed.warning) warn([licensed.warning]);
 		o.brand = licensed.brand;
 		o.licensee = licensed.licensee;
-		const { doc, hidden, warnings, holds, own } = await exportWithEmbeds(
+		const { parts, notes, warnings } = await exportPage(
 			input,
-			o
+			o,
+			runtime,
+			values['readable-data']
 		);
-		const tableWarnings = tableWarningsOf(
-			doc.value,
-			doc.auiOptions,
-			doc.format,
-			doc.schemaOptions,
-			doc.path,
-			keysSet(own.map(({ text }) => readAui(text ?? '').file))
-		);
-		const dir = folderOfInput(input);
-		const { parts, notes } = await exportParts(runtime, doc, {
-			hidden,
-			readable: values['readable-data'],
-			folder:
-				dir === undefined ? undefined : { ...(await folderOf(dir)), holds }
-		});
 		// Said once there is a page: a file that stops the export is all there is to say.
-		warn([...warnings, ...tableWarnings, ...notes]);
+		warn([...new Set([...warnings, ...notes])]);
 		const tooBig = pageSizeWarning(
 			parts.reduce((n, part) => n + Buffer.byteLength(part), 0)
 		);

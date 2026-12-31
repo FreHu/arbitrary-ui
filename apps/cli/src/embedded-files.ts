@@ -1,5 +1,6 @@
-// Reads the files a markdown file embeds (`[Timings](timings.csv "embed")`) from disk, as the viewer
-// reads them through its host (loadEmbed): each with its own aui file and schema, the options they
+// Reads the files a markdown file embeds (`[Timings](timings.csv "embed")`) from disk into the document, for the
+// commands that count them as its data; an exported page carries them as files instead. Reads them as the viewer
+// does through its host (loadEmbed): each with its own aui file and schema, the options they
 // state moved under the embed's place. The command line reads the folder the file is in, so it shows what the
 // app shows where it reads that folder too.
 import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
@@ -7,14 +8,9 @@ import {
 	MarkdownDoc,
 	type MarkdownBlock
 } from '@arbitrary-ui/core/infer/markdown';
-import {
-	holdsMasked,
-	masked,
-	placedOptions
-} from '@arbitrary-ui/core/infer/as-shown';
+import { masked, placedOptions } from '@arbitrary-ui/core/infer/as-shown';
 import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
 import { unusedMaskText } from '@arbitrary-ui/core/input/sidecar-options';
-import { leftOutUnderMasks } from '@arbitrary-ui/core/input/schema-note';
 import { formatBytes } from '@arbitrary-ui/core/infer/values/bytes-and-rates';
 import {
 	embedUnder,
@@ -25,7 +21,6 @@ import { bytesOf, folderOfInput, type DataInput } from './data-input';
 import { namedIn } from './folder-files';
 import { sayFileWarnings } from './say-warnings';
 import type { PageSource } from '@arbitrary-ui/viewer/export/page';
-import type { EmbeddedRead } from '@arbitrary-ui/viewer/export/page-warnings';
 import {
 	exportFile,
 	foundIn,
@@ -46,12 +41,10 @@ export interface Embedded {
 	hidden: HiddenValues;
 	/** Lists the embeds that stay links, and why, and the masks of the others' own aui files that hide nothing. */
 	warnings: string[];
-	/** Lists the files read into their places (PageOptions.folder's `holds`). */
+	/** Lists the files read into their places, as the links write them. */
 	holds: string[];
 	/** Lists what is wrong with the files read into their places, said already. */
 	fileWarnings: string[];
-	/** Holds what reading each told of it, for an exported page to say it too. */
-	embedded: EmbeddedRead[];
 }
 
 /** Reads a file from `dir` as the viewer's host would; undefined when there's no such file. */
@@ -89,8 +82,7 @@ export async function withEmbeds(
 			hidden,
 			warnings: [],
 			holds: [],
-			fileWarnings: [],
-			embedded: []
+			fileWarnings: []
 		};
 	const localFile =
 		dir === undefined ? () => Promise.resolve(undefined) : fileIn(dir);
@@ -105,7 +97,6 @@ export async function withEmbeds(
 	const holds: string[] = [];
 	// By block too.
 	const found: string[][] = [];
-	const embedded: EmbeddedRead[] = [];
 	const blocks = await Promise.all(
 		value.blocks.map(async (b, i): Promise<MarkdownBlock> => {
 			if (!isEmbed(b)) return b;
@@ -133,7 +124,7 @@ export async function withEmbeds(
 				const shown = masked(own, read.beside.masks);
 				hidden.add(own, shown);
 				holds.push(b.path);
-				const { schema, schemaFiles, masks } = read.beside;
+				const { schema, schemaFiles } = read.beside;
 				// One hidden whole goes without its schema, which tells what it holds.
 				const against =
 					read.kind === 'data' && schema?.trim() && typeof shown !== 'string'
@@ -141,16 +132,6 @@ export async function withEmbeds(
 						: undefined;
 				const breaks = against && foundIn(own, against.text, against.files);
 				found[i] = sayFileWarnings(b.path, read.read, locale);
-				embedded[i] = {
-					name: b.path,
-					read: {
-						...read.read,
-						schema: leftOutUnderMasks(read.read.schema, read.beside.masks)
-					},
-					at: ['blocks', i, 'value'],
-					schema: against,
-					checked: holdsMasked(own, masks) ? undefined : breaks?.checked
-				};
 				warnings[i] = [
 					...(breaks?.lines ?? []).map((line) => `Embedded ${b.path}: ${line}`),
 					...read.beside.unusedMasks.map(unusedMaskText)
@@ -174,7 +155,6 @@ export async function withEmbeds(
 		hidden,
 		holds,
 		fileWarnings: Object.values(found).flat(),
-		embedded: Object.values(embedded),
 		// Skips the blocks that left none.
 		warnings: Object.values(warnings).flat()
 	};
@@ -182,7 +162,7 @@ export async function withEmbeds(
 
 /**
  * Reads the data file as exportFile does, a markdown file with the files it embeds read in (withEmbeds):
- * what `report` and `expr` count.
+ * what `report` and `expr` count. `toExport` stays the document with its embeds as links, for a page.
  */
 export async function exportWithEmbeds(
 	input: DataInput,
@@ -206,7 +186,6 @@ export async function exportWithEmbeds(
 		doc: {
 			...doc,
 			value: embedded.value,
-			embedded: embedded.embedded,
 			auiOptions: { ...doc.auiOptions, ...embedded.auiOptions },
 			...(embedded.value !== doc.value && {
 				schemaOptions: { ...embedded.schemaOptions, ...doc.schemaOptions }

@@ -5,12 +5,18 @@ import '@arbitrary-ui/shipped/install-core';
 import { carriedFiles } from '@arbitrary-ui/core/input/carried-files';
 import { decodeBytes } from '@arbitrary-ui/core/input/text-in';
 import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
-import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
-import { exportHtml, exportParts } from '@arbitrary-ui/viewer/export/page';
+import {
+	parseMarkdown,
+	type MarkdownDoc
+} from '@arbitrary-ui/core/infer/markdown';
+import { exportHtml } from '@arbitrary-ui/viewer/export/page';
+import { pageParts } from '@arbitrary-ui/viewer/export/export-page';
+import { pageDoc } from '@arbitrary-ui/shipped/warning-samples-testing';
 import { plainCopyIn } from '@arbitrary-ui/viewer/export/masked-testing';
 import { reportOf } from '@arbitrary-ui/viewer/report';
 import { exportWithEmbeds } from './embedded-files';
 import type { ExportOptions } from './export-file';
+import { exportPage } from './export-page';
 import { options, TempFolder } from './files-testing';
 import { folderOf } from './folder-files';
 
@@ -173,17 +179,17 @@ describe('the files beside an embedded one, in another encoding', () => {
 		'%s: its options and masks apply, and the files its schema refers to go along',
 		async (_, encoding) => {
 			const bytes = (text: string) => Buffer.from(`\uFEFF${text}`, encoding);
-			const { doc, hidden, holds, warnings } = await exportWithEmbeds(
-				folder.write({
-					'notes.md': '[People](people.csv "embed")\n',
-					'people.csv':
-						'name,email\nAnn,ann@example.com\nBob,bob@example.com\n',
-					'people.aui.json': bytes(
-						'{ "$": { "schema": "p.json" }, "name": { "label": "Jméno" }, "email": { "mask": "redact", "values": { "ann@example.com": "Ann" } } }'
-					),
-					'p.json': bytes('{ "$ref": "defs.json#/people" }'),
-					'defs.json': '{ "people": { "type": "array" } }'
-				}),
+			const input = folder.write({
+				'notes.md': '[People](people.csv "embed")\n',
+				'people.csv': 'name,email\nAnn,ann@example.com\nBob,bob@example.com\n',
+				'people.aui.json': bytes(
+					'{ "$": { "schema": "p.json" }, "name": { "label": "Jméno" }, "email": { "mask": "redact", "values": { "ann@example.com": "Ann" } } }'
+				),
+				'p.json': bytes('{ "$ref": "defs.json#/people" }'),
+				'defs.json': '{ "people": { "type": "array" } }'
+			});
+			const { doc, warnings } = await exportWithEmbeds(
+				input,
 				options<ExportOptions>()
 			);
 			expect(warnings).toEqual([]);
@@ -191,10 +197,7 @@ describe('the files beside an embedded one, in another encoding', () => {
 				'$.blocks[0].value[].name': { label: 'Jméno' }
 			});
 			expect(JSON.stringify(doc.value)).not.toContain('@example');
-			const page = await exportParts({ js: '', css: '' }, doc, {
-				hidden,
-				folder: { ...(await folderOf(folder.dir)), holds }
-			});
+			const page = await exportPage(input, options<ExportOptions>(), NO_CODE);
 			expect(page.notes).toEqual([]);
 			const { files } = await carriedFiles(
 				['people.csv'],
@@ -219,9 +222,69 @@ describe('the files beside an embedded one, in another encoding', () => {
 	);
 });
 
-describe('a page export of embeds read into their places', () => {
+const NO_CODE = { js: '', css: '' };
+
+describe('a page of a markdown file', () => {
+	/** Exports the first of `files` and gives the document in its page, the files it carries, and what is said. */
+	async function pageOf(files: Record<string, string | Uint8Array>) {
+		const { parts, notes, warnings } = await exportPage(
+			folder.write(files),
+			options<ExportOptions>(),
+			NO_CODE
+		);
+		const html = parts.join('');
+		return {
+			doc: await pageDoc(html),
+			html,
+			carried: [...html.matchAll(/data-path="([^"]+)"/g)].map((m) => m[1]),
+			said: [...warnings, ...notes]
+		};
+	}
+	/** Lists the kinds of the blocks that show a file. */
+	const kinds = (doc: Awaited<ReturnType<typeof pageDoc>>) =>
+		(doc.value as MarkdownDoc).blocks
+			.filter((b) => b.kind !== 'text')
+			.map((b) => b.kind);
+
+	it('carries what it embeds as files, a markdown file’s text and the CSS beside one among them', async () => {
+		const { doc, carried, said } = await pageOf({
+			'report.md': '[Steps](steps.md "embed")\n\n[T](data/t.csv "embed")\n',
+			'steps.md': '# Steps\n\nFirst **this**.\n',
+			'data/t.csv': TIMINGS,
+			'data/t.css': '.au-th { color: red }'
+		});
+		expect(kinds(doc)).toEqual(['embed', 'embed']);
+		expect(carried.sort()).toEqual(['data/t.css', 'data/t.csv', 'steps.md']);
+		expect(said).toEqual([]);
+	});
+
+	it('finds one written in another letter case, with what lies beside it', async () => {
+		const { carried } = await pageOf({
+			'report.md': '[T](Data/T.csv "embed")\n',
+			'data/t.csv': TIMINGS,
+			'data/t.aui.json': '{ "ms": { "label": "Took" } }'
+		});
+		expect(carried.sort()).toEqual(['Data/T.aui.json', 'Data/T.csv']);
+	});
+
+	it('holds one that can’t be written with its mask as the data it is, masked', async () => {
+		const { doc, html, carried, said } = await pageOf({
+			'report.md': '[P](p.xml "embed")\n',
+			'p.xml':
+				'<people><person><name>Ann</name><pin>4711</pin></person><person><name>Bob</name><pin>4712</pin></person></people>',
+			'p.aui.json':
+				'{ "pin": { "mask": "redact" }, "name": { "label": "Who" } }'
+		});
+		expect(kinds(doc)).toEqual(['data']);
+		expect(carried).toEqual([]);
+		expect(said).toEqual([]);
+		expect(JSON.stringify(doc)).toMatch(/Ann.*•/);
+		expect(JSON.stringify(doc.auiOptions)).toContain('Who');
+		expect(`${html}${JSON.stringify(doc)}`).not.toContain('4711');
+	});
+
 	it('stops where a file beside one can’t be read', async () => {
-		const { doc, hidden, holds } = await exportWithEmbeds(
+		const { toExport, work } = await exportWithEmbeds(
 			folder.write({
 				'notes.md': '[Timings](data/timings.csv "embed")\n',
 				'data/timings.csv': TIMINGS,
@@ -231,17 +294,21 @@ describe('a page export of embeds read into their places', () => {
 		);
 		const files = await folderOf(folder.dir);
 		await expect(
-			exportParts({ js: '', css: '' }, doc, {
-				hidden,
-				folder: {
-					...files,
-					holds,
-					read: (path) =>
-						path === 'data/timings.aui.json'
-							? Promise.reject(new Error('locked'))
-							: files.read(path)
-				}
-			})
+			pageParts(
+				{
+					...toExport,
+					folder: () =>
+						Promise.resolve({
+							...files,
+							read: (path) =>
+								path === 'data/timings.aui.json'
+									? Promise.reject(new Error('locked'))
+									: files.read(path)
+						})
+				},
+				work,
+				NO_CODE
+			)
 		).rejects.toThrow("couldn't read data/timings.aui.json");
 	});
 });
@@ -297,17 +364,12 @@ describe('the schemas of the files a markdown page embeds', () => {
 	it('are what its values are checked against, as in an export from the app', async () => {
 		const path = folder.write(files);
 		const all = await folderOf(folder.dir);
-		const { doc, hidden, holds, warnings } = await exportWithEmbeds(
+		const { made, warnings } = await exportWithEmbeds(
 			path,
 			options<ExportOptions>()
 		);
-		const fromCli = (
-			await exportParts(runtime, doc, {
-				hidden,
-				folder: { ...all, holds }
-			})
-		).parts.join('');
-		const said = saidIn(fromCli);
+		const page = await exportPage(path, options<ExportOptions>(), runtime);
+		const said = saidIn(page.parts.join(''));
 		expect(said).toEqual([
 			// Of the two files that hold a masked value.
 			'JSON Schema aren',
@@ -319,7 +381,7 @@ describe('the schemas of the files a markdown page embeds', () => {
 		// The app hands over the document with its embeds as links, and the page reads the files it carries.
 		const fromApp = await exportHtml(
 			runtime,
-			{ ...doc, value: parseMarkdown(files['notes.md']), embedded: undefined },
+			{ ...made.source, value: parseMarkdown(files['notes.md']) },
 			{ folder: all }
 		);
 		expect(saidIn(fromApp)).toEqual(said);

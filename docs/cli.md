@@ -123,9 +123,9 @@ Every invoice still to be paid. Click a customer to see theirs.
 [Invoices](invoices.csv 'embed')
 ```
 
-Each embedded file brings its own aui file, its folder's `aui.json` and its schema. Values that break its schema are warnings and marked in the page, as in a file exported alone. One that can't be shown stays a link, with a warning.
+Each embedded file shows as it does in the app, a markdown file as its text. It brings its own aui file, its folder's `aui.json`, its CSS and its schema. Values that break its schema are warnings and marked in the page, as in a file exported alone. One that can't be shown stays a link, with a warning.
 
-Images, songs and other files the document names are carried too, when they are in the data's folder or below it. Their masks apply. A file that can't be written with its values masked, such as a workbook, is left out, with a warning. If one of the files is there and can't be read, no page is written and the command fails, naming it. A page of audio files can reach hundreds of MB.
+Images, songs and other files the document names are carried too, when they are in the data's folder or below it. Their masks apply. A file that can't be written with its values masked, such as a workbook, is left out, with a warning; an embed of one shows its masked data all the same. If one of the files is there and can't be read, no page is written and the command fails, naming it. A page of audio files can reach hundreds of MB.
 
 ### Formulas with `--compute`
 

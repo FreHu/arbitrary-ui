@@ -16,20 +16,27 @@ import { packColumns } from '@arbitrary-ui/core/infer/json-columns/pack';
 import { unpackColumns } from '@arbitrary-ui/core/infer/json-columns/unpack';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { embedMaxBytes } from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
-import { masked, wholeMasked } from '@arbitrary-ui/core/infer/as-shown';
+import {
+	masked,
+	placedOptions,
+	wholeMasked
+} from '@arbitrary-ui/core/infer/as-shown';
 import { resolvedLanguage, translator } from '@arbitrary-ui/core/i18n/index';
 import { inLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import {
 	carriedFiles,
 	carriedNotes,
+	filesNamedIn,
 	stringsIn
 } from '@arbitrary-ui/core/input/carried-files';
 import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
 import { type CarriedFile } from '@arbitrary-ui/core/input/masked-file';
+import { textIn } from '@arbitrary-ui/core/input/text-in';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 import { fontFaces, withoutFonts, withUsedFonts } from './fonts';
 import type { SchemaChecked } from '@arbitrary-ui/core/infer/schema/schema-file';
 import type { Token } from '@arbitrary-ui/core/infer/formats/token';
+import { carriedReads, embedsInPlace, readEmbeds } from './page-embeds';
 import { pageWarnings, type EmbeddedRead } from './page-warnings';
 import { embedKey, type PlainChecks, type PlainEmbeds } from './plain-markdown';
 import { plainPage, type PlainDoc } from './plain-page';
@@ -448,10 +455,15 @@ export async function exportParts(
 	delete doc.listed;
 	// Masked here too, so no host can export a value its options mask. A host hands over the part
 	// it selected, masked (exportedPart); masking that again changes nothing.
-	const value = masked(doc.value, doc.auiOptions, doc.path);
+	let value = masked(doc.value, doc.auiOptions, doc.path);
 	hidden.add(doc.value, value);
 	hidden.addFields(doc.auiOptions);
 	// Found in what the page shows, masked: a file a mask hides the name of stays behind.
+	const reading = {
+		locale: doc.format.locale ?? doc.language,
+		language: doc.language
+	};
+	const embeds = await readEmbeds(value, folder, reading);
 	const { files, ...carriedSaid } = folder?.files.length
 		? await carriedFiles(
 				[
@@ -475,6 +487,36 @@ export async function exportParts(
 				left: [],
 				unused: []
 			};
+	const auiOptions = placedOptions(value, doc.auiOptions, doc.path);
+	const embedded = [...(source.embedded ?? [])];
+	const inPlace =
+		value instanceof MarkdownDoc
+			? embedsInPlace(
+					value,
+					embeds,
+					carriedSaid.left,
+					{
+						auiOptions,
+						ownOptions: doc.ownOptions && placedOptions(value, doc.ownOptions)
+					},
+					hidden
+				)
+			: undefined;
+	if (inPlace) {
+		value = inPlace.value;
+		doc.auiOptions = { ...doc.auiOptions, ...inPlace.auiOptions };
+		doc.schemaOptions = { ...inPlace.schemaOptions, ...doc.schemaOptions };
+		embedded.push(...inPlace.embedded);
+		// Another place may name the file too: a link to it.
+		const named = filesNamedIn(
+			[...stringsIn(value), ...textsOf(files, inPlace.held)].join('\n'),
+			'',
+			inPlace.held
+		);
+		const only = new Set(inPlace.held.filter((path) => !named.has(path)));
+		for (const path of only) files.delete(path);
+		carriedSaid.left = carriedSaid.left.filter(({ path }) => !only.has(path));
+	}
 	const whole = wholeMasked(doc.auiOptions);
 	const carried = {
 		...withoutHidden({ ...doc, value }, hidden),
@@ -508,13 +550,12 @@ export async function exportParts(
 				&& (files.get(b.path)?.bytes.length ?? 0) > embedMaxBytes(b.path)
 			)
 				files.delete(b.path);
-	const { checks, ...said } = await pageWarnings(
-		source,
+	const { checks, ...said } = pageWarnings(
+		{ ...source, auiOptions: doc.auiOptions, embedded },
 		carried.value,
-		files,
-		folder
+		await carriedReads(embeds, files, auiOptions, reading)
 	);
-	carried.value = withEmbedSchemas(carried.value, source.embedded);
+	carried.value = withEmbedSchemas(carried.value, embedded);
 	const nonFinite = nonFiniteOf(carried.value);
 	const json = (readable ? scriptJson : stringify)({
 		...carried,
@@ -545,10 +586,7 @@ export async function exportParts(
 	const plain =
 		plainCopy(
 			{ ...carried, ...said },
-			await embedsRead(carried.value, files, {
-				locale: format.locale ?? doc.language,
-				language: doc.language
-			}),
+			await embedsRead(carried.value, files, reading),
 			checks
 		)
 		?? `<p style="${SENTENCE_STYLE}">${escapeHtml(say('document.exportNeedsScript'))}</p>`;
@@ -592,6 +630,15 @@ const withoutScripts = (html: string) => `<div id="${PLAIN_ID}">${html}</div>`;
 
 /** Hides the plain copy where a script ran: the first in the head marks the page, before anything is painted (guard). */
 const HIDDEN = `:root[data-${RAN}] #${PLAIN_ID}{display:none}`;
+
+/** Gives the texts of the files a page carries, but those in `held`, for the names they hold. */
+const textsOf = (
+	files: ReadonlyMap<string, CarriedFile>,
+	held: readonly string[]
+) =>
+	[...files].flatMap(([path, { text, bytes }]) =>
+		text && !held.includes(path) ? [textIn(bytes)] : []
+	);
 
 /** Reads the files a markdown page embeds as it carries them, masked, by where each shows. */
 async function embedsRead(

@@ -1,10 +1,9 @@
 // Reads finished pages back, as the command line writes them: no byte of one holds a value a mask hides.
 import { describe, expect, it } from 'vitest';
 import '@arbitrary-ui/shipped/install-core';
-import {
-	exportParts,
-	type ExportedDoc,
-	type ExportedPage
+import type {
+	ExportedDoc,
+	ExportedPage
 } from '@arbitrary-ui/viewer/export/page';
 import {
 	leaks,
@@ -19,8 +18,8 @@ import {
 import { REDACTED } from '@arbitrary-ui/core/infer/values/mask';
 import { exportWithEmbeds } from './embedded-files';
 import type { ExportOptions } from './export-file';
+import { exportPage } from './export-page';
 import { options, TempFolder } from './files-testing';
-import { folderOf } from './folder-files';
 
 const folder = new TempFolder();
 
@@ -32,15 +31,10 @@ async function exported(
 	ExportedPage & { html: string; warnings: string[]; doc: ExportedDoc }
 > {
 	const input = folder.write(files);
-	const { doc, hidden, warnings } = await exportWithEmbeds(
-		input,
-		options<ExportOptions>(o)
-	);
-	const page = await exportParts({ js: '', css: '' }, doc, {
-		hidden,
-		folder: await folderOf(folder.dir)
-	});
-	return { ...page, html: page.parts.join(''), warnings, doc };
+	const all = options<ExportOptions>(o);
+	const page = await exportPage(input, all, { js: '', css: '' });
+	const { doc } = await exportWithEmbeds(input, all);
+	return { ...page, html: page.parts.join(''), doc };
 }
 
 const files = await maskable();
@@ -75,13 +69,8 @@ describe('an exported page holds no value a mask hides', () => {
 		});
 		expect(leaks(await textsOfPage(html))).toEqual([]);
 		expect(leaks([...notes, ...warnings])).toEqual([]);
-		// The command line reads an embed into its place: the page needs no file then.
-		const went = html.includes(`data-path="data/${name}"`);
-		if (by === 'an embed') expect(went).toBe(false);
-		else {
-			expect(went).toBe(carried);
-			expect(notes.some((n) => n.includes(name))).toBe(!carried);
-		}
+		expect(html.includes(`data-path="data/${name}"`)).toBe(carried);
+		expect(notes.some((n) => n.includes(name))).toBe(!carried);
 	});
 
 	it('in the plain copy, which shows the mask', async () => {
