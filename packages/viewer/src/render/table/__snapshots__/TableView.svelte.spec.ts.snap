@@ -47,7 +47,6 @@ exports[`pinned columns > a pinned column’s menu offers Unpin 1`] = `
   "» SKU Identifier · All 6 values are unique [Unpin [x]] [Pin right] [Show below the row] [Show below the row, closed] [Hide]",
   "Column:",
   "  Filter",
-  "  Settings",
   "Sort:",
   "  Asc",
   "  Desc",

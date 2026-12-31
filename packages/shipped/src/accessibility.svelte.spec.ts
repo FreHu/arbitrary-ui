@@ -19,7 +19,9 @@ import {
 	renderOnce,
 	renderView,
 	rightClick,
-	show
+	settingsPanel,
+	show,
+	showReporting
 } from '@arbitrary-ui/viewer/render/table-testing';
 import {
 	check,
@@ -61,14 +63,19 @@ async function escape(gone: string) {
 
 describe('what a reader opens', () => {
 	describe('in a table', () => {
-		renderOnce(() => show(orders));
+		// Where the view can be saved, a column's menu has its settings too.
+		renderOnce(() => showReporting(orders));
 
 		inLightAndDark(
 			'a column’s menu',
 			'state-column-menu',
 			async () => {
 				rightClick(heading('City'));
-				await expect.element(page.getByRole('menu')).toBeVisible();
+				await expect
+					.element(
+						page.getByRole('menuitemradio', { name: t('common.settings') })
+					)
+					.toBeVisible();
 			},
 			() => escape('[role=menu]')
 		);
@@ -184,7 +191,7 @@ describe('what a reader opens', () => {
 	});
 
 	describe('in a table of nested objects', () => {
-		renderOnce(() => show(nested));
+		renderOnce(() => showReporting(nested));
 
 		inLightAndDark(
 			'the side panel, its columns and a column’s settings',
@@ -200,8 +207,8 @@ describe('what a reader opens', () => {
 					.last()
 					.click();
 				await expect
-					.element(page.getByRole('complementary').first())
-					.toBeVisible();
+					.poll(() => settingsPanel()?.querySelectorAll('.summary').length)
+					.toBeGreaterThan(0);
 			},
 			async () => {
 				await page.getByRole('button', { name: t('sidePanel.close') }).click();

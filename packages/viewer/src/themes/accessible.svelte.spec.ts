@@ -358,7 +358,9 @@ describe('themes that claim a badge', () => {
 				auiOptions: parseAui(l.auiText || '{}').auiOptions,
 				schema: l.schema || undefined,
 				schemaFiles: l.schemaFiles,
-				format: { locale: 'en-US', timeZone: 'UTC' }
+				format: { locale: 'en-US', timeZone: 'UTC' },
+				// The view can be saved: a column's menu has its settings too.
+				onviewedits: () => {}
 			});
 			await expect
 				.poll(() => document.querySelector('.au-root')?.textContent)

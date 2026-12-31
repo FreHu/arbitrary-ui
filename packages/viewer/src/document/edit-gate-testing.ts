@@ -160,9 +160,10 @@ async function walk(page: keyof typeof PAGES, on: boolean, menus = false) {
 	const [text, name, auiOptions = {}]: [string, string, object?] = PAGES[page];
 	const made: Record<string, number> = { fields: 0 };
 	/** Opens the page with a change already made on it, there to be taken back, then sets Edit. */
-	const open = async () => {
+	const open = async (more: Partial<ViewerDoc> = {}) => {
 		const shown = editing(text, name, true, {
-			auiOptions
+			auiOptions,
+			...more
 		} as Partial<ViewerDoc>);
 		// A link would leave the page the specs run in.
 		shown.target.addEventListener('click', (e) => {
@@ -241,7 +242,8 @@ async function walk(page: keyof typeof PAGES, on: boolean, menus = false) {
 	const kinds = ['.au-td', 'th', '.au-value', '.au-item', 'li', 'p'];
 	for (const kind of kinds)
 		for (let i = 0, total = 1; i < total && !proven('menu'); i++) {
-			const shown = await open();
+			// Where the view can be saved, the menus have the most in them: the settings of a column or a field.
+			const shown = await open({ saveView: () => {} });
 			const place = shown.target.querySelector(kind);
 			if (!place) break;
 			rightClick(place);
