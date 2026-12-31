@@ -951,8 +951,22 @@ export class Workspace {
 			return undefined; // cancelled
 		}
 		await writeFile(h, text);
-		const [at] = await this.addFiles([h]);
+		const [at] = await this.addFiles([h, ...(await this.#besideInFolder(h))]);
 		return at;
+	}
+
+	/** Finds the aui file, CSS and schema beside `h`, where it is in a folder opened. */
+	async #besideInFolder(
+		h: FileSystemFileHandle
+	): Promise<FileSystemFileHandle[]> {
+		const dir = await this.#folderHolding(h, (o) => o.access === 'granted');
+		if (!dir) return [];
+		const found: FileSystemFileHandle[] = [];
+		for (const name of Object.values(sidecarNames(h.name))) {
+			const beside = await dir.getFileHandle(name).catch(() => undefined);
+			if (beside) found.push(beside);
+		}
+		return found;
 	}
 
 	/**
@@ -1093,14 +1107,16 @@ export class Workspace {
 		}
 	}
 
-	/** Finds the folder `h` sits in, among folders opened that may be written; asks for writing when needed. */
+	/** Finds the folder `h` sits in, among folders opened that `may` be used: written, asking when needed, unless it says otherwise. */
 	async #folderHolding(
-		h: FileSystemFileHandle
+		h: FileSystemFileHandle,
+		may: (o: Opened) => boolean | Promise<boolean> = (o) =>
+			writable(o.entry.handle)
 	): Promise<FileSystemDirectoryHandle | undefined> {
 		for (const o of this.opened) {
 			if (o.entry.kind !== 'folder') continue;
 			const path = await o.entry.handle.resolve(h).catch(() => null);
-			if (!path || !(await writable(o.entry.handle))) continue;
+			if (!path || !(await may(o))) continue;
 			let dir = o.entry.handle;
 			for (const part of path.slice(0, -1))
 				dir = await dir.getDirectoryHandle(part);

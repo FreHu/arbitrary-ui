@@ -77,9 +77,11 @@ import {
 	contentOf,
 	fitsBeside,
 	ShownDoc,
+	writtenOver,
 	type FilesRead,
 	type ShownContext,
-	type ShownInit
+	type ShownInit,
+	type Written
 } from './shown-doc.svelte.ts';
 import {
 	dataOf,
@@ -633,6 +635,20 @@ export class OpenDocument {
 	}
 
 	/**
+	 * Opens the file `at` that the text of `doc` was just saved as. What the reader wrote on the text goes along, as if
+	 * written on the file a moment ago: beside it only once they save it there.
+	 */
+	openSaved(at: Current, doc: ShownDoc) {
+		return this.#forReader(async () => {
+			if (this.#unsaved() && !(await this.#mayLeave())) return;
+			// The same document, now a file: not the other side it may wait for.
+			const { waiting } = this;
+			const opened = await this.#load(at, {}, undefined, doc.written);
+			if (opened && waiting) this.startCompare();
+		});
+	}
+
+	/**
 	 * Opens a file for the visit itself: the one its address names, or the one shown last. Not once the
 	 * reader did something (leftToVisit), be it while the file is read. False where it couldn't be read.
 	 */
@@ -643,17 +659,22 @@ export class OpenDocument {
 		return opened;
 	}
 
-	/** Reads a file and shows it, where `wanted` still says so once it is read. */
+	/** Reads a file and shows it, where `wanted` still says so once it is read, with what is `written` on it already. */
 	async #load(
 		at: Current,
 		extra: Pick<ShownInit, 'linkedHeading'>,
-		wanted?: () => boolean
+		wanted?: () => boolean,
+		written?: Written
 	): Promise<boolean> {
 		const d = await this.#ws.load(at, () => this.#putAll(), wanted);
 		if (!d) return false;
+		const { asRead } = this.#ws;
 		const next = this.#make({
-			...contentOf(d, { imageAnswers: this.#answersFor([at]) }),
-			asRead: this.#ws.asRead,
+			...contentOf(d, {
+				imageAnswers: this.#answersFor([at]),
+				...(written && asRead && writtenOver(written, asRead))
+			}),
+			asRead,
 			skippedFiles: d.unreadable ?? [],
 			guessed: d.file && uncertain(d.file.decoded) ? [d.file] : [],
 			...extra

@@ -76,7 +76,7 @@ When another program changes an open file, or a file beside it such as its aui f
 
 You can change values in a CSV, TSV, JSON or markdown file: turn on **Edit** (the pencil, or E) and click one. You can also add and delete a table's items. [viewer.md](viewer.md#changing-values) says how. Files you compare can't be changed this way, nor can JSON lines: saving would write over the lines another program added since you opened the file.
 
-- **Nothing is written until you save**: **Save** in the header, or Ctrl+S. Pasted data asks where to save.
+- **Nothing is written until you save**: **Save** in the header, or Ctrl+S. Pasted data asks where to save. The new file opens with everything you set for the data, such as labels, masks and a sort. To keep that beside the file, click **Save view**, then **Save beside the file…** in the editor's tab for the aui file. The tabs for CSS and the schema have the same button.
 - **Nothing drops unsaved changes to a file on disk without asking**: not opening something else, **Forget**, **Start over**, reading the file in another encoding, or closing the tab. Text in a field you haven't left yet counts too.
 - **A pasted text is replaced by the next thing you open**, so save it to keep it. Click **Compare with…** first to compare the two instead.
 - **A renamed column or data block keeps its options, also masks.** The aui file gets the new name when you save the data. Until then, the page shows the options under the new name, and the aui file's tab shows the file as it is on disk. If you save the view in between, the options stay under both names.

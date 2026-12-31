@@ -493,14 +493,10 @@
 	 * that file, so the next Ctrl+S saves to it.
 	 */
 	async function saveAsNew() {
-		const name = `${shown.exampleId || 'data'}.${SAVED_EXTENSION[parsed.format]}`;
-		const at = await ws.saveNew(shown.text, name);
-		if (!at) return;
-		// The same document, now a file: not the other side it may wait for.
-		const { waiting } = od;
-		od.cancelCompare();
-		await od.openFile(at);
-		if (waiting) od.startCompare();
+		const doc = shown;
+		const name = `${doc.exampleId || 'data'}.${SAVED_EXTENSION[parsed.format]}`;
+		const at = await ws.saveNew(doc.text, name);
+		if (at) await od.openSaved(at, doc);
 	}
 
 	/** Opens a file in the open document's folder from a link, at the heading it names. */

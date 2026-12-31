@@ -1,37 +1,24 @@
 // The open document against the browser's private file system (OPFS): every way in replaces the
 // whole document, and reading the same one again keeps what the reader changed.
-import {
-	afterEach,
-	beforeEach,
-	describe,
-	expect,
-	it,
-	onTestFinished,
-	vi
-} from 'vitest';
-import { examples } from '@arbitrary-ui/examples';
-import { DocumentState } from '@arbitrary-ui/viewer/document/document-state.svelte.ts';
-import {
-	freshFolder,
-	writeFile,
-	writeFiles
-} from '#web/workspace/opfs-testing.ts';
-import { deleteEntry, listEntries, putEntry } from '#web/workspace/store.ts';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { writeFile, writeFiles } from '#web/workspace/opfs-testing.ts';
+import { listEntries, putEntry } from '#web/workspace/store.ts';
 import { SIDECARS, Workspace } from '#web/workspace/workspace.svelte.ts';
 import type { Answer } from './ask.svelte.ts';
 import { OpenDocument } from './open-document.svelte.ts';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { readFile } from '@arbitrary-ui/core/input/decode';
 import { madeUpToken } from '@arbitrary-ui/core/infer/token-testing';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
-import { columnRenamed } from '@arbitrary-ui/core/infer/column-renamed';
-import {
-	renamedLine,
-	RenamesMade
-} from '@arbitrary-ui/core/infer/waiting-renames';
-import { sideOfShown, sideOfText } from './sides.ts';
+import { RenamesMade } from '@arbitrary-ui/core/infer/waiting-renames';
+import { sideOfText } from './sides.ts';
 import { KEPT_WRITTEN, loadKeptWritten } from './kept-text.ts';
-import { ShownDoc, type ShownInit, type Written } from './shown-doc.svelte.ts';
+import { ShownDoc, type Written } from './shown-doc.svelte.ts';
+import {
+	allExamples,
+	root,
+	start,
+	stop
+} from './open-document-testing.svelte.ts';
 
 /** Holds back reading the file `name` until let go, as a slow drive does. */
 function slowly(name: string) {
@@ -52,71 +39,6 @@ function slowly(name: string) {
 		vi.restoreAllMocks();
 	});
 	return { asked, answer: gate.resolve };
-}
-
-const allExamples = examples([]);
-
-let root: FileSystemDirectoryHandle;
-let stop = () => {};
-
-beforeEach(async () => {
-	root = await freshFolder('open-document');
-	for (const e of await listEntries()) await deleteEntry(e.id);
-	await writeFiles(root, {
-		'a.json': '{"name": "a"}',
-		'a.aui.json': '{"name": {"label": "Name of a"}}',
-		'a.css': '.a {}',
-		'b.json': '{"name": "b"}',
-		'b.aui.json': '{"name": ',
-		'b.css': '.b {}',
-		'c.json': '{"name": "c"}'
-	});
-	await putEntry({
-		id: 'f',
-		kind: 'folder',
-		name: 'open-document',
-		handle: root,
-		openedAt: 1
-	});
-	for (const name of ['a.json', 'c.json'])
-		await putEntry({
-			id: name,
-			kind: 'file',
-			name,
-			handle: await root.getFileHandle(name),
-			openedAt: 1
-		});
-});
-afterEach(() => {
-	stop();
-	localStorage.clear();
-});
-
-/** Starts an OpenDocument over the workspace remembered above, on `init`, its host's calls counted. */
-async function start(init?: ShownInit) {
-	const ws = new Workspace();
-	await ws.init();
-	const parsed = new DocumentState();
-	const host = {
-		opened: vi.fn(),
-		read: vi.fn(() =>
-			parsed.readText({
-				text: od.shown.text,
-				name: od.shown.dataName,
-				fromBytes: od.shown.fromBytes
-			})
-		),
-		locale: () => undefined,
-		askUtf8: () => Promise.resolve(false),
-		askToSave: vi.fn<(file: string) => Promise<Answer>>(() =>
-			Promise.resolve('other')
-		)
-	};
-	let od!: OpenDocument;
-	stop = $effect.root(() => {
-		od = new OpenDocument({ ws, examples: allExamples, parsed }, host, init);
-	});
-	return { od, ws, host, parsed };
 }
 
 /** Marks what a field of the document before held, to tell it from what a new one starts with. */
@@ -705,7 +627,7 @@ const WRITE: { [K in keyof Written]: (w: Written) => void } = {
 const AGAIN: {
 	way: string;
 	open: (od: OpenDocument) => unknown;
-	again: (od: OpenDocument) => unknown;
+	again: (od: OpenDocument, ws: Workspace) => unknown;
 }[] = [
 	{
 		way: 'its file changed on disk',
@@ -714,6 +636,17 @@ const AGAIN: {
 			await writeFile(root, 'c.json', '{"name": "c, a line longer"}');
 			await od.onDisk.reloadIfChanged();
 			expect(od.shown.text).toBe('{"name": "c, a line longer"}');
+		}
+	},
+	{
+		way: 'saved as a new file',
+		open: (od) => od.openText('{"name": "x"}'),
+		again: async (od, ws) => {
+			await writeFile(root, 'new.json', od.shown.text);
+			const file = await root.getFileHandle('new.json');
+			const [at] = await ws.addFiles([file]);
+			await od.openSaved(at, od.shown);
+			expect(ws.current).toEqual(at);
 		}
 	},
 	{
@@ -779,10 +712,10 @@ describe('a document that shows again keeps everything the reader wrote on it', 
 	}
 
 	it.each(AGAIN)('$way', async ({ open, again }) => {
-		const { od } = await start();
+		const { od, ws } = await start();
 		await open(od);
 		const written = writeAll(od);
-		await again(od);
+		await again(od, ws);
 		expect(writtenOn(od)).toEqual(written);
 		await expect.poll(() => od.shown.appliedCss).toBe('.typed {}');
 		expect(od.shown.auiRead.file).toEqual({ name: { label: 'Typed' } });
@@ -1604,156 +1537,5 @@ describe('files compared, read again', () => {
 		);
 		expect(od.shown.comparison).toBeDefined();
 		expect(od.keepComparison()).toBeUndefined();
-	});
-});
-
-describe('a column renamed in the data', () => {
-	const MASK = { mask: 'redact' };
-	const DATA = 'email,n\nann,1\nbob,2\n';
-	const at = { id: 'f', path: 'd.csv' };
-	const onDisk = async (name: string) =>
-		(await (await root.getFileHandle(name)).getFile()).text();
-	const heldAui = async () => JSON.parse(await onDisk('d.aui.json')) as unknown;
-	const options = (od: OpenDocument) => od.shown.auiRead.file;
-	const toasts = () =>
-		[...document.querySelectorAll('.au-toast')].map((e) => e.textContent);
-
-	/** Renames a column as the preview does. */
-	function rename(od: OpenDocument, from: string, to: string) {
-		const doc = od.shown;
-		const { value } = parseResponse(doc.text, 'd.csv');
-		const start = doc.text.indexOf(from);
-		const was = doc.text;
-		const r = columnRenamed(value, [], from, to);
-		const end = start + from.length;
-		expect(od.write({ start, end, was: from, text: to, of: was })).toBe(
-			undefined
-		);
-		od.renamed(doc, r, renamedLine(was, doc.text, start));
-	}
-
-	/** Opens d.csv with a mask on its email. */
-	async function opened() {
-		await writeFiles(root, {
-			'd.csv': DATA,
-			'd.aui.json': JSON.stringify({ email: MASK })
-		});
-		document.querySelectorAll('.au-toast').forEach((e) => e.remove());
-		const started = await start();
-		await started.od.openFile(at);
-		return started;
-	}
-
-	it('while its options are half typed: they show on, are said not to follow, and do once they read', async () => {
-		const { od } = await opened();
-		od.shown.written.aui = '{"email":{"mask":"redact"},';
-		od.shown.applyOptions();
-		rename(od, 'email', 'mail');
-		expect(options(od)).toEqual({ mail: MASK });
-		await od.onDisk.save();
-		expect(await onDisk('d.csv')).toBe(DATA.replace('email', 'mail'));
-		expect(options(od)).toEqual({ mail: MASK });
-		await expect.poll(toasts).toEqual([
-			t('app.renameAuiInvalid', {
-				kind: 'column',
-				name: 'd.aui.json',
-				from: 'email',
-				to: 'mail'
-			})
-		]);
-		od.shown.written.aui = '{"email":{"mask":"redact"},"n":{"label":"N"}}';
-		await expect.poll(heldAui).toEqual({ mail: MASK, n: { label: 'N' } });
-		expect(options(od)).toEqual({ mail: MASK, n: { label: 'N' } });
-	});
-
-	it('is saved where the aui file can’t be, and says which options don’t apply', async () => {
-		const { od, ws } = await opened();
-		vi.spyOn(console, 'error').mockImplementation(() => {});
-		onTestFinished(() => void vi.restoreAllMocks());
-		const { saveSidecar } = ws;
-		ws.saveSidecar = () => Promise.reject(new Error('locked'));
-		rename(od, 'email', 'mail');
-		await od.onDisk.save();
-		expect(await onDisk('d.csv')).toBe(DATA.replace('email', 'mail'));
-		expect(options(od)).toEqual({ mail: MASK });
-		await expect.poll(toasts).toContain(
-			t('app.renameAuiNotSaved', {
-				kind: 'column',
-				name: 'd.aui.json',
-				from: 'email',
-				to: 'mail'
-			})
-		);
-		ws.saveSidecar = saveSidecar;
-	});
-
-	it('goes into the aui file as another program left it', async () => {
-		const { od } = await opened();
-		rename(od, 'email', 'mail');
-		const theirs = { n: { label: 'Theirs' }, email: MASK };
-		await writeFile(root, 'd.aui.json', JSON.stringify(theirs));
-		await od.onDisk.save();
-		await expect.poll(heldAui).toEqual({ n: { label: 'Theirs' }, mail: MASK });
-		expect(od.onDisk.besideConflicts.aui).toBeUndefined();
-	});
-
-	it.each(['mine', 'theirs'] as const)(
-		'waits for the reader’s pick where both typed there: %s',
-		async (choice) => {
-			const { od } = await opened();
-			rename(od, 'email', 'mail');
-			const label = (l: string) => ({ n: { label: l }, email: MASK });
-			await writeFile(root, 'd.aui.json', JSON.stringify(label('Theirs')));
-			od.shown.written.aui = JSON.stringify(label('Mine'));
-			await od.onDisk.save();
-			expect(od.onDisk.besideConflicts.aui).toBeDefined();
-			expect(options(od)).toHaveProperty('mail', MASK);
-			await od.settleBeside('aui', choice);
-			const picked = choice === 'mine' ? 'Mine' : 'Theirs';
-			await expect.poll(heldAui).toEqual({ n: { label: picked }, mail: MASK });
-			expect(options(od)).toEqual({ n: { label: picked }, mail: MASK });
-		}
-	);
-
-	it('is a side of a comparison by the names of the data compared', async () => {
-		const { od } = await opened();
-		rename(od, 'email', 'mail');
-		const auiOf = async (side: ReturnType<typeof sideOfText>) =>
-			JSON.parse((await side).read[1].decoded.text) as unknown;
-		expect(await auiOf(sideOfText(od.shown))).toEqual({ mail: MASK });
-		const file = await readFile(
-			await (await root.getFileHandle('d.csv')).getFile()
-		);
-		expect(await auiOf(sideOfShown(od.shown, { read: [file] }))).toEqual({
-			email: MASK
-		});
-	});
-
-	it('in a file opened once: its options follow at once, and go back as it is read again in another encoding', async () => {
-		const { od } = await start();
-		await od.openFiles([
-			new File([DATA], 'd.csv'),
-			new File([JSON.stringify({ email: MASK })], 'd.aui.json')
-		]);
-		rename(od, 'email', 'mail');
-		expect(JSON.parse(od.shown.written.aui)).toEqual({ mail: MASK });
-		await od.readAs('d.csv', 'windows-1252');
-		expect(od.shown.text).toBe(DATA);
-		expect(options(od)).toEqual({ email: MASK });
-	});
-
-	it('in an example: the options kept for it stay by its own names', async () => {
-		const { od } = await start();
-		const orders = allExamples.find((e) => e.id === 'csv-export')!;
-		await od.openExample(orders);
-		const [first] = od.shown.text.split(/[,;\n]/);
-		od.shown.written.aui = JSON.stringify({ [first]: MASK });
-		await expect
-			.poll(() => localStorage.getItem('arbitrary-ui:example-aui:csv-export'))
-			.toContain(first);
-		rename(od, first, 'given');
-		expect(options(od)).toEqual({ given: MASK });
-		await od.openExample(orders);
-		expect(options(od)).toEqual({ [first]: MASK });
 	});
 });

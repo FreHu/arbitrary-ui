@@ -157,6 +157,24 @@ export const contentOf = (c: Content, written?: Partial<Written>) => ({
 	}
 });
 
+/**
+ * Gives what is `written` on a text for the file it is saved as, whose files beside it hold `asRead`. One of them
+ * stays where the text had none of its kind; another counts as not read, so nothing is written over it unasked.
+ */
+export function writtenOver(
+	written: Written,
+	asRead: Record<Sidecar, string>
+): Partial<Written> {
+	const over: Partial<Written> = { ...written };
+	for (const kind of SIDECARS)
+		if (written[kind].trim()) asRead[kind] = '';
+		else {
+			delete over[kind];
+			if (kind === 'schema') delete over.schemaFrom;
+		}
+	return over;
+}
+
 /** Tells whether `src` may be written as the file `kind` beside the data: half-typed JSON there would break its reader. */
 export function fitsBeside(kind: Sidecar, src: string): boolean {
 	if (kind === 'css' || !src.trim()) return true;
