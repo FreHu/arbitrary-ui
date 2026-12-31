@@ -5,11 +5,16 @@ import { masked, wholeMasked } from '../infer/as-shown';
 import { MarkdownDoc } from '../infer/markdown';
 import { writtenMasked } from '../infer/masked-text';
 import { webAddress } from '../infer/schema/schema-refs';
-import { carriedFiles, carriedNotes, type Carried } from './carried-files';
-import { folderAuiFor } from './folder-aui-out';
+import {
+	carriedFiles,
+	carriedNotes,
+	embeddedValues,
+	type Carried
+} from './carried-files';
+import { folderAuiFor, type GoingFile } from './folder-aui-out';
 import { HiddenValues } from './hidden-values';
 import type { ReadBytes } from './text-in';
-import { maskedText, masksOf } from './masked-file';
+import { maskedText, masksOf, optionsBeside } from './masked-file';
 import type { FolderAui } from './read-beside';
 import { companionName, dataStem, FOLDER_AUI, sidecarNames } from './sidecar';
 import { extensionStart } from './file-name';
@@ -39,14 +44,14 @@ export interface WorkDoc {
 /**
  * Builds the files to hand over for someone to keep working on: the data and its aui file, CSS and
  * schema, under the names the app finds them by, each as written, so no wording is lost to merging them. Its folder's
- * `aui.json` goes beside them with only what applies to the files that go (folderAuiFor), `carried` among them. Data a `mask` option covers goes masked in its own format,
+ * `aui.json` goes beside them with only what applies to the files that go (folderAuiFor), `carried` and what the data embeds of it among them. Data a `mask` option covers goes masked in its own format,
  * or as JSON where that can't be written back (maskedText); otherwise as written, a file read from its bytes as those. Its options go
  * without the values the masks hide, those in `hidden` among them.
  */
 export function workFiles(
 	doc: WorkDoc,
 	hidden = new HiddenValues(),
-	carried?: Pick<Carried, 'files' | 'data'>
+	carried?: Pick<Carried, 'files' | 'data'> & Pick<GoingFile, 'embedded'>
 ): ZipFile[] {
 	const { name, data, value } = maskedWork(doc, hidden);
 	const side = sidecarNames(name);
@@ -71,7 +76,13 @@ export function workFiles(
 		&& folderAuiFor(
 			aui(folder.text),
 			[
-				{ name: doc.name, goesAs: name, value, auiOptions: doc.auiOptions },
+				{
+					name: doc.name,
+					goesAs: name,
+					value,
+					auiOptions: doc.auiOptions,
+					embedded: carried?.embedded
+				},
 				...beside
 			],
 			(schema) =>
@@ -152,7 +163,14 @@ export async function workFilesWith(
 		folder.read,
 		{ value, auiOptions: doc.auiOptions, hidden, locale, holds: [doc.name] }
 	);
-	const files = workFiles(doc, hidden, carried);
+	const embedded = doc.folderAui?.length
+		? await embeddedValues(value, '', carried.files, {
+				optionsOf: async (path) =>
+					(await optionsBeside(path, folder.read)).auiOptions,
+				locale
+			})
+		: undefined;
+	const files = workFiles(doc, hidden, { ...carried, embedded });
 	const zipped = new Set(files.map((f) => f.name));
 	for (const [name, { bytes }] of carried.files)
 		if (!zipped.has(name)) files.push({ name, data: bytes });

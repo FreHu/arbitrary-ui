@@ -7,7 +7,7 @@ import type { AuiOptions } from '../infer/aui';
 import { namedLeftOut } from '../infer/left-out';
 import { stringify } from '../infer/json';
 import { webAddress } from '../infer/schema/schema-refs';
-import { isMarkdownName, parseMarkdown } from '../infer/markdown';
+import { isMarkdownName, MarkdownDoc, parseMarkdown } from '../infer/markdown';
 import { decodeStart, textIn, type ReadBytes } from './text-in';
 import { baseName, extensionOf } from './file-name';
 import { folderAuiFor, type GoingFile } from './folder-aui-out';
@@ -389,7 +389,11 @@ export async function carriedFiles(
 					data.set(name, {
 						name: baseName(name),
 						value: read.value,
-						auiOptions: own
+						auiOptions: own,
+						embedded: await embeddedValues(read.value, dir, out.files, {
+							optionsOf: (p) => found.get(p)?.auiOptions,
+							locale: doc.locale
+						})
 					});
 			}
 			const here = [...data].flatMap(([name, f]) =>
@@ -405,6 +409,39 @@ export async function carriedFiles(
 		}
 		if (data.size) out.data = data;
 	}
+}
+
+/**
+ * Reads the files among `files`, those that go, that a markdown file in the folder `dir` embeds, by path from it;
+ * undefined for any other `value`. `optionsOf` gives the options that say how one reads.
+ */
+export async function embeddedValues(
+	value: unknown,
+	dir: string,
+	files: ReadonlyMap<string, CarriedFile>,
+	{
+		optionsOf,
+		locale
+	}: {
+		optionsOf: (
+			path: string
+		) => AuiOptions | undefined | Promise<AuiOptions | undefined>;
+		locale?: string;
+	}
+): Promise<ReadonlyMap<string, unknown> | undefined> {
+	if (!(value instanceof MarkdownDoc)) return undefined;
+	const out = new Map<string, unknown>();
+	for (const b of value.blocks) {
+		if (b.kind !== 'embed' || out.has(b.path)) continue;
+		const path = joinPath(dir, b.path);
+		const bytes = files.get(path)?.bytes;
+		const options = bytes && ((await optionsOf(path)) ?? {});
+		const read =
+			options
+			&& (await readData(path, bytes, options, locale, { whole: true }));
+		if (read) out.set(b.path, read.value);
+	}
+	return out;
 }
 
 /** Leaves what lists a masked field's values out of an aui file beside the data. */

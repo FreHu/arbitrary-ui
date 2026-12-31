@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseDelimited } from '../infer/formats/csv';
-import { cellReading, type AuiOptions } from '../infer/aui';
+import { cellReading, parseAui, type AuiOptions } from '../infer/aui';
 import { parseJson, stringify } from '../infer/json';
 import { masked } from '../infer/as-shown';
 import { parseResponse } from '../infer/wire';
@@ -123,6 +123,36 @@ describe('workFiles', () => {
 		expect(beside('{ "client": { "label": "Client" } }')).toEqual([
 			'orders.csv'
 		]);
+	});
+});
+
+it('a folder’s aui file goes with what it says of a file the document embeds from a folder below', async () => {
+	const files: Record<string, string> = {
+		'd/t.csv': 'email,ms\nann@example.com,1\n'
+	};
+	const text = '[T](d/t.csv "embed")\n';
+	const aui =
+		'{ "email": { "mask": "redact" }, "ms": { "label": "Took" }, "client": { "label": "Client" } }';
+	const { files: zipped } = await workFilesWith(
+		doc({
+			name: 'note.md',
+			text,
+			value: parseResponse(text, 'note.md').value,
+			auiOptions: parseAui(aui).auiOptions,
+			folderAui: [{ path: 'aui.json', text: aui }]
+		}),
+		{
+			files: Object.keys(files),
+			read: (p) =>
+				Promise.resolve(
+					p in files ? new TextEncoder().encode(files[p]) : undefined
+				)
+		}
+	);
+	const beside = zipped.find((f) => f.name === 'aui.json');
+	expect(parseJson(String(beside?.data ?? '{}'))).toEqual({
+		email: { mask: 'redact' },
+		ms: { label: 'Took' }
 	});
 });
 

@@ -22,14 +22,19 @@ export interface GoingFile {
 	goesAs?: string;
 	value: unknown;
 	auiOptions: AuiOptions;
+	/** Holds what the files a markdown file embeds hold, those that go, by path from its folder: its folder's names reach them. */
+	embedded?: ReadonlyMap<string, unknown>;
 }
 
 /** Tells whether `key` names something `file` holds, or a column its options add. */
-function reaches(key: string, { value, auiOptions }: GoingFile): boolean {
-	// A name may be a field of a file it embeds, which is asked by itself.
+function reaches(
+	key: string,
+	{ value, auiOptions, embedded }: GoingFile
+): boolean {
+	// A name may be a field of a file it embeds; one that stays behind holds none.
 	const own =
 		bareName(key) && value instanceof MarkdownDoc
-			? withFilesRead(value, () => null)
+			? withFilesRead(value, (_, path) => embedded?.get(path) ?? null)
 			: value;
 	return !unusedMasks([key], own, auiOptions).length;
 }

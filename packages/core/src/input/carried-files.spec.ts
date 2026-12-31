@@ -202,6 +202,26 @@ describe('carriedFiles', () => {
 		});
 	});
 
+	it('carries what a folder’s aui.json says of a file embedded further down', async () => {
+		const files: Record<string, string> = {
+			'd/t.md': '[X](sub/x.csv "embed")',
+			'd/sub/x.csv': 'email,ms\nann@example.com,1',
+			'd/aui.json':
+				'{ "email": { "mask": "redact" }, "ms": { "label": "Took" }, "client": { "label": "Client" } }'
+		};
+		const { files: carried } = await carriedFiles(
+			['See [T](d/t.md).'],
+			Object.keys(files),
+			(p) => Promise.resolve(enc.encode(files[p])),
+			doc()
+		);
+		const text = new TextDecoder().decode(carried.get('d/aui.json')?.bytes);
+		expect(JSON.parse(text || '{}')).toEqual({
+			email: { mask: 'redact' },
+			ms: { label: 'Took' }
+		});
+	});
+
 	describe('a file that is there and can’t be read', () => {
 		/** Carries what `text` names, where reading each of `unread` fails as `why` says. */
 		const carry = (
