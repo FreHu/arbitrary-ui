@@ -4,6 +4,7 @@ import { holdsMasked, masked } from '@arbitrary-ui/core/infer/as-shown';
 import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
 import { valueAt } from '@arbitrary-ui/core/infer/guards';
+import type { DataUsing } from '@arbitrary-ui/core/infer/used-keys';
 import {
 	MarkdownDoc,
 	type MarkdownBlock
@@ -66,6 +67,32 @@ export async function readEmbeds(
 	}
 	return found;
 }
+
+/** Tells whether an embed's content goes with the page: as a file, or in its place where it can't be written masked. */
+export const goesAlong = (
+	{ block, read, inPart }: ReadEmbed,
+	files: ReadonlyMap<string, CarriedFile>,
+	left: Carried['left']
+): boolean =>
+	files.has(block.path)
+	|| inPart
+	|| (read.kind === 'data'
+		&& left.some((l) => l.path === block.path && l.why === 'format'));
+
+/** Gives what the embeds hold and what adds columns to them, by their paths, for the options that name those (usedKeys). */
+export const usingOf = (
+	embeds: readonly ReadEmbed[]
+): ReadonlyMap<string, DataUsing> =>
+	new Map(
+		embeds.map(({ block, read }) => [
+			block.path,
+			{
+				value: read.kind === 'data' ? read.value : read.doc,
+				auiOptions: read.options,
+				schemaOptions: read.beside.schemaOptions
+			}
+		])
+	);
 
 /**
  * Checks an embedded file as written against its schema. Undefined where it has none, or where a mask of its

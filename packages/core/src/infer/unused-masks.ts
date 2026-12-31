@@ -59,6 +59,20 @@ export function unusedMasks(
 	auiOptions: AuiOptions
 ): UnknownName[] {
 	const doc = comparedTexts(value, auiOptions) ?? value;
+	const unused = reachingNothing(patterns, doc, auiOptions);
+	if (!unused.length) return [];
+	const named = new Map(
+		unmatchedKeys(unused, doc, auiOptions).map((k) => [k.name, k])
+	);
+	return unused.map((name) => named.get(name) ?? { name });
+}
+
+/** Lists the patterns among `patterns` that match no place in `doc`, texts compared read (comparedTexts), as unusedMasks does. */
+export function reachingNothing(
+	patterns: Iterable<string>,
+	doc: unknown,
+	auiOptions: AuiOptions
+): string[] {
 	const files = markdownFiles(doc);
 	const unread = files.some(([, f]) =>
 		f.blocks.some((b) => b.kind === 'embed')
@@ -95,15 +109,7 @@ export function unusedMasks(
 		if (here.length)
 			left = left.filter((p) => !here.some((h) => h.pattern === p.pattern));
 	}
-	const unused = [
-		...(unread ? [] : missing),
-		...new Set(left.map((p) => p.pattern))
-	];
-	if (!unused.length) return [];
-	const named = new Map(
-		unmatchedKeys(unused, doc, auiOptions).map((k) => [k.name, k])
-	);
-	return unused.map((name) => named.get(name) ?? { name });
+	return [...(unread ? [] : missing), ...new Set(left.map((p) => p.pattern))];
 }
 
 /** Writes a pattern at the place of the markdown block it names, for each file that has the block; else as it is. */

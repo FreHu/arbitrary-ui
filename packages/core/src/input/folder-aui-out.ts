@@ -1,6 +1,6 @@
 // Writes a folder's `aui.json` for an export (a page, a zip): only what applies to the files that go with it. The
 // rest tells of the folder's other files, which their masks don't cover here: labels, values, names, comments.
-import { auiReads, bareName, type AuiOptions } from '../infer/aui';
+import { auiReads } from '../infer/aui';
 import {
 	entriesOf,
 	FILE_SETTINGS,
@@ -10,33 +10,15 @@ import {
 } from '../infer/file-settings';
 import { isPlainObject } from '../infer/guards';
 import { parseJson, stringify } from '../infer/json';
-import { MarkdownDoc } from '../infer/markdown';
 import { setOwn } from '../infer/record';
-import { unusedMasks, withFilesRead } from '../infer/unused-masks';
+import { usedKeys, type DocumentUsing } from '../infer/used-keys';
 import { matchesName } from './file-pattern';
 
 /** Describes a file of the folder that goes: its name, what it holds as it goes, and the options that apply to it. */
-export interface GoingFile {
+export interface GoingFile extends DocumentUsing {
 	name: string;
 	/** Names it as it goes, where that is another name (XML with masks goes as JSON). */
 	goesAs?: string;
-	value: unknown;
-	auiOptions: AuiOptions;
-	/** Holds what the files a markdown file embeds hold, those that go, by path from its folder: its folder's names reach them. */
-	embedded?: ReadonlyMap<string, unknown>;
-}
-
-/** Tells whether `key` names something `file` holds, or a column its options add. */
-function reaches(
-	key: string,
-	{ value, auiOptions, embedded }: GoingFile
-): boolean {
-	// A name may be a field of a file it embeds; one that stays behind holds none.
-	const own =
-		bareName(key) && value instanceof MarkdownDoc
-			? withFilesRead(value, (_, path) => embedded?.get(path) ?? null)
-			: value;
-	return !unusedMasks([key], own, auiOptions).length;
 }
 
 /**
@@ -58,7 +40,7 @@ export function folderAuiFor(
 		const schema = schemaOf(options);
 		for (const [key, own] of Object.entries(options)) {
 			if (key !== ROOT_KEY) {
-				if (to.some((f) => reaches(key, f))) setOwn(out, key, own);
+				if (to.some((f) => usedKeys([key], f).size)) setOwn(out, key, own);
 				continue;
 			}
 			if (!isPlainObject(own)) continue;

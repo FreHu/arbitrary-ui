@@ -6,6 +6,7 @@ import { t } from '../i18n/language.svelte';
 import type { AuiOptions } from '../infer/aui';
 import { namedLeftOut } from '../infer/left-out';
 import { stringify } from '../infer/json';
+import type { DataUsing } from '../infer/used-keys';
 import { webAddress } from '../infer/schema/schema-refs';
 import { isMarkdownName, MarkdownDoc, parseMarkdown } from '../infer/markdown';
 import { decodeStart, textIn, type ReadBytes } from './text-in';
@@ -428,9 +429,9 @@ export async function embeddedValues(
 		) => AuiOptions | undefined | Promise<AuiOptions | undefined>;
 		locale?: string;
 	}
-): Promise<ReadonlyMap<string, unknown> | undefined> {
+): Promise<ReadonlyMap<string, DataUsing> | undefined> {
 	if (!(value instanceof MarkdownDoc)) return undefined;
-	const out = new Map<string, unknown>();
+	const out = new Map<string, DataUsing>();
 	for (const b of value.blocks) {
 		if (b.kind !== 'embed' || out.has(b.path)) continue;
 		const path = joinPath(dir, b.path);
@@ -439,7 +440,7 @@ export async function embeddedValues(
 		const read =
 			options
 			&& (await readData(path, bytes, options, locale, { whole: true }));
-		if (read) out.set(b.path, read.value);
+		if (read) out.set(b.path, { value: read.value, auiOptions: options });
 	}
 	return out;
 }

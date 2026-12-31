@@ -32,11 +32,19 @@ import {
 import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
 import { type CarriedFile } from '@arbitrary-ui/core/input/masked-file';
 import { textIn } from '@arbitrary-ui/core/input/text-in';
+import { onlyUsed, usedKeys } from '@arbitrary-ui/core/infer/used-keys';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 import { fontFaces, withoutFonts, withUsedFonts } from './fonts';
 import type { SchemaChecked } from '@arbitrary-ui/core/infer/schema/schema-file';
 import type { Token } from '@arbitrary-ui/core/infer/formats/token';
-import { carriedReads, embedsInPlace, readEmbeds } from './page-embeds';
+import {
+	carriedReads,
+	embedsInPlace,
+	goesAlong,
+	readEmbeds,
+	usingOf,
+	type ReadEmbed
+} from './page-embeds';
 import { pageWarnings, type EmbeddedRead } from './page-warnings';
 import { embedKey, type PlainChecks, type PlainEmbeds } from './plain-markdown';
 import { plainPage, type PlainDoc } from './plain-page';
@@ -440,7 +448,7 @@ export const exportHtml = async (
  * part each: an album's worth is more text than one string holds, so a host writes the parts in turn.
  *
  * The document and each file go masked, and the options without what lists a masked
- * field's values (HiddenValues). What is wrong with the files goes along, for the page to say (pageWarnings).
+ * field's values (HiddenValues) and without those the document has no use for (usedKeys). What is wrong with the files goes along, for the page to say (pageWarnings).
  */
 export async function exportParts(
 	runtime: { js: string; css: string },
@@ -464,11 +472,29 @@ export async function exportParts(
 		language: doc.language
 	};
 	const embeds = await readEmbeds(value, folder, reading);
+	const placed = placedOptions(value, doc.auiOptions, doc.path);
+	// What the document has no use for stays out of the page, whoever wrote it: labels and values for other files.
+	const uses = (goes: readonly ReadEmbed[]) =>
+		usedKeys(
+			new Set([
+				...Object.keys(doc.auiOptions),
+				...Object.keys(doc.ownOptions ?? {}),
+				...Object.keys(doc.ownKeys ?? {})
+			]),
+			{
+				value,
+				path: doc.path,
+				auiOptions: placed,
+				schemaOptions: doc.schemaOptions,
+				embedded: usingOf(goes)
+			}
+		);
+	let used = uses(embeds);
 	const { files, ...carriedSaid } = folder?.files.length
 		? await carriedFiles(
 				[
 					...stringsIn(value),
-					...stringsIn(doc.auiOptions),
+					...stringsIn(onlyUsed(doc.auiOptions, used)),
 					doc.css,
 					doc.hostCss ?? ''
 				],
@@ -487,7 +513,9 @@ export async function exportParts(
 				left: [],
 				unused: []
 			};
-	const auiOptions = placedOptions(value, doc.auiOptions, doc.path);
+	// An embed that stays behind has no use for them either.
+	const along = embeds.filter((e) => goesAlong(e, files, carriedSaid.left));
+	if (along.length < embeds.length) used = uses(along);
 	const embedded = [...(source.embedded ?? [])];
 	const inPlace =
 		value instanceof MarkdownDoc
@@ -496,7 +524,7 @@ export async function exportParts(
 					embeds,
 					carriedSaid.left,
 					{
-						auiOptions,
+						auiOptions: placed,
 						ownOptions: doc.ownOptions && placedOptions(value, doc.ownOptions)
 					},
 					hidden
@@ -504,7 +532,6 @@ export async function exportParts(
 			: undefined;
 	if (inPlace) {
 		value = inPlace.value;
-		doc.auiOptions = { ...doc.auiOptions, ...inPlace.auiOptions };
 		doc.schemaOptions = { ...inPlace.schemaOptions, ...doc.schemaOptions };
 		embedded.push(...inPlace.embedded);
 		// Another place may name the file too: a link to it.
@@ -517,7 +544,14 @@ export async function exportParts(
 		for (const path of only) files.delete(path);
 		carriedSaid.left = carriedSaid.left.filter(({ path }) => !only.has(path));
 	}
-	const whole = wholeMasked(doc.auiOptions);
+	const all = { ...doc.auiOptions, ...inPlace?.auiOptions };
+	const whole = wholeMasked(all);
+	doc.auiOptions = {
+		...onlyUsed(doc.auiOptions, used),
+		...inPlace?.auiOptions
+	};
+	doc.ownOptions &&= onlyUsed(doc.ownOptions, used);
+	doc.ownKeys &&= onlyUsed(doc.ownKeys, used);
 	const carried = {
 		...withoutHidden({ ...doc, value }, hidden),
 		// Counted in the data as written: a mask may change what breaks in what the page holds.
@@ -551,9 +585,9 @@ export async function exportParts(
 			)
 				files.delete(b.path);
 	const { checks, ...said } = pageWarnings(
-		{ ...source, auiOptions: doc.auiOptions, embedded },
+		{ ...source, auiOptions: all, embedded },
 		carried.value,
-		await carriedReads(embeds, files, auiOptions, reading)
+		await carriedReads(embeds, files, placed, reading)
 	);
 	carried.value = withEmbedSchemas(carried.value, embedded);
 	const nonFinite = nonFiniteOf(carried.value);
