@@ -4,15 +4,11 @@
 // (src/plugin-files.ts).
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { writeTyped } from '@arbitrary-ui/viewer/render/open-fields';
-import { resolvedLanguage } from '@arbitrary-ui/core/i18n/index';
 import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
 import { changedText } from '@arbitrary-ui/core/infer/text-shift';
-import { mountOwnViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
-import type { TextChange, ViewerDoc } from '@arbitrary-ui/viewer/types';
+import type { TextChange } from '@arbitrary-ui/viewer/types';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { browserFormat } from '@arbitrary-ui/viewer/settings.svelte.ts';
-import { docShown } from '@arbitrary-ui/viewer/preview-page/doc-shown';
-import { mountToolbar } from '@arbitrary-ui/viewer/preview-page/toolbar';
+import { PreviewPage } from '@arbitrary-ui/viewer/preview-page/page';
 import { opensWebLinks } from '@arbitrary-ui/viewer/preview-page/web-links';
 import { mount } from 'svelte';
 import WhatsNewDialog from '@arbitrary-ui/viewer/changelog/WhatsNewDialog.svelte';
@@ -109,7 +105,6 @@ async function start() {
 	opensWebLinks((url) => inBackground(orca.shell.openExternal(url)));
 	const language = orca.locale.toLowerCase();
 	const name = fileName();
-	const markdown = isMarkdownName(name);
 
 	if (orca.host.has('editor.readTypography')) {
 		const t = await orca.host.call('editor.readTypography').catch(() => null);
@@ -117,8 +112,6 @@ async function start() {
 		orca.on('editor.typography.changed', useTypography);
 	}
 
-	let viewer: ReturnType<typeof mountOwnViewer> | undefined;
-	orca.on('theme', () => viewer?.update({ colorScheme: colorScheme() }));
 	// What's new after an update, over the file; its setting among the toolbar's display settings.
 	const call: HostCall = (method, params) => orca.host.call(method, params);
 	const news = whatsNewInEditor(call);
@@ -126,13 +119,32 @@ async function start() {
 	// Orca refusing the read says nothing: the next editor asks again.
 	news.start().catch((e: unknown) => console.warn(e));
 	const store = await keptInStorage(call);
-	const toolbar = mountToolbar(store, () => viewer, { whatsNew: news });
-	followOtherTabs(store, () => toolbar.reload());
-	toolbar.showsMarkdown(markdown);
+	const page: PreviewPage = new PreviewPage(
+		store,
+		{
+			colorScheme,
+			localFile: (path) =>
+				Promise.resolve(
+					path === shownName && current?.content.kind === 'bytes'
+						? new Blob([current.content.bytes])
+						: undefined
+				),
+			// Nothing beside it: Orca gives the editor no path.
+			filesBeside: undefined,
+			openLink: () => Promise.resolve({ noFiles: true }),
+			schemas: 'alone',
+			showInSource: (_, path) => page.viewer?.reveal(path),
+			save: 'host',
+			problems: 'page',
+			canEdit: undefined,
+			fillsWindow: true
+		},
+		{ whatsNew: news }
+	);
+	orca.on('theme', () => page.recolored());
+	followOtherTabs(store, () => page.toolbar.reload());
+	page.toolbar.showsMarkdown(isMarkdownName(name));
 
-	/** Tells whether the reader chose Read all: the file reads whole from then on, as it changes too. */
-	let readWhole = false;
-	let docs = 0;
 	/** Holds the document Orca sent last, with the text the editor's accepted edits made of it. */
 	let current: OrcaDocument | undefined;
 	/** Holds the write in flight, which a save waits for. */
@@ -179,57 +191,39 @@ async function start() {
 		current = d;
 		const suffix = d.fileType?.replace(/^\./, '');
 		shownName = suffix ? `file.${suffix}` : name;
-		const doc = ++docs;
 		const text =
 			d.content.kind === 'bytes'
 				? new Uint8Array(d.content.bytes)
 				: d.content.text;
-		// Nothing beside it: Orca gives the editor no path.
-		const s = await docShown(
+		const shown = await page.read(
+			name,
 			{ name: shownName, text },
 			{},
-			language,
-			readWhole
+			language
 		);
-		// A newer one came while this was read.
-		if (doc !== docs || !s.doc) return;
-		const next: ViewerDoc = {
-			format: browserFormat(),
+		if (!shown?.doc) return;
+		page.show({
+			id: name,
+			shown,
+			language,
 			// Orca's colors, which orca.css lays under the page: no built-in theme over them.
 			theme: '',
-			language,
-			colorScheme: colorScheme(),
-			...toolbar.chosen,
-			...s.doc,
-			schemaFrom: { alone: true },
 			webMedia: { sites: [], blocked: true },
-			// Set either way: the viewer keeps what an update leaves out.
-			writeText: d.readOnly || !orca.document ? undefined : writeText,
-			readWhole: () => {
-				readWhole = true;
-				inBackground(show(d));
-			},
-			...(markdown && { view: 'preview' as const })
-		};
-		document.documentElement.lang = resolvedLanguage(
-			next.language,
-			next.catalogs
-		);
-		if (viewer) viewer.update(next);
-		else
-			viewer = mountOwnViewer(document.getElementById('app')!, next, {
-				showInSource: (_, path) => viewer?.reveal(path),
-				localFile: (path) =>
-					Promise.resolve(
-						path === shownName && current?.content.kind === 'bytes'
-							? new Blob([current.content.bytes])
-							: undefined
-					),
-				openLink: () => Promise.resolve({ noFiles: true }),
-				fillsWindow: true,
-				viewStatus: toolbar.status,
-				canEdit: (on, why) => toolbar.canEdit(on, why)
-			});
+			again: () => inBackground(show(d)),
+			edits:
+				d.readOnly || !orca.document
+					? undefined
+					: {
+							write: writeText,
+							renamed: undefined,
+							savesOver: false,
+							asTyped: undefined
+						},
+			// No aui file, so nowhere to keep a view.
+			saveView: undefined,
+			savesView: undefined,
+			openAui: undefined
+		});
 	}
 
 	orca.document?.onDidChange((d) => inBackground(show(d)));

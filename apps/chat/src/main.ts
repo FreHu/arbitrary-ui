@@ -1,21 +1,15 @@
 // Runs the page a chat shows a data file in (MCP Apps): the viewer, its toolbar, and the changes not saved yet.
 // The file comes from `arbitrary-ui mcp`, through the chat app.
 import { urlFragment } from '@arbitrary-ui/core/input/folder-path';
-import { loadLanguage, resolvedLanguage } from '@arbitrary-ui/core/i18n/index';
+import { loadLanguage } from '@arbitrary-ui/core/i18n/index';
 import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
-import { mountOwnViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
-import { docShown } from '@arbitrary-ui/viewer/preview-page/doc-shown';
 import { kept } from '@arbitrary-ui/viewer/preview-page/kept';
-import {
-	mountToolbar,
-	type MountedToolbar
-} from '@arbitrary-ui/viewer/preview-page/toolbar';
+import { PreviewPage } from '@arbitrary-ui/viewer/preview-page/page';
 import { useSaver } from '@arbitrary-ui/viewer/render/download';
 import { EDITING_KEY } from '@arbitrary-ui/viewer/render/edit-mode.svelte.ts';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
-import { browserFormat } from '@arbitrary-ui/viewer/settings.svelte.ts';
 import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
-import type { TextChange, ViewerDoc } from '@arbitrary-ui/viewer/types';
+import type { TextChange } from '@arbitrary-ui/viewer/types';
 import '@arbitrary-ui/shipped/install';
 import '@arbitrary-ui/shipped/preview-page.css';
 import './chat.css';
@@ -29,23 +23,19 @@ import Unsaved from './Unsaved.svelte';
 /** Finds the view in what the tool answered: a Claude chat in Orca gives the page that text alone. */
 const VIEW = /\(view ([0-9a-f-]{36})\)/;
 
-const app = document.getElementById('app')!;
 let language = navigator.language;
 let theme: 'light' | 'dark' = 'dark';
-let viewer: ReturnType<typeof mountOwnViewer> | undefined;
-let toolbar: MountedToolbar;
+let page: PreviewPage | undefined;
 /** Names the view shown last, and the version of its file. */
 let shownView = '';
 let shown: string | undefined;
-/** Tells whether the reader chose Read all. */
-let whole = false;
 
 const host = new Host({
 	context(c) {
 		if (c.theme) {
 			({ theme } = c);
 			document.documentElement.dataset.colorScheme = theme;
-			viewer?.update({ colorScheme: theme });
+			page?.recolored();
 		}
 		if (c.locale) language = c.locale;
 	},
@@ -75,7 +65,7 @@ const scrolled = new Map<string, number>();
 async function openLink(href: string): Promise<LinkOpened> {
 	const { view } = file.reader;
 	const top = scrollY;
-	if (!(await viewer!.finishEdit()))
+	if (!(await page!.viewer!.finishEdit()))
 		return { failed: true, reason: t('chat.linkUnsaved') };
 	const answer = await file.follow(href);
 	if (!('opened' in answer)) return answer;
@@ -84,12 +74,12 @@ async function openLink(href: string): Promise<LinkOpened> {
 		scrollTo(0, 0);
 	}
 	const fragment = urlFragment(href);
-	if (fragment) viewer?.heading(fragment);
+	if (fragment) page!.viewer?.heading(fragment);
 	return answer;
 }
 
 async function back() {
-	if (viewer && !(await viewer.finishEdit())) return;
+	if ((await page?.viewer?.finishEdit()) === false) return;
 	await file.back();
 	const top = scrolled.get(file.reader.view) ?? 0;
 	requestAnimationFrame(() => scrollTo(0, top));
@@ -98,59 +88,51 @@ async function back() {
 async function show() {
 	const { view } = file.reader;
 	if (view !== shownView) {
-		// A viewer of its own for each file: one keeps what was done in it, such as what is open and undone.
-		if (viewer) {
-			named.leave(shownView);
-			await viewer.destroy();
-			viewer = undefined;
-		}
-		whole = false;
+		if (shownView) named.leave(shownView);
 		shownView = view;
 	}
-	const { name, path, content, beside, version } = file.file!;
+	const { name, content, beside, version } = file.file!;
 	if (version !== shown) named.forget();
 	shown = version;
 	const isText = typeof content === 'string';
-	const s = await docShown(
+	const read = await page!.read(
+		view,
 		{ name, text: isText ? file.draft : content },
 		beside,
-		language,
-		whole
+		language
 	);
-	if (view !== file.reader.view) return;
-	if (!s.doc) {
-		file.trouble = { kind: 'notRead', error: s.unreadable.error };
+	if (!read) return;
+	if (!read.doc) {
+		file.trouble = { kind: 'notRead', error: read.unreadable.error };
 		return;
 	}
-	const doc: ViewerDoc = {
-		format: browserFormat(),
-		theme: '',
+	page!.show({
+		id: view,
+		shown: read,
 		language,
-		colorScheme: theme,
-		...toolbar.chosen,
-		...s.doc,
+		theme: '',
 		webMedia: { sites: [], blocked: true },
-		// Set either way: the viewer keeps what an update leaves out.
-		writeText: isText ? writeText : undefined,
-		readWhole: () => {
-			whole = true;
-			inBackground(show());
-		}
-	};
-	if (viewer) return viewer.update(doc);
-	document.documentElement.lang = resolvedLanguage(language, doc.catalogs);
-	viewer = mountOwnViewer(app, doc, {
-		localFile: (asked) =>
-			(asked === name || asked === path) && !isText
-				? Promise.resolve(new Blob([content]))
-				: named.read(asked),
-		openLink,
-		viewStatus: toolbar.status,
-		canEdit(on, why) {
-			file.changeable = on;
-			toolbar.canEdit(on, why);
-		}
+		again: () => inBackground(show()),
+		edits: isText
+			? {
+					write: writeText,
+					renamed: undefined,
+					savesOver: false,
+					asTyped: undefined
+				}
+			: undefined,
+		saveView: undefined,
+		savesView: undefined,
+		openAui: undefined
 	});
+}
+
+/** Reads a file the document names: the file shown itself, where its document is made from its bytes. */
+function localFile(asked: string): Promise<Blob | undefined> {
+	const { name, path, content } = file.file!;
+	return (asked === name || asked === path) && typeof content !== 'string'
+		? Promise.resolve(new Blob([content]))
+		: named.read(asked);
 }
 
 /** Has the viewer take a change back or make it again: its own keys reach it only while the page has the keyboard. */
@@ -175,22 +157,44 @@ async function start() {
 			file.editing = value === 'on';
 			if (!file.editing) inBackground(file.save());
 		});
-		toolbar = mountToolbar(settings, () => viewer, {
-			tools: fullScreen,
-			before: {
-				component: Unsaved,
-				props: {
-					file,
-					named,
-					onback: () => inBackground(back()),
-					onundo: step(false),
-					onredo: step(true)
+		page = new PreviewPage(
+			settings,
+			{
+				colorScheme: () => theme,
+				localFile,
+				filesBeside: undefined,
+				openLink,
+				schemas: 'beside',
+				showInSource: undefined,
+				save() {
+					if (file.editing) inBackground(file.save());
+				},
+				problems: 'page',
+				canEdit(on, why) {
+					file.changeable = on;
+					return why;
+				},
+				// The frame grows with the page.
+				fillsWindow: false
+			},
+			{
+				tools: fullScreen,
+				before: {
+					component: Unsaved,
+					props: {
+						file,
+						named,
+						onback: () => inBackground(back()),
+						onundo: step(false),
+						onredo: step(true)
+					}
 				}
 			}
-		});
+		);
 	});
 	// A click in the chat takes what is typed, as a click beside the field does.
 	addEventListener('blur', () => {
+		const viewer = page?.viewer;
 		if (viewer) inBackground(viewer.finishEdit());
 	});
 	const refresh = () => {

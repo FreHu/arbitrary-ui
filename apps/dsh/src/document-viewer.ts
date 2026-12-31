@@ -9,7 +9,6 @@ import {
 	renamedInAui,
 	type Renamed
 } from '@arbitrary-ui/core/infer/aui-rename';
-import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { changedText } from '@arbitrary-ui/core/infer/text-shift';
 import { routedEdits } from '@arbitrary-ui/core/input/sidecar-options';
@@ -23,21 +22,10 @@ import {
 	writeTyped
 } from '@arbitrary-ui/viewer/render/open-fields';
 import { toast } from '@arbitrary-ui/viewer/render/toast';
-import { mountOwnViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
-import {
-	browserFormat,
-	type SettingsStore
-} from '@arbitrary-ui/viewer/settings.svelte.ts';
-import type {
-	TextChange,
-	ViewerDoc,
-	ViewerHost
-} from '@arbitrary-ui/viewer/types';
+import type { SettingsStore } from '@arbitrary-ui/viewer/settings.svelte.ts';
+import type { TextChange } from '@arbitrary-ui/viewer/types';
 import { sheetOf } from '../../element/src/styles';
-import {
-	mountToolbar,
-	type MountedToolbar
-} from '@arbitrary-ui/viewer/preview-page/toolbar';
+import { PreviewPage } from '@arbitrary-ui/viewer/preview-page/page';
 import type { LoadedDocument } from './loader';
 import { besidePaths, HostError, languageNow, withSidecars } from './loader';
 import type { BesideResult } from './host-files';
@@ -100,10 +88,6 @@ function withWriteLimit<T>(work: Promise<T>): Promise<T> {
 }
 
 export interface ViewerHooks {
-	/** Merged into every ViewerDoc, after the document's own fields. */
-	chosen?: Partial<ViewerDoc>;
-	/** Stable host callbacks, merged into the ViewerHost passed to mountViewer. */
-	host?: Partial<ViewerHost>;
 	/** Reads the file whole, when the reader chose Read all. */
 	onReadWhole?: () => void;
 	/** Reports the version a write produced, so the Host knows this tab made the change. */
@@ -124,8 +108,7 @@ export class DocumentViewer {
 	readonly #rootObserver: MutationObserver;
 	readonly #hooks: ViewerHooks;
 	readonly #services: ViewerServices;
-	readonly #toolbar: MountedToolbar;
-	#viewer: ReturnType<typeof mountOwnViewer> | undefined;
+	readonly #view: PreviewPage;
 	#current: LoadedDocument | undefined;
 	#auiQueue: Promise<void> = Promise.resolve();
 	#lastWrite:
@@ -155,17 +138,33 @@ export class DocumentViewer {
 				if (kept.load(key) === value) return;
 				kept.save(key, value);
 				for (const other of DocumentViewer.#open)
-					if (other !== this) other.#toolbar.reload();
+					if (other !== this) other.#view.toolbar.reload();
 			}
 		};
-		this.#toolbar = mountToolbar(shared, () => this.#viewer, {
-			target: this.#page,
-			savesView: true,
-			exports: {
-				runtime: () => this.#services.runtime(),
-				folder: this.#folder
+		this.#view = new PreviewPage(
+			shared,
+			{
+				colorScheme: colorSchemeNow,
+				localFile: this.#localFile,
+				filesBeside: this.#filesBeside,
+				openLink: this.#openLink,
+				// No text of the file beside it.
+				showInSource: undefined,
+				schemas: 'beside',
+				save: 'atOnce',
+				problems: 'page',
+				canEdit: undefined,
+				fillsWindow: true
+			},
+			{
+				target: this.#page,
+				savesView: true,
+				exports: {
+					runtime: () => this.#services.runtime(),
+					folder: this.#folder
+				}
 			}
-		});
+		);
 		DocumentViewer.#open.add(this);
 		// Another window writes the page's storage too.
 		addEventListener('storage', this.#otherWindow);
@@ -183,7 +182,7 @@ export class DocumentViewer {
 	}
 
 	#otherWindow = (e: StorageEvent) => {
-		if (e.key?.startsWith(KEPT_PREFIX)) this.#toolbar.reload();
+		if (e.key?.startsWith(KEPT_PREFIX)) this.#view.toolbar.reload();
 	};
 
 	#syncPageAttributes() {
@@ -196,9 +195,8 @@ export class DocumentViewer {
 	}
 
 	#applyColorScheme() {
-		const scheme = colorSchemeNow();
-		this.#page.dataset.colorScheme = scheme;
-		this.#viewer?.update({ colorScheme: scheme });
+		this.#page.dataset.colorScheme = colorSchemeNow();
+		this.#view.recolored();
 	}
 
 	#sayFailure(message: string, tone: 'warn' | 'error' = 'error') {
@@ -301,7 +299,7 @@ export class DocumentViewer {
 		const adopted = withSidecars(target, sidecars);
 		if (shown && fileKey(shown) === key) {
 			this.#render(adopted);
-			if (discard) this.#toolbar.status.discard?.();
+			if (discard) this.#view.toolbar.status.discard?.();
 		} else {
 			Object.assign(target, adopted);
 		}
@@ -603,8 +601,8 @@ export class DocumentViewer {
 	/** Writes the reader's view changes into the aui file or folder file they came from. */
 	#saveView = (edits: AuiEdit[], always?: boolean, atOnce?: boolean) => {
 		// Another window may have turned saving at once off, its event not here yet: ask the storage.
-		if (atOnce && !this.#toolbar.savesViewNow()) return;
-		if (always) this.#toolbar.alwaysSave();
+		if (atOnce && !this.#view.toolbar.savesViewNow()) return;
+		if (always) this.#view.toolbar.alwaysSave();
 		const current = this.#current;
 		if (!current || !edits.length) return;
 		const key = fileKey(current);
@@ -686,30 +684,6 @@ export class DocumentViewer {
 		}
 	}
 
-	#docOf(loaded: LoadedDocument): ViewerDoc {
-		const markdown = isMarkdownName(loaded.name);
-		return {
-			format: browserFormat(),
-			theme: '',
-			language: languageNow(),
-			colorScheme: colorSchemeNow(),
-			...this.#hooks.chosen,
-			...this.#toolbar.chosen,
-			...loaded.shown.doc,
-			fileProblems: loaded.shown.problems,
-			// The file's text as it is now: changes are written into it.
-			text: loaded.text,
-			document: `${loaded.sessionId}:${loaded.path}`,
-			readWhole: loaded.shown.doc.part
-				? () => this.#hooks.onReadWhole?.()
-				: undefined,
-			writeText: loaded.kind === 'text' ? this.#writeText : undefined,
-			renamed: loaded.kind === 'text' ? this.#renamed : undefined,
-			saveView: this.#saveView,
-			...(markdown && { view: 'preview' as const })
-		};
-	}
-
 	/** Shows `loaded`, unless it is what shows already. */
 	show(loaded: LoadedDocument) {
 		const current = this.#current;
@@ -725,7 +699,6 @@ export class DocumentViewer {
 			&& sameBeside(current.sidecars, loaded.sidecars)
 		)
 			return;
-		this.#toolbar.showsMarkdown(isMarkdownName(loaded.name));
 		this.#render(loaded);
 	}
 
@@ -770,28 +743,45 @@ export class DocumentViewer {
 		if (!signal.aborted) this.show(again);
 	}
 
-	/** Shows `loaded`, mounting the viewer on the first document. */
+	/** Shows `loaded`, new or as it is now. */
 	#render(loaded: LoadedDocument) {
 		this.#current = loaded;
 		this.#watchBeside(loaded);
-		const doc = this.#docOf(loaded);
-		if (this.#viewer) this.#viewer.update(doc);
-		else
-			this.#viewer = mountOwnViewer(this.#page, doc, {
-				localFile: this.#localFile,
-				filesBeside: this.#filesBeside,
-				openLink: this.#openLink,
-				fillsWindow: true,
-				savesAtOnce: true,
-				viewStatus: this.#toolbar.status,
-				canEdit: (on, why) => this.#toolbar.canEdit(on, why),
-				...this.#hooks.host
-			});
+		const { doc, problems } = loaded.shown;
+		this.#view.show({
+			id: fileKey(loaded),
+			shown: {
+				doc: {
+					...doc,
+					// The file's text as it is now: changes are written into it.
+					text: loaded.text,
+					document: `${loaded.sessionId}:${loaded.path}`
+				},
+				problems
+			},
+			language: languageNow(),
+			theme: '',
+			webMedia: undefined,
+			again: doc.part && (() => this.#hooks.onReadWhole?.()),
+			edits:
+				loaded.kind === 'text'
+					? {
+							write: this.#writeText,
+							renamed: this.#renamed,
+							savesOver: false,
+							asTyped: undefined
+						}
+					: undefined,
+			saveView: this.#saveView,
+			// The toolbar offers it.
+			savesView: undefined,
+			openAui: undefined
+		});
 	}
 
 	/** Brings the heading a link named into view. */
 	heading(fragment: string) {
-		this.#viewer?.heading(fragment);
+		this.#view.viewer?.heading(fragment);
 	}
 
 	destroy() {
@@ -800,11 +790,7 @@ export class DocumentViewer {
 		removeEventListener('storage', this.#otherWindow);
 		this.#observer.disconnect();
 		this.#rootObserver.disconnect();
-		const end = () => {
-			const gone = this.#viewer?.destroy();
-			this.#viewer = undefined;
-			return Promise.all([Promise.resolve(gone), this.#toolbar.destroy()]);
-		};
+		const end = () => this.#view.destroy();
 		// Leaving a field writes it, and so does closing the tab over it: nothing here would ask.
 		inBackground(typedUnwritten() ? writeTyped().then(end, end) : end());
 		this.#page.remove();

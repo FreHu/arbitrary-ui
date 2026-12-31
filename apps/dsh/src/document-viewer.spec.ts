@@ -83,7 +83,9 @@ const element = () => ({
 	dataset: {} as Record<string, string>,
 	append() {},
 	remove() {},
-	querySelector: () => null
+	querySelector: () => null,
+	// The page is drawn in a shadow root: the html around it is DeepSeek Harness's.
+	getRootNode: () => new ShadowRoot()
 });
 
 beforeEach(() => {
@@ -106,6 +108,7 @@ beforeEach(() => {
 			if (type === 'storage') captured.storage.push(listener);
 		}
 	);
+	vi.stubGlobal('ShadowRoot', class {});
 	vi.stubGlobal('removeEventListener', () => {});
 	vi.stubGlobal(
 		'MutationObserver',

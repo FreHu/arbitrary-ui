@@ -303,6 +303,11 @@ export interface ViewerHost {
 	 */
 	savesAtOnce?: boolean;
 	/**
+	 * Saves the changes on Ctrl+S, for a host that holds them until then: what is typed in an open field is written
+	 * first. The browser's own Save never opens then, with Edit off too, when the key does nothing.
+	 */
+	save?(): void;
+	/**
 	 * Receives what the host's View button shows (ViewMenu): whether the view is unsaved, the aui
 	 * files the options come from. Set, the viewer doesn't name those files above the document.
 	 */

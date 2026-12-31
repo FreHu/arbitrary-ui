@@ -142,7 +142,7 @@ It returns `update`, `reveal`, `revealAt`, `heading` and `destroy`. In a Svelte 
 
 In a shadow root of your own, the stylesheet's `:root` has to become your element. `apps/element/src/styles.ts` shows how.
 
-Hosts built in this repository call `mountOwnViewer`, which draws no line under the document.
+Hosts built in this repository show a file through `PreviewPage` (`packages/viewer/src/preview-page/page.ts`), which draws no line under the document.
 
 ## The line under the document
 

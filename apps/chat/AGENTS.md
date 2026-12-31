@@ -16,6 +16,7 @@ The page an agent's chat shows a data file in (MCP Apps). `arbitrary-ui mcp` car
 
 - **Ask the reader as little as possible.** A chat app may ask before each tool call, so changes are saved together, and the page reads through a resource, which none asks about. Claude Desktop serves a page no resource but those the tools name: there it reads through `read_shown_file`, only what it can't do without, and all of that with one call: the files a document names wait for a button.
 - **What is asked says what happens.** The arguments of `save_shown_file` begin with the file and the changes in words, as Orca shows only the first lines. The server words the edits again and refuses a description that differs.
+- **The toolbar's settings last as long as the frame.** Orca refuses a page in a chat any storage, so nothing outlives it.
 - **A linked file is a view of its own** (`openLink` in `shown-files.ts`), with a viewer of its own: one keeps what was done in it. Going back shows the file as it was read, so it asks the reader nothing.
 - **An answer may come late.** Orca gives up on a call after five minutes and leaves its question open: allowing it then still saves. The page looks for that (`#sent`).
 - **The server may be gone and come back**, as a chat app stops an idle agent. A view is remembered on disk, and the page asks again until it is answered.

@@ -1,6 +1,5 @@
 // Runs the preview webview: shows what the host sends with the viewer, in VS Code's light or dark.
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
-import { resolvedLanguage } from '@arbitrary-ui/core/i18n/index';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
 import { linePlace, textMark } from '@arbitrary-ui/core/infer/text-shift';
 import { siteOf } from '@arbitrary-ui/core/infer/values/links';
@@ -8,15 +7,12 @@ import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import { routedEdits } from '@arbitrary-ui/core/input/sidecar-options';
-import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
-import { mountOwnViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
-import type { TextChange, ViewerDoc } from '@arbitrary-ui/viewer/types';
+import type { TextChange } from '@arbitrary-ui/viewer/types';
 import type { WebMedia } from '@arbitrary-ui/viewer/render/context';
 import type {
 	DocMessage,
 	FilesMessage,
 	LinkAnswer,
-	PanelState,
 	RuntimeMessage,
 	ToWebview
 } from '../protocol';
@@ -29,15 +25,11 @@ import {
 } from '@arbitrary-ui/viewer/render/open-fields';
 import { useSaver, type Saved } from '@arbitrary-ui/viewer/render/download';
 import { builtInTheme } from '@arbitrary-ui/viewer/themes/index';
-import { browserFormat } from '@arbitrary-ui/viewer/settings.svelte.ts';
 import { keepFocusAcrossVisits } from './keep-focus';
 import { kept } from '@arbitrary-ui/viewer/preview-page/kept';
-import {
-	docShown,
-	type DocShown
-} from '@arbitrary-ui/viewer/preview-page/doc-shown';
+import type { DocShown } from '@arbitrary-ui/viewer/preview-page/doc-shown';
 import type { TextFile } from '@arbitrary-ui/viewer/export/export-document';
-import { mountToolbar } from '@arbitrary-ui/viewer/preview-page/toolbar';
+import { PreviewPage } from '@arbitrary-ui/viewer/preview-page/page';
 import { exportsThrough } from './exports';
 import { comparedFile, filesShown, type FilesShown } from './files-shown';
 import { host, logToHost } from './host';
@@ -54,18 +46,12 @@ const colorScheme = (): 'light' | 'dark' =>
 		? 'light'
 		: 'dark';
 
-let viewer: ReturnType<typeof mountOwnViewer> | undefined;
-
 /**
  * Selects the range an Alt+click points at: in the one file's text, or for a comparison, in one of its
  * files. A file read from its bytes (an image, a sound) has no text to select it in: the value is
  * revealed in the preview instead, where a view may show it (a frame in the filmstrip).
  */
 let showInSource: (range: TextRange | undefined, path: Path) => void = () => {};
-
-new MutationObserver(() =>
-	viewer?.update({ colorScheme: colorScheme() })
-).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
 const mediaAsked = new Questions<boolean>();
 
@@ -84,19 +70,6 @@ function webMedia(sites: string[]): WebMedia {
 	};
 }
 
-const settings = (m: {
-	language: string;
-	theme: string;
-	webMediaSites: string[];
-}) => ({
-	format: browserFormat(),
-	theme: builtInTheme(m.theme)?.css ?? '',
-	language: m.language,
-	webMedia: webMedia(m.webMediaSites),
-	colorScheme: colorScheme(),
-	...toolbar.chosen
-});
-
 /** Reads what previews kept from the body, where the extension puts it (`keptOf`). */
 function keptOnBody(): unknown {
 	try {
@@ -112,61 +85,8 @@ const store = kept(keptOnBody(), (key, value) =>
 	host.postMessage({ type: 'keep', key, value })
 );
 const runtimeAsked = new Questions<RuntimeMessage['code']>();
-const toolbar = mountToolbar(store, () => viewer, {
-	log: logToHost,
-	exports: exportsThrough({
-		runtime: async () => {
-			const code = await runtimeAsked.ask((id) =>
-				host.postMessage({ type: 'readRuntime', id })
-			);
-			if ('problem' in code) throw new Error(code.problem);
-			return code;
-		},
-		list: () => filesBeside(true),
-		read: (path) => localFile(path)
-	})
-});
-
 /** Says files are compared: there is no one text to change. */
 let comparing = false;
-
-/** Holds the files the viewer shows, as named in the panel's state. */
-let showing = '';
-
-/**
- * Shows `doc`, read from the files `of` names. Other files get a viewer of their own: what the
- * reader chose on the last one's page (Show them, a table's sort) stays with it.
- */
-function show(doc: ViewerDoc, of: PanelState) {
-	const markdownShown = isMarkdownName(doc.name ?? '');
-	toolbar.showsMarkdown(markdownShown);
-	if (markdownShown) doc = { ...doc, view: 'preview' };
-	// The document's language is VS Code's; the words may fall back to English when it has no catalog.
-	document.documentElement.lang = resolvedLanguage(doc.language, doc.catalogs);
-	const files = stringify(of);
-	if (files !== showing) {
-		logToHost(
-			`${viewer ? 'new viewer for' : 'viewer for'} ${doc.name ?? 'unnamed text'}`
-		);
-		if (viewer) inBackground(viewer.destroy());
-		viewer = undefined;
-		showing = files;
-	}
-	if (viewer) viewer.update(doc);
-	else
-		viewer = mountOwnViewer(document.getElementById('app')!, doc, {
-			showInSource: (range, path) => showInSource(range, path),
-			localFile,
-			filesBeside: () => filesBeside(),
-			openLink,
-			fillsWindow: true,
-			viewStatus: toolbar.status,
-			canEdit: (on, why) => {
-				logToHost(`values can be changed: ${on}`);
-				toolbar.canEdit(on, comparing ? 'comparison' : why);
-			}
-		});
-}
 
 const writesAsked = new Questions<string | undefined>();
 
@@ -293,13 +213,47 @@ useSaver(async (name, data) => {
 	);
 });
 
-/** Names the file the reader chose Read all for: it reads whole from then on, as it changes too. */
-let readWhole: string | undefined;
-
-let docs = 0;
-
 /** Remembers the shown text file as last read from disk. */
 let readAs: { name: string; file: TextFile } | undefined;
+
+const page: PreviewPage = new PreviewPage(
+	store,
+	{
+		colorScheme,
+		localFile,
+		filesBeside: () => filesBeside(),
+		openLink,
+		showInSource: (range, path) => showInSource(range, path),
+		schemas: (url) => host.postMessage({ type: 'loadSchema', url }),
+		save: 'host',
+		// In a message of VS Code's, with a button that opens the file.
+		problems: (files) =>
+			host.postMessage({ type: 'problems', files: [...files] }),
+		canEdit(on, why) {
+			logToHost(`values can be changed: ${on}`);
+			return comparing ? 'comparison' : why;
+		},
+		fillsWindow: true
+	},
+	{
+		log: logToHost,
+		exports: exportsThrough({
+			runtime: async () => {
+				const code = await runtimeAsked.ask((id) =>
+					host.postMessage({ type: 'readRuntime', id })
+				);
+				if ('problem' in code) throw new Error(code.problem);
+				return code;
+			},
+			list: () => filesBeside(true),
+			read: (path) => localFile(path)
+		})
+	}
+);
+new MutationObserver(() => page.recolored()).observe(document.body, {
+	attributes: true,
+	attributeFilter: ['class']
+});
 
 /** Holds the last document's reading: a heading for it waits until it shows. */
 let reading: Promise<unknown> = Promise.resolve();
@@ -314,7 +268,7 @@ window.addEventListener('message', (e: MessageEvent<ToWebview>) => {
 async function receive(m: ToWebview) {
 	if (m.type === 'kept') {
 		store.replace(m.values);
-		toolbar.reload();
+		page.toolbar.reload();
 		return;
 	}
 	if (m.type === 'whatsNew') {
@@ -350,11 +304,11 @@ async function receive(m: ToWebview) {
 	}
 	if (m.type === 'heading') {
 		await reading;
-		viewer?.heading(m.fragment);
+		page.viewer?.heading(m.fragment);
 		return;
 	}
 	if (m.type === 'cursor') {
-		viewer?.revealAt(m.offset);
+		page.viewer?.revealAt(m.offset);
 		return;
 	}
 	if (m.type === 'beside') {
@@ -367,25 +321,21 @@ async function receive(m: ToWebview) {
 	}
 	host.setState(m.state);
 	if (m.type === 'doc') {
-		const doc = ++docs;
 		shown =
 			typeof m.text === 'string' ? undefined : { name: m.name, bytes: m.text };
-		const s = await docShown(
+		const s = await page.read(
+			stringify(m.state),
 			{ name: m.name, text: m.text, modified: m.modified },
 			m,
-			m.language,
-			readWhole === m.name
+			m.language
 		);
 		// A newer one came while this was read.
-		if (doc !== docs) return;
+		if (!s) return;
 		// Unsaved text comes without the file's encoding, which a zip keeps.
 		if (s.doc && typeof m.text === 'string' && readAs?.name === m.name)
 			s.doc.textFile = readAs.file;
 		else readAs = s.doc?.textFile && { name: m.name, file: s.doc.textFile };
-		showShown(s, m, () => {
-			readWhole = m.name;
-			inBackground(receive(m));
-		});
+		showShown(s, m, () => inBackground(receive(m)));
 	} else if (m.type === 'files')
 		showShown(
 			filesShown(m, (f) => comparedFile(f, localFile, m.language)),
@@ -394,13 +344,12 @@ async function receive(m: ToWebview) {
 }
 
 /**
- * Tells the host what `s` says and shows its document, if it has one. `readWhole` reads the same
- * message again, the file whole this time.
+ * Tells the host what `s` says and shows its document, if it has one. `again` reads the same message again.
  */
 function showShown(
 	s: DocShown | FilesShown,
 	m: DocMessage | FilesMessage,
-	readWhole?: () => void
+	again?: () => void
 ) {
 	if (s.unreadable) {
 		host.postMessage({ type: 'unreadable', file: s.unreadable });
@@ -408,62 +357,59 @@ function showShown(
 	}
 	if ('skipped' in s && s.skipped.length)
 		host.postMessage({ type: 'skipped', files: s.skipped });
-	host.postMessage({ type: 'problems', files: s.problems });
 	// One file, shown from its text: a comparison has several, a file from Git none to write. The
 	// viewer says whether its values can be changed (ViewerHost's canEdit), by the format it reads.
 	comparing = m.type === 'files';
 	const writable = m.type === 'doc' && !m.readOnly && s.doc.value === undefined;
 	showInSource = (range, path) => {
 		const to = s.sourceOf(range, path);
-		if (to && 'reveal' in to) viewer?.reveal(to.reveal);
+		if (to && 'reveal' in to) page.viewer?.reveal(to.reveal);
 		else if (to) host.postMessage({ type: 'showInSource', ...to });
 	};
-	show(
-		{
-			...settings(m),
-			...s.doc,
-			...(s.doc.schemaFrom && {
-				schemaFrom: {
-					...s.doc.schemaFrom,
-					load: (url) => host.postMessage({ type: 'loadSchema', url })
-				}
-			}),
-			savesView: m.savesView ?? false,
-			...(readWhole && { readWhole }),
-			// Set either way: the viewer keeps what an update leaves out, the document before's.
-			writeText: writable ? writeText : undefined,
-			savesOver: m.type === 'doc' && m.savesOver,
-			asTyped: m.type === 'doc' && m.asTyped ? { settled } : undefined,
-			renamed: writable
-				? (r) =>
+	const { language } = m;
+	const fresh = page.show({
+		// Other files get a viewer of their own.
+		id: stringify(m.state),
+		shown: s,
+		language,
+		theme: builtInTheme(m.theme)?.css ?? '',
+		webMedia: webMedia(m.webMediaSites),
+		again,
+		edits: writable
+			? {
+					write: writeText,
+					renamed: (r) =>
 						host.postMessage({
 							type: 'renamed',
 							// A plain copy: a table's path may be a proxy, which a message can't carry.
 							renamed:
 								r.kind === 'column' ? { ...r, table: [...r.table] } : { ...r }
-						})
-				: undefined,
-			openAui: (f) =>
-				host.postMessage({ type: 'openAui', file: f.file, entry: f.entry }),
-			// The host writes into the aui file or the rules file, or asks which one keeps them; an
-			// option a folder file's `files` entry set goes back into that entry.
-			saveView: (edits, always) => {
-				const routed = s.sources
-					? routedEdits(edits, s.sources)
-					: { own: edits, folders: new Map<string, AuiEdit[]>() };
-				host.postMessage({
-					type: 'saveView',
-					edits: routed.own,
-					always,
-					folders: [...routed.folders].map(([path, into]) => ({
-						path,
-						edits: into
-					}))
-				});
-			}
+						}),
+					savesOver: !!m.savesOver,
+					asTyped: m.asTyped ? { settled } : undefined
+				}
+			: undefined,
+		// The host writes into the aui file or the rules file, or asks which one keeps them; an
+		// option a folder file's `files` entry set goes back into that entry.
+		saveView(edits, always) {
+			const routed = s.sources
+				? routedEdits(edits, s.sources)
+				: { own: edits, folders: new Map<string, AuiEdit[]>() };
+			host.postMessage({
+				type: 'saveView',
+				edits: routed.own,
+				always,
+				folders: [...routed.folders].map(([path, into]) => ({
+					path,
+					edits: into
+				}))
+			});
 		},
-		m.state
-	);
+		savesView: m.savesView ?? false,
+		openAui: (f) =>
+			host.postMessage({ type: 'openAui', file: f.file, entry: f.entry })
+	});
+	if (fresh) logToHost(`new viewer for ${s.doc.name ?? 'unnamed text'}`);
 }
 
 host.postMessage({ type: 'ready' });

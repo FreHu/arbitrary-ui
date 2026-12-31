@@ -11,7 +11,11 @@ const WAYS: [name: string, way: RegExp, files: string[]][] = [
 	[
 		'a host’s writeText',
 		/\bwriteText\b/,
-		['packages/viewer/src/Viewer.svelte', 'packages/viewer/src/types.ts']
+		[
+			'packages/viewer/src/Viewer.svelte',
+			'packages/viewer/src/preview-page/page.ts',
+			'packages/viewer/src/types.ts'
+		]
 	],
 	[
 		'the web app’s od.write',

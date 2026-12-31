@@ -253,16 +253,21 @@
 
 	/** Holds the place the keyboard was in when `?` opened the list of keys; unset while it's closed. */
 	let keysHere = $state<string>();
+	/** Writes what is typed in an open field, and has the host save it with the rest; not where the text refused it. */
+	async function saveTyped() {
+		if (typedUnwritten() && !(await writeTyped({ stay: true }))) return;
+		host.save?.();
+	}
 	/**
 	 * Opens the list of keys on `?`, where the viewer is all the window shows (a VS Code panel): on
 	 * someone else's page, `?` stays the page's.
 	 */
 	function onWindowKey(e: KeyboardEvent) {
 		if (valueEdits.key(e)) return;
-		if (isSaveKey(e) && doc.editing) {
+		if (isSaveKey(e) && (doc.editing || host.save)) {
 			// Never the browser's own Save, which would save the page around the document.
-			if (host.savesAtOnce) e.preventDefault();
-			if (typedUnwritten()) inBackground(writeTyped({ stay: true }));
+			if (host.savesAtOnce || host.save) e.preventDefault();
+			if (doc.editing) inBackground(saveTyped());
 			return;
 		}
 		if (!host.fillsWindow || keysHere || e.key !== '?') return;

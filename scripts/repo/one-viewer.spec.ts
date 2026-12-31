@@ -10,6 +10,18 @@ import { repoRoot } from '../lib/run.ts';
 const PARTS =
 	/@arbitrary-ui\/viewer\/(?:document\/Document(?:Bars|Body|Views)|render\/Preview|ValueViewer)\.svelte/;
 
+it('a host that shows one file in a frame of its own does so through PreviewPage, which asks it for all it does', () => {
+	const own = tracked.filter(
+		(file) =>
+			/^(?:apps|packages)\/.*\.(?:ts|svelte)$/.test(file)
+			&& !/\.spec\.ts$|-testing\.ts$/.test(file)
+			&& readFileSync(path.join(repoRoot, file), 'utf8').includes(
+				'mountOwnViewer('
+			)
+	);
+	expect(own).toEqual(['packages/viewer/src/preview-page/page.ts']);
+});
+
 it('a host shows a document through Viewer.svelte', () => {
 	const own = tracked.filter(
 		(file) =>
