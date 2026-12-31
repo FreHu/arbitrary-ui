@@ -65,6 +65,16 @@ function withOptionsOf(now: string, was: string): string {
 	);
 }
 
+/** Tells whether `name` stands in `text` as a word of its own, however it is quoted there. */
+function holds(text: string, name: string): boolean {
+	const bare = (s: string) =>
+		s.replaceAll(/["\\]/g, '').replaceAll(/\s+/g, ' ');
+	const word = bare(name).replaceAll(/[$()*+.?[\\\]^{|}]/g, '\\$&');
+	return new RegExp(`(?<![\\p{L}\\p{N}_])${word}(?![\\p{L}\\p{N}_])`, 'u').test(
+		bare(text)
+	);
+}
+
 /** Gives the lines as they were before a rename changed `line`; undefined where none reads as it left it. */
 const taken = (lines: readonly string[], { was, now }: RenamedLine) => {
 	const at = lines.indexOf(now);
@@ -113,7 +123,7 @@ export class RenamesMade {
 		this.#lines = lines;
 	}
 
-	/** Gives what the aui file has to follow to go by the data's `text`: under every name where the text can't tell. */
+	/** Gives what the aui file has to follow to go by the data's `text`: under each name the text has where it can't tell. */
 	waiting(text: string): ToFollow {
 		const has = this.#steps.length ? this.#had(linesOf(text)) : 0;
 		/** Lists the renames from the aui file's step back to the one after `to`. */
@@ -123,9 +133,16 @@ export class RenamesMade {
 				.toReversed()
 				.map((s) => back(s).r);
 		const all = this.#steps.map((s) => s.r);
-		// Those the aui file has too: they may be undone.
-		if (has === undefined)
-			return { renames: [...undone(0), ...all], every: true };
+		if (has === undefined) {
+			// A name that is nowhere in the text is no column's: only those it has count, what the aui file has undone too.
+			const from = all.findIndex((r) => holds(text, r.from));
+			const first = from < 0 ? this.#inAui : Math.min(from, this.#inAui);
+			const last = all.findLastIndex((r) => holds(text, r.to)) + 1;
+			const renames = [...undone(first), ...all.slice(first, last)];
+			const every =
+				first < this.#inAui || renames.some((r) => holds(text, r.from));
+			return { renames, every };
+		}
 		return { renames: [...undone(has), ...all.slice(this.#inAui, has)] };
 	}
 

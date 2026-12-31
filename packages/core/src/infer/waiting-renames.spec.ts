@@ -157,16 +157,25 @@ describe('renames made before one save', () => {
 		expect(JSON.parse(none.aui)).toEqual({ mail: MASK });
 	});
 
-	it('hold under both names where the heading was changed otherwise since', () => {
+	it('hold under the names the text has where the heading was changed otherwise since', () => {
 		const open = new Open('email,n\n1,2\n', { email: MASK }, 'a.csv');
 		open.rename('email', 'mail');
 		open.text = 'mail,n,more\n1,2,3\n';
 		before(open, () => expect(open.at('mail')).toEqual(MASK));
-		expect(JSON.parse(open.aui)).toEqual({ mail: MASK, email: MASK });
-		// Nothing more is written for it.
-		const { aui } = open;
-		open.text = 'mail,n,more,yet\n1,2,3,4\n';
-		expect(open.save().aui).toBe(aui);
+		expect(JSON.parse(open.aui)).toEqual({ mail: MASK });
+	});
+
+	it('are done once saved: a column added after leaves the aui file as it is', () => {
+		const csv = new Open('email,n\n1,2\n', { email: MASK }, 'a.csv');
+		csv.rename('email', 'mail').save();
+		const md = new Open(two, { email: MASK });
+		md.rename('email', 'buyer').rename('email', 'seller', 1).save();
+		for (const open of [csv, md]) {
+			const { aui } = open;
+			open.text = open.text.replaceAll(/^(\w+,n)$/gm, '$1,more');
+			expect(open.made.waiting(open.text).renames).toEqual([]);
+			expect(open.save().aui).toBe(aui);
+		}
 	});
 });
 
