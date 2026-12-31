@@ -60,14 +60,16 @@ it('offers the agent one tool, and the page the others', async () => {
 	expect(contents[0].text).toBe('<p>page');
 });
 
-it('tells the agent that a file shows, not what is in it', async () => {
+it('tells the agent that a file went to the app, which may not draw it, and not what is in it', async () => {
 	const file = folder.write({ 'a.json': '["secret"]' });
 	const ask = await connected();
 	const shown = await ask('tools/call', {
 		name: 'show_file',
 		arguments: { path: file }
 	});
-	expect(shown.content[0].text).toMatch(/^The user sees a\.json\. \(view /);
+	expect(shown.content[0].text).toMatch(
+		/^a\.json was handed to the chat app to show\..*shows nothing.*\(view /
+	);
 	expect(shown._meta?.[WITH_ANSWER]).toMatchObject({ name: 'a.json' });
 	const view = /view ([\w-]+)/.exec(shown.content[0].text)![1];
 	const { contents } = await ask('resources/read', {
@@ -93,6 +95,6 @@ it('sends the agent to a page in the browser where the app shows none', async ()
 	// Claude Code says nothing of it in a chat of Orca's, which shows them.
 	const orca = await connected(false, { ORCA_CHAT_SCRATCH_DIR: '/x' });
 	expect((await orca('tools/call', call)).content[0].text).toMatch(
-		/^The user sees a\.json/
+		/^a\.json was handed to the chat app/
 	);
 });

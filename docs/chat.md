@@ -52,6 +52,7 @@ Then start a new chat and ask, for one: "Show me orders.csv". The chat may ask y
 - **The agent has `show_file` twice:** you added the server by hand with another command. Remove that one: `claude mcp remove arbitrary-ui`.
 - **`Unknown command "mcp"`, or a feature described here is missing:** an old version runs. Keep the `@latest` in the lines above: without it, `npx` runs an older copy you installed with `npm install -g`. A new release is used the next time the chat app starts.
 - **The agent opens your browser instead:** this app shows no pages in its chats.
+- **You see only a line that says the file was handed over:** this app can't draw it, which can happen on a phone. The agent can't tell, so it is asked to put what matters in its answer too.
 - **It can't be reached:** run `node --version`. It has to be 24 or later.
 
 ## Very large files

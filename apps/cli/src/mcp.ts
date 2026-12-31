@@ -113,7 +113,7 @@ export function mcpServer(
 				return {
 					...answer(
 						showsPages(context)
-							? `The user sees ${first.name}. (view ${view})`
+							? `${first.name} was handed to the chat app to show. An app that can't draw it, on a phone for example, shows nothing, so say what matters in your answer too. (view ${view})`
 							: `This app did not say that it shows pages, so the user probably sees nothing, as in a terminal. Show the file as a page in the browser instead: arbitrary-ui export "${first.path}" --open (view ${view})`
 					),
 					// For the page alone: a host that hands it on spares the page a read it may ask about.
