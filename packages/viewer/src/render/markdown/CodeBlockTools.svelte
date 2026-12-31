@@ -55,7 +55,7 @@
 			characterData: true
 		});
 		measure();
-		shown = makeMaximizable(frame, false);
+		shown = makeMaximizable(frame, false, () => setMaximized(false));
 		return () => {
 			resized.disconnect();
 			changed.disconnect();
@@ -81,7 +81,7 @@
 
 <svelte:window
 	onkeydown={(e) => {
-		if (maximized) restoreOnEscape(e, frame, () => setMaximized(false));
+		if (maximized) restoreOnEscape(e, frame);
 		toggleOnShortcut(e, frame, () => setMaximized(!maximized));
 	}}
 />

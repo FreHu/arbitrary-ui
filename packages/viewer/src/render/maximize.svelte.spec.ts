@@ -2,7 +2,11 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import ValueViewer from '../ValueViewer.svelte';
-import { makeMaximizable } from './maximize.svelte.ts';
+import {
+	anyMaximized,
+	makeMaximizable,
+	restoreAll
+} from './maximize.svelte.ts';
 import { fromMore, renderOnce, show } from './table-testing';
 
 const orders = {
@@ -65,6 +69,22 @@ describe('maximizing', () => {
 		await expect.poll(shown).toEqual([]);
 	});
 
+	it('gives the whole window back at once, for a host that left full screen', async () => {
+		await userEvent.click(documentMaximize());
+		await maximizeTable();
+		expect(shown()).toEqual(['document', 'table']);
+		expect(anyMaximized()).toBe(true);
+		restoreAll();
+		await expect.poll(shown).toEqual([]);
+		expect(anyMaximized()).toBe(false);
+		// Each is back in its own place, and opens again.
+		expect(document.querySelector('.au-root .au-table-block')).toBeTruthy();
+		await maximizeTable();
+		await expect.poll(shown).toEqual(['table']);
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(shown).toEqual([]);
+	});
+
 	it('Shift+F11 maximizes the view last clicked, the innermost one, and restores it', async () => {
 		// A cell of the table: the table, not the document around it.
 		await userEvent.click(page.getByText('ORD-1003', { exact: true }));
@@ -95,7 +115,7 @@ describe('the color under a maximized part', () => {
 		card.append(part);
 		document.body.append(card);
 
-		const shownPart = makeMaximizable(part, true);
+		const shownPart = makeMaximizable(part, true, () => {});
 		try {
 			const overlay = part.parentElement!;
 			const probe = document.createElement('div');

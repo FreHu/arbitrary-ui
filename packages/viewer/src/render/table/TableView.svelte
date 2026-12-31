@@ -1384,8 +1384,7 @@
 <svelte:window
 	onkeydown={(e) => {
 		// Not while a menu or a column's filter is open: Esc closes that first.
-		if (maximized && !menus.menu && !filters.popup)
-			restoreOnEscape(e, block, () => setMaximized(false));
+		if (maximized && !menus.menu && !filters.popup) restoreOnEscape(e, block);
 		toggleOnShortcut(e, block, () => setMaximized(!maximized));
 	}}
 />
@@ -1396,7 +1395,10 @@
 	bind:this={block}
 	class="au-table-block table-block"
 	onkeydowncapture={onNumberKey}
-	{@attach maximize(() => maximized)}
+	{@attach maximize(
+		() => maximized,
+		() => setMaximized(false)
+	)}
 >
 	{#if activeGroup}
 		<GroupedTable

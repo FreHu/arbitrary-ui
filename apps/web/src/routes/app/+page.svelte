@@ -166,6 +166,7 @@
 		DisplaySettings,
 		pageStorage
 	} from '@arbitrary-ui/viewer/settings.svelte.ts';
+	import { anyMaximized } from '@arbitrary-ui/viewer/render/maximize.svelte.ts';
 	import { providePicks } from '@arbitrary-ui/viewer/render/picks.svelte.ts';
 	import { toast } from '@arbitrary-ui/viewer/render/toast';
 	import { License } from '#web/license.svelte.ts';
@@ -2412,7 +2413,8 @@
 			&& od.waiting
 			&& !e.defaultPrevented
 			&& !typingIn(e)
-			&& !document.querySelector('dialog, [role=menu], .au-maximized')
+			&& !anyMaximized()
+			&& !document.querySelector('dialog, [role=menu]')
 		) {
 			e.preventDefault();
 			od.cancelCompare();
@@ -2426,7 +2428,7 @@
 			&& area.filled
 			&& !e.defaultPrevented
 			&& !typingIn(e)
-			&& !document.querySelector('.au-maximized')
+			&& !anyMaximized()
 		) {
 			e.preventDefault();
 			area.fill();

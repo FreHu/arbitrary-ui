@@ -130,7 +130,7 @@
 	let shown: ReturnType<typeof makeMaximizable> | undefined;
 	$effect(() => {
 		if (!paned || !frame) return;
-		const m = makeMaximizable(frame, false);
+		const m = makeMaximizable(frame, false, () => setMaximized(false));
 		shown = m;
 		return () => {
 			m.update(false);
@@ -221,7 +221,7 @@
 	bind:innerHeight
 	onkeydown={(e) => {
 		if (!paned) return;
-		if (maximized) restoreOnEscape(e, frame, () => setMaximized(false));
+		if (maximized) restoreOnEscape(e, frame);
 		toggleOnShortcut(e, frame, () => setMaximized(!maximized));
 	}}
 />

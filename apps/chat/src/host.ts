@@ -3,6 +3,10 @@
 import { bytesToBase64 } from '@arbitrary-ui/core/infer/formats/base64';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { opensWebLinks } from '@arbitrary-ui/viewer/preview-page/web-links';
+import {
+	anyMaximized,
+	restoreAll
+} from '@arbitrary-ui/viewer/render/maximize.svelte.ts';
 import type { Saver } from '@arbitrary-ui/viewer/render/download';
 
 /** Names the version of MCP Apps this page speaks. */
@@ -50,7 +54,6 @@ export interface Heard {
 
 const textOf = ({ content }: ToolResult) =>
 	content.map((c) => c.text ?? '').join('\n');
-const maximized = () => document.querySelector('.au-maximized');
 
 export class Host {
 	readonly #heard: Heard;
@@ -190,15 +193,12 @@ export class Host {
 		if (this.#mode === was) return;
 		this.#filledByPart = false;
 		// The reader left full screen with the app's own button: what was maximized goes back too.
-		if (this.#mode === 'inline' && maximized())
-			dispatchEvent(
-				new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
-			);
+		if (this.#mode === 'inline') restoreAll();
 	}
 
 	/** Says how high the page is. Maximized, the document has left the body, whose height says nothing. */
 	#sendSize = () => {
-		if (maximized() || this.#mode !== 'inline') return;
+		if (anyMaximized() || this.#mode !== 'inline') return;
 		this.#post({
 			method: 'ui/notifications/size-changed',
 			params: {
@@ -254,7 +254,7 @@ export class Host {
 		new ResizeObserver(this.#sendSize).observe(document.body);
 		let filled = false;
 		new MutationObserver(() => {
-			const now = !!maximized();
+			const now = anyMaximized();
 			if (now === filled) return;
 			filled = now;
 			if (!now && !this.#filledByPart) return this.#sendSize();

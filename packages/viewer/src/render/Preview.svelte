@@ -1380,7 +1380,7 @@
 
 <svelte:window
 	onkeydown={(e) => {
-		if (maximized) restoreOnEscape(e, root, () => (maximized = false));
+		if (maximized) restoreOnEscape(e, root);
 		// Where the host fills the window its own way (the web app's panes), not the shortcut either.
 		if (maximizable) toggleOnShortcut(e, root, () => (maximized = !maximized));
 	}}
@@ -1400,7 +1400,10 @@
 		}
 	]}
 	lang={format.locale}
-	{@attach maximize(() => maximized)}
+	{@attach maximize(
+		() => maximized,
+		() => (maximized = false)
+	)}
 	{@attach (el) => {
 		el.addEventListener('click', sayNotEdited);
 		return () => el.removeEventListener('click', sayNotEdited);

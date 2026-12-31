@@ -3,8 +3,24 @@ import type { Attachment } from 'svelte/attachments';
 import { overlayParent, shadowOf } from './shadow';
 import { typingIn } from './typing';
 
-/** Holds the nodes shown over the window, the last on top: a table maximized inside a maximized document. */
-const shown: HTMLElement[] = [];
+/**
+ * Holds the nodes shown over the window and what puts each back, the last on top: a table maximized inside a
+ * maximized document.
+ */
+const shown: { node: HTMLElement; restore: () => void }[] = [];
+
+/** Tells whether anything fills the window now, for a host that has Esc or a size of its own. */
+export const anyMaximized = () => shown.length > 0;
+
+/** Puts back all that fills the window, for a host whose window got small again. */
+export function restoreAll() {
+	for (const { restore } of shown.toReversed()) restore();
+}
+
+function noLongerShown(node: HTMLElement) {
+	const i = shown.findIndex((s) => s.node === node);
+	if (i >= 0) shown.splice(i, 1);
+}
 
 /**
  * Finds the background `node` shows on: its own, else the first of its ancestors', across a shadow root's edge,
@@ -77,23 +93,19 @@ function settle(node: HTMLElement, from: Keyframe) {
 	});
 }
 
-/** Tells whether `node` is the one on top, which Esc restores first. */
-const onTop = (node: HTMLElement | undefined) =>
-	!!node && shown.at(-1) === node;
-
 /**
- * Esc on the window calls `restore` when `node` is the maximized one on top, unless something
+ * Esc on the window puts `node` back when it is the maximized one on top, unless something
  * took the key already (a menu, the search) or it was typed into a field.
  */
 export function restoreOnEscape(
 	e: KeyboardEvent,
-	node: HTMLElement | undefined,
-	restore: () => void
+	node: HTMLElement | undefined
 ) {
-	if (e.key !== 'Escape' || e.defaultPrevented || !onTop(node)) return;
-	if (typingIn(e)) return;
+	if (e.key !== 'Escape' || e.defaultPrevented || typingIn(e)) return;
+	const top = shown.at(-1);
+	if (!top || top.node !== node) return;
 	e.preventDefault();
-	restore();
+	top.restore();
 }
 
 /**
@@ -101,19 +113,22 @@ export function restoreOnEscape(
  * itself moves, so the component keeps its state (sort, filters, open rows). It moves to the
  * body (see overlayParent) because the preview's containers confine fixed positioning: a
  * container query's `container-type` makes its element the box a `position: fixed` child is
- * placed in. One shown later lies over the ones before. A template adds it with the attachment
- * `maximize`.
+ * placed in. One shown later lies over the ones before. `restore` has the component put it back
+ * (`update(false)`), as its own button does. A template adds it with the attachment `maximize`.
  */
-export function makeMaximizable(node: HTMLElement, on: boolean) {
+export function makeMaximizable(
+	node: HTMLElement,
+	on: boolean,
+	restore: () => void
+) {
 	let marker: Comment | undefined;
 	let overlay: HTMLDivElement | undefined;
 
-	function restore() {
+	function putBack() {
 		marker?.replaceWith(node);
 		overlay?.remove();
 		overlay = marker = undefined;
-		const i = shown.indexOf(node);
-		if (i >= 0) shown.splice(i, 1);
+		noLongerShown(node);
 		settle(node, { opacity: 0.6, transform: 'scale(1.01)' });
 	}
 	maximizable.add(node);
@@ -138,9 +153,9 @@ export function makeMaximizable(node: HTMLElement, on: boolean) {
 				overlay.style.backgroundImage = `linear-gradient(${backdrop}, ${backdrop})`;
 			overlay.append(node);
 			parent.append(overlay);
-			shown.push(node);
+			shown.push({ node, restore });
 			settle(overlay, { opacity: 0, transform: 'scale(0.98)' });
-		} else if (!next && overlay) restore();
+		} else if (!next && overlay) putBack();
 	}
 
 	apply(on);
@@ -150,19 +165,21 @@ export function makeMaximizable(node: HTMLElement, on: boolean) {
 			maximizable.delete(node);
 			overlay?.remove();
 			marker?.remove();
-			const i = shown.indexOf(node);
-			if (i >= 0) shown.splice(i, 1);
+			noLongerShown(node);
 		}
 	};
 }
 
 /**
- * Makes the node maximizable (makeMaximizable) as an attachment: `{@attach maximize(() => on)}`.
+ * Makes the node maximizable (makeMaximizable) as an attachment: `{@attach maximize(() => on, () => (on = false))}`.
  * Sets it up once, then shows it over the window or puts it back each time `on` changes.
  */
-export function maximize(on: () => boolean): Attachment<HTMLElement> {
+export function maximize(
+	on: () => boolean,
+	restore: () => void
+): Attachment<HTMLElement> {
 	return (node) => {
-		const m = untrack(() => makeMaximizable(node, on()));
+		const m = untrack(() => makeMaximizable(node, on(), restore));
 		$effect.pre(() => m.update(on()));
 		return m.destroy;
 	};
