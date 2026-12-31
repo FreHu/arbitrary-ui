@@ -111,8 +111,9 @@ export interface TextChange {
 	/** Holds what the range holds now, for the host to check against its own text before it writes. */
 	was: string;
 	/**
-	 * Holds the text the change was made on, which the places count in. A host whose text is another by now
-	 * finds them in it with `rangeAfter` (core's text-shift.ts), or writes nothing.
+	 * Holds the text the change was made on, which the places count in. A host puts the change into its own text,
+	 * which may be another by now, with `changedText` (core's text-shift.ts), and writes nothing where that gives
+	 * undefined.
 	 */
 	of: string;
 	/** Holds the row the change is in, in `of` (core's rowAround): `rangeAfter` finds the place where all of it still is. */
