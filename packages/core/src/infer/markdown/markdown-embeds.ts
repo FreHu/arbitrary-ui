@@ -3,6 +3,8 @@
 // the title only a tooltip there. Reading the file it names is the viewer's, through its host.
 import { rootPattern, type AuiOptions, type Path } from '../aui';
 import { localPath } from '../guards';
+import { MarkdownDoc } from '../markdown';
+import { placeBlockOptions } from './markdown-options';
 import { readerKindOf } from '../file-names';
 import { fileTypeOf } from '../../plugins';
 import { baseName, fileStem } from '../../input/file-name';
@@ -192,7 +194,9 @@ export function embedOptions(
 	value: unknown
 ): AuiOptions {
 	const out: AuiOptions = {};
-	for (const [pattern, fieldOptions] of Object.entries(own ?? {}))
+	const placed =
+		own && value instanceof MarkdownDoc ? placeBlockOptions(own, value) : own;
+	for (const [pattern, fieldOptions] of Object.entries(placed ?? {}))
 		for (const p of rootPattern(pattern, under, () => value))
 			out[p] = { ...out[p], ...fieldOptions };
 	return out;

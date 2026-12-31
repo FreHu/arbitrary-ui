@@ -6,6 +6,7 @@ import {
 	cellReading,
 	EACH,
 	inLanguage,
+	bareName,
 	parsePattern,
 	pathPattern,
 	readAui,
@@ -189,8 +190,11 @@ export function masksFor(
 		value instanceof MarkdownDoc
 			? placeBlockOptions(doc.auiOptions, value)
 			: doc.auiOptions;
-	for (const [pattern, { mask }] of Object.entries(auiOptions))
-		if (mask && parsePattern(pattern) === undefined) out[pattern] = { mask };
+	for (const [pattern, { mask }] of Object.entries(auiOptions)) {
+		// The file is data all through: the name reaches it as in one opened alone.
+		const bare = bareName(pattern);
+		if (mask && bare) out[bare.name] = { mask };
+	}
 	if (!(value instanceof MarkdownDoc)) return masksOf(out);
 	value.blocks.forEach((b, i) => {
 		const here =

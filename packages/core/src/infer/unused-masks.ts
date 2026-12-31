@@ -1,15 +1,27 @@
 // Finds the masks an aui file sets that hide nothing: a name no field has, a place that isn't there, a
 // markdown block that is gone. Whoever wrote one believes the value is hidden, so nothing may drop it silently.
 import { comparedTexts } from './as-shown';
-import { matches, parsePattern, type AuiOptions, type Path } from './aui';
+import {
+	bareName,
+	matches,
+	nameAt,
+	parsePattern,
+	type AuiOptions,
+	type Path
+} from './aui';
 import type { UnknownName } from './closest-name';
 import { isPlainObject } from './guards';
 import { MarkdownDoc } from './markdown';
 import { placeBlockOptions } from './markdown/markdown-options';
-import { addedNames, placesIn, unmatchedKeys } from './unmatched-keys';
+import {
+	addedNames,
+	markdownIn,
+	placesIn,
+	unmatchedKeys
+} from './unmatched-keys';
 
 /** Lists the markdown files in a document, each with the path it is at: itself, or the sides of a comparison. */
-function markdownIn(value: unknown): [Path, MarkdownDoc][] {
+function markdownFiles(value: unknown): [Path, MarkdownDoc][] {
 	if (value instanceof MarkdownDoc) return [[[], value]];
 	if (!isPlainObject(value)) return [];
 	return Object.entries(value).flatMap(([k, v]): [Path, MarkdownDoc][] =>
@@ -47,7 +59,7 @@ export function unusedMasks(
 	auiOptions: AuiOptions
 ): UnknownName[] {
 	const doc = comparedTexts(value, auiOptions) ?? value;
-	const files = markdownIn(doc);
+	const files = markdownFiles(doc);
 	const unread = files.some(([, f]) =>
 		f.blocks.some((b) => b.kind === 'embed')
 	);
@@ -56,7 +68,7 @@ export function unusedMasks(
 	const places: { pattern: string; segments: string[] }[] = [];
 	for (const pattern of patterns) {
 		const segments = parsePattern(pattern);
-		if (!segments) names.add(pattern.trim());
+		if (!segments) names.add(bareName(pattern)!.name);
 		else if (segments.length && !added.has(segments.at(-1)!))
 			for (const placed of placedIn(pattern, files))
 				places.push({ pattern, segments: parsePattern(placed)! });
@@ -74,10 +86,11 @@ export function unusedMasks(
 	]);
 	let left = places.filter((p) => !found.has(p.pattern));
 	const missing = new Set([...names].filter((n) => !found.has(n)));
+	const markdownAt = markdownIn(doc);
 	for (const path of placesIn(doc, [])) {
 		if (!missing.size && !left.length) break;
-		const last = path.at(-1);
-		if (typeof last === 'string') missing.delete(last);
+		const name = nameAt(path, markdownAt);
+		if (name !== undefined) missing.delete(name);
 		const here = left.filter((p) => matches(p.segments, path));
 		if (here.length)
 			left = left.filter((p) => !here.some((h) => h.pattern === p.pattern));
@@ -88,7 +101,7 @@ export function unusedMasks(
 	];
 	if (!unused.length) return [];
 	const named = new Map(
-		unmatchedKeys(unused, plain(doc), auiOptions).map((k) => [k.name, k])
+		unmatchedKeys(unused, doc, auiOptions).map((k) => [k.name, k])
 	);
 	return unused.map((name) => named.get(name) ?? { name });
 }
@@ -105,15 +118,3 @@ function placedIn(
 	);
 	return out.length ? out : [pattern];
 }
-
-/** Gives a value whose fields a name can be close to: a markdown file's data. */
-const plain = (value: unknown): unknown =>
-	value instanceof MarkdownDoc
-		? {
-				frontMatter: value.frontMatter,
-				blocks: value.blocks.map((b) => {
-					if (b.kind === 'data') return { value: b.value };
-					return b.kind === 'table' ? { rows: b.rows } : {};
-				})
-			}
-		: value;

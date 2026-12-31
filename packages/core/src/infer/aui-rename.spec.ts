@@ -384,11 +384,11 @@ describe('a column renamed in one of two tables', () => {
 		);
 	});
 
-	it('ties a key renamed where it stands to the table, comments and all', () => {
+	it('ties a key renamed where it stands to the table where a bare one would read as a path, comments and all', () => {
 		const { value } = parseResponse(fence('orders'), 'a.md');
 		const aui = '{\n\t"email": { "mask": "redact" /* all */ }\n}\n';
 		for (const [to, key] of [
-			['value', '$.blocks.orders[].value'],
+			['value', 'value'],
 			['e.mail', '$.blocks.orders[][\\"e.mail\\"]']
 		])
 			expect(
@@ -396,17 +396,23 @@ describe('a column renamed in one of two tables', () => {
 			).toEqual({ text: aui.replace('email', () => key), kept: false });
 	});
 
-	it('ties a bare key into the key the column has by its path', () => {
-		const label = { '$.blocks.orders[].email': { label: 'E' } };
-		const { value } = parseResponse(fence('orders'), 'a.md');
-		const r = columnRenamed(value, FIRST, 'email', 'value');
-		const { text } = followRename(JSON.stringify({ email: MASK, ...label }), r);
-		const options = placedOptions(value, JSON.parse(text) as AuiOptions);
-		expect(resolveOptions(options, column(FIRST, 'value'))).toEqual({
-			...MASK,
-			label: 'E'
-		});
-	});
+	it.each(['value', 'e.mail'])(
+		'keeps what a bare key says beside the key the column has by its path: %s',
+		(to) => {
+			const label = { '$.blocks.orders[].email': { label: 'E' } };
+			const { value } = parseResponse(fence('orders'), 'a.md');
+			const r = columnRenamed(value, FIRST, 'email', to);
+			const { text } = followRename(
+				JSON.stringify({ email: MASK, ...label }),
+				r
+			);
+			const options = placedOptions(value, JSON.parse(text) as AuiOptions);
+			expect(resolveOptions(options, column(FIRST, to))).toEqual({
+				...MASK,
+				label: 'E'
+			});
+		}
+	);
 
 	it('makes no further change where it is followed again, and none is lost where it is taken back', () => {
 		const { now, value, r } = renamed({ email: { ...MASK, label: 'E' } });

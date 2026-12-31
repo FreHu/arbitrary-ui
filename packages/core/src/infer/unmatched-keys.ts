@@ -1,7 +1,9 @@
 // Finds the keys of an aui file that match nothing in the data: a field name no field has, a path
 // that leads nowhere. Their options then do nothing, and nothing else says so.
 import {
+	bareName,
 	matches,
+	nameAt,
 	parsePattern,
 	type AuiOptions,
 	type FieldOptions,
@@ -10,6 +12,7 @@ import {
 import { mapChildren } from './children';
 import { isPlainObject } from './guards';
 import { MarkdownDoc } from './markdown';
+import { markdownPlaces } from './markdown/markdown-options';
 import { convertedKey } from './values/convert';
 import { openedText } from './values/mask';
 import { unknownNames, type UnknownName } from './closest-name';
@@ -49,6 +52,15 @@ export function* placesIn(
 			yield* placeAndIn(x, [...path, k], texts, depth);
 }
 
+/** Lists where a document has markdown files: itself, the sides of a comparison, and those in a markdown file. */
+export function markdownIn(value: unknown): Path[] {
+	if (value instanceof MarkdownDoc) return markdownPlaces(value);
+	if (!isPlainObject(value)) return [];
+	return Object.entries(value).flatMap(([k, v]) =>
+		v instanceof MarkdownDoc ? markdownPlaces(v, [k]) : []
+	);
+}
+
 /** Gives a place and those inside what is there. */
 function* placeAndIn(
 	v: unknown,
@@ -77,7 +89,7 @@ export function addedNames(auiOptions: AuiOptions): Set<string> {
 		for (const name of options.columns ?? [])
 			if (/\.|\[\]/.test(name)) out.add(name);
 		if (options.convert) {
-			const name = parsePattern(key)?.at(-1) ?? key.trim();
+			const name = parsePattern(key)?.at(-1) ?? bareName(key)!.name;
 			out.add(convertedKey(name, options.convert));
 		}
 	}
@@ -142,18 +154,19 @@ function unmatchedAmong(
 	let paths: { key: string; segments: string[]; toParent: boolean }[] = [];
 	for (const key of keys) {
 		const segments = parsePattern(key);
-		if (!segments) names.add(key.trim());
+		if (!segments) names.add(bareName(key)!.name);
 		else if (segments.length)
 			paths.push({ key, segments, toParent: segments.length === 1 });
 	}
 	for (const name of added) names.delete(name);
+	const markdownAt = markdownIn(value);
 	let seen = 0;
 	for (const path of placesIn(value, [], texts)) {
 		if ((!names.size && !paths.length) || ++seen > most) return [];
-		const last = path.at(-1);
-		if (typeof last === 'string' && !known.has(last)) {
-			known.add(last);
-			names.delete(last);
+		const name = nameAt(path, markdownAt);
+		if (name !== undefined && !known.has(name)) {
+			known.add(name);
+			names.delete(name);
 		}
 		let matched = false;
 		for (const p of paths) {

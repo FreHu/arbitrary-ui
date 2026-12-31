@@ -57,6 +57,7 @@ A markdown file's tables, data blocks and embedded files are under `$.blocks`:
 | A table, by its place                              | `$.blocks[3].rows`       | `$.blocks[3].rows[].ms`       |
 | A data block, by its place                         | `$.blocks[3].value`      | `$.blocks[3].value[].ms`      |
 
+- **A name alone reaches the data, never a block as a whole.** `value` is every column or field called `value`: in a table, a data block, an embedded file or the front matter. For a whole block, write its key from the table above.
 - **Name a data block on its fence.** GitHub doesn't show the name, and the options stay on the block when the text around it changes. A renamed heading loses its options, and a place changes with every paragraph added above.
 - **Two blocks of one name:** the options reach the first. Letter case counts, so `sales` and `Sales` are two names.
 - **Places** start at 0 and count the text between blocks as blocks too.

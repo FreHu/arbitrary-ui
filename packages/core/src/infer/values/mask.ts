@@ -110,7 +110,7 @@ export function maskValue(
 	}
 	// A markdown file's blocks named in the options (`$.blocks.sales`) are masked at their places.
 	if (value instanceof MarkdownDoc)
-		auiOptions = placeBlockOptions(auiOptions, value);
+		auiOptions = placeBlockOptions(auiOptions, value, path);
 	const names = new Set<string>();
 	let byPath = false;
 	for (const [pattern, fieldOptions] of Object.entries(auiOptions)) {

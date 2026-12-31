@@ -13,6 +13,7 @@ import {
 import {
 	EACH,
 	matches,
+	nameAt,
 	parsePattern,
 	pathPattern,
 	resolveOptions,
@@ -296,7 +297,7 @@ export interface ColumnRenamed {
 	names: readonly string[];
 	/** Tells that the old name is, or may be, used elsewhere in the document too. */
 	others: boolean;
-	/** Tells that another part of the document already has a field of the new name, or a markdown file is held in one. */
+	/** Tells that another part of the document already has a field of the new name. */
 	taken: boolean;
 	from: string;
 	to: string;
@@ -403,7 +404,8 @@ function reachOf(pattern: string, { table, names }: ColumnRenamed): Reach {
 		const name = pattern.trim();
 		return {
 			segments,
-			table: name === table.at(-1),
+			// A markdown file's block is none: no bare name reaches it.
+			table: nameAt(table, [[]]) === name,
 			column: name,
 			wide: true
 		};

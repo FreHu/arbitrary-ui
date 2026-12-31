@@ -3,6 +3,7 @@
 // masked in place (values/mask.ts). A value written anywhere else stays, a schema's too: a mask belongs to
 // a field.
 import {
+	bareName,
 	parsePattern,
 	type AuiFile,
 	type AuiOptions,
@@ -44,7 +45,7 @@ export class HiddenValues {
 	/** Adds the fields `auiOptions` mask: what lists their values goes, though this data has none of them. */
 	addFields(auiOptions: AuiOptions) {
 		for (const [pattern, { mask }] of Object.entries(auiOptions)) {
-			const steps = parsePattern(pattern) ?? [pattern.trim()];
+			const steps = parsePattern(pattern) ?? [bareName(pattern)!.name];
 			const field = steps.findLast((s) => s !== '*' && !/^\d+$/.test(s));
 			if (!mask) continue;
 			if (field !== undefined) this.#fields.add(field);
@@ -144,7 +145,7 @@ export class HiddenValues {
 	#inFieldOptions(pattern: string, options: unknown): unknown {
 		if (!isPlainObject(options)) return options;
 		const own = { ...options } as Record<string, unknown> & FieldOptions;
-		const steps = parsePattern(pattern) ?? [pattern.trim()];
+		const steps = parsePattern(pattern) ?? [bareName(pattern)!.name];
 		if (this.#whole || steps.some((s) => this.#fields.has(s)))
 			for (const option of NAMES_VALUES) delete own[option];
 		if (own.cellLooks) own.cellLooks = this.#withoutFormulas(own.cellLooks);

@@ -5,6 +5,7 @@ import { everyItem } from './added-fields';
 import {
 	pathPattern,
 	matches,
+	bareName,
 	parsePattern,
 	type AuiOptions,
 	type Path
@@ -236,7 +237,7 @@ function hiddenNames(layers: readonly (AuiOptions | undefined)[]) {
 	for (const layer of layers)
 		for (const [pattern, options] of Object.entries(layer ?? {})) {
 			if (!options.hidden) continue;
-			const last = parsePattern(pattern)?.at(-1) ?? pattern.trim();
+			const last = parsePattern(pattern)?.at(-1) ?? bareName(pattern)!.name;
 			if (last === '*' || /[*?]/.test(last)) return true;
 			out.add(last);
 		}

@@ -5,13 +5,15 @@
 // gains a paragraph; a name doesn't. The viewer still walks the blocks by place, so names are
 // turned into places when the options are read, and places back into names when the view is saved.
 import {
+	bareName,
 	EACH,
+	nameInMarkdown,
 	parsePattern,
 	pathPattern,
 	type AuiOptions,
 	type Path
 } from '../aui';
-import { markdownHeadings, type MarkdownDoc } from '../markdown';
+import { markdownHeadings, MarkdownDoc } from '../markdown';
 import { headingAnchors } from './heading-anchors';
 
 interface BlockNames {
@@ -70,6 +72,19 @@ export function namesOfBlock(doc: MarkdownDoc, i: number): string[] {
 const fieldOf = (doc: MarkdownDoc, i: number) =>
 	doc.blocks[i]?.kind === 'table' ? 'rows' : 'value';
 
+/** Lists where a markdown file at `at` is, and those in it: a file embedded in it and read into its place. */
+export const markdownPlaces = (doc: MarkdownDoc, at: Path = []): Path[] => [
+	at,
+	...doc.blocks.flatMap((b, i) =>
+		b.kind === 'data' && b.value instanceof MarkdownDoc
+			? markdownPlaces(b.value, [...at, 'blocks', i, 'value'])
+			: []
+	)
+];
+
+/** Names the fields a markdown file holds its data in, which a column may be called too. */
+const HOLDERS = new Set(['frontMatter', 'blocks', 'text', 'value', 'rows']);
+
 /** Reads a pattern's segment as a path's: `*` as every item, digits as a place. */
 function pathSegment(s: string | number): Path[number] {
 	if (s === '*') return EACH;
@@ -83,7 +98,8 @@ const patternOf = (segments: readonly (string | number)[]): string =>
 /**
  * Returns the options with each key that names a block (`$.blocks.sales`, `$.blocks["#over-time"].city`)
  * turned into the block's place (`$.blocks[3].value`, `$.blocks[5].rows.city`); the options themselves
- * where none does. A name no block has stays as it was, reaching nothing. `under`: where `doc` sits
+ * where none does. A bare name such as `value` is written to reach the file's data, never what holds it
+ * (nameInMarkdown). A block's name no block has stays as it was, reaching nothing. `under`: where `doc` sits
  * in the document the options name, as a compared file sits under its key (`$.first.blocks.sales`). A key
  * for every side (`$[].blocks.sales`) stays too, for the next.
  */
@@ -96,7 +112,10 @@ export function placeBlockOptions(
 	if (!placed.size) return auiOptions;
 	const out = { ...auiOptions };
 	for (const [key, at] of placed) {
-		if (under.every((s, i) => parsePattern(key)![i] === String(s)))
+		if (
+			bareName(key)
+			|| under.every((s, i) => parsePattern(key)![i] === String(s))
+		)
 			delete out[key];
 		out[at] = { ...out[at], ...auiOptions[key] };
 	}
@@ -105,7 +124,7 @@ export function placeBlockOptions(
 
 /**
  * Maps each key of the options that names a block to the key at its place: `$.blocks.sales` →
- * `$.blocks[3].value`. The keys that name no block, or one the file doesn't have, aren't in it.
+ * `$.blocks[3].value`, and a bare name that could be taken for what holds the data to one that can't. The keys that name no block, or one the file doesn't have, aren't in it.
  */
 function namedKeys(
 	auiOptions: AuiOptions,
@@ -115,6 +134,13 @@ function namedKeys(
 	const out = new Map<string, string>();
 	const prefix = pathPattern(under);
 	for (const key of Object.keys(auiOptions)) {
+		const bare = bareName(key);
+		if (bare) {
+			if (!HOLDERS.has(bare.name)) continue;
+			const at = nameInMarkdown(key, markdownPlaces(doc, under));
+			if (at !== key) out.set(key, at);
+			continue;
+		}
 		const all = parsePattern(key);
 		const segments =
 			all && under.every((s, i) => all[i] === String(s) || all[i] === '*')
@@ -142,6 +168,8 @@ export function blockEditPattern(
 	auiOptions: AuiOptions,
 	doc: MarkdownDoc
 ): string {
+	const bare = bareName(pattern);
+	if (bare) return bare.name;
 	for (const [key, at] of namedKeys(auiOptions, doc))
 		if (at === pattern) return key;
 	return pattern in auiOptions ? pattern : nameBlockPattern(pattern, doc);

@@ -16,6 +16,7 @@ import type { CsvProblems, QuoteLine } from '../infer/formats/csv';
 import type { CutLine } from '../infer/formats/logs';
 import type { Token } from '../infer/formats/token';
 import type { UnreadColumn } from '../infer/source-strings';
+import { placedOptions } from '../infer/as-shown';
 import { parseResponse } from '../infer/wire';
 import type { NotShown } from '../plugins';
 import { schemaNote, type SchemaLeftOut } from './schema-note';
@@ -392,18 +393,19 @@ export const toldBy = (
 		duplicates,
 		cutLines,
 		token,
-		unread
+		unread,
+		value
 	}: Pick<
 		FileRead,
 		'csvProblems' | 'duplicates' | 'cutLines' | 'token' | 'unread'
-	>,
+	> & { value: unknown },
 	auiOptions: AuiOptions
 ) => ({
 	csvProblems,
 	duplicates,
 	cutLines,
 	token,
-	unread: unreadUnderMasks(unread, auiOptions)
+	unread: unreadUnderMasks(unread, placedOptions(value, auiOptions))
 });
 
 /**

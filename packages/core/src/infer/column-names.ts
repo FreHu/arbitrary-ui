@@ -2,6 +2,8 @@
 // falls back to something else (a chart counts), so every place that shows or reports a table says them from here.
 import {
 	matches,
+	bareName,
+	nameAt,
 	parsePattern,
 	type AuiFile,
 	type FieldOptions,
@@ -146,14 +148,17 @@ export const keysPlaced = (own: OwnKeys, doc: MarkdownDoc): OwnKeys =>
  * left out: a column one of them lacks another may have.
  */
 export function setHere(own: OwnKeys, path: Path): Set<string> {
-	const last = path.at(-1);
 	return new Set(
 		Object.entries(own).flatMap(([key, options]) => {
 			if (key === '$') return path.length ? [] : options;
-			const segments = parsePattern(key);
-			const here = segments
-				? !segments.includes('*') && matches(segments, path)
-				: !oneOfSeveral(path) && key.trim() === last;
+			const bare = bareName(key);
+			if (bare)
+				return !oneOfSeveral(path)
+					&& nameAt(path, bare.markdownAt) === bare.name
+					? options
+					: [];
+			const segments = parsePattern(key)!;
+			const here = !segments.includes('*') && matches(segments, path);
 			return here ? options : [];
 		})
 	);

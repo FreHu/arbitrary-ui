@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
 	import { withAuiEdits } from '@arbitrary-ui/core/infer/aui-edit';
-	import { masked } from '@arbitrary-ui/core/infer/as-shown';
+	import { masked, placedOptions } from '@arbitrary-ui/core/infer/as-shown';
 	import {
 		tokenShown,
 		tokensNote,
@@ -109,7 +109,10 @@
 		unreadWarnings(
 			unreadUnderMasks(
 				read.unread,
-				withAuiEdits(auiOptions ?? {}, edits?.edits ?? [])
+				placedOptions(
+					read.value,
+					withAuiEdits(auiOptions ?? {}, edits?.edits ?? [])
+				)
 			),
 			{ locale }
 		)

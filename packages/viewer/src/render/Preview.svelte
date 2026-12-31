@@ -361,7 +361,9 @@
 		untrack(() => choices.forgetWritten(base));
 	});
 	/** Holds the options as the views read them: the reader's choices over the file's, before anything saves them. */
-	const shownOptions = $derived(withChoices(auiOptions, choiceChanges));
+	const shownOptions = $derived(
+		placedOptions(value, withChoices(auiOptions, choiceChanges))
+	);
 	/**
 	 * Holds the mask edits as text, so masking (a walk over the whole document) runs again only when a
 	 * mask changes, not when another choice does.

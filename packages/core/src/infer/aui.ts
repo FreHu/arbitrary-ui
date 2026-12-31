@@ -1,6 +1,13 @@
 import { keySteps } from './plural-forms';
 import { own, setOwn } from './record';
-import { EACH, isPlainObject, messageOf, order } from './guards';
+import {
+	EACH,
+	internalKey,
+	isInternalKey,
+	isPlainObject,
+	messageOf,
+	order
+} from './guards';
 import { jsonString, parseJson, stringify } from './json';
 import { jsonErrorAt } from './aui-edit';
 import { t, uiLanguage } from '../i18n/language.svelte';
@@ -118,9 +125,14 @@ export const pathStartsWith = (path: Path, prefix: Path) =>
 export const samePath = (a: Path, b: Path) =>
 	a.length === b.length && pathStartsWith(a, b);
 
+/** Holds the options of a bare name, by what it reaches (nameAt). */
+interface NameRule {
+	markdownAt: readonly Path[];
+	fieldOptions: FieldOptions;
+}
+
 interface Rule {
-	/** Stays undefined for a bare field name, which matches at any depth. */
-	segments?: string[];
+	segments: string[];
 	specificity: number;
 	fieldOptions: FieldOptions;
 }
@@ -141,6 +153,7 @@ const quotedKey = (m: RegExpExecArray) =>
  * A key with dots or brackets in it is quoted, as JSONPath (RFC 9535) writes it: `$.diff['count.added']`.
  */
 export function parsePattern(pattern: string): string[] | undefined {
+	if (isInternalKey(pattern)) return undefined;
 	const s = pattern.trim();
 	const segments: string[] = [];
 	let bracketed = false;
@@ -160,6 +173,61 @@ export function parsePattern(pattern: string): string[] | undefined {
 	return segments.length === 1 && !s.startsWith('$') && !bracketed
 		? undefined
 		: segments;
+}
+
+/** Holds a key of the options that is a field's bare name, for that field at any depth. */
+export interface BareName {
+	name: string;
+	/** Lists where the document has a markdown file, whose own fields the name doesn't reach (nameAt). */
+	markdownAt: readonly Path[];
+}
+
+/** Starts a bare name's key in the options of a document with markdown files in it (nameInMarkdown). */
+const IN_MARKDOWN = internalKey('name');
+const NOWHERE: readonly Path[] = [];
+
+/** Reads a key of the options as a bare name; undefined for a path. */
+export function bareName(key: string): BareName | undefined {
+	if (!isInternalKey(key))
+		return parsePattern(key)
+			? undefined
+			: { name: key.trim(), markdownAt: NOWHERE };
+	const [name, ...at] = key.slice(IN_MARKDOWN.length + 1).split('\u0000');
+	return { name, markdownAt: at.map((p) => patternPath(p)!) };
+}
+
+/**
+ * Writes a bare name's key so that it says where the document has markdown files, `at` among them. The key itself
+ * says it, as options are copied and laid over each other key by key: nothing beside them would come along.
+ */
+export function nameInMarkdown(key: string, at: readonly Path[]): string {
+	const { name, markdownAt } = bareName(key)!;
+	const all = new Set([...markdownAt, ...at].map(pathPattern));
+	return [IN_MARKDOWN, name, ...all].join('\u0000');
+}
+
+/** Tells whether `path` is a field a markdown file at `at` holds its data in: its front matter, a block's text, value or rows. */
+function holdsMarkdown(path: Path, at: Path): boolean {
+	const depth = path.length - at.length;
+	if ((depth !== 1 && depth !== 3) || !pathStartsWith(path, at)) return false;
+	const top = path[at.length];
+	return depth === 3
+		? top === 'blocks'
+		: top === 'blocks' || top === 'frontMatter';
+}
+
+/**
+ * Gives the bare name that reaches the value at `path`: its last segment, when that is a field of the data. Not for a
+ * list's item, nor for what a markdown file at one of `markdownAt` holds its data in. Whatever matches a bare name
+ * asks this.
+ */
+export function nameAt(
+	path: Path,
+	markdownAt: readonly Path[] = NOWHERE
+): string | undefined {
+	const last = path[path.length - 1];
+	if (typeof last !== 'string' || last === EACH) return undefined;
+	return markdownAt.some((at) => holdsMarkdown(path, at)) ? undefined : last;
 }
 
 /** Matches a key a JSONPath query takes without quotes (RFC 9535's member-name-shorthand): `dist-tags`, `$ref` and `1st` need them. */
@@ -234,7 +302,8 @@ export function rootPattern(
 ): string[] {
 	const prefix = pathPattern(under);
 	const s = pattern.trim();
-	if (parsePattern(s) !== undefined) {
+	const bare = bareName(s);
+	if (!bare) {
 		// `$.status` and `$[0]` follow the prefix as they are; `orders[0]` is `$.orders[0]`.
 		const rooted = s.startsWith('$') || s.startsWith('[');
 		return [prefix + (rooted ? s.replace(/^\$/, '') : `.${s}`)];
@@ -244,7 +313,8 @@ export function rootPattern(
 		if (Array.isArray(v)) for (const item of v) walk(item, [...path, EACH]);
 		else if (isPlainObject(v))
 			for (const [k, child] of Object.entries(v)) {
-				if (k === s) found.add(pathPattern([...under, ...path, k]));
+				if (nameAt([...path, k], bare.markdownAt) === bare.name)
+					found.add(pathPattern([...under, ...path, k]));
 				walk(child, [...path, k]);
 			}
 	};
@@ -415,18 +485,20 @@ export const everyPattern = (path: EverySegment[]): string =>
 
 const compiled = new WeakMap<
 	AuiOptions,
-	{ names: Map<string, FieldOptions>; paths: Rule[] }
+	{ names: Map<string, NameRule>; paths: Rule[] }
 >();
 
 function compile(auiOptions: AuiOptions) {
 	let c = compiled.get(auiOptions);
 	if (c) return c;
-	const names = new Map<string, FieldOptions>();
+	const names = new Map<string, NameRule>();
 	const paths: Rule[] = [];
 	for (const [pattern, fieldOptions] of Object.entries(auiOptions)) {
 		const segments = parsePattern(pattern);
-		if (segments === undefined) names.set(pattern.trim(), fieldOptions);
-		else
+		if (!segments) {
+			const { name, markdownAt } = bareName(pattern)!;
+			names.set(name, { markdownAt, fieldOptions });
+		} else
 			paths.push({
 				segments,
 				fieldOptions,
@@ -449,12 +521,6 @@ export function matches(segments: string[], path: Path): boolean {
 	});
 }
 
-/** Returns the field name a name rule matches at `path`: its last segment, when that is a field and not a list's items. */
-function fieldName(path: Path): string | undefined {
-	const last = path[path.length - 1];
-	return typeof last === 'string' && last !== EACH ? last : undefined;
-}
-
 /** Merges every option that applies to `path`: name rules first, then path rules, most specific last. */
 export function resolveOptions(
 	auiOptions: AuiOptions | undefined,
@@ -462,11 +528,14 @@ export function resolveOptions(
 ): FieldOptions | undefined {
 	if (!auiOptions || path.length === 0) return undefined;
 	const { names, paths } = compile(auiOptions);
-	const name = fieldName(path);
-	const byName = name === undefined ? undefined : names.get(name);
-	let out: FieldOptions | undefined = byName ? { ...byName } : undefined;
+	const last = path[path.length - 1];
+	const rule = typeof last === 'string' ? names.get(last) : undefined;
+	let out: FieldOptions | undefined =
+		rule && nameAt(path, rule.markdownAt) === last
+			? { ...rule.fieldOptions }
+			: undefined;
 	for (const r of paths)
-		if (matches(r.segments!, path)) out = { ...out, ...r.fieldOptions };
+		if (matches(r.segments, path)) out = { ...out, ...r.fieldOptions };
 	return out;
 }
 
@@ -528,11 +597,11 @@ export function layered(
 /** Lists the keys whose options apply to `path`, as resolveOptions finds them; `"$"` for the root. */
 export function matchingKeys(auiOptions: AuiOptions, path: Path): string[] {
 	if (path.length === 0) return '$' in auiOptions ? ['$'] : [];
-	const name = fieldName(path);
 	return Object.keys(auiOptions).filter((pattern) => {
-		const segments = parsePattern(pattern);
-		if (segments) return matches(segments, path);
-		return name !== undefined && pattern.trim() === name;
+		const bare = bareName(pattern);
+		return bare
+			? nameAt(path, bare.markdownAt) === bare.name
+			: matches(parsePattern(pattern)!, path);
 	});
 }
 

@@ -4,7 +4,11 @@
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import { formatBytes } from '@arbitrary-ui/core/infer/values/bytes-and-rates';
-	import { holdsMasked, masked } from '@arbitrary-ui/core/infer/as-shown';
+	import {
+		holdsMasked,
+		masked,
+		placedOptions
+	} from '@arbitrary-ui/core/infer/as-shown';
 	import type { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 	import { type MarkdownEmbed } from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
 	import { messageOf } from '@arbitrary-ui/core/infer/guards';
@@ -96,12 +100,14 @@
 			: { kind: 'failed', reason: messageOf(loaded.error) }
 	);
 
-	/** Holds the options the file brings, under the document's own. */
-	const auiOptions = $derived(
-		'options' in read && Object.keys(read.options).length
-			? overEmbed(read.options, s.auiOptions)
-			: s.auiOptions
-	);
+	/** Holds the options the file brings, under the document's own: placed in it too, where it is markdown. */
+	const auiOptions = $derived.by(() => {
+		const all =
+			'options' in read && Object.keys(read.options).length
+				? overEmbed(read.options, s.auiOptions)
+				: s.auiOptions;
+		return read.kind === 'markdown' ? placedOptions(read.doc, all, path) : all;
+	});
 	/** Reads what the embedded file names from its own folder. */
 	const localFile = $derived(
 		s.localFile && readerFrom(s.localFile, block.path)

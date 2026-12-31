@@ -16,7 +16,7 @@ import {
 import { leftOutUnderMasks } from '@arbitrary-ui/core/input/schema-note';
 import { tokenShown } from '@arbitrary-ui/core/input/token-note';
 import type { CarriedFile } from '@arbitrary-ui/core/input/masked-file';
-import { holdsMasked } from '@arbitrary-ui/core/infer/as-shown';
+import { holdsMasked, placedOptions } from '@arbitrary-ui/core/infer/as-shown';
 import {
 	checkedAgainst,
 	type SchemaChecked
@@ -175,6 +175,8 @@ export async function pageWarnings(
 ): Promise<PageWarnings & { checks: PlainChecks }> {
 	const { read, listed, embedded = [], language, catalogs, format } = source;
 	const locale = format.locale ?? language;
+	// Its blocks at their places, as where a warning is says them.
+	const auiOptions = placedOptions(value, source.auiOptions, source.path);
 	const words = {
 		locale,
 		translate: translator(language, catalogs),
@@ -193,16 +195,16 @@ export async function pageWarnings(
 		{
 			...read,
 			duplicates: unmarked,
-			unread: unreadUnderMasks(read.unread, source.auiOptions),
+			unread: unreadUnderMasks(read.unread, auiOptions),
 			token: undefined,
-			schema: leftOutUnderMasks(read.schema, source.auiOptions)
+			schema: leftOutUnderMasks(read.schema, auiOptions)
 		},
 		words
 	).map((w) => ({ ...w, file: undefined }));
 	const carried =
 		value instanceof MarkdownDoc && folder
 			? await embedReads(value, files, folder.read, {
-					auiOptions: source.auiOptions,
+					auiOptions,
 					locale
 				})
 			: [];
@@ -213,8 +215,8 @@ export async function pageWarnings(
 				e.name,
 				{
 					...e.read,
-					unread: unreadUnderMasks(e.read.unread, source.auiOptions, e.at),
-					schema: leftOutUnderMasks(e.read.schema, source.auiOptions, e.at),
+					unread: unreadUnderMasks(e.read.unread, auiOptions, e.at),
+					schema: leftOutUnderMasks(e.read.schema, auiOptions, e.at),
 					duplicates:
 						duplicates
 						&& heldKeys(
@@ -232,14 +234,14 @@ export async function pageWarnings(
 				e.name,
 				{
 					...e.read,
-					unread: unreadUnderMasks(e.read.unread, source.auiOptions, e.at)
+					unread: unreadUnderMasks(e.read.unread, auiOptions, e.at)
 				},
 				words
 			)
 		);
 	const checks = new Map(
 		[...embedded, ...carried].flatMap(({ at, checked }) =>
-			at && checked && !holdsMasked(valueAt(value, at), source.auiOptions, at)
+			at && checked && !holdsMasked(valueAt(value, at), auiOptions, at)
 				? [[embedKey(at), checked] as const]
 				: []
 		)
