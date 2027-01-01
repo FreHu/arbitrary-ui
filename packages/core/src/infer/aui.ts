@@ -610,7 +610,7 @@ export function layeredOptions(
 ): AuiOptions {
 	const out: AuiOptions = { ...under };
 	for (const [key, options] of Object.entries(over))
-		setOwn(out, key, layered(out[key], options) ?? options);
+		setOwn(out, key, layered(own(out, key), options) ?? options);
 	return out;
 }
 

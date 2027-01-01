@@ -16,6 +16,7 @@ import {
 } from '../infer/aui';
 import { jsonErrorAt, type AuiEdit } from '../infer/aui-edit';
 import { messageOf } from '../infer/guards';
+import { own, ownOrMade } from '../infer/record';
 import { parseJson, stringify } from '../infer/json';
 import { withClefColumns } from '../infer/formats/clef';
 import { listOf, t } from '../i18n/language.svelte';
@@ -147,7 +148,7 @@ export function routedEdits(
 ): RoutedEdits {
 	const routed: RoutedEdits = { own: [], folders: new Map() };
 	for (const e of edits) {
-		const from = sources[keyFor(sources, e.pattern)]?.[e.option];
+		const from = own(sources, keyFor(sources, e.pattern))?.[e.option];
 		if (from?.kind !== 'folder' || from.entry === undefined || !from.file) {
 			routed.own.push(e);
 			continue;
@@ -284,7 +285,7 @@ function recordSources(sources: AuiSources, layers: readonly Layer[]) {
 	for (const { file, source } of layers)
 		for (const [pattern, options] of Object.entries(file))
 			for (const option of Object.keys(options))
-				(sources[pattern] ??= {})[option] = source;
+				ownOrMade(sources, pattern, () => ({}))[option] = source;
 }
 
 /**
@@ -380,7 +381,7 @@ function agreed(
 	for (const [pattern, options] of Object.entries(out))
 		for (const option of Object.keys(options) as (keyof typeof options)[]) {
 			const setting = folders.filter((f) =>
-				Object.hasOwn(f.file[pattern] ?? {}, option)
+				Object.hasOwn(own(f.file, pattern) ?? {}, option)
 			);
 			const values = new Set(
 				setting.map((f) => stringify(f.file[pattern][option]))

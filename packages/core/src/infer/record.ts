@@ -21,6 +21,20 @@ export function setOwn(o: object, k: string | number, value: unknown): void {
 }
 
 /**
+ * Gives `o`'s own field `k`, made by `make` where it has none, for a table built up by names met in data:
+ * `o[k] ??= …` would take what every object inherits for a field that is there, and write into that.
+ */
+export function ownOrMade<T>(
+	o: Record<string, T>,
+	k: string,
+	make: () => NoInfer<T>
+): T {
+	let value = own(o, k);
+	if (value === undefined) setOwn(o, k, (value = make()));
+	return value;
+}
+
+/**
  * Builds an object of `keys`, each holding `valueAt(i)`; an undefined value leaves its key out. Assigns
  * in a loop: Object.fromEntries over a pair per field costs ~7x as much, per row of a table.
  */

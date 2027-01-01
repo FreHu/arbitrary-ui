@@ -9,7 +9,7 @@ import {
 	type FieldOptions,
 	type Path
 } from './aui';
-import { setOwn } from './record';
+import { own, setOwn } from './record';
 import { measureParts } from './aui-options';
 import { addedKeys, addedColumnSource, listPathOf } from './added-columns';
 import { unknownNames, type UnknownName } from './closest-name';
@@ -128,7 +128,7 @@ export function keysSet(files: readonly AuiFile[]): OwnKeys {
 	const out: Record<string, string[]> = {};
 	for (const file of files)
 		for (const [key, options] of Object.entries(file))
-			setOwn(out, key, [...(out[key] ?? []), ...Object.keys(options)]);
+			setOwn(out, key, [...(own(out, key) ?? []), ...Object.keys(options)]);
 	return out;
 }
 

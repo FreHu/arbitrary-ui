@@ -34,6 +34,7 @@ import {
 } from './markdown/wiki-links-html';
 import { writtenTagsHtml } from './markdown/written-tags';
 import { messageOf } from './guards';
+import { ownOrMade } from './record';
 import { stringify } from './json';
 import { hiddenTexts, type HiddenText } from './markdown/hidden-texts';
 import {
@@ -1554,7 +1555,7 @@ function blocks(
 		for (const [row, r] of body.entries())
 			r.forEach((c, i) => {
 				if (names[i] !== undefined && c.markdown && c.markdown !== shown(c))
-					(markup[names[i]] ??= {})[row] = c.markdown;
+					ownOrMade(markup, names[i], () => ({}))[row] = c.markdown;
 			});
 		const past = body.flatMap((r) =>
 			r.slice(names.length).flatMap((c) => c.markdown || [])
