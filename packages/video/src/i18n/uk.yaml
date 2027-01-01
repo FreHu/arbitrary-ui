@@ -11,7 +11,7 @@ video:
     damaged: 'Не вдалося відтворити до кінця: відеофайл пошкоджено або обрізано.'
     # Under the player when reading the file failed while it played: it was moved, changed or
     # its folder closed.
-    readStopped: 'Відтворення зупинилося: файл перемістили або змінили. Відкрийте його ще раз.'
+    readStopped: 'Відтворення зупинилося: файл перемістили або змінили.'
     # Under the player when the browser has no decoder for the picture's format, which the file's
     # header names. {codec} is that format, e.g. MPEG-2.
     cantPlayPicture: 'Браузер не може відтворити це відео: зображення у форматі {codec}, який він не декодує.'

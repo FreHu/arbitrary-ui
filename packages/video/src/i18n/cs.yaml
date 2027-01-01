@@ -11,7 +11,7 @@ video:
     damaged: 'Nepodařilo se přehrát do konce: soubor videa je poškozený nebo neúplný.'
     # Under the player when reading the file failed while it played: it was moved, changed or
     # its folder closed.
-    readStopped: 'Přehrávání se zastavilo: soubor byl přesunut nebo změněn. Otevřete ho znovu.'
+    readStopped: 'Přehrávání se zastavilo: soubor byl přesunut nebo změněn.'
     # Under the player when the browser has no decoder for the picture's format, which the file's
     # header names. {codec} is that format, e.g. MPEG-2.
     cantPlayPicture: 'Prohlížeč toto video neumí přehrát: obraz je ve formátu {codec}, který nedekóduje.'

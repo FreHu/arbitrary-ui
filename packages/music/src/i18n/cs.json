@@ -19,7 +19,7 @@
 	"music.couldNotPlayTitle": "Prohlížeč nedokázal přehrát {src}: odkaz už možná nevede nikam, nebo formát zvuku neumí přečíst.",
 	"music.cantDecodeTitle": "Prohlížeč tento zvukový formát nepřehraje: otevřete ho v přehrávači hudby.",
 	"music.damagedTitle": "Nepodařilo se přehrát do konce: zvukový soubor je poškozený nebo neúplný.",
-	"music.fileLostTitle": "Přehrávání se zastavilo: soubor byl přesunut nebo změněn. Otevřete jeho složku znovu.",
+	"music.fileLostTitle": "Přehrávání se zastavilo: soubor byl přesunut nebo změněn.",
 	"music.linkLostTitle": "Odkaz během přehrávání přestal odpovídat: pusťte ho znovu.",
 	"music.refusedTitle": "Skladba z webu — pusťte ji znovu pro načtení.",
 	"music.blockedTitle": "Prohlížeč nedovolil, aby se spustil sám: pusťte ho znovu.",

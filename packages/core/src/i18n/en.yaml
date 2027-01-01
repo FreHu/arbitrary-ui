@@ -3866,10 +3866,10 @@ plain:
 link:
   # Under a link in a document to a file the reader clicked, when it isn't in the folder the reader
   # opened. {file} is the path as written in the link (`nowhere.md`, `../docs/setup.md`).
-  missing: "“{file}” isn't in the opened folder."
+  missing: "“{file}” isn't there."
   # The same, when the folder holds no file of that name in the link's letter case and several in
   # others (`README.md` and `readme.md`): a button follows for each, which opens it.
-  several: "“{file}” isn't in the opened folder; these are, in other letter case:"
+  several: "“{file}” isn't there; these are, in other letter case:"
   # Button beside that message: makes the missing file, empty, and opens it.
   create: 'Create it'
   # In place of that message when the browser didn't let the app write to the folder: the reader

@@ -48,7 +48,7 @@ music:
   # The same, when the browser knows the format but the data in it is broken.
   damagedTitle: 'Nepodařilo se přehrát do konce: zvukový soubor je poškozený nebo neúplný.'
   # The same, when reading its file failed while it played: it was moved, changed or its folder closed.
-  fileLostTitle: 'Přehrávání se zastavilo: soubor byl přesunut nebo změněn. Otevřete jeho složku znovu.'
+  fileLostTitle: 'Přehrávání se zastavilo: soubor byl přesunut nebo změněn.'
   # The same for a sound on the web, when the link stopped answering while it played.
   linkLostTitle: 'Odkaz během přehrávání přestal odpovídat: pusťte ho znovu.'
   # On the status bar's song, for a song on the web the reader didn't agree to load.

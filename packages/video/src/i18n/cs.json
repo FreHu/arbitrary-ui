@@ -1,7 +1,7 @@
 {
 	"video.player.cantPlay": "Prohlížeč tento formát videa nepřehraje: otevřete ho v přehrávači videa.",
 	"video.player.damaged": "Nepodařilo se přehrát do konce: soubor videa je poškozený nebo neúplný.",
-	"video.player.readStopped": "Přehrávání se zastavilo: soubor byl přesunut nebo změněn. Otevřete ho znovu.",
+	"video.player.readStopped": "Přehrávání se zastavilo: soubor byl přesunut nebo změněn.",
 	"video.player.cantPlayPicture": "Prohlížeč toto video neumí přehrát: obraz je ve formátu {codec}, který nedekóduje.",
 	"video.player.noPicture": "Prohlížeč přehrává jen zvuk tohoto videa: jeho obraz na tomto počítači dekódovat neumí.",
 	"video.player.subtitlesLoading": "Načítají se titulky…",

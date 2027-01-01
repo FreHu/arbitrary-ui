@@ -48,7 +48,7 @@ music:
   # The same, when the browser knows the format but the data in it is broken.
   damagedTitle: 'Не вдалося відтворити до кінця: звуковий файл пошкоджено або обрізано.'
   # The same, when reading its file failed while it played: it was moved, changed or its folder closed.
-  fileLostTitle: 'Відтворення зупинилося: файл перемістили або змінили. Відкрийте його теку ще раз.'
+  fileLostTitle: 'Відтворення зупинилося: файл перемістили або змінили.'
   # The same for a sound on the web, when the link stopped answering while it played.
   linkLostTitle: 'Посилання перестало відповідати під час відтворення: запустіть його ще раз.'
   # On the status bar's song, for a song on the web the reader didn't agree to load.

@@ -48,7 +48,7 @@ music:
   # The same, when the browser knows the format but the data in it is broken.
   damagedTitle: "Couldn't play to the end: the audio file is damaged or cut short."
   # The same, when reading its file failed while it played: it was moved, changed or its folder closed.
-  fileLostTitle: 'Playback stopped: the file was moved or changed. Open its folder again.'
+  fileLostTitle: 'Playback stopped: the file was moved or changed.'
   # The same for a sound on the web, when the link stopped answering while it played.
   linkLostTitle: 'The link stopped answering while it played: play it again to try once more.'
   # On the status bar's song, for a song on the web the reader didn't agree to load.

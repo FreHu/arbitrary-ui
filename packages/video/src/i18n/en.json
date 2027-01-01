@@ -1,7 +1,7 @@
 {
 	"video.player.cantPlay": "The browser can't play this video format: open it in a video player.",
 	"video.player.damaged": "Couldn't play to the end: the video file is damaged or cut short.",
-	"video.player.readStopped": "Playback stopped: the file was moved or changed. Open it again.",
+	"video.player.readStopped": "Playback stopped: the file was moved or changed.",
 	"video.player.cantPlayPicture": "The browser can't play this video: its picture is {codec}, which it doesn't decode.",
 	"video.player.noPicture": "The browser plays only this video's sound: it can't decode its picture on this computer.",
 	"video.player.subtitlesLoading": "Loading subtitles…",

@@ -76,7 +76,7 @@ describe('an opened PDF', () => {
 		expect(link()).toBeTruthy();
 	});
 
-	it('says so when the file isn’t in the opened folder', async () => {
+	it('says so when the file isn’t there', async () => {
 		await show(doc(), {});
 		await expect
 			.poll(() => document.querySelector('.au-pdf .note')?.textContent)

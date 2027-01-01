@@ -7,7 +7,7 @@ video:
     damaged: "Couldn't play to the end: the video file is damaged or cut short."
     # Under the player when reading the file failed while it played: it was moved, changed or
     # its folder closed.
-    readStopped: 'Playback stopped: the file was moved or changed. Open it again.'
+    readStopped: 'Playback stopped: the file was moved or changed.'
     # Under the player when the browser has no decoder for the picture's format, which the file's
     # header names. {codec} is that format, e.g. MPEG-2.
     cantPlayPicture: "The browser can't play this video: its picture is {codec}, which it doesn't decode."

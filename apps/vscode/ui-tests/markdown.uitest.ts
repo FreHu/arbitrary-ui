@@ -183,7 +183,7 @@ describe('markdown files', () => {
 			);
 			await follow(page, 'links.md', 'missing');
 			const view = preview(page);
-			await previewShows(view, "“nowhere.md” isn't in the opened folder");
+			await previewShows(view, "“nowhere.md” isn't there");
 			assert.equal(existsSync(join(folder, 'docs', 'nowhere.md')), false);
 
 			await step('click Create it: docs/nowhere.md is made and opens');
