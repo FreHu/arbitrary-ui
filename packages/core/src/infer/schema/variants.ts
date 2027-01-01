@@ -43,8 +43,11 @@ export interface Variants {
 /** Describes a live schema node, as the validator registered it: `$ref`s know their absolute target. */
 type Node = Record<string, unknown> & { __absolute_ref__?: string };
 
-/** A short list of named words reads as chips (schema.ts), not as forms to tell apart. */
-const isEnumLike = (alt: unknown[]) =>
+/**
+ * Tells whether every alternative is a named word, so none is a form to check a value against. No limit, unlike
+ * the list that shows as chips (schema-walk.ts): hundreds of words tried as forms on every value make the check slow.
+ */
+const isListOfWords = (alt: unknown[]) =>
 	alt.length > 0
 	&& alt.every(
 		(a) => isPlainObject(a) && 'const' in a && typeof a.const === 'string'
@@ -168,7 +171,7 @@ export function matchVariants(
 			for (const sub of node.allOf) walk(sub, inst, path, seen);
 		for (const key of ['anyOf', 'oneOf'] as const) {
 			const alts = node[key];
-			if (!Array.isArray(alts) || isEnumLike(alts)) continue;
+			if (!Array.isArray(alts) || isListOfWords(alts)) continue;
 			const real = alts.filter((a) => !isNull(a));
 			if (real.length === 1) walk(real[0], inst, path, seen);
 			else if (key === 'oneOf' && real.length > 1 && inst !== null) {
