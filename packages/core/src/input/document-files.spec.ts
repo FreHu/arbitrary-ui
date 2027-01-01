@@ -13,7 +13,8 @@ const LISTED = [
 	'img/p.png',
 	'img/q.png',
 	'docs/d.csv',
-	'100%.png'
+	'100%.png',
+	'LICENSE'
 ];
 const filesOf = (value: unknown, dir = '', auiOptions: AuiOptions = {}) =>
 	documentFiles(value, dir, new FolderFiles(LISTED), { auiOptions });
@@ -87,6 +88,14 @@ describe('the files a markdown document shows or links to', () => {
 		expect(inText(text)).toEqual([]);
 	});
 
+	it('finds a file without an extension by a link, not by a word in data', () => {
+		expect(paths(inText('[L](LICENSE) and [L](./LICENSE#mit)'))).toEqual([
+			'LICENSE'
+		]);
+		expect(inText('| x |\n| - |\n| LICENSE |')).toEqual([]);
+		expect(filesOf({ file: 'LICENSE' })).toEqual([]);
+	});
+
 	it('reads paths from its own folder, or from the root', () => {
 		expect(paths(inText('[D](d.csv) [A](../a.csv)', 'docs'))).toEqual([
 			'docs/d.csv',
@@ -131,7 +140,12 @@ describe('the files data shows or links to', () => {
 		).toEqual([
 			{ path: 'img/p.png', written: 'img/p.png', shown: true },
 			{ path: 'a.csv', written: ' ./a.csv', shown: false },
-			{ path: 'b.json', written: 'b.json#/Money', shown: false },
+			{
+				path: 'b.json',
+				written: 'b.json#/Money',
+				shown: false,
+				part: true
+			},
 			{ path: '100%.png', written: '100%.png', shown: true }
 		]);
 	});

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { AuiOptions } from '../infer/aui';
 import { parseMarkdown } from '../infer/markdown';
 import { HiddenValues } from './hidden-values';
 import { OverReadLimit } from './unreadable';
@@ -116,15 +117,22 @@ describe('carriedFiles', () => {
 	});
 
 	describe('by what the document shows or links to', () => {
-		const carry = async (files: Record<string, string>, value: unknown) => {
-			const { files: carried } = await carriedFiles(
+		const carriedOf = (
+			files: Record<string, string>,
+			value: unknown,
+			more: Partial<Parameters<typeof carriedFiles>[3]> = {}
+		) =>
+			carriedFiles(
 				[],
 				Object.keys(files),
-				(p) => Promise.resolve(enc.encode(files[p])),
-				{ ...doc(), value }
+				(p) =>
+					Promise.resolve(
+						files[p] === undefined ? undefined : enc.encode(files[p])
+					),
+				{ ...doc(), value, ...more }
 			);
-			return [...carried.keys()].sort();
-		};
+		const carry = async (...of: Parameters<typeof carriedOf>) =>
+			[...(await carriedOf(...of)).files.keys()].sort();
 		const secret = { 'salaries.json': '[1]' };
 
 		it('leaves a file a sentence names', async () => {
@@ -152,21 +160,181 @@ describe('carriedFiles', () => {
 			).toEqual(['a.log', 'a.ts', 'a.txt']);
 		});
 
-		it('follows the links of linked files, to any depth', async () => {
+		describe('a linked file', () => {
 			const files = {
-				'one.md': '[2](sub/two.md), not salaries.json',
-				'sub/two.md': '[3](three.jsonl)',
-				'sub/three.jsonl': '{"photo":"p.png","note":"see q.png"}\n',
-				'sub/p.png': 'x',
+				'one.md':
+					'![P](p.png) [2](sub/two.md), not salaries.json\n\n[D](d.csv "embed")',
+				'one.aui.json': '{}',
+				'p.png': 'x',
+				'd.csv': 'see\nsub/two.md\n',
+				'd.css': '',
+				'sub/two.md': '![Q](q.png) [3](three.md)',
 				'sub/q.png': 'x',
+				'sub/three.md': '# Three',
 				...secret
 			};
-			expect(await carry(files, parseMarkdown('[1](one.md)'))).toEqual([
-				'one.md',
-				'sub/p.png',
-				'sub/three.jsonl',
-				'sub/two.md'
+			const own = ['d.css', 'd.csv', 'one.aui.json', 'one.md', 'p.png'];
+
+			it('brings what it shows, not what it links to', async () => {
+				const got = await carriedOf(files, parseMarkdown('[1](one.md)'));
+				expect([...got.files.keys()].sort()).toEqual(own);
+				expect(got.linked).toEqual(['one.md']);
+			});
+
+			it('brings those it links to that the caller names, and no other goes then', async () => {
+				const value = parseMarkdown('[1](one.md) [S](salaries.json)');
+				expect(
+					await carry(files, value, {
+						linked: new Set(['one.md', 'sub/two.md'])
+					})
+				).toEqual([...own, 'sub/q.png', 'sub/two.md']);
+				expect(await carry(files, value, { linked: new Set() })).toEqual([]);
+			});
+
+			it('of a file the page shows in its place goes as the document’s own', async () => {
+				const value = parseMarkdown('[1](one.md "embed")');
+				expect(await carry(files, value)).toEqual([
+					...own,
+					'sub/q.png',
+					'sub/two.md'
+				]);
+			});
+
+			it('goes once by two ways, with the links of the one it is shown by', async () => {
+				for (const text of [
+					'[1](one.md)\n\n[1](one.md "embed")',
+					'[1](one.md "embed")\n\n[1](one.md)'
+				]) {
+					const got = await carriedOf(files, parseMarkdown(text));
+					expect([...got.files.keys()], text).toContain('sub/two.md');
+					expect(got.linked, text).toEqual(['sub/two.md']);
+				}
+			});
+
+			it('that can’t be read a step too far doesn’t stop the export', async () => {
+				const { files: carried } = await carriedFiles(
+					[],
+					Object.keys(files),
+					(p) =>
+						p === 'sub/two.md'
+							? Promise.reject(new Error('locked'))
+							: Promise.resolve(
+									enc.encode((files as Record<string, string>)[p])
+								),
+					{ ...doc(), value: parseMarkdown('[1](one.md)') }
+				);
+				expect(carried.has('one.md')).toBe(true);
+			});
+		});
+
+		it('follows a $ref in data to any depth: it is a part of it', async () => {
+			const files = {
+				'a.json': '{"$ref":"b.json#/x","see":"c.json"}',
+				'b.json': '{"x":{"$ref":"d/e.json"}}',
+				'd/e.json': '{"see":"../c.json"}',
+				'c.json': '{}'
+			};
+			expect(await carry(files, parseMarkdown('[A](a.json)'))).toEqual([
+				'a.json',
+				'b.json',
+				'd/e.json'
 			]);
+		});
+
+		it('is masked by a file that only links to it, a link not followed', async () => {
+			const files = {
+				'one.md': '[P](people.csv)',
+				'one.aui.json': '{ "email": { "mask": "redact" } }',
+				'people.csv': 'name,email\nAnn,ann@example.com\n'
+			};
+			for (const text of [
+				'[1](one.md) [P](people.csv)',
+				'[P](people.csv) [1](one.md)',
+				'[1](one.md)\n\n[P](people.csv "embed")'
+			]) {
+				const got = await carriedOf(files, parseMarkdown(text));
+				const people = new TextDecoder().decode(
+					got.files.get('people.csv')?.bytes
+				);
+				expect(people, text).toContain('Ann');
+				expect(people, text).not.toContain('ann@');
+			}
+			expect(
+				await carry(files, parseMarkdown('[1](one.md)'), {
+					linked: new Set(['one.md'])
+				})
+			).toEqual(['one.aui.json', 'one.md']);
+		});
+
+		describe('a value its masks hide', () => {
+			const people = 'name,email\nAnn,ann@example.com\n';
+			const masks = { email: { mask: 'redact' as const } };
+
+			it('is known of a file a step too far, which stays behind', async () => {
+				const files = {
+					'one.md': '[2](two.md)',
+					'two.md': '[P](people.csv)',
+					'people.csv': people
+				};
+				const hidden = new HiddenValues();
+				const got = await carriedOf(files, parseMarkdown('[1](one.md)'), {
+					auiOptions: masks,
+					hidden
+				});
+				expect([...got.files.keys()]).toEqual(['one.md']);
+				expect(got.left).toEqual([]);
+				expect(
+					JSON.stringify(
+						hidden.inOptions({ $: { notes: { 'ann@example.com': 'Left' } } })
+					)
+				).not.toContain('ann@');
+			});
+		});
+
+		describe('a markdown file that isn’t to be read here', () => {
+			const files = {
+				'slow.md': '![P](p.png) ann@example.com',
+				'slow.css': '',
+				'p.png': 'x'
+			};
+			const value = parseMarkdown('[S](slow.md)');
+			const readable = (_: string, path: string) =>
+				Promise.resolve(path !== 'slow.md');
+
+			it('goes with what lies beside it, not looked through', async () => {
+				const got = await carriedOf(files, value, { readable });
+				expect([...got.files.keys()].sort()).toEqual(['slow.css', 'slow.md']);
+				expect(got.left).toEqual([]);
+			});
+
+			it.each<[string, Record<string, string>, AuiOptions]>([
+				['its own', { 'slow.aui.json': '{"a":{"mask":"redact"}}' }, {}],
+				['its folder’s', { 'aui.json': '{"a":{"mask":"redact"}}' }, {}],
+				['the document’s', {}, { a: { mask: 'redact' } }]
+			])('stays out where a mask is %s', async (_, more, auiOptions) => {
+				const got = await carriedOf({ ...files, ...more }, value, {
+					readable,
+					auiOptions
+				});
+				expect([...got.files.keys()]).toEqual([]);
+				expect(got.left).toEqual([{ path: 'slow.md', why: 'unreadable' }]);
+			});
+
+			it('isn’t read for its folder’s aui.json either', async () => {
+				const got = await carriedOf(
+					{ ...files, 'aui.json': '{"$":{"view":"table"}}' },
+					value,
+					{ readable }
+				);
+				expect(got.data?.get('slow.md')).toMatchObject({ value: undefined });
+				expect([...got.files.keys()]).toContain('aui.json');
+			});
+		});
+
+		it('takes a linked file without an extension', async () => {
+			expect(
+				await carry({ LICENSE: 'MIT' }, parseMarkdown('[L](LICENSE)'))
+			).toEqual(['LICENSE']);
 		});
 
 		it('masks an embedded file by its block’s mask however its path is written', async () => {
@@ -200,11 +368,11 @@ describe('carriedFiles', () => {
 				'guide.md': '# Guide',
 				...secret
 			};
-			expect(await carry(files, parseMarkdown('[A](a.json)'))).toEqual([
-				'a.aui.json',
-				'a.json',
-				'a.schema.json',
-				'defs/n.json',
+			const own = ['a.aui.json', 'a.json', 'a.schema.json', 'defs/n.json'];
+			expect(await carry(files, parseMarkdown('[A](a.json)'))).toEqual(own);
+			// Its links are the page's where the page shows it.
+			expect(await carry(files, parseMarkdown('[A](a.json "embed")'))).toEqual([
+				...own,
 				'guide.md'
 			]);
 		});

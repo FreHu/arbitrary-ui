@@ -69,8 +69,10 @@ describe('an exported page holds no value a mask hides', () => {
 		});
 		expect(leaks(await textsOfPage(html))).toEqual([]);
 		expect(leaks([...notes, ...warnings])).toEqual([]);
-		expect(html.includes(`data-path="data/${name}"`)).toBe(carried);
-		expect(notes.some((n) => n.includes(name))).toBe(!carried);
+		// A link in a linked file isn't followed: the file stays behind, and its values with it.
+		const reached = by !== 'a link in a file it links';
+		expect(html.includes(`data-path="data/${name}"`)).toBe(reached && carried);
+		expect(notes.some((n) => n.includes(name))).toBe(reached && !carried);
 	});
 
 	it('in the plain copy, which shows the mask', async () => {

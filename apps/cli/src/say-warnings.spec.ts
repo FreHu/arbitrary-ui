@@ -11,6 +11,7 @@ import { dataSchemaFile } from './infer-schema';
 import { optionsOf } from './options-file';
 import { searchFile, selectFile, type SearchOptions } from './query-file';
 import { reportFiles } from './report-files';
+import { linkedLine } from './say-warnings';
 import { setValue } from './set-value';
 
 const folder = new TempFolder();
@@ -165,5 +166,18 @@ describe('a command says what is wrong with the file it reads', () => {
 			o()
 		);
 		expect(said).toEqual([]);
+	});
+});
+
+describe('the line on linked files in a page', () => {
+	it('names one, a few, or the first of many', () => {
+		const files = ['a.md', 'b.md', 'c.md', 'd.md', 'e.md', 'f.md', 'g.md'];
+		expect(linkedLine(['a.md'])).toBe('Also in the page, a linked file: a.md.');
+		expect(linkedLine(files.slice(0, 2))).toBe(
+			'Also in the page, 2 linked files: a.md and b.md.'
+		);
+		expect(linkedLine(files)).toBe(
+			'Also in the page, 7 linked files: a.md, b.md, c.md, d.md, e.md, and 2 more.'
+		);
 	});
 });

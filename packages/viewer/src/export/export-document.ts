@@ -26,6 +26,7 @@ import {
 import type { ZipFile } from '@arbitrary-ui/core/input/zip';
 import type { DocumentPart } from '@arbitrary-ui/core/plugins';
 import type { Saved } from '../render/download';
+import { markdownCheck } from '../render/markdown/markdown-check.svelte';
 import { checkOnce } from '../render/schema-check.svelte';
 import { selectOnce } from '../render/table/query-select.svelte.ts';
 import { toast } from '../render/toast';
@@ -118,9 +119,21 @@ export function exportDocument(
 	d: DocumentToExport,
 	host: ExportHost
 ): Promise<Exported> {
-	if (as === 'files') return zipExport(d, host);
 	if (as === 'fields') return fieldsExport(d, host);
-	return pageExport(d, host);
+	const checked = { ...d, folder: () => checkedFolder(d) };
+	return as === 'files' ? zipExport(checked, host) : pageExport(checked, host);
+}
+
+/** Gives the folder of `d` with the check that keeps a linked markdown file from freezing this page. */
+async function checkedFolder(d: DocumentToExport) {
+	const folder = await d.folder?.();
+	return (
+		folder && {
+			...folder,
+			readable: (text: string, path: string) =>
+				markdownCheck.readable(text, path)
+		}
+	);
 }
 
 /** Says, near `near`, what an export left out and why: long enough to read, as the file is saved already. */

@@ -1,6 +1,7 @@
 // Finds the files beside a document that an exported page carries: every file the document shows or links to
-// (document-files.ts), the aui file, schema and CSS beside each, and what those among them that are documents show or
-// link to in turn, each with its masks applied (masked-file.ts). Code, logs and plain text that go refer to nothing.
+// (document-files.ts), the aui file, schema and CSS beside each, and what those among them that are documents show in
+// turn, each with its masks applied (masked-file.ts). What a linked file links to stays behind. Code, logs and plain
+// text that go refer to nothing.
 // What options and schemas use is read from them (option-files.ts, a schema's `$ref`s), what CSS names is found in its
 // text, as written or escaped (filesNamedIn).
 import { t } from '../i18n/language.svelte';
@@ -13,7 +14,11 @@ import { readLoosely } from '../infer/aui-edit';
 import { optionFiles, type OptionFile } from './option-files';
 import { isDataName } from '../infer/file-names';
 import { isMarkdownName, MarkdownDoc, parseMarkdown } from '../infer/markdown';
-import { documentFiles, FolderFiles } from './document-files';
+import {
+	documentFiles,
+	FolderFiles,
+	type DocumentFile
+} from './document-files';
 import { decodeStart, textIn, type ReadBytes } from './text-in';
 import { baseName, extensionOf } from './file-name';
 import { folderAuiFor, type GoingFile } from './folder-aui-out';
@@ -186,7 +191,17 @@ export interface CarryingDocument {
 	holds?: readonly string[];
 	/** Lists the files its options use (optionFiles). */
 	named?: ReadonlyMap<string, OptionFile>;
-	/** Gets what each file carried refers to, by its path: for a host that may leave some of them out. */
+	/**
+	 * Names the linked files that go, those that linked files link to among them, by path from the root. Unset, the ones
+	 * the document links to itself. What a file that goes shows always goes with it.
+	 */
+	linked?: ReadonlySet<string>;
+	/**
+	 * Tells whether a markdown file may be read here: one it refuses, which would freeze the page, goes without being
+	 * looked through for what it refers to. Unset, each is read.
+	 */
+	readable?: (text: string, path: string) => Promise<boolean>;
+	/** Gets the files each file carried brings along, by its path: for a host that may leave some of them out. */
 	referred?: Map<string, ReadonlySet<string>>;
 }
 
@@ -195,22 +210,38 @@ export interface Carried {
 	files: Map<string, CarriedFile>;
 	/** Lists the files the document shows or links to that stay behind, and why. */
 	left: { path: string; why: LeftOutFor }[];
+	/** Lists the files that go only because a link leads to them, where there are any. */
+	linked?: string[];
 	/** Lists the masks the own aui files of the files carried set that hide nothing in them. */
 	unused: UnusedMask[];
 	/** Holds the data files carried that a folder's `aui.json` was cut to, as they go, by path (folderAuiFor). */
 	data?: Map<string, GoingFile>;
 }
 
+/**
+ * Says how a file is referred to: it is a `part` of what refers to it or applies to it (a `$ref`, an aui file, a
+ * schema), it is `shown` there, or only `linked`.
+ */
+type ReferredAs = 'part' | 'shown' | 'linked';
+const STRENGTH: Record<ReferredAs, number> = { linked: 0, shown: 1, part: 2 };
+
+/**
+ * Says what a file is to the document: its `own`, as the page shows it in its place, so its links are the page's;
+ * `linked`, one step away, whose links aren't followed; or `beyond`, which stays behind. One beyond is read only where
+ * a mask reaches it: the document's options may list what that hides in it.
+ */
+type Place = 'own' | 'linked' | 'beyond';
+const NEARNESS: Record<Place, number> = { beyond: 0, linked: 1, own: 2 };
+
 /** Holds a file found, while others that refer to it may still bring masks of theirs. */
 interface Found {
 	bytes: Uint8Array;
-	masks: Map<string, AuiOptions>;
 	result: CarriedFile | LeftOutFor;
 	unused: UnusedMask[];
 	/** Holds the options that apply to it, for data. */
 	auiOptions?: AuiOptions;
-	/** Lists the files it refers to or that lie beside it. */
-	names: Set<string>;
+	/** Holds the files it refers to or that lie beside it. */
+	names: Map<string, ReferredAs>;
 }
 
 /** Tells what a file beside the data is: its options, its schema or CSS. Any other is data. */
@@ -263,6 +294,19 @@ function schemasOf(
 	};
 }
 
+/** Notes that a file is referred to, by the strongest way it is. */
+function put(names: Map<string, ReferredAs>, path: string, as: ReferredAs) {
+	const known = names.get(path);
+	if (known === undefined || STRENGTH[as] > STRENGTH[known])
+		names.set(path, as);
+}
+
+/** Says how a document refers to a file it shows or links to. */
+function asReferred({ part, shown }: DocumentFile): ReferredAs {
+	if (part) return 'part';
+	return shown ? 'shown' : 'linked';
+}
+
 /** Says which files stop an export, each with why it couldn't be read. */
 function notExported(unread: ReadonlyMap<string, unknown>): Refusal {
 	const over = [...unread.values()].find((e) => e instanceof OverReadLimit);
@@ -277,8 +321,8 @@ function notExported(unread: ReadonlyMap<string, unknown>): Refusal {
 
 /**
  * Reads the files among `files` (paths from the document's folder) that the document shows or links to (documentFiles)
- * and that `texts`, its CSS, name, with the aui file, schema and CSS beside each, and what each document
- * among them shows or links to from its own folder, to any depth.
+ * and that `texts`, its CSS, name, with the aui file, schema and CSS beside each, and what each shows in turn. What a
+ * linked file links to stays behind, unless the document names it among those that go (CarryingDocument.linked).
  * Each goes with its masks applied (maskedFile): its own aui file's, its folder's, and those of what names
  * it. The aui files go without the values any mask hides. `read` gives undefined for
  * a file that isn't there, which is left out.
@@ -294,66 +338,114 @@ export async function carriedFiles(
 ): Promise<Carried> {
 	const listed = new Set(files);
 	const found = new Map<string, Found>();
-	const unread = new Map<string, unknown>();
+	const failed = new Map<string, unknown>();
 	const schemas = new Set<string>();
 	const addSchemas = (named: ReadonlyMap<string, OptionFile>) => {
 		for (const [path, as] of named) if (as === 'schema') schemas.add(path);
-		return named.keys();
 	};
 	const folder = new FolderFiles(files);
-	const first = new Set([
-		...documentFiles(doc.value, '', folder, doc, doc.path).map((f) => f.path),
-		...(doc.named?.keys() ?? []),
-		...filesNamedIn(texts.join('\n'), '', files)
-	]);
 	if (doc.named) addSchemas(doc.named);
-	const queue: { path: string; masks?: AuiOptions }[] = [
-		...[...first].map((path) => ({
-			path,
-			masks: masksFor(path, { ...doc, dir: '' })
-		})),
-		// Read, not carried: only what `first` reaches goes. What lies beside a named file that can't be read
-		// is then named with it, not at the next try.
-		...[...(doc.holds ?? []), ...first]
-			.flatMap(besideOf)
-			.filter((path) => listed.has(path))
-			.map((path) => ({ path }))
-	];
+	/** Holds what the document itself refers to. */
+	const first = new Map<string, ReferredAs>();
+	for (const f of documentFiles(doc.value, '', folder, doc, doc.path))
+		put(first, f.path, asReferred(f));
+	for (const [path, as] of doc.named ?? [])
+		put(first, path, as === 'schema' ? 'part' : as);
+	for (const path of filesNamedIn(texts.join('\n'), '', files))
+		put(first, path, 'part');
 
-	/** Reads a file, and notes one that is there and can't be read: the walk goes on, to name them all. */
-	const reading: ReadBytes = async (path) => {
-		try {
-			const bytes = await read(path);
-			if (!bytes && listed.has(path)) unread.set(path, undefined);
-			return bytes;
-		} catch (e) {
-			unread.set(path, e);
-			return undefined;
-		}
+	/** Says what a file is that one in the place `from` refers to. */
+	const placeOf = (
+		from: Place | 'document',
+		path: string,
+		as: ReferredAs
+	): Place => {
+		if (from === 'beyond') return from;
+		if (as === 'part') return from === 'document' ? 'own' : from;
+		// A file shown inside another shown one is a link on the page: what it shows goes, what it links to doesn't.
+		if (as === 'shown') return from === 'document' ? 'own' : 'linked';
+		const goes = doc.linked ? doc.linked.has(path) : from !== 'linked';
+		return goes ? 'linked' : 'beyond';
 	};
 
-	/** Lists the files an aui file, a schema or CSS in the folder `dir` uses. */
-	const sideNames = (
-		side: 'aui' | 'schema' | 'css',
-		text: string,
+	const places = new Map<string, Place>();
+	/** Holds the masks each file gets, from every file that refers to it. */
+	const masks = new Map<string, Map<string, AuiOptions>>();
+	const queue = new Set<string>();
+	/** Notes that `path` is referred to from `from`, and under which masks; has it read, again where that says more. */
+	const refer = (
+		from: Place | 'document',
+		path: string,
+		as: ReferredAs,
+		under: AuiOptions | undefined
+	) => {
+		const known = masks.get(path) ?? new Map<string, AuiOptions>();
+		masks.set(path, known);
+		const before = known.size;
+		if (under && Object.keys(under).length) known.set(stringify(under), under);
+		const was = places.get(path);
+		const place = placeOf(from, path, as);
+		const now = was && NEARNESS[was] >= NEARNESS[place] ? was : place;
+		places.set(path, now);
+		if (now === 'beyond' && !known.size) return;
+		if (now !== was || known.size > before) queue.add(path);
+	};
+
+	const bytesRead = new Map<string, Promise<Uint8Array | undefined>>();
+	/** Reads a file once, and notes one that is there and can't be read: the walk goes on, to name all that go. */
+	const reading: ReadBytes = (path) => {
+		const known = bytesRead.get(path);
+		if (known) return known;
+		const bytes = (async () => {
+			try {
+				const bytes = await read(path);
+				if (!bytes && listed.has(path)) failed.set(path, undefined);
+				return bytes;
+			} catch (e) {
+				failed.set(path, e);
+				return undefined;
+			}
+		})();
+		bytesRead.set(path, bytes);
+		return bytes;
+	};
+
+	/** Lists the files a schema or CSS in the folder `dir` uses. */
+	const sideNames = (side: 'schema' | 'css', text: string, dir: string) =>
+		side === 'css'
+			? filesNamedIn(text, dir, files)
+			: new Set(
+					refsLeftOut(text, {}).flatMap(
+						(ref) => folder.at(dir, urlPath(ref)) ?? []
+					)
+				);
+	/** Adds the files options use, read from the folder `dir`, to `names`. */
+	const addOptionFiles = (
+		names: Found['names'],
+		options: unknown,
 		dir: string
 	) => {
-		if (side === 'css') return filesNamedIn(text, dir, files);
-		if (side === 'aui')
-			return addSchemas(optionFiles(readLoosely(text), dir, folder));
-		return new Set(
-			refsLeftOut(text, {}).flatMap((ref) => folder.at(dir, urlPath(ref)) ?? [])
-		);
+		const used = optionFiles(options, dir, folder);
+		addSchemas(used);
+		for (const [path, as] of used)
+			put(names, path, as === 'schema' ? 'part' : as);
 	};
 
-	/** Reads a file and what it names, under the masks known for it so far. */
-	const visit = async (path: string, masks: Found['masks']) => {
-		const bytes = found.get(path)?.bytes ?? (await reading(path));
+	/** Tells whether the file at `path` is markdown that isn't to be read here. */
+	const refused = async (path: string, bytes: Uint8Array) =>
+		!!doc.readable
+		&& isMarkdownName(path)
+		&& bytes.length <= SCANNED_BYTES
+		&& !(await doc.readable(textIn(bytes), path));
+
+	/** Reads a file and what it refers to, under the masks known for it so far. */
+	const visit = async (path: string) => {
+		const bytes = await reading(path);
 		if (!bytes) return;
-		const names = new Set<string>();
+		const around = [...(masks.get(path)?.values() ?? [])];
+		const names: Found['names'] = new Map();
 		const f: Found = {
 			bytes,
-			masks,
 			result: asCarried(bytes),
 			unused: [],
 			names
@@ -362,32 +454,58 @@ export async function carriedFiles(
 		const side = sideOf(path, schemas);
 		const own = side ? undefined : await optionsBeside(path, reading);
 		f.auiOptions = own?.auiOptions;
+		const applied = [own && masksOf(own.auiOptions), ...around].filter(
+			(m) => m !== undefined
+		);
 		if (own?.unknown) f.result = 'settings';
+		else if (own && (await refused(path, bytes)))
+			f.result = applied.length
+				? 'unreadable'
+				: { ...asCarried(bytes), unlooked: true };
 		else if (own)
 			f.result = await maskedFile(
 				path,
 				bytes,
-				[masksOf(own.auiOptions), ...masks.values()].filter(
-					(m) => m !== undefined
-				),
+				applied,
 				own.auiOptions,
 				doc.hidden,
 				doc.locale,
 				(value) => (f.unused = unusedMasksOf(path, value, own))
 			).catch(() => 'unreadable' as const);
 		if (typeof f.result === 'string') return;
+		const shown = await addNames(path, f.result, side, own, names);
+		for (const [n, as] of names)
+			refer(
+				places.get(path)!,
+				n,
+				as,
+				// What a document masks is masked in the files of its files too.
+				assignOwn(
+					{},
+					...[own?.auiOptions ?? {}, ...around].map((auiOptions) =>
+						masksFor(n, { value: shown, auiOptions, dir: folderOf(path) })
+					)
+				)
+			);
+	};
+
+	/** Adds to `names` what the file at `path` refers to and what lies beside it. Gives a markdown file as read. */
+	const addNames = async (
+		path: string,
+		carried: CarriedFile,
+		side: ReturnType<typeof sideOf>,
+		own: Awaited<ReturnType<typeof optionsBeside>> | undefined,
+		names: Found['names']
+	): Promise<MarkdownDoc | undefined> => {
+		const dir = folderOf(path);
 		const { aui, schema, css } = sidecarNames(path);
 		for (const beside of side ? [] : [aui, schema, css])
-			if (listed.has(beside)) names.add(beside);
+			if (listed.has(beside)) put(names, beside, 'part');
 		// Its folder's options apply to it wherever it is read.
 		if (own?.fromFolder) {
-			names.add(joinPath(folderOf(path), FOLDER_AUI));
-			for (const n of addSchemas(
-				optionFiles(own.auiOptions, folderOf(path), folder)
-			))
-				names.add(n);
+			put(names, joinPath(dir, FOLDER_AUI), 'part');
+			addOptionFiles(names, own.auiOptions, dir);
 		}
-		const carried = f.result;
 		if (!side) {
 			const start = carried.text
 				? decodeStart(carried.bytes, 4 * SCHEMA_WITHIN)
@@ -395,78 +513,99 @@ export async function carriedFiles(
 			const named = schemasOf(path, start, own, listed);
 			for (const n of named.schemas) schemas.add(n);
 			for (const n of [...named.schemas, named.folderAui])
-				if (n !== undefined && listed.has(n)) names.add(n);
+				if (n !== undefined && listed.has(n)) put(names, n, 'part');
 		}
-		if (!carried.text || carried.bytes.length > SCANNED_BYTES) return;
+		if (
+			!carried.text
+			|| carried.unlooked
+			|| carried.bytes.length > SCANNED_BYTES
+		)
+			return undefined;
 		// It names files its folder has, not files this document shows: what applies to a file is looked through with it.
-		if (baseName(path) === FOLDER_AUI) return;
+		if (baseName(path) === FOLDER_AUI) return undefined;
 		const text = textIn(carried.bytes);
-		const shown = isMarkdownName(path) ? parseMarkdown(text) : undefined;
-		if (side)
-			for (const n of sideNames(side, text, folderOf(path))) names.add(n);
-		else if (isDataName(path) && !LOG_NAME.test(path)) {
-			const value =
-				shown
-				?? (
-					await readData(
-						path,
-						carried.bytes,
-						own?.auiOptions ?? {},
-						doc.locale,
-						{ whole: true }
-					)
-				)?.value;
-			for (const f of documentFiles(value, folderOf(path), folder, {
-				auiOptions: own?.auiOptions ?? {}
-			}))
-				names.add(f.path);
-		}
-		// A schema's own files are parts of it.
-		if (side === 'schema') for (const n of names) schemas.add(n);
-		for (const n of names)
-			queue.push({
-				path: n,
-				// What a document masks is masked in the files of its files too.
-				masks: assignOwn(
-					{},
-					...[own?.auiOptions ?? {}, ...masks.values()].map((auiOptions) =>
-						masksFor(n, { value: shown, auiOptions, dir: folderOf(path) })
-					)
-				)
-			});
+		if (side === 'aui') addOptionFiles(names, readLoosely(text), dir);
+		else if (side)
+			for (const n of sideNames(side, text, dir)) {
+				put(names, n, 'part');
+				// A schema's own files are parts of it.
+				if (side === 'schema') schemas.add(n);
+			}
+		if (side || !isDataName(path) || LOG_NAME.test(path)) return undefined;
+		const auiOptions = own?.auiOptions ?? {};
+		const markdown = isMarkdownName(path) ? parseMarkdown(text) : undefined;
+		const value =
+			markdown
+			?? (
+				await readData(path, carried.bytes, auiOptions, doc.locale, {
+					whole: true
+				})
+			)?.value;
+		for (const f of documentFiles(value, dir, folder, { auiOptions }))
+			put(names, f.path, asReferred(f));
+		return markdown;
 	};
 
-	for (let next = queue.shift(); next; next = queue.shift()) {
-		const { path, masks } = next;
-		const known = found.get(path);
-		const all = new Map(known?.masks);
-		if (masks && Object.keys(masks).length) all.set(stringify(masks), masks);
-		if (known && all.size === known.masks.size) continue;
-		await visit(path, all);
+	for (const [path, as] of first)
+		refer('document', path, as, masksFor(path, { ...doc, dir: '' }));
+	const goes = (path: string) => (places.get(path) ?? 'beyond') !== 'beyond';
+	// What lies beside a file that goes, or that the document holds, and can't be read is named too, not at the next try.
+	for (const path of [...(doc.holds ?? []), ...[...first.keys()].filter(goes)])
+		for (const beside of besideOf(path))
+			if (listed.has(beside)) await reading(beside);
+	for (const path of queue) {
+		queue.delete(path);
+		await visit(path);
 	}
+	// One that stays behind stops nothing.
+	const needed = new Set(
+		[...(doc.holds ?? []), ...[...places.keys()].filter(goes)].flatMap(
+			(path) => [path, ...besideOf(path)]
+		)
+	);
+	const unread = new Map([...failed].filter(([path]) => needed.has(path)));
 	if (unread.size) throw notExported(unread);
 
 	// Masks found late can hide a name: only what is still named goes.
 	const out: Carried = { files: new Map(), left: [], unused: [] };
-	const seen = new Set<string>();
-	const waiting = [...first];
-	for (let path = waiting.shift(); path !== undefined; path = waiting.shift()) {
-		if (seen.has(path)) continue;
-		seen.add(path);
-		const f = found.get(path);
-		if (!f) continue;
-		const side = sideOf(path, schemas);
-		const result =
-			side === 'aui' ? withoutHidden(f.bytes, doc.hidden) : f.result;
-		if (typeof result === 'string') {
-			out.left.push({ path, why: result });
-			continue;
+	const going = new Map<string, Place>();
+	/** Holds the files that go, and whether only links lead to them. */
+	const onlyLinked = new Map<string, boolean>();
+	const waiting: string[] = [];
+	const take = (from: Place | 'document', names: Found['names']) => {
+		const brought = new Set<string>();
+		for (const [path, as] of names) {
+			const place = placeOf(from, path, as);
+			if (place === 'beyond') continue;
+			brought.add(path);
+			onlyLinked.set(path, as === 'linked' && (onlyLinked.get(path) ?? true));
+			const was = going.get(path);
+			if (was === 'own' || was === place) continue;
+			going.set(path, place);
+			waiting.push(path);
 		}
-		out.files.set(path, result);
-		out.unused.push(...f.unused);
-		doc.referred?.set(path, f.names);
-		waiting.push(...f.names);
+		return brought;
+	};
+	take('document', first);
+	for (let path = waiting.shift(); path !== undefined; path = waiting.shift()) {
+		const f = found.get(path);
+		if (!f || out.left.some((l) => l.path === path)) continue;
+		if (!out.files.has(path)) {
+			const side = sideOf(path, schemas);
+			const result =
+				side === 'aui' ? withoutHidden(f.bytes, doc.hidden) : f.result;
+			if (typeof result === 'string') {
+				out.left.push({ path, why: result });
+				continue;
+			}
+			out.files.set(path, result);
+			out.unused.push(...f.unused);
+		}
+		const brought = take(going.get(path)!, f.names);
+		doc.referred?.set(path, brought);
 	}
+	const linked = [...out.files.keys()].filter((path) => onlyLinked.get(path));
+	if (linked.length) out.linked = linked;
 	await cutFolderAuis();
 	return out;
 
@@ -479,6 +618,14 @@ export async function carriedFiles(
 			for (const [name, file] of out.files) {
 				const own = found.get(name)?.auiOptions;
 				if (!own || folderOf(name) !== dir) continue;
+				if (file.unlooked) {
+					data.set(name, {
+						name: baseName(name),
+						value: undefined,
+						auiOptions: own
+					});
+					continue;
+				}
 				const read = await readData(name, file.bytes, own, doc.locale, {
 					whole: true
 				});
@@ -531,7 +678,8 @@ export async function embeddedValues(
 	for (const b of value.blocks) {
 		if (b.kind !== 'embed' || out.has(b.path)) continue;
 		const path = joinPath(dir, b.path);
-		const bytes = files.get(path)?.bytes;
+		const file = files.get(path);
+		const bytes = file?.unlooked ? undefined : file?.bytes;
 		const options = bytes && ((await optionsOf(path)) ?? {});
 		const read =
 			options

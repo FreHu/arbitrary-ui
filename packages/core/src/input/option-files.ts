@@ -3,14 +3,15 @@
 import { OPTIONS, isOptionName } from '../infer/aui-options';
 import { entriesOf, schemaOf } from '../infer/file-settings';
 import { isPlainObject } from '../infer/guards';
-import type { FolderFiles } from './document-files';
+import { formatValue } from '../infer/values';
+import { drawsFile, type FolderFiles } from './document-files';
 import { urlPath } from './folder-path';
 
 /** Matches a text in quotes in a formula. */
 const QUOTED = /'([^']*)'|"([^"]*)"/g;
 
-/** Says of a file options use whether it is a schema, whatever its name, or one a formula names. */
-export type OptionFile = 'schema' | 'formula';
+/** Says what a file options use is: a schema, whatever its name, one a formula has the page draw, or one it links to. */
+export type OptionFile = 'schema' | 'shown' | 'linked';
 
 /**
  * Lists the files among `files` that options use, read from the folder `dir`: an aui file as written or as read, its
@@ -24,15 +25,20 @@ export function optionFiles(
 	const out = new Map<string, OptionFile>();
 	const add = (path: string | undefined, as: OptionFile) => {
 		const found = files.at(dir, path);
-		if (found !== undefined && out.get(found) !== 'schema') out.set(found, as);
+		const known = found && out.get(found);
+		if (found && known !== 'schema' && !(known && as === 'linked'))
+			out.set(found, as);
 		return found;
 	};
-	const formulas = (v: unknown) => {
-		if (isPlainObject(v)) Object.values(v).forEach(formulas);
+	const formulas = (v: unknown, links: boolean) => {
+		if (isPlainObject(v)) for (const f of Object.values(v)) formulas(f, links);
 		else if (typeof v === 'string')
 			for (const [, single, double] of v.matchAll(QUOTED)) {
 				const text = single ?? double;
-				if (add(text, 'formula') === undefined) add(urlPath(text), 'formula');
+				const drawn =
+					!links && drawsFile(formatValue(undefined, text, undefined, {}).kind);
+				const as = drawn ? 'shown' : 'linked';
+				if (add(text, as) === undefined) add(urlPath(text), as);
 			}
 	};
 	const inFile = (file: unknown) => {
@@ -41,7 +47,8 @@ export function optionFiles(
 		for (const field of Object.values(file))
 			if (isPlainObject(field))
 				for (const [name, value] of Object.entries(field))
-					if (isOptionName(name) && OPTIONS[name].formula) formulas(value);
+					if (isOptionName(name) && OPTIONS[name].formula)
+						formulas(value, name === 'link');
 	};
 	inFile(options);
 	for (const entry of entriesOf(options)) inFile(entry);

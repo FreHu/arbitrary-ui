@@ -124,7 +124,7 @@ To write options yourself, open the editor's tabs for the aui file, CSS and sche
 - **JSON Schema of this data** ([schema-inference.md](schema-inference.md)).
 
 > [!WARNING]
-> A page or a zip also carries the files your document shows or links to, and those the linked ones show or link to in turn. A file you only mention in a sentence stays behind. Masked values stay out of them, but hidden fields don't. Check those files before you send it ([what a page holds](security.md#exported-pages)).
+> A page or a zip also carries the files your document shows or links to, and what the linked ones show, such as their pictures. What a linked file links to stays behind. So does a file you only mention in a sentence. Masked values stay out of them, but hidden fields don't. Check those files before you send it ([what a page holds](security.md#exported-pages)).
 
 A Parquet file, a workbook, a photo or a song goes into the zip as it is. The last two choices can be switched off, or write JSON where your file's format can't be written back. The menu says which before you click.
 

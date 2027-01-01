@@ -9,7 +9,8 @@ import {
 	carriedFiles,
 	carriedNotes,
 	embeddedValues,
-	type Carried
+	type Carried,
+	type CarryingDocument
 } from './carried-files';
 import { folderAuiFor, type GoingFile } from './folder-aui-out';
 import { HiddenValues } from './hidden-values';
@@ -153,7 +154,12 @@ function maskedWork(
  */
 export async function workFilesWith(
 	doc: WorkDoc,
-	folder: { files: readonly string[]; read: ReadBytes } | undefined,
+	folder:
+		| ({ files: readonly string[]; read: ReadBytes } & Pick<
+				CarryingDocument,
+				'linked' | 'readable'
+		  >)
+		| undefined,
 	locale?: string
 ): Promise<{ files: ZipFile[]; notes: string[] }> {
 	if (!folder?.files.length) return { files: workFiles(doc), notes: [] };
@@ -167,6 +173,8 @@ export async function workFilesWith(
 			'',
 			new FolderFiles(folder.files)
 		),
+		linked: folder.linked,
+		readable: folder.readable,
 		hidden,
 		locale,
 		holds: [doc.name]

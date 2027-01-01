@@ -421,6 +421,8 @@ export interface ExportedPage {
 	/** Holds the page's text in parts, to write one after another. */
 	parts: string[];
 	notes: string[];
+	/** Lists the files it carries only because a link leads to them, for a host that has no other place to say so. */
+	linked: string[];
 }
 
 /** Says how to build an exported page. */
@@ -438,6 +440,10 @@ export interface PageOptions {
 		read: (path: string) => Promise<Uint8Array | undefined>;
 		/** Lists the files whose content the document holds already (CarryingDocument.holds). */
 		holds?: readonly string[];
+		/** Names the linked files that go; unset, those the document links to itself (CarryingDocument.linked). */
+		linked?: ReadonlySet<string>;
+		/** Tells whether a markdown file among them may be read here (CarryingDocument.readable). */
+		readable?: (text: string, path: string) => Promise<boolean>;
 	};
 }
 
@@ -509,6 +515,8 @@ export async function exportParts(
 					),
 					locale: doc.format.locale,
 					holds: folder.holds,
+					linked: folder.linked,
+					readable: folder.readable,
 					referred
 				}
 			)
@@ -659,7 +667,11 @@ ${docScript}
 </html>
 `
 	];
-	return { parts, notes: carriedNotes(carriedSaid) };
+	return {
+		parts,
+		notes: carriedNotes(carriedSaid),
+		linked: (carriedSaid.linked ?? []).filter((path) => files.has(path))
+	};
 }
 
 /**

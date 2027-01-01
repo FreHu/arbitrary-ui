@@ -1,10 +1,11 @@
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { madeUpToken } from '@arbitrary-ui/core/infer/token-testing';
 import type { DocShown } from '../preview-page/doc-shown';
 import { useSaver } from '../render/download';
+import { markdownCheck } from '../render/markdown/markdown-check.svelte';
 import { exportDocument, type FileExport } from './export-document';
 import { filesIn, plainCopyIn } from './masked-testing';
 import { everyExport, shownToExport } from '../preview-page/export-testing';
@@ -181,6 +182,59 @@ describe('a file that is there and can’t be read', () => {
 			expect((await exporting(as, [])).saved).toHaveLength(1);
 		});
 	});
+});
+
+describe('a linked markdown file that would freeze the page', () => {
+	it.each(['page', 'files'] as const)(
+		'goes without being looked through, as %s',
+		async (as) => {
+			const files: Record<string, string> = {
+				'slow.md': '![](face.png)',
+				'face.png': 'PNG'
+			};
+			const exports: ToolbarExports = {
+				...NO_CODE,
+				folder: () =>
+					Promise.resolve({
+						files: Object.keys(files),
+						read: (path) =>
+							Promise.resolve(
+								files[path] === undefined
+									? undefined
+									: new TextEncoder().encode(files[path])
+							)
+					})
+			};
+			const readable = vi
+				.spyOn(markdownCheck, 'readable')
+				.mockResolvedValue(false);
+			const saved: Blob[] = [];
+			const unsave = useSaver((_, data) => {
+				saved.push(data);
+				return Promise.resolve('saved');
+			});
+			try {
+				const d = shownToExport(
+					{
+						name: 'report.md',
+						text: '[S](slow.md)\n',
+						css: '',
+						auiOptions: {},
+						files: { auiText: '' }
+					},
+					exports
+				);
+				await exportDocument(as, d, exports);
+			} finally {
+				unsave();
+				readable.mockRestore();
+			}
+			const text = await new Response(saved[0]).text();
+			expect(text).toContain('slow.md');
+			// Its own text names the picture, where the zip stores it as it is.
+			expect(text.replaceAll('![](face.png)', '')).not.toContain('face.png');
+		}
+	);
 });
 
 describe('the plain copy of a part the select option finds', () => {

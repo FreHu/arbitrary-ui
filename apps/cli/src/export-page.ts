@@ -33,7 +33,7 @@ export async function exportPage(
 		keysSet(own.map(({ text }) => readAui(text ?? '').file))
 	);
 	const dir = folderOfInput(input);
-	const { parts, notes } = await pageParts(
+	const { parts, notes, linked } = await pageParts(
 		{
 			...toExport,
 			...(dir !== undefined && { folder: () => folderOf(dir, holds) })
@@ -42,5 +42,5 @@ export async function exportPage(
 		runtime,
 		{ readable, made }
 	);
-	return { parts, notes, warnings: [...warnings, ...tableWarnings] };
+	return { parts, notes, linked, warnings: [...warnings, ...tableWarnings] };
 }

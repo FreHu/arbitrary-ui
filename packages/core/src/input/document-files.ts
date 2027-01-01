@@ -28,7 +28,13 @@ export interface DocumentFile {
 	written: string;
 	/** Says the page draws the file's content in place: an image, an embed, a song. Else a link leads to it. */
 	shown: boolean;
+	/** Says it is a part of the document, which a `$ref` stands for: what is in it is the document's. */
+	part?: true;
 }
+
+/** Tells whether a value of this kind (formatValue) draws the file it names: a picture, a sound, a PDF. */
+export const drawsFile = (kind: string) =>
+	kind === 'image' || valueKinds().some((k) => k.kind === kind);
 
 /** Holds the files of a folder, for paths to be looked up in. */
 export class FolderFiles {
@@ -40,11 +46,20 @@ export class FolderFiles {
 		this.#extensions = new Set([...this.#files].map(extensionOf));
 	}
 
-	/** Finds the file `path` names from the folder `dir`; only one with an extension counts. */
-	at(dir: string, path: string | undefined): string | undefined {
+	/**
+	 * Finds the file `path` names from the folder `dir`. One without an extension (`LICENSE`) counts only where a
+	 * link leads there, `linked`: in data it is a word.
+	 */
+	at(
+		dir: string,
+		path: string | undefined,
+		linked = false
+	): string | undefined {
+		if (!path) return undefined;
 		// Told from the end first: most texts of a large document are no path.
-		const extension = path && extensionOf(path.trim());
-		if (!extension || !this.#extensions.has(extension)) return undefined;
+		const extension = extensionOf(path.trim());
+		if (!this.#extensions.has(extension) || !(extension || linked))
+			return undefined;
 		const found = folderPath(dir, path);
 		return found && this.#files.has(found) ? found : undefined;
 	}
@@ -60,6 +75,8 @@ const ADDRESS = /[#?%]/;
 interface Reference extends MarkdownReference {
 	/** Marks a value that only looks like a path: whether it is one, the folder's files say. */
 	unsure?: true;
+	/** Marks a `$ref` (DocumentFile.part). */
+	part?: true;
 }
 
 /**
@@ -83,12 +100,18 @@ export function documentFiles(
 			: undefined;
 	};
 	for (const r of references(value, named, options, at)) {
-		const { address: written, file, shown } = r;
-		const path = files.at(dir, file ? written : urlPath(written));
+		const { address: written, file, shown, part } = r;
+		const path = files.at(dir, file ? written : urlPath(written), !r.unsure);
 		if (path === undefined) continue;
 		const known = out.get(path);
 		if (!known || (shown && !known.shown))
-			out.set(path, { path, written, shown });
+			out.set(path, {
+				path,
+				written,
+				shown,
+				...((part || known?.part) && { part: true })
+			});
+		else if (part) known.part = true;
 	}
 	return [...out.values()];
 }
@@ -205,14 +228,13 @@ function references(
 	const text = (key: string | undefined, v: string, parent: unknown) => {
 		const as = named(v);
 		if (as) {
-			const { kind } = shownAs(key, v, parent);
-			const shown =
-				kind === 'image' || valueKinds().some((k) => k.kind === kind);
+			const shown = drawsFile(shownAs(key, v, parent).kind);
 			out.push({
 				address: v,
 				shown,
 				...(as === 'file' && { file: true }),
-				...(!shown && { unsure: true })
+				...(!shown && { unsure: true }),
+				...(key === '$ref' && { part: true })
 			});
 		} else if (MAY_LINK.test(v) && shownAs(key, v, parent).kind === 'markdown')
 			addReferences(markdownReferences(v));

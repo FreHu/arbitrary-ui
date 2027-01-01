@@ -54,6 +54,8 @@ export interface CarriedFile {
 	readonly bytes: Uint8Array;
 	/** Marks a file whose bytes are text, which packs smaller. */
 	readonly text: boolean;
+	/** Marks a markdown file no one may read here (CarryingDocument.readable): no mask applies to it. */
+	readonly unlooked?: true;
 	readonly [MASKED]: true;
 }
 

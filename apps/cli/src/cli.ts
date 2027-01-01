@@ -25,7 +25,7 @@ import { mcpServer } from './mcp';
 import { optionsOf } from './options-file';
 import { searchFile, selectFile } from './query-file';
 import { setValue } from './set-value';
-import { warn } from './say-warnings';
+import { sayLinked, warn } from './say-warnings';
 import { webAddress } from '@arbitrary-ui/core/infer/schema/schema-refs';
 import { loadLanguage } from '@arbitrary-ui/core/i18n/index';
 import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -237,7 +237,7 @@ async function exportCommand(args: string[]) {
 		if (licensed.warning) warn([licensed.warning]);
 		o.brand = licensed.brand;
 		o.licensee = licensed.licensee;
-		const { parts, notes, warnings } = await exportPage(
+		const { parts, notes, linked, warnings } = await exportPage(
 			input,
 			o,
 			runtime,
@@ -245,6 +245,7 @@ async function exportCommand(args: string[]) {
 		);
 		// Said once there is a page: a file that stops the export is all there is to say.
 		warn([...new Set([...warnings, ...notes])]);
+		sayLinked(linked);
 		const tooBig = pageSizeWarning(
 			parts.reduce((n, part) => n + Buffer.byteLength(part), 0)
 		);
