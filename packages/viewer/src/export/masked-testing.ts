@@ -172,8 +172,9 @@ export const namedBy: Record<string, (name: string) => Record<string, string>> =
 			'report.md': '[More](notes.md "embed")\n',
 			'notes.md': `[Them](data/${name} "embed")\n`
 		}),
-		'a path in data': (name) => ({
-			'report.json': json([{ file: `data/${name}` }])
+		'a link option': (name) => ({
+			'report.json': json([{ file: `data/${name}` }]),
+			'report.aui.json': json({ file: { link: 'file' } })
 		})
 	};
 

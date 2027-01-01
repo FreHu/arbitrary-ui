@@ -85,7 +85,7 @@ The arrow beside it has two more:
 A chart's image or a table's CSV saves through the same dialog.
 
 > [!WARNING]
-> A page or a zip also carries the files your document shows or links to, and what the linked ones show, such as their pictures. What a linked file links to stays behind. So does a file you only mention in a sentence. Masked values stay out of them, but hidden fields don't. Check those files before you send it ([what a page holds](https://github.com/FreHu/arbitrary-ui/blob/main/docs/security.md#exported-pages)).
+> A page or a zip also carries the files your document shows or links to, and what the linked ones show, such as their pictures. What a linked file links to stays behind. So does a file you only mention in a sentence, or a path in data that shows as text, not as a link or a picture. Masked values stay out of them, but hidden fields don't. Check those files before you send it ([what a page holds](https://github.com/FreHu/arbitrary-ui/blob/main/docs/security.md#exported-pages)).
 
 ## Files beside the data
 

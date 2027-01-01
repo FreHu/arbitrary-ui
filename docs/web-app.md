@@ -124,7 +124,7 @@ To write options yourself, open the editor's tabs for the aui file, CSS and sche
 - **JSON Schema of this data** ([schema-inference.md](schema-inference.md)).
 
 > [!WARNING]
-> A page or a zip also carries the files your document shows or links to, and what the linked ones show, such as their pictures. What a linked file links to stays behind. So does a file you only mention in a sentence. Masked values stay out of them, but hidden fields don't. Check those files before you send it ([what a page holds](security.md#exported-pages)).
+> A page or a zip also carries the files your document shows or links to, and what the linked ones show, such as their pictures. What a linked file links to stays behind. So does a file you only mention in a sentence, or a path in data that shows as text, not as a link or a picture. Masked values stay out of them, but hidden fields don't. Check those files before you send it ([what a page holds](security.md#exported-pages)).
 
 **A click on a link in the page opens the file it leads to**, in the document's place, if the page carries it: a table with its own labels and masks, a text, a picture, a PDF. The arrow above it and the browser's **Back** return to where you were. The address names the file, so a refresh stays there, and print and search take the file you see. Any other link works as the browser has it, also one to a web page (`.html`), which can lie beside the exported page on a server.
 

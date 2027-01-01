@@ -10,7 +10,8 @@ import {
 	parsePattern,
 	pathPattern,
 	readAui,
-	type AuiOptions
+	type AuiOptions,
+	type FieldOptions
 } from '../infer/aui';
 import { textWithValue } from '../infer/data-copy';
 import { jsonDuplicates } from '../infer/duplicates';
@@ -186,22 +187,56 @@ export function masksOf(auiOptions: AuiOptions): AuiOptions | undefined {
  * wherever the field is, and those on the place the document embeds the file at, moved to start at the file.
  * `dir` is the document's folder.
  */
-export function masksFor(
+export function masksFor(path: string, doc: Naming): AuiOptions | undefined {
+	const { byName, inPlace } = reaching(path, doc, ({ mask }) =>
+		mask ? { mask } : undefined
+	);
+	return masksOf({ ...byName, ...inPlace });
+}
+
+/**
+ * Lists the options a document sets on the file at `path` that say what of it leads to a file, `link` and `format`, as
+ * masksFor does, where it embeds the file: opened by itself, a file shows by its own alone.
+ */
+export function linksFor(path: string, doc: Naming): AuiOptions | undefined {
+	const { byName, inPlace } = reaching(path, doc, ({ link, format }) =>
+		link || format
+			? { ...(link && { link }), ...(format && { format }) }
+			: undefined
+	);
+	return inPlace && { ...byName, ...inPlace };
+}
+
+/** Holds a document that names a file: its value, its options and its folder. */
+interface Naming {
+	value: unknown;
+	auiOptions: AuiOptions;
+	dir: string;
+}
+
+/**
+ * Finds what `take` picks of a document's options that reaches the file at `path`: by a field's name, and by the place
+ * the document embeds it at, moved to start at the file; `inPlace` is undefined where it doesn't embed it.
+ */
+function reaching(
 	path: string,
-	doc: { value: unknown; auiOptions: AuiOptions; dir: string }
-): AuiOptions | undefined {
-	const out: AuiOptions = {};
+	doc: Naming,
+	take: (options: FieldOptions) => FieldOptions | undefined
+): { byName: AuiOptions; inPlace?: AuiOptions } {
+	const byName: AuiOptions = {};
+	let inPlace: AuiOptions | undefined;
 	const { value, dir } = doc;
 	const auiOptions =
 		value instanceof MarkdownDoc
 			? placeBlockOptions(doc.auiOptions, value)
 			: doc.auiOptions;
-	for (const [pattern, { mask }] of Object.entries(auiOptions)) {
+	for (const [pattern, options] of Object.entries(auiOptions)) {
 		// The file is data all through: the name reaches it as in one opened alone.
 		const bare = bareName(pattern);
-		if (mask && bare) setOwn(out, bare.name, { mask });
+		const own = take(options);
+		if (own && bare) setOwn(byName, bare.name, own);
 	}
-	if (!(value instanceof MarkdownDoc)) return masksOf(out);
+	if (!(value instanceof MarkdownDoc)) return { byName };
 	value.blocks.forEach((b, i) => {
 		const here =
 			b.kind === 'embed'
@@ -209,20 +244,22 @@ export function masksFor(
 				: // One already read into its place (the command line's withEmbeds) keeps the file's name.
 					b.kind === 'data' && b.name === fileStem(baseName(path));
 		if (!here) return;
+		inPlace ??= {};
 		const place = ['blocks', String(i), 'value'];
-		for (const [pattern, { mask }] of Object.entries(auiOptions)) {
+		for (const [pattern, options] of Object.entries(auiOptions)) {
 			const steps = parsePattern(pattern);
-			if (!mask || !steps) continue;
+			const own = take(options);
+			if (!own || !steps) continue;
 			if (!place.every((s, n) => [s, '*', undefined].includes(steps[n])))
 				continue;
 			const inside = steps.slice(place.length).map((s) => {
 				if (s === '*') return EACH;
 				return /^\d+$/.test(s) ? Number(s) : s;
 			});
-			setOwn(out, pathPattern(inside), { mask });
+			setOwn(inPlace, pathPattern(inside), own);
 		}
 	});
-	return masksOf(out);
+	return { byName, inPlace };
 }
 
 /** Applies each set of masks in turn. */

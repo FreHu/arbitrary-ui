@@ -7,7 +7,7 @@ const MAX_FOLDERS = 200;
 /** Holds how many files a listing for an export goes to, which only runs when asked for. */
 export const MAX_EXPORTED = 5000;
 /** Names the folders never looked into: tools' own, and hidden ones. */
-const SKIPPED = /^(?:\.|node_modules$)/;
+export const SKIPPED = /^(?:\.|node_modules$)/;
 
 /**
  * Lists the files at and below `dir` (`''` for the root) whose name is `wanted`, by their paths from `dir`,

@@ -1,7 +1,12 @@
 // Finds what a document shows or links to: what the page draws from a file, and where its links lead. A file's name
 // in a sentence or in code is neither. documentFiles looks them up among the files of its folder, for an export;
 // documentLinks gives them as written, for a list that says which aren't there.
-import { optionsAt, type OptionLayers } from '../infer/aui';
+import {
+	bareName,
+	optionsAt,
+	parsePattern,
+	type OptionLayers
+} from '../infer/aui';
 import { isOpenApi, openApiOptions } from '../infer/formats/openapi';
 import {
 	MarkdownDoc,
@@ -12,6 +17,7 @@ import {
 import { placedOptions } from '../infer/as-shown';
 import { formatValue } from '../infer/values';
 import { openedText } from '../infer/values/mask';
+import { linkFor } from '../infer/values/links';
 import { isImageLink } from '../infer/values/media';
 import { own } from '../infer/record';
 import { fileTypeOf, valueKinds } from '../plugins';
@@ -19,6 +25,7 @@ import { isDataName } from '../infer/file-names';
 import { hasScheme, resolvedSegments } from '../infer/guards';
 import { extensionOf } from './file-name';
 import { folderPath, urlPath } from './folder-path';
+import { SKIPPED } from './walk-below';
 
 /** Holds a file a document shows or links to. */
 export interface DocumentFile {
@@ -48,7 +55,8 @@ export class FolderFiles {
 
 	/**
 	 * Finds the file `path` names from the folder `dir`. One without an extension (`LICENSE`) counts only where a
-	 * link leads there, `linked`: in data it is a word.
+	 * link leads there, `linked`: in data it is a word. A folder's list lacks those (filesBelow), so its path is given
+	 * as it is, there or not, but for the folders and files a list never looks into.
 	 */
 	at(
 		dir: string,
@@ -58,10 +66,13 @@ export class FolderFiles {
 		if (!path) return undefined;
 		// Told from the end first: most texts of a large document are no path.
 		const extension = extensionOf(path.trim());
-		if (!this.#extensions.has(extension) || !(extension || linked))
+		if (extension ? !this.#extensions.has(extension) : !linked)
 			return undefined;
 		const found = folderPath(dir, path);
-		return found && this.#files.has(found) ? found : undefined;
+		if (!found || this.#files.has(found)) return found;
+		return extension || found.split('/').some((part) => SKIPPED.test(part))
+			? undefined
+			: found;
 	}
 }
 
@@ -81,7 +92,7 @@ interface Reference extends MarkdownReference {
 
 /**
  * Lists the files among `files` that a document read from the folder `dir` shows or links to, each once, shown where
- * it is both (references). `at` says where `value` sits in the document its options are for.
+ * it is both (references). A path in data that the page writes as text is neither: nobody can open it there. `at` says where `value` sits in the document its options are for.
  */
 export function documentFiles(
 	value: unknown,
@@ -99,9 +110,10 @@ export function documentFiles(
 			? 'address'
 			: undefined;
 	};
-	for (const r of references(value, named, options, at)) {
+	for (const r of references(value, named, options, at, true)) {
 		const { address: written, file, shown, part } = r;
-		const path = files.at(dir, file ? written : urlPath(written), !r.unsure);
+		if (r.unsure && !part) continue;
+		const path = files.at(dir, file ? written : urlPath(written), !part);
 		if (path === undefined) continue;
 		const known = out.get(path);
 		if (!known || (shown && !known.shown))
@@ -195,14 +207,16 @@ function looksNamed(v: string): 'file' | undefined {
 /**
  * Lists every place a document shows or links to something, in its order. Markdown: its links, images and embeds, those
  * in its own HTML too, and what a plugin draws a fenced block from. Data: each value that `named` says is a path as a
- * whole, those in a text of JSON too, and the links of a text shown as markdown. `at` says where `value` sits in the document its options are for.
+ * whole, those in a text of JSON too, and the links of a text shown as markdown; with `formulas`, where the `link`
+ * option leads from each too. `at` says where `value` sits in the document its options are for.
  */
 function references(
 	value: unknown,
 	/** Says whether a value is a file's name as it is, or an address with escapes, a query or a heading. */
 	named: (v: string) => 'file' | 'address' | undefined,
 	options: Partial<OptionLayers>,
-	at: readonly (string | number)[]
+	at: readonly (string | number)[],
+	formulas = false
 ): Reference[] {
 	const out: Reference[] = [];
 	const layers = {
@@ -215,6 +229,18 @@ function references(
 	};
 	const openApi = isOpenApi(value);
 	const path = [...at];
+	const { linked, computed } = formulas ? linkColumns(layers) : NO_LINKS;
+	const addLink = (href: string | undefined) => {
+		if (href !== undefined) out.push({ address: href, shown: false });
+	};
+	/** Adds where the `link` option of a field of `item` that the `compute` option adds leads. */
+	const addComputed = (item: Record<string, unknown>) => {
+		for (const name of computed) {
+			if (Object.hasOwn(item, name)) continue;
+			const link = optionsAt(layers, [...path, name])?.link;
+			if (link) addLink(linkFor(link, item)?.href);
+		}
+	};
 	const shownAs = (key: string | undefined, v: string, parent: unknown) => {
 		const options = optionsAt(layers, path);
 		return formatValue(
@@ -244,10 +270,18 @@ function references(
 	// Shared parts (a YAML alias, a resolved `$ref`) are read once.
 	const seen = new Set<object>();
 	const walk = (v: unknown, key: string | undefined, parent: unknown) => {
+		if (v !== null && typeof v !== 'object' && key && linked.has(key)) {
+			// An item of a list shows without what holds the list.
+			const item = typeof path.at(-1) === 'number' ? undefined : parent;
+			const f = shownAs(key, v as string, item);
+			if (!drawsFile(f.kind)) addLink(f.href);
+		}
 		if (typeof v === 'string') return text(key, v, parent);
 		if (v === null || typeof v !== 'object' || seen.has(v)) return;
 		seen.add(v);
 		if (v instanceof MarkdownDoc) return markdown(v);
+		if (computed.size && !Array.isArray(v))
+			addComputed(v as Record<string, unknown>);
 		for (const [k, x] of Array.isArray(v) ? v.entries() : Object.entries(v)) {
 			path.push(k);
 			walk(
@@ -277,12 +311,14 @@ function references(
 	) => {
 		for (const written of [...(b.links ?? []), ...(b.past ?? [])])
 			addReferences(markdownReferences(written));
-		for (const [r, row] of b.rows.entries())
+		for (const [r, row] of b.rows.entries()) {
+			if (computed.size) inside([...place, r], () => addComputed(row));
 			for (const [c, cell] of Object.entries(row)) {
 				const markup = own(b.markup, c)?.[r];
 				if (markup) addReferences(markdownReferences(markup));
 				else inside([...place, r, c], () => walk(cell, c, row));
 			}
+		}
 	};
 	const inside = (steps: readonly (string | number)[], run: () => void) => {
 		path.push(...steps);
@@ -291,6 +327,28 @@ function references(
 	};
 	walk(value, undefined, undefined);
 	return out;
+}
+
+const NO_LINKS = {
+	linked: new Set<string>(),
+	computed: new Set<string>()
+};
+
+/** Names the fields with a `link` option, and those among them that a `compute` option adds: most data has neither. */
+function linkColumns({ auiOptions, schemaOptions = {} }: OptionLayers) {
+	const linked = new Set<string>();
+	const added = new Set<string>();
+	for (const [key, { link, compute }] of [
+		...Object.entries(auiOptions),
+		...Object.entries(schemaOptions)
+	]) {
+		for (const name of Object.keys(compute ?? {})) added.add(name);
+		const name =
+			bareName(key)?.name
+			?? parsePattern(key)?.findLast((s) => s !== '*' && !/^\d+$/.test(s));
+		if (link && name !== undefined) linked.add(name);
+	}
+	return { linked, computed: new Set([...added].filter((n) => linked.has(n))) };
 }
 
 /** Limits how long a text is read as an address: no path is longer (folderPath). */

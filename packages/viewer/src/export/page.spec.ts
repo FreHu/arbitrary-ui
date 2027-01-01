@@ -288,6 +288,7 @@ describe('files an exported page carries', () => {
 	const folder: Record<string, Uint8Array> = {
 		'song.flac': new Uint8Array([102, 76, 97, 67, 0, 255, 1]),
 		'shader.frag': enc.encode('void mainImage() {}'),
+		'pic.png': new Uint8Array([137, 80, 78, 71]),
 		'secret.csv': enc.encode('a\n1'),
 		'other.csv': enc.encode('b\n2')
 	};
@@ -408,14 +409,21 @@ describe('files an exported page carries', () => {
 				auiOptions: {
 					$: {
 						heading: 'Costs, without secret.csv',
-						compute: { song: "if(name == 'a', 'song.flac', '')" }
+						compute: {
+							picture: "if(name == 'a', 'pic.png', '')",
+							file: "'other.csv'"
+						}
 					},
-					name: { label: 'Not other.csv', description: 'secret.csv' }
+					name: {
+						label: 'Not other.csv',
+						description: 'secret.csv',
+						link: "'shader.frag#L' + name"
+					}
 				}
 			},
 			{ folder: fromFolder }
 		);
-		expect(pathsIn(html)).toEqual(['song.flac']);
+		expect(pathsIn(html)).toEqual(['shader.frag', 'pic.png']);
 	});
 
 	it('carries no file whose name a mask covers', async () => {

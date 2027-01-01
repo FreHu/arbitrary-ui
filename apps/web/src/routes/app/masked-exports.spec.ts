@@ -133,7 +133,7 @@ describe('the app’s exports hold no value a mask hides', () => {
 	it.each([
 		['people.csv', 'a link'],
 		['people.xlsx', 'a link'],
-		['people.csv', 'a path in data']
+		['people.csv', 'a link option']
 	])('in %s, named by %s', async (name, by) => {
 		const file = maskables[name];
 		const texts = await exports(namedAndMasked(namedBy[by], name, file));

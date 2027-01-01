@@ -5,7 +5,7 @@
 // What options and schemas use is read from them (option-files.ts, a schema's `$ref`s), what CSS names is found in its
 // text, as written or escaped (filesNamedIn).
 import { t } from '../i18n/language.svelte';
-import type { AuiOptions, Path } from '../infer/aui';
+import { layeredOptions, type AuiOptions, type Path } from '../infer/aui';
 import { namedLeftOut } from '../infer/left-out';
 import { stringify } from '../infer/json';
 import type { DataUsing } from '../infer/used-keys';
@@ -26,6 +26,7 @@ import { folderOf, joinPath, urlPath } from './folder-path';
 import type { HiddenValues } from './hidden-values';
 import {
 	asCarried,
+	linksFor,
 	maskedFile,
 	masksFor,
 	masksOf,
@@ -372,12 +373,15 @@ export async function carriedFiles(
 	/** Holds the masks each file gets, from every file that refers to it. */
 	const masks = new Map<string, Map<string, AuiOptions>>();
 	const queue = new Set<string>();
+	/** Holds what a document that embeds a file says of the links in it (linksFor). */
+	const links = new Map<string, AuiOptions>();
 	/** Notes that `path` is referred to from `from`, and under which masks; has it read, again where that says more. */
 	const refer = (
 		from: Place | 'document',
 		path: string,
 		as: ReferredAs,
-		under: AuiOptions | undefined
+		under: AuiOptions | undefined,
+		leading: AuiOptions | undefined
 	) => {
 		const known = masks.get(path) ?? new Map<string, AuiOptions>();
 		masks.set(path, known);
@@ -388,7 +392,11 @@ export async function carriedFiles(
 		const now = was && NEARNESS[was] >= NEARNESS[place] ? was : place;
 		places.set(path, now);
 		if (now === 'beyond' && !known.size) return;
-		if (now !== was || known.size > before) queue.add(path);
+		const led = links.get(path) ?? {};
+		const leads = layeredOptions(led, leading ?? {});
+		const more = stringify(leads) !== stringify(led);
+		if (more) links.set(path, leads);
+		if (now !== was || known.size > before || more) queue.add(path);
 	};
 
 	const bytesRead = new Map<string, Promise<Uint8Array | undefined>>();
@@ -454,9 +462,12 @@ export async function carriedFiles(
 		const side = sideOf(path, schemas);
 		const own = side ? undefined : await optionsBeside(path, reading);
 		f.auiOptions = own?.auiOptions;
-		const applied = [own && masksOf(own.auiOptions), ...around].filter(
-			(m) => m !== undefined
-		);
+		// One that stays behind speaks for itself alone: what it masks says nothing of the files that go.
+		const ownMasks =
+			own && places.get(path) !== 'beyond'
+				? masksOf(own.auiOptions)
+				: undefined;
+		const applied = [ownMasks, ...around].filter((m) => m !== undefined);
 		if (own?.unknown) f.result = 'settings';
 		else if (own && (await refused(path, bytes)))
 			f.result = applied.length
@@ -482,10 +493,16 @@ export async function carriedFiles(
 				// What a document masks is masked in the files of its files too.
 				assignOwn(
 					{},
-					...[own?.auiOptions ?? {}, ...around].map((auiOptions) =>
+					...[ownMasks ?? {}, ...around].map((auiOptions) =>
 						masksFor(n, { value: shown, auiOptions, dir: folderOf(path) })
 					)
-				)
+				),
+				own
+					&& linksFor(n, {
+						value: shown,
+						auiOptions: own.auiOptions,
+						dir: folderOf(path)
+					})
 			);
 	};
 
@@ -541,13 +558,22 @@ export async function carriedFiles(
 					whole: true
 				})
 			)?.value;
-		for (const f of documentFiles(value, dir, folder, { auiOptions }))
+		const over = links.get(path);
+		for (const f of documentFiles(value, dir, folder, {
+			auiOptions: over ? layeredOptions(auiOptions, over) : auiOptions
+		}))
 			put(names, f.path, asReferred(f));
 		return markdown;
 	};
 
 	for (const [path, as] of first)
-		refer('document', path, as, masksFor(path, { ...doc, dir: '' }));
+		refer(
+			'document',
+			path,
+			as,
+			masksFor(path, { ...doc, dir: '' }),
+			linksFor(path, { ...doc, dir: '' })
+		);
 	const goes = (path: string) => (places.get(path) ?? 'beyond') !== 'beyond';
 	// What lies beside a file that goes, or that the document holds, and can't be read is named too, not at the next try.
 	for (const path of [...(doc.holds ?? []), ...[...first.keys()].filter(goes)])

@@ -130,7 +130,7 @@ describe('the files a markdown document shows or links to', () => {
 });
 
 describe('the files data shows or links to', () => {
-	it('are the values that are a path as a whole', () => {
+	it('are the values the page draws the file of, and its $refs', () => {
 		expect(
 			filesOf({
 				image: 'img/p.png',
@@ -139,7 +139,6 @@ describe('the files data shows or links to', () => {
 			})
 		).toEqual([
 			{ path: 'img/p.png', written: 'img/p.png', shown: true },
-			{ path: 'a.csv', written: ' ./a.csv', shown: false },
 			{
 				path: 'b.json',
 				written: 'b.json#/Money',
@@ -183,8 +182,7 @@ describe('the files data shows or links to', () => {
 		});
 		for (const payload of [json, btoa(json)])
 			expect(filesOf({ payload }), payload).toEqual([
-				{ path: 'img/p.png', written: 'img/p.png', shown: true },
-				{ path: 'b.json', written: 'b.json', shown: false }
+				{ path: 'img/p.png', written: 'img/p.png', shown: true }
 			]);
 		expect(paths(inText('| x |\n| - |\n| {"photo":"img/p.png"} |'))).toEqual([
 			'img/p.png'
@@ -192,9 +190,66 @@ describe('the files data shows or links to', () => {
 	});
 
 	it('are looked for once in parts that repeat', () => {
-		let value: unknown = { f: 'a.csv' };
+		let value: unknown = { f: 'img/p.png' };
 		for (let i = 0; i < 60; i++) value = [value, value];
-		expect(paths(filesOf(value))).toEqual(['a.csv']);
+		expect(paths(filesOf(value))).toEqual(['img/p.png']);
+	});
+
+	it('are not a path the page writes as text, which nobody can open there', () => {
+		expect(filesOf({ source: 'a.csv', rows: [{ f: 'b.json' }] })).toEqual([]);
+		// The link format links addresses on the web alone.
+		expect(
+			filesOf({ source: 'a.csv' }, '', { source: { format: 'link' } })
+		).toEqual([]);
+	});
+
+	describe('where the link option leads', () => {
+		const rows = [
+			{ id: 'a', source: 'a.csv', n: 1 },
+			{ id: 'b', source: null, n: 2 }
+		];
+		const found = (auiOptions: AuiOptions, value: unknown = rows) =>
+			paths(filesOf(value, '', auiOptions));
+
+		it('from a text, a number, and a field inside an item', () => {
+			expect(found({ source: { link: 'source' } })).toEqual(['a.csv']);
+			expect(found({ '$[].id': { link: "id + '.csv'" } })).toEqual(['a.csv']);
+			expect(found({ n: { link: "'a.csv#L' + n" } })).toEqual(['a.csv']);
+		});
+
+		it('from a field the compute option adds', () => {
+			const compute = { open: "'Open'" };
+			expect(found({ $: { compute }, open: { link: 'source' } })).toEqual([
+				'a.csv'
+			]);
+			// Without it there is no such field to click.
+			expect(found({ open: { link: 'source' } })).toEqual([]);
+		});
+
+		it('from each item of a list', () => {
+			expect(
+				found(
+					{ '$.files[]': { link: 'files' } },
+					{ files: ['a.csv', 'b.json'] }
+				)
+			).toEqual(['a.csv', 'b.json']);
+		});
+
+		it('from a table and a data block in markdown', () => {
+			expect(
+				paths(
+					filesOf(parseMarkdown('| f |\n| - |\n| a.csv |\n'), '', {
+						f: { link: 'f' }
+					})
+				)
+			).toEqual(['a.csv']);
+		});
+
+		it('not from a masked one', () => {
+			expect(
+				found({ source: { link: 'source' } }, [{ source: '•••' }])
+			).toEqual([]);
+		});
 	});
 });
 

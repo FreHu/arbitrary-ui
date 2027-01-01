@@ -331,10 +331,79 @@ describe('carriedFiles', () => {
 			});
 		});
 
-		it('takes a linked file without an extension', async () => {
+		it('takes a linked file without an extension, which the folder’s list lacks', async () => {
+			const asked: string[] = [];
+			const files: Record<string, string> = {
+				LICENSE: 'MIT',
+				'.env': 'KEY=1',
+				'.git/config': 'x',
+				'node_modules/x/LICENSE': 'x'
+			};
+			const got = await carriedFiles(
+				[],
+				[],
+				(p) => {
+					asked.push(p);
+					return Promise.resolve(
+						files[p] === undefined ? undefined : enc.encode(files[p])
+					);
+				},
+				{
+					...doc(),
+					value: parseMarkdown(
+						'[L](LICENSE) [d](docs/) [e](.env) [g](.git/config) [m](node_modules/x/LICENSE) [w](https://x.example/LICENSE)'
+					)
+				}
+			);
+			expect([...got.files.keys()]).toEqual(['LICENSE']);
+			expect(got.linked).toEqual(['LICENSE']);
+			expect(asked.filter((p) => !p.includes('aui'))).toEqual([
+				'LICENSE',
+				'docs'
+			]);
+		});
+
+		it('takes what the document’s link option leads to from a file it embeds', async () => {
+			const files = {
+				'rows.csv': 'id,source\n1,a.json\n',
+				'a.json': '{}'
+			};
+			const at = (auiOptions: AuiOptions, text: string) =>
+				carry(files, parseMarkdown(text), { auiOptions });
+			const own = { source: { link: 'source' } };
+			expect(await at(own, '[R](rows.csv "embed")')).toEqual([
+				'a.json',
+				'rows.csv'
+			]);
 			expect(
-				await carry({ LICENSE: 'MIT' }, parseMarkdown('[L](LICENSE)'))
-			).toEqual(['LICENSE']);
+				await at(
+					{ '$.blocks.rows[].source': { link: 'source' } },
+					'[R](rows.csv "embed")'
+				)
+			).toEqual(['a.json', 'rows.csv']);
+			// Opened by itself, it shows by its own options.
+			expect(await at(own, '[R](rows.csv)')).toEqual(['rows.csv']);
+		});
+
+		it('is not masked by a document that stays behind', async () => {
+			const files = {
+				'one.md': '[2](two.md)',
+				'two.md': '[P](people.csv "embed")',
+				'two.aui.json': '{ "email": { "mask": "redact" } }',
+				'people.csv': 'name,email\nAnn,ann@example.com\n'
+			};
+			const value = parseMarkdown('[1](one.md) [P](people.csv)');
+			// Read, as a mask of the document reaches it, or not read at all.
+			for (const auiOptions of [
+				{},
+				{ name: { mask: 'redact' } }
+			] as AuiOptions[]) {
+				const got = await carriedOf(files, value, { auiOptions });
+				expect([...got.files.keys()]).not.toContain('two.md');
+				expect(
+					new TextDecoder().decode(got.files.get('people.csv')?.bytes)
+				).toContain('ann@');
+			}
 		});
 
 		it('masks an embedded file by its block’s mask however its path is written', async () => {

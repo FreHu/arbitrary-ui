@@ -35,9 +35,13 @@ export function optionFiles(
 		else if (typeof v === 'string')
 			for (const [, single, double] of v.matchAll(QUOTED)) {
 				const text = single ?? double;
-				const drawn =
-					!links && drawsFile(formatValue(undefined, text, undefined, {}).kind);
-				const as = drawn ? 'shown' : 'linked';
+				// A path any other formula gives is text on the page, unless it draws the file.
+				if (
+					!links
+					&& !drawsFile(formatValue(undefined, text, undefined, {}).kind)
+				)
+					continue;
+				const as = links ? 'linked' : 'shown';
 				if (add(text, as) === undefined) add(urlPath(text), as);
 			}
 	};

@@ -49,7 +49,7 @@ const CASES: [name: string, naming: string, masking: string][] = [
 	['people.csv', 'an embed', 'its own aui file'],
 	['people.csv', 'a link in a file it links', 'its own aui file'],
 	['people.csv', 'an embed in a file it embeds', 'its own aui file'],
-	['people.csv', 'a path in data', 'its own aui file'],
+	['people.csv', 'a link option', 'its own aui file'],
 	['people.csv', 'a link', 'its folder’s aui.json'],
 	['people.csv', 'a link', 'an entry of its folder’s aui.json'],
 	['people.csv', 'a link', 'the document’s aui file'],

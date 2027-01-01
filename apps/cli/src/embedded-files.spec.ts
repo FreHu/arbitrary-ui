@@ -258,6 +258,16 @@ describe('a page of a markdown file', () => {
 		expect(said).toEqual([]);
 	});
 
+	it('carries a LICENSE it links to, and no folder', async () => {
+		const { carried, said } = await pageOf({
+			'README.md': '[L](LICENSE) [d](docs) [no](NOTICE)\n',
+			LICENSE: 'MIT',
+			'docs/a.md': '# A'
+		});
+		expect(carried).toEqual(['LICENSE']);
+		expect(said).toEqual([]);
+	});
+
 	it('finds one written in another letter case, with what lies beside it', async () => {
 		const { carried } = await pageOf({
 			'report.md': '[T](Data/T.csv "embed")\n',
