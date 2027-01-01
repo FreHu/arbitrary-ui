@@ -604,7 +604,9 @@ export async function explorerMenu(
 		await page.waitForTimeout(500);
 		if (await entry.first().isVisible()) break;
 		if (tries === 20)
-			throw new Error(`No “${item}” in the menu of ${await target.innerText()}`);
+			throw new Error(
+				`No “${item}” in the menu of ${await target.innerText()}`
+			);
 		await page.keyboard.press('Escape');
 	}
 	await pickContextMenu(page, item);
