@@ -10,6 +10,7 @@ import {
 	patternPath,
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
+import type { LinkedPlace } from '@arbitrary-ui/viewer/render/diagram/linked-files.svelte.ts';
 import type { EditorPlace } from '#web/editor/codemirror.ts';
 import { FOLDER_MODES } from '#web/workspace/listing.ts';
 import { PANES, type LinkedLayout, type Pane } from './pane-layout.ts';
@@ -155,6 +156,8 @@ export interface ViewState {
 	panes: [Pane, Pane];
 	preview?: number;
 	editor?: EditorPlace;
+	/** Holds which documents were open in the list of a markdown file's links, and where it was. */
+	linked?: LinkedPlace;
 	/** Names files compared that showed, kept in the page's memory: Back shows them again, unsaved view choices included. */
 	comparison?: number;
 }

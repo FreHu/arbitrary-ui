@@ -184,7 +184,10 @@
 	import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 	import MarkdownStructure from '@arbitrary-ui/viewer/render/diagram/MarkdownStructure.svelte';
 	import { formatCount, formatList } from '@arbitrary-ui/core/i18n/intl';
-	import { DocumentFind } from '@arbitrary-ui/viewer/render/find/document-find.svelte.ts';
+	import {
+		DocumentFind,
+		type Searchable
+	} from '@arbitrary-ui/viewer/render/find/document-find.svelte.ts';
 	import ExampleChangedBar from './ExampleChangedBar.svelte';
 	import Banner from './Banner.svelte';
 	import EncodingNotice from './EncodingNotice.svelte';
@@ -510,16 +513,36 @@
 	}
 
 	/** Follows a link in the document shown: to a file shipped beside an example, else in the document's folder. */
-	const openHere = async (href: string) =>
-		(await followExampleLink(shown.besideExample?.beside, href, (files) =>
-			od.openFiles(files)
-		)) ?? followLink(ws, href, openLinked);
-	/** Follows a link in the structure's list: the file it opens is to be read, so the preview takes the page. */
-	async function openFromStructure(href: string) {
-		const r = await openHere(href);
-		if ('opened' in r && area.documentPage) area.pick('preview');
-		return r;
-	}
+	const openHere = async (
+		href: string,
+		through: OpensThrough = (open) => open
+	) =>
+		(await followExampleLink(
+			shown.besideExample?.beside,
+			href,
+			through((files: File[]) => od.openFiles(files))
+		)) ?? followLink(ws, href, through(openLinked));
+	/** Runs what opens a link's file, and something around it. */
+	type OpensThrough = <A extends unknown[]>(
+		open: (...at: A) => Promise<void>
+	) => (...at: A) => Promise<void>;
+	/**
+	 * Follows a link in the structure's list: the file it opens is to be read, so the preview takes the page. Back
+	 * returns to the list as it was.
+	 */
+	const openFromStructure = (href: string) =>
+		openHere(href, (open) => async (...at) => {
+			const was = od.shown;
+			const opening = Promise.withResolvers<void>();
+			jumps.jump(viewNow(), 'structure', opening.promise);
+			try {
+				await open(...at);
+				// Still the same where the reader chose to stay with changes not saved.
+				if (od.shown !== was && area.documentPage) area.pick('preview');
+			} finally {
+				opening.resolve();
+			}
+		});
 
 	// The file open last time opens again, read fresh from disk, when the browser still allows it.
 	// Read before the effect below runs, which clears it while nothing is open yet.
@@ -1281,6 +1304,7 @@
 		panes: area.panes,
 		preview: previewScroller()?.scrollTop,
 		editor: dataEditors().of.data?.place(),
+		linked: linkedView?.place(),
 		comparison: od.keepComparison()
 	});
 
@@ -1290,7 +1314,11 @@
 		if (scroller && view.preview !== undefined)
 			scroller.scrollTop = view.preview;
 		if (view.editor) dataEditors().of.data?.restore(view.editor);
+		if (view.linked && linkedView)
+			inBackground(linkedView.restore(view.linked));
 	}
+	/** Holds the list of a markdown file's links, where the structure shows one. */
+	let linkedView = $state<ReturnType<typeof MarkdownStructure>>();
 
 	/** Brings the value at `path` into view in every pane that shows the document, opening none. */
 	function revealAt(path: Path) {
@@ -1322,16 +1350,26 @@
 	 * structure mark its matches and follow the one gone to. The editor keeps its own Ctrl+F.
 	 */
 	const find = new DocumentFind();
+	/** Says the list of a markdown file's links is what shows of the document: the find then looks through its names. */
+	const listShows = $derived(
+		parsed.value instanceof MarkdownDoc
+			&& area.shown.includes('structure')
+			&& !area.shown.includes('preview')
+	);
+	/** Holds the names that list has, for the value it was made of. */
+	let listed = $state.raw<{ of: unknown } & Searchable>();
 	$effect(() => {
 		// The find covers what the preview shows: a match outside the selected part couldn't be shown, and one a
 		// mask covers would tell what it hides. Until the preview has a new document's, the last one's stays.
-		const s = shown.searchable;
+		const s = listShows ? listed : shown.searchable;
 		if (!s || s.of !== parsed.value) return;
 		untrack(() => find.setDocument(s.value, undefined, s.scope, s.masks));
 	});
 	$effect(() => {
 		const c = find.current;
-		if (c) untrack(() => revealPath(c.path, c.occurrence));
+		// A match in the list is a name's place in it, not one in the document.
+		if (c && !untrack(() => listShows))
+			untrack(() => revealPath(c.path, c.occurrence));
 	});
 	/** Says the Files pane shows: the folder being browsed. */
 	const filesShown = $derived(area.arranged.includes('files'));
@@ -2344,7 +2382,7 @@
 				onschemaerrors={(e) => (shown.schemaErrors = e)}
 				onsearchable={(s) => (shown.searchable = { of: parsed.value, ...s })}
 				duplicates={parsed.duplicates}
-				openLink={openHere}
+				openLink={(href) => openHere(href)}
 				atHeading={shown.linkedHeading}
 				auiOptions={settings.auiOptions}
 				choices={viewEdits.choices}
@@ -2774,13 +2812,12 @@
 					>
 						{#if parsed.hasValue && parsed.value instanceof MarkdownDoc}
 							<MarkdownStructure
+								bind:this={linkedView}
 								doc={parsed.value}
 								name={shown.shownName}
 								{settings}
 								{find}
-								onsearchable={area.shown.includes('preview')
-									? undefined
-									: (s) => (shown.searchable = { of: parsed.value, ...s })}
+								onsearchable={(s) => (listed = { of: parsed.value, ...s })}
 								linkPlaces={(hrefs) =>
 									linkPlaces(ws, shown.besideExample?.beside, hrefs)}
 								localFile={readBeside}
