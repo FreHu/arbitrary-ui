@@ -4,6 +4,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { baseName } from '@arbitrary-ui/core/input/file-name';
 	import { pageTitle } from '@arbitrary-ui/viewer/export/page';
+	import { activeElement } from '@arbitrary-ui/viewer/render/active-element';
 	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 	import type { LocalFile } from '@arbitrary-ui/viewer/render/context';
 	import ValueViewer from '@arbitrary-ui/viewer/ValueViewer.svelte';
@@ -77,11 +78,26 @@
 	$effect(() => {
 		document.title = file ? pageTitle(doc?.auiOptions ?? {}, file) : title;
 	});
+
+	let here = $state<HTMLElement>();
+	// The link that opened it went with its text: the keyboard goes on from the file's name.
+	$effect(() => {
+		if (current?.from !== undefined && !current.heading)
+			here?.focus({ preventScroll: true });
+	});
 </script>
 
 {#if current && file}
 	{const from = $derived(baseName(current.from ?? name))}
-	<nav class="au-back screen-only">
+	<!-- Ctrl+F on this line is the file's search, which takes the key with the focus in the file or nowhere. -->
+	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+	<nav
+		class="au-back screen-only"
+		onkeydown={(e) => {
+			if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f')
+				activeElement()?.blur();
+		}}
+	>
 		<button
 			type="button"
 			aria-label={t('document.backTo', { file: from })}
@@ -93,7 +109,13 @@
 			/>
 			{from}
 		</button>
-		<span class="here">{file}</span>
+		<span
+			bind:this={here}
+			class="here"
+			tabindex="-1"
+		>
+			{file}
+		</span>
 	</nav>
 	{#key current.path}
 		<div class="carried">
@@ -161,6 +183,7 @@
 		}
 		.here {
 			min-width: 0;
+			outline: none;
 			font-weight: 600;
 			overflow-wrap: anywhere;
 		}

@@ -29,6 +29,11 @@ export interface OpenLink {
 	(href: string, how?: LinkHow): LinkOpened | Promise<LinkOpened>;
 	/** Tells whether the host opens this link, for one that leaves the others to the browser; unset, it takes each. */
 	takes?: (href: string) => boolean;
+	/**
+	 * Gives the address that opens what a link leads to here, for the browser to open it in a tab and to copy it: a click
+	 * with a key held, and the middle button, are then the browser's. Undefined where the link's own does.
+	 */
+	address?: (href: string) => string | undefined;
 	/** Tells which links show as words, leading nowhere: to files whoever exported the page left out. */
 	words?: (href: string) => boolean;
 }
@@ -41,6 +46,21 @@ export type LinkPlaces = (
 /** Describes how the reader asked a link to open: `beside`, Shift held, beside what shows rather than in its place. */
 export interface LinkHow {
 	beside?: boolean;
+}
+
+/** Holds a link's address as the document writes it, where it has one that opens here (OpenLink.address). */
+const WRITTEN = 'auHref';
+
+/** Gives a link's address as the document writes it. */
+export const hrefOf = (a: HTMLAnchorElement) =>
+	a.dataset[WRITTEN] ?? a.getAttribute('href') ?? '';
+
+/** Gives a link the address that opens it here, before the browser reads it: as the pointer or the keyboard comes to it. */
+export function addressed(a: HTMLAnchorElement, open: OpenLink | undefined) {
+	const to = open?.address?.(hrefOf(a));
+	if (to === undefined || a.getAttribute('href') === to) return;
+	a.dataset[WRITTEN] ??= a.getAttribute('href') ?? '';
+	a.href = to;
 }
 
 /**

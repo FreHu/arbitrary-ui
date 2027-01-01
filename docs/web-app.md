@@ -137,7 +137,7 @@ Without linked files nothing is asked, and a message after the export names the 
 > [!WARNING]
 > Hidden fields go out with the files, masked values don't. A file you only mention in a sentence stays behind, and so does a path in data that shows as text. Check the files before you send them ([what a page holds](security.md#exported-pages)).
 
-**A click on a link in the page opens the file it leads to**, in the document's place, if the page carries it: a table with its own labels and masks, a text, a picture, a PDF. The arrow above it and the browser's **Back** return to where you were. The address names the file, so a refresh stays there, and print and search take the file you see. Any other link works as the browser has it, also one to a web page (`.html`), which can lie beside the exported page on a server.
+**A click on a link in the page opens the file it leads to**, in the document's place, if the page carries it: a table with its own labels and masks, a text, a picture, a PDF. The arrow above it and the browser's **Back** return to where you were. The address names the file, so a refresh stays there, and print and search take the file you see. With **Ctrl** held, or with the middle button, it opens in a tab. Any other link works as the browser has it, also one to a web page (`.html`), which can lie beside the exported page on a server.
 
 A Parquet file, a workbook, a photo or a song goes into the zip as it is. The last two choices can be switched off, or write JSON where your file's format can't be written back. The menu says which before you click.
 

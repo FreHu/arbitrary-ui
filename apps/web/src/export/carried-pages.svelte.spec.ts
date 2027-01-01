@@ -15,7 +15,7 @@ const FILES: Record<string, string> = {
 	'data/orders.aui.json':
 		'{"id":{"label":"Order"},"mail":{"mask":true},"note":{"hidden":true}}',
 	'data/orders.css': '.au-table th { color: rgb(1, 2, 3); }',
-	'docs/method.md': `# Method\n\n[the orders](../data/orders.csv) [the report](../report.md) [raw](raw.csv)\n\n[Rows](rows.csv "embed")\n\n${WORDS}## Prices\n\nEach.\n\n${WORDS}`,
+	'docs/method.md': `# Method\n\n[the orders](../data/orders.csv) [the report](../report.md) [raw](raw.csv) [this text](method.md)\n\n[Rows](rows.csv "embed")\n\n${WORDS}## Prices\n\nEach.\n\n${WORDS}`,
 	'docs/rows.csv': 'city\nBrno\n'
 };
 const REPORT = `# Report\n\n[method](docs/method.md) [prices](docs/method.md#prices) [gone](gone.csv) [other](other.html) [capitals](DATA/Orders.csv)\n\n${WORDS}[orders](data/orders.csv)\n\n${WORDS}`;
@@ -135,6 +135,63 @@ describe('a link in an exported page', () => {
 			['other', true]
 		]);
 		await expect.element(heading('Report')).toBeVisible();
+	});
+});
+
+describe('the keyboard and the other buttons of the mouse', () => {
+	it('goes on from the file opened, and after the way back from the link that opened it', async () => {
+		await draw();
+		const orders = link('orders').element() as HTMLElement;
+		orders.focus();
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(columns).toContain('Order');
+		await expect
+			.poll(() => document.activeElement?.textContent?.trim())
+			.toBe('orders.csv');
+		await userEvent.keyboard('{Shift>}{Tab}{/Shift}{Enter}');
+		await expect.element(heading('Report')).toBeInTheDocument();
+		await expect.element(link('orders')).toHaveFocus();
+	});
+
+	it('leaves a tab to the browser, at an address that opens the file', async () => {
+		await draw();
+		const left: string[] = [];
+		const see = (e: MouseEvent) => {
+			const a = (e.target as Element).closest('a')!;
+			if (!e.defaultPrevented) left.push(new URL(a.href).hash);
+			e.preventDefault();
+		};
+		addEventListener('click', see);
+		addEventListener('auxclick', see);
+		try {
+			await link('prices').click({ modifiers: ['Control'] });
+			await link('orders').click({ button: 'middle' });
+		} finally {
+			removeEventListener('click', see);
+			removeEventListener('auxclick', see);
+		}
+		expect(left).toEqual([
+			'#file=docs/method.md&at=prices',
+			'#file=data/orders.csv'
+		]);
+		await expect.element(heading('Report')).toBeInTheDocument();
+		// A plain click still opens it here.
+		await link('orders').click();
+		await expect.poll(columns).toContain('Order');
+	});
+
+	it('goes to the top on a link to the text it is in, which is no step', async () => {
+		await draw();
+		await link('method').click();
+		await expect.element(heading('Method')).toBeVisible();
+		const steps = vi.spyOn(history, 'pushState');
+		scrollTo(0, 800);
+		(link('this text').element() as HTMLElement).click();
+		await expect.poll(() => scrollY).toBe(0);
+		expect(steps).not.toHaveBeenCalled();
+		steps.mockRestore();
+		await arrow('report.md').click();
+		await expect.element(heading('Report')).toBeInTheDocument();
 	});
 });
 

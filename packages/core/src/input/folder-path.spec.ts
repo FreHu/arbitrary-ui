@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	amongFiles,
 	folderOf,
 	folderPath,
 	inFolder,
@@ -132,6 +133,18 @@ describe('linkTarget', () => {
 	it("is undefined for a path the folder can't have", () => {
 		// Addresses and bad escapes: urlPath's spec above.
 		expect(linkTarget('docs', 'docs\\setup.md')).toBeUndefined();
+	});
+});
+
+describe('amongFiles', () => {
+	it('finds among files all known what inFolder finds in their folder', () => {
+		const files = ['Docs/setup.md', 'a.md', 'A.md'];
+		expect(amongFiles('docs/SETUP.md', files)).toEqual({
+			path: 'Docs/setup.md'
+		});
+		expect(amongFiles('a.md', files)).toEqual({ path: 'a.md' });
+		expect(amongFiles('a.MD', files)).toEqual({ several: ['A.md', 'a.md'] });
+		expect(amongFiles('docs/none.md', files)).toBeUndefined();
 	});
 });
 

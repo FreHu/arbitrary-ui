@@ -16,7 +16,11 @@ import {
 	FolderFiles
 } from '@arbitrary-ui/core/input/document-files';
 import { baseName, extensionOf } from '@arbitrary-ui/core/input/file-name';
-import { folderOf, joinPath } from '@arbitrary-ui/core/input/folder-path';
+import {
+	folderOf,
+	joinPath,
+	namesAmong
+} from '@arbitrary-ui/core/input/folder-path';
 import { placesOfLinks } from '@arbitrary-ui/core/input/follow-link';
 import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
 import {
@@ -229,13 +233,7 @@ export function besideOf(path: string): string[] {
 /** Makes what says where links lead in the folder, for links from its root. */
 export function placesAmong({ files, read }: Folder) {
 	const listed = new Set(files);
-	const names = (dir: string) => {
-		const start = dir && `${dir}/`;
-		const found = files.flatMap((f) =>
-			f.startsWith(start) ? [f.slice(start.length).split('/')[0]] : []
-		);
-		return Promise.resolve(found.length ? [...new Set(found)] : undefined);
-	};
+	const names = (dir: string) => Promise.resolve(namesAmong(files, dir));
 	return (hrefs: readonly string[]) =>
 		placesOfLinks('', hrefs, names, async (path) => {
 			if (listed.has(path)) return 'file';

@@ -5,9 +5,11 @@ import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { followLink } from '@arbitrary-ui/core/input/follow-link';
 import {
 	folderOf,
+	amongFiles,
 	folderPath,
 	inFolder,
 	linkTarget,
+	namesAmong,
 	readInFolder
 } from '@arbitrary-ui/core/input/folder-path';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
@@ -19,7 +21,8 @@ import {
 import { bytesOf, textIn } from '@arbitrary-ui/core/input/text-in';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import type { LocalFile } from '@arbitrary-ui/viewer/render/context';
-import type { OpenLink } from '@arbitrary-ui/viewer/render/links';
+import { hrefOf, type OpenLink } from '@arbitrary-ui/viewer/render/links';
+import { activeElement } from '@arbitrary-ui/viewer/render/active-element';
 import {
 	docShown,
 	type DocShown
@@ -32,6 +35,26 @@ export interface Place {
 	heading?: string;
 }
 
+/** Names a link of a text: its address as written, and which of those with it. */
+interface Clicked {
+	href: string;
+	nth: number;
+}
+
+/** Lists the links with the address `href`, in their order. */
+const linksTo = (href: string) =>
+	[...document.querySelectorAll<HTMLAnchorElement>('a[href]')].filter(
+		(a) => hrefOf(a) === href
+	);
+
+/** Names the link that has the keyboard, as one does that is clicked. */
+function clickedLink(): Clicked | undefined {
+	const a = activeElement();
+	if (!(a instanceof HTMLAnchorElement)) return undefined;
+	const href = hrefOf(a);
+	return { href, nth: linksTo(href).indexOf(a) };
+}
+
 /** Holds what an entry of the browser's history keeps, to come back to it. */
 interface Entry extends Place {
 	/** Counts the entries of this page up to it. */
@@ -40,6 +63,8 @@ interface Entry extends Place {
 	from?: string;
 	/** Holds how far down it was as the reader left it. */
 	top?: number;
+	/** Holds the link they left it by. */
+	clicked?: Clicked;
 }
 
 /** Holds the carried file shown. */
@@ -75,16 +100,22 @@ const WEB_PAGE = /\.html?$/i;
 /** Waits this many frames for the page to be as long as it was, as its tables and pictures draw. */
 const FRAMES = 90;
 
-/** Scrolls to where the reader was, as soon as the page is long enough, unless they scroll first. */
-function scrollBack(top: number) {
+/** Scrolls to where the reader was, as soon as the page is long enough, unless they scroll first, and gives the link they left by the keyboard. */
+function scrollBack(top: number, clicked?: Clicked) {
 	let left = FRAMES;
 	const stop = () => (left = 0);
 	const own = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const;
 	for (const e of own) addEventListener(e, stop, { once: true, passive: true });
+	let link = clicked;
 	requestAnimationFrame(function step() {
+		const a = link && linksTo(link.href)[link.nth];
+		if (a) {
+			a.focus({ preventScroll: true });
+			link = undefined;
+		}
 		if (left-- > 0) {
 			scrollTo({ top, behavior: 'instant' });
-			if (Math.abs(scrollY - top) > 1) {
+			if (Math.abs(scrollY - top) > 1 || link) {
 				requestAnimationFrame(step);
 				return;
 			}
@@ -192,8 +223,19 @@ export class CarriedPages {
 				if (!target || 'outside' in target || !target.path) return false;
 				const name = baseName(target.path);
 				if (WEB_PAGE.test(name) || isBinaryFile(name)) return false;
-				const path = target.path.toLowerCase();
-				return this.#listed().some((p) => p.toLowerCase() === path);
+				const found = amongFiles(target.path, this.#listed());
+				return (
+					!!found && ('several' in found || this.#listed().includes(found.path))
+				);
+			},
+			address: (href: string) => {
+				const target = linkTarget(this.#dir, href);
+				if (!target || !('path' in target) || !this.openLink.takes?.(href))
+					return undefined;
+				const found = amongFiles(target.path, this.#listed());
+				if (!found || 'several' in found) return undefined;
+				const path = found.path === this.#name ? undefined : found.path;
+				return here(hashOf({ path, heading: target.fragment }) || '#');
 			}
 		}
 	);
@@ -230,17 +272,7 @@ export class CarriedPages {
 	/** Lists what a link may lead to: the files carried, and the document the page was made of. */
 	#listed = () => [...this.#paths(), this.#name];
 
-	#namesIn = (dir: string) => {
-		const start = dir && `${dir}/`;
-		// Made and read in one call: not state.
-		// eslint-disable-next-line svelte/prefer-svelte-reactivity
-		const names = new Set(
-			this.#listed().flatMap((p) =>
-				p.startsWith(start) ? [p.slice(start.length).split('/')[0]] : []
-			)
-		);
-		return Promise.resolve(names.size ? [...names] : undefined);
-	};
+	#namesIn = (dir: string) => Promise.resolve(namesAmong(this.#listed(), dir));
 
 	readonly #disk = {
 		find: (path: string) => inFolder(path, this.#namesIn),
@@ -253,6 +285,12 @@ export class CarriedPages {
 	/** Shows `place` as a step of its own, which Back takes back. */
 	async #open(place: Place) {
 		const asked = ++this.#asked;
+		// A link to the text it is in moves in it, and is no step.
+		if (place.path === this.#entry.path) {
+			if (place.heading) this.#goTo({ fragment: place.heading });
+			else scrollTo({ top: 0, behavior: 'instant' });
+			return { opened: true as const };
+		}
 		let shown: DocShown | undefined;
 		try {
 			shown =
@@ -265,7 +303,7 @@ export class CarriedPages {
 		const from = left.path ?? this.#name;
 		history.scrollRestoration = 'manual';
 		this.#tops.delete(left.n);
-		keep({ ...left, top: scrollY }, location.hash);
+		keep({ ...left, top: scrollY, clicked: clickedLink() }, location.hash);
 		this.#entry = { n: left.n + 1, from, ...place };
 		keep(this.#entry, hashOf(place), true);
 		this.#show(shown);
@@ -288,7 +326,13 @@ export class CarriedPages {
 		if (asked !== this.#asked) return;
 		// Where it was wins over the heading it was first opened at.
 		this.#show(shown, top > 0);
-		scrollBack(top);
+		scrollBack(top, entry.clicked);
+	}
+
+	/** Goes to a heading of the text shown. */
+	#goTo(heading: { fragment: string }) {
+		if (this.current) this.current = { ...this.current, heading };
+		else this.heading = heading;
 	}
 
 	#show(shown: DocShown | undefined, there = false) {
@@ -340,6 +384,9 @@ const KEY = 'carried';
 /** Gives what the history entry shown keeps of this page. */
 const entryKept = () => (history.state as { [KEY]?: Entry } | null)?.[KEY];
 
+/** Gives the page's own address, ending in `hash`. */
+const here = (hash: string) => location.href.replace(/#.*$/s, '') + hash;
+
 /** Keeps `entry` in the history entry shown, or in a new one, under the address that ends in `hash`. */
 function keep(entry: Entry, hash: string, anew = false) {
 	const state = { [KEY]: entry };
@@ -348,7 +395,7 @@ function keep(entry: Entry, hash: string, anew = false) {
 			? history.pushState(state, '', ...url)
 			: history.replaceState(state, '', ...url);
 	try {
-		write(location.href.replace(/#.*$/s, '') + hash);
+		write(here(hash));
 	} catch {
 		// A frame that may not change its address still has a history.
 		write();

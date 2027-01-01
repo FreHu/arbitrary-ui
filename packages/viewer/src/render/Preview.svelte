@@ -123,7 +123,7 @@
 	import IconSprite from './IconSprite.svelte';
 	import FollowerNote from './FollowerNote.svelte';
 	import { LinkFollower } from './link-follower.svelte.ts';
-	import { goTo, headingIn, type OpenLink } from './links';
+	import { addressed, goTo, headingIn, hrefOf, type OpenLink } from './links';
 	import type {
 		GroupCommands,
 		PickedCommands,
@@ -1037,7 +1037,7 @@
 		if (e.defaultPrevented || e.button !== 0) return;
 		const a = linkOf(e);
 		if (!a) return;
-		const href = a.getAttribute('href') ?? '';
+		const href = hrefOf(a);
 		if (href.startsWith('#')) {
 			if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 			e.preventDefault();
@@ -1060,9 +1060,16 @@
 			const a = e.button === 1 ? linkOf(e) : undefined;
 			if (a) follower.click(e, a);
 		};
+		const reached = (e: Event) => {
+			const a = (e.target as Element).closest?.<HTMLAnchorElement>('a[href]');
+			if (a) addressed(a, openLink);
+		};
+		const REACHED = ['pointerover', 'pointerdown', 'focusin'] as const;
 		el.addEventListener('click', handler);
 		el.addEventListener('auxclick', middle);
+		for (const type of REACHED) el.addEventListener(type, reached);
 		return () => {
+			for (const type of REACHED) el.removeEventListener(type, reached);
 			el.removeEventListener('click', handler);
 			el.removeEventListener('auxclick', middle);
 		};

@@ -4,6 +4,7 @@ import type { Created } from '@arbitrary-ui/core/input/follow-link';
 import { urlPath } from '@arbitrary-ui/core/input/folder-path';
 import { inBackground } from './in-background';
 import {
+	hrefOf,
 	linkFromRoot,
 	shutBecause,
 	type LinkHow,
@@ -12,7 +13,7 @@ import {
 
 /** Gives a link's own address, when it is a path in the document's folder: not `#…`, `https:`, `//host`. */
 function pathLink(a: HTMLAnchorElement) {
-	const href = a.getAttribute('href') ?? '';
+	const href = hrefOf(a);
 	return href.startsWith('#') || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href)
 		? undefined
 		: href;
@@ -42,6 +43,12 @@ export class LinkFollower {
 		const open = this.#open();
 		if (!open || href === undefined || e.button > 1) return;
 		if (open.takes?.(href) === false) return;
+		// The link's own address opens it in a tab or a window.
+		if (
+			open.address
+			&& (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)
+		)
+			return;
 		e.preventDefault();
 		inBackground(
 			this.follow(a, href, e.button ? undefined : { beside: e.shiftKey })

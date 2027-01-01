@@ -118,12 +118,45 @@ export async function inFolder(
 	path: string,
 	namesIn: (dir: string) => Promise<readonly string[] | undefined>
 ): Promise<FolderMatch | undefined> {
+	const look = lookedUp(path);
+	let step = look.next();
+	while (!step.done) step = look.next(await namesIn(step.value));
+	return step.value;
+}
+
+/** Does what inFolder does in a folder whose files are all known: `files`, by their paths from the root. */
+export function amongFiles(
+	path: string,
+	files: readonly string[]
+): FolderMatch | undefined {
+	const look = lookedUp(path);
+	let step = look.next();
+	while (!step.done) step = look.next(namesAmong(files, step.value));
+	return step.value;
+}
+
+/** Lists the folder `dir` ('' for the root) of a folder that holds `files`, by their paths; undefined for no folder. */
+export function namesAmong(
+	files: readonly string[],
+	dir: string
+): string[] | undefined {
+	const start = dir && `${dir}/`;
+	const names = files.flatMap((f) =>
+		f.startsWith(start) ? [f.slice(start.length).split('/')[0]] : []
+	);
+	return names.length ? [...new Set(names)] : undefined;
+}
+
+/** Looks `path` up as inFolder says, asking for the names in one folder after another. */
+function* lookedUp(
+	path: string
+): Generator<string, FolderMatch | undefined, readonly string[] | undefined> {
 	let found = [''];
 	for (const part of path.split('/')) {
 		const lower = part.toLowerCase();
 		const next: string[] = [];
 		for (const dir of found)
-			for (const name of (await namesIn(dir)) ?? [])
+			for (const name of (yield dir) ?? [])
 				if (name.toLowerCase() === lower)
 					next.push(dir ? `${dir}/${name}` : name);
 		if (!next.length) return undefined;
