@@ -203,6 +203,30 @@ describe('the files data shows or links to', () => {
 		).toEqual([]);
 	});
 
+	it('are the pictures the compute option puts together', () => {
+		const auiOptions = {
+			$: { compute: { pic: "'img/' + id + '.png'", text: "id + '.csv'" } },
+			'$.blocks[0].rows': { compute: { pic: "'img/' + id + '.png'" } }
+		};
+		const rows = [
+			{ id: 'p', $ref: 'b.json' },
+			{ id: 'a', $ref: 'b.json' }
+		];
+		expect(paths(filesOf(rows, '', auiOptions)).sort()).toEqual([
+			'b.json',
+			'img/p.png'
+		]);
+		expect(
+			paths(
+				filesOf(
+					parseMarkdown('| id | n |\n| - | - |\n| p | 1 |\n| q | 2 |\n'),
+					'',
+					auiOptions
+				)
+			)
+		).toEqual(['img/p.png', 'img/q.png']);
+	});
+
 	describe('where the link option leads', () => {
 		const rows = [
 			{ id: 'a', source: 'a.csv', n: 1 },
@@ -222,6 +246,19 @@ describe('the files data shows or links to', () => {
 			expect(found({ $: { compute }, open: { link: 'source' } })).toEqual([
 				'a.csv'
 			]);
+			expect(
+				found({
+					$: { compute: { file: "id + '.csv'" } },
+					id: { link: 'file' }
+				})
+			).toEqual(['a.csv']);
+			// In a wrapper the page takes off.
+			expect(
+				found(
+					{ $: { compute: { file: "id + '.csv'" } }, id: { link: 'file' } },
+					{ edges: rows.map((node) => ({ node })) }
+				)
+			).toEqual(['a.csv']);
 			// Without it there is no such field to click.
 			expect(found({ open: { link: 'source' } })).toEqual([]);
 		});

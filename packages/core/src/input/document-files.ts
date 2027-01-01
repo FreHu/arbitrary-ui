@@ -14,10 +14,11 @@ import {
 	type MarkdownBlock,
 	type MarkdownReference
 } from '../infer/markdown';
-import { placedOptions } from '../infer/as-shown';
+import { placedOptions, readied } from '../infer/as-shown';
+import { isPrimitive } from '../infer/shape';
+import { shownTable } from '../infer/shown-table';
 import { formatValue } from '../infer/values';
 import { openedText } from '../infer/values/mask';
-import { linkFor } from '../infer/values/links';
 import { isImageLink } from '../infer/values/media';
 import { own } from '../infer/record';
 import { fileTypeOf, valueKinds } from '../plugins';
@@ -229,16 +230,35 @@ function references(
 	};
 	const openApi = isOpenApi(value);
 	const path = [...at];
-	const { linked, computed } = formulas ? linkColumns(layers) : NO_LINKS;
-	const addLink = (href: string | undefined) => {
-		if (href !== undefined) out.push({ address: href, shown: false });
+	const { linked, computes } = formulas ? formulasIn(layers) : NO_FORMULAS;
+	/** Adds where the `link` option of the field `key` of `item` leads, whose value is `v`. */
+	const addLink = (key: string, v: unknown, item: unknown) => {
+		const f = shownAs(key, v as string, item);
+		if (!drawsFile(f.kind) && f.href !== undefined)
+			out.push({ address: f.href, shown: false });
 	};
-	/** Adds where the `link` option of a field of `item` that the `compute` option adds leads. */
-	const addComputed = (item: Record<string, unknown>) => {
-		for (const name of computed) {
-			if (Object.hasOwn(item, name)) continue;
-			const link = optionsAt(layers, [...path, name])?.link;
-			if (link) addLink(linkFor(link, item)?.href);
+	/** Adds what the columns that the `compute` option adds to the table at `v` show, and the links that read them. */
+	const addComputed = (v: unknown, parent: unknown) => {
+		if (!optionsAt(layers, path)?.compute) return;
+		const last = path.at(-1);
+		const table = shownTable(
+			v,
+			typeof last === 'string' ? last : undefined,
+			parent,
+			[...path],
+			(at) => optionsAt(layers, at),
+			{ budgetMs: Infinity }
+		);
+		if (!table) return;
+		const given = table.columns.filter(
+			(c) => linked.has(c) && !table.types.has(c)
+		);
+		for (const { key, cells } of table.rows) {
+			for (const c of table.types.keys())
+				inside([key, c], () => walk(cells[c], c, cells));
+			for (const c of given)
+				if (isPrimitive(cells[c]))
+					inside([key, c], () => addLink(c, cells[c], cells));
 		}
 	};
 	const shownAs = (key: string | undefined, v: string, parent: unknown) => {
@@ -270,18 +290,14 @@ function references(
 	// Shared parts (a YAML alias, a resolved `$ref`) are read once.
 	const seen = new Set<object>();
 	const walk = (v: unknown, key: string | undefined, parent: unknown) => {
-		if (v !== null && typeof v !== 'object' && key && linked.has(key)) {
-			// An item of a list shows without what holds the list.
-			const item = typeof path.at(-1) === 'number' ? undefined : parent;
-			const f = shownAs(key, v as string, item);
-			if (!drawsFile(f.kind)) addLink(f.href);
-		}
+		// An item of a list shows without what holds the list.
+		if (key && linked.has(key) && v !== null && typeof v !== 'object')
+			addLink(key, v, typeof path.at(-1) === 'number' ? undefined : parent);
 		if (typeof v === 'string') return text(key, v, parent);
 		if (v === null || typeof v !== 'object' || seen.has(v)) return;
 		seen.add(v);
 		if (v instanceof MarkdownDoc) return markdown(v);
-		if (computed.size && !Array.isArray(v))
-			addComputed(v as Record<string, unknown>);
+		if (computes) addComputed(v, parent);
 		for (const [k, x] of Array.isArray(v) ? v.entries() : Object.entries(v)) {
 			path.push(k);
 			walk(
@@ -300,7 +316,7 @@ function references(
 				addReferences([{ address: b.path, file: true, shown: true }]);
 			else if (b.kind === 'data')
 				inside(['blocks', i, 'value'], () =>
-					walk(b.value, undefined, undefined)
+					walk(asRead(b.value), undefined, undefined)
 				);
 			else if (b.kind === 'table') table(b, ['blocks', i, 'rows']);
 		}
@@ -311,44 +327,42 @@ function references(
 	) => {
 		for (const written of [...(b.links ?? []), ...(b.past ?? [])])
 			addReferences(markdownReferences(written));
-		for (const [r, row] of b.rows.entries()) {
-			if (computed.size) inside([...place, r], () => addComputed(row));
+		if (computes) inside(place, () => addComputed(b.rows, undefined));
+		for (const [r, row] of b.rows.entries())
 			for (const [c, cell] of Object.entries(row)) {
 				const markup = own(b.markup, c)?.[r];
 				if (markup) addReferences(markdownReferences(markup));
 				else inside([...place, r, c], () => walk(cell, c, row));
 			}
-		}
 	};
 	const inside = (steps: readonly (string | number)[], run: () => void) => {
 		path.push(...steps);
 		run();
 		path.length -= steps.length;
 	};
-	walk(value, undefined, undefined);
+	/** Gives data as the page reads it, wrappers off, where that says which table a `compute` option is for. */
+	const asRead = (v: unknown) => (computes ? readied(v).value : v);
+	walk(asRead(value), undefined, undefined);
 	return out;
 }
 
-const NO_LINKS = {
-	linked: new Set<string>(),
-	computed: new Set<string>()
-};
+const NO_FORMULAS = { linked: new Set<string>(), computes: false };
 
-/** Names the fields with a `link` option, and those among them that a `compute` option adds: most data has neither. */
-function linkColumns({ auiOptions, schemaOptions = {} }: OptionLayers) {
+/** Names the fields with a `link` option, and tells whether any option is `compute`: most data has neither. */
+function formulasIn({ auiOptions, schemaOptions = {} }: OptionLayers) {
 	const linked = new Set<string>();
-	const added = new Set<string>();
+	let computes = false;
 	for (const [key, { link, compute }] of [
 		...Object.entries(auiOptions),
 		...Object.entries(schemaOptions)
 	]) {
-		for (const name of Object.keys(compute ?? {})) added.add(name);
+		computes ||= !!compute;
 		const name =
 			bareName(key)?.name
 			?? parsePattern(key)?.findLast((s) => s !== '*' && !/^\d+$/.test(s));
 		if (link && name !== undefined) linked.add(name);
 	}
-	return { linked, computed: new Set([...added].filter((n) => linked.has(n))) };
+	return { linked, computes };
 }
 
 /** Limits how long a text is read as an address: no path is longer (folderPath). */
