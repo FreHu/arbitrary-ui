@@ -31,6 +31,7 @@ import {
 import type { NestedOptions } from '@arbitrary-ui/core/infer/search';
 import {
 	internalKey,
+	isEmpty,
 	isInternalKey,
 	type Extent
 } from '@arbitrary-ui/core/infer/guards';
@@ -45,6 +46,7 @@ import {
 import { asLabel, type Label } from '@arbitrary-ui/core/infer/keys';
 import { fieldLabels } from '../field-label';
 import {
+	addedColumnSource,
 	addedKeys,
 	fillAddedColumns,
 	addedColumnsFromOptions,
@@ -1103,20 +1105,36 @@ export class ColumnModel {
 
 	/**
 	 * Lists the headings of the data's own columns the table doesn't show: hidden ones, and those the `columns` option
-	 * leaves out, which the menu doesn't list either. Whoever sends the data sends them all the same.
+	 * leaves out, which the menu doesn't list either. Whoever sends the data sends them all the same. Of one that
+	 * shows in part, as a column added from inside it, the fields that don't; none that is empty in every row.
 	 */
 	readonly unseenLabels = $derived.by(() => {
 		const shown = new Set(this.available.filter((c) => !this.isHidden(c)));
-		return this.#host
-			.columns()
+		const own = this.#host.columns();
+		const inPart = new Set(
+			this.addedColumns.flatMap((p) =>
+				shown.has(p) ? (addedColumnSource(p, own) ?? []) : []
+			)
+		);
+		const rows = this.#host.rows();
+		return own
 			.filter(
 				(c) =>
 					!shown.has(c)
 					&& !isInternalKey(c)
 					&& !isIdColumn(c, this.#host.settings.ids)
 					&& !(c === '__typename' && this.#sameTypename)
+					&& rows.some(({ cells }) => !isEmpty(cells[c]))
 			)
-			.map((c) => this.labelOf(c));
+			.flatMap((c) =>
+				inPart.has(c)
+					? this.addableFields(c).flatMap((f) =>
+							f.shown || f.detail
+								? []
+								: [[this.labelOf(c), ...f.groups, f.label].join(' › ')]
+						)
+					: [this.labelOf(c)]
+			);
 	});
 
 	aggLabel = (fn: Aggregate, c: ColumnKey) =>

@@ -656,6 +656,7 @@ export interface MessageArgs {
 	'exportFiles.part': { count: number; n: string | number; total: string | number };
 	'exportFiles.settings': never;
 	'exportFiles.stops': { count: number; files: string | number };
+	'exportFiles.tiles': never;
 	'exportFiles.title': { file: string | number };
 	'exportFiles.unreadable': never;
 	'exportFiles.whole': never;

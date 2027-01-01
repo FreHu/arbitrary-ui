@@ -133,13 +133,19 @@ const LOOKED_INTO = 8 * 1024 * 1024;
 const NAMED_FIELDS = 5;
 
 /** Words the fields of a file that are hidden, and those masked. */
-export function coveredSaid({ hidden, masked, whole }: CoveredFields): Said[] {
+export function coveredSaid({
+	hidden,
+	masked,
+	whole,
+	tiles
+}: CoveredFields): Said[] {
 	if (whole) return [{ text: t('exportFiles.whole'), warn: false }];
 	const said = (
 		key: 'exportFiles.hidden' | 'exportFiles.masked',
 		of: string[]
 	) => t(key, { fields: namedLeftOut(of, NAMED_FIELDS), count: of.length });
 	return [
+		...(tiles ? [{ text: t('exportFiles.tiles'), warn: true }] : []),
 		...(hidden.length
 			? [{ text: said('exportFiles.hidden', hidden), warn: true }]
 			: []),

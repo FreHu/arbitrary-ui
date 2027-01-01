@@ -17,7 +17,6 @@ import {
 	copiedAs,
 	copyWithAddedFields
 } from '@arbitrary-ui/core/infer/data-copy';
-import { stringify } from '@arbitrary-ui/core/infer/json';
 import { type TextFormat } from '@arbitrary-ui/core/infer/locate';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { encodeForSave } from '@arbitrary-ui/core/input/fit-encoding';
@@ -54,6 +53,7 @@ import {
 	sizeOfOriginal,
 	type PartOut
 } from './linked-plan';
+import { dataWeight } from './data-weight';
 import { pack } from './page';
 export { maskNotesOf } from './export-page';
 export type { ComparedFiles, DocumentToExport, TextFile } from './export-page';
@@ -202,17 +202,16 @@ async function weightOf(
 ): Promise<number> {
 	const { work, original, comparison } = d;
 	if (!page && comparison) return comparedSize(comparison);
-	const packed = async (text: string) => ((await pack(text)).length * 3) / 4;
-	// A page holds the rows read, or what the select option found, not the file.
-	const cut = page && (d.part || part.selected);
-	const size = cut
-		? await packed(stringify(part.value) ?? '')
-		: (sizeOfOriginal(original) ?? (await packed(work.text)));
-	if (!page) return size;
+	if (!page)
+		return sizeOfOriginal(original) ?? ((await pack(work.text)).length * 3) / 4;
 	const { js, css } = await host.runtime();
 	// The few fonts a page keeps of them weigh little.
-	const [code, styles] = await Promise.all([pack(js), pack(withoutFonts(css))]);
-	return code.length + styles.length + (size * 4) / 3;
+	const [code, styles, data] = await Promise.all([
+		pack(js),
+		pack(withoutFonts(css)),
+		dataWeight(part.value)
+	]);
+	return code.length + styles.length + data;
 }
 
 /** Gives the folder of `d` with the check that keeps a linked markdown file from freezing this page. */

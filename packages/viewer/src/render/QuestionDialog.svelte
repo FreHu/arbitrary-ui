@@ -3,6 +3,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { activeElement } from './active-element';
+	import { composing } from './typing';
 
 	let {
 		title,
@@ -31,6 +32,13 @@
 
 	const heading = $props.id();
 
+	/** Keeps Enter held down, as from the button that asked, from pressing one here: each answer is a press of its own. */
+	function heldEnter(e: KeyboardEvent) {
+		if (composing(e) || !e.repeat || e.key !== 'Enter') return;
+		if ((e.target as Element).closest('button, [role=tree]'))
+			e.preventDefault();
+	}
+
 	/** Puts the dialog in the top layer, above everything, until it goes. */
 	function modal(node: HTMLDialogElement) {
 		const before = activeElement();
@@ -44,6 +52,7 @@
 
 <dialog
 	{@attach modal}
+	onkeydowncapture={heldEnter}
 	class={['modal question', dialogClass]}
 	aria-labelledby={heading}
 	onclose={() => onanswer(false)}

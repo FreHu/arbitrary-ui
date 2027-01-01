@@ -288,7 +288,7 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
  * Writes the document's script: packed by column, or gzipped as it is where that is smaller. What is packed
  * is unpacked and compared first, so a page never goes out with data that doesn't read back as it was.
  */
-async function documentScript(json: string): Promise<string> {
+export async function documentScript(json: string): Promise<string> {
 	const text = new TextEncoder().encode(json);
 	const packed = packColumns(json, text.length);
 	const columns =

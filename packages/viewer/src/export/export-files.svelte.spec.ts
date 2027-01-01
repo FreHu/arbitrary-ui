@@ -356,6 +356,79 @@ describe('the dialog of an export that links to files', () => {
 		).toEqual([hidden]);
 	});
 
+	/** Gives what is said of the document `text`, shown by `auiOptions`. */
+	const saidOf = async (text: string, auiOptions: AuiOptions) => {
+		const { asker, done } = await exporting(
+			{ name: 'd.json', text, auiOptions },
+			{ files: {} }
+		);
+		await settled();
+		await new Promise((r) => setTimeout(r, 30));
+		const said = [...document.querySelectorAll('.files > .said')].map((e) =>
+			e.textContent?.trim()
+		);
+		asker.answer(false);
+		await done;
+		return said;
+	};
+
+	it('warns of no column a comparison shows, and says that tiles leave fields out', async () => {
+		const columns = ['id'] as ColumnKey[];
+		const side = '[{"id":1,"pay":1},{"id":2,"pay":2}]';
+		const both = `{"a":${side},"b":${side.replace('"pay":2', '"pay":3')}}`;
+		expect(
+			await saidOf(both, {
+				$: { view: 'diff' },
+				'$.a': { columns },
+				'$.b': { columns }
+			})
+		).toEqual([]);
+		const tiles = { $: { view: 'tiles' } };
+		expect(
+			await saidOf('[{"name":"a","pay":1},{"name":"b","pay":2}]', tiles)
+		).toEqual([t('exportFiles.tiles')]);
+		expect(
+			await saidOf('[{"name":"a","pay":null},{"name":"b"}]', tiles)
+		).toEqual([]);
+	});
+
+	it('warns of no empty column, and of one shown in part names the rest', async () => {
+		const rows =
+			'[{"id":1,"gone":null,"who":{"name":"a","mail":"x"}},{"id":2,"gone":"","who":{"name":"b","mail":"y"}}]';
+		expect(
+			await saidOf(rows, {
+				$: { columns: ['id', 'who.name'] as ColumnKey[] }
+			})
+		).toEqual([t('exportFiles.hidden', { fields: 'Who › Mail', count: 1 })]);
+		expect(await saidOf(rows, { gone: { hidden: true } })).toEqual([]);
+	});
+
+	it('saves one file where Enter is held down', async () => {
+		const { saved, done } = await exporting();
+		await expect.element(now()).toHaveFocus();
+		const held = new KeyboardEvent('keydown', {
+			key: 'Enter',
+			repeat: true,
+			bubbles: true,
+			cancelable: true
+		});
+		now().element().dispatchEvent(held);
+		// Not taken back, the browser presses the button.
+		expect(held.defaultPrevented).toBe(true);
+		const inList = new KeyboardEvent('keydown', {
+			key: 'Enter',
+			repeat: true,
+			bubbles: true,
+			cancelable: true
+		});
+		row('pay.csv').element().dispatchEvent(inList);
+		await expect.element(dialog()).toBeVisible();
+		expect(saved).toEqual([]);
+		await userEvent.keyboard('{Enter}');
+		await done;
+		expect(saved).toHaveLength(1);
+	});
+
 	it('says of a text opened without its folder that its files stay behind', async () => {
 		const { asker, done } = await exporting({}, { files: {} });
 		await expect

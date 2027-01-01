@@ -41,6 +41,7 @@ import { readied } from '@arbitrary-ui/core/infer/as-shown';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { nameBlockPattern } from '@arbitrary-ui/core/infer/markdown/markdown-options';
 import { stringify } from '@arbitrary-ui/core/infer/json';
+import { shapeView, viewsOf } from '@arbitrary-ui/core/infer/views';
 import { isInternalKey, isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import {
 	translationsFound,
@@ -95,6 +96,7 @@ import {
 	groupedRows,
 	totalText
 } from './render/table/table-figures';
+import { tilesLeaveOut } from './render/tile-image';
 import { settingsApart, TableState } from './render/table/table-state.svelte';
 import { everyRowPattern } from './render/view-edits';
 import { own as ownEntry } from '@arbitrary-ui/core/infer/record';
@@ -731,8 +733,9 @@ const stateOf = (
 
 /**
  * Lists the headings of the columns the document's tables don't show, though the data has them
- * (ColumnModel.unseenLabels). The tables in a column's cells are looked at as one, where a `columns` option may leave
- * out some of theirs.
+ * (ColumnModel.unseenLabels), and says whether a list shows as tiles, which leave out most of it. A comparison or a
+ * plugin's view drawn in the data's place shows by its own rules, not by a table's. The tables in a column's cells are
+ * looked at as one, where a `columns` option may leave out some of theirs.
  */
 export function unseenColumns(
 	value: unknown,
@@ -748,8 +751,9 @@ export function unseenColumns(
 		at?: Path;
 		log?: boolean;
 	}
-): string[] {
+): { columns: string[]; tiles: boolean } {
 	const out = new Set<string>();
+	let tiles = false;
 	const inCells = Object.values(auiOptions).some((o) => o.columns);
 	eachTable(
 		value,
@@ -784,10 +788,23 @@ export function unseenColumns(
 				}
 				return true;
 			};
+			const fieldOptions = optionsAt(top.path);
+			const views = viewsOf(v, {
+				key: top.key,
+				parent: top.parent,
+				fieldOptions,
+				at: top.path
+			});
+			if (views[0].kind !== 'shape' && views[0].data === 'none') return true;
+			if (shapeView(views).shape.kind === 'tiles') {
+				const items = (v as unknown[]).filter(isPlainObject);
+				tiles ||= tilesLeaveOut(items, fieldOptions?.title);
+				return true;
+			}
 			return look(v, top);
 		}
 	);
-	return [...out];
+	return { columns: [...out], tiles };
 }
 
 /** Lists the tables whose `scatter` option draws no dot, each by its path, and why. */

@@ -6,6 +6,7 @@ import {
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
 import { placedOptions, wholeMasked } from '@arbitrary-ui/core/infer/as-shown';
+import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { unseenColumns } from '../report';
@@ -17,6 +18,8 @@ export interface CoveredFields {
 	masked: string[];
 	/** Says a mask covers the whole file: no field of it is named. */
 	whole?: true;
+	/** Says a list shows as tiles, which leave out all but names and pictures. */
+	tiles?: boolean;
 }
 
 /** Says what a value is shown by. */
@@ -33,6 +36,8 @@ export interface ShownBy {
 /** Remembers the fields looked at, by their way from the top, every item of a list as one: rows share their fields. */
 interface Seen {
 	done?: boolean;
+	/** Holds its heading, for one that is hidden and has held nothing so far. */
+	hidden?: string;
 	in: Map<string, Seen>;
 }
 
@@ -62,7 +67,12 @@ export function coveredFields(
 			seen.done = true;
 			const o = typeof path.at(-1) === 'string' ? optionsAt(s, at) : undefined;
 			if (o?.mask) masked.add(String(fieldLabel(s, at, holder)));
-			else if (o?.hidden) hidden.add(String(fieldLabel(s, at, holder)));
+			else if (o?.hidden) seen.hidden = String(fieldLabel(s, at, holder));
+		}
+		// One that is empty wherever it is has nothing to warn of.
+		if (seen.hidden !== undefined && !isEmpty(v)) {
+			hidden.add(seen.hidden);
+			seen.hidden = undefined;
 		}
 		if (v === null || typeof v !== 'object') return;
 		const list = Array.isArray(v);
@@ -96,7 +106,10 @@ export function coveredFields(
 		log
 	});
 	return {
-		hidden: [...new Set([...unseen, ...hidden])].filter((f) => !masked.has(f)),
-		masked: [...masked]
+		hidden: [...new Set([...unseen.columns, ...hidden])].filter(
+			(f) => !masked.has(f)
+		),
+		masked: [...masked],
+		tiles: unseen.tiles
 	};
 }

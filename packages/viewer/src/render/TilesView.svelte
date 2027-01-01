@@ -11,7 +11,6 @@
 		optionsAt
 	} from '@arbitrary-ui/core/infer/aui';
 	import { type Row } from '@arbitrary-ui/core/infer/shape';
-	import { titleRank } from '@arbitrary-ui/core/infer/title-rank';
 	import ContextMenu from './ContextMenu.svelte';
 	import { countFormatter, settings } from './context';
 	import { viewLabel } from './view-label';
@@ -42,7 +41,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import Primitive from './Primitive.svelte';
 	import TableModes from './table/TableModes.svelte';
-	import { imageOf } from './tile-image';
+	import { imageOf, tileTitle } from './tile-image';
 	import TileThumb from './TileThumb.svelte';
 	import TileGlyph from './TileGlyph.svelte';
 	import { valueName } from '@arbitrary-ui/core/infer/values';
@@ -68,16 +67,8 @@
 
 	/** Lists every field the rows have, in the order they first appear. */
 	const keys = $derived([...new Set(items.flatMap((r) => Object.keys(r)))]);
-	/** Picks the field that names each tile: the `title` option's, else the one that best reads as a name. */
-	const titleKey = $derived.by(() => {
-		if (fieldOptions?.title && keys.includes(fieldOptions.title))
-			return fieldOptions.title;
-		let best = keys.find((k) => typeof items[0]?.[k] === 'string');
-		let rank = 0;
-		for (const k of keys)
-			if (titleRank(k) > rank) [best, rank] = [k, titleRank(k)];
-		return best;
-	});
+	/** Holds the field that names each tile. */
+	const titleKey = $derived(tileTitle(items, keys, fieldOptions?.title));
 	/** Holds each field's options, the ones a table's column would get. */
 	const columnOptions = $derived(
 		new Map(keys.map((k) => [k, optionsAt(s, [...path, EACH, k])]))
