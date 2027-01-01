@@ -10,9 +10,9 @@ import {
 	activeTab,
 	answerSaveDialog,
 	clickOpenPreview,
+	explorerMenu,
 	explorerRow,
 	openFile,
-	pickContextMenu,
 	preview,
 	session
 } from './harness.ts';
@@ -51,8 +51,7 @@ async function makeSchemaOf(page: Page, folder: string, names: string[]) {
 		await explorerRow(page, folder).click();
 	for (const [i, name] of names.entries())
 		await explorerRow(page, name).click(i ? { modifiers: ['Control'] } : {});
-	await explorerRow(page, names.at(-1)!).click({ button: 'right' });
-	await pickContextMenu(page, COMMAND);
+	await explorerMenu(page, names.at(-1)!, COMMAND);
 }
 
 describe('one schema from several files', () => {

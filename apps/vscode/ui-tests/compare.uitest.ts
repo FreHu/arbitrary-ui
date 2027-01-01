@@ -16,7 +16,6 @@ import {
 	jsonOnceHolding,
 	openWithArbitraryUi,
 	openFile,
-	pickContextMenu,
 	preview,
 	previewShows,
 	previewText,
@@ -120,8 +119,7 @@ describe('comparing files, and files saved as UTF-16', () => {
 			});
 
 			await step('right-click → Compare in Arbitrary UI');
-			await explorerRow(page, 'package.after.json').click({ button: 'right' });
-			await pickContextMenu(page, 'Compare in Arbitrary UI');
+			await explorerMenu(page, 'package.after.json', 'Compare in Arbitrary UI');
 
 			await step(
 				'the two versions side by side, named by what tells them apart'
@@ -141,8 +139,7 @@ describe('comparing files, and files saved as UTF-16', () => {
 			await explorerRow(page, 'plan-before.md').click({
 				modifiers: ['Control']
 			});
-			await explorerRow(page, 'plan-before.md').click({ button: 'right' });
-			await pickContextMenu(page, 'Compare in Arbitrary UI');
+			await explorerMenu(page, 'plan-before.md', 'Compare in Arbitrary UI');
 
 			await step('a text diff, the before on the left, though picked second');
 			await page
@@ -156,8 +153,7 @@ describe('comparing files, and files saved as UTF-16', () => {
 			await explorerRow(page, 'contract-v2.md').click({
 				modifiers: ['Control']
 			});
-			await explorerRow(page, 'contract-v2.md').click({ button: 'right' });
-			await pickContextMenu(page, 'Compare in Arbitrary UI');
+			await explorerMenu(page, 'contract-v2.md', 'Compare in Arbitrary UI');
 			await page
 				.locator('.tab', { hasText: 'contract.md ↔ contract-v2.md' })
 				.waitFor();
@@ -170,8 +166,7 @@ describe('comparing files, and files saved as UTF-16', () => {
 			await terms.nth(1).waitFor();
 			await terms.first().click();
 			await terms.nth(1).click({ modifiers: ['Control'] });
-			await terms.nth(1).click({ button: 'right' });
-			await pickContextMenu(page, 'Compare in Arbitrary UI');
+			await explorerMenu(page, terms.nth(1), 'Compare in Arbitrary UI');
 			await page
 				.locator('.tab', { hasText: 'before/terms.md ↔ after/terms.md' })
 				.waitFor();
@@ -183,8 +178,7 @@ describe('comparing files, and files saved as UTF-16', () => {
 			await explorerRow(page, 'shots').click();
 			await explorerRow(page, 'compare-folder.png').click();
 			await explorerRow(page, 'icon.png').click({ modifiers: ['Control'] });
-			await explorerRow(page, 'icon.png').click({ button: 'right' });
-			await pickContextMenu(page, 'Compare Selected');
+			await explorerMenu(page, 'icon.png', 'Compare Selected');
 
 			await step(
 				'one panel in place of the diff: the slider, and the details side by side'
@@ -219,8 +213,7 @@ describe('comparing files, and files saved as UTF-16', () => {
 			await logos.nth(1).waitFor();
 			await logos.first().click();
 			await logos.nth(1).click({ modifiers: ['Control'] });
-			await logos.nth(1).click({ button: 'right' });
-			await pickContextMenu(page, 'Compare in Arbitrary UI');
+			await explorerMenu(page, logos.nth(1), 'Compare in Arbitrary UI');
 
 			await step('the folders name them, and two different pictures show');
 			const view = preview(page);
@@ -346,8 +339,7 @@ describe('comparing files, and files saved as UTF-16', () => {
 			await files.nth(1).waitFor();
 			await files.nth(0).click();
 			await files.nth(1).click({ modifiers: ['Control'] });
-			await files.nth(1).click({ button: 'right' });
-			await pickContextMenu(page, 'Compare in Arbitrary UI');
+			await explorerMenu(page, files.nth(1), 'Compare in Arbitrary UI');
 			const view = preview(page);
 			assert.deepEqual(await headings(view), ['Key', 'old', 'new']);
 			assert.equal(await page.locator('.notification-toast').count(), 0);
@@ -359,8 +351,7 @@ describe('comparing files, and files saved as UTF-16', () => {
 			await explorerRow(page, 'labels-old').click();
 			await explorerRow(page, 'aui.json').click();
 			await explorerRow(page, 'labels.zip').click({ modifiers: ['Control'] });
-			await explorerRow(page, 'labels.zip').click({ button: 'right' });
-			await pickContextMenu(page, 'Compare in Arbitrary UI');
+			await explorerMenu(page, 'labels.zip', 'Compare in Arbitrary UI');
 			await previewShows(preview(page), 'State');
 		}));
 
@@ -372,8 +363,7 @@ describe('comparing files, and files saved as UTF-16', () => {
 			await explorerRow(page, 'second.json').click({
 				modifiers: ['Control']
 			});
-			await explorerRow(page, 'second.json').click({ button: 'right' });
-			await pickContextMenu(page, 'Compare in Arbitrary UI');
+			await explorerMenu(page, 'second.json', 'Compare in Arbitrary UI');
 			const view = preview(page);
 			await previewShows(view, 'SHIPPED');
 
@@ -405,8 +395,7 @@ describe('comparing files, and files saved as UTF-16', () => {
 			await explorerRow(page, 'people').click();
 			await explorerRow(page, 'may.csv').click();
 			await explorerRow(page, 'june.csv').click({ modifiers: ['Control'] });
-			await explorerRow(page, 'june.csv').click({ button: 'right' });
-			await pickContextMenu(page, 'Compare in Arbitrary UI');
+			await explorerMenu(page, 'june.csv', 'Compare in Arbitrary UI');
 			const view = preview(page);
 			await previewShows(view, 'eva@example.com');
 
@@ -450,8 +439,7 @@ describe('comparing files, and files saved as UTF-16', () => {
 			await explorerRow(page, 'tuesday.json').click({
 				modifiers: ['Control']
 			});
-			await explorerRow(page, 'tuesday.json').click({ button: 'right' });
-			await pickContextMenu(page, 'Compare in Arbitrary UI');
+			await explorerMenu(page, 'tuesday.json', 'Compare in Arbitrary UI');
 			const view = preview(page);
 			await previewShows(view, 'LATE');
 
