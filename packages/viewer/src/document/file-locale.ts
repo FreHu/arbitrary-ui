@@ -1,11 +1,8 @@
 // Reads and states the locale a file writes its numbers and dates in (the `sourceLocale` option), for the menu beside
 // Save view, which picks it.
+import { optionsAt } from '@arbitrary-ui/core/infer/aui';
 import type { DocumentRead } from './read';
-import {
-	optionsBefore,
-	type ChoiceBase,
-	type ViewChoices
-} from './view-choices.svelte';
+import { type ChoiceBase, type ViewChoices } from './view-choices.svelte';
 
 /** Holds the file's locale as it is stated, and states another; undefined works it out from the file. */
 export interface FileLocale {
@@ -26,7 +23,7 @@ export function fileLocaleOf(
 		return undefined;
 	if (typeof read.value !== 'object' || read.token) return undefined;
 	const chosen = choices.chosen([], 'sourceLocale', { exact: true });
-	const written = optionsBefore(base, [])?.sourceLocale;
+	const written = optionsAt(base, [])?.sourceLocale;
 	return {
 		current: chosen === undefined ? written : (chosen ?? undefined),
 		set: (locale) =>

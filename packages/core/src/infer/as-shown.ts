@@ -130,8 +130,7 @@ function compares(
 	auiOptions: AuiOptions | undefined
 ): boolean {
 	if (!isPlainObject(value) || Object.keys(value).length < 2) return false;
-	const view = (path.length ? resolveOptions(auiOptions, path) : auiOptions?.$)
-		?.view;
+	const view = resolveOptions(auiOptions, path)?.view;
 	if (view && view !== 'auto') return view === 'pivot' || view === 'diff';
 	return comparedByName(value);
 }

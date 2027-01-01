@@ -1,10 +1,9 @@
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import type { Path } from '@arbitrary-ui/core/infer/aui';
+	import { type Path, optionsAt } from '@arbitrary-ui/core/infer/aui';
 	import type { MarkdownBlock } from '@arbitrary-ui/core/infer/markdown';
 	import { readied } from '@arbitrary-ui/core/infer/as-shown';
 	import {
-		optionsAt,
 		setSettings,
 		settings,
 		withOwnDocument,

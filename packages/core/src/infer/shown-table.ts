@@ -23,11 +23,10 @@ import { columnUnit } from './values/column-unit';
 import { isPlainObject } from './guards';
 import {
 	EACH,
-	layered,
-	resolveOptions,
 	type FieldOptions,
 	type AuiOptions,
-	type Path
+	type Path,
+	optionsAt
 } from './aui';
 import { asShown } from './as-shown';
 import {
@@ -123,9 +122,7 @@ export function readAsShown(
 		ids: shown.doc.ids,
 		auiOptions: placed,
 		optionsAt: (path) =>
-			path.length === 0
-				? layered(under?.['$'], placed['$'])
-				: layered(resolveOptions(under, path), resolveOptions(placed, path))
+			optionsAt({ auiOptions: placed, schemaOptions: under }, path)
 	};
 }
 

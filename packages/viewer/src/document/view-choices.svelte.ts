@@ -3,14 +3,13 @@ import { SvelteMap } from 'svelte/reactivity';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import {
 	EACH,
-	layered,
 	pathPattern,
 	optionsOn,
-	resolveOptions,
 	writtenMeasure,
 	type AuiOptions,
 	type FieldOptions,
-	type Path
+	type Path,
+	optionsAt
 } from '@arbitrary-ui/core/infer/aui';
 import { withAuiEdits, type AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import { followed } from '@arbitrary-ui/core/infer/waiting-renames';
@@ -212,7 +211,7 @@ export class ViewChoices {
 		const mine = this.chosen(at, option, where);
 		const written =
 			where.key === undefined
-				? optionsBefore(base, at)?.[option]
+				? optionsAt(base, at)?.[option]
 				: optionsOn(base.auiOptions, where.key)?.[option];
 		const changed =
 			mine !== undefined
@@ -229,7 +228,7 @@ export class ViewChoices {
 		value: NonNullable<FieldOptions[O]>,
 		base: ChoiceBase
 	) {
-		const written = optionsBefore(base, at)?.[option];
+		const written = optionsAt(base, at)?.[option];
 		this.set(at, option, choiceUnless(isDefault, value, written));
 	}
 
@@ -348,15 +347,6 @@ export class ViewChoices {
 	}
 }
 
-/** Finds the option at `path` before any choice: the file's over the schema's, the document root's for `[]`. */
-export const optionsBefore = (base: ChoiceBase, path: Path) =>
-	path.length
-		? layered(
-				resolveOptions(base.schemaOptions, path),
-				resolveOptions(base.auiOptions, path)
-			)
-		: layered(base.schemaOptions?.['$'], base.auiOptions['$']);
-
 /** Gives the options a document's choices are laid over: its files', and its schema's under them. */
 export const choiceBase = (s: {
 	fileOptions?: AuiOptions;
@@ -395,7 +385,7 @@ export function choiceEdits(
 				? []
 				: [{ pattern: key, option, value }];
 		}
-		const from = optionsBefore(base, path)?.[option];
+		const from = optionsAt(base, path)?.[option];
 		if (!exact || value === null)
 			return auiEdit(base.auiOptions, path, option, value, from);
 		return stringify(value) === stringify(from)

@@ -8,13 +8,11 @@ import type { ViewChoices } from '../document/view-choices.svelte';
 import type { CellChoices } from '../document/cell-choices';
 import type { HiddenIn } from './hidden-fields';
 import {
-	layered,
 	pathStartsWith,
-	resolveOptions,
 	samePath,
-	type FieldOptions,
 	type AuiOptions,
-	type Path
+	type Path,
+	optionsAt
 } from '@arbitrary-ui/core/infer/aui';
 import { formatCount, numberFormat } from '@arbitrary-ui/core/i18n/intl';
 import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
@@ -618,17 +616,6 @@ export function countFormatter(): (n: number) => string {
 export const gridNumberFormat = (locale: string | undefined) =>
 	numberFormat(locale, { maximumFractionDigits: 6 });
 
-/** Finds the option for `path`: the schema's, with the reader's own over it. */
-export function optionsAt(
-	s: Pick<RenderSettings, 'auiOptions' | 'schemaOptions'>,
-	path: Path
-): FieldOptions | undefined {
-	return layered(
-		resolveOptions(s.schemaOptions, path),
-		resolveOptions(s.auiOptions, path)
-	);
-}
-
 /**
  * Makes the lookup for what a pivot at `path` says of a key: the description its options give in one
  * column compared, under the key's segments. For core's `withNotes` and a group line's tooltip.
@@ -637,8 +624,3 @@ export const keyNoteAt =
 	(s: Pick<RenderSettings, 'auiOptions' | 'schemaOptions'>, path: Path) =>
 	(column: string, segments: Path) =>
 		optionsAt(s, [...path, column, ...segments])?.description;
-
-/** Finds the document root's option, layered the same way. */
-export const rootOptionsOf = (
-	s: Pick<RenderSettings, 'auiOptions' | 'schemaOptions'>
-) => layered(s.schemaOptions?.['$'], s.auiOptions['$']);

@@ -1,10 +1,9 @@
 <script lang="ts">
 	import { tooltip } from './tooltip.svelte.ts';
-	import type { Path } from '@arbitrary-ui/core/infer/aui';
+	import { type Path, optionsAt } from '@arbitrary-ui/core/infer/aui';
 	import { untrack } from 'svelte';
 	import {
 		objectInvalidTitle,
-		optionsAt,
 		pathAttr,
 		revealBelow,
 		settings

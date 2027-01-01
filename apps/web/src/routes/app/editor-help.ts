@@ -9,10 +9,9 @@ import { firstSample } from '@arbitrary-ui/core/infer/sample.svelte';
 import { isPrimitive } from '@arbitrary-ui/core/infer/shape';
 import { columnType } from '@arbitrary-ui/core/infer/column-type';
 import {
-	layered,
-	resolveOptions,
 	type AuiOptions,
-	type Path
+	type Path,
+	optionsAt
 } from '@arbitrary-ui/core/infer/aui';
 import {
 	keyPlaceAt,
@@ -210,9 +209,9 @@ export function explainAt(
 	}
 	if (!isPrimitive(v)) return null;
 	const key = path.findLast((s) => typeof s === 'string');
-	const own = layered(
-		resolveOptions(auiOptions.under, path),
-		resolveOptions(auiOptions.over, path)
+	const own = optionsAt(
+		{ auiOptions: auiOptions.over ?? {}, schemaOptions: auiOptions.under },
+		path
 	);
 	// A field of a list's items reads as its column does, which its other values may settle.
 	const list = valueAt(value, path.slice(0, -2));

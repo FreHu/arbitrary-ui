@@ -21,15 +21,17 @@
 	import IconImage from '~icons/lucide/image';
 	import IconMusic from '~icons/lucide/music';
 	import IconTable from '~icons/lucide/table';
-	import type {
-		FieldOptions,
-		Path,
-		TileIcon
+	import {
+		EACH,
+		type FieldOptions,
+		type Path,
+		type TileIcon,
+		optionsAt
 	} from '@arbitrary-ui/core/infer/aui';
 	import { type Row } from '@arbitrary-ui/core/infer/shape';
 	import { titleRank } from '@arbitrary-ui/core/infer/title-rank';
 	import ContextMenu from './ContextMenu.svelte';
-	import { countFormatter, optionsAt, settings } from './context';
+	import { countFormatter, settings } from './context';
 	import { viewLabel } from './view-label';
 	import { Paged } from './table/paged.svelte';
 	import Pager from './table/Pager.svelte';
@@ -116,7 +118,7 @@
 	});
 	/** Holds each field's options, the ones a table's column would get. */
 	const columnOptions = $derived(
-		new Map(keys.map((k) => [k, optionsAt(s, [...path, 0, k])]))
+		new Map(keys.map((k) => [k, optionsAt(s, [...path, EACH, k])]))
 	);
 
 	/** Names the icon a column's `icons` option gives one of the row's values; a file's, else. */

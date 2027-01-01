@@ -66,6 +66,17 @@ async function split(label: string) {
 }
 
 describe('a table split into rows', () => {
+	it('names its items by the title option of a list at the top of the file', async () => {
+		await show(
+			[
+				{ name: 'Ann', ref: 'A-1', lines: [{ sku: 'a' }] },
+				{ name: 'Bob', ref: 'B-2', lines: [{ sku: 'b' }] }
+			],
+			auiOf('{ "$": { "unnest": ["lines"], "title": "ref" } }')
+		);
+		await expect.poll(() => column('Top level')).toEqual(['A-1', 'B-2']);
+	});
+
 	it('says how many items have no row, as their list is empty', async () => {
 		await show([...companies, { name: 'Gamma', departments: [] }]);
 		await split('Departments');

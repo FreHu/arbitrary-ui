@@ -13,7 +13,11 @@
 
 <script lang="ts">
 	import { tooltip } from './tooltip.svelte.ts';
-	import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
+	import {
+		type FieldOptions,
+		type Path,
+		optionsAt
+	} from '@arbitrary-ui/core/infer/aui';
 	import { refOf } from '@arbitrary-ui/core/infer/schema/refs';
 	import {
 		shapeFor,
@@ -53,13 +57,11 @@
 	import ShowMore from './ShowMore.svelte';
 	import {
 		gridNumberFormat,
-		optionsAt,
 		keyNoteAt,
 		revealBelow,
-		rootOptionsOf,
 		settings
 	} from './context';
-	import { choiceBase, optionsBefore } from '../document/view-choices.svelte';
+	import { choiceBase } from '../document/view-choices.svelte';
 	import { hasPicture } from './tile-image';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import ListView from './ListView.svelte';
@@ -103,9 +105,7 @@
 
 	const s = settings();
 	/** Holds the options, the reader's choices among them (Show as code, Split into rows). */
-	const fieldOptions = $derived(
-		given ?? (path.length === 0 ? rootOptionsOf(s) : optionsAt(s, path))
-	);
+	const fieldOptions = $derived(given ?? optionsAt(s, path));
 	/** Splits it along these lists, or with none puts it back as it was. */
 	const splitAlong = (lists: string[]) =>
 		s.choices?.set(path, 'unnest', lists.length ? [...lists] : null);
@@ -148,7 +148,7 @@
 	/** Tells whether the table offers tiles: its items hold a picture, or the file shows them as tiles. */
 	const offersTiles = $derived(
 		!!tileItems
-			&& (optionsBefore(choiceBase(s), path)?.view === 'tiles'
+			&& (optionsAt(choiceBase(s), path)?.view === 'tiles'
 				|| hasPicture(tileItems, !!s.localFile))
 	);
 	const showTiles = () => s.choices?.cover(path, 'view', 'tiles');

@@ -168,6 +168,33 @@ describe('the tiles view', () => {
 		expect(Math.abs(mark.top - glyph.top)).toBeLessThan(1);
 	});
 
+	it('takes a field’s options from every item, as a table does, not from the first alone', async () => {
+		const state = (at: string) => ({
+			[at]: { values: { gone: 'Not there' } }
+		});
+		const badges = () =>
+			[...document.querySelectorAll('.au-tile [role=img]')].map((b) =>
+				b.getAttribute('aria-label')
+			);
+		const shown = {
+			value: [
+				{ path: 'a', state: 'gone' },
+				{ path: 'b', state: 'gone' }
+			]
+		};
+		const root = { ...auiOptions.$, badge: 'state' };
+		const page = await render(Preview, {
+			...shown,
+			auiOptions: { $: root, ...state('$[0].state') }
+		});
+		await expect.poll(badges).toEqual(['gone', 'gone']);
+		await page.rerender({
+			...shown,
+			auiOptions: { $: root, ...state('$[].state') }
+		});
+		await expect.poll(badges).toEqual(['Not there', 'Not there']);
+	});
+
 	it('renames a tile in place, its name a field, as a table’s row', async () => {
 		const saved: string[] = [];
 		await render(Preview, {

@@ -7,11 +7,12 @@ import {
 	resolveOptions,
 	writtenKey,
 	type FieldOptions,
-	type Path
+	type Path,
+	optionsAt
 } from '@arbitrary-ui/core/infer/aui';
 import type { ColumnType } from '@arbitrary-ui/core/infer/column-type';
 import { choiceBase } from '../../document/view-choices.svelte';
-import { optionsAt, type RenderSettings } from '../context';
+import { type RenderSettings } from '../context';
 import type { FieldKind } from '../field-kinds';
 import type { MenuItem } from '../menu';
 import type { SettingsPanel } from '../side-panel.svelte';

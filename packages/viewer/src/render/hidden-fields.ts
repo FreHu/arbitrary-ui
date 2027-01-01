@@ -1,8 +1,8 @@
-import type { Path } from '@arbitrary-ui/core/infer/aui';
+import { type Path, optionsAt } from '@arbitrary-ui/core/infer/aui';
 import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import { keyLabel, prefixNeeded } from '@arbitrary-ui/core/infer/keys';
 import { choiceBase } from '../document/view-choices.svelte';
-import { optionsAt, type RenderSettings } from './context';
+import { type RenderSettings } from './context';
 
 /** Holds a field of an object the options hide: its key, and its name as it would show. */
 export interface HiddenField {

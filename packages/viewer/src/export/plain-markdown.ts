@@ -1,7 +1,7 @@
 // Writes a markdown file of an exported page's plain copy (plain-page.ts): its text as HTML, its tables, its
 // data and the files it embeds as values. The text's own HTML shows as written: nothing here can clean it.
 import { masked, readied } from '@arbitrary-ui/core/infer/as-shown';
-import type { Path } from '@arbitrary-ui/core/infer/aui';
+import { type Path, optionsAt } from '@arbitrary-ui/core/infer/aui';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import type { SchemaChecked } from '@arbitrary-ui/core/infer/schema/schema-file';
 import {
@@ -23,7 +23,7 @@ import {
 	leftOutUnderMasks,
 	schemaNote
 } from '@arbitrary-ui/core/input/schema-note';
-import { optionsAt, type RenderSettings } from '../render/context';
+import { type RenderSettings } from '../render/context';
 import {
 	contentsTree,
 	embedShift,

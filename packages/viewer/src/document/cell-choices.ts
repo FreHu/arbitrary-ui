@@ -3,12 +3,15 @@
 // (readingOptions), saved or not, so the table answers the click at once.
 import { headerReadings } from '@arbitrary-ui/core/infer/formats/csv';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
-import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
+import {
+	type AuiOptions,
+	type Path,
+	optionsAt
+} from '@arbitrary-ui/core/infer/aui';
 import { withAuiEdits } from '@arbitrary-ui/core/infer/aui-edit';
 import type { DocumentRead } from './read';
 import {
 	choiceEdits,
-	optionsBefore,
 	type ChoiceBase,
 	type ViewChoices
 } from './view-choices.svelte';
@@ -104,7 +107,7 @@ function setHeader(
 ) {
 	const { named, numbered, guess } = headerReadings(text);
 	let value: boolean | null | undefined = header;
-	if (optionsBefore(base, [])?.header === header) value = undefined;
+	if (optionsAt(base, [])?.header === header) value = undefined;
 	else if (guess === header) value = null;
 	const [from, to] = header ? [numbered, named] : [named, numbered];
 	choices.renameColumns(from.map((name, i) => [name, to[i]] as const));

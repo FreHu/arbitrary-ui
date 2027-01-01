@@ -3,13 +3,12 @@
 // with its path as shown in the app (`$.orders[2].total`) and the line of the file it's on.
 import { join } from 'node:path';
 import {
-	layered,
 	pathPattern,
-	resolveOptions,
 	selectQuery,
 	type AuiOptions,
 	type FieldOptions,
-	type Path
+	type Path,
+	optionsAt
 } from '@arbitrary-ui/core/infer/aui';
 import { ShownTexts } from '@arbitrary-ui/core/infer/shown-texts';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
@@ -260,15 +259,8 @@ async function searchedEmbeds(
 /** Gives the options at a path of the file, a list's items as one, the file's over its schema's. */
 const optionsOf =
 	(auiOptions: AuiOptions, schemaOptions: AuiOptions | undefined) =>
-	(path: Path): FieldOptions | undefined => {
-		const at = everyRowPath(path);
-		return at.length
-			? layered(
-					resolveOptions(schemaOptions, at),
-					resolveOptions(auiOptions, at)
-				)
-			: layered(schemaOptions?.['$'], auiOptions['$']);
-	};
+	(path: Path): FieldOptions | undefined =>
+		optionsAt({ auiOptions, schemaOptions }, everyRowPath(path));
 
 /**
  * Finds the line of the file a path's value is on, from 1: where `near` (the match) first occurs inside

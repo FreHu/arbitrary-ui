@@ -6,9 +6,9 @@
 <script lang="ts">
 	import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { tabAfterKey } from './tab-keys';
-	import type { Path } from '@arbitrary-ui/core/infer/aui';
+	import { type Path, optionsAt } from '@arbitrary-ui/core/infer/aui';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
-	import { optionsAt, settings } from './context';
+	import { settings } from './context';
 	import type { VariantAt } from './schema-index';
 	import { tooltip } from './tooltip.svelte.ts';
 	import { branchNames, isUnnamed, openBranch } from './variants';

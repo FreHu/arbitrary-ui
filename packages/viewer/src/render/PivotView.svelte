@@ -1,5 +1,9 @@
 <script lang="ts">
-	import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
+	import {
+		type FieldOptions,
+		type Path,
+		optionsAt
+	} from '@arbitrary-ui/core/infer/aui';
 	import {
 		comparesLanguages,
 		isComparedColumn,
@@ -16,7 +20,7 @@
 		comparedObjects,
 		pivotKeyNotes
 	} from '@arbitrary-ui/core/infer/patch';
-	import { keyNoteAt, optionsAt, settings } from './context';
+	import { keyNoteAt, settings } from './context';
 	import TableView from './table/TableView.svelte';
 	import { placeInPivot } from './table/cells';
 	import {

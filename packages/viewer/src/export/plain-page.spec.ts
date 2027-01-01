@@ -98,6 +98,21 @@ describe('the plain copy of a table', () => {
 		).toContain('1 item without lines');
 	});
 
+	it('names the rows of a split list at the top by its title option, masked where that is', () => {
+		const orders = [
+			{ name: 'Ann', ref: 'A-1', lines: [{ sku: 'a' }, { sku: 'b' }] },
+			{ name: 'Bob', ref: 'B-2', lines: [{ sku: 'c' }] }
+		];
+		const root = { unnest: ['lines'], title: 'ref' };
+		const html = plain(orders, { auiOptions: { $: root } });
+		expect(html).toContain('A-1');
+		expect(html).not.toContain('Ann');
+		const masked = plain(orders, {
+			auiOptions: { $: root, ref: { mask: 'redact' } }
+		});
+		expect(masked).not.toMatch(/A-1|B-2|Ann|Bob/);
+	});
+
 	it('holds the first 100 rows, and says of how many', () => {
 		expect(rowsOf(plain(orders(250)))).toHaveLength(100);
 		const parts = plain(orders(250)).split(

@@ -7,7 +7,8 @@
 	import {
 		headingLevel,
 		type FieldOptions,
-		type Path
+		type Path,
+		optionsAt
 	} from '@arbitrary-ui/core/infer/aui';
 	import { detectCode } from '@arbitrary-ui/core/infer/values/code';
 	import { keyLabel, prefixNeeded } from '@arbitrary-ui/core/infer/keys';
@@ -24,7 +25,6 @@
 	import { keyTooltip, nestedJson } from '@arbitrary-ui/core/infer/values';
 	import { untrack } from 'svelte';
 	import {
-		optionsAt,
 		invalidTitle,
 		keyMarkAt,
 		keyMarkClass,

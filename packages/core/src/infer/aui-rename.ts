@@ -580,8 +580,7 @@ function renameColumnInAui(text: string, r: ColumnRenamed): RenameFollowed {
 		own.map(({ path, bare, options }) => {
 			const pattern = bare ? to : tiedTo(path);
 			// A bare name says it all itself: a path beside it may reach nothing later.
-			const has =
-				bare || !path.length ? after[pattern] : resolveOptions(after, path);
+			const has = bare ? after[pattern] : resolveOptions(after, path);
 			return { pattern, options, has };
 		})
 	);

@@ -1,8 +1,8 @@
 <script lang="ts">
-	import type { Path } from '@arbitrary-ui/core/infer/aui';
+	import { type Path, optionsAt } from '@arbitrary-ui/core/infer/aui';
 	import type { MarkdownBlock } from '@arbitrary-ui/core/infer/markdown';
 	import { rememberMarkup } from '@arbitrary-ui/core/infer/values/written-digits';
-	import { optionsAt, settings } from '../context';
+	import { settings } from '../context';
 	import Value from '../Value.svelte';
 
 	/**

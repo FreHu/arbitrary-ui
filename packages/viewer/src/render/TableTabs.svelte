@@ -3,11 +3,12 @@
 	shows under them.
 -->
 <script lang="ts">
+	import { optionsAt } from '@arbitrary-ui/core/infer/aui';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import type { TablePart } from '@arbitrary-ui/core/infer/table-parts';
-	import { optionsAt, settings } from './context';
+	import { settings } from './context';
 	import { showTabAfterKey } from './tab-keys';
 
 	let {

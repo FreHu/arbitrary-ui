@@ -530,12 +530,13 @@ export function matches(segments: string[], path: Path): boolean {
 	});
 }
 
-/** Merges every option that applies to `path`: name rules first, then path rules, most specific last. */
+/** Merges every option that applies to `path`: name rules first, then path rules, most specific last; `$` alone for the root. */
 export function resolveOptions(
 	auiOptions: AuiOptions | undefined,
 	path: Path
 ): FieldOptions | undefined {
-	if (!auiOptions || path.length === 0) return undefined;
+	if (!auiOptions) return undefined;
+	if (path.length === 0) return auiOptions.$;
 	const { names, paths } = compile(auiOptions);
 	const last = path[path.length - 1];
 	const rule = typeof last === 'string' ? names.get(last) : undefined;
@@ -603,6 +604,23 @@ export function layered(
 		})
 	});
 }
+
+/** Holds a document's options in their two layers. */
+export interface OptionLayers {
+	auiOptions: AuiOptions;
+	/** Holds what a schema and the data state themselves, which `auiOptions` override. */
+	schemaOptions?: AuiOptions;
+}
+
+/** Finds the options at `path`, the root's too: the schema's, with the aui file's and the reader's own over them. */
+export const optionsAt = (
+	{ auiOptions, schemaOptions }: OptionLayers,
+	path: Path
+): FieldOptions | undefined =>
+	layered(
+		resolveOptions(schemaOptions, path),
+		resolveOptions(auiOptions, path)
+	);
 
 /** Lays `over`'s options on `under`'s, key by key, and option by option where both set a key (layered). */
 export function layeredOptions(

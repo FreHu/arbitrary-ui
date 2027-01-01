@@ -3,9 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { exportHtml } from '@arbitrary-ui/viewer/export/page-testing';
 import { readShown } from '@arbitrary-ui/viewer/document/read';
 import { documentReport, formulaTrialOf } from '@arbitrary-ui/viewer/report';
-import { cellReading, EACH, parseAui } from '@arbitrary-ui/core/infer/aui';
+import {
+	cellReading,
+	EACH,
+	parseAui,
+	optionsAt
+} from '@arbitrary-ui/core/infer/aui';
 import { formatValue } from '@arbitrary-ui/core/infer/values';
-import { optionsAt } from '@arbitrary-ui/viewer/render/context';
 import { withComments } from '@arbitrary-ui/core/input/sidecar-options';
 import { pageDoc } from '@arbitrary-ui/shipped/warning-samples-testing';
 import { exportWithEmbeds } from './embedded-files';

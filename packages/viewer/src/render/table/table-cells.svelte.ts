@@ -1,5 +1,9 @@
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
+import {
+	type FieldOptions,
+	type Path,
+	optionsAt
+} from '@arbitrary-ui/core/infer/aui';
 import { formulaAt } from '@arbitrary-ui/core/infer/values/cell-looks';
 import { moneyOf } from '@arbitrary-ui/core/infer/values/money';
 import { refOf } from '@arbitrary-ui/core/infer/schema/refs';
@@ -34,7 +38,6 @@ import {
 	keyMarkAt,
 	pathAttr,
 	variantAt,
-	optionsAt,
 	type RenderSettings
 } from '../context';
 import type { PinOffsets } from './pins.svelte';

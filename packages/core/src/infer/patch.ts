@@ -39,11 +39,10 @@ import { isPlainObject, pointerOf as pointer } from './guards';
 import { own } from './record';
 import {
 	EACH,
-	layered,
-	resolveOptions,
 	type AuiOptions,
 	type FieldOptions,
-	type Path
+	type Path,
+	optionsAt
 } from './aui';
 import { valueName } from './values';
 import { asSpelledJson, stringify } from './json';
@@ -677,7 +676,7 @@ export function comparisonOf(
 		auiOptions,
 		expected: root?.expected,
 		optionsAt: (path: Path) =>
-			layered(resolveOptions(under, path), resolveOptions(auiOptions, path))
+			optionsAt({ auiOptions, schemaOptions: under }, path)
 	};
 	if (root?.view === 'diff') {
 		const lists = rowLists(value);

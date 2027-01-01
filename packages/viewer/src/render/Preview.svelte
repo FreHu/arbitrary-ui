@@ -12,7 +12,8 @@
 		selectQuery,
 		valueOptions,
 		type AuiOptions,
-		type Path
+		type Path,
+		optionsAt
 	} from '@arbitrary-ui/core/infer/aui';
 	import {
 		withAuiEdits,
@@ -65,8 +66,6 @@
 	import {
 		markOpenApi,
 		pathStartsWith,
-		optionsAt,
-		rootOptionsOf,
 		setSettings,
 		type DocumentText,
 		type FieldMenuAbout,
@@ -1205,9 +1204,7 @@
 							? asShown(scope ? scope.toDocument(at) : [...path, ...at])
 							: [...from, ...at]
 					);
-					return shownAt.length
-						? optionsAt(options, shownAt)
-						: rootOptionsOf(options);
+					return optionsAt(options, shownAt);
 				}
 			})
 		);

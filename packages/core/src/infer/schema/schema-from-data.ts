@@ -310,10 +310,7 @@ function readInto(
 		Object.values(auiOptions).some((o) => o.mask)
 	);
 	const isMasked = () =>
-		masking.some(
-			(auiOptions) =>
-				(path.length ? resolveOptions(auiOptions, path) : auiOptions.$)?.mask
-		);
+		masking.some((auiOptions) => resolveOptions(auiOptions, path)?.mask);
 
 	const inside = (
 		n: Node,

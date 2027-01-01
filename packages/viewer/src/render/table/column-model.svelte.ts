@@ -9,7 +9,6 @@ import { untrack } from 'svelte';
 import {
 	choiceBase,
 	choiceUnless,
-	optionsBefore,
 	sameWhileEqual,
 	type ViewChoices,
 	type ChoiceWhere
@@ -40,7 +39,8 @@ import {
 	valueOptions,
 	type ColorScale,
 	type FieldOptions,
-	type Path
+	type Path,
+	optionsAt
 } from '@arbitrary-ui/core/infer/aui';
 import {
 	asLabel,
@@ -106,11 +106,7 @@ import {
 } from '@arbitrary-ui/core/infer/column-names';
 import { formulaClock } from '@arbitrary-ui/core/infer/formula/compile';
 import { stringify } from '@arbitrary-ui/core/infer/json';
-import {
-	optionsAt,
-	missingColumnsTitle,
-	type RenderSettings
-} from '../context';
+import { missingColumnsTitle, type RenderSettings } from '../context';
 import { scaleFill, scaleLayer } from './scale';
 import { clamp01 } from '../clamp';
 import {
@@ -253,7 +249,7 @@ export class ColumnModel {
 
 	/** Holds the table's options as the files write them, before the reader's choices. */
 	readonly #fileOptions = $derived.by(() =>
-		optionsBefore(choiceBase(this.#host.settings), this.#host.path())
+		optionsAt(choiceBase(this.#host.settings), this.#host.path())
 	);
 
 	/** Reads an option of the table as the files write it; none where the table's options aren't theirs. */
@@ -271,9 +267,7 @@ export class ColumnModel {
 		option: O
 	): FieldOptions[O] | undefined {
 		return this.#where(c).scope === undefined
-			? optionsBefore(choiceBase(this.#host.settings), this.#columnAt(c))?.[
-					option
-				]
+			? optionsAt(choiceBase(this.#host.settings), this.#columnAt(c))?.[option]
 			: undefined;
 	}
 

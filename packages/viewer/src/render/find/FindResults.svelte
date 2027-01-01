@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import type { Path } from '@arbitrary-ui/core/infer/aui';
+	import { type Path, optionsAt } from '@arbitrary-ui/core/infer/aui';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import type { ValueHit } from '@arbitrary-ui/core/infer/value-search';
 	import { inBackground } from '../in-background';
 	import { bringIntoView } from '../bring-into-view';
 	import { rootOf } from '../shadow';
-	import { optionsAt, settings, type RenderSettings } from '../context';
+	import { settings, type RenderSettings } from '../context';
 	import type { DocumentFind } from './document-find.svelte';
 	import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 	import { embeddedHitName, markdownHitName } from '../markdown/markdown-names';

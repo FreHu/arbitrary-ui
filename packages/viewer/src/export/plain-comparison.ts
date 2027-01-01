@@ -1,6 +1,10 @@
 // Writes a comparison of an exported page's plain copy (plain-page.ts): what differs, before and after, by the
 // rules the page compares by. What is the same is counted, not listed.
-import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
+import {
+	type FieldOptions,
+	type Path,
+	optionsAt
+} from '@arbitrary-ui/core/infer/aui';
 import { compareRules } from '@arbitrary-ui/core/infer/compare';
 import { diffRows, type rowLists } from '@arbitrary-ui/core/infer/diff';
 import { ExpectedPlaces } from '@arbitrary-ui/core/infer/expected-places';
@@ -19,7 +23,7 @@ import {
 import { formatValue } from '@arbitrary-ui/core/infer/values';
 import { formatList } from '@arbitrary-ui/core/i18n/intl';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { optionsAt, type RenderSettings } from '../render/context';
+import { type RenderSettings } from '../render/context';
 import { formatKey, placeInPivot } from '../render/table/cells';
 import {
 	diffComparison,

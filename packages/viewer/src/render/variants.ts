@@ -1,10 +1,10 @@
 // Names the forms a schema's `oneOf` offers a value, for the reader (variants.ts in core finds them).
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import type { Path } from '@arbitrary-ui/core/infer/aui';
+import { type Path, optionsAt } from '@arbitrary-ui/core/infer/aui';
 import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 import { sharedWording, withValue } from '@arbitrary-ui/core/infer/values';
 import type { Branch } from '@arbitrary-ui/core/infer/schema/variants';
-import { optionsAt, type RenderSettings } from './context';
+import { type RenderSettings } from './context';
 import type { VariantAt } from './schema-index';
 import { own as ownEntry } from '@arbitrary-ui/core/infer/record';
 

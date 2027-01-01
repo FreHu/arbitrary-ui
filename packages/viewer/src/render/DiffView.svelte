@@ -7,7 +7,11 @@
 		keyChoices
 	} from '@arbitrary-ui/core/infer/diff';
 	import { internalKey } from '@arbitrary-ui/core/infer/guards';
-	import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
+	import {
+		type FieldOptions,
+		type Path,
+		optionsAt
+	} from '@arbitrary-ui/core/infer/aui';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import {
 		comparesLanguages,
@@ -15,7 +19,7 @@
 		type Row
 	} from '@arbitrary-ui/core/infer/shape';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { countFormatter, optionsAt, settings } from './context';
+	import { countFormatter, settings } from './context';
 	import { BUTTON, SELECT } from './table/table-view';
 	import TableView from './table/TableView.svelte';
 	import CompareMenu from './table/CompareMenu.svelte';

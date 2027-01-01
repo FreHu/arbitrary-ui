@@ -280,8 +280,7 @@ export function unreadUnderMasks(
 	auiOptions: AuiOptions,
 	at: Path = []
 ): UnreadShown[] | undefined {
-	const masked = (path: Path) =>
-		!!(path.length ? resolveOptions(auiOptions, path) : auiOptions.$)?.mask;
+	const masked = (path: Path) => !!resolveOptions(auiOptions, path)?.mask;
 	return unread?.flatMap((u) => {
 		const path = [...at, ...u.path];
 		if (path.some((_, i) => masked(path.slice(0, i)))) return [];

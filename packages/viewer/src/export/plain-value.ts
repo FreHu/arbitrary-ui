@@ -1,7 +1,11 @@
 // Writes a value of an exported page's plain copy (plain-page.ts): the first of the ways to show it that text
 // can (viewsOf), its fields and items written the same way in turn.
 import { entriesInOrder } from '@arbitrary-ui/core/infer/values/key-order';
-import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
+import {
+	type FieldOptions,
+	type Path,
+	optionsAt
+} from '@arbitrary-ui/core/infer/aui';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import { unifiedDiff } from '@arbitrary-ui/core/infer/text-diff';
@@ -23,12 +27,7 @@ import {
 	type ValueView
 } from '@arbitrary-ui/core/infer/views';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import {
-	gridNumberFormat,
-	optionsAt,
-	rootOptionsOf,
-	type RenderSettings
-} from '../render/context';
+import { gridNumberFormat, type RenderSettings } from '../render/context';
 import { hiddenFieldsOf } from '../render/hidden-fields';
 import { plainDiff, plainPivot } from './plain-comparison';
 import { plainMarkdown } from './plain-markdown';
@@ -214,8 +213,7 @@ export function plainValue(
 ): string {
 	const { path, key, parent, depth = 0 } = given;
 	if (w.full) return '';
-	const options =
-		given.options ?? (path.length ? optionsAt(s, path) : rootOptionsOf(s));
+	const options = given.options ?? optionsAt(s, path);
 	const value = options?.format === 'text' ? given.value : unwrap(given.value);
 	if (depth > MAX_DEPTH)
 		return w.take(escapeHtml(summarize(value, undefined, s.format.locale)));

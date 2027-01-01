@@ -19,13 +19,18 @@
 	import { readInPart, structureOf } from '@arbitrary-ui/core/infer/structure';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { formatCount, numberFormat } from '@arbitrary-ui/core/i18n/intl';
-	import { optionsAt, settings, type Reveal } from '../context';
+	import { settings, type Reveal } from '../context';
 	import ContextMenu from '../ContextMenu.svelte';
 	import GoToMenu from './GoToMenu.svelte';
 	import BoxTable from '../table/BoxTable.svelte';
 	import type { MenuItem } from '../menu';
 	import { copyText } from '../clipboard';
-	import { EACH, pathPattern, type Path } from '@arbitrary-ui/core/infer/aui';
+	import {
+		EACH,
+		pathPattern,
+		type Path,
+		optionsAt
+	} from '@arbitrary-ui/core/infer/aui';
 	import { parseJson } from '@arbitrary-ui/core/infer/json';
 	import { objectsUnder, type Unnested } from '@arbitrary-ui/core/infer/unnest';
 	import { parsedFiles } from '@arbitrary-ui/core/infer/schema/schema-refs';

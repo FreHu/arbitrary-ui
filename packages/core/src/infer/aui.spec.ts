@@ -16,6 +16,7 @@ import {
 	parsePattern,
 	pathPattern,
 	pageSizeOf,
+	optionsAt,
 	resolveOptions,
 	sameAui,
 	readAui,
@@ -189,6 +190,19 @@ describe('parsePattern', () => {
 		expect(pathPattern(['diff', 'count.added'])).toBe('$.diff["count.added"]');
 		expect(patternPath('$.orders[]')).toBeUndefined();
 		expect(patternPath('amount')).toBeUndefined();
+	});
+});
+
+describe('optionsAt', () => {
+	const layers = {
+		auiOptions: { $: { title: 'ref' }, qty: { label: 'Pieces' } },
+		schemaOptions: { $: { title: 'name', view: 'table' as const } }
+	};
+
+	it('answers for the root as for any place, the file’s over the schema’s', () => {
+		expect(optionsAt(layers, [])).toEqual({ title: 'ref', view: 'table' });
+		expect(optionsAt(layers, ['orders', 0, 'qty'])?.label).toBe('Pieces');
+		expect(optionsAt(layers, ['orders'])).toBeUndefined();
 	});
 });
 
