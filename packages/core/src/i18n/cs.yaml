@@ -1574,6 +1574,7 @@ aui:
   # The "schema" setting is in an aui file that belongs to no one data file, so nothing is checked by it: a
   # comparison's, or options given to a command. {pattern} is the "$" it is in: $ or files[0] $.
   errorSchemaHere: '"{pattern}".schema: schéma se uvádí ve vlastním aui souboru datového souboru nebo v aui.json složky. Tady nemá žádný účinek.'
+  errorNotJson: 'není JSON, proto byl vynechán: {message}'
   # The whole file must be a JSON object whose keys are field names or paths.
   errorNotObject: 'Celý aui soubor musí být objekt s klíči podle názvu nebo cesty pole.'
   # An option that applies to the whole document, set on a field. {pattern} is the field name or path

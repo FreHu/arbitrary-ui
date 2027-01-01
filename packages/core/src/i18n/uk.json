@@ -620,6 +620,7 @@
 	"aui.errorEntryMatch": "\"{entry}\".match: назвіть файли, до яких він застосовується, наприклад \"statement-*.csv\", або список таких назв. Назва не містить теки.",
 	"aui.errorEntryNested": "\"{entry}\": запис не може мати власного списку \"files\", тож цей список пропущено.",
 	"aui.errorSchemaHere": "\"{pattern}\".schema: схему називають у власному файлі aui файлу даних або в aui.json теки. Тут це нічого не робить.",
+	"aui.errorNotJson": "не є JSON, тому його пропущено: {message}",
 	"aui.errorNotObject": "Файл aui має бути об'єктом, ключі якого — назви полів або шляхи.",
 	"aui.errorRootOnly": "\"{pattern}\".{option}: лише в \"$\", для всього документа.",
 	"aui.errorSelect": "\"$\".select: це не запит JSONPath: {message} (символ {at}).",

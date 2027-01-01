@@ -1583,6 +1583,9 @@ aui:
   # The "schema" setting is in an aui file that belongs to no one data file, so nothing is checked by it: a
   # comparison's, or options given to a command. {pattern} is the "$" it is in: $ or files[0] $.
   errorSchemaHere: '"{pattern}".schema: a schema is named in a data file''s own aui file or in a folder''s aui.json. Here it does nothing.'
+  # A file beside the data, such as its JSON Schema, doesn't parse. {message} is the parser's reason, in English.
+  # The file's name and a colon show before it.
+  errorNotJson: "isn't JSON, so it was left out: {message}"
   # The whole file must be a JSON object whose keys are field names or paths.
   errorNotObject: 'An aui file is an object keyed by field name or path.'
   # An option that applies to the whole document, set on a field. {pattern} is the field name or path

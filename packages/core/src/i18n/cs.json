@@ -620,6 +620,7 @@
 	"aui.errorEntryMatch": "\"{entry}\".match: uveďte názvy souborů, pro které platí, třeba \"statement-*.csv\", nebo seznam takových názvů. Název neobsahuje složku.",
 	"aui.errorEntryNested": "\"{entry}\": položka nemůže mít vlastní seznam \"files\", a tak byl vynechán.",
 	"aui.errorSchemaHere": "\"{pattern}\".schema: schéma se uvádí ve vlastním aui souboru datového souboru nebo v aui.json složky. Tady nemá žádný účinek.",
+	"aui.errorNotJson": "není JSON, proto byl vynechán: {message}",
 	"aui.errorNotObject": "Celý aui soubor musí být objekt s klíči podle názvu nebo cesty pole.",
 	"aui.errorRootOnly": "\"{pattern}\".{option}: jen u \"$\", celého dokumentu.",
 	"aui.errorSelect": "\"$\".select: není dotaz JSONPath: {message} (znak {at}).",

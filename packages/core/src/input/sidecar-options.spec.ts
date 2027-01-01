@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { t } from '../i18n/language.svelte';
+import { loadLanguage } from '../i18n/index';
+import { t, useLanguage } from '../i18n/language.svelte';
 import {
 	auiFilesUsed,
 	documentOptions,
@@ -230,6 +231,23 @@ describe('documentOptions', () => {
 		expect(read.problems.at(-1)?.error).toMatch(
 			/^isn't JSON, so it was left out: /
 		);
+	});
+
+	it('says in the reader’s language that a schema isn’t JSON', async () => {
+		await loadLanguage('sk');
+		useLanguage('sk');
+		try {
+			const { problems } = documentOptions({
+				schema: '{ "type": ',
+				names: { data: 'orders.json' },
+				language: 'sk'
+			});
+			expect(problems.map((p) => p.error.split(':')[0])).toEqual([
+				'nie je JSON, preto bol vynechaný'
+			]);
+		} finally {
+			useLanguage('en');
+		}
 	});
 
 	it('says where a file stops reading as JSON, and no place for what is wrong inside', () => {

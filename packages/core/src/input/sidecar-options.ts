@@ -472,7 +472,7 @@ export function documentOptions(layers: DocumentLayers): {
 			const at = jsonErrorAt(text);
 			problems.push({
 				name,
-				error: `isn't JSON, so it was left out: ${messageOf(e)}`,
+				error: t('aui.errorNotJson', { message: messageOf(e) }),
 				...(at !== undefined && { at })
 			});
 		}

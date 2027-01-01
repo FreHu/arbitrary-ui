@@ -264,6 +264,7 @@ export interface MessageArgs {
 	'aui.errorFilesDisagree': { option: string | number; pattern: string | number };
 	'aui.errorFoldersDisagree': { option: string | number; pattern: string | number };
 	'aui.errorLink': { at: string | number; message: string | number; pattern: string | number };
+	'aui.errorNotJson': { message: string | number };
 	'aui.errorNotObject': never;
 	'aui.errorOrderGone': { pattern: string | number };
 	'aui.errorRootOnly': { option: string | number; pattern: string | number };
