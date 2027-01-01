@@ -920,6 +920,7 @@
 	"linked.isThis": "tento dokument",
 	"linked.isAbove": "otevřený výše",
 	"linked.open": "Vypsat soubory v {file}",
+	"linked.expanded": "{count, plural, one {Otevřel se první {n} dokument. Pokračujte rozbalením některého z ostatních.} few {Otevřely se první {n} dokumenty. Pokračujte rozbalením některého z ostatních.} many {Otevřelo se prvních {n} dokumentu. Pokračujte rozbalením některého z ostatních.} other {Otevřelo se prvních {n} dokumentů. Pokračujte rozbalením některého z ostatních.}}",
 	"linked.reading": "Načítá se…",
 	"linked.failed": "Soubor se nepodařilo přečíst.",
 	"linked.failedBecause": "Soubor se nepodařilo přečíst: {reason}.",

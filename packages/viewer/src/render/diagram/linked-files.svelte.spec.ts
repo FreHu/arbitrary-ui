@@ -6,6 +6,7 @@ import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { LinkPlace } from '@arbitrary-ui/core/input/follow-link';
 import type { ComponentProps } from 'svelte';
+import { rightClick } from '../table-testing';
 import { PICKS, pagePicks } from '../picks.svelte.ts';
 import MarkdownStructure from './MarkdownStructure.svelte';
 import '../layout.css';
@@ -213,6 +214,24 @@ describe('the diagram of the files a markdown file shows and links to', () => {
 		await expect.poll(boxes).toHaveLength(1);
 		await pick(t('linked.modeList'));
 		await expect.poll(lines).not.toContain('rates.json');
+	});
+
+	it('opens and closes everything from the menu of a box, and of a line in the list', async () => {
+		await page.viewport(1100, 700);
+		await show(beside);
+		await pick(t('linked.modeDiagram'));
+		await expect.poll(() => boxes()[0]).toContain(t('linked.notFound'));
+		rightClick(document.querySelector('.au-linked-box .head')!);
+		await page.getByRole('menuitem', { name: t('common.expandAll') }).click();
+		await expect.poll(boxes).toHaveLength(2);
+		rightClick(document.querySelector('.au-linked-box .head')!);
+		await page.getByRole('menuitem', { name: t('common.collapseAll') }).click();
+		await expect.poll(boxes).toHaveLength(1);
+		await pick(t('linked.modeList'));
+		await expect.poll(lines).toContain('method.md');
+		rightClick(page.getByRole('link', { name: 'method.md' }).element());
+		await page.getByRole('menuitem', { name: t('common.expandAll') }).click();
+		await expect.poll(lines).toContain('rates.json');
 	});
 
 	it('keeps the row in place as it opens, and takes the arrow keys along the lines', async () => {

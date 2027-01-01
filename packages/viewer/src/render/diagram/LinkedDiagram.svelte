@@ -89,27 +89,39 @@
 	}
 	const childOf = (id: string) => boxes.find((b) => b.node?.id === id);
 
-	/** Opens or closes a document. The row stays where it is on the screen, as the boxes around it move. */
+	/** Opens or closes a document, its row kept where it is. */
 	async function toggle(node: FileNode) {
-		const before = rowOf(node.id);
-		const from = before && { ...before.box };
-		const read = model.toggle(node);
-		// Kept in place as it opens, and again as its files come.
-		let last = from;
-		const hold = async () => {
-			await tick();
-			const now = rowOf(node.id)?.box;
-			if (!last || !now) return;
-			view.moved = true;
-			view.dx -= (now.x - last.x) * view.scale;
-			view.dy -= (now.y - last.y) * view.scale;
-			last = { ...now };
-		};
-		await hold();
-		await read;
-		await hold();
+		await hold(node.id, model.toggle(node));
 		const box = childOf(node.id);
 		if (box) view.reveal(box.x, box.y, BOX_WIDTH, HEADER_HEIGHT);
+	}
+	/** Keeps the row of the file at the place `id` where it is on the screen while `work` opens or closes documents. */
+	export async function hold(id: string, work: Promise<unknown>) {
+		const before = rowOf(id);
+		let last = before && {
+			x: before.box.x,
+			y: before.box.y + rowTop(before.row)
+		};
+		const keep = async () => {
+			await tick();
+			const now = rowOf(id);
+			if (!last || !now) return;
+			const at = { x: now.box.x, y: now.box.y + rowTop(now.row) };
+			view.moved = true;
+			view.dx -= (at.x - last.x) * view.scale;
+			view.dy -= (at.y - last.y) * view.scale;
+			last = at;
+		};
+		// As it opens, and again as its files come.
+		await keep();
+		await work;
+		await keep();
+	}
+	/** Fits the whole drawing to the pane, as after everything in it opened. */
+	export async function fit() {
+		await tick();
+		view.moved = false;
+		view.fit();
 	}
 	// The match in view comes to the middle.
 	$effect(() => {
@@ -125,7 +137,7 @@
 	function onpointerdown(e: PointerEvent) {
 		if (e.button !== 0) return;
 		const target = e.target as Element;
-		selected = target.closest<HTMLElement>('[data-place]')?.dataset.place;
+		selected = target.closest<HTMLElement>('.row[data-place]')?.dataset.place;
 		// A press there is the button's or the link's own, not the start of a drag.
 		if (!target.closest('button, a')) view.grab(e);
 	}
@@ -166,7 +178,7 @@
 	}
 	const linkAt = (id: string) =>
 		view.pane?.querySelector<HTMLAnchorElement>(
-			`[data-place="${CSS.escape(id)}"] a`
+			`.row[data-place="${CSS.escape(id)}"] a`
 		);
 
 	function line(box: LinkedBox): string {
@@ -227,6 +239,7 @@
 				>
 					<div
 						class="head"
+						data-place={box.node?.id}
 						style:height="{HEADER_HEIGHT}px"
 					>
 						<span

@@ -70,6 +70,7 @@ For a markdown file, **Structure** lists the files it shows and links to. Use it
 
 - **Not found** comes first: files the document names that aren't there. Open the folder, not the file alone, or the app can't tell.
 - **Click the arrow** before a linked markdown file to list its own files under it.
+- **Right-click** for **Expand all** and **Collapse all**, of one document or the whole. Each document opens once, where it is met first.
 - **Click a name** to open the file.
 - **A code block with a name**, such as ` ```csv #orders `, stands in the list too. Click it to go to the block.
 - **Diagram** draws the same as boxes, with a line to each document you open.

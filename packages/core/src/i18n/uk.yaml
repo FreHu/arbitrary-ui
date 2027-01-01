@@ -2311,6 +2311,8 @@ linked:
   isAbove: 'відкрито вище'
   # Screen-reader name of the arrow before a linked document: lists the files it shows and links to.
   open: 'Показати файли з {file}'
+  # Brief message after Expand all, where it stopped at its limit of {n} documents.
+  expanded: '{count, plural, one {Відкрито перший {n} документ. Щоб продовжити, розгорніть один з інших.} few {Відкрито перші {n} документи. Щоб продовжити, розгорніть один з інших.} many {Відкрито перші {n} документів. Щоб продовжити, розгорніть один з інших.} other {Відкрито перші {n} документа. Щоб продовжити, розгорніть один з інших.}}'
   # Under a linked document being opened in the list.
   reading: 'Читання…'
   # Under one that couldn't be read. {reason} is the system's message, in English.

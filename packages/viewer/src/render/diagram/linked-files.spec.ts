@@ -3,6 +3,7 @@ import { namedFences, parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import { documentLinks } from '@arbitrary-ui/core/input/document-files';
 import { placesOfLinks } from '@arbitrary-ui/core/input/follow-link';
 import {
+	EXPANDED,
 	linesOf,
 	LinkedFilesModel,
 	linkedFiles,
@@ -259,5 +260,74 @@ describe('the diagram of linked files', () => {
 		for (const [i, b] of column.entries())
 			if (i)
 				expect(b.y).toBeGreaterThan(column[i - 1].y + column[i - 1].height);
+	});
+});
+
+describe('Expand all', () => {
+	const ring = (n: number) =>
+		Object.fromEntries(
+			Array.from({ length: n }, (_, i) => [
+				`${i}.md`,
+				`[a](${(i + 1) % n}.md) [b](${(i * 3 + 7) % n}.md) [c](${(i + n - 1) % n}.md)`
+			])
+		);
+	const openNames = (lines: Line[]) =>
+		lines.flatMap((l) =>
+			l.kind === 'file' && l.node.read ? [l.node.file.name] : []
+		);
+
+	it('opens each document once, in notes that link in circles too', async () => {
+		const { model, lines, reads } = await opened(ring(50), '0.md');
+		expect(await model.expandAll()).toBe(true);
+		const names = openNames(lines());
+		expect(names).toHaveLength(49);
+		expect(new Set(names).size).toBe(49);
+		expect(reads).toHaveLength(49);
+		expect(layOutLinked(model)).toHaveLength(50);
+		model.collapseAll();
+		expect(openNames(lines())).toEqual([]);
+	});
+
+	it('opens and closes what is under one document', async () => {
+		const { model, lines } = await opened(
+			{
+				'a.md': '[b](b.md) [c](c.md)',
+				'b.md': '[d](d.md)',
+				'c.md': '',
+				'd.md': ''
+			},
+			'a.md'
+		);
+		await model.expandAll(model.under()[0]);
+		expect(openNames(lines())).toEqual(['b.md', 'd.md']);
+		model.collapseAll(model.under()[0]);
+		expect(openNames(lines())).toEqual([]);
+	});
+
+	it('stops at its limit and says so', async () => {
+		const { model } = await opened(ring(EXPANDED + 20), '0.md');
+		expect(await model.expandAll()).toBe(false);
+		expect(model.open.size).toBe(EXPANDED);
+	});
+
+	it('ends when everything is closed while it reads', async () => {
+		const { model } = await opened(ring(50), '0.md');
+		const work = model.expandAll();
+		model.reset();
+		await work;
+		expect(model.open.size).toBe(0);
+	});
+
+	it('draws the box of a document far down a long list', async () => {
+		const links = Array.from({ length: 40 }, (_, i) => `[${i}](${i}.csv)`);
+		const { model } = await opened(
+			{ 'a.md': `${links.join(' ')} [z](z.md)`, 'z.md': '' },
+			'a.md'
+		);
+		await model.expandAll();
+		expect(layOutLinked(model).map((b) => b.node?.file.name)).toEqual([
+			undefined,
+			'z.md'
+		]);
 	});
 });

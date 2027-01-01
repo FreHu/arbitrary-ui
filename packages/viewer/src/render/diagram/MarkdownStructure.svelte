@@ -25,6 +25,9 @@
 		type Searchable
 	} from '../find/document-find.svelte.ts';
 	import DocumentFindBox from '../find/DocumentFindBox.svelte';
+	import ContextMenu from '../ContextMenu.svelte';
+	import type { MenuItem } from '../menu';
+	import { toast } from '../toast';
 	import { LinkFollower } from '../link-follower.svelte.ts';
 	import FollowerNote from '../FollowerNote.svelte';
 	import type { LinkPlaces, OpenLink } from '../links';
@@ -33,6 +36,7 @@
 	import LinkedList from './LinkedList.svelte';
 	import ModeButtons from './ModeButtons.svelte';
 	import {
+		EXPANDED,
 		fenceId,
 		LinkedFilesModel,
 		linkedFiles,
@@ -128,6 +132,51 @@
 	function onclick(e: MouseEvent) {
 		const a = (e.target as Element).closest<HTMLAnchorElement>('a[href]');
 		if (a) follower.click(e, a);
+	}
+
+	let menu = $state.raw<{ x: number; y: number; items: MenuItem[] }>();
+	/** Opens the menu of a document, on its line, row or box, or that of the document shown, anywhere else. */
+	function oncontextmenu(e: MouseEvent) {
+		const target = e.target as Element;
+		// The menu key is pressed on the drawing as a whole, which names the row it is at.
+		const active = target.getAttribute('aria-activedescendant');
+		const at =
+			target.closest<HTMLElement>('[data-line], [data-place]')
+			?? (active
+				? (target.getRootNode() as Document | ShadowRoot).getElementById(active)
+				: undefined);
+		const id = at?.dataset.line ?? at?.dataset.place;
+		const node = nodes.find((n) => n.id === id);
+		// A file with nothing to open keeps the browser's own menu.
+		if (node ? !node.opens : id !== undefined || !nodes.some((n) => n.opens))
+			return;
+		e.preventDefault();
+		menu = {
+			x: e.clientX,
+			y: e.clientY,
+			items: [
+				{ title: node?.file.name ?? name ?? '' },
+				{
+					label: t('common.expandAll'),
+					onclick: () => inBackground(expandAll(node))
+				},
+				{
+					label: t('common.collapseAll'),
+					onclick: () => {
+						model.collapseAll(node);
+						if (!node) inBackground(diagram?.fit() ?? Promise.resolve());
+					}
+				}
+			]
+		};
+	}
+	async function expandAll(node: FileNode | undefined) {
+		const work = model.expandAll(node);
+		if (node) await diagram?.hold(node.id, work);
+		const all = await work;
+		if (!node) await diagram?.fit();
+		if (!all)
+			toast(t('linked.expanded', { n: format(EXPANDED), count: EXPANDED }));
 	}
 
 	// svelte-ignore state_referenced_locally
@@ -251,6 +300,7 @@
 		class="shown"
 		{onclick}
 		onauxclick={onclick}
+		{oncontextmenu}
 	>
 		{#if mode === 'diagram'}
 			<LinkedDiagram
@@ -273,6 +323,12 @@
 		{/if}
 	</div>
 	<FollowerNote {follower} />
+	{#if menu}
+		<ContextMenu
+			{...menu}
+			onclose={() => (menu = undefined)}
+		/>
+	{/if}
 </div>
 
 {#snippet list()}

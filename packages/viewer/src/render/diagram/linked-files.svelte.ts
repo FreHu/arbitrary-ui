@@ -161,6 +161,13 @@ const NONE: ReadonlySet<string> = new Set();
 
 /** Separates the keys in a node's id: no path holds it. */
 const UNDER = '\n';
+/** Gives the key of the file at a node's id. */
+const keyOf = (id: string) => id.split(UNDER).at(-1)!;
+
+/** Limits the documents one Expand all opens: each is read, and drawn as a box. */
+export const EXPANDED = 300;
+/** Limits the documents it reads at a time. */
+const READ_AT_ONCE = 8;
 
 /** Holds what reading a linked document takes. */
 export interface LinkedHost {
@@ -195,6 +202,7 @@ export class LinkedFilesModel {
 
 	/** Closes every document: another is shown. */
 	reset() {
+		this.#closed++;
 		this.open.clear();
 		this.#read.clear();
 		this.more.clear();
@@ -213,7 +221,7 @@ export class LinkedFilesModel {
 		for (const [of, count] of more) this.more.set(of, count);
 		for (const id of open) this.open.add(id);
 		// Read once, in how many places it is open.
-		const keys = open.map((id) => id.split(UNDER).at(-1)!);
+		const keys = open.map(keyOf);
 		await Promise.all(
 			keys
 				.filter((k, i) => keys.indexOf(k) === i)
@@ -256,6 +264,58 @@ export class LinkedFilesModel {
 		if (this.open.delete(node.id)) return;
 		this.open.add(node.id);
 		await this.#readInto(node.file.key);
+	}
+
+	/** Counts the times everything was closed: an expandAll still reading then ends. */
+	#closed = 0;
+
+	/**
+	 * Opens the documents under `from`, or all from the document shown, level by level. Each opens once, at the first
+	 * place it is met: opened at every place, documents that link to each other would be listed without end. Resolves
+	 * to false where it stopped at EXPANDED documents.
+	 */
+	async expandAll(from?: FileNode): Promise<boolean> {
+		const closed = this.#closed;
+		// Worked with here alone: not state.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		const met = new Set([...this.open].map(keyOf));
+		let left = EXPANDED;
+		let level = from ? [from] : this.under();
+		while (level.length) {
+			const fresh: FileNode[] = [];
+			for (const node of level) {
+				const { key } = node.file;
+				if (!node.opens || node.read || met.has(key)) continue;
+				if (fresh.length === left) break;
+				met.add(key);
+				fresh.push(node);
+			}
+			left -= fresh.length;
+			for (let i = 0; i < fresh.length; i += READ_AT_ONCE)
+				await Promise.all(
+					fresh
+						.slice(i, i + READ_AT_ONCE)
+						.map(({ file }) => this.#readInto(file.key))
+				);
+			if (closed !== this.#closed) return true;
+			// Opened together once read: the list and the drawing move once a level.
+			for (const { id } of fresh) this.open.add(id);
+			if (!left) return false;
+			level = level.flatMap((node) =>
+				this.open.has(node.id)
+					? this.under({ ...node, read: this.#read.get(node.file.key) })
+					: []
+			);
+		}
+		return true;
+	}
+
+	/** Closes `from` and the documents open under it, or all. */
+	collapseAll(from?: FileNode) {
+		this.#closed++;
+		for (const id of [...this.open])
+			if (!from || id === from.id || id.startsWith(from.id + UNDER))
+				this.open.delete(id);
 	}
 
 	async #readInto(path: string) {

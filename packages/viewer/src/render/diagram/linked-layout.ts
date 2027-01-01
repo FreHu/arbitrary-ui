@@ -47,10 +47,9 @@ export function layOutLinked(model: LinkedFilesModel): LinkedBox[] {
 		const files = node
 			? model.under(node)
 			: inGroups(model.under()).flatMap(([, own]) => own);
-		const rows = files.slice(
-			0,
-			ROWS_SHOWN + (model.more.get(node?.id ?? TOP) ?? 0)
-		);
+		const limit = ROWS_SHOWN + (model.more.get(node?.id ?? TOP) ?? 0);
+		// An open document's row shows however far down it is: its box hangs from it.
+		const rows = files.filter((f, i) => i < limit || f.read);
 		const hidden = files.length - rows.length;
 		const lines = Math.max(rows.length, 1) + (hidden ? 1 : 0);
 		boxes.push({

@@ -1038,6 +1038,7 @@ export interface MessageArgs {
 	'link.several': { file: string | number };
 	'linked.alone': never;
 	'linked.drawing': never;
+	'linked.expanded': { count: number; n: string | number };
 	'linked.failed': never;
 	'linked.failedBecause': { reason: string | number };
 	'linked.files': { count: number; n: string | number };

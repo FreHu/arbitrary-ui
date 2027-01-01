@@ -2305,6 +2305,8 @@ linked:
   isAbove: 'open above'
   # Screen-reader name of the arrow before a linked document: lists the files it shows and links to.
   open: 'List the files of {file}'
+  # Brief message after Expand all, where it stopped at its limit of {n} documents.
+  expanded: '{count, plural, one {Opened the first {n} document. Expand one of the others to go on.} other {Opened the first {n} documents. Expand one of the others to go on.}}'
   # Under a linked document being opened in the list.
   reading: 'Reading…'
   # Under one that couldn't be read. {reason} is the system's message, in English.

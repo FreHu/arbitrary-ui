@@ -927,6 +927,7 @@
 	"linked.isThis": "this document",
 	"linked.isAbove": "open above",
 	"linked.open": "List the files of {file}",
+	"linked.expanded": "{count, plural, one {Opened the first {n} document. Expand one of the others to go on.} other {Opened the first {n} documents. Expand one of the others to go on.}}",
 	"linked.reading": "Reading…",
 	"linked.failed": "Couldn't read this file.",
 	"linked.failedBecause": "Couldn't read this file: {reason}.",

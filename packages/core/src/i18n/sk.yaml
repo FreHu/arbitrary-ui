@@ -2303,6 +2303,8 @@ linked:
   isAbove: 'otvorený vyššie'
   # Screen-reader name of the arrow before a linked document: lists the files it shows and links to.
   open: 'Vypísať súbory v {file}'
+  # Brief message after Expand all, where it stopped at its limit of {n} documents.
+  expanded: '{count, plural, one {Otvoril sa prvý {n} dokument. Pokračujte rozbalením niektorého z ostatných.} few {Otvorili sa prvé {n} dokumenty. Pokračujte rozbalením niektorého z ostatných.} many {Otvorilo sa prvých {n} dokumentu. Pokračujte rozbalením niektorého z ostatných.} other {Otvorilo sa prvých {n} dokumentov. Pokračujte rozbalením niektorého z ostatných.}}'
   # Under a linked document being opened in the list.
   reading: 'Načítava sa…'
   # Under one that couldn't be read. {reason} is the system's message, in English.
