@@ -933,6 +933,7 @@
 	"linked.reading": "Reading…",
 	"linked.failed": "Couldn't read this file.",
 	"linked.failedBecause": "Couldn't read this file: {reason}.",
+	"linked.slow": "Not read: it would freeze the page.",
 	"linked.modeList": "List",
 	"linked.modeListTitle": "One line for each file.",
 	"linked.modeDiagram": "Diagram",

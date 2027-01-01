@@ -82,6 +82,40 @@ describe('the list of the files a markdown file shows and links to', () => {
 			.toBeVisible();
 	});
 
+	it('leaves a document unread that would freeze the page, and opens the rest', async () => {
+		const slow = `${'*a'.repeat(30_000)} [x](rates.json)`;
+		const texts: Record<string, string> = {
+			'/slow.md': slow,
+			'/also.md': `${slow} more`,
+			'/long.md': `${'Words in a row.\n\n'.repeat(1000)}[y](long.json)`
+		};
+		await show({
+			...beside,
+			doc: parseMarkdown('[s](slow.md) [a](also.md) [l](long.md)'),
+			linkPlaces: (hrefs) =>
+				Promise.resolve(
+					hrefs.map((h): LinkPlace => ({
+						kind: 'file',
+						path: h.replace(/^\//, '')
+					}))
+				),
+			localFile: (path) => Promise.resolve(new Blob([texts[path] ?? '']))
+		});
+		await expect.poll(lines).toContain('long.md');
+		rightClick(document.querySelector('.au-linked-files .head')!);
+		await page.getByRole('menuitem', { name: t('common.expandAll') }).click();
+		await expect
+			.poll(() => lines().slice(1), { timeout: 12_000 })
+			.toEqual([
+				'slow.md',
+				t('linked.slow'),
+				'also.md',
+				t('linked.slow'),
+				'long.md',
+				'long.json'
+			]);
+	});
+
 	it('takes a file tree’s keys', async () => {
 		const openLink = vi.fn(() => ({ opened: true as const }));
 		await show({ ...beside, openLink });

@@ -1060,6 +1060,7 @@ export interface MessageArgs {
 	'linked.outside': never;
 	'linked.reading': never;
 	'linked.shown': { n: string | number };
+	'linked.slow': never;
 	'linked.times': { count: number; n: string | number };
 	'linked.web': { count: number; n: string | number };
 	'menu.clock': never;

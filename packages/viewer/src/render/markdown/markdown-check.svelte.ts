@@ -19,6 +19,8 @@ class MarkdownCheck {
 	#id = 0;
 	#pending?: { id: number; text: string; timer: ReturnType<typeof setTimeout> };
 	#waiting: { text: string; then: () => void }[] = [];
+	/** Holds the texts `readable` was asked of, in turn: one the page shows goes before them. */
+	#queue: { text: string; answer: (verdict: 'fine' | 'slow') => void }[] = [];
 	#channel = new WorkerChannel<{ id: number; text: string }, { id: number }>({
 		worker: () => new CheckWorker(),
 		// No handler: on the page the check would freeze it as the reading would.
@@ -41,6 +43,22 @@ class MarkdownCheck {
 		if (then) this.#waiting.push({ text, then });
 		if (this.#pending?.text !== text) this.#start(text);
 		return 'checking';
+	}
+
+	/**
+	 * Says whether `text`, named `name`, may be read on the page, once that is known: for one of many files read in a
+	 * row. Its verdict isn't kept, so the documents shown keep theirs.
+	 */
+	async readable(text: string, name: string): Promise<boolean> {
+		if (!isMarkdownName(name) || text.length < SHORT || this.#channel.onPage)
+			return true;
+		const known = this.#verdicts.get(text);
+		if (known) return known === 'fine';
+		const verdict = await new Promise<'fine' | 'slow'>((answer) => {
+			this.#queue.push({ text, answer });
+			if (!this.#pending) this.#start(text);
+		});
+		return verdict === 'fine';
 	}
 
 	#start(text: string) {
@@ -66,16 +84,25 @@ class MarkdownCheck {
 		if (!pending) return;
 		clearTimeout(pending.timer);
 		this.#pending = undefined;
+		const queued = this.#queue.filter((q) => q.text === pending.text);
+		this.#queue = this.#queue.filter((q) => q.text !== pending.text);
+		const shown =
+			!queued.length || this.#waiting.some((w) => w.text === pending.text);
 		// The newest last, the oldest let go past KEPT.
-		this.#verdicts = new Map([
-			...[...this.#verdicts]
-				.filter(([t]) => t !== pending.text)
-				.slice(1 - KEPT),
-			[pending.text, verdict]
-		]);
+		if (shown)
+			this.#verdicts = new Map([
+				...[...this.#verdicts]
+					.filter(([t]) => t !== pending.text)
+					.slice(1 - KEPT),
+				[pending.text, verdict]
+			]);
 		const ready = this.#waiting.filter((w) => w.text === pending.text);
 		this.#waiting = this.#waiting.filter((w) => w.text !== pending.text);
 		for (const w of ready) w.then();
+		for (const q of queued) q.answer(verdict);
+		// One that waited may have asked of another text.
+		const next = this.#queue[0];
+		if (next && !this.#pending) this.#start(next.text);
 	}
 }
 

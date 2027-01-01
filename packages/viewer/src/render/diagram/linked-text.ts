@@ -24,6 +24,7 @@ export function toldOf(
 /** Says why an open document lists no files; undefined for one that does. */
 export function noteOf(read: Read): string | undefined {
 	if (read.kind === 'reading') return t('linked.reading');
+	if (read.kind === 'slow') return t('linked.slow');
 	if (read.kind === 'read')
 		return read.files.length ? undefined : t('linked.none');
 	return read.error !== undefined

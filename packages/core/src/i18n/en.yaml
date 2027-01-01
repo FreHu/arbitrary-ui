@@ -2316,6 +2316,8 @@ linked:
   # Under one that couldn't be read. {reason} is the system's message, in English.
   failed: "Couldn't read this file."
   failedBecause: "Couldn't read this file: {reason}."
+  # Under one left unread: reading its Markdown took too long, and doing it in the page would have frozen the page.
+  slow: 'Not read: it would freeze the page.'
   # Buttons: how the files show, as a list
   modeList: 'List'
   # Tooltip on it.

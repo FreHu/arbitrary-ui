@@ -22,6 +22,7 @@ import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import type { LinkPlace } from '@arbitrary-ui/core/input/follow-link';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import type { LocalFile } from '../context';
+import { markdownCheck } from '../markdown/markdown-check.svelte';
 import type { LinkPlaces } from '../links';
 
 /** Says what a link leads to: `unknown` where the host can't tell, so nothing is called missing. */
@@ -139,6 +140,8 @@ export type Read =
 	| { kind: 'reading' }
 	/** Holds what the host threw, where it did. */
 	| { kind: 'failed'; error?: unknown }
+	/** Left unread: reading it would freeze the page (markdownCheck). */
+	| { kind: 'slow' }
 	| ({ kind: 'read' } & LinkedFiles);
 
 /** Holds a file where it is listed: one named by two documents is listed under each. */
@@ -345,7 +348,9 @@ export class LinkedFilesModel {
 		const { localFile, linkPlaces, masksOn } = this.#host();
 		const file = await localFile?.(`/${path}`);
 		if (!file || file.size > embedMaxBytes(path)) return { kind: 'failed' };
-		const doc = parseMarkdown(await textOfBlob(file));
+		const text = await textOfBlob(file);
+		if (!(await markdownCheck.readable(text, path))) return { kind: 'slow' };
+		const doc = parseMarkdown(text);
 		const beside = await optionsBeside(path, async (p) => {
 			const found = await localFile?.(`/${p}`);
 			return found && bytesOf(found);
