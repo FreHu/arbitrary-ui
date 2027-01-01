@@ -2588,7 +2588,7 @@ folders:
   # Name on hover of the small icon on a home page tile of a folder or file the page can't read yet.
   # {state} is gone (moved, deleted or its drive taken away), failed (couldn't be read) or
   # reconnect (the browser asks again before the page may read it, after a click).
-  tileState: '{state, select, gone {Не знайдено: переміщено, видалено або на від’єднаному диску.} failed {Не вдається прочитати.} reconnect {Клацніть, щоб сторінка знову могла читати.} new {Зміни з вашого останнього візиту.} other {Клацніть, щоб сторінка знову могла читати.}}'
+  tileState: '{state, select, gone {Не знайдено: переміщено, видалено або на від’єднаному диску.} failed {Не вдається прочитати.} silent {Браузер не відповідає на запит. Відкрийте ще раз із диска.} reconnect {Клацніть, щоб сторінка знову могла читати.} new {Зміни з вашого останнього візиту.} other {Клацніть, щоб сторінка знову могла читати.}}'
   # Heading of the dialog that asks before files or folders are deleted from disk.
   deleteTitle: 'Видалити з диска'
   # Button in that dialog: deletes them. A verb.

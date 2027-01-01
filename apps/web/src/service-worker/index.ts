@@ -3,6 +3,7 @@
 // closed, so the kept files never change under an open page.
 import { version } from '$app/env';
 import { assets, immutable } from '$app/manifest';
+import { inTime } from '../web/in-time.ts';
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
 const CACHE = `arbitrary-ui-${version}`;
@@ -43,11 +44,8 @@ const kept = (path: string) => caches.match(path, { cacheName: CACHE });
 async function navigation(req: Request, app: boolean) {
 	const network = fetch(req);
 	if (app) {
-		const inTime = await Promise.race([
-			network.catch(() => undefined),
-			new Promise<undefined>((done) => setTimeout(done, LIMIT))
-		]);
-		const answer = inTime ?? (await kept(PAGE));
+		const answered = await inTime(network, LIMIT);
+		const answer = answered ?? (await kept(PAGE));
 		if (answer) return answer;
 	}
 	return network.catch(async () => (await kept(PAGE)) ?? Response.error());

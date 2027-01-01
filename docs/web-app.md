@@ -72,6 +72,8 @@ When another program changes an open file, or a file beside it such as its aui f
 
 **Forget** in a file's or folder's menu on Home takes it off the list. The file on your disk stays.
 
+Chrome doesn't give back a file opened from a folder it guards, such as `.claude` in your home folder. Home marks it on the next visit: open it from Explorer again.
+
 ## Changing values
 
 You can change values in a CSV, TSV, JSON or markdown file: turn on **Edit** (the pencil, or E) and click one. You can also add and delete a table's items. [viewer.md](viewer.md#changing-values) says how. Files you compare can't be changed this way, nor can JSON lines: saving would write over the lines another program added since you opened the file.

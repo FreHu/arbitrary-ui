@@ -139,6 +139,7 @@ export function whyClosed(o: Opened): string | undefined {
 			kind,
 			reason: reasonOf(o.failed)
 		});
+	if (o.silent) return t('app.openedSilent', { name, kind });
 	if (o.access !== 'granted') return t('app.openedNotAllowed', { name, kind });
 	return undefined;
 }

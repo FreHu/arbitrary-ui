@@ -658,7 +658,10 @@
 	 */
 	async function reopenLast(was: NonNullable<typeof last>): Promise<boolean> {
 		if (!od.leftToVisit) return false;
-		const access = was.at.map(({ id }) => ws.openedOf(id)?.access);
+		const views = was.at.map(({ id }) => ws.openedOf(id));
+		// Asking again on a click wouldn't help: Home marks it.
+		if (views.some((o) => o?.silent)) return false;
+		const access = views.map((o) => o?.access);
 		if (access.every((a) => a === 'granted'))
 			return was.bringBack().catch(() => false);
 		if (access.every((a) => a === 'granted' || a === 'prompt'))

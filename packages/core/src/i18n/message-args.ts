@@ -153,6 +153,7 @@ export interface MessageArgs {
 	'app.openFiles': never;
 	'app.openedGone': { kind: 'file' | 'folder'; name: string | number };
 	'app.openedNotAllowed': { kind: 'file' | 'folder'; name: string | number };
+	'app.openedSilent': { kind: 'file' | 'folder'; name: string | number };
 	'app.openedUnreadable': { kind: 'file' | 'folder'; name: string | number; reason: string | number };
 	'app.openedWithMore': { count: number; first: string | number; n: string | number };
 	'app.optionReference': never;
@@ -802,7 +803,7 @@ export interface MessageArgs {
 	'folders.rename': never;
 	'folders.renameNow': never;
 	'folders.sizeColumn': never;
-	'folders.tileState': { state: 'failed' | 'gone' | 'new' | 'reconnect' };
+	'folders.tileState': { state: 'failed' | 'gone' | 'new' | 'reconnect' | 'silent' };
 	'folders.typeColumn': never;
 	'folders.unlisted': { count: number; n: string | number; names: string | number };
 	'folders.walking': { count: number; n: string | number };

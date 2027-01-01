@@ -70,12 +70,13 @@ export function homeRows(
 }
 
 /** Lists why the page can't read an entry yet, each a badge on its tile (see homeOptions). */
-const TILE_STATES = ['gone', 'failed', 'reconnect', 'new'] as const;
+const TILE_STATES = ['gone', 'failed', 'silent', 'reconnect', 'new'] as const;
 
-/** Says why the page can't read an entry yet, where it can't: gone, unreadable, or waiting for a click. */
+/** Says why the page can't read an entry yet, where it can't: gone, unreadable, unanswered, or waiting for a click. */
 function stateOf(o: Opened): (typeof TILE_STATES)[number] | undefined {
 	if (o.gone) return 'gone';
 	if (o.failed) return 'failed';
+	if (o.silent) return 'silent';
 	if (o.access !== 'granted') return 'reconnect';
 	return undefined;
 }
@@ -171,6 +172,7 @@ export function homeOptions(opened: readonly Opened[]): AuiOptions {
 			icons: {
 				gone: 'alert',
 				failed: 'alert',
+				silent: 'alert',
 				reconnect: 'lock',
 				new: 'sparkles'
 			},

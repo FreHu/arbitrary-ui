@@ -2579,7 +2579,7 @@ folders:
   # Name on hover of the small icon on a home page tile of a folder or file the page can't read yet.
   # {state} is gone (moved, deleted or its drive taken away), failed (couldn't be read) or
   # reconnect (the browser asks again before the page may read it, after a click).
-  tileState: '{state, select, gone {Není k nalezení: přesunuto, smazáno nebo na odpojeném disku.} failed {Nejde přečíst.} reconnect {Kliknutím povolíte stránce znovu číst.} new {Změny od vaší poslední návštěvy.} other {Kliknutím povolíte stránce znovu číst.}}'
+  tileState: '{state, select, gone {Není k nalezení: přesunuto, smazáno nebo na odpojeném disku.} failed {Nejde přečíst.} silent {Prohlížeč na dotaz neodpovídá. Otevřete znovu z disku.} reconnect {Kliknutím povolíte stránce znovu číst.} new {Změny od vaší poslední návštěvy.} other {Kliknutím povolíte stránce znovu číst.}}'
   # Heading of the dialog that asks before files or folders are deleted from disk.
   deleteTitle: 'Smazat z disku'
   # Button in that dialog: deletes them. A verb.

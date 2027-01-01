@@ -95,7 +95,10 @@ import {
 	isFolderAui,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
+import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import {
+	answerOf,
+	comesBack,
 	deleteEntry,
 	findEntry,
 	listEntries,
@@ -139,6 +142,8 @@ export interface Opened extends Listing {
 	failed?: string;
 	/** Marks that it isn't where it was: its drive disconnected, or it was moved or deleted. */
 	gone?: true;
+	/** Marks that the browser hasn't answered whether the page may read it: it may yet, or never. */
+	silent?: true;
 }
 
 /** Keys a set of files compared together, the same whatever order they were picked in; a folder's by their paths in it. */
@@ -354,10 +359,14 @@ export class Workspace {
 					);
 					this.opened = [
 						...kept,
-						...views.filter(
-							(v): v is Opened =>
-								v !== undefined && !kept.some((o) => o.entry.id === v.entry.id)
-						)
+						...views
+							.filter(
+								(v): v is Opened =>
+									v !== undefined
+									&& !kept.some((o) => o.entry.id === v.entry.id)
+							)
+							// One that joined already may have changed since: it answered late, or was reconnected.
+							.map((v) => this.openedOf(v.entry.id) ?? v)
 					];
 				})
 			);
@@ -369,6 +378,16 @@ export class Workspace {
 
 	/** Lists what an opened folder holds itself; `track`: says so in `listing` while it does. */
 	async #view(entry: Entry, request: boolean, track = false): Promise<Opened> {
+		// Asked without the browser's question first, also from a click: the question waits for the
+		// reader as long as they take, so only this tells an entry that doesn't answer.
+		const asked = permission(entry, false).then(
+			() => true,
+			() => true
+		);
+		if (!(await answerOf(entry, asked))) {
+			inBackground(asked.then(() => this.#answered(entry)));
+			return { entry, access: 'prompt', silent: true };
+		}
 		let access: Access;
 		try {
 			access = await permission(entry, request);
@@ -399,6 +418,19 @@ export class Workspace {
 		} finally {
 			if (track) delete this.listing[entry.id];
 		}
+	}
+
+	/** Shows an entry that answered after all, unless it was opened again or forgotten meanwhile. */
+	async #answered(entry: Entry) {
+		const waits = () => {
+			const now = this.openedOf(entry.id);
+			return !!now?.silent && now.entry === entry;
+		};
+		if (!waits()) return;
+		const view = await this.#view(entry, false);
+		if (!waits()) return;
+		this.#put(view);
+		await this.refreshThemes();
 	}
 
 	/**
@@ -911,7 +943,9 @@ export class Workspace {
 
 	/** Remembers a file or folder, with what `extra` has for it: a field unset there stays as remembered. */
 	async #remember(at: Handled, extra: EntryFields = {}): Promise<Entry> {
-		const known = await findEntry(at.handle);
+		const known =
+			(await findEntry(at.handle, (id) => this.#live(id)))
+			?? (await this.#lostAs(at));
 		const given: EntryFields = Object.fromEntries(
 			Object.entries(extra).filter(([, value]) => value !== undefined)
 		);
@@ -927,7 +961,40 @@ export class Workspace {
 		};
 		await putEntry(entry);
 		this.#replace(await this.#view(entry, false));
+		inBackground(this.#markLost(entry.id));
 		return entry;
+	}
+
+	/** Finds the entry `id` where its handle answers on this visit. */
+	#live(id: string): Entry | undefined {
+		const o = this.openedOf(id);
+		return o && !o.silent ? o.entry : undefined;
+	}
+
+	/**
+	 * Finds an entry of the same name whose handle the browser lost, for `at` to take its place: nothing
+	 * tells whether it is the same file, and it can't open again, so it would be listed once more for
+	 * each visit that opens it. Only its id and name stay.
+	 */
+	async #lostAs({
+		kind,
+		handle
+	}: Handled): Promise<Pick<Entry, 'id' | 'name' | 'lost'> | undefined> {
+		const e = (await listEntries()).find(
+			(x) =>
+				x.lost && x.kind === kind && x.name === handle.name && !this.#live(x.id)
+		);
+		return e && { id: e.id, name: e.name, lost: true };
+	}
+
+	/** Records whether the browser hands the entry `id` back as stored, for later visits (EntryFields.lost). */
+	async #markLost(id: string) {
+		const lost = !(await comesBack(id));
+		const o = this.openedOf(id);
+		if (!o || o.silent || !!o.entry.lost === lost) return;
+		const entry: Entry = { ...o.entry, lost };
+		await putEntry(entry);
+		this.#put({ ...o, entry });
 	}
 
 	/**
@@ -1216,7 +1283,7 @@ export class Workspace {
 			writable(o.entry.handle)
 	): Promise<FileSystemDirectoryHandle | undefined> {
 		for (const o of this.opened) {
-			if (o.entry.kind !== 'folder') continue;
+			if (o.entry.kind !== 'folder' || o.silent) continue;
 			const path = await o.entry.handle.resolve(h).catch(() => null);
 			if (!path || !(await may(o))) continue;
 			let dir = o.entry.handle;

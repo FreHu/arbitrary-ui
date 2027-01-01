@@ -1039,7 +1039,7 @@
 	"folders.createFolder": "Vytvoriť priečinok",
 	"folders.openHere": "Otvoriť tu",
 	"folders.deleteConfirmPicked": "{count, plural, one {Zmazať vybraný súbor alebo priečinok so všetkým, čo obsahuje? Zmaže sa z disku, nepresunie sa do koša.} few {Zmazať {n} vybrané súbory a priečinky aj so všetkým, čo priečinky obsahujú? Zmažú sa z disku, nepresunú sa do koša.} many {Zmazať {n} vybraného súboru a priečinka aj so všetkým, čo priečinky obsahujú? Zmažú sa z disku, nepresunú sa do koša.} other {Zmazať {n} vybraných súborov a priečinkov aj so všetkým, čo priečinky obsahujú? Zmažú sa z disku, nepresunú sa do koša.}}",
-	"folders.tileState": "{state, select, gone {Nedá sa nájsť: presunuté, zmazané alebo na odpojenom disku.} failed {Nedá sa prečítať.} reconnect {Kliknutím povolíte stránke znova ho čítať.} new {Zmeny od vašej poslednej návštevy.} other {Kliknutím povolíte stránke znova ho čítať.}}",
+	"folders.tileState": "{state, select, gone {Nedá sa nájsť: presunuté, zmazané alebo na odpojenom disku.} failed {Nedá sa prečítať.} silent {Prehliadač na otázku neodpovedá. Otvorte znova z disku.} reconnect {Kliknutím povolíte stránke znova ho čítať.} new {Zmeny od vašej poslednej návštevy.} other {Kliknutím povolíte stránke znova ho čítať.}}",
 	"folders.deleteTitle": "Zmazať z disku",
 	"folders.deleteNow": "Zmazať",
 	"table.before": "Predtým",

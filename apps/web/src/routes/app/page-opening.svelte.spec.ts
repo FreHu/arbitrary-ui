@@ -344,7 +344,7 @@ describe(
 		const kept = () => localStorage.getItem(KEPT_TEXT) ?? '';
 		const waits = () => page.getByText(t('app.restoring')).query();
 
-		/** Remembers a folder with linked.json, and one on a drive that answers only once the test lets it. */
+		/** Remembers a folder with linked.json, and one on a drive that lists only once the test lets it. */
 		async function slowly() {
 			await rememberFolder({ 'linked.json': '[{"city":"Brno"}]' });
 			const top = await freshFolder('slow-drive');
@@ -356,13 +356,14 @@ describe(
 				openedAt: 2
 			});
 			const answers = Promise.withResolvers<void>();
-			const ask = FileSystemHandle.prototype.queryPermission;
+			const values = FileSystemDirectoryHandle.prototype.values;
 			vi.spyOn(
-				FileSystemHandle.prototype,
-				'queryPermission'
-			).mockImplementation(async function (this: FileSystemHandle, o) {
+				FileSystemDirectoryHandle.prototype,
+				'values'
+			).mockImplementation(async function* (this: FileSystemDirectoryHandle) {
 				if (this.name === 'slow-drive') await answers.promise;
-				return ask.call(this, o);
+				yield* values.call(this);
+				return undefined;
 			});
 			onTestFinished(() => {
 				answers.resolve();
@@ -426,11 +427,13 @@ describe(
 
 		it('a text pasted on a phone stays in view, where the browser asks before the last file opens', async () => {
 			const answer = await slowly();
-			const ask = vi.mocked(FileSystemHandle.prototype.queryPermission);
-			const slow = ask.getMockImplementation()!;
-			ask.mockImplementation(async function (this: FileSystemHandle, o) {
-				await slow.call(this, o);
-				return 'prompt';
+			vi.spyOn(
+				FileSystemHandle.prototype,
+				'queryPermission'
+			).mockImplementation(function (this: FileSystemHandle) {
+				return Promise.resolve(
+					this.name === 'slow-drive' ? 'granted' : 'prompt'
+				);
 			});
 			sessionStorage.setItem('arbitrary-ui:tab-shows', 'document');
 			await openApp({}, LAST, 400);
