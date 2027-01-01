@@ -1,6 +1,7 @@
 // Finds where a place in a text went when the text changed: an edit started on one text is written into
 // another, which an agent or an editor changed meanwhile. Only a place that is certain is given: a guess
 // would write over another row.
+import { lineStarts } from './lines';
 import { sharedEnd, sharedStart } from './shared-ends';
 import type { TextRange } from './locate';
 
@@ -97,13 +98,8 @@ export interface LinePlace {
 
 /** Finds the line the place at `offset` is on, for a program that holds the text with other line ends. */
 export function linePlace(text: string, offset: number): LinePlace {
-	let line = 0;
-	let start = 0;
-	for (const m of text.slice(0, offset).matchAll(/\r\n?|\n/g)) {
-		line++;
-		start = m.index + m[0].length;
-	}
-	return { line, character: offset - start };
+	const starts = lineStarts(text.slice(0, offset));
+	return { line: starts.length - 1, character: offset - starts.at(-1)! };
 }
 
 /** Writes every line end as `\n`. */
