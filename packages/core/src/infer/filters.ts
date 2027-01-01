@@ -19,6 +19,7 @@ import {
 } from './aui';
 import {
 	compareTextIn,
+	type NameReader,
 	valueText,
 	scaledAmount,
 	type ColumnKind,
@@ -454,12 +455,16 @@ export const columnValueKeys = perColumn(
 	]
 );
 
-/** Counts the distinct values of a column, most common first; empty cells as one entry. */
+/**
+ * Counts the distinct values of a column, most common first, those of one count as the column sorts (`names`, its
+ * reads'); empty cells as one entry.
+ */
 export function valueCounts(
 	rows: Row[],
 	column: string,
 	title?: string,
-	locale?: string
+	locale?: string,
+	names?: NameReader
 ): ValueCount[] {
 	const counts = new Map<ValueText, ValueCount>();
 	for (const r of rows) {
@@ -475,8 +480,9 @@ export function valueCounts(
 			});
 	}
 	const compare = compareTextIn(locale);
+	const shown = (v: ValueCount) => names?.(v.sample) ?? v.key;
 	return [...counts.values()].sort(
-		(a, b) => b.count - a.count || compare(a.key, b.key)
+		(a, b) => b.count - a.count || compare(shown(a), shown(b))
 	);
 }
 

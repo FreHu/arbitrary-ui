@@ -40,7 +40,12 @@ import {
 } from './shape';
 import type { FieldOptions } from './aui';
 import { keyWords, namesWrittenAsIs, wordsOf, type Label } from './keys';
-import { formatValue, type FormatOptions, type Sample } from './values';
+import {
+	formatValue,
+	valueName,
+	type FormatOptions,
+	type Sample
+} from './values';
 import { ownDecimals } from './values/number-format';
 import {
 	anyCellLooks,
@@ -333,7 +338,8 @@ function byAddresses(
  * `currencyOf` reads from each row, sort by currency code (in both directions), then by amount
  * within it. Rows of no currency come after the rest. `locale` orders text (the data locale);
  * objects sort by the text their cells show, read with the column's `title` option. `reads` reads the
- * column: one whose texts are amounts sorts by them, one shown as written by its text, `1.9` before `1.10`.
+ * column: one whose texts are amounts sorts by them, one shown as written by its text, `1.9` before `1.10`, one
+ * whose values have names by those.
  */
 export function sortRows(
 	rows: Row[],
@@ -366,18 +372,25 @@ export function sortRows(
 	const filled: number[] = [];
 	const empty: number[] = [];
 	values.forEach((v, i) => (isEmpty(v) ? empty : filled).push(i));
-	const times = moments(values, filled, reads.dates);
-	const { asWritten } = reads;
+	const { asWritten, names } = reads;
+	const times = names ? undefined : moments(values, filled, reads.dates);
 	// A few amounts among texts don't make a column of amounts.
 	const amounts =
-		!asWritten && !reads.addresses && reads.amounts?.most
+		!names && !asWritten && !reads.addresses && reads.amounts?.most
 			? reads.amounts
 			: undefined;
-	const numbers = times || asWritten ? undefined : byDigits(values, filled);
+	const numbers =
+		names || times || asWritten ? undefined : byDigits(values, filled);
 	let keys: SortKey[] | undefined;
 	let several = !!currencyOf;
 	let by: (i: number, j: number) => number;
-	if (!times && filled.every((i) => typeof values[i] === 'number')) {
+	if (names) {
+		const shown = values.map((v) =>
+			sortKey(names(v) ?? (isPrimitive(v) ? valueText(v) : v), title, locale)
+		);
+		rankTexts(shown, compareTextIn(locale));
+		by = (i, j) => compareKeys(shown[i], shown[j]);
+	} else if (!times && filled.every((i) => typeof values[i] === 'number')) {
 		const n = Float64Array.from(values, (v) => (v as number) ?? 0);
 		// A difference that is NaN has a NaN in it (or two infinities): NaN goes after every number.
 		by = (i, j) => {
@@ -711,8 +724,48 @@ export interface ColumnReads {
 	};
 	/** Says the column holds IP addresses: they order by their value, before any other text. */
 	addresses?: true;
+	/** Gives the name a cell shows in place of its value, in a column that sorts by them (namesShown). */
+	names?: NameReader;
 	/** Reads the unit a field beside each number states for it, where one does: a figure adds up only alike ones. */
 	units?: UnitReader;
+}
+
+/** Gives the name a value shows, or a list its values' names; undefined for one without any. */
+export type NameReader = (value: unknown) => string | undefined;
+
+/**
+ * Gives what names a column's cells where it sorts by the names the `values` option gives them: what the reader sees.
+ * Undefined where every value named is a number (`1` Low, `2` Medium), whose order says something, and where most
+ * cells are amounts or dates, which a name for a few others doesn't make a column of names.
+ */
+function namesShown(
+	rows: readonly Row[],
+	column: string,
+	fieldOptions: FieldOptions | undefined
+): NameReader | undefined {
+	const codes = Object.keys(fieldOptions?.values ?? {}).filter(Boolean);
+	if (!codes.length || codes.every(isDigits)) return undefined;
+	const nameOf = (v: unknown) => valueName(v, fieldOptions);
+	const names: NameReader = (v) => {
+		if (!Array.isArray(v) || !v.every(isPrimitive)) return nameOf(v);
+		const all = v.map(nameOf);
+		return all.some((name) => name !== undefined)
+			? all.map((name, i) => name ?? valueText(v[i])).join(', ')
+			: undefined;
+	};
+	let named = 0;
+	let measured = 0;
+	for (const { cells } of rows) {
+		const v = cells[column];
+		if (isEmpty(v)) continue;
+		if (names(v) !== undefined) named++;
+		else if (
+			isNumeric(v)
+			|| (typeof v === 'string' && (isDigits(v) || isDateText(v)))
+		)
+			measured++;
+	}
+	return named > measured ? names : undefined;
 }
 
 /**
@@ -744,9 +797,14 @@ export function columnReads(
 	const amounts = textAmounts(rows, column, fieldOptions);
 	const texts = () => textsOf(rows, column, fieldOptions);
 	const asWritten = ordersAsWritten(column, fieldOptions, texts);
+	const names =
+		dates === 'most' || amounts?.most
+			? undefined
+			: namesShown(rows, column, fieldOptions);
 	if (dates === 'most' || (dates && !asWritten && !texts().addresses))
 		return {
 			dates: dateReader(wordsOf(column, fieldOptions), fieldOptions),
+			...(names && { names }),
 			// Stated to be dates, its other cells decide no figure.
 			...(amounts && fieldOptions?.format !== 'date' && { beside: amounts })
 		};
@@ -760,6 +818,7 @@ export function columnReads(
 		...(anyCellLooks() && { looks: { fieldOptions } }),
 		...(amounts && { amounts }),
 		...(asWritten && { asWritten: true }),
+		...(names && { names }),
 		...(texts().addresses && { addresses: true })
 	};
 }

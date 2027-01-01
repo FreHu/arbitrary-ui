@@ -113,6 +113,23 @@ describe('the plain copy of a table', () => {
 		expect(masked).not.toMatch(/A-1|B-2|Ann|Bob/);
 	});
 
+	it('sorts a column of named values by the names, as the aui file’s sort asks', () => {
+		const html = plain(
+			['AE', 'AD', 'AF'].map((c, n) => ({ c, n })),
+			{
+				auiOptions: {
+					$: { sort: [{ by: 'c', dir: 'asc' }] },
+					c: { values: { AD: 'Andorra', AE: 'Emirates', AF: 'Afghanistan' } }
+				}
+			}
+		);
+		expect(rowsOf(html).map(([c]) => c)).toEqual([
+			'Afghanistan',
+			'Andorra',
+			'Emirates'
+		]);
+	});
+
 	it('holds the first 100 rows, and says of how many', () => {
 		expect(rowsOf(plain(orders(250)))).toHaveLength(100);
 		const parts = plain(orders(250)).split(

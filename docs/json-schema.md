@@ -73,6 +73,8 @@ An address in an aui file follows the same rule. The note also shows for a schem
 | `oneOf: [{ "const": "P", "title": "Paid" }]`, or `x-enumNames` | The name in place of the value, in a list of any length |
 | The order of `properties`                                      | The order of a table's columns                          |
 
+A column of named values sorts by the names, unless all the values are numbers.
+
 ## One of several forms (`oneOf`)
 
 When a value takes one of several forms, such as a payment by card or by bank transfer, the forms show as tabs above its fields. The one it takes is open. The others tell you on hover what they hold. The **Webhook deliveries** example shows this.

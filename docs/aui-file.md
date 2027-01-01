@@ -119,7 +119,7 @@ A markdown file's tables, data blocks and embedded files are under `$.blocks`:
 - **`sourceZone`**: the time zone that times without an offset were written in, such as `"UTC"` or `"Europe/Prague"`. Without it, they show as written, whatever the reader's time zone. A time in the hour the clock repeats in autumn is the first of the two, and one in the hour it skips in spring reads an hour later.
 - **`sourceLocale`**, on `$`: the regional format of the file's numbers and dates, such as `"de-DE"`. See [The file's regional format](#the-files-regional-format-sourcelocale).
 - **`sourceDecimalSeparator`**, on a column: `","` or `"."`, what stands before its decimals. It wins over the file's regional format.
-- **`values`**: what a value reads as: `{ "P": "Paid" }`. `tones` and `filter` still match the value as written.
+- **`values`**: what a value reads as: `{ "P": "Paid" }`. `tones` and `filter` still match the value as written. A column sorts by these names, unless every value named is a number: `"1"` Low, `"2"` Medium, `"3"` High keep that order.
 - **`tones`**: a color per value: `{ "on hold": "warn" }`. The colors are `good`, `bad`, `warn` and `neutral`. It works on chips and yes/no marks, so add `"format": "chip"` where the values aren't chips.
 
 In `values`, `tones`, `icons` and `filter`, a number counts by its value: write `1.50` as `"1.5"`.
@@ -270,7 +270,7 @@ A formula reads a value as the type its cell shows, found by itself or forced wi
 - **A total, a chart and an axis need one kind.** They take the one most cells have, and say how many cells they left out.
 - **A percentage written as text counts 20 for `20%`.** `price * tax` fails, and the message gives `price * (tax / 100)`. A formula that divides by 100 runs: `price * (100 - tax) / 100`.
 - **Text joins with `+`, digits too.** `area + zip` gives `02001100`. For digits that are numbers, set `"format": "number"` on both columns: `"9.50" + "10.50"` is then 20. `"format": "text"` does the opposite, for numbers.
-- **`<`, `>`, `min` and `max`** go by the order the column sorts in.
+- **`<`, `>`, `min` and `max`** go by the order the column sorts in. They read the file: where `values` names the values, they go by the values, not by the names.
 - **`==` goes by the value**: `PT60M` equals `PT1H`, and a moment equals itself in another time zone. `2001:0DB8::2` equals `2001:db8::2`. Text that is no amount has to match as written, so `0012345` isn't `12345`. IDs of any length compare by every digit.
 - **Text such as `6,420` fails**, as it could be 6420 or 6.420, and `format` doesn't say which. The message gives the `replace()` for either.
 - **A duration in months or years**, such as `P1M`, compares only with another: a month has no fixed length.

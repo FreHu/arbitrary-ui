@@ -199,7 +199,13 @@ export class ColumnFilters {
 		const span = kind === 'other' ? this.#host.offersOf(c)[0] : kind;
 		const values =
 			kind === 'other'
-				? valueCounts(pool, c, this.#host.optionsOf(c)?.title, locale)
+				? valueCounts(
+						pool,
+						c,
+						this.#host.optionsOf(c)?.title,
+						locale,
+						this.#host.readsOf(c).names
+					)
 				: [];
 		let range: Extent | undefined;
 		let days: { min: string; max: string } | undefined;

@@ -127,6 +127,7 @@ function sortByTotals(
 /** Picks the options a column's order goes by. */
 const sortedBy = (o: FieldOptions | undefined) => ({
 	title: o?.title,
+	values: o?.values,
 	format: o?.format,
 	sourceUnit: o?.sourceUnit,
 	sourceClock: o?.sourceClock

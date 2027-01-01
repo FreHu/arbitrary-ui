@@ -52,7 +52,7 @@ To see one nested object or list alone, right-click it and pick **Show only this
 
 ## Tables
 
-A list of objects becomes a table. Click a heading to sort by it, again to turn the order round, and a third time to undo it. Shift+click another heading to order the items the first sort leaves tied.
+A list of objects becomes a table. Click a heading to sort by it, again to turn the order round, and a third time to undo it. Shift+click another heading to order the items the first sort leaves tied. A column whose values [have names](aui-file.md#how-a-value-shows) sorts by the names.
 
 - **Right-click a heading or a cell**, or click the ⋮ on a heading, for what you can do with it: filter, group, total, chart, hide, pin, copy, and settings.
 - **To change a heading**, point at it and press F2. It changes only what you see, not the file.

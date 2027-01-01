@@ -182,7 +182,13 @@ export function valueDistribution(
 	if (identifiers(all, c, title, locale)) return undefined;
 	// Lists of objects read "3 items": shares of those texts say only which sizes repeat.
 	if (pool.some((r) => itemCount(r.cells[c]) !== undefined)) return undefined;
-	const counts = valueCounts(pool, c, title, locale);
+	const counts = valueCounts(
+		pool,
+		c,
+		title,
+		locale,
+		columnType(all, c, options).reads.names
+	);
 	// The rows left, each its own value: a value distribution of equal parts says no more than the rows.
 	if (pool.length > 1 && counts.length === pool.length) return undefined;
 	const keptOf = new Map<ValueText, number>();
