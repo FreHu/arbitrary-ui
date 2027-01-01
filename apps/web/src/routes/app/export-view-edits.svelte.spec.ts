@@ -42,6 +42,11 @@ async function exportPage() {
 	await userEvent.click(
 		page.getByRole('button', { name: t('app.exportPage'), exact: true })
 	);
+	await userEvent.click(
+		page
+			.getByRole('dialog')
+			.getByRole('button', { name: t('exportFiles.now'), exact: true })
+	);
 	await expect.poll(() => exported.length).toBe(1);
 }
 

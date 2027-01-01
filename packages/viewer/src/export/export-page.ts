@@ -88,6 +88,8 @@ export interface DocumentToExport {
 	editedFrom?: string;
 	/** Says the data holds only the first items of its file, read in part. */
 	part?: DocumentPart;
+	/** Reads the whole file and shows it, where the host can. */
+	readWhole?: () => void;
 	/** Holds why the document doesn't read: nothing is exported then. */
 	error?: string;
 	/** Holds what reading its file told of it, for an exported page to say what is wrong with it. */

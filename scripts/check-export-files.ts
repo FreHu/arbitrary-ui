@@ -46,10 +46,14 @@ await withBrowser(async (browser) => {
 	// The example's sidecars arrive after its data.
 	await page.waitForTimeout(1000);
 	await page.getByRole('button', { name: 'Export as…' }).click();
+	await page
+		.getByRole('menuitemradio', { name: /^Data and settings, zipped/ })
+		.click();
 	const [download] = await Promise.all([
 		page.waitForEvent('download'),
 		page
-			.getByRole('menuitemradio', { name: /^Data and settings, zipped/ })
+			.getByRole('dialog')
+			.getByRole('button', { name: 'Export', exact: true })
 			.click()
 	]);
 	const file = join(dir, download.suggestedFilename());

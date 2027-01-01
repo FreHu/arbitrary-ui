@@ -25,6 +25,7 @@ import {
 } from '@arbitrary-ui/viewer/export/download-testing';
 import { EXPORT_AS } from '@arbitrary-ui/viewer/export/export-as';
 import type { DocumentToExport } from '@arbitrary-ui/viewer/export/export-document';
+import { FileAsker } from '@arbitrary-ui/viewer/export/linked-choice.svelte.ts';
 import { Exporting } from './exporting.svelte.ts';
 
 vi.mock(
@@ -107,8 +108,6 @@ async function exports(
 		}),
 		() => {}
 	);
-	// Every linked file goes, as the dialog has them ticked.
-	vi.spyOn(exporting.asker, 'ask').mockResolvedValue(true);
 	exporting.run('page');
 	exporting.run('files');
 	await vi.waitFor(() =>
@@ -123,6 +122,8 @@ async function exports(
 }
 
 beforeEach(() => {
+	// Every linked file goes, as the dialog has them ticked.
+	vi.spyOn(FileAsker.prototype, 'ask').mockResolvedValue(true);
 	for (const list of [exported, exportedWith, zipped, copied, said])
 		list.length = 0;
 	printed.mockClear();

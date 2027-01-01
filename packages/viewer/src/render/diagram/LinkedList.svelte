@@ -30,6 +30,7 @@
 	import { plainKey } from '../typing';
 	import LinkedFileIcon from './LinkedFileIcon.svelte';
 	import LinkedFileLine from './LinkedFileLine.svelte';
+	import SaidLine from './SaidLine.svelte';
 	import { noteOf } from './linked-text';
 	import {
 		linesOf,
@@ -351,12 +352,12 @@
 				{#if picks && line.kind === 'file'}
 					<div id={saidId(line)}>
 						{#each picks.saidOf(line.node) as said (said.text)}
-							<p
-								class={['said', { warn: said.warn }]}
-								style:--depth={line.depth}
+							<SaidLine
+								warn={said.warn}
+								inset="calc(4.75rem + {Math.min(line.depth, 12)} * 1.25rem)"
 							>
 								{said.text}
-							</p>
+							</SaidLine>
 						{/each}
 					</div>
 				{/if}
@@ -428,15 +429,6 @@
 			width: 1rem;
 			height: 1rem;
 			accent-color: var(--color-accent-solid);
-		}
-		/* Under the name: past the arrow and the box. */
-		.said {
-			padding-inline: calc(4.75rem + min(var(--depth), 12) * 1.25rem) 0.5rem;
-			padding-bottom: 0.25rem;
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
-			color: var(--color-muted);
-			overflow-wrap: anywhere;
 		}
 		.opener {
 			flex: none;

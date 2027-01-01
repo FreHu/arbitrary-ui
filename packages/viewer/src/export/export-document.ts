@@ -17,6 +17,7 @@ import {
 	copiedAs,
 	copyWithAddedFields
 } from '@arbitrary-ui/core/infer/data-copy';
+import { stringify } from '@arbitrary-ui/core/infer/json';
 import { type TextFormat } from '@arbitrary-ui/core/infer/locate';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { encodeForSave } from '@arbitrary-ui/core/input/fit-encoding';
@@ -47,7 +48,12 @@ import {
 	type PageWork
 } from './export-page';
 import { LinkedChoice, type FileAsker } from './linked-choice.svelte.ts';
-import { hiddenNotes, readOnce, type PartOut } from './linked-plan';
+import {
+	comparedSize,
+	readOnce,
+	sizeOfOriginal,
+	type PartOut
+} from './linked-plan';
 import { pack } from './page';
 export { maskNotesOf } from './export-page';
 export type { ComparedFiles, DocumentToExport, TextFile } from './export-page';
@@ -109,7 +115,7 @@ export function refusesExport(
 	return said !== undefined;
 }
 
-/** Words the question asked before a page or a PDF of a file read in part, which holds that part alone. */
+/** Words the question asked before a PDF of a file read in part, which holds that part alone. */
 export function partQuestion({ shown, total }: DocumentPart) {
 	const n = (count: number) => formatCount(count, uiLanguage());
 	return {
@@ -130,9 +136,9 @@ const select: PageWork['select'] = async (value, query, auiOptions) => {
 };
 
 /**
- * Exports `d` as `as` says and saves it. Nothing may refuse it (refusesExport). Where linked files would go along,
- * `asker` asks which first (ExportFilesDialog); `of` names the document open, whose ticks it remembers. Where it
- * asks nothing, the notes say which fields go out hidden.
+ * Exports `d` as `as` says and saves it. Nothing may refuse it (refusesExport). Before a page or a zip, `asker`
+ * shows what goes out and asks which linked files go along (ExportFilesDialog); `of` names the document open, whose
+ * ticks it remembers.
  */
 export async function exportDocument(
 	as: FileExport,
@@ -143,8 +149,12 @@ export async function exportDocument(
 ): Promise<Exported> {
 	if (as === 'fields') return fieldsExport(d, host);
 	const page = as === 'page';
-	const found = await checkedFolder(d);
-	const folder = found && readOnce(found);
+	const listing = checkedFolder(d).then((folder) => folder && readOnce(folder));
+	// A folder that takes long to list doesn't hold the dialog up, which fills in then.
+	await Promise.race([
+		listing.catch(() => {}),
+		new Promise((done) => setTimeout(done, LISTED_WITHIN))
+	]);
 	// The page's code is asked for once, by the dialog, which weighs it, or by the export.
 	let code: ReturnType<ExportHost['runtime']> | undefined;
 	const once = { ...host, runtime: () => (code ??= host.runtime()) };
@@ -157,42 +167,47 @@ export async function exportDocument(
 				}),
 		schemaOptions: d.settings.schemaOptions
 	};
-	const choice =
-		folder && (page || !d.comparison)
-			? await LinkedChoice.of(d, folder, part, {
-					page,
-					ticks: asker.ticksOf(of),
-					weight: () => weightOf(page, d, once)
-				})
-			: undefined;
-	if (choice && !(await asker.ask(choice)))
-		return { saved: 'cancelled', notes: [] };
-	await choice?.looked;
+	// Files compared are zipped as they are, with none of those their texts name.
+	const choice = new LinkedChoice(
+		d,
+		page || !d.comparison ? listing : Promise.resolve(undefined),
+		{
+			part,
+			page,
+			ticks: asker.ticksOf(of),
+			weight: () => weightOf(page, d, part, once)
+		}
+	);
+	if (!(await asker.ask(choice))) return { saved: 'cancelled', notes: [] };
+	await choice.looked;
+	const folder = await listing;
 	const going = folder && {
 		...folder,
-		...(choice && { linked: choice.going, unticked: choice.unticked })
+		linked: choice.going,
+		unticked: choice.unticked
 	};
 	const ready = { ...d, folder: () => Promise.resolve(going) };
-	const out = await (page ? pageExport(ready, once) : zipExport(ready, once));
-	return choice
-		? out
-		: {
-				...out,
-				notes: [...(await hiddenNotes(d, folder, part)), ...out.notes]
-			};
+	return page ? pageExport(ready, once) : zipExport(ready, once);
 }
+
+/** Waits this long, in milliseconds, for a folder to be listed before the dialog shows. */
+const LISTED_WITHIN = 100;
 
 /** Gives about how much an export weighs without the files that go along: the page's code and styles, and the data. */
 async function weightOf(
 	page: boolean,
-	{ work, original }: DocumentToExport,
+	d: DocumentToExport,
+	part: PartOut,
 	host: ExportHost
 ): Promise<number> {
-	const own = original instanceof Uint8Array ? original : undefined;
-	const size =
-		original instanceof Blob
-			? original.size
-			: (own?.length ?? ((await pack(work.text)).length * 3) / 4);
+	const { work, original, comparison } = d;
+	if (!page && comparison) return comparedSize(comparison);
+	const packed = async (text: string) => ((await pack(text)).length * 3) / 4;
+	// A page holds the rows read, or what the select option found, not the file.
+	const cut = page && (d.part || part.selected);
+	const size = cut
+		? await packed(stringify(part.value) ?? '')
+		: (sizeOfOriginal(original) ?? (await packed(work.text)));
 	if (!page) return size;
 	const { js, css } = await host.runtime();
 	// The few fonts a page keeps of them weigh little.

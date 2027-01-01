@@ -58,6 +58,13 @@ const DOT = Buffer.from(
 const exportButton = (view: FrameLocator, name = 'Export') =>
 	view.getByRole('button', { name, exact: true });
 
+/** Exports as the dialog in the preview has it: VS Code's own then asks where to. */
+const exportNow = (view: FrameLocator) =>
+	view
+		.getByRole('dialog')
+		.getByRole('button', { name: 'Export', exact: true })
+		.click();
+
 /** Picks a way to export from the arrow beside Export. */
 async function exportAs(view: FrameLocator, choice: RegExp) {
 	await view.getByRole('button', { name: 'Export as…' }).click();
@@ -178,6 +185,7 @@ describe('files saved from the preview', () => {
 
 			await step('Export: the dialog starts beside the file');
 			await exportButton(view).click();
+			await exportNow(view);
 			const file = join(folder, 'people.html');
 			const input = page.locator('.quick-input-widget input');
 			await input.waitFor();
@@ -262,6 +270,7 @@ describe('files saved from the preview', () => {
 
 			await step('Export');
 			await exportButton(view).click();
+			await exportNow(view);
 			const file = join(folder, 'plans.html');
 			await answerSaveDialog(page, file);
 			await savedMessage(code, 'plans.html');
@@ -274,6 +283,7 @@ describe('files saved from the preview', () => {
 			// In a narrow preview the choices open along the bottom, where the message would lie over them.
 			await runCommand(page, 'Notifications: Clear All Notifications');
 			await exportAs(view, /^Data and settings/);
+			await exportNow(view);
 			const zip = join(folder, 'plans.zip');
 			await answerSaveDialog(page, zip);
 			await savedMessage(code, 'plans.zip');
@@ -294,6 +304,7 @@ describe('files saved from the preview', () => {
 			await previewShows(view, 'Plze');
 			// The way the comparison before it picked last.
 			await exportButton(view, 'ZIP').click();
+			await exportNow(view);
 			const zip = join(folder, 'cities.zip');
 			await answerSaveDialog(page, zip);
 			await savedMessage(code, 'cities.zip');
@@ -303,7 +314,7 @@ describe('files saved from the preview', () => {
 			);
 		}));
 
-	test('a big Parquet file goes out in part only after a question, and the page says so; its zip holds the file', () =>
+	test('a big Parquet file goes out in part, as the dialog and the page say; its zip holds the file', () =>
 		vs.run('part-exported', async (code) => {
 			const { page, step, folder } = code;
 			await step('open big.parquet with Arbitrary UI');
@@ -313,6 +324,7 @@ describe('files saved from the preview', () => {
 
 			await step('the zip, the way picked last: the file itself, whole');
 			await exportButton(view, 'ZIP').click();
+			await exportNow(view);
 			const zip = join(folder, 'big.zip');
 			await answerSaveDialog(page, zip);
 			await savedMessage(code, 'big.zip');
@@ -321,11 +333,12 @@ describe('files saved from the preview', () => {
 				Buffer.from(big)
 			);
 
-			await step('the page: it asks first');
+			await step('the page: the dialog says it');
 			await exportAs(view, /^Interactive page/);
 			const question = view.getByRole('dialog');
 			await question.getByText('5,000 of 100,001').waitFor();
-			await question.getByRole('button', { name: 'Export these' }).click();
+			await question.getByRole('button', { name: 'Read all' }).waitFor();
+			await exportNow(view);
 			const file = join(folder, 'big.html');
 			await answerSaveDialog(page, file);
 			await savedMessage(code, 'big.html');

@@ -115,6 +115,7 @@ export function documentToExport({
 			schema: schemaLeftOf(doc)
 		},
 		part: doc.part,
+		readWhole: doc.readWhole,
 		underOptions: settings.schemaOptions,
 		comparison: files.comparison
 	};

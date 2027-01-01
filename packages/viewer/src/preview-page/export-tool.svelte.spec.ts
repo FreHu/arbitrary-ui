@@ -1,6 +1,6 @@
 // Export on the toolbar of a page that shows one file, as VS Code's preview and DeepSeek Harness's tab have
 // it: what goes out is what the page shows, and nothing a mask hides.
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
@@ -81,6 +81,12 @@ const button = () =>
 	page.getByRole('button', { name: t('app.exportPage'), exact: true });
 const choice = (label: string) =>
 	page.getByRole('menuitemradio', { name: new RegExp(`^${label}`) });
+/** Exports as the dialog that opens has it. */
+const exportNow = () =>
+	page
+		.getByRole('dialog')
+		.getByRole('button', { name: t('exportFiles.now'), exact: true })
+		.click();
 const openChoices = () =>
 	page.getByRole('button', { name: t('app.exportChoices') }).click();
 
@@ -105,6 +111,7 @@ describe('Export on the toolbar', () => {
 		await panelClick(t('menu.maskRedact'));
 		await userEvent.keyboard('{Escape}');
 		await button().click();
+		await exportNow();
 		await expect.poll(() => saved.length).toBe(1);
 		expect(saved[0].name).toBe('people.html');
 		const doc = await carried(saved[0].data);
@@ -122,6 +129,7 @@ describe('Export on the toolbar', () => {
 			files: { auiText: '{ "email": { "mask": "redact" } } // ann@x.com' }
 		});
 		await button().click();
+		await exportNow();
 		await expect.poll(() => saved.length).toBe(1);
 		const doc = await carried(saved[0].data);
 		expect(JSON.stringify(doc)).not.toContain('ann@x.com');
@@ -157,6 +165,7 @@ describe('Export on the toolbar', () => {
 		await expect.poll(() => document.querySelector('.parse-error')).toBeNull();
 		// The button is named by the way picked last.
 		document.querySelector<HTMLButtonElement>('.export-now')!.click();
+		// The copy with the added columns asks nothing.
 		await expect.poll(() => saved.length).toBe(1);
 	});
 
@@ -179,6 +188,7 @@ describe('Export on the toolbar', () => {
 		const { saved, kept } = await shown();
 		await openChoices();
 		await choice(t('app.exportAsFiles')).click();
+		await exportNow();
 		await expect.poll(() => saved.length).toBe(1);
 		expect(saved[0].name).toBe('people.zip');
 		await expect
@@ -203,31 +213,41 @@ describe('Export on the toolbar', () => {
 		expect(zip.element().textContent).toContain(t('app.exportZipMasked'));
 	});
 
-	it('asks before part of a file goes out, and has the page say so', async () => {
+	it('says that part of a file goes out, with the way to all of it, and has the page say so', async () => {
 		const part = { shown: 1, total: 100001 };
+		const readWhole = vi.fn();
 		const { saved } = await shown({
 			name: 'big.parquet',
 			text: '',
 			value: [{ n: 1 }],
 			original: new Uint8Array([80, 65, 82, 49]),
-			part
+			part,
+			readWhole
 		});
 		await button().click();
-		const question = page.getByRole('dialog', {
-			name: t('app.exportPartTitle')
-		});
-		await expect.element(question).toBeVisible();
-		await question.getByRole('button', { name: t('common.cancel') }).click();
-		await expect.element(question).not.toBeInTheDocument();
+		const dialog = page.getByRole('dialog');
+		await expect
+			.poll(() => document.querySelector('dialog')?.textContent)
+			.toContain(t('exportFiles.part', { n: '1', count: 1, total: '100,001' }));
+		await dialog.getByRole('button', { name: t('app.readAll') }).click();
+		await expect.element(dialog).not.toBeInTheDocument();
+		expect(readWhole).toHaveBeenCalledOnce();
 		await expect.element(button()).toBeEnabled();
 		expect(saved).toHaveLength(0);
 
 		await button().click();
-		await question
-			.getByRole('button', { name: t('app.exportPartNow') })
-			.click();
+		await exportNow();
 		await expect.poll(() => saved.length).toBe(1);
 		expect((await carried(saved[0].data)).part).toEqual(part);
+	});
+
+	it('gives the keyboard back to the button on Esc', async () => {
+		const { saved } = await shown();
+		await button().click();
+		await expect.element(page.getByRole('dialog')).toBeVisible();
+		await userEvent.keyboard('{Escape}');
+		await expect.element(button()).toHaveFocus();
+		expect(saved).toHaveLength(0);
 	});
 
 	it('saves nothing while the aui file doesn’t read, and names it', async () => {
@@ -260,6 +280,7 @@ describe('Export on the toolbar', () => {
 			}
 		);
 		await button().click();
+		await exportNow();
 		await expect
 			.poll(() => document.querySelector('.au-toast')?.textContent)
 			.toBe(
@@ -285,6 +306,7 @@ describe('Export on the toolbar', () => {
 			.poll(() => document.querySelector('.au-mask-unused'))
 			.toBeTruthy();
 		await button().click();
+		await exportNow();
 		await expect.poll(() => saved.length).toBe(1);
 		await expect.element(button()).toBeEnabled();
 		const said = () =>

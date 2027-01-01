@@ -2276,7 +2276,8 @@ placeholders:
   # Heading in the command line's list of differences, above the translations with such a problem.
   heading: 'Wrong placeholders'
 # The structure view of a markdown file: the files it shows and links to, as a list. "It" is that document.
-# The dialog Export opens where files the document links to would go along: a list of them with a box each.
+# The dialog Export opens before it saves a page or a zip: what goes out, and the files the document links to, with a
+# box each.
 exportFiles:
   # Its heading: {file} is the file it saves, such as "report.html".
   title: 'Export {file}'
@@ -2288,6 +2289,13 @@ exportFiles:
   now: 'Export'
   # Beside the buttons: how many files go along.
   count: '{count, plural, =0 {No files go along} one {{n} file goes along} other {{n} files go along}}'
+  # The same place for a document no file goes along with: how large what is saved gets. {size} is such as 1.8 MB.
+  page: 'Page of about {size}'
+  zip: 'Zip of about {size}'
+  # Under the document's name, where only the first {n} of its {total} items were read. A Read all button follows.
+  part: '{count, plural, one {Only the first item of {total} goes out, and totals, charts and filters count only that one.} other {Only the first {n} of {total} items go out, and totals, charts and filters count only those.}}'
+  # Under the document's name, where the file was opened by itself, so the app can't read those it links to.
+  alone: 'The files it names stay behind: it was opened without its folder.'
   # The same with the size of the page or the zip. {files} is the sentence above, {size} such as 1.8 MB.
   pageOf: '{files} · page of about {size}'
   zipOf: '{files} · zip of about {size}'
@@ -2300,8 +2308,6 @@ exportFiles:
   # In place of how many files go along: a file the document shows can't be read, so nothing can be exported. {files}
   # names a few of them, {count} counts them all.
   stops: "Can't export: {files} can't be read, and {count, plural, one {belongs} other {belong}} to what the document shows."
-  # Brief message after an export: what is hidden in a file the document shows. {said} is the sentence above.
-  inFile: '{file}: {said}'
   # Under a linked file that can't go along: {file}, which belongs to it, can't be read.
   needs: "Couldn't read {file}, which goes with it."
   # Heading of the files the document names that don't go along, each with why.

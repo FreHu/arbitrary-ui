@@ -117,9 +117,13 @@ async function check(browser: Browser) {
 	await app.locator('.au-diff-view tbody tr').first().waitFor();
 	const shown = await skus(app);
 
+	await app.getByRole('button', { name: 'Export', exact: true }).click();
 	const [download] = await Promise.all([
 		app.waitForEvent('download'),
-		app.getByRole('button', { name: 'Export', exact: true }).click()
+		app
+			.getByRole('dialog')
+			.getByRole('button', { name: 'Export', exact: true })
+			.click()
 	]);
 	const file = join(
 		mkdtempSync(join(tmpdir(), 'au-export-')),

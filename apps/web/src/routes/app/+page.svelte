@@ -1891,6 +1891,7 @@
 			error:
 				parsed.error ?? (parsed.read.fromBytes ? textRead()?.error : undefined),
 			part: shown.partOf?.part,
+			readWhole: () => inBackground(od.readWhole()),
 			underOptions,
 			comparison: shown.comparison,
 			folder: async () => ({

@@ -35,8 +35,11 @@ async function exporting(
 		as = 'page',
 		locked = [],
 		files = FILES,
+		listed = 0,
 		asker
 	}: {
+		/** Holds the folder's list back this long, in milliseconds. */
+		listed?: number;
 		as?: FileExport;
 		locked?: string[];
 		files?: Record<string, string>;
@@ -53,8 +56,9 @@ async function exporting(
 	);
 	const exports: ToolbarExports = {
 		runtime: () => Promise.resolve({ js: '', css: '' }),
-		folder: () =>
-			Promise.resolve({
+		folder: async () => {
+			if (listed) await new Promise((r) => setTimeout(r, listed));
+			return {
 				files: Object.keys(files),
 				read: (path: string) =>
 					locked.includes(path)
@@ -64,7 +68,8 @@ async function exporting(
 									? new TextEncoder().encode(files[path])
 									: undefined
 							)
-			})
+			};
+		}
 	};
 	const d = shownToExport(
 		{
@@ -312,26 +317,65 @@ describe('the dialog of an export that links to files', () => {
 		await done;
 	});
 
-	it('names after the save what the page holds and doesn’t show, and nothing select left out', async () => {
-		const note = async (text: string, auiOptions: AuiOptions) => {
-			const { done } = await exporting({ name: 'd.json', text, auiOptions });
-			return (await done).notes;
+	it('opens without files too, small: the document, what its table doesn’t show, the size', async () => {
+		const lines = async (text: string, auiOptions: AuiOptions) => {
+			const { saved, done } = await exporting(
+				{ name: 'd.json', text, auiOptions },
+				{ files: {} }
+			);
+			await expect.element(now()).toHaveFocus();
+			await settled();
+			await expect.element(dialog().getByText('d.json')).toBeVisible();
+			expect(document.querySelector('.question-body')).toBeNull();
+			expect(page.getByRole('treeitem').elements()).toHaveLength(0);
+			expect(document.querySelector('.total')?.textContent).toMatch(
+				/^\s*Page of about/
+			);
+			await new Promise((r) => setTimeout(r, 30));
+			const said = [...document.querySelectorAll('.files > .said')].map((e) =>
+				e.textContent?.trim()
+			);
+			await userEvent.keyboard('{Enter}');
+			expect((await done).notes).toEqual([]);
+			expect(saved).toHaveLength(1);
+			return said;
 		};
 		const rows = '[{"id":1,"pay":1},{"id":2,"pay":2}]';
 		const hidden = t('exportFiles.hidden', { fields: 'Pay', count: 1 });
-		expect(await note(rows, { $: { columns: ['id'] as ColumnKey[] } })).toEqual(
-			[hidden]
-		);
-		expect(await note(rows, { pay: { hidden: true } })).toEqual([hidden]);
+		expect(await lines(rows, {})).toEqual([]);
+		expect(
+			await lines(rows, { $: { columns: ['id'] as ColumnKey[] } })
+		).toEqual([hidden]);
+		expect(await lines(rows, { pay: { hidden: true } })).toEqual([hidden]);
+		// What select leaves out isn't in the page, and so isn't named.
 		const both = `{"rows":${rows},"other":{"z":1}}`;
 		const select = { select: '$.rows' };
-		expect(await note(both, { $: select, z: { hidden: true } })).toEqual([]);
+		expect(await lines(both, { $: select, z: { hidden: true } })).toEqual([]);
 		expect(
-			await note(both, { $: select, '$.rows[].pay': { hidden: true } })
+			await lines(both, { $: select, '$.rows[].pay': { hidden: true } })
 		).toEqual([hidden]);
 	});
 
-	it('asks for a zip too, and not where no linked file would go', async () => {
+	it('says of a text opened without its folder that its files stay behind', async () => {
+		const { asker, done } = await exporting({}, { files: {} });
+		await expect
+			.element(dialog().getByText(t('exportFiles.alone')))
+			.toBeVisible();
+		asker.answer(false);
+		await done;
+	});
+
+	it('is there before a folder that takes long is listed, which then fills it in', async () => {
+		const { saved, done } = await exporting({}, { listed: 400 });
+		await expect.element(now()).toHaveFocus();
+		expect(page.getByRole('treeitem').elements()).toHaveLength(0);
+		await userEvent.keyboard('{Enter}');
+		await done;
+		// Enter before the list still takes the linked files, as they start ticked.
+		expect((await carried(saved[0])).files).toContain('pay.csv');
+	});
+
+	it('asks for a zip too, and of files compared lists none they name', async () => {
 		const zip = await exporting({}, { as: 'files' });
 		await expect.element(dialog()).toBeVisible();
 		await settled();
@@ -339,17 +383,30 @@ describe('the dialog of an export that links to files', () => {
 		await zip.done;
 		expect(zip.saved).toHaveLength(1);
 
-		const alone = await exporting({
-			text: '[o](orders.csv "embed")\n\n[p](pay.csv "embed")\n\n[dir](data)\n'
-		});
-		const { notes } = await alone.done;
-		expect(alone.saved).toHaveLength(1);
-		// Said after the save instead, as nothing asked.
-		expect(notes).toContain(
-			t('exportFiles.inFile', {
-				file: 'pay.csv',
-				said: t('exportFiles.hidden', { fields: 'Bank Account', count: 1 })
-			})
+		const compared = await exporting(
+			{
+				name: 'a + b',
+				files: {
+					auiText: '',
+					comparison: {
+						files: [
+							{ name: 'a.md', text: REPORT },
+							{ name: 'b.md', text: 'x' }
+						],
+						text: REPORT,
+						auiText: ''
+					}
+				}
+			},
+			{ as: 'files' }
 		);
+		await expect
+			.element(dialog().getByText('a + b', { exact: true }))
+			.toBeVisible();
+		await settled();
+		expect(page.getByRole('treeitem').elements()).toHaveLength(0);
+		await now().click();
+		await compared.done;
+		expect(compared.saved).toHaveLength(1);
 	});
 });

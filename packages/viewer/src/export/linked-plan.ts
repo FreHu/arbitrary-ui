@@ -6,13 +6,11 @@ import { masked } from '@arbitrary-ui/core/infer/as-shown';
 import { isDataName } from '@arbitrary-ui/core/infer/file-names';
 import { isLog } from '@arbitrary-ui/core/infer/locate';
 import { namedLeftOut } from '@arbitrary-ui/core/infer/left-out';
-import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import {
 	carriedFiles,
 	type Carried
 } from '@arbitrary-ui/core/input/carried-files';
 import {
-	documentFiles,
 	encodedPath,
 	FolderFiles
 } from '@arbitrary-ui/core/input/document-files';
@@ -38,7 +36,7 @@ import {
 } from '@arbitrary-ui/core/input/sidecar';
 import type { LinkedFile } from '../render/diagram/linked-files.svelte.ts';
 import { coveredFields, type CoveredFields } from './covered-fields';
-import type { DocumentToExport } from './export-page';
+import type { ComparedFiles, DocumentToExport } from './export-page';
 import type { PageOptions } from './page';
 
 /** Holds the folder an export takes its files from. */
@@ -50,6 +48,8 @@ export interface PartOut {
 	path?: Path;
 	auiOptions: AuiOptions;
 	schemaOptions?: AuiOptions;
+	/** Says it is what the select option found, the rest left behind. */
+	selected?: boolean;
 }
 
 /** Holds the files of one way the ticks stand. */
@@ -149,28 +149,27 @@ export function coveredSaid({ hidden, masked, whole }: CoveredFields): Said[] {
 	];
 }
 
-/** Says which fields of the document, and of the files it shows, are hidden and go out all the same. */
-export async function hiddenNotes(
-	d: DocumentToExport,
-	folder: Folder | undefined,
-	/** Holds the part of the document that went out. */
-	part: PartOut
-): Promise<string[]> {
-	const { value, auiOptions } = part;
-	const own = ownCovered(d, part).hidden;
-	const notes = own.length
-		? coveredSaid({ hidden: own, masked: [] }).map((s) => s.text)
-		: [];
-	if (!folder || !(value instanceof MarkdownDoc)) return notes;
-	const shown = documentFiles(value, '', new FolderFiles(folder.files), {
-		auiOptions
-	});
-	for (const { path } of shown.filter((f) => f.shown)) {
-		const { hidden } = await fieldsOf(path, folder.read, d).catch(() => NONE);
-		for (const { text } of coveredSaid({ hidden, masked: [] }))
-			notes.push(t('exportFiles.inFile', { file: baseName(path), said: text }));
-	}
-	return notes;
+/** Gives how large the file is that the document was read from, where its bytes are at hand. */
+export const sizeOfOriginal = (original: DocumentToExport['original']) =>
+	original instanceof Blob ? original.size : original?.length;
+
+/** Gives how large the files compared are together. */
+export const comparedSize = ({ files }: ComparedFiles): number =>
+	files.reduce((n, f) => {
+		if ('text' in f) return n + byteLength(f.text);
+		return n + (f.bytes.length || (f.file?.size ?? 0));
+	}, 0);
+
+const byteLength = (text: string) => new TextEncoder().encode(text).length;
+
+/** Gives how large the document is, as its file holds it, or the files it compares. */
+export function sizeOfDocument({
+	work,
+	original,
+	comparison
+}: DocumentToExport): number {
+	if (comparison) return comparedSize(comparison);
+	return sizeOfOriginal(original) ?? byteLength(work.text);
 }
 
 /** Finds the fields hidden and masked in what goes out of the document. */

@@ -15,6 +15,7 @@ import {
 	documentLinks,
 	FolderFiles
 } from '@arbitrary-ui/core/input/document-files';
+import type { DocumentPart } from '@arbitrary-ui/core/plugins';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import type {
 	CarriedFile,
@@ -37,6 +38,7 @@ import {
 	lineOf,
 	ownCovered,
 	placesAmong,
+	sizeOfDocument,
 	walkOf,
 	type Folder,
 	type PartOut,
@@ -54,6 +56,18 @@ const LEFT_FOR: Record<LeftOutFor, PlainKey> = {
 
 /** Names at most this many of the files that stop an export. */
 const NAMED_STOPS = 3;
+
+/** Stands for a document opened without its folder, or one none of whose files go along. */
+const NO_FOLDER: Folder = {
+	files: [],
+	read: () => Promise.resolve(undefined)
+};
+
+/** Says that only the items read go out. */
+function partSaid({ shown, total }: DocumentPart) {
+	const n = (count: number) => formatCount(count, uiLanguage());
+	return t('exportFiles.part', { n: n(shown), count: shown, total: n(total) });
+}
 
 /** Remembers the files ticked and unticked while a document is open. */
 export class Ticks {
@@ -75,8 +89,12 @@ export class LinkedChoice {
 	readonly saves: string;
 	/** Says it is a page, whose own weight counts too. */
 	readonly page: boolean;
-	/** Holds what is said of the document itself. */
-	readonly own: Said[];
+	/** Holds the document itself: its name, and how large it is, unless only what the select option found goes. */
+	readonly document: { file: LinkedFile; size: string | undefined };
+	/** Holds what is said of the document itself, once it was looked through. */
+	own = $state.raw<readonly Said[]>([]);
+	/** Says it goes out with its first items alone, as only those were read: what to say of it, and what reads the rest. */
+	readonly part: { text: string; readWhole?: () => void } | undefined;
 	readonly ticks: Ticks;
 	/** Lists the files and, under a linked document, those it shows and links to. */
 	readonly model: LinkedFilesModel;
@@ -102,48 +120,53 @@ export class LinkedChoice {
 	working = $state(true);
 
 	readonly #d: DocumentToExport;
-	readonly #folder: Folder;
+	/** Holds the files that may go along: none until their folder was listed. */
+	#folder: Folder = NO_FOLDER;
+	readonly #listed: Promise<Folder | undefined>;
 	readonly #part: PartOut;
 	readonly #itself: string;
 	/** Lists the files the document shows itself. */
-	readonly #shown: readonly string[];
-	readonly #places: ReturnType<typeof placesAmong>;
+	#shown = $state.raw<readonly string[]>([]);
+	#places = placesAmong(NO_FOLDER);
 	readonly #weight: () => Promise<number>;
 	readonly #packed = new WeakMap<Uint8Array, Promise<number>>();
 
-	private constructor(
+	/**
+	 * Starts looking at what an export of `d` takes. `folder` gives the files that may go along, undefined for none;
+	 * `part` what goes out of the document; `weight` gives how much the export weighs without the files.
+	 */
+	constructor(
 		d: DocumentToExport,
-		folder: Folder,
-		part: PartOut,
-		o: { page: boolean; ticks: Ticks; weight: () => Promise<number> }
+		folder: Promise<Folder | undefined>,
+		o: {
+			part: PartOut;
+			page: boolean;
+			ticks: Ticks;
+			weight: () => Promise<number>;
+		}
 	) {
+		const { part } = o;
 		this.#d = d;
-		this.#folder = folder;
+		this.#listed = folder;
 		this.#part = part;
 		this.#itself = d.work.name;
 		this.page = o.page;
 		this.ticks = o.ticks;
 		this.#weight = o.weight;
 		this.saves = `${d.title}.${o.page ? 'html' : 'zip'}`;
-		this.own = coveredSaid(ownCovered(d, part));
-		const named = documentFiles(
-			part.value,
-			'',
-			new FolderFiles(folder.files),
-			part,
-			part.path
-		);
-		this.#shown = named.flatMap((f) =>
-			f.shown && !isSide(f.path) ? [f.path] : []
-		);
-		// A link to a name without an extension may lead to a folder: only reading it tells.
-		const listed = new Set(folder.files);
-		this.#linked = named.flatMap((f) =>
-			f.shown || f.part || f.path === this.#itself || !listed.has(f.path)
-				? []
-				: [f.path]
-		);
-		this.#places = placesAmong(folder);
+		this.document = {
+			file: {
+				...lineOf('', false),
+				name: d.comparison ? d.printedName : d.work.name
+			},
+			size: part.selected
+				? undefined
+				: formatBytes(sizeOfDocument(d), uiLanguage())
+		};
+		this.part =
+			d.part && this.page
+				? { text: partSaid(d.part), readWhole: d.readWhole }
+				: undefined;
 		this.model = new LinkedFilesModel(
 			() => ({
 				files: [
@@ -177,36 +200,21 @@ export class LinkedChoice {
 				mayOpen: (path) => this.#known.has(path)
 			})
 		);
+		this.looked = this.#start().catch((e: unknown) => {
+			// The export meets the same, and says it.
+			console.error(e);
+			this.working = false;
+		});
 	}
 
-	/**
-	 * Makes the choice for an export of `d`; undefined where no linked file would go along, or where a file the page
-	 * shows can't be read, which the export then says. `weight` gives how much the export weighs without its files.
-	 */
-	static async of(
-		d: DocumentToExport,
-		folder: Folder,
-		/** Holds what goes out of the document. */
-		part: PartOut,
-		o: { page: boolean; ticks: Ticks; weight: () => Promise<number> }
-	): Promise<LinkedChoice | undefined> {
-		const choice = new LinkedChoice(d, folder, part, o);
-		// Files it shows may be documents whose links are the page's own: only reading them tells.
-		if (choice.#linked.length) {
-			choice.looked = choice.#start().then(
-				() => {},
-				(e: unknown) => {
-					// The export meets the same, and says it.
-					console.error(e);
-					choice.working = false;
-				}
-			);
-			inBackground(choice.#lookUp());
-			return choice;
-		}
-		if (!(await choice.#start()) || !choice.#linked.length) return undefined;
-		inBackground(choice.#lookUp());
-		return choice;
+	/** Says linked files are there to pick from. */
+	get picks(): boolean {
+		return this.#linked.length > 0;
+	}
+
+	/** Says files go along or stay out: the document isn't alone. */
+	get files(): boolean {
+		return this.picks || this.#shown.length > 0;
 	}
 
 	/** Runs the export's walk, the linked files that go being `linked`. */
@@ -214,8 +222,42 @@ export class LinkedChoice {
 		return walkOf(this.#d, this.#folder, this.#part, this.page, linked);
 	}
 
-	/** Looks at every file that goes as the ticks start, then as they stand; false where a file shown can't be read. */
-	async #start(): Promise<boolean> {
+	/** Lists the files the document names itself, in the folder as it was listed. */
+	#list(folder: Folder) {
+		this.#folder = folder;
+		this.#places = placesAmong(folder);
+		const named = documentFiles(
+			this.#part.value,
+			'',
+			new FolderFiles(folder.files),
+			this.#part,
+			this.#part.path
+		);
+		this.#shown = named.flatMap((f) =>
+			f.shown && !isSide(f.path) ? [f.path] : []
+		);
+		// A link to a name without an extension may lead to a folder: only reading it tells.
+		const listed = new Set(folder.files);
+		this.#linked = named.flatMap((f) =>
+			f.shown || f.part || f.path === this.#itself || !listed.has(f.path)
+				? []
+				: [f.path]
+		);
+	}
+
+	/** Looks at the document and every file that goes as the ticks start, then as they stand. */
+	async #start(): Promise<void> {
+		const folder = await this.#listed;
+		if (folder?.files.length) this.#list(folder);
+		// The dialog shows first: looking through a large table takes a moment.
+		setTimeout(() => {
+			this.own = [
+				...coveredSaid(ownCovered(this.#d, this.#part)),
+				...this.#aloneSaid()
+			];
+		});
+		if (!this.#folder.files.length) return inBackground(this.#follow());
+		inBackground(this.#lookUp());
 		const { plan, failed } = await this.#walk(undefined);
 		const linked = plan.linked ?? [];
 		const reached = new Set<string>();
@@ -233,10 +275,24 @@ export class LinkedChoice {
 				this.#block(path, plan, failed, new Set());
 			this.#stops = stops;
 			this.working = false;
-			return false;
+			return;
 		}
 		inBackground(Promise.all([this.#look(), this.#follow()]));
-		return true;
+	}
+
+	/** Says that what the document links to can't go along, as it was opened without its folder. */
+	#aloneSaid(): Said[] {
+		const links = this.#folder.files.length ? [] : this.#links();
+		return links.length && !this.#d.comparison
+			? [{ text: t('exportFiles.alone'), warn: false }]
+			: [];
+	}
+
+	/** Lists the files and folders the document links to or shows, as it writes them. */
+	#links() {
+		return documentLinks(this.#part.value, this.#part).filter(
+			(l) => !l.web && !l.unsure
+		);
 	}
 
 	/** Notes that the linked file at `path` can't go, where it or a file it brings is among `failed`. */
@@ -462,14 +518,22 @@ export class LinkedChoice {
 				count: this.#stops.length
 			});
 		const n = this.count;
+		const size =
+			this.#bytes === undefined
+				? undefined
+				: formatBytes(this.#bytes, uiLanguage());
+		if (!this.files)
+			return size === undefined
+				? ''
+				: t(this.page ? 'exportFiles.page' : 'exportFiles.zip', { size });
 		const files = t('exportFiles.count', {
 			n: formatCount(n, uiLanguage()),
 			count: n
 		});
-		if (this.#bytes === undefined) return files;
+		if (size === undefined) return files;
 		return t(this.page ? 'exportFiles.pageOf' : 'exportFiles.zipOf', {
 			files,
-			size: formatBytes(this.#bytes, uiLanguage())
+			size
 		});
 	}
 
@@ -478,9 +542,9 @@ export class LinkedChoice {
 
 	/** Looks up the links that lead to no file of the folder. */
 	async #lookUp() {
-		const links = documentLinks(this.#part.value, this.#part).filter(
-			(l) => !l.web && !l.unsure
-		);
+		// Nothing is known of them without the folder.
+		if (!this.#folder.files.length) return;
+		const links = this.#links();
 		const places = await this.#places(links.map((l) => l.href));
 		this.#absent = links.flatMap((link, i) => {
 			const { kind } = places[i];

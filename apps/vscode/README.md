@@ -84,16 +84,18 @@ The arrow beside it has two more:
 
 A chart's image or a table's CSV saves through the same dialog.
 
-**Where your document links to files, **Export** asks first which of them go along.** The dialog opens for a page and a zip, and lists:
+**Export** first shows what goes out, for a page and a zip: your document with its size, and how large the file gets. Press **Enter** to export. Under each file it says:
 
-- **What the document shows**, which always goes: pictures, embeds.
-- **The files it links to**, ticked. What a linked file links to starts unticked: click the arrow before it to see those files.
-- **What is hidden or masked in each file.** Masked values stay out of the export. A hidden field is still in the file.
-- **What stays out**, and why, such as a file outside the folder.
+- **which fields are hidden**. They are still in the file you send: a hidden column, and one a `columns` option leaves out.
+- **which are masked**. Their values stay out.
 
-Press **Enter** to export. Your ticks stay while the document is open. In the page, a link to a file you unticked shows as words. In a zip, your text stays as you wrote it.
+Where your document shows or links to files, it lists those too:
 
-Without linked files nothing is asked, and a message after the export names the hidden fields that went out.
+- **What the document shows** always goes: pictures, embeds.
+- **The files it links to** are ticked. What a linked file links to starts unticked: click the arrow before it to see those files.
+- **What stays out** has its reason, such as a file outside the folder.
+
+Your ticks stay while the document is open. In the page, a link to a file you unticked shows as words. In a zip, your text stays as you wrote it.
 
 > [!WARNING]
 > Hidden fields go out with the files, masked values don't. A file you only mention in a sentence stays behind, and so does a path in data that shows as text. Check the files before you send them ([what a page holds](https://github.com/FreHu/arbitrary-ui/blob/main/docs/security.md#exported-pages)).

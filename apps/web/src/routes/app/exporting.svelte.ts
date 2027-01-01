@@ -84,14 +84,13 @@ export class Exporting {
 	}
 
 	/**
-	 * Exports the document as `as` says, unless it is refused (refusesExport). A page or a PDF of a file
-	 * read in part holds that part alone, so it is asked about first.
+	 * Exports the document as `as` says, unless it is refused (refusesExport). A PDF of a file
+	 * read in part holds that part alone, so it is asked about first; the dialog of a page says it.
 	 */
 	run(as: ExportAs) {
 		if (refusesExport(this.#doc())) return;
 		const { part } = this.#doc();
-		if (part && (as === 'page' || as === 'pdf'))
-			inBackground(this.#askedPart(as, part));
+		if (part && as === 'pdf') inBackground(this.#askedPart(as, part));
 		else this.#start(as);
 	}
 

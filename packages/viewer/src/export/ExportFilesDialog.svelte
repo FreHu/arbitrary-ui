@@ -3,19 +3,27 @@
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import LinkedFileLine from '../render/diagram/LinkedFileLine.svelte';
 	import LinkedList from '../render/diagram/LinkedList.svelte';
+	import SaidLine from '../render/diagram/SaidLine.svelte';
 	import QuestionDialog from '../render/QuestionDialog.svelte';
 	import { composing } from '../render/typing';
 	import type { FileAsker, LinkedChoice } from './linked-choice.svelte.ts';
 
-	/** Asks which linked files an export takes along (`asker.asked`), and says what goes and what stays out. */
+	/**
+	 * Shows what an export takes before it is saved (`asker.asked`): the document, what the page doesn’t show or masks of
+	 * it, the files that go along, with a box for each linked one, and what stays out.
+	 */
 	let { asker }: { asker: FileAsker } = $props();
 
 	const format = (n: number) => formatCount(n, uiLanguage());
 	/** Shows this many of the files the document shows, which can't be changed, before "Show more". */
 	const SHOWN = 5;
+	/** Holds how far in the document's name starts: past its icon. */
+	const NAMED_AT = '2rem';
 
 	function onkeydown(e: KeyboardEvent) {
 		if (composing(e) || e.key !== 'Enter' || e.defaultPrevented) return;
+		// Read all is pressed, not the dialog's own button.
+		if ((e.target as Element).closest('button:not([tabindex])')) return;
 		e.preventDefault();
 		asker.answer(true);
 	}
@@ -30,20 +38,62 @@
 {#snippet dialog(choice: LinkedChoice)}
 	<QuestionDialog
 		title={t('exportFiles.title', { file: choice.saves })}
-		body={choice.page ? t('exportFiles.body') : t('exportFiles.bodyZip')}
+		body={choice.picks
+			? t(choice.page ? 'exportFiles.body' : 'exportFiles.bodyZip')
+			: undefined}
 		no={t('common.cancel')}
 		class="export-files"
 		onanswer={(go) => asker.answer(go)}
 	>
-		{#each choice.own as said (said.text)}
-			<p class={['own', { warn: said.warn }]}>{said.text}</p>
-		{/each}
 		<!-- Enter on a file exports, as it does on the button: nothing here is filled in. -->
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div
 			class="files"
 			{onkeydown}
 		>
+			<div class="document">
+				<LinkedFileLine
+					node={{
+						id: '',
+						file: choice.document.file,
+						depth: 0,
+						opens: false
+					}}
+					{format}
+					grouped
+					told={choice.document.size ?? ''}
+					plain
+				/>
+			</div>
+			{#if choice.part}
+				<SaidLine
+					warn
+					inset={NAMED_AT}
+				>
+					{choice.part.text}
+					{#if choice.part.readWhole}
+						<button
+							class="link"
+							onclick={() => {
+								// The dialog goes with its answer, and what it shows with it.
+								const readWhole = choice.part?.readWhole;
+								asker.answer(false);
+								readWhole?.();
+							}}
+						>
+							{t('app.readAll')}
+						</button>
+					{/if}
+				</SaidLine>
+			{/if}
+			{#each choice.own as said (said.text)}
+				<SaidLine
+					warn={said.warn}
+					inset={NAMED_AT}
+				>
+					{said.text}
+				</SaidLine>
+			{/each}
 			<LinkedList
 				model={choice.model}
 				web={[]}
@@ -101,14 +151,15 @@
 			width: min(38rem, calc(100vw - 2rem));
 			max-height: min(40rem, calc(100dvh - 2rem));
 		}
-		.own {
-			margin-bottom: 0.5rem;
-			color: var(--color-muted);
-			overflow-wrap: anywhere;
+		.document {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+			padding: 0.5rem 0.5rem 0.25rem;
+			font-weight: 600;
 		}
 		.files {
 			flex: 1;
-			min-height: 4rem;
 			overflow-y: auto;
 			margin-inline: -1rem;
 			padding: 0 0.75rem 0.5rem;
@@ -129,11 +180,12 @@
 			line-height: var(--text-sm--line-height);
 			color: var(--color-ink-soft);
 		}
-		.warn,
+		.total.warn,
 		.missing {
 			color: var(--color-warn);
 		}
 		.total {
+			min-height: var(--text-sm--line-height);
 			margin-block: 0.75rem;
 			&[aria-busy='true'] {
 				color: var(--color-muted);

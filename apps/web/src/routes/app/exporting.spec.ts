@@ -1,5 +1,6 @@
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { FileAsker } from '@arbitrary-ui/viewer/export/linked-choice.svelte.ts';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
@@ -42,6 +43,13 @@ function doc(change: Partial<DocumentToExport> = {}): DocumentToExport {
 		...change
 	};
 }
+
+/** Answers the dialog of an export, which shows what goes out, as Enter does. */
+const shownFirst = vi.spyOn(FileAsker.prototype, 'ask');
+beforeEach(() => {
+	shownFirst.mockClear();
+	shownFirst.mockResolvedValue(true);
+});
 
 describe('Exporting', () => {
 	it('offers a schema only for one document, its text reading or not', () => {
@@ -152,7 +160,7 @@ describe('Exporting', () => {
 		});
 	});
 
-	it('asks before a file read in part goes out, as a page or a PDF, and has the page say so', async () => {
+	it('says before a file read in part goes out that it does, as a page or a PDF, and has the page say so', async () => {
 		exported.length = 0;
 		const part = { shown: 2, total: 100001 };
 		const read = doc({ part });
@@ -167,7 +175,6 @@ describe('Exporting', () => {
 			total: '100,001'
 		});
 
-		ex.run('page');
 		ex.run('pdf');
 		expect(asked.current?.body).toBe(body);
 		asked.current?.answer(false);
@@ -178,10 +185,13 @@ describe('Exporting', () => {
 		await vi.waitFor(() => expect(printed).toHaveBeenCalledOnce());
 		expect(exported).toHaveLength(0);
 
+		// A page's own dialog says it.
 		ex.run('page');
-		expect(asked.current?.body).toBe(body);
-		asked.current?.answer(true);
+		expect(asked.current).toBeUndefined();
 		await vi.waitFor(() => expect(exported).toHaveLength(1));
+		expect(shownFirst.mock.calls[0][0].part?.text).toBe(
+			t('exportFiles.part', { n: '2', count: 2, total: '100,001' })
+		);
 		expect(exported[0].part).toEqual(part);
 		exported.length = 0;
 	});
