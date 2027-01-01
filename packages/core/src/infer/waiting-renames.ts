@@ -4,6 +4,7 @@ import { sameAui } from './aui';
 import { readLoosely } from './aui-edit';
 import { addOptions, followRename, type Renamed } from './aui-rename';
 import { isPlainObject } from './guards';
+import { LINE_BREAK } from './lines';
 
 /** Holds the line of the data a rename changed, a table's heading or a block's fence, as it was and as it became. */
 export interface RenamedLine {
@@ -11,16 +12,14 @@ export interface RenamedLine {
 	now: string;
 }
 
-const linesOf = (text: string) => text.split(/\r\n|\r|\n/);
-
 /** Gives the line that a change starting at `at` made of another. */
 export function renamedLine(
 	before: string,
 	after: string,
 	at: number
 ): RenamedLine {
-	const n = linesOf(before.slice(0, at)).length - 1;
-	return { was: linesOf(before)[n], now: linesOf(after)[n] };
+	const n = before.slice(0, at).split(LINE_BREAK).length - 1;
+	return { was: before.split(LINE_BREAK)[n], now: after.split(LINE_BREAK)[n] };
 }
 
 /** Holds renames for an aui file to follow in turn; with `every`, its options stay under each name on the way too. */
@@ -128,7 +127,7 @@ export class RenamesMade {
 
 	/** Takes note of a rename the page made by changing `line`, which gave the file `text`. */
 	add(r: Renamed, line: RenamedLine, text: string) {
-		const lines = linesOf(text);
+		const lines = text.split(LINE_BREAK);
 		const before = taken(lines, line) ?? lines;
 		const has = this.#had(before);
 		const undone =
@@ -154,7 +153,7 @@ export class RenamesMade {
 
 	/** Gives what the aui file has to follow to go by the data's `text`: under each name the text has where it can't tell. */
 	waiting(text: string): ToFollow {
-		const has = this.#steps.length ? this.#had(linesOf(text)) : 0;
+		const has = this.#steps.length ? this.#had(text.split(LINE_BREAK)) : 0;
 		/** Lists the renames from the aui file's step back to the one after `to`. */
 		const undone = (to: number) =>
 			this.#steps
@@ -177,7 +176,7 @@ export class RenamesMade {
 
 	/** Takes note that the aui file goes by the data's `text` now. */
 	saved(text: string) {
-		const has = this.#had(linesOf(text));
+		const has = this.#had(text.split(LINE_BREAK));
 		// Where the text can't tell and had nothing to follow, the aui file is as it was.
 		if (has !== undefined) this.#inAui = has;
 		else if (this.waiting(text).renames.length)

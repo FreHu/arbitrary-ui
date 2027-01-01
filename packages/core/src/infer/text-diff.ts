@@ -43,8 +43,11 @@ export interface TextDiff {
 /** Gives up past this: two long texts with little in common take seconds to compare. */
 const TIMEOUT_MS = 1500;
 
-/** Splits a text into its lines, each with the offset it starts at; a final line break ends a line, not one more. */
-function linesOf(text: string): { text: string; start: number }[] {
+/**
+ * Splits a text into its lines, each with the offset it starts at; a final line break ends a line, not one more.
+ * A line ends at `\n` alone, as jsdiff ends it: the rows are numbered by jsdiff's count, so not by lines.ts.
+ */
+function newlineLines(text: string): { text: string; start: number }[] {
 	const out: { text: string; start: number }[] = [];
 	let start = 0;
 	while (start < text.length) {
@@ -67,8 +70,8 @@ export function textDiff(before: string, after: string): TextDiff | undefined {
 		ignoreNewlineAtEof: true
 	});
 	if (!changes) return undefined;
-	const a = linesOf(before);
-	const b = linesOf(after);
+	const a = newlineLines(before);
+	const b = newlineLines(after);
 	const out: TextDiff = {
 		rows: [],
 		left: { lines: [], words: [] },
