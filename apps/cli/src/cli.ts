@@ -439,14 +439,27 @@ async function exprCommand(args: string[]) {
 				&& values.table !== undefined
 				&& !hasEmptyList(value, values.table)
 			)
-				throw new Error(noTableText('expr', values.table, value));
-			return { found, value };
+				throw new Error(
+					noTableText('expr', values.table, {
+						value,
+						auiOptions: doc.auiOptions,
+						schemaOptions: doc.schemaOptions
+					})
+				);
+			return {
+				found,
+				value,
+				auiOptions: doc.auiOptions,
+				schemaOptions: doc.schemaOptions
+			};
 		};
 		if (values.values) {
-			const { found, value } = trials((await pageDocument(input, options)).doc);
+			const { found, ...source } = trials(
+				(await pageDocument(input, options)).doc
+			);
 			const given = formulaValues(found, formula, {
 				table: values.table,
-				value
+				...source
 			});
 			warn(given.warnings);
 			emit(jsonOut(given.values, values.lines), values.out, input);

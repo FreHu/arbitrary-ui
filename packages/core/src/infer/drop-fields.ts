@@ -104,11 +104,16 @@ function outermost(
 	return out;
 }
 
-/** Lists the places of the data's lists of objects, at any depth, the items of a list as one: `$.orders[].lines`. */
-export function listPlaces(value: unknown): string[] {
+/**
+ * Lists the places of the data's lists of objects and of its records keyed by name, at any depth, the items of a
+ * list as one (`$.orders[].lines`), for an error to name: `--table` takes each. A record of one is left unnamed,
+ * as any object that holds an object is one.
+ */
+function listPlaces(value: unknown): string[] {
 	const out = new Set<string>();
 	eachBranch(value, (v, path) => {
-		if (listOfObjects(v, path)) out.add(placeOf(path));
+		if (listOfObjects(v, path) || (isRecords(v) && Object.keys(v).length > 1))
+			out.add(placeOf(path));
 	});
 	return [...out];
 }

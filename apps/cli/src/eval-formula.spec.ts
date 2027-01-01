@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { evalRootFormula, formulaValues } from './eval-formula';
 import { formulaTrialOf } from '@arbitrary-ui/viewer/report';
+import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 
 /** Takes a formula's values from data as `expr --values` does. */
 const valuesOf = (formula: string, value: unknown, table?: string) =>
@@ -10,7 +11,7 @@ const valuesOf = (formula: string, value: unknown, table?: string) =>
 			every: true
 		}),
 		formula,
-		{ table, value }
+		{ table, value, auiOptions: {} }
 	);
 
 describe('formulaValues', () => {
@@ -55,6 +56,22 @@ describe('formulaValues', () => {
 		expect(valuesOf('d', orders, '$[].lines').values).toEqual([5, null, null]);
 	});
 
+	it('names every table it takes: records keyed by name, a markdown file’s blocks by theirs', () => {
+		const users = {
+			users: { ann: { age: 30 }, bob: { age: 41 }, cy: { age: 25 } }
+		};
+		expect(() => valuesOf('age', users, '$.user')).toThrow(
+			'--table: no table at $.user (did you mean $.users?). Tables in the data: $.users.'
+		);
+		const log = parseResponse(
+			'# Log\n\n```csv #sales\nage,city\n30,Oslo\n```\n',
+			'log.md'
+		).value;
+		expect(() => valuesOf('age', log, '$.blocks.sale')).toThrow(
+			'Tables in the data: $.blocks.sales.'
+		);
+	});
+
 	it('refuses a mistake, a column that isn’t there and data without a table', () => {
 		expect(() => valuesOf('a +', rows)).toThrow(/missing here[\s\S]*\n {5}\^/);
 		expect(() => valuesOf('aa * 2', rows)).toThrow(
@@ -83,7 +100,7 @@ describe('the time zone of a formula’s days', () => {
 					{ every: true }
 				),
 				formula,
-				{ value: sold }
+				{ value: sold, auiOptions: {} }
 			);
 		expect(given('year(at)')).toEqual({
 			values: [2027, 2026],

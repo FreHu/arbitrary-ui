@@ -8,6 +8,7 @@ import {
 import { everyRowPattern } from '@arbitrary-ui/viewer/render/view-edits';
 import { EACH, type Path } from '@arbitrary-ui/core/infer/aui';
 import { compileFormula } from '@arbitrary-ui/core/infer/formula/compile';
+import { logItems } from '@arbitrary-ui/core/infer/formats/logs';
 import type { DataInput } from './data-input';
 import {
 	failedText,
@@ -50,7 +51,13 @@ export async function addFieldsFile(
 			!copy.formulas.some((f) => f.name === name)
 			&& !hasEmptyList(read.parsed.value, at)
 		)
-			throw new Error(noTableText('--compute', at, read.parsed.value));
+			throw new Error(
+				noTableText('--compute', at, {
+					value: logItems(read.name, read.parsed.value),
+					auiOptions: read.auiOptions,
+					schemaOptions: read.schemaOptions
+				})
+			);
 	}
 	if (copy.lost.includes('comments'))
 		warnings.push(

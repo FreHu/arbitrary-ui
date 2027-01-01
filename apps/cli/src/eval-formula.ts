@@ -15,8 +15,8 @@ import {
 import { FormulaFault } from '@arbitrary-ui/core/infer/formula/values';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { errorText, faultText } from '@arbitrary-ui/core/infer/formula/words';
-import { listPlaces } from '@arbitrary-ui/core/infer/drop-fields';
-import type { TableTrial } from '@arbitrary-ui/viewer/report';
+import { tablePaths, type TableTrial } from '@arbitrary-ui/viewer/report';
+import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { hasEmptyList } from './formula-flags';
 
 /** Says what is wrong with a formula, and marks the place: `expr: No function "sumn". (unknown_function)`. */
@@ -97,17 +97,15 @@ export interface FormulaValues {
 export function formulaValues(
 	trials: readonly TableTrial[],
 	formula: string,
-	o: {
+	o: TableSource & {
 		/** Holds the table --table names. */
 		table?: string;
-		/** Holds the data the formula was tried on. */
-		value: unknown;
 	}
 ): FormulaValues {
 	if (!trials.length) {
 		// No items today, so no values.
 		if (hasEmptyList(o.value, o.table)) return { values: [], warnings: [] };
-		throw new Error(noTableText('expr', o.table, o.value));
+		throw new Error(noTableText('expr', o.table, o));
 	}
 	const paths = [...new Set(trials.map((t) => t.path))];
 	if (paths.length > 1)
@@ -169,16 +167,24 @@ export const failedText = (
 ) =>
 	`${at}: ${what} gives null for ${failed} of ${items} items. The first: ${faultText(fault)}`;
 
+/** Holds the data a formula was tried on, with the options that say what its tables are. */
+export interface TableSource {
+	value: unknown;
+	auiOptions: AuiOptions;
+	schemaOptions?: AuiOptions;
+}
+
 /** Says there is no table to work a formula out for: at the place named, or in the data at all. */
 export function noTableText(
 	what: string,
 	table: string | undefined,
-	/** Holds the data, whose lists the message names. */
-	value: unknown
+	{ value, auiOptions, schemaOptions }: TableSource
 ): string {
 	if (table === undefined)
 		return `${what}: the data holds no table.${what === 'expr' ? ' Work the formula out once for the whole document with --root.' : ''}`;
-	const tables = listPlaces(value).slice(0, 10);
+	const tables = tablePaths(value, auiOptions, schemaOptions)
+		.map((t) => t.path)
+		.slice(0, 10);
 	const close = closestName(table, tables);
 	return `--table: no table at ${table}${close ? ` (did you mean ${close}?)` : ''}. ${tables.length ? `Tables in the data: ${tables.join(', ')}.` : 'The data has none.'}`;
 }

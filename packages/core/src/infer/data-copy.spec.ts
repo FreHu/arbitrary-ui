@@ -662,6 +662,14 @@ describe('a copy of a data file with the added fields', () => {
 			expect(said({ drop: ['email'], tables: ['$.orders'] })).toThrow(
 				'--table: no list of objects at $.orders. Lists in the data: $.'
 			);
+			expect(
+				said(
+					{ drop: ['age'], tables: ['$.user'] },
+					'{"users":{"ann":{"age":30},"bob":{"age":41}}}'
+				)
+			).toThrow(
+				'--table: no list of objects at $.user (did you mean $.users?). Lists in the data: $.users.'
+			);
 			expect(said({ drop: ['a'] }, '{"a":1}')).toThrow(
 				'--drop: the data holds no list of objects'
 			);
