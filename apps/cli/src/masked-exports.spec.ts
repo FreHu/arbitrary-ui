@@ -184,7 +184,7 @@ describe('a mask that hides nothing is a warning', () => {
 			'people.json',
 			people,
 			{ 'people.aui.json': '{ "emial": { "mask": "redact" } }' },
-			/"emial" \(did you mean "email"\?\)/
+			/options for “emial”.*Did you mean “email”\?/
 		],
 		[
 			'a value that is no mask',
