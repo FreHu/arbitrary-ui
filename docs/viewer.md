@@ -42,6 +42,7 @@ Values show as what they are: money, dates, statuses, links, colors. A number wh
 - **A link titled `embed`** on a line of its own shows the file in its place, as it shows opened alone: `[Timings](timings.csv "embed")`. The file must be beside the document or below it, and be data or markdown. A file too large to show stays a link and says so.
 - **Front matter that isn't valid YAML or TOML** shows as its text, with the line that breaks it.
 - **Links between notes** work as Obsidian writes them: `[[Shelf plan]]`, `![[stock.csv]]`. A note is found beside the current one or by its path, not anywhere in the vault.
+- **Structure lists the files a markdown file shows and links to**, missing ones first ([the web app's page](web-app.md#the-files-a-markdown-file-links-to) says how).
 - **A long file marks its headings** at the text's edge. Point at the marks to list them, and click one to go there. `[[_TOC_]]` on a line of its own lists them in the text.
 - **Wide tables**: set **Page width** to **Full** in the display settings to give them the whole page.
 - **A large diagram**: drag it to move it, and Ctrl+wheel to zoom.

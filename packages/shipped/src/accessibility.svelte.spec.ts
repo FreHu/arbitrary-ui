@@ -1,8 +1,9 @@
 // Audits with axe the states only a reader's action opens: menus, dialogs, the search, the outline.
 // The examples themselves are audited by accessibility-examples-*.svelte.spec.ts.
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { parseAui } from '@arbitrary-ui/core/infer/aui';
+import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { t as musicT } from '@arbitrary-ui/music/i18n/index';
 import orders from '@arbitrary-ui/examples/tables/orders.json';
@@ -11,6 +12,8 @@ import problemChild from '@arbitrary-ui/examples/fixtures/problem-child.json';
 import Outline from '@arbitrary-ui/viewer/render/diagram/Outline.svelte';
 import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
 import DocumentStructure from '@arbitrary-ui/viewer/render/diagram/DocumentStructure.svelte';
+import MarkdownStructure from '@arbitrary-ui/viewer/render/diagram/MarkdownStructure.svelte';
+import { PICKS, pagePicks } from '@arbitrary-ui/viewer/render/picks.svelte.ts';
 import DisplaySettingsMenu from '@arbitrary-ui/viewer/render/DisplaySettingsMenu.svelte';
 import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 import {
@@ -295,6 +298,37 @@ describe('what a reader opens', () => {
 		);
 	});
 
+	describe.each(['list', 'diagram'] as const)(
+		'in the files a markdown file links to, as a %s',
+		(mode) => {
+			renderOnce(() => {
+				pagePicks.set(PICKS.linkedMode, mode);
+				return renderView(MarkdownStructure, {
+					doc: parseMarkdown(
+						'![M](map.png) [m](method.md) [old](old.csv) [w](https://x.example/)\n\n```csv #orders\na\n1\n```\n'
+					),
+					name: 'report.md',
+					settings: { auiOptions: {}, format: {} },
+					localFile: () => Promise.resolve(undefined),
+					linkPlaces: (hrefs) =>
+						Promise.resolve(
+							hrefs.map((path) => ({
+								kind: path === 'old.csv' ? 'missing' : 'file',
+								path
+							}))
+						),
+					onjump() {}
+				});
+			});
+			afterAll(() => pagePicks.set(PICKS.linkedMode, 'list'));
+
+			inLightAndDark(
+				`the linked files as a ${mode}`,
+				`state-linked-${mode}`,
+				async () => {}
+			);
+		}
+	);
 	describe('in the structure', () => {
 		renderOnce(() => renderView(DocumentStructure, { value: nested }));
 

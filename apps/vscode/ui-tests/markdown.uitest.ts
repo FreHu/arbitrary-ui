@@ -81,7 +81,7 @@ describe('markdown files', () => {
 			'assets/logo.svg': square('orange'),
 			'assets/my logo.svg': square('purple'),
 			'docs/links.md':
-				'# Links\n\n[setup](setup.md) [install](setup.md#install) [data](../data.json) [assets](../assets/) [missing](nowhere.md) [lost heading](setup.md#no-such-heading) [upper case](../DOCS/SETUP.md)\n',
+				'# Links\n\n[setup](setup.md) [install](setup.md#install) [data](../data.json) [assets](../assets/) [missing](nowhere.md) [lost heading](setup.md#no-such-heading) [upper case](../DOCS/SETUP.md) [gone](gone.md)\n',
 			'docs/setup.md': `# Setup\n\n${filler}## Install\n\nRun it.\n`,
 			'data.json': '[{"sku":"A-1","qty":3},{"sku":"B-2","qty":5}]'
 		}
@@ -190,6 +190,38 @@ describe('markdown files', () => {
 			await view.getByRole('button', { name: 'Create it' }).click();
 			await tabIs(page, 'nowhere.md');
 			assert.equal(existsSync(join(folder, 'docs', 'nowhere.md')), true);
+		}));
+
+	test('the structure lists the files a markdown file links to, the missing ones first, and opens one', () =>
+		vs.run('markdown-structure', async ({ page, step }) => {
+			await step('open links.md, Show as → Structure');
+			if (!(await explorerRow(page, 'links.md').count()))
+				await explorerRow(page, 'docs').click();
+			await explorerMenu(page, 'links.md', 'Open Arbitrary UI to the Side');
+			const view = preview(page);
+			await previewShows(view, 'Links');
+			const showAs = view.getByRole('combobox', { name: 'Show as' });
+			await showAs.selectOption('structure');
+
+			await step(
+				'gone.md is the one not found: the test before made nowhere.md'
+			);
+			const line = (name: string) =>
+				view.getByRole('treeitem').filter({ hasText: name });
+			await view.getByText(/^Not found/).waitFor({ timeout: 10_000 });
+			assert.match(await line('').first().innerText(), /gone\.md/);
+
+			await step('the arrow reads setup.md, which links to nothing');
+			await view
+				.getByRole('button', { name: 'List the files of setup.md' })
+				.first()
+				.click();
+			await view.getByText('Shows and links to no files.').waitFor();
+
+			await step('its name opens it');
+			await line('data.json').getByRole('link').click();
+			await tabIs(page, 'data.json');
+			await closeAllEditors(page);
 		}));
 });
 

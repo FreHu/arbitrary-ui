@@ -2273,6 +2273,54 @@ placeholders:
   allAlike: 'Všechny překlady se liší stejně: možná je chyba v jazyce {source}, nebo je jeho text novější než překlady.'
   # Heading in the command line's list of differences, above the translations with such a problem.
   heading: 'Chybné parametry'
+# The structure view of a markdown file: the files it shows and links to, as a list. "It" is that document.
+linked:
+  # Beside the document's name, at the top: how many files it shows and links to.
+  files: '{count, plural, one {{n} soubor} few {{n} soubory} many {{n} souboru} other {{n} souborů}}'
+  # In place of the list, for a document that shows and links to none; also under a linked document opened in the list.
+  none: 'Nezobrazuje žádné soubory a na žádné neodkazuje.'
+  # Under the name of a document opened by itself, so nothing can be said of the files it names.
+  alone: 'Otevřete složku, ve které je, a uvidíte, které z těchto souborů v ní jsou.'
+  # Headings in the list, each with how many files follow: files the document links to that aren't there,
+  missing: 'Nenalezené ({n})'
+  # files whose content shows in the document: pictures, embedded tables,
+  shown: 'Zobrazené v něm ({n})'
+  # and files its links lead to.
+  linked: 'Odkazované ({n})'
+  # A closed line at the end, which opens to list the links to web pages.
+  web: '{count, plural, one {{n} webový odkaz} few {{n} webové odkazy} many {{n} webového odkazu} other {{n} webových odkazů}}'
+  # At the end of a file's line: how many times the document names it, where it is more than once.
+  times: '{count, plural, one {{n}krát} few {{n}krát} many {{n}krát} other {{n}krát}}'
+  # The same place, in the list under a linked document: its content shows in that document.
+  isShown: 'zobrazený'
+  # The same: there is no such file.
+  notFound: 'nenalezen'
+  # The same: its path leads out of the folder the reader opened.
+  outside: 'mimo složku'
+  # The same: the file is the document this list is of.
+  isThis: 'tento dokument'
+  # The same: the list is already inside this document, which stands open further up.
+  isAbove: 'otevřený výše'
+  # Screen-reader name of the arrow before a linked document: lists the files it shows and links to.
+  open: 'Vypsat soubory v {file}'
+  # Under a linked document being opened in the list.
+  reading: 'Načítá se…'
+  # Under one that couldn't be read. {reason} is the system's message, in English.
+  failed: 'Soubor se nepodařilo přečíst.'
+  failedBecause: 'Soubor se nepodařilo přečíst: {reason}.'
+  # Buttons: how the files show, as a list
+  modeList: 'Seznam'
+  # Tooltip on it.
+  modeListTitle: 'Jeden řádek pro každý soubor.'
+  # or as boxes joined by lines.
+  modeDiagram: 'Diagram'
+  # Tooltip on it.
+  modeDiagramTitle: 'Jeden rámeček pro každý dokument a čára ke každému, který z něj otevřete.'
+  # Screen-reader name of the diagram, whose boxes the arrow keys move in.
+  drawing: 'Soubory jako diagram: šipky přecházejí mezi soubory a po čarách'
+  # Screen-reader name of the list.
+  list: 'Soubory, které tento dokument zobrazuje nebo na ně odkazuje'
+
 # The structure view: the document's shape as boxes, one per kind of object.
 structure:
   # Box heading: the box shows {n} objects of one kind, merged.
