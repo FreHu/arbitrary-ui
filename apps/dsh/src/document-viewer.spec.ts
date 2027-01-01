@@ -70,6 +70,7 @@ vi.mock('@arbitrary-ui/viewer/preview-page/toolbar', () => ({
 			chosen: {},
 			status: { discard() {} },
 			showsMarkdown() {},
+			viewShown: () => 'preview',
 			canEdit() {},
 			reload: () => toolbar.reloads++,
 			savesViewNow: () => store.load('arbitrary-ui:saves-view') === 'on',

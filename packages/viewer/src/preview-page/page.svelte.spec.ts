@@ -117,17 +117,25 @@ describe('PreviewPage', () => {
 		await expect.poll(sorted).toBe(plain);
 	});
 
-	it('shows a markdown file as its page alone, whatever view is kept for data', async () => {
+	it('opens a markdown file as its page, whatever view is kept for data, and its structure lists its files', async () => {
 		const { show, store } = mounted();
 		await show('a.csv', CSV);
 		const picker = page.getByRole('combobox', { name: t('common.showAs') });
 		await picker.selectOptions(t('app.paneOutline'));
 		await expect.poll(() => table()).toBeNull();
-		await show('a.md', '# Title\n\nSome words.\n');
+		await show('a.md', '# Title\n\n[Some words](b.csv).\n');
 		await expect
 			.element(page.getByRole('heading', { name: 'Title' }))
 			.toBeVisible();
-		await expect.element(picker).not.toBeInTheDocument();
+		await expect.element(picker).toHaveValue('preview');
+		await picker.selectOptions(t('common.structure'));
+		await expect
+			.element(page.getByRole('link', { name: 'b.csv' }))
+			.toBeVisible();
+		await show('c.md', '# Another\n');
+		await expect
+			.element(page.getByRole('heading', { name: 'Another' }))
+			.toBeVisible();
 		await show('b.csv', CSV);
 		await expect.element(picker).toHaveValue('outline');
 		expect(store.values.get(VIEW_KEY)).toBe('outline');

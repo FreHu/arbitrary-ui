@@ -8,6 +8,9 @@
 	const DocumentStructure = lazy(
 		() => import('../render/diagram/DocumentStructure.svelte')
 	);
+	const MarkdownStructure = lazy(
+		() => import('../render/diagram/MarkdownStructure.svelte')
+	);
 	const Outline = lazy(() => import('../render/diagram/Outline.svelte'));
 </script>
 
@@ -156,9 +159,13 @@
 		class?: string;
 	} = $props();
 
-	// The outline and the structure show the file, masked values too: what is searched is what they show.
+	// The outline and the structure show the file, masked values too: what is searched is what they show. A markdown
+	// file's structure lists other files, and hands over their names itself.
+	const listsFiles = $derived(
+		view === 'structure' && value instanceof MarkdownDoc
+	);
 	$effect(() => {
-		if (view === 'preview' || !onsearchable) return;
+		if (view === 'preview' || listsFiles || !onsearchable) return;
 		const s = { value, source, masks: () => false };
 		untrack(() => onsearchable(s));
 	});
@@ -187,6 +194,19 @@
 			{ongo}
 			{onshowonly}
 			locale={settings.format.locale}
+		/>
+	</div>
+{:else if view === 'structure' && value instanceof MarkdownDoc}
+	<div class="au-root pane-root {cls}">
+		<MarkdownStructure
+			doc={value}
+			{name}
+			{settings}
+			{find}
+			{onsearchable}
+			{localFile}
+			{openedAlone}
+			{openLink}
 		/>
 	</div>
 {:else if view === 'structure'}

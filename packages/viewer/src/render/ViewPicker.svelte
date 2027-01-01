@@ -5,9 +5,12 @@
 	/** Picks how a host without panes shows the document: preview, outline or structure. */
 	let {
 		view = $bindable(),
+		views = DOCUMENT_VIEWS,
 		class: selectClass = ''
 	}: {
 		view: DocumentView;
+		/** Lists the views to pick from. */
+		views?: readonly DocumentView[];
 		/** Sets the select's classes, to match the host's other buttons. */
 		class?: string;
 	} = $props();
@@ -20,11 +23,11 @@
 		class={selectClass}
 		aria-label={t('common.showAs')}
 	>
-		{#each DOCUMENT_VIEWS as v (v)}
+		{#each views as v (v)}
 			<option value={v}>{t(VIEW_LABEL[v])}</option>
 		{/each}
 	</select>
-	{#each DOCUMENT_VIEWS as v (v)}
+	{#each views as v (v)}
 		<select
 			class="{selectClass} width"
 			aria-hidden="true"

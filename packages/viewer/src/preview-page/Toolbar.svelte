@@ -69,12 +69,19 @@
 		status: ViewStatus;
 	} = $props();
 
-	/** A markdown file shows as its page only: no outline or structure to pick. */
+	/** Lists the views of a markdown file: its page has the outline beside it. */
+	const MARKDOWN_VIEWS = ['preview', 'structure'] as const;
+	/** Says the file shown is markdown, which opens as its page whatever view the reader keeps for the others. */
 	let markdown = $state(false);
-	export function showsMarkdown(on: boolean) {
+	let markdownView = $state<DocumentView>('preview');
+	/** Takes the kind of the file shown; `anew`, another file than before. */
+	export function showsMarkdown(on: boolean, anew: boolean) {
 		markdown = on;
+		if (anew) markdownView = 'preview';
 	}
-	const shown = $derived(markdown ? 'preview' : view);
+	const shown = $derived(markdown ? markdownView : view);
+	/** Gives the view picked for the file shown. */
+	export const viewShown = () => shown;
 
 	/** Runs the search over whichever view shows, its words kept from one to the next. */
 	const find = new DocumentFind();
@@ -124,7 +131,7 @@
 	$effect(() => kept.save(VIEW_KEY, view));
 	$effect(() =>
 		onchange({
-			view,
+			view: shown,
 			format: settings.formatOrBrowser,
 			paging: settings.paging,
 			fonts: settings.fonts,
@@ -157,11 +164,14 @@
 
 <svelte:window onkeydown={onwindowkey} />
 
-<!-- `webview-top-line`, `markdown`: preview-page.css keeps a markdown file's line at the top, with the viewer's
+<!-- `webview-top-line`, `markdown`: preview-page.css keeps a markdown page's line at the top, with the viewer's
      outline button after it. A markdown file's line reads settings, search, outline. -->
 <div
 	bind:this={bar}
-	class={['top-line webview-top-line', { markdown }]}
+	class={[
+		'top-line webview-top-line',
+		{ markdown: markdown && shown === 'preview' }
+	]}
 >
 	{#if before}<before.component {...before.props} />{/if}
 	<!-- The search takes the buttons' place while it is open, as a table's does. They stay, hidden: E still works. -->
@@ -213,7 +223,13 @@
 			class="form-control tool-icon-button top-button"
 		/>
 	{/if}
-	{#if !markdown}
+	{#if markdown}
+		<ViewPicker
+			bind:view={markdownView}
+			views={MARKDOWN_VIEWS}
+			class="form-control top-button"
+		/>
+	{:else}
 		<ViewPicker
 			bind:view
 			class="form-control top-button"

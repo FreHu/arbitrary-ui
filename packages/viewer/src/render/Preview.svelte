@@ -90,7 +90,6 @@
 		OutlineFound,
 		setOutlineFound
 	} from './diagram/outline-shown.svelte';
-	import type { Created } from '@arbitrary-ui/core/input/follow-link';
 	import { answerAt } from './tooltip.svelte.ts';
 	import IconSettings from '~icons/lucide/sliders-horizontal';
 	import IconEye from '~icons/lucide/eye';
@@ -122,24 +121,17 @@
 	} from './maximize.svelte.ts';
 	import { showScrollbarsOnHover } from './scrollbars';
 	import IconSprite from './IconSprite.svelte';
-	import LinkNote from './LinkNote.svelte';
-	import {
-		goTo,
-		headingIn,
-		linkFromRoot,
-		shutBecause,
-		type LinkHow,
-		type OpenLink
-	} from './links';
+	import FollowerNote from './FollowerNote.svelte';
+	import { LinkFollower } from './link-follower.svelte.ts';
+	import { goTo, headingIn, type OpenLink } from './links';
 	import type {
 		GroupCommands,
 		PickedCommands,
 		RowCommands
 	} from './table/row-commands';
-	import { inBackground } from './in-background';
 	import { bringIntoView } from './bring-into-view';
 	import { toast } from './toast';
-	import { urlFragment, urlPath } from '@arbitrary-ui/core/input/folder-path';
+	import { urlFragment } from '@arbitrary-ui/core/input/folder-path';
 	import { SchemaCheck } from './schema-check.svelte';
 	import SchemaUnchecked from './SchemaUnchecked.svelte';
 	import { FindHighlights } from './find/find-highlights';
@@ -1026,21 +1018,7 @@
 		return () => cancelAnimationFrame(frame);
 	});
 
-	/** Holds what became of the last link the host couldn't open, said under it. */
-	let linkNote = $state<{
-		anchor: HTMLElement;
-		message: string;
-		create?: () => Promise<Created>;
-		pick?: { path: string; open: () => void }[];
-	}>();
-
-	/** Gives the link's own address, when it is a path in the document's folder: not `#…`, `https:`, `//host`. */
-	const pathLink = (a: HTMLAnchorElement) => {
-		const href = a.getAttribute('href') ?? '';
-		return href.startsWith('#') || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href)
-			? undefined
-			: href;
-	};
+	const follower = new LinkFollower(() => openLink);
 
 	/** Finds the link `e` landed on, in this preview. */
 	const linkOf = (e: MouseEvent) => {
@@ -1066,35 +1044,7 @@
 			if (target) goTo(target);
 			return;
 		}
-		if (!openLink || pathLink(a) === undefined) return;
-		e.preventDefault();
-		inBackground(followLink(a, href, openLink, { beside: e.shiftKey }));
-	}
-
-	/** Asks the host to open a link, and says under it what kept it shut. */
-	async function followLink(
-		a: HTMLElement,
-		href: string,
-		open: OpenLink,
-		how?: LinkHow
-	) {
-		linkNote = undefined;
-		const r = await open(href, how);
-		const message = shutBecause(r, urlPath(href) ?? href);
-		if (message && a.isConnected)
-			linkNote = {
-				anchor: a,
-				message,
-				create: 'missing' in r ? r.create : undefined,
-				pick:
-					'several' in r
-						? r.several.map((path) => ({
-								path,
-								open: () =>
-									inBackground(followLink(a, linkFromRoot(path, href), open))
-							}))
-						: undefined
-			};
+		follower.click(e, a);
 	}
 
 	// Listens by delegation, so the preview's root stays a plain element: a link is handled
@@ -1104,10 +1054,8 @@
 		const el = root;
 		const handler = (e: MouseEvent) => onAnchorClick(e);
 		const middle = (e: MouseEvent) => {
-			const a = e.button === 1 && openLink ? linkOf(e) : undefined;
-			if (!a || pathLink(a) === undefined) return;
-			e.preventDefault();
-			inBackground(followLink(a, pathLink(a)!, openLink!));
+			const a = e.button === 1 ? linkOf(e) : undefined;
+			if (a) follower.click(e, a);
 		};
 		el.addEventListener('click', handler);
 		el.addEventListener('auxclick', middle);
@@ -1467,14 +1415,7 @@
 	</div>
 	<SidePanel {panel} />
 	<IconSprite />
-	{#key linkNote}
-		{#if linkNote}
-			<LinkNote
-				{...linkNote}
-				onclose={() => (linkNote = undefined)}
-			/>
-		{/if}
-	{/key}
+	<FollowerNote {follower} />
 	{#if fieldMenuAt}
 		<ContextMenu
 			x={fieldMenuAt.x}

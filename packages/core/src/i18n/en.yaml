@@ -2275,6 +2275,44 @@ placeholders:
   allAlike: 'All the translations differ in the same way: {source} may be wrong, or newer than they are.'
   # Heading in the command line's list of differences, above the translations with such a problem.
   heading: 'Wrong placeholders'
+# The structure view of a markdown file: the files it shows and links to, as a list. "It" is that document.
+linked:
+  # Beside the document's name, at the top: how many files it shows and links to.
+  files: '{count, plural, one {{n} file} other {{n} files}}'
+  # In place of the list, for a document that shows and links to none; also under a linked document opened in the list.
+  none: 'Shows and links to no files.'
+  # Under the name of a document opened by itself, so nothing can be said of the files it names.
+  alone: 'Open the folder it is in to see which of these files are there.'
+  # Headings in the list, each with how many files follow: files the document links to that aren't there,
+  missing: 'Not found ({n})'
+  # files whose content shows in the document: pictures, embedded tables,
+  shown: 'Shown in it ({n})'
+  # and files its links lead to.
+  linked: 'Linked ({n})'
+  # A closed line at the end, which opens to list the links to web pages.
+  web: '{count, plural, one {{n} web link} other {{n} web links}}'
+  # At the end of a file's line: how many times the document names it, where it is more than once.
+  times: '{count, plural, one {{n} time} other {{n} times}}'
+  # The same place, in the list under a linked document: its content shows in that document.
+  isShown: 'shown'
+  # The same: there is no such file.
+  notFound: 'not found'
+  # The same: its path leads out of the folder the reader opened.
+  outside: 'outside the folder'
+  # The same: the file is the document this list is of.
+  isThis: 'this document'
+  # The same: the list is already inside this document, which stands open further up.
+  isAbove: 'open above'
+  # Screen-reader name of the arrow before a linked document: lists the files it shows and links to.
+  open: 'List the files of {file}'
+  # Under a linked document being opened in the list.
+  reading: 'Reading…'
+  # Under one that couldn't be read. {reason} is the system's message, in English.
+  failed: "Couldn't read this file."
+  failedBecause: "Couldn't read this file: {reason}."
+  # Screen-reader name of the list.
+  list: 'Files this document shows and links to'
+
 # The structure view: the document's shape as boxes, one per kind of object.
 structure:
   # Box heading: the box shows {n} objects of one kind, merged.

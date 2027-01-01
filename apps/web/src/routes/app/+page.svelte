@@ -181,6 +181,8 @@
 	import SettingsPage from './SettingsPage.svelte';
 	import Outline from '@arbitrary-ui/viewer/render/diagram/Outline.svelte';
 	import DocumentStructure from '@arbitrary-ui/viewer/render/diagram/DocumentStructure.svelte';
+	import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
+	import MarkdownStructure from '@arbitrary-ui/viewer/render/diagram/MarkdownStructure.svelte';
 	import { formatCount, formatList } from '@arbitrary-ui/core/i18n/intl';
 	import { DocumentFind } from '@arbitrary-ui/viewer/render/find/document-find.svelte.ts';
 	import ExampleChangedBar from './ExampleChangedBar.svelte';
@@ -505,6 +507,18 @@
 			{ id, path },
 			{ linkedHeading: fragment ? { fragment } : undefined }
 		);
+	}
+
+	/** Follows a link in the document shown: to a file shipped beside an example, else in the document's folder. */
+	const openHere = async (href: string) =>
+		(await followExampleLink(shown.besideExample?.beside, href, (files) =>
+			od.openFiles(files)
+		)) ?? followLink(ws, href, openLinked);
+	/** Follows a link in the structure's list: the file it opens is to be read, so the preview takes the page. */
+	async function openFromStructure(href: string) {
+		const r = await openHere(href);
+		if ('opened' in r && area.documentPage) area.pick('preview');
+		return r;
 	}
 
 	// The file open last time opens again, read fresh from disk, when the browser still allows it.
@@ -1757,6 +1771,9 @@
 		shown.opened.find((f) => f.name === path)?.file
 		?? (await ws.fileBeside(path))
 		?? (await exampleFile(shown.besideExample, path));
+	const openedAlone = $derived(
+		ws.openedAlone(shown.remembered) && !shown.besideExample
+	);
 	/** Holds which masks hide nothing, as the preview says them, and the document it says them of. */
 	let maskNotes = $state.raw<{ of?: typeof shown; notes: readonly string[] }>({
 		notes: []
@@ -2319,10 +2336,7 @@
 				onschemaerrors={(e) => (shown.schemaErrors = e)}
 				onsearchable={(s) => (shown.searchable = { of: parsed.value, ...s })}
 				duplicates={parsed.duplicates}
-				openLink={async (href) =>
-					(await followExampleLink(shown.besideExample?.beside, href, (files) =>
-						od.openFiles(files)
-					)) ?? followLink(ws, href, openLinked)}
+				openLink={openHere}
 				atHeading={shown.linkedHeading}
 				auiOptions={settings.auiOptions}
 				choices={viewEdits.choices}
@@ -2352,7 +2366,7 @@
 				{webMedia}
 				imageAnswers={shown.written.imageAnswers}
 				localFile={readBeside}
-				openedAlone={ws.openedAlone(shown.remembered) && !shown.besideExample}
+				{openedAlone}
 				filesBeside={() => ws.filesBeside()}
 				class="preview-fill fills"
 			/>
@@ -2750,7 +2764,20 @@
 						data-slot={i}
 						onclickcapture={startInBackground(showInEditor)}
 					>
-						{#if parsed.hasValue}
+						{#if parsed.hasValue && parsed.value instanceof MarkdownDoc}
+							<MarkdownStructure
+								doc={parsed.value}
+								name={shown.shownName}
+								{settings}
+								{find}
+								onsearchable={area.shown.includes('preview')
+									? undefined
+									: (s) => (shown.searchable = { of: parsed.value, ...s })}
+								localFile={readBeside}
+								{openedAlone}
+								openLink={openFromStructure}
+							/>
+						{:else if parsed.hasValue}
 							<DocumentStructure
 								value={parsed.value}
 								{find}

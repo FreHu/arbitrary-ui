@@ -143,7 +143,7 @@ async function start() {
 	);
 	orca.on('theme', () => page.recolored());
 	followOtherTabs(store, () => page.toolbar.reload());
-	page.toolbar.showsMarkdown(isMarkdownName(name));
+	page.toolbar.showsMarkdown(isMarkdownName(name), true);
 
 	/** Holds the document Orca sent last, with the text the editor's accepted edits made of it. */
 	let current: OrcaDocument | undefined;

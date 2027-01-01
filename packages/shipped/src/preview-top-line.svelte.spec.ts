@@ -13,7 +13,7 @@ function shown(name: string, text: string, more: Partial<ViewerDoc> = {}) {
 	app.id = 'app';
 	document.body.append(app);
 	const { viewer, destroy } = mountPage(app, (toolbar) => {
-		toolbar.showsMarkdown(name.endsWith('.md'));
+		toolbar.showsMarkdown(name.endsWith('.md'), true);
 		return viewerDoc(text, { name, ...toolbar.chosen, ...more });
 	});
 	onTestFinished(async () => {

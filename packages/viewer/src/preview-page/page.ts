@@ -132,8 +132,11 @@ export class PreviewPage {
 
 	/** Shows a file, or the same one as it is now; tells whether it got a new viewer. */
 	show(file: PageFile): boolean {
+		this.toolbar.showsMarkdown(
+			isMarkdownName(file.shown.doc.name ?? ''),
+			file.id !== this.#showing
+		);
 		const doc = this.#docOf(file);
-		this.toolbar.showsMarkdown(isMarkdownName(doc.name ?? ''));
 		if (typeof this.#host.problems === 'function')
 			this.#host.problems(file.shown.problems);
 		// In a shadow root the page around it is someone else's.
@@ -185,8 +188,8 @@ export class PreviewPage {
 		else if (schemaFrom && schemas !== 'beside')
 			doc.schemaFrom = { ...schemaFrom, load: schemas };
 		if (file.savesView !== undefined) doc.savesView = file.savesView;
-		// Its page alone, whatever view the reader keeps for data.
-		if (isMarkdownName(doc.name ?? '')) doc.view = 'preview';
+		// Told of the file only now, the toolbar says the rest a moment later.
+		doc.view = this.toolbar.viewShown();
 		return doc;
 	}
 
