@@ -170,7 +170,7 @@ export function parseSequence(source: string): Sequence | undefined {
 			});
 			continue;
 		}
-		if ((m = /^(\w+)\b[ \t]*(.*)$/.exec(line)) && m[1] in BLOCKS) {
+		if ((m = /^(\w+)\b[ \t]*(.*)$/.exec(line)) && Object.hasOwn(BLOCKS, m[1])) {
 			open.push(BLOCKS[m[1]]);
 			steps.push({
 				type: 'start',
@@ -179,7 +179,7 @@ export function parseSequence(source: string): Sequence | undefined {
 			});
 			continue;
 		}
-		if (m && m[1] in PARTS) {
+		if (m && Object.hasOwn(PARTS, m[1])) {
 			if (!PARTS[m[1]].includes(open.at(-1) as BlockKind)) return undefined;
 			steps.push({ type: 'part', label: text(m[2]) });
 			continue;

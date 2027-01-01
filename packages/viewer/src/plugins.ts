@@ -148,7 +148,8 @@ export function fenceComponentFor(
 	{ inline = false, code }: { inline?: boolean; code?: string } = {}
 ): Component<FenceProps> | undefined {
 	for (const p of plugins() as ViewerPlugin[]) {
-		const c = (inline ? p.inlineCode : p.fences)?.[lang];
+		const drawn = inline ? p.inlineCode : p.fences;
+		const c = drawn && own(drawn, lang);
 		if (!c) continue;
 		if (!('draws' in c)) return c;
 		if (code === undefined || c.draws(code)) return c.component;

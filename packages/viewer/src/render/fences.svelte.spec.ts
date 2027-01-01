@@ -33,6 +33,16 @@ describe('fenced blocks in markdown', () => {
 		expect(figure.querySelector('pre')?.textContent).toBe('graph TD; A-->B\n');
 	});
 
+	it('shows a block in a language every object inherits a member of as its code', async () => {
+		await render(Preview, {
+			value: parseMarkdown(
+				'```constructor\nVISIBLE ONE\n```\n\n```toString\nVISIBLE TWO\n```\n'
+			)
+		});
+		await expect.element(page.getByText('VISIBLE ONE')).toBeVisible();
+		await expect.element(page.getByText('VISIBLE TWO')).toBeVisible();
+	});
+
 	it('shows a drawing other tools make as its code, under what it is', async () => {
 		await render(Preview, {
 			value: parseMarkdown(

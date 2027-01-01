@@ -1,6 +1,8 @@
-import { setOwn } from '@arbitrary-ui/core/infer/record'; // Reads synchronized lyrics in LRC, the format players and lyric sites write (lrclib's `syncedLyrics`,
+// Reads synchronized lyrics in LRC, the format players and lyric sites write (lrclib's `syncedLyrics`,
 // Musixmatch exports, `song.lrc` beside `song.mp3`): `[mm:ss.xx]` before each line, header tags
 // (`[ar:]`, `[ti:]`, `[offset:]`), and in enhanced LRC `<mm:ss.xx>` before each word.
+
+import { setOwn } from '@arbitrary-ui/core/infer/record';
 
 export interface LyricWord {
 	/** Holds the seconds from the start of the song. */

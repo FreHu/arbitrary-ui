@@ -57,7 +57,7 @@ import {
 	type Uniqueness
 } from './table-menu';
 import type { OptionSetter } from './value-settings';
-import { own as ownEntry } from '@arbitrary-ui/core/infer/record';
+import { own as ownEntry, setOwn } from '@arbitrary-ui/core/infer/record';
 
 /** Holds what a column's menus go by, read from its rows as the menu opens. */
 export interface ColumnFacts {
@@ -659,7 +659,7 @@ function withKey<V>(
 ): Record<string, V> | undefined {
 	const next = { ...map };
 	if (value === undefined) delete next[key];
-	else next[key] = value;
+	else setOwn(next, key, value);
 	return Object.keys(next).length ? next : undefined;
 }
 

@@ -1,4 +1,6 @@
-import { own } from '@arbitrary-ui/core/infer/record'; /**
+import { own } from '@arbitrary-ui/core/infer/record';
+
+/**
  * Returns a Mermaid diagram's lines after its header, trimmed, blank lines and `%%` comments left out,
  * with what `header` matched in the first; or undefined when it doesn't match.
  */

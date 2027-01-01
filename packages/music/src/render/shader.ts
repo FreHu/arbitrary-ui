@@ -1,6 +1,8 @@
-import { setOwn } from '@arbitrary-ui/core/infer/record'; // Runs a visualizer written as a fragment shader, in Shadertoy's terms: `mainImage(out vec4, in vec2)`
+// Runs a visualizer written as a fragment shader, in Shadertoy's terms: `mainImage(out vec4, in vec2)`
 // reading `iTime`, `iResolution` and the sound as `iChannel0`. It runs on the GPU, where it can
 // read only what it's handed and write only pixels: no page, no files, no network.
+
+import { setOwn } from '@arbitrary-ui/core/infer/record';
 
 /** Holds the width of the sound as Shadertoy hands it: 512 × 2, the spectrum in the top row, the waveform under it. */
 export const SOUND_WIDTH = 512;

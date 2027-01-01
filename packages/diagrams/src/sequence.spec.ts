@@ -126,6 +126,11 @@ describe('sequence diagrams', () => {
 		]);
 	});
 
+	it('take no word every object inherits for a frame', () => {
+		for (const word of ['constructor', 'toString'])
+			expect(read(`A->>B: hi\n${word} foo\nA->>B: in\nend`)).toBeUndefined();
+	});
+
 	it('leave a diagram it can’t read whole unread', () => {
 		expect(read('A->>B: hi\ncreate participant C')).toBeUndefined();
 		expect(read('loop forever\nA->>B: hi')).toBeUndefined();
