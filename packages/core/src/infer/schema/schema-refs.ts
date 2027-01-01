@@ -12,6 +12,16 @@ import {
 } from '../guards';
 import { parseJson, stringify } from '../json';
 
+/**
+ * Tells whether every form of a `oneOf` or `anyOf` is one named word (`{ "const": "AT" }`): a list of the
+ * values allowed, however long, and no forms to tell apart or to check a value against one by one.
+ */
+export const isListOfWords = (alt: unknown[]) =>
+	alt.length > 0
+	&& alt.every(
+		(a) => isPlainObject(a) && 'const' in a && typeof a.const === 'string'
+	);
+
 /** Lists the sites schemas are named at by `http:` addresses, from before they had `https:` ones. */
 const SECURE_NOW =
 	/^http:\/\/((?:json|www)\.schemastore\.org|json-schema\.org)(?=\/|$)/i;

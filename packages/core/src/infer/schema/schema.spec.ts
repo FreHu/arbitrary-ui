@@ -212,6 +212,27 @@ describe('schemaOptions', () => {
 		});
 		expect(at('priority')?.values).toEqual({ lo: 'Low', hi: 'High' });
 	});
+	it('shows the names of allowed words however many there are, as chips only a short list', () => {
+		const codes = (n: number) => Array.from({ length: n }, (_, i) => `c${i}`);
+		const names = (n: number) =>
+			Object.fromEntries(codes(n).map((c) => [c, c.toUpperCase()]));
+		const said = (country: unknown) =>
+			resolveOptions(schemaOptions({ properties: { country } }), ['country']);
+		const listed = [
+			(n: number) => ({
+				oneOf: codes(n).map((c) => ({ const: c, title: c.toUpperCase() }))
+			}),
+			(n: number) => ({
+				enum: codes(n),
+				'x-enumNames': codes(n).map((c) => c.toUpperCase())
+			})
+		];
+		for (const country of listed) {
+			expect(said(country(20))).toEqual({ format: 'chip', values: names(20) });
+			expect(said(country(21))).toEqual({ format: 'text', values: names(21) });
+		}
+		expect(said({ enum: codes(21) })).toBeUndefined();
+	});
 	it('follows references, merges allOf, reads a nullable field as itself', () => {
 		expect(at('site')).toEqual({ format: 'link' });
 		expect(at('customer')).toEqual({ label: 'Customer' });

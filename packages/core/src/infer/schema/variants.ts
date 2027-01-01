@@ -5,6 +5,7 @@ import type { Schema } from '@cfworker/json-schema';
 import { isPlainObject } from '../guards';
 import type { Path } from '../aui';
 import { validatorFor } from './validate';
+import { isListOfWords } from './schema-refs';
 import { assignOwn } from '../record';
 
 /** Describes one branch of a `oneOf`, as much as it says about itself. */
@@ -42,16 +43,6 @@ export interface Variants {
 
 /** Describes a live schema node, as the validator registered it: `$ref`s know their absolute target. */
 type Node = Record<string, unknown> & { __absolute_ref__?: string };
-
-/**
- * Tells whether every alternative is a named word, so none is a form to check a value against. No limit, unlike
- * the list that shows as chips (schema-walk.ts): hundreds of words tried as forms on every value make the check slow.
- */
-const isListOfWords = (alt: unknown[]) =>
-	alt.length > 0
-	&& alt.every(
-		(a) => isPlainObject(a) && 'const' in a && typeof a.const === 'string'
-	);
 
 const isNull = (a: unknown) => isPlainObject(a) && a.type === 'null';
 

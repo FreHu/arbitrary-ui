@@ -3,8 +3,8 @@ import { own, setOwn } from '../record';
 import type { FieldOptions, AuiOptions } from '../aui';
 import { parseJson, stringify } from '../json';
 import { columnKey, REST } from '../shape';
-import { parsedFiles } from './schema-refs';
-import { isEnumLike, schemaResolver } from './schema-walk';
+import { isListOfWords, parsedFiles } from './schema-refs';
+import { schemaResolver } from './schema-walk';
 
 /**
  * Picks the schema a document is shown and checked with: the reader's, beside the data or given with it,
@@ -67,7 +67,7 @@ export function schemaOptions(
 		if (pattern !== '$' && own) add(pattern, schemaFieldOptions(s));
 		// The forms a value may take: what each says of its fields holds where the value takes it.
 		for (const alt of [s.oneOf, s.anyOf])
-			if (Array.isArray(alt) && !isEnumLike(alt)) {
+			if (Array.isArray(alt) && !isListOfWords(alt)) {
 				const outer = sink;
 				const each = alt.map((branch) => {
 					sink = {};
@@ -127,6 +127,9 @@ function agreed(branches: AuiOptions[]): AuiOptions {
 	return out;
 }
 
+/** Holds the most allowed words that read as chips. */
+const MOST_CHIPS = 20;
+
 /** Reads what one field's schema says about showing it. */
 function schemaFieldOptions(s: Record<string, unknown>): FieldOptions {
 	const h: FieldOptions = {};
@@ -145,11 +148,14 @@ function schemaFieldOptions(s: Record<string, unknown>): FieldOptions {
 	const high = bound(s.maximum, s.exclusiveMaximum);
 	if (low !== undefined && high !== undefined && low < high)
 		h.range = [low, high];
-	// A short list of allowed words reads as chips; named ones show their names.
-	const names = enumNames(s);
-	if (names) {
-		h.format = 'chip';
-		if (Object.keys(names).length) h.values = names;
+	// A short list of allowed words reads as chips. Names show however long the list is: a longer
+	// one as text, which a column's own name (`country`) would otherwise make chips.
+	const words = allowedWords(s);
+	if (words) {
+		const named = Object.keys(words.names).length > 0;
+		if (words.count <= MOST_CHIPS) h.format = 'chip';
+		else if (named) h.format ??= 'text';
+		if (named) h.values = words.names;
 	}
 	return h;
 }
@@ -189,30 +195,37 @@ function decimalsOf(s: Record<string, unknown>): number | undefined {
 }
 
 /**
- * Builds the value → name map of an enum, empty when its values have no names, undefined when it isn't
- * a short enum of words. Names come from `oneOf: [{ const, title }]` or `x-enumNames`.
+ * Finds the words a schema allows, how many and what it names them: an `enum` of strings, named by
+ * `x-enumNames`, or a `oneOf` or `anyOf` of `const`s, each named by its `title`.
  */
-function enumNames(
+function allowedWords(
 	s: Record<string, unknown>
-): Record<string, string> | undefined {
+): { count: number; names: Record<string, string> } | undefined {
 	const alt = s.oneOf ?? s.anyOf;
-	if (Array.isArray(alt) && isEnumLike(alt))
-		return Object.fromEntries(
-			(alt as { const: unknown; title?: string }[])
-				.filter((a) => typeof a.title === 'string')
-				.map((a) => [String(a.const), a.title!])
-		);
+	if (Array.isArray(alt) && isListOfWords(alt))
+		return {
+			count: alt.length,
+			names: Object.fromEntries(
+				(alt as { const: string; title?: unknown }[]).flatMap((a) =>
+					typeof a.title === 'string' ? [[a.const, a.title]] : []
+				)
+			)
+		};
+	const list = s.enum;
 	if (
-		!Array.isArray(s.enum)
-		|| !s.enum.length
-		|| s.enum.length > 20
-		|| !s.enum.every((v) => typeof v === 'string')
+		!Array.isArray(list)
+		|| !list.length
+		|| !list.every((v) => typeof v === 'string')
 	)
 		return undefined;
 	const names = s['x-enumNames'];
-	return Array.isArray(names) && names.length === s.enum.length
-		? Object.fromEntries(s.enum.map((v, i) => [v, String(names[i])]))
-		: {};
+	return {
+		count: list.length,
+		names:
+			Array.isArray(names) && names.length === list.length
+				? Object.fromEntries(list.map((v, i) => [v, String(names[i])]))
+				: {}
+	};
 }
 
 /** Tells whether a key can be named by an option pattern, which splits on dots and brackets. */

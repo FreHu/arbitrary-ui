@@ -3,18 +3,10 @@
 // through it; schemaAt finds what the schema says at a place in the data, for the structure view.
 import { EACH, type Path } from '../aui';
 import { isPlainObject } from '../guards';
-import { schemaDocs } from './schema-refs';
+import { isListOfWords, schemaDocs } from './schema-refs';
 import { assignOwn } from '../record';
 
 type Node = Record<string, unknown>;
-
-/** A short list of named words reads as chips (schema.ts), not as forms to tell apart. */
-export const isEnumLike = (alt: unknown[]) =>
-	alt.length > 0
-	&& alt.length <= 20
-	&& alt.every(
-		(a) => isPlainObject(a) && 'const' in a && typeof a.const === 'string'
-	);
 
 /**
  * Gives a schema's root, its `$ref`s canonical, and `resolve`, which turns a node into what it says
@@ -43,7 +35,7 @@ export function schemaResolver(
 				continue;
 			}
 			const alt = s.anyOf ?? s.oneOf;
-			if (Array.isArray(alt) && !isEnumLike(alt)) {
+			if (Array.isArray(alt) && !isListOfWords(alt)) {
 				const real = alt.filter(
 					(a) => !(isPlainObject(a) && a.type === 'null')
 				);
@@ -94,7 +86,7 @@ export function schemaAt(
 		if (!node) return undefined;
 		const alt = node.oneOf ?? node.anyOf;
 		const forms =
-			Array.isArray(alt) && !isEnumLike(alt)
+			Array.isArray(alt) && !isListOfWords(alt)
 				? alt.flatMap((a) => {
 						const r = resolve(a, new Set());
 						return r && r.type !== 'null' ? [r] : [];
@@ -190,7 +182,7 @@ function listedValues(n: Node): unknown[] | undefined {
 	if (Array.isArray(n.enum)) return n.enum.filter((v) => v !== null);
 	if ('const' in n) return [n.const];
 	const alt = n.oneOf ?? n.anyOf;
-	if (Array.isArray(alt) && isEnumLike(alt))
+	if (Array.isArray(alt) && isListOfWords(alt))
 		return alt.map((a) => (a as Node).const);
 	return undefined;
 }

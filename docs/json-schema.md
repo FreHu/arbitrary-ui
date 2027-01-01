@@ -61,17 +61,17 @@ An address in an aui file follows the same rule. The note also shows for a schem
 
 ## What a schema sets
 
-| In the schema                                                  | In the view                                       |
-| -------------------------------------------------------------- | ------------------------------------------------- |
-| `title`                                                        | The field's or column's name                      |
-| `description`                                                  | Shown on hover over the name, and in its menu     |
-| `format`: `date-time`, `date`, `duration`, `email`, `uri`      | How the value shows                               |
-| `contentMediaType`: `image/…`, `text/markdown`                 | Base64 as the image, text as markdown             |
-| `type: integer`, `multipleOf: 0.01`                            | No decimals, two decimals                         |
-| `minimum` and `maximum` together                               | The [range](css.md#color-scales) of a color scale |
-| A short `enum`                                                 | Chips                                             |
-| `oneOf: [{ "const": "P", "title": "Paid" }]`, or `x-enumNames` | The name in place of the value                    |
-| The order of `properties`                                      | The order of a table's columns                    |
+| In the schema                                                  | In the view                                             |
+| -------------------------------------------------------------- | ------------------------------------------------------- |
+| `title`                                                        | The field's or column's name                            |
+| `description`                                                  | Shown on hover over the name, and in its menu           |
+| `format`: `date-time`, `date`, `duration`, `email`, `uri`      | How the value shows                                     |
+| `contentMediaType`: `image/…`, `text/markdown`                 | Base64 as the image, text as markdown                   |
+| `type: integer`, `multipleOf: 0.01`                            | No decimals, two decimals                               |
+| `minimum` and `maximum` together                               | The [range](css.md#color-scales) of a color scale       |
+| `enum`, or `oneOf` of `const`s, of up to 20 words              | Chips                                                   |
+| `oneOf: [{ "const": "P", "title": "Paid" }]`, or `x-enumNames` | The name in place of the value, in a list of any length |
+| The order of `properties`                                      | The order of a table's columns                          |
 
 ## One of several forms (`oneOf`)
 
