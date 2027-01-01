@@ -271,6 +271,8 @@
 			background-color: var(--vscode-editor-background, var(--color-canvas));
 			align-items: center;
 			justify-content: flex-end;
+			/* Its own width, not the window's, says whether the view picker's names fit. */
+			container: view-line / inline-size;
 			padding-inline: 0.625rem;
 			@media (width >= 48rem) {
 				padding-inline: 1rem;

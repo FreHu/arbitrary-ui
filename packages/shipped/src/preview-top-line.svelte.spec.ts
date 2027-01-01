@@ -164,3 +164,24 @@ it('of a markdown file covers nothing of the outline’s rail, on a narrow page'
 	});
 	expect(over).toEqual([]);
 });
+
+it.each(['notes.md', 'orders.json'])(
+	'keeps every button of %s on the line in a narrow pane, the view picker as an icon',
+	async (name) => {
+		await page.viewport(300, 600);
+		shown(name, name.endsWith('.md') ? '# A\n\n## B\n\n## C\n' : '[{"id":1}]');
+		const picker = page.getByRole('combobox', { name: t('common.showAs') });
+		await expect.element(picker).toBeVisible();
+		const width = () => picker.element().getBoundingClientRect().width;
+		expect(width()).toBeLessThan(30);
+		for (const view of ['structure', 'preview']) {
+			await picker.selectOptions(view);
+			for (const e of document.querySelectorAll(
+				'.top-line .buttons :is(button, select:not([aria-hidden]))'
+			))
+				expect(e.getBoundingClientRect().left).toBeGreaterThanOrEqual(0);
+		}
+		await page.viewport(700, 600);
+		await expect.poll(width).toBeGreaterThan(60);
+	}
+);
