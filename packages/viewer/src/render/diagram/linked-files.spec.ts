@@ -51,12 +51,17 @@ async function opened(
 				: {
 						linkPlaces,
 						localFile(path) {
+							const text = files[path.slice(1)];
+							if (text === undefined) return Promise.resolve(undefined);
 							reads.push(path);
-							return Promise.resolve(new Blob([files[path.slice(1)]]));
+							return Promise.resolve(new Blob([text]));
 						}
 					}
 	);
-	const lines = (webOpen = false) => linesOf(model, top.web, webOpen);
+	const lines = (webOpen = false) => {
+		model.webOpen = webOpen;
+		return linesOf(model, top.web);
+	};
 	/** Opens, or closes, the line of the file `name`, the first there is. */
 	const toggle = (name: string) =>
 		model.toggle(
@@ -203,7 +208,7 @@ describe('the files a document shows and links to', () => {
 			'# T\n\n```csv #orders\na\n1\n```\n\n```csv\nb\n2\n```\n\nText.\n\n```mermaid #flow\nflowchart LR\n```\n\n```json #broken\n{\n```\n'
 		);
 		const { model } = await opened({ 'a.md': '' }, 'a.md');
-		expect(shown(linesOf(model, [], false, namedFences(doc)))).toEqual([
+		expect(shown(linesOf(model, [], namedFences(doc)))).toEqual([
 			'# shown 3',
 			'`csv orders @blocks.1.value',
 			'`mermaid flow @blocks.3.text.1',

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import IconFileText from '~icons/lucide/file-text';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
@@ -8,6 +8,9 @@
 		namedFences,
 		type MarkdownDoc
 	} from '@arbitrary-ui/core/infer/markdown';
+	import { wholeMasked } from '@arbitrary-ui/core/infer/as-shown';
+	import { folderOf } from '@arbitrary-ui/core/input/folder-path';
+	import { masksFor } from '@arbitrary-ui/core/input/masked-file';
 	import { valueMatcher } from '@arbitrary-ui/core/infer/value-search';
 	import {
 		documentLinks,
@@ -15,6 +18,7 @@
 	} from '@arbitrary-ui/core/input/document-files';
 	import { AsyncValue } from '../async-value.svelte.ts';
 	import type { LocalFile } from '../context';
+	import { inBackground } from '../in-background';
 	import { PICKS, picks } from '../picks.svelte.ts';
 	import {
 		DocumentFind,
@@ -32,7 +36,10 @@
 		fenceId,
 		LinkedFilesModel,
 		linkedFiles,
-		type FileNode
+		pageId,
+		unmaskedPaths,
+		type FileNode,
+		type LinkedPlace
 	} from './linked-files.svelte.ts';
 
 	/**
@@ -84,11 +91,27 @@
 		const at = found?.[0];
 		return at?.kind === 'file' ? at.path : name;
 	});
-	const top = $derived(linkedFiles(links, found?.slice(1), hrefs));
+	const top = $derived(
+		linkedFiles(
+			links,
+			found?.slice(1),
+			hrefs,
+			unmaskedPaths(doc, [settings.auiOptions])
+		)
+	);
 	const model = new LinkedFilesModel(
 		() => top,
 		() => own,
-		() => ({ linkPlaces, localFile })
+		() => ({
+			linkPlaces,
+			localFile,
+			masksOn: (path) =>
+				masksFor(path, {
+					value: doc,
+					auiOptions: settings.auiOptions,
+					dir: folderOf(own ?? '')
+				})
+		})
 	);
 	$effect.pre(() => {
 		void name;
@@ -116,19 +139,30 @@
 		return all();
 	});
 	const fences = $derived(namedFences(doc));
+	/** Lists the lines whose names a mask covers in the document: no search finds them. */
+	const covered = $derived(
+		new Set([
+			...nodes.flatMap((n) => (n.file.masked ? [n.id] : [])),
+			...top.web.flatMap((p) => (p.masked ? [pageId(p.href)] : [])),
+			...(wholeMasked(settings.auiOptions) ? fences.map(fenceId) : [])
+		])
+	);
 	/** Lists what the search looks through, and the line of each: the diagram has no fences. */
-	const named = $derived([
-		...nodes.map((n) => ({ id: n.id, name: n.file.name })),
-		...(mode === 'list'
-			? fences.map((f) => ({ id: fenceId(f), name: f.name }))
-			: [])
-	]);
+	const named = $derived(
+		[
+			...nodes.map((n) => ({ id: n.id, name: n.file.name })),
+			...(mode === 'list'
+				? fences.map((f) => ({ id: fenceId(f), name: f.name }))
+				: [])
+		].filter((n) => !covered.has(n.id))
+	);
 	const names = $derived(named.map((n) => n.name));
 	$effect(() => {
 		const value = names;
 		untrack(() => {
-			if (!shared) find.setDocument(value);
-			else onsearchable?.({ value, masks: () => false });
+			const masks = () => covered.size > 0;
+			if (!shared) find.setDocument(value, undefined, undefined, masks);
+			else onsearchable?.({ value, masks });
 		});
 	});
 	/** Finds the line of the match in view, where it is these names that are searched. */
@@ -147,7 +181,36 @@
 			return undefined;
 		}
 	});
-	const matches = (name: string) => !!matcher?.name(name);
+	const matches = (id: string, name: string) =>
+		!covered.has(id) && !!matcher?.name(name);
+
+	let scroller = $state<HTMLElement>();
+	let diagram = $state<ReturnType<typeof LinkedDiagram>>();
+	/** Tells how the view is now, for a host to put it back (restore). */
+	export const place = (): LinkedPlace => ({
+		...model.place(),
+		top: scroller?.scrollTop,
+		drawing: diagram?.place()
+	});
+	/** Holds where to move to once what was open is listed again. */
+	let wanted = $state.raw<LinkedPlace>();
+	/** Opens what was open when `place` told, and moves there. */
+	export async function restore(at: LinkedPlace) {
+		await model.restore(at);
+		wanted = at;
+	}
+	$effect(() => {
+		const at = wanted;
+		// The files are in their groups only once the host has said what is there.
+		if (!at || places.pending) return;
+		wanted = undefined;
+		inBackground(
+			tick().then(() => {
+				if (scroller && at.top !== undefined) scroller.scrollTop = at.top;
+				if (at.drawing) diagram?.restore(at.drawing);
+			})
+		);
+	});
 </script>
 
 {#snippet modes()}
@@ -191,6 +254,7 @@
 	>
 		{#if mode === 'diagram'}
 			<LinkedDiagram
+				bind:this={diagram}
 				{model}
 				name={name ?? ''}
 				{format}
@@ -199,7 +263,12 @@
 				{modes}
 			/>
 		{:else}
-			<div class="scroller">{@render list()}</div>
+			<div
+				bind:this={scroller}
+				class="scroller"
+			>
+				{@render list()}
+			</div>
 			<div class="modes">{@render modes()}</div>
 		{/if}
 	</div>
@@ -250,6 +319,8 @@
 			height: 100%;
 			/* The last row, the list, takes what the search leaves. */
 			grid-template-rows: minmax(0, 1fr);
+			/* As wide as its host, however long a name: the name is cut, not the buttons. */
+			grid-template-columns: minmax(0, 1fr);
 			&:has(> .search) {
 				grid-template-rows: auto minmax(0, 1fr);
 			}

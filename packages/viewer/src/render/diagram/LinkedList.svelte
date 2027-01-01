@@ -16,6 +16,7 @@
 		linesOf,
 		STEP,
 		type LinkedFilesModel,
+		type LinkedPage,
 		type Line
 	} from './linked-files.svelte.ts';
 
@@ -34,21 +35,20 @@
 	}: {
 		model: LinkedFilesModel;
 		/** Lists the addresses of the web pages the document links to. */
-		web: readonly string[];
+		web: readonly LinkedPage[];
 		/** Lists the document's fenced blocks that have a name. */
 		fences: readonly NamedFence[];
 		/** Shows a fenced block in the preview, by its path; unset where the host can't. */
 		onjump?: (path: Path) => void;
 		/** Writes a count. */
 		format: (n: number) => string;
-		/** Tells whether the search matches a name. */
-		matches: (name: string) => boolean;
+		/** Tells whether the search matches the name on the line `id`. */
+		matches: (id: string, name: string) => boolean;
 		/** Holds the id of the line of the match in view. */
 		current?: string;
 	} = $props();
 
-	let webOpen = $state(false);
-	const lines = $derived(linesOf(model, web, webOpen, fences));
+	const lines = $derived(linesOf(model, web, fences));
 	/** Lists the lines the keyboard goes to. */
 	const stops = $derived(
 		lines.filter((l) => l.kind !== 'heading' && l.kind !== 'note')
@@ -88,7 +88,7 @@
 			: undefined;
 	}
 	function toggle(line: Line) {
-		if (line.kind === 'web') webOpen = !webOpen;
+		if (line.kind === 'web') model.webOpen = !model.webOpen;
 		else if (line.kind === 'file') inBackground(model.toggle(line.node));
 	}
 	/** Shows more files of a group or a document, and keeps the keyboard at the first of them. */
@@ -182,9 +182,9 @@
 						'line',
 						{
 							match:
-								(line.kind === 'file' && matches(line.node.file.name))
-								|| (line.kind === 'fence' && matches(line.fence.name))
-								|| (line.kind === 'page' && matches(line.href)),
+								(line.kind === 'file' && matches(line.id, line.node.file.name))
+								|| (line.kind === 'fence' && matches(line.id, line.fence.name))
+								|| (line.kind === 'page' && matches(line.id, line.href)),
 							current: line.id === current
 						}
 					]}

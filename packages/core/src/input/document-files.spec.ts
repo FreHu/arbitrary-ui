@@ -220,6 +220,18 @@ describe('what a document shows or links to, there or not', () => {
 		).toEqual(['https://x.example/a web']);
 	});
 
+	it('takes links to several headings of one web page for one, and the pages of a site that is one page apart', () => {
+		expect(
+			links(
+				'[a](https://x.example/a#b) [c](https://x.example/a#c) [d](https://x.example/#/d) [e](https://x.example/#/e)'
+			)
+		).toEqual([
+			'https://x.example/a web 2',
+			'https://x.example/#/d web',
+			'https://x.example/#/e web'
+		]);
+	});
+
 	it('marks a value that only looks like a path, unless the page draws it', () => {
 		expect(links('| x |\n| - |\n| img/p.png |\n| a.csv |\n| x.com |')).toEqual([
 			'img/p.png shown',

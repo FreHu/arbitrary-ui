@@ -1,7 +1,7 @@
 // The structure of a markdown file: the files it shows and links to.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { render } from 'vitest-browser-svelte';
+import { cleanup, render } from 'vitest-browser-svelte';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { LinkPlace } from '@arbitrary-ui/core/input/follow-link';
@@ -100,6 +100,81 @@ describe('the list of the files a markdown file shows and links to', () => {
 		await userEvent.keyboard('{ArrowLeft}');
 		await expect.poll(lines).not.toContain('rates.json');
 	});
+
+	it('keeps its buttons on the screen and cuts a long name', async () => {
+		await page.viewport(390, 800);
+		const long = `${'a'.repeat(190)}.md`;
+		for (const mode of ['list', 'diagram']) {
+			pagePicks.set(PICKS.linkedMode, mode);
+			await show({ doc: parseMarkdown(`[l](${long}) [l](${long})`) });
+			await expect.element(page.getByRole('link')).toBeVisible();
+			const last = page
+				.getByRole('button', { name: t('linked.modeDiagram') })
+				.element();
+			expect(last.getBoundingClientRect().right).toBeLessThanOrEqual(390);
+			if (mode === 'list') {
+				const name = page.getByRole('link').element();
+				expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
+				expect(name.getBoundingClientRect().right).toBeLessThan(390);
+			}
+			cleanup();
+		}
+		pagePicks.set(PICKS.linkedMode, 'list');
+	});
+
+	it.each(['list', 'diagram'])(
+		'shows a masked name in the %s, and no search finds it or marks it',
+		async (mode) => {
+			pagePicks.set(PICKS.linkedMode, mode);
+			await show({
+				doc: parseMarkdown(
+					'---\nclient: secret.json\n---\n\n[a](a.md) [open](open.json) [w](https://x.example/a)\n'
+				),
+				settings: {
+					auiOptions: { client: { mask: 'redact' } },
+					format: { locale: 'en' }
+				},
+				linkPlaces: (hrefs) =>
+					Promise.resolve(
+						hrefs.map((href): LinkPlace => ({
+							kind: 'file',
+							path: href.replace(/^\//, '')
+						}))
+					),
+				localFile: (path) =>
+					Promise.resolve(
+						{
+							'/a.md': new Blob([
+								'---\nowner: hushed.json\n---\n\n[o](open2.json)'
+							]),
+							'/a.aui.json': new Blob(['{"owner":{"mask":"redact"}}'])
+						}[path]
+					)
+			});
+			await page
+				.getByRole('button', { name: t('linked.open', { file: 'a.md' }) })
+				.click();
+			await expect.element(page.getByText('hushed.json')).toBeVisible();
+			await expect.element(page.getByText('secret.json')).toBeVisible();
+			const box = page.getByRole('searchbox');
+			for (const word of ['secret', 'hushed']) {
+				await box.fill(word);
+				await expect
+					.poll(
+						() => document.querySelector('[role=search]')?.textContent ?? ''
+					)
+					.toContain(t('find.noMatches'));
+				expect(
+					document.querySelectorAll('.au-linked-files .match')
+				).toHaveLength(0);
+			}
+			await box.fill('open');
+			await expect
+				.poll(() => document.querySelectorAll('.au-linked-files .match').length)
+				.toBe(2);
+			pagePicks.set(PICKS.linkedMode, 'list');
+		}
+	);
 
 	it('marks the names its search finds, and goes to them', async () => {
 		await show();

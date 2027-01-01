@@ -9,12 +9,16 @@ import {
 import {
 	parseMarkdown,
 	isMarkdownName,
+	type MarkdownDoc,
 	type NamedFence
 } from '@arbitrary-ui/core/infer/markdown';
 import { embedMaxBytes } from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { folderOf, joinPath } from '@arbitrary-ui/core/input/folder-path';
-import { textOfBlob } from '@arbitrary-ui/core/input/text-in';
+import { optionsBeside } from '@arbitrary-ui/core/input/masked-file';
+import { bytesOf, textOfBlob } from '@arbitrary-ui/core/input/text-in';
+import { masked } from '@arbitrary-ui/core/infer/as-shown';
+import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import type { LinkPlace } from '@arbitrary-ui/core/input/follow-link';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import type { LocalFile } from '../context';
@@ -35,6 +39,14 @@ export interface LinkedFile {
 	found: Found;
 	shown: boolean;
 	times: number;
+	/** Says a mask covers its name everywhere the document has it: it shows, as the structure shows the file itself, but no search may find it. */
+	masked: boolean;
+}
+
+/** Holds a page on the web a document links to; `masked` as a file's. */
+export interface LinkedPage {
+	href: string;
+	masked: boolean;
 }
 
 /** Holds what one document shows and links to. */
@@ -42,7 +54,7 @@ export interface LinkedFiles {
 	/** Lists its files and folders, in its order. */
 	files: readonly LinkedFile[];
 	/** Lists the addresses of the web pages it links to. */
-	web: readonly string[];
+	web: readonly LinkedPage[];
 }
 
 /** Writes the address of a link in the document at `path` (from the opened folder) as one from the folder's root. */
@@ -55,15 +67,18 @@ export const fromRoot = (path: string, href: string) =>
 export function linkedFiles(
 	links: readonly DocumentLink[],
 	places: readonly LinkPlace[] | undefined,
-	hrefs: readonly string[]
+	hrefs: readonly string[],
+	/** Holds the paths of those the document names where no mask covers them; unset, all of them. */
+	unmasked?: ReadonlySet<string>
 ): LinkedFiles {
 	// Made and read in one call: not state.
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	const files = new Map<string, LinkedFile>();
-	const web: string[] = [];
+	const web: LinkedPage[] = [];
 	for (const [i, link] of links.entries()) {
+		const masked = !!unmasked && !unmasked.has(link.path);
 		if (link.web) {
-			web.push(link.path);
+			web.push({ href: link.path, masked });
 			continue;
 		}
 		const place = places?.[i];
@@ -75,6 +90,7 @@ export function linkedFiles(
 		if (known) {
 			known.times += link.times;
 			known.shown ||= link.shown;
+			known.masked &&= masked;
 			continue;
 		}
 		const name = baseName(path) || path;
@@ -85,10 +101,37 @@ export function linkedFiles(
 			folder: path.slice(0, path.length - name.length),
 			found: place?.kind ?? 'unknown',
 			shown: link.shown,
-			times: link.times
+			times: link.times,
+			masked
 		});
 	}
 	return { files: [...files.values()], web };
+}
+
+/**
+ * Lists the paths a document names where none of `masks` covers them (linkedFiles); undefined where they cover nothing of
+ * it. A document they hide whole names none.
+ */
+export function unmaskedPaths(
+	doc: MarkdownDoc,
+	masks: readonly (AuiOptions | undefined)[]
+): ReadonlySet<string> | undefined {
+	const shown = masks.reduce<unknown>((v, m) => masked(v, m), doc);
+	if (shown === doc) return undefined;
+	// Made here and only read: not state.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	return new Set(documentLinks(shown).map((l) => l.path));
+}
+
+/** Holds how the list was when a file opened from it, for Back: what a history entry can keep. */
+export interface LinkedPlace {
+	open: string[];
+	more: [of: string, count: number][];
+	web: boolean;
+	/** Holds how far down the list was. */
+	top?: number;
+	/** Holds where the diagram was moved to. */
+	drawing?: { scale: number; dx: number; dy: number };
 }
 
 /** Says what became of reading a linked document. */
@@ -112,24 +155,38 @@ export interface FileNode {
 	read?: Read;
 }
 
+/** Says a mask may cover any name of a document. Never added to: not state. */
+// eslint-disable-next-line svelte/prefer-svelte-reactivity
+const NONE: ReadonlySet<string> = new Set();
+
 /** Separates the keys in a node's id: no path holds it. */
 const UNDER = '\n';
+
+/** Holds what reading a linked document takes. */
+export interface LinkedHost {
+	linkPlaces?: LinkPlaces;
+	localFile?: LocalFile;
+	/** Gives the masks the document shown sets on the file at a path, beside that one's own. */
+	masksOn?: (path: string) => AuiOptions | undefined;
+}
 
 export class LinkedFilesModel {
 	/** Holds the documents open, by their node's id; the list and the diagram share it. */
 	readonly open = new SvelteSet<string>();
 	/** Counts the files shown past the first ones, by what lists them. */
 	readonly more = new SvelteMap<string, number>();
+	/** Says the pages on the web are listed. */
+	webOpen = $state(false);
 	readonly #read = new SvelteMap<string, Read>();
 	readonly #top: () => LinkedFiles;
 	readonly #own: () => string | undefined;
-	readonly #host: () => { linkPlaces?: LinkPlaces; localFile?: LocalFile };
+	readonly #host: () => LinkedHost;
 
 	/** Takes what the document shown shows and links to, its path from the opened folder where that is known, and the host's readers. */
 	constructor(
 		top: () => LinkedFiles,
 		own: () => string | undefined,
-		host: () => { linkPlaces?: LinkPlaces; localFile?: LocalFile }
+		host: () => LinkedHost
 	) {
 		this.#top = top;
 		this.#own = own;
@@ -141,6 +198,27 @@ export class LinkedFilesModel {
 		this.open.clear();
 		this.#read.clear();
 		this.more.clear();
+		this.webOpen = false;
+	}
+
+	/** Tells what is open and listed now (restore). */
+	place(): LinkedPlace {
+		return { open: [...this.open], more: [...this.more], web: this.webOpen };
+	}
+
+	/** Opens what `place` found open, each document read anew. */
+	async restore({ open, more, web }: LinkedPlace): Promise<void> {
+		this.reset();
+		this.webOpen = web;
+		for (const [of, count] of more) this.more.set(of, count);
+		for (const id of open) this.open.add(id);
+		// Read once, in how many places it is open.
+		const keys = open.map((id) => id.split(UNDER).at(-1)!);
+		await Promise.all(
+			keys
+				.filter((k, i) => keys.indexOf(k) === i)
+				.map((key) => this.#readInto(key))
+		);
 	}
 
 	/** Lists the files of the document shown, or those under `of`, in their document's order. */
@@ -177,23 +255,35 @@ export class LinkedFilesModel {
 		if (!node.opens) return;
 		if (this.open.delete(node.id)) return;
 		this.open.add(node.id);
-		const { key } = node.file;
-		const read = await this.#readFile(key).catch((e: unknown): Read => ({
+		await this.#readInto(node.file.key);
+	}
+
+	async #readInto(path: string) {
+		const read = await this.#readFile(path).catch((e: unknown): Read => ({
 			kind: 'failed',
 			error: e
 		}));
-		this.#read.set(key, read);
+		this.#read.set(path, read);
 	}
 
 	async #readFile(path: string): Promise<Read> {
-		const { localFile, linkPlaces } = this.#host();
+		const { localFile, linkPlaces, masksOn } = this.#host();
 		const file = await localFile?.(`/${path}`);
 		if (!file || file.size > embedMaxBytes(path)) return { kind: 'failed' };
-		const links = documentLinks(parseMarkdown(await textOfBlob(file)));
+		const doc = parseMarkdown(await textOfBlob(file));
+		const beside = await optionsBeside(path, async (p) => {
+			const found = await localFile?.(`/${p}`);
+			return found && bytesOf(found);
+		});
+		// Where its aui file doesn't read, what it masks isn't known: nothing of it may be found.
+		const unmasked = beside.unknown
+			? NONE
+			: unmaskedPaths(doc, [beside.auiOptions, masksOn?.(path)]);
+		const links = documentLinks(doc);
 		const hrefs = links.map((l) => (l.web ? l.href : fromRoot(path, l.href)));
 		return {
 			kind: 'read',
-			...linkedFiles(links, await linkPlaces?.(hrefs), hrefs)
+			...linkedFiles(links, await linkPlaces?.(hrefs), hrefs, unmasked)
 		};
 	}
 }
@@ -240,14 +330,16 @@ export type Line =
 /** Names the line that stands for the pages on the web. */
 export const WEB = '\n web';
 
+/** Names the line of a page on the web. */
+export const pageId = (href: string) => `${WEB}\n${href}`;
+
 /** Names the line of a fenced block. */
 export const fenceId = ({ path }: NamedFence) => `\n fence ${path.join(' ')}`;
 
 /** Lists the lines the list draws: the document's own files in groups, those of each open document under it, the web's last. */
 export function linesOf(
 	model: LinkedFilesModel,
-	web: readonly string[],
-	webOpen: boolean,
+	web: readonly LinkedPage[],
 	fences: readonly NamedFence[] = []
 ): Line[] {
 	const out: Line[] = [];
@@ -295,11 +387,11 @@ export function linesOf(
 			id: WEB,
 			depth: 0,
 			count: web.length,
-			opened: webOpen
+			opened: model.webOpen
 		});
-		if (webOpen)
-			for (const href of web)
-				out.push({ kind: 'page', id: `${WEB}\n${href}`, depth: 1, href });
+		if (model.webOpen)
+			for (const { href } of web)
+				out.push({ kind: 'page', id: pageId(href), depth: 1, href });
 	}
 	return out;
 }

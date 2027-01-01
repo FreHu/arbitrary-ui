@@ -122,12 +122,12 @@ export function documentLinks(
 		const written = r.address.trim();
 		const web = !r.file && /^(?:https?:)?\/\//i.test(written);
 		if (!web && hasScheme(written)) continue;
-		const path = web ? written : pathOf(r);
+		const path = web ? written.replace(HEADING, '') : pathOf(r);
 		if (!path) continue;
 		const known = out.get(path);
 		if (!known) {
 			out.set(path, {
-				href: r.file ? encodedPath(written) : written.replace(/#.*$/s, ''),
+				href: r.file ? encodedPath(written) : written.replace(HEADING, ''),
 				path,
 				web,
 				shown: r.shown,
@@ -142,6 +142,9 @@ export function documentLinks(
 	}
 	return [...out.values()];
 }
+
+/** Matches a heading in an address; `#/…` and `#!…` name another page of a site that is one page. */
+const HEADING = /#(?![/!]).*$/s;
 
 /** Writes a path as an address: `my plan.md` → `my%20plan.md`. */
 export const encodedPath = (path: string) =>

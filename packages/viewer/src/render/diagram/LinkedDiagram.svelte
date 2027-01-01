@@ -6,9 +6,13 @@
 	import { composing, plainKey } from '../typing';
 	import { elbowPath } from './edge-path';
 	import LinkedFileLine from './LinkedFileLine.svelte';
-	import type { FileNode, LinkedFilesModel } from './linked-files.svelte.ts';
+	import type {
+		FileNode,
+		LinkedFilesModel,
+		LinkedPlace
+	} from './linked-files.svelte.ts';
 	import { layOutLinked, rowTop, TOP, type LinkedBox } from './linked-layout';
-	import { noteOf } from './linked-text';
+	import { noteOf, toldOf } from './linked-text';
 	import Minimap from './Minimap.svelte';
 	import { PanZoom } from './pan-zoom.svelte.ts';
 	import {
@@ -36,8 +40,8 @@
 		name: string;
 		/** Writes a count. */
 		format: (n: number) => string;
-		/** Tells whether the search matches a name. */
-		matches: (name: string) => boolean;
+		/** Tells whether the search matches the name of the file at the place `id`. */
+		matches: (id: string, name: string) => boolean;
 		/** Holds the id of the file of the match in view. */
 		current?: string;
 		/** Shows the buttons that pick how the files show, beside the zoom's. */
@@ -51,8 +55,18 @@
 	// Fits it to the pane as a document shows, and as the pane changes until the reader has moved it.
 	$effect(() => {
 		void [name, view.paneWidth, view.paneHeight];
-		if (!view.moved) requestAnimationFrame(view.fit);
+		requestAnimationFrame(() => {
+			if (!view.moved) view.fit();
+		});
 	});
+	/** Tells where the drawing is moved to, where the reader moved it. */
+	export const place = (): LinkedPlace['drawing'] =>
+		view.moved ? { scale: view.scale, dx: view.dx, dy: view.dy } : undefined;
+	/** Moves the drawing where `place` found it. */
+	export function restore(at: NonNullable<LinkedPlace['drawing']>) {
+		view.moved = true;
+		Object.assign(view, at);
+	}
 
 	/** Holds the row the keyboard is at, by its file's place. */
 	let selected = $state<string>();
@@ -234,11 +248,15 @@
 							class={[
 								'row',
 								{
-									match: matches(file.name),
+									match: matches(node.id, file.name),
 									current: node.id === current,
 									selected: node.id === selected
 								}
 							]}
+							role="group"
+							aria-label={[file.name, toldOf(node, format, false)]
+								.filter(Boolean)
+								.join(', ')}
 							id="{uid}-{box.id}-{r}"
 							data-place={node.id}
 							style:height="{ROW_HEIGHT}px"
