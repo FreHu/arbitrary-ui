@@ -244,6 +244,8 @@ function embedHtml(c: Context, block: Block<'embed'>, i: number): string {
 		}
 		case 'large':
 			return line(t('value.markdownEmbedTooLarge', { name }));
+		case 'slow':
+			return line(t('value.markdownEmbedSlow', { name }));
 		case 'unreadableKind':
 			return line(t('value.markdownEmbedKind', { name }));
 		case 'failed':

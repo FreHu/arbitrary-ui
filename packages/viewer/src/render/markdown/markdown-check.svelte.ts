@@ -19,6 +19,8 @@ class MarkdownCheck {
 	#id = 0;
 	#pending?: { id: number; text: string; timer: ReturnType<typeof setTimeout> };
 	#waiting: { text: string; then: () => void }[] = [];
+	/** Keeps the last texts `readable` found slow, each of which would take LIMIT again: an export asks of one twice. */
+	#slow: string[] = [];
 	/** Holds the texts `readable` was asked of, in turn: one the page shows goes before them. */
 	#queue: { text: string; answer: (verdict: 'fine' | 'slow') => void }[] = [];
 	#channel = new WorkerChannel<{ id: number; text: string }, { id: number }>({
@@ -47,17 +49,20 @@ class MarkdownCheck {
 
 	/**
 	 * Says whether `text`, named `name`, may be read on the page, once that is known: for one of many files read in a
-	 * row. Its verdict isn't kept, so the documents shown keep theirs.
+	 * row. Its verdict is kept apart, so the documents shown keep theirs.
 	 */
 	async readable(text: string, name: string): Promise<boolean> {
 		if (!isMarkdownName(name) || text.length < SHORT || this.#channel.onPage)
 			return true;
 		const known = this.#verdicts.get(text);
 		if (known) return known === 'fine';
+		if (this.#slow.includes(text)) return false;
 		const verdict = await new Promise<'fine' | 'slow'>((answer) => {
 			this.#queue.push({ text, answer });
 			if (!this.#pending) this.#start(text);
 		});
+		if (verdict === 'slow' && !this.#slow.includes(text))
+			this.#slow = [...this.#slow.slice(1 - KEPT), text];
 		return verdict === 'fine';
 	}
 

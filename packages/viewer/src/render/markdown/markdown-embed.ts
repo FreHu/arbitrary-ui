@@ -47,6 +47,7 @@ import { placeCellLooks } from '@arbitrary-ui/core/infer/place-cell-looks';
 import { schemaOptionsOf } from '@arbitrary-ui/core/infer/schema/schema';
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import type { LocalFile, RenderSettings } from '../context';
+import { markdownCheck } from './markdown-check.svelte';
 import { setOwn } from '@arbitrary-ui/core/infer/record';
 
 /** Matches a block's HTML that opens with a heading, its words apart. */
@@ -137,6 +138,8 @@ export type EmbedState =
 	| { kind: 'failed'; reason: string }
 	/** Larger than its kind shows in place (embedMaxBytes): `size` and `limit` in bytes. */
 	| { kind: 'large'; size: number; limit: number }
+	/** Markdown left unread: laying it out would freeze the page (markdownCheck). */
+	| { kind: 'slow' }
 	/** A file of a kind that doesn't show in place (embedsReadable): it stays a link. */
 	| { kind: 'unreadableKind' }
 	/** A markdown file embedding itself: it stays a link. */
@@ -246,6 +249,8 @@ export async function loadEmbed(
 	}
 	const markdown = embedsMarkdown(embed);
 	if (markdown && own !== undefined && text === own) return { kind: 'self' };
+	if (markdown && !(await markdownCheck.readable(text, embed.path)))
+		return { kind: 'slow' };
 	const cells = cellReading(beside);
 	let parsed: Parsed;
 	try {

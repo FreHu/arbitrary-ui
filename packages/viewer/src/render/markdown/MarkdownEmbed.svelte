@@ -247,6 +247,11 @@
 					}),
 					text: t('value.markdownEmbedTooLarge', { name })
 				};
+			case 'slow':
+				return {
+					title: t('value.markdownEmbedSlowTitle', { path: block.path }),
+					text: t('value.markdownEmbedSlow', { name })
+				};
 			case 'unreadableKind':
 				return {
 					title: t('value.markdownEmbedKindTitle', { path: block.path }),

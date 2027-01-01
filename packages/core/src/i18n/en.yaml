@@ -3246,6 +3246,10 @@ value:
   # Tooltip on that link. {path} is the file's path, {size} its size, {limit} the largest shown in
   # place, both as "12.5 MB".
   markdownEmbedTooLargeTitle: '{path} is {size}, more than the {limit} shown inside the text: open it on its own.'
+  # The same for a Markdown file whose formatting takes so long to read that showing it would freeze the page.
+  markdownEmbedSlow: 'Not read, it would freeze the page: {name}'
+  # Tooltip on that link. {path} is the file's path.
+  markdownEmbedSlowTitle: 'Laying out {path} takes too long: open it on its own to read it as text.'
   # The same for a file of a kind that can't show inside the text (a PDF, a picture), though
   # it may open on its own.
   markdownEmbedKind: "Can't show here: {name}"

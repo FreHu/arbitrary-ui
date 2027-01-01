@@ -157,6 +157,32 @@ it('shows the embedded-files report’s files, as the web app reads them beside 
 		.toBeVisible();
 });
 
+it('leaves markdown that would freeze the page a link that says so, the report there meanwhile', async () => {
+	const slow = '*a'.repeat(30_000);
+	const files: Record<string, string> = {
+		'slow.md': slow,
+		'also.md': `${slow} more`,
+		'long.md': `# Long\n\n${'Words in a row.\n\n'.repeat(1000)}`
+	};
+	const unread = (name: string) =>
+		page.getByRole('link', { name: t('value.markdownEmbedSlow', { name }) });
+	await renderView(Preview, {
+		value: parseMarkdown(
+			'# Report\n\n[S](slow.md "embed")\n\n[A](also.md "embed")\n\n[L](long.md "embed")\n\nAfter.'
+		),
+		localFile: (path: string) =>
+			Promise.resolve(path in files ? new Blob([files[path]]) : undefined)
+	});
+	await expect.element(page.getByText('After.')).toBeVisible();
+	await expect.element(page.getByRole('link', { name: 'S' })).toBeVisible();
+	expect(unread('S').elements()).toHaveLength(0);
+	await expect.element(unread('S'), { timeout: 5000 }).toBeVisible();
+	await expect.element(unread('A'), { timeout: 5000 }).toBeVisible();
+	await expect
+		.element(page.getByRole('heading', { name: 'Long' }))
+		.toBeVisible();
+});
+
 it('reads the file once while the document is read again as its text is edited, again when the link names another', async () => {
 	const asked: string[] = [];
 	const localFile = (path: string) => {

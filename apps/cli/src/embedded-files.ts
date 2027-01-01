@@ -220,6 +220,8 @@ function whyNot(
 			return 'the file embeds itself, so it stays a link.';
 		case 'large':
 			return `${formatBytes(read.size)}, larger than the page shows in place (${formatBytes(read.limit)}), so it stays a link.`;
+		case 'slow':
+			return 'its Markdown takes too long to lay out, so it stays a link.';
 		case 'failed':
 			return `couldn't read it, so it stays a link: ${read.reason}`;
 	}

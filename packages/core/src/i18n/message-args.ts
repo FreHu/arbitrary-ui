@@ -1654,6 +1654,8 @@ export interface MessageArgs {
 	'value.markdownEmbedKind': { name: string | number };
 	'value.markdownEmbedKindTitle': { path: string | number };
 	'value.markdownEmbedMissing': { name: string | number };
+	'value.markdownEmbedSlow': { name: string | number };
+	'value.markdownEmbedSlowTitle': { path: string | number };
 	'value.markdownEmbedTooLarge': { name: string | number };
 	'value.markdownEmbedTooLargeTitle': { limit: string | number; path: string | number; size: string | number };
 	'value.markdownEmbedUnreadable': { name: string | number };
