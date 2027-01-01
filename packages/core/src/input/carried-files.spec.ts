@@ -29,6 +29,24 @@ describe('filesNamedIn', () => {
 		);
 	});
 
+	it('finds a name however it is escaped where it is written', () => {
+		const files = ['Report (1).json', '[draft].csv', 'café.png', 'img/b.png'];
+		for (const [written, file] of [
+			['[r](Report%20%281%29.json)', 'Report (1).json'],
+			['[r](Report%20\\(1\\).json)', 'Report (1).json'],
+			['[d](%5bdraft%5d.csv)', '[draft].csv'],
+			['![](caf%c3%a9.png)', 'café.png'],
+			['{ "src": "caf\\u00e9.png" }', 'café.png'],
+			['{ "src": "img\\/b.png" }', 'img/b.png']
+		])
+			expect(named(written, files), written).toEqual([file]);
+	});
+
+	it('takes an escaped space for a part of the name, not its start', () => {
+		const files = ['a.csv', 'My a.csv'];
+		expect(named('[a](My%20a.csv)', files)).toEqual(['My a.csv']);
+	});
+
 	it('skips a name inside a longer one', () => {
 		const files = ['a.md', 'sub/a.md', 'x.csv'];
 		expect(named('see data.md, sub/a.md and x.csv.bak', files)).toEqual([

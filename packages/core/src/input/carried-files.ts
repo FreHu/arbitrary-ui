@@ -1,7 +1,8 @@
 // Finds the files beside a document that an exported page carries: every file the document names by
 // its path (an embed, an image, a song, a shader), the aui file, schema and CSS beside each, and what
-// each text file among them names in turn, each with its masks applied (masked-file.ts). Names are found in the text as written, so a part that reads a file beside the
-// document needs no list of its own here: naming the file is enough.
+// each text file among them names in turn, each with its masks applied (masked-file.ts). Names are found in
+// the text itself, as written or escaped, so a part that reads a file beside the document needs no list of its
+// own here: naming the file is enough.
 import { t } from '../i18n/language.svelte';
 import type { AuiOptions } from '../infer/aui';
 import { namedLeftOut } from '../infer/left-out';
@@ -51,11 +52,55 @@ export function relativePath(from: string, to: string): string {
 	);
 }
 
-/** Tells whether `text` names a path at `[start, end)`, not a part of a longer one. */
-function standsAlone(text: string, start: number, end: number): boolean {
+/**
+ * Matches a character written as an escape: `%20` in a link (a run of them spells one letter past ASCII),
+ * `\u00e9` in JSON, and a backslash before punctuation or a space, as markdown, JSON and CSS write it.
+ */
+const ESCAPE = /(?:%[\da-f]{2})+|\\u[\da-f]{4}|\\[ -/:-@[-`{-~]/gi;
+
+/** Holds a text with its escapes read, and marks the characters that were written as one. */
+interface Unescaped {
+	text: string;
+	escaped: Uint8Array;
+}
+
+/** Reads the escapes in `text`, as whoever follows a name there does; undefined where it has none. */
+function unescaped(text: string): Unescaped | undefined {
+	let escaped: Uint8Array | undefined;
+	let shorter = 0;
+	const out = text.replace(ESCAPE, (written: string, at: number) => {
+		let said = written.slice(1);
+		if (written.startsWith('%'))
+			try {
+				said = decodeURIComponent(written);
+			} catch {
+				return written;
+			}
+		else if (said.length > 1)
+			said = String.fromCharCode(parseInt(said.slice(1), 16));
+		// Never longer than the text as written.
+		escaped ??= new Uint8Array(text.length);
+		escaped.fill(1, at - shorter, at - shorter + said.length);
+		shorter += written.length - said.length;
+		return said;
+	});
+	return escaped && { text: out, escaped };
+}
+
+/**
+ * Tells whether `text` names a path at `[start, end)`, not a part of a longer one. A character written as
+ * an escape is part of a name, whatever it is: `My%20a.csv` names no `a.csv`.
+ */
+function standsAlone(
+	text: string,
+	start: number,
+	end: number,
+	escaped?: Uint8Array
+): boolean {
 	let before = start;
 	// `./orders.csv` names `orders.csv`.
 	if (text.startsWith('./', before - 2)) before -= 2;
+	if (escaped?.[before - 1] || escaped?.[end]) return false;
 	if (before > 0 && PATH_CHAR.test(text[before - 1])) return false;
 	const after = text[end];
 	if (after === undefined) return true;
@@ -66,8 +111,8 @@ function standsAlone(text: string, start: number, end: number): boolean {
 
 /**
  * Finds which of `files` (paths from the root) the text in the folder `dir` names: by its path from
- * `dir`, from the root after a `/`, or percent-escaped as in a link (`my%20song.flac`). Only names
- * with an extension count.
+ * `dir` or from the root after a `/`, as it is or with any of its characters escaped
+ * (`my%20song%281%29.flac`). Only names with an extension count.
  */
 export function filesNamedIn(
 	text: string,
@@ -80,7 +125,7 @@ export function filesNamedIn(
 		const ext = extensionOf(file);
 		if (!ext) continue;
 		const rel = relativePath(dir, file);
-		for (const written of new Set([rel, `/${file}`, encodeURI(rel)])) {
+		for (const written of [rel, `/${file}`]) {
 			const lengths = byExt.get(ext) ?? new Map<number, Map<string, string>>();
 			byExt.set(ext, lengths);
 			const named = lengths.get(written.length) ?? new Map<string, string>();
@@ -89,23 +134,28 @@ export function filesNamedIn(
 		}
 	}
 	const found = new Set<string>();
-	const lower = text.toLowerCase();
-	for (const [ext, lengths] of byExt) {
-		const tail = `.${ext}`;
-		for (
-			let at = lower.indexOf(tail);
-			at >= 0;
-			at = lower.indexOf(tail, at + 1)
-		) {
-			const end = at + tail.length;
-			for (const [length, named] of lengths) {
-				const start = end - length;
-				if (start < 0) continue;
-				const file = named.get(text.slice(start, end));
-				if (file && standsAlone(text, start, end)) found.add(file);
+	const look = ({ text, escaped }: Partial<Unescaped> & { text: string }) => {
+		const lower = text.toLowerCase();
+		for (const [ext, lengths] of byExt) {
+			const tail = `.${ext}`;
+			for (
+				let at = lower.indexOf(tail);
+				at >= 0;
+				at = lower.indexOf(tail, at + 1)
+			) {
+				const end = at + tail.length;
+				for (const [length, named] of lengths) {
+					const start = end - length;
+					if (start < 0) continue;
+					const file = named.get(text.slice(start, end));
+					if (file && standsAlone(text, start, end, escaped)) found.add(file);
+				}
 			}
 		}
-	}
+	};
+	look({ text });
+	const read = unescaped(text);
+	if (read) look(read);
 	return found;
 }
 
