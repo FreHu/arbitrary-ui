@@ -2,7 +2,11 @@ import { stringify } from './json';
 import { listOf, t, uiLanguage } from '../i18n/language.svelte';
 import { dateFormat } from '../i18n/intl';
 import { periodKey } from './shapes/buckets';
-import { weekdayOfDay, weekHourOf } from './shapes/week-hours';
+import {
+	weekdayOfDay,
+	weekHourReader,
+	type WeekHourReader
+} from './shapes/week-hours';
 import { fold } from './fold';
 import { isEmpty } from './guards';
 import { isPrimitive, summarize, type Row } from './shape';
@@ -38,7 +42,7 @@ export type ColumnFilter =
 	/**
 	 * Keeps inclusive calendar days as `yyyy-mm-dd`, in the display time zone, but not the days in
 	 * `except`; with `weekday` (1 Monday to 7 Sunday) or `hour` (0–23), only the moments then
-	 * (weekHourOf).
+	 * (weekHourReader).
 	 */
 	| {
 			kind: 'dates';
@@ -226,7 +230,8 @@ export function matchesFilter(
 	timeZone?: string,
 	timeOf?: TimeReader,
 	amountOf: (v: unknown) => number | undefined = scaledAmount,
-	keyOf: (v: unknown) => ValueText = valueKey
+	keyOf: (v: unknown) => ValueText = valueKey,
+	weekHourOf: WeekHourReader = weekHourReader('', timeZone)
 ): boolean {
 	switch (f.kind) {
 		case 'values':
@@ -246,7 +251,7 @@ export function matchesFilter(
 		}
 		case 'dates': {
 			if (f.weekday !== undefined || f.hour !== undefined) {
-				const at = weekHourOf(v, timeZone);
+				const at = weekHourOf(v);
 				const weekday = at?.weekday ?? weekdayOfDay(v);
 				if (
 					(f.weekday !== undefined && weekday !== f.weekday)
@@ -353,7 +358,10 @@ export function applyFilters<C extends string>(
 					? shownTimes(c, { timeZone }, optionsOf?.(c))
 					: undefined,
 				f.kind === 'range' ? rangeOf(rows, c, optionsOf?.(c)) : undefined,
-				keyIn(optionsOf?.(c)?.title, locale)
+				keyIn(optionsOf?.(c)?.title, locale),
+				f.kind === 'dates'
+					? weekHourReader(c, timeZone, optionsOf?.(c))
+					: undefined
 			] as const
 	);
 	// Duplicates are counted over the rows coming in, before any filter narrows them.
@@ -363,13 +371,14 @@ export function applyFilters<C extends string>(
 			.map(([c]) => [c, duplicateKeys(rows, c)])
 	);
 	return rows.filter((r) =>
-		list.every(([c, f, timeOf, range, keyOf]) => {
+		list.every(([c, f, timeOf, range, keyOf, weekHourOf]) => {
 			const v = r.cells[c];
 			if (f.kind === 'duplicates')
 				return !isEmpty(v) && dupes.get(c)!.has(valueText(v));
 			const ofRow = range?.ofRow;
 			const amountOf = ofRow ? () => ofRow(r) : range?.within;
-			if (matchesFilter(v, f, timeZone, timeOf, amountOf, keyOf)) return true;
+			if (matchesFilter(v, f, timeZone, timeOf, amountOf, keyOf, weekHourOf))
+				return true;
 			// Text is looked for as the file writes it too.
 			const written = f.kind === 'match' && sourceAt(r.cells, c)?.text;
 			return !!written && matchesFilter(written, f);

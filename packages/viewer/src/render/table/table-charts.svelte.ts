@@ -31,7 +31,8 @@ import {
 } from '@arbitrary-ui/core/infer/values';
 import {
 	holdsTimes,
-	weekHourCounts
+	weekHourCounts,
+	weekHourReader
 } from '@arbitrary-ui/core/infer/shapes/week-hours';
 import { scatterPoints, timesIn, whyNoDots } from '../charts/scatter-points';
 import { chartParts, figureWriter } from './table-figures';
@@ -237,7 +238,7 @@ export class TableChartState {
 				filledSample(h.rows(), column, SPLIT_SAMPLE).map(
 					(r) => r.cells[column]
 				),
-				h.format().timeZone
+				weekHourReader(column, h.format().timeZone, h.optionsForColumn(column))
 			)
 		)
 			return undefined;
@@ -257,7 +258,7 @@ export class TableChartState {
 			column: c,
 			...weekHourCounts(
 				h.filtered().map((r) => r.cells[c]),
-				h.format().timeZone
+				weekHourReader(c, h.format().timeZone, h.optionsForColumn(c))
 			),
 			title: t('chart.weekHoursTitle', { column: h.labelOf(c) })
 		};

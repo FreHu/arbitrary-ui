@@ -8,7 +8,10 @@ import { isNumberList } from '@arbitrary-ui/core/infer/edit-numbers';
 import { periodKey } from '@arbitrary-ui/core/infer/shapes/buckets';
 import { wordsOf } from '@arbitrary-ui/core/infer/keys';
 import { formatValue } from '@arbitrary-ui/core/infer/values';
-import { dateReader, toDate } from '@arbitrary-ui/core/infer/values/dates';
+import {
+	dateReader,
+	type DateReader
+} from '@arbitrary-ui/core/infer/values/dates';
 import { shownTimes } from '@arbitrary-ui/core/infer/values/shown-time';
 import { DAY_MS } from '@arbitrary-ui/core/infer/values/time-units';
 import { readTypedTime } from '@arbitrary-ui/core/infer/values/typed-date';
@@ -230,9 +233,10 @@ const commonest = (ways: readonly Way[]) =>
 	);
 
 /** Names the spelling a date is written in, alike for all written so: its digits apart from those of a fraction left out. */
-function spellingOf({ value, written }: Sample): string {
+function spellingOf({ value, written }: Sample, read: DateReader): string {
+	// A number's unit: how many of it make a millisecond.
 	if (typeof value === 'number')
-		return toDate(value)?.getTime() === value ? 'milliseconds' : 'seconds';
+		return String(value / (read(value)?.ms ?? value));
 	return written
 		.replace(/(:\d\d[.,])(\d+)/, (_, before: string, digits: string) =>
 			before.concat('f'.repeat(digits.length))
@@ -244,9 +248,9 @@ function spellingOf({ value, written }: Sample): string {
 }
 
 /** Tells whether a date is midnight on the file's own clock, as a program writes a day that it holds as a time. */
-const atMidnight = ({ value }: Sample) =>
+const atMidnight = ({ value }: Sample, read: DateReader) =>
 	typeof value === 'number'
-		? Number(toDate(value)) % DAY_MS === 0
+		? (read(value)?.ms ?? NaN) % DAY_MS === 0
 		: /[T ]00:00(:00(\.0+)?)?(Z|[+-][\d:]+)?$/.test(String(value));
 
 /**
@@ -288,7 +292,7 @@ export function likeColumn(
 				kind = typeof value === 'number' ? 'number' : 'text';
 			}
 			const dated = kind === 'day' || kind === 'time';
-			const name = dated ? `${kind} ${spellingOf(sample)}` : kind;
+			const name = dated ? `${kind} ${spellingOf(sample, readDate)}` : kind;
 			const way = ways.get(name);
 			if (way) way.samples.push(sample);
 			else ways.set(name, { kind, samples: [sample] });
@@ -332,7 +336,8 @@ function dateLike(
 	v: ColumnPlace,
 	{ kind, samples }: Way
 ): ColumnEdit | undefined {
-	const dayAlone = kind === 'day' || samples.every(atMidnight);
+	const read = dateReader(wordsOf(v.key ?? '', v.options), v.options);
+	const dayAlone = kind === 'day' || samples.every((x) => atMidnight(x, read));
 	const timeOf = shownTimes(v.key ?? '', s.format, v.options);
 	// The shortest tells whether the file pads its numbers: `9:05` shows it doesn't, `10:05` could be either.
 	const shortest = [...samples].sort(

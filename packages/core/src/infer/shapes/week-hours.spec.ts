@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { holdsTimes, weekHourCounts, weekHourOf } from './week-hours';
+import { holdsTimes, weekHourCounts, weekHourReader } from './week-hours';
+
+/** Reads `v` as a column of times does. */
+const weekHourOf = (v: unknown, timeZone?: string) =>
+	weekHourReader('at', timeZone)(v);
+import { applyFilters } from '../filters';
 
 describe('weekHourOf', () => {
 	it('counts a timestamp with an offset on its own clock, not the reader’s', () => {
@@ -82,7 +87,7 @@ describe('weekHourCounts', () => {
 				'2024-03-04',
 				undefined
 			],
-			'UTC'
+			weekHourReader('at', 'UTC')
 		);
 		expect(grid).toHaveLength(7);
 		expect(grid.every((r) => r.length === 24)).toBe(true);
@@ -93,7 +98,27 @@ describe('weekHourCounts', () => {
 	});
 
 	it('tells a column of times from one of days', () => {
-		expect(holdsTimes(['2024-03-04', '2024-03-05'])).toBe(false);
-		expect(holdsTimes(['2024-03-04', '2024-03-05T10:00:00Z'])).toBe(true);
+		expect(holdsTimes(['2024-03-04', '2024-03-05'], weekHourReader('at'))).toBe(
+			false
+		);
+		expect(
+			holdsTimes(['2024-03-04', '2024-03-05T10:00:00Z'], weekHourReader('at'))
+		).toBe(true);
+	});
+});
+
+describe('a column whose numbers state their unit', () => {
+	// 2023-11-14T22:13:20Z, a Tuesday, and a day later.
+	it.each<[string, unknown[]]>([
+		['startMicros', [1700000000000000, 1700090000000000]],
+		['startTimeUnixNano', ['1700000000000000000', '1700090000000000000']]
+	])('keeps the moments of a weekday, as %s writes them', (column, values) => {
+		const rows = values.map((v, i) => ({ key: i, cells: { [column]: v } }));
+		const kept = applyFilters(
+			rows,
+			new Map([[column, { kind: 'dates', weekday: 2, hour: 22 }]]),
+			'UTC'
+		);
+		expect(kept.map((r) => r.key)).toEqual([0]);
 	});
 });
