@@ -15,6 +15,7 @@ import { openFiles } from './open-files-testing';
 import { madeUpToken } from '@arbitrary-ui/core/infer/token-testing';
 import { KEPT_TEXT, KEPT_WRITTEN } from './kept-text';
 import { touchScreen } from '@arbitrary-ui/viewer/render/touch-testing';
+import { fromMore } from '@arbitrary-ui/viewer/render/table-testing';
 import {
 	dropOnPage,
 	NOTHING_KEPT,
@@ -762,5 +763,48 @@ describe('data pasted or picked', { timeout: 60_000 }, () => {
 		await expect
 			.element(page.getByRole('heading', { name: 'Welcome to Arbitrary UI' }))
 			.toBeVisible();
+	});
+
+	/** Opens a folder of two files, each naming a photo that isn't there. */
+	async function openPhotoFolder() {
+		await rememberFolder({
+			'a.json': photo('a.png'),
+			'b.json': photo('b.png')
+		});
+		await openFolderApp({ folder: 'page-spec' });
+		await expect
+			.element(page.getByRole('link', { name: 'a.json' }))
+			.toBeVisible();
+	}
+	const photo = (file: string) => `[{"name":"a","photo":"photos/${file}"}]`;
+	/** Lists what the images beside the data that aren't shown say when pointed at. */
+	const said = () =>
+		[...document.querySelectorAll('.au-image-local')].map((e) =>
+			e.getAttribute('data-tooltip')
+		);
+
+	it('says a path of a text pasted after a folder’s file isn’t in an opened folder', async () => {
+		await openPhotoFolder();
+		await page.getByRole('link', { name: 'a.json' }).click();
+		await expect.poll(printedName).toBe('a.json');
+		await page.getByRole('button', { name: t('app.home') }).click();
+		pasteText(photo('pasted.png'));
+		const file = 'photos/pasted.png';
+		await expect.poll(said).toEqual([t('link.noFolder', { file })]);
+	});
+
+	it('asks for no folder over files of an opened folder compared', async () => {
+		await openPhotoFolder();
+		await fromMore(
+			t('table.selectItems'),
+			document.querySelector('.files-pane')!
+		);
+		await userEvent.keyboard('{ArrowDown} {Shift>}{ArrowDown}{/Shift}');
+		await page
+			.getByRole('button', { name: t('folders.compare'), exact: true })
+			.click();
+		// The comparison shows the image of the changed cell’s new value.
+		const path = 'photos/b.png';
+		await expect.poll(said).toEqual([t('value.localMissing', { path })]);
 	});
 });

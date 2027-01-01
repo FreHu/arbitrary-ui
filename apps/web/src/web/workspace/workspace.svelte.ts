@@ -1754,23 +1754,39 @@ export class Workspace {
 		return filesBelow(folderOf(at), namesIn(open.entry.handle), o);
 	}
 
-	/** Tells whether the open file was opened by itself, so nothing beside it is read (fileBeside). */
-	get openedAlone(): boolean {
-		// Set with the open file, which is not state itself.
-		void this.current;
-		return !this.#open?.dir || this.#open.entry.kind !== 'folder';
+	/** Gets the open file while it is the document shown: `current` is cleared as another takes its place. */
+	get #openShown(): OpenFile | undefined {
+		return this.current && this.#open;
+	}
+
+	/** Gets the open file's opened folder and its path there; undefined where it was opened by itself. */
+	#inOpenedFolder() {
+		const open = this.#openShown;
+		const path = this.current?.path;
+		if (!open?.dir || open.entry.kind !== 'folder' || path === undefined)
+			return undefined;
+		return { root: open.entry.handle, path };
+	}
+
+	/**
+	 * Tells whether the document shown was opened by itself, with no file of an opened folder behind it.
+	 * `madeFrom`: the remembered files of one made from several, none of which is the open file.
+	 */
+	openedAlone(madeFrom: readonly Current[]): boolean {
+		return (
+			!this.#inOpenedFolder() && !madeFrom.some((f) => f.path !== undefined)
+		);
 	}
 
 	async fileBeside(path: string): Promise<File | undefined> {
-		const open = this.#open;
+		const open = this.#openShown;
 		// A sound file's document names the file itself (see readFile).
 		if (open && path === open.data.name) return open.data.getFile();
-		const at = this.current?.path;
-		if (!open?.dir || open.entry.kind !== 'folder' || at === undefined)
-			return undefined;
-		const root = open.entry.handle;
+		const at = this.#inOpenedFolder();
+		if (!at) return undefined;
+		const { root } = at;
 		const h = await readInFolder(
-			folderOf(at),
+			folderOf(at.path),
 			path,
 			(p) => fileAt(root, p),
 			namesIn(root)

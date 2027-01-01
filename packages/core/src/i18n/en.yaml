@@ -3175,7 +3175,7 @@ value:
   imageMissing: "This image isn't there."
   # The same for one that is there but couldn't be read. {reason} is the browser's, in English.
   imageUnreadable: "Couldn't read this image: {reason}."
-  # In place of an image a markdown text names by a path that isn't in the opened folder.
+  # In place of an image a markdown text names by a path that isn't there or couldn't be read.
   # {name} is its alt text, else its path.
   markdownImageMissing: 'Missing image: {name}'
   # The same for an image that is there but couldn't be read.
