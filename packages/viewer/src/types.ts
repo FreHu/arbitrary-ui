@@ -21,7 +21,7 @@ import type {
 	RulesFrom,
 	WebMedia
 } from './render/context';
-import type { OpenLink } from './render/links';
+import type { LinkPlaces, OpenLink } from './render/links';
 import type { DocumentView } from './render/views';
 import type { DocumentReader } from './document/read';
 import type { ViewStatus } from './document/view-status.svelte';
@@ -296,6 +296,13 @@ export interface ViewerHost {
 	 * them. Without it, the path is typed.
 	 */
 	filesBeside?: FilesBeside;
+	/**
+	 * Says what each of `hrefs`, links as the document writes them, leads to, without opening or reading it (core's
+	 * `placesOfLinks`): the structure of a markdown file lists which files are missing, and opens those that are
+	 * documents. A link that starts with `/` is from the folder the reader opened, as `localFile`'s paths are. Undefined,
+	 * and without it, nothing is known of them: none is called missing.
+	 */
+	linkPlaces?: LinkPlaces;
 	/**
 	 * Opens a file a link in the document names by its path (`setup.md#install`), for a host with
 	 * the document's folder; the host follows it with core's `followLink` and says what it did,

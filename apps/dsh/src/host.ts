@@ -10,6 +10,7 @@ import {
 	type HostBackend,
 	type HostFs,
 	type BesideRequest,
+	resolveLinks,
 	type LinkRequest,
 	type ResolveRequest,
 	type WriteAuiRequest,
@@ -205,6 +206,16 @@ async function dispatch(
 			};
 			return resolveLink(backend, request, signal);
 		}
+		case 'links':
+			return resolveLinks(
+				backend,
+				{
+					sessionId: stringField(body, 'sessionId'),
+					path: stringField(body, 'path'),
+					hrefs: (Array.isArray(body.hrefs) ? body.hrefs : []).map(String)
+				},
+				signal
+			);
 		case 'write': {
 			const version = optionalString(body, 'version');
 			const whole = optionalBoolean(body, 'whole');

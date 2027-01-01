@@ -3,7 +3,7 @@
 // be in two halves (DeepSeek Harness).
 import { fileTypeOf } from '../plugins';
 import { baseName } from './file-name';
-import { linkTarget, type FolderMatch } from './folder-path';
+import { inFolder, linkTarget, type FolderMatch } from './folder-path';
 import { isBinaryFile } from './sidecar';
 
 /** Says what a link leads to. Paths are from the opened folder's root, as its listing writes them. */
@@ -49,6 +49,33 @@ export async function placeOfLink(
 		path,
 		...(fragment !== undefined && { fragment })
 	};
+}
+
+/** Has `names`, which lists a folder by its path, list each one once: for many links looked up together. */
+function listedOnce(
+	names: (dir: string) => Promise<readonly string[] | undefined>
+): typeof names {
+	const listed = new Map<string, ReturnType<typeof names>>();
+	return (dir) => {
+		let found = listed.get(dir);
+		if (!found) listed.set(dir, (found = names(dir)));
+		return found;
+	};
+}
+
+/**
+ * Finds what each of `hrefs`, links in a document in `fileDir`, leads to, as following it would (placeOfLink): for a
+ * list of them. `names` lists a folder by its path from the root, and `kindAt` is LinkDisk's.
+ */
+export function placesOfLinks(
+	fileDir: string,
+	hrefs: readonly string[],
+	names: (dir: string) => Promise<readonly string[] | undefined>,
+	kindAt: LinkDisk['kindAt']
+): Promise<LinkPlace[]> {
+	const once = listedOnce(names);
+	const disk: LinkDisk = { find: (path) => inFolder(path, once), kindAt };
+	return Promise.all(hrefs.map((href) => placeOfLink(fileDir, href, disk)));
 }
 
 /**

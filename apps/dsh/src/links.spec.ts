@@ -1,7 +1,7 @@
 // Both halves of a link followed: the Host's, over files on disk, and the page's, over a stand-in for the Sidebar.
 import '@arbitrary-ui/shipped/install-core';
 import { afterEach, expect, it } from 'vitest';
-import { resolveLink, type LinkRequest } from './host-files';
+import { resolveLink, resolveLinks, type LinkRequest } from './host-files';
 import { backend, removeTempDirs, tempDir, writeUnder } from './host-testing';
 import { openLink } from './links';
 import type { DshContext } from './types';
@@ -52,4 +52,23 @@ it('opens what the viewer shows, and says of anything else why it stays shut', a
 	]);
 	expect(await follow('../docs')).toEqual({ folder: true, revealed: true });
 	expect(opened.at(-1)).toEqual({ params: { path: 'docs' } });
+});
+
+it('says what links lead to without opening anything, for the structure to list', async () => {
+	const root = tempDir();
+	for (const path of ['docs/notes.md', 'docs/orders.csv', 'data/a.csv'])
+		writeUnder(root, path, 'a');
+	expect(
+		await resolveLinks(backend(root), {
+			sessionId: 'session-1',
+			path: 'docs/notes.md',
+			hrefs: ['notes.md', '/data/a.csv', '../data', 'gone.md', '../../out.md']
+		})
+	).toEqual([
+		{ kind: 'file', path: 'docs/notes.md' },
+		{ kind: 'file', path: 'data/a.csv' },
+		{ kind: 'folder', path: 'data' },
+		{ kind: 'missing', path: 'docs/gone.md' },
+		{ kind: 'outside' }
+	]);
 });

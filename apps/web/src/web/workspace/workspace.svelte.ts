@@ -812,6 +812,12 @@ export class Workspace {
 		return inFolder(path, namesIn(g.root));
 	}
 
+	/** Gives what lists the folders in the opened folder `id` by their path from it; undefined once it is gone. */
+	namesIn(id: string) {
+		const g = this.#granted(id);
+		return g && namesIn(g.root);
+	}
+
 	/**
 	 * Gets the file that data in `dir` of the folder `id` names, read as {@link fileBeside} reads
 	 * an open file's links (readInFolder): `..`, a leading `/` from the root, another letter case.

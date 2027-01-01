@@ -74,7 +74,7 @@
 	import { schemaLeftOut } from '@arbitrary-ui/core/input/schema-note';
 	import { toldBy } from '@arbitrary-ui/core/input/file-warnings';
 	import { visitStart } from './visit-start.ts';
-	import { followExampleLink, followLink } from './follow-link.ts';
+	import { followExampleLink, followLink, linkPlaces } from './follow-link.ts';
 	import {
 		cssSuggester,
 		explainAt,
@@ -2773,6 +2773,8 @@
 								onsearchable={area.shown.includes('preview')
 									? undefined
 									: (s) => (shown.searchable = { of: parsed.value, ...s })}
+								linkPlaces={(hrefs) =>
+									linkPlaces(ws, shown.besideExample?.beside, hrefs)}
 								localFile={readBeside}
 								{openedAlone}
 								openLink={openFromStructure}

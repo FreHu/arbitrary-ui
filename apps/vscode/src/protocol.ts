@@ -7,6 +7,7 @@ import type { RenamedLine } from '@arbitrary-ui/core/infer/waiting-renames';
 import type { FileProblem } from '@arbitrary-ui/core/input/sidecar-options';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import type { SchemaLoad } from '@arbitrary-ui/core/input/schema-note';
+import type { LinkPlace } from '@arbitrary-ui/core/input/follow-link';
 import type { LinePlace } from '@arbitrary-ui/core/infer/text-shift';
 import type { Saved } from '@arbitrary-ui/viewer/render/download';
 import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
@@ -160,6 +161,13 @@ export interface LinkOpenedMessage {
 	result: LinkAnswer;
 }
 
+/** Carries, host → webview, what the links the webview asked about lead to (`linkPlaces`), in their order; none for a file in no folder. */
+export interface LinkPlacesMessage {
+	type: 'linkPlaces';
+	id: number;
+	places?: readonly LinkPlace[];
+}
+
 /** Tells, host → webview, that a link opened the shown file at this heading (`install`): bring it into view. */
 export interface HeadingMessage {
 	type: 'heading';
@@ -215,6 +223,7 @@ export type ToWebview =
 	| CursorMessage
 	| BesideMessage
 	| FilesBesideMessage
+	| LinkPlacesMessage
 	| LinkOpenedMessage
 	| HeadingMessage
 	| KeptMessage
@@ -336,6 +345,8 @@ export type ToHost =
 	 * names and answers by `id` (`linkOpened`). `create`: the reader asked to make the missing file.
 	 */
 	| { type: 'openLink'; id: number; href: string; create?: boolean }
+	/** What links in the shown file lead to, for its structure to list: answered by `id` (`linkPlaces`), nothing opened. */
+	| { type: 'linkPlaces'; id: number; hrefs: readonly string[] }
 	/**
 	 * Media at `url` from a site the reader hasn't allowed: the host asks in a VS Code dialog, keeps a
 	 * site they allow in their user settings, and answers by `id` (`webMediaAnswer`). The question is

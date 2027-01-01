@@ -33,7 +33,11 @@ import {
 import { inFolder, readInFolder } from '@arbitrary-ui/core/input/folder-path';
 import { inTheirOrder } from '@arbitrary-ui/core/input/file-order';
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
-import { followLink } from '@arbitrary-ui/core/input/follow-link';
+import {
+	followLink,
+	placesOfLinks,
+	type LinkDisk
+} from '@arbitrary-ui/core/input/follow-link';
 import { readFile } from '@arbitrary-ui/core/input/decode';
 import { decodeBytes, decodeStart } from '@arbitrary-ui/core/input/text-in';
 import { distinctNames } from '@arbitrary-ui/core/infer/distinct-names';
@@ -556,6 +560,20 @@ const namesIn =
 			(entries) => entries.map(([name]) => name),
 			() => undefined
 		);
+
+/** Makes what says what is at a path in `root` (LinkDisk). */
+const kindIn =
+	(root: vscode.Uri): LinkDisk['kindAt'] =>
+	(path) =>
+		Promise.resolve(
+			vscode.workspace.fs.stat(
+				path ? vscode.Uri.joinPath(root, ...path.split('/')) : root
+			)
+		).then(
+			({ type }) => (type & vscode.FileType.Directory ? 'folder' : 'file'),
+			() => undefined
+		);
+
 /**
  * Gives where `uri` is after a rename of `from` to `to`, which is the file itself or a folder
  * holding it; undefined when the rename didn't move it.
@@ -949,6 +967,8 @@ abstract class Panel {
 			);
 		else if (m.type === 'openLink')
 			inBackground(this.openLink(m.id, m.href, m.create));
+		else if (m.type === 'linkPlaces')
+			inBackground(this.linkPlaces(m.id, m.hrefs));
 		else if (m.type === 'unreadable') this.saySkipped(m.file);
 		else if (m.type === 'openAui')
 			inBackground(
@@ -1121,6 +1141,23 @@ abstract class Panel {
 		});
 	}
 
+	/** Says what links in the shown file lead to, within `within()`, as following each would find it. */
+	private async linkPlaces(id: number, hrefs: readonly string[]) {
+		const at = this.within();
+		this.post({
+			type: 'linkPlaces',
+			id,
+			places:
+				at
+				&& (await placesOfLinks(
+					at.fileDir,
+					hrefs,
+					namesIn(at.root),
+					kindIn(at.root)
+				))
+		});
+	}
+
 	/**
 	 * Opens a link in the shown file to a path (core's followLink), within `within()`: a file opens in a tab of
 	 * its own at the heading the link names, a folder shows in the Explorer. A missing file is made,
@@ -1156,12 +1193,7 @@ abstract class Panel {
 			href,
 			{
 				find: (path) => inFolder(path, namesIn(at.root)),
-				kindAt: (path) =>
-					Promise.resolve(vscode.workspace.fs.stat(uriOf(path))).then(
-						({ type }) =>
-							type & vscode.FileType.Directory ? 'folder' : 'file',
-						() => undefined
-					)
+				kindAt: kindIn(at.root)
 			},
 			{
 				open,

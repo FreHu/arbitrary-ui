@@ -1,9 +1,15 @@
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import {
 	followLink as followPath,
-	type LinkDisk
+	placesOfLinks,
+	type LinkDisk,
+	type LinkPlace
 } from '@arbitrary-ui/core/input/follow-link';
-import { folderOf } from '@arbitrary-ui/core/input/folder-path';
+import {
+	folderOf,
+	folderPath,
+	urlPath
+} from '@arbitrary-ui/core/input/folder-path';
 import { isDataFile, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
@@ -18,12 +24,8 @@ export async function followExampleLink(
 	href: string,
 	open: (files: File[]) => Promise<void>
 ): Promise<LinkOpened | undefined> {
-	if (!beside || /^[a-z][a-z0-9+.-]*:|^\/|^#/i.test(href)) return undefined;
-	const path = decodeURIComponent(href.replace(/[?#].*$/, '')).replace(
-		/^\.\//,
-		''
-	);
-	const read = beside[path];
+	const path = beside && folderPath('', urlPath(href) ?? '');
+	const read = path && beside[path];
 	if (!read) return undefined;
 	const aui = sidecarNames(path).aui;
 	const named = async (p: string, get: () => Promise<Blob>) =>
@@ -33,6 +35,35 @@ export async function followExampleLink(
 		...(beside[aui] ? [await named(aui, beside[aui])] : [])
 	]);
 	return { opened: true };
+}
+
+/**
+ * Says what each of `hrefs`, links in the document shown, leads to: among the files shipped `beside` an example, else
+ * in the folder the document was opened from. Undefined for a document opened by itself.
+ */
+export async function linkPlaces(
+	ws: Workspace,
+	beside: Record<string, unknown> | undefined,
+	hrefs: readonly string[]
+): Promise<LinkPlace[] | undefined> {
+	if (beside)
+		return hrefs.map((href) => {
+			const path = folderPath('', urlPath(href) ?? '');
+			return path && path in beside
+				? { kind: 'file', path }
+				: { kind: 'missing', path };
+		});
+	const at = documentFolder(ws);
+	const names = at && ws.namesIn(at.id);
+	return (
+		names
+		&& placesOfLinks(
+			at.dir,
+			hrefs,
+			names,
+			async (path) => (await ws.kindAt(at.id, path)).kind
+		)
+	);
 }
 
 /** Gives the folder the open document lies in, when it was opened from a folder. */

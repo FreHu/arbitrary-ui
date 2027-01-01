@@ -6,5 +6,5 @@ export function exampleFile(
 	example: { beside?: Record<string, () => Promise<Blob>> } | undefined,
 	path: string
 ): Promise<Blob> | undefined {
-	return example?.beside?.[path.replace(/^\.\//, '')]?.();
+	return example?.beside?.[path.replace(/^\.?\//, '')]?.();
 }

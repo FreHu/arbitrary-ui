@@ -2,7 +2,7 @@ import {
 	headingAnchor,
 	headingAnchors
 } from '@arbitrary-ui/core/infer/markdown/heading-anchors';
-import type { LinkShut } from '@arbitrary-ui/core/input/follow-link';
+import type { LinkPlace, LinkShut } from '@arbitrary-ui/core/input/follow-link';
 import { reasonOf } from '@arbitrary-ui/core/infer/guards';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { shadowOf } from './shadow';
@@ -29,6 +29,11 @@ export type OpenLink = (
 	href: string,
 	how?: LinkHow
 ) => LinkOpened | Promise<LinkOpened>;
+
+/** Says what is at each of `hrefs`, links as the document writes them, in their order; undefined where the host can't tell. */
+export type LinkPlaces = (
+	hrefs: readonly string[]
+) => Promise<readonly LinkPlace[] | undefined>;
 
 /** Describes how the reader asked a link to open: `beside`, Shift held, beside what shows rather than in its place. */
 export interface LinkHow {

@@ -1,17 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import { documentLinks } from '@arbitrary-ui/core/input/document-files';
-import { inFolder } from '@arbitrary-ui/core/input/folder-path';
-import { placeOfLink } from '@arbitrary-ui/core/input/follow-link';
+import { placesOfLinks } from '@arbitrary-ui/core/input/follow-link';
 import {
 	linesOf,
 	LinkedFilesModel,
 	linkedFiles,
 	STEP,
 	type FileNode,
-	type Line,
-	type LinkPlaces
+	type Line
 } from './linked-files.svelte.ts';
+import type { LinkPlaces } from '../links';
 
 /** Makes a folder of `files`, and the model of the document `own` in it; `alone`, a host that reads nothing beside it. */
 async function opened(
@@ -31,17 +30,10 @@ async function opened(
 	};
 	const dir = own.split('/').slice(0, -1).join('/');
 	const linkPlaces: LinkPlaces = (hrefs) =>
-		Promise.all(
-			hrefs.map((href) =>
-				placeOfLink(dir, href, {
-					find: (p) => inFolder(p, names),
-					async kindAt(p) {
-						if (p in files) return 'file';
-						return (await names(p)) ? 'folder' : undefined;
-					}
-				})
-			)
-		);
+		placesOfLinks(dir, hrefs, names, async (p) => {
+			if (p in files) return 'file';
+			return (await names(p)) ? 'folder' : undefined;
+		});
 	const links = documentLinks(parseMarkdown(files[own]));
 	const hrefs = links.map((l) => l.href);
 	const top = linkedFiles(

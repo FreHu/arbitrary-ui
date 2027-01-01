@@ -1,6 +1,7 @@
 // What the mounted viewer asks of the Host: files beside the document and links to other files.
 import type { LinkHow, LinkOpened } from '@arbitrary-ui/viewer/render/links';
 import { embedsByName } from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
+import type { LinkPlace } from '@arbitrary-ui/core/input/follow-link';
 import type { LoadedDocument } from './loader';
 
 export interface ViewerServices {
@@ -19,6 +20,11 @@ export interface ViewerServices {
 	): Promise<string[]>;
 	/** Reads the script and styles an exported page holds. */
 	runtime(): Promise<{ js: string; css: string }>;
+	/** Says what links in the document lead to. */
+	linkPlaces(
+		file: LoadedDocument,
+		hrefs: readonly string[]
+	): Promise<readonly LinkPlace[]>;
 	/** Opens a path link in the document. */
 	openLink(
 		file: LoadedDocument,

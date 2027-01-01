@@ -18,11 +18,7 @@ import { textOfBlob } from '@arbitrary-ui/core/input/text-in';
 import type { LinkPlace } from '@arbitrary-ui/core/input/follow-link';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import type { LocalFile } from '../context';
-
-/** Says what is at each of `hrefs`, links as the document writes them, in their order; undefined where the host can't tell. */
-export type LinkPlaces = (
-	hrefs: readonly string[]
-) => Promise<readonly LinkPlace[] | undefined>;
+import type { LinkPlaces } from '../links';
 
 /** Says what a link leads to: `unknown` where the host can't tell, so nothing is called missing. */
 export type Found = 'unknown' | LinkPlace['kind'];

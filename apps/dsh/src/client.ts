@@ -25,7 +25,7 @@ import {
 } from './loader';
 import { embedsBeside, type ViewerServices } from './services';
 import { watchBeside, watchFile } from './watch';
-import { openLink, openPage, PAGE_KIND } from './links';
+import { linkPlaces, openLink, openPage, PAGE_KIND } from './links';
 import { acceptLoaded } from './load-state';
 import type {
 	BetterSidebarService,
@@ -383,6 +383,7 @@ function createServices(ctx: DshContext): ViewerServices {
 		everyFileBeside: (file, signal) =>
 			listFiles(ctx, file, { every: true }, signal),
 		runtime: () => callHost<{ js: string; css: string }>(ctx, 'runtime', {}),
+		linkPlaces: (file, hrefs) => linkPlaces(ctx, file, hrefs),
 		openLink: (file, href, _how, signal) => openLink(ctx, file, href, signal),
 		async reload(file, options, signal) {
 			return loadDocument(

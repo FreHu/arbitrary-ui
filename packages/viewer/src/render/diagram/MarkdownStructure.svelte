@@ -18,14 +18,13 @@
 	import DocumentFindBox from '../find/DocumentFindBox.svelte';
 	import { LinkFollower } from '../link-follower.svelte.ts';
 	import FollowerNote from '../FollowerNote.svelte';
-	import type { OpenLink } from '../links';
+	import type { LinkPlaces, OpenLink } from '../links';
 	import type { ViewerSettings } from '../../types';
 	import LinkedList from './LinkedList.svelte';
 	import {
 		LinkedFilesModel,
 		linkedFiles,
-		type FileNode,
-		type LinkPlaces
+		type FileNode
 	} from './linked-files.svelte.ts';
 
 	/**

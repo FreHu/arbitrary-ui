@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
 import { install } from '@arbitrary-ui/core/plugins';
 import { decks } from '#web/workspace/test-plugin.ts';
-import { followExampleLink, followLink } from './follow-link';
+import { followExampleLink, followLink, linkPlaces } from './follow-link';
 
 /**
  * Fakes a folder `h` holding `paths` (a folder named by its trailing `/`), `docs/index.md` open in it,
@@ -149,5 +149,43 @@ describe('followExampleLink', () => {
 			await followExampleLink(undefined, 'report/orders.csv', open)
 		).toBeUndefined();
 		expect(open).not.toHaveBeenCalled();
+	});
+});
+
+describe('linkPlaces', () => {
+	it('tells what links lead to from the open document’s folder, listing each folder once', async () => {
+		const f = folder(['docs/setup.md', 'docs/img/']);
+		const listed: string[] = [];
+		f.ws.namesIn = () => (dir: string) => {
+			listed.push(dir);
+			return Promise.resolve(
+				{ '': ['docs'], docs: ['index.md', 'setup.md', 'img'] }[dir]
+			);
+		};
+		expect(
+			await linkPlaces(f.ws, undefined, [
+				'Setup.md#x',
+				'gone.md',
+				'img/',
+				'../../up.md'
+			])
+		).toEqual([
+			{ kind: 'file', path: 'docs/setup.md', fragment: 'x' },
+			{ kind: 'missing', path: 'docs/gone.md' },
+			{ kind: 'folder', path: 'docs/img' },
+			{ kind: 'outside' }
+		]);
+		expect(listed).toEqual(['', 'docs']);
+	});
+
+	it('tells of the files shipped beside an example, and nothing for a document opened by itself', async () => {
+		const alone = { current: undefined } as unknown as Workspace;
+		expect(await linkPlaces(alone, undefined, ['a.md'])).toBeUndefined();
+		expect(
+			await linkPlaces(alone, { 'r/a.csv': true }, ['./r/a.csv', 'b.csv'])
+		).toEqual([
+			{ kind: 'file', path: 'r/a.csv' },
+			{ kind: 'missing', path: 'b.csv' }
+		]);
 	});
 });

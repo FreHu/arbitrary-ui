@@ -146,6 +146,7 @@ export class DocumentViewer {
 				colorScheme: colorSchemeNow,
 				localFile: this.#localFile,
 				filesBeside: this.#filesBeside,
+				linkPlaces: this.#linkPlaces,
 				openLink: this.#openLink,
 				// No text of the file beside it.
 				showInSource: undefined,
@@ -334,6 +335,11 @@ export class DocumentViewer {
 	#folder = async () => {
 		const current = this.#current;
 		return current && folderBeside(this.#services, current);
+	};
+
+	#linkPlaces = async (hrefs: readonly string[]) => {
+		const current = this.#current;
+		return current && this.#services.linkPlaces(current, hrefs);
 	};
 
 	#openLink = (href: string, how?: { beside?: boolean }) => {

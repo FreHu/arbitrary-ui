@@ -16,6 +16,7 @@ import type {
 	RuntimeMessage,
 	ToWebview
 } from '../protocol';
+import type { LinkPlace } from '@arbitrary-ui/core/input/follow-link';
 import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 import {
 	fieldsOpen,
@@ -182,6 +183,14 @@ async function openLink(href: string): Promise<LinkOpened> {
 	};
 }
 
+const placesAsked = new Questions<readonly LinkPlace[] | undefined>();
+
+/** Asks the host what links in the data lead to, for the structure to list. */
+const linkPlaces = (hrefs: readonly string[]) =>
+	placesAsked.ask((id) =>
+		host.postMessage({ type: 'linkPlaces', id, hrefs: [...hrefs] })
+	);
+
 /** Holds the shown file's bytes, when it was sent as bytes: what its own document names it by plays from them. */
 let shown: { name: string; bytes: Uint8Array<ArrayBuffer> } | undefined;
 const filesAsked = new Questions<Blob | undefined>();
@@ -222,6 +231,7 @@ const page: PreviewPage = new PreviewPage(
 		colorScheme,
 		localFile,
 		filesBeside: () => filesBeside(),
+		linkPlaces,
 		openLink,
 		showInSource: (range, path) => showInSource(range, path),
 		schemas: (url) => host.postMessage({ type: 'loadSchema', url }),
@@ -313,6 +323,10 @@ async function receive(m: ToWebview) {
 	}
 	if (m.type === 'beside') {
 		filesAsked.answer(m.id, m.bytes && new Blob([m.bytes]));
+		return;
+	}
+	if (m.type === 'linkPlaces') {
+		placesAsked.answer(m.id, m.places);
 		return;
 	}
 	if (m.type === 'filesBeside') {

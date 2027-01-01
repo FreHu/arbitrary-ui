@@ -25,7 +25,7 @@
 		Reveal,
 		WebMedia
 	} from '../render/context';
-	import type { OpenLink } from '../render/links';
+	import type { LinkPlaces, OpenLink } from '../render/links';
 	import type { DocSource } from '../render/doc-source';
 	import Preview from '../render/Preview.svelte';
 	import type { TablePart } from '@arbitrary-ui/core/infer/table-parts';
@@ -59,6 +59,7 @@
 		log = false,
 		tables,
 		localFile,
+		linkPlaces,
 		openedAlone,
 		filesBeside,
 		webMedia,
@@ -121,6 +122,8 @@
 		markPaths?: boolean;
 		/** Reads files beside the document (see ViewerHost.localFile). */
 		localFile?: LocalFile;
+		/** Says what links in the document lead to (see ViewerHost.linkPlaces). */
+		linkPlaces?: LinkPlaces;
 		/** Tells that the data was opened without its folder (ViewerHost.openedAlone). */
 		openedAlone?: boolean;
 		/** Lists files beside the document (see ViewerHost.filesBeside). */
@@ -204,6 +207,7 @@
 			{settings}
 			{find}
 			{onsearchable}
+			{linkPlaces}
 			{localFile}
 			{openedAlone}
 			{openLink}

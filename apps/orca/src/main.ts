@@ -131,6 +131,7 @@ async function start() {
 				),
 			// Nothing beside it: Orca gives the editor no path.
 			filesBeside: undefined,
+			linkPlaces: undefined,
 			openLink: () => Promise.resolve({ noFiles: true }),
 			schemas: 'alone',
 			showInSource: (_, path) => page.viewer?.reveal(path),

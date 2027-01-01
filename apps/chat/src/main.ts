@@ -163,6 +163,8 @@ async function start() {
 				colorScheme: () => theme,
 				localFile,
 				filesBeside: undefined,
+				// Each look at another file may ask the reader first.
+				linkPlaces: undefined,
 				openLink,
 				schemas: 'beside',
 				showInSource: undefined,

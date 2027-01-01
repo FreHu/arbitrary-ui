@@ -40,6 +40,14 @@ function openFolder(ctx: DshContext, path: string): boolean {
 	}
 }
 
+/** Says what each of `hrefs`, links in `file`, leads to. */
+export const linkPlaces = (
+	ctx: DshContext,
+	{ sessionId, path }: FileRef,
+	hrefs: readonly string[]
+): Promise<LinkPlace[]> =>
+	callHost<LinkPlace[]>(ctx, 'links', { sessionId, path, hrefs });
+
 /** Opens what a link in `file` leads to, or says why it stays shut. */
 export async function openLink(
 	ctx: DshContext,

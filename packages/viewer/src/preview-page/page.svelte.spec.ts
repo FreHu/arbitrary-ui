@@ -24,6 +24,7 @@ function mounted({
 			colorScheme: () => 'light',
 			localFile: undefined,
 			filesBeside: undefined,
+			linkPlaces: undefined,
 			openLink: () => ({ noFiles: true }),
 			showInSource: undefined,
 			schemas: 'beside',

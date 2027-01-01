@@ -17,6 +17,7 @@ import {
 import { dirname, isAbsolute, join, normalize, relative } from 'node:path';
 import {
 	placeOfLink,
+	placesOfLinks,
 	type LinkPlace
 } from '@arbitrary-ui/core/input/follow-link';
 import type { ResolvedFile } from './resolved';
@@ -547,10 +548,8 @@ export async function resolveLink(
 		find: (path) => inFolder(path, namesIn(root, signal)),
 		async kindAt(path) {
 			const at = await statAt(root, path, signal);
-			if (at?.outside) return 'outside';
-			absolutePath = at?.absolutePath;
-			if (at?.info?.type === 'directory') return 'folder';
-			return at?.info?.type === 'file' ? 'file' : undefined;
+			if (!at?.outside) absolutePath = at?.absolutePath;
+			return kindOf(at);
 		}
 	});
 	// The page opens a file outside the workspace by its full path.
@@ -558,6 +557,28 @@ export async function resolveLink(
 		return place;
 	const path = place.path === '' ? root.readRoot : absolutePath;
 	return path === undefined ? { kind: 'missing' } : { ...place, path };
+}
+
+/** Says what each of `hrefs`, links written in the document, leads to, by paths from its folder's root. */
+export async function resolveLinks(
+	backend: HostBackend,
+	request: Omit<LinkRequest, 'href'> & { hrefs: readonly string[] },
+	signal?: AbortSignal
+): Promise<LinkPlace[]> {
+	const root = await rootOf(backend, request.sessionId, request.path, signal);
+	return placesOfLinks(
+		root.fileDir,
+		request.hrefs,
+		namesIn(root, signal),
+		async (path) => kindOf(await statAt(root, path, signal))
+	);
+}
+
+/** Says what a path on the disk is, for a link that leads there. */
+function kindOf(at: Awaited<ReturnType<typeof statAt>>) {
+	if (at?.outside) return 'outside';
+	if (at?.info?.type === 'directory') return 'folder';
+	return at?.info?.type === 'file' ? 'file' : undefined;
 }
 
 /** Writes a text file only when it still holds `version`, or when absent for a new one. */

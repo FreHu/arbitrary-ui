@@ -32,6 +32,8 @@ export interface PageHost {
 	localFile: ViewerHost['localFile'] | undefined;
 	/** Lists the files beside the document, for `/embed` (ViewerHost.filesBeside). */
 	filesBeside: ViewerHost['filesBeside'] | undefined;
+	/** Says what links in the document lead to (ViewerHost.linkPlaces). */
+	linkPlaces: ViewerHost['linkPlaces'] | undefined;
 	openLink: NonNullable<ViewerHost['openLink']>;
 	/** Shows a value Alt+clicked in the host's text (ViewerHost.showInSource). */
 	showInSource: ViewerHost['showInSource'] | undefined;
@@ -198,6 +200,7 @@ export class PreviewPage {
 		return {
 			localFile: this.#host.localFile,
 			filesBeside: this.#host.filesBeside,
+			linkPlaces: this.#host.linkPlaces,
 			openLink: this.#host.openLink,
 			showInSource: this.#host.showInSource,
 			fillsWindow: this.#host.fillsWindow,
