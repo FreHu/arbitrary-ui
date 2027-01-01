@@ -14,6 +14,7 @@
  *   (Vite), `[14:02:11] Starting 'build'…` (Gulp).
  */
 import { readerKindOf } from '../file-names';
+import { linesOf } from '../lines';
 import { setOwn } from '../record';
 import { isPlainObject, NUMBER, twoDigits } from '../guards';
 import { jsonString, parseJsonStringFresh } from '../json';
@@ -52,7 +53,7 @@ const SHARE = 0.6;
 const SAMPLE = 50;
 
 export function parseLog(text: string): ParsedLog | undefined {
-	const lines = splitLines(text);
+	const lines = linesOf(text);
 	const sample = lines.filter((l) => l.text.trim()).slice(0, SAMPLE);
 	if (sample.length < 2) return undefined;
 	const format = (Object.keys(READERS) as LogFormat[]).find((f) => {
@@ -106,22 +107,15 @@ export const jsonLogOptions = (
 /** Lists the formats whose entries run on over lines that don't start a new one. */
 const RUNS_ON = new Set<LogFormat>(['plain', 'clock', 'syslog']);
 
-function splitLines(text: string) {
-	const out: { text: string; start: number; end: number }[] = [];
-	const re = /[^\r\n]*/g;
-	let m: RegExpExecArray | null;
-	while ((m = re.exec(text))) {
-		out.push({
-			text: m[0],
-			start: m.index,
-			end: m.index + m[0].length
-		});
-		re.lastIndex =
-			m.index + m[0].length + (text[m.index + m[0].length] === '\r' ? 2 : 1);
-		if (re.lastIndex > text.length) break;
-	}
-	return out;
-}
+/**
+ * Gives the text of each record of a log as it was read, blank lines left out. `framed`: wire.ts read it as a JSON
+ * value a line, where a record ends at `\n`, as JSON Lines says, and a `\r` alone is JSON's own space. Else parseLog
+ * read it, by lines of any kind.
+ */
+export const logRecords = (text: string, framed?: boolean): string[] =>
+	(framed ? text.split('\n') : linesOf(text).map((l) => l.text)).filter((l) =>
+		l.trim()
+	);
 
 const json: LineReader = (line) => {
 	const v = parseJsonStringFresh(line);

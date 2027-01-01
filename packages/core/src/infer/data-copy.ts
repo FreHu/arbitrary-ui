@@ -28,7 +28,7 @@ import { dayOrderIn, sourceReader, sourceText } from './values/source-locale';
 import { dayWrittenAs } from './values/written-as';
 import type { TextFormat, TextReading } from './locate';
 import { asInFile, parseJson, stringify } from './json';
-import { logItems } from './formats/logs';
+import { logItems, logRecords } from './formats/logs';
 import { isMarkdownName } from './markdown';
 import { readAsShown } from './shown-table';
 import { valueText } from './table';
@@ -473,7 +473,7 @@ function jsonLines(
 	const droppedRoot = dropped.find((d) => d.path.length === 0);
 	const dropSet = droppedRoot ? new Set<string>(droppedRoot.fields) : undefined;
 	const read = Array.isArray(parsed.value) ? parsed.value : [parsed.value];
-	const lines = text.split(/\r?\n/).filter((l) => l.trim());
+	const lines = logRecords(text, parsed.unwrapped);
 	const own = parsed.log === 'json' && lines.length === rows.length;
 	return rows
 		.map((row, i) => {

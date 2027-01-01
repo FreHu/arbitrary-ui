@@ -3,6 +3,7 @@ import type { Path } from '../aui';
 import { columnLetter, GRID_ROW, letterIndex } from '../column-letters';
 import { BOOLEAN, NUMBER } from '../guards';
 import { memoLong } from '../memo';
+import { lineCounter } from '../lines';
 import { cellNumbers, separatorsIn, type Separators } from '../values/numerals';
 import { blocksOf } from './csv-blocks';
 import { bracketedOf } from './csv-bracketed';
@@ -110,18 +111,11 @@ function cellValue(
 
 /** Numbers the line each row starts on, from 1, counting the text once. */
 function lineNumbers(text: string, starts: number[]): number[] {
-	const out: number[] = [];
-	let line = 1;
-	let at = 0;
-	for (const start of starts) {
-		for (; at < start; at++) {
-			const ch = text.charCodeAt(at);
-			// `\r\n` is one break, a lone `\r` one too.
-			if (ch === 10 || (ch === 13 && text.charCodeAt(at + 1) !== 10)) line++;
-		}
-		out.push(line);
-	}
-	return out;
+	const lines = lineCounter(text);
+	return starts.map((start) => {
+		lines.count(start);
+		return lines.line;
+	});
 }
 
 /** Finds the row or the cell a grid's path names, with whether the value alone is there. */

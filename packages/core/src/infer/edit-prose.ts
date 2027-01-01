@@ -14,12 +14,10 @@ import {
 import { markdownTokens } from './markdown/markdown-tokens';
 import { markdownSyntaxes } from '../plugins';
 import { plainLineEnds } from './text-shift';
-
-/** Matches a line end, however it is written. */
-const LINE_END = /\r\n?|\n/;
+import { LINE_BREAK } from './lines';
 
 /** Gives the line end `text` is written with, its first; undefined for a text of one line. */
-const lineEndOf = (text: string) => LINE_END.exec(text)?.[0];
+const lineEndOf = (text: string) => LINE_BREAK.exec(text)?.[0];
 
 /**
  * Writes `to`, whose lines end with `\n`, with the line ends of `was`, which it replaces in a text
@@ -28,8 +26,8 @@ const lineEndOf = (text: string) => LINE_END.exec(text)?.[0];
  */
 function withLineEnds(to: string, was: string, other = '\n') {
 	const end = lineEndOf(was) ?? other;
-	const before = was.split(LINE_END);
-	const ends = was.match(new RegExp(LINE_END, 'g')) ?? [];
+	const before = was.split(LINE_BREAK);
+	const ends = was.match(new RegExp(LINE_BREAK, 'g')) ?? [];
 	const lines = plainLineEnds(to).split('\n');
 	const most = Math.min(before.length, lines.length);
 	let first = 0;
@@ -508,7 +506,7 @@ export function toggleTask(text: string, at: ProsePlace, n: number): TextEdit {
 export function nameBlock(text: string, block: number, name: string): TextEdit {
 	const r = markdownLayout(text).blocks[block]?.range;
 	if (!r) return { refused: 'place' };
-	const line = text.slice(r.start, r.end).split(LINE_END, 1)[0];
+	const line = text.slice(r.start, r.end).split(LINE_BREAK, 1)[0];
 	if (!fenceOpening(line)?.data) return { refused: 'place' };
 	const to = fenceNamed(line, name);
 	if (to === undefined) return { refused: 'place' };

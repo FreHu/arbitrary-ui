@@ -78,6 +78,18 @@ describe('a copy of a data file with the added fields', () => {
 			);
 		});
 
+		it('in JSON lines with a progress bar, which a bare carriage return ends a line in', () => {
+			const line = '{"ms":1.50}';
+			const copy = copyWithAddedFields(
+				`${line}\n${line}\n10%\rdone\n${line}\n`,
+				'a.log',
+				{}
+			)!;
+			expect(copy.text).toBe(
+				`${line}\n${line}\n{"message":"10%"}\n{"message":"done"}\n${line}\n`
+			);
+		});
+
 		it('in YAML, merged and aliased ones too', () => {
 			const text =
 				'- &one\n  a: 1.50\n  b: 0x1F\n  c: 1e400\n  d: 1E5\n  in:\n    n: .inf\n    list:\n      - 2.0\n- <<: *one\n  d: 3.10\n';

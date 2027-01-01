@@ -2,10 +2,10 @@ import Papa from '../../vendor/papaparse/papaparse';
 import type { AuiOptions, Path } from '../aui';
 import type { TablePart } from '../table-parts';
 import { memoLong } from '../memo';
+import { lineCounter } from '../lines';
 import type { UnreadColumn } from '../source-strings';
 import {
 	headerNames,
-	lineCounter,
 	numberTitles,
 	quoteProblems,
 	widenedHead,

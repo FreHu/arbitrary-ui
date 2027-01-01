@@ -20,8 +20,8 @@ import {
 	keyText,
 	valueSuggestions
 } from '@arbitrary-ui/core/infer/key-suggestions';
+import { lineStarts } from '@arbitrary-ui/core/infer/lines';
 import {
-	lineStarts,
 	locate,
 	pathAt,
 	type TextFormat,

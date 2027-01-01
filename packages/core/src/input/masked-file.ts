@@ -15,7 +15,7 @@ import {
 import { textWithValue } from '../infer/data-copy';
 import { jsonDuplicates } from '../infer/duplicates';
 import { everyPiecePlaced } from '../infer/formats/csv-placed';
-import { repeatsLogfmtKey } from '../infer/formats/logs';
+import { logRecords, repeatsLogfmtKey } from '../infer/formats/logs';
 import { parseYaml } from '../infer/formats/yaml';
 import { parseJson, stringify } from '../infer/json';
 import { MarkdownDoc, parseMarkdown } from '../infer/markdown';
@@ -284,18 +284,15 @@ function allPlaced(text: string, parsed: Parsed, reading: AuiOptions): boolean {
 	if (parsed.token) return true;
 	if (parsed.duplicates?.length) return false;
 	if (parsed.log === 'json')
-		return !text
-			.replace(/^\uFEFF/, '')
-			.split(/\r?\n/)
-			.some(repeatsKey);
-	if (parsed.log === 'logfmt')
-		return !text.split(/\r?\n/).some(repeatsLogfmtKey);
+		return !logRecords(text.replace(/^\uFEFF/, ''), parsed.unwrapped).some(
+			repeatsKey
+		);
+	if (parsed.log === 'logfmt') return !logRecords(text).some(repeatsLogfmtKey);
 	return !parsed.unwrapped && !(parsed.yaml && MERGED_IN_PLACE.test(text));
 }
 
 /** Tells whether a line of JSON writes a key twice; a line that doesn't read shows whole. */
 function repeatsKey(line: string): boolean {
-	if (!line.trim()) return false;
 	try {
 		return jsonDuplicates(line, parseJson(line)).length > 0;
 	} catch {

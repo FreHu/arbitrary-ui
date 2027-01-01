@@ -425,3 +425,12 @@ describe.each([
 		}
 	);
 });
+
+describe('a JSON log with a progress bar, whose bare carriage return ends a line', () => {
+	it('is written anew where a record after the bar writes a key twice, the hidden one gone', async () => {
+		const text = `{"id":1,"email":""}\n10%\r{"email":"${BOB}","email":""}\n{"id":3,"email":""}\n`;
+		const out = await carried('app.log', text);
+		expect(out).toContain('{"message":"10%"}');
+		expect(out).not.toContain(BOB);
+	});
+});

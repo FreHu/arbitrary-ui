@@ -320,6 +320,16 @@ describe('searchFile', () => {
 		expect(same.value).toContain('front light');
 	});
 
+	it('numbers a log’s lines past a progress bar, which a bare carriage return redraws', async () => {
+		const path = write({
+			'build.log':
+				'2026-10-27 10:00:00 INFO start\n10%\r90%\rdone\n2026-10-27 10:00:09 INFO end\n'
+		});
+		expect(await selected(path, '$[1]', o())).toMatchObject([{ line: 5 }]);
+		const { found } = await searchFile(path, { text: 'done' }, s());
+		expect(found).toMatchObject([{ path: '$[0].message', line: 4 }]);
+	});
+
 	describe('in a markdown file that embeds others', () => {
 		const REPORT = {
 			'report.md':

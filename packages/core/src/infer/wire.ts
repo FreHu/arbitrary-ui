@@ -1,9 +1,9 @@
 import { listOf, t } from '../i18n/language.svelte';
 import { parseJson } from './json';
+import { lineCounter } from './lines';
 import {
 	asCellsReason,
 	looksDelimited,
-	lineCounter,
 	parseDelimited,
 	placedAt,
 	problemsOfAll,
@@ -507,6 +507,8 @@ function parseFramed(text: string, linesNamed = false): Parsed {
 				// Chunks holding a value per line.
 			}
 		}
+		// A record ends at `\n`, as JSON Lines says: a `\r` alone is JSON's own space. A line with more than
+		// one record on it, as after a progress bar, doesn't read here and is left to parseLog.
 		const lines = body
 			.split('\n')
 			.map((l) => l.trim())

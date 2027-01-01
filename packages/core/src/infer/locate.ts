@@ -29,6 +29,7 @@ import {
 import { gridOf, gridPathAt, gridPlace, readsAsGrid } from './formats/csv-grid';
 import { jsonLinesTree } from './formats/json-lines';
 import { parseLog } from './formats/logs';
+import { lineNumberAt } from './lines';
 import { locateToken, tokenPathAt } from './formats/token';
 import { fenceCode, markdownLayout } from './markdown';
 import { memoLast } from './memo';
@@ -759,28 +760,8 @@ export function sourceOf(
 	return {
 		text: outdented(text, range),
 		language,
-		line: lineAt(text, range.start)
+		line: lineNumberAt(text, range.start)
 	};
-}
-
-/** Lists where each line of `text` starts: `[0]` and the offset after each `\n`. */
-export function lineStarts(text: string): number[] {
-	const starts = [0];
-	for (let i = text.indexOf('\n'); i >= 0; i = text.indexOf('\n', i + 1))
-		starts.push(i + 1);
-	return starts;
-}
-
-/** Counts which line of `text` the character at `offset` is on, from 1. */
-function lineAt(text: string, offset: number): number {
-	let line = 1;
-	for (
-		let i = text.indexOf('\n');
-		i !== -1 && i < offset;
-		i = text.indexOf('\n', i + 1)
-	)
-		line++;
-	return line;
 }
 
 function exactRange(

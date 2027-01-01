@@ -32,8 +32,9 @@ function recordAt(line: string, start: number): Node {
 }
 
 /**
- * Lays out JSON lines as a list with an item for each line that isn't blank, as they read. Undefined where lines
- * and records count differently: after a guard, in HTTP chunks, with a bare `\r`, which ends a line for some readers.
+ * Lays out JSON lines as a list with an item for each line that isn't blank, as they read: a record ends at `\n`, as
+ * JSON Lines says. Undefined where lines and records count differently: after a guard, in HTTP chunks, and with a
+ * bare `\r`, which ends a line in a log read for its broken lines (lines.ts).
  */
 export function jsonLinesTree(text: string): Node | undefined {
 	if (GUARD.test(text) || /\r(?!\n)/.test(text)) return undefined;

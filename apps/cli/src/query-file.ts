@@ -14,11 +14,8 @@ import {
 import { ShownTexts } from '@arbitrary-ui/core/infer/shown-texts';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { everyRowPath } from '@arbitrary-ui/viewer/render/view-edits';
-import {
-	lineStarts,
-	locate,
-	type TextReading
-} from '@arbitrary-ui/core/infer/locate';
+import { lineFinder } from '@arbitrary-ui/core/infer/lines';
+import { locate, type TextReading } from '@arbitrary-ui/core/infer/locate';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import {
 	markdownSection,
@@ -285,21 +282,14 @@ function lines(
 ): (path: Path, near?: string) => number | undefined {
 	if (fileTypeOf(name)) return () => undefined;
 	const format = formatOf(parsed);
-	let starts: number[] | undefined;
+	let lineOf: ReturnType<typeof lineFinder> | undefined;
 	return (path, near) => {
 		const range = locate(text, path, format, reading);
 		if (!range) return undefined;
 		const inside = near ? text.slice(range.start, range.end).indexOf(near) : -1;
 		const at = range.start + Math.max(0, inside);
-		starts ??= lineStarts(text);
-		let lo = 0;
-		let hi = starts.length - 1;
-		while (lo < hi) {
-			const mid = (lo + hi + 1) >> 1;
-			if (starts[mid] <= at) lo = mid;
-			else hi = mid - 1;
-		}
-		return lo + 1;
+		lineOf ??= lineFinder(text);
+		return lineOf(at);
 	};
 }
 

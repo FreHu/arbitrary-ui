@@ -1,6 +1,7 @@
 import { memoLast } from '../memo';
 import Papa, { type QuotedRow } from '../../vendor/papaparse/papaparse';
 import { isDateText } from '../values/date-text';
+import { LINE_BREAK, lineCounter } from '../lines';
 import { readerKindOf } from '../file-names';
 import { BOOLEAN, NUMBER } from '../guards';
 import { stringify } from '../json';
@@ -278,8 +279,8 @@ export function tableText(text: string, comments = true): TableText {
 /** Sets how many lines may come before a header as comments: more, and none is skipped. */
 const MOST_COMMENTS = 100;
 
-/** Matches a line break, of any kind, from where `lastIndex` sets. */
-const LINE_BREAK = /\r\n?|\n/g;
+/** Finds the next line break from where `lastIndex` sets. */
+const NEXT_BREAK = new RegExp(LINE_BREAK, 'g');
 
 /**
  * Finds where the header starts past the `#` lines a CSV writes before it, as Google Analytics writes
@@ -294,8 +295,8 @@ function pastComments(text: string, at: number, sep?: string): number {
 	const comments: { start: number; end: number }[] = [];
 	let header: number | undefined;
 	for (let pos = at; pos < text.length && comments.length <= MOST_COMMENTS;) {
-		LINE_BREAK.lastIndex = pos;
-		const br = LINE_BREAK.exec(text);
+		NEXT_BREAK.lastIndex = pos;
+		const br = NEXT_BREAK.exec(text);
 		const end = br ? br.index : text.length;
 		if (text[pos] === '#') comments.push({ start: pos, end });
 		else if (text.slice(pos, end).trim()) {
@@ -313,8 +314,8 @@ function pastComments(text: string, at: number, sep?: string): number {
 	const width = fields(rest);
 	// A `#` line of another width right below: the `#` lines name the lines under them (`#Waluta`
 	// over `PLN`, as mBank writes its details), no comments to skip. One as wide is a row (`#1,2`).
-	LINE_BREAK.lastIndex = header;
-	const below = LINE_BREAK.exec(text);
+	NEXT_BREAK.lastIndex = header;
+	const below = NEXT_BREAK.exec(text);
 	const next = below && below.index + below[0].length;
 	if (next && text[next] === '#' && fields(text.slice(next)) !== width)
 		return at;
@@ -629,24 +630,6 @@ export function walkRows(
 		else size = Math.min(size * 2, WINDOW);
 	}
 	return delimiter ?? ',';
-}
-
-/** Counts the lines up to a place in `text`, on from where the last count stopped. */
-export function lineCounter(text: string) {
-	let at = 0;
-	const counter = {
-		line: 1,
-		count(to: number) {
-			for (
-				let i = text.indexOf('\n', at);
-				i >= 0 && i < to;
-				i = text.indexOf('\n', i + 1)
-			)
-				counter.line++;
-			at = to;
-		}
-	};
-	return counter;
 }
 
 /**

@@ -294,6 +294,20 @@ describe('parseLog', () => {
 		}
 	);
 
+	it('keeps every letter around a progress bar, which redraws itself with a bare carriage return', () => {
+		const text =
+			'2026-10-27 10:00:00 INFO start\n10%\rStep two done\r\n2026-10-27 10:00:01 INFO end\n';
+		const log = parseLog(text)!;
+		expect(log.rows.map((r) => r.message)).toEqual([
+			'start\n10%\nStep two done',
+			'end'
+		]);
+		expect(log.ranges.map((r) => text.slice(r.start, r.end))).toEqual([
+			'2026-10-27 10:00:00 INFO start\n10%\rStep two done',
+			'2026-10-27 10:00:01 INFO end'
+		]);
+	});
+
 	it('not a log: CSV, prose, a single line', () => {
 		expect(parseLog('id,total\n1,5\n2,7')).toBeUndefined();
 		expect(
