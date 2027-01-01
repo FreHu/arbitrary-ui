@@ -1,5 +1,6 @@
-// Finds the files a document shows or links to, among those of its folder: what the page draws from a file, and
-// where its links lead. A file's name in a sentence or in code is neither.
+// Finds what a document shows or links to: what the page draws from a file, and where its links lead. A file's name
+// in a sentence or in code is neither. documentFiles looks them up among the files of its folder, for an export;
+// documentLinks gives them as written, for a list that says which aren't there.
 import { optionsAt, type OptionLayers } from '../infer/aui';
 import { isOpenApi, openApiOptions } from '../infer/formats/openapi';
 import {
@@ -10,8 +11,11 @@ import {
 } from '../infer/markdown';
 import { placedOptions } from '../infer/as-shown';
 import { formatValue } from '../infer/values';
+import { isImageLink } from '../infer/values/media';
 import { own } from '../infer/record';
-import { valueKinds } from '../plugins';
+import { fileTypeOf, valueKinds } from '../plugins';
+import { isDataName } from '../infer/file-names';
+import { hasScheme, resolvedSegments } from '../infer/guards';
 import { extensionOf } from './file-name';
 import { folderPath, urlPath } from './folder-path';
 
@@ -51,11 +55,15 @@ const MAY_LINK = /\]\(|\[\[|\]:|<(?:a|img|source)\s/i;
 /** Matches what may end a path in an address: a query or a heading. */
 const ADDRESS = /[#?%]/;
 
+/** Holds a place where a document refers to something, by its address as written. */
+interface Reference extends MarkdownReference {
+	/** Marks a value that only looks like a path: whether it is one, the folder's files say. */
+	unsure?: true;
+}
+
 /**
  * Lists the files among `files` that a document read from the folder `dir` shows or links to, each once, shown where
- * it is both. Markdown: its links, images and embeds, those in its own HTML too, and what a plugin draws a fenced
- * block from. Data: each value that is a path as a whole, and the links of a text shown as markdown. `at` says where
- * `value` sits in the document its options are for.
+ * it is both (references). `at` says where `value` sits in the document its options are for.
  */
 export function documentFiles(
 	value: unknown,
@@ -65,20 +73,118 @@ export function documentFiles(
 	at: readonly (string | number)[] = []
 ): DocumentFile[] {
 	const out = new Map<string, DocumentFile>();
+	const named = (v: string) => {
+		if (files.at(dir, v) !== undefined) return 'file';
+		return ADDRESS.test(v)
+			&& v.length <= LONGEST_PATH
+			&& files.at(dir, urlPath(v)) !== undefined
+			? 'address'
+			: undefined;
+	};
+	for (const r of references(value, named, options, at)) {
+		const { address: written, file, shown } = r;
+		const path = files.at(dir, file ? written : urlPath(written));
+		if (path === undefined) continue;
+		const known = out.get(path);
+		if (!known || (shown && !known.shown))
+			out.set(path, { path, written, shown });
+	}
+	return [...out.values()];
+}
+
+/** Holds what a document shows or links to, by where it leads, whether anything is there or not. */
+export interface DocumentLink {
+	/** Holds its address, as a link writes it: `./my%20plan.md`, without the heading. */
+	href: string;
+	/** Holds the path it names, `.` and `..` worked out, or the address itself where that is none (a page on the web). */
+	path: string;
+	/** Says the address is on the web, not in the folder. */
+	web: boolean;
+	/** Says the page draws it in place, at least once. */
+	shown: boolean;
+	/** Counts the places that refer to it. */
+	times: number;
+	/** Marks a value that only looks like a path: a list leaves it out unless the file is there. */
+	unsure?: true;
+}
+
+/**
+ * Lists what a document shows or links to (references), each once, in its order: links to several headings of a file are
+ * one. Links within the document, and addresses that are neither a path nor a web page's (`mailto:`), are left out.
+ */
+export function documentLinks(
+	value: unknown,
+	options: Partial<OptionLayers> = {}
+): DocumentLink[] {
+	const out = new Map<string, DocumentLink>();
+	for (const r of references(value, looksNamed, options, [])) {
+		const written = r.address.trim();
+		const web = !r.file && /^(?:https?:)?\/\//i.test(written);
+		if (!web && hasScheme(written)) continue;
+		const path = web ? written : pathOf(r);
+		if (!path) continue;
+		const known = out.get(path);
+		if (!known) {
+			out.set(path, {
+				href: r.file ? encodedPath(written) : written.replace(/#.*$/s, ''),
+				path,
+				web,
+				shown: r.shown,
+				times: 1,
+				...(r.unsure && { unsure: true })
+			});
+			continue;
+		}
+		known.times++;
+		known.shown ||= r.shown;
+		if (!r.unsure) delete known.unsure;
+	}
+	return [...out.values()];
+}
+
+/** Writes a path as an address: `my plan.md` → `my%20plan.md`. */
+export const encodedPath = (path: string) =>
+	path.split('/').map(encodeURIComponent).join('/');
+
+/** Works out the path a reference names, one from the root with its `/`; an address that doesn't decode stays as written. */
+function pathOf({ address, file }: Reference): string {
+	const path = file ? address.trim() : urlPath(address);
+	if (path === undefined) return address.trim().replace(/[?#].*$/s, '');
+	const segments = resolvedSegments(path, true)!.join('/');
+	return path.startsWith('/') ? `/${segments}` : segments || '.';
+}
+
+/** Tells by its name alone whether a value may be a path to a file the viewer shows. */
+function looksNamed(v: string): 'file' | undefined {
+	return v.length <= LONGEST_PATH
+		&& !/[\n\\]/.test(v)
+		&& !hasScheme(v)
+		&& !v.startsWith('//')
+		&& (isDataName(v) || !!fileTypeOf(v) || isImageLink(v, []))
+		? 'file'
+		: undefined;
+}
+
+/**
+ * Lists every place a document shows or links to something, in its order. Markdown: its links, images and embeds, those
+ * in its own HTML too, and what a plugin draws a fenced block from. Data: each value that `named` says is a path as a
+ * whole, and the links of a text shown as markdown. `at` says where `value` sits in the document its options are for.
+ */
+function references(
+	value: unknown,
+	/** Says whether a value is a file's name as it is, or an address with escapes, a query or a heading. */
+	named: (v: string) => 'file' | 'address' | undefined,
+	options: Partial<OptionLayers>,
+	at: readonly (string | number)[]
+): Reference[] {
+	const out: Reference[] = [];
 	const layers = {
 		schemaOptions: options.schemaOptions,
 		auiOptions: placedOptions(value, options.auiOptions ?? {}, at)
 	};
-	const add = (path: string, written: string, shown: boolean) => {
-		const known = out.get(path);
-		if (!known || (shown && !known.shown))
-			out.set(path, { path, written, shown });
-	};
+	// One at a time: a large text holds more than a call takes arguments.
 	const addReferences = (found: readonly MarkdownReference[]) => {
-		for (const { address, file, shown } of found) {
-			const path = files.at(dir, file ? address : urlPath(address));
-			if (path !== undefined) add(path, address, shown);
-		}
+		for (const r of found) out.push(r);
 	};
 	const openApi = isOpenApi(value);
 	const path = [...at];
@@ -93,18 +199,17 @@ export function documentFiles(
 		);
 	};
 	const text = (key: string | undefined, v: string, parent: unknown) => {
-		const named =
-			files.at(dir, v)
-			?? (ADDRESS.test(v) && v.length <= LONGEST_PATH
-				? files.at(dir, urlPath(v))
-				: undefined);
-		if (named !== undefined) {
+		const as = named(v);
+		if (as) {
 			const { kind } = shownAs(key, v, parent);
-			add(
-				named,
-				v,
-				kind === 'image' || valueKinds().some((k) => k.kind === kind)
-			);
+			const shown =
+				kind === 'image' || valueKinds().some((k) => k.kind === kind);
+			out.push({
+				address: v,
+				shown,
+				...(as === 'file' && { file: true }),
+				...(!shown && { unsure: true })
+			});
 		} else if (MAY_LINK.test(v) && shownAs(key, v, parent).kind === 'markdown')
 			addReferences(markdownReferences(v));
 	};
@@ -157,7 +262,7 @@ export function documentFiles(
 		path.length -= steps.length;
 	};
 	walk(value, undefined, undefined);
-	return [...out.values()];
+	return out;
 }
 
 /** Limits how long a text is read as an address: no path is longer (folderPath). */

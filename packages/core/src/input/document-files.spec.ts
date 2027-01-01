@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AuiOptions } from '../infer/aui';
 import { parseMarkdown } from '../infer/markdown';
 import { install, uninstall } from '../plugins';
-import { documentFiles, FolderFiles } from './document-files';
+import { documentFiles, documentLinks, FolderFiles } from './document-files';
 
 const LISTED = [
 	'a.csv',
@@ -164,5 +164,55 @@ describe('the files data shows or links to', () => {
 		let value: unknown = { f: 'a.csv' };
 		for (let i = 0; i < 60; i++) value = [value, value];
 		expect(paths(filesOf(value))).toEqual(['a.csv']);
+	});
+});
+
+describe('what a document shows or links to, there or not', () => {
+	const links = (text: string) =>
+		documentLinks(parseMarkdown(text)).map((l) =>
+			[
+				l.path,
+				l.shown && 'shown',
+				l.web && 'web',
+				l.unsure && 'unsure',
+				l.times > 1 && l.times
+			]
+				.filter(Boolean)
+				.join(' ')
+		);
+
+	it('lists each once, in order, missing ones and folders among them', () => {
+		expect(
+			links(
+				'![M](map.png) [A](./a.csv) [no](no%20such.md#x) [no](no%20such.md#y) [up](../up.csv) [root](/b.json) [dir](docs/) [L](LICENSE)\n\n[A](a.csv "embed")\n'
+			)
+		).toEqual([
+			'map.png shown',
+			'a.csv shown 2',
+			'no such.md 2',
+			'../up.csv',
+			'/b.json',
+			'docs',
+			'LICENSE'
+		]);
+	});
+
+	it('tells pages on the web apart, and leaves out the document’s own headings and mail', () => {
+		expect(
+			links('[w](https://x.example/a) [h](#top) [m](mailto:a@x.example)')
+		).toEqual(['https://x.example/a web']);
+	});
+
+	it('marks a value that only looks like a path, unless the page draws it', () => {
+		expect(links('| x |\n| - |\n| img/p.png |\n| a.csv |\n| x.com |')).toEqual([
+			'img/p.png shown',
+			'a.csv unsure'
+		]);
+	});
+
+	it('gives an address that leads there, escapes kept', () => {
+		expect(
+			documentLinks(parseMarkdown('[p](my%20plan.md?x#h)')).map((l) => l.href)
+		).toEqual(['my%20plan.md?x']);
 	});
 });
