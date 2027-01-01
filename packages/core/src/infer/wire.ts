@@ -39,7 +39,7 @@ import { parseYaml, readYaml, yamlComments } from './formats/yaml';
 import { jsonDuplicates, type DuplicateKey } from './duplicates';
 import {
 	EACH,
-	layered,
+	layeredOptions,
 	pathPattern,
 	rootPattern,
 	type AuiOptions,
@@ -281,7 +281,7 @@ export function withTextsRead(r: Parsed, options: SourceOptions): Parsed {
 			value: read.value,
 			...(read.unread.length && { unread: read.unread })
 		},
-		underOptions(read.options, r.comments ?? {})
+		layeredOptions(read.options, r.comments ?? {})
 	);
 }
 
@@ -450,14 +450,6 @@ const readLog = (log: ParsedLog): Parsed =>
 const withOptions = (r: Parsed, auiOptions: AuiOptions): Parsed =>
 	Object.keys(auiOptions).length ? { ...r, comments: auiOptions } : r;
 
-/** Lays `over` on `under` key by key, and option by option where both set a key (layered). */
-function underOptions(under: AuiOptions, over: AuiOptions): AuiOptions {
-	const out = { ...under };
-	for (const [key, options] of Object.entries(over))
-		out[key] = layered(out[key], options) ?? options;
-	return out;
-}
-
 /** Reads XML, with what its comments say over what its format states (a test report's table). */
 export function readXml(text: string, options: SourceOptions = {}): Parsed {
 	const { value, comments } = parseXml(text);
@@ -467,7 +459,7 @@ export function readXml(text: string, options: SourceOptions = {}): Parsed {
 		: undefined;
 	return withOptions(
 		{ value, xml: true, ...(texts !== undefined && { texts }) },
-		underOptions(testReportOptions(value), comments)
+		layeredOptions(testReportOptions(value), comments)
 	);
 }
 

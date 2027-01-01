@@ -46,6 +46,7 @@ export async function show(
 		duplicates?: DuplicateKey[];
 		schema?: string;
 		ownKeys?: OwnKeys;
+		schemaOptions?: AuiOptions;
 	} = {}
 ) {
 	// Waits for the resize event too (browser-setup.ts), which would close a menu opened before it.

@@ -575,7 +575,7 @@ describe('exportFile', () => {
 			})
 		);
 		expect(warnings).toEqual([
-			'--options: "time" matches no field, so its options do nothing.'
+			'--options: The aui file has options for “time”, but nothing here has that name or place.'
 		]);
 	});
 
@@ -604,8 +604,8 @@ describe('exportFile', () => {
 			})
 		);
 		expect(warnings).toEqual([
-			'statement.aui.json: "$.rows[].amont" matches no field, so its options do nothing.',
-			'--options: "amount" (did you mean "Amount"?) matches no field, so its options do nothing.'
+			'statement.aui.json: The aui file has options for “$.rows[].amont”, but nothing here has that name or place.',
+			'--options: The aui file has options for “amount”, but nothing here has that name or place. Did you mean “Amount”?'
 		]);
 	});
 

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import {
 		ownMasks,
-		unusedKeyText,
+		unusedKeyNotes,
 		unusedMaskText,
 		type UnusedMask
 	} from '@arbitrary-ui/core/input/sidecar-options';
@@ -10,7 +10,6 @@
 		withFilesRead
 	} from '@arbitrary-ui/core/infer/unused-masks';
 	import type { OwnKeys } from '@arbitrary-ui/core/infer/column-names';
-	import { unmatchedKeys } from '@arbitrary-ui/core/infer/unmatched-keys';
 	import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 	import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 	import type { EmbeddedFile } from './find/embedded-files.svelte';
@@ -25,6 +24,7 @@
 		own,
 		value,
 		auiOptions,
+		schemaOptions,
 		embeds,
 		onnotes,
 		onunused
@@ -34,6 +34,8 @@
 		/** Holds the document as read. */
 		value: unknown;
 		auiOptions: AuiOptions;
+		/** Holds what the file and its schema state, whose columns a key may name too. */
+		schemaOptions: AuiOptions | undefined;
 		/** Holds the files its embeds show, whose fields its masks reach too. */
 		embeds: readonly EmbeddedFile[];
 		/** Hands the notes over, for a host to say them with an export too. */
@@ -59,16 +61,14 @@
 	const MOST = 200_000;
 	/** Lists the options said elsewhere: a mask above, a comparison's rules in its notes. */
 	const SAID = new Set(['mask', 'compare', 'expected']);
-	const keys = $derived.by(() => {
-		// A markdown file's keys name its blocks, which this doesn't place.
-		if (value instanceof MarkdownDoc) return [];
-		const others = Object.keys(own).filter((key) =>
-			own[key].some((o) => !SAID.has(o))
-		);
-		return others.length
-			? unmatchedKeys(others, value, auiOptions, MOST).map(unusedKeyText)
-			: [];
-	});
+	const keys = $derived(
+		unusedKeyNotes(
+			Object.keys(own).filter((key) => own[key].some((o) => !SAID.has(o))),
+			value,
+			{ auiOptions, schemaOptions },
+			MOST
+		)
+	);
 	$effect(() => onnotes?.(notes));
 	$effect(() => {
 		if (masks.length) onunused?.(masks);

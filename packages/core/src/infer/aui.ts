@@ -603,6 +603,17 @@ export function layered(
 	});
 }
 
+/** Lays `over`'s options on `under`'s, key by key, and option by option where both set a key (layered). */
+export function layeredOptions(
+	under: AuiOptions,
+	over: AuiOptions
+): AuiOptions {
+	const out: AuiOptions = { ...under };
+	for (const [key, options] of Object.entries(over))
+		setOwn(out, key, layered(out[key], options) ?? options);
+	return out;
+}
+
 /** Holds a key of placed options, and that key as the aui file writes it: each finds nothing where the other is meant. */
 export interface MatchingKey {
 	placed: string;

@@ -5,12 +5,10 @@ import type { NotShown } from '@arbitrary-ui/core/plugins';
 import { readAsStated } from '@arbitrary-ui/core/input/read-as-stated';
 import { isPlainObject, messageOf } from '@arbitrary-ui/core/infer/guards';
 import { unreadDocument } from '@arbitrary-ui/core/input/unread-document';
-import { setOwn } from '@arbitrary-ui/core/infer/record';
 import { readdirSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import {
 	auiReads,
-	layered,
 	readAui,
 	cellReading,
 	pathPattern,
@@ -30,12 +28,8 @@ import { hasEmptyList, withFormulaFlags } from './formula-flags';
 import { fsReader } from './folder-files';
 import { textOf } from './text-input';
 import { parseJson, stringify } from '@arbitrary-ui/core/infer/json';
-import { unknownNameText } from '@arbitrary-ui/core/infer/closest-name';
 import { logItems } from '@arbitrary-ui/core/infer/formats/logs';
-import {
-	textsOpened,
-	unmatchedKeys
-} from '@arbitrary-ui/core/infer/unmatched-keys';
+import { textsOpened } from '@arbitrary-ui/core/infer/unmatched-keys';
 import { selectMatches } from '@arbitrary-ui/core/infer/as-shown';
 import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
 import { pointAt, type Match } from '@arbitrary-ui/core/infer/jsonpath';
@@ -77,6 +71,7 @@ import {
 import {
 	documentOptions,
 	unusedEntryNotes,
+	unusedKeyNotes,
 	unusedMaskNotes,
 	type AuiSources,
 	unusedSchemaNotes,
@@ -181,22 +176,11 @@ export function flagOptions(
 	return read.file;
 }
 
-/** Lays the reader's options over a schema's, pattern by pattern. */
-function overSchema(
-	schemaOptions: AuiOptions = {},
-	auiOptions: AuiOptions
-): AuiOptions {
-	const out: AuiOptions = { ...schemaOptions };
-	for (const [pattern, own] of Object.entries(auiOptions))
-		setOwn(out, pattern, layered(out[pattern], own) ?? own);
-	return out;
-}
-
 /**
  * Says which keys of the aui files written for this file alone match nothing in `value`, and which
- * options do nothing where they are, as warning lines: `--options: "amount" (did you mean "Amount"?) matches no field, so its options do nothing.`
- * A folder's aui.json is left out: its keys may be meant for the folder's other files. A markdown
- * file's keys name its blocks, which unmatchedKeys doesn't place: of those, only the masks are checked.
+ * options do nothing where they are, as warning lines.
+ * A folder's aui.json is left out: its keys may be meant for the folder's other files. Of a markdown
+ * file, only the masks are checked.
  */
 function unmatchedKeyWarnings(
 	value: unknown,
@@ -223,15 +207,10 @@ function unmatchedKeyWarnings(
 		if (text === undefined) return [];
 		const read = readAui(text);
 		if (read.invalid) return [];
-		const unmatched = unmatchedKeys(
-			Object.keys(read.file),
-			value,
-			// The columns the data states are fields too: a Serilog log's level.
-			overSchema(schemaOptions, auiOptions)
-		).map(
-			(k) =>
-				`${from}: ${unknownNameText(k)} matches no field, so its options do nothing.`
-		);
+		const unmatched = unusedKeyNotes(Object.keys(read.file), value, {
+			auiOptions,
+			schemaOptions
+		}).map((note) => `${from}: ${note}`);
 		const own = written === undefined ? undefined : readAui(written);
 		const offTable = Object.entries(
 			own?.invalid ? {} : (own?.file ?? {})

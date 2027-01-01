@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { parseAui } from '@arbitrary-ui/core/infer/aui';
 import { keysSet } from '@arbitrary-ui/core/infer/column-names';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { show } from '../table-testing';
 
 const sales = [
@@ -92,6 +93,24 @@ describe('a key that names nothing', () => {
 			.poll(() => said('.au-key-unused'))
 			.toEqual([
 				t('aui.keyUnusedHint', { pattern: 'amuont', suggestion: 'amount' })
+			]);
+	});
+
+	it('is not a column the file states, as a Serilog log’s level', async () => {
+		const log = parseResponse(
+			'{"@t":"2026-10-12T04:20:58Z","@mt":"Order {Id}","Id":1}\n{"@t":"2026-10-12T04:20:59Z","@mt":"Failed","@l":"Error"}\n',
+			'app.clef'
+		);
+		const aui = { level: { label: 'Severity' }, levle: { label: 'Rank' } };
+		const { auiOptions } = parseAui(JSON.stringify(aui));
+		await show(log.value, auiOptions, undefined, {
+			ownKeys: keysSet([auiOptions]),
+			schemaOptions: log.comments
+		});
+		await expect
+			.poll(() => said('.au-key-unused'))
+			.toEqual([
+				t('aui.keyUnusedHint', { pattern: 'levle', suggestion: 'level' })
 			]);
 	});
 });

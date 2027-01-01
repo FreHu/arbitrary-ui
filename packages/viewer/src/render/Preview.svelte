@@ -1401,6 +1401,7 @@
 			own={ownKeys}
 			{value}
 			auiOptions={shownOptions}
+			{schemaOptions}
 			embeds={embedded.files}
 			onnotes={onmasknotes}
 			onunused={maskWarning}

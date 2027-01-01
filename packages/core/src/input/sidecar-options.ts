@@ -5,6 +5,7 @@ import {
 	inLanguage,
 	intoComparison,
 	keyFor,
+	layeredOptions,
 	mergeAui,
 	readAui,
 	settledMasks,
@@ -19,6 +20,8 @@ import { parseJson, stringify } from '../infer/json';
 import { withClefColumns } from '../infer/formats/clef';
 import { listOf, t } from '../i18n/language.svelte';
 import type { OwnKeys } from '../infer/column-names';
+import { MarkdownDoc } from '../infer/markdown';
+import { unmatchedKeys } from '../infer/unmatched-keys';
 import { unusedMasks } from '../infer/unused-masks';
 import type { UnknownName } from '../infer/closest-name';
 import { baseName } from './file-name';
@@ -215,10 +218,30 @@ export function unusedMaskText({ name, suggestion, file, of }: UnusedMask) {
 }
 
 /** Says that a key of the aui file matches nothing, in a sentence. */
-export const unusedKeyText = ({ name, suggestion }: UnknownName) =>
+const unusedKeyText = ({ name, suggestion }: UnknownName) =>
 	suggestion === undefined
 		? t('aui.keyUnused', { pattern: name })
 		: t('aui.keyUnusedHint', { pattern: name, suggestion });
+
+/**
+ * Says which of `keys`, an aui file's, match nothing in `value` (unmatchedKeys, which `most` limits), a sentence
+ * each. A column the options add counts as a field, and so does one that the file or its schema states
+ * (`schemaOptions`: a Serilog log's `level`). A markdown file's keys name its blocks, which this doesn't place:
+ * nothing is said of them.
+ */
+export function unusedKeyNotes(
+	keys: readonly string[],
+	value: unknown,
+	{
+		auiOptions,
+		schemaOptions
+	}: { auiOptions: AuiOptions; schemaOptions: AuiOptions | undefined },
+	most?: number
+): string[] {
+	if (!keys.length || value instanceof MarkdownDoc) return [];
+	const options = layeredOptions(schemaOptions ?? {}, auiOptions);
+	return unmatchedKeys(keys, value, options, most).map(unusedKeyText);
+}
 
 /** Says which masks among `patterns` hide nothing in `value` (unusedMasks), a sentence each. */
 export const unusedMaskNotes = (
