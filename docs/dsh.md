@@ -37,7 +37,7 @@ Turn on **Edit** on the toolbar and click a value ([viewer.md](viewer.md#changin
 **Export** on the toolbar saves what you see as one HTML page. It opens offline in any browser, and still sorts, filters and charts. The arrow beside it has two more: **The data with the added columns**, and **Data and settings, zipped**. In a browser the file goes to your downloads.
 
 > [!WARNING]
-> A page or a zip also carries the files your document names: embeds, images, and data files it links to. Masked values stay out of them, but hidden fields don't. Check those files before you send it ([what a page holds](security.md#exported-pages)).
+> A page or a zip also carries the files your document shows or links to, and those the linked ones show or link to in turn. A file you only mention in a sentence stays behind. Masked values stay out of them, but hidden fields don't. Check those files before you send it ([what a page holds](security.md#exported-pages)).
 
 ## Files beside the data
 

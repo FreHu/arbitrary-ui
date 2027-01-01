@@ -1,15 +1,16 @@
-// Finds the files beside a document that an exported page carries: every file the document names by
-// its path (an embed, an image, a song, a shader), the aui file, schema and CSS beside each, and what
-// each text file among them names in turn, each with its masks applied (masked-file.ts). Names are found in
-// the text itself, as written or escaped, so a part that reads a file beside the document needs no list of its
-// own here: naming the file is enough.
+// Finds the files beside a document that an exported page carries: every file the document shows or links to
+// (document-files.ts), the aui file, schema and CSS beside each, and what those among them that are documents show or
+// link to in turn, each with its masks applied (masked-file.ts). Code, logs and plain text that go refer to nothing.
+// What options, CSS and schemas name is found in their text, as written or escaped (filesNamedIn).
 import { t } from '../i18n/language.svelte';
-import type { AuiOptions } from '../infer/aui';
+import type { AuiOptions, Path } from '../infer/aui';
 import { namedLeftOut } from '../infer/left-out';
 import { stringify } from '../infer/json';
 import type { DataUsing } from '../infer/used-keys';
 import { webAddress } from '../infer/schema/schema-refs';
+import { isDataName } from '../infer/file-names';
 import { isMarkdownName, MarkdownDoc, parseMarkdown } from '../infer/markdown';
+import { documentFiles, FolderFiles } from './document-files';
 import { decodeStart, textIn, type ReadBytes } from './text-in';
 import { baseName, extensionOf } from './file-name';
 import { folderAuiFor, type GoingFile } from './folder-aui-out';
@@ -32,8 +33,11 @@ import { SCHEMA_WITHIN, schemasNamed } from './named-schema';
 import { OverReadLimit, Refusal } from './unreadable';
 import { assignOwn } from '../infer/record';
 
-/** Caps a text file looked into for the names it holds; a larger one is carried, not read. */
+/** Caps a text file looked into for what it refers to; a larger one is carried, not read. */
 const SCANNED_BYTES = 8 * 1024 * 1024;
+
+/** Matches a program's log, which refers to no file: the names in it are its words. Records (`.jsonl`) are data. */
+const LOG_NAME = /\.log$/i;
 
 /** Names at most this many of the files that can't be read. */
 const NAMED_UNREAD = 3;
@@ -180,6 +184,10 @@ export interface CarryingDocument {
 	/** Holds its value as the export writes it, masked, and the options that show it, whose masks reach its files. */
 	value: unknown;
 	auiOptions: AuiOptions;
+	/** Holds what its schema and the data state, under those options: a text may show as markdown by it. */
+	schemaOptions?: AuiOptions;
+	/** Says where the value sits in the document the options are for. */
+	path?: Path;
 	/** Holds what its masks hide, and gets what the files' own hide. */
 	hidden: HiddenValues;
 	/** Holds the reader's locale, which an old encoding is guessed by. */
@@ -189,12 +197,14 @@ export interface CarryingDocument {
 	 * lies beside each must read too.
 	 */
 	holds?: readonly string[];
+	/** Gets what each file carried refers to, by its path: for a host that may leave some of them out. */
+	referred?: Map<string, ReadonlySet<string>>;
 }
 
 /** Holds the files an export carries, and what it says of the others. */
 export interface Carried {
 	files: Map<string, CarriedFile>;
-	/** Lists the files the document names that stay behind, and why. */
+	/** Lists the files the document shows or links to that stay behind, and why. */
 	left: { path: string; why: LeftOutFor }[];
 	/** Lists the masks the own aui files of the files carried set that hide nothing in them. */
 	unused: UnusedMask[];
@@ -202,7 +212,7 @@ export interface Carried {
 	data?: Map<string, GoingFile>;
 }
 
-/** Holds a file found, while others that name it may still bring masks of theirs. */
+/** Holds a file found, while others that refer to it may still bring masks of theirs. */
 interface Found {
 	bytes: Uint8Array;
 	masks: Map<string, AuiOptions>;
@@ -210,7 +220,7 @@ interface Found {
 	unused: UnusedMask[];
 	/** Holds the options that apply to it, for data. */
 	auiOptions?: AuiOptions;
-	/** Lists the files it names or that lie beside it. */
+	/** Lists the files it refers to or that lie beside it. */
 	names: Set<string>;
 }
 
@@ -277,8 +287,9 @@ function notExported(unread: ReadonlyMap<string, unknown>): Refusal {
 }
 
 /**
- * Reads the files among `files` (paths from the document's folder) that `texts` name, with the aui
- * file, schema and CSS beside each, and what each text file among them names from its own folder, to any depth.
+ * Reads the files among `files` (paths from the document's folder) that the document shows or links to (documentFiles)
+ * and that `texts`, its options and CSS, name, with the aui file, schema and CSS beside each, and what each document
+ * among them shows or links to from its own folder, to any depth.
  * Each goes with its masks applied (maskedFile): its own aui file's, its folder's, and those of what names
  * it. The aui files go without the values any mask hides. `read` gives undefined for
  * a file that isn't there, which is left out.
@@ -296,7 +307,11 @@ export async function carriedFiles(
 	const found = new Map<string, Found>();
 	const unread = new Map<string, unknown>();
 	const schemas = new Set<string>();
-	const first = filesNamedIn(texts.join('\n'), '', files);
+	const folder = new FolderFiles(files);
+	const first = new Set([
+		...documentFiles(doc.value, '', folder, doc, doc.path).map((f) => f.path),
+		...filesNamedIn(texts.join('\n'), '', files)
+	]);
 	const queue: { path: string; masks?: AuiOptions }[] = [
 		...[...first].map((path) => ({
 			path,
@@ -375,10 +390,28 @@ export async function carriedFiles(
 		// It names files its folder has, not files this document shows: what applies to a file is looked through with it.
 		if (baseName(path) === FOLDER_AUI) return;
 		const text = textIn(carried.bytes);
-		for (const n of filesNamedIn(text, folderOf(path), files)) names.add(n);
+		const shown = isMarkdownName(path) ? parseMarkdown(text) : undefined;
+		if (side)
+			for (const n of filesNamedIn(text, folderOf(path), files)) names.add(n);
+		else if (isDataName(path) && !LOG_NAME.test(path)) {
+			const value =
+				shown
+				?? (
+					await readData(
+						path,
+						carried.bytes,
+						own?.auiOptions ?? {},
+						doc.locale,
+						{ whole: true }
+					)
+				)?.value;
+			for (const f of documentFiles(value, folderOf(path), folder, {
+				auiOptions: own?.auiOptions ?? {}
+			}))
+				names.add(f.path);
+		}
 		// A schema's own files are parts of it.
 		if (side === 'schema') for (const n of names) schemas.add(n);
-		const shown = isMarkdownName(path) ? parseMarkdown(text) : undefined;
 		for (const n of names)
 			queue.push({
 				path: n,
@@ -420,6 +453,7 @@ export async function carriedFiles(
 		}
 		out.files.set(path, result);
 		out.unused.push(...f.unused);
+		doc.referred?.set(path, f.names);
 		waiting.push(...f.names);
 	}
 	await cutFolderAuis();

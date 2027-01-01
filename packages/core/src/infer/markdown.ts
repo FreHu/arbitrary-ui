@@ -48,7 +48,7 @@ import {
 } from './markdown/text-parts';
 import { markdownSyntax, markdownTokens } from './markdown/markdown-tokens';
 import { calloutsHtml, type CalloutKind } from './markdown/callouts';
-import { drawsFence, markdownSyntaxes } from '../plugins';
+import { drawsFence, fenceFiles, markdownSyntaxes } from '../plugins';
 import { escapeHtml, unescapeHtml } from './values/escape-html';
 import { syntaxHtml } from './values/highlight';
 import { syntaxLanguage } from './values/syntax';
@@ -467,6 +467,76 @@ function readAround(doc: MarkdownDoc) {
 	TOKENS.set(doc, around);
 	return around;
 }
+
+/** Holds what a markdown text refers to. */
+export interface MarkdownReference {
+	/** Holds the address as written in a link or an image, or a file's name. */
+	address: string;
+	/** Says `address` is a file's name as it is, not an address with escapes, a query or a heading. */
+	file?: true;
+	/** Says the page draws it in place; else it is a link. */
+	shown: boolean;
+}
+
+/** Matches what in a text's HTML isn't drawn, whatever it holds. */
+const NOT_DRAWN = /<!--[^]*?-->|<(script|style|template)\b[^]*?<\/\1\s*>/gi;
+/** Matches an element's opening tag and its attributes. */
+const OPENING = /<[a-z][^\s/>]*((?:[^"'>]|"[^"]*"|'[^']*')*)>/gi;
+/** Matches an attribute that holds an address, or several. */
+const ADDRESSES =
+	/\b(href|src|srcset|poster)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi;
+
+/**
+ * Lists the links and images of a markdown text, or of a file's text blocks, those in its own HTML too, and the files
+ * a plugin draws its fenced blocks from. Found in the HTML the page is drawn from, so what is code, a comment or a
+ * sentence refers to nothing. A file's embeds, tables and blocks of data are its blocks', not its text's.
+ */
+export function markdownReferences(
+	text: string | MarkdownDoc
+): MarkdownReference[] {
+	const read =
+		typeof text === 'string' ? { text, events: undefined } : readAround(text);
+	// Kept whole: looked through here, never put in a page.
+	const html = compile(
+		read.text,
+		{ sanitize: (written) => written },
+		read.events
+	).replace(NOT_DRAWN, '');
+	const out: MarkdownReference[] = [];
+	for (const [, attributes] of html.matchAll(OPENING))
+		for (const [, name, ...values] of attributes.matchAll(ADDRESSES)) {
+			const value = unreferenced(values.find((v) => v !== undefined) ?? '');
+			const kind = name.toLowerCase();
+			const addresses =
+				kind === 'srcset' ? srcsetCandidates(value).map((c) => c.url) : [value];
+			for (const address of addresses)
+				out.push({ address, shown: kind !== 'href' });
+		}
+	for (const [, , lang, code] of html.matchAll(FENCED))
+		for (const address of fenceFiles(lang.toLowerCase(), unescapeHtml(code)))
+			out.push({ address, file: true, shown: true });
+	return out;
+}
+
+/** Reads the character references in an attribute of the text's own HTML: `&amp;`, `&#40;`. */
+const unreferenced = (s: string) =>
+	s.replace(
+		/&(?:#(?:x([\da-f]{1,6})|(\d{1,7}))|(\w{1,31}));/gi,
+		(written, hex?: string, decimal?: string, name?: string) =>
+			name === undefined
+				? decodeNumericCharacterReference(
+						(hex ?? decimal)!,
+						hex === undefined ? 10 : 16
+					)
+				: decodeNamedCharacterReference(name) || written
+	);
+
+/** Lists the candidates in a `srcset` (`a.png 1x, b.png 2x`): each address and what follows it. */
+export const srcsetCandidates = (srcset: string) =>
+	srcset.split(/,\s+/).flatMap((c) => {
+		const [url = '', ...descriptors] = c.trim().split(/\s+/);
+		return url ? [{ url, descriptors }] : [];
+	});
 
 /** Marks where a table or a data block was: a private-use character no text holds alone. */
 const TABLE_MARK = String.fromCharCode(0xe000);

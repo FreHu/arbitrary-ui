@@ -24,14 +24,16 @@ import {
 import { resolvedLanguage, translator } from '@arbitrary-ui/core/i18n/index';
 import { inLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import {
+	documentFiles,
+	FolderFiles
+} from '@arbitrary-ui/core/input/document-files';
+import {
 	carriedFiles,
 	carriedNotes,
-	filesNamedIn,
 	stringsIn
 } from '@arbitrary-ui/core/input/carried-files';
 import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
 import { type CarriedFile } from '@arbitrary-ui/core/input/masked-file';
-import { textIn } from '@arbitrary-ui/core/input/text-in';
 import { onlyUsed, usedKeys } from '@arbitrary-ui/core/infer/used-keys';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 import { fontFaces, withoutFonts, withUsedFonts } from './fonts';
@@ -425,7 +427,7 @@ export interface PageOptions {
 	readable?: boolean;
 	/**
 	 * Gives the folder the document was read from: its files, by their paths from the document's
-	 * folder, and a way to read each. The page carries those the shown document names (carriedFiles).
+	 * folder, and a way to read each. The page carries those the document shows or links to (carriedFiles).
 	 */
 	folder?: {
 		files: readonly string[];
@@ -484,10 +486,10 @@ export async function exportParts(
 			}
 		);
 	let used = uses(embeds);
+	const referred = new Map<string, ReadonlySet<string>>();
 	const { files, ...carriedSaid } = folder?.files.length
 		? await carriedFiles(
 				[
-					...stringsIn(value),
 					...stringsIn(onlyUsed(doc.auiOptions, used)),
 					doc.css,
 					doc.hostCss ?? ''
@@ -498,8 +500,11 @@ export async function exportParts(
 					value,
 					auiOptions: doc.auiOptions,
 					hidden,
+					schemaOptions: doc.schemaOptions,
+					path: doc.path,
 					locale: doc.format.locale,
-					holds: folder.holds
+					holds: folder.holds,
+					referred
 				}
 			)
 		: {
@@ -528,12 +533,16 @@ export async function exportParts(
 		value = inPlace.value;
 		doc.schemaOptions = { ...inPlace.schemaOptions, ...doc.schemaOptions };
 		embedded.push(...inPlace.embedded);
-		// Another place may name the file too: a link to it.
-		const named = filesNamedIn(
-			[...stringsIn(value), ...textsOf(files, inPlace.held)].join('\n'),
-			'',
-			inPlace.held
-		);
+		// Another place may refer to the file too: a link to it.
+		const { held } = inPlace;
+		const named = new Set([
+			...documentFiles(value, '', new FolderFiles(held), doc, doc.path).map(
+				(f) => f.path
+			),
+			...[...files.keys()].flatMap((path) =>
+				held.includes(path) ? [] : [...(referred.get(path) ?? [])]
+			)
+		]);
 		const only = new Set(inPlace.held.filter((path) => !named.has(path)));
 		for (const path of only) files.delete(path);
 		carriedSaid.left = carriedSaid.left.filter(({ path }) => !only.has(path));
@@ -657,15 +666,6 @@ const withoutScripts = (html: string) => `<div id="${PLAIN_ID}">${html}</div>`;
 
 /** Hides the plain copy where a script ran: the first in the head marks the page, before anything is painted (guard). */
 const HIDDEN = `:root[data-${RAN}] #${PLAIN_ID}{display:none}`;
-
-/** Gives the texts of the files a page carries, but those in `held`, for the names they hold. */
-const textsOf = (
-	files: ReadonlyMap<string, CarriedFile>,
-	held: readonly string[]
-) =>
-	[...files].flatMap(([path, { text, bytes }]) =>
-		text && !held.includes(path) ? [textIn(bytes)] : []
-	);
 
 /** Reads the files a markdown page embeds as it carries them, masked, by where each shows. */
 async function embedsRead(

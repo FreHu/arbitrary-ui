@@ -2,6 +2,9 @@ import { messages, t } from './i18n/index';
 import type { Plugin } from '@arbitrary-ui/core/plugins';
 import {
 	audioOf,
+	lyricsFile,
+	shaderFile,
+	songFile,
 	notesOf,
 	peaksOf,
 	soundColumn,
@@ -114,6 +117,14 @@ function besideSound(parent: unknown): boolean {
 export const musicCore = {
 	name: 'music',
 	messages,
+	// The songs a block lists, its lyrics and its visualizer: any other line is no file of it.
+	fenceFiles: {
+		music: (code) =>
+			code
+				.split('\n')
+				.map((line) => line.trim())
+				.filter((l) => songFile(l) ?? lyricsFile(l) ?? shaderFile(l))
+	},
 	values: [
 		{
 			kind: 'audio',

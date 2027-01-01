@@ -108,12 +108,12 @@ To write options yourself, open the editor's tabs for the aui file, CSS and sche
 **Export** saves what you see as one HTML page. It opens offline in any browser, and still sorts, filters and charts. An app that runs no JavaScript, such as a file preview on a phone, shows its text and the first items of each table. The arrow beside it has the other choices:
 
 - **PDF**: what is on screen now, so only the items shown.
-- **Data and settings, zipped**: the data, the files that customize it and the files it names, to open whole elsewhere.
+- **Data and settings, zipped**: the data, the files that customize it and the files it shows or links to, to open whole elsewhere.
 - **The data with the added columns**: a copy with your formula columns written in as fields.
 - **JSON Schema of this data** ([schema-inference.md](schema-inference.md)).
 
 > [!WARNING]
-> A page or a zip also carries the files your document names: embeds, images, and data files it links to. Masked values stay out of them, but hidden fields don't. Check those files before you send it ([what a page holds](security.md#exported-pages)).
+> A page or a zip also carries the files your document shows or links to, and those the linked ones show or link to in turn. A file you only mention in a sentence stays behind. Masked values stay out of them, but hidden fields don't. Check those files before you send it ([what a page holds](security.md#exported-pages)).
 
 A Parquet file, a workbook, a photo or a song goes into the zip as it is. The last two choices can be switched off, or write JSON where your file's format can't be written back. The menu says which before you click.
 

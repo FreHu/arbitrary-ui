@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { parseMarkdown } from '../infer/markdown';
 import { HiddenValues } from './hidden-values';
 import { OverReadLimit } from './unreadable';
 import {
@@ -129,6 +130,93 @@ describe('carriedFiles', () => {
 		);
 		expect(carried.get('sub/pic.png')?.text).toBe(false);
 		expect(carried.get('timings.csv')?.text).toBe(true);
+	});
+
+	describe('by what the document shows or links to', () => {
+		const carry = async (files: Record<string, string>, value: unknown) => {
+			const { files: carried } = await carriedFiles(
+				[],
+				Object.keys(files),
+				(p) => Promise.resolve(enc.encode(files[p])),
+				{ ...doc(), value }
+			);
+			return [...carried.keys()].sort();
+		};
+		const secret = { 'salaries.json': '[1]' };
+
+		it('leaves a file a sentence names', async () => {
+			expect(
+				await carry(
+					secret,
+					parseMarkdown('I left salaries.json out of this report.')
+				)
+			).toEqual([]);
+			expect(
+				await carry(secret, { note: 'I left salaries.json out.' })
+			).toEqual([]);
+		});
+
+		it('carries nothing for code, a log or a plain text that goes', async () => {
+			const names = 'import x from "./salaries.json"; "salaries.json"';
+			const files = {
+				...secret,
+				'a.ts': names,
+				'a.log': '{"file":"salaries.json"}\n',
+				'a.txt': 'salaries.json'
+			};
+			expect(
+				await carry(files, parseMarkdown('[C](a.ts) [L](a.log) [T](a.txt)'))
+			).toEqual(['a.log', 'a.ts', 'a.txt']);
+		});
+
+		it('follows the links of linked files, to any depth', async () => {
+			const files = {
+				'one.md': '[2](sub/two.md), not salaries.json',
+				'sub/two.md': '[3](three.jsonl)',
+				'sub/three.jsonl': '{"photo":"p.png","note":"see q.png"}\n',
+				'sub/p.png': 'x',
+				'sub/q.png': 'x',
+				...secret
+			};
+			expect(await carry(files, parseMarkdown('[1](one.md)'))).toEqual([
+				'one.md',
+				'sub/p.png',
+				'sub/three.jsonl',
+				'sub/two.md'
+			]);
+		});
+
+		it('masks an embedded file by its block’s mask however its path is written', async () => {
+			const files = { 'd/p.csv': 'name,email\nAnn,ann@example.com\n' };
+			for (const path of ['d/p.csv', './d/p.csv', 'd//p.csv', 'd/./p.csv']) {
+				const { files: carried } = await carriedFiles(
+					[],
+					Object.keys(files),
+					(p) =>
+						Promise.resolve(p === 'd/p.csv' ? enc.encode(files[p]) : undefined),
+					{
+						...doc(),
+						value: parseMarkdown(`[P](${path} "embed")`),
+						auiOptions: { '$.blocks.p[].email': { mask: 'redact' } }
+					}
+				);
+				const text = new TextDecoder().decode(carried.get('d/p.csv')?.bytes);
+				expect(text, path).toContain('Ann');
+				expect(text, path).not.toContain('ann@');
+			}
+		});
+
+		it('leaves one that only a masked value names, in a file that goes too', async () => {
+			const files = {
+				'list.json': '[{"id":1,"doc":"salaries.json"}]',
+				'list.aui.json': '{ "doc": { "mask": "redact" } }',
+				...secret
+			};
+			expect(await carry(files, parseMarkdown('[L](list.json)'))).toEqual([
+				'list.aui.json',
+				'list.json'
+			]);
+		});
 	});
 
 	it('carries the schema a folder’s aui.json names for a file, with that aui.json', async () => {

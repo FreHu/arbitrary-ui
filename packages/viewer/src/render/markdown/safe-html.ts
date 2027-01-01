@@ -2,6 +2,7 @@
 // layout (`<details>`, `<kbd>`, `<sub>`, `<picture>`, `<img width>`, `align`), and nothing that
 // runs, styles the page or reaches the network unasked. DOMPurify removes the rest.
 import DOMPurify from 'dompurify';
+import { srcsetCandidates } from '@arbitrary-ui/core/infer/markdown';
 
 const TAGS = [
 	'a',
@@ -270,13 +271,6 @@ function addressOf(url: string): Address {
 	if (ON_WEB.test(u)) return 'web';
 	return /^[a-z][a-z0-9+.-]*:/i.test(u) ? 'none' : 'folder';
 }
-
-/** Lists the candidates in a `srcset` (`a.png 1x, b.png 2x`): each address and what follows it. */
-export const srcsetCandidates = (srcset: string) =>
-	srcset.split(/,\s+/).flatMap((c) => {
-		const [url = '', ...descriptors] = c.trim().split(/\s+/);
-		return url ? [{ url, descriptors }] : [];
-	});
 
 const srcsetUrls = (srcset: string) =>
 	srcsetCandidates(srcset).map((c) => c.url);

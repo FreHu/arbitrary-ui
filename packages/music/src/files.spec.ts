@@ -112,3 +112,13 @@ describe('sound and lyrics files', () => {
 		expect(JSON.parse(c.auiText!)).toEqual({ $: { view: 'playlist' } });
 	});
 });
+
+describe('the files a music block is drawn from', () => {
+	it('are its songs, lyrics and visualizer, not its other lines', () => {
+		expect(
+			musicCore.fenceFiles.music(
+				'04. Pyramid of Health.flac\n  live/song.lrc \nshader.frag\nnotes.csv\nPlay song.mp3.\n'
+			)
+		).toEqual(['04. Pyramid of Health.flac', 'live/song.lrc', 'shader.frag']);
+	});
+});

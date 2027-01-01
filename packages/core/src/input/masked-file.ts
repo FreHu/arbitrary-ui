@@ -34,7 +34,7 @@ import { bomEncoding } from './bom';
 import { readFile } from './decode';
 import { textIn, type ReadBytes } from './text-in';
 import { baseName, fileStem } from './file-name';
-import { folderOf, joinPath } from './folder-path';
+import { folderOf, folderPath, joinPath } from './folder-path';
 import type { HiddenValues } from './hidden-values';
 import { FOLDER_AUI, sidecarNames } from './sidecar';
 import {
@@ -203,7 +203,7 @@ export function masksFor(
 	value.blocks.forEach((b, i) => {
 		const here =
 			b.kind === 'embed'
-				? joinPath(dir, b.path) === path
+				? folderPath(dir, b.path) === path
 				: // One already read into its place (the command line's withEmbeds) keeps the file's name.
 					b.kind === 'data' && b.name === fileStem(baseName(path));
 		if (!here) return;

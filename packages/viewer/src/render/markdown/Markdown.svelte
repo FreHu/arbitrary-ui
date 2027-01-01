@@ -61,7 +61,8 @@
 	import { showHidden } from './hidden-shown';
 	import { partElements } from './part-elements';
 	import { proseEditing, sayBoxesOff } from './prose-editing';
-	import { srcsetCandidates, webImageAddresses } from './safe-html';
+	import { webImageAddresses } from './safe-html';
+	import { srcsetCandidates } from '@arbitrary-ui/core/infer/markdown';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { answerAt } from '../tooltip.svelte.ts';
 	import { markHiddenHtml, markTips } from '../hidden-marks';

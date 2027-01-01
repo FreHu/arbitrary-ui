@@ -334,10 +334,10 @@ describe('files an exported page carries', () => {
 		return { page: page as unknown as Document, scripts, loaded };
 	}
 
-	it('carries the files the shown document names, and no other', async () => {
+	it('carries the files the shown document links to, and none it only names', async () => {
 		const html = await exportHtml(
 			{ js: '', css: '' },
-			doc(md('```music\nsong.flac\nshader.frag\n```\n')),
+			doc(md('[Song](song.flac), [shader](shader.frag), not secret.csv.')),
 			{ folder: fromFolder }
 		);
 		expect(pathsIn(html).sort()).toEqual(['shader.frag', 'song.flac']);
@@ -345,13 +345,13 @@ describe('files an exported page carries', () => {
 		expect(html).toContain(`type="${PACKED_TYPE}" ${FILE_PATH}="shader.frag"`);
 	});
 
-	it('carries no embedded file too large to show in place, and the rest it names', async () => {
+	it('carries no embedded file too large to show in place, and the rest it links to', async () => {
 		const big = new Uint8Array(EMBED_MAX_BYTES + 1).fill(97);
 		const html = await exportHtml(
 			{ js: '', css: '' },
 			doc(
 				md(
-					'[Big](big.csv "embed")\n\n[Other](other.csv "embed")\n\n```music\nsong.flac\n```\n'
+					'[Big](big.csv "embed")\n\n[Other](other.csv "embed")\n\n[Song](song.flac)\n'
 				)
 			),
 			{
@@ -380,7 +380,7 @@ describe('files an exported page carries', () => {
 	it('gives the page each file as it was read', async () => {
 		const html = await exportHtml(
 			{ js: '', css: '' },
-			doc(md('```music\nsong.flac\nshader.frag\n```\n')),
+			doc(md('[Song](song.flac), [shader](shader.frag), not secret.csv.')),
 			{ folder: fromFolder }
 		);
 		const read = carriedFile(pageOf(html).page);
@@ -394,7 +394,7 @@ describe('files an exported page carries', () => {
 	it('waits for a file the page is still reading', async () => {
 		const html = await exportHtml(
 			{ js: '', css: '' },
-			doc(md('```music\nsong.flac\nshader.frag\n```\n')),
+			doc(md('[Song](song.flac), [shader](shader.frag), not secret.csv.')),
 			{ folder: fromFolder }
 		);
 		const { page, scripts, loaded } = pageOf(html, 'loading');

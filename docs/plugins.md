@@ -96,6 +96,7 @@ The hooks are typed and documented in two files: `packages/core/src/plugins.ts` 
 | `columns`                 | `FileType`   | add columns to a folder's table, read only once a person shows them                                   |
 | `embeds`, `embedMaxBytes` | `FileType`   | show in place where markdown embeds the file, up to a size                                            |
 | `markdown`                | `Plugin`     | add syntax to markdown, as micromark extensions                                                       |
+| `fenceFiles`              | `Plugin`     | name the files a code block you draw is made from, so an export carries them                          |
 | `messages`                | `Plugin`     | its words. English comes whole, every other language as a loader (`pluginWords`)                      |
 
 What `document` may do besides returning the document:

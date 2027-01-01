@@ -3,6 +3,7 @@ import { addMessages, type PluginMessages } from './i18n/messages';
 import { bomEncoding } from './input/bom';
 import { folderPrefix } from './infer/guards';
 import type { FieldOptions, AuiOptions } from './infer/aui';
+import { own } from './infer/record';
 import type { Formatted, FormatOptions } from './infer/values';
 
 /** Says where a value sits, for a plugin deciding what it is. */
@@ -262,6 +263,11 @@ export interface Plugin {
 	views?: PluginView<any>[];
 	/** Adds what it reads in markdown beyond CommonMark and GFM (`$x^2$`). */
 	markdown?: MarkdownSyntax;
+	/**
+	 * Lists the files a fenced block is drawn from, by the language its fence names: the songs a `music` block
+	 * lists. An export carries them; one a plugin reads and doesn't name here stays behind.
+	 */
+	fenceFiles?: Record<string, (code: string) => string[]>;
 }
 
 /**
@@ -303,6 +309,10 @@ export const drawsFence = (lang: string) =>
 		const fences = (p as { fences?: object }).fences;
 		return !!fences && Object.hasOwn(fences, lang);
 	});
+
+/** Lists the files installed plugins draw a fenced block in `lang` from (Plugin.fenceFiles). */
+export const fenceFiles = (lang: string, code: string): string[] =>
+	installed.flatMap((p) => own(p.fenceFiles ?? {}, lang)?.(code) ?? []);
 
 export const valueKinds = (): ValueKind[] =>
 	installed.flatMap((p) => p.values ?? []);

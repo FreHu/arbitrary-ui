@@ -1,3 +1,4 @@
+import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import { describe, expect, it, vi } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
@@ -318,7 +319,12 @@ describe('Exporting', () => {
 			{} as Workspace,
 			() =>
 				doc({
-					work: { ...doc().work, name: 'report.md', text },
+					work: {
+						...doc().work,
+						name: 'report.md',
+						text,
+						value: parseMarkdown(text)
+					},
 					folder: () =>
 						Promise.resolve({
 							files: Object.keys(files),

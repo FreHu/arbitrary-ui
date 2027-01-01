@@ -1,0 +1,168 @@
+// Which files a document shows and which it links to: what an export carries.
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { AuiOptions } from '../infer/aui';
+import { parseMarkdown } from '../infer/markdown';
+import { install, uninstall } from '../plugins';
+import { documentFiles, FolderFiles } from './document-files';
+
+const LISTED = [
+	'a.csv',
+	'b.json',
+	'c.ts',
+	'my plan.md',
+	'img/p.png',
+	'img/q.png',
+	'docs/d.csv',
+	'100%.png'
+];
+const filesOf = (value: unknown, dir = '', auiOptions: AuiOptions = {}) =>
+	documentFiles(value, dir, new FolderFiles(LISTED), { auiOptions });
+const inText = (text: string, dir = '') => filesOf(parseMarkdown(text), dir);
+const paths = (found: { path: string }[]) => found.map((f) => f.path);
+
+describe('the files a markdown document shows or links to', () => {
+	it.each([
+		['a link', '[A](a.csv)', 'a.csv', false],
+		['a link to a heading', '[P](./my%20plan.md#costs)', 'my plan.md', false],
+		['a link by its reference', '[A][x]\n\n[x]: a.csv', 'a.csv', false],
+		['a note’s link', 'See [[my plan|it]].', 'my plan.md', false],
+		['an image', '![P](img/p.png)', 'img/p.png', true],
+		['a note’s image', '![[img/p.png|300]]', 'img/p.png', true],
+		['an embed', '[A](a.csv "embed")', 'a.csv', true],
+		['an image in HTML', '<img src="img/p.png">', 'img/p.png', true],
+		[
+			'a video’s poster',
+			'<video poster="img/p.png"></video>',
+			'img/p.png',
+			true
+		],
+		['a link in HTML', "<a href='a.csv'>A</a>", 'a.csv', false],
+		['a link in a table', '| x |\n| - |\n| [A](a.csv) |', 'a.csv', false],
+		['a path in a table', '| x |\n| - |\n| img/p.png |', 'img/p.png', true],
+		[
+			'a link in a heading of a table',
+			'| [A](a.csv) |\n| - |\n| 1 |',
+			'a.csv',
+			false
+		],
+		[
+			'a path in its front matter',
+			'---\ncover: img/p.png\n---\n',
+			'img/p.png',
+			true
+		],
+		[
+			'a path in its data',
+			'```json\n{ "image": "img/p.png" }\n```',
+			'img/p.png',
+			true
+		]
+	])('%s: %s', (_, text, path, shown) => {
+		expect(inText(text)).toEqual([
+			{ path, shown, written: expect.any(String) as string }
+		]);
+	});
+
+	it('takes every image of a srcset', () => {
+		expect(
+			paths(
+				inText(
+					'<picture><source srcset="img/p.png 1x, img/q.png 2x"></picture>'
+				)
+			)
+		).toEqual(['img/p.png', 'img/q.png']);
+	});
+
+	it.each([
+		['a sentence', 'I left a.csv out of this report.'],
+		['code in a line', 'Run `open a.csv`, or `a.csv`.'],
+		['a block of code', '```sh\ncat a.csv\n```'],
+		['a link in code', '```md\n[A](a.csv)\n```\n\n`[A](a.csv)`'],
+		['a comment', '<!-- <img src="img/p.png"> [A](a.csv) -->'],
+		['a reference nothing uses', '[x]: a.csv'],
+		['code in a table', '| x |\n| - |\n| `a.csv` |'],
+		['a link on the web', '[A](https://x.example/a.csv)'],
+		['a path out of the folder', '[A](../a.csv)']
+	])('finds none in %s', (_, text) => {
+		expect(inText(text)).toEqual([]);
+	});
+
+	it('reads paths from its own folder, or from the root', () => {
+		expect(paths(inText('[D](d.csv) [A](../a.csv)', 'docs'))).toEqual([
+			'docs/d.csv',
+			'a.csv'
+		]);
+		expect(paths(inText('[A](/a.csv)', 'docs'))).toEqual(['a.csv']);
+	});
+
+	it('keeps the path as written, and one both shown and linked as shown', () => {
+		expect(inText('[P](./img/p.png)\n\n![P](img/p.png)')).toEqual([
+			{ path: 'img/p.png', written: 'img/p.png', shown: true }
+		]);
+		expect(inText('[P](./my%20plan.md#costs)')[0].written).toBe(
+			'./my%20plan.md#costs'
+		);
+	});
+
+	describe('with a plugin that draws a block from files', () => {
+		beforeAll(() =>
+			install({
+				name: 'songs',
+				fenceFiles: { songs: (code) => code.trim().split('\n') }
+			})
+		);
+		afterAll(() => uninstall('songs'));
+		it('takes those it names', () => {
+			expect(inText('```songs\n100%.png\n```\n\n```sh\na.csv\n```')).toEqual([
+				{ path: '100%.png', written: '100%.png', shown: true }
+			]);
+		});
+	});
+});
+
+describe('the files data shows or links to', () => {
+	it('are the values that are a path as a whole', () => {
+		expect(
+			filesOf({
+				image: 'img/p.png',
+				rows: [{ source: ' ./a.csv' }, { $ref: 'b.json#/Money' }],
+				literal: '100%.png'
+			})
+		).toEqual([
+			{ path: 'img/p.png', written: 'img/p.png', shown: true },
+			{ path: 'a.csv', written: ' ./a.csv', shown: false },
+			{ path: 'b.json', written: 'b.json#/Money', shown: false },
+			{ path: '100%.png', written: '100%.png', shown: true }
+		]);
+	});
+
+	it('are not names in a longer text, nor keys', () => {
+		expect(
+			filesOf({
+				note: 'I left a.csv out',
+				command: 'cat a.csv b.json',
+				list: 'a.csv, b.json',
+				'a.csv': 1,
+				html: '<img src="img/p.png">',
+				plain: '[A](a.csv)'
+			})
+		).toEqual([]);
+	});
+
+	it('are the links of a text shown as markdown', () => {
+		const note = 'See [A](a.csv), not b.json.';
+		expect(
+			paths(filesOf({ note }, '', { note: { format: 'markdown' } }))
+		).toEqual(['a.csv']);
+		expect(paths(filesOf({ bodyMarkdown: note }))).toEqual(['a.csv']);
+		expect(
+			paths(filesOf({ openapi: '3.1.0', info: { description: note } }))
+		).toEqual(['a.csv']);
+	});
+
+	it('are looked for once in parts that repeat', () => {
+		let value: unknown = { f: 'a.csv' };
+		for (let i = 0; i < 60; i++) value = [value, value];
+		expect(paths(filesOf(value))).toEqual(['a.csv']);
+	});
+});

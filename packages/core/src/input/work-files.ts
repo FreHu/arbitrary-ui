@@ -144,9 +144,9 @@ function maskedWork(
 }
 
 /**
- * Builds what workFiles does, with the files of `folder` the data names by path (a markdown page's embeds
+ * Builds what workFiles does, with the files of `folder` the data shows or links to (a markdown page's embeds
  * and their aui files, images, songs) as an exported page carries them (carriedFiles): unzipped, the page
- * reads them where it names them. `notes` says which stay behind, and why. Throws as carriedFiles does.
+ * reads them where it shows them. `notes` says which stay behind, and why. Throws as carriedFiles does.
  */
 export async function workFilesWith(
 	doc: WorkDoc,
@@ -156,13 +156,13 @@ export async function workFilesWith(
 	if (!folder?.files.length) return { files: workFiles(doc), notes: [] };
 	const hidden = new HiddenValues();
 	const { data, value } = maskedWork(doc, hidden);
-	const carried = await carriedFiles(
-		// The names of the files beside it are looked for in what a file of bytes reads as.
-		[typeof data === 'string' ? data : doc.text, doc.auiText],
-		folder.files,
-		folder.read,
-		{ value, auiOptions: doc.auiOptions, hidden, locale, holds: [doc.name] }
-	);
+	const carried = await carriedFiles([doc.auiText], folder.files, folder.read, {
+		value,
+		auiOptions: doc.auiOptions,
+		hidden,
+		locale,
+		holds: [doc.name]
+	});
 	const embedded = doc.folderAui?.length
 		? await embeddedValues(value, '', carried.files, {
 				optionsOf: async (path) =>
