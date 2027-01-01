@@ -3,7 +3,11 @@
 	import IconFileText from '~icons/lucide/file-text';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
-	import type { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
+	import type { Path } from '@arbitrary-ui/core/infer/aui';
+	import {
+		namedFences,
+		type MarkdownDoc
+	} from '@arbitrary-ui/core/infer/markdown';
 	import { valueMatcher } from '@arbitrary-ui/core/infer/value-search';
 	import {
 		documentLinks,
@@ -25,6 +29,7 @@
 	import LinkedList from './LinkedList.svelte';
 	import ModeButtons from './ModeButtons.svelte';
 	import {
+		fenceId,
 		LinkedFilesModel,
 		linkedFiles,
 		type FileNode
@@ -43,7 +48,8 @@
 		linkPlaces,
 		localFile,
 		openedAlone = false,
-		openLink
+		openLink,
+		onjump
 	}: {
 		doc: MarkdownDoc;
 		/** Holds the file's name. */
@@ -60,6 +66,8 @@
 		/** Tells that the file was opened without its folder, in a host that can open one. */
 		openedAlone?: boolean;
 		openLink?: OpenLink;
+		/** Shows a part of the document in the preview, by its path, in place of this view; unset where the host can't. */
+		onjump?: (path: Path) => void;
 	} = $props();
 
 	const links = $derived(documentLinks(doc, settings));
@@ -107,7 +115,15 @@
 			model.under(of).flatMap((n) => (n.read ? [n, ...all(n)] : [n]));
 		return all();
 	});
-	const names = $derived(nodes.map((n) => n.file.name));
+	const fences = $derived(namedFences(doc));
+	/** Lists what the search looks through, and the line of each: the diagram has no fences. */
+	const named = $derived([
+		...nodes.map((n) => ({ id: n.id, name: n.file.name })),
+		...(mode === 'list'
+			? fences.map((f) => ({ id: fenceId(f), name: f.name }))
+			: [])
+	]);
+	const names = $derived(named.map((n) => n.name));
 	$effect(() => {
 		const value = names;
 		untrack(() => {
@@ -119,7 +135,7 @@
 	const current = $derived.by(() => {
 		const i = find.at === undefined ? undefined : find.current?.path[0];
 		return find.document === names && typeof i === 'number'
-			? nodes[i]?.id
+			? named[i]?.id
 			: undefined;
 	});
 	const matcher = $derived.by(() => {
@@ -207,11 +223,17 @@
 				</span>
 			{/if}
 		</p>
-		{#if !top.files.length}<p class="quiet">{t('linked.none')}</p>
-		{:else if openedAlone}<p class="quiet">{t('linked.alone')}</p>{/if}
+		{#if !top.files.length && !fences.length}<p class="quiet">
+				{t('linked.none')}
+			</p>
+		{:else if openedAlone && top.files.length}<p class="quiet">
+				{t('linked.alone')}
+			</p>{/if}
 		<LinkedList
 			{model}
 			web={top.web}
+			{fences}
+			{onjump}
 			{format}
 			{matches}
 			{current}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
+import { namedFences, parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import { documentLinks } from '@arbitrary-ui/core/input/document-files';
 import { placesOfLinks } from '@arbitrary-ui/core/input/follow-link';
 import {
@@ -88,6 +88,8 @@ const shown = (lines: Line[]) =>
 				return `${at}${l.node.file.folder}${l.node.file.name} ${marks(l.node)}`.trimEnd();
 			case 'note':
 				return `${at}(${l.read.kind})`;
+			case 'fence':
+				return `\`${l.fence.lang} ${l.fence.name} @${l.fence.path.join('.')}`;
 			case 'more':
 				return `${at}+${l.left}`;
 			case 'web':
@@ -194,6 +196,19 @@ describe('the files a document shows and links to', () => {
 			'a.md'
 		);
 		expect(shown(lines())).toEqual(['# linked 1', 'b.csv']);
+	});
+
+	it('stand with the document’s fenced blocks that have a name, of data or not', async () => {
+		const doc = parseMarkdown(
+			'# T\n\n```csv #orders\na\n1\n```\n\n```csv\nb\n2\n```\n\nText.\n\n```mermaid #flow\nflowchart LR\n```\n\n```json #broken\n{\n```\n'
+		);
+		const { model } = await opened({ 'a.md': '' }, 'a.md');
+		expect(shown(linesOf(model, [], false, namedFences(doc)))).toEqual([
+			'# shown 3',
+			'`csv orders @blocks.1.value',
+			'`mermaid flow @blocks.3.text.1',
+			'`json broken @blocks.3.text.2'
+		]);
 	});
 
 	it('come in steps', async () => {

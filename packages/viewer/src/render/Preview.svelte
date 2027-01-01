@@ -1097,12 +1097,12 @@
 		return best;
 	}
 
-	/** Tells whether something below `path` shows, where `path` itself has no element. */
-	function shownBelow(path: Path): boolean {
+	/** Finds the first element below `path`, where `path` itself has none: a table's first cell. */
+	function firstBelow(path: Path): HTMLElement | undefined {
 		const below = `${stringify(path).slice(0, -1)},`;
 		for (const el of root.querySelectorAll<HTMLElement>('[data-path]'))
-			if (el.dataset.path!.startsWith(below)) return true;
-		return false;
+			if (el.dataset.path!.startsWith(below)) return el;
+		return undefined;
 	}
 
 	/** Holds the find this preview's own search box runs, once the box has made it. */
@@ -1218,11 +1218,11 @@
 		const { path } = revealed;
 		let frames = 0;
 		let id = requestAnimationFrame(function step() {
-			const el = deepest(path);
+			const below = firstBelow(path);
+			const el = deepest(path) ?? below;
 			// A value shown as what it holds (JSON in a string, as its fields) shows only below its path.
 			const whole =
-				(el && JSON.parse(el.dataset.path!).length === path.length)
-				|| shownBelow(path);
+				(el && JSON.parse(el.dataset.path!).length === path.length) || !!below;
 			if (!whole && ++frames < 20) {
 				id = requestAnimationFrame(step);
 				return;

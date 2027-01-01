@@ -184,6 +184,11 @@
 	$effect(() => {
 		if (reveal) shown = reveal;
 	});
+	/** Shows the preview at a part of a markdown file picked in its structure. */
+	function jump(path: Path) {
+		host.viewStatus?.showPreview?.();
+		shown = { path, seq: (shown?.seq ?? 0) + 1 };
+	}
 	/** Holds the path last revealed from a place in the text. */
 	let cursorPath: string | undefined;
 	$effect(() => {
@@ -354,6 +359,7 @@
 		onmasknotes={(notes) => (maskNotes = notes)}
 		{atHeading}
 		ongo={revealPath}
+		onjump={host.viewStatus?.showPreview && jump}
 		view={doc.view}
 	/>
 </DocumentBody>

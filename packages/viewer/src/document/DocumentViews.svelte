@@ -84,6 +84,7 @@
 		openLink,
 		atHeading,
 		ongo,
+		onjump,
 		view = 'preview',
 		class: cls = ''
 	}: {
@@ -98,6 +99,8 @@
 		openLink?: OpenLink;
 		/** Goes to a markdown heading picked in the outline, by its path (see MarkdownOutline). */
 		ongo?: (path: Path) => void;
+		/** Shows the preview at a part of a markdown file picked in its structure, by its path; unset where the host can't. */
+		onjump?: (path: Path) => void;
 		/** Brings into view the heading a link named in the file it opened (see Preview). */
 		atHeading?: { fragment: string };
 		/** A button fills the window with the document (see Preview). */
@@ -211,6 +214,7 @@
 			{localFile}
 			{openedAlone}
 			{openLink}
+			{onjump}
 		/>
 	</div>
 {:else if view === 'structure'}

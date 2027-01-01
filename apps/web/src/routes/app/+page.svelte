@@ -1199,6 +1199,14 @@
 		} else selectPathInEditor(path, from);
 	}
 
+	/** Shows the preview at a part of a markdown file picked in its structure; Back returns to the structure. */
+	function jumpFromStructure(path: Path) {
+		const from = paneAt(area.shown.indexOf('structure'));
+		if (from) jumped(path, from);
+		if (area.documentPage) area.pick('preview');
+		revealPath(path);
+	}
+
 	/** Holds the value a link named (`at`), until its document shows: then the panes bring it into view. */
 	let linkedAt = address.at;
 	$effect(() => {
@@ -2778,6 +2786,7 @@
 								localFile={readBeside}
 								{openedAlone}
 								openLink={openFromStructure}
+								onjump={jumpFromStructure}
 							/>
 						{:else if parsed.hasValue}
 							<DocumentStructure

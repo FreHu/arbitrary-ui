@@ -3,10 +3,13 @@
 	import IconChevronRight from '~icons/lucide/chevron-right';
 	import IconGlobe from '~icons/lucide/globe';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import type { Path } from '@arbitrary-ui/core/infer/aui';
+	import type { NamedFence } from '@arbitrary-ui/core/infer/markdown';
 	import { clampIndex } from '../clamp';
 	import { inBackground } from '../in-background';
 	import { whenCut } from '../tooltip.svelte.ts';
 	import { plainKey } from '../typing';
+	import LinkedFileIcon from './LinkedFileIcon.svelte';
 	import LinkedFileLine from './LinkedFileLine.svelte';
 	import { noteOf } from './linked-text';
 	import {
@@ -23,6 +26,8 @@
 	let {
 		model,
 		web,
+		fences,
+		onjump,
 		format,
 		matches,
 		current
@@ -30,6 +35,10 @@
 		model: LinkedFilesModel;
 		/** Lists the addresses of the web pages the document links to. */
 		web: readonly string[];
+		/** Lists the document's fenced blocks that have a name. */
+		fences: readonly NamedFence[];
+		/** Shows a fenced block in the preview, by its path; unset where the host can't. */
+		onjump?: (path: Path) => void;
 		/** Writes a count. */
 		format: (n: number) => string;
 		/** Tells whether the search matches a name. */
@@ -39,7 +48,7 @@
 	} = $props();
 
 	let webOpen = $state(false);
-	const lines = $derived(linesOf(model, web, webOpen));
+	const lines = $derived(linesOf(model, web, webOpen, fences));
 	/** Lists the lines the keyboard goes to. */
 	const stops = $derived(
 		lines.filter((l) => l.kind !== 'heading' && l.kind !== 'note')
@@ -126,6 +135,7 @@
 			Enter() {
 				if (line.kind === 'more') showMore(line);
 				else if (line.kind === 'web') toggle(line);
+				else if (line.kind === 'fence') onjump?.(line.fence.path);
 				else lineEl(line.id)?.querySelector('a')?.click();
 			}
 		};
@@ -173,6 +183,7 @@
 						{
 							match:
 								(line.kind === 'file' && matches(line.node.file.name))
+								|| (line.kind === 'fence' && matches(line.fence.name))
 								|| (line.kind === 'page' && matches(line.href)),
 							current: line.id === current
 						}
@@ -196,6 +207,20 @@
 								n: format(line.left)
 							})}
 						</button>
+					{:else if line.kind === 'fence'}
+						{const { fence } = $derived(line)}
+						<span class="opener"></span>
+						<LinkedFileIcon lang={fence.lang} />
+						{#if onjump}
+							<button
+								class="link name"
+								tabindex="-1"
+								onclick={() => onjump(fence.path)}
+								{@attach whenCut()}
+							>
+								{fence.name}
+							</button>
+						{:else}<span class="name">{fence.name}</span>{/if}
 					{:else if line.kind === 'page'}
 						<a
 							href={line.href}

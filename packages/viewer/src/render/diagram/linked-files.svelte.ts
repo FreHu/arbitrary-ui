@@ -8,7 +8,8 @@ import {
 } from '@arbitrary-ui/core/input/document-files';
 import {
 	parseMarkdown,
-	isMarkdownName
+	isMarkdownName,
+	type NamedFence
 } from '@arbitrary-ui/core/infer/markdown';
 import { embedMaxBytes } from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
@@ -229,6 +230,8 @@ export type Line =
 			depth: number;
 			read: Read;
 	  }
+	/** Stands for a fenced block of the document that has a name. */
+	| { kind: 'fence'; id: string; depth: 0; fence: NamedFence }
 	| { kind: 'more'; id: string; depth: number; of: string; left: number }
 	/** Stands for every page on the web; its pages follow while it is open. */
 	| { kind: 'web'; id: string; depth: 0; count: number; opened: boolean }
@@ -237,11 +240,15 @@ export type Line =
 /** Names the line that stands for the pages on the web. */
 export const WEB = '\n web';
 
+/** Names the line of a fenced block. */
+export const fenceId = ({ path }: NamedFence) => `\n fence ${path.join(' ')}`;
+
 /** Lists the lines the list draws: the document's own files in groups, those of each open document under it, the web's last. */
 export function linesOf(
 	model: LinkedFilesModel,
 	web: readonly string[],
-	webOpen: boolean
+	webOpen: boolean,
+	fences: readonly NamedFence[] = []
 ): Line[] {
 	const out: Line[] = [];
 	const add = (nodes: readonly FileNode[], of: string, depth: number) => {
@@ -269,10 +276,18 @@ export function linesOf(
 				left: nodes.length - limit
 			});
 	};
-	for (const [group, nodes] of inGroups(model.under())) {
+	const own = inGroups(model.under());
+	for (const group of GROUPS) {
+		const nodes = own.find(([g]) => g === group)?.[1] ?? [];
+		// What a fence holds shows in the document, as an embedded file does.
+		const named = group === 'shown' ? fences : [];
+		const count = nodes.length + named.length;
+		if (!count) continue;
 		const id = `\n ${group}`;
-		out.push({ kind: 'heading', id, group, count: nodes.length });
+		out.push({ kind: 'heading', id, group, count });
 		add(nodes, id, 0);
+		for (const fence of named)
+			out.push({ kind: 'fence', id: fenceId(fence), depth: 0, fence });
 	}
 	if (web.length) {
 		out.push({

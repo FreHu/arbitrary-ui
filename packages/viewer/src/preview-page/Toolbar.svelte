@@ -99,6 +99,10 @@
 	untrack(() => {
 		status.find = find;
 		status.holdsTools = !!tools;
+		status.showPreview = () => {
+			if (markdown) markdownView = 'preview';
+			else view = 'preview';
+		};
 	});
 	$effect(() => {
 		status.searching = search.open;

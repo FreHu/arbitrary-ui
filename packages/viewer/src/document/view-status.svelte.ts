@@ -20,6 +20,8 @@ export class ViewStatus {
 
 	/** Holds the toolbar's search, which every view of the document marks and follows; unset, each view has its own. */
 	find = $state.raw<DocumentFind>();
+	/** Picks the preview as the view shown, for a place picked in another; set by the toolbar that has the pick. */
+	showPreview = $state.raw<() => void>();
 	/** Says the toolbar holds the document's Maximize and outline buttons: the viewer then shows none in its corner. */
 	holdsTools = $state(false);
 	/** Tells whether the document is a markdown page with an outline to show or hide. */

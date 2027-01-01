@@ -1102,6 +1102,42 @@ export function markdownHeadings(doc: MarkdownDoc): MarkdownHeading[] {
 	return headings;
 }
 
+/** Holds a fenced block its author gave a name (` ```csv #sales `). */
+export interface NamedFence {
+	name: string;
+	/** Holds the language it names, in lower case. */
+	lang: string;
+	/** Holds the place of its element, as MarkdownDoc's paths give it. */
+	path: (string | number)[];
+}
+
+/** Lists the file's fenced blocks that have a name, in order: those of data, and those that stay code or a drawing. */
+export function namedFences(doc: MarkdownDoc): NamedFence[] {
+	const parts = markdownParts(doc);
+	return doc.blocks.flatMap((b, i): NamedFence[] => {
+		if (b.kind === 'data')
+			return b.name === undefined
+				? []
+				: [{ name: b.name, lang: b.lang, path: ['blocks', i, 'value'] }];
+		if (b.kind !== 'text') return [];
+		return (parts[i] ?? []).flatMap((p, part) => {
+			const open =
+				p.type === 'codeFenced'
+					? fenceOpening(b.text.slice(p.start, p.end))
+					: undefined;
+			return open?.name
+				? [
+						{
+							name: open.name,
+							lang: open.lang.toLowerCase(),
+							path: ['blocks', i, 'text', part]
+						}
+					]
+				: [];
+		});
+	});
+}
+
 /** Decides whether a construct is one an installed plugin adds that renders as one element (MarkdownSyntax.blocks). */
 const pluginBlock = (type: string) =>
 	markdownSyntaxes().some((m) => m.blocks?.includes(type));

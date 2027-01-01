@@ -142,6 +142,19 @@ describe('PreviewPage', () => {
 		expect(store.values.get(VIEW_KEY)).toBe('outline');
 	});
 
+	it('goes from a fenced block’s name in the structure to the block in the page', async () => {
+		const { show } = mounted();
+		await show(
+			'a.md',
+			`${'Some words.\n\n'.repeat(80)}\`\`\`csv #late\nname\nDora\n\`\`\`\n`
+		);
+		const picker = page.getByRole('combobox', { name: t('common.showAs') });
+		await picker.selectOptions(t('common.structure'));
+		await page.getByRole('button', { name: 'late', exact: true }).click();
+		await expect.element(picker).toHaveValue('preview');
+		await expect.element(page.getByText('Dora')).toBeInViewport();
+	});
+
 	it('Ctrl+S has a host that holds the changes save them, what is typed among them', async () => {
 		const { show, host, save } = mounted();
 		await show('a.csv', CSV);
