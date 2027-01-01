@@ -38,8 +38,8 @@ export function syncAddress(host: AddressHost) {
 	const away = () => location.pathname !== app;
 	/** Holds where the current history entry is: going somewhere else is a step Back undoes. */
 	let placeNow = placeOf(location.search);
-	/** The address was written once since the visit began. */
-	let written = false;
+	/** The address named what shows once since the visit began: written so, or right as the visit came with it. */
+	let named = false;
 	/** Holds where Back or Forward went, while it opens: the address already names it, so it isn't written. */
 	let goingTo = $state<string>();
 	/** Counts the times Back or Forward was pressed. */
@@ -89,8 +89,8 @@ export function syncAddress(host: AddressHost) {
 						const { view, step } = page.state;
 						stepNow = step;
 						// After a refresh what was left is forgotten: the layout, which the address names, still holds.
-						const named = step && a.panes ? { panes: a.panes } : undefined;
-						return host.show(a, (step && leftAt.get(step)) || view || named);
+						const layout = step && a.panes ? { panes: a.panes } : undefined;
+						return host.show(a, (step && leftAt.get(step)) || view || layout);
 					})
 					.finally(() => {
 						// Forward pressed while Back still opens: that one is on its way yet.
@@ -108,6 +108,8 @@ export function syncAddress(host: AddressHost) {
 		if (goingTo !== undefined || away()) return;
 		const settling = landed;
 		landed = false;
+		const first = !named;
+		named = true;
 		if (search === location.search) return;
 		const place = placeOf(search);
 		// What the visit opened on corrects the address it came with, as does what Back or Forward
@@ -115,9 +117,8 @@ export function syncAddress(host: AddressHost) {
 		// A jump that opens another document made its step already: the address it lands on corrects it.
 		// A file opened from a view to return to is one even where the visit's own address needed no correction.
 		const step =
-			place !== placeNow && (written || !!leaving) && !settling && !jumpOpening;
+			place !== placeNow && (!first || !!leaving) && !settling && !jumpOpening;
 		if (step) jumpingFrom = undefined;
-		written = true;
 		// Another place has nothing of the view kept for the one before it, in an entry of its own or in the same.
 		const state = place === placeNow || jumpOpening ? undefined : {};
 		placeNow = place;

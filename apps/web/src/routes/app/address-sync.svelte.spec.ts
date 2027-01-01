@@ -56,6 +56,16 @@ describe('syncAddress', () => {
 		expect(push).toHaveBeenCalledOnce();
 	});
 
+	it('steps from a place whose address the visit came with in full, as after a refresh', () => {
+		follow({ example: 'orders', ...SIDE });
+		stop?.();
+		const push = pushes();
+		const { state } = follow({ example: 'orders', ...SIDE });
+		state.shown = { example: 'invoices', ...SIDE };
+		flushSync();
+		expect(push).toHaveBeenCalledOnce();
+	});
+
 	it('changes the layout in place', () => {
 		const { state } = follow({ example: 'orders', ...SIDE });
 		const push = pushes();
