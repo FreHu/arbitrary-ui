@@ -25,10 +25,11 @@ export type LinkOpened =
  * as written in the data: the host follows it with core's `followLink` from the document's folder
  * and says what it did.
  */
-export type OpenLink = (
-	href: string,
-	how?: LinkHow
-) => LinkOpened | Promise<LinkOpened>;
+export interface OpenLink {
+	(href: string, how?: LinkHow): LinkOpened | Promise<LinkOpened>;
+	/** Tells whether the host opens this link, for one that leaves the others to the browser; unset, it takes each. */
+	takes?: (href: string) => boolean;
+}
 
 /** Says what is at each of `hrefs`, links as the document writes them, in their order; undefined where the host can't tell. */
 export type LinkPlaces = (

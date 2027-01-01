@@ -293,6 +293,12 @@ export const FILE_TYPE = 'application/base64';
 /** Names the attribute that holds a carried file's path from the document's folder. */
 export const FILE_PATH = 'data-path';
 
+/** Lists the files the page carries that have arrived, by their paths from the document's folder. */
+export const carriedPaths = (page: Document): string[] =>
+	[...page.querySelectorAll(`script[${FILE_PATH}]`)].map((s) =>
+		s.getAttribute(FILE_PATH)!
+	);
+
 /** Writes a file the page carries: text gzipped, other bytes as they are, which gzip wouldn't shrink. */
 async function fileScript(path: string, file: CarriedFile): Promise<string> {
 	const [type, body] = file.text
@@ -497,29 +503,30 @@ export async function exportParts(
 		);
 	let used = uses(embeds);
 	const referred = new Map<string, ReadonlySet<string>>();
+	// A link of a text to the text itself shows the page's own document, not a copy beside it.
+	const itself =
+		value instanceof MarkdownDoc
+			? (source.dataName ?? source.fileName)
+			: undefined;
+	const beside = folder?.files.filter((path) => path !== itself) ?? [];
 	const { files, ...carriedSaid } = folder?.files.length
-		? await carriedFiles(
-				[doc.css, doc.hostCss ?? ''],
-				folder.files,
-				folder.read,
-				{
-					value,
-					auiOptions: doc.auiOptions,
-					hidden,
-					schemaOptions: doc.schemaOptions,
-					path: doc.path,
-					named: optionFiles(
-						onlyUsed(doc.auiOptions, used),
-						'',
-						new FolderFiles(folder.files)
-					),
-					locale: doc.format.locale,
-					holds: folder.holds,
-					linked: folder.linked,
-					readable: folder.readable,
-					referred
-				}
-			)
+		? await carriedFiles([doc.css, doc.hostCss ?? ''], beside, folder.read, {
+				value,
+				auiOptions: doc.auiOptions,
+				hidden,
+				schemaOptions: doc.schemaOptions,
+				path: doc.path,
+				named: optionFiles(
+					onlyUsed(doc.auiOptions, used),
+					'',
+					new FolderFiles(folder.files)
+				),
+				locale: doc.format.locale,
+				holds: folder.holds,
+				linked: folder.linked,
+				readable: folder.readable,
+				referred
+			})
 		: {
 				files: new Map<string, CarriedFile>(),
 				left: [],

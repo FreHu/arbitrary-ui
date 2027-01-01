@@ -46,8 +46,11 @@
 		reveal,
 		revealAt,
 		atHeading,
+		printedName,
 		scheme
 	}: {
+		/** Holds the file's name, printed above the document (ValueViewer). */
+		printedName?: string;
 		/** Brings into view the heading a link named in this file, once it shows. */
 		atHeading?: { fragment: string };
 		doc: ViewerDoc;
@@ -358,6 +361,7 @@
 		maskWarning={host.maskWarning}
 		onmasknotes={(notes) => (maskNotes = notes)}
 		{atHeading}
+		{printedName}
 		ongo={revealPath}
 		onjump={host.viewStatus?.showPreview && jump}
 		view={doc.view}

@@ -3870,6 +3870,9 @@ document:
   # Android's HTML Viewer or a file preview on an iPhone, whose Files app offers no way into a browser. It
   # shows too where the file is damaged (exportDamaged) or its code fails (exportFailed), so it names no cause.
   exportPlainCopy: 'This is a plain copy. The full page, where you can sort, search and see everything, needs the whole file and a browser that runs JavaScript, such as one on a computer.'
+  # Screen-reader name of the link above a file opened from a link in an exported page, which shows an arrow and the
+  # name of the document the reader came from: {file}.
+  backTo: 'Back to {file}'
   # All an exported page shows in the same places, where its data couldn't be written as text.
   exportNeedsScript: 'This page needs JavaScript. Open it in a browser, or on a computer.'
 

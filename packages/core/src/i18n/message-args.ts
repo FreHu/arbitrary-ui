@@ -547,6 +547,7 @@ export interface MessageArgs {
 	'diff.status': never;
 	'diff.swap': never;
 	'diff.swapTitle': never;
+	'document.backTo': { file: string | number };
 	'document.charts': { count: number; n: string | number };
 	'document.comments': { count: number; n: string | number };
 	'document.contents': never;

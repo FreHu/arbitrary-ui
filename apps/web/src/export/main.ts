@@ -1,11 +1,11 @@
 // Renders an exported page: reads the document the page carries and shows it.
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
-import ValueViewer from '@arbitrary-ui/viewer/ValueViewer.svelte';
 import { mount } from 'svelte';
 import {
 	asExported,
 	carriedFile,
+	carriedPaths,
 	DOC_ID,
 	docText,
 	dropPlain,
@@ -13,6 +13,7 @@ import {
 	type ExportedDoc,
 	type Stuck
 } from '@arbitrary-ui/viewer/export/page';
+import ExportedPage from './ExportedPage.svelte';
 import './export.css';
 import '@arbitrary-ui/shipped/install';
 
@@ -51,7 +52,7 @@ inBackground(
 		} = doc;
 		const target = asExported(document);
 		try {
-			mount(ValueViewer, {
+			mount(ExportedPage, {
 				target,
 				props: {
 					value: exportedValue({
@@ -66,8 +67,10 @@ inBackground(
 					duplicates,
 					settings,
 					printedName: fileName,
+					title: settings.title,
 					// The files beside the document it carries, read as its folder would give them.
-					localFile: carriedFile(document),
+					read: carriedFile(document),
+					paths: () => carriedPaths(document),
 					log,
 					// For whoever wrote the aui files, who was told with the export.
 					maskWarning: () => undefined,

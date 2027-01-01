@@ -345,6 +345,26 @@ describe('files an exported page carries', () => {
 		expect(html).toContain(`type="${PACKED_TYPE}" ${FILE_PATH}="shader.frag"`);
 	});
 
+	it('carries no copy of the text itself where the text links to itself', async () => {
+		const html = await exportHtml(
+			{ js: '', css: '' },
+			{
+				...doc(md('[Here](report.md#prices), [Song](song.flac)')),
+				fileName: 'report.md'
+			},
+			{
+				folder: {
+					files: [...Object.keys(folder), 'report.md'],
+					read: (p: string) =>
+						Promise.resolve(
+							p === 'report.md' ? new TextEncoder().encode('# R') : folder[p]
+						)
+				}
+			}
+		);
+		expect(pathsIn(html)).toEqual(['song.flac']);
+	});
+
 	it('carries no embedded file too large to show in place, and the rest it links to', async () => {
 		const big = new Uint8Array(EMBED_MAX_BYTES + 1).fill(97);
 		const html = await exportHtml(

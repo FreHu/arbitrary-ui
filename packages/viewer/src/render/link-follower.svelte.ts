@@ -39,7 +39,9 @@ export class LinkFollower {
 	 */
 	click(e: MouseEvent, a: HTMLAnchorElement) {
 		const href = pathLink(a);
-		if (!this.#open() || href === undefined || e.button > 1) return;
+		const open = this.#open();
+		if (!open || href === undefined || e.button > 1) return;
+		if (open.takes?.(href) === false) return;
 		e.preventDefault();
 		inBackground(
 			this.follow(a, href, e.button ? undefined : { beside: e.shiftKey })
