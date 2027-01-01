@@ -1,6 +1,7 @@
 // What is typed over a number or a date in the reader's way is written in the file's, all of it, or refused.
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { editing } from '../document/value-edits-testing';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -109,5 +110,78 @@ describe('in German', () => {
 		expect(host.text).toBe(
 			'id,at\n1,2026-07-13T10:00:00Z\n2,2026-07-14T08:00:00Z\n'
 		);
+	});
+});
+
+describe('in a column whose values have names', () => {
+	const auiOptions = {
+		country: {
+			format: 'text' as const,
+			values: { AD: 'Andorra', AE: 'United Arab Emirates', AF: 'Afghanistan' }
+		}
+	};
+	const cells = () => [
+		...document.querySelectorAll<HTMLElement>('.au-td[data-key="country"]')
+	];
+	const json = (...codes: (string | null)[]) =>
+		`[\n${codes.map((c, n) => `  {"country": ${JSON.stringify(c)}, "n": ${n}}`).join(',\n')}\n]\n`;
+
+	it('a name typed goes into the file as its code: over a value, in an empty cell, in a new item', async () => {
+		const { host, target } = editing(json('AD', null), 'a.json', true, {
+			auiOptions
+		});
+		await click(() => cells()[0]);
+		await expect.poll(() => field()?.value).toBe('Andorra');
+		await userEvent.keyboard('{Control>}a{/Control}afghanistan{Enter}');
+		await expect.poll(() => host.text).toBe(json('AF', null));
+		await expect.poll(() => cells()[0].textContent?.trim()).toBe('Afghanistan');
+		await userEvent.keyboard('{Escape}');
+		await click(() => cells()[1]);
+		await expect.poll(field).toBeTruthy();
+		await userEvent.keyboard(
+			'{Control>}a{/Control}United Arab Emirates{Enter}'
+		);
+		await expect.poll(() => host.text).toBe(json('AF', 'AE'));
+		await userEvent.keyboard('{Escape}');
+		await click(() =>
+			[...target.querySelectorAll<HTMLElement>('button')].find(
+				(b) => b.textContent?.trim() === t('table.addItem')
+			)
+		);
+		await expect.poll(field).toBeTruthy();
+		await userEvent.keyboard('Andorra{Enter}');
+		await expect.poll(() => host.text).toMatch(/"country": "AD"/);
+	});
+
+	it('on an object’s field too', async () => {
+		const { host, target } = editing(
+			'{"country": "AD", "n": 1}',
+			'a.json',
+			true,
+			{
+				auiOptions
+			}
+		);
+		await click(() =>
+			[
+				...target.querySelectorAll<HTMLElement>('.au-text, .au-value, dd *')
+			].find((e) => e.textContent?.trim() === 'Andorra' && !e.children.length)
+		);
+		await expect.poll(() => field()?.value).toBe('Andorra');
+		await userEvent.keyboard('{Control>}a{/Control}Afghanistan{Enter}');
+		await expect.poll(() => host.text).toBe('{"country": "AF", "n": 1}');
+	});
+
+	it('a click on its heading sorts by the names', async () => {
+		editing(json('AE', 'AD', 'AF'), 'a.json', true, { auiOptions });
+		const shown = () => cells().map((c) => c.textContent?.trim());
+		await click(() =>
+			document.querySelector<HTMLElement>(
+				'.au-th[data-key="country"] .au-th-sort'
+			)
+		);
+		await expect
+			.poll(shown)
+			.toEqual(['Afghanistan', 'Andorra', 'United Arab Emirates']);
 	});
 });

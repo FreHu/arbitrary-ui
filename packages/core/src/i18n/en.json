@@ -1686,7 +1686,7 @@
 	"keys.listTodo": "In a markdown text: make a line a todo; tick a todo or clear it",
 	"keys.listNest": "In a markdown list: put an item under the one above, or take it out",
 	"keys.listMove": "In a markdown list: move an item with its sub-items",
-	"keys.editAsWritten": "In a date or number: switch between the way you write it and as written in the file",
+	"keys.editAsWritten": "In a date, a number or a value with a name: switch between the way you write it and as written in the file",
 	"keys.editUndo": "Undo the last change",
 	"keys.editRedo": "Redo the last undone change",
 	"keys.app": "Panes",

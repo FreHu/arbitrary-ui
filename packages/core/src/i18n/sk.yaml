@@ -2633,7 +2633,7 @@ table:
   editNumbersEmpty: 'Zadajte aspoň jedno číslo alebo úpravu zrušte (Esc).'
   # Names a list of numbers that has no name of its own to a screen reader: "Change List of numbers".
   numberList: 'Zoznam čísel'
-  # Hint under such a field when it holds a date or a number the way the reader writes one, not as
+  # Hint under such a field when it holds a date, a number or a value's name as the reader writes it, not as
   # written in the file: the F2 key swaps the field to the text as written there.
   editAsWritten: 'F2 ukáže, ako je to zapísané v súbore'
   # Hint under a field that holds a date or a number only as written in the file: its spelling there has no other.
@@ -4173,8 +4173,8 @@ keys:
   listTodo: 'V texte v Markdowne: urobiť z riadka úlohu; úlohu odškrtnúť alebo odškrtnutie zrušiť'
   listNest: 'V zozname v Markdowne: zaradiť položku pod tú nad ňou alebo ju vysunúť o úroveň vyššie'
   listMove: 'V zozname v Markdowne: presunúť položku aj s podpoložkami'
-  # F2 a second time, inside the field of a date or a number that opened in your own spelling.
-  editAsWritten: 'Pri dátume alebo čísle: prepnúť medzi tým, ako ho píšete vy, a ako je zapísané v súbore'
+  # F2 a second time, inside the field of a date, a number or a value with a name that opened as you would type it.
+  editAsWritten: 'Pri dátume, čísle alebo hodnote s názvom: prepnúť medzi tým, ako ho píšete vy, a ako je zapísané v súbore'
   editUndo: 'Vrátiť poslednú zmenu'
   editRedo: 'Znova urobiť poslednú vrátenú zmenu'
   app: 'Panely'

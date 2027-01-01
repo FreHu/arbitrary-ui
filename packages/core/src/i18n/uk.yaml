@@ -2642,7 +2642,7 @@ table:
   editNumbersEmpty: 'Введіть хоча б одне число або скасуйте (Esc).'
   # Names a list of numbers that has no name of its own to a screen reader: "Change List of numbers".
   numberList: 'Список чисел'
-  # Hint under such a field when it holds a date or a number the way the reader writes one, not as
+  # Hint under such a field when it holds a date, a number or a value's name as the reader writes it, not as
   # written in the file: the F2 key swaps the field to the text as written there.
   editAsWritten: 'F2 покаже, як це записано у файлі'
   # Hint under a field that holds a date or a number only as written in the file: its spelling there has no other.
@@ -4192,8 +4192,8 @@ keys:
   listTodo: 'У тексті Markdown: зробити з рядка завдання; позначити завдання або зняти позначку'
   listNest: 'У списку Markdown: вкласти елемент під попередній або винести на рівень вище'
   listMove: 'У списку Markdown: перемістити елемент разом із вкладеними'
-  # F2 a second time, inside the field of a date or a number that opened in your own spelling.
-  editAsWritten: 'Для дати чи числа: перемкнути між тим, як це пишете ви, і як записано у файлі'
+  # F2 a second time, inside the field of a date, a number or a value with a name that opened as you would type it.
+  editAsWritten: 'Для дати, числа чи значення з назвою: перемкнути між тим, як це пишете ви, і як записано у файлі'
   editUndo: 'Скасувати останню зміну'
   editRedo: 'Повторити останню скасовану зміну'
   app: 'Панелі'

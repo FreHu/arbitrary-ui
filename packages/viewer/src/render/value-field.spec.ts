@@ -40,6 +40,74 @@ const shown = (value: unknown, more: Partial<ShownValue> = {}): ShownValue => ({
 });
 const among = () => ({ among: true });
 
+describe('a value the options name', () => {
+	const values = {
+		AT: 'Austria',
+		DE: 'Germany',
+		P: 'Paid',
+		PD: 'Paid',
+		X1: 'DE'
+	};
+	/** Opens the field of `value`, and gives what it starts with and what each text typed writes. */
+	const field = (
+		value: string | number | null,
+		names: Record<string, string> = values
+	) => {
+		const { s, write } = settings(value === null ? 'null' : String(value));
+		const change = changeOf(s, shown(value, { options: { values: names } }));
+		if (!('field' in change)) throw new Error('no field');
+		const edit = change.field('x', (text) => ({ among: text }));
+		const writes = async (typed: string) => {
+			write.mockClear();
+			await edit.save(typed);
+			return (write.mock.calls as unknown[][])[0]?.[1];
+		};
+		return { edit, writes };
+	};
+
+	it('opens as its name, F2 as its code, on one line', () => {
+		const { edit } = field('AT');
+		expect(edit).toMatchObject({
+			value: 'Austria',
+			asWritten: { value: 'AT' }
+		});
+		expect(edit.among).toBe(false);
+	});
+
+	it.each([
+		['a name', 'Germany', 'DE'],
+		['a name in other capitals', ' gerMANY ', 'DE'],
+		['a code', 'AT', 'AT'],
+		['a code that is another one’s name', 'DE', 'DE'],
+		['a name two codes share', 'Paid', 'Paid'],
+		['such a name with its code, as the cell shows it', 'Paid · PD', 'PD'],
+		['what is neither', 'Atlantis', 'Atlantis']
+	])('takes %s', async (_, typed, written) => {
+		expect(await field('AT').writes(typed)).toBe(written);
+		expect(await field(null).writes(typed)).toBe(written);
+	});
+
+	it('opens as its code where its name wouldn’t lead back to it', () => {
+		expect(field('P').edit.value).toBe('P');
+		expect(field('X1').edit.value).toBe('X1');
+	});
+
+	it('takes the name of a number, and a number as before', async () => {
+		const levels = { 1: 'Low', 3: 'High' };
+		const { edit, writes } = field(1, levels);
+		expect(edit.value).toBe('Low');
+		expect(await writes('high')).toBe('3');
+		expect(await writes('2')).toBe('2');
+	});
+
+	it('keeps a text without a name in its field of several lines', () => {
+		expect(field('Ring twice.').edit).toMatchObject({
+			value: 'Ring twice.',
+			among: true
+		});
+	});
+});
+
 describe('a change of a value', () => {
 	it.each([
 		['its view knows why', shown(1, { why: 'By a formula.' }), 'By a formula.'],

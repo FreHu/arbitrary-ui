@@ -7,6 +7,9 @@ import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import { isNumberList } from '@arbitrary-ui/core/infer/edit-numbers';
 import { periodKey } from '@arbitrary-ui/core/infer/shapes/buckets';
 import { wordsOf } from '@arbitrary-ui/core/infer/keys';
+import { own } from '@arbitrary-ui/core/infer/record';
+import { valueText } from '@arbitrary-ui/core/infer/table';
+import { codeNamed } from '@arbitrary-ui/core/infer/value-names';
 import { formatValue } from '@arbitrary-ui/core/infer/values';
 import {
 	dateReader,
@@ -121,8 +124,9 @@ export function changeOf(s: RenderSettings, v: ShownValue): Change {
 			})
 		};
 	}
-	const like = isEmpty(value) ? likeColumn(s, v) : undefined;
-	const typed = like ? like.typed : typedValue(s, v, written);
+	const like = isEmpty(value) ? likeOthers(s, v) : undefined;
+	const spelled = like ? like.typed : typedValue(s, v, written);
+	const typed = withNames(s, v, spelled, written);
 	const write = (to: string) => editing.write(path, to);
 	const toWrite = (to: string) => typed?.written(to) ?? to;
 	// Written the reader's way in the file too, there is nothing for F2 to swap to.
@@ -134,9 +138,11 @@ export function changeOf(s: RenderSettings, v: ShownValue): Change {
 			column,
 			value: typed?.text ?? written,
 			label: t('table.editCell', { column: v.label }),
-			...place(!typed && typeof value === 'string'),
+			...place(!spelled && !swaps && typeof value === 'string'),
 			...(swaps && { asWritten: { value: written, save: write } }),
-			...((like?.raw ?? (!typed && spelledInFile(s, v))) && { raw: true }),
+			...((like?.raw ?? (!spelled && !swaps && spelledInFile(s, v))) && {
+				raw: true
+			}),
 			says: (to, plain) => {
 				if (typeof value !== 'number') return undefined;
 				if (!editing.turnsToText(path, plain ? to : toWrite(to)))
@@ -193,6 +199,44 @@ export function saveTyped(
 		return readTypedTime(to, undefined)
 			? t('table.editTimeOther', { example })
 			: t('table.editTimeMissing', { example });
+	}
+}
+
+/**
+ * Lets a value be changed by the name the options give it: the field opens with the name, and a name typed goes into
+ * the file as its code. Anything else typed is written as `spelled` writes it. A name that doesn't lead back to this
+ * value, as two codes share it, opens as the code.
+ */
+function withNames(
+	s: RenderSettings,
+	{ path, value, options }: Pick<ShownValue, 'path' | 'value' | 'options'>,
+	spelled: ColumnEdit | undefined,
+	written: string
+): ColumnEdit | undefined {
+	const values = options?.values;
+	if (!values || !Object.keys(values).length) return spelled;
+	const code = isEmpty(value) ? undefined : valueText(value);
+	const name = code === undefined ? undefined : own(values, code);
+	const leadsBack = name !== undefined && codeNamed(values, name) === code;
+	return {
+		...spelled,
+		text: leadsBack ? name : (spelled?.text ?? written),
+		written: (typed) => {
+			const to = codeNamed(values, typed);
+			return to === undefined ? spelled?.written(typed) : inFile(to);
+		},
+		refused: (typed) =>
+			codeNamed(values, typed) === undefined
+			&& (spelled?.refused?.(typed) ?? false)
+	};
+
+	/** Writes a code as its column does, where the file's locale reads its texts as other values: `ja` for `true`. */
+	function inFile(to: string): string {
+		if (!options?.reading) return to;
+		const [other] =
+			s.edit?.columnSamples(path, (x) => !isEmpty(x) && valueText(x) === to)
+			?? [];
+		return other?.written ?? to;
 	}
 }
 
@@ -253,6 +297,15 @@ const atMidnight = ({ value }: Sample, read: DateReader) =>
 		? (read(value)?.ms ?? NaN) % DAY_MS === 0
 		: /[T ]00:00(:00(\.0+)?)?(Z|[+-][\d:]+)?$/.test(String(value));
 
+/** Gives the way to fill an empty value: by a name its column's values have, else as the others are written (likeOthers). */
+export function likeColumn(
+	s: RenderSettings,
+	v: ColumnPlace
+): { typed?: ColumnEdit; raw?: boolean } {
+	const { typed, raw } = likeOthers(s, v);
+	return { typed: withNames(s, { ...v, value: undefined }, typed, ''), raw };
+}
+
 /**
  * Gives the way to fill an empty value the way the reader writes one, written as the others of its column are: a day
  * in their order, a time in their zone, a number with their separators. One value alone may not tell (`1.234`, a
@@ -260,7 +313,7 @@ const atMidnight = ({ value }: Sample, read: DateReader) =>
  * and times each by their own, whatever texts are among them. `raw`: they are dates or numbers and none tells; what
  * is typed is then written as typed.
  */
-export function likeColumn(
+function likeOthers(
 	s: RenderSettings,
 	v: ColumnPlace
 ): { typed?: ColumnEdit; raw?: boolean } {

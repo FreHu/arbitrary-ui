@@ -2646,7 +2646,7 @@ table:
   editNumbersEmpty: 'Type at least one number, or cancel (Esc).'
   # Names a list of numbers that has no name of its own to a screen reader: "Change List of numbers".
   numberList: 'List of numbers'
-  # Hint under such a field when it holds a date or a number the way the reader writes one, not as
+  # Hint under such a field when it holds a date, a number or a value's name as the reader writes it, not as
   # written in the file: the F2 key swaps the field to the text as written there.
   editAsWritten: 'F2 shows it as written in the file'
   # Hint under a field that holds a date or a number only as written in the file: its spelling there has no other.
@@ -4196,8 +4196,8 @@ keys:
   listTodo: 'In a markdown text: make a line a todo; tick a todo or clear it'
   listNest: 'In a markdown list: put an item under the one above, or take it out'
   listMove: 'In a markdown list: move an item with its sub-items'
-  # F2 a second time, inside the field of a date or a number that opened in your own spelling.
-  editAsWritten: 'In a date or number: switch between the way you write it and as written in the file'
+  # F2 a second time, inside the field of a date, a number or a value with a name that opened as you would type it.
+  editAsWritten: 'In a date, a number or a value with a name: switch between the way you write it and as written in the file'
   editUndo: 'Undo the last change'
   editRedo: 'Redo the last undone change'
   app: 'Panes'

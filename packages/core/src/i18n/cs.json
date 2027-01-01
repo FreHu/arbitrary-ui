@@ -1677,7 +1677,7 @@
 	"keys.listTodo": "V textu v Markdownu: udělat z řádku úkol; úkol odškrtnout nebo odškrtnutí zrušit",
 	"keys.listNest": "V seznamu v Markdownu: zařadit položku pod tu nad ní, nebo ji vysunout o úroveň výš",
 	"keys.listMove": "V seznamu v Markdownu: přesunout položku i s podpoložkami",
-	"keys.editAsWritten": "U datumu nebo čísla: přepnout mezi tím, jak ho píšete vy, a jak je zapsané v souboru",
+	"keys.editAsWritten": "U datumu, čísla nebo hodnoty s názvem: přepnout mezi tím, jak ho píšete vy, a jak je zapsané v souboru",
 	"keys.editUndo": "Vrátit poslední změnu",
 	"keys.editRedo": "Znovu provést poslední vrácenou změnu",
 	"keys.app": "Panely",
