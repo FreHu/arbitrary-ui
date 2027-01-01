@@ -1101,6 +1101,24 @@ export class ColumnModel {
 		this.available.filter(this.isHidden).map((c) => this.labelOf(c))
 	);
 
+	/**
+	 * Lists the headings of the data's own columns the table doesn't show: hidden ones, and those the `columns` option
+	 * leaves out, which the menu doesn't list either. Whoever sends the data sends them all the same.
+	 */
+	readonly unseenLabels = $derived.by(() => {
+		const shown = new Set(this.available.filter((c) => !this.isHidden(c)));
+		return this.#host
+			.columns()
+			.filter(
+				(c) =>
+					!shown.has(c)
+					&& !isInternalKey(c)
+					&& !isIdColumn(c, this.#host.settings.ids)
+					&& !(c === '__typename' && this.#sameTypename)
+			)
+			.map((c) => this.labelOf(c));
+	});
+
 	aggLabel = (fn: Aggregate, c: ColumnKey) =>
 		aggregateLabel(fn, this.offersOf(c)[0] === 'date');
 

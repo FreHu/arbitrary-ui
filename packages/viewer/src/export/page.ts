@@ -3,10 +3,11 @@ import {
 	bytesToBase64
 } from '@arbitrary-ui/core/infer/formats/base64';
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
-import type {
-	AuiOptions,
-	OptionLayers,
-	Path
+import {
+	layeredOptions,
+	type AuiOptions,
+	type OptionLayers,
+	type Path
 } from '@arbitrary-ui/core/infer/aui';
 import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
 import type {
@@ -18,11 +19,7 @@ import { fixedClock } from '@arbitrary-ui/core/infer/formula/fixed-clock';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { packColumns } from '@arbitrary-ui/core/infer/json-columns/pack';
 import { unpackColumns } from '@arbitrary-ui/core/infer/json-columns/unpack';
-import {
-	isMarkdownName,
-	MarkdownDoc,
-	parseMarkdown
-} from '@arbitrary-ui/core/infer/markdown';
+import { isMarkdownName, MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { embedMaxBytes } from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
 import {
 	masked,
@@ -33,22 +30,22 @@ import { resolvedLanguage, translator } from '@arbitrary-ui/core/i18n/index';
 import { inLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import {
 	documentFiles,
-	documentLinks,
 	FolderFiles
 } from '@arbitrary-ui/core/input/document-files';
-import {
-	folderOf,
-	folderPath,
-	urlPath
-} from '@arbitrary-ui/core/input/folder-path';
-import { textIn } from '@arbitrary-ui/core/input/text-in';
+import { folderOf, folderPath } from '@arbitrary-ui/core/input/folder-path';
 import { optionFiles } from '@arbitrary-ui/core/input/option-files';
 import {
 	carriedFiles,
 	carriedNotes
 } from '@arbitrary-ui/core/input/carried-files';
 import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
-import { type CarriedFile } from '@arbitrary-ui/core/input/masked-file';
+import {
+	linksFor,
+	optionsBeside,
+	readData,
+	type CarriedFile
+} from '@arbitrary-ui/core/input/masked-file';
+import { isDataName } from '@arbitrary-ui/core/infer/file-names';
 import { onlyUsed, usedKeys } from '@arbitrary-ui/core/infer/used-keys';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 import { fontFaces, withoutFonts, withUsedFonts } from './fonts';
@@ -629,10 +626,12 @@ export async function exportParts(
 				files.delete(b.path);
 	const unlinked =
 		folder?.linked
-		&& unlinkedIn(carried.value, carried, files, [
-			...beside,
-			...(folder.unticked ?? [])
-		]);
+		&& (await unlinkedIn(
+			carried,
+			files,
+			[...beside, ...(folder.unticked ?? [])],
+			doc.format.locale
+		));
 	const { checks, ...said } = pageWarnings(
 		{ ...source, auiOptions: all, embedded },
 		carried.value,
@@ -721,30 +720,62 @@ const HIDDEN = `:root[data-${RAN}] #${PLAIN_ID}{display:none}`;
 
 /**
  * Lists the links that lead to a file of `listed` which isn't among `files`, those that go, in the document and in
- * each markdown file that goes, by its path; undefined where there are none.
+ * each file that goes, by its path: in markdown, and where the `link` option leads in data. Those in a file the
+ * document embeds are in the document, which draws it. Undefined where there are none.
  */
-function unlinkedIn(
-	value: unknown,
-	options: Pick<ExportedDoc, 'auiOptions' | 'schemaOptions'>,
+async function unlinkedIn(
+	doc: Pick<ExportedDoc, 'value' | 'auiOptions' | 'schemaOptions' | 'path'>,
 	files: ReadonlyMap<string, CarriedFile>,
-	listed: readonly string[]
-): Record<string, string[]> | undefined {
+	listed: readonly string[],
+	locale: string | undefined
+): Promise<Record<string, string[]> | undefined> {
 	const stays = new Set(listed.filter((path) => !files.has(path)));
-	const out: [string, string[]][] = [];
-	const look = (at: string, value: unknown, o: Partial<OptionLayers>) => {
-		const written = documentLinks(value, o).flatMap((l) => {
-			const path = l.web
-				? undefined
-				: folderPath(folderOf(at), urlPath(l.href) ?? '');
-			return path && stays.has(path) ? [l.href] : [];
-		});
-		if (written.length) out.push([at, written]);
+	if (!stays.size) return undefined;
+	const folder = new FolderFiles(listed);
+	const out = new Map<string, Set<string>>();
+	const look = (
+		at: string,
+		dir: string,
+		value: unknown,
+		options: Partial<OptionLayers>,
+		place?: Path
+	) => {
+		for (const f of documentFiles(value, dir, folder, options, place)) {
+			if (f.shown || !stays.has(f.path)) continue;
+			const known = out.get(at);
+			if (known) known.add(f.written);
+			else out.set(at, new Set([f.written]));
+		}
 	};
-	look('', value, options);
-	for (const [path, file] of files)
-		if (file.text && !file.unlooked && isMarkdownName(path))
-			look(path, parseMarkdown(textIn(file.bytes)), {});
-	return out.length ? Object.fromEntries(out) : undefined;
+	look('', '', doc.value, doc, doc.path);
+	const embedded = new Set(
+		doc.value instanceof MarkdownDoc
+			? doc.value.blocks.flatMap((b) => (b.kind === 'embed' ? [b.path] : []))
+			: []
+	);
+	const read = (path: string) => Promise.resolve(files.get(path)?.bytes);
+	for (const [path, file] of files) {
+		if (!file.text || file.unlooked || !isDataName(path)) continue;
+		const { auiOptions } = await optionsBeside(path, read);
+		const around = { value: doc.value, auiOptions: doc.auiOptions, dir: '' };
+		const options = embedded.has(path)
+			? layeredOptions(auiOptions, linksFor(path, around) ?? {})
+			: auiOptions;
+		// Data leads somewhere by an option alone.
+		if (
+			!isMarkdownName(path)
+			&& !Object.values(options).some((o) => o.link || o.format)
+		)
+			continue;
+		const data = await readData(path, file.bytes, auiOptions, locale);
+		if (!data) continue;
+		look(path, folderOf(path), data.value, { auiOptions });
+		if (embedded.has(path))
+			look('', folderOf(path), data.value, { auiOptions: options });
+	}
+	return out.size
+		? Object.fromEntries([...out].map(([at, links]) => [at, [...links]]))
+		: undefined;
 }
 
 /** Reads the files a markdown page embeds as it carries them, masked, by where each shows. */

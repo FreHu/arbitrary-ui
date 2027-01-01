@@ -4,6 +4,7 @@ import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { masked } from '@arbitrary-ui/core/infer/as-shown';
 import { isDataName } from '@arbitrary-ui/core/infer/file-names';
+import { isLog } from '@arbitrary-ui/core/infer/locate';
 import { namedLeftOut } from '@arbitrary-ui/core/infer/left-out';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import {
@@ -132,7 +133,8 @@ const LOOKED_INTO = 8 * 1024 * 1024;
 const NAMED_FIELDS = 5;
 
 /** Words the fields of a file that are hidden, and those masked. */
-export function coveredSaid({ hidden, masked }: CoveredFields): Said[] {
+export function coveredSaid({ hidden, masked, whole }: CoveredFields): Said[] {
+	if (whole) return [{ text: t('exportFiles.whole'), warn: false }];
 	const said = (
 		key: 'exportFiles.hidden' | 'exportFiles.masked',
 		of: string[]
@@ -150,21 +152,19 @@ export function coveredSaid({ hidden, masked }: CoveredFields): Said[] {
 /** Says which fields of the document, and of the files it shows, are hidden and go out all the same. */
 export async function hiddenNotes(
 	d: DocumentToExport,
-	folder: Folder | undefined
+	folder: Folder | undefined,
+	/** Holds the part of the document that went out. */
+	part: PartOut
 ): Promise<string[]> {
-	const { value, auiOptions } = d.work;
-	const { keys } = d.settings.format ?? {};
-	const own = coveredFields(value, auiOptions, keys).hidden;
+	const { value, auiOptions } = part;
+	const own = ownCovered(d, part).hidden;
 	const notes = own.length
 		? coveredSaid({ hidden: own, masked: [] }).map((s) => s.text)
 		: [];
 	if (!folder || !(value instanceof MarkdownDoc)) return notes;
-	const shown = documentFiles(
-		masked(value, auiOptions),
-		'',
-		new FolderFiles(folder.files),
-		{ auiOptions }
-	);
+	const shown = documentFiles(value, '', new FolderFiles(folder.files), {
+		auiOptions
+	});
 	for (const { path } of shown.filter((f) => f.shown)) {
 		const { hidden } = await fieldsOf(path, folder.read, d).catch(() => NONE);
 		for (const { text } of coveredSaid({ hidden, masked: [] }))
@@ -172,6 +172,14 @@ export async function hiddenNotes(
 	}
 	return notes;
 }
+
+/** Finds the fields hidden and masked in what goes out of the document. */
+export const ownCovered = (d: DocumentToExport, part: PartOut) =>
+	coveredFields(part.value, {
+		...part,
+		format: d.settings.format,
+		log: isLog(d.format)
+	});
 
 const NONE: CoveredFields = { hidden: [], masked: [] };
 
@@ -192,12 +200,15 @@ export async function fieldsOf(
 			).map(([key, { mask }]) => [key, { ...auiOptions[key], mask }])
 		)
 	};
-	if (!Object.values(options).some((o) => o.hidden || o.mask)) return NONE;
 	const bytes = await read(path);
 	if (!bytes || bytes.length > LOOKED_INTO) return NONE;
 	const data = await readData(path, bytes, auiOptions);
 	return data
-		? coveredFields(data.value, options, d.settings.format?.keys)
+		? coveredFields(data.value, {
+				auiOptions: options,
+				format: d.settings.format,
+				log: !!data.parsed?.log
+			})
 		: NONE;
 }
 

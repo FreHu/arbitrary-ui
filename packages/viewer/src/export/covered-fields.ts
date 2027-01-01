@@ -1,18 +1,33 @@
-// Names the fields of a file that its options hide or mask, as the page heads them: what whoever sends it should know.
+// Names the fields of a file that the page doesn't show though the file holds them, and those its options mask, as the
+// page heads them: what whoever sends it should know.
 import {
 	optionsAt,
 	type AuiOptions,
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
-import { placedOptions } from '@arbitrary-ui/core/infer/as-shown';
+import { placedOptions, wholeMasked } from '@arbitrary-ui/core/infer/as-shown';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
+import { unseenColumns } from '../report';
 import { fieldLabel } from '../render/field-label';
 
 /** Holds the headings of the fields a file has that are hidden, still in it, and of those masked. */
 export interface CoveredFields {
 	hidden: string[];
 	masked: string[];
+	/** Says a mask covers the whole file: no field of it is named. */
+	whole?: true;
+}
+
+/** Says what a value is shown by. */
+export interface ShownBy {
+	auiOptions: AuiOptions;
+	schemaOptions?: AuiOptions;
+	format?: FormatOptions;
+	/** Says where the value sits in the document the options are for. */
+	path?: Path;
+	/** Says it was read from a log, whose rare fields show. */
+	log?: boolean;
 }
 
 /** Remembers the fields looked at, by their way from the top, every item of a list as one: rows share their fields. */
@@ -21,21 +36,26 @@ interface Seen {
 	in: Map<string, Seen>;
 }
 
-/** Finds the fields of `value` that `options` hide or mask, each once. */
+/**
+ * Finds the fields of `value` the page doesn't show, each once: the columns its tables leave out (unseenColumns) and
+ * those hidden elsewhere, in an object or in a cell; and the fields a mask covers.
+ */
 export function coveredFields(
 	value: unknown,
-	options: AuiOptions,
-	keys: FormatOptions['keys']
+	{ auiOptions, schemaOptions, format = {}, path: top = [], log }: ShownBy
 ): CoveredFields {
+	if (wholeMasked(auiOptions)) return { hidden: [], masked: [], whole: true };
 	const hidden = new Set<string>();
 	const masked = new Set<string>();
-	const out = () => ({ hidden: [...hidden], masked: [...masked] });
-	if (!Object.values(options).some((o) => o.hidden || o.mask)) return out();
 	const s = {
-		auiOptions: placedOptions(value, options),
-		format: { keys }
+		auiOptions: placedOptions(value, auiOptions, top),
+		schemaOptions,
+		format
 	};
-	const path: (string | number)[] = [];
+	const path: (string | number)[] = [...top];
+	const covers = [auiOptions, schemaOptions ?? {}].some((options) =>
+		Object.values(options).some((o) => o.hidden || o.mask)
+	);
 	const walk = (v: unknown, holder: unknown, seen: Seen) => {
 		const at = path as Path;
 		if (!seen.done) {
@@ -55,17 +75,28 @@ export function coveredFields(
 			path.pop();
 		}
 	};
-	if (value instanceof MarkdownDoc) {
+	if (!covers) {
+		// No field but a table's column goes unseen.
+	} else if (value instanceof MarkdownDoc) {
 		/** Walks a part of the text at its place in the document: its blocks' own fields are no data. */
 		const part = (at: Path, v: unknown) => {
 			path.push(...at);
 			walk(v, undefined, { done: true, in: new Map() });
-			path.length = 0;
+			path.length = top.length;
 		};
 		part(['frontMatter'], value.frontMatter);
 		for (const [i, b] of value.blocks.entries())
 			if (b.kind === 'data') part(['blocks', i, 'value'], b.value);
 			else if (b.kind === 'table') part(['blocks', i, 'rows'], b.rows);
 	} else walk(value, undefined, { done: true, in: new Map() });
-	return out();
+	const unseen = unseenColumns(value, auiOptions, {
+		format,
+		schemaOptions,
+		at: top,
+		log
+	});
+	return {
+		hidden: [...new Set([...unseen, ...hidden])].filter((f) => !masked.has(f)),
+		masked: [...masked]
+	};
 }

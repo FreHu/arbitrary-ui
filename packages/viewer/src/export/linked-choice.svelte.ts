@@ -5,8 +5,8 @@
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 import { t, uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { PlainKey } from '@arbitrary-ui/core/i18n/index';
-import { masked } from '@arbitrary-ui/core/infer/as-shown';
 import { reasonOf } from '@arbitrary-ui/core/infer/guards';
+import { namedLeftOut } from '@arbitrary-ui/core/infer/left-out';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { embedMaxBytes } from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
 import { formatBytes } from '@arbitrary-ui/core/infer/values/bytes-and-rates';
@@ -27,18 +27,15 @@ import {
 	type LinkedFile
 } from '../render/diagram/linked-files.svelte.ts';
 import { inBackground } from '../render/in-background';
-import { coveredFields, type CoveredFields } from './covered-fields';
-import {
-	partToExport,
-	type DocumentToExport,
-	type PageWork
-} from './export-page';
+import type { CoveredFields } from './covered-fields';
+import type { DocumentToExport } from './export-page';
 import {
 	besideOf,
 	coveredSaid,
 	fieldsOf,
 	isSide,
 	lineOf,
+	ownCovered,
 	placesAmong,
 	walkOf,
 	type Folder,
@@ -54,6 +51,9 @@ const LEFT_FOR: Record<LeftOutFor, PlainKey> = {
 	unreadable: 'exportFiles.unreadable',
 	settings: 'exportFiles.settings'
 };
+
+/** Names at most this many of the files that stop an export. */
+const NAMED_STOPS = 3;
 
 /** Remembers the files ticked and unticked while a document is open. */
 export class Ticks {
@@ -90,6 +90,10 @@ export class LinkedChoice {
 	readonly #said = new SvelteMap<string, Said[]>();
 	/** Holds how large the files are that a linked document leads to, once that is open. */
 	readonly #sizes = new SvelteMap<string, number>();
+	/** Says why each file that is there stays out, as soon as one look at it tells. */
+	readonly #leftFor = new SvelteMap<string, LeftOutFor>();
+	/** Names the files that stop the export: shown, or beside one that is, and not to be read. */
+	#stops = $state.raw<readonly string[]>([]);
 	#plan = $state.raw<Planned>();
 	#bytes = $state<number>();
 	/** Ends once every file that goes as the ticks start was looked at: only then is `going` whole. */
@@ -121,9 +125,7 @@ export class LinkedChoice {
 		this.ticks = o.ticks;
 		this.#weight = o.weight;
 		this.saves = `${d.title}.${o.page ? 'html' : 'zip'}`;
-		this.own = coveredSaid(
-			coveredFields(d.work.value, d.work.auiOptions, d.settings.format?.keys)
-		);
+		this.own = coveredSaid(ownCovered(d, part));
 		const named = documentFiles(
 			part.value,
 			'',
@@ -184,17 +186,11 @@ export class LinkedChoice {
 	static async of(
 		d: DocumentToExport,
 		folder: Folder,
-		work: Pick<PageWork, 'select'>,
+		/** Holds what goes out of the document. */
+		part: PartOut,
 		o: { page: boolean; ticks: Ticks; weight: () => Promise<number> }
 	): Promise<LinkedChoice | undefined> {
-		const { schemaOptions } = d.settings;
-		const part: PartOut = o.page
-			? await partToExport(d, work)
-			: {
-					value: masked(d.work.value, d.work.auiOptions),
-					auiOptions: d.work.auiOptions
-				};
-		const choice = new LinkedChoice(d, folder, { ...part, schemaOptions }, o);
+		const choice = new LinkedChoice(d, folder, part, o);
 		// Files it shows may be documents whose links are the page's own: only reading them tells.
 		if (choice.#linked.length) {
 			choice.looked = choice.#start().then(
@@ -231,7 +227,11 @@ export class LinkedChoice {
 			...plan.left.flatMap(({ path }) => (direct.has(path) ? [path] : []))
 		];
 		this.#take(plan);
-		if ([...failed.keys()].some((path) => !reached.has(path))) {
+		const stops = [...failed.keys()].filter((path) => !reached.has(path));
+		if (stops.length) {
+			for (const path of this.#shown)
+				this.#block(path, plan, failed, new Set());
+			this.#stops = stops;
 			this.working = false;
 			return false;
 		}
@@ -270,6 +270,7 @@ export class LinkedChoice {
 
 	#take(plan: Planned) {
 		for (const [path, file] of plan.files) this.#known.set(path, file);
+		for (const { path, why } of plan.left) this.#leftFor.set(path, why);
 		this.#plan = plan;
 	}
 
@@ -357,11 +358,7 @@ export class LinkedChoice {
 	}
 
 	readonly #left = $derived(
-		new Map(
-			this.#plan?.left.flatMap(({ path, why }) =>
-				this.#blocked.has(path) ? [] : [[path, why] as const]
-			)
-		)
+		new Map([...this.#leftFor].filter(([path]) => !this.#blocked.has(path)))
 	);
 
 	/** Names the linked files unticked, for the page to show their links as words. */
@@ -381,7 +378,9 @@ export class LinkedChoice {
 	boxOf(node: FileNode): { checked: boolean; fixed: boolean } | undefined {
 		const { key, shown, found } = node.file;
 		if (found !== 'file' || node.inside) return undefined;
-		if (this.#shown.includes(key)) return { checked: true, fixed: true };
+		if (this.#left.has(key)) return undefined;
+		if (this.#shown.includes(key))
+			return { checked: !this.#blocked.has(key), fixed: true };
 		// What a document that stays behind shows or links to stays with it.
 		const over = node.id.split('\n').slice(0, -1);
 		const along = over.every((k) => this.#shown.includes(k) || this.#ticked(k));
@@ -408,7 +407,8 @@ export class LinkedChoice {
 		);
 		const on = can.filter((p) => this.#ticked(p));
 		if (can.length && on.length === can.length) return 'all';
-		return on.length || this.ticks.on.size ? 'some' : 'none';
+		const deeper = [...this.ticks.on].some((p) => this.#ticked(p));
+		return on.length || deeper ? 'some' : 'none';
 	}
 
 	/** Ticks every linked file, or none where all are. */
@@ -417,7 +417,8 @@ export class LinkedChoice {
 		this.ticks.off.clear();
 		if (none) {
 			this.ticks.on.clear();
-			for (const path of this.#linked) this.ticks.off.add(path);
+			for (const path of this.#linked)
+				if (!this.#left.has(path)) this.ticks.off.add(path);
 		}
 		inBackground(this.#follow());
 	}
@@ -433,9 +434,11 @@ export class LinkedChoice {
 	/** Gives what is said under a file's name. */
 	saidOf({ file }: FileNode): readonly Said[] {
 		const why = this.#blocked.get(file.key);
-		return why === undefined
+		if (why !== undefined) return [{ text: why, warn: true }];
+		const left = this.#left.get(file.key);
+		return left === undefined
 			? (this.#said.get(file.key) ?? [])
-			: [{ text: why, warn: true }];
+			: [{ text: t(LEFT_FOR[left]), warn: false }];
 	}
 
 	/** Counts the files that go along, those that say how another shows aside. */
@@ -446,8 +449,18 @@ export class LinkedChoice {
 		).length;
 	}
 
-	/** Says how many files go along, and how large the export gets. */
+	/** Says a file the document shows can't be read, so nothing can be exported. */
+	get stopped(): boolean {
+		return this.#stops.length > 0;
+	}
+
+	/** Says how many files go along, and how large the export gets; or which file stops it. */
 	get total(): string {
+		if (this.#stops.length)
+			return t('exportFiles.stops', {
+				files: namedLeftOut(this.#stops.map(baseName), NAMED_STOPS),
+				count: this.#stops.length
+			});
 		const n = this.count;
 		const files = t('exportFiles.count', {
 			n: formatCount(n, uiLanguage()),

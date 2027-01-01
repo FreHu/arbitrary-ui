@@ -2295,6 +2295,11 @@ exportFiles:
   hidden: '{count, plural, one {{fields} is hidden in the table, but still in the file.} other {{fields} are hidden in the table, but still in the file.}}'
   # The same: fields whose values a mask replaces, in the file too.
   masked: '{count, plural, one {{fields} is masked.} other {{fields} are masked.}}'
+  # The same: a mask covers the whole file, which then holds the mask alone.
+  whole: 'All of it is masked.'
+  # In place of how many files go along: a file the document shows can't be read, so nothing can be exported. {files}
+  # names a few of them, {count} counts them all.
+  stops: "Can't export: {files} can't be read, and {count, plural, one {belongs} other {belong}} to what the document shows."
   # Brief message after an export: what is hidden in a file the document shows. {said} is the sentence above.
   inFile: '{file}: {said}'
   # Under a linked file that can't go along: {file}, which belongs to it, can't be read.

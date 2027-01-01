@@ -73,7 +73,7 @@
 			{/if}
 		</div>
 		<p
-			class="total"
+			class={['total', { warn: choice.stopped }]}
 			aria-live="polite"
 			aria-busy={choice.working}
 		>

@@ -641,6 +641,9 @@
 		);
 		if (at && !at.querySelector('.au-table')) answerAt(at, why);
 	}
+	const shownFormat = $derived(
+		openLink?.words ? { ...format, linkAsWords: openLink.words } : format
+	);
 	const rendering: RenderSettings = {
 		get fileOptions() {
 			return auiOptions;
@@ -649,7 +652,7 @@
 			return shownOptions;
 		},
 		get format() {
-			return format;
+			return shownFormat;
 		},
 		get root() {
 			return doc.value;

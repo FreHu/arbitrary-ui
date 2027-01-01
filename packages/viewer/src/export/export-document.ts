@@ -7,7 +7,11 @@
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 import { type Catalog } from '@arbitrary-ui/core/i18n/index';
 import { t, uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
-import { holdsMasked, wholeMasked } from '@arbitrary-ui/core/infer/as-shown';
+import {
+	holdsMasked,
+	masked,
+	wholeMasked
+} from '@arbitrary-ui/core/infer/as-shown';
 import {
 	canCopyWithAddedFields,
 	copiedAs,
@@ -35,6 +39,7 @@ import type { ExportAs } from './export-as';
 import { withoutFonts } from './fonts';
 import {
 	makePage,
+	partToExport,
 	maskNotesOf,
 	whyRefused,
 	type ComparedFiles,
@@ -42,7 +47,7 @@ import {
 	type PageWork
 } from './export-page';
 import { LinkedChoice, type FileAsker } from './linked-choice.svelte.ts';
-import { hiddenNotes, readOnce } from './linked-plan';
+import { hiddenNotes, readOnce, type PartOut } from './linked-plan';
 import { pack } from './page';
 export { maskNotesOf } from './export-page';
 export type { ComparedFiles, DocumentToExport, TextFile } from './export-page';
@@ -143,18 +148,22 @@ export async function exportDocument(
 	// The page's code is asked for once, by the dialog, which weighs it, or by the export.
 	let code: ReturnType<ExportHost['runtime']> | undefined;
 	const once = { ...host, runtime: () => (code ??= host.runtime()) };
+	const part: PartOut = {
+		...(page
+			? await partToExport(d, { select })
+			: {
+					value: masked(d.work.value, d.work.auiOptions),
+					auiOptions: d.work.auiOptions
+				}),
+		schemaOptions: d.settings.schemaOptions
+	};
 	const choice =
 		folder && (page || !d.comparison)
-			? await LinkedChoice.of(
-					d,
-					folder,
-					{ select },
-					{
-						page,
-						ticks: asker.ticksOf(of),
-						weight: () => weightOf(page, d, once)
-					}
-				)
+			? await LinkedChoice.of(d, folder, part, {
+					page,
+					ticks: asker.ticksOf(of),
+					weight: () => weightOf(page, d, once)
+				})
 			: undefined;
 	if (choice && !(await asker.ask(choice)))
 		return { saved: 'cancelled', notes: [] };
@@ -167,7 +176,10 @@ export async function exportDocument(
 	const out = await (page ? pageExport(ready, once) : zipExport(ready, once));
 	return choice
 		? out
-		: { ...out, notes: [...(await hiddenNotes(d, folder)), ...out.notes] };
+		: {
+				...out,
+				notes: [...(await hiddenNotes(d, folder, part)), ...out.notes]
+			};
 }
 
 /** Gives about how much an export weighs without the files that go along: the page's code and styles, and the data. */

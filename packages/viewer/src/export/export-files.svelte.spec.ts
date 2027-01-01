@@ -4,6 +4,8 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
+import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
+import type { ColumnKey } from '@arbitrary-ui/core/infer/shape';
 import { shownToExport } from '../preview-page/export-testing';
 import type { ToolbarExports } from '../preview-page/toolbar';
 import { useSaver } from '../render/download';
@@ -229,8 +231,71 @@ describe('the dialog of an export that links to files', () => {
 		);
 	});
 
-	it('stops where a file the document shows can’t be read, as without it', async () => {
+	it('names the columns a table leaves out, as it names hidden ones, and a file masked whole', async () => {
+		const files = {
+			'cols.json': '[{"id":1,"a":1,"b":{"x":1}},{"id":2,"a":2,"b":{"x":2}}]',
+			'cols.aui.json': '{"$":{"columns":["id"]}}',
+			'whole.json': '[{"id":4711}]',
+			'whole.aui.json': '{"$":{"mask":true}}'
+		};
+		const { done, asker } = await exporting(
+			{ text: '[c](cols.json) [w](whole.json)' },
+			{ files }
+		);
+		await settled();
+		const text = () => dialog().element().textContent;
+		await expect
+			.poll(text)
+			.toContain(t('exportFiles.hidden', { fields: 'A and B', count: 2 }));
+		await expect.poll(text).toContain(t('exportFiles.whole'));
+		// Read with the line, as it stands under it.
+		await expect
+			.element(row('cols.json'))
+			.toHaveAccessibleDescription(
+				t('exportFiles.hidden', { fields: 'A and B', count: 2 })
+			);
+		asker.answer(false);
+		await done;
+	});
+
+	it('keeps what can’t go out of the list as all is unticked', async () => {
+		const files = {
+			...FILES,
+			'w.xml': '<r><a>4711</a></r>',
+			'w.aui.json': '{"a":{"mask":true}}',
+			'broken.json': '[1]',
+			'broken.aui.json': '{"a":'
+		};
+		const { done, asker } = await exporting(
+			{ text: '[m](method.md) [w](w.xml) [b](broken.json)' },
+			{ files }
+		);
+		await settled();
+		const out = () =>
+			[...document.querySelectorAll('li.out')].map((e) => e.textContent);
+		await expect.poll(out).toHaveLength(2);
+		const before = out();
+		const one = page.getByRole('checkbox', {
+			name: t('linked.linked', { n: '1' })
+		});
+		await one.click();
+		await settled();
+		expect(out()).toEqual(before);
+		await expect.element(one).not.toBeChecked();
+		expect(row('w.xml').elements()).toHaveLength(0);
+		asker.answer(false);
+		await done;
+	});
+
+	it('stops where a file the document shows can’t be read, and says so before', async () => {
 		const { saved, done } = await exporting({}, { locked: ['map.png'] });
+		await settled();
+		await expect
+			.poll(() => document.querySelector('.total')?.textContent?.trim())
+			.toBe(t('exportFiles.stops', { files: 'map.png', count: 1 }));
+		await expect.element(box('map.png')).not.toBeChecked();
+		expect(row('map.png').element().textContent).not.toContain('0 B');
+		expect(dialog().element().textContent).toContain('EBUSY');
 		await now().click();
 		await expect(done).rejects.toThrow('map.png');
 		expect(saved).toEqual([]);
@@ -245,6 +310,25 @@ describe('the dialog of an export that links to files', () => {
 		expect(dialog().element().textContent).not.toContain('pay');
 		asker.answer(false);
 		await done;
+	});
+
+	it('names after the save what the page holds and doesn’t show, and nothing select left out', async () => {
+		const note = async (text: string, auiOptions: AuiOptions) => {
+			const { done } = await exporting({ name: 'd.json', text, auiOptions });
+			return (await done).notes;
+		};
+		const rows = '[{"id":1,"pay":1},{"id":2,"pay":2}]';
+		const hidden = t('exportFiles.hidden', { fields: 'Pay', count: 1 });
+		expect(await note(rows, { $: { columns: ['id'] as ColumnKey[] } })).toEqual(
+			[hidden]
+		);
+		expect(await note(rows, { pay: { hidden: true } })).toEqual([hidden]);
+		const both = `{"rows":${rows},"other":{"z":1}}`;
+		const select = { select: '$.rows' };
+		expect(await note(both, { $: select, z: { hidden: true } })).toEqual([]);
+		expect(
+			await note(both, { $: select, '$.rows[].pay': { hidden: true } })
+		).toEqual([hidden]);
 	});
 
 	it('asks for a zip too, and not where no linked file would go', async () => {

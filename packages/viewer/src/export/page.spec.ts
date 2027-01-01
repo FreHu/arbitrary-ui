@@ -346,6 +346,37 @@ describe('files an exported page carries', () => {
 		expect(html).toContain(`type="${PACKED_TYPE}" ${FILE_PATH}="shader.frag"`);
 	});
 
+	it('lists the links to a file left out, in markdown, by the link option and in an embed', async () => {
+		const text = (s: string) => new TextEncoder().encode(s);
+		const files: Record<string, Uint8Array> = {
+			'out.csv': text('a\n1\n'),
+			'd/rows.json': text('[{"f":"../out.csv"},{"f":"b.md"}]'),
+			'd/rows.aui.json': text('{"f":{"link":"f"}}'),
+			'd/b.md': text('[o](../out.csv)'),
+			'e.json': text('[{"f":"./out.csv"}]')
+		};
+		const html = await exportHtml(
+			{ js: '', css: '' },
+			{
+				...doc(md('[r](d/rows.json) [b](d/b.md)\n\n[E](e.json "embed")\n')),
+				auiOptions: { f: { link: 'f' } }
+			},
+			{
+				folder: {
+					files: Object.keys(files),
+					read: (p) => Promise.resolve(files[p]),
+					linked: new Set(['d/rows.json', 'd/b.md'])
+				}
+			}
+		);
+		const { unlinked } = JSON.parse(await docOf(html)) as ExportedDoc;
+		expect(unlinked).toEqual({
+			'': ['out.csv'],
+			'd/rows.json': ['../out.csv'],
+			'd/b.md': ['../out.csv']
+		});
+	});
+
 	it('carries no copy of the text itself where the text links to itself', async () => {
 		const html = await exportHtml(
 			{ js: '', css: '' },

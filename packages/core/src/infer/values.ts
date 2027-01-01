@@ -247,6 +247,8 @@ export interface FormatOptions {
 	clock?: FixedClock;
 	/** Told as a formula that reads the clock is compiled (CompileOptions): an exported page then says its day. */
 	onclock?: (moment: boolean) => void;
+	/** Tells which links show as words, leading nowhere: to files an exported page was made without. */
+	linkAsWords?: (href: string) => boolean;
 	/** Chooses headings as readable labels ("Order Number") or the property names ("orderNumber"). */
 	keys?: 'labels' | 'names';
 	/**
@@ -670,9 +672,12 @@ export function formatValue(
 		if (numeric > 0) direction = 'good';
 		else if (numeric < 0) direction = 'bad';
 	}
+	// A link to a file an exported page was made without is its words.
+	const leads = (href: string | undefined) =>
+		href !== undefined && !o.linkAsWords?.(href);
 	// A "link" option makes the cell a link to the address its formula gives for the item. An image's
 	// href is its source, so a link would replace the image.
-	const link =
+	const made =
 		typeof fieldOptions?.link === 'string' && f.kind !== 'image'
 			? linkFor(
 					fieldOptions.link,
@@ -680,6 +685,7 @@ export function formatValue(
 					formulaClock(o)
 				)
 			: undefined;
+	const link = made && leads(made.href) ? made : undefined;
 	// A tooltip repeating what the cell already shows is noise; a named value shows the raw one.
 	let title = named !== undefined && !apart ? f.text : f.title;
 	if (apart) title = undefined;

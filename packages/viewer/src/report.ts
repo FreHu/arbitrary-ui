@@ -729,6 +729,67 @@ const stateOf = (
 		settings
 	});
 
+/**
+ * Lists the headings of the columns the document's tables don't show, though the data has them
+ * (ColumnModel.unseenLabels). The tables in a column's cells are looked at as one, where a `columns` option may leave
+ * out some of theirs.
+ */
+export function unseenColumns(
+	value: unknown,
+	auiOptions: AuiOptions,
+	{
+		format,
+		schemaOptions,
+		at = [],
+		log
+	}: {
+		format: FormatOptions;
+		schemaOptions?: AuiOptions;
+		at?: Path;
+		log?: boolean;
+	}
+): string[] {
+	const out = new Set<string>();
+	const inCells = Object.values(auiOptions).some((o) => o.columns);
+	eachTable(
+		value,
+		auiOptions,
+		schemaOptions,
+		at,
+		(v, top, optionsAt, shown) => {
+			const look = (v: unknown, place: TablePlace) => {
+				const drawn = drawnTable(v, place, optionsAt, format);
+				if (!drawn) return undefined;
+				const settings = settingsApart({
+					...shown,
+					schemaOptions,
+					format,
+					log
+				});
+				const state = stateOf(drawn, place, settings);
+				for (const label of state.columns.unseenLabels) out.add(label);
+				state.rows.dispose();
+				for (const c of inCells ? drawn.shape.columns : []) {
+					const items = drawn.shape.rows.flatMap(({ cells }) => {
+						const cell = cells[c];
+						return Array.isArray(cell) ? (cell as unknown[]) : [];
+					});
+					const inner: TablePlace = {
+						path: [...place.path, 0, c],
+						key: c,
+						parent: undefined,
+						depth: place.depth + 2
+					};
+					if (mayHoldTables(items, inner)) look(items, inner);
+				}
+				return true;
+			};
+			return look(v, top);
+		}
+	);
+	return [...out];
+}
+
 /** Lists the tables whose `scatter` option draws no dot, each by its path, and why. */
 export function scattersWithoutDots(
 	value: unknown,

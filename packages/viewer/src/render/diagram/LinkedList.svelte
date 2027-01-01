@@ -81,6 +81,10 @@
 		lines.filter((l) => l.kind !== 'heading' && l.kind !== 'note')
 	);
 
+	const uid = $props.id();
+	/** Names what is said under a line, for a screen reader to read with it. */
+	const saidId = (line: Line) => `${uid}-${lines.indexOf(line)}`;
+
 	let root = $state<HTMLElement>();
 	let active = $state<string>();
 	const tabStop = $derived(
@@ -236,6 +240,10 @@
 					aria-selected={line.id === current}
 					aria-level={line.depth + 1}
 					aria-expanded={open}
+					aria-describedby={line.kind === 'file'
+					&& picks?.saidOf(line.node).length
+						? saidId(line)
+						: undefined}
 					aria-checked={line.kind === 'file'
 						? picks?.boxOf(line.node)?.checked
 						: undefined}
@@ -341,14 +349,16 @@
 					{/if}
 				</div>
 				{#if picks && line.kind === 'file'}
-					{#each picks.saidOf(line.node) as said (said.text)}
-						<p
-							class={['said', { warn: said.warn }]}
-							style:--depth={line.depth}
-						>
-							{said.text}
-						</p>
-					{/each}
+					<div id={saidId(line)}>
+						{#each picks.saidOf(line.node) as said (said.text)}
+							<p
+								class={['said', { warn: said.warn }]}
+								style:--depth={line.depth}
+							>
+								{said.text}
+							</p>
+						{/each}
+					</div>
 				{/if}
 			</li>
 		{/if}

@@ -11,9 +11,9 @@ import './export.css';
 const WORDS = 'Words of the report, one after another.\n\n'.repeat(60);
 const FILES: Record<string, string> = {
 	'data/orders.csv':
-		'id,mail,note\n1,ann@example.com,kept\n2,bo@example.com,kept\n3,cy@example.com,kept\n',
+		'id,mail,note,go,to\n1,ann@example.com,kept,leads nowhere,gone.md\n2,bo@example.com,kept,leads on,../docs/method.md\n3,cy@example.com,kept,stays,\n',
 	'data/orders.aui.json':
-		'{"id":{"label":"Order"},"mail":{"mask":true},"note":{"hidden":true}}',
+		'{"id":{"label":"Order"},"mail":{"mask":true},"note":{"hidden":true},"to":{"hidden":true},"go":{"link":"to"}}',
 	'data/orders.css': '.au-table th { color: rgb(1, 2, 3); }',
 	'docs/method.md': `# Method\n\n[the orders](../data/orders.csv) [the report](../report.md) [raw](raw.csv) [this text](method.md)\n\n[Rows](rows.csv "embed")\n\n${WORDS}## Prices\n\nEach.\n\n${WORDS}`,
 	'docs/rows.csv': 'city\nBrno\n'
@@ -198,7 +198,11 @@ describe('the keyboard and the other buttons of the mouse', () => {
 describe('a link to a file whoever exported left out', () => {
 	it('shows as words, in the document and in a linked file', async () => {
 		await draw({
-			unlinked: { '': ['gone.csv'], 'docs/method.md': ['./raw.csv'] }
+			unlinked: {
+				'': ['gone.csv'],
+				'docs/method.md': ['./raw.csv'],
+				'data/orders.csv': ['gone.md']
+			}
 		});
 		await expect.element(link('method')).toBeVisible();
 		await expect.element(page.getByText('gone')).toBeVisible();
@@ -208,6 +212,11 @@ describe('a link to a file whoever exported left out', () => {
 		await expect.element(page.getByText('raw')).toBeVisible();
 		expect(link('raw').elements()).toHaveLength(0);
 		await expect.element(link('the orders')).toBeVisible();
+		// The link option of a table makes none either.
+		await link('the orders').click();
+		await expect.element(page.getByText('leads nowhere')).toBeVisible();
+		expect(link('leads nowhere').elements()).toHaveLength(0);
+		await expect.element(link('leads on')).toBeVisible();
 	});
 });
 

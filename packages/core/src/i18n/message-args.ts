@@ -653,8 +653,10 @@ export interface MessageArgs {
 	'exportFiles.out': { n: string | number };
 	'exportFiles.pageOf': { files: string | number; size: string | number };
 	'exportFiles.settings': never;
+	'exportFiles.stops': { count: number; files: string | number };
 	'exportFiles.title': { file: string | number };
 	'exportFiles.unreadable': never;
+	'exportFiles.whole': never;
 	'exportFiles.zipOf': { files: string | number; size: string | number };
 	'extension.alwaysOnFor': { site: string | number };
 	'extension.canonicalElsewhere': never;
