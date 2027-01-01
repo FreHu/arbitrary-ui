@@ -1038,6 +1038,7 @@ export interface MessageArgs {
 	'link.several': { file: string | number };
 	'linked.alone': never;
 	'linked.drawing': never;
+	'linked.expandLevel': never;
 	'linked.expanded': { count: number; n: string | number };
 	'linked.failed': never;
 	'linked.failedBecause': { reason: string | number };
@@ -1047,6 +1048,7 @@ export interface MessageArgs {
 	'linked.isThis': never;
 	'linked.linked': { n: string | number };
 	'linked.list': never;
+	'linked.menu': { file: string | number };
 	'linked.missing': { n: string | number };
 	'linked.modeDiagram': never;
 	'linked.modeDiagramTitle': never;

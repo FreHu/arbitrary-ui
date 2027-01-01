@@ -151,15 +151,19 @@
 		if (node ? !node.opens : id !== undefined || !nodes.some((n) => n.opens))
 			return;
 		e.preventDefault();
+		openMenu(e.clientX, e.clientY, node);
+	}
+	/** Opens the menu of `node`'s document, or of the one shown, at a point of the window. */
+	function openMenu(x: number, y: number, node: FileNode | undefined) {
+		const expand = (oneLevel: boolean) => () =>
+			inBackground(expandAll(node, oneLevel));
 		menu = {
-			x: e.clientX,
-			y: e.clientY,
+			x,
+			y,
 			items: [
 				{ title: node?.file.name ?? name ?? '' },
-				{
-					label: t('common.expandAll'),
-					onclick: () => inBackground(expandAll(node))
-				},
+				{ label: t('linked.expandLevel'), onclick: expand(true) },
+				{ label: t('common.expandAll'), onclick: expand(false) },
 				{
 					label: t('common.collapseAll'),
 					onclick: () => {
@@ -170,8 +174,8 @@
 			]
 		};
 	}
-	async function expandAll(node: FileNode | undefined) {
-		const work = model.expandAll(node);
+	async function expandAll(node: FileNode | undefined, oneLevel: boolean) {
+		const work = model.expandAll(node, oneLevel);
 		if (node) await diagram?.hold(node.id, work);
 		const all = await work;
 		if (!node) await diagram?.fit();
@@ -311,6 +315,10 @@
 				{matches}
 				{current}
 				{modes}
+				onmenu={(button, node) => {
+					const r = button.getBoundingClientRect();
+					openMenu(r.left, r.bottom + 4, node);
+				}}
 			/>
 		{:else}
 			<div

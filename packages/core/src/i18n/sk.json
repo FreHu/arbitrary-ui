@@ -920,6 +920,8 @@
 	"linked.isThis": "tento dokument",
 	"linked.isAbove": "otvorený vyššie",
 	"linked.open": "Vypísať súbory v {file}",
+	"linked.expandLevel": "Rozbaliť o jednu úroveň",
+	"linked.menu": "Menu pre {file}",
 	"linked.expanded": "{count, plural, one {Otvoril sa prvý {n} dokument. Pokračujte rozbalením niektorého z ostatných.} few {Otvorili sa prvé {n} dokumenty. Pokračujte rozbalením niektorého z ostatných.} many {Otvorilo sa prvých {n} dokumentu. Pokračujte rozbalením niektorého z ostatných.} other {Otvorilo sa prvých {n} dokumentov. Pokračujte rozbalením niektorého z ostatných.}}",
 	"linked.reading": "Načítava sa…",
 	"linked.failed": "Súbor sa nepodarilo prečítať.",

@@ -221,8 +221,10 @@ describe('the diagram of the files a markdown file shows and links to', () => {
 		await show(beside);
 		await pick(t('linked.modeDiagram'));
 		await expect.poll(() => boxes()[0]).toContain(t('linked.notFound'));
-		rightClick(document.querySelector('.au-linked-box .head')!);
-		await page.getByRole('menuitem', { name: t('common.expandAll') }).click();
+		await page
+			.getByRole('button', { name: t('linked.menu', { file: 'report.md' }) })
+			.click();
+		await page.getByRole('menuitem', { name: t('linked.expandLevel') }).click();
 		await expect.poll(boxes).toHaveLength(2);
 		rightClick(document.querySelector('.au-linked-box .head')!);
 		await page.getByRole('menuitem', { name: t('common.collapseAll') }).click();

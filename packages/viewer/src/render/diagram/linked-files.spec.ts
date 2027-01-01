@@ -304,6 +304,22 @@ describe('Expand all', () => {
 		expect(openNames(lines())).toEqual([]);
 	});
 
+	it('opens one level at a time, a document open elsewhere too', async () => {
+		const { model, lines } = await opened(
+			{
+				'a.md': '[b](b.md) [c](c.md)',
+				'b.md': '[c](c.md)',
+				'c.md': '[d](d.md)',
+				'd.md': ''
+			},
+			'a.md'
+		);
+		await model.expandAll(undefined, true);
+		expect(openNames(lines())).toEqual(['b.md', 'c.md']);
+		await model.expandAll(undefined, true);
+		expect(openNames(lines())).toEqual(['b.md', 'c.md', 'c.md', 'd.md']);
+	});
+
 	it('stops at its limit and says so', async () => {
 		const { model } = await opened(ring(EXPANDED + 20), '0.md');
 		expect(await model.expandAll()).toBe(false);

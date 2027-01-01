@@ -4,6 +4,8 @@
 	import { inBackground } from '../in-background';
 	import { whenCut } from '../tooltip.svelte.ts';
 	import { composing, plainKey } from '../typing';
+	import IconEllipsis from '~icons/lucide/ellipsis';
+	import BoxHandle from './BoxHandle.svelte';
 	import { elbowPath } from './edge-path';
 	import LinkedFileLine from './LinkedFileLine.svelte';
 	import type {
@@ -33,7 +35,8 @@
 		format,
 		matches,
 		current,
-		modes
+		modes,
+		onmenu
 	}: {
 		model: LinkedFilesModel;
 		/** Holds the name of the document shown. */
@@ -46,6 +49,8 @@
 		current?: string;
 		/** Shows the buttons that pick how the files show, beside the zoom's. */
 		modes: Snippet;
+		/** Opens the menu of a box's document under `button`; `node` unset, of the one shown. */
+		onmenu: (button: HTMLElement, node?: FileNode) => void;
 	} = $props();
 
 	const boxes = $derived(layOutLinked(model));
@@ -137,7 +142,8 @@
 	function onpointerdown(e: PointerEvent) {
 		if (e.button !== 0) return;
 		const target = e.target as Element;
-		selected = target.closest<HTMLElement>('.row[data-place]')?.dataset.place;
+		selected = target.closest<HTMLElement>('[data-place]:not(.head)')?.dataset
+			.place;
 		// A press there is the button's or the link's own, not the start of a drag.
 		if (!target.closest('button, a')) view.grab(e);
 	}
@@ -181,12 +187,14 @@
 			`.row[data-place="${CSS.escape(id)}"] a`
 		);
 
+	/** Gives the middle of a box's row as it is drawn, below the box's own border and the row's. */
+	const rowMiddle = (row: number) => rowTop(row) + ROW_HEIGHT / 2 + 1.5;
 	function line(box: LinkedBox): string {
 		const from = boxes[box.from!.box];
 		return elbowPath(
 			{
 				x: from.x + BOX_WIDTH,
-				y: from.y + rowTop(box.from!.row) + ROW_HEIGHT / 2
+				y: from.y + rowMiddle(box.from!.row)
 			},
 			{ x: box.x, y: box.y + (box.below ? 0 : HEADER_HEIGHT / 2) },
 			box.below
@@ -254,6 +262,19 @@
 						>
 							{box.node?.file.folder}
 						</span>
+						{#if box.node || box.rows.some((n) => n.opens)}
+							<button
+								class="menu"
+								tabindex="-1"
+								aria-haspopup="menu"
+								aria-label={t('linked.menu', {
+									file: box.node?.file.name ?? name
+								})}
+								onclick={(e) => onmenu(e.currentTarget, box.node)}
+							>
+								<IconEllipsis aria-hidden="true" />
+							</button>
+						{/if}
 					</div>
 					{#each box.rows as node, r (node.id)}
 						{const { file } = $derived(node)}
@@ -279,17 +300,6 @@
 								{format}
 								grouped={false}
 							/>
-							{#if node.opens}
-								<button
-									class="handle"
-									tabindex="-1"
-									aria-label={t('linked.open', { file: file.name })}
-									aria-expanded={!!node.read}
-									onclick={() => inBackground(toggle(node))}
-								>
-									{node.read ? '−' : '+'}
-								</button>
-							{/if}
 						</div>
 					{/each}
 					{#if !box.rows.length}
@@ -317,6 +327,20 @@
 						</button>
 					{/if}
 				</div>
+			{/each}
+			{#each boxes as box (box.node?.id ?? TOP)}
+				{#each box.rows as node, r (node.id)}
+					{#if node.opens}
+						<BoxHandle
+							x={box.x + BOX_WIDTH}
+							y={box.y + rowMiddle(r)}
+							closed={!node.read}
+							label={t('linked.open', { file: node.file.name })}
+							place={node.id}
+							onclick={() => inBackground(toggle(node))}
+						/>
+					{/if}
+				{/each}
 			{/each}
 		</div>
 	</div>
@@ -434,30 +458,25 @@
 			font-size: var(--text-xs);
 			color: var(--color-muted);
 		}
-		/* On the box's edge, where its line leaves. */
-		.handle {
-			position: absolute;
-			right: -0.5rem;
+		.menu {
+			flex: none;
+			margin-left: auto;
 			display: grid;
 			place-items: center;
-			width: 1rem;
-			height: 1rem;
-			border: 1px solid var(--color-line-strong);
-			border-radius: 9999px;
-			background-color: var(--color-surface);
-			font-size: 0.75rem;
-			line-height: 1;
-			color: var(--color-ink-soft);
+			width: 1.5rem;
+			height: 1.5rem;
+			margin-right: -0.25rem;
+			border-radius: var(--radius-sm);
+			color: var(--color-muted);
+			& > :global(svg) {
+				width: 1rem;
+				height: 1rem;
+			}
 			@media (hover: hover) {
 				&:hover {
-					background-color: var(--color-subtle);
+					background-color: var(--color-tint);
+					color: var(--color-ink);
 				}
-			}
-			/* A finger's room around it. */
-			&::after {
-				content: '';
-				position: absolute;
-				inset: -0.375rem;
 			}
 		}
 		.spot {

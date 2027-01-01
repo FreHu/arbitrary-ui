@@ -51,6 +51,7 @@
 		schemaNote,
 		unusedForms
 	} from './diagram-schema';
+	import BoxHandle from './BoxHandle.svelte';
 	import { elbowPath } from './edge-path';
 	import Minimap from './Minimap.svelte';
 	import ModeButtons from './ModeButtons.svelte';
@@ -933,8 +934,6 @@
 		for (const ch of box.key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
 		return `var(${slotVar(h % MAX_SERIES)})`;
 	}
-	/** Sets the size of the handle a line leaves a row from. */
-	const HANDLE = 16;
 </script>
 
 <!-- How many matches the row or header stands for: a field's name, and its values in every row. -->
@@ -1315,17 +1314,13 @@
 				{#each box.rows as row, r (r)}
 					{#if row.back === undefined && (row.closed || row.child !== undefined)}
 						{const shape = $derived(row.closed ?? boxes[row.child!].shape)}
-						<button
-							class={['handle', { closed: !!row.closed }]}
-							tabindex="-1"
-							aria-hidden="true"
-							style:left="{box.x + BOX_WIDTH - HANDLE / 2}px"
-							style:top="{box.y + row.top + ROW_HEIGHT / 2 - HANDLE / 2}px"
+						<BoxHandle
+							x={box.x + BOX_WIDTH}
+							y={box.y + row.top + ROW_HEIGHT / 2}
+							closed={!!row.closed}
 							onclick={() =>
 								row.closed ? open.add(shape) : open.delete(shape)}
-						>
-							{row.closed ? '+' : '−'}
-						</button>
+						/>
 					{/if}
 				{/each}
 			{/each}
@@ -1657,32 +1652,6 @@
 			&.stray {
 				border-radius: 9999px;
 				box-shadow: 0 0 0 1.5px var(--color-warn);
-			}
-		}
-		/* Where a row's line leaves its box: open (−) or put away (+). */
-		.handle {
-			position: absolute;
-			display: grid;
-			place-items: center;
-			width: 16px;
-			height: 16px;
-			padding: 0;
-			border: 1px solid var(--color-line-strong);
-			border-radius: 9999px;
-			background-color: var(--color-surface);
-			font-family: var(--font-sans);
-			font-size: 0.75rem;
-			line-height: 1;
-			color: var(--color-ink-soft);
-			cursor: pointer;
-			&.closed {
-				border-color: var(--color-accent-solid);
-				color: var(--color-key);
-			}
-			@media (hover: hover) {
-				&:hover {
-					background-color: var(--color-subtle);
-				}
 			}
 		}
 		.jump,

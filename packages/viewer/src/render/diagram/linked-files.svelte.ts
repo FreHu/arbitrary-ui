@@ -156,7 +156,6 @@ export interface FileNode {
 }
 
 /** Says a mask may cover any name of a document. Never added to: not state. */
-// eslint-disable-next-line svelte/prefer-svelte-reactivity
 const NONE: ReadonlySet<string> = new Set();
 
 /** Separates the keys in a node's id: no path holds it. */
@@ -273,8 +272,10 @@ export class LinkedFilesModel {
 	 * Opens the documents under `from`, or all from the document shown, level by level. Each opens once, at the first
 	 * place it is met: opened at every place, documents that link to each other would be listed without end. Resolves
 	 * to false where it stopped at EXPANDED documents.
+	 *
+	 * `oneLevel` opens the nearest level that has one closed, and no more: every one in it, open elsewhere or not.
 	 */
-	async expandAll(from?: FileNode): Promise<boolean> {
+	async expandAll(from?: FileNode, oneLevel = false): Promise<boolean> {
 		const closed = this.#closed;
 		// Worked with here alone: not state.
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity
@@ -285,7 +286,8 @@ export class LinkedFilesModel {
 			const fresh: FileNode[] = [];
 			for (const node of level) {
 				const { key } = node.file;
-				if (!node.opens || node.read || met.has(key)) continue;
+				if (!node.opens || node.read) continue;
+				if (!oneLevel && met.has(key)) continue;
 				if (fresh.length === left) break;
 				met.add(key);
 				fresh.push(node);
@@ -301,6 +303,7 @@ export class LinkedFilesModel {
 			// Opened together once read: the list and the drawing move once a level.
 			for (const { id } of fresh) this.open.add(id);
 			if (!left) return false;
+			if (oneLevel && fresh.length) return true;
 			level = level.flatMap((node) =>
 				this.open.has(node.id)
 					? this.under({ ...node, read: this.#read.get(node.file.key) })
