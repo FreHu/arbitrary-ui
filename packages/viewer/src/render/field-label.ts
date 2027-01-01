@@ -34,26 +34,48 @@ export const nameLabel = (
  * another has the same name without it. It takes a field's path, and its options where the view has settled them.
  */
 export function fieldLabels(s: LabelSettings, names: Iterable<string>) {
-	let prefixed: Set<string> | undefined;
+	let prefixed: ReadonlySet<string> | undefined;
 	return (
 		at: Path,
 		options: Pick<FieldOptions, 'label'> | undefined = optionsAt(s, at)
-	): Label => {
-		const key = String(at.at(-1));
-		if (options?.label !== undefined && s.format.keys !== 'names')
-			return asLabel(options.label);
-		prefixed ??= prefixNeeded(names);
-		return nameLabel(key, s.format, prefixed.has(key));
-	};
+	): Label =>
+		headingOf(s, at, options, () => (prefixed ??= prefixNeeded(names)));
 }
 
-/** Finds the heading of the field at `at`, in the object `holder`. */
+/** Gives the field at `at` its label, else its name in words; `prefixed` is asked only for one without a label. */
+function headingOf(
+	{ format }: LabelSettings,
+	at: Path,
+	options: Pick<FieldOptions, 'label'> | undefined,
+	prefixed: () => ReadonlySet<string>
+): Label {
+	if (options?.label !== undefined && format.keys !== 'names')
+		return asLabel(options.label);
+	const key = String(at.at(-1));
+	return nameLabel(key, format, prefixed().has(key));
+}
+
+/** Remembers which names of an object need their prefix: a list of search results asks for the same one in each line. */
+const PREFIXED = new WeakMap<object, ReadonlySet<string>>();
+
+const NONE: ReadonlySet<string> = new Set();
+
+function prefixedIn(holder: unknown): ReadonlySet<string> {
+	if (!isPlainObject(holder)) return NONE;
+	let prefixed = PREFIXED.get(holder);
+	if (!prefixed) {
+		prefixed = prefixNeeded(Object.keys(holder));
+		PREFIXED.set(holder, prefixed);
+	}
+	return prefixed;
+}
+
+/** Finds the heading of the field at `at`, in the object `holder`, whose names are read once. */
 export const fieldLabel = (
 	s: LabelSettings,
 	at: Path,
 	holder: unknown
-): Label =>
-	fieldLabels(s, isPlainObject(holder) ? Object.keys(holder) : [])(at);
+): Label => headingOf(s, at, optionsAt(s, at), () => prefixedIn(holder));
 
 /** Finds the heading of the field the value at `path` is, or is in a list of; undefined where it is in none. */
 export function nearestLabel(

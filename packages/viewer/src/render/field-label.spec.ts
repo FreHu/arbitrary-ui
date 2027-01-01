@@ -29,6 +29,25 @@ describe('a field’s heading', () => {
 		]);
 	});
 
+	it('reads an object’s names once, however many of its fields are asked for', () => {
+		let read = 0;
+		const fields = Object.fromEntries(
+			Array.from({ length: 50 }, (_, i) => [`k${i}`, i])
+		);
+		const holder = new Proxy(fields, {
+			ownKeys(target) {
+				read++;
+				return Reflect.ownKeys(target);
+			}
+		});
+		const s = { ...under({}), root: { holder } };
+		for (const k of Object.keys(fields)) {
+			fieldLabel(s, ['holder', k], holder);
+			nearestLabel(s, ['holder', k]);
+		}
+		expect(read).toBe(1);
+	});
+
 	it('of a value in a list is that of the field that holds the list', () => {
 		const s = { ...under({ qty: { label: 'Pieces' } }), root: undefined };
 		expect(nearestLabel(s, ['qty', 2, 0])).toBe('Pieces');
