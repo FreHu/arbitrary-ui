@@ -774,9 +774,9 @@ export class ValueScan {
 		return this.#list.done && this.#next === this.#list.size;
 	}
 
-	/** Tells whether the scan has come to a value whose shown text isn't in yet (ValueList.addShown). */
+	/** Tells whether the scan has come to a value whose shown text isn't in yet (ValueList.addShown). One with no values never does. */
 	get waiting() {
-		return !this.done && this.#next >= this.#list.readable;
+		return this.#next < this.#list.size && this.#next >= this.#list.readable;
 	}
 
 	/**

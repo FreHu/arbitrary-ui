@@ -543,3 +543,25 @@ describe('occurrences', () => {
 		]);
 	});
 });
+
+describe('a scan that waits for the texts values show as', () => {
+	it.each([[[]], [{}], [[{}, []]]])(
+		'is through a document with no values, %j, for which none come',
+		(empty) => {
+			const list = new ValueList(empty, true, true);
+			const scan = new ValueScan(list, valueMatcher({ text: 'a' })!);
+			expect(scan.step()).toBe(true);
+			expect(scan.waiting).toBe(false);
+		}
+	);
+
+	it('waits at a value whose text isn’t in yet', () => {
+		const list = new ValueList(['a', 'b'], true, true);
+		const scan = new ValueScan(list, valueMatcher({ text: 'b' })!);
+		expect(scan.step()).toBe(false);
+		expect(scan.waiting).toBe(true);
+		list.addShown([null, null]);
+		expect(scan.step()).toBe(true);
+		expect(scan.total).toBe(1);
+	});
+});
