@@ -104,6 +104,7 @@ describe('files saved from the preview', () => {
 			'img/dot.png': DOT,
 			'cities.csv': CITIES,
 			'typed.md': '# As on disk\n',
+			'team.md': '# Team\n\n[People](people.csv), [the plan](plan-a.csv)\n',
 			'plan-a.csv': 'id,city\n1,Brno\n2,Praha\n',
 			'plan-b.csv': 'id,city\n1,Brno\n2,Plzeň\n',
 			'big.parquet': big,
@@ -195,6 +196,47 @@ describe('files saved from the preview', () => {
 					[...document.images].some((i) => i.naturalWidth === 5)
 				);
 				assert.ok(!(await exported.content()).includes('ann@example.com'));
+			});
+		}));
+
+	test('a text with links asks which of the files go, then where the page goes', () =>
+		vs.run('linked-files-asked', async (code) => {
+			const { page, step, folder } = code;
+			await step('open team.md in the preview and click Export');
+			await openFile(page, 'team.md');
+			await explorerMenu(page, 'team.md', 'Open Arbitrary UI to the Side');
+			const view = preview(page);
+			await previewShows(view, 'Team');
+			await exportButton(view).click();
+			const dialog = view.getByRole('dialog');
+			await dialog.getByText('people.csv').waitFor();
+			await dialog.getByText('Email is masked.').waitFor();
+
+			await page.screenshot({
+				path: join(screenshotDir('vscode-ui-tests'), 'linked-files-dialog.png')
+			});
+
+			await step('untick the plan, and Enter exports: the save dialog opens');
+			await dialog.getByText('plan-a.csv').click();
+			await page.keyboard.press('Enter');
+			const file = join(folder, 'team.html');
+			await answerSaveDialog(page, file);
+			await savedMessage(code, 'team.html');
+			const html = readFileSync(file, 'utf8');
+			assert.deepEqual(
+				[...html.matchAll(/data-path="([^"]+)"/g)].map(([, path]) => path),
+				['people.csv', 'people.aui.json']
+			);
+
+			await step('offline, People opens in the page, and the plan is words');
+			await offline(file, async (exported) => {
+				await exported.getByText('the plan').waitFor();
+				assert.equal(
+					await exported.getByRole('link', { name: 'the plan' }).count(),
+					0
+				);
+				await exported.getByRole('link', { name: 'People' }).click();
+				await exported.getByText('Ann', { exact: true }).waitFor();
 			});
 		}));
 
