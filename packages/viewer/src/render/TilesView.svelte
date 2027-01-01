@@ -2,30 +2,12 @@
 	// Shows objects as tiles in a grid, as a file manager shows icons: each an image it holds, or the
 	// icon a column's `icons` option gives its value, over its name. The name is the title field's
 	// value as shown in a cell, its link too; a right-click offers the host's actions on the row.
-	import type { Component } from 'svelte';
-	import IconArchive from '~icons/lucide/archive';
-	import IconBookOpen from '~icons/lucide/book-open';
-	import IconFilePlus from '~icons/lucide/file-plus';
-	import IconClipboard from '~icons/lucide/clipboard';
-	import IconFolderPlus from '~icons/lucide/folder-plus';
-	import IconSparkles from '~icons/lucide/sparkles';
+	import { TILE_DRAWINGS } from './tile-icons';
 	import IconCircleAlert from '~icons/lucide/circle-alert';
-	import IconLock from '~icons/lucide/lock';
-	import IconSlidersHorizontal from '~icons/lucide/sliders-horizontal';
-	import IconFile from '~icons/lucide/file';
-	import IconFileCode from '~icons/lucide/file-code';
-	import IconFileJson from '~icons/lucide/file-json';
-	import IconFileText from '~icons/lucide/file-text';
-	import IconFilm from '~icons/lucide/film';
-	import IconFolder from '~icons/lucide/folder';
-	import IconImage from '~icons/lucide/image';
-	import IconMusic from '~icons/lucide/music';
-	import IconTable from '~icons/lucide/table';
 	import {
 		EACH,
 		type FieldOptions,
 		type Path,
-		type TileIcon,
 		optionsAt
 	} from '@arbitrary-ui/core/infer/aui';
 	import { type Row } from '@arbitrary-ui/core/infer/shape';
@@ -81,27 +63,6 @@
 
 	const s = settings();
 
-	const ICONS: Record<TileIcon, Component<{ class?: string }>> = {
-		folder: IconFolder,
-		file: IconFile,
-		'file-text': IconFileText,
-		'file-json': IconFileJson,
-		'file-code': IconFileCode,
-		table: IconTable,
-		image: IconImage,
-		music: IconMusic,
-		video: IconFilm,
-		archive: IconArchive,
-		'book-open': IconBookOpen,
-		'file-plus': IconFilePlus,
-		'folder-plus': IconFolderPlus,
-		clipboard: IconClipboard,
-		settings: IconSlidersHorizontal,
-		sparkles: IconSparkles,
-		alert: IconCircleAlert,
-		lock: IconLock
-	};
-
 	/** Sets how big the tiles are, as the `tileSize` option says; medium unset. */
 	const size = $derived(fieldOptions?.tileSize ?? 'medium');
 
@@ -150,7 +111,7 @@
 		const own = columnOptions.get(k!);
 		const name = ownEntry(own?.icons ?? {}, v);
 		return {
-			Icon: name ? ICONS[name] : IconCircleAlert,
+			Icon: name ? TILE_DRAWINGS[name] : IconCircleAlert,
 			text: valueName(raw, own) ?? v
 		};
 	}

@@ -1,5 +1,6 @@
 // Lists an opened folder's files as a document the viewer shows as a table: its subfolders and files
 // one level at a time (details), or every file below it nested by folder (tree).
+import { FILE_TYPE_ICONS } from '@arbitrary-ui/viewer/render/file-types';
 import {
 	TILE_SIZES,
 	type AuiOptions,
@@ -281,31 +282,16 @@ export const KIND_COLUMNS: DetailsReader = {
 /** Lists the keys of the columns that start hidden and are read only once shown. */
 export const readOnShow = () => ['ignored', ...fileColumns().map((c) => c.key)];
 
-/** Picks the icon a file's tile shows by its type: a folder, and files by what they hold. */
+/** Picks the icon a tile shows by its type: a folder's or file's, or one of the home page's own. */
 const TYPE_ICONS: Record<string, TileIcon> = {
-	folder: 'folder',
-	...Object.fromEntries(
-		Object.entries({
-			'file-json': 'json jsonc json5 ndjson jsonl geojson ipynb har',
-			'file-code':
-				'yaml yml xml toml ini html htm css scss less js mjs cjs jsx ts mts cts tsx svelte vue graphql gql sql py rb go rs java kt c h cpp cs php sh ps1 bat lua',
-			table: 'csv tsv xlsx xls ods parquet',
-			'file-text': 'md markdown txt log pdf docx doc odt rtf',
-			image: 'png jpg jpeg webp gif avif heic heif tif tiff bmp svg',
-			music: 'mp3 wav flac ogg oga opus m4a aac mid midi',
-			video: 'mp4 webm mov mkv',
-			archive: 'zip gz tgz tar 7z rar bz2 xz zst',
-			// The home page's own tiles (HOME_TILES in routes/app/home.ts).
-			'book-open': 'examples',
-			'file-plus': 'open-files',
-			clipboard: 'paste',
-			'folder-plus': 'open-folder',
-			settings: 'settings',
-			sparkles: 'whats-new'
-		} satisfies Partial<Record<TileIcon, string>>).flatMap(([icon, types]) =>
-			types.split(' ').map((type) => [type, icon as TileIcon])
-		)
-	)
+	...FILE_TYPE_ICONS,
+	// The home page's own tiles (HOME_TILES in routes/app/home.ts).
+	examples: 'book-open',
+	'open-files': 'file-plus',
+	paste: 'clipboard',
+	'open-folder': 'folder-plus',
+	settings: 'settings',
+	'whats-new': 'sparkles'
 };
 
 /**
