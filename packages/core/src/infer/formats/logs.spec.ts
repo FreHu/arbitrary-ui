@@ -316,6 +316,15 @@ describe('parseLog', () => {
 		}
 	});
 
+	it('reads a log whose redraws are its entries, as a training script prints over itself', () => {
+		const steps = Array.from(
+			{ length: 100 },
+			(_, i) => `step=${i + 1} loss=0.${i} acc=0.${i}`
+		).join('\r');
+		const log = parseLog(`${steps}\nSaved\n`);
+		expect([log?.format, log?.rows.length]).toEqual(['logfmt', 101]);
+	});
+
 	it('not a log: CSV, prose, a single line', () => {
 		expect(parseLog('id,total\n1,5\n2,7')).toBeUndefined();
 		expect(

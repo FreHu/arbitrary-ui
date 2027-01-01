@@ -54,28 +54,29 @@ const SAMPLE = 50;
 
 /**
  * Gives the first lines that tell a log's format, each as what stands on it. A line here ends at `\n`, so that a
- * progress bar, which redraws itself with a `\r` alone, counts once however often it does. A text with no `\n`
- * before its end has its lines ended by `\r`.
+ * progress bar, which redraws itself with a `\r` alone, counts once however often it does; with `redraws`, each
+ * redraw is a line too.
  */
-function sampleOf(text: string, lines: readonly Line[]): string[][] {
-	const first = text.indexOf('\n');
-	const byReturn = first < 0 || first === text.length - 1;
+function sampleOf(
+	text: string,
+	lines: readonly Line[],
+	redraws: boolean
+): string[][] {
 	const sample: string[][] = [];
 	let parts: string[] = [];
 	for (const l of lines) {
 		if (l.text.trim()) parts.push(l.text);
-		if (!byReturn && text[l.end] === '\r' && text[l.end + 1] !== '\n') continue;
+		if (!redraws && text[l.end] === '\r' && text[l.end + 1] !== '\n') continue;
 		if (parts.length && sample.push(parts) === SAMPLE) break;
 		parts = [];
 	}
 	return sample;
 }
 
-export function parseLog(text: string): ParsedLog | undefined {
-	const lines = linesOf(text);
-	const sample = sampleOf(text, lines);
+/** Tells the format the lines of a sample are written in; undefined for none. */
+function formatOf(sample: string[][]): LogFormat | undefined {
 	if (sample.length < 2) return undefined;
-	const format = (Object.keys(READERS) as LogFormat[]).find((f) => {
+	return (Object.keys(READERS) as LogFormat[]).find((f) => {
 		const fits = (parts: string[]) => parts.some((p) => READERS[f](p));
 		const matched = sample.filter(fits).length;
 		// A stack trace's lines don't count against a format whose entries run on: it starts the
@@ -84,6 +85,15 @@ export function parseLog(text: string): ParsedLog | undefined {
 			? fits(sample[0]) && matched >= 2
 			: matched >= sample.length * SHARE;
 	});
+}
+
+export function parseLog(text: string): ParsedLog | undefined {
+	const lines = linesOf(text);
+	// A progress bar counts once, so as not to outvote the entries. Where no format fits then, the
+	// redraws may be the entries, as of a script that prints each step over the last.
+	const format =
+		formatOf(sampleOf(text, lines, false))
+		?? formatOf(sampleOf(text, lines, true));
 	if (!format) return undefined;
 	const read = READERS[format];
 	const rows: Record<string, unknown>[] = [];
