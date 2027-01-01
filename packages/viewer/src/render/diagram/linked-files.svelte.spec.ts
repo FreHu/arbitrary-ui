@@ -1,11 +1,12 @@
 // The structure of a markdown file: the files it shows and links to.
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { LinkPlace } from '@arbitrary-ui/core/input/follow-link';
 import type { ComponentProps } from 'svelte';
+import { PICKS, pagePicks } from '../picks.svelte.ts';
 import MarkdownStructure from './MarkdownStructure.svelte';
 import '../layout.css';
 
@@ -24,13 +25,19 @@ const beside = {
 		),
 	localFile: () => Promise.resolve(new Blob([METHOD]))
 };
-const show = (more: Partial<ComponentProps<typeof MarkdownStructure>> = {}) =>
-	render(MarkdownStructure, {
+async function show(
+	more: Partial<ComponentProps<typeof MarkdownStructure>> = {}
+) {
+	await render(MarkdownStructure, {
 		doc: parseMarkdown(DOC),
 		name: 'report.md',
 		settings: { auiOptions: {}, format: { locale: 'en' } },
 		...more
 	});
+	// It fills what its host gives it.
+	document.querySelector<HTMLElement>('.au-linked-files')!.style.height =
+		'600px';
+}
 const lines = () =>
 	[...document.querySelectorAll('.au-linked li')].map((l) =>
 		l.textContent?.replace(/\s+/g, ' ').trim()
@@ -100,5 +107,57 @@ describe('the list of the files a markdown file shows and links to', () => {
 		await expect
 			.poll(() => document.querySelector('.au-linked .current')?.textContent)
 			.toContain('old.csv');
+	});
+});
+
+describe('the diagram of the files a markdown file shows and links to', () => {
+	afterEach(() => pagePicks.set(PICKS.linkedMode, 'list'));
+	const boxes = () =>
+		[...document.querySelectorAll('.au-linked-box')].map((b) =>
+			b.textContent?.replace(/\s+/g, ' ').trim()
+		);
+	const pick = (name: string) =>
+		page.getByRole('button', { name, exact: true }).click();
+
+	it('shows what is open in the list, and the list what is opened in it', async () => {
+		await page.viewport(1100, 700);
+		await show({ ...beside, openLink: () => ({ opened: true }) });
+		const method = () =>
+			page.getByRole('button', {
+				name: t('linked.open', { file: 'method.md' })
+			});
+		await method().click();
+		await expect.poll(lines).toContain('rates.json');
+		await pick(t('linked.modeDiagram'));
+		await expect.poll(boxes).toHaveLength(2);
+		expect(boxes()[1]).toContain('rates.json');
+		expect(
+			document.querySelectorAll('.au-linked-diagram .lines path')
+		).toHaveLength(1);
+		await method().click();
+		await expect.poll(boxes).toHaveLength(1);
+		await pick(t('linked.modeList'));
+		await expect.poll(lines).not.toContain('rates.json');
+	});
+
+	it('keeps the row in place as it opens, and takes the arrow keys along the lines', async () => {
+		await page.viewport(1100, 700);
+		const openLink = vi.fn(() => ({ opened: true as const }));
+		await show({ ...beside, openLink });
+		await pick(t('linked.modeDiagram'));
+		await expect.poll(() => boxes()[0]).toContain(t('linked.notFound'));
+		const row = () =>
+			document.querySelector<HTMLElement>('.au-linked-diagram .selected');
+		page.getByRole('application').element().focus();
+		await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+		await expect.poll(() => row()?.textContent).toContain('method.md');
+		const top = row()!.getBoundingClientRect().top;
+		await userEvent.keyboard('{ArrowRight}');
+		await expect.poll(boxes).toHaveLength(2);
+		expect(row()!.getBoundingClientRect().top).toBeCloseTo(top, 0);
+		await userEvent.keyboard('{ArrowRight}{ArrowDown}{Enter}');
+		expect(openLink).toHaveBeenLastCalledWith('/rates.json', { beside: false });
+		await userEvent.keyboard('{ArrowLeft}');
+		await expect.poll(() => row()?.textContent).toContain('method.md');
 	});
 });

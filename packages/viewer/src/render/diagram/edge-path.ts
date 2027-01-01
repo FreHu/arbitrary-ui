@@ -1,4 +1,4 @@
-// Draws a diagram's line through the points its layout routed it by.
+// Draws a diagram's lines: through the points its layout routed one by, or at right angles from a row to a box.
 
 /** Holds a point a line passes through. */
 export interface Point {
@@ -19,4 +19,34 @@ export function edgePath(points: readonly Point[], curved = true): string {
 		d += ` Q${p.x},${p.y} ${mx},${my}`;
 	}
 	return d;
+}
+
+/** Sets how round a line's corners are. */
+const EDGE_RADIUS = 10;
+
+/**
+ * Returns an SVG path from a row's right edge at `from` to a box's header at `to`, its corners rounded: across, down or
+ * up halfway, across again. `below`, the box is under its parent: out of the handle, then down into the box's top.
+ */
+export function elbowPath(
+	{ x: x1, y: y1 }: Point,
+	{ x: x2, y: y2 }: Point,
+	below?: boolean
+): string {
+	if (below) {
+		const xa = x1 + EDGE_RADIUS * 2;
+		return (
+			`M${x1},${y1} H${xa - EDGE_RADIUS} Q${xa},${y1} ${xa},${y1 + EDGE_RADIUS}`
+			+ ` V${y2}`
+		);
+	}
+	const dy = y2 - y1;
+	if (Math.abs(dy) < 1) return `M${x1},${y1} H${x2}`;
+	const mid = (x1 + x2) / 2;
+	const r = Math.min(EDGE_RADIUS, Math.abs(dy) / 2);
+	const s = Math.sign(dy);
+	return (
+		`M${x1},${y1} H${mid - r} Q${mid},${y1} ${mid},${y1 + s * r}`
+		+ ` V${y2 - s * r} Q${mid},${y2} ${mid + r},${y2} H${x2}`
+	);
 }

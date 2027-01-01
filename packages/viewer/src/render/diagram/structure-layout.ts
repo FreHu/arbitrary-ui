@@ -438,7 +438,10 @@ export function stackRows(
  *   staircase rather than along one line ten boxes wide;
  * - several in a column to the right, the box centered on them.
  */
-export function arrange(boxes: Box[], children: number[][]): Box[] {
+export function arrange<B extends Pick<Box, 'x' | 'y' | 'height' | 'below'>>(
+	boxes: B[],
+	children: number[][]
+): B[] {
 	const n = boxes.length;
 	const w = new Float64Array(n);
 	const h = new Float64Array(n);

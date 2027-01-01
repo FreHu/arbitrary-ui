@@ -1,0 +1,436 @@
+<script lang="ts">
+	import { tick, untrack, type Snippet } from 'svelte';
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { inBackground } from '../in-background';
+	import { whenCut } from '../tooltip.svelte.ts';
+	import { composing, plainKey } from '../typing';
+	import { elbowPath } from './edge-path';
+	import LinkedFileLine from './LinkedFileLine.svelte';
+	import type { FileNode, LinkedFilesModel } from './linked-files.svelte.ts';
+	import { layOutLinked, rowTop, TOP, type LinkedBox } from './linked-layout';
+	import { noteOf } from './linked-text';
+	import Minimap from './Minimap.svelte';
+	import { PanZoom } from './pan-zoom.svelte.ts';
+	import {
+		BOX_WIDTH,
+		HEADER_HEIGHT,
+		ROW_HEIGHT,
+		ROWS_SHOWN
+	} from './structure-layout';
+	import ZoomBar from './ZoomBar.svelte';
+
+	/**
+	 * Draws a markdown document as a box of the files it shows and links to, and each linked document opened from it as
+	 * a box of its own, a line between: to look around in. What is open is the list's too (LinkedFilesModel).
+	 */
+	let {
+		model,
+		name,
+		format,
+		matches,
+		current,
+		modes
+	}: {
+		model: LinkedFilesModel;
+		/** Holds the name of the document shown. */
+		name: string;
+		/** Writes a count. */
+		format: (n: number) => string;
+		/** Tells whether the search matches a name. */
+		matches: (name: string) => boolean;
+		/** Holds the id of the file of the match in view. */
+		current?: string;
+		/** Shows the buttons that pick how the files show, beside the zoom's. */
+		modes: Snippet;
+	} = $props();
+
+	const boxes = $derived(layOutLinked(model));
+	const width = $derived(Math.max(...boxes.map((b) => b.x + BOX_WIDTH)));
+	const height = $derived(Math.max(...boxes.map((b) => b.y + b.height)));
+	const view = new PanZoom(() => ({ width, height }));
+	// Fits it to the pane as a document shows, and as the pane changes until the reader has moved it.
+	$effect(() => {
+		void [name, view.paneWidth, view.paneHeight];
+		if (!view.moved) requestAnimationFrame(view.fit);
+	});
+
+	/** Holds the row the keyboard is at, by its file's place. */
+	let selected = $state<string>();
+	const uid = $props.id();
+	/** Finds the box and row that list the file at the place `id`. */
+	function rowOf(id: string | undefined) {
+		if (id === undefined) return undefined;
+		for (const box of boxes) {
+			const row = box.rows.findIndex((n) => n.id === id);
+			if (row >= 0) return { box, row, node: box.rows[row] };
+		}
+		return undefined;
+	}
+	const at = $derived(rowOf(selected));
+	function select(box: LinkedBox | undefined, row: number) {
+		const node = box?.rows[row];
+		if (!node) return;
+		selected = node.id;
+		view.reveal(box.x, box.y + rowTop(row), BOX_WIDTH, ROW_HEIGHT);
+	}
+	const childOf = (id: string) => boxes.find((b) => b.node?.id === id);
+
+	/** Opens or closes a document. The row stays where it is on the screen, as the boxes around it move. */
+	async function toggle(node: FileNode) {
+		const before = rowOf(node.id);
+		const from = before && { ...before.box };
+		const read = model.toggle(node);
+		// Kept in place as it opens, and again as its files come.
+		let last = from;
+		const hold = async () => {
+			await tick();
+			const now = rowOf(node.id)?.box;
+			if (!last || !now) return;
+			view.moved = true;
+			view.dx -= (now.x - last.x) * view.scale;
+			view.dy -= (now.y - last.y) * view.scale;
+			last = { ...now };
+		};
+		await hold();
+		await read;
+		await hold();
+		const box = childOf(node.id);
+		if (box) view.reveal(box.x, box.y, BOX_WIDTH, HEADER_HEIGHT);
+	}
+	// The match in view comes to the middle.
+	$effect(() => {
+		const id = current;
+		untrack(() => {
+			const found = rowOf(id);
+			if (!found) return;
+			const { box, row } = found;
+			view.centerOn(box.x + BOX_WIDTH / 2, box.y + rowTop(row));
+		});
+	});
+
+	function onpointerdown(e: PointerEvent) {
+		if (e.button !== 0) return;
+		const target = e.target as Element;
+		selected = target.closest<HTMLElement>('[data-place]')?.dataset.place;
+		// A press there is the button's or the link's own, not the start of a drag.
+		if (!target.closest('button, a')) view.grab(e);
+	}
+	/**
+	 * Moves through a box with Up and Down, along a line with Right, opening the document first, and back with Left.
+	 * Space opens or closes a document, and Enter opens the file, as a click on its name.
+	 */
+	function onkeydown(e: KeyboardEvent) {
+		if (!plainKey(e) || composing(e)) return;
+		const keys: Record<string, (() => void) | undefined> = at
+			? {
+					ArrowUp: () => select(at.box, Math.max(0, at.row - 1)),
+					ArrowDown: () =>
+						select(at.box, Math.min(at.box.rows.length - 1, at.row + 1)),
+					Home: () => select(at.box, 0),
+					End: () => select(at.box, at.box.rows.length - 1),
+					ArrowRight() {
+						if (at.node.read) select(childOf(at.node.id), 0);
+						else if (at.node.opens) inBackground(toggle(at.node));
+					},
+					ArrowLeft() {
+						const { from } = at.box;
+						if (from) select(boxes[from.box], from.row);
+					},
+					' ': () => inBackground(toggle(at.node)),
+					Enter: () => linkAt(at.node.id)?.click(),
+					Escape: () => (selected = undefined)
+				}
+			: {
+					ArrowDown: () => select(boxes[0], 0),
+					ArrowRight: () => select(boxes[0], 0)
+				};
+		const act = keys[e.key];
+		if (!act) return;
+		e.preventDefault();
+		e.stopPropagation();
+		act();
+	}
+	const linkAt = (id: string) =>
+		view.pane?.querySelector<HTMLAnchorElement>(
+			`[data-place="${CSS.escape(id)}"] a`
+		);
+
+	function line(box: LinkedBox): string {
+		const from = boxes[box.from!.box];
+		return elbowPath(
+			{
+				x: from.x + BOX_WIDTH,
+				y: from.y + rowTop(box.from!.row) + ROW_HEIGHT / 2
+			},
+			{ x: box.x, y: box.y + (box.below ? 0 : HEADER_HEIGHT / 2) },
+			box.below
+		);
+	}
+</script>
+
+<div class="au-linked-diagram diagram">
+	<!-- The drawing takes the keyboard as a whole, its selected row its active descendant: an application, which Svelte
+	     doesn't count as interactive. -->
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+	<div
+		bind:this={view.pane}
+		bind:clientWidth={view.paneWidth}
+		bind:clientHeight={view.paneHeight}
+		class="pane"
+		role="application"
+		tabindex="0"
+		aria-label={t('linked.drawing')}
+		aria-activedescendant={at && `${uid}-${at.box.id}-${at.row}`}
+		{onkeydown}
+		onwheel={(e) => view.wheel(e)}
+		{onpointerdown}
+		onpointermove={(e) => view.follow(e)}
+		onpointerup={view.release}
+	>
+		<div
+			class="drawing"
+			style:transform="translate({view.dx}px, {view.dy}px) scale({view.scale})"
+			style:width="{width}px"
+			style:height="{height}px"
+		>
+			<svg
+				class="lines"
+				{width}
+				{height}
+				aria-hidden="true"
+			>
+				{#each boxes as box (box.id)}
+					{#if box.from}<path d={line(box)} />{/if}
+				{/each}
+			</svg>
+			{#each boxes as box (box.node?.id ?? TOP)}
+				<div
+					class="au-linked-box box"
+					style:left="{box.x}px"
+					style:top="{box.y}px"
+					style:width="{BOX_WIDTH}px"
+					style:height="{box.height}px"
+				>
+					<div
+						class="head"
+						style:height="{HEADER_HEIGHT}px"
+					>
+						<span
+							class="name"
+							{@attach whenCut()}
+						>
+							{box.node?.file.name ?? name}
+						</span>
+						<span
+							class="name folder"
+							{@attach whenCut()}
+						>
+							{box.node?.file.folder}
+						</span>
+					</div>
+					{#each box.rows as node, r (node.id)}
+						{const { file } = $derived(node)}
+						<div
+							class={[
+								'row',
+								{
+									match: matches(file.name),
+									current: node.id === current,
+									selected: node.id === selected
+								}
+							]}
+							id="{uid}-{box.id}-{r}"
+							data-place={node.id}
+							style:height="{ROW_HEIGHT}px"
+						>
+							<LinkedFileLine
+								{node}
+								{format}
+								grouped={false}
+							/>
+							{#if node.opens}
+								<button
+									class="handle"
+									tabindex="-1"
+									aria-label={t('linked.open', { file: file.name })}
+									aria-expanded={!!node.read}
+									onclick={() => inBackground(toggle(node))}
+								>
+									{node.read ? '−' : '+'}
+								</button>
+							{/if}
+						</div>
+					{/each}
+					{#if !box.rows.length}
+						<div
+							class="row note"
+							style:height="{ROW_HEIGHT}px"
+						>
+							{box.note ? noteOf(box.note) : t('linked.none')}
+						</div>
+					{/if}
+					{#if box.hidden}
+						<button
+							class="link row"
+							tabindex="-1"
+							style:height="{ROW_HEIGHT}px"
+							onclick={() => {
+								const id = box.node?.id ?? TOP;
+								model.more.set(id, (model.more.get(id) ?? 0) + ROWS_SHOWN);
+							}}
+						>
+							{t('value.showMoreOf', {
+								step: format(Math.min(ROWS_SHOWN, box.hidden)),
+								n: format(box.hidden)
+							})}
+						</button>
+					{/if}
+				</div>
+			{/each}
+		</div>
+	</div>
+	{#if boxes.length > 1 && view.overflowing}
+		<Minimap
+			{view}
+			{width}
+			{height}
+		>
+			{#snippet children(scale)}
+				{#each boxes as box (box.id)}
+					<rect
+						x={box.x * scale}
+						y={box.y * scale}
+						width={BOX_WIDTH * scale}
+						height={Math.max(1, box.height * scale)}
+						class="spot"
+					/>
+				{/each}
+			{/snippet}
+		</Minimap>
+	{/if}
+	<ZoomBar
+		{view}
+		before={modes}
+	/>
+</div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.diagram {
+			position: relative;
+			height: 100%;
+			overflow: hidden;
+			user-select: none;
+		}
+		.pane {
+			position: absolute;
+			inset: 0;
+			cursor: grab;
+			touch-action: none;
+			&:active {
+				cursor: grabbing;
+			}
+			/* Its own ring only while no row shows where the keyboard is. */
+			&:focus-visible:not(:has(.selected)) {
+				outline: 2px solid var(--color-accent);
+				outline-offset: -2px;
+			}
+		}
+		.drawing {
+			position: absolute;
+			inset: 0 auto auto 0;
+			transform-origin: top left;
+		}
+		.lines {
+			position: absolute;
+			inset: 0;
+			overflow: visible;
+			pointer-events: none;
+			fill: none;
+			stroke: var(--color-line-strong);
+			stroke-width: 1.5;
+		}
+		.box {
+			position: absolute;
+			border: 1px solid var(--color-line);
+			border-radius: var(--radius-md);
+			background-color: var(--color-surface);
+			box-shadow: var(--shadow-sm);
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+		}
+		.head,
+		.row {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+			padding-inline: 0.75rem;
+		}
+		.head {
+			border-radius: var(--radius-md) var(--radius-md) 0 0;
+			background-color: var(--color-subtle);
+			font-weight: 600;
+		}
+		.row {
+			position: relative;
+			width: 100%;
+			border-top: 1px solid var(--color-line-faint);
+			&.match {
+				box-shadow: inset 3px 0 0 var(--color-accent-solid);
+			}
+			&.current {
+				background-color: var(--color-accent-soft);
+				box-shadow: inset 0 0 0 2px var(--color-accent-solid);
+			}
+			&.selected {
+				outline: 2px solid var(--color-accent);
+				outline-offset: -2px;
+			}
+		}
+		.name {
+			min-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		.folder {
+			flex: 1 1 0%;
+			font-weight: 400;
+		}
+		.folder,
+		.note {
+			font-size: var(--text-xs);
+			color: var(--color-muted);
+		}
+		/* On the box's edge, where its line leaves. */
+		.handle {
+			position: absolute;
+			right: -0.5rem;
+			display: grid;
+			place-items: center;
+			width: 1rem;
+			height: 1rem;
+			border: 1px solid var(--color-line-strong);
+			border-radius: 9999px;
+			background-color: var(--color-surface);
+			font-size: 0.75rem;
+			line-height: 1;
+			color: var(--color-ink-soft);
+			@media (hover: hover) {
+				&:hover {
+					background-color: var(--color-subtle);
+				}
+			}
+			/* A finger's room around it. */
+			&::after {
+				content: '';
+				position: absolute;
+				inset: -0.375rem;
+			}
+		}
+		.spot {
+			fill: var(--color-line-strong);
+		}
+	}
+</style>

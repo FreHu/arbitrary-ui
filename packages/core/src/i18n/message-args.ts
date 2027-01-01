@@ -1037,6 +1037,7 @@ export interface MessageArgs {
 	'link.outside': { file: string | number };
 	'link.several': { file: string | number };
 	'linked.alone': never;
+	'linked.drawing': never;
 	'linked.failed': never;
 	'linked.failedBecause': { reason: string | number };
 	'linked.files': { count: number; n: string | number };
@@ -1046,6 +1047,10 @@ export interface MessageArgs {
 	'linked.linked': { n: string | number };
 	'linked.list': never;
 	'linked.missing': { n: string | number };
+	'linked.modeDiagram': never;
+	'linked.modeDiagramTitle': never;
+	'linked.modeList': never;
+	'linked.modeListTitle': never;
 	'linked.none': never;
 	'linked.notFound': never;
 	'linked.open': { file: string | number };

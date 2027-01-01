@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { SvelteMap } from 'svelte/reactivity';
 	import IconChevronRight from '~icons/lucide/chevron-right';
 	import IconGlobe from '~icons/lucide/globe';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -8,11 +7,11 @@
 	import { inBackground } from '../in-background';
 	import { whenCut } from '../tooltip.svelte.ts';
 	import { plainKey } from '../typing';
-	import LinkedFileIcon from './LinkedFileIcon.svelte';
+	import LinkedFileLine from './LinkedFileLine.svelte';
+	import { noteOf } from './linked-text';
 	import {
 		linesOf,
 		STEP,
-		type FileNode,
 		type LinkedFilesModel,
 		type Line
 	} from './linked-files.svelte.ts';
@@ -39,10 +38,8 @@
 		current?: string;
 	} = $props();
 
-	/** Counts the files shown past the first STEP, by what lists them. */
-	const more = new SvelteMap<string, number>();
 	let webOpen = $state(false);
-	const lines = $derived(linesOf(model, web, more, webOpen));
+	const lines = $derived(linesOf(model, web, webOpen));
 	/** Lists the lines the keyboard goes to. */
 	const stops = $derived(
 		lines.filter((l) => l.kind !== 'heading' && l.kind !== 'note')
@@ -88,7 +85,7 @@
 	/** Shows more files of a group or a document, and keeps the keyboard at the first of them. */
 	function showMore(line: Line & { kind: 'more' }) {
 		const i = stops.indexOf(line);
-		more.set(line.of, (more.get(line.of) ?? STEP) + STEP);
+		model.more.set(line.of, (model.more.get(line.of) ?? 0) + STEP);
 		go(stops[i]);
 	}
 
@@ -138,21 +135,6 @@
 		act();
 	}
 
-	/** Says what there is to know of a file past its name. */
-	function told({ file, inside, depth }: FileNode): string {
-		const { times, found, shown } = file;
-		return [
-			inside === 'top' && t('linked.isThis'),
-			inside === 'above' && t('linked.isAbove'),
-			// The document's own are under a heading that says it.
-			depth > 0 && shown && t('linked.isShown'),
-			times > 1 && t('linked.times', { count: times, n: format(times) }),
-			depth > 0 && found === 'missing' && t('linked.notFound'),
-			found === 'outside' && t('linked.outside')
-		]
-			.filter(Boolean)
-			.join(' · ');
-	}
 	const heading = (line: Line & { kind: 'heading' }) =>
 		t(`linked.${line.group}` as const, { n: format(line.count) });
 </script>
@@ -180,11 +162,7 @@
 				class="note"
 				style:--depth={line.depth}
 			>
-				{#if line.says === 'reading'}{t('linked.reading')}
-				{:else if line.says === 'none'}{t('linked.none')}
-				{:else if line.reason}
-					{t('linked.failedBecause', { reason: line.reason })}
-				{:else}{t('linked.failed')}{/if}
+				{noteOf(line.read)}
 			</li>
 		{:else}
 			{const open = $derived(opened(line))}
@@ -260,22 +238,11 @@
 								/>
 							</button>
 						{:else}<span class="opener"></span>{/if}
-						<LinkedFileIcon {file} />
-						<a
-							href={file.href}
-							tabindex="-1"
-							class={['link name', { warn: file.found === 'missing' }]}
-							{@attach whenCut()}
-						>
-							{file.name}
-						</a>
-						<span
-							class="folder"
-							{@attach whenCut()}
-						>
-							{file.folder}
-						</span>
-						<span class="told">{told(line.node)}</span>
+						<LinkedFileLine
+							node={line.node}
+							{format}
+							grouped={line.depth === 0}
+						/>
 					{/if}
 				</div>
 			</li>
@@ -355,27 +322,11 @@
 			height: 1rem;
 			color: var(--color-muted);
 		}
-		/* The name keeps its room; its folder is cut first. */
 		.name {
 			flex: 0 1 auto;
 			overflow: hidden;
 			text-overflow: ellipsis;
 			white-space: nowrap;
-		}
-		.folder {
-			flex: 0 1000 auto;
-			min-width: 0;
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
-			font-size: var(--text-xs);
-			color: var(--color-muted);
-		}
-		.told {
-			flex: none;
-			margin-left: auto;
-			font-size: var(--text-xs);
-			color: var(--color-muted);
 		}
 		.warn {
 			color: var(--color-warn);

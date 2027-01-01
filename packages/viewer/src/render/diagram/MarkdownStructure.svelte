@@ -11,6 +11,7 @@
 	} from '@arbitrary-ui/core/input/document-files';
 	import { AsyncValue } from '../async-value.svelte.ts';
 	import type { LocalFile } from '../context';
+	import { PICKS, picks } from '../picks.svelte.ts';
 	import {
 		DocumentFind,
 		type Searchable
@@ -20,7 +21,9 @@
 	import FollowerNote from '../FollowerNote.svelte';
 	import type { LinkPlaces, OpenLink } from '../links';
 	import type { ViewerSettings } from '../../types';
+	import LinkedDiagram from './LinkedDiagram.svelte';
 	import LinkedList from './LinkedList.svelte';
+	import ModeButtons from './ModeButtons.svelte';
 	import {
 		LinkedFilesModel,
 		linkedFiles,
@@ -84,6 +87,11 @@
 		untrack(() => model.reset());
 	});
 
+	const kept = picks();
+	const mode = $derived(
+		kept.get(PICKS.linkedMode) === 'diagram' ? 'diagram' : 'list'
+	);
+
 	const format = (n: number) => formatCount(n, settings.format.locale);
 	const follower = new LinkFollower(() => openLink);
 	function onclick(e: MouseEvent) {
@@ -123,7 +131,27 @@
 			return undefined;
 		}
 	});
+	const matches = (name: string) => !!matcher?.name(name);
 </script>
+
+{#snippet modes()}
+	<ModeButtons
+		modes={[
+			{
+				mode: 'list',
+				name: t('linked.modeList'),
+				title: t('linked.modeListTitle')
+			},
+			{
+				mode: 'diagram',
+				name: t('linked.modeDiagram'),
+				title: t('linked.modeDiagramTitle')
+			}
+		]}
+		{mode}
+		onpick={(m) => kept.set(PICKS.linkedMode, m)}
+	/>
+{/snippet}
 
 <div class="au-linked-files pane">
 	{#if !shared}
@@ -141,39 +169,55 @@
 	<!-- Its links are followed by delegation: a click on one, or Enter on its line. -->
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 	<div
-		class="scroller"
+		class="shown"
 		{onclick}
 		onauxclick={onclick}
 	>
-		<div class="page">
-			<p class="head">
-				<IconFileText
-					class="icon"
-					aria-hidden="true"
-				/>
-				<span class="name">{name}</span>
-				{#if top.files.length}
-					<span class="count">
-						{t('linked.files', {
-							count: top.files.length,
-							n: format(top.files.length)
-						})}
-					</span>
-				{/if}
-			</p>
-			{#if !top.files.length}<p class="quiet">{t('linked.none')}</p>
-			{:else if openedAlone}<p class="quiet">{t('linked.alone')}</p>{/if}
-			<LinkedList
+		{#if mode === 'diagram'}
+			<LinkedDiagram
 				{model}
-				web={top.web}
+				name={name ?? ''}
 				{format}
-				matches={(name) => !!matcher?.name(name)}
+				{matches}
 				{current}
+				{modes}
 			/>
-		</div>
+		{:else}
+			<div class="scroller">{@render list()}</div>
+			<div class="modes">{@render modes()}</div>
+		{/if}
 	</div>
 	<FollowerNote {follower} />
 </div>
+
+{#snippet list()}
+	<div class="page">
+		<p class="head">
+			<IconFileText
+				class="icon"
+				aria-hidden="true"
+			/>
+			<span class="name">{name}</span>
+			{#if top.files.length}
+				<span class="count">
+					{t('linked.files', {
+						count: top.files.length,
+						n: format(top.files.length)
+					})}
+				</span>
+			{/if}
+		</p>
+		{#if !top.files.length}<p class="quiet">{t('linked.none')}</p>
+		{:else if openedAlone}<p class="quiet">{t('linked.alone')}</p>{/if}
+		<LinkedList
+			{model}
+			web={top.web}
+			{format}
+			{matches}
+			{current}
+		/>
+	</div>
+{/snippet}
 
 <style>
 	@layer reset, base, components;
@@ -194,9 +238,20 @@
 			background-color: var(--color-surface);
 			padding: 0.25rem 0.5rem;
 		}
+		.shown {
+			position: relative;
+			min-height: 0;
+		}
 		.scroller {
+			height: 100%;
 			overflow: auto;
-			padding: 0.75rem;
+			/* Its last line scrolls clear of the buttons. */
+			padding: 0.75rem 0.75rem 3.5rem;
+		}
+		.modes {
+			position: absolute;
+			right: 0.5rem;
+			bottom: 0.5rem;
 		}
 		.page {
 			max-width: 52rem;

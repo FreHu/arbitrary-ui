@@ -10,6 +10,7 @@ import {
 	type FileNode,
 	type Line
 } from './linked-files.svelte.ts';
+import { layOutLinked } from './linked-layout';
 import type { LinkPlaces } from '../links';
 
 /** Makes a folder of `files`, and the model of the document `own` in it; `alone`, a host that reads nothing beside it. */
@@ -55,8 +56,7 @@ async function opened(
 						}
 					}
 	);
-	const lines = (webOpen = false) =>
-		linesOf(model, top.web, new Map(), webOpen);
+	const lines = (webOpen = false) => linesOf(model, top.web, webOpen);
 	/** Opens, or closes, the line of the file `name`, the first there is. */
 	const toggle = (name: string) =>
 		model.toggle(
@@ -87,7 +87,7 @@ const shown = (lines: Line[]) =>
 			case 'file':
 				return `${at}${l.node.file.folder}${l.node.file.name} ${marks(l.node)}`.trimEnd();
 			case 'note':
-				return `${at}(${l.says})`;
+				return `${at}(${l.read.kind})`;
 			case 'more':
 				return `${at}+${l.left}`;
 			case 'web':
@@ -174,7 +174,7 @@ describe('the files a document shows and links to', () => {
 		expect(shown(lines())).toEqual([
 			'# linked 2',
 			'docs/empty.md >',
-			'  (none)',
+			'  (read)',
 			'docs/broken.md >'
 		]);
 	});
@@ -201,5 +201,43 @@ describe('the files a document shows and links to', () => {
 		const { lines } = await opened({ 'a.md': many.join(' ') }, 'a.md');
 		expect(shown(lines()).at(-1)).toBe('+5');
 		expect(lines()).toHaveLength(STEP + 2);
+	});
+});
+
+describe('the diagram of linked files', () => {
+	it('has a box for each document open, hung from the row that links to it, as the list has it', async () => {
+		const { model, toggle } = await opened(REPORT, 'docs/report.md');
+		const boxes = () =>
+			layOutLinked(model).map((b) => [
+				b.node?.file.name ?? 'top',
+				b.rows.map((r) => r.file.name).join(' '),
+				b.from && `${b.from.box}:${b.from.row}`
+			]);
+		expect(boxes()).toEqual([
+			['top', 'old.csv map.png orders.csv method.md data x.md', undefined]
+		]);
+		await toggle('method.md');
+		await toggle('notes.md');
+		expect(boxes().slice(1)).toEqual([
+			['method.md', 'report.md notes.md orders.csv', '0:3'],
+			['notes.md', 'method.md', '1:1']
+		]);
+	});
+
+	it('keeps its boxes apart', async () => {
+		const files = Object.fromEntries(
+			Array.from({ length: 12 }, (_, i) => [
+				`${i}.md`,
+				Array.from({ length: 12 }, (_, j) => `[${j}](${j}.md)`).join(' ')
+			])
+		);
+		const { model, toggle } = await opened(files, '0.md');
+		for (const i of [3, 5, 9]) await toggle(`${i}.md`);
+		const boxes = layOutLinked(model);
+		expect(boxes).toHaveLength(4);
+		const column = boxes.slice(1).sort((a, b) => a.y - b.y);
+		for (const [i, b] of column.entries())
+			if (i)
+				expect(b.y).toBeGreaterThan(column[i - 1].y + column[i - 1].height);
 	});
 });

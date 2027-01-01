@@ -51,7 +51,9 @@
 		schemaNote,
 		unusedForms
 	} from './diagram-schema';
+	import { elbowPath } from './edge-path';
 	import Minimap from './Minimap.svelte';
+	import ModeButtons from './ModeButtons.svelte';
 	import { PanZoom } from './pan-zoom.svelte';
 	import ZoomBar from './ZoomBar.svelte';
 	import IconRefersTo from '~icons/lucide/arrow-right';
@@ -912,27 +914,13 @@
 		const parent = boxes[child.from!.box];
 		// What refers to a box hangs from its header ("used by"); anything else from its row.
 		const row = parent.rows[child.from!.row] as Row | undefined;
-		const x1 = parent.x + BOX_WIDTH;
-		const y1 = parent.y + (row ? row.top + ROW_HEIGHT / 2 : HEADER_HEIGHT / 2);
-		// Placed below its parent: out of the handle, then down into the child's top.
-		if (child.below) {
-			const xa = x1 + EDGE_RADIUS * 2;
-			return (
-				`M${x1},${y1} H${xa - EDGE_RADIUS} Q${xa},${y1} ${xa},${y1 + EDGE_RADIUS}`
-				+ ` V${child.y}`
-			);
-		}
-		const x2 = child.x;
-		const y2 = child.y + HEADER_HEIGHT / 2;
-		const dy = y2 - y1;
-		if (Math.abs(dy) < 1) return `M${x1},${y1} H${x2}`;
-		// Across, down or up halfway, across again: right angles, their corners rounded.
-		const mid = (x1 + x2) / 2;
-		const r = Math.min(EDGE_RADIUS, Math.abs(dy) / 2);
-		const s = Math.sign(dy);
-		return (
-			`M${x1},${y1} H${mid - r} Q${mid},${y1} ${mid},${y1 + s * r}`
-			+ ` V${y2 - s * r} Q${mid},${y2} ${mid + r},${y2} H${x2}`
+		return elbowPath(
+			{
+				x: parent.x + BOX_WIDTH,
+				y: parent.y + (row ? row.top + ROW_HEIGHT / 2 : HEADER_HEIGHT / 2)
+			},
+			{ x: child.x, y: child.y + (child.below ? 0 : HEADER_HEIGHT / 2) },
+			child.below
 		);
 	}
 	/**
@@ -945,8 +933,6 @@
 		for (const ch of box.key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
 		return `var(${slotVar(h % MAX_SERIES)})`;
 	}
-	/** Sets how round a line's corners are. */
-	const EDGE_RADIUS = 10;
 	/** Sets the size of the handle a line leaves a row from. */
 	const HANDLE = 16;
 </script>
@@ -1401,36 +1387,26 @@
 				</span>
 			{/if}
 			<!-- Which view: the overview, one box per kind of object, or the objects themselves. -->
-			<div
-				class="modes button-group"
-				role="group"
-				aria-label={t('common.structure')}
-			>
-				{#each ['overview', 'objects'] as const as m (m)}
-					<button
-						class="mode"
-						aria-pressed={mode === m}
-						{@attach tooltip(() =>
-							t(
-								m === 'overview'
-									? 'structure.modeOverviewTitle'
-									: 'structure.modeObjectsTitle'
-							)
-						)}
-						onclick={() => {
-							kept.set(PICKS.structureMode, m);
-							selected = undefined;
-							trail = [];
-						}}
-					>
-						{t(
-							m === 'overview'
-								? 'structure.modeOverview'
-								: 'structure.modeObjects'
-						)}
-					</button>
-				{/each}
-			</div>
+			<ModeButtons
+				modes={[
+					{
+						mode: 'overview',
+						name: t('structure.modeOverview'),
+						title: t('structure.modeOverviewTitle')
+					},
+					{
+						mode: 'objects',
+						name: t('structure.modeObjects'),
+						title: t('structure.modeObjectsTitle')
+					}
+				]}
+				{mode}
+				onpick={(m) => {
+					kept.set(PICKS.structureMode, m);
+					selected = undefined;
+					trail = [];
+				}}
+			/>
 			{#if targets.length}
 				<!-- Starts the Objects view at an object something refers to, picked by name. -->
 				<button
@@ -1628,8 +1604,7 @@
 			font-style: italic;
 		}
 		.schema-toggle,
-		.go-to,
-		.mode {
+		.go-to {
 			padding-inline: 0.625rem;
 			font-size: var(--text-xs);
 		}

@@ -11,7 +11,6 @@ import {
 	isMarkdownName
 } from '@arbitrary-ui/core/infer/markdown';
 import { embedMaxBytes } from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
-import { reasonOf } from '@arbitrary-ui/core/infer/guards';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { folderOf, joinPath } from '@arbitrary-ui/core/input/folder-path';
 import { textOfBlob } from '@arbitrary-ui/core/input/text-in';
@@ -94,7 +93,8 @@ export function linkedFiles(
 /** Says what became of reading a linked document. */
 export type Read =
 	| { kind: 'reading' }
-	| { kind: 'failed'; reason?: string }
+	/** Holds what the host threw, where it did. */
+	| { kind: 'failed'; error?: unknown }
 	| ({ kind: 'read' } & LinkedFiles);
 
 /** Holds a file where it is listed: one named by two documents is listed under each. */
@@ -117,6 +117,8 @@ const UNDER = '\n';
 export class LinkedFilesModel {
 	/** Holds the documents open, by their node's id; the list and the diagram share it. */
 	readonly open = new SvelteSet<string>();
+	/** Counts the files shown past the first ones, by what lists them. */
+	readonly more = new SvelteMap<string, number>();
 	readonly #read = new SvelteMap<string, Read>();
 	readonly #top: () => LinkedFiles;
 	readonly #own: () => string | undefined;
@@ -137,6 +139,7 @@ export class LinkedFilesModel {
 	reset() {
 		this.open.clear();
 		this.#read.clear();
+		this.more.clear();
 	}
 
 	/** Lists the files of the document shown, or those under `of`, in their document's order. */
@@ -176,7 +179,7 @@ export class LinkedFilesModel {
 		const { key } = node.file;
 		const read = await this.#readFile(key).catch((e: unknown): Read => ({
 			kind: 'failed',
-			reason: reasonOf(e)
+			error: e
 		}));
 		this.#read.set(key, read);
 	}
@@ -206,6 +209,15 @@ const groupOf = ({ found, shown }: LinkedFile): Group => {
 /** Counts the files a document lists before "Show more", and how many each click adds. */
 export const STEP = 200;
 
+/** Sorts the document's own files into their groups, in the order those show; a group with none is left out. */
+export function inGroups(nodes: readonly FileNode[]): [Group, FileNode[]][] {
+	const by = Map.groupBy(nodes, (n) => groupOf(n.file));
+	return GROUPS.flatMap((g): [Group, FileNode[]][] => {
+		const own = by.get(g);
+		return own ? [[g, own]] : [];
+	});
+}
+
 /** Describes a line of the list. */
 export type Line =
 	| { kind: 'heading'; id: string; group: Group; count: number }
@@ -215,8 +227,7 @@ export type Line =
 			kind: 'note';
 			id: string;
 			depth: number;
-			says: 'reading' | 'failed' | 'none';
-			reason?: string;
+			read: Read;
 	  }
 	| { kind: 'more'; id: string; depth: number; of: string; left: number }
 	/** Stands for every page on the web; its pages follow while it is open. */
@@ -230,29 +241,24 @@ export const WEB = '\n web';
 export function linesOf(
 	model: LinkedFilesModel,
 	web: readonly string[],
-	/** Counts the files shown of a group or a document, past STEP, by its id. */
-	shown: ReadonlyMap<string, number>,
 	webOpen: boolean
 ): Line[] {
 	const out: Line[] = [];
 	const add = (nodes: readonly FileNode[], of: string, depth: number) => {
-		const limit = shown.get(of) ?? STEP;
+		const limit = STEP + (model.more.get(of) ?? 0);
 		for (const node of nodes.slice(0, limit)) {
 			out.push({ kind: 'file', id: node.id, depth, node });
 			const { read } = node;
 			if (!read) continue;
-			const note = (says: 'reading' | 'failed' | 'none', reason?: string) =>
+			if (read.kind === 'read' && read.files.length)
+				add(model.under(node), node.id, depth + 1);
+			else
 				out.push({
 					kind: 'note',
 					id: `${node.id}\n note`,
 					depth: depth + 1,
-					says,
-					reason
+					read
 				});
-			if (read.kind === 'failed') note('failed', read.reason);
-			else if (read.kind === 'reading') note('reading');
-			else if (!read.files.length) note('none');
-			else add(model.under(node), node.id, depth + 1);
 		}
 		if (nodes.length > limit)
 			out.push({
@@ -263,10 +269,7 @@ export function linesOf(
 				left: nodes.length - limit
 			});
 	};
-	const own = Map.groupBy(model.under(), (n) => groupOf(n.file));
-	for (const group of GROUPS) {
-		const nodes = own.get(group);
-		if (!nodes) continue;
+	for (const [group, nodes] of inGroups(model.under())) {
 		const id = `\n ${group}`;
 		out.push({ kind: 'heading', id, group, count: nodes.length });
 		add(nodes, id, 0);

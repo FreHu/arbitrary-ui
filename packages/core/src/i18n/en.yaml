@@ -2310,6 +2310,16 @@ linked:
   # Under one that couldn't be read. {reason} is the system's message, in English.
   failed: "Couldn't read this file."
   failedBecause: "Couldn't read this file: {reason}."
+  # Buttons: how the files show, as a list
+  modeList: 'List'
+  # Tooltip on it.
+  modeListTitle: 'One line for each file.'
+  # or as boxes joined by lines.
+  modeDiagram: 'Diagram'
+  # Tooltip on it.
+  modeDiagramTitle: 'One box for each document, with a line to each document opened from it.'
+  # Screen-reader name of the diagram, whose boxes the arrow keys move in.
+  drawing: 'Files as a diagram: the arrow keys move between files and along the lines'
   # Screen-reader name of the list.
   list: 'Files this document shows and links to'
 

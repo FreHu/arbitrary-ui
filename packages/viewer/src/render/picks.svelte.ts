@@ -11,6 +11,8 @@ export const PICKS = {
 	findList: 'arbitrary-ui:find-list',
 	structureMode: 'arbitrary-ui:structure-mode',
 	structureSchema: 'arbitrary-ui:structure-schema',
+	/** Holds how a markdown file's structure shows its files: `diagram`, else the list. */
+	linkedMode: 'arbitrary-ui:linked-mode',
 	/** Holds `seen` once the reader zoomed a diagram's pane: the hint that says how goes for good. */
 	zoomHint: 'arbitrary-ui:diagram-zoom-hint'
 } as const;
