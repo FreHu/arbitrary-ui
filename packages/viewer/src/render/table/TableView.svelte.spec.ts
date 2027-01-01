@@ -1,4 +1,4 @@
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { watchCopies } from '../clipboard-testing';
@@ -991,6 +991,9 @@ describe('the date filter', () => {
 	const field = (name: string) => dialog().getByRole('textbox', { name });
 
 	it('reads days in the locale’s order, says what it read, Up steps a day', async () => {
+		// A day typed without its year is this year's: the clock stands in 2026.
+		vi.setSystemTime(new Date('2026-06-15T12:00:00Z'));
+		onTestFinished(() => void vi.useRealTimers());
 		// Slovak dates: day first, whatever language the browser runs in.
 		await show(large, {}, { locale: 'sk-SK', timeZone: 'UTC' });
 		await page
