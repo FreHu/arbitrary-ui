@@ -192,6 +192,10 @@
 		for (const a of node.querySelectorAll('a[href]')) {
 			const href = a.getAttribute('href') ?? '';
 			if (href.startsWith('#')) continue;
+			if (s.linkAsWords?.(href)) {
+				a.removeAttribute('href');
+				continue;
+			}
 			if (/^https?:/i.test(href) && built(href))
 				a.setAttribute('title', t('value.openLink', { host: href }));
 			a.setAttribute('target', '_blank');

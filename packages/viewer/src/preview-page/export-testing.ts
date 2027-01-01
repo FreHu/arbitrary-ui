@@ -15,9 +15,16 @@ import {
 	type FileExport
 } from '../export/export-document';
 import { textsOfFiles, textsOfPage } from '../export/masked-testing';
+import { Ticks, type FileAsker } from '../export/linked-choice.svelte.ts';
 import { useSaver } from '../render/download';
 import type { ShownDoc } from './doc-shown';
 import type { ToolbarExports } from './toolbar';
+
+/** Answers which linked files go along: those ticked as the dialog opens. */
+export const TAKES_ALL: Pick<FileAsker, 'ask' | 'ticksOf'> = {
+	ask: () => Promise.resolve(true),
+	ticksOf: () => new Ticks()
+};
 
 /** Holds a file an export saved, with what the toolbar says after it. */
 export interface SavedExport {
@@ -76,7 +83,9 @@ export async function everyExport(
 			files.push({ name, data });
 			return Promise.resolve('saved');
 		});
-		const { notes } = await exportDocument(as, d, exports).finally(unsave);
+		const { notes } = await exportDocument(as, d, exports, TAKES_ALL).finally(
+			unsave
+		);
 		for (const { name, data } of files)
 			out.push({
 				as,

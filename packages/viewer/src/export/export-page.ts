@@ -127,24 +127,33 @@ export interface MadeSource {
 	hidden: HiddenValues;
 }
 
+/** Gives the part of the document of `d` that its page holds: what the select option found, masked. */
+export async function partToExport(
+	d: DocumentToExport,
+	work: Pick<PageWork, 'select'>
+) {
+	const { value, auiOptions } = d.work;
+	const query = selectQuery(auiOptions, value instanceof MarkdownDoc);
+	return exportedPart(
+		value,
+		auiOptions,
+		[],
+		query ? await work.select(value, query, auiOptions) : undefined,
+		d.settings.schemaOptions
+	);
+}
+
 /** Decides what the page of `d` holds: what the select option found, masked, and nothing else of it. */
 export async function pageSourceOf(
 	d: DocumentToExport,
 	work: PageWork
 ): Promise<MadeSource> {
-	const { language, schema, schemaFiles, schemaOptions } = d.settings;
+	const { language, schema, schemaFiles } = d.settings;
 	// The page carries its language's words alone: they must have loaded.
 	await loadLanguage(language);
 	const { value, auiOptions } = d.work;
 	const markdown = value instanceof MarkdownDoc;
-	const query = selectQuery(auiOptions, markdown);
-	const part = exportedPart(
-		value,
-		auiOptions,
-		[],
-		query ? await work.select(value, query, auiOptions) : undefined,
-		schemaOptions
-	);
+	const part = await partToExport(d, work);
 	const selected = part.auiOptions !== auiOptions;
 	const hidden = new HiddenValues();
 	hidden.add(value, masked(value, auiOptions));

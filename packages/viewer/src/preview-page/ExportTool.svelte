@@ -11,7 +11,10 @@
 		type DocumentToExport,
 		type FileExport
 	} from '../export/export-document';
+	import ExportFilesDialog from '../export/ExportFilesDialog.svelte';
+	import { FileAsker } from '../export/linked-choice.svelte.ts';
 	import ExportMenu from '../render/ExportMenu.svelte';
+	import { keepingFocus } from '../render/active-element';
 	import { inBackground } from '../render/in-background';
 	import QuestionDialog from '../render/QuestionDialog.svelte';
 	import { rootOf } from '../render/shadow';
@@ -47,6 +50,7 @@
 	let asked = $state.raw<
 		ReturnType<typeof partQuestion> & { answer: (yes: boolean) => void }
 	>();
+	const asker = new FileAsker();
 	const doc = $derived(status.toExport);
 	const choices = $derived(doc && exportChoicesOf(doc));
 
@@ -79,7 +83,8 @@
 			const { saved, notes } = await exportDocument(
 				as,
 				{ ...d, folder: exports.folder },
-				exports
+				exports,
+				asker
 			);
 			if (saved === 'saved' || saved === 'requested') sayNotes(notes, near());
 		} finally {
@@ -88,7 +93,12 @@
 	}
 
 	function onexport(as: ExportAs) {
-		if (doc) inBackground(run(as as FileExport, doc), near());
+		const d = doc;
+		if (d)
+			inBackground(
+				keepingFocus(() => run(as as FileExport, d)),
+				near()
+			);
 	}
 </script>
 
@@ -111,6 +121,7 @@
 		class={buttonClass}
 		{onexport}
 	/>
+	<ExportFilesDialog {asker} />
 	{#if asked}
 		<QuestionDialog
 			title={asked.title}

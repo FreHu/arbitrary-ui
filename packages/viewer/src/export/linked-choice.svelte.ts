@@ -1,0 +1,550 @@
+// Works out which files an export takes, for its dialog: what the document shows, what its links lead to, and what
+// stays out. It runs the walk the export runs (core's carriedFiles) on files read once, so what is listed is what goes.
+// The sets and maps made here are read in the same call, but for those of Svelte's: none is state.
+/* eslint-disable svelte/prefer-svelte-reactivity */
+import { formatCount } from '@arbitrary-ui/core/i18n/intl';
+import { t, uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
+import type { PlainKey } from '@arbitrary-ui/core/i18n/index';
+import { masked } from '@arbitrary-ui/core/infer/as-shown';
+import { reasonOf } from '@arbitrary-ui/core/infer/guards';
+import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
+import { embedMaxBytes } from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
+import { formatBytes } from '@arbitrary-ui/core/infer/values/bytes-and-rates';
+import {
+	documentFiles,
+	documentLinks,
+	FolderFiles
+} from '@arbitrary-ui/core/input/document-files';
+import { baseName } from '@arbitrary-ui/core/input/file-name';
+import type {
+	CarriedFile,
+	LeftOutFor
+} from '@arbitrary-ui/core/input/masked-file';
+import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+import {
+	LinkedFilesModel,
+	type FileNode,
+	type LinkedFile
+} from '../render/diagram/linked-files.svelte.ts';
+import { inBackground } from '../render/in-background';
+import { coveredFields, type CoveredFields } from './covered-fields';
+import {
+	partToExport,
+	type DocumentToExport,
+	type PageWork
+} from './export-page';
+import {
+	besideOf,
+	coveredSaid,
+	fieldsOf,
+	isSide,
+	lineOf,
+	placesAmong,
+	walkOf,
+	type Folder,
+	type PartOut,
+	type Planned,
+	type Said
+} from './linked-plan';
+import { pack } from './page';
+
+/** Words why a file that is there stays out. */
+const LEFT_FOR: Record<LeftOutFor, PlainKey> = {
+	format: 'exportFiles.format',
+	unreadable: 'exportFiles.unreadable',
+	settings: 'exportFiles.settings'
+};
+
+/** Remembers the files ticked and unticked while a document is open. */
+export class Ticks {
+	/** Holds the files unticked among those that start ticked. */
+	readonly off = new SvelteSet<string>();
+	/** Holds the files ticked among those that don't. */
+	readonly on = new SvelteSet<string>();
+}
+
+/** Holds a file the document names that doesn't go, and why; `shown`, its content is missing from the page. */
+export interface StaysOut {
+	file: LinkedFile;
+	why: string;
+	shown: boolean;
+}
+
+export class LinkedChoice {
+	/** Names the file the export saves. */
+	readonly saves: string;
+	/** Says it is a page, whose own weight counts too. */
+	readonly page: boolean;
+	/** Holds what is said of the document itself. */
+	readonly own: Said[];
+	readonly ticks: Ticks;
+	/** Lists the files and, under a linked document, those it shows and links to. */
+	readonly model: LinkedFilesModel;
+
+	/** Lists the linked files that start ticked: those one step away. */
+	#linked = $state.raw<readonly string[]>([]);
+	/** Says why a file can't go, for those that can't be read, or that bring one that can't. */
+	readonly #blocked = new SvelteMap<string, string>();
+	/** Holds every file looked at, as it would go: its masks applied. */
+	readonly #known = new SvelteMap<string, CarriedFile>();
+	readonly #said = new SvelteMap<string, Said[]>();
+	/** Holds how large the files are that a linked document leads to, once that is open. */
+	readonly #sizes = new SvelteMap<string, number>();
+	#plan = $state.raw<Planned>();
+	#bytes = $state<number>();
+	/** Ends once every file that goes as the ticks start was looked at: only then is `going` whole. */
+	looked: Promise<void> = Promise.resolve();
+	/** Is true while the list follows a change of the ticks. */
+	working = $state(true);
+
+	readonly #d: DocumentToExport;
+	readonly #folder: Folder;
+	readonly #part: PartOut;
+	readonly #itself: string;
+	/** Lists the files the document shows itself. */
+	readonly #shown: readonly string[];
+	readonly #places: ReturnType<typeof placesAmong>;
+	readonly #weight: () => Promise<number>;
+	readonly #packed = new WeakMap<Uint8Array, Promise<number>>();
+
+	private constructor(
+		d: DocumentToExport,
+		folder: Folder,
+		part: PartOut,
+		o: { page: boolean; ticks: Ticks; weight: () => Promise<number> }
+	) {
+		this.#d = d;
+		this.#folder = folder;
+		this.#part = part;
+		this.#itself = d.work.name;
+		this.page = o.page;
+		this.ticks = o.ticks;
+		this.#weight = o.weight;
+		this.saves = `${d.title}.${o.page ? 'html' : 'zip'}`;
+		this.own = coveredSaid(
+			coveredFields(d.work.value, d.work.auiOptions, d.settings.format?.keys)
+		);
+		const named = documentFiles(
+			part.value,
+			'',
+			new FolderFiles(folder.files),
+			part,
+			part.path
+		);
+		this.#shown = named.flatMap((f) =>
+			f.shown && !isSide(f.path) ? [f.path] : []
+		);
+		// A link to a name without an extension may lead to a folder: only reading it tells.
+		const listed = new Set(folder.files);
+		this.#linked = named.flatMap((f) =>
+			f.shown || f.part || f.path === this.#itself || !listed.has(f.path)
+				? []
+				: [f.path]
+		);
+		this.#places = placesAmong(folder);
+		this.model = new LinkedFilesModel(
+			() => ({
+				files: [
+					...this.#shown
+						.filter((path) => !this.#tooLarge(path))
+						.map((path) => lineOf(path, true)),
+					...this.#linked
+						.filter((path) => !this.#left.has(path))
+						.map((path) => lineOf(path, false))
+				],
+				web: []
+			}),
+			() => this.#itself,
+			() => ({
+				linkPlaces: async (hrefs) => {
+					const places = await this.#places(hrefs);
+					inBackground(
+						this.#measure(
+							places.flatMap((p) => (p.kind === 'file' ? [p.path] : []))
+						)
+					);
+					return places;
+				},
+				// As it goes out, so no name a mask hides is listed.
+				localFile: (path) => {
+					const file = this.#known.get(path.replace(/^\//, ''));
+					return Promise.resolve(
+						file && new Blob([file.bytes as Uint8Array<ArrayBuffer>])
+					);
+				},
+				mayOpen: (path) => this.#known.has(path)
+			})
+		);
+	}
+
+	/**
+	 * Makes the choice for an export of `d`; undefined where no linked file would go along, or where a file the page
+	 * shows can't be read, which the export then says. `weight` gives how much the export weighs without its files.
+	 */
+	static async of(
+		d: DocumentToExport,
+		folder: Folder,
+		work: Pick<PageWork, 'select'>,
+		o: { page: boolean; ticks: Ticks; weight: () => Promise<number> }
+	): Promise<LinkedChoice | undefined> {
+		const { schemaOptions } = d.settings;
+		const part: PartOut = o.page
+			? await partToExport(d, work)
+			: {
+					value: masked(d.work.value, d.work.auiOptions),
+					auiOptions: d.work.auiOptions
+				};
+		const choice = new LinkedChoice(d, folder, { ...part, schemaOptions }, o);
+		// Files it shows may be documents whose links are the page's own: only reading them tells.
+		if (choice.#linked.length) {
+			choice.looked = choice.#start().then(
+				() => {},
+				(e: unknown) => {
+					// The export meets the same, and says it.
+					console.error(e);
+					choice.working = false;
+				}
+			);
+			inBackground(choice.#lookUp());
+			return choice;
+		}
+		if (!(await choice.#start()) || !choice.#linked.length) return undefined;
+		inBackground(choice.#lookUp());
+		return choice;
+	}
+
+	/** Runs the export's walk, the linked files that go being `linked`. */
+	#walk(linked: ReadonlySet<string> | undefined) {
+		return walkOf(this.#d, this.#folder, this.#part, this.page, linked);
+	}
+
+	/** Looks at every file that goes as the ticks start, then as they stand; false where a file shown can't be read. */
+	async #start(): Promise<boolean> {
+		const { plan, failed } = await this.#walk(undefined);
+		const linked = plan.linked ?? [];
+		const reached = new Set<string>();
+		for (const path of linked) this.#block(path, plan, failed, reached);
+		// One that can't go as it is stays among them: it is listed below, and the export says why.
+		const direct = new Set(this.#linked);
+		this.#linked = [
+			...linked,
+			...plan.left.flatMap(({ path }) => (direct.has(path) ? [path] : []))
+		];
+		this.#take(plan);
+		if ([...failed.keys()].some((path) => !reached.has(path))) {
+			this.working = false;
+			return false;
+		}
+		inBackground(Promise.all([this.#look(), this.#follow()]));
+		return true;
+	}
+
+	/** Notes that the linked file at `path` can't go, where it or a file it brings is among `failed`. */
+	#block(
+		path: string,
+		plan: Planned,
+		failed: ReadonlyMap<string, unknown>,
+		reached: Set<string>
+	) {
+		const seen = new Set<string>();
+		const waiting = [path];
+		for (const p of waiting) {
+			if (seen.has(p)) continue;
+			seen.add(p);
+			for (const next of [...(plan.referred.get(p) ?? []), ...besideOf(p)])
+				if (plan.files.has(next) || failed.has(next)) waiting.push(next);
+			if (!failed.has(p)) continue;
+			reached.add(p);
+			const error = failed.get(p);
+			if (p !== path)
+				this.#blocked.set(path, t('exportFiles.needs', { file: baseName(p) }));
+			else
+				this.#blocked.set(
+					path,
+					error === undefined
+						? t('linked.failed')
+						: t('linked.failedBecause', { reason: reasonOf(error) })
+				);
+		}
+	}
+
+	#take(plan: Planned) {
+		for (const [path, file] of plan.files) this.#known.set(path, file);
+		this.#plan = plan;
+	}
+
+	/** Reads the files an open document leads to, for how large they are and whether they can go. */
+	async #measure(paths: readonly string[]) {
+		for (const path of paths) {
+			if (this.#known.has(path) || this.#sizes.has(path)) continue;
+			try {
+				const bytes = await this.#folder.read(path);
+				if (bytes) this.#sizes.set(path, bytes.length);
+				else this.#blocked.set(path, t('linked.failed'));
+			} catch (e) {
+				this.#blocked.set(
+					path,
+					t('linked.failedBecause', { reason: reasonOf(e) })
+				);
+			}
+		}
+	}
+
+	/** Counts the ticks' changes: a walk for an older one is dropped. */
+	#turn = 0;
+
+	/** Follows the ticks: what goes along now, and how much it weighs. */
+	async #follow(): Promise<void> {
+		const turn = ++this.#turn;
+		this.working = true;
+		const { plan, failed } = await this.#walk(this.going);
+		if (turn !== this.#turn) return;
+		if (failed.size) {
+			const before = this.#blocked.size;
+			for (const path of this.going) this.#block(path, plan, failed, new Set());
+			// Without what can't go; where no linked file explains the failure, the export says it.
+			if (this.#blocked.size > before) return this.#follow();
+		}
+		this.#take(plan);
+		inBackground(this.#look());
+		const sizes = await Promise.all([
+			this.#weight(),
+			...[...plan.files.values()].map((f) => this.#weighed(f))
+		]).catch((e: unknown) => {
+			// What can't be weighed is said without a size: the export says what is wrong, where it matters.
+			console.error(e);
+			return undefined;
+		});
+		if (turn !== this.#turn) return;
+		this.#bytes = sizes?.reduce((a, b) => a + b, 0);
+		this.working = false;
+	}
+
+	/** Gives what a file weighs in the export: a page holds it as text. */
+	#weighed({ bytes, text }: CarriedFile): Promise<number> {
+		let known = this.#packed.get(bytes);
+		if (!known) {
+			const inPage = (n: number) => (this.page ? n : (n * 3) / 4);
+			known = text
+				? pack(bytes as Uint8Array<ArrayBuffer>).then((p) => inPage(p.length))
+				: Promise.resolve(inPage((bytes.length * 4) / 3));
+			this.#packed.set(bytes, known);
+		}
+		return known;
+	}
+
+	/** Finds what is hidden or masked in each file looked at, one after another. */
+	async #look() {
+		for (const path of this.#known.keys()) {
+			if (this.#said.has(path) || isSide(path)) continue;
+			this.#said.set(path, []);
+			if (this.#known.get(path)?.unlooked) continue;
+			const fields = await fieldsOf(path, this.#folder.read, this.#d).catch(
+				(): CoveredFields => ({ hidden: [], masked: [] })
+			);
+			this.#said.set(path, coveredSaid(fields));
+		}
+	}
+
+	/** Names the linked files that go, as the ticks stand. */
+	get going(): ReadonlySet<string> {
+		return new Set(
+			[
+				...this.#linked.filter((p) => !this.ticks.off.has(p)),
+				...this.ticks.on
+			].filter((p) => !this.#blocked.has(p))
+		);
+	}
+
+	readonly #left = $derived(
+		new Map(
+			this.#plan?.left.flatMap(({ path, why }) =>
+				this.#blocked.has(path) ? [] : [[path, why] as const]
+			)
+		)
+	);
+
+	/** Names the linked files unticked, for the page to show their links as words. */
+	get unticked(): ReadonlySet<string> {
+		return new Set(this.#linked.filter((p) => !this.going.has(p)));
+	}
+
+	/** Tells whether a linked file is ticked. */
+	#ticked(path: string): boolean {
+		if (this.#blocked.has(path)) return false;
+		return this.#linked.includes(path)
+			? !this.ticks.off.has(path)
+			: this.ticks.on.has(path);
+	}
+
+	/** Gives the box of a file's line: none where nothing is there to go along. */
+	boxOf(node: FileNode): { checked: boolean; fixed: boolean } | undefined {
+		const { key, shown, found } = node.file;
+		if (found !== 'file' || node.inside) return undefined;
+		if (this.#shown.includes(key)) return { checked: true, fixed: true };
+		// What a document that stays behind shows or links to stays with it.
+		const over = node.id.split('\n').slice(0, -1);
+		const along = over.every((k) => this.#shown.includes(k) || this.#ticked(k));
+		if (shown) return { checked: along, fixed: true };
+		return {
+			checked: along && this.#ticked(key),
+			fixed: !along || this.#blocked.has(key)
+		};
+	}
+
+	toggle(node: FileNode) {
+		const box = this.boxOf(node);
+		if (!box || box.fixed) return;
+		const { key } = node.file;
+		const set = this.#linked.includes(key) ? this.ticks.off : this.ticks.on;
+		if (!set.delete(key)) set.add(key);
+		inBackground(this.#follow());
+	}
+
+	/** Tells how many of the linked files are ticked. */
+	get all(): 'all' | 'some' | 'none' {
+		const can = this.#linked.filter(
+			(p) => !this.#blocked.has(p) && !this.#left.has(p)
+		);
+		const on = can.filter((p) => this.#ticked(p));
+		if (can.length && on.length === can.length) return 'all';
+		return on.length || this.ticks.on.size ? 'some' : 'none';
+	}
+
+	/** Ticks every linked file, or none where all are. */
+	toggleAll() {
+		const none = this.all === 'all';
+		this.ticks.off.clear();
+		if (none) {
+			this.ticks.on.clear();
+			for (const path of this.#linked) this.ticks.off.add(path);
+		}
+		inBackground(this.#follow());
+	}
+
+	/** Gives how large a file is, once it is read. */
+	sizeOf({ file }: FileNode): string | undefined {
+		if (this.#blocked.has(file.key)) return undefined;
+		const size =
+			this.#known.get(file.key)?.bytes.length ?? this.#sizes.get(file.key);
+		return size === undefined ? undefined : formatBytes(size, uiLanguage());
+	}
+
+	/** Gives what is said under a file's name. */
+	saidOf({ file }: FileNode): readonly Said[] {
+		const why = this.#blocked.get(file.key);
+		return why === undefined
+			? (this.#said.get(file.key) ?? [])
+			: [{ text: why, warn: true }];
+	}
+
+	/** Counts the files that go along, those that say how another shows aside. */
+	get count(): number {
+		const { files, linked } = this.#plan ?? {};
+		return [...(files?.keys() ?? [])].filter(
+			(p) => !isSide(p) || linked?.includes(p)
+		).length;
+	}
+
+	/** Says how many files go along, and how large the export gets. */
+	get total(): string {
+		const n = this.count;
+		const files = t('exportFiles.count', {
+			n: formatCount(n, uiLanguage()),
+			count: n
+		});
+		if (this.#bytes === undefined) return files;
+		return t(this.page ? 'exportFiles.pageOf' : 'exportFiles.zipOf', {
+			files,
+			size: formatBytes(this.#bytes, uiLanguage())
+		});
+	}
+
+	/** Holds the files the document names that aren't there to go along, once they are looked up. */
+	#absent = $state.raw<readonly StaysOut[]>([]);
+
+	/** Looks up the links that lead to no file of the folder. */
+	async #lookUp() {
+		const links = documentLinks(this.#part.value, this.#part).filter(
+			(l) => !l.web && !l.unsure
+		);
+		const places = await this.#places(links.map((l) => l.href));
+		this.#absent = links.flatMap((link, i) => {
+			const { kind } = places[i];
+			if (kind === 'file' || kind === 'several') return [];
+			const why = {
+				missing: t('linked.notFound'),
+				outside: t('linked.outside'),
+				folder: t('exportFiles.folder')
+			}[kind];
+			return [
+				{
+					file: { ...lineOf(link.path, link.shown), found: kind },
+					why,
+					shown: link.shown
+				}
+			];
+		});
+	}
+
+	/** Lists what the document names that stays out, and why; what it shows first. */
+	get out(): readonly StaysOut[] {
+		const left = [...this.#left].map(([path, why]) => ({
+			file: lineOf(path, this.#shown.includes(path)),
+			why: t(LEFT_FOR[why]),
+			shown: false
+		}));
+		const large = this.#shown
+			.filter((path) => this.#tooLarge(path))
+			.map((path) => ({
+				file: lineOf(path, true),
+				why: t('exportFiles.large'),
+				shown: false
+			}));
+		return [...this.#absent, ...left, ...large].toSorted(
+			(a, b) => Number(b.shown) - Number(a.shown)
+		);
+	}
+
+	/** Tells whether the page leaves the file at `path` a link, as it is too large to show in the text. */
+	#tooLarge(path: string): boolean {
+		const { value } = this.#part;
+		return (
+			this.page
+			&& (this.#known.get(path)?.bytes.length ?? 0) > embedMaxBytes(path)
+			&& value instanceof MarkdownDoc
+			&& value.blocks.some((b) => b.kind === 'embed' && b.path === path)
+		);
+	}
+}
+
+/** Asks which files go along, for a component to draw the dialog of `asked`, and remembers the ticks of the document open. */
+export class FileAsker {
+	/** Holds the choice being made, which ExportFilesDialog shows. */
+	asked = $state.raw<LinkedChoice>();
+	#answer?: (go: boolean) => void;
+	#of?: string;
+	#ticks = new Ticks();
+
+	/** Gives the ticks of the document `of` names: another document starts anew. */
+	ticksOf(of: string): Ticks {
+		if (of !== this.#of) {
+			this.#of = of;
+			this.#ticks = new Ticks();
+		}
+		return this.#ticks;
+	}
+
+	/** Shows `choice` and waits: true exports, false cancels. */
+	ask(choice: LinkedChoice): Promise<boolean> {
+		this.answer(false);
+		this.asked = choice;
+		return new Promise((resolve) => (this.#answer = resolve));
+	}
+
+	answer(go: boolean) {
+		this.asked = undefined;
+		this.#answer?.(go);
+		this.#answer = undefined;
+	}
+}

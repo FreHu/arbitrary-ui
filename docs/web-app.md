@@ -123,8 +123,19 @@ To write options yourself, open the editor's tabs for the aui file, CSS and sche
 - **The data with the added columns**: a copy with your formula columns written in as fields.
 - **JSON Schema of this data** ([schema-inference.md](schema-inference.md)).
 
+**Where your document links to files, **Export** asks first which of them go along.** The dialog opens for a page and a zip, and lists:
+
+- **What the document shows**, which always goes: pictures, embeds.
+- **The files it links to**, ticked. What a linked file links to starts unticked: click the arrow before it to see those files.
+- **What is hidden or masked in each file.** Masked values stay out of the export. A hidden field is still in the file.
+- **What stays out**, and why, such as a file outside the folder.
+
+Press **Enter** to export. Your ticks stay while the document is open. In the page, a link to a file you unticked shows as words. In a zip, your text stays as you wrote it.
+
+Without linked files nothing is asked, and a message after the export names the hidden fields that went out.
+
 > [!WARNING]
-> A page or a zip also carries the files your document shows or links to, and what the linked ones show, such as their pictures. What a linked file links to stays behind. So does a file you only mention in a sentence, or a path in data that shows as text, not as a link or a picture. Masked values stay out of them, but hidden fields don't. Check those files before you send it ([what a page holds](security.md#exported-pages)).
+> Hidden fields go out with the files, masked values don't. A file you only mention in a sentence stays behind, and so does a path in data that shows as text. Check the files before you send them ([what a page holds](security.md#exported-pages)).
 
 **A click on a link in the page opens the file it leads to**, in the document's place, if the page carries it: a table with its own labels and masks, a text, a picture, a PDF. The arrow above it and the browser's **Back** return to where you were. The address names the file, so a refresh stays there, and print and search take the file you see. Any other link works as the browser has it, also one to a web page (`.html`), which can lie beside the exported page on a server.
 

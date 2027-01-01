@@ -18,6 +18,7 @@
 		title,
 		read,
 		paths,
+		unlinked,
 		...own
 	}: Omit<
 		ComponentProps<typeof ValueViewer>,
@@ -27,6 +28,8 @@
 		title: string;
 		/** Reads a file the page carries. */
 		read: LocalFile;
+		/** Lists the links that show as words, by the text they are in (ExportedDoc.unlinked). */
+		unlinked?: Record<string, string[]>;
 		/** Lists the files the page carries, by their paths from the document's folder. */
 		paths: () => string[];
 	} = $props();
@@ -38,6 +41,7 @@
 	const pages = new CarriedPages({
 		read,
 		paths,
+		unlinked,
 		name,
 		language: own.settings.language
 	});
@@ -89,6 +93,7 @@
 			/>
 			{from}
 		</button>
+		<span class="here">{file}</span>
 	</nav>
 	{#key current.path}
 		<div class="carried">
@@ -126,6 +131,10 @@
 	@layer reset, base, components;
 	@layer components {
 		.au-back {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			column-gap: 1rem;
 			padding: 0.5rem 0.625rem 0;
 			font-size: var(--text-sm);
 			line-height: var(--text-sm--line-height);
@@ -149,6 +158,11 @@
 					text-decoration: underline;
 				}
 			}
+		}
+		.here {
+			min-width: 0;
+			font-weight: 600;
+			overflow-wrap: anywhere;
 		}
 		/* The line above takes its height from the window. */
 		.carried {

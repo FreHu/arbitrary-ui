@@ -3,7 +3,11 @@ import {
 	bytesToBase64
 } from '@arbitrary-ui/core/infer/formats/base64';
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
-import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
+import type {
+	AuiOptions,
+	OptionLayers,
+	Path
+} from '@arbitrary-ui/core/infer/aui';
 import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
 import type {
 	FileRead,
@@ -14,7 +18,11 @@ import { fixedClock } from '@arbitrary-ui/core/infer/formula/fixed-clock';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { packColumns } from '@arbitrary-ui/core/infer/json-columns/pack';
 import { unpackColumns } from '@arbitrary-ui/core/infer/json-columns/unpack';
-import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
+import {
+	isMarkdownName,
+	MarkdownDoc,
+	parseMarkdown
+} from '@arbitrary-ui/core/infer/markdown';
 import { embedMaxBytes } from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
 import {
 	masked,
@@ -25,9 +33,15 @@ import { resolvedLanguage, translator } from '@arbitrary-ui/core/i18n/index';
 import { inLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import {
 	documentFiles,
+	documentLinks,
 	FolderFiles
 } from '@arbitrary-ui/core/input/document-files';
-import { folderPath } from '@arbitrary-ui/core/input/folder-path';
+import {
+	folderOf,
+	folderPath,
+	urlPath
+} from '@arbitrary-ui/core/input/folder-path';
+import { textIn } from '@arbitrary-ui/core/input/text-in';
 import { optionFiles } from '@arbitrary-ui/core/input/option-files';
 import {
 	carriedFiles,
@@ -83,6 +97,11 @@ export interface ExportedDoc extends ViewerSettings {
 	/** Lists the keys marked as written twice, by their paths in the page. */
 	duplicates?: DuplicateKey[];
 	/**
+	 * Lists the links to files whoever exported left out, as each text writes them, by the text's path ('' for the
+	 * document): they show as words. Written in those texts as they go, so it names no file they don't.
+	 */
+	unlinked?: Record<string, string[]>;
+	/**
 	 * Holds what checking `value` against `schema` came to, where whoever exports has: the plain copy, which
 	 * marks nothing, then says how many values break it, or why they weren't checked. Unset, nobody checked.
 	 */
@@ -92,7 +111,7 @@ export interface ExportedDoc extends ViewerSettings {
 /** Holds what a host hands over to make a page: what it shows, and what reading told of its files. */
 export type PageSource = Omit<
 	ExportedDoc,
-	'warnings' | 'token' | 'duplicates'
+	'warnings' | 'token' | 'duplicates' | 'unlinked'
 > & {
 	/** Holds what reading the document's file told of it: the page says what is wrong with it. */
 	read: FileRead;
@@ -448,6 +467,8 @@ export interface PageOptions {
 		holds?: readonly string[];
 		/** Names the linked files that go; unset, those the document links to itself (CarryingDocument.linked). */
 		linked?: ReadonlySet<string>;
+		/** Names the linked files whoever exports left out: links to them show as words. */
+		unticked?: ReadonlySet<string>;
 		/** Tells whether a markdown file among them may be read here (CarryingDocument.readable). */
 		readable?: (text: string, path: string) => Promise<boolean>;
 	};
@@ -606,6 +627,12 @@ export async function exportParts(
 				&& (files.get(b.path)?.bytes.length ?? 0) > embedMaxBytes(b.path)
 			)
 				files.delete(b.path);
+	const unlinked =
+		folder?.linked
+		&& unlinkedIn(carried.value, carried, files, [
+			...beside,
+			...(folder.unticked ?? [])
+		]);
 	const { checks, ...said } = pageWarnings(
 		{ ...source, auiOptions: all, embedded },
 		carried.value,
@@ -616,6 +643,7 @@ export async function exportParts(
 	const json = (readable ? scriptJson : stringify)({
 		...carried,
 		...said,
+		...(unlinked && { unlinked }),
 		...(nonFinite.length && { nonFinite })
 	});
 	// An unset format locale is the reader's, unknown here: what it writes in another script falls
@@ -690,6 +718,34 @@ const withoutScripts = (html: string) => `<div id="${PLAIN_ID}">${html}</div>`;
 
 /** Hides the plain copy where a script ran: the first in the head marks the page, before anything is painted (guard). */
 const HIDDEN = `:root[data-${RAN}] #${PLAIN_ID}{display:none}`;
+
+/**
+ * Lists the links that lead to a file of `listed` which isn't among `files`, those that go, in the document and in
+ * each markdown file that goes, by its path; undefined where there are none.
+ */
+function unlinkedIn(
+	value: unknown,
+	options: Pick<ExportedDoc, 'auiOptions' | 'schemaOptions'>,
+	files: ReadonlyMap<string, CarriedFile>,
+	listed: readonly string[]
+): Record<string, string[]> | undefined {
+	const stays = new Set(listed.filter((path) => !files.has(path)));
+	const out: [string, string[]][] = [];
+	const look = (at: string, value: unknown, o: Partial<OptionLayers>) => {
+		const written = documentLinks(value, o).flatMap((l) => {
+			const path = l.web
+				? undefined
+				: folderPath(folderOf(at), urlPath(l.href) ?? '');
+			return path && stays.has(path) ? [l.href] : [];
+		});
+		if (written.length) out.push([at, written]);
+	};
+	look('', value, options);
+	for (const [path, file] of files)
+		if (file.text && !file.unlooked && isMarkdownName(path))
+			look(path, parseMarkdown(textIn(file.bytes)), {});
+	return out.length ? Object.fromEntries(out) : undefined;
+}
 
 /** Reads the files a markdown page embeds as it carries them, masked, by where each shows. */
 async function embedsRead(

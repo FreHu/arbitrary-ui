@@ -32,13 +32,18 @@ import { selectOnce } from '../render/table/query-select.svelte.ts';
 import { toast } from '../render/toast';
 import { downloadDataCopy, downloadPage, downloadWorkFiles } from './download';
 import type { ExportAs } from './export-as';
+import { withoutFonts } from './fonts';
 import {
 	makePage,
 	maskNotesOf,
 	whyRefused,
 	type ComparedFiles,
-	type DocumentToExport
+	type DocumentToExport,
+	type PageWork
 } from './export-page';
+import { LinkedChoice, type FileAsker } from './linked-choice.svelte.ts';
+import { hiddenNotes, readOnce } from './linked-plan';
+import { pack } from './page';
 export { maskNotesOf } from './export-page';
 export type { ComparedFiles, DocumentToExport, TextFile } from './export-page';
 
@@ -113,15 +118,74 @@ export function partQuestion({ shown, total }: DocumentPart) {
 	};
 }
 
-/** Exports `d` as `as` says and saves it. Nothing may refuse it (refusesExport). */
-export function exportDocument(
+/** Runs the select option's query for a page, in a worker. */
+const select: PageWork['select'] = async (value, query, auiOptions) => {
+	const found = await selectOnce(value, query, auiOptions);
+	return 'error' in found ? undefined : found.matches;
+};
+
+/**
+ * Exports `d` as `as` says and saves it. Nothing may refuse it (refusesExport). Where linked files would go along,
+ * `asker` asks which first (ExportFilesDialog); `of` names the document open, whose ticks it remembers. Where it
+ * asks nothing, the notes say which fields go out hidden.
+ */
+export async function exportDocument(
 	as: FileExport,
 	d: DocumentToExport,
-	host: ExportHost
+	host: ExportHost,
+	asker: Pick<FileAsker, 'ask' | 'ticksOf'>,
+	of = d.work.name
 ): Promise<Exported> {
 	if (as === 'fields') return fieldsExport(d, host);
-	const checked = { ...d, folder: () => checkedFolder(d) };
-	return as === 'files' ? zipExport(checked, host) : pageExport(checked, host);
+	const page = as === 'page';
+	const found = await checkedFolder(d);
+	const folder = found && readOnce(found);
+	// The page's code is asked for once, by the dialog, which weighs it, or by the export.
+	let code: ReturnType<ExportHost['runtime']> | undefined;
+	const once = { ...host, runtime: () => (code ??= host.runtime()) };
+	const choice =
+		folder && (page || !d.comparison)
+			? await LinkedChoice.of(
+					d,
+					folder,
+					{ select },
+					{
+						page,
+						ticks: asker.ticksOf(of),
+						weight: () => weightOf(page, d, once)
+					}
+				)
+			: undefined;
+	if (choice && !(await asker.ask(choice)))
+		return { saved: 'cancelled', notes: [] };
+	await choice?.looked;
+	const going = folder && {
+		...folder,
+		...(choice && { linked: choice.going, unticked: choice.unticked })
+	};
+	const ready = { ...d, folder: () => Promise.resolve(going) };
+	const out = await (page ? pageExport(ready, once) : zipExport(ready, once));
+	return choice
+		? out
+		: { ...out, notes: [...(await hiddenNotes(d, folder)), ...out.notes] };
+}
+
+/** Gives about how much an export weighs without the files that go along: the page's code and styles, and the data. */
+async function weightOf(
+	page: boolean,
+	{ work, original }: DocumentToExport,
+	host: ExportHost
+): Promise<number> {
+	const own = original instanceof Uint8Array ? original : undefined;
+	const size =
+		original instanceof Blob
+			? original.size
+			: (own?.length ?? ((await pack(work.text)).length * 3) / 4);
+	if (!page) return size;
+	const { js, css } = await host.runtime();
+	// The few fonts a page keeps of them weigh little.
+	const [code, styles] = await Promise.all([pack(js), pack(withoutFonts(css))]);
+	return code.length + styles.length + (size * 4) / 3;
 }
 
 /** Gives the folder of `d` with the check that keeps a linked markdown file from freezing this page. */
@@ -155,10 +219,7 @@ const pageExport = (d: DocumentToExport, host: ExportHost): Promise<Exported> =>
 	makePage(
 		d,
 		{
-			async select(value, query, auiOptions) {
-				const found = await selectOnce(value, query, auiOptions);
-				return 'error' in found ? undefined : found.matches;
-			},
+			select,
 			check: checkOnce,
 			catalogs: host.catalogs,
 			locale: host.locale

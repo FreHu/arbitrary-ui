@@ -1,3 +1,22 @@
+<script
+	lang="ts"
+	module
+>
+	/** Holds what makes the list one to pick from: a box before each file that can go along, and what to say of it. */
+	export interface Picks {
+		/** Gives the box of a file; `fixed`, it can't be changed here. Undefined for none. */
+		boxOf: (node: FileNode) => { checked: boolean; fixed: boolean } | undefined;
+		toggle: (node: FileNode) => void;
+		/** Tells how many of the linked files are picked. */
+		readonly all: 'all' | 'some' | 'none';
+		toggleAll: () => void;
+		/** Gives what stands at the end of a file's line. */
+		sizeOf: (node: FileNode) => string | undefined;
+		/** Gives what is said under a file. */
+		saidOf: (node: FileNode) => readonly { text: string; warn: boolean }[];
+	}
+</script>
+
 <script lang="ts">
 	import { tick } from 'svelte';
 	import IconChevronRight from '~icons/lucide/chevron-right';
@@ -15,6 +34,8 @@
 	import {
 		linesOf,
 		STEP,
+		type FileNode,
+		type Group,
 		type LinkedFilesModel,
 		type LinkedPage,
 		type Line
@@ -31,8 +52,14 @@
 		onjump,
 		format,
 		matches,
-		current
+		current,
+		first,
+		picks
 	}: {
+		/** Limits what a group lists before "Show more". */
+		first?: Partial<Record<Group, number>>;
+		/** Makes it a list to pick files from, whose names are no links. */
+		picks?: Picks;
 		model: LinkedFilesModel;
 		/** Lists the addresses of the web pages the document links to. */
 		web: readonly LinkedPage[];
@@ -48,7 +75,7 @@
 		current?: string;
 	} = $props();
 
-	const lines = $derived(linesOf(model, web, fences));
+	const lines = $derived(linesOf(model, web, fences, first));
 	/** Lists the lines the keyboard goes to. */
 	const stops = $derived(
 		lines.filter((l) => l.kind !== 'heading' && l.kind !== 'note')
@@ -101,7 +128,8 @@
 	const PAGE = 20;
 	/**
 	 * Reads keys as the outline does: Up and Down move, Right opens or steps in, Left closes or steps out, Home and End
-	 * go to the ends, Space opens or closes. Enter opens the file, as a click on its name.
+	 * go to the ends, Space opens or closes. Enter opens the file, as a click on its name. In a list to pick from, Space
+	 * picks, and Enter is the page's around it.
 	 */
 	function onkeydown(e: KeyboardEvent) {
 		if (!plainKey(e)) return;
@@ -130,6 +158,7 @@
 			},
 			' '() {
 				if (line.kind === 'more') showMore(line);
+				else if (picks && line.kind === 'file') picks.toggle(line.node);
 				else if (open !== undefined) toggle(line);
 			},
 			Enter() {
@@ -140,7 +169,7 @@
 			}
 		};
 		const act = keys[e.key];
-		if (!act) return;
+		if (!act || (picks && act === keys.Enter && line.kind === 'file')) return;
 		e.preventDefault();
 		act();
 	}
@@ -164,7 +193,21 @@
 				role="none"
 				class={['heading', { warn: line.group === 'missing' }]}
 			>
-				{heading(line)}
+				{#if picks && line.group === 'linked'}
+					<label class="all">
+						<input
+							type="checkbox"
+							checked={picks.all === 'all'}
+							indeterminate={picks.all === 'some'}
+							onchange={(e) => {
+								picks.toggleAll();
+								// Drawn as the files are, not as the click left it.
+								e.currentTarget.checked = picks.all === 'all';
+							}}
+						/>
+						{heading(line)}
+					</label>
+				{:else}{heading(line)}{/if}
 			</li>
 		{:else if line.kind === 'note'}
 			<li
@@ -193,6 +236,9 @@
 					aria-selected={line.id === current}
 					aria-level={line.depth + 1}
 					aria-expanded={open}
+					aria-checked={line.kind === 'file'
+						? picks?.boxOf(line.node)?.checked
+						: undefined}
 					tabindex={line.id === tabStop ? 0 : -1}
 					data-line={line.id}
 				>
@@ -263,13 +309,47 @@
 								/>
 							</button>
 						{:else}<span class="opener"></span>{/if}
-						<LinkedFileLine
-							node={line.node}
-							{format}
-							grouped={line.depth === 0}
-						/>
+						{#if picks}
+							{const box = $derived(picks.boxOf(line.node))}
+							<!-- The line says its state; the box is for the pointer. -->
+							<label class="pick">
+								{#if box}
+									<input
+										type="checkbox"
+										tabindex="-1"
+										aria-hidden="true"
+										checked={box.checked}
+										disabled={box.fixed}
+										onchange={() => picks.toggle(line.node)}
+									/>
+								{/if}
+								<LinkedFileLine
+									node={line.node}
+									{format}
+									grouped={line.depth === 0}
+									told={box ? (picks.sizeOf(line.node) ?? '') : undefined}
+									plain
+								/>
+							</label>
+						{:else}
+							<LinkedFileLine
+								node={line.node}
+								{format}
+								grouped={line.depth === 0}
+							/>
+						{/if}
 					{/if}
 				</div>
+				{#if picks && line.kind === 'file'}
+					{#each picks.saidOf(line.node) as said (said.text)}
+						<p
+							class={['said', { warn: said.warn }]}
+							style:--depth={line.depth}
+						>
+							{said.text}
+						</p>
+					{/each}
+				{/if}
 			</li>
 		{/if}
 	{/each}
@@ -322,6 +402,32 @@
 				}
 			}
 		}
+		.all,
+		.pick {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+		}
+		.pick {
+			flex: 1;
+			min-width: 0;
+		}
+		.all input,
+		.pick input {
+			flex: none;
+			width: 1rem;
+			height: 1rem;
+			accent-color: var(--color-accent-solid);
+		}
+		/* Under the name: past the arrow and the box. */
+		.said {
+			padding-inline: calc(4.75rem + min(var(--depth), 12) * 1.25rem) 0.5rem;
+			padding-bottom: 0.25rem;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-muted);
+			overflow-wrap: anywhere;
+		}
 		.opener {
 			flex: none;
 			width: 1rem;
@@ -355,6 +461,12 @@
 		}
 		.warn {
 			color: var(--color-warn);
+		}
+		@media (pointer: coarse) {
+			.pick,
+			.all {
+				min-height: 2.25rem;
+			}
 		}
 	}
 </style>

@@ -228,6 +228,8 @@ export interface RenderSettings {
 	readonly tables?: readonly TablePart[];
 	/** Reads a file in the data's opened folder by its path from the data (see ViewerHost.localFile). */
 	readonly localFile?: LocalFile;
+	/** Tells which links show as words (OpenLink.words). */
+	readonly linkAsWords?: (href: string) => boolean;
 	/** Tells that the data was opened without the folder it is in (see ViewerHost.openedAlone). */
 	readonly openedAlone?: boolean;
 	/** Lists the files beside the data a markdown file can show in place (see ViewerHost.filesBeside). */

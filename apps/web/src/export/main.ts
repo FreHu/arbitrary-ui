@@ -48,6 +48,7 @@ inBackground(
 			warnings,
 			token,
 			duplicates,
+			unlinked,
 			...settings
 		} = doc;
 		const target = asExported(document);
@@ -65,6 +66,7 @@ inBackground(
 					warnings,
 					token,
 					duplicates,
+					unlinked,
 					settings,
 					printedName: fileName,
 					title: settings.title,

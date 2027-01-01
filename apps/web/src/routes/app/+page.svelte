@@ -104,6 +104,7 @@
 	import { Folders } from './folders.svelte.ts';
 	import { HOME_FOLDER, type ShownFolder } from './folder-view';
 	import AskDialog from './AskDialog.svelte';
+	import ExportFilesDialog from '@arbitrary-ui/viewer/export/ExportFilesDialog.svelte';
 	import ComparedBar from './ComparedBar.svelte';
 	import CompareOffer from './CompareOffer.svelte';
 	import CompareWait from './CompareWait.svelte';
@@ -2881,6 +2882,7 @@
 	/>
 	<!-- Asks before files or folders are deleted: one question at a time, above everything. -->
 	<AskDialog />
+	<ExportFilesDialog asker={exporting.asker} />
 	<NameDialog />
 	<PasteDialog />
 </div>

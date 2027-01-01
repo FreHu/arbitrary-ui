@@ -10,8 +10,10 @@ import type { TogetherFile } from '@arbitrary-ui/core/input/open-together';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import type { WorkDoc } from '@arbitrary-ui/core/input/work-files';
 import { downloadFile } from '@arbitrary-ui/viewer/render/download';
+import { keepingFocus } from '@arbitrary-ui/viewer/render/active-element';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { printPage } from '@arbitrary-ui/viewer/render/printing.svelte.ts';
+import { FileAsker } from '@arbitrary-ui/viewer/export/linked-choice.svelte.ts';
 import type { ExportAs } from '@arbitrary-ui/viewer/export/export-as';
 import {
 	exportChoicesOf,
@@ -52,6 +54,8 @@ export class Exporting {
 	#doc: () => DocumentToExport;
 	#schemaSaved: (text: string) => void;
 
+	/** Asks which linked files go along (ExportFilesDialog). */
+	readonly asker = new FileAsker();
 	/** An export is running: the menu waits for it. */
 	busy = $state(false);
 	/** Holds the schema made last, for the bar that says where it went and what it leaves out. */
@@ -103,7 +107,7 @@ export class Exporting {
 		// The browser's print dialog saves the PDF.
 		if (as === 'pdf') printPage();
 		else if (as === 'schema') inBackground(this.#schema());
-		else inBackground(this.#busyWhile(this.#file(as)));
+		else inBackground(keepingFocus(() => this.#busyWhile(this.#file(as))));
 	}
 
 	/** Marks an export running until `work` ends. */
@@ -118,11 +122,20 @@ export class Exporting {
 
 	/** Saves the document as `as` says, then says what was left out of it. */
 	async #file(as: FileExport) {
-		const { notes } = await exportDocument(as, this.#doc(), {
-			runtime,
-			catalogs: this.#ws.catalogs,
-			locale: this.#ws.textLocale
-		});
+		const d = this.#doc();
+		const at = this.#ws.current;
+		const { notes } = await exportDocument(
+			as,
+			d,
+			{
+				runtime,
+				catalogs: this.#ws.catalogs,
+				locale: this.#ws.textLocale
+			},
+			this.asker,
+			// Two folders may each have a report.md.
+			at ? `${at.id}/${at.path}` : d.work.name
+		);
 		sayNotes(notes);
 	}
 

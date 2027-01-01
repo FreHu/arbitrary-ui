@@ -8,8 +8,14 @@
 	let {
 		node,
 		format,
-		grouped
+		grouped,
+		told,
+		plain = false
 	}: {
+		/** Says something else at the line's end than what the document says of the file. */
+		told?: string;
+		/** Shows the name as text, where a click is to do something else than open the file. */
+		plain?: boolean;
 		node: FileNode;
 		/** Writes a count. */
 		format: (n: number) => string;
@@ -20,23 +26,32 @@
 </script>
 
 <LinkedFileIcon {file} />
-<!-- eslint-disable svelte/no-navigation-without-resolve -- a path in the reader's folder, which the host opens, never an app route -->
-<a
-	href={file.href}
-	tabindex="-1"
-	class={['link name', { warn: file.found === 'missing' }]}
-	{@attach whenCut()}
->
-	{file.name}
-</a>
-<!-- eslint-enable svelte/no-navigation-without-resolve -->
+{#if plain}
+	<span
+		class="name"
+		{@attach whenCut()}
+	>
+		{file.name}
+	</span>
+{:else}
+	<!-- eslint-disable svelte/no-navigation-without-resolve -- a path in the reader's folder, which the host opens, never an app route -->
+	<a
+		href={file.href}
+		tabindex="-1"
+		class={['link name', { warn: file.found === 'missing' }]}
+		{@attach whenCut()}
+	>
+		{file.name}
+	</a>
+	<!-- eslint-enable svelte/no-navigation-without-resolve -->
+{/if}
 <span
 	class="folder"
 	{@attach whenCut()}
 >
 	{file.folder}
 </span>
-<span class="told">{toldOf(node, format, grouped)}</span>
+<span class="told">{told ?? toldOf(node, format, grouped)}</span>
 
 <style>
 	@layer reset, base, components;

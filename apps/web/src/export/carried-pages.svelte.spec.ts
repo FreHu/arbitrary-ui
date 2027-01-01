@@ -21,7 +21,7 @@ const FILES: Record<string, string> = {
 const REPORT = `# Report\n\n[method](docs/method.md) [prices](docs/method.md#prices) [gone](gone.csv) [other](other.html) [capitals](DATA/Orders.csv)\n\n${WORDS}[orders](data/orders.csv)\n\n${WORDS}`;
 
 /** Draws the page as its code does, over the history as it stands. */
-const draw = () =>
+const draw = (more: { unlinked?: Record<string, string[]> } = {}) =>
 	render(ExportedPage, {
 		title: 'The report',
 		printedName: 'report.md',
@@ -35,7 +35,8 @@ const draw = () =>
 		},
 		read: (path: string) =>
 			Promise.resolve(path in FILES ? new Blob([FILES[path]]) : undefined),
-		paths: () => [...Object.keys(FILES), 'other.html']
+		paths: () => [...Object.keys(FILES), 'other.html'],
+		...more
 	});
 
 let start: string;
@@ -134,6 +135,22 @@ describe('a link in an exported page', () => {
 			['other', true]
 		]);
 		await expect.element(heading('Report')).toBeVisible();
+	});
+});
+
+describe('a link to a file whoever exported left out', () => {
+	it('shows as words, in the document and in a linked file', async () => {
+		await draw({
+			unlinked: { '': ['gone.csv'], 'docs/method.md': ['./raw.csv'] }
+		});
+		await expect.element(link('method')).toBeVisible();
+		await expect.element(page.getByText('gone')).toBeVisible();
+		expect(link('gone').elements()).toHaveLength(0);
+		await link('method').click();
+		await expect.element(heading('Method')).toBeVisible();
+		await expect.element(page.getByText('raw')).toBeVisible();
+		expect(link('raw').elements()).toHaveLength(0);
+		await expect.element(link('the orders')).toBeVisible();
 	});
 });
 

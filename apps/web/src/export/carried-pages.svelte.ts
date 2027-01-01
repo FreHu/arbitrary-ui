@@ -105,6 +105,7 @@ export class CarriedPages {
 	readonly #paths: () => string[];
 	readonly #name: string;
 	readonly #language: string;
+	readonly #unlinked: Readonly<Record<string, readonly string[]>>;
 	/** Holds how far down each entry was as Back or Forward left it: an entry left can't be written. */
 	// Read as an entry shows again, never drawn from: not state.
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
@@ -115,18 +116,20 @@ export class CarriedPages {
 
 	/**
 	 * Takes what reads a carried file by its path, what lists them, the name of the document the page was made of, and
-	 * the page's language.
+	 * the page's language. `unlinked` lists the links that show as words (ExportedDoc.unlinked).
 	 */
 	constructor(o: {
 		read: LocalFile;
 		paths: () => string[];
 		name: string;
 		language: string;
+		unlinked?: Readonly<Record<string, readonly string[]>>;
 	}) {
 		this.#read = o.read;
 		this.#paths = o.paths;
 		this.#name = o.name;
 		this.#language = o.language;
+		this.#unlinked = o.unlinked ?? {};
 	}
 
 	/** Shows what the address names and follows Back and Forward from then on; gives what stops that. */
@@ -175,6 +178,15 @@ export class CarriedPages {
 				makeMissing: 'never'
 			}),
 		{
+			words: (href: string) => {
+				const at = this.#entry.path ?? '';
+				if (!Object.hasOwn(this.#unlinked, at)) return false;
+				const to = this.#pathOf(href);
+				return (
+					to !== undefined
+					&& this.#unlinked[at].some((written) => this.#pathOf(written) === to)
+				);
+			},
 			takes: (href: string) => {
 				const target = linkTarget(this.#dir, href);
 				if (!target || 'outside' in target || !target.path) return false;
@@ -202,6 +214,12 @@ export class CarriedPages {
 		if (!at) return;
 		const shown = await this.#load(at.path, true);
 		if (this.current === at) this.current = { ...at, shown };
+	}
+
+	/** Gives the path a link in the document shown leads to; undefined for none. */
+	#pathOf(href: string): string | undefined {
+		const target = linkTarget(this.#dir, href);
+		return target && 'path' in target ? target.path : undefined;
 	}
 
 	/** Gives the folder of the document shown. */

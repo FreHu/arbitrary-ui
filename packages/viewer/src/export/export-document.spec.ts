@@ -8,7 +8,11 @@ import { useSaver } from '../render/download';
 import { markdownCheck } from '../render/markdown/markdown-check.svelte';
 import { exportDocument, type FileExport } from './export-document';
 import { filesIn, plainCopyIn } from './masked-testing';
-import { everyExport, shownToExport } from '../preview-page/export-testing';
+import {
+	everyExport,
+	shownToExport,
+	TAKES_ALL
+} from '../preview-page/export-testing';
 import type { ToolbarExports } from '../preview-page/toolbar';
 
 const NO_CODE: ToolbarExports = {
@@ -158,7 +162,7 @@ describe('a file that is there and can’t be read', () => {
 			exports
 		);
 		try {
-			await exportDocument(as, d, exports);
+			await exportDocument(as, d, exports, TAKES_ALL);
 			return { saved };
 		} catch (e) {
 			return { saved, said: messageOf(e) };
@@ -224,7 +228,7 @@ describe('a linked markdown file that would freeze the page', () => {
 					},
 					exports
 				);
-				await exportDocument(as, d, exports);
+				await exportDocument(as, d, exports, TAKES_ALL);
 			} finally {
 				unsave();
 				readable.mockRestore();

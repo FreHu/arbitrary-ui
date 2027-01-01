@@ -710,6 +710,9 @@
 		get localFile() {
 			return localFile;
 		},
+		get linkAsWords() {
+			return openLink?.words;
+		},
 		get openedAlone() {
 			return openedAlone;
 		},

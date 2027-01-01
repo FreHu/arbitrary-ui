@@ -1,9 +1,23 @@
+import { tick } from 'svelte';
+
 /** Finds the focused element, inside a shadow root too, where the viewer may sit. */
 export function activeElement(): HTMLElement | null {
 	// eslint-disable-next-line no-restricted-properties -- walks down from the page’s own.
 	let a = document.activeElement;
 	while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
 	return a instanceof HTMLElement ? a : null;
+}
+
+/** Runs `work`, which may switch off the button that started it, and gives the focus back where that lost it. */
+export async function keepingFocus<T>(work: () => Promise<T>): Promise<T> {
+	const before = typeof document === 'undefined' ? null : activeElement();
+	try {
+		return await work();
+	} finally {
+		await tick();
+		if (before?.isConnected && activeElement() === document.body)
+			before.focus({ preventScroll: true });
+	}
 }
 
 /**

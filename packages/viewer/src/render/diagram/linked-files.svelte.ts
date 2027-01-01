@@ -184,6 +184,8 @@ export interface LinkedHost {
 	localFile?: LocalFile;
 	/** Gives the masks the document shown sets on the file at a path, beside that one's own. */
 	masksOn?: (path: string) => AuiOptions | undefined;
+	/** Tells whether a linked document may be opened in the list; unset, each there is. */
+	mayOpen?: (path: string) => boolean;
 }
 
 export class LinkedFilesModel {
@@ -270,7 +272,7 @@ export class LinkedFilesModel {
 		if (!from || !('files' in from)) return [];
 		const above = of?.id.split(UNDER) ?? [];
 		const own = this.#own();
-		const reads = !!this.#host().localFile;
+		const { localFile, mayOpen } = this.#host();
 		return from.files.map((file) => {
 			const { key, found } = file;
 			const id = of ? of.id + UNDER + key : key;
@@ -278,7 +280,11 @@ export class LinkedFilesModel {
 			if (key === own) inside = 'top';
 			else if (above.includes(key)) inside = 'above';
 			const opens =
-				reads && !inside && found === 'file' && isMarkdownName(file.name);
+				!!localFile
+				&& !inside
+				&& found === 'file'
+				&& isMarkdownName(file.name)
+				&& (mayOpen?.(key) ?? true);
 			return {
 				id,
 				file,
@@ -451,11 +457,18 @@ export const fenceId = ({ path }: NamedFence) => `\n fence ${path.join(' ')}`;
 export function linesOf(
 	model: LinkedFilesModel,
 	web: readonly LinkedPage[],
-	fences: readonly NamedFence[] = []
+	fences: readonly NamedFence[] = [],
+	/** Limits what a group lists before "Show more"; unset, STEP. */
+	first: Partial<Record<Group, number>> = {}
 ): Line[] {
 	const out: Line[] = [];
-	const add = (nodes: readonly FileNode[], of: string, depth: number) => {
-		const limit = STEP + (model.more.get(of) ?? 0);
+	const add = (
+		nodes: readonly FileNode[],
+		of: string,
+		depth: number,
+		start = STEP
+	) => {
+		const limit = start + (model.more.get(of) ?? 0);
 		for (const node of nodes.slice(0, limit)) {
 			out.push({ kind: 'file', id: node.id, depth, node });
 			const { read } = node;
@@ -488,7 +501,7 @@ export function linesOf(
 		if (!count) continue;
 		const id = `\n ${group}`;
 		out.push({ kind: 'heading', id, group, count });
-		add(nodes, id, 0);
+		add(nodes, id, 0, first[group]);
 		for (const fence of named)
 			out.push({ kind: 'fence', id: fenceId(fence), depth: 0, fence });
 	}

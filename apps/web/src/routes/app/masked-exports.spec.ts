@@ -107,6 +107,8 @@ async function exports(
 		}),
 		() => {}
 	);
+	// Every linked file goes, as the dialog has them ticked.
+	vi.spyOn(exporting.asker, 'ask').mockResolvedValue(true);
 	exporting.run('page');
 	exporting.run('files');
 	await vi.waitFor(() =>

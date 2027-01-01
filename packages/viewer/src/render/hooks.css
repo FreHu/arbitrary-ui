@@ -968,6 +968,11 @@
 			}
 		}
 	}
+	/* A name for other links to lead to, or one whose file an export left out: words. */
+	.au-markdown a:not([href]) {
+		color: inherit;
+		text-decoration-line: none;
+	}
 	.au-markdown code {
 		padding-inline: 0.25rem;
 		border-radius: 0.25rem;
