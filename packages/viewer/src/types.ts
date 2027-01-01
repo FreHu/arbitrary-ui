@@ -286,6 +286,11 @@ export interface ViewerHost {
 	 */
 	localFile?: LocalFile;
 	/**
+	 * Tells that the data was opened by itself, in a host that can open the folder it is in: what it names
+	 * beside it is missing for want of that folder, and the page says so.
+	 */
+	openedAlone?: boolean;
+	/**
 	 * Lists the files at and below the document's folder the viewer reads, by their paths from it,
 	 * for a host with the document's folder (core's filesBelow): `/embed` in the markdown field offers
 	 * them. Without it, the path is typed.

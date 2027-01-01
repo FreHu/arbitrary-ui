@@ -176,7 +176,7 @@
 	/** Says why an image beside the data isn't shown: not there, or there but unreadable. */
 	const besideTitle = $derived.by(() => {
 		if (f.kind !== 'image' || !f.local) return undefined;
-		return localFileTitle(f.local, beside);
+		return localFileTitle(s, f.local, beside);
 	});
 	/** It wouldn't load: shown as the link it is. Another value gets its own try. */
 	let webFailed = $derived.by(() => {

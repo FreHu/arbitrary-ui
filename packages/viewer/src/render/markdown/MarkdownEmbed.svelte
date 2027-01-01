@@ -230,12 +230,12 @@
 		switch (read.kind) {
 			case 'missing':
 				return {
-					title: localFileProblem(block.path),
+					title: localFileProblem(s, block.path),
 					text: t('value.markdownEmbedMissing', { name })
 				};
 			case 'failed':
 				return {
-					title: localFileProblem(block.path, read.reason),
+					title: localFileProblem(s, block.path, read.reason),
 					text: t('value.markdownEmbedUnreadable', { name })
 				};
 			case 'large':

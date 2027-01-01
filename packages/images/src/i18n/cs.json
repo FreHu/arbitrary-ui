@@ -11,8 +11,6 @@
 	"images.gallery.byName": "Názvu",
 	"images.gallery.byDate": "Datum",
 	"images.gallery.byDateTitle": "Kdy byl který pořízen, jinak kdy se naposledy změnil jeho soubor; nejstarší první. Obrázky bez obojího nakonec.",
-	"images.gallery.missing": "Tento obrázek není v otevřené složce: otevřete složku, ve které je.",
-	"images.gallery.readFailed": "Tento obrázek se nepodařilo přečíst: {reason}. Otevřete jeho složku znovu.",
 	"images.gallery.damaged": "Prohlížeč tento obrázek neumí vykreslit: soubor je poškozený, nebo to není obrázek.",
 	"images.gallery.cantShow": "Prohlížeč obrázky {format} nezobrazí a tento v sobě nemá náhled: otevřete ho v aplikaci na fotky.",
 	"images.gallery.preview": "Prohlížeč obrázky {format} nezobrazí: toto je malý náhled uložený v souboru.",

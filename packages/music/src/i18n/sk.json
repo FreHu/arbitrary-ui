@@ -14,7 +14,7 @@
 	"music.songs": "{count, plural, one {{n} skladba} few {{n} skladby} other {{n} skladieb}}",
 	"music.songsLength": "{count, plural, one {{n} skladba} few {{n} skladby} other {{n} skladieb}} · {length}",
 	"music.resizeSongs": "Zmeniť šírku zoznamu skladieb",
-	"music.notInFolder": "{caption} · nie je v otvorenom priečinku",
+	"music.notThere": "{caption} · tam nie je",
 	"music.couldNotPlay": "{caption} · nepodarilo sa prehrať",
 	"music.couldNotPlayTitle": "Prehliadač nedokázal prehrať {src}: odkaz už možno nikam nevedie, alebo formát zvuku nevie prečítať.",
 	"music.cantDecodeTitle": "Prehliadač tento zvukový formát neprehrá: otvorte ho v prehrávači hudby.",

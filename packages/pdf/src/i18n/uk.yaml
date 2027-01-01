@@ -10,7 +10,5 @@ pdf:
   cantShowHere: 'Ця сторінка не може показати PDF на місці. Відкрийте його в новій вкладці або завантажте сторінку й відкрийте її з диска.'
   # In place of the PDF when the file isn't in the opened folder, or no folder is open.
   # {path} is the path as the data writes it, e.g. docs/manual.pdf.
-  missing: '{path} немає у відкритій теці: відкрийте теку, де він лежить, щоб його показати.'
   # In place of the PDF when the file is there but couldn't be read. {path} as above; {reason}
   # the browser's, in English.
-  readFailed: 'Не вдалося прочитати {path}: {reason}. Відкрийте його теку ще раз.'

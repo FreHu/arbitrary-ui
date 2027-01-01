@@ -99,7 +99,7 @@
 	function failureOf(i: number): string | undefined {
 		const f = page.mine ? player.failures[i] : undefined;
 		const song = sounds[i]?.song;
-		return f && song && failureTitle(f, song.src, song.onWeb);
+		return f && song && failureTitle(s, f, song.src, song.onWeb);
 	}
 
 	const album = new AlbumCheck();

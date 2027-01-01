@@ -166,7 +166,7 @@
 			const path = urlPath(raw) ?? raw;
 			const name = img.alt || path;
 			box.classList.add('au-image-missing');
-			box.title = localFileProblem(path, why || undefined);
+			box.title = localFileProblem(s, path, why || undefined);
 			box.textContent = localImageCaption(name, !!why);
 		};
 		for (const box of node.querySelectorAll<HTMLElement>('.au-local-image')) {

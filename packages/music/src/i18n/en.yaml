@@ -32,9 +32,9 @@ music:
   songsLength: '{count, plural, one {{n} song} other {{n} songs}} · {length}'
   # Screen-reader name of the draggable divider between a playing song and the list of songs.
   resizeSongs: 'Resize the list of songs'
-  # Caption of an audio player whose sound is a file beside the data that can't be read: no folder
-  # is open, or the file isn't in it. {caption} is the file's path, e.g. clips/intro.mp3.
-  notInFolder: '{caption} · not in the opened folder'
+  # Caption of an audio player whose sound is a file beside the data that isn't there; its tooltip says
+  # more. {caption} is the file's path, e.g. clips/intro.mp3.
+  notThere: '{caption} · not there'
   # Caption of an audio player whose sound wouldn't play: a link that's gone, a format the
   # browser can't read. {caption} is the sound's caption, e.g. MP3.
   couldNotPlay: "{caption} · couldn't play"

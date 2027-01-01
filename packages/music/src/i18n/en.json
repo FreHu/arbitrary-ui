@@ -14,7 +14,7 @@
 	"music.songs": "{count, plural, one {{n} song} other {{n} songs}}",
 	"music.songsLength": "{count, plural, one {{n} song} other {{n} songs}} · {length}",
 	"music.resizeSongs": "Resize the list of songs",
-	"music.notInFolder": "{caption} · not in the opened folder",
+	"music.notThere": "{caption} · not there",
 	"music.couldNotPlay": "{caption} · couldn't play",
 	"music.couldNotPlayTitle": "The browser couldn't play {src}: the link may be gone, or it can't read the sound's format.",
 	"music.cantDecodeTitle": "The browser can't play this audio format: open it in a music player.",

@@ -8,9 +8,3 @@ pdf:
   # Under the link where the page can't show a PDF in place: a page shown inside a sandbox (GitHub's
   # Artifacts tab), or a browser set to download PDFs.
   cantShowHere: "This page can't show a PDF in place. Open it in a new tab, or download the page and open it from your disk."
-  # In place of the PDF when the file isn't in the opened folder, or no folder is open.
-  # {path} is the path as the data writes it, e.g. docs/manual.pdf.
-  missing: "{path} isn't in the opened folder: open the folder it's in to show it."
-  # In place of the PDF when the file is there but couldn't be read. {path} as above; {reason}
-  # the browser's, in English.
-  readFailed: "Couldn't read {path}: {reason}. Open its folder again to show it."

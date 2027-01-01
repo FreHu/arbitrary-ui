@@ -3162,10 +3162,12 @@ value:
   keyColumn: 'Kľúč: {prefix}…'
   # Tooltip on a sound or image that is a path to a file beside the data, when it can't be read.
   # {path} is the path as the data writes it, e.g. clips/intro.mp3.
-  localMissing: '{path} nie je v otvorenom priečinku: otvorte priečinok s dátami.'
+  localMissing: '{path} tam nie je.'
   # Tooltip on a sound or image beside the data that is there but couldn't be read: the folder's
   # permission was taken back, or the read failed. {path} as above; {reason} the browser's, in English.
   localUnreadable: 'Súbor {path} sa nepodarilo prečítať: {reason}.'
+  imageMissing: 'Tento obrázok tam nie je.'
+  imageUnreadable: 'Tento obrázok sa nepodarilo prečítať: {reason}.'
   # In place of an image a markdown text names by a path that isn't in the opened folder.
   # {name} is its alt text, else its path.
   markdownImageMissing: 'Chýba obrázok: {name}'

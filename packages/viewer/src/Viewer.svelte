@@ -334,6 +334,7 @@
 		{spellings}
 		{scheme}
 		localFile={host.localFile}
+		openedAlone={host.openedAlone}
 		filesBeside={host.filesBeside}
 		webMedia={doc.webMedia}
 		{imageAnswers}

@@ -192,6 +192,7 @@
 		maximizable = true,
 		searchOpener = true,
 		localFile,
+		openedAlone,
 		filesBeside,
 		webMedia,
 		imageAnswers,
@@ -286,6 +287,8 @@
 		searchOpener?: boolean;
 		/** Reads files beside the data, so its relative links to sounds and images show them. */
 		localFile?: LocalFile;
+		/** Tells that the data was opened without its folder (ViewerHost.openedAlone). */
+		openedAlone?: boolean;
 		/** Lists the files beside the data, for `/embed` to offer. */
 		filesBeside?: FilesBeside;
 		/** Holds the reader's choice to load media from the web, which the host keeps; unset, each asks. */
@@ -714,6 +717,9 @@
 		},
 		get localFile() {
 			return localFile;
+		},
+		get openedAlone() {
+			return openedAlone;
 		},
 		get filesBeside() {
 			return filesBeside;

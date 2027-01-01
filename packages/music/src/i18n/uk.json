@@ -14,7 +14,7 @@
 	"music.songs": "{count, plural, one {{n} пісня} few {{n} пісні} many {{n} пісень} other {{n} пісні}}",
 	"music.songsLength": "{count, plural, one {{n} пісня} few {{n} пісні} many {{n} пісень} other {{n} пісні}} · {length}",
 	"music.resizeSongs": "Змінити ширину списку пісень",
-	"music.notInFolder": "{caption} · немає у відкритій теці",
+	"music.notThere": "{caption} · там немає",
 	"music.couldNotPlay": "{caption} · не вдалося відтворити",
 	"music.couldNotPlayTitle": "Браузер не зміг відтворити {src}: посилання, можливо, вже не працює, або браузер не читає формат звуку.",
 	"music.cantDecodeTitle": "Браузер не відтворює цей звуковий формат: відкрийте його в музичному плеєрі.",

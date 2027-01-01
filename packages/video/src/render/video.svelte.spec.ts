@@ -12,6 +12,7 @@ import { videoDocument } from '../infer/video';
 import { matroskaWithLines } from '../infer/video-testing';
 import { elementAt } from '../infer/ebml';
 import { t } from '../i18n/index';
+import { t as appT } from '@arbitrary-ui/core/i18n/language.svelte';
 
 withPlugin(video);
 
@@ -135,7 +136,7 @@ describe('an opened video file', () => {
 		await show({ video: 'gone.mp4' }, {});
 		await expect
 			.poll(note)
-			.toBe(t('video.player.missing', { path: 'gone.mp4' }));
+			.toBe(appT('value.localMissing', { path: 'gone.mp4' }));
 	});
 
 	it('says why it couldn’t read the file', async () => {
@@ -145,7 +146,7 @@ describe('an opened video file', () => {
 			localFile: () => Promise.reject(new Error('The folder was closed'))
 		});
 		await expect.poll(note).toBe(
-			t('video.player.readFailed', {
+			appT('value.localUnreadable', {
 				path: 'locked.mp4',
 				reason: 'The folder was closed'
 			})

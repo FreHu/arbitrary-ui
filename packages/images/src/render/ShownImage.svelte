@@ -80,7 +80,9 @@
 		return file.blob ? inspected.current : { damaged: true };
 	});
 
-	const why = $derived(whyNotShown(file, undrawn));
+	const why = $derived(
+		whyNotShown(s, 'local' in source ? source.local : '', file, undrawn)
+	);
 	const preview = $derived(
 		undrawn && 'preview' in undrawn ? undrawn.preview : undefined
 	);

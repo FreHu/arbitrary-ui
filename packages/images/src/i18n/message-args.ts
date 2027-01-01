@@ -33,7 +33,6 @@ export interface MessageArgs {
 	'images.gallery.damaged': never;
 	'images.gallery.fileSize': never;
 	'images.gallery.location': never;
-	'images.gallery.missing': never;
 	'images.gallery.modified': never;
 	'images.gallery.name': never;
 	'images.gallery.next': never;
@@ -42,7 +41,6 @@ export interface MessageArgs {
 	'images.gallery.position': { at: string | number; total: string | number };
 	'images.gallery.preview': { format: string | number };
 	'images.gallery.previous': never;
-	'images.gallery.readFailed': { reason: string | number };
 	'images.gallery.sortBy': never;
 	'images.gallery.stepTitle': { action: string | number; key: string | number };
 	'images.taken': never;

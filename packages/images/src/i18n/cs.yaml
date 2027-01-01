@@ -28,9 +28,7 @@ images:
     byDateTitle: 'Kdy byl který pořízen, jinak kdy se naposledy změnil jeho soubor; nejstarší první. Obrázky bez obojího nakonec.'
     # Tooltips on a thumbnail or the large image when it doesn't show, saying why.
     # The file isn't in the opened folder, or no folder is open.
-    missing: 'Tento obrázek není v otevřené složce: otevřete složku, ve které je.'
     # The file is there but couldn't be read. {reason} is the browser's, in English.
-    readFailed: 'Tento obrázek se nepodařilo přečíst: {reason}. Otevřete jeho složku znovu.'
     # The file was read, but the browser couldn't draw it.
     damaged: 'Prohlížeč tento obrázek neumí vykreslit: soubor je poškozený, nebo to není obrázek.'
     # The browser doesn't draw the format, and the file carries no preview. {format} is HEIC or TIFF.

@@ -2352,6 +2352,7 @@
 				{webMedia}
 				imageAnswers={shown.written.imageAnswers}
 				localFile={readBeside}
+				openedAlone={ws.openedAlone && !shown.besideExample}
 				filesBeside={() => ws.filesBeside()}
 				class="preview-fill fills"
 			/>

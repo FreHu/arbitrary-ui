@@ -56,6 +56,7 @@
 		log = false,
 		tables,
 		localFile,
+		openedAlone,
 		filesBeside,
 		webMedia,
 		imageAnswers,
@@ -117,6 +118,8 @@
 		markPaths?: boolean;
 		/** Reads files beside the document (see ViewerHost.localFile). */
 		localFile?: LocalFile;
+		/** Tells that the data was opened without its folder (ViewerHost.openedAlone). */
+		openedAlone?: boolean;
 		/** Lists files beside the document (see ViewerHost.filesBeside). */
 		filesBeside?: FilesBeside;
 		/** Holds the reader's choice to load media from the web, which the host keeps; unset, each asks. */
@@ -225,6 +228,7 @@
 		{log}
 		{tables}
 		{localFile}
+		{openedAlone}
 		{filesBeside}
 		{webMedia}
 		{imageAnswers}

@@ -9,6 +9,7 @@ import { pdf } from '../viewer';
 import { pdfDocument } from '../infer/pdf';
 import { t } from '../i18n/index';
 import * as here from './frames-here';
+import { t as appT } from '@arbitrary-ui/core/i18n/language.svelte';
 
 withPlugin(pdf);
 
@@ -79,7 +80,7 @@ describe('an opened PDF', () => {
 		await show(doc(), {});
 		await expect
 			.poll(() => document.querySelector('.au-pdf .note')?.textContent)
-			.toBe(t('pdf.missing', { path: 'docs/manual.pdf' }));
+			.toBe(appT('value.localMissing', { path: 'docs/manual.pdf' }));
 	});
 
 	it('leaves a path to a PDF elsewhere in data as text', async () => {

@@ -3165,12 +3165,16 @@ value:
   # Heading of the first column of a table built from an object's keys. {prefix} is the part all
   # keys start with, e.g. "user_"; the ellipsis follows it.
   keyColumn: 'Key: {prefix}…'
-  # Tooltip on a sound or image that is a path to a file beside the data, when it can't be read.
-  # {path} is the path as written, e.g. clips/intro.mp3.
-  localMissing: "{path} isn't in the opened folder: open the data's folder to see it."
+  # Tooltip on a sound or image, and the note under a video or PDF, whose path names a file beside the data
+  # that isn't there. {path} is the path as written, e.g. clips/intro.mp3.
+  localMissing: "{path} isn't there."
   # Tooltip on a sound or image beside the data that is there but couldn't be read: the folder's
   # permission was taken back, or the read failed. {path} as above; {reason} the browser's, in English.
   localUnreadable: "Couldn't read {path}: {reason}."
+  # The same for an image of a gallery, which names no path: the image is the one pointed at.
+  imageMissing: "This image isn't there."
+  # The same for one that is there but couldn't be read. {reason} is the browser's, in English.
+  imageUnreadable: "Couldn't read this image: {reason}."
   # In place of an image a markdown text names by a path that isn't in the opened folder.
   # {name} is its alt text, else its path.
   markdownImageMissing: 'Missing image: {name}'

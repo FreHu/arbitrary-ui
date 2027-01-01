@@ -139,9 +139,9 @@
 
 	/** Says why there's nothing to draw: a file not in the folder or unreadable, why it didn't play, or a link played from where it lives. */
 	const captionTitle = $derived.by(() => {
-		const local = localFileTitle(sound.src, beside);
+		const local = localFileTitle(s, sound.src, beside);
 		if (local) return local;
-		if (failure) return failureTitle(failure, sound.src, onWeb);
+		if (failure) return failureTitle(s, failure, sound.src, onWeb);
 		if (playedLink) return t('music.linkTitle');
 		return undefined;
 	});
@@ -318,7 +318,7 @@
 			class="caption"
 			{@attach tooltip(() => captionTitle)}
 		>
-			{#if beside.missing}{t('music.notInFolder', { caption })}
+			{#if beside.missing}{t('music.notThere', { caption })}
 			{:else if failed || beside.failed}{t('music.couldNotPlay', { caption })}
 			{:else if playedLink}{t('music.noWaveform', { caption })}
 			{:else}{caption}{/if}

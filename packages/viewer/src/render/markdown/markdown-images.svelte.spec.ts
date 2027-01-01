@@ -130,7 +130,7 @@ describe('markdown images by a path in the folder', () => {
 			.element(missing)
 			.toHaveAttribute(
 				'title',
-				expect.stringContaining("assets/none.png isn't in the opened folder")
+				expect.stringContaining("assets/none.png isn't there.")
 			);
 		expect(document.querySelector('.au-markdown img')).toBeNull();
 	});

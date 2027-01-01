@@ -95,6 +95,6 @@ describe('images', () => {
 			);
 		await expect
 			.poll(() => tooltipOf('gone.png'))
-			.toMatch(/isn't in the opened folder/);
+			.toBe(t('value.localMissing', { path: 'gone.png' }));
 	});
 });

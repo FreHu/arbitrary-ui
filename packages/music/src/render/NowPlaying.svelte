@@ -35,7 +35,10 @@
 	/** Says why the song didn't play, where its byline says it didn't; else the title and byline in full. */
 	/** Says why the song didn't play. */
 	const failure = $derived(
-		song && player.failure && failureTitle(player.failure, song.src, song.onWeb)
+		song
+			&& player.failure
+			// The bar is the host's own, of no one document: a song it lost is just not there.
+			&& failureTitle({}, player.failure, song.src, song.onWeb)
 	);
 	/** Gives both names as they show, CSS drawing the dot between them. */
 	const names = $derived(

@@ -104,7 +104,7 @@ describe('a markdown file embedding the files beside it', () => {
 		await expect.element(link).toHaveAttribute('href', 'gone.csv');
 		await expect
 			.element(link)
-			.toHaveAttribute('title', localFileProblem('gone.csv'));
+			.toHaveAttribute('title', localFileProblem({}, 'gone.csv'));
 	});
 
 	it('leaves a file of a kind it can’t show in place a link that says so', async () => {

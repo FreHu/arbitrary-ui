@@ -1,6 +1,7 @@
 // Says why a sound didn't play, from what the code knows: the file beside the data, the browser's
 // media error, or what play() rejected with.
 import { localFileProblem } from '@arbitrary-ui/viewer/render/local-file-note';
+import type { RenderSettings } from '@arbitrary-ui/viewer/render/context';
 import { t } from '../i18n/index';
 
 /** Names why a sound didn't play. */
@@ -39,15 +40,16 @@ export function mediaFailure(
 
 /** Says why it didn't play and what to do next: `src` is where it is, `onWeb` whether that's a link. */
 export function failureTitle(
+	s: Pick<RenderSettings, 'openedAlone'>,
 	f: PlayFailure,
 	src: string,
 	onWeb: boolean
 ): string {
 	switch (f.cause) {
 		case 'missing':
-			return localFileProblem(src);
+			return localFileProblem(s, src);
 		case 'unreadable':
-			return localFileProblem(src, f.reason);
+			return localFileProblem(s, src, f.reason);
 		case 'refused':
 			return t('music.refusedTitle');
 		case 'blocked':

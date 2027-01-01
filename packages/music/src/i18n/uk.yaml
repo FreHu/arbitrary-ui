@@ -34,7 +34,7 @@ music:
   resizeSongs: 'Змінити ширину списку пісень'
   # Caption of an audio player whose sound is a file beside the data that can't be read: no folder
   # is open, or the file isn't in it. {caption} is the file's path, e.g. clips/intro.mp3.
-  notInFolder: '{caption} · немає у відкритій теці'
+  notThere: '{caption} · там немає'
   # Caption of an audio player whose sound wouldn't play: a link that's gone, a format the
   # browser can't read. {caption} is the sound's caption, e.g. MP3.
   couldNotPlay: '{caption} · не вдалося відтворити'

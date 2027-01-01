@@ -28,7 +28,7 @@ export interface MessageArgs {
 	'music.linkLostTitle': never;
 	'music.linkTitle': never;
 	'music.noWaveform': { caption: string | number };
-	'music.notInFolder': { caption: string | number };
+	'music.notThere': { caption: string | number };
 	'music.noteAt': { duration: string | number; note: string | number; time: string | number };
 	'music.pause': never;
 	'music.pianoRoll': { count: number; length: string | number; n: string | number };

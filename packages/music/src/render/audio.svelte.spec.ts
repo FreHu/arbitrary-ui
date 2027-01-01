@@ -196,7 +196,7 @@ describe('paths to files beside the data', () => {
 		const gone = captions.find((c) => c.textContent?.includes('missing.mp3'))!;
 		await expect
 			.poll(() => gone.textContent)
-			.toContain(t('music.notInFolder', { caption: 'missing.mp3' }));
+			.toContain(t('music.notThere', { caption: 'missing.mp3' }));
 		expect(gone.dataset.tooltip).toBe(
 			appT('value.localMissing', { path: 'clips/missing.mp3' })
 		);

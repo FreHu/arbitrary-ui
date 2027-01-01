@@ -1,6 +1,4 @@
 {
-	"video.player.missing": "{path} není v otevřené složce: otevřete složku, ve které je.",
-	"video.player.readFailed": "{path} se nepodařilo přečíst: {reason}. Otevřete jeho složku znovu.",
 	"video.player.cantPlay": "Prohlížeč tento formát videa nepřehraje: otevřete ho v přehrávači videa.",
 	"video.player.damaged": "Nepodařilo se přehrát do konce: soubor videa je poškozený nebo neúplný.",
 	"video.player.readStopped": "Přehrávání se zastavilo: soubor byl přesunut nebo změněn. Otevřete ho znovu.",

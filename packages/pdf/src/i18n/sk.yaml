@@ -10,7 +10,5 @@ pdf:
   cantShowHere: 'Táto stránka nemôže zobraziť PDF priamo. Otvorte ho v novej karte, alebo stránku stiahnite a otvorte z disku.'
   # In place of the PDF when the file isn't in the opened folder, or no folder is open.
   # {path} is the path as the data writes it, e.g. docs/manual.pdf.
-  missing: '{path} nie je v otvorenom priečinku: otvorte priečinok, v ktorom je, a zobrazí sa.'
   # In place of the PDF when the file is there but couldn't be read. {path} as above; {reason}
   # the browser's, in English.
-  readFailed: 'Súbor {path} sa nepodarilo prečítať: {reason}. Otvorte jeho priečinok znova.'

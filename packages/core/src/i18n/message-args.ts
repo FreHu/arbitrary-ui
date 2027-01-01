@@ -1599,8 +1599,10 @@ export interface MessageArgs {
 	'value.hiddenSpace': { code: string | number; name: string | number };
 	'value.hiddenTag': { text: string | number };
 	'value.hidePositions': never;
+	'value.imageMissing': never;
 	'value.imageNotLoaded': { url: string | number };
 	'value.imageNotLoadedOffer': { url: string | number };
+	'value.imageUnreadable': { reason: string | number };
 	'value.jsonStringAsWritten': never;
 	'value.jwtBadge': { alg: string | number };
 	'value.jwtTitle': { header: string | number };

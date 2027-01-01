@@ -2,13 +2,13 @@
 	import type { ValueProps } from '@arbitrary-ui/viewer/plugins';
 	import { settings } from '@arbitrary-ui/viewer/render/context';
 	import { FileBeside } from '@arbitrary-ui/viewer/render/file-beside.svelte.ts';
+	import { localFileTitle } from '@arbitrary-ui/viewer/render/local-file-note';
 	import type { VideoFormatted } from '../core';
 	import { t } from '../i18n/index';
 	import { undecodedPicture } from '../infer/video';
 	import type { SubtitleTrack } from '../infer/subtitles';
 	import { PlayerSubtitles } from './player-subtitles.svelte';
 	import { numberFormat } from '@arbitrary-ui/core/i18n/intl';
-	import { reasonOf } from '@arbitrary-ui/core/infer/guards';
 	import { subtitleLabel as labelOf } from './subtitle-label';
 
 	/**
@@ -67,15 +67,8 @@
 	<span class="au-video-path">{f.text}</span>
 {:else}
 	<div class="au-video">
-		{#if file.failed}
-			<p class="note">
-				{t('video.player.readFailed', {
-					path: src,
-					reason: reasonOf(file.failed)
-				})}
-			</p>
-		{:else if file.missing}
-			<p class="note">{t('video.player.missing', { path: src })}</p>
+		{#if file.failed || file.missing}
+			<p class="note">{localFileTitle(s, src, file)}</p>
 		{:else}
 			<!-- Makes a new <video> per file: the subtitle tracks added to one stay on it. -->
 			{#key file.url}

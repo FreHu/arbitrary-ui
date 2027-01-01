@@ -1754,6 +1754,13 @@ export class Workspace {
 		return filesBelow(folderOf(at), namesIn(open.entry.handle), o);
 	}
 
+	/** Tells whether the open file was opened by itself, so nothing beside it is read (fileBeside). */
+	get openedAlone(): boolean {
+		// Set with the open file, which is not state itself.
+		void this.current;
+		return !this.#open?.dir || this.#open.entry.kind !== 'folder';
+	}
+
 	async fileBeside(path: string): Promise<File | undefined> {
 		const open = this.#open;
 		// A sound file's document names the file itself (see readFile).

@@ -195,8 +195,8 @@ describe('an image the gallery can not show', () => {
 		await expect
 			.poll(() => images.map(tooltipOn), { timeout: 3000 })
 			.toEqual([
-				t('images.gallery.missing'),
-				t('images.gallery.readFailed', { reason: 'The folder was closed' }),
+				appT('value.imageMissing'),
+				appT('value.imageUnreadable', { reason: 'The folder was closed' }),
 				t('images.gallery.damaged'),
 				t('images.gallery.preview', { format: 'TIFF' }),
 				t('images.gallery.cantShow', { format: 'TIFF' })

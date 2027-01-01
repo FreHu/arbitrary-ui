@@ -26,11 +26,6 @@ images:
     byDate: 'Date'
     # Tooltip on the Date button.
     byDateTitle: 'When each was taken, else when its file last changed; earliest first. Images without either come last.'
-    # Tooltips on a thumbnail or the large image when it doesn't show, saying why.
-    # The file isn't in the opened folder, or no folder is open.
-    missing: "This image isn't in the opened folder: open the folder it's in to see it."
-    # The file is there but couldn't be read. {reason} is the browser's, in English.
-    readFailed: "Couldn't read this image: {reason}. Open its folder again to read it."
     # The file was read, but the browser couldn't draw it.
     damaged: "The browser couldn't draw this image: the file is damaged, or isn't an image."
     # The browser doesn't draw the format, and the file carries no preview. {format} is HEIC or TIFF.

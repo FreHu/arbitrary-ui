@@ -1,5 +1,6 @@
 import { t } from '../i18n/index';
-import { reasonOf } from '@arbitrary-ui/core/infer/guards';
+import { localFileProblem } from '@arbitrary-ui/viewer/render/local-file-note';
+import type { RenderSettings } from '@arbitrary-ui/viewer/render/context';
 
 /** Holds what the browser couldn't draw: a damaged file, or a format it can't decode (with a preview made, if any). */
 export type Undrawn = { format: string; preview?: string } | { damaged: true };
@@ -9,12 +10,15 @@ export type Undrawn = { format: string; preview?: string } | { damaged: true };
  * browser couldn't draw it. Returns undefined while nothing is wrong.
  */
 export function whyNotShown(
+	s: Pick<RenderSettings, 'openedAlone'>,
+	path: string,
 	file: { missing: boolean; failed?: string },
 	undrawn: Undrawn | undefined
 ): string | undefined {
-	if (file.missing) return t('images.gallery.missing');
-	if (file.failed)
-		return t('images.gallery.readFailed', { reason: reasonOf(file.failed) });
+	// A gallery names no path: its image is the one pointed at.
+	const unnamed = { named: false };
+	if (file.missing) return localFileProblem(s, path, undefined, unnamed);
+	if (file.failed) return localFileProblem(s, path, file.failed, unnamed);
 	if (!undrawn) return undefined;
 	if ('damaged' in undrawn) return t('images.gallery.damaged');
 	return t(
