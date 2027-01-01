@@ -119,7 +119,7 @@ A markdown file's tables, data blocks and embedded files are under `$.blocks`:
 - **`sourceZone`**: the time zone that times without an offset were written in, such as `"UTC"` or `"Europe/Prague"`. Without it, they show as written, whatever the reader's time zone. A time in the hour the clock repeats in autumn is the first of the two, and one in the hour it skips in spring reads an hour later.
 - **`sourceLocale`**, on `$`: the regional format of the file's numbers and dates, such as `"de-DE"`. See [The file's regional format](#the-files-regional-format-sourcelocale).
 - **`sourceDecimalSeparator`**, on a column: `","` or `"."`, what stands before its decimals. It wins over the file's regional format.
-- **`values`**: what a value reads as: `{ "P": "Paid" }`. `tones` and `filter` still match the value as written. A column sorts by these names, unless every value named is a number: `"1"` Low, `"2"` Medium, `"3"` High keep that order.
+- **`values`**: what a value reads as: `{ "P": "Paid" }`. `tones` and `filter` still match the value as written. A column sorts by these names, unless most of its values are numbers, or alike but for a number: `"1"` Low, `"2"` Medium or `"P1"` Urgent, `"P2"` High keep the order of the numbers. Any other value comes after them.
 - **`tones`**: a color per value: `{ "on hold": "warn" }`. The colors are `good`, `bad`, `warn` and `neutral`. It works on chips and yes/no marks, so add `"format": "chip"` where the values aren't chips.
 
 In `values`, `tones`, `icons` and `filter`, a number counts by its value: write `1.50` as `"1.5"`.

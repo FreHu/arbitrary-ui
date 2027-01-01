@@ -73,7 +73,7 @@ An address in an aui file follows the same rule. The note also shows for a schem
 | `oneOf: [{ "const": "P", "title": "Paid" }]`, or `x-enumNames` | The name in place of the value, in a list of any length |
 | The order of `properties`                                      | The order of a table's columns                          |
 
-A column of named values sorts by the names, unless all the values are numbers.
+A column of named values sorts by the names, unless most of the values are numbers, or alike but for a number (`P1`, `P2`).
 
 ## One of several forms (`oneOf`)
 

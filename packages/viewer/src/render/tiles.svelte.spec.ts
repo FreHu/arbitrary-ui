@@ -168,6 +168,26 @@ describe('the tiles view', () => {
 		expect(Math.abs(mark.top - glyph.top)).toBeLessThan(1);
 	});
 
+	it('names its badge as a cell does where two values share the name', async () => {
+		await render(Preview, {
+			value: [
+				{ path: 'a', state: 'P' },
+				{ path: 'b', state: 'PD' }
+			],
+			auiOptions: {
+				$: { ...auiOptions.$, badge: 'state' },
+				state: { values: { P: 'Paid', PD: 'Paid' } }
+			}
+		});
+		await expect
+			.poll(() =>
+				[...document.querySelectorAll('.au-tile [role=img]')].map((b) =>
+					b.getAttribute('aria-label')
+				)
+			)
+			.toEqual(['Paid · P', 'Paid · PD']);
+	});
+
 	it('takes a field’s options from every item, as a table does, not from the first alone', async () => {
 		const state = (at: string) => ({
 			[at]: { values: { gone: 'Not there' } }

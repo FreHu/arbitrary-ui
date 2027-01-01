@@ -1,5 +1,6 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
+import { columnKey } from '@arbitrary-ui/core/infer/shape';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { FileWarning } from '@arbitrary-ui/core/input/file-warnings';
 import { plainCopyIn } from './masked-testing';
@@ -118,7 +119,7 @@ describe('the plain copy of a table', () => {
 			['AE', 'AD', 'AF'].map((c, n) => ({ c, n })),
 			{
 				auiOptions: {
-					$: { sort: [{ by: 'c', dir: 'asc' }] },
+					$: { sort: [{ by: columnKey('c'), dir: 'asc' }] },
 					c: { values: { AD: 'Andorra', AE: 'Emirates', AF: 'Afghanistan' } }
 				}
 			}

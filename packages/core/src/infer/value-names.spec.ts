@@ -40,6 +40,33 @@ describe('a column whose values have names', () => {
 		expect(sorted(['10', '1', '2'], levels)).toEqual(['1', '2', '10']);
 	});
 
+	it('sorts by numbers though a code beside them is none, which comes after', () => {
+		const levels = { 1: 'Low', 2: 'Medium', 3: 'High', unknown: 'Any' };
+		expect(sorted([3, 1, 2, 3], levels)).toEqual([1, 2, 3, 3]);
+		expect(sorted(['3', 'unknown', null, '1', '2'], levels)).toEqual([
+			'1',
+			'2',
+			'3',
+			'unknown',
+			null
+		]);
+	});
+
+	it.each([
+		['P1', 'P2', 'P10'],
+		['sev-1', 'sev-2', 'sev-10']
+	])('sorts codes alike but for their number by it: %s, %s, %s', (a, b, c) => {
+		const names = { [a]: 'Urgent', [b]: 'High', [c]: 'Low', none: 'Any' };
+		expect(sorted([c, 'none', a, b], names)).toEqual([a, b, c, 'none']);
+	});
+
+	it('sorts words by their names beside a number, or beside codes of other letters', () => {
+		const names = { AT: 'Austria', BE: 'Belgium', 7: 'Aruba' };
+		expect(sorted(['BE', '7', 'AT'], names)).toEqual(['7', 'AT', 'BE']);
+		const rooms = { A1: 'Kitchen', B2: 'Attic', C3: 'Hall' };
+		expect(sorted(['A1', 'B2', 'C3'], rooms)).toEqual(['B2', 'C3', 'A1']);
+	});
+
 	it('sorts two codes of one name by their codes, and yes or no by its name', () => {
 		expect(
 			sorted(['PD', 'O', 'P'], { P: 'Paid', PD: 'Paid', O: 'Open' })
@@ -88,5 +115,11 @@ describe('a column whose values have names', () => {
 		expect(
 			valueCounts(rows, 'c', undefined, 'en', names).map((v) => v.key)
 		).toEqual(['AD', 'AF', 'AE']);
+		const levels = ['P2', 'P10', 'P1'].map((c, key) => ({ key, cells: { c } }));
+		const values = { P1: 'Urgent', P2: 'High', P10: 'Low' };
+		const reads = columnType(levels, 'c', { values }).reads;
+		expect(
+			valueCounts(levels, 'c', undefined, 'en', reads.names).map((v) => v.key)
+		).toEqual(['P1', 'P2', 'P10']);
 	});
 });

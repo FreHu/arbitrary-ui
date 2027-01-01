@@ -19,7 +19,8 @@ import {
 } from './aui';
 import {
 	compareTextIn,
-	type NameReader,
+	numbersFirst,
+	type NamesRead,
 	valueText,
 	scaledAmount,
 	type ColumnKind,
@@ -464,7 +465,7 @@ export function valueCounts(
 	column: string,
 	title?: string,
 	locale?: string,
-	names?: NameReader
+	names?: NamesRead
 ): ValueCount[] {
 	const counts = new Map<ValueText, ValueCount>();
 	for (const r of rows) {
@@ -480,9 +481,13 @@ export function valueCounts(
 			});
 	}
 	const compare = compareTextIn(locale);
-	const shown = (v: ValueCount) => names?.(v.sample) ?? v.key;
+	const shown = (v: ValueCount) => names?.of(v.sample) ?? v.key;
+	const numberIn = (v: ValueCount) => names?.numberIn?.(v.sample);
 	return [...counts.values()].sort(
-		(a, b) => b.count - a.count || compare(shown(a), shown(b))
+		(a, b) =>
+			b.count - a.count
+			|| numbersFirst(numberIn(a), numberIn(b))
+			|| compare(shown(a), shown(b))
 	);
 }
 

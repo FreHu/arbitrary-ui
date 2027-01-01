@@ -63,6 +63,7 @@
 	import { imageOf } from './tile-image';
 	import TileThumb from './TileThumb.svelte';
 	import TileGlyph from './TileGlyph.svelte';
+	import { valueName } from '@arbitrary-ui/core/infer/values';
 	import { own as ownEntry } from '@arbitrary-ui/core/infer/record';
 
 	let {
@@ -150,7 +151,7 @@
 		const name = ownEntry(own?.icons ?? {}, v);
 		return {
 			Icon: name ? ICONS[name] : IconCircleAlert,
-			text: ownEntry(own?.values ?? {}, v) ?? v
+			text: valueName(raw, own) ?? v
 		};
 	}
 

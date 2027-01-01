@@ -386,10 +386,12 @@ export function sortRows(
 	let by: (i: number, j: number) => number;
 	if (names) {
 		const shown = values.map((v) =>
-			sortKey(names(v) ?? (isPrimitive(v) ? valueText(v) : v), title, locale)
+			sortKey(names.of(v) ?? (isPrimitive(v) ? valueText(v) : v), title, locale)
 		);
 		rankTexts(shown, compareTextIn(locale));
-		by = (i, j) => compareKeys(shown[i], shown[j]);
+		const n = names.numberIn && values.map(names.numberIn);
+		by = (i, j) =>
+			(n ? numbersFirst(n[i], n[j]) : 0) || compareKeys(shown[i], shown[j]);
 	} else if (!times && filled.every((i) => typeof values[i] === 'number')) {
 		const n = Float64Array.from(values, (v) => (v as number) ?? 0);
 		// A difference that is NaN has a NaN in it (or two infinities): NaN goes after every number.
@@ -724,48 +726,84 @@ export interface ColumnReads {
 	};
 	/** Says the column holds IP addresses: they order by their value, before any other text. */
 	addresses?: true;
-	/** Gives the name a cell shows in place of its value, in a column that sorts by them (namesShown). */
-	names?: NameReader;
+	/** Reads what a column whose values have names sorts by (namesShown). */
+	names?: NamesRead;
 	/** Reads the unit a field beside each number states for it, where one does: a figure adds up only alike ones. */
 	units?: UnitReader;
 }
 
-/** Gives the name a value shows, or a list its values' names; undefined for one without any. */
-export type NameReader = (value: unknown) => string | undefined;
+/** Says what a column whose values have names sorts by. */
+export interface NamesRead {
+	/** Gives the name a value shows, or a list its values' names; undefined for one without any. */
+	of: (value: unknown) => string | undefined;
+	/** Gives the number in a code, where the column's codes count: those come first, in its order (numbersFirst). */
+	numberIn?: (value: unknown) => number | undefined;
+}
+
+/** Orders two codes by the numbers in them, one without any after the rest; 0 where that tells nothing. */
+export const numbersFirst = (a: number | undefined, b: number | undefined) =>
+	a === undefined || b === undefined
+		? Number(a === undefined) - Number(b === undefined)
+		: a - b;
+
+/** Splits a code into its number and what is around it, `P#` for `P10`; undefined for one with no number or several. */
+function countedCode(code: string): { n: number; around: string } | undefined {
+	if (isDigits(code)) return { n: Number(code), around: '#' };
+	const [, before, digits, after] = /^(\D*)(\d+)(\D*)$/.exec(code) ?? [];
+	return digits === undefined
+		? undefined
+		: { n: Number(digits), around: `${before}#${after}` };
+}
 
 /**
- * Gives what names a column's cells where it sorts by the names the `values` option gives them: what the reader sees.
- * Undefined where every value named is a number (`1` Low, `2` Medium), whose order says something, and where most
- * cells are amounts or dates, which a name for a few others doesn't make a column of names.
+ * Reads what a column sorts by where the `values` option names its values: the names, which the reader sees. Where
+ * most of the different values it holds are alike but for a number (`1` Low, `2` Medium; `P1`, `P2`), that number's
+ * order says something and comes first. Undefined where no value held has a name, and where the column sorts right by
+ * itself: numbers alone, or mostly dates.
  */
 function namesShown(
 	rows: readonly Row[],
 	column: string,
 	fieldOptions: FieldOptions | undefined
-): NameReader | undefined {
-	const codes = Object.keys(fieldOptions?.values ?? {}).filter(Boolean);
-	if (!codes.length || codes.every(isDigits)) return undefined;
+): NamesRead | undefined {
+	if (!Object.keys(fieldOptions?.values ?? {}).length) return undefined;
 	const nameOf = (v: unknown) => valueName(v, fieldOptions);
-	const names: NameReader = (v) => {
+	const names: NamesRead['of'] = (v) => {
 		if (!Array.isArray(v) || !v.every(isPrimitive)) return nameOf(v);
 		const all = v.map(nameOf);
 		return all.some((name) => name !== undefined)
 			? all.map((name, i) => name ?? valueText(v[i])).join(', ')
 			: undefined;
 	};
-	let named = 0;
-	let measured = 0;
+	let named = false;
+	const held = new Set<string>();
+	/** Counts the different values alike but for their number, by what is around it. */
+	const alike = new Map<string, number>();
+	const DATE = 'date';
 	for (const { cells } of rows) {
 		const v = cells[column];
 		if (isEmpty(v)) continue;
-		if (names(v) !== undefined) named++;
-		else if (
-			isNumeric(v)
-			|| (typeof v === 'string' && (isDigits(v) || isDateText(v)))
-		)
-			measured++;
+		const text = valueText(v);
+		if (held.has(text)) continue;
+		held.add(text);
+		named ||= names(v) !== undefined;
+		if (!isPrimitive(v)) continue;
+		const around = isDateText(text) ? DATE : countedCode(text)?.around;
+		if (around !== undefined) alike.set(around, (alike.get(around) ?? 0) + 1);
 	}
-	return named > measured ? names : undefined;
+	if (!named) return undefined;
+	const most = [...alike].find(([, n]) => n > held.size / 2);
+	if (!most) return { of: names };
+	const [around, n] = most;
+	if (around === DATE || (around === '#' && n === held.size)) return undefined;
+	return {
+		of: names,
+		numberIn: (v) => {
+			const code =
+				isPrimitive(v) && !isEmpty(v) ? countedCode(valueText(v)) : undefined;
+			return code?.around === around ? code.n : undefined;
+		}
+	};
 }
 
 /**
