@@ -3,10 +3,9 @@
 	shows under them.
 -->
 <script lang="ts">
-	import { optionsAt } from '@arbitrary-ui/core/infer/aui';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
-	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
+	import { fieldLabels } from './field-label';
 	import type { TablePart } from '@arbitrary-ui/core/infer/table-parts';
 	import { settings } from './context';
 	import { showTabAfterKey } from './tab-keys';
@@ -27,6 +26,7 @@
 
 	const s = settings();
 	const keys = $derived(tables.map((p) => String(p.at.at(-1))));
+	const labelOf = $derived(fieldLabels(s, keys));
 	const buttons: HTMLElement[] = $state([]);
 
 	/** Arrows move along the tabs and show the one they land on, as a tab list's do. */
@@ -53,7 +53,7 @@
 			onkeydown={(e) => onkeydown(e, i)}
 		>
 			{t('value.tableTab', {
-				name: keyLabel(keys[i], s.format, optionsAt(s, p.at)?.label),
+				name: labelOf(p.at),
 				n: formatCount(p.size, s.format.locale)
 			})}
 		</button>

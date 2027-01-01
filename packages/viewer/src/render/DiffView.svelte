@@ -12,7 +12,8 @@
 		type Path,
 		optionsAt
 	} from '@arbitrary-ui/core/infer/aui';
-	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
+	import { fieldLabels } from './field-label';
+	import { diffLabelOf } from './table/comparison-labels';
 	import {
 		comparesLanguages,
 		type ColumnKey,
@@ -139,6 +140,8 @@
 		expected: rules.expected,
 		optionsAt: (at) => optionsAt(s, [...path, ...at])
 	});
+	/** Names a field as the table heads it. */
+	const label = $derived(diffLabelOf(s, path, diff));
 	/** Unchanged rows are hidden until asked for: the changes are the point. */
 	let showSame = $state(false);
 
@@ -161,7 +164,7 @@
 		if (!r.expected.includes(field) && !r.changed.includes(field)) return [];
 		return expectItem(
 			rules,
-			{ key: String(r.key), field, label: keyLabel(field, s.format) },
+			{ key: String(r.key), field, label: label(field) },
 			r.before[field],
 			r.after[field],
 			(target) => (expecting = target)
@@ -169,7 +172,7 @@
 	}
 
 	/** Says which columns only one of the lists has: a difference of no item's. */
-	const columnsSaid = $derived(columnChanges(diff, s.format));
+	const columnsSaid = $derived(columnChanges(diff, label));
 
 	const status = $derived(statusOptions());
 	/**
@@ -193,13 +196,13 @@
 				here: nestedNames.has(field)
 					? sidePattern(path, [EACH, field])
 					: undefined,
-				label: keyLabel(field, s.format),
+				label: label(field),
 				pairs: changed.map(pairOf),
 				focus: at && pairOf(at),
 				list: holdsLists(field)
 					? { path: [field], key: field, keys: diff.listKeys }
 					: undefined,
-				fieldLabel: (f) => keyLabel(f, s.format),
+				fieldLabel: (f) => labelInside([...path, EACH, field, EACH, f]),
 				under: ruleOptions(rules.rules?.([field])),
 				locale: s.format.locale
 			}),
@@ -240,7 +243,10 @@
 		namesInside([...before, ...after].flatMap((r) => Object.values(r)))
 	);
 
-	const labels = $derived(diffLabels(diff, s.format));
+	/** Names a field of the items of a list a column holds. */
+	const labelInside = $derived(fieldLabels(s, nestedNames));
+
+	const labels = $derived(diffLabels(diff, label));
 </script>
 
 <!-- Notes where a menu inside opens. -->
@@ -275,7 +281,7 @@
 				{#each diff.key === undefined || candidates.includes(diff.key) ? candidates : [diff.key, ...candidates] as c (c)}<option
 						value={c}
 					>
-						{keyLabel(c, s.format)}
+						{label(c)}
 					</option>{/each}
 				<option value={VALUES}>{t('diff.byValues')}</option>
 				<option value={POSITION}>{t('diff.byPosition')}</option>
@@ -303,7 +309,10 @@
 				<span class="count {status.tones?.[side]}">{text}</span>
 			{/each}
 		</span>
-		<CompareMenu {rules} />
+		<CompareMenu
+			{rules}
+			{label}
+		/>
 		<CopyDifferences compared={() => comparedLists(diff, sides)} />
 	</div>
 	<ComparisonNotes
@@ -312,6 +321,7 @@
 		fields={alwaysDiffer}
 		keyNotes={diffKeyNotes(diff, sides)}
 		{rules}
+		{label}
 	/>
 	{#if rows.length}
 		<TableView

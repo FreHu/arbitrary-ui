@@ -603,6 +603,29 @@ describe('a bar chart’s values as CSV', () => {
 });
 
 describe('graph', () => {
+	it('names what its nodes are colored by as the aui file does, in what a format nests it in too', async () => {
+		const teams = ['a', 'a', 'b'].map((team, id) => ({ id, club: team }));
+		const links = [
+			{ source: 0, target: 1 },
+			{ source: 1, target: 2 }
+		];
+		const auiOptions = { '$.nodes[].club': { label: 'Team' } };
+		const caption = () => document.querySelector('.au-graph')?.textContent;
+		const shown = await render(Preview, {
+			value: { nodes: teams, links },
+			auiOptions
+		});
+		await expect.poll(caption).toMatch(/colored by Team/);
+		await shown.rerender({
+			value: {
+				nodes: teams.map((data) => ({ data })),
+				edges: links.map((data) => ({ data }))
+			},
+			auiOptions: { '$.nodes[].data.club': { label: 'Side' } }
+		});
+		await expect.poll(caption).toMatch(/colored by Side/);
+	});
+
 	it('right-clicked, lays itself out in layers, and offers its image', async () => {
 		await render(Preview, {
 			value: {

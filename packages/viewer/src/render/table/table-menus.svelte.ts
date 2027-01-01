@@ -72,7 +72,7 @@ import {
 	type PanelSource,
 	type SidePanel
 } from '../side-panel.svelte';
-import { keyLabel } from '@arbitrary-ui/core/infer/keys';
+import { nearestLabel } from '../field-label';
 import type { CellEditing } from './cell-editing.svelte';
 import { FormulaEditing } from './formula-editing.svelte';
 import { formulaStarts, type FormulaStart } from './formula-starts';
@@ -268,10 +268,11 @@ export class TableMenus {
 		const cm = host.columns;
 		this.panelSource = {
 			get title() {
-				const last = host.path().at(-1);
-				return typeof last === 'string'
-					? keyLabel(last, host.settings.format)
-					: t('sidePanel.thisTable');
+				const path = host.path();
+				return (
+					(typeof path.at(-1) === 'string' && nearestLabel(host.settings, path))
+					|| t('sidePanel.thisTable')
+				);
 			},
 			columns: () => {
 				const shown = cm.columns.length;

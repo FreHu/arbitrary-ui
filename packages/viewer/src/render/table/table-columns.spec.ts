@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { nameLabel } from '../field-label';
 import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { KEY_COLUMN, REST, columnKey } from '@arbitrary-ui/core/infer/shape';
@@ -100,6 +101,7 @@ const context = (o: Partial<OptionsContext> = {}): OptionsContext => ({
 	pivot: undefined,
 	format: { locale: 'en-US' },
 	base: () => undefined,
+	labelOf: (c) => nameLabel(c, {}),
 	resolve: () => undefined,
 	mixedChips: new Set(),
 	convertedFrom: new Map(),

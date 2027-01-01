@@ -1,13 +1,7 @@
 import { amountIn } from './values/money';
 import { differingCells } from './compare';
 import { describe, expect, it } from 'vitest';
-import {
-	humanizeKey,
-	inSentence,
-	keyLabel,
-	keyWords,
-	prefixNeeded
-} from './keys';
+import { humanizeKey, inSentence, keyWords, prefixNeeded } from './keys';
 import {
 	formatDerived,
 	formatValue,
@@ -155,13 +149,6 @@ describe('keys', () => {
 	});
 	it('lowercases a label mid-sentence, acronyms kept', () => {
 		expect(inSentence('Order Total (EUR)')).toBe('order total (EUR)');
-	});
-	it('labels, option labels, or property names as written', () => {
-		expect(keyLabel('orderNumber', {})).toBe('Order Number');
-		expect(keyLabel('orderNumber', {}, 'Order #')).toBe('Order #');
-		expect(keyLabel('orderNumber', { keys: 'names' }, 'Order #')).toBe(
-			'orderNumber'
-		);
 	});
 });
 

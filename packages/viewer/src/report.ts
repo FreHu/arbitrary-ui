@@ -42,7 +42,6 @@ import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { nameBlockPattern } from '@arbitrary-ui/core/infer/markdown/markdown-options';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { isInternalKey, isPlainObject } from '@arbitrary-ui/core/infer/guards';
-import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 import {
 	translationsFound,
 	type TranslationsFound
@@ -916,7 +915,7 @@ function figuresOf(
 	// outside a render is worked out again on every read.
 	const columnOptions = cm.columnOptions;
 	const optionsOf = (c: string) => columnOptions.get(c);
-	const labelOf = (c: string) => keyLabel(c, format, optionsOf(c)?.label);
+	const labelOf = (c: string) => cm.labelOf(columnKey(c));
 	/** Says what the figures of a column over `rows` count in: its scale and its unit. */
 	const countsIn = (c: string, rows: Row[]) => {
 		const { dates, amounts } = readsOver(readsOf(columnKey(c)), rows);

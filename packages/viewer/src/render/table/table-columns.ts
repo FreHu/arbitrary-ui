@@ -7,7 +7,6 @@
 import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import type { FormulaType } from '@arbitrary-ui/core/infer/formula/table';
-import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 import { leafPaths, listPaths } from '@arbitrary-ui/core/infer/added-columns';
 import {
 	isComparedColumn,
@@ -82,6 +81,8 @@ export interface OptionsContext {
 	format: FormatOptions;
 	/** Gives options by path, before the table's own additions. */
 	base: (c: string) => FieldOptions | undefined;
+	/** Gives a column's heading. */
+	labelOf: (c: string) => string;
 	/** Works as `base`, for a column the options name directly (a converted column's own option). */
 	resolve: (c: ColumnKey) => FieldOptions | undefined;
 	mixedChips: ReadonlySet<string>;
@@ -168,7 +169,7 @@ function convertedOptions(
 	const to = o.conversions.get(src)?.to?.toUpperCase();
 	const srcOptions = o.base(src);
 	const own = o.resolve(c);
-	const column = keyLabel(src, o.format, srcOptions?.label);
+	const column = o.labelOf(src);
 	return {
 		...own,
 		label: to

@@ -157,6 +157,7 @@ describe('the image of a chart', () => {
 					rows: { key: 'users', values: [10, 20] },
 					columns: { key: 'size', values: [1, 2] }
 				},
+				labels: { rows: 'Users', columns: 'Size' },
 				title: 'Wait',
 				outline: { rows: [0, 1], columns: [0, 1], key: 'Working hours' },
 				note: 'Two were left out'

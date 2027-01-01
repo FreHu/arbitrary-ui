@@ -1,7 +1,6 @@
 import { measureWords } from './values/measures';
 import { own } from './record';
 import type { Brand } from './guards';
-import type { FormatOptions } from './values';
 import { headingUnit } from './values/heading-unit';
 const ACRONYMS = new Set([
 	'id',
@@ -197,21 +196,6 @@ export function humanizeKey(key: string, keepPrefix = false): string {
 /** Marks text shown to the reader for a column or field: a heading, never a key to look values up by. */
 export type Label = Brand<string, 'Label'>;
 export const asLabel = (text: string) => text as Label;
-
-/**
- * Gives a field's heading: its option's label or a readable one, or with `names` the property name as
- * is. `keepPrefix` keeps a namespace prefix a sibling needs (prefixNeeded).
- */
-export function keyLabel(
-	key: string,
-	o: Pick<FormatOptions, 'keys'> | undefined,
-	label?: string,
-	keepPrefix = false
-): Label {
-	return asLabel(
-		o?.keys === 'names' ? key : (label ?? humanizeKey(key, keepPrefix))
-	);
-}
 
 /** Lowers a label for mid-sentence use ("Sum of order total"): title-cased words lowered, acronyms kept. */
 export function inSentence(label: string): string {

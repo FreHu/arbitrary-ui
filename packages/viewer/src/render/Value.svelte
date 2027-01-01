@@ -50,7 +50,8 @@
 	import { shapeView, viewsOf } from '@arbitrary-ui/core/infer/views';
 	import { viewComponentFor } from '../plugins';
 	import { axisTable } from '@arbitrary-ui/core/infer/shapes/axes';
-	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
+	import type { Axis } from '@arbitrary-ui/core/infer/shapes/axes';
+	import { fieldLabel, nearestLabel } from './field-label';
 	import Chip from './Chip.svelte';
 	import EmptyValue from './EmptyValue.svelte';
 	import RefLink from './RefLink.svelte';
@@ -192,6 +193,9 @@
 			? withNotes(found, keyNoteAt(s, path))
 			: found;
 	});
+	/** Names a grid's axis, a field beside the grid. */
+	const axisLabel = (axis: Axis) =>
+		fieldLabel(s, [...path.slice(0, -1), axis.key], parent);
 	/** Collapsed sections render nothing, so a graph's rows cost nothing until asked for. */
 	let graphData = $state(false);
 
@@ -242,7 +246,11 @@
 	{:else if shown.kind === 'graph'}
 		<!-- The network drawn from its rows; the rows themselves a click away. -->
 		<div class="stack">
-			<GraphView graph={shown.graph} />
+			<GraphView
+				graph={shown.graph}
+				groupLabel={shown.graph.groupBy
+					&& fieldLabel(s, [...path, ...shown.graph.groupBy], undefined)}
+			/>
 			<details
 				class="au-graph-data"
 				bind:open={graphData}
@@ -274,7 +282,11 @@
 			<Heatmap
 				grid={value as number[][]}
 				axes={shown.axes}
-				title={keyLabel(key ?? '', s.format)}
+				title={fieldLabel(s, path, parent)}
+				labels={{
+					rows: axisLabel(shown.axes.rows),
+					columns: axisLabel(shown.axes.columns)
+				}}
 			/>
 			{@render body()}
 		</div>
@@ -354,7 +366,7 @@
 					{
 						path,
 						value: list,
-						label: key ? keyLabel(key, s.format) : t('table.numberList')
+						label: (key && nearestLabel(s, path)) || t('table.numberList')
 					}
 				]}
 				shown={numberLine}

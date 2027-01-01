@@ -11,7 +11,7 @@
 		optionsAt
 	} from '@arbitrary-ui/core/infer/aui';
 	import { detectCode } from '@arbitrary-ui/core/infer/values/code';
-	import { keyLabel, prefixNeeded } from '@arbitrary-ui/core/infer/keys';
+	import { fieldLabel, fieldLabels } from './field-label';
 	import {
 		fieldsSummary,
 		isPrimitive,
@@ -204,7 +204,7 @@
 			const childPath = [...f.path, k];
 			const fieldOptions = optionsAt(s, childPath);
 			if (fieldOptions?.hidden || isInline(v[k], k, fieldOptions)) return f;
-			const label = keyLabel(k, s.format, fieldOptions?.label);
+			const label = fieldLabel(s, childPath, v);
 			f = {
 				...f,
 				key: k,
@@ -220,8 +220,7 @@
 
 	const STEP = 200;
 	let limit = $state(STEP);
-	/** Holds the keys whose namespace prefix their label keeps, as a sibling has the same name without it. */
-	const keepPrefix = $derived(prefixNeeded(Object.keys(value)));
+	const labelOf = $derived(fieldLabels(s, Object.keys(value)));
 	const fields = $derived.by(() => {
 		const out: Field[] = [];
 		for (const [k, v] of entriesInOrder(value)) {
@@ -234,12 +233,7 @@
 			if (isTableTotals(s, [...path, k])) continue;
 			// A .NET `$id` only exists for `$ref`s to find; links name it as `#1`.
 			if (k === '$id' && s.ids.has(String(v))) continue;
-			const label = keyLabel(
-				k,
-				s.format,
-				fieldOptions?.label,
-				keepPrefix.has(k)
-			);
+			const label = labelOf([...path, k], fieldOptions);
 			out.push({
 				id: k,
 				key: k,

@@ -9,7 +9,7 @@ import {
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import { unifiedDiff } from '@arbitrary-ui/core/infer/text-diff';
-import { keyLabel, prefixNeeded } from '@arbitrary-ui/core/infer/keys';
+import { fieldLabels } from '../render/field-label';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { cutText } from '@arbitrary-ui/core/infer/shorten';
 import { splitLeftOut } from '@arbitrary-ui/core/infer/unnest';
@@ -91,7 +91,7 @@ function objectHtml(
 	s: RenderSettings,
 	{ value, path, depth = 0 }: PlainValue & { value: Record<string, unknown> }
 ): string {
-	const keepPrefix = prefixNeeded(Object.keys(value));
+	const labelOf = fieldLabels(s, Object.keys(value));
 	const hidden = hiddenFieldsOf(s, value, path).length;
 	const fields = entriesInOrder(value).flatMap(([key, v]) => {
 		const at = [...path, key];
@@ -101,13 +101,7 @@ function objectHtml(
 		return [{ key, value: v, path: at, options }];
 	});
 	const lines = fields.slice(0, LINES).map((f) => {
-		const label = keyLabel(
-			f.key,
-			s.format,
-			f.options?.label,
-			keepPrefix.has(f.key)
-		);
-		const name = w.take(`<dt>${escapeHtml(label)}</dt>`);
+		const name = w.take(`<dt>${escapeHtml(labelOf(f.path, f.options))}</dt>`);
 		return name
 			? `${name}<dd>${plainValue(w, s, { ...f, parent: value, depth: depth + 1 })}</dd>`
 			: '';

@@ -29,6 +29,18 @@ const report = (value: unknown, options: object = {}) =>
 	reportOf(value, auiOf(options), FORMAT);
 
 describe('reportOf', () => {
+	it('tells two totals apart by the prefix their columns’ headings keep', () => {
+		const total = { aggregate: 'sum' };
+		const [table] = report(
+			[
+				{ 'g:price': 1, 's:price': 2 },
+				{ 'g:price': 3, 's:price': 4 }
+			],
+			{ 'g:price': total, 's:price': total }
+		);
+		expect(table.totals.map((x) => x.label)).toEqual(['G Price', 'S Price']);
+	});
+
 	it('reports a table with its rows, and no totals or groups the options don’t ask for', () => {
 		expect(
 			report([

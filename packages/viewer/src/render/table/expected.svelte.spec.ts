@@ -41,6 +41,66 @@ const fromSalaryMenu = async (id: string, item: string) => {
 	);
 };
 
+describe('a field the aui file names, in a comparison', () => {
+	const label = 'Gross pay';
+	const aui = (view: 'diff' | 'pivot', rest = {}) =>
+		auiOf(JSON.stringify({ $: { view, ...rest }, salary: { label } }));
+	const expected = { E20: { salary: { from: 3100, to: 3400 } } };
+
+	it('has that name in a diff’s notes, rules, menu and headings', async () => {
+		await show(runs, {
+			...aui('diff', { expected }),
+			salary: { label, compare: { tolerance: 1 } },
+			id: { label: 'Person' }
+		});
+		await expect.poll(() => text()).toContain(`E20 ${label}`);
+		expect(text()).not.toContain('Salary');
+		expect(document.querySelector('.au-diff-view select')?.textContent).toMatch(
+			/Person/
+		);
+		document.querySelector<HTMLElement>('.au-compare-menu')!.click();
+		await expect
+			.element(page.getByRole('dialog').getByText(label))
+			.toBeVisible();
+		await userEvent.keyboard('{Escape}');
+		rightClick(document.querySelector('.au-td[data-key="salary"]')!);
+		await expect
+			.element(
+				page
+					.getByRole('menu')
+					.getByText(t('compare.fieldHeading', { field: label }))
+			)
+			.toBeVisible();
+	});
+
+	it('has it in a diff where one list lacks the field', async () => {
+		const [october] = Object.values(runs);
+		await show(
+			{ october, november: october.slice(1).map(({ id }) => ({ id })) },
+			aui('diff')
+		);
+		await expect
+			.poll(() => text())
+			.toContain(t('diff.columnRemoved', { column: label }));
+		expect(text()).toContain(t('patch.columnRemoved', { column: label }));
+	});
+
+	it('has it in the menu of two objects side by side', async () => {
+		await show(
+			{ october: { salary: 1 }, november: { salary: 2 } },
+			aui('pivot')
+		);
+		rightClick(document.querySelector('.au-table tbody .au-td:last-child')!);
+		await expect
+			.element(
+				page
+					.getByRole('menu')
+					.getByText(t('compare.fieldHeading', { field: label }))
+			)
+			.toBeVisible();
+	});
+});
+
 describe('expected changes in a diff', () => {
 	let edits: AuiEdit[] = [];
 	renderOnce(() =>

@@ -96,7 +96,7 @@
 	import IconEye from '~icons/lucide/eye';
 	import IconEyeOff from '~icons/lucide/eye-off';
 	import { showField, type HiddenIn } from './hidden-fields';
-	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
+	import { fieldLabel } from './field-label';
 	import { columnType } from '@arbitrary-ui/core/infer/column-type';
 	import { isEmpty, isPlainObject } from '@arbitrary-ui/core/infer/guards';
 	import ContextMenu from './ContextMenu.svelte';
@@ -817,7 +817,7 @@
 							? t('value.hiddenFieldsIn', {
 									n,
 									count,
-									name: labelAt(path, last)
+									name: labelAt(path)
 								})
 							: t('value.hiddenFields', { n, count }),
 					key: h.at.length >= path.length ? 'field.hiddenIn' : 'field.hidden',
@@ -837,15 +837,14 @@
 			parent: valueAt(doc.value, inside.slice(0, -1))
 		};
 	}
-	/** Gives a key's label at `at` as the views show it: its option's label, else a readable one. */
-	const labelAt = (at: Path, key: string) =>
-		keyLabel(key, format, optionsAt(rendering, at)?.label);
+	/** Gives the heading of the field at `at` as the views show it. */
+	const labelAt = (at: Path) => fieldLabel(rendering, at, shownAt(at)?.parent);
 	/** Names a field by its keys from the document down, list positions left out: "Orders › Customer › Name". */
 	function fieldTitle(at: Path): string {
 		const names: string[] = [];
 		for (let i = shownPath.length; i < at.length; i++) {
 			const k = at[i];
-			if (typeof k === 'string') names.push(labelAt(at.slice(0, i + 1), k));
+			if (typeof k === 'string') names.push(labelAt(at.slice(0, i + 1)));
 		}
 		return names.join(' › ');
 	}
@@ -859,7 +858,7 @@
 		const list = at.slice(0, i);
 		const k = list.at(-1);
 		return typeof k === 'string'
-			? t('fieldSettings.scope', { list: labelAt(list, k) })
+			? t('fieldSettings.scope', { list: labelAt(list) })
 			: t('fieldSettings.scopeAny');
 	}
 	const fieldMenuItems = $derived.by((): MenuItem[] => {
@@ -912,7 +911,7 @@
 			id: pathKey(at),
 			title: fieldTitle(at),
 			subtitle: fieldScope(at),
-			label: labelAt(at, key),
+			label: labelAt(at),
 			kind: filled && fieldKind(key, filled.value, filled.parent, format, own),
 			own,
 			choices: fieldChoices(rendering, at),

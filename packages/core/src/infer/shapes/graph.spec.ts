@@ -25,12 +25,9 @@ describe('graphs as graph tools write them', () => {
 	])('%s', async (file, at, nodes, edges, placed, groupBy) => {
 		const doc = await example(file);
 		const g = graphOf(at ? doc[at] : doc);
-		expect(g && [g.nodes.length, g.edges.length, g.placed, g.groupBy]).toEqual([
-			nodes,
-			edges,
-			placed,
-			groupBy
-		]);
+		expect(
+			g && [g.nodes.length, g.edges.length, g.placed, g.groupBy?.at(-1)]
+		).toEqual([nodes, edges, placed, groupBy]);
 	});
 	it('Cytoscape\'s flat element list, its `group: "nodes"` not taken for a color', () => {
 		const element = {
@@ -92,12 +89,9 @@ describe('graphs as graph tools write them', () => {
 				position: {}
 			}
 		]);
-		expect(g && [g.nodes.length, g.edges.length, g.placed, g.groupBy]).toEqual([
-			3,
-			2,
-			true,
-			undefined
-		]);
+		expect(
+			g && [g.nodes.length, g.edges.length, g.placed, g.groupBy?.at(-1)]
+		).toEqual([3, 2, true, undefined]);
 	});
 	it('JSON Graph Format: nodes keyed by id; the wrapper around it is not a second graph', () => {
 		const jgf = {

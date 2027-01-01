@@ -1,7 +1,8 @@
 // Reads a network in any of the JSON shapes graph tools write: d3 and NetworkX `{ nodes, links }`, JSON Graph
 // Format, Cytoscape elements and graphology exports; or builds one from a table's rows (edgeTable).
 import { keepWritten } from '../values/written-digits';
-import { isFiniteNumber, isPlainObject } from '../guards';
+import type { Path } from '../aui';
+import { EACH, isFiniteNumber, isPlainObject } from '../guards';
 import { assignOwn, recordOf } from '../record';
 import { titleOf } from '../shape';
 
@@ -24,8 +25,8 @@ export interface Graph {
 	edges: [NodeId, NodeId][];
 	/** Every node has a position, so no layout is needed. */
 	placed: boolean;
-	/** Names the field `group` came from, to name it in the legend. */
-	groupBy?: string;
+	/** Holds where the field `group` came from is, in every node, to name it in the legend. */
+	groupBy?: Path;
 	/** Counts how many rows each edge stands for, when edges were merged from a table. */
 	weights?: number[];
 	/** Marks per edge, when merged from a table, that every row went from its first end to its second. */
@@ -48,10 +49,13 @@ const GROUP_FIELDS = [
 ];
 const MIN_NODES = 2;
 
+/** Lists the fields formats nest a node's or edge's own fields in. */
+const NESTS = ['data', 'attributes', 'metadata'];
+
 /** Finds a node's or edge's fields, wherever the format nests them: Cytoscape `data`, graphology `attributes`, JGF `metadata`. */
 function fieldsOf(item: Record<string, unknown>): Record<string, unknown> {
 	const out: Record<string, unknown> = { ...item };
-	for (const nest of ['data', 'attributes', 'metadata'])
+	for (const nest of NESTS)
 		if (isPlainObject(item[nest])) {
 			delete out[nest];
 			assignOwn(out, item[nest]);
@@ -152,6 +156,22 @@ function groupField(nodes: GraphNode[]): string | undefined {
 	});
 }
 
+/** Finds where the nodes of the network `value` hold `field`: in every item of their list, or in what the format nests it in. */
+function placeInNodes(value: unknown, nodes: unknown, field: string): Path {
+	const list = isPlainObject(value)
+		? NODE_LISTS.filter((k) => value[k] === nodes).slice(0, 1)
+		: [];
+	const items = Object.values(nodes as object) as Record<string, unknown>[];
+	// What is nested goes over the node's own field of the same name, as in fieldsOf.
+	const nest = NESTS.findLast((n) =>
+		items.some((item) => {
+			const inside = item[n];
+			return isPlainObject(inside) && Object.hasOwn(inside, field);
+		})
+	);
+	return [...list, EACH, ...(nest ? [nest] : []), field];
+}
+
 /**
  * Reads the value as a network: a node list and an edge list whose every end names a node. Positions
  * come from `x`/`y` or `position` when every node has them; otherwise the view lays it out.
@@ -170,17 +190,18 @@ export function graphOf(value: unknown): Graph | undefined {
 		|| !edges.every(([a, b]) => ids.has(a) && ids.has(b))
 	)
 		return undefined;
-	const groupBy = groupField(nodes);
-	if (groupBy)
+	const field = groupField(nodes);
+	if (field !== undefined)
 		for (const n of nodes) {
-			const g = n.fields[groupBy];
+			const g = n.fields[field];
 			if (isId(g)) n.group = g;
 		}
 	return {
 		nodes,
 		edges,
 		placed: nodes.every((n) => n.x !== undefined && n.y !== undefined),
-		groupBy
+		groupBy:
+			field === undefined ? undefined : placeInNodes(value, found.nodes, field)
 	};
 }
 

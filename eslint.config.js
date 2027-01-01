@@ -48,6 +48,14 @@ const oneRename = {
 		'Follow a rename with followed or RenamesMade (core/infer/waiting-renames.ts).'
 };
 
+/** Has a field's heading come from one place, which looks up what the options call it. */
+const oneHeading = {
+	name: '@arbitrary-ui/core/infer/keys',
+	importNames: ['humanizeKey'],
+	message:
+		'Head a field with fieldLabel or fieldLabels (render/field-label.ts).'
+};
+
 /** Has every host make a page one way: masks, refusals, the files that go and what is said are decided there. */
 const onePage = [
 	{
@@ -590,7 +598,7 @@ export default defineConfig(
 		rules: {
 			'@typescript-eslint/no-restricted-imports': [
 				'error',
-				{ paths: [oneRename] }
+				{ paths: [oneRename, oneHeading] }
 			]
 		}
 	},

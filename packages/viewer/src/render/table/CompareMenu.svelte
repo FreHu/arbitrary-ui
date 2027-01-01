@@ -4,7 +4,7 @@
 	import { toleranceFromText } from '@arbitrary-ui/core/infer/aui';
 	import { TOGGLES, type ComparisonRules } from './comparison-rules.svelte';
 	import { below, floating } from '../floating';
-	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
+	import type { NameLabel } from './comparison-labels';
 	import { parsePattern } from '@arbitrary-ui/core/infer/aui';
 	import { settings } from '../context';
 	import { ruleSummary } from './compare-field-items';
@@ -15,11 +15,18 @@
 	 * order of lists, small differences in numbers. Below, the rules on single fields, each with a way to
 	 * take it away; a field's own menu sets them.
 	 */
-	let { rules }: { rules: ComparisonRules } = $props();
+	let {
+		rules,
+		label
+	}: {
+		rules: ComparisonRules;
+		/** Names a field as the comparison does. */
+		label: NameLabel;
+	} = $props();
 	const s = settings();
 	/** Names a rule's key as the table does: a field by its label, a path as written. */
 	const fieldName = (key: string) =>
-		parsePattern(key) === undefined ? keyLabel(key, s.format) : key;
+		parsePattern(key) === undefined ? label(key) : key;
 
 	/** Holds where the popup opens; undefined while it's closed. */
 	let at = $state<{ x: number; y: number }>();

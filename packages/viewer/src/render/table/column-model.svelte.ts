@@ -42,12 +42,8 @@ import {
 	type Path,
 	optionsAt
 } from '@arbitrary-ui/core/infer/aui';
-import {
-	asLabel,
-	keyLabel,
-	prefixNeeded,
-	type Label
-} from '@arbitrary-ui/core/infer/keys';
+import { asLabel, type Label } from '@arbitrary-ui/core/infer/keys';
+import { fieldLabels } from '../field-label';
 import {
 	addedKeys,
 	fillAddedColumns,
@@ -712,8 +708,10 @@ export class ColumnModel {
 		return out;
 	});
 
-	/** Holds the columns whose namespace prefix their heading keeps, as another column has the same name without it. */
-	readonly #keepPrefix = $derived(prefixNeeded(this.allColumns));
+	/** Finds the headings of its columns by their options. */
+	readonly #labels = $derived.by(() =>
+		fieldLabels(this.#host.settings, this.allColumns)
+	);
 
 	readonly mixedChips = $derived.by(() =>
 		mixedChipColumns(
@@ -729,6 +727,7 @@ export class ColumnModel {
 			pivot: this.#host.pivot(),
 			format: this.#host.settings.format,
 			base: (c) => this.#ownOptions(c),
+			labelOf: (c) => this.#fieldLabel(c),
 			resolve: this.resolveColumnOptions,
 			mixedChips: this.mixedChips,
 			convertedFrom: this.convertedFrom,
@@ -1178,24 +1177,13 @@ export class ColumnModel {
 		const given =
 			this.#givenLabel(c) ?? this.#ownLabel(c) ?? this.#derivedLabel(c);
 		return given === undefined
-			? keyLabel(
-					c,
-					this.#host.settings.format,
-					this.columnOptions.get(c)?.label,
-					this.#keepPrefix.has(c)
-				)
+			? this.#labels(this.#columnAt(c), this.columnOptions.get(c) ?? {})
 			: asLabel(given);
 	};
 
 	/** Finds a field's heading as its own column would show it, the aui file's labels included. */
 	#fieldLabel = (k: string) =>
-		this.#givenLabel(k)
-		?? keyLabel(
-			k,
-			this.#host.settings.format,
-			this.#ownOptions(k)?.label,
-			this.#keepPrefix.has(k)
-		);
+		this.#givenLabel(k) ?? this.#labels([k], this.#ownOptions(k) ?? {});
 
 	/** Finds a list or time addedColumn's own heading, unless an option names it or names are shown raw. */
 	#derivedLabel(c: ColumnKey): string | undefined {

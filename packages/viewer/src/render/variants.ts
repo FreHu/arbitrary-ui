@@ -1,7 +1,7 @@
 // Names the forms a schema's `oneOf` offers a value, for the reader (variants.ts in core finds them).
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { type Path, optionsAt } from '@arbitrary-ui/core/infer/aui';
-import { keyLabel } from '@arbitrary-ui/core/infer/keys';
+import { fieldLabel, nameLabel } from './field-label';
 import { sharedWording, withValue } from '@arbitrary-ui/core/infer/values';
 import type { Branch } from '@arbitrary-ui/core/infer/schema/variants';
 import { type RenderSettings } from './context';
@@ -30,21 +30,24 @@ export function branchNames(
 	path: Path,
 	branches: Branch[]
 ): string[] {
-	const label = (key: string) =>
-		keyLabel(key, s.format, optionsAt(s, [...path, key])?.label);
 	return branches.map((b, i) => {
 		if (b.title) return b.title;
 		if (b.tag) {
 			const values = optionsAt(s, [...path, b.tag.key])?.values;
 			const named = ownEntry(values ?? {}, b.tag.value);
-			if (named === undefined) return keyLabel(b.tag.value, s.format);
+			if (named === undefined) return nameLabel(b.tag.value, s.format);
 			return sharedWording(values, named)
 				? withValue(named, b.tag.value)
 				: named;
 		}
-		if (b.ref) return keyLabel(b.ref, s.format);
+		if (b.ref) return nameLabel(b.ref, s.format);
 		const own = ownField(branches, i);
-		if (own) return label(own);
+		if (own)
+			return fieldLabel(
+				s,
+				[...path, own],
+				Object.fromEntries(b.fields.map((f) => [f, 0]))
+			);
 		return t('variants.form', { n: i + 1 });
 	});
 }

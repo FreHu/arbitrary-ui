@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { type Path, optionsAt } from '@arbitrary-ui/core/infer/aui';
+	import type { Path } from '@arbitrary-ui/core/infer/aui';
+	import { valueAt } from '@arbitrary-ui/core/infer/guards';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
-	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
+	import { fieldLabel } from '../field-label';
 	import type { ValueHit } from '@arbitrary-ui/core/infer/value-search';
 	import { inBackground } from '../in-background';
 	import { bringIntoView } from '../bring-into-view';
@@ -82,7 +83,12 @@
 	) =>
 		typeof p === 'number'
 			? t('find.item', { n: fmt(p + 1) })
-			: keyLabel(p, words.format, optionsAt(by, at)?.label);
+			: fieldLabel(
+					{ ...by, format: words.format },
+					at,
+					// An embedded file's places aren't the document's.
+					by === words ? valueAt(find.document, at.slice(0, -1)) : undefined
+				);
 
 	/**
 	 * Arrows move between the matches as in a menu, Home and End to the first and last; up from

@@ -14,13 +14,12 @@ import {
 import { namedLeftOut } from '@arbitrary-ui/core/infer/left-out';
 import { rowsFound } from '@arbitrary-ui/core/infer/place-cell-looks';
 import { internalKey } from '@arbitrary-ui/core/infer/guards';
-import { keyLabel } from '@arbitrary-ui/core/infer/keys';
+import type { NameLabel } from './comparison-labels';
 import {
 	columnKey,
 	type ColumnKey,
 	type Row
 } from '@arbitrary-ui/core/infer/shape';
-import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { keepWritten } from '@arbitrary-ui/core/infer/values/written-digits';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 
@@ -90,12 +89,12 @@ export const statusCounts = (
 /** Says which compared columns only one side has, a phrase a side: "Column IBAN removed". No item counts as changed by them. */
 export function columnChanges(
 	diff: TableDiff,
-	format: FormatOptions
+	label: NameLabel
 ): ['added' | 'removed', string][] {
 	return (['added', 'removed'] as const).flatMap((side) => {
 		const names = comparedColumns(diff)
 			.filter((c) => c.side === side)
-			.map((c) => keyLabel(c.name, format));
+			.map((c) => label(c.name));
 		if (!names.length) return [];
 		const added = side === 'added';
 		const text =
@@ -146,7 +145,7 @@ export const diffOptions = (
 /** Gives the headings of the Change column, and of columns only one side has or no rule compares: they say so. */
 export const diffLabels = (
 	diff: TableDiff,
-	format: FormatOptions
+	label: NameLabel
 ): Record<string, string> => ({
 	[STATUS]: t('diff.status'),
 	...Object.fromEntries(
@@ -155,14 +154,14 @@ export const diffLabels = (
 			.map((c) => [
 				c.name,
 				t(c.side === 'added' ? 'diff.columnAdded' : 'diff.columnRemoved', {
-					column: keyLabel(c.name, format)
+					column: label(c.name)
 				})
 			])
 	),
 	...Object.fromEntries(
 		diff.notCompared.map((c) => [
 			c,
-			t('compare.columnNotCompared', { column: keyLabel(c, format) })
+			t('compare.columnNotCompared', { column: label(c) })
 		])
 	)
 });

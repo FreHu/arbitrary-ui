@@ -73,6 +73,7 @@ describe('the labels left of a plot', () => {
 				rows: { key: 'account', values: [10_000_001, 10_000_002, 10_000_003] },
 				columns: { key: 'day', values: [1, 2, 3] }
 			},
+			labels: { rows: 'Account', columns: 'Day' },
 			title: 'Payments'
 		});
 		await expectWhole('figure.au-heatmap');
@@ -89,6 +90,7 @@ describe('the labels left of a plot', () => {
 				rows: { key: 'days', values: ['Mon', 'Tue', 'Wed'] },
 				columns: { key: 'hours', values: [0, 1, 2, 3] }
 			},
+			labels: { rows: 'Days', columns: 'Hours' },
 			title: 'Errors'
 		});
 		await expectWhole('figure.au-heatmap');

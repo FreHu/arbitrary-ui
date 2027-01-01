@@ -43,7 +43,7 @@
 	import type { ComparedPlace } from '@arbitrary-ui/core/infer/compare-suggest';
 	import { ruleOptions, sameUnder } from '@arbitrary-ui/core/infer/compare';
 	import { writtenPair } from '@arbitrary-ui/core/infer/values/written-digits';
-	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
+	import { pivotLabels } from './table/comparison-labels';
 
 	/**
 	 * Compares objects key by key (files opened together, environments, `view: "pivot"`), under
@@ -88,6 +88,8 @@
 			? withNotes(again, keyNoteAt(s, path))
 			: detected;
 	});
+	/** Names its fields, for its menus and notes. */
+	const labels = $derived(pivotLabels(s, path, value, shape));
 	/** Two sides have a patch from one to the other; three or more don't. */
 	const sides = $derived(shape.columns.filter(isComparedColumn));
 	/** Guesses what the items of lists inside the sides match by. */
@@ -134,7 +136,7 @@
 			rules,
 			field,
 			here: placesOf(field) > 1 ? sidePattern(path, at.path) : undefined,
-			label: keyLabel(field, s.format),
+			label: labels.lineLabel(row),
 			pairs,
 			focus: others.includes(column)
 				? [line.cells[first], line.cells[column]]
@@ -142,16 +144,17 @@
 			under: ruleOptions(rules.rules?.(at.path, at.named)),
 			loose: true,
 			locale: s.format.locale
-		}).concat(listItems(at.path), expectLine(line, at, field));
+		}).concat(listItems(row, at.path), expectLine(line, at));
 	}
 
-	/** Lists what the items of the list a line is in match by, headed by the list's name; none outside a list. */
-	function listItems(at: Path): MenuItem[] {
+	/** Lists what the items of the list the line `row` is in match by, headed by the list's name; none outside a list. */
+	function listItems(row: Row['key'], at: Path): MenuItem[] {
 		const item = at.findLastIndex((p) => typeof p === 'number');
 		if (item < 0) return [];
 		const inside = at.slice(0, item);
 		const name = inside.at(-1);
-		const label = (f: string) => keyLabel(f, s.format);
+		const label = (f: string) =>
+			labels.besideLabel(row, at.length - item - 1, f);
 		if (typeof name !== 'string')
 			return inside.length
 				? []
@@ -162,7 +165,11 @@
 		const key = onName ? name : sidePattern(path, inside);
 		return [
 			{ separator: true },
-			{ heading: t('compare.fieldHeading', { field: label(name) }) },
+			{
+				heading: t('compare.fieldHeading', {
+					field: labels.lineLabel(row, at.length - item)
+				})
+			},
 			matchItemsLine(rules, { path: inside, key, keys }, label)
 		];
 	}
@@ -179,11 +186,7 @@
 	}
 
 	/** Lists a two-sided line's change as expected, or the one that is; none where its sides agree. */
-	function expectLine(
-		line: Row,
-		at: ReturnType<typeof lineAt>,
-		field: string
-	): MenuItem[] {
+	function expectLine(line: Row, at: ReturnType<typeof lineAt>): MenuItem[] {
 		const [first, second] = sides;
 		if (sides.length !== 2) return [];
 		const from = line.cells[first];
@@ -201,7 +204,7 @@
 			return [];
 		return expectItem(
 			rules,
-			{ key: place.key, field: place.field, label: keyLabel(field, s.format) },
+			{ key: place.key, field: place.field, label: labels.lineLabel(line.key) },
 			from,
 			to,
 			(target) => (expecting = target)
@@ -291,6 +294,7 @@
 		fields={alwaysDiffer}
 		keyNotes={pivotKeyNotes(value, under)}
 		{rules}
+		label={labels.nameLabel}
 	/>
 	<TableView
 		columns={shape.columns}
@@ -306,7 +310,10 @@
 		{compareItems}
 	>
 		{#snippet comparisonMenu()}
-			<CompareMenu {rules} />
+			<CompareMenu
+				{rules}
+				label={labels.nameLabel}
+			/>
 			{#if sides.length === 2}<CopyDifferences {compared} />{/if}
 		{/snippet}
 	</TableView>

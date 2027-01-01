@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { formatList } from '@arbitrary-ui/core/i18n/intl';
-	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
+	import type { NameLabel } from './comparison-labels';
 	import { settings } from '../context';
 	import type { ComparisonRules } from './comparison-rules.svelte';
 	import type { AlwaysDiffering } from '@arbitrary-ui/core/infer/compare-suggest';
@@ -13,12 +13,15 @@
 	 */
 	let {
 		fields,
-		rules
+		rules,
+		label
 	}: {
 		/** Names the fields, by their names in the data, each with why it is offered. */
 		fields: readonly AlwaysDiffering[];
 		/** Holds the comparison's rules, which Don't compare them sets. */
 		rules: ComparisonRules;
+		/** Names a field as the comparison does. */
+		label: NameLabel;
 	} = $props();
 	const s = settings();
 
@@ -28,7 +31,7 @@
 		(['times', 'ids', 'everyCall'] as const).flatMap((why) => {
 			const names = fields
 				.filter((f) => f.why === why)
-				.map((f) => keyLabel(f.field, s.format));
+				.map((f) => label(f.field));
 			if (!names.length) return [];
 			const values = {
 				fields: formatList(s.format.locale, 'conjunction', names),

@@ -8,7 +8,7 @@
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import type { Comparison } from './comparison';
 	import { formatList } from '@arbitrary-ui/core/i18n/intl';
-	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
+	import type { NameLabel } from './comparison-labels';
 
 	/**
 	 * Says, above a comparison, what decides its differences that the reader may not have set here: the
@@ -20,7 +20,8 @@
 		path,
 		fields,
 		keyNotes = [],
-		rules
+		rules,
+		label
 	}: {
 		/** Says which expected changes didn't happen, how many differences the rules let pass, and what doesn't count as one. */
 		comparison: Comparison;
@@ -30,6 +31,8 @@
 		/** Says why each key stated for a list can't be used, and what matches its items instead. */
 		keyNotes?: readonly string[];
 		rules: ComparisonRules;
+		/** Names a field as the comparison does. */
+		label: NameLabel;
 	} = $props();
 	const s = settings();
 	const count = countFormatter();
@@ -48,7 +51,7 @@
 			items: formatList(
 				s.format.locale,
 				'conjunction',
-				missed.map((m) => `${m.key} ${keyLabel(m.field, s.format)}`)
+				missed.map((m) => `${m.key} ${label(m.field)}`)
 			)
 		})}
 	</div>
@@ -114,4 +117,5 @@
 <AlwaysDifferBar
 	{fields}
 	{rules}
+	{label}
 />

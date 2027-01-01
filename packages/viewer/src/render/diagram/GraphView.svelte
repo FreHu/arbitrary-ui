@@ -1,14 +1,13 @@
 <script lang="ts">
 	import ChartCloseButton from '../charts/ChartCloseButton.svelte';
 	import type { Graph } from '@arbitrary-ui/core/infer/shapes/graph';
-	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { extent } from '@arbitrary-ui/core/infer/guards';
 	import { fitCanvas, watchSize } from '../canvas';
 	import { PointerTip } from '../charts/chart.svelte';
 	import ChartTip from '../charts/ChartTip.svelte';
 	import ChartLegend from '../charts/ChartLegend.svelte';
-	import { countFormatter, settings } from '../context';
+	import { countFormatter } from '../context';
 	import { canvasPng, pngItem } from '../charts/chart-image';
 	import {
 		LAYOUT_MAX_NODES,
@@ -27,6 +26,7 @@
 	let {
 		graph: given,
 		title,
+		groupLabel,
 		fromOptions = [],
 		from = $bindable(),
 		toOptions = [],
@@ -37,6 +37,8 @@
 		graph: Graph | undefined;
 		/** Names a graph made from a table's columns. */
 		title?: string;
+		/** Names the field its nodes are colored by, where one is. */
+		groupLabel?: string;
 		/** Lists the columns its links can start at; none but the one it has, no choice is offered. */
 		fromOptions?: { key: string; label: string }[];
 		from?: string;
@@ -50,7 +52,6 @@
 	const graph = $derived(given ?? NONE);
 	/** Tells whether the drop-downs show: only where an end has another column to take. */
 	const picks = $derived(fromOptions.length > 1 || toOptions.length > 1);
-	const s = settings();
 	const count = countFormatter();
 	/** Holds the layout the reader picked from the menu; the graph's own first otherwise. */
 	let layout = $state<GraphLayout>();
@@ -283,9 +284,6 @@
 		tip.on(i, false)[kind](e);
 	}
 
-	const groupLabel = $derived(
-		graph.groupBy && keyLabel(graph.groupBy, s.format)
-	);
 	const nameOf = (i: number) => {
 		const node = graph.nodes[i];
 		return node.label ?? String(node.id);

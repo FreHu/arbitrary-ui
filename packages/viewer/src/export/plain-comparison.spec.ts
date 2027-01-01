@@ -36,6 +36,20 @@ const prices = {
 };
 
 describe('the plain copy of a comparison', () => {
+	it('heads a column by its label, where one list lacks it too', () => {
+		const html = plain(
+			{
+				old: [{ sku: 'a', price: 1 }],
+				new: [{ sku: 'a', price: 2, qty: 5 }]
+			},
+			{ $: { view: 'diff' }, qty: { label: 'Pieces' } }
+		);
+		const column = 'Pieces';
+		expect(rows(html)[0]).toContain(t('diff.columnAdded', { column }));
+		expect(html).toContain(t('patch.columnAdded', { column }));
+		expect(html).not.toContain('Qty');
+	});
+
 	it('of two lists holds the items that differ, before and after, and counts the rest', () => {
 		const html = plain(prices, { $: { view: 'diff' } });
 		expect(html).toContain('old.csv → new.csv · 1 added · 1 removed');

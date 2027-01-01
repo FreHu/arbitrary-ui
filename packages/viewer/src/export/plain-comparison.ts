@@ -8,7 +8,11 @@ import {
 import { compareRules } from '@arbitrary-ui/core/infer/compare';
 import { diffRows, type rowLists } from '@arbitrary-ui/core/infer/diff';
 import { ExpectedPlaces } from '@arbitrary-ui/core/infer/expected-places';
-import { keyLabel } from '@arbitrary-ui/core/infer/keys';
+import {
+	diffLabelOf,
+	pivotLabels,
+	type NameLabel
+} from '../render/table/comparison-labels';
 import { listKeys } from '@arbitrary-ui/core/infer/list-keys';
 import { diffKeyNotes, pivotKeyNotes } from '@arbitrary-ui/core/infer/patch';
 import {
@@ -63,7 +67,8 @@ function notesHtml(
 	s: RenderSettings,
 	comparison: Comparison,
 	keyNotes: readonly string[],
-	path: Path
+	path: Path,
+	label: NameLabel
 ): string {
 	const { missed, passedCount, sameText, alike } = comparison;
 	return [
@@ -75,7 +80,7 @@ function notesHtml(
 						items: formatList(
 							s.format.locale,
 							'conjunction',
-							missed.map((m) => `${m.key} ${keyLabel(m.field, s.format)}`)
+							missed.map((m) => `${m.key} ${label(m.field)}`)
 						)
 					})
 				]
@@ -131,7 +136,8 @@ export function plainDiff(
 		optionsAt: (at) => optionsAt(s, [...path, ...at])
 	});
 	const rows = diffTableRows(diff, false);
-	const columns = columnChanges(diff, s.format);
+	const label = diffLabelOf(s, path, diff);
+	const columns = columnChanges(diff, label);
 	const counts = [...statusCounts(diff, count), ...columns].map(
 		([, text]) => text
 	);
@@ -139,14 +145,14 @@ export function plainDiff(
 		aside(
 			`${t('diff.comparing', { before: beforeName, after: afterName })} · ${counts.join(' · ')}`
 		)
-		+ notesHtml(s, comparison, keyNotes, path)
+		+ notesHtml(s, comparison, keyNotes, path, label)
 		+ (rows.length
 			? plainTable(w, s, {
 					columns: diffColumns(diff),
 					rows,
 					path,
 					options: diffOptions(options, diff.key),
-					labels: diffLabels(diff, s.format),
+					labels: diffLabels(diff, label),
 					overrides: { [STATUS]: statusOptions() },
 					comparison
 				})
@@ -228,7 +234,8 @@ export function plainPivot(
 					s,
 					comparison,
 					pivotKeyNotes(value, { at: path, auiOptions: s.auiOptions, rules }),
-					path
+					path,
+					pivotLabels(s, path, value, shape).nameLabel
 				)
 			: '';
 		return (

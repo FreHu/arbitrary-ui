@@ -1,6 +1,6 @@
 import { type Path, optionsAt } from '@arbitrary-ui/core/infer/aui';
 import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
-import { keyLabel, prefixNeeded } from '@arbitrary-ui/core/infer/keys';
+import { fieldLabels } from './field-label';
 import { choiceBase } from '../document/view-choices.svelte';
 import { type RenderSettings } from './context';
 
@@ -30,10 +30,10 @@ export function hiddenFieldsOf(
 		return own?.hidden ? [{ key, own }] : [];
 	});
 	if (!hidden.length) return [];
-	const keepPrefix = prefixNeeded(keys);
+	const labelOf = fieldLabels(s, keys);
 	return hidden.map(({ key, own }) => ({
 		key,
-		label: keyLabel(key, s.format, own.label, keepPrefix.has(key))
+		label: labelOf([...path, key], own)
 	}));
 }
 

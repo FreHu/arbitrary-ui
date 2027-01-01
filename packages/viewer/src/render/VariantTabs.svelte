@@ -6,8 +6,8 @@
 <script lang="ts">
 	import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { tabAfterKey } from './tab-keys';
-	import { type Path, optionsAt } from '@arbitrary-ui/core/infer/aui';
-	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
+	import { type Path } from '@arbitrary-ui/core/infer/aui';
+	import { fieldLabels } from './field-label';
 	import { settings } from './context';
 	import type { VariantAt } from './schema-index';
 	import { tooltip } from './tooltip.svelte.ts';
@@ -38,6 +38,12 @@
 
 	const quoted = (value: string) => t('common.quoted', { value });
 
+	/** Names a form's fields. */
+	function fieldsOf(fields: readonly string[]) {
+		const labelOf = fieldLabels(s, fields);
+		return fields.map((f) => labelOf([...path, f]));
+	}
+
 	/**
 	 * Describes, on hover or focus, what the form is, and says of one that isn't open why it is there. A form
 	 * the schema neither names nor describes is told by its fields.
@@ -51,12 +57,7 @@
 				!b.description && b.fields.length && isUnnamed(variant.branches, i)
 					? t('variants.otherFormFields', {
 							other,
-							fields: listOf(
-								b.fields.map((f) =>
-									keyLabel(f, s.format, optionsAt(s, [...path, f])?.label)
-								),
-								'conjunction'
-							)
+							fields: listOf(fieldsOf(b.fields), 'conjunction')
 						})
 					: t('variants.otherForm', { other })
 			);

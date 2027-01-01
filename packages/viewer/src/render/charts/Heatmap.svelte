@@ -2,7 +2,6 @@
 	import { headedRows } from './csv-item';
 	import type { GridAxes } from '@arbitrary-ui/core/infer/shapes/axes';
 	import { extentOrZero } from '@arbitrary-ui/core/infer/guards';
-	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { scaleFill } from '../table/scale';
 	import { fonts, labelStride, PointerTip } from './chart.svelte';
@@ -32,8 +31,8 @@
 		grid: number[][];
 		axes: GridAxes;
 		title: string;
-		/** Names what the rows and columns stand for; unset, their keys do. */
-		labels?: { rows: string; columns: string };
+		/** Names what the rows and columns stand for. */
+		labels: { rows: string; columns: string };
 		/** Leaves the rows and columns out of the caption, where the title names them already ("Time by weekday and hour"). */
 		axesInTitle?: boolean;
 		/** Outlines a block of cells, with words for the key under the grid (the working week). */
@@ -51,10 +50,8 @@
 	const number = $derived(gridNumberFormat(s.format.locale));
 	const axisText = (v: number | string) =>
 		typeof v === 'string' ? v : number.format(v);
-	const rowLabel = $derived(labels?.rows ?? keyLabel(axes.rows.key, s.format));
-	const columnLabel = $derived(
-		labels?.columns ?? keyLabel(axes.columns.key, s.format)
-	);
+	const rowLabel = $derived(labels.rows);
+	const columnLabel = $derived(labels.columns);
 
 	const PAD = {
 		top: 4,
