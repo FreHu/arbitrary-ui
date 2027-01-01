@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseLog } from './formats/logs';
 import { lineCounter, lineFinder, lineNumberAt, linesOf } from './lines';
+import { parseResponse } from './wire';
 
 /** Holds every kind of line break, two of them in a row, and one at the end. */
 const MIXED = 'one\r\ntwo\rthree\n\r\rsix\r\r\neight\n';
@@ -55,11 +56,14 @@ describe('a log with a progress bar in it', () => {
 			'1.2.3.4 - - [27/Oct/2026:10:00:09 +0000] "GET /b HTTP/1.1" 200 5'
 		]
 	])('%s: loses nothing, before and after it', (format, first, last) => {
-		// Enough entries around the bar that its fifty lines don't decide whether this is a log.
-		const head = Array<string>(50).fill(first).join('\n');
+		// Fewer entries than the bar redraws: it counts once in telling that this is a log.
+		const head = Array<string>(3).fill(first).join('\n');
 		const text = `${head}\n${bar}\rdone\n${last}\n`;
 		const log = parseLog(text)!;
 		expect(log.format).toBe(format);
+		// Nothing ahead of parseLog takes the file, whatever it is called.
+		for (const name of ['app.log', 'build.txt', undefined])
+			expect(parseResponse(text, name).log).toBe(format);
 		expect(log.rows.at(-1)).toEqual(parseLog(`${head}\n${last}`)!.rows.at(-1));
 		// An entry that runs on holds the bar's breaks as written; the ranges leave out nothing but the breaks between.
 		const shown = log.ranges.map((r) => text.slice(r.start, r.end)).join('\n');

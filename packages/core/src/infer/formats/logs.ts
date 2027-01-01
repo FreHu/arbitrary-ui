@@ -14,7 +14,7 @@
  *   (Vite), `[14:02:11] Starting 'build'…` (Gulp).
  */
 import { readerKindOf } from '../file-names';
-import { linesOf } from '../lines';
+import { linesOf, type Line } from '../lines';
 import { setOwn } from '../record';
 import { isPlainObject, NUMBER, twoDigits } from '../guards';
 import { jsonString, parseJsonStringFresh } from '../json';
@@ -52,16 +52,36 @@ type LineReader = (line: string) => Record<string, unknown> | undefined;
 const SHARE = 0.6;
 const SAMPLE = 50;
 
+/**
+ * Gives the first lines that tell a log's format, each as what stands on it. A line here ends at `\n`, so that a
+ * progress bar, which redraws itself with a `\r` alone, counts once however often it does. A text with no `\n`
+ * before its end has its lines ended by `\r`.
+ */
+function sampleOf(text: string, lines: readonly Line[]): string[][] {
+	const first = text.indexOf('\n');
+	const byReturn = first < 0 || first === text.length - 1;
+	const sample: string[][] = [];
+	let parts: string[] = [];
+	for (const l of lines) {
+		if (l.text.trim()) parts.push(l.text);
+		if (!byReturn && text[l.end] === '\r' && text[l.end + 1] !== '\n') continue;
+		if (parts.length && sample.push(parts) === SAMPLE) break;
+		parts = [];
+	}
+	return sample;
+}
+
 export function parseLog(text: string): ParsedLog | undefined {
 	const lines = linesOf(text);
-	const sample = lines.filter((l) => l.text.trim()).slice(0, SAMPLE);
+	const sample = sampleOf(text, lines);
 	if (sample.length < 2) return undefined;
 	const format = (Object.keys(READERS) as LogFormat[]).find((f) => {
-		const matched = sample.filter((l) => READERS[f](l.text)).length;
+		const fits = (parts: string[]) => parts.some((p) => READERS[f](p));
+		const matched = sample.filter(fits).length;
 		// A stack trace's lines don't count against a format whose entries run on: it starts the
 		// file and repeats.
 		return RUNS_ON.has(f)
-			? !!READERS[f](sample[0].text) && matched >= 2
+			? fits(sample[0]) && matched >= 2
 			: matched >= sample.length * SHARE;
 	});
 	if (!format) return undefined;

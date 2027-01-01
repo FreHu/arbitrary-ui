@@ -308,6 +308,14 @@ describe('parseLog', () => {
 		]);
 	});
 
+	it('reads a log whose every line ends at a bare carriage return', () => {
+		const line = '2026-10-27 10:00:00 INFO step';
+		for (const end of ['', '\r', '\n']) {
+			const log = parseLog(`${line}\r${line}\r${line}${end}`);
+			expect([log?.format, log?.rows.length]).toEqual(['plain', 3]);
+		}
+	});
+
 	it('not a log: CSV, prose, a single line', () => {
 		expect(parseLog('id,total\n1,5\n2,7')).toBeUndefined();
 		expect(
