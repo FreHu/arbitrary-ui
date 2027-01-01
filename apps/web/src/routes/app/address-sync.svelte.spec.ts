@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync } from 'svelte';
+import { page as kit } from '$app/state';
 import type { Address, Shown } from './address.ts';
 import { syncAddress } from './address-sync.svelte.ts';
 
@@ -29,6 +30,7 @@ function follow(shown: Shown, ready = { now: true }) {
 		syncAddress({
 			ready: () => state.ready.now,
 			shown: () => state.shown,
+			view: () => ({ panes: ['structure', 'none'] }),
 			show
 		});
 	});
@@ -85,6 +87,17 @@ describe('syncAddress', () => {
 		history.replaceState(null, '', app);
 		expect(at).toBe('/elsewhere');
 		expect(show).not.toHaveBeenCalled();
+	});
+
+	it('gives a step to somewhere else nothing of the view kept for the place left', () => {
+		const { state } = follow({ example: 'orders', ...SIDE });
+		kit.state = { view: { panes: ['structure', 'none'] }, step: 'a' };
+		state.shown = { example: 'orders', panes: SIDE.panes, stacked: true };
+		flushSync();
+		expect(kit.state.step).toBe('a');
+		state.shown = { example: 'invoices', ...SIDE };
+		flushSync();
+		expect(kit.state).toEqual({});
 	});
 
 	it('shows what Back lands on, without writing it again', async () => {

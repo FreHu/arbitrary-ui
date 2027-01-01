@@ -1,9 +1,14 @@
 // The structure of a markdown file, the list of its files, on the app's page: the search goes with what shows, and Back
 // returns to the list as it was.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { NOTHING_KEPT, openApp, rememberFolder } from './page-testing.ts';
+import {
+	NOTHING_KEPT,
+	openApp,
+	rememberFolder,
+	shownEditor
+} from './page-testing.ts';
 
 const FILES = {
 	'm.md':
@@ -19,13 +24,20 @@ const names = () =>
 		l.textContent?.replace(/\s+/g, ' ').trim()
 	);
 /** Opens m.md from a folder, at its structure. */
-async function atStructure() {
-	await rememberFolder(FILES);
+async function atStructure(
+	files: Record<string, string> = {},
+	listed = ['sums', 'a.md', 'b.md']
+) {
+	await rememberFolder({ ...FILES, ...files });
 	await openApp(
 		{ folder: 'page-spec', file: 'm.md', layout: 'one', panes: 'structure' },
 		NOTHING_KEPT
 	);
-	await expect.poll(names).toEqual(['sums', 'a.md', 'b.md']);
+	await expect
+		.poll(names)
+		.toEqual(
+			listed.map((n) => (n === 'm.md' ? `m.md ${t('linked.isThis')}` : n))
+		);
 }
 /** Types in the search of the status bar, and gives what it says it found. */
 async function finds(words: string) {
@@ -88,5 +100,87 @@ describe('Back from a file opened in the list', () => {
 		history.back();
 		await expect.poll(boxes).toBe(2);
 		await expect.poll(moved).toBe(before);
+	});
+});
+
+describe('the steps of history around the list', () => {
+	const panes = () => new URLSearchParams(location.search).get('panes');
+	const file = () => new URLSearchParams(location.search).get('file');
+	const openA = async () => {
+		await page.getByRole('link', { name: 'a.md' }).first().click();
+		await expect.element(page.getByText(/harvest in a/)).toBeVisible();
+		await expect.poll(panes).toBe('preview');
+	};
+	/** Shows the text of the document beside it and types in it. */
+	async function type() {
+		await page
+			.getByRole('button', { name: t('app.paneEditor') })
+			.first()
+			.click();
+		await expect.poll(shownEditor).toBeTruthy();
+		const editor = shownEditor()!;
+		editor.dispatch({
+			changes: { from: editor.state.doc.length, insert: 'TYPED' }
+		});
+	}
+	const cancel = async (name: string) => {
+		const asks = page.getByRole('dialog', {
+			name: t('app.saveFirstTitle', { file: name })
+		});
+		await asks.getByRole('button', { name: t('common.cancel') }).click();
+		await expect.element(asks).not.toBeInTheDocument();
+	};
+
+	it('Back, then Cancel, leaves the page as it was, what was typed in sight', async () => {
+		await atStructure();
+		await openA();
+		await type();
+		await expect.poll(panes).toContain('editor');
+		const before = panes();
+		history.back();
+		await cancel('a.md');
+		await expect.poll(file).toBe('a.md');
+		await expect.poll(panes).toBe(before);
+		expect(names()).toEqual([]);
+		expect(shownEditor()?.state.doc.toString()).toContain('TYPED');
+	});
+
+	it('Forward shows a file as it was left, in its preview', async () => {
+		await atStructure();
+		await openA();
+		history.back();
+		await expect.poll(names).toContain('b.md');
+		history.forward();
+		await expect
+			.element(page.getByRole('heading', { name: 'A', exact: true }))
+			.toBeVisible();
+		await expect.poll(panes).toBe('preview');
+		expect(names()).toEqual([]);
+		// And the list is still a step back.
+		history.back();
+		await expect.poll(names).toContain('b.md');
+	});
+
+	it('Cancel on a click in the list makes no step', async () => {
+		await atStructure();
+		await type();
+		const push = vi.spyOn(history, 'pushState');
+		await page.getByRole('link', { name: 'a.md' }).first().click();
+		await cancel('m.md');
+		await new Promise((done) => setTimeout(done, 100));
+		expect(push).not.toHaveBeenCalled();
+		expect(names()).toContain('a.md');
+		push.mockRestore();
+	});
+
+	it('a link to the document itself is a step back to the list too', async () => {
+		await atStructure({ 'm.md': '# M\n\n[me](m.md) [a](a.md)\n' }, [
+			'm.md',
+			'a.md'
+		]);
+		await page.getByRole('link', { name: 'm.md' }).first().click();
+		await expect.poll(panes).toBe('preview');
+		history.back();
+		await expect.poll(panes).toBe('structure');
 	});
 });

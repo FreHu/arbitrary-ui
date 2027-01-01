@@ -9,6 +9,8 @@ declare global {
 		interface PageState {
 			/** Holds where you were in each pane when you jumped from here (Alt+click), for Back to return to. */
 			view?: import('./routes/app/address').ViewState;
+			/** Names an entry a jump left or made: where you were in it is kept as Back and Forward leave it too. */
+			step?: string;
 		}
 		// interface Platform {}
 	}

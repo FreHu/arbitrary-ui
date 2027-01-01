@@ -533,15 +533,11 @@
 	const openFromStructure = (href: string) =>
 		openHere(href, (open) => async (...at) => {
 			const was = od.shown;
-			const opening = Promise.withResolvers<void>();
-			jumps.jump(viewNow(), 'structure', opening.promise);
-			try {
+			const opened = await jumps.opening(async () => {
 				await open(...at);
-				// Still the same where the reader chose to stay with changes not saved.
-				if (od.shown !== was && area.documentPage) area.pick('preview');
-			} finally {
-				opening.resolve();
-			}
+				return od.shown !== was;
+			});
+			if (opened && area.documentPage) area.pick('preview');
 		});
 
 	// The file open last time opens again, read fresh from disk, when the browser still allows it.
@@ -924,7 +920,15 @@
 		// The document may stay and only its pane go, with the field open in it.
 		if (typedUnwritten() && !(await writeTyped())) return;
 		const left = od.shown.text;
+		const was = od.shown;
+		const panesWas = area.panes;
+		const leaves = namesAnother(a);
 		await showPlace(a, wanted);
+		// The reader chose to stay, for changes not saved: on the page as it was, the text typed in still beside it.
+		if (leaves && od.shown === was && !linkWait.waiting) {
+			area.restore(panesWas);
+			return;
+		}
 		if (view?.comparison !== undefined)
 			await od.reopenComparison(view.comparison, left);
 		shown.jumpedTo = a.at && { path: a.at, name: shown.shownName };
@@ -936,6 +940,17 @@
 		await new Promise(requestAnimationFrame);
 		if (view) restoreView(view);
 		else if (a.at) revealAt(a.at);
+	}
+
+	/** Tells whether an address names another document than the one open. */
+	function namesAnother(a: Address): boolean {
+		const e = a.example && exampleFromLink(allExamples, a.example);
+		if (e) return e.id !== shown.exampleId;
+		const open = shownInFolder;
+		return (
+			!!a.inFolder
+			&& (open?.folder !== a.inFolder.folder || open.file !== a.inFolder.file)
+		);
 	}
 
 	/**
@@ -1657,6 +1672,7 @@
 						: undefined
 			};
 		},
+		view: viewNow,
 		show: showAddress
 	});
 	// Not while a linked file is on its way: what the last visit left is still the one to go back to.
