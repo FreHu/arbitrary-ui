@@ -196,8 +196,11 @@ function tableFields(
 	for (const r of table.rows) {
 		const values: Record<string, unknown> = {};
 		for (const f of fields)
-			values[f] =
-				leaving(r.cells[f], r.cells, table.types.get(f)?.options) ?? null;
+			setOwn(
+				values,
+				f,
+				leaving(r.cells[f], r.cells, table.types.get(f)?.options) ?? null
+			);
 		keepWritten(r.cells, values);
 		rows.set(r.key, values);
 	}

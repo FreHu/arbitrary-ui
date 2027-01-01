@@ -30,6 +30,7 @@ import type { BesideResult } from './host-files';
 import { folderBeside, type ViewerServices } from './services';
 import { PREFIX as KEPT_PREFIX } from './kept';
 import css from './dsh.css?inline';
+import { setOwn } from '@arbitrary-ui/core/infer/record';
 
 function viewerSheet(): CSSStyleSheet {
 	return sheetOf(css);
@@ -282,7 +283,7 @@ export class DocumentViewer {
 			const file = sidecars.folderAui.find((f) => f.path === folder.path);
 			if (file) file.text = folder.text;
 			if (written.version)
-				sidecars.versions.folderAui[folder.path] = written.version;
+				setOwn(sidecars.versions.folderAui, folder.path, written.version);
 		}
 	}
 

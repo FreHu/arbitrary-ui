@@ -209,7 +209,7 @@ export const writtenKey = (key: string): string =>
 export const optionsOn = (
 	options: AuiOptions,
 	written: string
-): FieldOptions | undefined => options[keyFor(options, written)];
+): FieldOptions | undefined => own(options, keyFor(options, written));
 
 /** Tells whether `path` is a field a markdown file at `at` holds its data in: its front matter, a block's text, value or rows. */
 function holdsMarkdown(path: Path, at: Path): boolean {
@@ -579,7 +579,8 @@ export function valueOptions(auiOptions: AuiOptions): AuiOptions {
 		const kept = VALUE_OPTIONS.flatMap((o) =>
 			own[o] === undefined ? [] : [[o, own[o]]]
 		);
-		if (kept.length) out[pattern] = Object.fromEntries(kept) as FieldOptions;
+		if (kept.length)
+			setOwn(out, pattern, Object.fromEntries(kept) as FieldOptions);
 	}
 	return out;
 }
@@ -1013,7 +1014,7 @@ export function mergeAui(files: readonly AuiFile[]): AuiFile {
 			const label = overWording(far.label, near.label);
 			const values: Record<string, Wording> = { ...far.values };
 			for (const [value, w] of Object.entries(near.values ?? {}))
-				setOwn(values, value, overWording(values[value], w)!);
+				setOwn(values, value, overWording(own(values, value), w)!);
 			setOwn(out, pattern, {
 				...far,
 				...near,

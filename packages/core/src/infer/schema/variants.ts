@@ -5,6 +5,7 @@ import type { Schema } from '@cfworker/json-schema';
 import { isPlainObject } from '../guards';
 import type { Path } from '../aui';
 import { validatorFor } from './validate';
+import { assignOwn } from '../record';
 
 /** Describes one branch of a `oneOf`, as much as it says about itself. */
 export interface Branch {
@@ -82,11 +83,11 @@ export function matchVariants(
 		};
 		for (const p of parts) {
 			const f = flat(p, depth + 1);
-			Object.assign(props, f.properties);
+			assignOwn(props, f.properties as object | undefined);
 			for (const k of ['title', 'description', 'type'] as const)
 				if (f[k] !== undefined && merged[k] === undefined) merged[k] = f[k];
 		}
-		Object.assign(props, node.properties);
+		assignOwn(props, node.properties as object | undefined);
 		const { $ref, allOf, ...own } = node;
 		void $ref;
 		void allOf;
@@ -129,7 +130,7 @@ export function matchVariants(
 		required: boolean
 	) => {
 		if (b.tag && isPlainObject(inst)) {
-			if (b.tag.key in inst) {
+			if (Object.hasOwn(inst, b.tag.key)) {
 				if (inst[b.tag.key] !== b.tag.value) return false;
 			} else if (required) return false;
 		}
@@ -193,10 +194,10 @@ export function matchVariants(
 		if (isPlainObject(inst)) {
 			const props = isPlainObject(node.properties) ? node.properties : {};
 			for (const [k, sub] of Object.entries(props))
-				if (k in inst) walk(sub, inst[k], [...path, k], new Set());
+				if (Object.hasOwn(inst, k)) walk(sub, inst[k], [...path, k], new Set());
 			if (isPlainObject(node.additionalProperties))
 				for (const k of Object.keys(inst))
-					if (!(k in props))
+					if (!Object.hasOwn(props, k))
 						walk(node.additionalProperties, inst[k], [...path, k], new Set());
 		} else if (Array.isArray(inst)) {
 			// A tuple's items by position: `prefixItems`, or before 2020-12 an `items` list.

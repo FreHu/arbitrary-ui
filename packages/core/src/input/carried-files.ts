@@ -29,6 +29,7 @@ import { AUI_FILE, companionName, FOLDER_AUI, sidecarNames } from './sidecar';
 import { unusedMaskText, type UnusedMask } from './sidecar-options';
 import { SCHEMA_WITHIN, schemasNamed } from './named-schema';
 import { OverReadLimit, Refusal } from './unreadable';
+import { assignOwn } from '../infer/record';
 
 /** Caps a text file looked into for the names it holds; a larger one is carried, not read. */
 const SCANNED_BYTES = 8 * 1024 * 1024;
@@ -332,12 +333,12 @@ export async function carriedFiles(
 			queue.push({
 				path: n,
 				// What a document masks is masked in the files of its files too.
-				masks: Object.assign(
+				masks: assignOwn(
 					{},
 					...[own?.auiOptions ?? {}, ...masks.values()].map((auiOptions) =>
 						masksFor(n, { value: shown, auiOptions, dir: folderOf(path) })
 					)
-				) as AuiOptions
+				)
 			});
 	};
 

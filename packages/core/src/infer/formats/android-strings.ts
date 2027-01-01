@@ -4,7 +4,7 @@ import { memoLast } from '../memo';
 import { isLocale, UNNAMED_SOURCE } from '../shape';
 import { pathPattern, type AuiFile, type Path } from '../aui';
 import { joinedKey } from '../plural-forms';
-import { setOwn } from '../record';
+import { own, setOwn } from '../record';
 import { parseTree, type Element } from './xml';
 
 /** Holds a resource file's texts. */
@@ -79,7 +79,7 @@ function shownText(el: Element, text: string): string {
 				if (cdata !== undefined) return keptAsWritten(cdata);
 				if (hex) return characterOf(parseInt(hex, 16), written);
 				if (decimal) return characterOf(Number(decimal), written);
-				return name ? ENTITIES[name.toLowerCase()] : '';
+				return name ? (own(ENTITIES, name.toLowerCase()) ?? written) : '';
 			}
 		)
 		.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '');
@@ -160,7 +160,7 @@ function readStrings(text: string): AndroidStrings | undefined {
 		const value = el.name === 'string' ? shownText(el, text) : {};
 		if (typeof value !== 'string')
 			for (const [key, part] of parts) setOwn(value, key, part);
-		if (!Object.hasOwn(texts, el.name)) texts[el.name] = {};
+		if (!Object.hasOwn(texts, el.name)) setOwn(texts, el.name, {});
 		setOwn(texts[el.name], name, value);
 		const all = typeof value === 'string' ? [value] : parts.map(([, p]) => p);
 		if (

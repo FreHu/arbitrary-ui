@@ -44,6 +44,7 @@ import {
 	ownMasks,
 	type UnusedMask
 } from './sidecar-options';
+import { setOwn } from '../infer/record';
 
 /** Marks a file whose masks were applied: nothing else can be carried. */
 declare const MASKED: unique symbol;
@@ -174,7 +175,7 @@ export async function readData(
 export function masksOf(auiOptions: AuiOptions): AuiOptions | undefined {
 	const out: AuiOptions = {};
 	for (const [pattern, { mask }] of Object.entries(auiOptions))
-		if (mask) out[pattern] = { mask };
+		if (mask) setOwn(out, pattern, { mask });
 	return Object.keys(out).length ? out : undefined;
 }
 
@@ -196,7 +197,7 @@ export function masksFor(
 	for (const [pattern, { mask }] of Object.entries(auiOptions)) {
 		// The file is data all through: the name reaches it as in one opened alone.
 		const bare = bareName(pattern);
-		if (mask && bare) out[bare.name] = { mask };
+		if (mask && bare) setOwn(out, bare.name, { mask });
 	}
 	if (!(value instanceof MarkdownDoc)) return masksOf(out);
 	value.blocks.forEach((b, i) => {
@@ -216,7 +217,7 @@ export function masksFor(
 				if (s === '*') return EACH;
 				return /^\d+$/.test(s) ? Number(s) : s;
 			});
-			out[pathPattern(inside)] = { mask };
+			setOwn(out, pathPattern(inside), { mask });
 		}
 	});
 	return masksOf(out);

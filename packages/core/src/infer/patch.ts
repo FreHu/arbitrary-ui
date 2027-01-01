@@ -648,7 +648,7 @@ function expectedSeen(
 						label: [r.label, field],
 						before: r.before?.[field],
 						after: r.after?.[field],
-						note: expected?.[String(r.key)]?.[field]?.note
+						note: own(expected?.[String(r.key)] ?? {}, field)?.note
 					},
 					writtenPair(r.before, field, r.after)
 				),

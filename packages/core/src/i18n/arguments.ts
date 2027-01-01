@@ -32,31 +32,30 @@ const kindOf = (n: Node): ArgumentKind => {
 
 /** Lists each argument a message takes, by name, sorted, with what the message does with it. */
 export function argumentKinds(message: string): Record<string, ArgumentKind> {
-	const kinds: Record<string, ArgumentKind> = {};
+	// A Map, as an argument may be named as what every object inherits (`{constructor}`).
+	const kinds = new Map<string, ArgumentKind>();
 	const walk = (nodes: unknown[]) => {
 		for (const n of nodes as Node[]) {
 			// Literal (0) and pound (7) carry no name.
 			if (n.type !== 0 && n.type !== 7 && typeof n.value === 'string') {
 				const k = kindOf(n);
-				const before = kinds[n.value];
+				const before = kinds.get(n.value);
 				// Chosen by twice (`{kind, select, …}` again later): any option either names. One
 				// branch may set apart a single value its other text doesn't (`schema {saves}`).
 				if (before?.kind === 'select' && k.kind === 'select')
-					kinds[n.value] = {
+					kinds.set(n.value, {
 						kind: 'select',
 						options: [...new Set([...before.options, ...k.options])].sort()
-					};
+					});
 				// A name used both as given and counted or chosen by: the stricter use.
-				else if (!before || k.kind !== 'text') kinds[n.value] = k;
+				else if (!before || k.kind !== 'text') kinds.set(n.value, k);
 			}
 			for (const o of Object.values(n.options ?? {})) walk(o.value);
 			if (n.children) walk(n.children);
 		}
 	};
 	walk(new IntlMessageFormat(message, 'en').getAst());
-	return Object.fromEntries(
-		Object.entries(kinds).sort(([a], [b]) => a.localeCompare(b))
-	);
+	return Object.fromEntries([...kinds].sort(([a], [b]) => a.localeCompare(b)));
 }
 
 /** Lists the names a message takes as arguments: `{n}`, `{count, plural, …}`, sorted. */

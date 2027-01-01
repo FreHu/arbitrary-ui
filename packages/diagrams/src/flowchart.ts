@@ -3,6 +3,7 @@
 // (https://mermaid.js.org/syntax/flowchart.html). A line it can't read makes the whole chart
 // unread: the block then shows as its code, which is better than a drawing that's wrong.
 import { mermaidText, statementsOf } from './source-lines';
+import { own } from '@arbitrary-ui/core/infer/record';
 
 export type Direction = 'TB' | 'BT' | 'LR' | 'RL';
 
@@ -405,7 +406,8 @@ class Builder {
 					f[2].trim()
 				])
 			);
-			shape = NAMED_SHAPES[fields.shape?.replace(/"/g, '') ?? 'rect'] ?? 'rect';
+			shape =
+				own(NAMED_SHAPES, fields.shape?.replace(/"/g, '') ?? 'rect') ?? 'rect';
 			if (fields.label !== undefined) label = labelText(fields.label);
 			size += named[0].length;
 		} else

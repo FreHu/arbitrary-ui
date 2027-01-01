@@ -26,6 +26,7 @@ import {
 } from '../render/markdown/markdown-embed';
 import type { PageOptions } from './page';
 import type { EmbeddedRead } from './page-warnings';
+import { assignOwn } from '@arbitrary-ui/core/infer/record';
 
 /** Holds an embed's file as read whole, and where it shows. */
 export interface ReadEmbed {
@@ -205,8 +206,8 @@ export function embedsInPlace(
 			value,
 			...(read.table && { table: true })
 		};
-		Object.assign(out.auiOptions, embedUnder(read.options, around));
-		Object.assign(out.schemaOptions, read.beside.schemaOptions);
+		assignOwn(out.auiOptions, embedUnder(read.options, around));
+		assignOwn(out.schemaOptions, read.beside.schemaOptions);
 		out.held.push(block.path);
 		out.embedded.push({
 			name: block.path,

@@ -18,6 +18,7 @@ import {
 	type CellLooks
 } from './values/cell-looks';
 import { copyKeepingWritten } from './values/written-digits';
+import { assignOwn, setOwn } from './record';
 
 /** Remembers which rows a list's looks were hung on, so another draw of the page doesn't do it again. */
 const DONE = new WeakMap<object, CellLooks>();
@@ -65,7 +66,7 @@ export function rowsFound(
 	paths: readonly Path[],
 	...stated: (AuiOptions | undefined)[]
 ): { rows: unknown[]; options: AuiOptions } | undefined {
-	const options = Object.assign({}, ...stated) as AuiOptions;
+	const options = assignOwn({}, ...stated) as AuiOptions;
 	const sheets = new Map<string, ReturnType<typeof sheetAt>>();
 	const looks: CellLook[] = [];
 	const patterns: CellLooks['patterns'] = [];
@@ -98,7 +99,11 @@ export function rowsFound(
 				Object.entries(sheet.columns).map(([c, o]) => [c, lookOf(o)])
 			);
 			for (const [c, i] of Object.entries(sheet.looks.patterns[own] ?? {}))
-				cells[c] = lookOf(withLook(sheet.columns[c], sheet.looks.looks[i]));
+				setOwn(
+					cells,
+					c,
+					lookOf(withLook(sheet.columns[c], sheet.looks.looks[i]))
+				);
 			pattern =
 				patterns.push(
 					Object.fromEntries(
@@ -142,7 +147,7 @@ function sheetAt(options: AuiOptions, path: Path) {
 			&& at[path.length] === '*'
 			&& path.every((k, i) => at[i] === String(k))
 		)
-			columns[at.at(-1)!] = o;
+			setOwn(columns, at.at(-1)!, o);
 	}
 	/** Lists the row after each run of rows alike. */
 	let end = 0;

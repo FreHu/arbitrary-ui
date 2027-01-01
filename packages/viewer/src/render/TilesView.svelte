@@ -61,6 +61,7 @@
 	import { imageOf } from './tile-image';
 	import TileThumb from './TileThumb.svelte';
 	import TileGlyph from './TileGlyph.svelte';
+	import { own as ownEntry } from '@arbitrary-ui/core/infer/record';
 
 	let {
 		items,
@@ -123,7 +124,10 @@
 		for (const k of keys) {
 			// The badge's icon marks the tile; it doesn't stand for it.
 			if (k === fieldOptions?.badge) continue;
-			const name = columnOptions.get(k)?.icons?.[String(row[k])];
+			const name = ownEntry(
+				columnOptions.get(k)?.icons ?? {},
+				String(ownEntry(row, k))
+			);
 			if (name) return name;
 		}
 		return 'file' as const;
@@ -141,10 +145,10 @@
 			return undefined;
 		const v = String(raw);
 		const own = columnOptions.get(k!);
-		const name = own?.icons?.[v];
+		const name = ownEntry(own?.icons ?? {}, v);
 		return {
 			Icon: name ? ICONS[name] : IconCircleAlert,
-			text: own?.values?.[v] ?? v
+			text: ownEntry(own?.values ?? {}, v) ?? v
 		};
 	}
 

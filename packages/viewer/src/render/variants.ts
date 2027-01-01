@@ -6,6 +6,7 @@ import { sharedWording, withValue } from '@arbitrary-ui/core/infer/values';
 import type { Branch } from '@arbitrary-ui/core/infer/schema/variants';
 import { optionsAt, type RenderSettings } from './context';
 import type { VariantAt } from './schema-index';
+import { own as ownEntry } from '@arbitrary-ui/core/infer/record';
 
 /** Finds a field no other branch has, which tells a branch apart where nothing names it. */
 const ownField = (branches: Branch[], i: number) =>
@@ -35,7 +36,7 @@ export function branchNames(
 		if (b.title) return b.title;
 		if (b.tag) {
 			const values = optionsAt(s, [...path, b.tag.key])?.values;
-			const named = values?.[b.tag.value];
+			const named = ownEntry(values ?? {}, b.tag.value);
 			if (named === undefined) return keyLabel(b.tag.value, s.format);
 			return sharedWording(values, named)
 				? withValue(named, b.tag.value)

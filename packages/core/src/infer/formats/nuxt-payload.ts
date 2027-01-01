@@ -5,6 +5,7 @@
 import { unflatten } from 'devalue';
 import { pointerOf } from '../guards';
 import { parseStrictJson } from '../json';
+import { setOwn } from '../record';
 
 /**
  * Lists the types Nuxt's own reducers write (its `revive-payload` plugins): each wraps one value, which
@@ -58,7 +59,11 @@ export function nuxtPayload(text: string): NuxtPayload | undefined {
 	if (!Array.isArray(flat) || !flat.length) return undefined;
 	const revivers: Record<string, (v: unknown) => unknown> = {};
 	for (const type of NUXT_TYPES)
-		revivers[type] = type.startsWith('Empty') ? emptyRef : (v) => v;
+		setOwn(
+			revivers,
+			type,
+			type.startsWith('Empty') ? emptyRef : (v: unknown) => v
+		);
 	// An app's own bigint stays text; a bigint left over is a long integer of the payload's JSON.
 	revivers.BigInt = (v) => String(v);
 	for (let tries = 0; tries <= MAX_OWN_TYPES; tries++) {
@@ -68,7 +73,7 @@ export function nuxtPayload(text: string): NuxtPayload | undefined {
 		} catch (e) {
 			const own = e instanceof Error && /^Unknown type (.+)$/.exec(e.message);
 			if (!own) return undefined;
-			revivers[own[1]] = (v) => v;
+			setOwn(revivers, own[1], (v: unknown) => v);
 			continue;
 		}
 		// Each result is plain on its own, so its `$ref`s point inside it.
@@ -121,7 +126,7 @@ function plain(root: unknown): unknown {
 		if (Array.isArray(v)) return Array.from(v, (x, i) => walk(x, [...path, i]));
 		const out: Record<string, unknown> = {};
 		for (const k of Object.keys(v))
-			out[k] = walk((v as Record<string, unknown>)[k], [...path, k]);
+			setOwn(out, k, walk((v as Record<string, unknown>)[k], [...path, k]));
 		return out;
 	};
 	return walk(root, []);

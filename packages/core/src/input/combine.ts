@@ -1,5 +1,5 @@
 import { isPlainObject, messageOf, NUMBER } from '../infer/guards';
-import { setOwn } from '../infer/record';
+import { assignOwn, setOwn } from '../infer/record';
 import { asSpelledJson, stringify } from '../infer/json';
 import {
 	keepingSpellings,
@@ -247,7 +247,7 @@ export function combineFiles(
 	const header = readings.find((r) => r.header !== undefined)?.header;
 	const reading: ReadOptions = {
 		versions: [...new Set(readings.flatMap((r) => r.versions))],
-		lists: Object.assign({}, ...readings.map((r) => r.lists)),
+		lists: assignOwn({}, ...readings.map((r) => r.lists)),
 		...(header === undefined ? {} : { header })
 	};
 	/** Gives how one file is read: how it writes numbers and dates is its own to state, else its folder's or the comparison's. */
@@ -275,7 +275,7 @@ export function combineFiles(
 		return {
 			...reading,
 			...(sourceLocale !== undefined && { sourceLocale }),
-			decimalMarks: Object.assign({}, ...said.map((r) => r.decimalMarks))
+			decimalMarks: assignOwn({}, ...said.map((r) => r.decimalMarks))
 		};
 	};
 	const { read, tables, ...c } = combineData(
@@ -369,7 +369,7 @@ function numbersAlike(
 				const v = r[key];
 				if (typeof v !== 'string' || !NUMBER.test(v)) continue;
 				if (isUnread(v, written)) continue;
-				r[key] = Number(v);
+				setOwn(r, key, Number(v));
 				rememberSpelling(r, key, v, r[key]);
 			}
 		}

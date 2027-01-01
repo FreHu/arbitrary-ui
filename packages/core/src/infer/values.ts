@@ -116,6 +116,7 @@ import { unitOf } from './values/units';
 import { formulaClock } from './formula/compile';
 import type { FixedClock } from './formula/fixed-clock';
 import { t } from '../i18n/language.svelte';
+import { own as ownEntry } from './record';
 
 type BuiltinKind =
 	| 'null'
@@ -633,7 +634,8 @@ export function formatValue(
 		|| typeof zeroed === 'boolean'
 			? String(zeroed)
 			: undefined;
-	const named = raw !== undefined ? fieldOptions?.values?.[raw] : undefined;
+	const named =
+		raw !== undefined ? ownEntry(fieldOptions?.values ?? {}, raw) : undefined;
 	// Two values named alike (`P` and `PD`, both "Paid") each say which they are.
 	const apart =
 		named !== undefined
@@ -647,8 +649,8 @@ export function formatValue(
 			? toneOf(named)
 			: undefined;
 	const tone =
-		(raw !== undefined && fieldOptions?.tones?.[raw])
-		|| fieldOptions?.tones?.[f.text]
+		(raw !== undefined && ownEntry(fieldOptions?.tones ?? {}, raw))
+		|| ownEntry(fieldOptions?.tones ?? {}, f.text)
 		|| (typeof namedTone === 'string' ? namedTone : undefined);
 	let text = named ?? f.text;
 	if (apart) text = withValue(text, f.text);

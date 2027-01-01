@@ -17,6 +17,7 @@ import { certain } from './multiplier';
 import { columnType } from '../column-type';
 import { firstSample } from '../sample.svelte';
 import { cellAmounts } from '../shown-amounts';
+import { own as ownEntry, setOwn } from '../record';
 
 /**
  * Describes how to turn a money column into one currency. Either a per-row rate field or a fixed table.
@@ -62,7 +63,7 @@ export function convertValue(
 		if (r === undefined || (c.divide && r === 0)) return undefined;
 		out = c.divide ? amount / r : amount * r;
 	} else if (c.rates && from) {
-		const r = c.rates[from] ?? c.rates[from.toLowerCase()];
+		const r = ownEntry(c.rates, from) ?? ownEntry(c.rates, from.toLowerCase());
 		out = isFiniteNumber(r) ? amount * r : undefined;
 	}
 	if (out === undefined) return undefined;
@@ -89,7 +90,7 @@ export function signWithoutRate(
 	if (rate) return undefined;
 	for (const { cells } of rows) {
 		const currency = currencyIn(source, cells, fieldOptions);
-		if (currency && isSharedSign(currency) && !(currency in rates))
+		if (currency && isSharedSign(currency) && !Object.hasOwn(rates, currency))
 			return currency;
 	}
 	return undefined;
@@ -114,7 +115,7 @@ export function addConvertedColumns(
 		[...conversions].map(([src, c]) => [src, convertedKey(src, c)])
 	);
 	const missing = [...conversions].filter(
-		([src]) => !rows.some((r) => columns.get(src)! in r.cells)
+		([src]) => !rows.some((r) => Object.hasOwn(r.cells, columns.get(src)!))
 	);
 	if (missing.length === 0) return { rows, columns };
 	const sources = missing.map(([src, c]) => {
@@ -132,7 +133,7 @@ export function addConvertedColumns(
 				const v =
 					convertValue(amounts[i], r.cells, c, places[i], finest) ?? null;
 				const mask = optionsOf(to)?.mask;
-				cells[to] = mask && v !== null ? maskOne(v, mask) : v;
+				setOwn(cells, to, mask && v !== null ? maskOne(v, mask) : v);
 			}
 			return { key: r.key, cells };
 		})

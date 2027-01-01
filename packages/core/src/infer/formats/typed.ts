@@ -5,6 +5,7 @@ import { isPlainObject, NUMBER_TEXT, numberOfText } from '../guards';
 import { keyWords } from '../keys';
 import { namesMoment } from '../values/dates';
 import { namesSpan } from '../values/durations';
+import { own } from '../record';
 
 /** Marks a value that is not a wrapper. Distinct from undefined so `{ "NULL": true }` can stand for null. */
 export const NOT_TYPED = Symbol('not typed');
@@ -168,5 +169,5 @@ export function typedValue(v: unknown, key?: string): unknown {
 	}
 	if (keys.length !== 1) return NOT_TYPED;
 	const [k] = keys;
-	return Object.hasOwn(READERS, k) ? READERS[k](v[k]) : NOT_TYPED;
+	return Object.hasOwn(READERS, k) ? own(READERS, k)!(v[k]) : NOT_TYPED;
 }

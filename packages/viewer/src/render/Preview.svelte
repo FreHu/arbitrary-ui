@@ -159,6 +159,7 @@
 	import MarkdownDocument from './markdown/MarkdownDocument.svelte';
 	import RenderFailed from './RenderFailed.svelte';
 	import Value from './Value.svelte';
+	import { setOwn } from '@arbitrary-ui/core/infer/record';
 
 	let {
 		value,
@@ -602,13 +603,17 @@
 		// Built whole, then read only: a plain map, not reactive state.
 		const marks: Record<string, KeyMark> = {};
 		for (const d of repeatedKeys(duplicates ?? [], { locale: format?.locale }))
-			marks[pathKey(d.path)] = { kind: 'repeated', text: d.text };
+			setOwn(marks, pathKey(d.path), { kind: 'repeated', text: d.text });
 		for (const n of keyNotes ?? []) {
 			const key = pathKey(n.path);
 			const had = Object.hasOwn(marks, key) ? marks[key] : undefined;
-			marks[key] = had
-				? { ...had, text: `${had.text}\n${n.text}` }
-				: { kind: 'note', text: n.text };
+			setOwn(
+				marks,
+				key,
+				had
+					? { ...had, text: `${had.text}\n${n.text}` }
+					: { kind: 'note', text: n.text }
+			);
 		}
 		return new Map(Object.entries(marks));
 	});

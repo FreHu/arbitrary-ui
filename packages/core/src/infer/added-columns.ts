@@ -13,6 +13,7 @@ import {
 import { isEmpty, isPlainObject, valueAt } from './guards';
 import { filledSample } from './sample.svelte';
 import { CURRENCY_KEYS, currencyOf, rowCurrency } from './values/money';
+import { setOwn } from './record';
 
 /**
  * Lists the dotted paths of primitive fields inside a column's object values, e.g. `customer.name`,
@@ -234,7 +235,9 @@ export function fillAddedColumns(
 	// Keyed by row key: later steps (currency conversion) copy rows, keys survive.
 	const parents = new Map<Row['key'], Map<string, unknown>>();
 	const items = new Map<Row['key'], Map<string, unknown[]>>();
-	const missing = paths.filter((p) => !rows.some((r) => p in r.cells));
+	const missing = paths.filter(
+		(p) => !rows.some((r) => Object.hasOwn(r.cells, p))
+	);
 	if (missing.length === 0)
 		return {
 			rows,
@@ -249,7 +252,7 @@ export function fillAddedColumns(
 		for (const [p, parts, list] of split) {
 			if (list) {
 				const listed = listCell(r.cells, list);
-				cells[p] = listed.value;
+				setOwn(cells, p, listed.value);
 				if (isPlainObject(listed.parent)) map.set(p, listed.parent);
 				if (listed.items) lists.set(p, listed.items);
 				continue;
@@ -257,7 +260,7 @@ export function fillAddedColumns(
 			const keys = keysIn(r.cells, parts) ?? parts;
 			const parent = valueAt(r.cells, keys.slice(0, -1));
 			const v = isPlainObject(parent) ? parent[keys.at(-1)!] : undefined;
-			cells[p] = v === undefined ? null : v;
+			setOwn(cells, p, v === undefined ? null : v);
 			carryWritten(parent, keys.at(-1)!, cells, p);
 			if (isPlainObject(parent)) map.set(p, parent);
 		}

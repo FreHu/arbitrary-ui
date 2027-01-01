@@ -23,7 +23,7 @@ import {
 	type Separators,
 	type UnreadCells
 } from '../values/numerals';
-import { recordOf } from '../record';
+import { own, recordOf, setOwn } from '../record';
 import { rememberHeader } from '../header-columns';
 import {
 	namesSomething,
@@ -1871,11 +1871,11 @@ export function typedRows(
 			}
 		);
 		if (odd.unread)
-			unread[names[i]] = { ...odd.unread, writing: writing ?? {} };
-		if (odd.changed && writing) readings[names[i]] = writing;
-		if (odd.marks) marks[names[i]] = odd.marks;
+			setOwn(unread, names[i], { ...odd.unread, writing: writing ?? {} });
+		if (odd.changed && writing) setOwn(readings, names[i], writing);
+		if (odd.marks) setOwn(marks, names[i], odd.marks);
 		const d = writtenDecimals(filled, values);
-		if (d !== undefined) decimals[names[i]] = d;
+		if (d !== undefined) setOwn(decimals, names[i], d);
 		return values;
 	});
 	const rows = body.map((_, r) => recordOf(names, (c) => columns[c][r]));
@@ -1980,14 +1980,16 @@ export function tableOptions(
 		const fieldOptions: FieldOptions = {};
 		if (name !== unnamed(i) && asWritten(name) && humanizeKey(name) !== name)
 			fieldOptions.label = name;
-		if (decimals[name] !== undefined)
-			fieldOptions.sourceDecimals = decimals[name];
-		if (descriptions?.[name]) fieldOptions.description = descriptions[name];
+		if (own(decimals, name) !== undefined)
+			fieldOptions.sourceDecimals = own(decimals, name);
+		if (own(descriptions ?? {}, name))
+			fieldOptions.description = own(descriptions!, name);
 		if (unread && Object.hasOwn(unread, name))
-			fieldOptions.unread = unreadBy(unread[name]);
+			fieldOptions.unread = unreadBy(own(unread, name)!);
 		if (readings && Object.hasOwn(readings, name))
-			fieldOptions.reading = readings[name];
-		if (marks && Object.hasOwn(marks, name)) fieldOptions.marks = marks[name];
+			fieldOptions.reading = own(readings, name);
+		if (marks && Object.hasOwn(marks, name))
+			fieldOptions.marks = own(marks, name);
 		if (Object.keys(fieldOptions).length)
 			out[pathPattern([...rows, EACH, name])] = fieldOptions;
 	}
@@ -2023,9 +2025,11 @@ export function valueOptionsOf(
 		...Object.keys(marks)
 	]))
 		options[pathPattern(at(name))] = {
-			...(Object.hasOwn(unread, name) && { unread: unreadBy(unread[name]) }),
-			...(Object.hasOwn(readings, name) && { reading: readings[name] }),
-			...(Object.hasOwn(marks, name) && { marks: marks[name] })
+			...(Object.hasOwn(unread, name) && {
+				unread: unreadBy(own(unread, name)!)
+			}),
+			...(Object.hasOwn(readings, name) && { reading: own(readings, name) }),
+			...(Object.hasOwn(marks, name) && { marks: own(marks, name) })
 		};
 	return {
 		options,

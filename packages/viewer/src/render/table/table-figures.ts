@@ -54,6 +54,7 @@ import {
 	formatValue,
 	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
+import { setOwn } from '@arbitrary-ui/core/infer/record';
 
 /** Builds the filters the column options open the table with. */
 export function filtersFromOptions(
@@ -312,7 +313,7 @@ export function totalText(
 	for (const part of parts) {
 		const each = aggregate(part.rows, c, fn, reads);
 		if (each === undefined) continue;
-		value[part.currency] = each;
+		setOwn(value, part.currency, each);
 		texts.push(
 			totalText(
 				c,
@@ -349,7 +350,7 @@ function unitTotalText(
 		const each =
 			parts.length === 1 ? v : aggregate(of, c, fn, { ...reads, units });
 		if (each === undefined) continue;
-		value[unit?.unit ?? ''] = each;
+		setOwn(value, unit?.unit ?? '', each);
 		const options = unit ? unit.options(fieldOptions) : fieldOptions;
 		const { text } = totalText(
 			c,

@@ -20,6 +20,7 @@ import { GRID_ROW } from '@arbitrary-ui/core/infer/column-letters';
 import { hiddenLabel } from '@arbitrary-ui/core/input/not-shown';
 import { cellLooksOf } from './cell-looks';
 import { dateParts, type SheetTable } from './document';
+import { own, setOwn } from '@arbitrary-ui/core/infer/record';
 
 /**
  * Builds the options for each sheet's columns: the format most of a column's cells with a value have
@@ -41,7 +42,7 @@ export function optionsFromFormats(tables: readonly SheetTable[]): AuiOptions {
 			for (const column of t.columns) {
 				const code = commonFormat(t, column);
 				const stated = code === undefined ? undefined : optionsOf(code);
-				if (stated) columns[column] = stated;
+				if (stated) setOwn(columns, column, stated);
 			}
 		const cellLooks = cellLooksOf(t, columns);
 		// The sheet's column order, where its records wouldn't keep it: a heading such as `2025`, or a
@@ -82,7 +83,8 @@ function commonFormat(t: SheetTable, column: string): string | undefined {
 	t.records.forEach((r, i) => {
 		// A text or an error in a column of amounts says nothing of how those show.
 		const code = t.formats[column][i];
-		if (!(column in r) || (!code && typeof r[column] !== 'number')) return;
+		if (!Object.hasOwn(r, column) || (!code && typeof r[column] !== 'number'))
+			return;
 		counts.set(code ?? '', (counts.get(code ?? '') ?? 0) + 1);
 	});
 	let best: string | undefined;
@@ -397,7 +399,7 @@ function currencyOfSign(sign: string, locale: string | undefined) {
 	if (sign === 'kr' || sign === 'kr.')
 		return KRONER[locale?.toUpperCase() ?? ''] ?? '';
 	const bare = sign.replace(/\.$/, '');
-	return SIGN_OF[bare] ?? SHARED_SIGNS[bare];
+	return own(SIGN_OF, bare) ?? SHARED_SIGNS[bare];
 }
 
 /** Names a dollar by Windows' locale ID: en-CA, en-AU, en-NZ, es-MX, en-SG, en-HK. */

@@ -1,6 +1,7 @@
 import { parse } from 'yaml';
 import { jsonString } from '../json';
 import { memoLong } from '../memo';
+import { setOwn } from '../record';
 
 /**
  * Describes an accessibility tree as Playwright writes it (`locator.ariaSnapshot()`, the AI mode's refs
@@ -80,7 +81,7 @@ function items(list: unknown[], props: Record<string, string>): AriaNode[] {
 		const [[key, value]] = entries;
 		if (key.startsWith('/')) {
 			if (!scalar(value)) throw new NotAria();
-			props[key.slice(1)] = String(value);
+			setOwn(props, key.slice(1), String(value));
 			continue;
 		}
 		const node: AriaNode = {

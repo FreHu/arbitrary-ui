@@ -1,4 +1,4 @@
-// Runs a visualizer written as a fragment shader, in Shadertoy's terms: `mainImage(out vec4, in vec2)`
+import { setOwn } from '@arbitrary-ui/core/infer/record'; // Runs a visualizer written as a fragment shader, in Shadertoy's terms: `mainImage(out vec4, in vec2)`
 // reading `iTime`, `iResolution` and the sound as `iChannel0`. It runs on the GPU, where it can
 // read only what it's handed and write only pixels: no page, no files, no network.
 
@@ -97,7 +97,7 @@ export class ShaderRun {
 			'iChannel0',
 			'iChannelResolution'
 		])
-			this.#u[name] = gl.getUniformLocation(program, name);
+			setOwn(this.#u, name, gl.getUniformLocation(program, name));
 		this.#texture = gl.createTexture();
 		gl.bindTexture(gl.TEXTURE_2D, this.#texture);
 		gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);

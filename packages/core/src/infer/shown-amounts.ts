@@ -41,6 +41,7 @@ import { dateReader, mayWriteDate } from './values/dates';
 import { MISSING } from './missing-words';
 import { wordsOf } from './keys';
 import { perColumn } from './per-column';
+import { setOwn } from './record';
 
 /**
  * Picks the one kind that stands for cells of several, where a single answer is needed: a total, the scale of a
@@ -463,11 +464,14 @@ export function columnScale(
 		return undefined;
 	const by: Record<string, number> = {};
 	for (const { cells } of rows)
-		if (column in cells && !statesCurrency(cells[column], fieldOptions))
-			by[currencyIn(column, cells, fieldOptions) ?? ''] = scaleIn(
-				words,
-				cells,
-				fieldOptions
+		if (
+			Object.hasOwn(cells, column)
+			&& !statesCurrency(cells[column], fieldOptions)
+		)
+			setOwn(
+				by,
+				currencyIn(column, cells, fieldOptions) ?? '',
+				scaleIn(words, cells, fieldOptions)
 			);
 	const [first = 1, ...others] = Object.values(by);
 	if (others.some((s) => s !== first)) return by;

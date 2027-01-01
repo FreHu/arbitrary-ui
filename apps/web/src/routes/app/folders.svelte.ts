@@ -5,7 +5,7 @@
 // browser. What each kind of folder does is its kind's (folder-kinds.ts, home.ts).
 import { dataFilesAmong } from '@arbitrary-ui/core/input/sidecar';
 import { untrack } from 'svelte';
-import { setOwn } from '@arbitrary-ui/core/infer/record';
+import { own, setOwn } from '@arbitrary-ui/core/infer/record';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { SvelteMap } from 'svelte/reactivity';
 import type { ExampleGroup } from '@arbitrary-ui/examples';
@@ -594,7 +594,9 @@ export class Folders implements KindHost {
 			// The kind's own options are JSON; a broken keep of the reader's falls back to them.
 		}
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a local value built whole, not state
-		return new Set(readOnShow().filter((k) => auiOptions[k]?.hidden !== true));
+		return new Set(
+			readOnShow().filter((k) => own(auiOptions, k)?.hidden !== true)
+		);
 	}
 
 	/**

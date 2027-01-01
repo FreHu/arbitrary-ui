@@ -181,7 +181,8 @@ function sharedCore(
 ): boolean {
 	if (objects.length < CORE_MIN_ROWS) return false;
 	const core = columns.filter(
-		(c) => objects.filter((o) => c in o).length * 2 >= objects.length
+		(c) =>
+			objects.filter((o) => Object.hasOwn(o, c)).length * 2 >= objects.length
 	);
 	return core.length > 0 && fill(objects, core) >= 0.9;
 }
@@ -702,7 +703,7 @@ export function pivotShape(
 			const cells: Record<string, unknown> = { [KEY_COLUMN]: p };
 			columns.forEach((c, i) => {
 				if (e.values[i] === ABSENT) return;
-				cells[c] = e.values[i];
+				setOwn(cells, c, e.values[i]);
 				// Keeps the digits a number was written with, and how its file shows it, found on the object
 				// holding it in its side.
 				const place = anyWritten() || anyCellLooks() ? e.places[i] : undefined;

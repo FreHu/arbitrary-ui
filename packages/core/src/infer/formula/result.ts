@@ -20,6 +20,7 @@ import type { Meaning } from './meaning';
 import type { ResultKind } from './run';
 import type { Counted } from './units';
 import { asData, Money } from './values';
+import { setOwn } from '../record';
 
 /** Lists the options that say what a column's own values mean and how they look, for a formula that hands them on. */
 const OF_VALUES = [
@@ -230,7 +231,7 @@ export function scaleSaid({
 	const by: Record<string, number> = {};
 	for (const v of said)
 		if (isPlainObject(v) && typeof v.currency === 'string')
-			by[v.currency] = scaleAt(scale, v.currency);
+			setOwn(by, v.currency, scaleAt(scale, v.currency));
 	const [first, ...others] = Object.values(by);
 	return others.some((s) => s !== first) ? by : first;
 }

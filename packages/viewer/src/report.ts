@@ -98,6 +98,7 @@ import {
 } from './render/table/table-figures';
 import { settingsApart, TableState } from './render/table/table-state.svelte';
 import { everyRowPattern } from './render/view-edits';
+import { own as ownEntry } from '@arbitrary-ui/core/infer/record';
 /** Holds a number twice: the plain number, and as shown. */
 export interface Figure {
 	value: unknown;
@@ -519,7 +520,7 @@ const columnWarning = (
 /** Tells whether `own` names a column that isn't plainly a field of the items its key leads to. */
 function mayNameNothing(value: unknown, auiOptions: AuiOptions, own: OwnKeys) {
 	return Object.keys(own).some((key) => {
-		const names = namedColumns(auiOptions[key] ?? {});
+		const names = namedColumns(ownEntry(auiOptions, key) ?? {});
 		if (!names.length) return false;
 		const segments = parsePattern(key);
 		if (!segments) return true;

@@ -21,6 +21,7 @@ import {
 } from '@arbitrary-ui/core/input/follow-link';
 import type { ResolvedFile } from './resolved';
 import { decodeUtf8Text, TEXT_LIMIT } from './text';
+import { setOwn } from '@arbitrary-ui/core/infer/record';
 
 export type { ResolvedFile } from './resolved';
 
@@ -400,7 +401,7 @@ export async function readBesideFor(
 	const folderVersions: Record<string, string> = {};
 	for (const file of folderAui) {
 		const version = versions.get(file.path);
-		if (version) folderVersions[file.path] = version;
+		if (version) setOwn(folderVersions, file.path, version);
 	}
 	let companionText: string | undefined;
 	let companionVersion: string | undefined;
@@ -761,7 +762,7 @@ export async function writeAui(
 				signal
 			);
 			if (write.kind === 'own') result.own = { version };
-			else result.folders[write.path] = { version };
+			else setOwn(result.folders, write.path, { version });
 		} catch (error) {
 			result.failed = {
 				...(errorCode(error) !== undefined && { code: errorCode(error) }),

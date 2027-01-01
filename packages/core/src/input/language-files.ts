@@ -13,6 +13,7 @@ import { isLocale } from '../infer/shape';
 import { isXmlName } from '../infer/formats/xml';
 import { baseName } from './file-name';
 import { dataStem } from './sidecar';
+import { own } from '../infer/record';
 
 /** Holds one of the translation files: its place in the document, and the texts that go there. */
 export interface LanguagePart {
@@ -182,7 +183,7 @@ export function languageParts(
 	if (roots.every((r) => r !== undefined))
 		return values.map((v, i) => ({
 			place: { key: stated[i].language, root: roots[i] },
-			value: (v[roots[i]] ?? {}) as Record<string, unknown>
+			value: (own(v, roots[i]) ?? {}) as Record<string, unknown>
 		}));
 	const names = new Set(stated.map((s) => s.file));
 	// `en.json` beside `common.en.json`: nothing names the first one's texts apart from the other's.

@@ -193,13 +193,16 @@
 			const key = fn === 'count' || fn === 'distinct' ? groupAggKey(fn, c) : c;
 			calculated.push(key);
 			// A sum reads `∑ Revenue`, as a list's sum added as a column does.
-			names[key] =
+			setOwn(
+				names,
+				key,
 				fn === 'sum'
 					? t('table.sumOf', { column: labelOf(c) })
 					: t('group.aggregateOf', {
 							aggregate: aggLabel(fn, c),
 							column: inSentence(labelOf(c))
-						});
+						})
+			);
 		}
 		return {
 			...g,

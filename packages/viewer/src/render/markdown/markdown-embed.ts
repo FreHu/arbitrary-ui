@@ -47,6 +47,7 @@ import { placeCellLooks } from '@arbitrary-ui/core/infer/place-cell-looks';
 import { schemaOptionsOf } from '@arbitrary-ui/core/infer/schema/schema';
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import type { LocalFile, RenderSettings } from '../context';
+import { setOwn } from '@arbitrary-ui/core/infer/record';
 
 /** Matches a block's HTML that opens with a heading, its words apart. */
 const OPENING_HEADING =
@@ -111,10 +112,10 @@ export function embedUnder(
 	const out: AuiOptions = {};
 	for (const [pattern, brought] of Object.entries(options)) {
 		const over = resolveOptions(own, placeOf(pattern));
-		out[pattern] = {
+		setOwn(out, pattern, {
 			...layered(brought, over),
 			...(brought.mask && !over?.mask && { mask: brought.mask })
-		};
+		});
 	}
 	return out;
 }

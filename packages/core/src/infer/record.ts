@@ -21,6 +21,20 @@ export function setOwn(o: object, k: string | number, value: unknown): void {
 }
 
 /**
+ * Copies each source's fields onto `target`, as Object.assign does, but one named `__proto__` as a field, never the
+ * prototype. For merging tables keyed by names from data or files: a mask under such a name must not go.
+ */
+export function assignOwn<T extends object>(
+	target: T,
+	...sources: (object | undefined)[]
+): T {
+	for (const source of sources)
+		for (const [k, value] of Object.entries(source ?? {}))
+			setOwn(target, k, value);
+	return target;
+}
+
+/**
  * Gives `o`'s own field `k`, made by `make` where it has none, for a table built up by names met in data:
  * `o[k] ??= …` would take what every object inherits for a field that is there, and write into that.
  */

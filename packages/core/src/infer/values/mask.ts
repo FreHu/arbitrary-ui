@@ -22,6 +22,7 @@ import {
 import { maskOne, REDACTED } from './mask-one';
 import { unansweredAt, type UnansweredFormula } from './cell-looks';
 import { writtenAt } from './written-digits';
+import { setOwn } from '../record';
 
 export { maskOne, REDACTED };
 
@@ -38,7 +39,7 @@ function markupLeft(
 		const kept = Object.entries(cells).filter(
 			([row]) => rows[Number(row)]?.[column] === masked[Number(row)]?.[column]
 		);
-		if (kept.length) left[column] = Object.fromEntries(kept);
+		if (kept.length) setOwn(left, column, Object.fromEntries(kept));
 	}
 	return left;
 }

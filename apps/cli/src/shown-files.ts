@@ -50,6 +50,7 @@ import {
 } from '@arbitrary-ui/core/input/read-beside';
 import { followLink } from '@arbitrary-ui/core/input/follow-link';
 import { fsReader, namesIn } from './folder-files';
+import { setOwn } from '@arbitrary-ui/core/infer/record';
 
 /** Caps a part, in characters: Claude Code writes an answer over 50,000 to a file instead of passing it on. */
 const PART = 40_000;
@@ -420,11 +421,16 @@ export class ShownFiles {
 		const add = async (path: string) => {
 			if (Object.hasOwn(files, path)) return;
 			const read = await this.#pack(view, path);
-			if (typeof read === 'string') files[path] = { refused: read };
-			else if (read.packed.length > left) files[path] = { refused: 'tooLarge' };
+			if (typeof read === 'string') setOwn(files, path, { refused: read });
+			else if (read.packed.length > left)
+				setOwn(files, path, { refused: 'tooLarge' });
 			else {
 				left -= read.packed.length;
-				files[path] = { version: read.version, parts: 1, chunk: read.packed };
+				setOwn(files, path, {
+					version: read.version,
+					parts: 1,
+					chunk: read.packed
+				});
 			}
 		};
 		for (const path of paths) await add(path);

@@ -3,6 +3,7 @@
 import { DAY_MS } from '@arbitrary-ui/core/infer/values/time-units';
 import { strToU8, zipSync } from 'fflate';
 import { columnLetter } from './document';
+import { own } from '@arbitrary-ui/core/infer/record';
 
 /** Describes one sheet: its name, the `<row>` elements inside its `<sheetData>`, its merged ranges. */
 export interface SheetXml {
@@ -217,9 +218,10 @@ export function tableXlsx(sheets: TableSheet[]): Uint8Array<ArrayBuffer> {
 	const codes = [
 		...new Set(sheets.flatMap((s) => s.columns.flatMap((c) => c.format ?? [])))
 	];
-	const custom = codes.filter((c) => !(c in BUILT_IN));
+	const custom = codes.filter((c) => !Object.hasOwn(BUILT_IN, c));
 	const formats = Object.fromEntries(custom.map((c, i) => [164 + i, c]));
-	const idOf = (code: string) => BUILT_IN[code] ?? 164 + custom.indexOf(code);
+	const idOf = (code: string) =>
+		own(BUILT_IN, code) ?? 164 + custom.indexOf(code);
 	// Style 0 is no format; the rest follow `codes`.
 	const styles = [0, ...codes.map(idOf)];
 	const styleOf = (code: string | undefined) =>

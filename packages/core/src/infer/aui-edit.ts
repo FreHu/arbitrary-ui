@@ -25,6 +25,7 @@ import {
 	ROOT_KEY
 } from './file-settings';
 import { keyFor, type AuiOptions, type FieldOptions } from './aui';
+import { setOwn } from './record';
 
 /** Sets one option of one options key to a value, or removes it with `undefined`. */
 export interface AuiEdit {
@@ -140,7 +141,7 @@ export function withAuiEdits(
 		const entry: Record<string, unknown> = { ...out[pattern] };
 		if (value === undefined) delete entry[option];
 		else entry[option] = value;
-		if (Object.keys(entry).length) out[pattern] = entry;
+		if (Object.keys(entry).length) setOwn(out, pattern, entry);
 		else delete out[pattern];
 	}
 	return out;

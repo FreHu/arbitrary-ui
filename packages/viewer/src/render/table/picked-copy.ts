@@ -10,7 +10,7 @@ import {
 } from '@arbitrary-ui/core/infer/copy-formats';
 import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 import { stringify } from '@arbitrary-ui/core/infer/json';
-import { setOwn } from '@arbitrary-ui/core/infer/record';
+import { own, setOwn } from '@arbitrary-ui/core/infer/record';
 import type { Label } from '@arbitrary-ui/core/infer/keys';
 import { moneyOf } from '@arbitrary-ui/core/infer/values/money';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
@@ -288,7 +288,9 @@ export function copyAsItems(
 					picked
 						.leaving(of, 'data')
 						.map((r) =>
-							Object.fromEntries(columns.map((c) => [c, r.cells[c] ?? null]))
+							Object.fromEntries(
+								columns.map((c) => [c, own(r.cells, c) ?? null])
+							)
 						),
 					2
 				)

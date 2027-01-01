@@ -18,6 +18,7 @@ import {
 } from './numerals';
 import { decimalPlacesIn, type DecimalText } from './written-digits';
 import { numberFormat } from '../../i18n/intl';
+import { own } from '../record';
 
 export const MONEY_ANY = new Set([
 	'amount',
@@ -339,7 +340,7 @@ export function minorPerWhole(
 	currency: string | undefined,
 	unit: MinorUnit
 ): number {
-	const code = currency && (SHARED_SIGNS[currency] ?? currency);
+	const code = currency && (own(SHARED_SIGNS, currency) ?? currency);
 	const known = unit === 'stripe' ? STRIPE_DECIMALS : ISO_DECIMALS;
 	return 10 ** ((code ? known.get(code) : undefined) ?? 2);
 }
@@ -360,7 +361,7 @@ export function minorDigits(
 		try {
 			d = new Intl.NumberFormat('en', {
 				style: 'currency',
-				currency: SHARED_SIGNS[currency] ?? currency
+				currency: own(SHARED_SIGNS, currency) ?? currency
 			}).resolvedOptions().maximumFractionDigits;
 		} catch {
 			d = undefined;

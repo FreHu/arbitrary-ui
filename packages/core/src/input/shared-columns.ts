@@ -15,7 +15,7 @@ import {
 } from '../infer/aui';
 import { isPlainObject } from '../infer/guards';
 import { stringify } from '../infer/json';
-import { setOwn } from '../infer/record';
+import { own as ownEntry, setOwn } from '../infer/record';
 import { MAX_DECIMALS, ownDecimals } from '../infer/values/number-format';
 import { t } from '../i18n/language.svelte';
 import type { FileProblem } from './sidecar-options';
@@ -146,7 +146,7 @@ export function sharedColumns(
 		for (const option of options) {
 			if (option === 'values') {
 				const values = sharedNames(at(own, option), at(stated, option), (v) => {
-					if (set?.values?.[v] === undefined)
+					if (ownEntry(set?.values ?? {}, v) === undefined)
 						disagree(`values[${stringify(v)}]`);
 				});
 				if (Object.keys(values).length) out.values = values;

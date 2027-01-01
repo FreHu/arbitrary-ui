@@ -55,6 +55,7 @@
 	import TableTabs from './TableTabs.svelte';
 	import { openBranch } from './variants';
 	import { objectLayouts } from '../plugins';
+	import { own, setOwn } from '@arbitrary-ui/core/infer/record';
 
 	let {
 		value,
@@ -225,7 +226,9 @@
 		const out: Field[] = [];
 		for (const [k, v] of entriesInOrder(value)) {
 			const written = optionsAt(s, [...path, k]);
-			const fieldOptions = options[k] ? { ...written, ...options[k] } : written;
+			const fieldOptions = own(options, k)
+				? { ...written, ...own(options, k) }
+				: written;
 			if (fieldOptions?.hidden) continue;
 			// A CSV's totals show as its table's footer, not as a list of their own.
 			if (isTableTotals(s, [...path, k])) continue;
@@ -358,7 +361,7 @@
 	/** Collapsed sections render nothing, so deep or huge data costs only what is open. */
 	const toggled = $state<Record<string, boolean>>({});
 	const isOpen = (f: Field) =>
-		toggled[f.id]
+		own(toggled, f.id)
 		?? (f.fieldOptions?.collapsed === undefined
 			? depth < 2
 				|| onlySection
@@ -378,7 +381,8 @@
 			const f = fields[i];
 			// Inside another table than the one shown: its tab shows it.
 			if (tabs) picked = f.id;
-			if (!isInline(f.value, f.key, f.fieldOptions)) toggled[f.id] = true;
+			if (!isInline(f.value, f.key, f.fieldOptions))
+				setOwn(toggled, f.id, true);
 		});
 	});
 

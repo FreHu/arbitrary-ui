@@ -85,6 +85,7 @@ import {
 import { oneLine, shorten } from '../shorten';
 import type { UnknownName } from '../closest-name';
 import { itemsIn, unknownFields } from './fields-read';
+import { setOwn } from '../record';
 
 /** Describes what went wrong with one formula: unusable as a whole, or failing for some items. */
 export interface FormulaProblem {
@@ -697,7 +698,7 @@ function formulaCells(
 		const ms = cells[column];
 		if (!isFiniteNumber(ms)) continue;
 		if (out === cells) out = { ...cells };
-		out[column] = new Duration(ms);
+		setOwn(out, column, new Duration(ms));
 		remade = true;
 	}
 	for (const { column, read, remade: remakes } of readers) {
@@ -705,7 +706,7 @@ function formulaCells(
 		const taken = read(v, cells);
 		if (taken === v) continue;
 		if (out === cells) out = { ...cells };
-		out[column] = taken;
+		setOwn(out, column, taken);
 		remade ||= remakes;
 	}
 	// A Reading holds its text, so nothing is remembered for it.
@@ -915,13 +916,16 @@ export function computeColumns(
 			const v = inOwn.convert ? converted(worked, inOwn.convert) : worked;
 			// An empty result, or a failure, leaves the item without the field: nothing wrote null there.
 			const hidden = mask && !isEmpty(v) ? maskOne(v, mask) : undefined;
-			if (v !== null) out[i].cells[name] = hidden ?? v;
+			if (v !== null) setOwn(out[i].cells, name, hidden ?? v);
 			// A formula after it reads the mask, as it does a masked field of the data.
-			inputs[i].cells[name] =
+			setOwn(
+				inputs[i].cells,
+				name,
 				hidden
-				?? (inOwn.convert || inOwn.kind || type.kind !== amounts.kind
-					? v
-					: amounts.given[i]);
+					?? (inOwn.convert || inOwn.kind || type.kind !== amounts.kind
+						? v
+						: amounts.given[i])
+			);
 		});
 		added.push(columnKey(name));
 		const kind = mask ? 'text' : holds;
@@ -1414,7 +1418,7 @@ export function checkColumns(
 					key: r.key,
 					cells: copyKeepingWritten(r.cells)
 				}));
-				out[i].cells[name] = asWrittenIn(inWords, given, hasUnit);
+				setOwn(out[i].cells, name, asWrittenIn(inWords, given, hasUnit));
 				filled.add(rows[i].key);
 			} else if (
 				!sameAsWritten(written, given)

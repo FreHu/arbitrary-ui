@@ -9,6 +9,7 @@ import { readerKindOf } from '../file-names';
 import { fileTypeOf } from '../../plugins';
 import { baseName, fileStem } from '../../input/file-name';
 import { urlPath } from '../../input/folder-path';
+import { setOwn } from '../record';
 
 /** Holds the title that makes a link alone in its paragraph an embed. */
 export const EMBED_TITLE = 'embed';
@@ -198,6 +199,6 @@ export function embedOptions(
 		own && value instanceof MarkdownDoc ? placeBlockOptions(own, value) : own;
 	for (const [pattern, fieldOptions] of Object.entries(placed ?? {}))
 		for (const p of rootPattern(pattern, under, () => value))
-			out[p] = { ...out[p], ...fieldOptions };
+			setOwn(out, p, { ...out[p], ...fieldOptions });
 	return out;
 }

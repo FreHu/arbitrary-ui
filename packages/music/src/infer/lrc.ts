@@ -1,4 +1,4 @@
-// Reads synchronized lyrics in LRC, the format players and lyric sites write (lrclib's `syncedLyrics`,
+import { setOwn } from '@arbitrary-ui/core/infer/record'; // Reads synchronized lyrics in LRC, the format players and lyric sites write (lrclib's `syncedLyrics`,
 // Musixmatch exports, `song.lrc` beside `song.mp3`): `[mm:ss.xx]` before each line, header tags
 // (`[ar:]`, `[ti:]`, `[offset:]`), and in enhanced LRC `<mm:ss.xx>` before each word.
 
@@ -50,7 +50,7 @@ export function parseLrc(text: string): Lyrics | undefined {
 	for (const raw of text.split(/\r?\n/)) {
 		const tag = TAG.exec(raw.trim());
 		if (tag && !/^\d+$/.test(tag[1])) {
-			tags[tag[1].toLowerCase()] = tag[2].trim();
+			setOwn(tags, tag[1].toLowerCase(), tag[2].trim());
 			continue;
 		}
 		const stamps: number[] = [];

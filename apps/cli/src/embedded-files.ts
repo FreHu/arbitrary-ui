@@ -29,6 +29,7 @@ import {
 	type ExportOptions
 } from './export-file';
 import { textIn } from '@arbitrary-ui/core/input/text-in';
+import { assignOwn } from '@arbitrary-ui/core/infer/record';
 
 export interface Embedded {
 	/** Holds the document with each embed read in as a data block of the same name, at the same place. */
@@ -117,8 +118,8 @@ export async function withEmbeds(
 				return b;
 			}
 			if (read.kind === 'data' || read.kind === 'markdown') {
-				Object.assign(auiOptions, embedUnder(read.options, placed));
-				Object.assign(schemaOptions, read.beside.schemaOptions);
+				assignOwn(auiOptions, embedUnder(read.options, placed));
+				assignOwn(schemaOptions, read.beside.schemaOptions);
 				const own = read.kind === 'data' ? read.value : read.doc;
 				// Masked as the file opened alone is; the document's masks go over them, as in the app.
 				const shown = masked(own, read.beside.masks);

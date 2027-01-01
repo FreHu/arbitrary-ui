@@ -32,6 +32,7 @@ import {
 import { withValue, type Formatted } from '@arbitrary-ui/core/infer/values';
 import { numberFormat } from '@arbitrary-ui/core/i18n/intl';
 import type { Delta } from './table-view';
+import { own } from '@arbitrary-ui/core/infer/record';
 
 type Cells = Record<string, unknown>;
 
@@ -173,7 +174,10 @@ export function diffComparison(
 				.map((r) => [
 					r.key,
 					Object.fromEntries(
-						r.expected.map((c) => [c, expected?.[String(r.key)]?.[c]?.note])
+						r.expected.map((c) => [
+							c,
+							own(expected?.[String(r.key)] ?? {}, c)?.note
+						])
 					)
 				])
 		),
@@ -250,7 +254,7 @@ export function pivotComparison(p: {
 		const same = (under: CompareRules | undefined) =>
 			others.every(
 				(c) =>
-					c in line.cells === first in line.cells
+					Object.hasOwn(line.cells, c) === Object.hasOwn(line.cells, first)
 					&& sameUnder(line.cells[first], line.cells[c], under, {
 						...at(line.key),
 						written: writtenPair(line.cells, first, line.cells, c),

@@ -17,6 +17,7 @@ import {
 	saysFile,
 	statedType
 } from '@arbitrary-ui/core/infer/values/media';
+import { own } from '@arbitrary-ui/core/infer/record';
 
 export interface Sound {
 	/** Holds something an <audio> can play: a link, a data URI, or one built for bare base64. */
@@ -187,7 +188,7 @@ export function audioOf(
 	if (m)
 		return {
 			src: s,
-			format: FORMAT[m[1].toLowerCase()] ?? m[1].toUpperCase(),
+			format: own(FORMAT, m[1].toLowerCase()) ?? m[1].toUpperCase(),
 			bytes: base64Bytes(s.slice(m[0].length)),
 			inline: true
 		};

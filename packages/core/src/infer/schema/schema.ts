@@ -1,5 +1,5 @@
 import { isPlainObject } from '../guards';
-import { setOwn } from '../record';
+import { own, setOwn } from '../record';
 import type { FieldOptions, AuiOptions } from '../aui';
 import { parseJson, stringify } from '../json';
 import { columnKey, REST } from '../shape';
@@ -50,7 +50,7 @@ export function schemaOptions(
 	let sink = out;
 	const add = (pattern: string, fieldOptions: FieldOptions) => {
 		if (Object.keys(fieldOptions).length)
-			sink[pattern] = { ...sink[pattern], ...fieldOptions };
+			setOwn(sink, pattern, { ...sink[pattern], ...fieldOptions });
 	};
 
 	/** `own` says whether what the node says names the value at `pattern`; a branch's title names the branch, not it. */
@@ -133,7 +133,8 @@ function schemaFieldOptions(s: Record<string, unknown>): FieldOptions {
 	if (typeof s.title === 'string' && s.title.trim()) h.label = s.title.trim();
 	if (typeof s.description === 'string' && s.description.trim())
 		h.description = s.description.trim();
-	const format = FORMATS[String(s.format)] ?? mediaFormat(s.contentMediaType);
+	const format =
+		own(FORMATS, String(s.format)) ?? mediaFormat(s.contentMediaType);
 	if (format) h.format = format;
 	const decimals = decimalsOf(s);
 	if (decimals !== undefined) h.decimals = decimals;

@@ -1,4 +1,4 @@
-/**
+import { own } from '@arbitrary-ui/core/infer/record'; /**
  * Returns a Mermaid diagram's lines after its header, trimmed, blank lines and `%%` comments left out,
  * with what `header` matched in the first; or undefined when it doesn't match.
  */
@@ -103,7 +103,7 @@ export const decodeCodes = (s: string) =>
 			String.fromCodePoint(parseInt(n, 16))
 		)
 		.replace(/[&]?#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
-		.replace(/[&#](\w+);/g, (m, n: string) => NAMED_CODES[n] ?? m);
+		.replace(/[&#](\w+);/g, (m, n: string) => own(NAMED_CODES, n) ?? m);
 
 /** Names what Mermaid reads differently between diagram types in a label. */
 export interface MermaidTextOptions {

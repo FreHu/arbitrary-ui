@@ -11,6 +11,7 @@ import type {
 	SchemaFailure,
 	SchemaLoad
 } from '@arbitrary-ui/core/input/schema-note';
+import { setOwn } from '@arbitrary-ui/core/infer/record';
 
 /** Says what holds for every address now. */
 export interface SchemaRules {
@@ -76,13 +77,17 @@ export class WebSchemas {
 		const { loads } = this;
 		const { blocked } = this.#rules();
 		if (blocked) {
-			loads[url] = { why: blocked };
+			setOwn(loads, url, { why: blocked });
 			return undefined;
 		}
 		if (!this.#allows(url)) {
-			loads[url] = publicAddress(url)
-				? { why: 'ask' }
-				: { why: 'failed', failure: { reason: 'address' } };
+			setOwn(
+				loads,
+				url,
+				publicAddress(url)
+					? { why: 'ask' }
+					: { why: 'failed', failure: { reason: 'address' } }
+			);
 			return undefined;
 		}
 		const found = await this.#kept.read(url);
@@ -92,14 +97,19 @@ export class WebSchemas {
 		if (!copy || Date.now() - copy.checked > CURRENT_MS) {
 			if (!failure) this.#load(url);
 			if (!copy) {
-				loads[url] = failure ? { why: 'failed', failure } : { why: 'loading' };
+				setOwn(
+					loads,
+					url,
+					failure ? { why: 'failed', failure } : { why: 'loading' }
+				);
 				return undefined;
 			}
-			if (failure) loads[url] = { why: 'old', since: copy.checked, failure };
+			if (failure)
+				setOwn(loads, url, { why: 'old', since: copy.checked, failure });
 		}
 		this.#size += copy.text.length;
 		if (this.#size > TOTAL_MAX) {
-			loads[url] = { why: 'failed', failure: { reason: 'total' } };
+			setOwn(loads, url, { why: 'failed', failure: { reason: 'total' } });
 			return undefined;
 		}
 		return copy.text;

@@ -14,6 +14,7 @@ import {
 import { decompressor } from './dictionary';
 import { classNames } from './features';
 import { columnSummary, type ColumnSummary } from './summary';
+import { setOwn } from '@arbitrary-ui/core/infer/record';
 
 /** Lists the converted types hyparquet refuses: their columns are read as plain bytes. */
 const UNREAD = new Set(['INTERVAL', 'BSON']);
@@ -167,7 +168,7 @@ export async function readParquet(
 			for (const c of columns) {
 				const value = shown(c, row[c]);
 				if (value !== null && value !== undefined) {
-					record[c] = value;
+					setOwn(record, c, value);
 					keepDigits(record, c, row[c]);
 				}
 			}
@@ -292,7 +293,7 @@ export function plain(value: unknown): unknown {
 	if (value !== null && typeof value === 'object') {
 		const out: Record<string, unknown> = {};
 		for (const [k, v] of Object.entries(value)) {
-			out[k] = plain(v);
+			setOwn(out, k, plain(v));
 			keepDigits(out, k, v);
 		}
 		return out;

@@ -93,7 +93,7 @@ export function missingTexts(
 	const byKey = new Map(rows.map((r) => [joinedKey(segments(r.key)), r]));
 	const writes = (key: string, language: ColumnKey) => {
 		const row = byKey.get(key);
-		return !!row && language in row.cells;
+		return !!row && Object.hasOwn(row.cells, language);
 	};
 	const has = (key: string) => byKey.has(key);
 	const plurals = new Map<RowKey, PluralKey>();
@@ -103,11 +103,11 @@ export function missingTexts(
 		if (!plural || plural.keys.filter(has).length < 2) continue;
 		plurals.set(r.key, plural);
 		for (const c of languages)
-			if (c in r.cells) written.get(c)!.add(plural.form);
+			if (Object.hasOwn(r.cells, c)) written.get(c)!.add(plural.form);
 	}
 	return new Map(
 		rows.map((r) => {
-			const lacking = languages.filter((c) => !(c in r.cells));
+			const lacking = languages.filter((c) => !Object.hasOwn(r.cells, c));
 			if (!lacking.length) return [r.key, new Set()];
 			const at = segments(r.key);
 			const plural = plurals.get(r.key);

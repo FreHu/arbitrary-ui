@@ -68,6 +68,7 @@ import { testReportOptions } from './formats/test-reports';
 import { looksToml, readToml, tomlComments } from './formats/toml';
 import type { TextFormat, TextReading } from './locate';
 import { keepingSpellings } from './values/written-digits';
+import { assignOwn, setOwn } from './record';
 
 export interface Parsed {
 	value: unknown;
@@ -402,14 +403,14 @@ function readMarkdown(text: string, options: ReadOptions): Parsed {
 			const out: AuiOptions = {};
 			for (const [pattern, fieldOptions] of Object.entries(b.comments))
 				for (const p of rootPattern(pattern, under, () => b.value))
-					out[p] = fieldOptions;
+					setOwn(out, p, fieldOptions);
 			return out;
 		}
 		return {};
 	});
 	return withOptions(
 		{ value: doc, markdown: true, ...(unread.length && { unread }) },
-		Object.assign({}, ...auiOptions)
+		assignOwn({}, ...auiOptions)
 	);
 }
 
@@ -728,7 +729,7 @@ function readBracketed(
 	const tables: TablePart[] = [];
 	const unread: UnreadColumn[] = [];
 	const state = (read: ReturnType<typeof valueOptionsOf>) => {
-		Object.assign(stated, read.options);
+		assignOwn(stated, read.options);
 		unread.push(...read.unread);
 	};
 	for (const s of sections) {
@@ -744,7 +745,7 @@ function readBracketed(
 			tables.push(...rebasedParts(read.tables, [s.key]));
 			problems.push(partProblems(lines, s.start, read, [s.key]));
 			unread.push(...unreadUnder(read, [s.key]));
-			value[s.key] = read.value;
+			setOwn(value, s.key, read.value);
 		} else if (s.kind === 'list') {
 			const read = typedRows(
 				['value'],
@@ -752,7 +753,11 @@ function readBracketed(
 				delimiter,
 				{ ...single, at: under(s.key), pathOf: () => [EACH] }
 			);
-			value[s.key] = read.rows.map((r) => r.value);
+			setOwn(
+				value,
+				s.key,
+				read.rows.map((r) => r.value)
+			);
 			state(valueOptionsOf(read, (_, index) => [s.key, index ?? EACH]));
 		} else {
 			const read = typedRows(
@@ -761,7 +766,7 @@ function readBracketed(
 				delimiter,
 				{ ...single, at: under(s.key), pathOf: (name) => [name] }
 			);
-			value[s.key] = read.rows[0] ?? {};
+			setOwn(value, s.key, read.rows[0] ?? {});
 			state(valueOptionsOf(read, (name) => [s.key, name]));
 		}
 	}

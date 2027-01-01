@@ -3,6 +3,7 @@ import { matches, parsePattern } from '@arbitrary-ui/core/infer/aui';
 import { eachBranch } from '@arbitrary-ui/core/infer/drop-fields';
 import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import { parseJson, stringify } from '@arbitrary-ui/core/infer/json';
+import { setOwn } from '@arbitrary-ui/core/infer/record';
 
 /** Tells whether the data has an empty list, at the place `table` names where it is given: a table with no items today. */
 export function hasEmptyList(value: unknown, table?: string): boolean {
@@ -38,7 +39,7 @@ export function withFormulaFlags(
 			throw new Error(
 				`--compute ${flag}? Write it as name=formula, such as total=price*qty.`
 			);
-		formulas[flag.slice(0, eq).trim()] = flag.slice(eq + 1);
+		setOwn(formulas, flag.slice(0, eq).trim(), flag.slice(eq + 1));
 	}
 	return stringify({ ...options, [at]: { ...table, compute: formulas } });
 }

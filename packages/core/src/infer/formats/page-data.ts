@@ -8,6 +8,7 @@ import { isPlainObject, messageOf } from '../guards';
 import { parseStrictJson, stringify } from '../json';
 import { keepWritten } from '../values/written-digits';
 import { nuxtPayload } from './nuxt-payload';
+import { own, setOwn } from '../record';
 
 /** Holds one of a page's JSON `<script>` blocks: its attributes as written (`type`, `id`, `data-url`…) and its text. */
 export interface PageScript {
@@ -165,11 +166,14 @@ export function headEntry(url: string, head: PageHead): PageEntry | undefined {
 			const key = m[by]?.toLowerCase();
 			if (!key?.startsWith(prefix)) continue;
 			const short = key.slice(prefix.length);
-			const had = out[short];
-			out[short] =
+			const had = own(out, short);
+			setOwn(
+				out,
+				short,
 				had === undefined
 					? m.content
-					: [...(Array.isArray(had) ? had : [had]), m.content];
+					: [...(Array.isArray(had) ? had : [had]), m.content]
+			);
 		}
 		return Object.keys(out).length ? out : undefined;
 	};
@@ -193,7 +197,7 @@ export function headEntry(url: string, head: PageHead): PageEntry | undefined {
 			&& !KNOWN.has(m.name.toLowerCase())
 			&& !/^twitter:/i.test(m.name)
 		)
-			other[m.name] = m.content;
+			setOwn(other, m.name, m.content);
 	const value: Record<string, unknown> = {
 		...(titles.length && {
 			title: oneOrAll(titles),

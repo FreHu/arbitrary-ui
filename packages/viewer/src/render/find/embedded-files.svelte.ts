@@ -2,6 +2,7 @@
 // and a find searches it with the document, at the place it shows.
 import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import type { UnusedMask } from '@arbitrary-ui/core/input/sidecar-options';
+import { assignOwn } from '@arbitrary-ui/core/infer/record';
 
 /** Describes a file an embed shows. */
 export interface EmbeddedFile {
@@ -38,14 +39,10 @@ export class EmbeddedFiles {
 	}
 
 	readonly auiOptions: AuiOptions = $derived.by(
-		() =>
-			Object.assign({}, ...this.#files.map((f) => f.auiOptions)) as AuiOptions
+		() => assignOwn({}, ...this.#files.map((f) => f.auiOptions)) as AuiOptions
 	);
 	readonly schemaOptions: AuiOptions = $derived.by(
 		() =>
-			Object.assign(
-				{},
-				...this.#files.map((f) => f.schemaOptions)
-			) as AuiOptions
+			assignOwn({}, ...this.#files.map((f) => f.schemaOptions)) as AuiOptions
 	);
 }

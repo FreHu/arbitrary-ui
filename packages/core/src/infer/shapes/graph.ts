@@ -2,7 +2,7 @@
 // Format, Cytoscape elements and graphology exports; or builds one from a table's rows (edgeTable).
 import { keepWritten } from '../values/written-digits';
 import { isFiniteNumber, isPlainObject } from '../guards';
-import { recordOf } from '../record';
+import { assignOwn, recordOf } from '../record';
 import { titleOf } from '../shape';
 
 export type NodeId = string | number;
@@ -54,7 +54,7 @@ function fieldsOf(item: Record<string, unknown>): Record<string, unknown> {
 	for (const nest of ['data', 'attributes', 'metadata'])
 		if (isPlainObject(item[nest])) {
 			delete out[nest];
-			Object.assign(out, item[nest]);
+			assignOwn(out, item[nest]);
 			keepWritten(item[nest], out);
 		}
 	keepWritten(item, out);

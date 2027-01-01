@@ -22,6 +22,7 @@ import {
 import { t } from '../i18n/language.svelte';
 import { fileTypeOf } from '../plugins';
 import type { InputFile } from './combine';
+import { own } from '../infer/record';
 
 /** Tells whether a plugin's text file is read as text for its value kinds to recognize. */
 export function isTextType(name: string) {
@@ -132,5 +133,5 @@ export function readPart(f: InputFile, place: PartPlace): unknown {
 	const { value } = parseFile(f);
 	return place.root === undefined
 		? value
-		: ((value as Record<string, unknown>)[place.root] ?? {});
+		: (own(value as Record<string, unknown>, place.root) ?? {});
 }

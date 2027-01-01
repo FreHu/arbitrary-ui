@@ -91,7 +91,7 @@ import {
 	type DateFormat,
 	formatDerived
 } from '@arbitrary-ui/core/infer/values';
-import { own } from '@arbitrary-ui/core/infer/record';
+import { own, setOwn } from '@arbitrary-ui/core/infer/record';
 import {
 	checkColumns,
 	computeColumns,
@@ -366,7 +366,7 @@ export class ColumnModel {
 					const cells = { ...r.cells };
 					for (const [c, { options }] of amounts)
 						if (cells[c] !== undefined)
-							cells[c] = leaving(cells[c], r.cells, options);
+							setOwn(cells, c, leaving(cells[c], r.cells, options));
 					return { ...r, cells };
 				})
 			: of;
@@ -439,7 +439,7 @@ export class ColumnModel {
 		const next: Record<string, string> = { ...saved };
 		if (draft.from !== undefined && draft.from !== draft.name)
 			delete next[draft.from];
-		next[draft.name] = draft.text;
+		setOwn(next, draft.name, draft.text);
 		return next;
 	});
 
@@ -447,7 +447,7 @@ export class ColumnModel {
 	setFormula(name: string, formula: string, from?: string) {
 		const next = { ...this.#computeOption };
 		if (from !== undefined && from !== name) delete next[from];
-		next[name] = formula;
+		setOwn(next, name, formula);
 		this.setTableOption('compute', next);
 	}
 
@@ -548,7 +548,7 @@ export class ColumnModel {
 				const was = comparison.firstItem(r.key)!;
 				const cells = { ...r.cells };
 				for (const c of own)
-					if (c in was) cells[c] = was[c];
+					if (Object.hasOwn(was, c)) setOwn(cells, c, was[c]);
 					else delete cells[c];
 				keepWritten(r.cells, cells);
 				keepWritten(was, cells);
@@ -702,7 +702,7 @@ export class ColumnModel {
 			const c = columnKey(name);
 			// Where it last ran, so a formula half typed stays put; a new one beside its start.
 			const anchor =
-				placed[name] ?? (draft?.name === name ? draft.after : undefined);
+				own(placed, name) ?? (draft?.name === name ? draft.after : undefined);
 			const after = anchor === undefined ? -1 : out.indexOf(columnKey(anchor));
 			if (after < 0) out.push(c);
 			else out.splice(after + 1, 0, c);
@@ -710,10 +710,10 @@ export class ColumnModel {
 		const next: Record<string, string> = {};
 		for (const c of this.computed.columns) {
 			const at = out.indexOf(c);
-			if (at > 0) next[c] = out[at - 1];
+			if (at > 0) setOwn(next, c, out[at - 1]);
 		}
 		for (const name of this.brokenFormulas)
-			if (placed[name] !== undefined) next[name] = placed[name];
+			if (placed[name] !== undefined) setOwn(next, name, placed[name]);
 		this.#placedAfter = next;
 		return out;
 	});

@@ -11,6 +11,7 @@ import {
 	u32be,
 	u32le
 } from '@arbitrary-ui/core/infer/binary';
+import { setOwn } from '@arbitrary-ui/core/infer/record';
 
 export interface ImageFormat {
 	format:
@@ -156,7 +157,7 @@ async function png(bytes: Uint8Array): Promise<ImageFormat> {
 					latin1,
 					utf8
 				);
-				if (value !== undefined) text[keyword] = value;
+				if (value !== undefined) setOwn(text, keyword, value);
 			}
 		} else if (type === 'IEND') break;
 		p += 12 + length;

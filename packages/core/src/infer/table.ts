@@ -1,6 +1,6 @@
 import type { SettledBy } from './aui-options';
 import { byUnit, unitsBeside, type UnitReader } from './values/unit-beside';
-import { setOwn } from './record';
+import { own, setOwn } from './record';
 import {
 	extent,
 	internalKey,
@@ -1426,7 +1426,7 @@ export function commonFields(rows: Row[]): Record<string, unknown> {
 	const out: Record<string, unknown> = {};
 	for (const [k, v] of Object.entries(rows[0].cells)) {
 		if (!isPrimitive(v)) continue;
-		if (rows.every((r) => r.cells[k] === v)) out[k] = v;
+		if (rows.every((r) => r.cells[k] === v)) setOwn(out, k, v);
 	}
 	if (out.object !== undefined && rows.every((r) => isStripeObject(r.cells)))
 		Object.assign(out, { [FROM_STRIPE]: true });
@@ -1542,7 +1542,7 @@ export function groupRows(
 			: ([, a], [, b]) => b.length - a.length
 	);
 	const valueOf = (k: string, members: Row[]) => {
-		if (!by) return members[0].cells[column] ?? null;
+		if (!by) return own(members[0].cells, column) ?? null;
 		return k ? by.label(k) : by.none;
 	};
 	const out: Row[] = entries.map(([k, members]) => {

@@ -23,6 +23,7 @@ import {
 import type { ListKeys } from '@arbitrary-ui/core/infer/list-keys';
 import type { ComparisonRules } from './comparison-rules.svelte';
 import type { MenuItem } from '../menu';
+import { own as ownEntry, setOwn } from '@arbitrary-ui/core/infer/record';
 
 export interface CompareFieldOptions {
 	rules: ComparisonRules;
@@ -105,7 +106,9 @@ export function matchItemsLine(
 
 /** Lists the Compare section's lines: the field's own rules ticked, then suggestions, then Don't compare. */
 export function compareFieldItems(o: CompareFieldOptions): MenuItem[] {
-	const scope = o.here ? (o.rules.scopes[o.field] ?? 'here') : 'anywhere';
+	const scope = o.here
+		? (ownEntry(o.rules.scopes, o.field) ?? 'here')
+		: 'anywhere';
 	const key = scope === 'here' && o.here ? o.here : o.field;
 	const current = o.rules.fieldRule(key);
 	const off = current === false;
@@ -147,7 +150,7 @@ export function compareFieldItems(o: CompareFieldOptions): MenuItem[] {
 	) => {
 		const next: CompareOption = { ...rule };
 		if (v === undefined) delete next[k];
-		else next[k] = v;
+		else setOwn(next, k, v);
 		set(next);
 	};
 	// The field's own rules, ticked; a tolerance has its own line, below.

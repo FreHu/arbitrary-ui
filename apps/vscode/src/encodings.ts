@@ -3,6 +3,7 @@
 // encoding lacks, without a word.
 import { encodeAs } from '@arbitrary-ui/core/input/encode';
 import { ENCODINGS } from '@arbitrary-ui/core/input/text-in';
+import { own } from '@arbitrary-ui/core/infer/record';
 
 /** Holds the names VS Code has for encodings, where they aren't a browser's without its hyphens. */
 const OTHER_NAMES: Record<string, string> = {
@@ -31,7 +32,9 @@ export function holdsIn(
 	if (name === undefined) return undefined;
 	const latin = LATIN[name];
 	const encoding =
-		latin ?? OTHER_NAMES[name] ?? ENCODINGS.find((e) => bare(e) === bare(name));
+		latin
+		?? own(OTHER_NAMES, name)
+		?? ENCODINGS.find((e) => bare(e) === bare(name));
 	if (!encoding || encoding.startsWith('utf-')) return undefined;
 	return (char) => {
 		const { bytes } = encodeAs(char, { encoding, by: 'chosen' });

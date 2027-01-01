@@ -13,6 +13,7 @@ import {
 	type NamesSchema
 } from './named-schema';
 import { sidecarNames } from './sidecar';
+import { own } from '../infer/record';
 
 /** Says why a schema, or a part of one, didn't load from the web. */
 export type SchemaFailure =
@@ -83,7 +84,7 @@ export function schemaLeftOut(
 	// A folder's counts only where no other is named or there: one beside the data goes before it.
 	const named = first[0] ?? (used && used === beside ? undefined : last);
 	const loading = (url: string | undefined) =>
-		url !== undefined && loads[url]?.why === 'loading';
+		url !== undefined && own(loads, url)?.why === 'loading';
 	const applied =
 		!named
 		|| (used !== undefined && used === (named.path ?? named.url))
@@ -96,7 +97,7 @@ export function schemaLeftOut(
 		url !== undefined && loads[url] ? { url, state: loads[url] } : undefined;
 	if (applied && !refs.length) {
 		const old = [used ?? '', ...Object.keys(schemaFiles)].find(
-			(url) => loads[url]?.why === 'old'
+			(url) => own(loads, url)?.why === 'old'
 		);
 		return old === undefined ? undefined : { load: stateOf(old) };
 	}

@@ -5,7 +5,7 @@ import { parse, TomlDate, TomlError } from 'smol-toml';
 import { EVERY, everyPattern, type AuiOptions, type Path } from '../aui';
 import type { TextRange } from '../locate';
 import { memoLong } from '../memo';
-import { setOwn } from '../record';
+import { ownOrMade, setOwn } from '../record';
 import { keepsSpellings, rememberSpelling } from '../values/written-digits';
 
 /**
@@ -281,7 +281,7 @@ export function tomlComments(text: string): AuiOptions {
 			path.map((s) => (typeof s === 'number' ? EVERY : s))
 		);
 		// The first item's comment describes the list; a later item's says the same again or less.
-		out[pattern] ??= { description: e.comment };
+		ownOrMade(out, pattern, () => ({ description: e.comment }));
 	}
 	return out;
 }

@@ -702,7 +702,7 @@ export class RowView {
 		return cm.columns.map((c) => {
 			const fn = cm.aggregateOf(c);
 			if (!fn) return undefined;
-			const fromItems = items?.some((r) => c in r.cells);
+			const fromItems = items?.some((r) => Object.hasOwn(r.cells, c));
 			const over = fromItems ? items! : (sides?.after ?? filtered);
 			const shared = fromItems ? itemsShared! : shownShared;
 			const readsOf =

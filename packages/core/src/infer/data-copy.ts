@@ -41,6 +41,7 @@ import {
 import { maskedCells } from './masked-text';
 import { parseResponse, readingOf, type Parsed } from './wire';
 import { stringifyYaml, yamlDocumentCount } from './formats/yaml';
+import { assignOwn, setOwn } from './record';
 
 export type CopyFormat = 'json' | 'yaml' | 'csv' | 'ndjson';
 
@@ -119,11 +120,11 @@ function copyOf(
 	const source: SourceOptions = {
 		sourceLocale: cells.findLast((c) => c.sourceLocale !== undefined)
 			?.sourceLocale,
-		decimalMarks: Object.assign({}, ...cells.map((c) => c.decimalMarks))
+		decimalMarks: assignOwn({}, ...cells.map((c) => c.decimalMarks))
 	};
 	const parsed = parseResponse(text, name, {
 		versions: cells.flatMap((c) => c.versions),
-		lists: Object.assign({}, ...cells.map((c) => c.lists)),
+		lists: assignOwn({}, ...cells.map((c) => c.lists)),
 		...source
 	});
 	const items = logItems(name, parsed.value);
@@ -327,7 +328,7 @@ function isJsonc(text: string): boolean {
 function rowValues(rows: unknown[], i: number, fields: readonly string[]) {
 	const row = rows[i];
 	const out: Record<string, unknown> = {};
-	for (const f of fields) out[f] = isPlainObject(row) ? row[f] : null;
+	for (const f of fields) setOwn(out, f, isPlainObject(row) ? row[f] : null);
 	if (isPlainObject(row)) keepWritten(row, out);
 	return out;
 }

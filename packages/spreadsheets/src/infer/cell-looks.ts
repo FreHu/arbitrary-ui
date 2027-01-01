@@ -11,6 +11,7 @@ import { stringify } from '@arbitrary-ui/core/infer/json';
 import { GRID_ROW } from '@arbitrary-ui/core/infer/column-letters';
 import type { JsonCell, SheetTable } from './document';
 import { optionsOf } from './format-options';
+import { setOwn } from '@arbitrary-ui/core/infer/record';
 
 /** Shows a number with no format as Excel does, but for the separators that make a long one readable: a year has none. */
 const GENERAL: CellLook = { format: 'number', look: { ungrouped: 'short' } };
@@ -102,7 +103,7 @@ export function cellLooksOf(
 		let any = false;
 		const hiddenRow = !!t.hiddenRecords?.has(i);
 		for (const c of t.columns) {
-			if (!(c in record)) continue;
+			if (!Object.hasOwn(record, c)) continue;
 			const isRow = t.grid && c === GRID_ROW;
 			const code = t.formats[c]?.[i] ?? null;
 			let look: CellLook | undefined;
@@ -120,7 +121,7 @@ export function cellLooksOf(
 				};
 			if (!look) continue;
 			any = true;
-			pattern[c] = place(look);
+			setOwn(pattern, c, place(look));
 		}
 		let n = -1;
 		if (any) {

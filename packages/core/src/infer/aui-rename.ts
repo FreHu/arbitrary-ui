@@ -28,6 +28,7 @@ import { isPlainObject } from './guards';
 import { nameInFormula } from './formula/names';
 import { parseFormula, type Node } from './formula/syntax';
 import { stringify } from './json';
+import { setOwn } from './record';
 
 /** Holds one replacement in a text, by where it goes. */
 interface Change {
@@ -441,7 +442,7 @@ function placedIn(
 		const key = reach.segments
 			? pathPattern(reach.segments.map((s) => (s === '*' ? EACH : s)))
 			: pattern.trim();
-		out[key] = { ...out[key], ...(value as FieldOptions) };
+		setOwn(out, key, { ...out[key], ...(value as FieldOptions) });
 	}
 	return out;
 }
@@ -520,9 +521,11 @@ function renameColumnInAui(text: string, r: ColumnRenamed): RenameFollowed {
 				end: end - offset,
 				by
 			}));
-			said[name] = parse(
-				applied(text.slice(offset, offset + length), within)
-			) as unknown;
+			setOwn(
+				said,
+				name,
+				parse(applied(text.slice(offset, offset + length), within)) as unknown
+			);
 		}
 		return { changes, said };
 	};

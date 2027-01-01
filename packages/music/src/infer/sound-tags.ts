@@ -14,6 +14,7 @@ import {
 	u32be,
 	u32le
 } from '@arbitrary-ui/core/infer/binary';
+import { setOwn } from '@arbitrary-ui/core/infer/record';
 
 export interface SoundTags {
 	title?: string;
@@ -211,7 +212,7 @@ function readId3v2(
 			const field = ID3_FIELDS[id];
 			if (field) {
 				if (!out[field]) Object.assign(out, { [field]: text });
-			} else rest[id] = text;
+			} else setOwn(rest, id, text);
 		}
 	}
 	if (cover) out.cover = cover.uri;
@@ -363,7 +364,7 @@ function readVorbisComment(
 				// Not base64: no cover.
 			}
 		} else if (field && !out[field]) Object.assign(out, { [field]: value });
-		else if (!field) rest[name.toLowerCase()] = value;
+		else if (!field) setOwn(rest, name.toLowerCase(), value);
 	}
 	return tracks;
 }
@@ -469,7 +470,7 @@ function readMp4(b: Uint8Array, out: SoundTags, rest: Record<string, string>) {
 		const field = MP4_FIELDS[name];
 		if (field) {
 			if (!out[field]) Object.assign(out, { [field]: text });
-		} else rest[tag] = text;
+		} else setOwn(rest, tag, text);
 	}
 }
 
@@ -497,7 +498,7 @@ function readWav(b: Uint8Array, out: SoundTags, rest: Record<string, string>) {
 				if (!text) continue;
 				const field = INFO_FIELDS[sub];
 				if (field) Object.assign(out, { [field]: text });
-				else rest[INFO_NAMES[sub] ?? sub] = text;
+				else setOwn(rest, INFO_NAMES[sub] ?? sub, text);
 			}
 		} else if (id === 'data' && bytesPerSecond)
 			out.duration = size / bytesPerSecond;

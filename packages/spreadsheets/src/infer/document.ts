@@ -5,6 +5,7 @@ import {
 } from '@arbitrary-ui/core/infer/column-letters';
 import { Formula } from './formula-text';
 import type { CellValue, Sheet } from './workbook';
+import { setOwn } from '@arbitrary-ui/core/infer/record';
 
 /** Holds one sheet as a table: its column names, and a record per row with a value under each. */
 export interface SheetTable {
@@ -53,8 +54,8 @@ export function sheetTables(sheets: readonly Sheet[]): SheetTable[] {
 			columns.forEach((c, col) => {
 				const format = sheet.formats[i]?.[col] ?? null;
 				const value = sheet.rows[i][col] ?? null;
-				if (value !== null) record[c] = jsonCell(value, format);
-				if (value instanceof Formula) (formulas[at] ??= {})[c] = value;
+				if (value !== null) setOwn(record, c, jsonCell(value, format));
+				if (value instanceof Formula) setOwn((formulas[at] ??= {}), c, value);
 				formats[c].push(format);
 			});
 			return record;

@@ -24,6 +24,7 @@ import {
 	type ComparisonView
 } from '../../document/view-choices.svelte';
 import type { RenderSettings } from '../context';
+import { setOwn } from '@arbitrary-ui/core/infer/record';
 
 /** Names the rules the reader can turn on and off from a comparison's menu. */
 export type Toggle = 'ignoreCase' | 'trim' | 'unordered';
@@ -91,9 +92,9 @@ export class ComparisonRules {
 	expect(key: string, field: string, change: ExpectedChange | undefined) {
 		const out: ExpectedChanges = { ...this.expected };
 		const fields = { ...out[key] };
-		if (change) fields[field] = change;
+		if (change) setOwn(fields, field, change);
 		else delete fields[field];
-		if (Object.keys(fields).length) out[key] = fields;
+		if (Object.keys(fields).length) setOwn(out, key, fields);
 		else delete out[key];
 		this.#choices.set(
 			this.#o.path(),

@@ -4,6 +4,7 @@ import type { ItemNotes } from './aui';
 import { keyCandidates } from './diff';
 import { isPlainObject } from './guards';
 import { isPrimitive } from './shape';
+import { setOwn } from './record';
 
 /**
  * Picks the field a list's items are told apart by, for notes kept by item: `by` when its values are
@@ -70,20 +71,20 @@ export function withNote(
 	const t = text.trim();
 	if (field === undefined || field === keyField) {
 		if (Object.keys(byField).some((f) => f !== keyField)) {
-			if (t) byField[keyField] = t;
+			if (t) setOwn(byField, keyField, t);
 			else delete byField[keyField];
-			out[key] = byField;
-		} else if (t) out[key] = t;
+			setOwn(out, key, byField);
+		} else if (t) setOwn(out, key, t);
 		else delete out[key];
 		return out;
 	}
-	if (t) byField[field] = t;
+	if (t) setOwn(byField, field, t);
 	else delete byField[field];
 	const fields = Object.keys(byField);
 	if (!fields.length) delete out[key];
 	else if (fields.length === 1 && fields[0] === keyField)
-		out[key] = byField[keyField];
-	else out[key] = byField;
+		setOwn(out, key, byField[keyField]);
+	else setOwn(out, key, byField);
 	return out;
 }
 

@@ -9,6 +9,7 @@ import { t } from '../i18n/index';
 /** Loads exifr when an image's file is read: a page that only shows data loads none of it. */
 const exifr = async () => (await import('exifr/dist/full.esm.mjs')).default;
 import { imageFormat, type Animation, type ImageFormat } from './image-format';
+import { setOwn } from '@arbitrary-ui/core/infer/record';
 
 type Tags = Record<string, unknown>;
 
@@ -55,7 +56,7 @@ function fromExif(t: Tags): Tags {
 			? `${make} ${model}`
 			: (model ?? make);
 	const set = (key: string, v: unknown) => {
-		if (v !== undefined) doc[key] = v;
+		if (v !== undefined) setOwn(doc, key, v);
 	};
 	set('taken', taken(t));
 	set('camera', camera);
@@ -116,7 +117,7 @@ export async function imageColumns(
 			height: formatCount(doc.height, undefined)
 		});
 	for (const k of ['taken', 'camera'])
-		if (doc[k] !== undefined) out[k] = doc[k];
+		if (doc[k] !== undefined) setOwn(out, k, doc[k]);
 	return out;
 }
 

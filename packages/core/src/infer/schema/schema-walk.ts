@@ -4,6 +4,7 @@
 import { EACH, type Path } from '../aui';
 import { isPlainObject } from '../guards';
 import { schemaDocs } from './schema-refs';
+import { assignOwn } from '../record';
 
 type Node = Record<string, unknown>;
 
@@ -56,7 +57,7 @@ export function schemaResolver(
 			}
 			if (Array.isArray(s.allOf)) {
 				const { allOf, ...rest } = s;
-				s = Object.assign(
+				s = assignOwn(
 					{},
 					...(allOf as unknown[]).map((a) => resolve(a, new Set(seen)) ?? {}),
 					rest

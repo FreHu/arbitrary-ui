@@ -16,6 +16,7 @@ import {
 } from '../aui';
 import { markdownHeadings, MarkdownDoc } from '../markdown';
 import { headingAnchors } from './heading-anchors';
+import { setOwn } from '../record';
 
 interface BlockNames {
 	/** Finds a block's place by its fence's name or `#` and its heading's anchor. */
@@ -118,7 +119,7 @@ export function placeBlockOptions(
 			|| under.every((s, i) => parsePattern(key)![i] === String(s))
 		)
 			delete out[key];
-		out[at] = { ...out[at], ...auiOptions[key] };
+		setOwn(out, at, { ...out[at], ...auiOptions[key] });
 	}
 	return out;
 }
@@ -172,7 +173,9 @@ export function blockEditPattern(
 	if (bareName(pattern)) return writtenKey(pattern);
 	for (const [key, at] of namedKeys(auiOptions, doc))
 		if (at === pattern) return key;
-	return pattern in auiOptions ? pattern : nameBlockPattern(pattern, doc);
+	return Object.hasOwn(auiOptions, pattern)
+		? pattern
+		: nameBlockPattern(pattern, doc);
 }
 
 /**

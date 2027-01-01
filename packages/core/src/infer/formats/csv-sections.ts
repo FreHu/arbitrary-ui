@@ -24,6 +24,7 @@ import {
 	type LaidRow,
 	type ReadOptions
 } from './csv';
+import { setOwn } from '../record';
 
 /**
  * Names what each line of a statement keyed by section is, in its second field: the header of the
@@ -249,7 +250,7 @@ export function readSections(
 					pathOf: (name) => [name]
 				}
 			);
-			tables[t.key] = read.rows[0];
+			setOwn(tables, t.key, read.rows[0]);
 			const said = valueOptionsOf(read, (name) => ['tables', t.key, name]);
 			stated = { ...stated, ...said.options };
 			unread.push(...said.unread);
@@ -288,7 +289,7 @@ export function readSections(
 				};
 			from += n;
 		}
-		tables[t.key] = read;
+		setOwn(tables, t.key, read);
 		parts.push({
 			at: ['tables', t.key],
 			rows: ['tables', t.key, 'rows'],

@@ -87,7 +87,7 @@ export function workFiles(
 			],
 			(schema) =>
 				!!webAddress(schema)
-				|| schema in doc.schemaFiles
+				|| Object.hasOwn(doc.schemaFiles, schema)
 				|| !!carried?.files.has(schema)
 		);
 	const files: ZipFile[] = [

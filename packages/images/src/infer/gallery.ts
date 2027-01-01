@@ -11,6 +11,7 @@ import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { compareNames } from '@arbitrary-ui/core/input/file-order';
 import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
 import { t } from '../i18n/index';
+import { setOwn } from '@arbitrary-ui/core/infer/record';
 
 type Image = Record<string, unknown>;
 
@@ -143,7 +144,7 @@ export function detailRows(
 			name: names[i]
 		};
 		const set = (k: string, v: unknown) => {
-			if (v !== undefined) cells[k] = v;
+			if (v !== undefined) setOwn(cells, k, v);
 		};
 		set('taken', takenOf(row));
 		set('modified', modifiedOf(row));

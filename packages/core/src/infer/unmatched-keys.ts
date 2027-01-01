@@ -9,6 +9,7 @@ import {
 	type FieldOptions,
 	type Path
 } from './aui';
+import { own } from './record';
 import { mapChildren } from './children';
 import { rowLists } from './diff';
 import { isPlainObject, valueAt } from './guards';
@@ -123,7 +124,7 @@ export function unmatchedKeys(
 	most = Infinity
 ): UnknownName[] {
 	const all = [...keys];
-	const inTexts = new Set(all.filter((k) => reachesTexts(auiOptions[k])));
+	const inTexts = new Set(all.filter((k) => reachesTexts(own(auiOptions, k))));
 	const found = new Map(
 		[true, false].flatMap((texts) =>
 			unmatchedAmong(
