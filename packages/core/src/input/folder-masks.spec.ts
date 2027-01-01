@@ -63,6 +63,14 @@ describe('masks of a folder’s aui.json', () => {
 		expect(said).toEqual([expect.stringContaining('“emial”')]);
 	});
 
+	it('are looked for in an embed however its path is written', async () => {
+		const { said } = await notes(
+			{ '$.blocks.p[].email': mask, '$.blocks.p[].phone': mask },
+			{ 'page.md': '[P](d//p.json "embed")', 'd/p.json': PEOPLE }
+		);
+		expect(said).toEqual([expect.stringContaining('phone')]);
+	});
+
 	it('say nothing where no file reads', async () => {
 		expect((await notes({ email: mask }, { 'a.json': '{' })).said).toEqual([]);
 	});

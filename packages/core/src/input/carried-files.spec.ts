@@ -2,12 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseMarkdown } from '../infer/markdown';
 import { HiddenValues } from './hidden-values';
 import { OverReadLimit } from './unreadable';
-import {
-	carriedFiles,
-	filesNamedIn,
-	relativePath,
-	stringsIn
-} from './carried-files';
+import { carriedFiles, filesNamedIn, relativePath } from './carried-files';
 
 const named = (text: string, files: string[], dir = '') => [
 	...filesNamedIn(text, dir, files)
@@ -74,18 +69,6 @@ describe('relativePath', () => {
 		expect(relativePath('a', 'a/b.csv')).toBe('b.csv');
 		expect(relativePath('a/x', 'b.csv')).toBe('../../b.csv');
 		expect(relativePath('a/x', 'a/y/b.csv')).toBe('../y/b.csv');
-	});
-});
-
-describe('stringsIn', () => {
-	it('collects keys and strings at any depth', () => {
-		expect(stringsIn({ a: ['x', { b: 'y' }], n: 1 })).toEqual([
-			'a',
-			'x',
-			'b',
-			'y',
-			'n'
-		]);
 	});
 });
 
@@ -204,6 +187,26 @@ describe('carriedFiles', () => {
 				expect(text, path).toContain('Ann');
 				expect(text, path).not.toContain('ann@');
 			}
+		});
+
+		it('leaves a file the aui file or the schema of a linked one only mentions', async () => {
+			const files = {
+				'a.json': '[{"n":1}]',
+				'a.aui.json':
+					'{ "n": { "label": "Not salaries.json", "link": "\'guide.md#n\' + n" } }',
+				'a.schema.json':
+					'{ "description": "salaries.json", "items": { "$ref": "defs/n.json" } }',
+				'defs/n.json': '{ "title": "See salaries.json" }',
+				'guide.md': '# Guide',
+				...secret
+			};
+			expect(await carry(files, parseMarkdown('[A](a.json)'))).toEqual([
+				'a.aui.json',
+				'a.json',
+				'a.schema.json',
+				'defs/n.json',
+				'guide.md'
+			]);
 		});
 
 		it('leaves one that only a masked value names, in a file that goes too', async () => {

@@ -160,6 +160,23 @@ describe('the files data shows or links to', () => {
 		).toEqual(['a.csv']);
 	});
 
+	it('are the paths in a text of JSON, which the page opens', () => {
+		const json = JSON.stringify({
+			items: [
+				{ photo: 'img/p.png' },
+				{ note: 'not a.csv', inner: '["b.json"]' }
+			]
+		});
+		for (const payload of [json, btoa(json)])
+			expect(filesOf({ payload }), payload).toEqual([
+				{ path: 'img/p.png', written: 'img/p.png', shown: true },
+				{ path: 'b.json', written: 'b.json', shown: false }
+			]);
+		expect(paths(inText('| x |\n| - |\n| {"photo":"img/p.png"} |'))).toEqual([
+			'img/p.png'
+		]);
+	});
+
 	it('are looked for once in parts that repeat', () => {
 		let value: unknown = { f: 'a.csv' };
 		for (let i = 0; i < 60; i++) value = [value, value];

@@ -2,7 +2,7 @@
 // alone in its paragraph. The title is what marks it: GitHub and every other viewer keep it a working link,
 // the title only a tooltip there. Reading the file it names is the viewer's, through its host.
 import { rootPattern, type AuiOptions, type Path } from '../aui';
-import { localPath } from '../guards';
+import { localPath, resolvedSegments } from '../guards';
 import { MarkdownDoc } from '../markdown';
 import { placeBlockOptions } from './markdown-options';
 import { readerKindOf } from '../file-names';
@@ -30,7 +30,7 @@ export const embedMaxBytes = (path: string) =>
 /** Holds a link that shows the file it names in place of itself. */
 export interface MarkdownEmbed {
 	kind: 'embed';
-	/** Holds the file's path from the document's folder: `data/timings.csv`. */
+	/** Holds the file's path from the document's folder, without `./` and `//`: `data/timings.csv`. */
 	path: string;
 	/** Holds the link's address as written, for the link that stays beside the data. */
 	href: string;
@@ -51,8 +51,12 @@ export function embedTarget(
 	anyKind = false
 ): Pick<MarkdownEmbed, 'path' | 'name'> | undefined {
 	const raw = urlPath(href);
-	const path = raw === undefined ? undefined : localPath(raw);
-	if (!path || !(anyKind || embedsByName(path))) return undefined;
+	const local = raw === undefined ? undefined : localPath(raw);
+	if (!local || !(anyKind || embedsByName(local))) return undefined;
+	// Worked out here, so every lookup of the file compares one spelling: `d//t.csv` and `d/./t.csv` are `d/t.csv`.
+	const path = local.endsWith('/')
+		? local
+		: (resolvedSegments(local, false)?.join('/') ?? local);
 	return { path, name: fileStem(baseName(path)) };
 }
 

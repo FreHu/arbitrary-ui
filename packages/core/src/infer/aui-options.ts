@@ -679,7 +679,8 @@ const recordOfOneOf = <V extends string>(
 			type: 'object',
 			additionalProperties: { enum: [...values] }
 		}),
-		examples
+		examples,
+		{ formula: false }
 	);
 
 const isText = (v: unknown) => (typeof v === 'string' ? v : undefined);
@@ -716,7 +717,8 @@ function formulasByColumn() {
 		{
 			valid: [{ total: 'price * qty' }],
 			invalid: [{ '': 'price' }, { total: '  ' }, { total: 5 }, ['price']]
-		}
+		},
+		{ formula: true }
 	);
 }
 
@@ -727,10 +729,15 @@ function formulasByColumn() {
  */
 export const OPTIONS = {
 	/** Shows this name for the field or column instead of its key; in every language given. */
-	label: custom(wordingOf, wordingRules, {
-		valid: ['Amount', { en: 'Amount', cs: 'Částka' }, { 'cs-CZ': 'Částka' }],
-		invalid: [5, { english: 'Amount' }, { en: 5 }]
-	}),
+	label: custom(
+		wordingOf,
+		wordingRules,
+		{
+			valid: ['Amount', { en: 'Amount', cs: 'Částka' }, { 'cs-CZ': 'Částka' }],
+			invalid: [5, { english: 'Amount' }, { en: 5 }]
+		},
+		{ formula: false }
+	),
 	/**
 	 * Hides the field's name where it sits beside its value: in cards, a row's detail and an object's
 	 * fields. Screen readers still hear it; a table column keeps its header.
@@ -753,7 +760,7 @@ export const OPTIONS = {
 			invalid: ['', '  ', 5],
 			readerOnly: ['$[']
 		},
-		{ root: true }
+		{ formula: false, root: true }
 	),
 	/** Picks the field that names these objects in summaries and detail labels, e.g. "method". */
 	title: text(),
@@ -768,7 +775,8 @@ export const OPTIONS = {
 	detail: custom<boolean | 'closed'>(
 		(v) => (typeof v === 'boolean' || v === 'closed' ? v : undefined),
 		() => ({ anyOf: [{ type: 'boolean' }, { const: 'closed' }] }),
-		{ valid: [true, false, 'closed'], invalid: ['open', 1] }
+		{ valid: [true, false, 'closed'], invalid: ['open', 1] },
+		{ formula: false }
 	),
 	/** On the table, puts every column below its row, each row a card; a column's own `detail` wins. */
 	cards: flag(),
@@ -782,11 +790,16 @@ export const OPTIONS = {
 	 * stays as written; values are encoded for where they land (formula/link.ts). Checked when it runs,
 	 * as `compute`'s formulas are.
 	 */
-	link: custom(parseLink, () => ({ type: 'string', pattern: '\\S' }), {
-		valid: ["'https://store.steampowered.com/app/' + appId", 'path'],
-		invalid: ['', '  ', 5],
-		readerOnly: ["'https://x/' +", 'nope(id)']
-	}),
+	link: custom(
+		parseLink,
+		() => ({ type: 'string', pattern: '\\S' }),
+		{
+			valid: ["'https://store.steampowered.com/app/' + appId", 'path'],
+			invalid: ['', '  ', 5],
+			readerOnly: ["'https://x/' +", 'nope(id)']
+		},
+		{ formula: true }
+	),
 	/**
 	 * With `format: "code"`: names the code's language by its file's extension (`ts`, `css`), said rather
 	 * than guessed. `icu` needs no format: the text stays text, its placeholders colored.
@@ -813,7 +826,8 @@ export const OPTIONS = {
 			valid: ['bold', ['h2', 'bold'], ['italic']],
 			invalid: ['h7', [], ['bold', 'bold'], 5],
 			readerOnly: [['h1', 'h2']]
-		}
+		},
+		{ formula: false }
 	),
 	/**
 	 * Sets where a table cell's value too wide for its column loses characters: `middle` keeps its end
@@ -854,7 +868,8 @@ export const OPTIONS = {
 		(v) =>
 			typeof v === 'number' && Number.isFinite(v) && v !== 0 ? v : undefined,
 		() => ({ type: 'number', not: { const: 0 } }),
-		{ valid: [10000, 0.001, -1], invalid: [0, '10'] }
+		{ valid: [10000, 0.001, -1], invalid: [0, '10'] },
+		{ formula: false }
 	),
 	/** Forces how a structure is laid out. */
 	view: oneOf<View>(views),
@@ -873,7 +888,8 @@ export const OPTIONS = {
 		{
 			valid: [['id', '...', 'customer.name'], ['…'], []],
 			invalid: [['id', 5], 'id']
-		}
+		},
+		{ formula: false }
 	),
 	/**
 	 * Adds a table column per formula, by name: `{ "total": "price * qty" }`. The formulas are our own
@@ -905,7 +921,8 @@ export const OPTIONS = {
 		{
 			valid: [['departments', 'projects']],
 			invalid: [[], [''], 'departments']
-		}
+		},
+		{ formula: false }
 	),
 	/** Holds a table column's width in px, as dragging its edge sets it. */
 	width: whole(1, MAX_WIDTH),
@@ -945,7 +962,8 @@ export const OPTIONS = {
 				{ E1: { a: { from: 1, to: 2, why: 'x' } } },
 				{ E1: 5 }
 			]
-		}
+		},
+		{ formula: false }
 	),
 	/**
 	 * On a list: notes on its items, by each item's key, the field its items are told apart by (see
@@ -967,7 +985,8 @@ export const OPTIONS = {
 		{
 			valid: [{ E09: 'Left', E17: { salary: 'Raise' } }],
 			invalid: [{ E09: 5 }, { E17: { salary: 5 } }, 'Left']
-		}
+		},
+		{ formula: false }
 	),
 	/** Sets how many items a table page holds. */
 	pageSize: whole(PAGE_SIZES.min, PAGE_SIZES.max),
@@ -992,7 +1011,8 @@ export const OPTIONS = {
 			valid: ['UTC', 'Europe/Prague'],
 			invalid: [5],
 			readerOnly: ['Mars/Olympus', '']
-		}
+		},
+		{ formula: false }
 	),
 	/**
 	 * Names the locale the file writes its numbers, dates and words in: "de-DE" for 1.234,50 and 15.03.2024. On
@@ -1006,7 +1026,7 @@ export const OPTIONS = {
 			invalid: [5],
 			readerOnly: ['german', '', 'bs-BA', 'de_DE']
 		},
-		{ root: true }
+		{ formula: false, root: true }
 	),
 	/** Says which character a column writes before its decimals, over the file's locale: `1.420` is 1.42 with ".". */
 	sourceDecimalSeparator: oneOf(DECIMAL_MARKS),
@@ -1041,7 +1061,8 @@ export const OPTIONS = {
 				[5, 1],
 				[3, 3]
 			]
-		}
+		},
+		{ formula: false }
 	),
 	/** Convert a money column to one currency for totals, sorting and charts. */
 	convert: custom(
@@ -1076,7 +1097,8 @@ export const OPTIONS = {
 				{ rates: {} },
 				'EUR'
 			]
-		}
+		},
+		{ formula: false }
 	),
 	/** With `view: "tiles"`: sets how big the tiles are; unset, medium. */
 	tileSize: oneOf(TILE_SIZES),
@@ -1140,7 +1162,8 @@ export const OPTIONS = {
 				{ x: 'a', y: 'b', z: 1 },
 				{ x: 'a', y: 'b', split: { z: 1 } }
 			]
-		}
+		},
+		{ formula: false }
 	),
 	/** Gives what a value reads as, e.g. { "P": "Paid" }, in every language given; the value itself shows on hover. */
 	values: custom(
@@ -1149,7 +1172,8 @@ export const OPTIONS = {
 		{
 			valid: [{ P: 'Paid' }, { P: { en: 'Paid', cs: 'Zaplaceno' } }],
 			invalid: [{ P: 5 }, 'Paid']
-		}
+		},
+		{ formula: false }
 	),
 	/** Shows above the table how this date column's moments fall on the week: a weekday × hour heatmap. */
 	weekHours: column(),
@@ -1197,7 +1221,8 @@ export const OPTIONS = {
 				[{ by: 'amount', dir: 'up' }],
 				[{ by: 'amount', x: 1 }]
 			]
-		}
+		},
+		{ formula: false }
 	),
 	/** Filters the column when the table opens (filterFromOption reads it against the column). */
 	filter: custom(
@@ -1285,7 +1310,8 @@ export const OPTIONS = {
 				'all',
 				[{ a: 1 }]
 			]
-		}
+		},
+		{ formula: false }
 	),
 	/** Shows a chart above a grouped table. */
 	chart: oneOf(CHARTS),
@@ -1319,7 +1345,8 @@ export const OPTIONS = {
 				{ column: 'weight', unit: 'kg' }
 			],
 			invalid: ['', { column: 'amount' }, { column: '', currency: 'EUR' }, 5]
-		}
+		},
+		{ formula: false }
 	),
 	/** Picks the column whose values stack within each bar. */
 	split: column(),
@@ -1376,7 +1403,8 @@ export const OPTIONS = {
 				{ unknown: 1 },
 				{ trim: 'yes' }
 			]
-		}
+		},
+		{ formula: false }
 	)
 };
 

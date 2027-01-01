@@ -38,6 +38,11 @@ export interface Option<T> {
 	read(v: unknown): T | undefined | Refusal;
 	/** Takes the option only on `$`, the whole document. */
 	root?: true;
+	/**
+	 * Says the option holds formulas, which may give a file's path: an export carries a file one names. Any other text
+	 * only mentions it (input/option-files.ts). Stated for every option that holds text of its own.
+	 */
+	formula: boolean;
 	examples: Examples;
 }
 
@@ -51,6 +56,7 @@ export type OptionValue<O> = O extends Option<infer T> ? T : never;
 
 /** Defines an option of any text. */
 export const text = (o: { root?: true } = {}): Option<string> => ({
+	formula: false,
 	rules: () => ({ type: 'string' }),
 	read: (v) => (typeof v === 'string' ? v : undefined),
 	...(o.root && { root: true }),
@@ -59,6 +65,7 @@ export const text = (o: { root?: true } = {}): Option<string> => ({
 
 /** Defines an option that names a table column by its key. */
 export const column = (): Option<ColumnKey> => ({
+	formula: false,
 	rules: () => ({ type: 'string' }),
 	read: (v) => (typeof v === 'string' ? columnKey(v) : undefined),
 	examples: { valid: ['amount', 'customer.name'], invalid: [5, ['amount']] }
@@ -66,6 +73,7 @@ export const column = (): Option<ColumnKey> => ({
 
 /** Defines an option that is true or false. */
 export const flag = (): Option<boolean> => ({
+	formula: false,
 	rules: () => ({ type: 'boolean' }),
 	read: (v) => (typeof v === 'boolean' ? v : undefined),
 	examples: { valid: [true, false], invalid: ['true', 1] }
@@ -73,6 +81,7 @@ export const flag = (): Option<boolean> => ({
 
 /** Defines an option of a whole number from `min` to `max`. */
 export const whole = (min: number, max: number): Option<number> => ({
+	formula: false,
 	rules: () => ({ type: 'integer', minimum: min, maximum: max }),
 	read: (v) =>
 		typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max
@@ -93,6 +102,7 @@ export function oneOf<V extends string>(
 ): ChoiceOption<V> {
 	const list = typeof values === 'function' ? values : () => values;
 	return {
+		formula: false,
 		rules: () => ({ enum: [...list()] }),
 		read: (v) => (isOneOf(list(), v) ? v : undefined),
 		values: list,
@@ -102,11 +112,11 @@ export function oneOf<V extends string>(
 
 /**
  * Defines an option whose reader checks what the builders above can't: a shape of its own, or a meaning
- * (a query, a time zone). Its examples must show both readAui and the schema agree, and what only readAui refuses.
+ * (a query, a time zone). `o` says whether it holds formulas (Option.formula). Its examples must show both readAui and the schema agree, and what only readAui refuses.
  */
 export const custom = <T>(
 	read: (v: unknown) => T | undefined | Refusal,
 	rules: () => JsonSchema,
 	ex: Examples,
-	o: { root?: true } = {}
-): Option<T> => ({ rules, read, examples: ex, ...(o.root && { root: true }) });
+	o: { formula: boolean; root?: true }
+): Option<T> => ({ rules, read, examples: ex, ...o });

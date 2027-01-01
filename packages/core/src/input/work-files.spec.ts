@@ -126,34 +126,73 @@ describe('workFiles', () => {
 	});
 });
 
-it('a folder’s aui file goes with what it says of a file the document embeds from a folder below', async () => {
-	const files: Record<string, string> = {
-		'd/t.csv': 'email,ms\nann@example.com,1\n'
-	};
-	const text = '[T](d/t.csv "embed")\n';
-	const aui =
-		'{ "email": { "mask": "redact" }, "ms": { "label": "Took" }, "client": { "label": "Client" } }';
+it.each(['d/t.csv', 'd//t.csv', 'd/./t.csv'])(
+	'a folder’s aui file goes with what it says of a file the document embeds from a folder below: %s',
+	async (path) => {
+		const files: Record<string, string> = {
+			'd/t.csv': 'email,ms\nann@example.com,1\n'
+		};
+		const text = `[T](${path} "embed")\n`;
+		const aui =
+			'{ "email": { "mask": "redact" }, "ms": { "label": "Took" }, "client": { "label": "Client" } }';
+		const { files: zipped } = await workFilesWith(
+			doc({
+				name: 'note.md',
+				text,
+				value: parseResponse(text, 'note.md').value,
+				auiOptions: parseAui(aui).auiOptions,
+				folderAui: [{ path: 'aui.json', text: aui }]
+			}),
+			{
+				files: Object.keys(files),
+				read: (p) =>
+					Promise.resolve(
+						p in files ? new TextEncoder().encode(files[p]) : undefined
+					)
+			}
+		);
+		const beside = zipped.find((f) => f.name === 'aui.json');
+		expect(parseJson(String(beside?.data ?? '{}'))).toEqual({
+			email: { mask: 'redact' },
+			ms: { label: 'Took' }
+		});
+	}
+);
+
+it('a zip takes a file the aui file’s options use, and none its words or comments mention', async () => {
+	const files = ['a.png', 'b.png', 's.json', 'money.json', 'salaries.json'];
+	const auiText = `{
+		// salaries.json stays here
+		"$": {
+			"heading": "Team costs, without salaries.json",
+			"notes": { "Ann": "See salaries.json" },
+			"schema": "s.json",
+			"compute": { "icon": "if(n > 1, 'a.png', './b.png')", "why": "'not salaries.json'" }
+		},
+		"n": { "label": "salaries.json", "description": "salaries.json", "values": { "1": "salaries.json" } }
+	}`;
 	const { files: zipped } = await workFilesWith(
-		doc({
-			name: 'note.md',
-			text,
-			value: parseResponse(text, 'note.md').value,
-			auiOptions: parseAui(aui).auiOptions,
-			folderAui: [{ path: 'aui.json', text: aui }]
-		}),
+		doc({ name: 'd.json', text: '[{"n":1}]', value: [{ n: 1 }], auiText }),
 		{
-			files: Object.keys(files),
+			files,
 			read: (p) =>
 				Promise.resolve(
-					p in files ? new TextEncoder().encode(files[p]) : undefined
+					files.includes(p)
+						? new TextEncoder().encode(
+								p === 's.json'
+									? '{"description":"salaries.json","items":{"$ref":"money.json#/x"}}'
+									: '{}'
+							)
+						: undefined
 				)
 		}
 	);
-	const beside = zipped.find((f) => f.name === 'aui.json');
-	expect(parseJson(String(beside?.data ?? '{}'))).toEqual({
-		email: { mask: 'redact' },
-		ms: { label: 'Took' }
-	});
+	expect(
+		zipped
+			.map((f) => f.name)
+			.filter((n) => files.includes(n))
+			.sort()
+	).toEqual(['a.png', 'b.png', 'money.json', 's.json']);
 });
 
 describe('data with masks', () => {

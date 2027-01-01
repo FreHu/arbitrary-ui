@@ -17,7 +17,10 @@ import type { ReadBytes } from './text-in';
 import { maskedText, masksOf, optionsBeside } from './masked-file';
 import type { FolderAui } from './read-beside';
 import { companionName, dataStem, FOLDER_AUI, sidecarNames } from './sidecar';
+import { readLoosely } from '../infer/aui-edit';
+import { FolderFiles } from './document-files';
 import { extensionStart } from './file-name';
+import { optionFiles } from './option-files';
 import type { ZipFile } from './zip';
 
 /** Holds a document in the app: the data's text and what lies beside it. */
@@ -156,9 +159,14 @@ export async function workFilesWith(
 	if (!folder?.files.length) return { files: workFiles(doc), notes: [] };
 	const hidden = new HiddenValues();
 	const { data, value } = maskedWork(doc, hidden);
-	const carried = await carriedFiles([doc.auiText], folder.files, folder.read, {
+	const carried = await carriedFiles([], folder.files, folder.read, {
 		value,
 		auiOptions: doc.auiOptions,
+		named: optionFiles(
+			readLoosely(doc.auiText),
+			'',
+			new FolderFiles(folder.files)
+		),
 		hidden,
 		locale,
 		holds: [doc.name]

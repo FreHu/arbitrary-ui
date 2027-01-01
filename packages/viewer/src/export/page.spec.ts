@@ -365,6 +365,39 @@ describe('files an exported page carries', () => {
 		expect(pathsIn(html).sort()).toEqual(['other.csv', 'song.flac']);
 	});
 
+	it('carries none too large however its path is written', async () => {
+		const big = new Uint8Array(EMBED_MAX_BYTES + 1).fill(97);
+		const html = await exportHtml(
+			{ js: '', css: '' },
+			doc(md('[Big](d//big.csv "embed")')),
+			{
+				folder: {
+					files: ['d/big.csv'],
+					read: (p) => Promise.resolve(/big\.csv$/.test(p) ? big : undefined)
+				}
+			}
+		);
+		expect(pathsIn(html)).toEqual([]);
+	});
+
+	it('carries a file an option’s formula names, and none its words mention', async () => {
+		const html = await exportHtml(
+			{ js: '', css: '' },
+			{
+				...doc([{ name: 'a' }]),
+				auiOptions: {
+					$: {
+						heading: 'Costs, without secret.csv',
+						compute: { song: "if(name == 'a', 'song.flac', '')" }
+					},
+					name: { label: 'Not other.csv', description: 'secret.csv' }
+				}
+			},
+			{ folder: fromFolder }
+		);
+		expect(pathsIn(html)).toEqual(['song.flac']);
+	});
+
 	it('carries no file whose name a mask covers', async () => {
 		const html = await exportHtml(
 			{ js: '', css: '' },
@@ -389,6 +422,31 @@ describe('files an exported page carries', () => {
 		expect(await bytes('song.flac')).toEqual(folder['song.flac']);
 		expect(await bytes('shader.frag')).toEqual(folder['shader.frag']);
 		expect(await read('other.csv')).toBeUndefined();
+	});
+
+	it('gives the page a file by any way its path is written', async () => {
+		const files = { 'i/a.png': enc.encode('a') };
+		const html = await exportHtml(
+			{ js: '', css: '' },
+			doc(md('![A](./i/a.png)')),
+			{
+				folder: {
+					files: Object.keys(files),
+					read: (p) => Promise.resolve(p === 'i/a.png' ? files[p] : undefined)
+				}
+			}
+		);
+		const read = carriedFile(pageOf(html).page);
+		for (const path of [
+			'i/a.png',
+			'./i/a.png',
+			'i//a.png',
+			'i/./a.png',
+			'/i/a.png',
+			'x/../i/a.png'
+		])
+			expect(await (await read(path))?.text(), path).toBe('a');
+		expect(await read('../i/a.png')).toBeUndefined();
 	});
 
 	it('waits for a file the page is still reading', async () => {

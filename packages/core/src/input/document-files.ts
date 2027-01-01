@@ -11,6 +11,7 @@ import {
 } from '../infer/markdown';
 import { placedOptions } from '../infer/as-shown';
 import { formatValue } from '../infer/values';
+import { openedText } from '../infer/values/mask';
 import { isImageLink } from '../infer/values/media';
 import { own } from '../infer/record';
 import { fileTypeOf, valueKinds } from '../plugins';
@@ -168,7 +169,7 @@ function looksNamed(v: string): 'file' | undefined {
 /**
  * Lists every place a document shows or links to something, in its order. Markdown: its links, images and embeds, those
  * in its own HTML too, and what a plugin draws a fenced block from. Data: each value that `named` says is a path as a
- * whole, and the links of a text shown as markdown. `at` says where `value` sits in the document its options are for.
+ * whole, those in a text of JSON too, and the links of a text shown as markdown. `at` says where `value` sits in the document its options are for.
  */
 function references(
 	value: unknown,
@@ -212,6 +213,8 @@ function references(
 			});
 		} else if (MAY_LINK.test(v) && shownAs(key, v, parent).kind === 'markdown')
 			addReferences(markdownReferences(v));
+		// The page opens a text of JSON, and draws what is in it.
+		else for (const part of openedText(v)?.parts ?? []) walk(part, key, parent);
 	};
 	// Shared parts (a YAML alias, a resolved `$ref`) are read once.
 	const seen = new Set<object>();

@@ -27,10 +27,11 @@ import {
 	documentFiles,
 	FolderFiles
 } from '@arbitrary-ui/core/input/document-files';
+import { folderPath } from '@arbitrary-ui/core/input/folder-path';
+import { optionFiles } from '@arbitrary-ui/core/input/option-files';
 import {
 	carriedFiles,
-	carriedNotes,
-	stringsIn
+	carriedNotes
 } from '@arbitrary-ui/core/input/carried-files';
 import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
 import { type CarriedFile } from '@arbitrary-ui/core/input/masked-file';
@@ -323,7 +324,10 @@ export function carriedFile(
 				s.getAttribute(FILE_PATH) === path
 				&& (page.readyState !== 'loading' || !!s.nextElementSibling)
 		);
-	return (path) => {
+	return (written) => {
+		// As the app's hosts find it: `./i/a.png` is `i/a.png`.
+		const path = folderPath('', written);
+		if (path === undefined) return Promise.resolve(undefined);
 		const known = read.get(path);
 		if (known) return known;
 		const blob = (async () => {
@@ -489,11 +493,7 @@ export async function exportParts(
 	const referred = new Map<string, ReadonlySet<string>>();
 	const { files, ...carriedSaid } = folder?.files.length
 		? await carriedFiles(
-				[
-					...stringsIn(onlyUsed(doc.auiOptions, used)),
-					doc.css,
-					doc.hostCss ?? ''
-				],
+				[doc.css, doc.hostCss ?? ''],
 				folder.files,
 				folder.read,
 				{
@@ -502,6 +502,11 @@ export async function exportParts(
 					hidden,
 					schemaOptions: doc.schemaOptions,
 					path: doc.path,
+					named: optionFiles(
+						onlyUsed(doc.auiOptions, used),
+						'',
+						new FolderFiles(folder.files)
+					),
 					locale: doc.format.locale,
 					holds: folder.holds,
 					referred
