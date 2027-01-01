@@ -23,10 +23,9 @@ export function localFileProblem(
 	{ named = true } = {}
 ): string {
 	if (reason !== undefined) {
-		const why = reasonOf(reason);
 		return named
-			? t('value.localUnreadable', { path, reason: why })
-			: t('value.imageUnreadable', { reason: why });
+			? t('value.localUnreadable', { path, reason: reasonOf(reason) })
+			: t('value.imageUnreadable', { reason: reasonOf(reason) });
 	}
 	if (s.openedAlone) return t('link.noFolder', { file: path });
 	return named ? t('value.localMissing', { path }) : t('value.imageMissing');
