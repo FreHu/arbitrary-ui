@@ -141,6 +141,28 @@ describe('what is open in the list and the diagram', () => {
 	});
 });
 
+describe('a linked document changed on disk while another view showed', () => {
+	it('lists its new links once the structure shows again', async () => {
+		await atStructure();
+		await page
+			.getByRole('button', { name: t('linked.open', { file: 'b.md' }) })
+			.click();
+		await expect.poll(names).toEqual(['sums', 'a.md', 'b.md', 'a.md']);
+		await button(t('app.preview')).click();
+		await rememberFolder({ ...FILES, 'b.md': '[d](d.json) [x](gone.md)' });
+		await button(t('common.structure')).click();
+		await expect
+			.poll(names)
+			.toEqual([
+				'sums',
+				'a.md',
+				'b.md',
+				'd.json',
+				`gone.md ${t('linked.notFound')}`
+			]);
+	});
+});
+
 describe('the steps of history around the list', () => {
 	const panes = () => new URLSearchParams(location.search).get('panes');
 	const file = () => new URLSearchParams(location.search).get('file');

@@ -263,6 +263,58 @@ describe('the diagram of linked files', () => {
 	});
 });
 
+describe('the documents open as a view comes back', () => {
+	const FILES = {
+		'a.md': '[b](b.md) [c](c.md)',
+		'b.md': '[d](d.md)',
+		'c.md': '[e](e.md)',
+		'd.md': '',
+		'e.md': ''
+	};
+
+	it('show as they were, then as their files are now', async () => {
+		const files: Record<string, string> = { ...FILES };
+		const { model, lines } = await opened(files, 'a.md');
+		await model.expandAll(undefined, true);
+		const { reads } = model;
+		const place = model.place();
+		files['b.md'] = '[e](e.md)';
+		delete files['e.md'];
+		delete files['d.md'];
+		await model.restore(place, reads);
+		expect(shown(lines())).toEqual([
+			'# linked 2',
+			'b.md >',
+			'  d.md >',
+			'c.md >',
+			'  e.md >'
+		]);
+		await model.readAgain();
+		expect(shown(lines())).toEqual([
+			'# linked 2',
+			'b.md >',
+			'  e.md missing',
+			'c.md >',
+			'  e.md missing'
+		]);
+		delete files['c.md'];
+		await model.readAgain();
+		expect(shown(lines()).slice(3)).toEqual(['c.md >', '  (failed)']);
+	});
+
+	it('are each read once', async () => {
+		const { model, reads } = await opened(
+			{ ...FILES, 'c.md': '[b](b.md)' },
+			'a.md'
+		);
+		await model.expandAll(undefined, true);
+		await model.expandAll(undefined, true);
+		reads.length = 0;
+		await model.readAgain();
+		expect(reads.toSorted()).toEqual(['/b.md', '/c.md', '/d.md']);
+	});
+});
+
 describe('Expand all', () => {
 	const ring = (n: number) =>
 		Object.fromEntries(

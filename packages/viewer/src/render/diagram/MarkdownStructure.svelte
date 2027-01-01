@@ -272,6 +272,7 @@
 	) {
 		await model.restore(at, reads);
 		wanted = at;
+		if (reads) await model.readAgain();
 	}
 	const before = untrack(() => listed.get(doc)?.());
 	$effect.pre(() => {

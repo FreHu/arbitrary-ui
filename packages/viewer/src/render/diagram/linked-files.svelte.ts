@@ -141,8 +141,15 @@ export type Read =
 	/** Holds what the host threw, where it did. */
 	| { kind: 'failed'; error?: unknown }
 	/** Left unread: reading it would freeze the page (markdownCheck). */
-	| { kind: 'slow' }
-	| ({ kind: 'read' } & LinkedFiles);
+	| { kind: 'slow'; from: Source }
+	| ({ kind: 'read'; from: Source } & LinkedFiles);
+
+/** Holds the text a linked document was read from, so the same text isn't read again. */
+interface Source {
+	text: string;
+	/** Is unset where the text was left unread. */
+	doc?: MarkdownDoc;
+}
 
 /** Holds a file where it is listed: one named by two documents is listed under each. */
 export interface FileNode {
@@ -223,24 +230,38 @@ export class LinkedFilesModel {
 		return new Map(this.#read);
 	}
 
-	/** Opens what `place` found open, each document read anew but those in `reads`. */
+	/** Opens what `place` found open, each document as `reads` has it (readAgain), or else read anew. */
 	async restore(
 		{ open, more, web }: LinkedPlace,
 		reads?: ReadonlyMap<string, Read>
 	): Promise<void> {
 		this.reset();
 		for (const [key, read] of reads ?? [])
-			if (read.kind === 'read') this.#read.set(key, read);
+			if (read.kind === 'read' || read.kind === 'slow')
+				this.#read.set(key, read);
 		this.webOpen = web;
 		for (const [of, count] of more) this.more.set(of, count);
 		for (const id of open) this.open.add(id);
-		// Read once, in how many places it is open.
-		const keys = open.map(keyOf);
-		await Promise.all(
-			keys
-				.filter((k, i) => keys.indexOf(k) === i && !this.#read.has(k))
-				.map((key) => this.#readInto(key))
-		);
+		await this.#readAll(open.map(keyOf).filter((k) => !this.#read.has(k)));
+	}
+
+	/** Reads the open documents again, as their files and what they link to may have changed: what was read shows until then. */
+	readAgain(): Promise<void> {
+		return this.#readAll([...this.open].map(keyOf));
+	}
+
+	/** Reads the documents at `paths`, each once, a few at a time; stops where everything was closed. */
+	async #readAll(paths: readonly string[]): Promise<void> {
+		const closed = this.#closed;
+		const once = paths.filter((p, i) => paths.indexOf(p) === i);
+		for (
+			let i = 0;
+			i < once.length && closed === this.#closed;
+			i += READ_AT_ONCE
+		)
+			await Promise.all(
+				once.slice(i, i + READ_AT_ONCE).map((path) => this.#readInto(path))
+			);
 	}
 
 	/** Lists the files of the document shown, or those under `of`, in their document's order. */
@@ -308,12 +329,7 @@ export class LinkedFilesModel {
 				fresh.push(node);
 			}
 			left -= fresh.length;
-			for (let i = 0; i < fresh.length; i += READ_AT_ONCE)
-				await Promise.all(
-					fresh
-						.slice(i, i + READ_AT_ONCE)
-						.map(({ file }) => this.#readInto(file.key))
-				);
+			await this.#readAll(fresh.map(({ file }) => file.key));
 			if (closed !== this.#closed) return true;
 			// Opened together once read: the list and the drawing move once a level.
 			for (const { id } of fresh) this.open.add(id);
@@ -336,12 +352,20 @@ export class LinkedFilesModel {
 				this.open.delete(id);
 	}
 
+	/** Counts the readings begun of each document: one that ends after a later one is dropped. */
+	// Never drawn from: not state.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	readonly #begun = new Map<string, number>();
+
 	async #readInto(path: string) {
+		const begun = (this.#begun.get(path) ?? 0) + 1;
+		this.#begun.set(path, begun);
 		const read = await this.#readFile(path).catch((e: unknown): Read => ({
 			kind: 'failed',
 			error: e
 		}));
-		this.#read.set(path, read);
+		if (begun === this.#begun.get(path) || !this.#read.has(path))
+			this.#read.set(path, read);
 	}
 
 	async #readFile(path: string): Promise<Read> {
@@ -349,8 +373,14 @@ export class LinkedFilesModel {
 		const file = await localFile?.(`/${path}`);
 		if (!file || file.size > embedMaxBytes(path)) return { kind: 'failed' };
 		const text = await textOfBlob(file);
-		if (!(await markdownCheck.readable(text, path))) return { kind: 'slow' };
-		const doc = parseMarkdown(text);
+		const last = this.#read.get(path);
+		let from = last && 'from' in last ? last.from : undefined;
+		if (from?.text !== text)
+			from = (await markdownCheck.readable(text, path))
+				? { text, doc: parseMarkdown(text) }
+				: { text };
+		const { doc } = from;
+		if (!doc) return { kind: 'slow', from };
 		const beside = await optionsBeside(path, async (p) => {
 			const found = await localFile?.(`/${p}`);
 			return found && bytesOf(found);
@@ -363,6 +393,7 @@ export class LinkedFilesModel {
 		const hrefs = links.map((l) => (l.web ? l.href : fromRoot(path, l.href)));
 		return {
 			kind: 'read',
+			from,
 			...linkedFiles(links, await linkPlaces?.(hrefs), hrefs, unmasked)
 		};
 	}
