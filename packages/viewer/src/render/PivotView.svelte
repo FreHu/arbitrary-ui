@@ -137,6 +137,7 @@
 			field,
 			here: placesOf(field) > 1 ? sidePattern(path, at.path) : undefined,
 			label: labels.lineLabel(row),
+			everywhere: labels.nameLabel(field),
 			pairs,
 			focus: others.includes(column)
 				? [line.cells[first], line.cells[column]]
@@ -292,7 +293,7 @@
 		{comparison}
 		{path}
 		fields={alwaysDiffer}
-		keyNotes={pivotKeyNotes(value, under)}
+		keyNotes={pivotKeyNotes(value, under, labels.nameLabel)}
 		{rules}
 		label={labels.nameLabel}
 	/>

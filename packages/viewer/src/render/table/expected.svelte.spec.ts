@@ -85,6 +85,79 @@ describe('a field the aui file names, in a comparison', () => {
 		expect(text()).toContain(t('patch.columnRemoved', { column: label }));
 	});
 
+	it('is not given to a rule on every field of its name, where others are named apart', async () => {
+		const side = (name: string) => ({ customer: { name }, order: { name } });
+		await show(
+			{ before: side('a'), after: side('b') },
+			auiOf(
+				JSON.stringify({
+					$: { view: 'pivot' },
+					'$.*.customer.name': { label: 'Customer name' },
+					'$.*.order.name': { label: 'Order name' }
+				})
+			)
+		);
+		rightClick(document.querySelector('.au-table tbody .au-td:last-child')!);
+		const menu = page.getByRole('menu');
+		await expect
+			.element(
+				menu.getByText(t('compare.fieldHeading', { field: 'Customer name' }))
+			)
+			.toBeVisible();
+		await expect
+			.element(
+				menu.getByText(t('compare.anywhere', { field: 'Name' }), {
+					exact: true
+				})
+			)
+			.toBeVisible();
+	});
+
+	it('is not given to such a rule in a diff either, where a field inside another has the name', async () => {
+		const row = (name: string) => ({ id: 1, name, order: { name } });
+		await show(
+			{ before: [row('a')], after: [row('b')] },
+			auiOf(
+				JSON.stringify({
+					$: { view: 'diff' },
+					'$[].name': { label: 'Customer name' }
+				})
+			)
+		);
+		rightClick(document.querySelector('.au-td[data-key="name"]')!);
+		await expect
+			.element(
+				page
+					.getByRole('menu')
+					.getByText(t('compare.anywhere', { field: 'Name' }), { exact: true })
+			)
+			.toBeVisible();
+	});
+
+	it('has it in the note on a key that can’t be used, as the bar above says it', async () => {
+		const note = () =>
+			[...document.querySelectorAll('.au-key-unused')].at(-1)?.textContent;
+		const rows = (codes: number[]) =>
+			codes.map((code, i) => ({ code, nr: i + 1, qty: code }));
+		const lists = { before: rows([1, 1]), after: rows([1, 2]) };
+		const aui = (by: string) =>
+			auiOf(
+				JSON.stringify({
+					$: { view: 'diff', compare: { by } },
+					code: { label: 'Article no.' },
+					nr: { label: 'Line no.' }
+				})
+			);
+		await show(lists, aui('code'));
+		await expect
+			.poll(note)
+			.toContain(t('compare.matchedByField', { field: 'Line no.' }));
+		expect(note()).toContain('“Article no.”');
+		// One no list has is a name to correct in the aui file: as written there.
+		await show(lists, aui('artcile_no'));
+		await expect.poll(note).toContain('“artcile_no”');
+	});
+
 	it('has it in the menu of two objects side by side', async () => {
 		await show(
 			{ october: { salary: 1 }, november: { salary: 2 } },

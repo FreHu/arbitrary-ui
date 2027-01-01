@@ -25,6 +25,25 @@ export function diffLabelOf(
 	return (field) => labels([...path, EACH, field]);
 }
 
+/**
+ * Makes the lookup of what a rule on a field's name is called in a diff: as its column, or as no path names it where a
+ * field inside the values has the name too (`nested`), which the rule covers as well.
+ */
+export function diffRuleLabelOf(
+	s: LabelSettings,
+	path: Path,
+	diff: TableDiff,
+	nested: ReadonlySet<string>
+): NameLabel {
+	const column = diffLabelOf(s, path, diff);
+	const anywhere = fieldLabels(s, [
+		...diff.columns.map((c) => c.name),
+		...nested
+	]);
+	return (field) =>
+		nested.has(field) ? anywhere([...path, field]) : column(field);
+}
+
 /** Holds a pivot's lines and where they are, as pivotShape gives them. */
 interface PivotLines {
 	columns: readonly ColumnKey[];

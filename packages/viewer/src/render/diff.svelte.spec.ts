@@ -314,7 +314,7 @@ describe('the key two tables are matched by', () => {
 	it('that can’t be used is said, with the reason and what matches instead', async () => {
 		await showExports('position');
 		expect(notes()).toEqual([
-			"Items can't be matched by “position”: 4 items in old have “1”. They are matched by “sku” instead."
+			"Items can't be matched by “Position”: 4 items in old have “1”. They are matched by “SKU” instead."
 		]);
 		expect(picker().value).toBe('sku');
 	});

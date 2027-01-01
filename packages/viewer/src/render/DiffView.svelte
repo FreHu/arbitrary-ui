@@ -13,7 +13,7 @@
 		optionsAt
 	} from '@arbitrary-ui/core/infer/aui';
 	import { fieldLabels } from './field-label';
-	import { diffLabelOf } from './table/comparison-labels';
+	import { diffLabelOf, diffRuleLabelOf } from './table/comparison-labels';
 	import {
 		comparesLanguages,
 		type ColumnKey,
@@ -197,6 +197,7 @@
 					? sidePattern(path, [EACH, field])
 					: undefined,
 				label: label(field),
+				everywhere: ruleLabel(field),
 				pairs: changed.map(pairOf),
 				focus: at && pairOf(at),
 				list: holdsLists(field)
@@ -243,6 +244,8 @@
 		namesInside([...before, ...after].flatMap((r) => Object.values(r)))
 	);
 
+	/** Names what a rule on a field's name covers. */
+	const ruleLabel = $derived(diffRuleLabelOf(s, path, diff, nestedNames));
 	/** Names a field of the items of a list a column holds. */
 	const labelInside = $derived(fieldLabels(s, nestedNames));
 
@@ -311,7 +314,7 @@
 		</span>
 		<CompareMenu
 			{rules}
-			{label}
+			label={ruleLabel}
 		/>
 		<CopyDifferences compared={() => comparedLists(diff, sides)} />
 	</div>
@@ -319,7 +322,7 @@
 		{comparison}
 		{path}
 		fields={alwaysDiffer}
-		keyNotes={diffKeyNotes(diff, sides)}
+		keyNotes={diffKeyNotes(diff, sides, label)}
 		{rules}
 		{label}
 	/>

@@ -36,6 +36,8 @@ export interface CompareFieldOptions {
 	here?: string;
 	/** Holds the field's name as shown in the table. */
 	label: string;
+	/** Names every field the rule reaches when it goes on the name: others of that name may be headed apart. */
+	everywhere: string;
 	/** Names a field of a list's items as the table does. */
 	fieldLabel?: (field: string) => string;
 	/** Holds the field's values that differ under the rules in force: one pair in a pivot's line. */
@@ -123,7 +125,7 @@ export function compareFieldItems(o: CompareFieldOptions): MenuItem[] {
 				label:
 					s === 'here'
 						? t('compare.onlyHere')
-						: t('compare.anywhere', { field: o.label }),
+						: t('compare.anywhere', { field: o.everywhere }),
 				checked: scope === s,
 				keepOpen: true,
 				onclick: () => (o.rules.scopes = { ...o.rules.scopes, [o.field]: s })

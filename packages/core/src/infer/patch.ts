@@ -734,7 +734,7 @@ export function comparedLists(
 			expected: expectedSeen(diff, expected),
 			missed: diff.missed,
 			unmatched: unmatchedRules(auiOptions, at, values.flat(), 2),
-			keyNotes: diffKeyNotes(diff, o)
+			keyNotes: diffKeyNotes(diff, o, asWritten)
 		},
 		// A change's path starts at its row: the options of a column are those of every row.
 		(_, path) => o.optionsAt([EACH, ...path.slice(1)])
@@ -757,11 +757,14 @@ export function comparedObjects(keys: ListKeys, o: ComparedSides): Compared {
 			),
 			leftOut: leftOutByRules(leftOut),
 			unmatched: unmatchedRules(auiOptions, at, values, 1),
-			keyNotes: pivotKeyNotes({ [before]: a, [after]: b }, o)
+			keyNotes: pivotKeyNotes({ [before]: a, [after]: b }, o, asWritten)
 		},
 		(side, path) => o.optionsAt([side, ...path])
 	);
 }
+
+/** Keeps a field's name as the file writes it, as a patch and its notes do. */
+const asWritten = (field: string) => field;
 
 /** Says why a list's items can't be matched by the field its `by` states. */
 function unusedKeyNote(k: UnusedKey): string {
@@ -785,22 +788,30 @@ function unusedKeyNote(k: UnusedKey): string {
 
 /**
  * Says why a diff's stated key isn't what its items match by, and what they match by instead; and the same of
- * the lists inside its items.
+ * the lists inside its items. `label` names a column; a field neither list has, and one under a path, stay as the
+ * aui file writes them.
  */
 export function diffKeyNotes(
 	diff: TableDiff,
-	{ names, values, auiOptions, at, rules }: ComparedSides<readonly unknown[]>
+	{ names, values, auiOptions, at, rules }: ComparedSides<readonly unknown[]>,
+	label: (field: string) => string
 ): string[] {
 	const p = diff.keyProblem;
+	const named = (field: string) =>
+		diff.columns.some((c) => c.name === field) ? label(field) : field;
 	const own = p && [
-		unusedKeyNote({ ...p, side: names[p.side === 'before' ? 0 : 1] }),
+		unusedKeyNote({
+			...p,
+			field: named(p.field),
+			side: names[p.side === 'before' ? 0 : 1]
+		}),
 		diff.key === undefined
 			? t(
 					diff.matchedBy === 'position'
 						? 'compare.matchedByPlace'
 						: 'compare.matchedByValues'
 				)
-			: t('compare.matchedByField', { field: diff.key })
+			: t('compare.matchedByField', { field: named(diff.key) })
 	];
 	const inside = unusedKeys(
 		auiOptions,
@@ -812,10 +823,11 @@ export function diffKeyNotes(
 	return [...(own ? [own.join(' ')] : []), ...inside.map(unusedKeyNote)];
 }
 
-/** Says why the lists inside objects side by side, `sides` by name, can't match by the field stated for them. */
+/** Says why the lists inside objects side by side, `sides` by name, can't match by the field stated for them. `label` names it where the sides are the lists and have it. */
 export const pivotKeyNotes = (
 	sides: Record<string, unknown>,
-	{ auiOptions, at, rules }: Pick<ComparedSides, 'auiOptions' | 'at' | 'rules'>
+	{ auiOptions, at, rules }: Pick<ComparedSides, 'auiOptions' | 'at' | 'rules'>,
+	label: (field: string) => string
 ): string[] =>
 	unusedKeys(
 		auiOptions,
@@ -823,7 +835,13 @@ export const pivotKeyNotes = (
 		rules,
 		Object.fromEntries(Object.entries(sides).map(([k, v]) => [k, [v]])),
 		1
-	).map(unusedKeyNote);
+	).map((k) =>
+		unusedKeyNote(
+			k.at === undefined && k.reason === 'repeated'
+				? { ...k, field: label(k.field) }
+				: k
+		)
+	);
 
 /**
  * Sets apart, of the changes between two objects, those an expected change names exactly (ExpectedPlaces):

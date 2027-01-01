@@ -127,16 +127,20 @@ export function plainDiff(
 		comparesLanguages({ [beforeName]: before, [afterName]: after })
 	);
 	const comparison = diffComparison(diff, options?.expected);
-	const keyNotes = diffKeyNotes(diff, {
-		names: [beforeName, afterName],
-		values: [before, after],
-		at: path,
-		auiOptions: s.auiOptions,
-		rules,
-		optionsAt: (at) => optionsAt(s, [...path, ...at])
-	});
-	const rows = diffTableRows(diff, false);
 	const label = diffLabelOf(s, path, diff);
+	const keyNotes = diffKeyNotes(
+		diff,
+		{
+			names: [beforeName, afterName],
+			values: [before, after],
+			at: path,
+			auiOptions: s.auiOptions,
+			rules,
+			optionsAt: (at) => optionsAt(s, [...path, ...at])
+		},
+		label
+	);
+	const rows = diffTableRows(diff, false);
 	const columns = columnChanges(diff, label);
 	const counts = [...statusCounts(diff, count), ...columns].map(
 		([, text]) => text
@@ -229,13 +233,18 @@ export function plainPivot(
 				: []),
 			...(same ? [t('diff.count.same', { count: same, n: count(same) })] : [])
 		];
+		const label = pivotLabels(s, path, value, shape).nameLabel;
 		const notes = comparison
 			? notesHtml(
 					s,
 					comparison,
-					pivotKeyNotes(value, { at: path, auiOptions: s.auiOptions, rules }),
+					pivotKeyNotes(
+						value,
+						{ at: path, auiOptions: s.auiOptions, rules },
+						label
+					),
 					path,
-					pivotLabels(s, path, value, shape).nameLabel
+					label
 				)
 			: '';
 		return (
