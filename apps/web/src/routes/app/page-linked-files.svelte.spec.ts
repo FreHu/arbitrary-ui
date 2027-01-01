@@ -103,6 +103,44 @@ describe('Back from a file opened in the list', () => {
 	});
 });
 
+describe('what is open in the list and the diagram', () => {
+	const boxes = () => document.querySelectorAll('.au-linked-box').length;
+	const moved = () =>
+		document.querySelector<HTMLElement>('.au-linked-diagram .drawing')?.style
+			.transform;
+	it('stays as Files closes beside it, and through a visit to the preview', async () => {
+		await rememberFolder(FILES);
+		await openApp(
+			{
+				folder: 'page-spec',
+				file: 'm.md',
+				layout: 'side',
+				panes: 'files,structure'
+			},
+			NOTHING_KEPT
+		);
+		await button(t('linked.modeDiagram')).click();
+		await page
+			.getByRole('button', { name: t('linked.open', { file: 'b.md' }) })
+			.click();
+		await expect.poll(boxes).toBe(2);
+		await button(t('structure.zoomIn')).click();
+		const before = moved();
+		const files = page.getByRole('button', { name: t('common.files') }).first();
+		await files.click();
+		await expect
+			.poll(() => new URLSearchParams(location.search).get('panes'))
+			.toBe('structure');
+		await expect.poll(boxes).toBe(2);
+		await expect.poll(moved).toBe(before);
+		await button(t('app.preview')).click();
+		await expect.poll(boxes).toBe(0);
+		await button(t('common.structure')).click();
+		await expect.poll(boxes).toBe(2);
+		await button(t('linked.modeList')).click();
+	});
+});
+
 describe('the steps of history around the list', () => {
 	const panes = () => new URLSearchParams(location.search).get('panes');
 	const file = () => new URLSearchParams(location.search).get('file');

@@ -213,9 +213,21 @@ export class LinkedFilesModel {
 		return { open: [...this.open], more: [...this.more], web: this.webOpen };
 	}
 
-	/** Opens what `place` found open, each document read anew. */
-	async restore({ open, more, web }: LinkedPlace): Promise<void> {
+	/** Gives the documents read, for a view of the same document made anew (restore). */
+	get reads(): ReadonlyMap<string, Read> {
+		// Handed over as it is, never drawn from.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		return new Map(this.#read);
+	}
+
+	/** Opens what `place` found open, each document read anew but those in `reads`. */
+	async restore(
+		{ open, more, web }: LinkedPlace,
+		reads?: ReadonlyMap<string, Read>
+	): Promise<void> {
 		this.reset();
+		for (const [key, read] of reads ?? [])
+			if (read.kind === 'read') this.#read.set(key, read);
 		this.webOpen = web;
 		for (const [of, count] of more) this.more.set(of, count);
 		for (const id of open) this.open.add(id);
@@ -223,7 +235,7 @@ export class LinkedFilesModel {
 		const keys = open.map(keyOf);
 		await Promise.all(
 			keys
-				.filter((k, i) => keys.indexOf(k) === i)
+				.filter((k, i) => keys.indexOf(k) === i && !this.#read.has(k))
 				.map((key) => this.#readInto(key))
 		);
 	}

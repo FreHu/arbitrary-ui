@@ -1,3 +1,20 @@
+<script
+	lang="ts"
+	module
+>
+	/** Holds how the files of a document are listed, and the linked documents read for it. */
+	interface Listed {
+		place: LinkedPlace;
+		reads: ReadonlyMap<string, Read>;
+	}
+	/**
+	 * Tells how the files of a document are listed in the view of it, or were as that view went: a pane beside it closed,
+	 * or the preview took its place. A view made anew for the same document starts so. Asked, not handed over: where a
+	 * pane moves, the new view is made before the old one goes.
+	 */
+	const listed = new WeakMap<MarkdownDoc, () => Listed>();
+</script>
+
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
 	import IconFileText from '~icons/lucide/file-text';
@@ -43,7 +60,8 @@
 		pageId,
 		unmaskedPaths,
 		type FileNode,
-		type LinkedPlace
+		type LinkedPlace,
+		type Read
 	} from './linked-files.svelte.ts';
 
 	/**
@@ -248,10 +266,30 @@
 	/** Holds where to move to once what was open is listed again. */
 	let wanted = $state.raw<LinkedPlace>();
 	/** Opens what was open when `place` told, and moves there. */
-	export async function restore(at: LinkedPlace) {
-		await model.restore(at);
+	export async function restore(
+		at: LinkedPlace,
+		reads?: ReadonlyMap<string, Read>
+	) {
+		await model.restore(at, reads);
 		wanted = at;
 	}
+	const before = untrack(() => listed.get(doc)?.());
+	$effect.pre(() => {
+		if (before)
+			untrack(() => inBackground(restore(before.place, before.reads)));
+	});
+	$effect.pre(() => {
+		const of = doc;
+		const now = (): Listed =>
+			untrack(() => ({ place: place(), reads: model.reads }));
+		listed.set(of, now);
+		return () => {
+			// The view that took over tells of itself.
+			if (listed.get(of) !== now) return;
+			const last = now();
+			listed.set(of, () => last);
+		};
+	});
 	$effect(() => {
 		const at = wanted;
 		// The files are in their groups only once the host has said what is there.

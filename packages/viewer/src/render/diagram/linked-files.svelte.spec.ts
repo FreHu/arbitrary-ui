@@ -250,6 +250,7 @@ describe('the diagram of the files a markdown file shows and links to', () => {
 		const top = row()!.getBoundingClientRect().top;
 		await userEvent.keyboard('{ArrowRight}');
 		await expect.poll(boxes).toHaveLength(2);
+		await expect.poll(() => boxes()[1]).toContain('rates.json');
 		expect(row()!.getBoundingClientRect().top).toBeCloseTo(top, 0);
 		await userEvent.keyboard('{ArrowRight}{ArrowDown}{Enter}');
 		expect(openLink).toHaveBeenLastCalledWith('/rates.json', { beside: false });
