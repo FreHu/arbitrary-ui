@@ -2,8 +2,8 @@
 	"manifestVersion": 2,
 	"id": "arbitrary-ui",
 	"name": "Arbitrary UI",
-	"version": "0.24.0",
-	"description": "Shows data files as tables, charts and pages: JSON, YAML, TOML, CSV, XML, logs and markdown.",
+	"version": "0.25.0",
+	"description": "Shows data files as tables, charts and pages: JSON, YAML, TOML, CSV, TSV, XML, Parquet, Excel workbooks, audio, GIF, logs and markdown.",
 	"license": "PolyForm-Noncommercial-1.0.0",
 	"author": {
 		"name": "Frederik Hudák",
@@ -94,7 +94,6 @@
 				"extensions": [
 					".json",
 					".jsonc",
-					".json5",
 					".har"
 				],
 				"entry": "editor/json.html"
@@ -202,7 +201,8 @@
 				"contentKind": "bytes",
 				"frame": "isolated",
 				"extensions": [
-					".xlsx"
+					".xlsx",
+					".xlsm"
 				],
 				"entry": "editor/xlsx.html"
 			},

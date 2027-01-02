@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.25.0] - 2027-01-02
 
 You can now follow a markdown document's linked files right inside **Structure** and take them along in exported pages and zips. Settings, masks, and **Save view** also stay consistent across renames, comparisons, embedded files, and the command line.
 
