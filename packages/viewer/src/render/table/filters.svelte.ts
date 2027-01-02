@@ -422,7 +422,8 @@ export class ColumnFilters {
 					? this.#host.shown(c, r.cells[c], r.cells)
 					: key;
 			},
-			f.kind === 'values' ? this.#keysOf(c) : undefined
+			f.kind === 'values' ? this.#keysOf(c) : undefined,
+			format.locale
 		);
 	}
 }

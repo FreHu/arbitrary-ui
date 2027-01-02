@@ -1,6 +1,6 @@
 import { stringify } from './json';
 import { listOf, t, uiLanguage } from '../i18n/language.svelte';
-import { dateFormat } from '../i18n/intl';
+import { dateFormat, formatCount } from '../i18n/intl';
 import { periodKey } from './shapes/buckets';
 import {
 	weekdayOfDay,
@@ -524,12 +524,15 @@ export function leaveOut(
 /** Describes a filter in a few words, for the toolbar: "3 values", "≥ 100", "Mar 1 – Mar 31". */
 export function describeFilter(
 	f: ColumnFilter,
-	formatNumber: (n: number) => string,
+	/** Writes a limit of a range as the column shows it: scaled, in its unit. Counts are not written with it. */
+	formatLimit: (n: number) => string,
 	formatDay: (day: string) => string,
 	/** Formats a kept value as shown in the column; `''` is an empty cell. */
 	formatKey: (key: ValueText) => string = (k) => k,
 	/** Lists every value the column holds, to name what a filter leaves out when that's shorter. */
-	all?: readonly ValueText[]
+	all?: readonly ValueText[],
+	/** Groups the digits of a count of values. */
+	locale?: string
 ): string {
 	switch (f.kind) {
 		case 'values': {
@@ -548,7 +551,7 @@ export function describeFilter(
 					: t('filter.allBut', { count: left.length });
 			return t('common.valueCount', {
 				count: f.keep.size,
-				n: formatNumber(f.keep.size)
+				n: formatCount(f.keep.size, locale)
 			});
 		}
 		case 'range': {
@@ -556,11 +559,11 @@ export function describeFilter(
 			if (f.min !== undefined && f.max !== undefined)
 				bounds =
 					f.min === f.max
-						? formatNumber(f.min)
-						: `${formatNumber(f.min)} – ${formatNumber(f.max)}`;
-			else if (f.min !== undefined) bounds = `≥ ${formatNumber(f.min)}`;
-			else if (f.max !== undefined) bounds = `≤ ${formatNumber(f.max)}`;
-			return withExcept(bounds, f.except?.map(formatNumber));
+						? formatLimit(f.min)
+						: `${formatLimit(f.min)} – ${formatLimit(f.max)}`;
+			else if (f.min !== undefined) bounds = `≥ ${formatLimit(f.min)}`;
+			else if (f.max !== undefined) bounds = `≤ ${formatLimit(f.max)}`;
+			return withExcept(bounds, f.except?.map(formatLimit));
 		}
 		case 'dates': {
 			let bounds: string | undefined;
@@ -580,7 +583,7 @@ export function describeFilter(
 				return f.exact
 					? t('common.valueCount', {
 							count: f.terms.length,
-							n: formatNumber(f.terms.length)
+							n: formatCount(f.terms.length, locale)
 						})
 					: t('filter.termCount', { count: f.terms.length });
 			if (f.exact) return listOf(f.terms, 'disjunction');

@@ -488,6 +488,22 @@ describe('column filters', () => {
 			)
 		).toBe('2026-03-01');
 	});
+	it('writes a count of values as a count, not as the column writes its limits', () => {
+		// A column scaled by 100 writes a limit of 1000 as 10.
+		const cents = (x: number) => String(x / 100);
+		const d = (x: string) => x;
+		const picked = {
+			kind: 'values' as const,
+			keep: new Set(raws('1', '2', '3'))
+		};
+		expect(describeFilter(picked, cents, d)).toBe('3 values');
+		const exact = {
+			kind: 'match' as const,
+			terms: ['1', '2', '3'],
+			exact: true
+		};
+		expect(describeFilter(exact, cents, d)).toBe('3 values');
+	});
 	// A values filter over five names, numbers and dates written as they are.
 	const n = (x: number) => String(x);
 	const d = (x: string) => x;
