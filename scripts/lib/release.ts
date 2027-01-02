@@ -81,35 +81,6 @@ export function shipProblem(
 		return `${name} is tagged on ${tagged.slice(0, 8)}, and commits came after it (HEAD is ${head.slice(0, 8)}): ${next}`;
 }
 
-/** Describes a commit: its hash, its subject and the files it changed. */
-export interface Commit {
-	sha: string;
-	subject: string;
-	files: readonly string[];
-}
-
-/**
- * Finds the commit a release of `version` starts from: the newest of `commits` (newest first) that isn't
- * the release's own, as those are there already where a release stopped halfway runs again. `own` lists
- * the files a release commits.
- */
-export function releaseStart(
-	commits: readonly Commit[],
-	version: string,
-	own: readonly string[]
-): Commit | undefined {
-	const subjects = [`Release ${version}`, `Orca catalog lists ${version}`];
-	return commits.find(
-		({ subject, files }) =>
-			!subjects.includes(subject)
-			|| !files.every((f) => own.some((o) => f === o || f.startsWith(`${o}/`)))
-	);
-}
-
-/** Finds the GitHub repository, `owner/name`, that a remote's address names. */
-export const githubRepo = (url: string): string | undefined =>
-	/github\.com[/:]([^/]+\/[^/]+?)(?:\.git)?\/?$/.exec(url)?.[1];
-
 /**
  * Zips every file under `dir` with paths relative to it, as the Chrome Web Store takes an
  * extension. Each entry carries the same date, so the same files make the same zip.

@@ -77,7 +77,7 @@ npm run ship               # moves main to the tag, pushes both, waits for the c
 
 Before you start:
 
-1. Have CI's pass on the commit you release from. The release asks at the remote `private` where your checkout has one, else at `origin`, and refuses without it.
+1. Have the tests pass on the commit you release from, on your machine or in CI. Nothing checks that you did: `npm run ship` publishes only once the tag's checks pass, but the code and the tag are public by then.
 2. Draft the changelog ([below](#the-changelog)). The release refuses when nothing is under `## [Unreleased]`.
 3. Add the missing translations with the `translate` skill. The checks fail without them.
 4. If the viewer's look changed, take [the site's pictures](#the-sites-pictures) again.

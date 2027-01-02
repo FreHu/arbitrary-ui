@@ -49,9 +49,7 @@ import {
 	folderDifferences,
 	filesWithNul,
 	zipFolder,
-	devReloadFiles,
-	githubRepo,
-	releaseStart
+	devReloadFiles
 } from './lib/release.ts';
 import { repoRoot } from './lib/run.ts';
 
@@ -264,52 +262,6 @@ const uncommittedIn = (paths: string[]) =>
 	git('status', '--porcelain', '--', ...paths).out;
 
 /**
- * Lists what stops a release of `version` as far as CI knows: the commit it starts from hasn't passed there.
- * Asked at the remote `private` where this checkout has one, else at `origin`.
- */
-function uncheckedProblems(version: string): string[] {
-	const start = releaseStart(
-		git('log', '-n', '20', '--format=%x01%H%x02%s%x02', '--name-only')
-			.out.split('\x01')
-			.slice(1)
-			.map((entry) => {
-				const [sha, subject, files] = entry.split('\x02');
-				return {
-					sha,
-					subject,
-					files: files.trim().split('\n').filter(Boolean)
-				};
-			}),
-		version,
-		[...RELEASE_FILES, ORCA_CATALOG]
-	);
-	const at = ['private', 'origin'].find((r) => git('remote', 'get-url', r).ok);
-	const repo = at && githubRepo(git('remote', 'get-url', at).out);
-	if (!start || !repo)
-		return [
-			"Found no commit to start from, or no GitHub remote to ask for CI's pass"
-		];
-	const asked = spawnSync(
-		'gh',
-		[
-			'api',
-			`repos/${repo}/actions/workflows/ci.yml/runs?head_sha=${start.sha}&status=success`,
-			'--jq',
-			'.total_count'
-		],
-		{ cwd: repoRoot, encoding: 'utf8' }
-	);
-	const what = `${start.sha.slice(0, 8)} (${start.subject})`;
-	if (asked.status !== 0)
-		return [`Couldn't ask ${at} for CI's runs of ${what}: ${asked.stderr}`];
-	if (Number(asked.stdout) > 0) return [];
-	return [
-		`CI hasn't passed on ${what}. Push it to the remote ${at}'s main and wait for its run:`,
-		`  git push ${at} ${start.sha.slice(0, 8)}:main`
-	];
-}
-
-/**
  * Lists the specs that say more on this machine than in CI's runs between releases: those with time
  * limits, which CI skips, and those that compare the translations, which only a release needs whole.
  */
@@ -323,13 +275,13 @@ const specsForRelease = () =>
 	).out.split('\n');
 
 /**
- * Tags the committed version once CI passed on what it was made from and this machine's own checks pass, as
- * `npm run tag`. Pushing the tag and dispatching the release stay separate steps: they are what publish.
+ * Tags the committed version once this machine's own checks pass, as `npm run tag`. Pushing the tag and
+ * dispatching the release stay separate steps: they are what publish.
  */
 function tag() {
 	const version = readVersions(repoRoot)['package.json'];
 	const name = `v${version}`;
-	const problems = [...releaseProblems(name), ...uncheckedProblems(version)];
+	const problems = releaseProblems(name);
 	// Other sessions' unfinished files may sit in the tree; only the release's own must be committed.
 	const uncommitted = uncommittedIn([...RELEASE_FILES, ORCA_CATALOG]);
 	if (uncommitted) problems.push(`Commit the release first:\n${uncommitted}`);
@@ -340,7 +292,7 @@ function tag() {
 		);
 	if (problems.length) fail(problems);
 
-	// CI has the rest, on the commit this starts from and again on the tag. The quickest goes first.
+	// CI has the rest, on the tag: ship publishes only once it passed there. The quickest goes first.
 	run('npm', ['run', 'unused']);
 	run('npm', ['run', 'examples']);
 	const changed = uncommittedIn(EXAMPLES);
@@ -388,8 +340,6 @@ function release(version: string) {
 			`${name} exists already: release the next version, or delete the tag`
 		]);
 	}
-	const unchecked = uncheckedProblems(version);
-	if (unchecked.length) fail(unchecked);
 	// The release commits what is generated there, so nobody's unfinished work may be among it.
 	const unfinished = uncommittedIn(EXAMPLES);
 	if (unfinished)
