@@ -67,7 +67,7 @@ npm run check
 npm run lint
 ```
 
-- **The suite, `check:export`, `check:element` and `audit` are CI's**, once per batch of work, started by the coordinator. nobody runs them locally. red -> coordinator hands it to one worker.
+- **The suite, `check:export`, `check:element` and `audit` run once per batch of work**, on this machine, by the coordinator, before `next` is pushed. no worker runs them. red -> coordinator hands it to one worker. CI runs them again on a release's tag.
 - **A pass counts for everyone** until code it covers changes. version numbers, the changelog, docs, translations don't void it. after a change to specs alone: those specs.
 - **A test fails -> rerun its file once.**
   - passes: name it in your report as flaky, go on.
