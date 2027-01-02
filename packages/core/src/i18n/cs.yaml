@@ -306,6 +306,9 @@ app:
   openedUnreadable: '{kind, select, folder {Složku „{name}“ se nepodařilo otevřít: {reason}.} file {Soubor „{name}“ se nepodařilo otevřít: {reason}.} other {Soubor „{name}“ se nepodařilo otevřít: {reason}.}}'
   # The same, when the reader didn't let the browser read it. Clicking it asks again.
   openedNotAllowed: '{kind, select, folder {Prohlížeč nesmí číst složku „{name}“: klikněte na ni znovu a zeptá se.} file {Prohlížeč nesmí číst soubor „{name}“: klikněte na něj znovu a zeptá se.} other {Prohlížeč nesmí číst soubor „{name}“: klikněte na něj znovu a zeptá se.}}'
+  # The same, when the browser gives no answer at all for it, neither yes nor no. Why isn't known: a folder
+  # the browser guards, or a disk that takes long. Opening it again from outside the app works.
+  openedSilent: '{kind, select, folder {U složky „{name}“ prohlížeč neodpovídá. Otevřete ji znovu z disku, nebo ji odeberte z domovské stránky položkou Zapomenout v jejím menu.} file {U souboru „{name}“ prohlížeč neodpovídá. Otevřete ho znovu z disku, nebo ho odeberte z domovské stránky položkou Zapomenout v jeho menu.} other {U souboru „{name}“ prohlížeč neodpovídá. Otevřete ho znovu z disku, nebo ho odeberte z domovské stránky položkou Zapomenout v jeho menu.}}'
   # Warning banner: a link to the app names a file in a folder opened here before, and the browser
   # wants permission again before the page reads it. {file} is the path in the folder
   # (docs/setup.md), {folder} the folder's name. Followed by the button linkReconnectButton.
@@ -380,9 +383,18 @@ app:
   saveViewInvalid: '{file} není platný JSON; nejdřív ho opravte.'
   # Tooltip of saveView in a comparison with no aui file for its rules yet: the app asks which one.
   saveViewPickTitle: 'Zeptá se, který aui soubor uchová pravidla pro tyto soubory, a zapíše je do něj.'
+  # Says in the menu of saveView, and as its tooltip, why it is off for a comparison: a side is pasted, or a file the
+  # browser let the app read only once. openFiles is the button on the home page, "Open files…".
+  comparisonHasNoFile: 'Toto zobrazení nejde uložit, protože aplikace neumí každou stranu znovu otevřít ze souboru. Zůstane, dokud neotevřete něco jiného. Chcete-li ho uložit, porovnejte soubory vybrané přes „Otevřít soubory…“.'
   # Warning after picking a file to keep a comparison's rules that is the own aui file of one of the
   # files compared. {name} is the name picked, e.g. orders.aui.json; {data} is that file, e.g. orders.json.
   rulesFileOwned: '{name} je vlastní aui soubor souboru {data}. Pro pravidla souborů porovnávaných spolu vyberte jiný.'
+  # Error after the reader picked the data file itself in the browser's save dialog, as the file for its options, CSS or
+  # schema. {name} is that file, e.g. orders.json; {suggested} is a name that fits, e.g. orders.aui.json.
+  pickedIsData: 'V souboru {name} jsou samotná data, takže se do něj nic neuložilo. Uložte znovu a vyberte jiný název, například {suggested}.'
+  # Error when the browser refused to open its save dialog, as it does some seconds after a click. {name} is the data file,
+  # which is read before the dialog opens.
+  dialogRefused: 'Prohlížeč neotevřel okno pro uložení. Stává se to, když čtení souboru {name} po kliknutí trvá příliš dlouho. Zkuste to znovu.'
   # Item in that menu: saves them, and from now on saves such changes at once for every file.
   saveViewAlways: 'Ukládat vždy'
   # Checkbox in the settings: the same choice, to turn on or off.
@@ -676,6 +688,12 @@ app:
   # Brief message when Save view's changes belong in the folder's aui.json (they came from it) but
   # the browser didn't let the app write the folder. {file} is the file's path, e.g. 2026/aui.json.
   folderAuiNotSaved: 'Zobrazení se nepodařilo uložit do {file}: prohlížeč nepovolil zápis do jeho složky. Uložte zobrazení znovu a prohlížeč vás požádá o svolení.'
+  # Brief message after a column was renamed in the data (or, where {kind} is block, a named data block of a markdown
+  # file), while the aui file's text in its tab is half typed. {name} is the aui file, e.g. orders.aui.json;
+  # {from} and {to} are the old and the new name.
+  renameAuiInvalid: '{kind, select, block {Blok} column {Sloupec} other {Sloupec}} se teď jmenuje „{to}“, ale soubor {name} má neplatný JSON. Až ho tady opravíte, možnosti pro „{from}“ přejdou pod „{to}“.'
+  # The same, where the aui file couldn't be written.
+  renameAuiNotSaved: '{kind, select, block {Blok} column {Sloupec} other {Sloupec}} se teď jmenuje „{to}“, ale soubor {name} se nepodařilo uložit, takže dokud se neuloží, možnosti pro „{from}“ neplatí.'
   # Brief message when the browser extension opened the app with a response in a shape it can't read:
   # an older or newer extension. "Open as text" names the extension's button.
   handoffUnreadable: 'Rozšíření prohlížeče poslalo něco, co tato verze aplikace neumí přečíst. Aktualizujte rozšíření, nebo v něm použijte „Otevřít text“ a text sem vložte.'
@@ -1715,6 +1733,9 @@ menu:
   maskEmail: 'Ponechat doménu'
   # A line under those masks. Exports are pages, zips and copies with added columns; copies go to the clipboard.
   maskHint: 'V exportech a kopiích bude maska, ne skutečná hodnota.'
+  # A line under those masks in a comparison, where none can be picked: the mask isn't set in the comparison's own aui
+  # file by the field's name, but elsewhere.
+  maskElsewhere: 'Tuto masku nastavuje aui soubor některého z porovnávaných souborů nebo jeho složky, případně cesta v aui souboru tohoto porovnání. Změňte ji tam.'
   format: 'Formát'
   formatFrom: '{kind}, podle {from, select, name {názvu} unit {jednotky} currency {měny} currencyBeside {měny v sousedním poli} beside {sousedního pole} values {hodnot} other {hodnot}}'
   formatName: |-
@@ -2254,6 +2275,53 @@ placeholders:
   # Heading in the command line's list of differences, above the translations with such a problem.
   heading: 'Chybné parametry'
 # The structure view of a markdown file: the files it shows and links to, as a list. "It" is that document.
+# The dialog Export opens before it saves a page or a zip: what goes out, and the files the document links to, with a
+# box each.
+exportFiles:
+  # Its heading: {file} is the file it saves, such as "report.html".
+  title: 'Exportovat {file}'
+  # Under it. What the document shows has fixed boxes.
+  body: 'To, co dokument zobrazuje, se přiloží vždy. Zaškrtněte odkazované soubory, které chcete poslat s ním.'
+  # The same for a zip.
+  bodyZip: 'To, co dokument zobrazuje, se přiloží vždy. Zaškrtněte odkazované soubory, které chcete dát do ZIPu.'
+  # Beside the buttons: how many files go along.
+  count: '{count, plural, =0 {Nepřiloží se žádný soubor} one {Přiloží se {n} soubor} few {Přiloží se {n} soubory} many {Přiloží se {n} souboru} other {Přiloží se {n} souborů}}'
+  # The same place for a document no file goes along with: how large what is saved gets. {size} is such as 1.8 MB.
+  page: 'Stránka o velikosti asi {size}'
+  zip: 'ZIP o velikosti asi {size}'
+  # Under the document's name, where only the first {n} of its {total} items were read. A Read all button follows.
+  part: '{count, plural, one {Do exportu půjde jen první položka z {total} a součty, grafy a filtry počítají jen s ní.} few {Do exportu půjdou jen první {n} z {total} položek a součty, grafy a filtry počítají jen s nimi.} many {Do exportu půjde jen prvních {n} z {total} položky a součty, grafy a filtry počítají jen s nimi.} other {Do exportu půjde jen prvních {n} z {total} položek a součty, grafy a filtry počítají jen s nimi.}}'
+  # Under the document's name, where the file was opened by itself, so the app can't read those it links to.
+  alone: 'Soubory, které dokument uvádí, se nepřiloží: otevřeli jste ho bez složky.'
+  # The same with the size of the page or the zip. {files} is the sentence above, {size} such as 1.8 MB.
+  pageOf: '{files} · stránka, asi {size}'
+  zipOf: '{files} · ZIP, asi {size}'
+  # Under a file, in a list: fields its aui file hides, which are in the file all the same. {fields} lists their names.
+  hidden: '{count, plural, one {Pole {fields} je v tabulce skryté, ale v souboru zůstává.} other {Pole {fields} jsou v tabulce skrytá, ale v souboru zůstávají.}}'
+  # The same: fields whose values a mask replaces, in the file too.
+  masked: '{count, plural, one {Pole {fields} je zamaskované.} other {Pole {fields} jsou zamaskovaná.}}'
+  # The same: a list in it shows as tiles, each a picture over a name, so its other fields aren't seen.
+  tiles: 'Dlaždice ukazují jen názvy a obrázky. V souboru jsou všechna pole.'
+  # The same: a mask covers the whole file, which then holds the mask alone.
+  whole: 'Celý obsah je zamaskovaný.'
+  # In place of how many files go along: a file the document shows can't be read, so nothing can be exported. {files}
+  # names a few of them, {count} counts them all.
+  stops: 'Export nejde: {count, plural, one {{files} nejde přečíst a patří} other {{files} nejdou přečíst a patří}} k tomu, co dokument zobrazuje.'
+  # Under a linked file that can't go along: {file}, which belongs to it, can't be read.
+  needs: 'Nepodařilo se přečíst soubor {file}, který k němu patří.'
+  # Heading of the files the document names that don't go along, each with why.
+  out: 'Nepřiložené ({n})'
+  # Why: the link leads to a folder.
+  folder: 'složka'
+  # Why: it holds values a mask hides, and the app can't write that kind of file (such as a workbook) with them masked.
+  format: 'obsahuje hodnoty, které skrývá maska, a tento druh souboru se s nimi zamaskovanými nedá zapsat'
+  # Why: it couldn't be read, so its masks couldn't be applied.
+  unreadable: 'nepodařilo se ho přečíst, takže nešly použít jeho masky'
+  # Why: the aui file beside it isn't JSON, so its masks aren't known.
+  settings: 'aui soubor vedle něj není JSON'
+  # Why: it is too large to show inside the text, so the page has a link in its place.
+  large: 'příliš velký na zobrazení ve stránce'
+# The structure view of a markdown file: the files it shows and links to, as a list. "It" is that document.
 linked:
   # Beside the document's name, at the top: how many files it shows and links to.
   files: '{count, plural, one {{n} soubor} few {{n} soubory} many {{n} souboru} other {{n} souborů}}'
@@ -2290,6 +2358,8 @@ linked:
   # Under one that couldn't be read. {reason} is the system's message, in English.
   failed: 'Soubor se nepodařilo přečíst.'
   failedBecause: 'Soubor se nepodařilo přečíst: {reason}.'
+  # Under one left unread: reading its Markdown took too long, and doing it in the page would have frozen the page.
+  slow: 'Nepřečteno: stránka by zamrzla.'
   # Buttons: how the files show, as a list
   modeList: 'Seznam'
   # Tooltip on it.
@@ -2669,6 +2739,12 @@ table:
   editTime: 'Datum v souboru nemá pro tento čas místo. Čas vynechte, nebo napište datum tak, jak je zapsané v souboru (F2).'
   # The same for an empty value: the other dates of its column have no time.
   editTimeColumn: 'Datumy v tomto sloupci nemají pro tento čas místo. Čas vynechte.'
+  # The same for an empty value whose column holds dates with times, where a day was typed alone.
+  # {example} is one of the column's values as the reader would type it, such as 6/1/2026, 8:00 AM.
+  editTimeMissing: 'Datumy v tomto sloupci mají i čas. Napište ho taky, například {example}.'
+  # The same where the time typed can't be written: the clock skips it as summer time starts, or it has seconds
+  # and the column's times have none. {example} is as above.
+  editTimeOther: 'Tento čas nejde zapsat tak, jak tento sloupec zapisuje časy. Napište jiný, například {example}.'
   # Brief message at the bottom of the window, once what was typed over a number of a JSON file is written as text:
   # {value} is what was typed.
   editTextNow: '„{value}“ je teď v souboru text, ne číslo.'
@@ -3204,6 +3280,10 @@ value:
   # Tooltip on that link. {path} is the file's path, {size} its size, {limit} the largest shown in
   # place, both as "12.5 MB".
   markdownEmbedTooLargeTitle: 'Přímo v textu se zobrazí soubory do {limit} a {path} má {size}: otevřete ho samostatně.'
+  # The same for a Markdown file whose formatting takes so long to read that showing it would freeze the page.
+  markdownEmbedSlow: 'Nepřečteno, stránka by zamrzla: {name}'
+  # Tooltip on that link. {path} is the file's path.
+  markdownEmbedSlowTitle: 'Naformátování souboru {path} trvá příliš dlouho: otevřete ho samostatně a přečtěte si ho jako text.'
   # The same for a file of a kind that can't show inside the text (a PDF, a picture), though
   # it may open on its own.
   markdownEmbedKind: 'Tento typ souboru se v textu nezobrazí: {name}'
@@ -4236,6 +4316,8 @@ chat:
   late: 'Chat přestal čekat na vaši odpověď. Pokud se ještě ptá, povolte to v něm a změny se uloží.'
   # Another program changed the line of the file the reader changed here. The discard button follows it.
   clash: 'Neuloženo: řádek {line} se mezitím změnil i v souboru. Pokud chcete vidět soubor v aktuálním stavu, zahoďte své změny.'
+  # {name} is the data file, or the options file beside it that a renamed column is renamed in too. Neither was written.
+  locked: 'Neuloženo: do souboru {name} nejde zapisovat. Možná je jen pro čtení nebo otevřený v jiném programu.'
   # {reason} is the chat app's or the system's message, in English.
   notSaved: 'Neuloženo: {reason}.'
   notRead: 'Soubor se nepodařilo přečíst: {reason}.'
