@@ -40,12 +40,12 @@ async function openOn(files: Record<string, string>) {
 /** Exports what shows as a page, which `exported` then holds. */
 async function exportPage() {
 	await userEvent.click(
-		page.getByRole('button', { name: t('app.exportPage'), exact: true })
+		page.getByRole('button', { name: t('common.export'), exact: true })
 	);
 	await userEvent.click(
 		page
 			.getByRole('dialog')
-			.getByRole('button', { name: t('exportFiles.now'), exact: true })
+			.getByRole('button', { name: t('common.export'), exact: true })
 	);
 	await expect.poll(() => exported.length).toBe(1);
 }

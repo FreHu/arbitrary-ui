@@ -897,7 +897,7 @@ export function summarize(
 	if (money) return formatMoneyObject(money);
 	const u = unwrap(v);
 	if (Array.isArray(u))
-		return t('count.items', {
+		return t('common.itemCount', {
 			count: u.length,
 			n: formatCount(u.length, locale)
 		});

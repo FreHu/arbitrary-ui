@@ -167,7 +167,7 @@ describe('on a touch screen', () => {
 		for (const b of bar.querySelectorAll('button'))
 			expect(b.getBoundingClientRect().width).toBeGreaterThanOrEqual(44);
 		await page
-			.getByRole('button', { name: t('value.markdownListDone'), exact: true })
+			.getByRole('button', { name: t('common.done'), exact: true })
 			.click();
 		await expect
 			.poll(() => host.text)

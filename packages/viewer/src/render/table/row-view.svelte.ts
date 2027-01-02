@@ -1051,6 +1051,6 @@ export class RowView {
 					groupCount: this.groupCount,
 					groups: fmt(this.groupCount)
 				})
-			: t('count.items', rows);
+			: t('common.itemCount', rows);
 	});
 }

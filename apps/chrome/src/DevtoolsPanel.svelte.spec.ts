@@ -125,7 +125,7 @@ describe('the DevTools panel', () => {
 		await expect.poll(list).toHaveLength(1);
 		// The inspected page's own site goes without saying.
 		expect(list()[0]).toBe(
-			`GET /api/orders ${t('count.items', { count: 12, n: '12' })} · 255 B`
+			`GET /api/orders ${t('common.itemCount', { count: 12, n: '12' })} · 255 B`
 		);
 	});
 

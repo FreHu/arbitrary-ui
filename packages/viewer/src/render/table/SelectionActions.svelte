@@ -32,5 +32,5 @@
 	class={BUTTON}
 	onclick={() => sel.setOn(false)}
 >
-	{t('table.doneSelecting')}
+	{t('common.done')}
 </button>

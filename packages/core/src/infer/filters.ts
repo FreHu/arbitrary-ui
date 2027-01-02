@@ -546,7 +546,10 @@ export function describeFilter(
 				return left.length <= 2
 					? t('filter.except', { names: names(left, 'conjunction') })
 					: t('filter.allBut', { count: left.length });
-			return t('filter.valueCount', { count: f.keep.size });
+			return t('common.valueCount', {
+				count: f.keep.size,
+				n: formatNumber(f.keep.size)
+			});
 		}
 		case 'range': {
 			let bounds: string | undefined;
@@ -575,7 +578,10 @@ export function describeFilter(
 		case 'match':
 			if (f.terms.length > 2)
 				return f.exact
-					? t('filter.valueCount', { count: f.terms.length })
+					? t('common.valueCount', {
+							count: f.terms.length,
+							n: formatNumber(f.terms.length)
+						})
 					: t('filter.termCount', { count: f.terms.length });
 			if (f.exact) return listOf(f.terms, 'disjunction');
 			return t('filter.contains', { term: listOf(f.terms, 'disjunction') });

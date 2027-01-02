@@ -89,7 +89,7 @@
 				: []
 		);
 		return {
-			choice: picks.join(' · ') || (asks ?? t('columnSettings.unchanged'))
+			choice: picks.join(' · ') || (asks ?? t('common.auto'))
 		};
 	}
 

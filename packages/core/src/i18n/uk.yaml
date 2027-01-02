@@ -110,6 +110,36 @@ common:
   treemap: 'Деревоподібна карта'
   # Column heading or Copy submenu item for a value.
   value: 'Значення'
+  # Option in a dropdown or menu: chosen automatically.
+  auto: 'Авто'
+  # Screen-reader name and tooltip of the link back to the previous file. {file} is its name.
+  backTo: 'Назад до {file}'
+  # Button or menu item: drops unsaved changes. A verb.
+  discardChanges: 'Скасувати зміни'
+  # Button: finishes editing or selecting.
+  done: 'Готово'
+  # Button: exports the document. A verb.
+  export: 'Експортувати'
+  # A number of items, already formatted as {n}, e.g. 1,200 items.
+  itemCount: |-
+    {count, plural,
+      one {{n} елемент}
+      few {{n} елементи}
+      many {{n} елементів}
+      other {{n} елемента}}
+  # Button or shortcut action: renames the selected file, folder or column. A verb.
+  rename: 'Перейменувати'
+  # Label for a style choice (date style or text style).
+  style: 'Стиль'
+  # View mode or chart name: a tree view or tree diagram.
+  tree: 'Дерево'
+  # A number of values, already formatted as {n}, e.g. 12 values.
+  valueCount: |-
+    {count, plural,
+      one {{n} значення}
+      few {{n} значення}
+      many {{n} значень}
+      other {{n} значення}}
 
 # Names of the calculations (sum, average, …) a user can pick for a column when grouping rows.
 aggregate:
@@ -329,8 +359,6 @@ app:
   saveViewUnsaved: 'Зберегти вигляд, незбережені зміни'
   # Tooltip of the Save view button when nothing waits to be saved and no aui file gives options.
   viewNothingToSave: 'Нічого зберігати: вигляд такий самий, як під час відкриття.'
-  # Menu item beside the Save view button: goes back to the view the aui file describes.
-  discardViewChanges: 'Скасувати зміни'
   # Item in the same menu: opens a field for the heading shown in big letters above the document, which
   # is also an exported page's title. The same whether the document has one yet or not.
   documentHeading: 'Заголовок документа…'
@@ -381,9 +409,6 @@ app:
   # Option in the date style dropdown: dates shown in full, e.g. 12 March 2025.
   # The dropdown's label (dateStyle) says of what: the option doesn't repeat it, and agrees with it in gender.
   exactDates: 'Точний'
-  # Toolbar button label (hidden on narrow screens, where only its icon shows). A verb: saves the
-  # document as a standalone page.
-  exportPage: 'Експортувати'
   # Tooltip on the Export button.
   exportPageTitle: 'Експортувати як окрему інтерактивну HTML-сторінку'
   # Screen-reader name and tooltip of the arrow beside Export that opens what to export as.
@@ -725,8 +750,6 @@ chart:
   correlation: 'кореляція {r}'
   # Heading of a graph drawn from two columns, before the drop-downs that name them.
   graphName: 'Граф'
-  # The same where the items make a tree, each pointing at its parent.
-  treeName: 'Дерево'
   # Name and tooltip of a drop-down above a graph that picks the column its links start at.
   graphFrom: "Початок зв'язків"
   # Name and tooltip of a drop-down above a graph that picks the column its links end at.
@@ -880,13 +903,6 @@ chart:
   # Tooltip line on a stacked bar: the sum of all its parts. {total} is a formatted value, e.g.
   # 1,250.
   total: 'Разом {total}'
-  # Chart tooltip or caption: number of values behind it. {count} values, already formatted as {n}.
-  values: |-
-    {count, plural,
-      one {{n} значення}
-      few {{n} значення}
-      many {{n} значень}
-      other {{n} значення}}
   # The smaller groups merged into one: a pie slice, a legend entry. A number of groups may
   # follow it.
   other: 'Інше'
@@ -1074,17 +1090,6 @@ compare:
   notCompared: 'не порівнюється'
   # Heading of a diff's column the aui file leaves out of the comparison.
   columnNotCompared: '{column} (не порівнюється)'
-# Short counts of things shown inside table cells.
-count:
-  # A number of items, already formatted as {n}, e.g. 1,200 items: a list's entries in its cell,
-  # a table's in its toolbar, under a scatter chart, in a graph node's tooltip, on a structure box.
-  items: |-
-    {count, plural,
-      one {{n} елемент}
-      few {{n} елементи}
-      many {{n} елементів}
-      other {{n} елемента}}
-
 # Comparison of two opened files shown row by row: before and after, with each row marked added,
 # removed, changed or same.
 diff:
@@ -1307,13 +1312,6 @@ extension:
   # Short label on a captured response whose rows are arrays without field names, like serialized
   # protobuf.
   positional: 'позиційний'
-  # Short label on a captured response that is a table; {count} is the number of its items.
-  items: |-
-    {count, plural,
-      one {# елемент}
-      few {# елементи}
-      many {# елементів}
-      other {# елемента}}
   # Side panel note on a tab the extension may not read yet. The button is the
   # extension's own, in the browser's toolbar; the product name stays as is.
   noAccess: 'Натисніть кнопку Arbitrary UI на панелі браузера, щоб побачити дані, які завантажує ця вкладка.'
@@ -1471,13 +1469,6 @@ filter:
   untilDay: 'до {day}'
   onWeekday: '{day}'
   weekdayAtHours: '{day}, {hours}'
-  # Filter chip text: a number of values is kept, e.g. 5 values.
-  valueCount: |-
-    {count, plural,
-      one {# значення}
-      few {# значення}
-      many {# значень}
-      other {# значення}}
   # A column's filter: heading and screen-reader name of its popup, and tooltip of the funnel
   # icon in its heading. {column} is the heading, e.g. Filter City.
   title: 'Фільтрувати {column}'
@@ -1655,8 +1646,6 @@ notes:
   onValue: 'Примітка до {field} елемента {item}'
   # The same, for a note on the whole item.
   onItem: 'Примітка до елемента {item}'
-  # Button in that box: keeps the note. Save view writes it into the aui file.
-  done: 'Готово'
   # Button in that box: takes the note away.
   remove: 'Прибрати'
   # Brief message at the bottom of the window: another document or view took the page while a note was
@@ -1716,16 +1705,12 @@ menu:
   dateIso: 'ISO 8601'
   # Option in the Dates submenu: show only the month and year, e.g. Jan 2026.
   dateMonth: 'Місяць і рік'
-  # Option in the Dates choices: the viewer picks the style. Short, as the choices share a line or two.
-  dateAuto: 'Авто'
   # Option in the Dates choices: how long ago or from now. One word; its tooltip has the example.
   dateRelative: 'Відносно'
   # Its tooltip: what it means, by an example. Translate the example too.
   dateRelativeTitle: 'Як давно це було, напр. «3 дні тому»'
   # Submenu in a date column's menu: choose how dates are displayed. 'Dates' is a noun.
   dates: 'Дати'
-  # Before the styles a date can show in: Auto, Relative, ISO …
-  dateStyle: 'Вигляд'
   # Option in the Dates submenu: show only the time of day, without the date.
   dateTime: 'Час'
   # Option under the Convert heading: show amounts in their own currency.
@@ -1739,7 +1724,6 @@ menu:
   # A line under those masks. Exports are pages, zips and copies with added columns; copies go to the clipboard.
   maskHint: 'В експорті та копіях буде маска, а не саме значення.'
   format: 'Формат'
-  formatAuto: 'Автоматично'
   formatFrom: '{kind}, за {from, select, name {назвою} unit {одиницею} currency {валютою} currencyBeside {валютою в сусідньому полі} beside {сусіднім полем} values {значеннями} other {значеннями}}'
   formatName: |-
     {format, select,
@@ -1766,9 +1750,7 @@ menu:
   languageGuess: 'Вгадати'
   number: 'Число'
   decimals: 'Знаки після коми'
-  decimalsAuto: 'Авто'
   numberScale: 'Масштаб'
-  numberScaleAuto: 'Авто'
   currency: 'Валюта'
   currencyFromData: 'З даних'
   writtenInZone: 'Часовий пояс'
@@ -1789,8 +1771,6 @@ menu:
   unitFrom: '{unit}, за {from, select, name {назвою} values {значеннями} other {значеннями}}'
   # The same where another field of each item states it. {field} is that field's name.
   unitBeside: 'За полем «{field}»'
-  # The same where the values show in a format with a unit of its own, such as a percentage.
-  unitAuto: 'Автоматично'
   # Before the units of one kind in that list: Weight  mg  g  kg …
   unitKind: |-
     {kind, select,
@@ -1807,13 +1787,11 @@ menu:
   unitFraction: 'Частка від 1'
   unitPercent: 'Відсотки'
   text: 'Текст'
-  textStyle: 'Стиль'
   textBold: 'Жирний'
   textItalic: 'Курсив'
   textUnderline: 'Підкреслений'
   heading: 'Заголовок'
   cut: 'Скорочувати довгий текст'
-  cutAuto: 'Авто'
   cutMiddle: 'Посередині'
   cutEnd: 'В кінці'
   cutNone: 'Переносити'
@@ -2495,7 +2473,6 @@ columnSettings:
   zoneNotStated: 'Часовий пояс не вказано'
   separatorNotStated: 'Десятковий роздільник не вказано'
   inTable: 'У таблиці'
-  unchanged: 'Автоматично'
 
 settings:
   # Option in the language dropdown: use the language the browser is set to.
@@ -2595,9 +2572,6 @@ folders:
   nameTaken: '«{name}» уже існує: виберіть іншу назву.'
   # Context menu item on a file or folder: its name turns into a field to type a new one.
   rename: 'Перейменувати…'
-  # Context menu item on a file or folder: its name turns into a field to type a new one.
-  # Button in the dialog that asks for a folder's new name: renames it. A verb.
-  renameNow: 'Перейменувати'
   # Name of the home page's tile that shows the sample documents, and of that folder.
   examples: 'Приклади'
   # Context menu item on a home page tile. A verb: removes {name} from the home page; it stays on
@@ -2806,8 +2780,6 @@ table:
   # One currency's part of a money column whose rows use several, in a chart's or a summary's
   # name. {measure} is the column heading or its sum, {currency} a currency code: ∑ Amount in EUR.
   inCurrency: '{measure} у {currency}'
-  # Button in the selection bar: leaves selection mode.
-  doneSelecting: 'Готово'
   # Screen-reader name and tooltip of the selection bar's download button: saves the picked items
   # as a CSV file. CSV is the file format.
   downloadCsv: 'Завантажити CSV'
@@ -3055,8 +3027,6 @@ table:
   # Name of a calculated column in a column's menu: the time from this date until another date
   # field. {field} is its heading, e.g. Until Delivered.
   timeUntil: 'До {field}'
-  # Toolbar toggle label: switches to a tree view that groups keys by their path.
-  tree: 'Дерево'
   # Line in a table's … menu, ticked while a small chart under each column heading shows what the column
   # holds.
   headingCharts: 'Графіки під заголовками стовпців'
@@ -3351,8 +3321,6 @@ value:
   markdownListUnnest: 'Винести на рівень вище'
   markdownListUp: 'Перемістити вгору'
   markdownListDown: 'Перемістити вниз'
-  # The last of these buttons, in words: closes the field, which writes the change.
-  markdownListDone: 'Готово'
   # Said above that field when the file changed while the reader typed in it, and the part it edits
   # with it. What they typed is kept.
   markdownEditChanged: 'Змінено у файлі, поки ви писали, тож вашу правку тут не можна зберегти. Після закриття поля буде запропоновано скопіювати те, що ви написали (Esc).'
@@ -4255,7 +4223,6 @@ keys:
   panelKeys: 'Відкрити чи закрити панель: «Файли», редактор, дерево, перегляд поруч зі структурою'
   filesMove: 'Переходити між файлами'
   filesFolder: 'Розгорнути чи згорнути теку в дереві'
-  rename: 'Перейменувати'
   delete: 'Видалити, після підтвердження'
   up: 'На теку вище'
   editorLeave: 'Вийти з редактора: сам Tab робить відступ'
@@ -4276,8 +4243,6 @@ chat:
   discarded: 'Зміни скасовано'
   # Buttons, all verbs. {n} is how many changes to values the save button saves; short, as the toolbar has little room.
   save: 'Зберегти ({n})'
-  # In the menu beside the save button, and beside `clash`.
-  discard: 'Скасувати зміни'
   undo: 'Відмінити'
   redo: 'Повторити'
   # The arrow beside the save button, which opens a menu.
@@ -4297,8 +4262,6 @@ chat:
   # Why one of them isn't shown, inside a sentence that names it: "Couldn't read logo.png: …".
   fileTooLarge: 'він завеликий, щоб показати його в чаті'
   fileLocked: 'можливо, його використовує інша програма'
-  # Button at the start of the toolbar, after a link in {file} opened another file in its place.
-  back: 'Назад до {file}'
   # Why a link opened no file, inside a sentence that names it: "Couldn't open “setup.md”: …".
   linkUnsaved: 'спершу збережіть або скасуйте свої зміни'
   # The page was opened long ago, and the program behind it no longer knows which file it shows.

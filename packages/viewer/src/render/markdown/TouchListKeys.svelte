@@ -71,7 +71,7 @@
 		onmousedown={stay}
 		onclick={ondone}
 	>
-		{t('value.markdownListDone')}
+		{t('common.done')}
 	</button>
 </div>
 

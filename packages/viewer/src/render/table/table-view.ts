@@ -137,7 +137,7 @@ export const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const;
 
 /** Lists the date styles offered in a date column's menu. */
 export const DATE_STYLES: [DateFormat, PlainKey][] = [
-	['auto', 'menu.dateAuto'],
+	['auto', 'common.auto'],
 	['relative', 'menu.dateRelative'],
 	['date', 'menu.dateDate'],
 	['datetime', 'menu.dateDateTime'],

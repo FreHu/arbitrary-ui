@@ -243,7 +243,7 @@
 				{t('chart.boxPlotRange', { min: format(s.min), max: format(s.max) })}
 			</div>
 			<div class="tip-note">
-				{t('chart.values', {
+				{t('common.valueCount', {
 					count: s.count,
 					n: count(s.count)
 				})}{#if s.outliers.length}

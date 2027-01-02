@@ -114,6 +114,32 @@ common:
   treemap: 'Treemap'
   # Column heading or Copy submenu item for a value.
   value: 'Value'
+  # Option in a dropdown or menu: chosen automatically.
+  auto: 'Auto'
+  # Screen-reader name and tooltip of the link back to the previous file. {file} is its name.
+  backTo: 'Back to {file}'
+  # Button or menu item: drops unsaved changes. A verb.
+  discardChanges: 'Discard changes'
+  # Button: finishes editing or selecting.
+  done: 'Done'
+  # Button: exports the document. A verb.
+  export: 'Export'
+  # A number of items, already formatted as {n}, e.g. 1,200 items.
+  itemCount: |-
+    {count, plural,
+      one {{n} item}
+      other {{n} items}}
+  # Button or shortcut action: renames the selected file, folder or column. A verb.
+  rename: 'Rename'
+  # Label for a style choice (date style or text style).
+  style: 'Style'
+  # View mode or chart name: a tree view or tree diagram.
+  tree: 'Tree'
+  # A number of values, already formatted as {n}, e.g. 12 values.
+  valueCount: |-
+    {count, plural,
+      one {{n} value}
+      other {{n} values}}
 
 # Names of the calculations (sum, average, …) a user can pick for a column when grouping rows.
 aggregate:
@@ -336,8 +362,6 @@ app:
   saveViewUnsaved: 'Save view, unsaved changes'
   # Tooltip of the Save view button when nothing waits to be saved and no aui file gives options.
   viewNothingToSave: 'Nothing to save: the view is as it opened.'
-  # Menu item beside the Save view button: goes back to the view the aui file describes.
-  discardViewChanges: 'Discard changes'
   # Item in the same menu: opens a field for the heading shown in big letters above the document, which
   # is also an exported page's title. The same whether the document has one yet or not.
   documentHeading: 'Document heading…'
@@ -397,9 +421,6 @@ app:
   # Option in the date style dropdown: dates shown in full, e.g. 12 March 2025.
   # The dropdown's label (dateStyle) says of what: the option doesn't repeat it, and agrees with it in gender.
   exactDates: 'Exact'
-  # Toolbar button label (hidden on narrow screens, where only its icon shows). A verb: saves the
-  # document as a standalone page.
-  exportPage: 'Export'
   # Tooltip on the Export button.
   exportPageTitle: 'Export as a standalone interactive HTML page'
   # Screen-reader name and tooltip of the arrow beside Export that opens what to export as.
@@ -745,8 +766,6 @@ chart:
   correlation: 'correlation {r}'
   # Heading of a graph drawn from two columns, before the drop-downs that name them.
   graphName: 'Graph'
-  # The same where the items make a tree, each pointing at its parent.
-  treeName: 'Tree'
   # Name and tooltip of a drop-down above a graph that picks the column its links start at.
   graphFrom: 'Links start at'
   # Name and tooltip of a drop-down above a graph that picks the column its links end at.
@@ -904,11 +923,6 @@ chart:
   # Tooltip line on a stacked bar: the sum of all its parts. {total} is a formatted value, e.g.
   # 1,250.
   total: 'Total {total}'
-  # Chart tooltip or caption: number of values behind it. {count} values, already formatted as {n}.
-  values: |-
-    {count, plural,
-      one {{n} value}
-      other {{n} values}}
   # The smaller groups merged into one: a pie slice, a legend entry. A number of groups may
   # follow it.
   other: 'Other'
@@ -1086,15 +1100,6 @@ compare:
   notCompared: 'not compared'
   # Heading of a diff's column the aui file leaves out of the comparison.
   columnNotCompared: '{column} (not compared)'
-# Short counts of things shown inside table cells.
-count:
-  # A number of items, already formatted as {n}, e.g. 1,200 items: a list's entries in its cell,
-  # a table's in its toolbar, under a scatter chart, in a graph node's tooltip, on a structure box.
-  items: |-
-    {count, plural,
-      one {{n} item}
-      other {{n} items}}
-
 # Comparison of two opened files shown row by row: before and after, with each row marked added,
 # removed, changed or same.
 diff:
@@ -1311,11 +1316,6 @@ extension:
   # Short label on a captured response whose rows are arrays without field names, like serialized
   # protobuf.
   positional: 'positional'
-  # Short label on a captured response that is a table; {count} is the number of its items.
-  items: |-
-    {count, plural,
-      one {# item}
-      other {# items}}
   # Side panel note on a tab the extension may not read yet. The button is the
   # extension's own, in the browser's toolbar; the product name stays as is.
   noAccess: 'Click the Arbitrary UI button in the toolbar to see the data this tab loads.'
@@ -1472,11 +1472,6 @@ filter:
   # the weekday × hour heatmap. {day} is the weekday's name, {hours} the hour as a range of times,
   # e.g. Monday, 3:00 – 4:00 AM.
   weekdayAtHours: '{day}, {hours}'
-  # Filter chip text: a number of values is kept, e.g. 5 values.
-  valueCount: |-
-    {count, plural,
-      one {# value}
-      other {# values}}
   # A column's filter: heading and screen-reader name of its popup, and tooltip of the funnel
   # icon in its heading. {column} is the heading, e.g. Filter City.
   title: 'Filter {column}'
@@ -1656,8 +1651,6 @@ notes:
   onValue: 'Note on {field} of {item}'
   # The same, for a note on the whole item.
   onItem: 'Note on {item}'
-  # Button in that box: keeps the note. Save view writes it into the aui file.
-  done: 'Done'
   # Button in that box: takes the note away.
   remove: 'Remove'
   # Brief message at the bottom of the window: another document or view took the page while a note was
@@ -1717,16 +1710,12 @@ menu:
   dateIso: 'ISO 8601'
   # Option in the Dates submenu: show only the month and year, e.g. Jan 2026.
   dateMonth: 'Month and year'
-  # Option in the Dates choices: the viewer picks the style. Short, as the choices share a line or two.
-  dateAuto: 'Auto'
   # Option in the Dates choices: how long ago or from now. One word; its tooltip has the example.
   dateRelative: 'Relative'
   # Its tooltip: what it means, by an example. Translate the example too.
   dateRelativeTitle: 'How long ago, such as “3 days ago”'
   # Submenu in a date column's menu: choose how dates are displayed. 'Dates' is a noun.
   dates: 'Dates'
-  # Before the styles a date can show in: Auto, Relative, ISO …
-  dateStyle: 'Style'
   # Option in the Dates submenu: show only the time of day, without the date.
   dateTime: 'Time'
   # Option under the Convert heading: show amounts in their own currency.
@@ -1743,7 +1732,6 @@ menu:
   # file by the field's name, but elsewhere.
   maskElsewhere: "This mask is set in the aui file of a file compared or of its folder, or by a path in this comparison's. Change it there."
   format: 'Format'
-  formatAuto: 'Auto'
   # The same, naming what the values are read as without a format, and what made it so: Date, from the values.
   # Money, from the name (of the field). {kind} is a kind's name, e.g. Date and time.
   formatFrom: '{kind}, from the {from, select, name {name} unit {unit} currency {currency} currencyBeside {currency beside it} beside {field beside it} values {values} other {values}}'
@@ -1772,11 +1760,8 @@ menu:
   languageGuess: 'Guess'
   number: 'Number'
   decimals: 'Decimals'
-  decimalsAuto: 'Auto'
   # What one number of the file stands for: Scale  Auto  ÷100  ×1,000  ×1,000,000. A noun.
   numberScale: 'Scale'
-  # First choice of Scale: the numbers mean what they say, or what the column's name says (total_cents).
-  numberScaleAuto: 'Auto'
   currency: 'Currency'
   currencyFromData: 'From the data'
   writtenInZone: 'Time zone'
@@ -1797,8 +1782,6 @@ menu:
   unitFrom: '{unit}, from the {from, select, name {name} values {values} other {values}}'
   # The same where another field of each item states it. {field} is that field's name.
   unitBeside: 'From “{field}”'
-  # The same where the values show in a format with a unit of its own, such as a percentage.
-  unitAuto: 'Auto'
   # Before the units of one kind in that list: Weight  mg  g  kg …
   unitKind: |-
     {kind, select,
@@ -1815,13 +1798,11 @@ menu:
   unitFraction: 'Share of 1'
   unitPercent: 'Percent'
   text: 'Text'
-  textStyle: 'Style'
   textBold: 'Bold'
   textItalic: 'Italic'
   textUnderline: 'Underline'
   heading: 'Heading'
   cut: 'Cut long text'
-  cutAuto: 'Auto'
   cutMiddle: 'Middle'
   cutEnd: 'End'
   cutNone: 'Wrap'
@@ -2285,8 +2266,6 @@ exportFiles:
   body: 'What the document shows always goes along. Tick the linked files to send with it.'
   # The same for a zip.
   bodyZip: 'What the document shows always goes along. Tick the linked files to put in the zip.'
-  # Button that exports, beside Cancel.
-  now: 'Export'
   # Beside the buttons: how many files go along.
   count: '{count, plural, =0 {No files go along} one {{n} file goes along} other {{n} files go along}}'
   # The same place for a document no file goes along with: how large what is saved gets. {size} is such as 1.8 MB.
@@ -2550,8 +2529,6 @@ columnSettings:
   separatorNotStated: 'Decimal separator not stated'
   # Heading of the panel’s part on the column’s role in its table.
   inTable: 'In the table'
-  # What a closed field in the panel says while every choice in it is at its default.
-  unchanged: 'Auto'
 
 settings:
   # Option in the language dropdown: use the language the browser is set to.
@@ -2652,9 +2629,6 @@ folders:
   nameTaken: '“{name}” is already here: pick another name.'
   # Context menu item on a file or folder: its name turns into a field to type a new one.
   rename: 'Rename…'
-  # Context menu item on a file or folder: its name turns into a field to type a new one.
-  # Button in the dialog that asks for a folder's new name: renames it. A verb.
-  renameNow: 'Rename'
   # Name of the home page's tile that shows the sample documents, and of that folder.
   examples: 'Examples'
   # Context menu item on a home page tile. A verb: removes {name} from the home page; it stays on
@@ -2864,8 +2838,6 @@ table:
   # One currency's part of a money column whose rows use several, in a chart's or a summary's
   # name. {measure} is the column heading or its sum, {currency} a currency code: ∑ Amount in EUR.
   inCurrency: '{measure} in {currency}'
-  # Button in the selection bar: leaves selection mode.
-  doneSelecting: 'Done'
   # Screen-reader name and tooltip of the selection bar's download button: saves the picked items
   # as a CSV file. CSV is the file format.
   downloadCsv: 'Download CSV'
@@ -3105,8 +3077,6 @@ table:
   # Name of a calculated column in a column's menu: the time from this date until another date
   # field. {field} is its heading, e.g. Until Delivered.
   timeUntil: 'Until {field}'
-  # Toolbar toggle label: switches to a tree view that groups keys by their path.
-  tree: 'Tree'
   # Line in a table's … menu, ticked while a small chart under each column heading shows what the column
   # holds.
   headingCharts: 'Charts under headings'
@@ -3401,8 +3371,6 @@ value:
   markdownListUnnest: 'Take out one level'
   markdownListUp: 'Move up'
   markdownListDown: 'Move down'
-  # The last of these buttons, in words: closes the field, which writes the change.
-  markdownListDone: 'Done'
   # Said above that field when the file changed while the reader typed in it, and the part it edits
   # with it. What they typed is kept.
   markdownEditChanged: "Changed in the file while you typed, so your edit can't be saved here. Closing the field offers to copy what you typed (Esc)."
@@ -3914,9 +3882,6 @@ document:
   # Android's HTML Viewer or a file preview on an iPhone, whose Files app offers no way into a browser. It
   # shows too where the file is damaged (exportDamaged) or its code fails (exportFailed), so it names no cause.
   exportPlainCopy: 'This is a plain copy. The full page, where you can sort, search and see everything, needs the whole file and a browser that runs JavaScript, such as one on a computer.'
-  # Screen-reader name of the link above a file opened from a link in an exported page, which shows an arrow and the
-  # name of the document the reader came from: {file}.
-  backTo: 'Back to {file}'
   # All an exported page shows in the same places, where its data couldn't be written as text.
   exportNeedsScript: 'This page needs JavaScript. Open it in a browser, or on a computer.'
 
@@ -4317,7 +4282,6 @@ keys:
   panelKeys: 'Open or close a panel: Files, the editor, the outline, the preview beside the structure'
   filesMove: 'Move between files'
   filesFolder: 'Open or close a folder in the tree'
-  rename: 'Rename'
   delete: 'Delete, after asking'
   up: 'Up a folder'
   editorLeave: 'Leave the editor: Tab alone indents'
@@ -4338,8 +4302,6 @@ chat:
   discarded: 'Changes discarded'
   # Buttons, all verbs. {n} is how many changes to values the save button saves; short, as the toolbar has little room.
   save: 'Save ({n})'
-  # In the menu beside the save button, and beside `clash`.
-  discard: 'Discard changes'
   undo: 'Undo'
   redo: 'Redo'
   # The arrow beside the save button, which opens a menu.
@@ -4361,8 +4323,6 @@ chat:
   # Why one of them isn't shown, inside a sentence that names it: "Couldn't read logo.png: …".
   fileTooLarge: 'it is too large to show in the chat'
   fileLocked: 'another program may be using it'
-  # Button at the start of the toolbar, after a link in {file} opened another file in its place.
-  back: 'Back to {file}'
   # Why a link opened no file, inside a sentence that names it: "Couldn't open “setup.md”: …".
   linkUnsaved: 'save or discard your changes first'
   # The page was opened long ago, and the program behind it no longer knows which file it shows.

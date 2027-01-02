@@ -85,8 +85,8 @@
 			class="form-control tool-icon-button top-button"
 			disabled={count > 0}
 			onclick={onback}
-			aria-label={t('chat.back', { file: last.file.name })}
-			{@attach tooltip(() => t('chat.back', { file: last.file.name }))}
+			aria-label={t('common.backTo', { file: last.file.name })}
+			{@attach tooltip(() => t('common.backTo', { file: last.file.name }))}
 		>
 			<IconBack aria-hidden="true" />
 		</button>
@@ -139,7 +139,7 @@
 				<ContextMenu
 					{...menuAt}
 					anchor={arrow}
-					items={[{ label: t('chat.discard'), onclick: discard }]}
+					items={[{ label: t('common.discardChanges'), onclick: discard }]}
 					label={t('chat.saveMenu')}
 					onclose={() => (menuAt = undefined)}
 				/>
@@ -176,7 +176,7 @@
 				class="form-control top-button"
 				onclick={discard}
 			>
-				{t('chat.discard')}
+				{t('common.discardChanges')}
 			</button>
 		{/if}
 	</p>

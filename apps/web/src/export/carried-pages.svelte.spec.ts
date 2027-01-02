@@ -57,7 +57,7 @@ afterEach(() => {
 const link = (name: string) => page.getByRole('link', { name, exact: true });
 const heading = (name: string) => page.getByRole('heading', { name });
 const arrow = (file: string) =>
-	page.getByRole('button', { name: t('document.backTo', { file }) });
+	page.getByRole('button', { name: t('common.backTo', { file }) });
 const columns = () =>
 	[...document.querySelectorAll('th[data-key] .au-th-sort')].map((b) =>
 		b.textContent?.trim()

@@ -391,7 +391,9 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await openFolderApp({ folder: 'page-spec' });
 		const files = () => document.querySelector('.files-pane')!;
 		await expect
-			.element(page.getByRole('button', { name: t('table.tree'), exact: true }))
+			.element(
+				page.getByRole('button', { name: t('common.tree'), exact: true })
+			)
 			.toBeVisible();
 		expect(files().querySelector('.tool.formulas')).toBeNull();
 		await page
@@ -423,7 +425,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await rememberFolder(FILES);
 		await openFolderApp({ folder: 'page-spec' });
 		const tree = page.getByRole('button', {
-			name: t('table.tree'),
+			name: t('common.tree'),
 			exact: true
 		});
 		await tree.click();
@@ -443,14 +445,14 @@ describe('a folder', { timeout: 60_000 }, () => {
 			.element(page.getByRole('link', { name: 'node_modules' }))
 			.toBeVisible();
 		await page
-			.getByRole('button', { name: t('table.tree'), exact: true })
+			.getByRole('button', { name: t('common.tree'), exact: true })
 			.click();
 		const table = () => document.querySelector('.au-table')?.textContent ?? '';
 		// `notes` holds plan.json and, a folder further down, later.json.
 		await expect
 			.poll(table)
 			.toMatch(
-				new RegExp(`notes\\s*${t('count.items', { count: 2, n: '2' })}`)
+				new RegExp(`notes\\s*${t('common.itemCount', { count: 2, n: '2' })}`)
 			);
 		expect(table()).not.toContain('node_modules');
 	});
@@ -464,7 +466,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 		});
 		await openFolderApp({ folder: 'page-spec' });
 		await page
-			.getByRole('button', { name: t('table.tree'), exact: true })
+			.getByRole('button', { name: t('common.tree'), exact: true })
 			.click();
 		await expect.poll(() => document.querySelector('tr.au-group')).toBeTruthy();
 		const box = page.getByPlaceholder('Search page-spec…');
@@ -488,7 +490,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await rememberFolder({ ...FILES, 'notes/later.json': '[]' });
 		await openFolderApp({ folder: 'page-spec' });
 		await page
-			.getByRole('button', { name: t('table.tree'), exact: true })
+			.getByRole('button', { name: t('common.tree'), exact: true })
 			.click();
 		return (name: string) =>
 			[...document.querySelectorAll('tr.au-group')].find(
@@ -573,7 +575,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 
 			rightClick(line('notes')!);
 			await page.getByRole('menuitem', { name: t('folders.rename') }).click();
-			const { field } = await nameDialog(t('folders.renameNow'));
+			const { field } = await nameDialog(t('common.rename'));
 			await expect.element(field).toHaveValue('notes');
 			// The whole name starts picked: typing takes its place.
 			await userEvent.keyboard('plans{Enter}');

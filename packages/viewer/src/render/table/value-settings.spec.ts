@@ -162,7 +162,7 @@ describe('what the file has and what shows, in one group', () => {
 		);
 		expect(
 			scale && 'options' in scale && scale.options.map((o) => o.label)
-		).toEqual([t('menu.numberScaleAuto'), '÷100', '×1,000', '×1,000,000']);
+		).toEqual([t('common.auto'), '÷100', '×1,000', '×1,000,000']);
 	});
 
 	it('Unit: the unit in the file', () => {
@@ -279,7 +279,7 @@ describe('what the file has and what shows, in one group', () => {
 			inFile,
 			t('menu.writtenInZone'),
 			shownAs,
-			t('menu.dateStyle')
+			t('common.style')
 		]);
 		expect(dates?.asks).toBe(t('columnSettings.zoneNotStated'));
 	});

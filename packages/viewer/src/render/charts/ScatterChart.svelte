@@ -305,7 +305,10 @@
 		<ChartTitle {title} />
 		<span class="chart-about">
 			{#if !nothing}
-				· {t('count.items', { count: points.length, n: count(points.length) })}
+				· {t('common.itemCount', {
+					count: points.length,
+					n: count(points.length)
+				})}
 			{/if}
 			{#if shown.length < points.length}
 				· <span

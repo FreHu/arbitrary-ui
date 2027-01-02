@@ -504,7 +504,7 @@ export function datesItem(
 			styling
 				? [
 						{
-							label: t('menu.dateStyle'),
+							label: t('common.style'),
 							brief: true,
 							options: DATE_STYLES.map(([style, label]) => ({
 								label: t(label),
@@ -595,7 +595,7 @@ export function formatItem(o: {
 		items: [
 			// The default names what the values are read as; the value itself is in the cell already.
 			{
-				label: o.detected ?? t('menu.formatAuto'),
+				label: o.detected ?? t('common.auto'),
 				checked: o.current === undefined,
 				onclick: () => o.set(undefined)
 			},
@@ -648,7 +648,7 @@ export function numberItem(o: {
 	const decimals: MenuItem = {
 		label: t('menu.decimals'),
 		options: [undefined, 0, 1, 2, 3, 4].map((d) => ({
-			label: d === undefined ? t('menu.decimalsAuto') : String(d),
+			label: d === undefined ? t('common.auto') : String(d),
 			title: tip({ decimals: d }),
 			checked: o.own?.decimals === d,
 			onclick: () => o.set('decimals', d)
@@ -657,7 +657,7 @@ export function numberItem(o: {
 	const scale: MenuItem = {
 		label: t('menu.numberScale'),
 		options: SCALES.map((m) => ({
-			label: m === undefined ? t('menu.numberScaleAuto') : scaleName(m),
+			label: m === undefined ? t('common.auto') : scaleName(m),
 			title: tip({ multiplier: m }),
 			checked: o.own?.multiplier === m,
 			onclick: () => o.set('multiplier', m)
@@ -851,7 +851,7 @@ export function textItem(o: {
 			)
 	});
 	const cuts = [
-		[undefined, 'menu.cutAuto'],
+		[undefined, 'common.auto'],
 		['middle', 'menu.cutMiddle'],
 		['end', 'menu.cutEnd'],
 		['none', 'menu.cutNone']
@@ -861,7 +861,7 @@ export function textItem(o: {
 		key: 'text',
 		items: [
 			{
-				label: t('menu.textStyle'),
+				label: t('common.style'),
 				options: [toggle('bold'), toggle('italic'), toggle('underline')]
 			},
 			{

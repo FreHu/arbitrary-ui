@@ -342,7 +342,7 @@
 						rv.treeMode ? t('table.flatTitle') : t('table.treeModeTitle')
 					)}
 				>
-					{rv.treeMode ? t('common.flat') : t('table.tree')}
+					{rv.treeMode ? t('common.flat') : t('common.tree')}
 				</button>
 			{/if}
 			{#if rv.tree}

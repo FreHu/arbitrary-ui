@@ -101,7 +101,7 @@ const box = (name: string) =>
 const all = () =>
 	page.getByRole('checkbox', { name: t('linked.linked', { n: '2' }) });
 const now = () =>
-	dialog().getByRole('button', { name: t('exportFiles.now'), exact: true });
+	dialog().getByRole('button', { name: t('common.export'), exact: true });
 const settled = () =>
 	expect
 		.poll(() => document.querySelector('.total')?.getAttribute('aria-busy'))

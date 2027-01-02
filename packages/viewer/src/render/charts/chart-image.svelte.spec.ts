@@ -142,7 +142,9 @@ describe('the image of a chart', () => {
 		expect(words(svg)).toEqual(
 			expect.arrayContaining(['Flats', '↑ Price', 'Area →'])
 		);
-		expect(words(svg)[1]).toContain(t('count.items', { count: 3, n: '3' }));
+		expect(words(svg)[1]).toContain(
+			t('common.itemCount', { count: 3, n: '3' })
+		);
 	});
 
 	it('names a heatmap’s rows, and has its key and note', async () => {
@@ -211,7 +213,7 @@ describe('the image of a chart', () => {
 		);
 		expect(words(chartSvg(figure)!)).toEqual([
 			'Sizes',
-			`· ${t('chart.values', { count: 5, n: '5' })}`
+			`· ${t('common.valueCount', { count: 5, n: '5' })}`
 		]);
 	});
 

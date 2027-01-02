@@ -307,7 +307,7 @@
 		{#if picks}
 			<!-- The drop-downs name the columns: the heading says only what it draws. -->
 			<span class="chart-title">
-				{t(graph.tree ? 'chart.treeName' : 'chart.graphName')}
+				{t(graph.tree ? 'common.tree' : 'chart.graphName')}
 			</span>
 			<span class="wrap-together">
 				<select
@@ -386,7 +386,7 @@
 							n: count(placed.degree[active])
 						})}
 						{#if graph.weights}
-							· {t('count.items', {
+							· {t('common.itemCount', {
 								count: placed.weight[active],
 								n: count(placed.weight[active])
 							})}

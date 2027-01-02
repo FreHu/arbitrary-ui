@@ -104,7 +104,7 @@
 				]
 			: []),
 		{
-			label: t('app.discardViewChanges'),
+			label: t('common.discardChanges'),
 			disabled: !status.unsaved,
 			onclick: () => status.discard?.()
 		},

@@ -97,7 +97,7 @@
 			class="action done"
 			onclick={save}
 		>
-			{t('notes.done')}
+			{t('common.done')}
 		</button>
 	</div>
 </div>

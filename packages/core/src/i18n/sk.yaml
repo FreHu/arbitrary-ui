@@ -110,6 +110,34 @@ common:
   treemap: 'Stromová mapa'
   # Column heading or Copy submenu item for a value.
   value: 'Hodnota'
+  # Option in a dropdown or menu: chosen automatically.
+  auto: 'Auto'
+  # Screen-reader name and tooltip of the link back to the previous file. {file} is its name.
+  backTo: 'Späť na {file}'
+  # Button or menu item: drops unsaved changes. A verb.
+  discardChanges: 'Zahodiť zmeny'
+  # Button: finishes editing or selecting.
+  done: 'Hotovo'
+  # Button: exports the document. A verb.
+  export: 'Exportovať'
+  # A number of items, already formatted as {n}, e.g. 1,200 items.
+  itemCount: |-
+    {count, plural,
+      one {{n} položka}
+      few {{n} položky}
+      other {{n} položiek}}
+  # Button or shortcut action: renames the selected file, folder or column. A verb.
+  rename: 'Premenovať'
+  # Label for a style choice (date style or text style).
+  style: 'Štýl'
+  # View mode or chart name: a tree view or tree diagram.
+  tree: 'Strom'
+  # A number of values, already formatted as {n}, e.g. 12 values.
+  valueCount: |-
+    {count, plural,
+      one {{n} hodnota}
+      few {{n} hodnoty}
+      other {{n} hodnôt}}
 
 # Names of the calculations (sum, average, …) a user can pick for a column when grouping rows.
 aggregate:
@@ -331,8 +359,6 @@ app:
   saveViewUnsaved: 'Uložiť zobrazenie, neuložené zmeny'
   # Tooltip of the Save view button when nothing waits to be saved and no aui file gives options.
   viewNothingToSave: 'Nie je čo uložiť: zobrazenie je také, ako sa otvorilo.'
-  # Menu item beside the Save view button: goes back to the view the aui file describes.
-  discardViewChanges: 'Zahodiť zmeny'
   # Item in the same menu: opens a field for the heading shown in big letters above the document, which
   # is also an exported page's title. The same whether the document has one yet or not.
   documentHeading: 'Nadpis dokumentu…'
@@ -383,9 +409,6 @@ app:
   # Option in the date style dropdown: dates shown in full, e.g. 12 March 2025.
   # The dropdown's label (dateStyle) says of what: the option doesn't repeat it, and agrees with it in gender.
   exactDates: 'Presný'
-  # Toolbar button label (hidden on narrow screens, where only its icon shows). A verb: saves the
-  # document as a standalone page.
-  exportPage: 'Exportovať'
   # Tooltip on the Export button.
   exportPageTitle: 'Exportovať ako samostatnú interaktívnu HTML stránku'
   # Screen-reader name and tooltip of the arrow beside Export that opens what to export as.
@@ -725,8 +748,6 @@ chart:
   correlation: 'korelácia {r}'
   # Heading of a graph drawn from two columns, before the drop-downs that name them.
   graphName: 'Graf'
-  # The same where the items make a tree, each pointing at its parent.
-  treeName: 'Strom'
   # Name and tooltip of a drop-down above a graph that picks the column its links start at.
   graphFrom: 'Začiatok väzieb'
   # Name and tooltip of a drop-down above a graph that picks the column its links end at.
@@ -878,12 +899,6 @@ chart:
   # Tooltip line on a stacked bar: the sum of all its parts. {total} is a formatted value, e.g.
   # 1,250.
   total: 'Celkom {total}'
-  # Chart tooltip or caption: number of values behind it. {count} values, already formatted as {n}.
-  values: |-
-    {count, plural,
-      one {{n} hodnota}
-      few {{n} hodnoty}
-      other {{n} hodnôt}}
   # The smaller groups merged into one: a pie slice, a legend entry. A number of groups may
   # follow it.
   other: 'Ostatné'
@@ -1071,16 +1086,6 @@ compare:
   notCompared: 'neporovnáva sa'
   # Heading of a diff's column the aui file leaves out of the comparison.
   columnNotCompared: '{column} (neporovnáva sa)'
-# Short counts of things shown inside table cells.
-count:
-  # A number of items, already formatted as {n}, e.g. 1,200 items: a list's entries in its cell,
-  # a table's in its toolbar, under a scatter chart, in a graph node's tooltip, on a structure box.
-  items: |-
-    {count, plural,
-      one {{n} položka}
-      few {{n} položky}
-      other {{n} položiek}}
-
 # Comparison of two opened files shown row by row: before and after, with each row marked added,
 # removed, changed or same.
 diff:
@@ -1300,12 +1305,6 @@ extension:
   # Short label on a captured response whose rows are arrays without field names, like serialized
   # protobuf.
   positional: 'pozičné'
-  # Short label on a captured response that is a table; {count} is the number of its items.
-  items: |-
-    {count, plural,
-      one {# položka}
-      few {# položky}
-      other {# položiek}}
   # Side panel note on a tab the extension may not read yet. The button is the
   # extension's own, in the browser's toolbar; the product name stays as is.
   noAccess: 'Kliknite na tlačidlo Arbitrary UI na paneli prehliadača a uvidíte dáta, ktoré táto karta načítava.'
@@ -1460,12 +1459,6 @@ filter:
   untilDay: 'do {day}'
   onWeekday: '{day}'
   weekdayAtHours: '{day}, {hours}'
-  # Filter chip text: a number of values is kept, e.g. 5 values.
-  valueCount: |-
-    {count, plural,
-      one {# hodnota}
-      few {# hodnoty}
-      other {# hodnôt}}
   # A column's filter: heading and screen-reader name of its popup, and tooltip of the funnel
   # icon in its heading. {column} is the heading, e.g. Filter City.
   title: 'Filtrovať: {column}'
@@ -1645,8 +1638,6 @@ notes:
   onValue: 'Poznámka k hodnote {field} v položke {item}'
   # The same, for a note on the whole item.
   onItem: 'Poznámka k položke {item}'
-  # Button in that box: keeps the note. Save view writes it into the aui file.
-  done: 'Hotovo'
   # Button in that box: takes the note away.
   remove: 'Odstrániť'
   # Brief message at the bottom of the window: another document or view took the page while a note was
@@ -1706,16 +1697,12 @@ menu:
   dateIso: 'ISO 8601'
   # Option in the Dates submenu: show only the month and year, e.g. Jan 2026.
   dateMonth: 'Mesiac a rok'
-  # Option in the Dates choices: the viewer picks the style. Short, as the choices share a line or two.
-  dateAuto: 'Auto'
   # Option in the Dates choices: how long ago or from now. One word; its tooltip has the example.
   dateRelative: 'Relatívne'
   # Its tooltip: what it means, by an example. Translate the example too.
   dateRelativeTitle: 'Ako je to dávno, napr. „pred 3 dňami“'
   # Submenu in a date column's menu: choose how dates are displayed. 'Dates' is a noun.
   dates: 'Dátum'
-  # Before the styles a date can show in: Auto, Relative, ISO …
-  dateStyle: 'Štýl'
   # Option in the Dates submenu: show only the time of day, without the date.
   dateTime: 'Čas'
   # Option under the Convert heading: show amounts in their own currency.
@@ -1729,7 +1716,6 @@ menu:
   # A line under those masks. Exports are pages, zips and copies with added columns; copies go to the clipboard.
   maskHint: 'V exportoch a kópiách bude maska, nie skutočná hodnota.'
   format: 'Formát'
-  formatAuto: 'Automaticky'
   formatFrom: '{kind}, podľa {from, select, name {názvu} unit {jednotky} currency {meny} currencyBeside {meny v susednom poli} beside {susedného poľa} values {hodnôt} other {hodnôt}}'
   formatName: |-
     {format, select,
@@ -1756,9 +1742,7 @@ menu:
   languageGuess: 'Odhadnúť'
   number: 'Číslo'
   decimals: 'Desatinné miesta'
-  decimalsAuto: 'Auto'
   numberScale: 'Mierka'
-  numberScaleAuto: 'Auto'
   currency: 'Mena'
   currencyFromData: 'Z dát'
   writtenInZone: 'Časové pásmo'
@@ -1779,8 +1763,6 @@ menu:
   unitFrom: '{unit}, podľa {from, select, name {názvu} values {hodnôt} other {hodnôt}}'
   # The same where another field of each item states it. {field} is that field's name.
   unitBeside: 'Podľa poľa „{field}“'
-  # The same where the values show in a format with a unit of its own, such as a percentage.
-  unitAuto: 'Automaticky'
   # Before the units of one kind in that list: Weight  mg  g  kg …
   unitKind: |-
     {kind, select,
@@ -1797,13 +1779,11 @@ menu:
   unitFraction: 'Podiel z 1'
   unitPercent: 'Percentá'
   text: 'Text'
-  textStyle: 'Štýl'
   textBold: 'Tučné'
   textItalic: 'Kurzíva'
   textUnderline: 'Podčiarknuté'
   heading: 'Nadpis'
   cut: 'Skrátiť dlhý text'
-  cutAuto: 'Auto'
   cutMiddle: 'V strede'
   cutEnd: 'Na konci'
   cutNone: 'Zalomiť'
@@ -2487,7 +2467,6 @@ columnSettings:
   zoneNotStated: 'Časové pásmo chýba'
   separatorNotStated: 'Desatinný oddeľovač nie je jasný'
   inTable: 'V tabuľke'
-  unchanged: 'Automaticky'
 
 settings:
   # Option in the language dropdown: use the language the browser is set to.
@@ -2587,9 +2566,6 @@ folders:
   nameTaken: '„{name}“ už existuje: zvoľte iný názov.'
   # Context menu item on a file or folder: its name turns into a field to type a new one.
   rename: 'Premenovať…'
-  # Context menu item on a file or folder: its name turns into a field to type a new one.
-  # Button in the dialog that asks for a folder's new name: renames it. A verb.
-  renameNow: 'Premenovať'
   # Name of the home page's tile that shows the sample documents, and of that folder.
   examples: 'Príklady'
   # Context menu item on a home page tile. A verb: removes {name} from the home page; it stays on
@@ -2796,8 +2772,6 @@ table:
   # One currency's part of a money column whose rows use several, in a chart's or a summary's
   # name. {measure} is the column heading or its sum, {currency} a currency code: ∑ Amount in EUR.
   inCurrency: '{measure} v {currency}'
-  # Button in the selection bar: leaves selection mode.
-  doneSelecting: 'Hotovo'
   # Screen-reader name and tooltip of the selection bar's download button: saves the picked items
   # as a CSV file. CSV is the file format.
   downloadCsv: 'Stiahnuť CSV'
@@ -3046,8 +3020,6 @@ table:
   # Name of a calculated column in a column's menu: the time from this date until another date
   # field. {field} is its heading, e.g. Until Delivered.
   timeUntil: 'Čas do {field}'
-  # Toolbar toggle label: switches to a tree view that groups keys by their path.
-  tree: 'Strom'
   # Line in a table's … menu, ticked while a small chart under each column heading shows what the column
   # holds.
   headingCharts: 'Grafy pod hlavičkami stĺpcov'
@@ -3339,8 +3311,6 @@ value:
   markdownListUnnest: 'Vysunúť o úroveň vyššie'
   markdownListUp: 'Posunúť hore'
   markdownListDown: 'Posunúť dole'
-  # The last of these buttons, in words: closes the field, which writes the change.
-  markdownListDone: 'Hotovo'
   # Said above that field when the file changed while the reader typed in it, and the part it edits
   # with it. What they typed is kept.
   markdownEditChanged: 'Zmenené v súbore, kým ste písali, takže vaša úprava sa tu nedá uložiť. Po zatvorení poľa sa ponúkne skopírovanie toho, čo ste napísali (Esc).'
@@ -4236,7 +4206,6 @@ keys:
   panelKeys: 'Otvoriť alebo zavrieť panel: Súbory, editor, osnovu, náhľad vedľa štruktúry'
   filesMove: 'Presúvať sa medzi súbormi'
   filesFolder: 'Otvoriť alebo zavrieť priečinok v strome'
-  rename: 'Premenovať'
   delete: 'Zmazať, po potvrdení'
   up: 'O priečinok vyššie'
   editorLeave: 'Opustiť editor: samotný Tab odsadzuje'
@@ -4257,8 +4226,6 @@ chat:
   discarded: 'Zmeny boli zahodené'
   # Buttons, all verbs. {n} is how many changes to values the save button saves; short, as the toolbar has little room.
   save: 'Uložiť ({n})'
-  # In the menu beside the save button, and beside `clash`.
-  discard: 'Zahodiť zmeny'
   undo: 'Vrátiť späť'
   redo: 'Urobiť znova'
   # The arrow beside the save button, which opens a menu.
@@ -4278,8 +4245,6 @@ chat:
   # Why one of them isn't shown, inside a sentence that names it: "Couldn't read logo.png: …".
   fileTooLarge: 'na zobrazenie v chate je príliš veľký'
   fileLocked: 'možno ho používa iný program'
-  # Button at the start of the toolbar, after a link in {file} opened another file in its place.
-  back: 'Späť na {file}'
   # Why a link opened no file, inside a sentence that names it: "Couldn't open “setup.md”: …".
   linkUnsaved: 'najprv uložte alebo zahoďte svoje zmeny'
   # The page was opened long ago, and the program behind it no longer knows which file it shows.

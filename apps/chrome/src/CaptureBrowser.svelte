@@ -16,6 +16,7 @@
 		sendToApp,
 		type AppTarget
 	} from '@arbitrary-ui/core/input/handoff';
+	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import DisplaySettingsMenu from '@arbitrary-ui/viewer/render/DisplaySettingsMenu.svelte';
 	import { providePicks } from '@arbitrary-ui/viewer/render/picks.svelte.ts';
@@ -183,7 +184,10 @@
 		if (s?.positional) return t('extension.positional');
 		if (s?.text) return t('common.text');
 		return s?.rows
-			? t('extension.items', { count: s.rows })
+			? t('common.itemCount', {
+					count: s.rows,
+					n: formatCount(s.rows, settings.format.locale)
+				})
 			: t('common.object');
 	}
 </script>

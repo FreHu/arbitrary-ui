@@ -26,7 +26,7 @@
 		FolderMode,
 		() => { label: string; title?: string; icon?: Component }
 	> = {
-		tree: () => ({ label: t('table.tree'), icon: IconListTree }),
+		tree: () => ({ label: t('common.tree'), icon: IconListTree }),
 		flat: () => ({ label: t('common.flat'), icon: IconList }),
 		small: () => ({
 			label: t('app.iconsSmall'),

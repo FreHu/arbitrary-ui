@@ -136,7 +136,7 @@
 				autofocus
 				onclick={answer}
 			>
-				{t('exportFiles.now')}
+				{t('common.export')}
 			</button>
 		{/snippet}
 	</QuestionDialog>

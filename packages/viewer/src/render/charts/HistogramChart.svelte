@@ -141,7 +141,7 @@
 	<div class="chart-header header">
 		<ChartTitle {title} />
 		<span class="chart-about">
-			· {t('chart.values', { count: total, n: count(total) })}
+			· {t('common.valueCount', { count: total, n: count(total) })}
 		</span>
 		{#if onclose}
 			<ChartCloseButton
@@ -224,7 +224,7 @@
 						{range(active)}
 					</div>
 					<div class="tip-head">
-						{t('chart.values', {
+						{t('common.valueCount', {
 							count: data.counts[active],
 							n: count(data.counts[active])
 						})} · {((data.counts[active] / (total || 1)) * 100).toFixed(1)}%

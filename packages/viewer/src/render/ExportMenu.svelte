@@ -56,7 +56,7 @@
 		page: {
 			label: t('app.exportAsPage'),
 			hint: t('app.exportAsPageHint'),
-			button: t('app.exportPage'),
+			button: t('common.export'),
 			title: t('app.exportPageTitle')
 		},
 		pdf: {

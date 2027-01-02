@@ -1973,7 +1973,7 @@
 			{line.label.join(' › ')}
 		</span>
 		<span class="group-size">
-			{t(pivot ? 'table.groupKeys' : 'count.items', {
+			{t(pivot ? 'table.groupKeys' : 'common.itemCount', {
 				count: line.size,
 				n: fmtCount(line.size)
 			})}
@@ -2372,7 +2372,10 @@
 					{const list = $derived(Array.isArray(unwrap(v)))}
 					{const summary = $derived(
 						c === GROUP_ROWS && Array.isArray(v)
-							? t('count.items', { count: v.length, n: fmtCount(v.length) })
+							? t('common.itemCount', {
+									count: v.length,
+									n: fmtCount(v.length)
+								})
 							: summarize(v, cm.columnOptions.get(c)?.title, s.format.locale)
 					)}
 					{const form = $derived(

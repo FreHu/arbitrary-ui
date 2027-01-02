@@ -31,7 +31,7 @@ export function appKeys(edits = false): KeyGroup[] {
 				{ keys: ['↑↓'], does: t('keys.filesMove') },
 				{ keys: ['←→'], does: t('keys.filesFolder') },
 				{ keys: ['Enter'], does: t('common.open') },
-				{ keys: ['F2'], does: t('keys.rename') },
+				{ keys: ['F2'], does: t('common.rename') },
 				{ keys: ['Delete'], does: t('keys.delete') },
 				{ keys: ['Backspace'], does: t('keys.up') }
 			]

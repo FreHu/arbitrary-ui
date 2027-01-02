@@ -260,7 +260,7 @@ function unitByDefault({ key, own, sample, format, unitField }: ValueField) {
 		!sample
 		|| formatValue(key, sample.value, sample.parent, format, options).kind
 			=== 'number';
-	return t(plain ? 'menu.unitNone' : 'menu.unitAuto');
+	return t(plain ? 'menu.unitNone' : 'common.auto');
 }
 
 /** Tells whether a unit says how a percentage is written, which the Unit group doesn't offer. */

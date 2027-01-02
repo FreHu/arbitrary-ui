@@ -78,14 +78,14 @@ async function shown(
 }
 
 const button = () =>
-	page.getByRole('button', { name: t('app.exportPage'), exact: true });
+	page.getByRole('button', { name: t('common.export'), exact: true });
 const choice = (label: string) =>
 	page.getByRole('menuitemradio', { name: new RegExp(`^${label}`) });
 /** Exports as the dialog that opens has it. */
 const exportNow = () =>
 	page
 		.getByRole('dialog')
-		.getByRole('button', { name: t('exportFiles.now'), exact: true })
+		.getByRole('button', { name: t('common.export'), exact: true })
 		.click();
 const openChoices = () =>
 	page.getByRole('button', { name: t('app.exportChoices') }).click();

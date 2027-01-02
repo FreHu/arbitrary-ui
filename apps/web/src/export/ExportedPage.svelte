@@ -100,7 +100,7 @@
 	>
 		<button
 			type="button"
-			aria-label={t('document.backTo', { file: from })}
+			aria-label={t('common.backTo', { file: from })}
 			onclick={() => pages.back()}
 		>
 			<IconArrowLeft

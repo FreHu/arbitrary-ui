@@ -1288,7 +1288,7 @@
 	const renameSide = (side: Side) =>
 		askName({
 			title: t('common.newNameFor', { name: side.key }),
-			yes: t('folders.renameNow'),
+			yes: t('common.rename'),
 			typed: side.key,
 			picked: side.key.length,
 			use: async (name) => {

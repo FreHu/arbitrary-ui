@@ -371,7 +371,7 @@ it('options typed for a file without an aui file are unsaved until it has one, a
 	await openedAlone();
 	await page.getByRole('button', { name: t('app.viewMenu') }).click();
 	await page
-		.getByRole('menuitem', { name: t('app.discardViewChanges') })
+		.getByRole('menuitem', { name: t('common.discardChanges') })
 		.click();
 	await expect.element(saveButton(t('app.saveView'))).toBeVisible();
 	await userEvent.keyboard('{Alt>}2{/Alt}');

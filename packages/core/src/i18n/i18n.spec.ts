@@ -67,9 +67,11 @@ describe('translator', () => {
 	it('says plurals the language’s way', () => {
 		const t = translator('cs-CZ');
 		expect(
-			[1, 3, 5].map((count) => t('count.items', { count, n: String(count) }))
+			[1, 3, 5].map((count) =>
+				t('common.itemCount', { count, n: String(count) })
+			)
 		).toEqual(['1 položka', '3 položky', '5 položek']);
-		expect(translator('en-US')('count.items', { count: 1, n: '1' })).toBe(
+		expect(translator('en-US')('common.itemCount', { count: 1, n: '1' })).toBe(
 			'1 item'
 		);
 	});
@@ -84,7 +86,7 @@ describe('translator', () => {
 				total: 60
 			})
 		).toBe('1–25 von 60');
-		expect(t('count.items', { count: 2, n: '2' })).toBe('2 items');
+		expect(t('common.itemCount', { count: 2, n: '2' })).toBe('2 items');
 	});
 	it('a broken message shows as written', () => {
 		const t = translator('xx', { xx: { 'table.range': '{first' } });
@@ -106,7 +108,7 @@ describe('translator', () => {
 		// As the app reads a reader's catalog file.
 		const de = withSourceArguments({
 			'table.range': '{first}–{last} von {totl}',
-			'count.items': '{count, plural, one {# Eintrag} other {# Einträge}}'
+			'common.itemCount': '{count, plural, one {# Eintrag} other {# Einträge}}'
 		});
 		const t = translator('de', { de });
 		expect(
@@ -117,7 +119,7 @@ describe('translator', () => {
 			})
 		).toBe('1–25 of 60');
 		// Fewer arguments than English is fine.
-		expect(t('count.items', { count: 2, n: '2' })).toBe('2 Einträge');
+		expect(t('common.itemCount', { count: 2, n: '2' })).toBe('2 Einträge');
 	});
 	it('one resolved catalog says every message as the whole chain would', () => {
 		const extra = { de: { 'table.range': '{first}–{last} von {total}' } };

@@ -34,8 +34,8 @@ describe('DocumentStructure', () => {
 			.poll(heads)
 			.toEqual([
 				`$ ${t('common.object')}`,
-				`orders ${t('count.items', { count: 1000, n: '1,000' })}`,
-				`lines ${t('count.items', { count: 1000, n: '1,000' })}`
+				`orders ${t('common.itemCount', { count: 1000, n: '1,000' })}`,
+				`lines ${t('common.itemCount', { count: 1000, n: '1,000' })}`
 			]);
 		// A short list of words, as chips: listed, never joined into text.
 		expect(

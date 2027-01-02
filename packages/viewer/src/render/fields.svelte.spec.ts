@@ -155,7 +155,7 @@ describe('a field list', () => {
 			auiOptions: { tags: { collapsed: true } }
 		});
 		await expect
-			.element(page.getByText(t('count.items', { count: 2, n: '2' })))
+			.element(page.getByText(t('common.itemCount', { count: 2, n: '2' })))
 			.toBeVisible();
 		const title = document.querySelector(
 			'.au-section[data-key="tags"] summary'

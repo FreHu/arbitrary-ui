@@ -67,7 +67,7 @@ export function askRename(ws: Workspace, id: string, path: string) {
 	const was = baseName(path);
 	return askName({
 		title: t('common.newNameFor', { name: was }),
-		yes: t('folders.renameNow'),
+		yes: t('common.rename'),
 		typed: was,
 		picked: was.length,
 		use: (name) =>
