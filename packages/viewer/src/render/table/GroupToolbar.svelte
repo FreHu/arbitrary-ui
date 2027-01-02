@@ -74,7 +74,10 @@
 			value={group}
 			onchange={(e) => ongroup(e.currentTarget.value as ColumnKey)}
 		>
-			{#each groupable as c (c)}<option value={c}>{labelOf(c)}</option>{/each}
+			<button><selectedcontent></selectedcontent></button>
+			{#each groupable as c (c)}<option value={c}>
+					{@render sumText(labelOf(c))}
+				</option>{/each}
 		</select>
 	</label>
 	{#if dated}
@@ -146,9 +149,10 @@
 					{@attach tooltip(() => t('group.stackByTitle'))}
 					class={SELECT}
 				>
+					<button><selectedcontent></selectedcontent></button>
 					<option value={undefined}>{t('group.noStacking')}</option>
 					{#each splits as c (c)}<option value={c}>
-							{t('group.stackedBy', { column: splitLabel(c) })}
+							{@render sumText(t('group.stackedBy', { column: splitLabel(c) }))}
 						</option>{/each}
 				</select>
 			{/if}
