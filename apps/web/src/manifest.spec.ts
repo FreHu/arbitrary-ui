@@ -45,6 +45,21 @@ describe('the kinds of file the installed app offers to open from the system', (
 		expect(opened.filter((ext) => !claimed.includes(ext))).toEqual([]);
 	});
 
+	it('name each plugin’s kind by the MIME type the file picker does', () => {
+		const types = manifest.file_handlers.flatMap((h) =>
+			Object.entries(h.accept)
+		);
+		const apart = Object.entries(acceptedFiles())
+			// A handler lists single types, so a plugin's `audio/*` has no one to match.
+			.filter(([mime]) => !mime.endsWith('/*'))
+			.flatMap(([mime, extensions]) =>
+				extensions.filter((ext) =>
+					types.some(([t, claimed]) => t !== mime && claimed.includes(ext))
+				)
+			);
+		expect(apart).toEqual([]);
+	});
+
 	it('leave images, video and PDFs to the system’s own viewers and players', () => {
 		const types = manifest.file_handlers.flatMap((h) => Object.keys(h.accept));
 		expect(types.filter((t) => VISUAL.test(t))).toEqual([]);

@@ -1,6 +1,7 @@
 import {
 	leavingOut,
 	withOptions,
+	type FileType,
 	type Plugin
 } from '@arbitrary-ui/core/plugins';
 import { sheetTables, workbookDocument } from './infer/document';
@@ -27,28 +28,38 @@ export function isWorkbook(head: Uint8Array): boolean {
 	return holds(head, XL_FOLDER) && !holds(head, BINARY_WORKBOOK);
 }
 
+/** Holds how both kinds of workbook are read: one without macros, and one with. */
+const workbook = {
+	sniff: isWorkbook,
+	// A markdown file shows one in place, each sheet a table, as opened alone.
+	embeds: true,
+	// Read whole on the page's thread, at about 0.2 s a MB on a fast laptop (measured on 4.5 MB and 9 MB
+	// of rows): 3 MB keeps the freeze near what EMBED_MAX_BYTES allows text.
+	embedMaxBytes: 3_000_000,
+	// The workbook's number formats come along as options, under the reader's own.
+	document: async (_name, bytes) => {
+		const { sheets, leftOut } = await readWorkbook(bytes);
+		const tables = sheetTables(sheets);
+		return leavingOut(
+			withOptions(workbookDocument(tables), optionsFromFormats(tables)),
+			leftOut
+		);
+	}
+} satisfies Omit<FileType, 'extensions' | 'mime'>;
+
 /** Holds spreadsheets' core half: what a host without the viewer needs, which is their file type. */
 export const spreadsheetsCore = {
 	name: 'spreadsheets',
 	files: [
 		{
-			extensions: ['.xlsx', '.xlsm'],
-			mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-			sniff: isWorkbook,
-			// A markdown file shows one in place, each sheet a table, as opened alone.
-			embeds: true,
-			// Read whole on the page's thread, at about 0.2 s a MB on a fast laptop (measured on 4.5 MB and 9 MB
-			// of rows): 3 MB keeps the freeze near what EMBED_MAX_BYTES allows text.
-			embedMaxBytes: 3_000_000,
-			// The workbook's number formats come along as options, under the reader's own.
-			document: async (_name, bytes) => {
-				const { sheets, leftOut } = await readWorkbook(bytes);
-				const tables = sheetTables(sheets);
-				return leavingOut(
-					withOptions(workbookDocument(tables), optionsFromFormats(tables)),
-					leftOut
-				);
-			}
+			...workbook,
+			extensions: ['.xlsx'],
+			mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+		},
+		{
+			...workbook,
+			extensions: ['.xlsm'],
+			mime: 'application/vnd.ms-excel.sheet.macroEnabled.12'
 		}
 	]
 } satisfies Plugin;

@@ -1347,7 +1347,9 @@ export class ColumnModel {
 		const name = this.#fieldLabel;
 		switch (o.of) {
 			case 'sum':
-				return `${name(o.list.at(-1)!)} · ∑ ${o.field.map(name).join(' · ')}`;
+				return `${name(o.list.at(-1)!)} · ${t('table.sumOf', {
+					column: o.field.map(name).join(' · ')
+				})}`;
 			case 'span':
 				return t('column.listSpan', {
 					list: name(o.list.at(-1)!),
