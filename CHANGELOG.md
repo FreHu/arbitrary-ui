@@ -1,5 +1,59 @@
 # Changelog
 
+## [Unreleased]
+
+You can now follow a markdown document's linked files right inside **Structure** and take them along in exported pages and zips. Settings, masks, and **Save view** also stay consistent across renames, comparisons, embedded files, and the command line.
+
+### Linked files in markdown
+
+- **Structure** lists the files a markdown document shows (**Shown in it**) and links to (**Linked**), with missing files first under **Not found** and web pages under **web links**.
+- Switch between **List** and **Diagram** to expand linked documents in place, click a file or named code block to open it, and use **Back** to return.
+- VS Code, Orca, DeepSeek Harness, and an agent's chat now show the **Preview** / **Structure** picker for markdown documents.
+
+### Exports
+
+- **Export** opens one dialog for every **Interactive page** and **ZIP**, showing the size, hidden or masked fields.
+- Tick or untick linked files to carry along; by default, exports take what the document shows, what it links to, and what those files show.
+- Links in an exported page open carried files in place with their own options and masks, with **Back to …** and browser Back/Forward.
+- `arbitrary-ui export` builds pages the same way as the app, carrying embedded files and their CSS as files.
+- **Fixed:** Exported pages and zips now find relative and escaped paths such as `./i/a.png` or `Report%20%281%29.json`.
+
+### Settings and comparisons
+
+- Renaming a column keeps its options and masks for that table alone (including in an agent's chat) and waits until the data file is saved.
+- Embedded files are shown with their own `aui.json` options and schema, just as when opened alone.
+- **Save view** on a comparison saves labels, masks, sorts, and filters, and suggests a name from the files compared.
+- For a single file without an aui file yet, **Save view** asks where to save it and stays unsaved until it is on disk.
+- Column labels from the aui file appear across comparisons.
+- **Fixed:** A mask on a column of lists split into rows now hides its values in the app and in exports.
+- **Fixed:** Files beside the data are read in their original encoding everywhere, so UTF-16 or Windows code-page aui files keep their masks and letters.
+
+### Editing and reading
+
+- Times typed into a cell are written in the column's `sourceZone`, and times in an empty cell match the column's spelling and timezone.
+- Names for values from a schema show for lists of any length, sort by their shown names, and turn into their code when typed (**F2** shows the code).
+- **Fixed:** Logs with progress bars keep the first letter after each redraw and open as logs instead of plain text.
+- **Fixed:** Column menus and chart offers read filled values up to your sample limit instead of only the first 200 rows.
+
+### Everywhere
+
+- A folder's **Treemap** moved into the **Chart** menu.
+- The sum symbol (`∑`) draws as an icon in titles, menus, drop-downs, and filters.
+- **Fixed:** Hints and refusals under a cell's field appear in full instead of being clipped at the bottom of the table.
+
+### Web app
+
+- **Maximize** moved to the start of the status bar, centered under the rail.
+- **Fixed:** A remembered file that the browser never answers for no longer stalls **Opening your files…**.
+
+### Browser extension
+
+- Responses open with the shared viewer, keeping sorts and filters across views and offering **Show only this**.
+
+### Agent's chat
+
+- **Ctrl+S** saves edits, invalid aui files are reported above the document, and markdown files open as pages.
+
 ## [0.24.0] - 2026-12-31
 
 ### Aui in an agent's chat (local MCP app)
