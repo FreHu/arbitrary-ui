@@ -91,7 +91,7 @@
 			align-items: center;
 			gap: 0.25rem;
 			padding: 0.5rem 0;
-			width: 2.75rem;
+			width: var(--rail-width);
 			flex: none;
 			border-right: 1px solid var(--color-line);
 			background-color: var(--color-surface);

@@ -2911,6 +2911,8 @@
 			}
 		}
 		.app {
+			/* The rail's width, which the status bar's first button stands under. */
+			--rail-width: 2.75rem;
 			position: relative;
 			display: flex;
 			flex-direction: column;

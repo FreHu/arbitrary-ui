@@ -114,6 +114,16 @@
 		bind:this={bar}
 		class="au-status-bar status-bar"
 	>
+		<!-- Here rather than on each pane: one button, taking none of the panes' width.
+		     It leads the bar, so it keeps its place with a search box beside it or without. -->
+		<MaximizeButton
+			maximized={filled}
+			onclick={onfill}
+			label={t('app.fillPane')}
+			title={t('app.fillPaneTitle')}
+			restoreTitle={t('app.restorePaneTitle')}
+			class="icon-button"
+		/>
 		{#if !findHidden}
 			<div class="au-status-find find">
 				<DocumentFindBox
@@ -145,15 +155,6 @@
 				/>
 			</div>
 		{/if}
-		<!-- Here rather than on each pane: one button, taking none of the panes' width. -->
-		<MaximizeButton
-			maximized={filled}
-			onclick={onfill}
-			label={t('app.fillPane')}
-			title={t('app.fillPaneTitle')}
-			restoreTitle={t('app.restorePaneTitle')}
-			class="icon-button"
-		/>
 		{#each statusBarItems() as Item, i (i)}<Item />{/each}
 		<!-- Only under a key: whoever sees a self-hosted copy sees whose license it runs under. -->
 		{#if licensee}
@@ -189,6 +190,17 @@
 			/* As tall as its buttons' 44px targets, which would else reach over the bar above. */
 			@media (pointer: coarse) {
 				min-height: 2.75rem;
+			}
+		}
+		/* The first button, Maximize, stands in the rail's column, as wide as the rail's buttons and
+		   centred as they are. On a phone the rail is a bar along the bottom: no column to stand in. */
+		@media (width >= 48rem) {
+			.status-bar > :global(button:first-child) {
+				display: flex;
+				width: 2.25rem;
+				justify-content: center;
+				/* Less the rail's border, and the bar's own padding at this width. */
+				margin-left: calc((var(--rail-width) - 1px - 2.25rem) / 2 - 1rem);
 			}
 		}
 		.license {
