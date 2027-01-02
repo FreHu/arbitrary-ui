@@ -84,21 +84,21 @@ The arrow beside it has two more:
 
 A chart's image or a table's CSV saves through the same dialog.
 
-**Export** first shows what goes out, for a page and a zip: your document with its size, and how large the file gets. Press **Enter** to export. Under each file it says:
+**Export** first shows what is included, for a page and a zip: your document with its size, and how large the file gets. Press **Enter** to export. Under each file it says:
 
 - **which fields are hidden**. They are still in the file you send: a hidden column, and one a `columns` option leaves out.
-- **which are masked**. Their values stay out.
+- **which are masked**. Their values are excluded.
 
 Where your document shows or links to files, it lists those too:
 
-- **What the document shows** always goes: pictures, embeds.
+- **What the document shows** is always included: pictures, embeds.
 - **The files it links to** are ticked. What a linked file links to starts unticked: click the arrow before it to see those files.
-- **What stays out** has its reason, such as a file outside the folder.
+- **What is excluded** has its reason, such as a file outside the folder.
 
 Your ticks stay while the document is open. In the page, a link to a file you unticked shows as words. In a zip, your text stays as you wrote it.
 
 > [!WARNING]
-> Hidden fields go out with the files, masked values don't. A file you only mention in a sentence stays behind, and so does a path in data that shows as text. Check the files before you send them ([what a page holds](https://github.com/FreHu/arbitrary-ui/blob/main/docs/security.md#exported-pages)).
+> Hidden fields are included in the files, masked values are excluded. A file you only mention in a sentence is excluded, and so is one whose path in the data shows as text. Check the files before you send them ([what a page holds](https://github.com/FreHu/arbitrary-ui/blob/main/docs/security.md#exported-pages)).
 
 ## Files beside the data
 

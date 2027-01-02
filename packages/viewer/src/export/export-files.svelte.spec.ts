@@ -119,7 +119,7 @@ async function carried(data: Blob) {
 }
 
 describe('the dialog of an export that links to files', () => {
-	it('lists what goes, says what is hidden and masked in it, and what stays out', async () => {
+	it('lists what goes, says what is hidden and masked in it, and what is excluded', async () => {
 		const { saved, done } = await exporting();
 		await expect.element(now()).toHaveFocus();
 		await settled();
@@ -472,7 +472,7 @@ describe('the dialog of an export that links to files', () => {
 		expect(saved).toHaveLength(1);
 	});
 
-	it('says of a text opened without its folder that its files stay behind', async () => {
+	it('says of a text opened without its folder that its files are excluded', async () => {
 		const { asker, done } = await exporting({}, { files: {} });
 		await expect
 			.element(dialog().getByText(t('exportFiles.alone')))

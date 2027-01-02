@@ -2281,9 +2281,9 @@ exportFiles:
   # Its heading: {file} is the file it saves, such as "report.html".
   title: 'Exportovat {file}'
   # Under it. What the document shows has fixed boxes.
-  body: 'To, co dokument zobrazuje, se přiloží vždy. Zaškrtněte odkazované soubory, které chcete poslat s ním.'
+  body: 'To, co dokument zobrazuje, se přiloží vždy. Zaškrtněte odkazované soubory, které chcete přiložit.'
   # The same for a zip.
-  bodyZip: 'To, co dokument zobrazuje, se přiloží vždy. Zaškrtněte odkazované soubory, které chcete dát do ZIPu.'
+  bodyZip: 'To, co dokument zobrazuje, se přiloží vždy. Zaškrtněte odkazované soubory, které chcete přiložit do ZIPu.'
   # Beside the buttons: how many files go along.
   count: '{count, plural, =0 {Nepřiloží se žádný soubor} one {Přiloží se {n} soubor} few {Přiloží se {n} soubory} many {Přiloží se {n} souboru} other {Přiloží se {n} souborů}}'
   # The same place for a document no file goes along with: how large what is saved gets. {size} is such as 1.8 MB.
@@ -2292,7 +2292,7 @@ exportFiles:
   # Under the document's name, where only the first {n} of its {total} items were read. A Read all button follows.
   part: '{count, plural, one {Do exportu půjde jen první položka z {total} a součty, grafy a filtry počítají jen s ní.} few {Do exportu půjdou jen první {n} z {total} položek a součty, grafy a filtry počítají jen s nimi.} many {Do exportu půjde jen prvních {n} z {total} položky a součty, grafy a filtry počítají jen s nimi.} other {Do exportu půjde jen prvních {n} z {total} položek a součty, grafy a filtry počítají jen s nimi.}}'
   # Under the document's name, where the file was opened by itself, so the app can't read those it links to.
-  alone: 'Soubory, které dokument uvádí, se nepřiloží: otevřeli jste ho bez složky.'
+  alone: 'Soubory, na které dokument odkazuje, se nepřiloží: otevřeli jste ho bez složky.'
   # The same with the size of the page or the zip. {files} is the sentence above, {size} such as 1.8 MB.
   pageOf: '{files} · stránka, asi {size}'
   zipOf: '{files} · ZIP, asi {size}'
@@ -2306,9 +2306,9 @@ exportFiles:
   whole: 'Celý obsah je zamaskovaný.'
   # In place of how many files go along: a file the document shows can't be read, so nothing can be exported. {files}
   # names a few of them, {count} counts them all.
-  stops: 'Export nejde: {count, plural, one {{files} nejde přečíst a patří} other {{files} nejdou přečíst a patří}} k tomu, co dokument zobrazuje.'
+  stops: 'Export nejde: dokument zobrazuje {files}, {count, plural, one {který nejde přečíst} other {které nejdou přečíst}}.'
   # Under a linked file that can't go along: {file}, which belongs to it, can't be read.
-  needs: 'Nepodařilo se přečíst soubor {file}, který k němu patří.'
+  needs: 'Nepodařilo se přečíst soubor {file}, který se přikládá spolu s ním.'
   # Heading of the files the document names that don't go along, each with why.
   out: 'Nepřiložené ({n})'
   # Why: the link leads to a folder.

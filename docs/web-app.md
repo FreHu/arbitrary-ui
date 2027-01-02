@@ -123,21 +123,21 @@ To write options yourself, open the editor's tabs for the aui file, CSS and sche
 - **The data with added columns**: a copy with your formula columns written in as fields.
 - **JSON Schema of this data** ([schema-inference.md](schema-inference.md)).
 
-**Export** first shows what goes out, for a page and a zip: your document with its size, and how large the file gets. Press **Enter** to export. Under each file it says:
+**Export** first shows what is included, for a page and a zip: your document with its size, and how large the file gets. Press **Enter** to export. Under each file it says:
 
 - **which fields are hidden**. They are still in the file you send: a hidden column, and one a `columns` option leaves out.
-- **which are masked**. Their values stay out.
+- **which are masked**. Their values are excluded.
 
 Where your document shows or links to files, it lists those too:
 
-- **What the document shows** always goes: pictures, embeds.
+- **What the document shows** is always included: pictures, embeds.
 - **The files it links to** are ticked. What a linked file links to starts unticked: click the arrow before it to see those files.
-- **What stays out** has its reason, such as a file outside the folder.
+- **What is excluded** has its reason, such as a file outside the folder.
 
 Your ticks stay while the document is open. In the page, a link to a file you unticked shows as words. In a zip, your text stays as you wrote it.
 
 > [!WARNING]
-> Hidden fields go out with the files, masked values don't. A file you only mention in a sentence stays behind, and so does a path in data that shows as text. Check the files before you send them ([what a page holds](security.md#exported-pages)).
+> Hidden fields are included in the files, masked values are excluded. A file you only mention in a sentence is excluded, and so is one whose path in the data shows as text. Check the files before you send them ([what a page holds](security.md#exported-pages)).
 
 **A click on a link in the page opens the file it leads to**, in the document's place, if the page carries it: a table with its own labels and masks, a text, a picture, a PDF. The arrow above it and the browser's **Back** return to where you were. The address names the file, so a refresh stays there, and print and search take the file you see. With **Ctrl** held, or with the middle button, it opens in a tab. Any other link works as the browser has it, also one to a web page (`.html`), which can lie beside the exported page on a server.
 

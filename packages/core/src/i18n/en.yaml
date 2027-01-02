@@ -308,7 +308,7 @@ app:
   openedNotAllowed: "{kind, select, folder {The browser isn't allowed to read the folder “{name}”: click it to give permission.} file {The browser isn't allowed to read the file “{name}”: click it to give permission.} other {The browser isn't allowed to read the file “{name}”: click it to give permission.}}"
   # The same, when the browser gives no answer at all for it, neither yes nor no. Why isn't known: a folder
   # the browser guards, or a disk that takes long. Opening it again from outside the app works.
-  openedSilent: "{kind, select, folder {The browser isn't answering for the folder “{name}”. Open it again from disk, or take it off Home with Forget in its menu.} file {The browser isn't answering for the file “{name}”. Open it again from disk, or take it off Home with Forget in its menu.} other {The browser isn't answering for the file “{name}”. Open it again from disk, or take it off Home with Forget in its menu.}}"
+  openedSilent: "{kind, select, folder {The browser isn't responding for the folder “{name}”. Open it again from disk, or take it off Home with Forget in its menu.} file {The browser isn't responding for the file “{name}”. Open it again from disk, or take it off Home with Forget in its menu.} other {The browser isn't responding for the file “{name}”. Open it again from disk, or take it off Home with Forget in its menu.}}"
   # Warning banner: a link to the app names a file in a folder opened here before, and the browser
   # wants permission again before the page reads it. {file} is the path in the folder
   # (docs/setup.md), {folder} the folder's name. Followed by the button linkReconnectButton.
@@ -1730,7 +1730,7 @@ menu:
   maskHint: 'Exports and copies hold the mask, not the value.'
   # A line under those masks in a comparison, where none can be picked: the mask isn't set in the comparison's own aui
   # file by the field's name, but elsewhere.
-  maskElsewhere: "This mask is set in the aui file of a file compared or of its folder, or by a path in this comparison's. Change it there."
+  maskElsewhere: "This mask is set in the aui file of a file compared or of its folder, or by a path in this comparison's aui file. Change it there."
   format: 'Format'
   # The same, naming what the values are read as without a format, and what made it so: Date, from the values.
   # Money, from the name (of the field). {kind} is a kind's name, e.g. Date and time.
@@ -2263,18 +2263,18 @@ exportFiles:
   # Its heading: {file} is the file it saves, such as "report.html".
   title: 'Export {file}'
   # Under it. What the document shows has fixed boxes.
-  body: 'What the document shows always goes along. Tick the linked files to send with it.'
+  body: 'What the document shows is always included. Tick the linked files to include.'
   # The same for a zip.
-  bodyZip: 'What the document shows always goes along. Tick the linked files to put in the zip.'
+  bodyZip: 'What the document shows is always included. Tick the linked files to include in the zip.'
   # Beside the buttons: how many files go along.
-  count: '{count, plural, =0 {No files go along} one {{n} file goes along} other {{n} files go along}}'
+  count: '{count, plural, =0 {No files are included} one {{n} file is included} other {{n} files are included}}'
   # The same place for a document no file goes along with: how large what is saved gets. {size} is such as 1.8 MB.
   page: 'Page of about {size}'
   zip: 'Zip of about {size}'
   # Under the document's name, where only the first {n} of its {total} items were read. A Read all button follows.
-  part: '{count, plural, one {Only the first item of {total} goes out, and totals, charts and filters count only that one.} other {Only the first {n} of {total} items go out, and totals, charts and filters count only those.}}'
+  part: '{count, plural, one {Only the first item of {total} is included, and totals, charts and filters count only that one.} other {Only the first {n} of {total} items are included, and totals, charts and filters count only those.}}'
   # Under the document's name, where the file was opened by itself, so the app can't read those it links to.
-  alone: 'The files it names stay behind: it was opened without its folder.'
+  alone: 'The files the document links to are excluded: it was opened without its folder.'
   # The same with the size of the page or the zip. {files} is the sentence above, {size} such as 1.8 MB.
   pageOf: '{files} · page of about {size}'
   zipOf: '{files} · zip of about {size}'
@@ -2287,12 +2287,12 @@ exportFiles:
   # The same: a mask covers the whole file, which then holds the mask alone.
   whole: 'All of it is masked.'
   # In place of how many files go along: a file the document shows can't be read, so nothing can be exported. {files}
-  # names a few of them, {count} counts them all.
-  stops: "Can't export: {files} can't be read, and {count, plural, one {belongs} other {belong}} to what the document shows."
+  # names a few of them. {count} counts them all, for languages whose words change with it.
+  stops: "{count, plural, other {Can't export: the document shows {files}, which can't be read.}}"
   # Under a linked file that can't go along: {file}, which belongs to it, can't be read.
-  needs: "Couldn't read {file}, which goes with it."
+  needs: "Couldn't read {file}, which is included with it."
   # Heading of the files the document names that don't go along, each with why.
-  out: 'Stays out ({n})'
+  out: 'Excluded ({n})'
   # Why: the link leads to a folder.
   folder: 'a folder'
   # Why: it holds values a mask hides, and the app can't write that kind of file (such as a workbook) with them masked.
@@ -2668,7 +2668,7 @@ folders:
   # Name on hover of the small icon on a home page tile of a folder or file the page can't read yet.
   # {state} is gone (moved, deleted or its drive taken away), failed (couldn't be read),
   # silent (the browser gives no answer for it) or reconnect (the browser asks again before the page may read it, after a click).
-  tileState: "{state, select, gone {Not there: moved, deleted, or on a drive that isn't plugged in.} failed {Can't be read.} silent {The browser isn't answering for it. Open it again from disk.} reconnect {Click to let the page read it again.} new {Changed since your last visit.} other {Click to let the page read it again.}}"
+  tileState: "{state, select, gone {Not there: moved, deleted, or on a drive that isn't plugged in.} failed {Can't be read.} silent {The browser isn't responding for it. Open it again from disk.} reconnect {Click to let the page read it again.} new {Changed since your last visit.} other {Click to let the page read it again.}}"
   # Heading of the dialog that asks before files or folders are deleted from disk.
   deleteTitle: 'Delete from disk'
   # Button in that dialog: deletes them. A verb.

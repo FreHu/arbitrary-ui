@@ -53,7 +53,7 @@ it('doesn’t hold up the visit or another file, says why, and comes back once i
 	expect(ws.loading).toBe(false);
 	expect(names(ws)).toEqual([GUARDED, 'orders.json']);
 	expect(ws.opened[0].silent).toBe(true);
-	expect(whyClosed(ws.opened[0])).toContain("isn't answering");
+	expect(whyClosed(ws.opened[0])).toContain("isn't responding");
 	const [people] = await ws.addFiles([
 		await writeFile(root, 'people.json', '[2]')
 	]);

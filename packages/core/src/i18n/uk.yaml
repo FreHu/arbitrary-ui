@@ -2287,9 +2287,9 @@ exportFiles:
   # Its heading: {file} is the file it saves, such as "report.html".
   title: 'Експортувати {file}'
   # Under it. What the document shows has fixed boxes.
-  body: 'Те, що показує документ, додається завжди. Позначте файли за посиланнями, які хочете надіслати разом із ним.'
+  body: 'Те, що показує документ, додається завжди. Позначте файли за посиланнями, які хочете додати.'
   # The same for a zip.
-  bodyZip: 'Те, що показує документ, додається завжди. Позначте файли за посиланнями, які хочете покласти в ZIP.'
+  bodyZip: 'Те, що показує документ, додається завжди. Позначте файли за посиланнями, які хочете додати в ZIP.'
   # Beside the buttons: how many files go along.
   count: '{count, plural, =0 {Жоден файл не додається} one {Додається {n} файл} few {Додаються {n} файли} many {Додається {n} файлів} other {Додається {n} файлу}}'
   # The same place for a document no file goes along with: how large what is saved gets. {size} is such as 1.8 MB.
@@ -2298,7 +2298,7 @@ exportFiles:
   # Under the document's name, where only the first {n} of its {total} items were read. A Read all button follows.
   part: '{count, plural, =1 {До експорту піде лише перший елемент із {total}, і підсумки, діаграми та фільтри враховують тільки його.} other {До експорту підуть лише перші {n} із {total} елементів, і підсумки, діаграми та фільтри враховують тільки їх.}}'
   # Under the document's name, where the file was opened by itself, so the app can't read those it links to.
-  alone: 'Файли, названі в документі, не додаються: його відкрито без теки.'
+  alone: 'Файли, на які посилається документ, не додаються: його відкрито без теки.'
   # The same with the size of the page or the zip. {files} is the sentence above, {size} such as 1.8 MB.
   pageOf: '{files} · сторінка, близько {size}'
   zipOf: '{files} · ZIP, близько {size}'
@@ -2312,9 +2312,9 @@ exportFiles:
   whole: 'Замасковано весь вміст.'
   # In place of how many files go along: a file the document shows can't be read, so nothing can be exported. {files}
   # names a few of them, {count} counts them all.
-  stops: 'Не можна експортувати: {files} не вдається прочитати, а {count, plural, =1 {він належить} other {вони належать}} до того, що показує документ.'
+  stops: 'Не можна експортувати: документ показує {files}, але {count, plural, =1 {його} other {їх}} не вдається прочитати.'
   # Under a linked file that can't go along: {file}, which belongs to it, can't be read.
-  needs: 'Не вдалося прочитати файл {file}, який іде разом із ним.'
+  needs: 'Не вдалося прочитати файл {file}, який додається разом із ним.'
   # Heading of the files the document names that don't go along, each with why.
   out: 'Не додаються ({n})'
   # Why: the link leads to a folder.
