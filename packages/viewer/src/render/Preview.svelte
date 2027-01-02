@@ -1469,49 +1469,36 @@
 					)
 				) {
 				padding: 0;
-				& > .doc > :global(.au-table-block > .sized-to-table > .au-table-box) {
+				/* The table's own box: `.sized-to-table` in no other table's, which a grouped table's is
+				   too, a block deeper. */
+				& > .doc :global(.sized-to-table:not(.au-table-box *) > .au-table-box) {
 					border: 0;
 					border-radius: 0;
 				}
-				/* The block's own gap below makes the room under the buttons: 0.5rem on every side.
-				   A grouped table is a block holding its groups' block. */
+				/* The block's own gap below makes the room under the buttons: 0.5rem on every side. */
 				&
 					> .doc
-					> :global(.au-table-block > .sized-to-table > .au-table-toolbar),
-				&
-					> .doc
-					> :global(
-						.au-table-block
-							> .au-table-block
-							> .sized-to-table
-							> .au-table-toolbar
-					) {
+					:global(.sized-to-table:not(.au-table-box *) > .au-table-toolbar) {
 					padding: 0.5rem 0.5rem 0;
 				}
 				/* What the groups are grouped by, and their chart. */
 				&
 					> .doc
-					> :global(
-						.au-table-block
-							> .au-table-block
-							> .sized-to-table
+					:global(
+						.sized-to-table:not(.au-table-box *)
 							> :is(.au-grouped, .au-no-measure, figure)
 					) {
 					padding-inline: 0.5rem;
 				}
 				/* With the 2px the table's height leaves, 0.5rem under the controls, as above them. */
-				& > .doc > :global(.au-table-block > .sized-to-table > .pager-row),
-				&
-					> .doc
-					> :global(
-						.au-table-block > .au-table-block > .sized-to-table > .pager-row
-					) {
+				& > .doc :global(.sized-to-table:not(.au-table-box *) > .pager-row) {
 					padding: 0 0.5rem 0.375rem;
 				}
 				&
 					> .doc
-					> :global(
-						.au-table-block > .sized-to-table > .au-table-box:has(> .au-cards)
+					:global(
+						.sized-to-table:not(.au-table-box *)
+							> .au-table-box:has(> .au-cards)
 					) {
 					padding: 0 0.5rem 0.5rem;
 				}

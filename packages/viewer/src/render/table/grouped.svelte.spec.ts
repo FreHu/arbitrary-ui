@@ -521,8 +521,21 @@ describe('a grouped table that is all a host’s pane shows', () => {
 		expect(left('.au-table-toolbar button')).toBe(8);
 		expect(left('.au-grouped label')).toBe(8);
 		expect(left('figure.au-bars .chart-title')).toBe(8);
-		// The table itself runs edge to edge: at most its frame's pixel from it.
-		expect(left('.au-table-box > table')).toBeLessThanOrEqual(1);
+		// The table itself runs edge to edge with no frame, which would double the pane's own line.
+		const frame = (el: Element) => getComputedStyle(el).borderLeftWidth;
+		expect(left('.au-table-box > table')).toBe(0);
+		expect(frame(document.querySelector('.au-table-box')!)).toBe('0px');
+		// A group's items, a table inside the table, keep theirs.
+		await page
+			.getByRole('button', { name: /6 items/ })
+			.first()
+			.click();
+		await expect
+			.poll(() => document.querySelector('.au-table-box .au-table-box'))
+			.toBeTruthy();
+		expect(frame(document.querySelector('.au-table-box .au-table-box')!)).toBe(
+			'1px'
+		);
 	});
 });
 
