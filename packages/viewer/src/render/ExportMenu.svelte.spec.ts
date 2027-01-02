@@ -50,16 +50,12 @@ describe('Export', () => {
 		await userEvent.keyboard('{Enter}');
 		await expect.element(item(/^Interactive page/)).toHaveFocus();
 		await userEvent.keyboard('{ArrowDown}{ArrowDown}');
-		await expect
-			.element(item(/^The data with the added columns/))
-			.toHaveFocus();
+		await expect.element(item(/^The data with added columns/)).toHaveFocus();
 		await userEvent.keyboard('{Enter}');
 		expect(onexport).toHaveBeenLastCalledWith('fields');
 		await expect.element(arrow).toHaveFocus();
 		await userEvent.keyboard('{Enter}');
-		await expect
-			.element(item(/^The data with the added columns/))
-			.toHaveFocus();
+		await expect.element(item(/^The data with added columns/)).toHaveFocus();
 		await userEvent.keyboard('{Escape}');
 	});
 

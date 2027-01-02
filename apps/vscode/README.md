@@ -75,11 +75,11 @@ In a file that isn't UTF-8, the preview refuses a character the encoding lacks, 
 
 ## Export a page
 
-**Export**, the download icon at the top of the preview, saves what you see as one HTML page, unsaved text included. Whoever you send it to can open it offline in any browser, and still sort, filter and chart. VS Code's save dialog opens beside the data, and the message after it has **Open in Browser**. For a PDF, print the page from there.
+**Export**, the download icon at the top of the preview, saves what you see as one interactive HTML page, unsaved text included. Whoever you send it to can open it offline in any browser. VS Code's save dialog opens beside the data, and the message after it has **Open in Browser**. For a PDF, print the page from there.
 
 The arrow beside it has two more:
 
-- **The data with the added columns**: a copy with your formula columns written in as fields.
+- **The data with added columns**: a copy with your formula columns written in as fields.
 - **Data and settings, zipped**: the data, the files that customize it and the files it shows or links to, to open whole elsewhere.
 
 A chart's image or a table's CSV saves through the same dialog.

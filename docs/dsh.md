@@ -34,7 +34,7 @@ Turn on **Edit** on the toolbar and click a value ([viewer.md](viewer.md#changin
 
 ## Exporting
 
-**Export** on the toolbar saves what you see as one HTML page. It opens offline in any browser, and still sorts, filters and charts. The arrow beside it has two more: **The data with the added columns**, and **Data and settings, zipped**. In a browser the file goes to your downloads.
+**Export** on the toolbar saves what you see as one interactive HTML page that opens offline in any browser. The arrow beside it has two more: **The data with added columns**, and **Data and settings, zipped**. In a browser the file goes to your downloads.
 
 **Export** first shows what goes out, for a page and a zip: your document with its size, and how large the file gets. Press **Enter** to export. Under each file it says:
 

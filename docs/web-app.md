@@ -116,11 +116,11 @@ To write options yourself, open the editor's tabs for the aui file, CSS and sche
 
 ## Export
 
-**Export** saves what you see as one HTML page. It opens offline in any browser, and still sorts, filters and charts. An app that runs no JavaScript, such as a file preview on a phone, shows its text and the first items of each table. The arrow beside it has the other choices:
+**Export** saves what you see as one interactive HTML page that opens offline in any browser. An app that runs no JavaScript, such as a file preview on a phone, shows its text and the first items of each table. The arrow beside it has the other choices:
 
 - **PDF**: what is on screen now, so only the items shown.
 - **Data and settings, zipped**: the data, the files that customize it and the files it shows or links to, to open whole elsewhere.
-- **The data with the added columns**: a copy with your formula columns written in as fields.
+- **The data with added columns**: a copy with your formula columns written in as fields.
 - **JSON Schema of this data** ([schema-inference.md](schema-inference.md)).
 
 **Export** first shows what goes out, for a page and a zip: your document with its size, and how large the file gets. Press **Enter** to export. Under each file it says:

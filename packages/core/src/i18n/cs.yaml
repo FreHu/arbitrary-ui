@@ -393,11 +393,11 @@ app:
   # Export choice: the document as one HTML page that sorts and filters.
   exportAsPage: 'Interaktivní stránka'
   # Under that choice.
-  exportAsPageHint: 'Jeden soubor, který otevře každý prohlížeč, a přesto se v něm dá řadit, filtrovat a kreslit grafy.'
+  exportAsPageHint: 'Jeden soubor, který otevře každý prohlížeč a zůstává interaktivní.'
   # Export choice: what is on screen, through the browser’s print dialog.
   exportAsPdf: 'PDF'
   # Under that choice, and the Export button’s tooltip once it is picked.
-  exportAsPdfHint: 'To, co je teď na obrazovce, jako PDF nebo na papír. Obsahuje jen zobrazené položky a součty.'
+  exportAsPdfHint: 'To, co je teď na obrazovce, jako PDF. Interaktivita se ztratí.'
   # Export choice: the data and its aui file and CSS as separate files, zipped.
   exportAsFiles: 'Data a možnosti v ZIPu'
   # Under that choice, and the Export button’s tooltip once it is picked.
@@ -416,7 +416,7 @@ app:
   # Export choice: a copy of the data file with the columns the aui file adds written in as fields.
   exportAsFields: 'Data s přidanými sloupci'
   # Under that choice, and the Export button’s tooltip once it is picked.
-  exportAsFieldsHint: 'Kopie dat s přidanými sloupci zapsanými jako skutečná pole, pro tabulkové procesory a jiné programy.'
+  exportAsFieldsHint: 'Kopie dat s přidanými nebo vypočtenými sloupci zapsanými jako skutečná pole.'
   # Under the choice above, switched off: a file that is only read (Parquet, a workbook), or text with no columns.
   exportFieldsNotWritten: 'Pro tento soubor to nejde: dá se číst, ale ne zapsat zpět v jeho formátu.'
   exportFieldsText: 'Pro tento soubor to nejde: obsahuje text, ne sloupce.'
@@ -427,7 +427,7 @@ app:
   # Export choice: a JSON Schema written from the data (types, allowed values, required fields).
   exportAsSchema: 'JSON Schema těchto dat'
   # Under that choice, and the Export button’s tooltip once it is picked.
-  exportAsSchemaHint: 'Vytvořeno z toho, co aplikace rozpoznala. Hodnoty, které vypadají jako chyby, zůstanou mimo.'
+  exportAsSchemaHint: 'Vytvořeno na základě dat ve vašem souboru.'
   # Heading of the dialog that asks before a schema made from the data replaces the one there.
   schemaReplaceTitle: 'Nahradit schéma'
   # Button in that dialog: replaces it. A verb.

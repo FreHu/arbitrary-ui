@@ -391,11 +391,11 @@ app:
   # Export choice: the document as one HTML page that sorts and filters.
   exportAsPage: 'Інтерактивна сторінка'
   # Under that choice.
-  exportAsPageHint: 'Один файл, що відкривається в будь-якому браузері й далі сортує, фільтрує та будує графіки.'
+  exportAsPageHint: 'Один файл, що відкривається в будь-якому браузері й лишається інтерактивним.'
   # Export choice: what is on screen, through the browser’s print dialog.
   exportAsPdf: 'PDF'
   # Under that choice, and the Export button’s tooltip once it is picked.
-  exportAsPdfHint: 'Те, що зараз на екрані, як PDF або на папері. Містить лише показані елементи й підсумки.'
+  exportAsPdfHint: 'Те, що зараз на екрані, як PDF. Інтерактивність втрачається.'
   # Export choice: the data and its aui file and CSS as separate files, zipped.
   exportAsFiles: 'Файли для подальшої роботи'
   # Under that choice, and the Export button’s tooltip once it is picked.
@@ -414,7 +414,7 @@ app:
   # Export choice: a copy of the data file with the columns the aui file adds written in as fields.
   exportAsFields: 'Дані з доданими стовпцями'
   # Under that choice, and the Export button’s tooltip once it is picked.
-  exportAsFieldsHint: 'Копія даних із доданими стовпцями, записаними як справжні поля, для електронних таблиць та інших програм.'
+  exportAsFieldsHint: 'Копія даних із доданими або обчислюваними стовпцями, записаними як справжні поля.'
   # Under the choice above, switched off: a file that is only read (Parquet, a workbook), or text with no columns.
   exportFieldsNotWritten: 'Недоступно для цього файлу: його можна прочитати, але не записати назад у його форматі.'
   exportFieldsText: 'Недоступно для цього файлу: у ньому текст, а не стовпці.'
@@ -425,7 +425,7 @@ app:
   # Export choice: a JSON Schema written from the data (types, allowed values, required fields).
   exportAsSchema: 'JSON Schema цих даних'
   # Under that choice, and the Export button’s tooltip once it is picked.
-  exportAsSchemaHint: 'Створено з того, що розпізнав застосунок. Значення, схожі на помилки, лишаються поза нею.'
+  exportAsSchemaHint: 'Створено на основі даних у вашому файлі.'
   # Heading of the dialog that asks before a schema made from the data replaces the one there.
   schemaReplaceTitle: 'Замінити схему'
   # Button in that dialog: replaces it. A verb.
