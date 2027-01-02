@@ -17,6 +17,7 @@ import nested from '@arbitrary-ui/examples/tables/orders-with-nested-objects.jso
 import { columnKey } from '@arbitrary-ui/core/infer/shape';
 import { chartSvg, svgPng } from '../charts/chart-image';
 import { reportOf } from '../../report';
+import Preview from '../Preview.svelte';
 import {
 	closeMenu,
 	bodyRows,
@@ -24,6 +25,7 @@ import {
 	auiOf,
 	pointer,
 	renderOnce,
+	renderView,
 	rightClick,
 	show,
 	csvRows
@@ -487,6 +489,40 @@ describe('a column named as a sum, shown under each row', () => {
 		expect(document.querySelector('.details')!.textContent).toContain(
 			'∑ Amount'
 		);
+	});
+});
+
+describe('a grouped table that is all a host’s pane shows', () => {
+	it('keeps its controls and chart as far from the edges as a flat table’s toolbar', async () => {
+		const rows = Array.from({ length: 12 }, (_, i) => ({
+			team: i % 2 ? 'x' : 'y',
+			total: i
+		}));
+		await renderView(Preview, {
+			value: rows,
+			auiOptions: auiOf(
+				JSON.stringify({
+					$: { groupBy: 'team', chart: 'bar', measure: 'total' },
+					total: { aggregate: 'sum' }
+				})
+			),
+			class: 'fills'
+		});
+		const left = (selector: string) => {
+			const root = document.querySelector('.au-root')!;
+			const at = document.querySelector(selector)!;
+			return Math.round(
+				at.getBoundingClientRect().left - root.getBoundingClientRect().left
+			);
+		};
+		await expect
+			.poll(() => document.querySelector('figure.au-bars .chart-title'))
+			.toBeTruthy();
+		expect(left('.au-table-toolbar button')).toBe(8);
+		expect(left('.au-grouped label')).toBe(8);
+		expect(left('figure.au-bars .chart-title')).toBe(8);
+		// The table itself runs edge to edge: at most its frame's pixel from it.
+		expect(left('.au-table-box > table')).toBeLessThanOrEqual(1);
 	});
 });
 

@@ -1473,14 +1473,39 @@
 					border: 0;
 					border-radius: 0;
 				}
-				/* The block's own gap below makes the room under the buttons: 0.5rem on every side. */
+				/* The block's own gap below makes the room under the buttons: 0.5rem on every side.
+				   A grouped table is a block holding its groups' block. */
 				&
 					> .doc
-					> :global(.au-table-block > .sized-to-table > .au-table-toolbar) {
+					> :global(.au-table-block > .sized-to-table > .au-table-toolbar),
+				&
+					> .doc
+					> :global(
+						.au-table-block
+							> .au-table-block
+							> .sized-to-table
+							> .au-table-toolbar
+					) {
 					padding: 0.5rem 0.5rem 0;
 				}
+				/* What the groups are grouped by, and their chart. */
+				&
+					> .doc
+					> :global(
+						.au-table-block
+							> .au-table-block
+							> .sized-to-table
+							> :is(.au-grouped, .au-no-measure, figure)
+					) {
+					padding-inline: 0.5rem;
+				}
 				/* With the 2px the table's height leaves, 0.5rem under the controls, as above them. */
-				& > .doc > :global(.au-table-block > .sized-to-table > .pager-row) {
+				& > .doc > :global(.au-table-block > .sized-to-table > .pager-row),
+				&
+					> .doc
+					> :global(
+						.au-table-block > .au-table-block > .sized-to-table > .pager-row
+					) {
 					padding: 0 0.5rem 0.375rem;
 				}
 				&
