@@ -333,6 +333,7 @@ export class LinkedChoice {
 	/** Reads the files an open document leads to, for how large they are and whether they can go. */
 	async #measure(paths: readonly string[]) {
 		for (const path of paths) {
+			if (path === this.#itself) continue;
 			if (this.#known.has(path) || this.#sizes.has(path)) continue;
 			try {
 				const bytes = await this.#folder.read(path);
@@ -433,14 +434,19 @@ export class LinkedChoice {
 	/** Gives the box of a file's line: none where nothing is there to go along. */
 	boxOf(node: FileNode): { checked: boolean; fixed: boolean } | undefined {
 		const { key, shown, found } = node.file;
-		if (found !== 'file' || node.inside) return undefined;
+		if (found !== 'file') return undefined;
+		// The document itself goes in any case.
+		if (key === this.#itself) return { checked: true, fixed: true };
 		if (this.#left.has(key)) return undefined;
 		if (this.#shown.includes(key))
 			return { checked: !this.#blocked.has(key), fixed: true };
 		// What a document that stays behind shows or links to stays with it.
 		const over = node.id.split('\n').slice(0, -1);
-		const along = over.every((k) => this.#shown.includes(k) || this.#ticked(k));
-		if (shown) return { checked: along, fixed: true };
+		const go = (keys: string[]) =>
+			keys.every((k) => this.#shown.includes(k) || this.#ticked(k));
+		if (shown) return { checked: go(over), fixed: true };
+		// Listed under itself, it can be ticked again there.
+		const along = go(over.filter((k) => k !== key));
 		return {
 			checked: along && this.#ticked(key),
 			fixed: !along || this.#blocked.has(key)
@@ -481,6 +487,7 @@ export class LinkedChoice {
 
 	/** Gives how large a file is, once it is read. */
 	sizeOf({ file }: FileNode): string | undefined {
+		if (file.key === this.#itself) return this.document.size;
 		if (this.#blocked.has(file.key)) return undefined;
 		const size =
 			this.#known.get(file.key)?.bytes.length ?? this.#sizes.get(file.key);

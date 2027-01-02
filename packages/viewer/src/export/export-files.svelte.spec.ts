@@ -185,21 +185,47 @@ describe('the dialog of an export that links to files', () => {
 		expect(again.saved).toEqual([]);
 	});
 
-	it('has no box for the document itself, where a linked one links back to it', async () => {
-		await exporting(
+	it('gives a file the same box where it is listed again, under itself too, and the document itself a fixed one', async () => {
+		const { saved, done } = await exporting(
 			{},
 			{
 				files: {
 					...FILES,
-					'method.md': '[r](report.md) [s](pay.csv)',
+					'method.md': '[r](report.md) [m](method.md)',
 					'report.md': REPORT
 				}
 			}
 		);
 		await settled();
+		const total = () => document.querySelector('.total')?.textContent;
+		const before = total();
 		await row('method.md').getByRole('button').click();
-		await expect.element(row('report.md')).toBeVisible();
-		await expect.element(box('report.md')).not.toBeInTheDocument();
+		await expect.element(box('report.md')).toBeChecked();
+		await expect.element(box('report.md')).toBeDisabled();
+		expect(row('report.md').element().textContent).toMatch(/\d+ B/);
+		expect(total()).toBe(before);
+		await expect.element(all()).toBeChecked();
+		const method = (i: number) =>
+			page
+				.getByRole('treeitem')
+				.filter({ hasText: 'method.md' })
+				.nth(i)
+				.getByRole('checkbox', { includeHidden: true });
+		for (const on of [false, true]) {
+			await method(1).click();
+			for (const i of [0, 1])
+				await expect
+					.poll(() => (method(i).element() as HTMLInputElement).checked)
+					.toBe(on);
+			expect((all().element() as HTMLInputElement).indeterminate).toBe(!on);
+		}
+		await settled();
+		expect(total()).toBe(before);
+		await now().click();
+		await done;
+		const { files } = await carried(saved[0]);
+		expect(files).not.toContain('report.md');
+		expect(files.filter((p) => p === 'method.md')).toHaveLength(1);
 	});
 
 	it('ticks all or none at once, and by the keyboard', async () => {
