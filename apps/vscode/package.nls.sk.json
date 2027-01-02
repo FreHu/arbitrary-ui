@@ -1,5 +1,5 @@
 {
-	"description": "Ľubovoľný vstup -> rozumný výstup. Z akéhokoľvek dátového súboru – JSON, JSONC, YAML, CSV, XML, log, samostatne aj vnútri Markdownu – urobí interaktívny náhľad s tabuľkami, grafmi, diagramami a porovnaniami.",
+	"description": "Prevedie JSON, YAML, TOML, XML, CSV, TSV, Parquet, logy, markdown, zošity Excel, audio a obrázky na interaktívne tabuľky, grafy a porovnania vedľa editora – nič sa nenahráva.",
 	"command.openPreview": "Otvoriť Arbitrary UI vedľa",
 	"command.compare": "Porovnať v Arbitrary UI",
 	"command.openFolder": "Otvoriť priečinok v Arbitrary UI",

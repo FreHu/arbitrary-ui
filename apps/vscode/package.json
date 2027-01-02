@@ -191,7 +191,7 @@
 				"command": "arbitraryUi.openPreview",
 				"key": "ctrl+k a",
 				"mac": "cmd+k a",
-				"when": "editorTextFocus && resourceFilename =~ /^(?!(.*\\.)?aui\\.json$)(?![a-z]{2,3}(-[a-z0-9]{2,8})*\\.ui\\.(json|ya?ml)$).*\\.(jsonc?|json5|geojson|har|ipynb|ya?ml|toml|csv|tsv|log|jsonl|ndjson|clef|xml|rss|atom|trx|jtl|resx|xlf|xliff|lrc|md|markdown)$/i"
+				"when": "editorTextFocus && resourceFilename =~ /^(?!(.*\\.)?aui\\.json$)(?![a-z]{2,3}(-[a-z0-9]{2,8})*\\.ui\\.(json|ya?ml)$).*\\.(jsonc?|har|ya?ml|toml|csv|tsv|log|jsonl|ndjson|clef|xml|rss|atom|trx|jtl|resx|xlf|xliff|lrc|md|markdown)$/i"
 			}
 		],
 		"customEditors": [
@@ -273,6 +273,9 @@
 						"filenamePattern": "*.xlsx"
 					},
 					{
+						"filenamePattern": "*.xlsm"
+					},
+					{
 						"filenamePattern": "*.parquet"
 					}
 				]
@@ -328,13 +331,13 @@
 				},
 				{
 					"command": "arbitraryUi.inferSchema",
-					"when": "activeWebviewPanelId == 'arbitraryUi.preview' || resourceFilename =~ /^(?!(.*\\.)?aui\\.json$)(?![a-z]{2,3}(-[a-z0-9]{2,8})*\\.ui\\.(json|ya?ml)$).*\\.(jsonc?|json5|geojson|har|ipynb|ya?ml|toml|csv|tsv|log|jsonl|ndjson|clef|xml|rss|atom|trx|jtl|resx|xlf|xliff|lrc)$/i"
+					"when": "activeWebviewPanelId == 'arbitraryUi.preview' || resourceFilename =~ /^(?!(.*\\.)?aui\\.json$)(?![a-z]{2,3}(-[a-z0-9]{2,8})*\\.ui\\.(json|ya?ml)$).*\\.(jsonc?|har|ya?ml|toml|csv|tsv|log|jsonl|ndjson|clef|xml|rss|atom|trx|jtl|resx|xlf|xliff|lrc)$/i"
 				}
 			],
 			"explorer/context": [
 				{
 					"command": "arbitraryUi.openPreview",
-					"when": "!listMultiSelection && resourceFilename =~ /^(?!(.*\\.)?aui\\.json$)(?![a-z]{2,3}(-[a-z0-9]{2,8})*\\.ui\\.(json|ya?ml)$).*\\.(jsonc?|json5|geojson|har|ipynb|ya?ml|toml|csv|tsv|log|jsonl|ndjson|clef|xml|rss|atom|trx|jtl|resx|xlf|xliff|lrc|md|markdown)$/i",
+					"when": "!listMultiSelection && resourceFilename =~ /^(?!(.*\\.)?aui\\.json$)(?![a-z]{2,3}(-[a-z0-9]{2,8})*\\.ui\\.(json|ya?ml)$).*\\.(jsonc?|har|ya?ml|toml|csv|tsv|log|jsonl|ndjson|clef|xml|rss|atom|trx|jtl|resx|xlf|xliff|lrc|md|markdown)$/i",
 					"group": "navigation"
 				},
 				{
@@ -349,14 +352,14 @@
 				},
 				{
 					"command": "arbitraryUi.inferSchema",
-					"when": "!explorerResourceIsFolder && resourceFilename =~ /^(?!(.*\\.)?aui\\.json$)(?![a-z]{2,3}(-[a-z0-9]{2,8})*\\.ui\\.(json|ya?ml)$).*\\.(jsonc?|json5|geojson|har|ipynb|ya?ml|toml|csv|tsv|log|jsonl|ndjson|clef|xml|rss|atom|trx|jtl|resx|xlf|xliff|lrc)$/i",
+					"when": "!explorerResourceIsFolder && resourceFilename =~ /^(?!(.*\\.)?aui\\.json$)(?![a-z]{2,3}(-[a-z0-9]{2,8})*\\.ui\\.(json|ya?ml)$).*\\.(jsonc?|har|ya?ml|toml|csv|tsv|log|jsonl|ndjson|clef|xml|rss|atom|trx|jtl|resx|xlf|xliff|lrc)$/i",
 					"group": "3_compare"
 				}
 			],
 			"editor/title": [
 				{
 					"command": "arbitraryUi.openPreview",
-					"when": "resourceFilename =~ /^(?!(.*\\.)?aui\\.json$)(?![a-z]{2,3}(-[a-z0-9]{2,8})*\\.ui\\.(json|ya?ml)$).*\\.(jsonc?|json5|geojson|har|ipynb|ya?ml|toml|csv|tsv|log|jsonl|ndjson|clef|xml|rss|atom|trx|jtl|resx|xlf|xliff|lrc)$/i",
+					"when": "resourceFilename =~ /^(?!(.*\\.)?aui\\.json$)(?![a-z]{2,3}(-[a-z0-9]{2,8})*\\.ui\\.(json|ya?ml)$).*\\.(jsonc?|har|ya?ml|toml|csv|tsv|log|jsonl|ndjson|clef|xml|rss|atom|trx|jtl|resx|xlf|xliff|lrc)$/i",
 					"group": "navigation"
 				},
 				{

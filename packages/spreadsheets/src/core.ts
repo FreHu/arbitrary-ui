@@ -32,7 +32,7 @@ export const spreadsheetsCore = {
 	name: 'spreadsheets',
 	files: [
 		{
-			extensions: ['.xlsx'],
+			extensions: ['.xlsx', '.xlsm'],
 			mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 			sniff: isWorkbook,
 			// A markdown file shows one in place, each sheet a table, as opened alone.

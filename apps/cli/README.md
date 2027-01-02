@@ -10,7 +10,7 @@ npx arbitrary-ui --help                        # every command
 
 - **The page** is an interactive HTML file that opens offline, with no account or server.
 - **The numbers** are counted over every row, so an agent can quote them instead of adding up what it read.
-- **It reads** JSON, YAML, TOML, XML, CSV, Parquet, Excel workbooks, logs and markdown.
+- **It reads** JSON, YAML, TOML, XML, CSV, TSV, Parquet, Excel workbooks, logs and markdown.
 
 Installed with `npm install -g arbitrary-ui`, it is `arbitrary-ui`, or `aui` for short. It needs Node 24 or later, has no dependencies and makes no network requests.
 

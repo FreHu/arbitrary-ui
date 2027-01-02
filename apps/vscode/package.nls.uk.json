@@ -1,5 +1,5 @@
 {
-	"description": "Довільний вхід -> зрозумілий результат. Перетворює будь-який файл даних — JSON, JSONC, YAML, CSV, XML, журнал, окремо чи всередині markdown — на інтерактивний перегляд із таблицями, діаграмами, графами й порівняннями.",
+	"description": "Перетворює JSON, YAML, TOML, XML, CSV, TSV, Parquet, журнали, markdown, книги Excel, аудіо й зображення на інтерактивні таблиці, графіки й порівняння поруч із редактором — без завантаження.",
 	"command.openPreview": "Відкрити Arbitrary UI збоку",
 	"command.compare": "Порівняти в Arbitrary UI",
 	"command.openFolder": "Відкрити теку в Arbitrary UI",

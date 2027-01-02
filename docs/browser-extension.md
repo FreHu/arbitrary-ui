@@ -27,10 +27,10 @@ It reads what responses hold only while its panel is open. [security.md](securit
 
 ## What it lists
 
-- **JSON, TOML, CSV and XML responses.**
+- **JSON, TOML, CSV, TSV and XML responses.**
 - **Data written into the page's HTML**: JSON-LD, and the state that Next.js, Nuxt, Apollo and SvelteKit leave there. A JSON-LD block that isn't valid JSON is marked, since search engines ignore it.
 - **Page**: the title, description, language versions, canonical link and other tags that search engines and social sites read. Marks point out facts such as two titles, or a canonical link to another address.
-- **The file itself**, when the tab shows a data file such as `orders.json`.
+- **The file itself**, when the tab shows a data file such as `orders.json` or `config.yaml`.
 - **A part of the page** you pick.
 
 ## Showing a part of the page

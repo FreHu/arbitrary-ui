@@ -47,9 +47,7 @@
 		{
 			"action": "/app",
 			"accept": {
-				"application/json": [".json", ".jsonc", ".json5", ".har"],
-				"application/geo+json": [".geojson"],
-				"application/x-ipynb+json": [".ipynb"],
+				"application/json": [".json", ".jsonc", ".har"],
 				"application/x-ndjson": [".ndjson", ".jsonl", ".clef"],
 				"application/yaml": [".yaml", ".yml"],
 				"application/toml": [".toml"],
@@ -70,7 +68,8 @@
 				"application/vnd.apache.parquet": [".parquet"],
 				"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [
 					".xlsx"
-				]
+				],
+				"application/vnd.ms-excel.sheet.macroEnabled.12": [".xlsm"]
 			}
 		},
 		{

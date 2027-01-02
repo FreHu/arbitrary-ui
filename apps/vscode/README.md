@@ -2,7 +2,7 @@
 
 Read, query and compare data files beside your editor, without leaving VS Code or uploading a byte.
 
-Open a live preview beside JSON, YAML, TOML, XML, CSV, logs and markdown. Parquet files and Excel workbooks open in a tab. Sort, filter, group and chart, edit values in place, and compare versions in Source Control. Leading zeros, 19-digit IDs and date-like codes stay as written.
+Open a live preview beside JSON, YAML, TOML, XML, CSV, TSV, logs and markdown. Parquet files, Excel workbooks, audio and images open in a tab. Sort, filter, group and chart, edit values in place, and compare versions in Source Control. Leading zeros, 19-digit IDs and date-like codes stay as written.
 
 A CSV export open as a table beside its text, with its changes since the last commit compared below:
 
@@ -20,7 +20,7 @@ The preview follows the active file and what you type, saved or not. It works on
 
 ![The editor title's button opens a preview that shows the orders as a table](media/open-preview.gif)
 
-**Open With… → Arbitrary UI**, in the Explorer, opens a file in a tab of its own instead. It is there for CSV, TSV, markdown, Parquet, Excel, audio and image files. VS Code's own editor stays the default unless you answer **Always** when asked.
+**Open With… → Arbitrary UI**, in the Explorer, opens a file in a tab of its own instead. It is there for CSV, TSV, markdown, Parquet, Excel workbooks, audio and image files. VS Code's own editor stays the default unless you answer **Always** when asked.
 
 For a CSV, TSV or markdown file over 50 MB, pick **Arbitrary UI (large files, saves each change at once)**.
 
@@ -125,10 +125,10 @@ Nothing loads while `json.schemaDownload.enable` is off, or in a workspace you h
 - `arbitraryUi.colorColumns`: color a CSV or TSV file's text by column. On by default, off while Rainbow CSV is installed.
 - `arbitraryUi.saveViewAutomatically`: save every change to the view into the aui file at once. Off by default.
 - `arbitraryUi.whatsNew`: after which updates the preview shows what's new: a major version, new features (the default), every update, or never.
-- `arbitraryUi.webMediaSites`: sites that images, sounds and JSON Schemas load from without asking, such as `cdn.example.com` or `*.example.com`. Empty by default: asks before loading.
-- `arbitraryUi.loadWebMedia`: load images and sounds from every site without asking. Off by default.
+- `arbitraryUi.webMediaSites`: sites that images, audio and JSON Schemas load from without asking, such as `cdn.example.com` or `*.example.com`. Empty by default: asks before loading.
+- `arbitraryUi.loadWebMedia`: load images and audio from every site without asking. Off by default.
 
-An image or sound whose address a formula builds from your data still asks, whatever these two say.
+An image or audio file whose address a formula builds from your data still asks, whatever these two say.
 
 A workspace can't set the last two for you.
 

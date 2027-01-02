@@ -6,7 +6,7 @@ import { parseResponse } from './wire';
 describe('readerKindOf', () => {
 	it('names the reader of each kind of data, whatever the case', () => {
 		expect(readerKindOf('a.json')).toBe('json');
-		expect(readerKindOf('a.GEOJSON')).toBe('json');
+		expect(readerKindOf('a.HAR')).toBe('json');
 		expect(readerKindOf('a.yml')).toBe('yaml');
 		expect(readerKindOf('a.tsv')).toBe('delimited');
 		expect(readerKindOf('a.ndjson')).toBe('log');
@@ -17,13 +17,16 @@ describe('readerKindOf', () => {
 	it('is undefined for anything else, a dotfile of a data name included', () => {
 		expect(readerKindOf('notes.txt')).toBeUndefined();
 		expect(readerKindOf('drawing.svg')).toBeUndefined();
+		expect(readerKindOf('a.json5')).toBeUndefined();
+		expect(readerKindOf('a.geojson')).toBeUndefined();
+		expect(readerKindOf('a.ipynb')).toBeUndefined();
 		expect(readerKindOf('json')).toBeUndefined();
 		expect(readerKindOf('.json')).toBeUndefined();
 	});
 });
 
 describe('the JSON variants the table names', () => {
-	const names = ['json5', 'geojson', 'har', 'ipynb'].map((e) => `a.${e}`);
+	const names = ['jsonc', 'har'].map((e) => `a.${e}`);
 
 	it('are data files in a folder, and read as data', () => {
 		for (const name of names) {

@@ -1,5 +1,5 @@
 {
-	"description": "Turn JSON, CSV, Parquet, logs, markdown, and Excel workbooks into interactive tables, charts, and diffs beside your editor—no conversion, no code, and nothing uploaded.",
+	"description": "Turn JSON, YAML, TOML, XML, CSV, TSV, Parquet, logs, markdown, Excel workbooks, audio and images into interactive tables, charts and diffs beside your editor—nothing uploaded.",
 	"command.openPreview": "Open Arbitrary UI to the Side",
 	"command.compare": "Compare in Arbitrary UI",
 	"command.openFolder": "Open Folder in Arbitrary UI",

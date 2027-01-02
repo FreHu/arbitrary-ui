@@ -15,7 +15,7 @@ This page is a file too: a markdown file, its text written as text and its data 
 
 ## What it reads
 
-- **Data**: JSON (JSONC, JSON5, GeoJSON, HAR and Jupyter notebooks too), YAML, TOML, XML (RSS, Atom, RESX and XLIFF too).
+- **Data**: JSON (JSONC and HAR too), YAML, TOML, XML (RSS, Atom, RESX and XLIFF too).
 - **Tables**: CSV, TSV, Excel workbooks, Parquet.
 - **Logs**: JSON Lines (NDJSON, CLEF), logfmt, web server access logs, syslog.
 - **Test results**: JUnit, TRX, JTL, CTRF, and the JSON of Jest and Vitest.

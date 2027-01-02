@@ -2,7 +2,7 @@
 
 Turn data files and Markdown into interactive documents without writing code or uploading files.
 
-Open JSON, YAML, TOML, XML, CSV, Parquet, logs, markdown or an Excel workbook in your browser, editor or terminal. Export one interactive HTML page that opens offline.
+Open JSON, YAML, TOML, XML, CSV, TSV, Parquet, logs, markdown or an Excel workbook in your browser, editor or terminal. Export one interactive HTML page that opens offline.
 
 - **Any shape, as it is:** flat tables, nested API responses, logs and workbooks open directly. There is nothing to convert or import.
 - **Shows what's written, flags what's off:** leading zeros, 19-digit IDs and date-like codes stay as written. Mixed currencies, guessed encodings and broken lines are flagged.

@@ -8,12 +8,12 @@ import { shippedCore } from './core';
 /** Holds what a format goes by where that isn't its extension in capitals. */
 const NAMES: Record<string, string> = {
 	'.yml': 'YAML',
-	'.ipynb': 'Jupyter',
 	'.jsonl': 'JSON Lines',
 	'.log': 'Logs',
 	'.md': 'Markdown',
 	'.xlf': 'XLIFF',
 	'.xlsx': 'Excel',
+	'.xlsm': 'Excel',
 	// Many formats of one kind: the kind is what a reader looks for.
 	'image/*': 'Images',
 	'audio/*': 'Audio',

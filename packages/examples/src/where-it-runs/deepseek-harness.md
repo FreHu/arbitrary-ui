@@ -4,8 +4,8 @@ The DeepSeek Harness plugin shows data files in a document tab as the app shows 
 
 ## What it adds
 
-- **A document preview** for data and audio files, with **Arbitrary UI** in the viewer menu for markdown, pictures, video and PDF files.
-- **Files beside the data**: aui files, CSS, JSON Schema and audio companions apply, markdown embeds files and pictures, and links open other workspace files.
+- **A document preview** for data and audio files, with **Arbitrary UI** in the viewer menu for markdown, images, video and PDF files.
+- **Files beside the data**: aui files, CSS, JSON Schema and audio companions apply, markdown embeds files and images, and links open other workspace files.
 - **Edit, Save view and Read all**, with the toolbar's display settings kept for the next file.
 - **Export** saves the view as one page that opens offline.
 

@@ -13,16 +13,13 @@ export type ReaderKind =
 
 /**
  * Lists every extension the app reads by itself: its reader, and the MIME type the file picker
- * offers it under. JSON's variants (`json5`, `geojson`, `har`, `ipynb`) are read as JSON, and a
+ * offers it under. JSON's variants (`jsonc`, `har`) are read as JSON, and a
  * mistake in one is shown as one; a line-delimited file (`jsonl`, `ndjson`) is a log of records.
  */
 const FILES: readonly (readonly [string, ReaderKind, string])[] = [
 	['json', 'json', 'application/json'],
 	['jsonc', 'json', 'application/json'],
-	['json5', 'json', 'application/json'],
-	['geojson', 'json', 'application/geo+json'],
 	['har', 'json', 'application/json'],
-	['ipynb', 'json', 'application/x-ipynb+json'],
 	['yaml', 'yaml', 'application/yaml'],
 	['yml', 'yaml', 'application/yaml'],
 	['toml', 'toml', 'application/toml'],
