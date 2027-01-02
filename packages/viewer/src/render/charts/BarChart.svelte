@@ -10,6 +10,7 @@
 </script>
 
 <script lang="ts">
+	import ChartTitle from './ChartTitle.svelte';
 	import type { Stack } from '@arbitrary-ui/core/infer/shapes/bars';
 	import type { DateBucket } from '@arbitrary-ui/core/infer/shapes/buckets';
 	import { t, uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -233,7 +234,7 @@
 	aria-describedby={described?.description ? descId : undefined}
 >
 	<figcaption class="chart-caption">
-		<span class="chart-title">{title}</span>
+		<ChartTitle {title} />
 		{#if several || lines.length}
 			<ChartLegend
 				items={[

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ChartTitle from './ChartTitle.svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { OTHER_WARN, largestSlicesFirst, type Slice } from './pie-slices';
 	import { shareRows } from './csv-item';
@@ -166,7 +167,7 @@
 		</div>
 
 		<figcaption class="caption">
-			<div class="chart-title title">{title}</div>
+			<ChartTitle {title} />
 			<ul class="entries">
 				{#each slices as s, i (s.label)}
 					<li
@@ -242,7 +243,8 @@
 			font-size: var(--text-sm);
 			line-height: var(--text-sm--line-height);
 		}
-		.title {
+		.caption :global(.chart-title) {
+			display: block;
 			margin-bottom: 0.5rem;
 		}
 		.entries {

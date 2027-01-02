@@ -67,14 +67,14 @@ function anchorOf(label: Line, plot: DOMRect) {
 	return { x: (label.left + label.right) / 2, 'text-anchor': 'middle' };
 }
 
-/** Finds the chart's drawing: its largest SVG, not a button's icon. */
+/** Finds the chart's drawing: its largest SVG, not the icon in a button or the heading. */
 function plotOf(figure: HTMLElement): SVGSVGElement | undefined {
 	const area = (svg: SVGSVGElement) => {
 		const { width, height } = svg.getBoundingClientRect();
 		return width * height;
 	};
 	return [...figure.querySelectorAll<SVGSVGElement>('svg')]
-		.filter((svg) => !svg.closest('button') && area(svg) > 0)
+		.filter((svg) => !svg.closest('button, .chart-title') && area(svg) > 0)
 		.sort((a, b) => area(b) - area(a))[0];
 }
 

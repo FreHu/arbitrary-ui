@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ChartTitle from './ChartTitle.svelte';
 	import { headedRows } from './csv-item';
 	import type { GridAxes } from '@arbitrary-ui/core/infer/shapes/axes';
 	import { extentOrZero } from '@arbitrary-ui/core/infer/guards';
@@ -142,7 +143,7 @@
 	class="au-heatmap heat"
 >
 	<figcaption class={['chart-header caption', { closable: !!onclose }]}>
-		<span class="chart-title">{title}</span>
+		<ChartTitle {title} />
 		{#if !axesInTitle}
 			<span class="chart-about">· {rowLabel} × {columnLabel}</span>
 		{/if}

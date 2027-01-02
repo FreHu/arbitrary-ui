@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ChartTitle from './ChartTitle.svelte';
 	import { headedRows } from './csv-item';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { extent } from '@arbitrary-ui/core/infer/guards';
@@ -141,7 +142,7 @@
 	aria-label={title}
 >
 	<figcaption class="chart-header">
-		<span class="chart-title">{title}</span>
+		<ChartTitle {title} />
 		<ChartCloseButton
 			{title}
 			{onclose}

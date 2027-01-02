@@ -237,4 +237,20 @@ describe('the image of a chart', () => {
 		for (const part of image.all)
 			expect(part.right).toBeLessThanOrEqual(image.width + 0.5);
 	});
+
+	it('names a sum in its heading, whose icon is not taken for the drawing', async () => {
+		const figure = await drawn(
+			BarChart,
+			{
+				title: '∑ Size',
+				format: String,
+				stack: stackOf(['a', 'b'], { '∑ Size': [1, 2] })
+			},
+			'figure.au-bars rect.seg'
+		);
+		expect(words(chartSvg(figure)!)[0]).toBe('∑ Size');
+		// Without its drawing there is nothing to save: the heading's icon is none.
+		figure.querySelector('rect.seg')!.closest('svg')!.remove();
+		expect(chartSvg(figure)).toBeUndefined();
+	});
 });

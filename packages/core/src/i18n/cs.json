@@ -1186,7 +1186,6 @@
 	"table.codeAsJsonTitle": "Soubor tyto položky neobsahuje jako text, proto se zobrazují jako JSON.",
 	"table.cardsPerRow": "Karet vedle sebe",
 	"table.cardsPerRowTitle": "Kolik karet nejvýš stojí vedle sebe; do úzkého panelu se jich vejde méně. Když je prázdné, tolik, kolik se vejde.",
-	"table.treemapTitle": "Nakreslit strom jako obdélníky o velikosti podle sloupce {column}",
 	"table.expandAllTitle": "Rozbalit všechny skupiny stromu",
 	"table.collapseAllTitle": "Sbalit všechny skupiny stromu",
 	"table.printedItems": "Položky na papíře: {shown} z {total}, od začátku.",

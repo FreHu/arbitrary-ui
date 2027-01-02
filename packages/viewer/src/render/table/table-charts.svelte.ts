@@ -80,7 +80,7 @@ export interface ChartsHost {
  * whether it shows, and what picking it does.
  */
 export interface ChartChoice {
-	kind: 'scatter' | 'histogram' | 'weekHours' | 'group';
+	kind: 'scatter' | 'histogram' | 'weekHours' | 'group' | 'treemap';
 	label: string;
 	shown: boolean;
 	toggle: () => void;

@@ -449,6 +449,11 @@ describe('the pie chart example', () => {
 			t('table.sumOf', { column: 'Units' }),
 			t('table.sumOf', { column: 'Revenue' })
 		]);
+		// Each sum's sign shows as the totals row's icon; the heading's text keeps the character.
+		expect(
+			[...document.querySelectorAll('thead .au-th-sort .sr-only + .line-icon')]
+				.length
+		).toBe(2);
 
 		await page
 			.getByRole('combobox', { name: t('common.chart'), exact: true })
@@ -458,6 +463,30 @@ describe('the pie chart example', () => {
 
 		await groupedBy().selectOptions('Product');
 		await expect.poll(() => groups('product')).toBe(6);
+	});
+});
+
+describe('a column named as a sum, shown under each row', () => {
+	it('has the sum’s icon in its label there too', async () => {
+		const rows = [
+			{ team: 'x', total: 5, note: 'a' },
+			{ team: 'y', total: 2, note: 'b' }
+		];
+		await show(
+			rows,
+			auiOf(
+				JSON.stringify({
+					total: { label: '∑ Amount', detail: true },
+					note: { detail: true }
+				})
+			)
+		);
+		await expect
+			.poll(() => document.querySelector('.details .sr-only + .line-icon'))
+			.toBeTruthy();
+		expect(document.querySelector('.details')!.textContent).toContain(
+			'∑ Amount'
+		);
 	});
 });
 

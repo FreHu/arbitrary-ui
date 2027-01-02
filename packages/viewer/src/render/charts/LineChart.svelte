@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ChartTitle from './ChartTitle.svelte';
 	import type { Stack } from '@arbitrary-ui/core/infer/shapes/bars';
 	import type { DateBucket } from '@arbitrary-ui/core/infer/shapes/buckets';
 	import { timeAxis } from '@arbitrary-ui/core/infer/shapes/time-axis';
@@ -148,7 +149,7 @@
 	})}
 >
 	<figcaption class="chart-caption">
-		<span class="chart-title">{title}</span>
+		<ChartTitle {title} />
 		{#if several}
 			<ChartLegend
 				items={stack.series.map((s, j) => ({

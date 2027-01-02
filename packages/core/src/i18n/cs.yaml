@@ -2951,7 +2951,6 @@ table:
   # side by side.
   cardsPerRow: 'Karet vedle sebe'
   cardsPerRowTitle: 'Kolik karet nejvýš stojí vedle sebe; do úzkého panelu se jich vejde méně. Když je prázdné, tolik, kolik se vejde.'
-  treemapTitle: 'Nakreslit strom jako obdélníky o velikosti podle sloupce {column}'
   # Tooltip of the toolbar's Expand all button, shown while the table is a tree: opens all of it.
   expandAllTitle: 'Rozbalit všechny skupiny stromu'
   # Tooltip of the toolbar's Collapse all button: closes all of the tree.

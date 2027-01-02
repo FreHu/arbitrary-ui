@@ -1595,7 +1595,6 @@ export interface MessageArgs {
 	'table.tree': never;
 	'table.treeModeTitle': never;
 	'table.treeTitle': { from: string | number; to: string | number };
-	'table.treemapTitle': { column: string | number };
 	'table.wrongPlaceholdersMark': { problems: string | number };
 	'table.wrongPlaceholdersOnly': { n: string | number };
 	'testReport.errors': never;

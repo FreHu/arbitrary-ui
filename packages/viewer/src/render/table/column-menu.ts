@@ -11,6 +11,7 @@ import IconCalendarClock from '~icons/lucide/calendar-clock';
 import IconChartColumn from '~icons/lucide/chart-column';
 import IconChartNoAxes from '~icons/lucide/chart-no-axes-column';
 import IconChartPie from '~icons/lucide/chart-pie';
+import IconLayoutDashboard from '~icons/lucide/layout-dashboard';
 import IconChartScatter from '~icons/lucide/chart-scatter';
 import IconChevronsDownUp from '~icons/lucide/chevrons-down-up';
 import IconChevronsUpDown from '~icons/lucide/chevrons-up-down';
@@ -341,7 +342,8 @@ const CHART_ICONS = {
 	scatter: IconChartScatter,
 	histogram: IconChartColumn,
 	weekHours: IconCalendarClock,
-	group: IconChartPie
+	group: IconChartPie,
+	treemap: IconLayoutDashboard
 };
 
 /**

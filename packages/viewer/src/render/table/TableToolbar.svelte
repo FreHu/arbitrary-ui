@@ -11,7 +11,6 @@
 	import IconChartColumn from '~icons/lucide/chart-column';
 	import IconColumns from '~icons/lucide/columns-3';
 	import IconEllipsis from '~icons/lucide/ellipsis';
-	import IconLayoutDashboard from '~icons/lucide/layout-dashboard';
 	import IconSearch from '~icons/lucide/search';
 	import IconSquareFunction from '~icons/lucide/square-function';
 	import IconX from '~icons/lucide/x';
@@ -51,8 +50,6 @@
 		pivot,
 		comparisonMenu,
 		treeToggle,
-		treeMeasure,
-		treemapOn = $bindable(),
 		onfilteropen,
 		onfilterremove,
 		onfiltersgone,
@@ -92,9 +89,6 @@
 		comparisonMenu?: Snippet;
 		/** Offers the switch between a tree and a flat list. */
 		treeToggle: boolean;
-		/** Names the column a tree's treemap sizes by; unset, there is no treemap to offer. */
-		treeMeasure?: ColumnKey;
-		treemapOn: boolean;
 		onfilteropen: (e: MouseEvent, column: ColumnKey) => void;
 		onfilterremove: (column: ColumnKey) => void;
 		/** Takes the keyboard once the last filter's chip, which had it, is gone. */
@@ -369,21 +363,6 @@
 				>
 					<IconChevronsDownUp aria-hidden="true" />
 				</button>
-				{#if treeMeasure}
-					<button
-						class={[`${ICON_BUTTON} tool`, { on: treemapOn }]}
-						aria-pressed={treemapOn}
-						aria-label={t('common.treemap')}
-						{@attach tooltip(() =>
-							t('table.treemapTitle', {
-								column: cm.labelOf(treeMeasure)
-							})
-						)}
-						onclick={() => (treemapOn = !treemapOn)}
-					>
-						<IconLayoutDashboard aria-hidden="true" />
-					</button>
-				{/if}
 			{/if}
 		{/if}
 		<FilterChips

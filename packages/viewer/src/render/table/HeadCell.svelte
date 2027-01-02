@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Shows a column's heading: its name and marks, the sort button and arrow, the filter's funnel,
 	// the value distribution, how its values divide up, and the edge to drag its width by.
+	import { sumText } from '../SumText.svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { listPathOf } from '@arbitrary-ui/core/infer/added-columns';
 	import { isPrimitive, type ColumnKey } from '@arbitrary-ui/core/infer/shape';
@@ -13,7 +14,6 @@
 	import IconTriangleAlert from '~icons/lucide/triangle-alert';
 	import { NEW_COLUMN, type ColumnModel } from './column-model.svelte';
 	import type { ColumnWidths } from './column-widths.svelte';
-	import { hiddenText } from '../HiddenText.svelte';
 	import { hoverKey } from '../hover-key';
 	import type { PinOffsets } from './pins.svelte';
 	import RenameField from './RenameField.svelte';
@@ -207,7 +207,7 @@
 							: t('table.fromNestedField')}
 					/>
 				{/if}
-				{@render hiddenText(cm.headers[i])}
+				{@render sumText(cm.headers[i])}
 				{#if broken}
 					<!-- A formula that can't run: its column stays, empty, for the formula row to fix it in. -->
 					<span

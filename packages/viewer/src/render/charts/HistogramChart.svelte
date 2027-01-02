@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ChartTitle from './ChartTitle.svelte';
 	import { binRows } from './csv-item';
 	import ChartCloseButton from './ChartCloseButton.svelte';
 	import { niceStep, type Histogram } from '@arbitrary-ui/core/infer/table';
@@ -138,7 +139,7 @@
 	class="au-histogram hist"
 >
 	<div class="chart-header header">
-		<span class="chart-title">{title}</span>
+		<ChartTitle {title} />
 		<span class="chart-about">
 			· {t('chart.values', { count: total, n: count(total) })}
 		</span>

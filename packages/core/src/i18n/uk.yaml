@@ -2959,7 +2959,6 @@ table:
   # side by side.
   cardsPerRow: 'Карток поруч'
   cardsPerRowTitle: 'Скільки карток щонайбільше стоїть поруч; у вузькій панелі вміщується менше. Якщо порожньо — стільки, скільки вміститься.'
-  treemapTitle: 'Намалювати дерево прямокутниками за стовпцем {column}'
   # Tooltip of the toolbar's Expand all button, shown while the table is a tree: opens all of it.
   expandAllTitle: 'Розгорнути всі групи дерева'
   # Tooltip of the toolbar's Collapse all button: closes all of the tree.

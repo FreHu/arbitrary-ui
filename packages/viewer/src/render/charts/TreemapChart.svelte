@@ -9,6 +9,7 @@
 </script>
 
 <script lang="ts">
+	import ChartTitle from './ChartTitle.svelte';
 	import { cutText } from '@arbitrary-ui/core/infer/shorten';
 	import { shareRows } from './csv-item';
 	import { cellsAt, tidyCells } from './treemap-cells';
@@ -162,7 +163,7 @@
 	{...tip.keys()}
 >
 	<figcaption class="chart-header header">
-		<span class="chart-title title">{title}</span>
+		<ChartTitle {title} />
 		{#if onclose}
 			<ChartCloseButton
 				{title}
@@ -330,7 +331,7 @@
 			align-items: center;
 			gap: 0.5rem;
 		}
-		.title {
+		.header :global(.chart-title) {
 			font-size: var(--text-sm);
 			line-height: var(--text-sm--line-height);
 		}

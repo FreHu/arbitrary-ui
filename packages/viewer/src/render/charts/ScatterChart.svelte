@@ -7,6 +7,7 @@
 </script>
 
 <script lang="ts">
+	import ChartTitle from './ChartTitle.svelte';
 	import { headedRows } from './csv-item';
 	import ChartCloseButton from './ChartCloseButton.svelte';
 	import {
@@ -301,7 +302,7 @@
 	class="au-scatter chart scatter"
 >
 	<div class="chart-header">
-		<span class="chart-title">{title}</span>
+		<ChartTitle {title} />
 		<span class="chart-about">
 			{#if !nothing}
 				· {t('count.items', { count: points.length, n: count(points.length) })}

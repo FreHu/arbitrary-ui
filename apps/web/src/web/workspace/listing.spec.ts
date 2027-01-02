@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { FolderFile } from './folder.ts';
 import { checkFormula } from '@arbitrary-ui/core/infer/formula/check';
 import { tableShape } from '@arbitrary-ui/core/infer/formula/shapes';
-import type { Row } from '@arbitrary-ui/core/infer/shape';
+import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
+import { orderFromOptions } from '@arbitrary-ui/viewer/render/table/table-columns';
 import {
 	FOLDER_MODES,
 	fileRows,
@@ -139,6 +140,21 @@ describe("the listing's own options", () => {
 				for (const f of formulas)
 					expect(checkFormula(f, shape), `${mode} ${key}: ${f}`).toEqual([]);
 			}
+	});
+});
+
+describe('the column list', () => {
+	it('holds none of what a row carries for the app itself', () => {
+		const rows = fileRows({ files: listed('a.json', 'data/b.zip') });
+		const all = [...new Set(rows.flatMap((r) => Object.keys(r)))].map(
+			columnKey
+		);
+		expect(all).toContain('binary');
+		for (const mode of FOLDER_MODES)
+			expect(
+				orderFromOptions(all, fileTableOptions(mode).$?.columns, new Map()),
+				mode
+			).toEqual(['path', 'type', 'folder']);
 	});
 });
 

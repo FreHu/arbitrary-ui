@@ -11,6 +11,7 @@
 </script>
 
 <script lang="ts">
+	import { sumText } from '../SumText.svelte';
 	import { inBackground, startInBackground } from '../in-background';
 	import { rowHeadingOf } from '@arbitrary-ui/core/infer/row-heading';
 	import { bringIntoView } from '../bring-into-view';
@@ -434,8 +435,21 @@
 			measure ? measureParts(measure).column : undefined
 		);
 	});
-	/** Shows the tree as a treemap above the table: from the toolbar, or opened by `chart: "treemap"`. */
+	/** Shows the tree as a treemap above the table: from the Chart menu, or opened by `chart: "treemap"`. */
 	let treemapOn = $state(untrack(() => fieldOptions?.chart === 'treemap'));
+	/** Lists the treemap for the chart picker, where the tree has one to draw. */
+	const treeCharts = $derived<ChartChoice[]>(
+		treeMeasure
+			? [
+					{
+						kind: 'treemap',
+						label: t('common.treemap'),
+						shown: treemapOn,
+						toggle: () => (treemapOn = !treemapOn)
+					}
+				]
+			: []
+	);
 	/** Turns the tree into the treemap's cells: a row by its amount, a group by its rows' sum. */
 	const treemap = $derived.by((): TreemapNode[] | undefined => {
 		const c = treeMeasure;
@@ -575,7 +589,7 @@
 		toggleSummarizing: () => (summarizing = !summarizing),
 		distributions: distributionSwitch,
 		groupOn,
-		groupCharts: () => groupCharts,
+		viewCharts: () => groupCharts ?? treeCharts,
 		expandAll: (c) => cellModel.expandAll(c),
 		downloadCsv: () => downloadCsv(),
 		copyAsItems: (all) => copyAsItems(all),
@@ -1528,8 +1542,6 @@
 					pivot={!!pivot}
 					{comparisonMenu}
 					treeToggle={!!treeSource && cm.columns.includes(treeSource.column)}
-					{treeMeasure}
-					bind:treemapOn
 					onfilteropen={openFilterUnder}
 					onfilterremove={removeFilter}
 					onfiltersgone={() => sel.focus()}
@@ -2545,9 +2557,9 @@
 								!!cm.columnOptions.get(c)?.labelHidden
 							)}
 							{#snippet label()}
-								<FieldIcon kind={cm.detailKinds.get(c)} />{cm.headers[
-									cm.columns.indexOf(c)
-								]}
+								<FieldIcon kind={cm.detailKinds.get(c)} />{@render sumText(
+									cm.headers[cm.columns.indexOf(c)]
+								)}
 							{/snippet}
 							{#snippet detailValue()}
 								<!-- Named by its path as a cell is, for a find to mark its match; a nested value's

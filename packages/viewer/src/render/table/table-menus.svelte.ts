@@ -150,8 +150,8 @@ export interface TableMenusHost {
 	/** Gives the switch of the charts under the headings (value distributions); undefined where it would change nothing. */
 	distributions: () => { on: boolean; toggle: () => void } | undefined;
 	groupOn: (c: ColumnKey) => void;
-	/** Lists a grouped view's charts, for its table's … menu; unset elsewhere. */
-	groupCharts: () => ChartChoice[] | undefined;
+	/** Lists the charts of the view around the rows: a grouped table's groups', a tree's treemap. */
+	viewCharts: () => ChartChoice[];
 	expandAll: (c: ColumnKey) => { all: boolean; toggle: () => void } | undefined;
 	/** Turns every row matching the search into CSV, in the current sort. */
 
@@ -242,14 +242,11 @@ export class TableMenus {
 	}
 	/**
 	 * Lists every chart the table can draw, which the toolbar's Chart button offers: its own
-	 * (TableChartState.choices), and a grouped view's group charts. Empty, the button doesn't show.
+	 * (TableChartState.choices), and its view's (viewCharts). Empty, the button doesn't show.
 	 */
 	get chartChoices(): ChartChoice[] {
 		const h = this.#host;
-		return [
-			...h.charts.choices(undefined, !!h.pivot()),
-			...(h.groupCharts() ?? [])
-		];
+		return [...h.charts.choices(undefined, !!h.pivot()), ...h.viewCharts()];
 	}
 	/** Tells whether the host offers the tools for reading data: formulas, summaries, the code. */
 	get #dataTools(): boolean {

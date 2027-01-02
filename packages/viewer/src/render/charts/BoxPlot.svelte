@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ChartTitle from './ChartTitle.svelte';
 	import { headedRows } from './csv-item';
 	import { ChartRows, ROW, rowY } from './chart-rows.svelte';
 	import ChartRowText from './ChartRowText.svelte';
@@ -100,7 +101,7 @@
 		.join(', ')}"
 >
 	<figcaption class="caption">
-		<span class="chart-title">{title}</span>
+		<ChartTitle {title} />
 		<span class="key chart-about">{t('chart.boxPlotKey')}</span>
 	</figcaption>
 	<div

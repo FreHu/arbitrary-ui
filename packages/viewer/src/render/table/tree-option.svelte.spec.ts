@@ -129,7 +129,11 @@ describe('a tree option', () => {
 		// src 75, docs 60, README 40: the biggest first; the groups hold their own cells.
 		await expect.poll(outer).toEqual(['src', 'docs', 'README.md']);
 		expect(figure()!.querySelectorAll('.cell.inner').length).toBe(4);
-		expect(figure()!.querySelector('.chart-title')?.textContent).toBe('∑ Size');
+		// The sum shows as the totals row's icon; its character stays for what takes the title as text.
+		const title = figure()!.querySelector('.chart-title')!;
+		expect(title.textContent).toBe('∑ Size');
+		expect(title.querySelector('svg')).toBeTruthy();
+		expect(title.querySelector('.sr-only')?.textContent).toBe('∑');
 
 		// By the keyboard, as by a click: Enter on the group's rectangle.
 		page.getByRole('button', { name: 'Open “docs”' }).element().focus();
@@ -141,13 +145,28 @@ describe('a tree option', () => {
 		await page.getByRole('button', { name: 'All', exact: true }).click();
 		await expect.poll(outer).toEqual(['src', 'docs', 'README.md']);
 
-		// The toolbar's Treemap button closes it and opens it again.
-		const toggle = page.getByRole('button', { name: 'Treemap', exact: true });
-		await expect.element(toggle).toHaveAttribute('aria-pressed', 'true');
-		await toggle.click();
+		// Its line in the toolbar's Chart menu, checked while it shows, closes it and opens it again.
+		const pick = async () => {
+			await page.getByRole('button', { name: 'Chart', exact: true }).click();
+			await page
+				.getByRole('menuitemcheckbox', { name: 'Treemap', exact: true })
+				.click();
+		};
+		expect(
+			page.getByRole('button', { name: 'Treemap', exact: true }).elements()
+		).toEqual([]);
+		await pick();
 		await expect.poll(figure).toBeNull();
-		await toggle.click();
+		await pick();
 		await expect.poll(figure).toBeTruthy();
+	});
+
+	it('offers Chart on a tree whose only chart is the treemap', async () => {
+		// Years are summed, but are no amounts to plot.
+		const dated = many.map((f, i) => ({ path: f.path, year: 2000 + i }));
+		await show(dated, { ...tree, year: { aggregate: 'sum' } });
+		await page.getByRole('button', { name: 'Chart', exact: true }).click();
+		expect(menuLines()).toEqual(['Treemap']);
 	});
 
 	it('a group line of a table that totals nothing is its name alone', async () => {

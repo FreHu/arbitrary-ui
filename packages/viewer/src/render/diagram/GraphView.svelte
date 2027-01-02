@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ChartTitle from '../charts/ChartTitle.svelte';
 	import ChartCloseButton from '../charts/ChartCloseButton.svelte';
 	import type { Graph } from '@arbitrary-ui/core/infer/shapes/graph';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -328,7 +329,7 @@
 				</select>
 			</span>
 		{:else if title}
-			<span class="chart-title">{title}</span>
+			<ChartTitle {title} />
 		{/if}
 		{#if given}
 			· {t('chart.graphSummary', {
