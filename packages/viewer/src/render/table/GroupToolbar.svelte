@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { sumText } from '../SumText.svelte';
 	import { tooltip } from '../tooltip.svelte.ts';
 	import type { Snippet } from 'svelte';
 	import IconX from '~icons/lucide/x';
@@ -131,8 +132,10 @@
 					aria-label={t('group.chartMeasure')}
 					class={SELECT}
 				>
+					<!-- The closed control shows the option picked with its icon. -->
+					<button><selectedcontent></selectedcontent></button>
 					{#each measures as m (m.key)}<option value={m.key}>
-							{m.label}
+							{@render sumText(m.label)}
 						</option>{/each}
 				</select>
 			{/if}

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Shows a column's heading: its name and marks, the sort button and arrow, the filter's funnel,
 	// the value distribution, how its values divide up, and the edge to drag its width by.
+	import { hiddenText } from '../HiddenText.svelte';
 	import { sumText } from '../SumText.svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { listPathOf } from '@arbitrary-ui/core/infer/added-columns';
@@ -207,7 +208,7 @@
 							: t('table.fromNestedField')}
 					/>
 				{/if}
-				{@render sumText(cm.headers[i])}
+				{@render sumText(cm.headers[i], hiddenText)}
 				{#if broken}
 					<!-- A formula that can't run: its column stays, empty, for the formula row to fix it in. -->
 					<span

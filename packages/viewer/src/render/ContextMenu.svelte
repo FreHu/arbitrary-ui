@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { sumText } from './SumText.svelte';
 	import { tooltip } from './tooltip.svelte.ts';
 	import { menuKey, type MenuItem } from './menu';
 	import IconCheck from '~icons/lucide/check';
@@ -156,11 +157,11 @@
 			{/if}
 			{#if item.description}
 				<span class="item-words">
-					<span class="item-label">{item.label}</span>
+					<span class="item-label">{@render sumText(item.label)}</span>
 					<span class="item-description small-note">{item.description}</span>
 				</span>
 			{:else}
-				<span class="item-label">{item.label}</span>
+				<span class="item-label">{@render sumText(item.label)}</span>
 			{/if}
 			{#if item.note}<span class="item-note">{item.note}</span>{/if}
 			{#if item.shortcut ?? item.key}
@@ -189,7 +190,7 @@
 						aria-hidden="true"
 					/>
 				</span>
-				<span class="item-label">{item.group}</span>
+				<span class="item-label">{@render sumText(item.group)}</span>
 			</button>
 		{:else if 'separator' in item}
 			<div
@@ -198,7 +199,7 @@
 			></div>
 		{:else if 'heading' in item}
 			<div class="group-heading heading">
-				{item.heading}
+				{@render sumText(item.heading)}
 			</div>
 		{:else if 'hint' in item}
 			<div
@@ -212,10 +213,12 @@
 				<span class="title-words">
 					<span class="title-text">
 						{#if item.kind}<FieldIcon kind={item.kind} />{/if}
-						{item.title}
+						{@render sumText(item.title)}
 					</span>
 					{#if item.subtitle}
-						<span class="subtitle small-note">{item.subtitle}</span>
+						<span class="subtitle small-note">
+							{@render sumText(item.subtitle)}
+						</span>
 					{/if}
 				</span>
 				<!-- Icons only: the tooltip and the accessible name say what each does. -->
@@ -251,7 +254,9 @@
 				role="group"
 				aria-label={item.label}
 			>
-				<span class="options-label small-note">{item.label}</span>
+				<span class="options-label small-note">
+					{@render sumText(item.label)}
+				</span>
 				<div class="choices">
 					{#each item.options as o (o.label)}
 						<button

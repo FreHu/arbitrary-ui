@@ -4,6 +4,7 @@
 	document or below it. ✕ closes it.
 -->
 <script lang="ts">
+	import { sumText } from './SumText.svelte';
 	import IconX from '~icons/lucide/x';
 	import IconGripVertical from '~icons/lucide/grip-vertical';
 	import IconPin from '~icons/lucide/pin';
@@ -147,7 +148,7 @@
 									onkeydown={(e) => step(e, c, at)}
 								>
 									{#if c.kind}<FieldIcon kind={c.kind} />{/if}
-									<span class="label">{c.label}</span>
+									<span class="label">{@render sumText(c.label)}</span>
 									{#if c.pinned}
 										<IconPin
 											class="icon pinned"

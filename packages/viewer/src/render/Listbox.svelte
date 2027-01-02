@@ -3,6 +3,7 @@
 	// off: under it, or above where there is more room, following it as the page scrolls. The arrows
 	// and Enter in the field choose (it says which with `active`, kept in view), a pointer picks here
 	// without taking the focus away. Its looks are the shared `.listbox` (blocks.css).
+	import { sumText } from './SumText.svelte';
 	import { untrack } from 'svelte';
 	import { followField } from './floating';
 	import { keepChosenInView } from './list-walk.svelte';
@@ -70,7 +71,7 @@
 			class={{ current: o.current }}
 			onclick={() => onpick(i)}
 		>
-			{o.text}
+			{@render sumText(o.text)}
 		</li>
 	{/each}
 </ul>

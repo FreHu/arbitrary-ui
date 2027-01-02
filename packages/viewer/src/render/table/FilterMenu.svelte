@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { sumText } from '../SumText.svelte';
 	import type {
 		FieldOptions,
 		NamedTone as Tone
@@ -352,7 +353,7 @@
 >
 	<div class="head">
 		<span class="title">
-			{t('filter.title', { column: label })}
+			{@render sumText(t('filter.title', { column: label }))}
 		</span>
 		<button
 			class="link small"

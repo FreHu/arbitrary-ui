@@ -27,6 +27,7 @@
 </script>
 
 <script lang="ts">
+	import { sumText } from '../SumText.svelte';
 	import IconX from '~icons/lucide/x';
 	import IconChevronRight from '~icons/lucide/chevron-right';
 	import IconCheck from '~icons/lucide/check';
@@ -123,7 +124,7 @@
 				<FieldIcon kind={panel.kind} />
 			{/if}
 			<span class="panel-title">
-				{panel.title}
+				{@render sumText(panel.title)}
 				{#if panel.subtitle}<span class="subtitle">{panel.subtitle}</span>{/if}
 			</span>
 			<button

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { sumText } from '../SumText.svelte';
 	import IconX from '~icons/lucide/x';
 	import type { ColumnFilter } from '@arbitrary-ui/core/infer/filters';
 	import type { ColumnKey } from '@arbitrary-ui/core/infer/shape';
@@ -73,7 +74,9 @@
 			class="open"
 			onclick={(e) => onopen(e, c)}
 		>
-			{t('table.filterChip', { column: labelOf(c), filter: describe(c, f) })}
+			{@render sumText(
+				t('table.filterChip', { column: labelOf(c), filter: describe(c, f) })
+			)}
 		</button>
 		<button
 			bind:this={crosses[i]}

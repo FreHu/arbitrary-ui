@@ -7,6 +7,7 @@
 </script>
 
 <script lang="ts">
+	import { sumText } from '../SumText.svelte';
 	import ChartTitle from './ChartTitle.svelte';
 	import { headedRows } from './csv-item';
 	import ChartCloseButton from './ChartCloseButton.svelte';
@@ -285,7 +286,9 @@
 </script>
 
 {#snippet axisOptions(options: { key: string; label: string }[])}
-	{#each options as o (o.key)}<option value={o.key}>{o.label}</option>{/each}
+	{#each options as o (o.key)}<option value={o.key}>
+			{@render sumText(o.label)}
+		</option>{/each}
 {/snippet}
 
 <ChartMenu
@@ -332,6 +335,7 @@
 					{@attach tooltip(() => t('chart.scatterAcross'))}
 					class={SELECT}
 				>
+					<button><selectedcontent></selectedcontent></button>
 					{@render axisOptions(xOptions)}
 				</select>
 			{/if}
@@ -342,6 +346,7 @@
 					{@attach tooltip(() => t('chart.scatterAgainst'))}
 					class={SELECT}
 				>
+					<button><selectedcontent></selectedcontent></button>
 					{@render axisOptions(yOptions)}
 				</select>
 			{/if}
@@ -351,9 +356,10 @@
 					aria-label={t('chart.colorBy')}
 					class={SELECT}
 				>
+					<button><selectedcontent></selectedcontent></button>
 					<option value={undefined}>{t('chart.noColor')}</option>
 					{#each colorOptions as o (o.key)}<option value={o.key}>
-							{t('chart.coloredBy', { column: o.label })}
+							{@render sumText(t('chart.coloredBy', { column: o.label }))}
 						</option>{/each}
 				</select>
 			{/if}
@@ -560,8 +566,8 @@
 					class="axis-label axes"
 					style:width="{left + plotW}px"
 				>
-					<span style:padding-left="{left}px">↑ {yLabel}</span>
-					<span>{xLabel} →</span>
+					<span style:padding-left="{left}px">↑ {@render sumText(yLabel)}</span>
+					<span>{@render sumText(xLabel)} →</span>
 				</div>
 			{/if}
 		{/if}

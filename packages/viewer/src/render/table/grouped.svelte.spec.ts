@@ -23,6 +23,7 @@ import {
 	bodyRows,
 	downloadChoices,
 	auiOf,
+	openHeadingMenu,
 	pointer,
 	renderOnce,
 	renderView,
@@ -536,6 +537,70 @@ describe('a grouped table that is all a host’s pane shows', () => {
 		expect(frame(document.querySelector('.au-table-box .au-table-box')!)).toBe(
 			'1px'
 		);
+	});
+});
+
+describe('a sum named in a drop-down, a menu and the side panel', () => {
+	it('shows its icon in each, the character kept in the text and the accessible name', async () => {
+		const rows = Array.from({ length: 12 }, (_, i) => ({
+			team: i % 2 ? 'x' : 'y',
+			total: i
+		}));
+		await show(
+			rows,
+			auiOf(
+				JSON.stringify({
+					$: { groupBy: 'team', chart: 'bar', measure: 'total' },
+					total: { aggregate: 'sum' }
+				})
+			)
+		);
+		const sum = t('table.sumOf', { column: 'Total' });
+		const iconIn = (el: Element | null | undefined) =>
+			el?.querySelector('.sr-only + .line-icon');
+
+		const measure = page
+			.getByRole('combobox', { name: t('group.chartMeasure') })
+			.element() as HTMLSelectElement;
+		// The closed control and the option in its list.
+		await expect
+			.poll(() => iconIn(measure.querySelector('selectedcontent')))
+			.toBeTruthy();
+		const option = [...measure.options].find((o) => o.value === 'total')!;
+		expect(iconIn(option)).toBeTruthy();
+		expect(option.text.trim()).toBe(sum);
+		// The closed control follows the option picked, by its name as before.
+		const chosen = () =>
+			measure.querySelector('selectedcontent')!.textContent.trim();
+		const picker = page.getByRole('combobox', {
+			name: t('group.chartMeasure')
+		});
+		await picker.selectOptions(t('aggregate.count'));
+		await expect.poll(chosen).toBe(t('aggregate.count'));
+		await picker.selectOptions(sum);
+		await expect.poll(chosen).toBe(sum);
+		expect(iconIn(measure.querySelector('selectedcontent'))).toBeTruthy();
+
+		// The column's menu: its heading.
+		await openHeadingMenu(sum);
+		const menu = document.querySelector('[role=menu]')!;
+		expect(iconIn(menu.querySelector('.title-text'))).toBeTruthy();
+		await page
+			.getByRole('menuitemradio', { name: t('common.settings') })
+			.click();
+
+		// The side panel: the column's line in its list, which its settings open under.
+		await expect
+			.poll(() => document.querySelector('.au-column-settings'))
+			.toBeTruthy();
+		const line = document
+			.querySelector('.au-column-settings')!
+			.closest('li')!
+			.querySelector('.pick');
+		expect(iconIn(line)).toBeTruthy();
+		await expect
+			.element(page.getByRole('button', { name: sum, exact: true }).last())
+			.toBeVisible();
 	});
 });
 
