@@ -2,7 +2,7 @@
 
 What GitHub renders on top of CommonMark and tables: the rest of GFM, alerts, footnotes and a subset of HTML.
 
-Each sample is written as its tools write it. What you see drawn is supported; what stays plain text or is missing is not.
+Each sample uses its tool's own syntax. Rendered items are supported; anything left as plain text or missing isn't.
 
 ## Strikethrough
 

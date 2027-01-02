@@ -1,6 +1,6 @@
 # An agent's chat
 
-Ask an agent to show you a data file, and it opens in the conversation: a table to sort, filter and search, with values you can change.
+Ask an agent to show you a data file, and it opens in the conversation as an interactive table where you can edit values.
 
 ## What it adds
 

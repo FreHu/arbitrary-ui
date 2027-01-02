@@ -2,7 +2,7 @@
 
 The orders from **Shaping a table** again. The columns after the first few in each table are worked out by a formula from the item's fields. Nothing in the file holds these values. Click the mark before a computed column's name: its formula opens in a row under the column names. Change it, and the column follows as you type.
 
-To add your own, right-click a column heading and open **New column**. It lists formulas to start from for what that column holds: a text's first word, a number rounded, a date's month. **Formulas** in the table's toolbar, or **Add a column with a formula…** in its **…** menu, starts from nothing. **Save view** writes them to the aui file as `compute`.
+To add your own, right-click a column heading and open **New column**. It lists formulas to start from for what that column holds: a text's first word, a number rounded, a date's month. **Formulas** in the table's toolbar, or **Add a column with a formula…** in its **…** menu, starts with a blank formula. **Save view** writes them to the aui file as `compute`.
 
 ## Numbers and money
 

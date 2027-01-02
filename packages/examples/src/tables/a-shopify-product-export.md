@@ -47,7 +47,7 @@ USB-C Cable,usb-c-cable,"Up to 100 W, braided",Plain Paper Co.,Electronics > Ele
 
 ## The export a week later
 
-One price went up, and a product was added at the top. The items are matched by their SKU. The photo rows have none, so they are matched by what they hold.
+One price went up, and a product was added at the top. The items are matched by their SKU. The photo rows have none, so they're matched by value.
 
 [Two exports compared](a-shopify-product-export/two-exports.json "embed")
 

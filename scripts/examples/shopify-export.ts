@@ -369,7 +369,7 @@ Press E to turn on **Edit**, click a price, type another, and press Enter. Only 
 		{ fence: 'csv', name: 'products', text: first },
 		`## The export a week later
 
-One price went up, and a product was added at the top. The items are matched by their SKU. The photo rows have none, so they are matched by what they hold.`,
+One price went up, and a product was added at the top. The items are matched by their SKU. The photo rows have none, so they're matched by value.`,
 		`[Two exports compared](a-shopify-product-export/two-exports.json "embed")`,
 		`To compare two exports of your own, open both files together.`
 	]);

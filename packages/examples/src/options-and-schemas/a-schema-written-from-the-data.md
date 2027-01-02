@@ -1,12 +1,12 @@
 # A schema written from the data
 
-A JSON Schema says what each field may hold. You don't have to write one: **Make from the data** in the Editor's **Schema** tab, or the command line, writes it from what the data does:
+A JSON Schema says what each field may hold. You don't have to write one: **Make from the data** in the Editor's **Schema** tab, or the command line, infers one from your data:
 
 ```sh
 npx arbitrary-ui infer-schema orders.json -o orders.schema.json
 ```
 
-It read 1,200 orders. Each restriction carries a `$comment` that says what it rests on: how many values fit, and the few that don't.
+It read 1,200 orders. Each rule has a `$comment` explaining it: how many values fit, and the few that don't.
 
 ```json #schema
 {

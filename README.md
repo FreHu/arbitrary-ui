@@ -2,7 +2,7 @@
 
 Turn data files and Markdown into interactive documents without writing code or uploading files.
 
-Open JSON, YAML, TOML, XML, CSV, Parquet, logs, markdown or an Excel workbook in your browser, editor or terminal. Export one offline page where readers sort, filter, group and chart without asking you.
+Open JSON, YAML, TOML, XML, CSV, Parquet, logs, markdown or an Excel workbook in your browser, editor or terminal. Export one interactive HTML page that opens offline.
 
 - **Any shape, as it is:** flat tables, nested API responses, logs and workbooks open directly. There is nothing to convert or import.
 - **Shows what's written, flags what's off:** leading zeros, 19-digit IDs and date-like codes stay as written. Mixed currencies, guessed encodings and broken lines are flagged.
@@ -10,7 +10,7 @@ Open JSON, YAML, TOML, XML, CSV, Parquet, logs, markdown or an Excel workbook in
 
 [Open it in your browser](https://ui.arbitrary.one/app) · [Browse the examples](https://ui.arbitrary.one/app?examples) · [VS Code](https://marketplace.visualstudio.com/items?itemName=frehu.arbitrary-ui) · [Open VSX](https://open-vsx.org/extension/frehu/arbitrary-ui) · [Chrome](https://chromewebstore.google.com/detail/kdodmbhblhhlmfemnnealelcagfpmlal) · [`npx arbitrary-ui`](https://www.npmjs.com/package/arbitrary-ui)
 
-The images below are screenshots of plain data files and straight Markdown opened in Arbitrary UI (on GitHub, the same files show as raw text, plain links, or basic tables, aside from Mermaid and math). Most come from [the examples on the site](https://ui.arbitrary.one/app?examples), where you can open and try them interactively.
+The images below are screenshots of plain data files and straight Markdown opened in Arbitrary UI (on GitHub, the same files show as plain text, plain links, or basic tables, aside from Mermaid and math). Most come from [the examples on the site](https://ui.arbitrary.one/app?examples), where you can open and try them interactively.
 
 ## An API response too big to read
 

@@ -1,6 +1,6 @@
 # How values show
 
-Data rarely says what its values are. A number may be a date, a size or a price; a string may hold JSON, a token or an image. The page reads each value from its field's name and its form, and shows it as what it is. Each block below is data as it comes; hover a value for what the data holds.
+Data rarely says what its values are. A number may be a date, a size or a price; a string may hold JSON, a token or an image. The page reads each value from its field's name and its form, and shows it as what it is. Each block below is data as it comes; hover a value to see it as written in the data.
 
 ## A record
 
@@ -2620,7 +2620,7 @@ A field only a few rows have, here a fax number, starts hidden, so it doesn't wi
 
 ## What you can't see
 
-Two rows that look the same. In the second, the login ends in a character of no width, the site's second letter is a Cyrillic letter that looks like a Latin a, and the attachment's name turns its own direction, so it ends in `.pdf` on screen and in `.exe` in the data. Each is marked where it sits; hover the mark for the character. Copying the value copies what the data holds.
+Two rows that look the same. In the second, the login ends in a character of no width, the site's second letter is a Cyrillic letter that looks like a Latin a, and the attachment's name turns its own direction, so it ends in `.pdf` on screen and in `.exe` in the data. Each is marked where it sits; hover the mark for the character. Copying the value copies it as written in the data.
 
 ```json #look-alikes
 [

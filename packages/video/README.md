@@ -1,6 +1,6 @@
 # Video
 
-Open a video and it plays, with what the file knows about it: its length, size and codecs, and its sound and subtitle tracks.
+Open a video and it plays, with its metadata: its length, size and codecs, and its sound and subtitle tracks.
 
 ## Video files
 

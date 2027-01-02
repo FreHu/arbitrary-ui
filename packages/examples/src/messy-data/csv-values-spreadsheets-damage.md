@@ -1,6 +1,6 @@
 # CSV values spreadsheets damage
 
-A CSV is text. Every value in it is written the way the program that made it meant it: a ZIP code with its leading zeroes, an order number nineteen digits long, a gene called MARCH1. Open it in a spreadsheet and the spreadsheet decides what each value is, before you see it, and often decides wrong. Save it back and the damage is in the file.
+A CSV is text. Every value is plain text: a ZIP code with its leading zeroes, an order number nineteen digits long, a gene called MARCH1. Open it in a spreadsheet and the spreadsheet decides what each value is, before you see it, and often decides wrong. Save it back and the damage is in the file.
 
 The tables below are those values, a kind of damage each, as CSV blocks in this page. This page reads them as they are written, and the notes under each table say what Excel does to them instead (Excel for Microsoft 365 with its default settings. Google Sheets and LibreOffice do most of the same.). A column here becomes numbers, dates or yes/no only when every value in it agrees.
 
@@ -42,7 +42,7 @@ What Excel does to them, opened and saved back:
 
 ## Codes that look like dates
 
-A part number with a dash, a gene name, a size in inches: each reads as a day of the year to a spreadsheet.
+A part number with a dash, a gene name, a size in inches: spreadsheets turn each into a date.
 
 ```csv #codes-that-look-like-dates
 Part no.,Gene,Size

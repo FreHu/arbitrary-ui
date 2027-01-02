@@ -1,6 +1,6 @@
 # GitHub pull requests
 
-A page that `arbitrary-ui export` writes opens on a pull request's **Artifacts** tab, where GitHub shows it in a frame that runs its scripts. It draws, sorts and searches there, with no connection and no workers.
+A page that `arbitrary-ui export` writes opens on a pull request's **Artifacts** tab, where GitHub shows it in a frame that runs its scripts. It stays interactive there, offline.
 
 ## What it adds
 

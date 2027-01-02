@@ -127,7 +127,7 @@ A pull request can show the page too: [GitHub pull requests](github-pull-request
 Every command and option: [docs/cli.md](docs/cli.md).`,
 	'agent-chat': `# An agent's chat
 
-Ask an agent to show you a data file, and it opens in the conversation: a table to sort, filter and search, with values you can change.
+Ask an agent to show you a data file, and it opens in the conversation as an interactive table where you can edit values.
 
 ## What it adds
 
@@ -148,7 +148,7 @@ claude plugin install arbitrary-ui --marketplace FreHu/arbitrary-ui
 Claude Desktop's Chat tab, other chat apps, and what to do if no file shows: [docs/chat.md](docs/chat.md).`,
 	'github-pull-requests': `# GitHub pull requests
 
-A page that \`arbitrary-ui export\` writes opens on a pull request's **Artifacts** tab, where GitHub shows it in a frame that runs its scripts. It draws, sorts and searches there, with no connection and no workers.
+A page that \`arbitrary-ui export\` writes opens on a pull request's **Artifacts** tab, where GitHub shows it in a frame that runs its scripts. It stays interactive there, offline.
 
 ## What it adds
 

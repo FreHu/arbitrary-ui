@@ -42,7 +42,7 @@ A JSON Schema says what each field of the data may hold. Put it beside the data 
 
 ## Names for terse keys and codes
 
-The export writes \`ord_no\` and \`st: "P"\`. The schema's \`title\` and \`oneOf\` name them, so the table reads Order number and Paid. Hover a heading or a value for what the file holds.`,
+The export has \`ord_no\` and \`st: "P"\`. The schema's \`title\` and \`oneOf\` name them, so the table reads Order number and Paid. Hover a heading or a value to see it as written in the file.`,
 		`[Orders](what-a-json-schema-adds/orders.json "embed")`,
 		`The part of the schema that names the status and the channel:`,
 		excerpt({ st: legacy.st, chan: legacy.chan }, 'names'),
@@ -113,13 +113,13 @@ export function aSchemaWrittenFromTheData(): Example {
 	const page = markdownPage([
 		`# A schema written from the data
 
-A JSON Schema says what each field may hold. You don't have to write one: **Make from the data** in the Editor's **Schema** tab, or the command line, writes it from what the data does:
+A JSON Schema says what each field may hold. You don't have to write one: **Make from the data** in the Editor's **Schema** tab, or the command line, infers one from your data:
 
 \`\`\`sh
 npx arbitrary-ui infer-schema orders.json -o orders.schema.json
 \`\`\`
 
-It read 1,200 orders. Each restriction carries a \`$comment\` that says what it rests on: how many values fit, and the few that don't.`,
+It read 1,200 orders. Each rule has a \`$comment\` explaining it: how many values fit, and the few that don't.`,
 		excerpt(
 			{ status: fields.status, email: fields.customer.properties?.email },
 			'schema'

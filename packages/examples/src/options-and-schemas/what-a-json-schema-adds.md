@@ -4,7 +4,7 @@ A JSON Schema says what each field of the data may hold. Put it beside the data 
 
 ## Names for terse keys and codes
 
-The export writes `ord_no` and `st: "P"`. The schema's `title` and `oneOf` name them, so the table reads Order number and Paid. Hover a heading or a value for what the file holds.
+The export has `ord_no` and `st: "P"`. The schema's `title` and `oneOf` name them, so the table reads Order number and Paid. Hover a heading or a value to see it as written in the file.
 
 [Orders](what-a-json-schema-adds/orders.json "embed")
 

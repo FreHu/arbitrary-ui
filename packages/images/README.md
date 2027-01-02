@@ -1,6 +1,6 @@
 # Images
 
-Open a photo, a screenshot or any other image, and you see it with what the file knows about it: when and where it was taken, the camera, its size and colors. A folder of images opens as a gallery, and two images compare.
+Open a photo, a screenshot or any other image, and you see it with its metadata: when and where it was taken, the camera, its size and colors. A folder of images opens as a gallery, and two images compare.
 
 ## Image files
 
@@ -48,7 +48,7 @@ Two images opened together compare instead, such as two screenshots of one page.
 - **Highlight** marks every pixel that differs in red over a faded copy, and says how many differ. Edges that only font smoothing changed are gray and not counted.
 - **Two colors** shows what stands out in the first image in red and in the second in cyan. What both have stays gray, so you see what went and what came. On a light image what stands out is dark, on a dark one light.
 
-Under them, **a comparison** lists their details side by side and marks the ones that differ, as files opened together do.
+Under them, **a comparison** lists their details side by side and marks what differs.
 
 In VS Code, **Compare Selected** on two images opens this comparison in place of VS Code's diff, and so does a changed image in Source Control. The extension sets this through `workbench.diffEditorAssociations`, which VS Code reads for diffs only. Opening one image still shows VS Code's own image preview.
 

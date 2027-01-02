@@ -17,7 +17,7 @@ A diagram stays as its code, under the caption "Mermaid diagram", when:
 
 A drawing that's wrong would be worse than the code.
 
-Mermaid code is colored wherever it shows: under a drawing, in place of one, and in a block named `mmd`. Each kind's first word, the words statements start with, labels, arrows and comments each take their own color.
+Mermaid code is colored wherever it shows: under a drawing, in place of one, and in a block named `mmd`. Keywords, labels, arrows and comments are syntax-highlighted.
 
 ## Mermaid flowcharts
 
@@ -275,7 +275,7 @@ A ` ```mermaid ` block that starts with `gitGraph` is drawn, left to right, or d
 
 It reads `commit`, `branch` (with `order`), `checkout` and `switch`, `merge` and `cherry-pick`, as [Mermaid's documentation](https://mermaid.js.org/syntax/gitgraph.html) describes them, and a main branch renamed in the configuration.
 
-A checkout of a branch never made, a merge of an unknown branch, or a cherry-pick of an id never written leaves the block as code, as Mermaid stops at them. These are read and left out: `msg`, colors, `showBranches`, `showCommitLabel`, `rotateCommitLabel`, `parallelCommits`.
+Checking out a missing branch, merging an unknown branch, or cherry-picking an unknown id leaves the block as code, as Mermaid stops at them. These are read and left out: `msg`, colors, `showBranches`, `showCommitLabel`, `rotateCommitLabel`, `parallelCommits`.
 
 ## Mermaid mind maps
 

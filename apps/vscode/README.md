@@ -35,7 +35,7 @@ The extension also colors each column of a CSV or TSV file's text in VS Code's e
 
 ## Compare versions and files
 
-**A changed CSV or TSV file** in Source Control can show as one table with the changed cells marked. The first time you open such a change, Arbitrary UI asks. **Always** makes it so for every file of that kind.
+**A changed CSV or TSV file** in Source Control can show as one table with the changed cells marked. The first time you open such a change, Arbitrary UI asks. **Always** uses it for all files of that type.
 
 > [!NOTE]
 > To get the text diff back, remove the file type from VS Code's `workbench.diffEditorAssociations` setting.
@@ -80,7 +80,7 @@ In a file that isn't UTF-8, the preview refuses a character the encoding lacks, 
 The arrow beside it has two more:
 
 - **The data with added columns**: a copy with your formula columns written in as fields.
-- **Data and settings, zipped**: the data, the files that customize it and the files it shows or links to, to open whole elsewhere.
+- **Data and settings, zipped**: the data, the files that customize it and the files it shows or links to, to open elsewhere.
 
 A chart's image or a table's CSV saves through the same dialog.
 
@@ -125,7 +125,7 @@ Nothing loads while `json.schemaDownload.enable` is off, or in a workspace you h
 - `arbitraryUi.colorColumns`: color a CSV or TSV file's text by column. On by default, off while Rainbow CSV is installed.
 - `arbitraryUi.saveViewAutomatically`: save every change to the view into the aui file at once. Off by default.
 - `arbitraryUi.whatsNew`: after which updates the preview shows what's new: a major version, new features (the default), every update, or never.
-- `arbitraryUi.webMediaSites`: sites that images, sounds and JSON Schemas load from without asking, such as `cdn.example.com` or `*.example.com`. Empty by default: each one asks.
+- `arbitraryUi.webMediaSites`: sites that images, sounds and JSON Schemas load from without asking, such as `cdn.example.com` or `*.example.com`. Empty by default: asks before loading.
 - `arbitraryUi.loadWebMedia`: load images and sounds from every site without asking. Off by default.
 
 An image or sound whose address a formula builds from your data still asks, whatever these two say.

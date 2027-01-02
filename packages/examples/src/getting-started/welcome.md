@@ -56,7 +56,7 @@ The block below is one order as an online shop might store it, every value a pla
 }
 ```
 
-Hover a name for the field as the data writes it; the icon before it says what kind of value it holds.
+Hover a heading for the field name as written in the data; the icon before it says what kind of value it holds.
 
 ## When the names don't say
 
@@ -122,7 +122,7 @@ Say it once and it stays said. The same jobs again, with three options for what 
 ]
 ```
 
-Options like these, for what the data can't say, are the ones written by hand; the Editor's tab named after this page's aui file shows them (Alt+2).
+Options like these fill in what the data leaves out, and go in the aui file; the Editor's tab named after this page's aui file shows them (Alt+2).
 
 ## Tables
 
@@ -191,7 +191,7 @@ In the data, `amount` is only a number: 1830.91, nothing more. The page looked a
 
 ## CSV, pasted
 
-What a spreadsheet copies is CSV, and it reads the same. A few products, as one would copy them:
+What a spreadsheet copies is CSV, and it reads the same. For example:
 
 ```csv #products
 product,units,revenue

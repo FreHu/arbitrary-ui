@@ -209,7 +209,7 @@ export function labelsInYourLanguage(): Example {
 	const page = markdownPage([
 		`# Labels in your language
 
-Headings and values can read in your language. You write each wording once per language in the aui file, and the page picks the one for the language in **Settings** (at the bottom of the rail) › **Language and formats** › **Language**.`,
+Headings and values can read in your language. Add each translation once in the aui file, and the page picks the one for the language in **Settings** (at the bottom of the rail) › **Language and formats** › **Language**.`,
 		{ ...json(rows, 'orders'), columns: words },
 		`Switch **Language** to čeština or slovenčina: the table's headings and its status values change, and the data doesn't. The aui file holds the wordings as:`,
 		{ ...json(words, 'labels'), auiOptions: { view: 'code' } },

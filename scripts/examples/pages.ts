@@ -117,7 +117,7 @@ The block below is one order as an online shop might store it, every value a pla
 			},
 			'order'
 		),
-		`Hover a name for the field as the data writes it; the icon before it says what kind of value it holds.
+		`Hover a heading for the field name as written in the data; the icon before it says what kind of value it holds.
 
 ## When the names don't say
 
@@ -133,7 +133,7 @@ Names only go so far. These are a night's jobs as a scheduler logs them. \`durat
 				cpuPercent: { sourceUnit: 'fraction' }
 			}
 		},
-		`Options like these, for what the data can't say, are the ones written by hand; the Editor's tab named after this page's aui file shows them (Alt+2).
+		`Options like these fill in what the data leaves out, and go in the aui file; the Editor's tab named after this page's aui file shows them (Alt+2).
 
 ## Tables
 
@@ -154,7 +154,7 @@ A list of objects that share their fields is a table. Click a heading to sort, c
 
 ## CSV, pasted
 
-What a spreadsheet copies is CSV, and it reads the same. A few products, as one would copy them:`,
+What a spreadsheet copies is CSV, and it reads the same. For example:`,
 		{
 			fence: 'csv',
 			text: [
@@ -324,7 +324,7 @@ export function whatToolsGetWrong(): Example {
 	const page = markdownPage([
 		`# CSV values spreadsheets damage
 
-A CSV is text. Every value in it is written the way the program that made it meant it: a ZIP code with its leading zeroes, an order number nineteen digits long, a gene called MARCH1. Open it in a spreadsheet and the spreadsheet decides what each value is, before you see it, and often decides wrong. Save it back and the damage is in the file.
+A CSV is text. Every value is plain text: a ZIP code with its leading zeroes, an order number nineteen digits long, a gene called MARCH1. Open it in a spreadsheet and the spreadsheet decides what each value is, before you see it, and often decides wrong. Save it back and the damage is in the file.
 
 The tables below are those values, a kind of damage each, as CSV blocks in this page. This page reads them as they are written, and the notes under each table say what Excel does to them instead (Excel for Microsoft 365 with its default settings. Google Sheets and LibreOffice do most of the same.). A column here becomes numbers, dates or yes/no only when every value in it agrees.`,
 		...section(
@@ -339,7 +339,7 @@ The tables below are those values, a kind of damage each, as CSV blocks in this 
 		),
 		...section(
 			'Codes that look like dates',
-			'A part number with a dash, a gene name, a size in inches: each reads as a day of the year to a spreadsheet.',
+			'A part number with a dash, a gene name, a size in inches: spreadsheets turn each into a date.',
 			['Part no.', 'Gene', 'Size']
 		),
 		...section(
@@ -493,7 +493,7 @@ The same orders, arranged with a few clicks.
 - **The order number is pinned**: right-click its heading, **Pin left**. It stays at the edge while the table scrolls sideways.
 - **The customer's name and e-mail are columns**: right-click the Customer heading and pick them under **Show as columns**. They sit beside the customer, marked as pulled up; the customer still opens whole.
 - **The order's subtotal is a column**, Subtotal, worked out by the formula \`sum(lineItems[].total)\`: the lines' totals added up, marked as calculated. Under the Line Items heading's **New column**, **∑ Total** adds the same. Nothing in the file holds that number.
-- **The e-mail is masked**: the one step that is an option written by hand, \`"mask": "ends"\` on \`customer.email\`. It shows only its end, and so does everything made from this page: search, copies, exports.
+- **The e-mail is masked**: set in the aui file as \`"mask": "ends"\` on \`customer.email\`. It shows only its end, and so does everything made from this page: search, copies, exports.
 
 Your changes to the layout or formatting are saved to an aui file beside your data. Nothing changes in the source file, but when you come back, it shows the way you left it.`,
 		{
@@ -512,10 +512,10 @@ Your changes to the layout or formatting are saved to an aui file beside your da
 
 **Export**, at the top right, takes it out of the app in the shape you see:
 
-- **Interactive page** (\`.html\`): the file as you see it, with the layout you chose, the extra columns, for someone without the app. It opens offline; the masked e-mail field is masked inside the export too. It holds the data and remains fully interactive for whoever opens it next.
+- **Interactive page** (\`.html\`): your view as one offline HTML file, layout and added columns included. Masked fields stay masked, and the page stays interactive.
 - **PDF**: the page as it shows, to print out or send as an attachment. Data not visible on the screen and any interactivity is lost.
-- **The data with added columns**: a copy of the file where all the computed fields are saved as if they were real fields. Good for a spreadsheet or a database import that would have problems with the nested form. In the file's own format, masks included.
-- **Data and settings, zipped**: the data with its aui file, CSS and schema, for someone who will open it here and keep arranging.`
+- **The data with added columns**: a copy with computed columns written as real fields, for spreadsheets or database imports. Keeps the file's format and masks.
+- **Data and settings, zipped**: the data with its aui file, CSS and schema, for opening and editing in Arbitrary UI later.`
 	]);
 	return {
 		file: 'getting-started/shaping-a-table',
@@ -547,7 +547,7 @@ export function formulasTutorial(): Example {
 
 The orders from **Shaping a table** again. The columns after the first few in each table are worked out by a formula from the item's fields. Nothing in the file holds these values. Click the mark before a computed column's name: its formula opens in a row under the column names. Change it, and the column follows as you type.
 
-To add your own, right-click a column heading and open **New column**. It lists formulas to start from for what that column holds: a text's first word, a number rounded, a date's month. **Formulas** in the table's toolbar, or **Add a column with a formula…** in its **…** menu, starts from nothing. **Save view** writes them to the aui file as \`compute\`.
+To add your own, right-click a column heading and open **New column**. It lists formulas to start from for what that column holds: a text's first word, a number rounded, a date's month. **Formulas** in the table's toolbar, or **Add a column with a formula…** in its **…** menu, starts with a blank formula. **Save view** writes them to the aui file as \`compute\`.
 
 ## Numbers and money
 
@@ -668,7 +668,7 @@ export function valuesTutorial(): Example {
 	const page = markdownPage([
 		`# How values show
 
-Data rarely says what its values are. A number may be a date, a size or a price; a string may hold JSON, a token or an image. The page reads each value from its field's name and its form, and shows it as what it is. Each block below is data as it comes; hover a value for what the data holds.
+Data rarely says what its values are. A number may be a date, a size or a price; a string may hold JSON, a token or an image. The page reads each value from its field's name and its form, and shows it as what it is. Each block below is data as it comes; hover a value to see it as written in the data.
 
 ## A record
 
@@ -727,7 +727,7 @@ A CRM's customers, whose phone is empty in three ways: never asked (no field), c
 		json(contacts(), 'rare'),
 		`## What you can't see
 
-Two rows that look the same. In the second, the login ends in a character of no width, the site's second letter is a Cyrillic letter that looks like a Latin a, and the attachment's name turns its own direction, so it ends in \`.pdf\` on screen and in \`.exe\` in the data. Each is marked where it sits; hover the mark for the character. Copying the value copies what the data holds.`,
+Two rows that look the same. In the second, the login ends in a character of no width, the site's second letter is a Cyrillic letter that looks like a Latin a, and the attachment's name turns its own direction, so it ends in \`.pdf\` on screen and in \`.exe\` in the data. Each is marked where it sits; hover the mark for the character. Copying the value copies it as written in the data.`,
 		json(LOOK_ALIKES, 'look-alikes')
 	]);
 	return {

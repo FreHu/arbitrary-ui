@@ -8,7 +8,7 @@ status: in progress
 
 What a note in an Obsidian vault holds besides markdown: links between notes, embeds, callouts, highlights, tags. The note it links to and the image it shows sit in [obsidian-notes/](obsidian-notes/).
 
-Each sample is written as its tools write it. What you see drawn is supported; what stays plain text or is missing is not.
+Each sample uses its tool's own syntax. Rendered items are supported; anything left as plain text or missing isn't.
 
 ## Links between notes
 

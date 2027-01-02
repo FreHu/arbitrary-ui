@@ -8,7 +8,7 @@ npx arbitrary-ui report orders.json            # the numbers the page shows, as 
 npx arbitrary-ui --help                        # every command
 ```
 
-- **The page** lets its reader sort, filter, group and chart the data, with no account and no server.
+- **The page** is an interactive HTML file that opens offline, with no account or server.
 - **The numbers** are counted over every row, so an agent can quote them instead of adding up what it read.
 - **It reads** JSON, YAML, TOML, XML, CSV, Parquet, Excel workbooks, logs and markdown.
 

@@ -2,7 +2,7 @@
 
 A ` ```mermaid ` block is drawn on GitHub, GitLab, Azure DevOps, Obsidian, Notion and most documentation sites. The first word says which diagram.
 
-Each sample is written as its tools write it. What you see drawn is supported; what stays plain text or is missing is not.
+Each sample uses its tool's own syntax. Rendered items are supported; anything left as plain text or missing isn't.
 
 ## Flowchart
 

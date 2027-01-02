@@ -1,6 +1,6 @@
 # Arbitrary UI for DeepSeek Harness
 
-Open JSON, YAML, TOML, CSV, XML, logs, markdown, Parquet, Excel workbooks, images and audio as interactive tables and charts inside a DeepSeek Harness document tab. Sort, filter, group and chart the file directly. Leading zeros and long IDs stay as written.
+Open JSON, YAML, TOML, CSV, XML, logs, markdown, Parquet, Excel workbooks, images and audio as interactive tables and charts inside a DeepSeek Harness document tab. Leading zeros and long IDs stay as written.
 
 - **Data and audio files** open in Arbitrary UI. For markdown, pictures, videos and PDFs, pick **Arbitrary UI** in the viewer menu.
 - **Turn on Edit and click a value** to change it. Each change is written to the file at once.
