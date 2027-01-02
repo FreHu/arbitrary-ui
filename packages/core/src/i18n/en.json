@@ -947,8 +947,6 @@
 	"linked.isShown": "shown",
 	"linked.notFound": "not found",
 	"linked.outside": "outside the folder",
-	"linked.isThis": "this document",
-	"linked.isAbove": "open above",
 	"linked.open": "List the files of {file}",
 	"linked.expandLevel": "Expand one level",
 	"linked.menu": "Menu of {file}",

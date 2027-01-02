@@ -2348,10 +2348,6 @@ linked:
   notFound: 'not found'
   # The same: its path leads out of the folder the reader opened.
   outside: 'outside the folder'
-  # The same: the file is the document this list is of.
-  isThis: 'this document'
-  # The same: the list is already inside this document, which stands open further up.
-  isAbove: 'open above'
   # Screen-reader name of the arrow before a linked document: lists the files it shows and links to.
   open: 'List the files of {file}'
   # Menu item, beside Expand all: opens the documents one step further, each time it is picked.

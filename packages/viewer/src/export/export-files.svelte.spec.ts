@@ -185,6 +185,23 @@ describe('the dialog of an export that links to files', () => {
 		expect(again.saved).toEqual([]);
 	});
 
+	it('has no box for the document itself, where a linked one links back to it', async () => {
+		await exporting(
+			{},
+			{
+				files: {
+					...FILES,
+					'method.md': '[r](report.md) [s](pay.csv)',
+					'report.md': REPORT
+				}
+			}
+		);
+		await settled();
+		await row('method.md').getByRole('button').click();
+		await expect.element(row('report.md')).toBeVisible();
+		await expect.element(box('report.md')).not.toBeInTheDocument();
+	});
+
 	it('ticks all or none at once, and by the keyboard', async () => {
 		const { saved, done } = await exporting();
 		await settled();

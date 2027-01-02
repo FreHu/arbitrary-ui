@@ -5,13 +5,11 @@ import type { FileNode, Read } from './linked-files.svelte.ts';
 
 /** Says what there is to know of a file past its name; `grouped`, a heading over it says whether it shows or is missing. */
 export function toldOf(
-	{ file: { times, found, shown }, inside }: FileNode,
+	{ file: { times, found, shown } }: FileNode,
 	format: (n: number) => string,
 	grouped: boolean
 ): string {
 	return [
-		inside === 'top' && t('linked.isThis'),
-		inside === 'above' && t('linked.isAbove'),
 		!grouped && shown && t('linked.isShown'),
 		times > 1 && t('linked.times', { count: times, n: format(times) }),
 		!grouped && found === 'missing' && t('linked.notFound'),

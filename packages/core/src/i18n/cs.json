@@ -917,8 +917,6 @@
 	"linked.isShown": "zobrazený",
 	"linked.notFound": "nenalezen",
 	"linked.outside": "mimo složku",
-	"linked.isThis": "tento dokument",
-	"linked.isAbove": "otevřený výše",
 	"linked.open": "Vypsat soubory v {file}",
 	"linked.expandLevel": "Rozbalit o jednu úroveň",
 	"linked.menu": "Menu pro {file}",

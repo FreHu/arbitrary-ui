@@ -2305,10 +2305,6 @@ linked:
   notFound: 'не знайдено'
   # The same: its path leads out of the folder the reader opened.
   outside: 'поза текою'
-  # The same: the file is the document this list is of.
-  isThis: 'цей документ'
-  # The same: the list is already inside this document, which stands open further up.
-  isAbove: 'відкрито вище'
   # Screen-reader name of the arrow before a linked document: lists the files it shows and links to.
   open: 'Показати файли з {file}'
   # Menu item, beside Expand all: opens the documents one step further, each time it is picked.

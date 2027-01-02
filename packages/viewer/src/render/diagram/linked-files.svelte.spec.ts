@@ -74,12 +74,41 @@ describe('the list of the files a markdown file shows and links to', () => {
 			.click();
 		await expect
 			.poll(() => lines().slice(5, 8))
-			.toEqual(['method.md', `report.md ${t('linked.isThis')}`, 'rates.json']);
+			.toEqual(['method.md', 'report.md', 'rates.json']);
 		await page.getByRole('link', { name: 'rates.json' }).click();
 		expect(openLink).toHaveBeenLastCalledWith('/rates.json', { beside: false });
 		await expect
 			.element(page.getByText(t('link.missing', { file: '/rates.json' })))
 			.toBeVisible();
+	});
+
+	it('opens the document shown inside itself, as what it lists, with no menu while that would do nothing', async () => {
+		await show({
+			...beside,
+			localFile: (path) =>
+				Promise.resolve(new Blob([path === '/report.md' ? DOC : METHOD]))
+		});
+		const arrow = (file: string) =>
+			page.getByRole('button', { name: t('linked.open', { file }) });
+		await arrow('method.md').click();
+		const line = page.getByRole('link', { name: 'report.md' });
+		await expect.element(line).toBeVisible();
+		rightClick(line.element());
+		await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
+		await arrow('report.md').click();
+		await expect
+			.poll(() => lines().slice(5, 11))
+			.toEqual([
+				'method.md',
+				'report.md',
+				`map.png ${t('linked.isShown')}`,
+				'method.md',
+				`old.csv ${t('linked.notFound')}`,
+				'rates.json'
+			]);
+		rightClick(line.element());
+		await page.getByRole('menuitem', { name: t('common.collapseAll') }).click();
+		await expect.poll(lines).toHaveLength(9);
 	});
 
 	it('leaves a document unread that would freeze the page, and opens the rest', async () => {

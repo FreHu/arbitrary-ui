@@ -33,11 +33,7 @@ async function atStructure(
 		{ folder: 'page-spec', file: 'm.md', layout: 'one', panes: 'structure' },
 		NOTHING_KEPT
 	);
-	await expect
-		.poll(names)
-		.toEqual(
-			listed.map((n) => (n === 'm.md' ? `m.md ${t('linked.isThis')}` : n))
-		);
+	await expect.poll(names).toEqual(listed);
 }
 /** Types in the search of the status bar, and gives what it says it found. */
 async function finds(words: string) {

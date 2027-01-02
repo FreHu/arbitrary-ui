@@ -54,6 +54,7 @@
 	import ModeButtons from './ModeButtons.svelte';
 	import {
 		EXPANDED,
+		expands,
 		fenceId,
 		LinkedFilesModel,
 		linkedFiles,
@@ -128,11 +129,13 @@
 			linkPlaces,
 			localFile,
 			masksOn: (path) =>
-				masksFor(path, {
-					value: doc,
-					auiOptions: settings.auiOptions,
-					dir: folderOf(own ?? '')
-				})
+				path === own
+					? settings.auiOptions
+					: masksFor(path, {
+							value: doc,
+							auiOptions: settings.auiOptions,
+							dir: folderOf(own ?? '')
+						})
 		})
 	);
 	$effect.pre(() => {
@@ -165,8 +168,8 @@
 				: undefined);
 		const id = at?.dataset.line ?? at?.dataset.place;
 		const node = nodes.find((n) => n.id === id);
-		// A file with nothing to open keeps the browser's own menu.
-		if (node ? !node.opens : id !== undefined || !nodes.some((n) => n.opens))
+		// A file with nothing to expand keeps the browser's own menu.
+		if (node ? !expands(node) : id !== undefined || !nodes.some(expands))
 			return;
 		e.preventDefault();
 		openMenu(e.clientX, e.clientY, node);

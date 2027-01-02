@@ -917,8 +917,6 @@
 	"linked.isShown": "показано",
 	"linked.notFound": "не знайдено",
 	"linked.outside": "поза текою",
-	"linked.isThis": "цей документ",
-	"linked.isAbove": "відкрито вище",
 	"linked.open": "Показати файли з {file}",
 	"linked.expandLevel": "Розгорнути на один рівень",
 	"linked.menu": "Меню для {file}",

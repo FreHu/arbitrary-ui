@@ -1067,9 +1067,7 @@ export interface MessageArgs {
 	'linked.failed': never;
 	'linked.failedBecause': { reason: string | number };
 	'linked.files': { count: number; n: string | number };
-	'linked.isAbove': never;
 	'linked.isShown': never;
-	'linked.isThis': never;
 	'linked.linked': { n: string | number };
 	'linked.list': never;
 	'linked.menu': { file: string | number };

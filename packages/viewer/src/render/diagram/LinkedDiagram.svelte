@@ -8,10 +8,11 @@
 	import BoxHandle from './BoxHandle.svelte';
 	import { elbowPath } from './edge-path';
 	import LinkedFileLine from './LinkedFileLine.svelte';
-	import type {
-		FileNode,
-		LinkedFilesModel,
-		LinkedPlace
+	import {
+		expands,
+		type FileNode,
+		type LinkedFilesModel,
+		type LinkedPlace
 	} from './linked-files.svelte.ts';
 	import { layOutLinked, rowTop, TOP, type LinkedBox } from './linked-layout';
 	import { noteOf, toldOf } from './linked-text';
@@ -262,7 +263,7 @@
 						>
 							{box.node?.file.folder}
 						</span>
-						{#if box.node || box.rows.some((n) => n.opens)}
+						{#if box.node || box.rows.some(expands)}
 							<button
 								class="menu"
 								tabindex="-1"

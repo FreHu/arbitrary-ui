@@ -2297,10 +2297,6 @@ linked:
   notFound: 'nenájdený'
   # The same: its path leads out of the folder the reader opened.
   outside: 'mimo priečinka'
-  # The same: the file is the document this list is of.
-  isThis: 'tento dokument'
-  # The same: the list is already inside this document, which stands open further up.
-  isAbove: 'otvorený vyššie'
   # Screen-reader name of the arrow before a linked document: lists the files it shows and links to.
   open: 'Vypísať súbory v {file}'
   # Menu item, beside Expand all: opens the documents one step further, each time it is picked.

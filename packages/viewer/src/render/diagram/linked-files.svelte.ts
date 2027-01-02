@@ -157,13 +157,17 @@ export interface FileNode {
 	id: string;
 	file: LinkedFile;
 	depth: number;
-	/** Says it is the document shown, or one it is listed under: it can't be opened again inside itself. */
-	inside?: 'top' | 'above';
+	/** Says it is the document shown, or one it is listed under: only the reader's click on its arrow opens it, or they would open without end. */
+	inside?: boolean;
 	/** Says it may be opened, to list what it shows and links to. */
 	opens: boolean;
 	/** Holds what it shows and links to, while it is open. */
 	read?: Read;
 }
+
+/** Tells whether expanding or collapsing what is under a document would do anything. */
+export const expands = ({ opens, inside, read }: FileNode) =>
+	opens && (!inside || !!read);
 
 /** Says a mask may cover any name of a document. Never added to: not state. */
 const NONE: ReadonlySet<string> = new Set();
@@ -276,12 +280,8 @@ export class LinkedFilesModel {
 		return from.files.map((file) => {
 			const { key, found } = file;
 			const id = of ? of.id + UNDER + key : key;
-			let inside: FileNode['inside'];
-			if (key === own) inside = 'top';
-			else if (above.includes(key)) inside = 'above';
 			const opens =
 				!!localFile
-				&& !inside
 				&& found === 'file'
 				&& isMarkdownName(file.name)
 				&& (mayOpen?.(key) ?? true);
@@ -289,7 +289,7 @@ export class LinkedFilesModel {
 				id,
 				file,
 				depth: above.length,
-				inside,
+				inside: key === own || above.includes(key),
 				opens,
 				...(opens
 					&& this.open.has(id) && {
@@ -312,7 +312,7 @@ export class LinkedFilesModel {
 
 	/**
 	 * Opens the documents under `from`, or all from the document shown, level by level. Each opens once, at the first
-	 * place it is met: opened at every place, documents that link to each other would be listed without end. Resolves
+	 * place it is met, and none inside itself: documents that link to each other would be listed without end. Resolves
 	 * to false where it stopped at EXPANDED documents.
 	 *
 	 * `oneLevel` opens the nearest level that has one closed, and no more: every one in it, open elsewhere or not.
@@ -328,7 +328,7 @@ export class LinkedFilesModel {
 			const fresh: FileNode[] = [];
 			for (const node of level) {
 				const { key } = node.file;
-				if (!node.opens || node.read) continue;
+				if (!node.opens || node.inside || node.read) continue;
 				if (!oneLevel && met.has(key)) continue;
 				if (fresh.length === left) break;
 				met.add(key);

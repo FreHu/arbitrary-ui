@@ -78,7 +78,7 @@ const marks = (n: FileNode) =>
 	[
 		n.file.found === 'file' ? '' : n.file.found,
 		n.opens && '>',
-		n.inside,
+		n.inside && 'inside',
 		n.file.times > 1 && n.file.times
 	]
 		.filter(Boolean)
@@ -149,7 +149,7 @@ describe('the files a document shows and links to', () => {
 		]);
 	});
 
-	it('of a linked document come as it opens, read only then; inside itself it stays closed', async () => {
+	it('of a linked document come as it opens, read only then', async () => {
 		const { lines, toggle, reads } = await opened(REPORT, 'docs/report.md');
 		expect(reads).toEqual([]);
 		await toggle('method.md');
@@ -157,9 +157,9 @@ describe('the files a document shows and links to', () => {
 		expect(reads).toEqual(['/docs/method.md', '/docs/notes.md']);
 		expect(shown(lines()).slice(6, 11)).toEqual([
 			'docs/method.md > 2',
-			'  docs/report.md top',
+			'  docs/report.md > inside',
 			'  docs/notes.md >',
-			'    docs/method.md above',
+			'    docs/method.md > inside',
 			'  docs/in/orders.csv'
 		]);
 		await toggle('method.md');
@@ -167,6 +167,30 @@ describe('the files a document shows and links to', () => {
 		// Opened again, what was open in it is.
 		await toggle('method.md');
 		expect(shown(lines())).toHaveLength(14);
+	});
+
+	it('open inside themselves too, one level a click', async () => {
+		const { model, lines, toggle } = await opened(
+			{ 'a.md': '[b](b.md)', 'b.md': '[a](a.md)' },
+			'a.md'
+		);
+		await toggle('b.md');
+		await toggle('a.md');
+		expect(shown(lines())).toEqual([
+			'# linked 1',
+			'b.md >',
+			'  a.md > inside',
+			'    b.md > inside'
+		]);
+		const deepest = lines().at(-1)!;
+		if (deepest.kind === 'file') await model.toggle(deepest.node);
+		expect(shown(lines()).slice(4)).toEqual(['      a.md > inside']);
+		expect(layOutLinked(model).map((b) => b.node?.file.name)).toEqual([
+			undefined,
+			'b.md',
+			'a.md',
+			'b.md'
+		]);
 	});
 
 	it('say so where a linked document has none, or can’t be read', async () => {
@@ -338,6 +362,37 @@ describe('Expand all', () => {
 		expect(layOutLinked(model)).toHaveLength(50);
 		model.collapseAll();
 		expect(openNames(lines())).toEqual([]);
+	});
+
+	it('ends on documents that link in a circle, a level at a time and from one opened inside itself too', async () => {
+		const { model, lines } = await opened(
+			{
+				'a.md': '[b](b.md)',
+				'b.md': '[c](c.md) [a](a.md)',
+				'c.md': '[b](b.md)'
+			},
+			'a.md'
+		);
+		const whole = [
+			'# linked 1',
+			'b.md >',
+			'  c.md >',
+			'    b.md > inside',
+			'  a.md > inside'
+		];
+		for (let i = 0; i < 4; i++) await model.expandAll(undefined, true);
+		expect(shown(lines())).toEqual(whole);
+		await model.expandAll();
+		expect(shown(lines())).toEqual(whole);
+		const again = lines().at(-1)!;
+		if (again.kind !== 'file') throw new Error(again.kind);
+		// Closed, it is the arrow's to open.
+		await model.expandAll(again.node);
+		expect(shown(lines())).toEqual(whole);
+		await model.toggle(again.node);
+		for (let i = 0; i < 4; i++) await model.expandAll(undefined, true);
+		await model.expandAll();
+		expect(shown(lines())).toEqual([...whole, '    b.md > inside']);
 	});
 
 	it('opens and closes what is under one document', async () => {
